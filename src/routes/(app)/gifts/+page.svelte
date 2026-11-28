@@ -117,9 +117,9 @@
 			<h1 class="flex flex-1 items-baseline gap-2 text-2xl font-semibold text-fg">
 				{t('gifts.list.title')}
 				{#if open > 0}
-					<span class="text-sm font-normal text-fg-muted" data-testid="gift-list-open"
-						>{t('gifts.list.open', { count: open })}</span
-					>
+					<span class="text-sm font-normal text-fg-muted" data-testid="gift-list-open">
+						{t('gifts.list.open', { count: open })}
+					</span>
 				{/if}
 			</h1>
 			<Button
@@ -128,8 +128,10 @@
 				type="button"
 				icon="gift"
 				onclick={() => record(null)}
-				data-testid="gift-record-open">{t('gifts.record.open')}</Button
+				data-testid="gift-record-open"
 			>
+				{t('gifts.record.open')}
+			</Button>
 		</div>
 		<p class="text-sm text-fg-muted">{t('gifts.list.intro')}</p>
 		<Tabs
@@ -191,9 +193,9 @@
 						/>
 						<div class="min-w-0 flex-1">
 							<h2 id="gift-list-{group.contactId}" class="font-semibold break-words text-fg">
-								<a href={contactSectionPath(group.contactId, 'gifts')} class="hover:underline"
-									>{group.contactName}</a
-								>
+								<a href={contactSectionPath(group.contactId, 'gifts')} class="hover:underline">
+									{group.contactName}
+								</a>
 							</h2>
 							<p
 								class="mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs {group
@@ -206,9 +208,9 @@
 								{nextOccasionLabel(i18n, group.next)}
 							</p>
 						</div>
-						<span class="shrink-0 text-xs text-fg-muted"
-							>{t('gifts.list.ideas', { count: group.ideas.length })}</span
-						>
+						<span class="shrink-0 text-xs text-fg-muted">
+							{t('gifts.list.ideas', { count: group.ideas.length })}
+						</span>
 					</div>
 					<ul class="mt-2">
 						{#each group.ideas as idea (idea.id)}

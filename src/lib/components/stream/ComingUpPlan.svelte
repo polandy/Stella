@@ -42,31 +42,30 @@
 <div class="min-w-0 text-[13px] leading-snug text-fg-muted">
 	<a href={planHref} class="font-semibold text-fg hover:underline">{plan.title}</a>
 	{#if plan.visibility === 'private'}
-		<span class="inline-flex items-center align-middle" title={t('common.onlyYouSee')}
-			><Icon name="private" size={11} label={t('common.privateInline')} /></span
-		>
+		<span class="inline-flex items-center align-middle" title={t('common.onlyYouSee')}>
+			<Icon name="private" size={11} label={t('common.privateInline')} />
+		</span>
 	{:else if plan.hiddenFromPerson}
 		<span
 			class="inline-flex items-center align-middle"
 			title={t('plans.hiddenFrom', { name: plan.contactName })}
-			><Icon
-				name="surprise"
-				size={11}
-				label={t('plans.hiddenFrom', { name: plan.contactName })}
-			/></span
 		>
+			<Icon name="surprise" size={11} label={t('plans.hiddenFrom', { name: plan.contactName })} />
+		</span>
 	{/if}
 	<span class="flex flex-wrap items-center gap-x-1 text-xs text-fg-subtle">
-		<span class="inline-flex items-center gap-1"
-			><Icon name="explore" size={11} label={t('home.plan')} /><a
+		<span class="inline-flex items-center gap-1">
+			<Icon name="explore" size={11} label={t('home.plan')} /><a
 				href="/contacts/{plan.contactId}"
-				class="hover:underline">{t('home.planWith', { name: plan.contactName })}</a
-			></span
-		>
+				class="hover:underline"
+			>
+				{t('home.planWith', { name: plan.contactName })}
+			</a>
+		</span>
 		<span aria-hidden="true">·</span>
-		<span data-testid="coming-up-plan-when"
-			>{asks ? passedPlanLabel(i18n, when, row, today) : planDayLabel(i18n, when, row, today)}</span
-		>
+		<span data-testid="coming-up-plan-when">
+			{asks ? passedPlanLabel(i18n, when, row, today) : planDayLabel(i18n, when, row, today)}
+		</span>
 	</span>
 	{#if asks}
 		<div
@@ -94,18 +93,18 @@
 						{:else if next.kind === 'on_date' || next.kind === 'in_month'}
 							<input type="hidden" name={WHEN_FIELDS.on} value={next.on} />
 						{/if}
-						<Button variant="secondary" size="sm" data-testid="plan-next-year"
-							>{t('home.planAsk.nextYear')}</Button
-						>
+						<Button variant="secondary" size="sm" data-testid="plan-next-year">
+							{t('home.planAsk.nextYear')}
+						</Button>
 					</form>
 				{/if}
 				<form method="POST" action="?/answerPlanWhen" use:enhance={saved}>
 					<input type="hidden" name="planId" value={plan.id} />
 					<input type="hidden" name="contactId" value={plan.contactId} />
 					<input type="hidden" name={WHEN_FIELDS.kind} value="now" />
-					<Button variant="secondary" size="sm" data-testid="plan-undated"
-						>{t('home.planAsk.undated')}</Button
-					>
+					<Button variant="secondary" size="sm" data-testid="plan-undated">
+						{t('home.planAsk.undated')}
+					</Button>
 				</form>
 				<RemoveButton
 					kind="plan"

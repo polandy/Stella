@@ -188,9 +188,9 @@
 			{/if}
 		{/each}
 		{#if ageOn !== undefined}
-			<span class="pb-2 text-sm text-fg-subtle" aria-hidden="true"
-				>{i18n.t('components.dateField.or')}</span
-			>
+			<span class="pb-2 text-sm text-fg-subtle" aria-hidden="true">
+				{i18n.t('components.dateField.or')}
+			</span>
 			<input
 				bind:value={() => age, setAge}
 				type="text"

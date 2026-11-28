@@ -39,12 +39,12 @@
 		<h3 id="new-contacts-title" class="mr-auto text-sm font-medium text-fg">
 			{t('import.review.newList.title', { count: cards.length })}
 		</h3>
-		<Button variant="ghost" size="sm" onclick={() => cards.forEach((c) => picked.add(c.card.key))}
-			>{t('import.review.newList.all')}</Button
-		>
-		<Button variant="ghost" size="sm" onclick={() => picked.clear()}
-			>{t('import.review.newList.none')}</Button
-		>
+		<Button variant="ghost" size="sm" onclick={() => cards.forEach((c) => picked.add(c.card.key))}>
+			{t('import.review.newList.all')}
+		</Button>
+		<Button variant="ghost" size="sm" onclick={() => picked.clear()}>
+			{t('import.review.newList.none')}
+		</Button>
 	</header>
 	<p class="text-xs text-fg-subtle">{t('import.review.newList.intro')}</p>
 	<ul class="flex flex-col divide-y divide-border-subtle">
@@ -68,8 +68,8 @@
 		{/each}
 	</ul>
 	<div class="flex justify-end">
-		<Button variant="primary" size="sm" onclick={() => onanswer(new Set(picked))}
-			>{t('import.review.newList.answer', { picked: count, others: cards.length - count })}</Button
-		>
+		<Button variant="primary" size="sm" onclick={() => onanswer(new Set(picked))}>
+			{t('import.review.newList.answer', { picked: count, others: cards.length - count })}
+		</Button>
 	</div>
 </section>

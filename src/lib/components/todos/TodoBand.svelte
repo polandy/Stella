@@ -42,7 +42,9 @@
 		<a
 			href="/todos"
 			class="inline-block px-1.5 pt-1.5 text-xs font-medium text-link hover:underline"
-			data-testid="todo-band-all">{t('home.showAll', { count: band.open })}</a
+			data-testid="todo-band-all"
 		>
+			{t('home.showAll', { count: band.open })}
+		</a>
 	{/if}
 </div>

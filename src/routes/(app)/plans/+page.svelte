@@ -46,9 +46,9 @@
 		<h1 class="flex items-baseline gap-2 text-2xl font-semibold text-fg">
 			{t('plans.list.title')}
 			{#if shown.length > 0}
-				<span class="text-sm font-normal text-fg-muted" data-testid="plan-list-open"
-					>{t('plans.list.open', { count: shown.length })}</span
-				>
+				<span class="text-sm font-normal text-fg-muted" data-testid="plan-list-open">
+					{t('plans.list.open', { count: shown.length })}
+				</span>
 			{/if}
 		</h1>
 		<p class="text-sm text-fg-muted">{t('plans.list.intro')}</p>

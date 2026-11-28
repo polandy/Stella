@@ -25,9 +25,9 @@
 				title={t('graph.aloneCircle.title', { name: centre.label })}
 				hint={t('graph.aloneCircle.hint')}
 			>
-				<Button variant="primary" icon="add" href="/circles/{centre.id}"
-					>{t('circles.addPeople')}</Button
-				>
+				<Button variant="primary" icon="add" href="/circles/{centre.id}">
+					{t('circles.addPeople')}
+				</Button>
 			</EmptyState>
 		{:else}
 			<EmptyState
@@ -35,9 +35,9 @@
 				title={t('graph.alone.title', { name: centre.label })}
 				hint={t('graph.alone.hint')}
 			>
-				<Button variant="primary" icon="add" href={addRelationshipPath(centre.id)}
-					>{t('graph.alone.add')}</Button
-				>
+				<Button variant="primary" icon="add" href={addRelationshipPath(centre.id)}>
+					{t('graph.alone.add')}
+				</Button>
 			</EmptyState>
 		{/if}
 	</div>

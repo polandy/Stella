@@ -77,15 +77,15 @@
 
 	{#if data.declined.length > 0}
 		<details class="rounded-app bg-card p-3 shadow-card">
-			<summary class="cursor-pointer text-sm font-medium text-fg-muted"
-				>{t('surnames.declined', { count: data.declined.length })}</summary
-			>
+			<summary class="cursor-pointer text-sm font-medium text-fg-muted">
+				{t('surnames.declined', { count: data.declined.length })}
+			</summary>
 			<ul class="mt-2 flex flex-col gap-1">
 				{#each data.declined as answer (`${answer.contactId} ${answer.name}`)}
 					<li class="flex items-center gap-3 text-sm">
-						<span class="min-w-0 flex-1 text-fg"
-							>{t('surnames.declinedRow', { person: answer.personName, name: answer.name })}</span
-						>
+						<span class="min-w-0 flex-1 text-fg">
+							{t('surnames.declinedRow', { person: answer.personName, name: answer.name })}
+						</span>
 						<form method="POST" action="?/restoreLastName" use:enhance>
 							<input type="hidden" name="contactId" value={answer.contactId} />
 							<input type="hidden" name="lastName" value={answer.name} />
@@ -99,17 +99,19 @@
 
 	{#if data.settled.length > 0}
 		<details class="rounded-app bg-card p-3 shadow-card" data-testid="last-names-settled">
-			<summary class="cursor-pointer text-sm font-medium text-fg-muted"
-				>{t('surnames.settled', { count: data.settled.length })}</summary
-			>
+			<summary class="cursor-pointer text-sm font-medium text-fg-muted">
+				{t('surnames.settled', { count: data.settled.length })}
+			</summary>
 			<p class="mt-2 text-xs text-fg-subtle">{t('surnames.settledIntro')}</p>
 			<ul class="mt-1 flex flex-col gap-1">
 				{#each data.settled as person (person.contactId)}
 					<li class="flex items-center gap-3 text-sm">
 						<a
 							href="/contacts/{person.contactId}"
-							class="min-w-0 flex-1 truncate text-fg hover:underline">{person.personName}</a
+							class="min-w-0 flex-1 truncate text-fg hover:underline"
 						>
+							{person.personName}
+						</a>
 						<form method="POST" action="?/askAgainForLastName" use:enhance>
 							<input type="hidden" name="contactId" value={person.contactId} />
 							<Button
@@ -117,8 +119,9 @@
 								size="sm"
 								{disabled}
 								label={t('surnames.askAgainFor', { name: person.personName })}
-								>{t('surnames.askAgain')}</Button
 							>
+								{t('surnames.askAgain')}
+							</Button>
 						</form>
 					</li>
 				{/each}

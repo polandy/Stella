@@ -92,9 +92,9 @@
 					placement="above"
 					class="w-44 {INPUT}"
 				/>
-				<Button variant="primary" size="sm" disabled={chosenIds.length === 0}
-					>{t('circles.bulkApply')}</Button
-				>
+				<Button variant="primary" size="sm" disabled={chosenIds.length === 0}>
+					{t('circles.bulkApply')}
+				</Button>
 			</form>
 			<Button
 				type="button"

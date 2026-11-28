@@ -70,11 +70,13 @@
 				<span
 					class="truncate font-serif font-semibold"
 					style:color={light.fg}
-					style:font-size={u(titlePx)}>{title}</span
+					style:font-size={u(titlePx)}
 				>
-				<span class="shrink-0" style:color={light.fgMuted} style:font-size={u(madeOnPx)}
-					>{madeOn}</span
-				>
+					{title}
+				</span>
+				<span class="shrink-0" style:color={light.fgMuted} style:font-size={u(madeOnPx)}>
+					{madeOn}
+				</span>
 			</div>
 			<div
 				class="absolute h-px"

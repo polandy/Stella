@@ -186,8 +186,10 @@
 						type="button"
 						class={CHIP}
 						aria-pressed={chosen === null}
-						onclick={() => choose(null)}>{t('gifts.record.otherDay')}</button
+						onclick={() => choose(null)}
 					>
+						{t('gifts.record.otherDay')}
+					</button>
 				</div>
 				{#if chosen}
 					<input type="hidden" name="givenOn" value={chosen.on} />

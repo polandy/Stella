@@ -115,9 +115,9 @@
 		data-card={key}
 	>
 		<header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			<span class="rounded-full px-2 py-0.5 text-xs font-medium {BADGE[item.kind]}"
-				>{t(`import.review.kind.${item.kind}`)}</span
-			>
+			<span class="rounded-full px-2 py-0.5 text-xs font-medium {BADGE[item.kind]}">
+				{t(`import.review.kind.${item.kind}`)}
+			</span>
 			<span class="text-sm text-fg-muted">{why}</span>
 		</header>
 
@@ -213,23 +213,28 @@
 				disabled={!person || picking}
 				onclick={() =>
 					person && onanswer({ kind: 'same', personId: person.personId, takeCard: [...takeCard] })}
-				>{t('import.review.answer.same')}</Button
 			>
-			<Button size="sm" icon="search" variant="secondary" onclick={() => (picking = !picking)}
-				>{t('import.review.answer.other')}</Button
-			>
+				{t('import.review.answer.same')}
+			</Button>
+			<Button size="sm" icon="search" variant="secondary" onclick={() => (picking = !picking)}>
+				{t('import.review.answer.other')}
+			</Button>
 			<Button
 				size="sm"
 				icon="addPerson"
 				variant={answer?.kind === 'new' ? 'primary' : 'secondary'}
-				onclick={() => onanswer({ kind: 'new' })}>{t('import.review.answer.new')}</Button
+				onclick={() => onanswer({ kind: 'new' })}
 			>
+				{t('import.review.answer.new')}
+			</Button>
 			<Button
 				size="sm"
 				icon="skip"
 				variant={answer?.kind === 'skip' ? 'primary' : 'ghost'}
-				onclick={() => onanswer({ kind: 'skip' })}>{t('import.review.answer.skip')}</Button
+				onclick={() => onanswer({ kind: 'skip' })}
 			>
+				{t('import.review.answer.skip')}
+			</Button>
 		</div>
 	</article>
 {/if}

@@ -303,9 +303,9 @@
 					placeholder={t('immich.picker.search')}
 					class={INPUT}
 				/>
-				<Button type="submit" size="sm" icon="search" disabled={searching}
-					>{t('common.search')}</Button
-				>
+				<Button type="submit" size="sm" icon="search" disabled={searching}>
+					{t('common.search')}
+				</Button>
 			</form>
 
 			<FormError message={error} />

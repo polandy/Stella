@@ -126,11 +126,11 @@
 							>
 								<input type="hidden" name="groupId" value={group.id} />
 								<button type="submit" role="menuitem" class={MENU_ITEM}>
-									<Icon name="unlink" size={14} /><span
-										>{t('gifts.group.dissolve')}<span class="block text-xs text-fg-subtle"
-											>{t('gifts.group.dissolveHint')}</span
-										></span
-									>
+									<Icon name="unlink" size={14} /><span>
+										{t('gifts.group.dissolve')}<span class="block text-xs text-fg-subtle">
+											{t('gifts.group.dissolveHint')}
+										</span>
+									</span>
 								</button>
 							</form>
 							{#if openMembers.length}
@@ -145,11 +145,13 @@
 								>
 									<input type="hidden" name="groupId" value={group.id} />
 									<button type="submit" role="menuitem" class="{MENU_ITEM} text-danger">
-										<Icon name="remove" size={14} /><span
-											>{t('gifts.group.removeOpen', { count: openMembers.length })}<span
-												class="block text-xs text-fg-subtle">{t('gifts.group.removeOpenHint')}</span
-											></span
-										>
+										<Icon name="remove" size={14} /><span>
+											{t('gifts.group.removeOpen', { count: openMembers.length })}<span
+												class="block text-xs text-fg-subtle"
+											>
+												{t('gifts.group.removeOpenHint')}
+											</span>
+										</span>
 									</button>
 								</form>
 							{/if}
@@ -169,11 +171,9 @@
 				<span>{rule}</span><span aria-hidden="true">·</span>
 				<span>{t(group.visibility === 'private' ? 'common.private' : 'common.shared')}</span>
 				<span aria-hidden="true">·</span>
-				<span
-					>{group.mine
-						? t('gifts.notedByYou')
-						: t('gifts.notedBy', { name: group.notedBy ?? '…' })}</span
-				>
+				<span>
+					{group.mine ? t('gifts.notedByYou') : t('gifts.notedBy', { name: group.notedBy ?? '…' })}
+				</span>
 			</p>
 
 			<div class="min-h-0 flex-1 overflow-y-auto px-4 py-2">

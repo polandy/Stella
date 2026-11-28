@@ -376,8 +376,10 @@
 								<!-- Links to the card the gift lives on, where it is changed. -->
 								<a
 									href={contactSectionPath(contactId, 'gifts')}
-									class="mt-0.5 block font-medium text-fg hover:underline">{item.title}</a
+									class="mt-0.5 block font-medium text-fg hover:underline"
 								>
+									{item.title}
+								</a>
 								{#if item.occasion}
 									<p class="text-sm text-fg-muted">{occasionLabel(t, item.occasion)}</p>
 								{/if}
@@ -385,8 +387,10 @@
 								<!-- Links to the card the idea lives on, and to the moment told of it. -->
 								<a
 									href={contactSectionPath(contactId, 'plans')}
-									class="mt-0.5 block font-medium text-fg hover:underline">{item.title}</a
+									class="mt-0.5 block font-medium text-fg hover:underline"
 								>
+									{item.title}
+								</a>
 								{#if item.momentId}
 									<a
 										href={journalEntryPath(contactId, item.momentId)}
@@ -402,8 +406,10 @@
 									     stands on the right, under the thumb (docs/dev/05 §5.1). -->
 									<label
 										for="story-todo-{item.id}"
-										class="min-w-0 flex-1 cursor-pointer font-medium text-fg">{item.title}</label
+										class="min-w-0 flex-1 cursor-pointer font-medium text-fg"
 									>
+										{item.title}
+									</label>
 									<!-- On hover or focus, always on a touch screen — as in the kind line. -->
 									<span
 										class="shrink-0 opacity-0 transition-opacity group-hover/item:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100"

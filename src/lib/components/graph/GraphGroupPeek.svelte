@@ -66,8 +66,8 @@
 		<Button type="button" class="max-lg:flex-1" onclick={onShowIndividually}>
 			{t('graph.peek.showIndividually')}
 		</Button>
-		<Button variant="primary" class="max-lg:flex-1" href="/circles/{group.circleId}"
-			>{t('graph.peek.openCircle')}</Button
-		>
+		<Button variant="primary" class="max-lg:flex-1" href="/circles/{group.circleId}">
+			{t('graph.peek.openCircle')}
+		</Button>
 	</div>
 </aside>

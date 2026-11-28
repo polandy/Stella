@@ -248,9 +248,9 @@
 
 		<div class="flex justify-end gap-2">
 			<Button variant="ghost" onclick={oncancel}>{t('common.cancel')}</Button>
-			<Button variant="primary" onclick={confirm} disabled={!crop}
-				>{t('components.cropper.use')}</Button
-			>
+			<Button variant="primary" onclick={confirm} disabled={!crop}>
+				{t('components.cropper.use')}
+			</Button>
 		</div>
 	</div>
 </dialog>

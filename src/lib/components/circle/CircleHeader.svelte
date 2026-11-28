@@ -180,9 +180,9 @@
 					<span class="text-fg-muted">{t('circles.kindLabel')}</span>
 					<select name="kind" class={INPUT}>
 						{#each kinds as kind (kind)}
-							<option value={kind} selected={kind === circle.kind}
-								>{circleKindLabel(t, kind)}</option
-							>
+							<option value={kind} selected={kind === circle.kind}>
+								{circleKindLabel(t, kind)}
+							</option>
 						{/each}
 					</select>
 				</label>
@@ -227,9 +227,9 @@
 
 			<div class="flex flex-wrap gap-2">
 				<Button variant="primary" size="sm">{t('common.save')}</Button>
-				<Button size="sm" variant="ghost" type="button" onclick={closeEditor}
-					>{t('common.cancel')}</Button
-				>
+				<Button size="sm" variant="ghost" type="button" onclick={closeEditor}>
+					{t('common.cancel')}
+				</Button>
 			</div>
 		</form>
 	{:else}
@@ -257,9 +257,9 @@
 			</div>
 			<div class="ml-auto flex items-center gap-2">
 				<!-- The circle is a node of the graph, so it opens there like a person does (docs/dev/02 §2.7). -->
-				<Button size="sm" icon="graph" href="/graph?center={circle.id}"
-					>{t('graph.openInGraph')}</Button
-				>
+				<Button size="sm" icon="graph" href="/graph?center={circle.id}">
+					{t('graph.openInGraph')}
+				</Button>
 				<MenuButton label={t('circles.menu')} align="end" look="button">
 					{#snippet trigger()}<Icon name="more" size={18} />{/snippet}
 					{#snippet children({ close })}

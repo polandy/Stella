@@ -57,21 +57,23 @@
 		<b class="font-semibold text-fg">{item.mine ? t('home.you') : item.actor.name}</b>
 		{#if item.others.length}
 			<span>{t('home.stream.wroteAbout')}</span>
-			<span
-				>{#each aboutAll as segment}{#if 'person' in segment}<a
+			<span>
+				{#each aboutAll as segment}{#if 'person' in segment}<a
 							href={segment.person.id === item.anchor.id
 								? journalHref
 								: `/contacts/${segment.person.id}/journal`}
-							class="font-medium text-fg hover:underline">{segment.person.name}</a
-						>{:else}{segment.text}{/if}{/each}</span
-			>
+							class="font-medium text-fg hover:underline"
+						>
+							{segment.person.name}
+						</a>{:else}{segment.text}{/if}{/each}
+			</span>
 		{:else}
 			<span>{t('home.stream.wroteIn')}</span>
-			<span
-				><a href={journalHref} class="font-medium text-fg hover:underline">{item.anchor.name}</a>{t(
+			<span>
+				<a href={journalHref} class="font-medium text-fg hover:underline">{item.anchor.name}</a>{t(
 					'home.stream.wroteInJournal'
-				)}</span
-			>
+				)}
+			</span>
 		{/if}
 		{#if item.visibility === 'private'}<PrivateMark
 				veilId="journal:{item.id}"

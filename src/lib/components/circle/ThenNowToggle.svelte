@@ -15,8 +15,10 @@
 		onclick={() => onchoose(choice)}
 		class="tap-target rounded-full px-3 py-1 text-xs font-medium transition-colors {pressed
 			? 'bg-primary text-primary-fg'
-			: 'text-fg-muted hover:text-fg'}">{label}</button
+			: 'text-fg-muted hover:text-fg'}"
 	>
+		{label}
+	</button>
 {/snippet}
 
 <div

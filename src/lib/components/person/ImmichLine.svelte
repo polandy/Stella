@@ -57,9 +57,9 @@
 					{:else if seen.state === 'personGone'}
 						<span class="text-fg-muted">{t('immich.row.gone')}</span>
 						<form method="POST" action="?/unlinkImmich" class="contents">
-							<button type="submit" class="font-medium text-link hover:underline"
-								>{t('immich.row.unlinkQuestion')}</button
-							>
+							<button type="submit" class="font-medium text-link hover:underline">
+								{t('immich.row.unlinkQuestion')}
+							</button>
 						</form>
 					{:else}
 						<span class="text-fg-muted">{t('immich.row.unreachable')}</span>

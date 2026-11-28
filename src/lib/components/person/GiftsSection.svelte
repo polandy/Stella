@@ -222,9 +222,9 @@
 		>
 			{#snippet content(which)}
 				{@const count = tabs.find((entry) => entry.tab === which)?.count ?? null}
-				{t(`gifts.tab.${which}`)}{#if count !== null}<span class="tabular-nums"
-						>{` · ${count}`}</span
-					>{/if}
+				{t(`gifts.tab.${which}`)}{#if count !== null}<span class="tabular-nums">
+						{` · ${count}`}
+					</span>{/if}
 			{/snippet}
 		</Tabs>
 

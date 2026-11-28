@@ -141,15 +141,18 @@
 			variant="primary"
 			size="sm"
 			class="pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-4"
-			>{t('common.save')}</Button
 		>
+			{t('common.save')}
+		</Button>
 		<Button
 			variant="ghost"
 			size="sm"
 			type="button"
 			class="pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-4"
-			onclick={cancel}>{t('common.cancel')}</Button
+			onclick={cancel}
 		>
+			{t('common.cancel')}
+		</Button>
 	</form>
 	<FormError message={error} id={errorId} variant="inline" class="mt-1" />
 {:else}
@@ -176,19 +179,20 @@
 				class="line-clamp-2 md:line-clamp-none {valueClass}"
 				class:text-2xl={heading}
 				class:font-semibold={heading}
-				><span class={VALUE_WITH_PENCIL}
-					><Icon
+			>
+				<span class={VALUE_WITH_PENCIL}>
+					<Icon
 						name="rename"
 						size={14}
 						class={pencil ? 'absolute right-0 bottom-[0.2em] text-fg-subtle' : PENCIL_AT_VALUE_END}
-					/>{value}</span
-				></span
-			>
+					/>{value}
+				</span>
+			</span>
 		{:else}
 			{#if value}
-				<span class="truncate {valueClass}" class:text-2xl={heading} class:font-semibold={heading}
-					>{value}</span
-				>
+				<span class="truncate {valueClass}" class:text-2xl={heading} class:font-semibold={heading}>
+					{value}
+				</span>
 			{:else}
 				<span class="text-fg-subtle">{emptyLabel}</span>
 			{/if}{#if pencil}<Icon name="rename" size={14} class="text-fg-subtle" />{:else}<Icon

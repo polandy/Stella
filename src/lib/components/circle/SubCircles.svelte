@@ -134,8 +134,10 @@
 			size="sm"
 			icon="subCircle"
 			onclick={() => (adding = true)}
-			data-testid="sub-circles-add-existing">{t('circles.sub.addExisting')}</Button
+			data-testid="sub-circles-add-existing"
 		>
+			{t('circles.sub.addExisting')}
+		</Button>
 	{/snippet}
 	{#snippet editor()}
 		<form
@@ -171,9 +173,9 @@
 			<ColourSwatches {colors} selected={suggestedColor} />
 			<div class="flex flex-wrap gap-2">
 				<Button variant="primary" size="sm">{t('circles.create')}</Button>
-				<Button size="sm" variant="ghost" type="button" onclick={() => (creating = false)}
-					>{t('common.cancel')}</Button
-				>
+				<Button size="sm" variant="ghost" type="button" onclick={() => (creating = false)}>
+					{t('common.cancel')}
+				</Button>
 			</div>
 		</form>
 	{/snippet}
@@ -235,11 +237,12 @@
 							icon="unlink"
 							onclick={() => detach(circle)}
 							data-testid="sub-circle-detach"
-							>{t('circles.sub.detach', { parent: parent.name })}</Button
 						>
-						<Button size="sm" variant="ghost" icon="forward" href="/circles/{circle.id}"
-							>{t('common.open')}</Button
-						>
+							{t('circles.sub.detach', { parent: parent.name })}
+						</Button>
+						<Button size="sm" variant="ghost" icon="forward" href="/circles/{circle.id}">
+							{t('common.open')}
+						</Button>
 					</div>
 				{/if}
 			</div>
@@ -255,9 +258,9 @@
 							<span class="absolute -translate-x-1/2" style="left: {tick.at}%">{tick.year}</span>
 						{/each}
 						{#if timeline.today !== null}
-							<span class="absolute -translate-x-1/2 text-fg-muted" style="left: {timeline.today}%"
-								>{t('circles.sub.today')}</span
-							>
+							<span class="absolute -translate-x-1/2 text-fg-muted" style="left: {timeline.today}%">
+								{t('circles.sub.today')}
+							</span>
 						{/if}
 					</span>
 				</div>

@@ -88,8 +88,8 @@
 	</div>
 	<div class="flex flex-wrap gap-2">
 		<Button variant="danger" size="sm">{t('circles.delete.submit', { name: circle.name })}</Button>
-		<Button variant="ghost" size="sm" type="button" data-keep onclick={onclose}
-			>{t('circles.delete.keep')}</Button
-		>
+		<Button variant="ghost" size="sm" type="button" data-keep onclick={onclose}>
+			{t('circles.delete.keep')}
+		</Button>
 	</div>
 </form>

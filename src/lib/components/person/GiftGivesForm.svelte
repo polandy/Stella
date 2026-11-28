@@ -95,9 +95,9 @@
 			</label>
 		</fieldset>
 		<span class="ml-auto flex gap-2">
-			<Button variant="ghost" size="sm" type="button" onclick={onCancel}
-				>{t('common.cancel')}</Button
-			>
+			<Button variant="ghost" size="sm" type="button" onclick={onCancel}>
+				{t('common.cancel')}
+			</Button>
 			<Button variant="primary" size="sm">{t('common.save')}</Button>
 		</span>
 	</div>

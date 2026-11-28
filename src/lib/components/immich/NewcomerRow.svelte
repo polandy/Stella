@@ -298,12 +298,12 @@
 			{@render openInImmich()}
 			<FormError message={error} variant="inline" />
 			<div class="flex flex-wrap justify-end gap-1">
-				<Button variant="ghost" size="sm" type="button" onclick={() => open('closed')}
-					>{t('common.cancel')}</Button
-				>
-				<Button variant="primary" size="sm" type="button" onclick={() => open('create')}
-					>{t('immich.new.createInstead')}</Button
-				>
+				<Button variant="ghost" size="sm" type="button" onclick={() => open('closed')}>
+					{t('common.cancel')}
+				</Button>
+				<Button variant="primary" size="sm" type="button" onclick={() => open('create')}>
+					{t('immich.new.createInstead')}
+				</Button>
 			</div>
 		</div>
 	{:else if step === 'create'}
@@ -376,9 +376,9 @@
 			<FormError message={error} variant="inline" />
 			<div class="flex flex-wrap items-center justify-end gap-1 sm:col-span-2">
 				{#if row.similar.length > 0}
-					<Button variant="ghost" size="sm" type="button" onclick={() => open('compare')}
-						>{t('immich.new.back')}</Button
-					>
+					<Button variant="ghost" size="sm" type="button" onclick={() => open('compare')}>
+						{t('immich.new.back')}
+					</Button>
 				{:else}
 					<span class="mr-auto flex flex-wrap items-center gap-x-4 gap-y-1">
 						<button
@@ -391,9 +391,9 @@
 						{@render openInImmich()}
 					</span>
 				{/if}
-				<Button variant="ghost" size="sm" type="button" onclick={() => open('closed')}
-					>{t('common.cancel')}</Button
-				>
+				<Button variant="ghost" size="sm" type="button" onclick={() => open('closed')}>
+					{t('common.cancel')}
+				</Button>
 				<Button variant="primary" size="sm">{t('immich.new.add')}</Button>
 			</div>
 		</form>
@@ -423,9 +423,9 @@
 			{/if}
 			<FormError message={error} variant="inline" />
 			<div class="flex flex-wrap justify-end gap-1">
-				<Button variant="ghost" size="sm" type="button" onclick={() => open('create')}
-					>{t('common.cancel')}</Button
-				>
+				<Button variant="ghost" size="sm" type="button" onclick={() => open('create')}>
+					{t('common.cancel')}
+				</Button>
 				<Button variant="primary" size="sm" disabled={pickedIds.length === 0}>
 					{confirmingReplace ? t('immich.new.replace') : t('immich.match.link')}
 				</Button>

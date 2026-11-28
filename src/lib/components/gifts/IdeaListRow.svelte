@@ -108,8 +108,8 @@
 					class="font-normal text-fg-muted"
 					data-testid="gift-value"
 				>
-					· {money.label(idea.value)}</span
-				>{/if}
+					· {money.label(idea.value)}
+				</span>{/if}
 		</p>
 		{#if idea.when}<WhenChip when={idea.when} state={idea.whenState} {today} />{/if}
 		{#if giver}<p class="text-sm text-fg-muted" data-testid="gift-giver-line">
@@ -132,11 +132,9 @@
 			<p class="text-sm whitespace-pre-line text-fg-muted">{idea.note}</p>
 		{/if}
 		<p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-fg-subtle">
-			<span
-				>{idea.mine
-					? t('gifts.notedByYou')
-					: t('gifts.notedBy', { name: idea.notedBy ?? '…' })}</span
-			>
+			<span>
+				{idea.mine ? t('gifts.notedByYou') : t('gifts.notedBy', { name: idea.notedBy ?? '…' })}
+			</span>
 			{#if idea.url}
 				<span aria-hidden="true">·</span>
 				<a

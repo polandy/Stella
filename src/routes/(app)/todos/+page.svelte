@@ -39,9 +39,9 @@
 		<h1 class="flex items-baseline gap-2 text-2xl font-semibold text-fg">
 			{t('todos.list.title')}
 			{#if open > 0}
-				<span class="text-sm font-normal text-fg-muted" data-testid="todo-list-open"
-					>{t('todos.list.open', { count: open })}</span
-				>
+				<span class="text-sm font-normal text-fg-muted" data-testid="todo-list-open">
+					{t('todos.list.open', { count: open })}
+				</span>
 			{/if}
 		</h1>
 		<p class="text-sm text-fg-muted">{t('todos.list.intro')}</p>

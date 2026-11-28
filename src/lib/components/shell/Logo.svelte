@@ -43,8 +43,10 @@
 			<span
 				style="font-size:{Math.round(
 					size * 0.92
-				)}px;font-weight:600;letter-spacing:-0.025em;color:var(--fg)">Stella</span
+				)}px;font-weight:600;letter-spacing:-0.025em;color:var(--fg)"
 			>
+				Stella
+			</span>
 			{#if tagline}
 				<span
 					class="uppercase"
@@ -52,8 +54,9 @@
 						9,
 						Math.round(size * 0.24)
 					)}px;letter-spacing:0.24em;font-weight:600;color:var(--fg-muted)"
-					>Your people, connected</span
 				>
+					Your people, connected
+				</span>
 			{/if}
 		</span>
 	{/if}

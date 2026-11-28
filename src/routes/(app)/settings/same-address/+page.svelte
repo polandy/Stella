@@ -114,9 +114,9 @@
 			title={t('settings.sameAddress.idle')}
 			hint={t('settings.sameAddress.idleHint')}
 		>
-			<Button variant="primary" icon="search" href="?check"
-				>{t('settings.sameAddress.check')}</Button
-			>
+			<Button variant="primary" icon="search" href="?check">
+				{t('settings.sameAddress.check')}
+			</Button>
 		</EmptyState>
 	{:else if open.length === 0}
 		<EmptyState
@@ -137,9 +137,9 @@
 					data-testid="same-address-finding"
 				>
 					<div class="flex items-start gap-3">
-						<span class="mt-0.5 text-primary" aria-hidden="true"
-							><Icon name="home" size={18} /></span
-						>
+						<span class="mt-0.5 text-primary" aria-hidden="true">
+							<Icon name="home" size={18} />
+						</span>
 						<div class="min-w-0 flex-1">
 							<p class="font-medium break-words text-fg">{finding.line}</p>
 							{#if finding.home}
@@ -156,9 +156,9 @@
 								<Avatar id={person.id} name={person.displayName} size={28} />
 								<!-- The spelling under the name: beside it, a phone cut the name short. -->
 								<span class="min-w-0 flex-1">
-									<a href="/contacts/{person.id}" class="block truncate text-fg hover:underline"
-										>{person.displayName}</a
-									>
+									<a href="/contacts/{person.id}" class="block truncate text-fg hover:underline">
+										{person.displayName}
+									</a>
 									<span class="block truncate text-xs text-fg-subtle">{person.line}</span>
 								</span>
 							</li>
@@ -171,9 +171,9 @@
 							use:enhance={hold(finding, 'decline')}
 						>
 							{@render answerFields(finding)}
-							<Button variant="ghost" size="sm" {disabled}
-								>{t('settings.sameAddress.notSame')}</Button
-							>
+							<Button variant="ghost" size="sm" {disabled}>
+								{t('settings.sameAddress.notSame')}
+							</Button>
 						</form>
 						<form method="POST" action="?/makeOneHome" use:enhance={hold(finding, 'accept')}>
 							{@render answerFields(finding)}
@@ -191,9 +191,9 @@
 
 	{#if data.checked && data.declined.length > 0}
 		<details class="rounded-app bg-card p-3 shadow-card" data-testid="same-address-declined">
-			<summary class="cursor-pointer text-sm font-medium text-fg-muted"
-				>{t('settings.sameAddress.declined', { count: data.declined.length })}</summary
-			>
+			<summary class="cursor-pointer text-sm font-medium text-fg-muted">
+				{t('settings.sameAddress.declined', { count: data.declined.length })}
+			</summary>
 			<ul class="mt-2 flex flex-col gap-2">
 				{#each data.declined as finding (finding.dismissedAs)}
 					<li class="flex items-center gap-3 text-sm">
@@ -203,9 +203,9 @@
 						</span>
 						<form method="POST" action="?/askAgainSameAddress" use:enhance>
 							<input type="hidden" name="key" value={finding.dismissedAs} />
-							<Button variant="ghost" size="sm" {disabled}
-								>{t('settings.sameAddress.askAgain')}</Button
-							>
+							<Button variant="ghost" size="sm" {disabled}>
+								{t('settings.sameAddress.askAgain')}
+							</Button>
 						</form>
 					</li>
 				{/each}

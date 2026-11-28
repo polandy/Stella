@@ -70,19 +70,20 @@
 	</span>
 	<div class="min-w-0">
 		<div class="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-fg-muted">
-			<b class="font-semibold {refused ? 'text-danger' : 'text-fg'}"
-				>{t((item.delivered ? DELIVERED_LABEL : LABEL)[item.state])}</b
-			>
-			{#if photoCount}<span class="inline-flex items-center gap-1 text-[11px] text-fg-subtle"
-					><Icon name="photo" size={11} />{t('home.outbox.photoCount', {
+			<b class="font-semibold {refused ? 'text-danger' : 'text-fg'}">
+				{t((item.delivered ? DELIVERED_LABEL : LABEL)[item.state])}
+			</b>
+			{#if photoCount}<span class="inline-flex items-center gap-1 text-[11px] text-fg-subtle">
+					<Icon name="photo" size={11} />{t('home.outbox.photoCount', {
 						count: photoCount
-					})}</span
-				>{/if}
+					})}
+				</span>{/if}
 			{#if 'visibility' in item.command.payload && item.command.payload.visibility === 'private'}<span
 					class="inline-flex items-center gap-1 text-[11px] text-fg-subtle"
 					title={t('common.onlyYouSee')}
-					><Icon name="private" size={11} />{t('common.privateInline')}</span
-				>{/if}
+				>
+					<Icon name="private" size={11} />{t('common.privateInline')}
+				</span>{/if}
 			{@render meta?.()}
 		</div>
 		{@render children?.()}
@@ -100,20 +101,22 @@
 						onclick={() => {
 							confirming = false;
 							void outbox.discard(item.command.id);
-						}}>{t('home.outbox.discardConfirm')}</Button
+						}}
 					>
-					<Button variant="ghost" size="sm" onclick={() => (confirming = false)}
-						>{t('common.cancel')}</Button
-					>
+						{t('home.outbox.discardConfirm')}
+					</Button>
+					<Button variant="ghost" size="sm" onclick={() => (confirming = false)}>
+						{t('common.cancel')}
+					</Button>
 				{:else}
 					{#if editable}
-						<Button variant="secondary" size="sm" icon="write" href={editHref} onclick={onEdit}
-							>{t('home.outbox.edit')}</Button
-						>
+						<Button variant="secondary" size="sm" icon="write" href={editHref} onclick={onEdit}>
+							{t('home.outbox.edit')}
+						</Button>
 					{/if}
-					<Button variant="ghost" size="sm" icon="remove" onclick={() => (confirming = true)}
-						>{t('home.outbox.discard')}</Button
-					>
+					<Button variant="ghost" size="sm" icon="remove" onclick={() => (confirming = true)}>
+						{t('home.outbox.discard')}
+					</Button>
 				{/if}
 			</div>
 		{/if}

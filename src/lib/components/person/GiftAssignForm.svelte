@@ -108,8 +108,8 @@
 		<Button variant="ghost" size="sm" type="button" onclick={onCancel}>
 			{t('common.cancel')}
 		</Button>
-		<Button variant="primary" size="sm" disabled={giver.length === 0}
-			>{t('gifts.assign.save')}</Button
-		>
+		<Button variant="primary" size="sm" disabled={giver.length === 0}>
+			{t('gifts.assign.save')}
+		</Button>
 	</div>
 </form>

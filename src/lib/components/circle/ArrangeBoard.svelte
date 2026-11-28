@@ -270,8 +270,8 @@
 			)}<!-- Alt means nothing to a finger; Move/Copy above is its way (UX-17). --><span
 				class="hidden pointer-fine:inline"
 			>
-				· {t(mode === 'move' ? 'circles.arrange.hintAltMove' : 'circles.arrange.hintAltCopy')}</span
-			>
+				· {t(mode === 'move' ? 'circles.arrange.hintAltMove' : 'circles.arrange.hintAltCopy')}
+			</span>
 		</p>
 	</div>
 
@@ -391,8 +391,10 @@
 										{#if caption}
 											<span
 												class="block truncate text-xs {selected ? 'opacity-80' : 'text-fg-subtle'}"
-												data-testid="member-face-caption">{caption}</span
+												data-testid="member-face-caption"
 											>
+												{caption}
+											</span>
 										{/if}
 										{#if also.length}
 											<span

@@ -195,9 +195,9 @@
 					title={t('contacts.noMatch', { query })}
 					hint={t('contacts.noMatchHint')}
 				>
-					<Button variant="primary" icon="add" href={newPersonHref({ name: query })}
-						>{t('contacts.addNamed', { name: query.trim() })}</Button
-					>
+					<Button variant="primary" icon="add" href={newPersonHref({ name: query })}>
+						{t('contacts.addNamed', { name: query.trim() })}
+					</Button>
 				</EmptyState>
 			{/if}
 		</div>
@@ -240,11 +240,11 @@
 									/>
 									<span class="min-w-0">
 										<span class="flex items-center gap-1.5">
-											<span class="truncate font-medium text-fg"
-												>{contact.displayName}<FormerlyMark
+											<span class="truncate font-medium text-fg">
+												{contact.displayName}<FormerlyMark
 													name={foundByFormerName(contact, query)}
-												/><FoundByJobMark found={foundByJob(contact, query)} /></span
-											>
+												/><FoundByJobMark found={foundByJob(contact, query)} />
+											</span>
 											{#if contact.id === data.user.selfContactId}
 												<span
 													data-testid="self-marker"
@@ -259,8 +259,9 @@
 											{/if}
 										</span>
 										{#if contact.description}
-											<span class="block truncate text-sm text-fg-muted">{contact.description}</span
-											>
+											<span class="block truncate text-sm text-fg-muted">
+												{contact.description}
+											</span>
 										{/if}
 										<JobLine job={contact} />
 									</span>
@@ -268,9 +269,9 @@
 									     anything here would be claiming they were never written about. A row
 									     with nothing written yet stays quiet rather than ending in a dash. -->
 									{#if data.showArchived}
-										<span class="text-xs whitespace-nowrap text-fg-subtle"
-											>{t('contacts.archived')}</span
-										>
+										<span class="text-xs whitespace-nowrap text-fg-subtle">
+											{t('contacts.archived')}
+										</span>
 									{:else if since}
 										<span
 											class="text-xs whitespace-nowrap text-fg-subtle tabular-nums"

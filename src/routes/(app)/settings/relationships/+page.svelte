@@ -78,9 +78,9 @@
 	soon as its answers are sent, and would drop focus a second time.
 -->
 
-<svelte:head
-	><title>{t('common.pageTitle', { page: t('settings.relationships.title') })}</title></svelte:head
->
+<svelte:head>
+	<title>{t('common.pageTitle', { page: t('settings.relationships.title') })}</title>
+</svelte:head>
 
 <main
 	class="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 md:px-6 md:py-10"

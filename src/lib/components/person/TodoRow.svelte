@@ -125,8 +125,10 @@
 						type="button"
 						label={t('todos.recallTick', { title: todo.title })}
 						onclick={() => recallTick(keptTick.command.id)}
-						data-testid="todo-recall">{t('common.undo')}</Button
+						data-testid="todo-recall"
 					>
+						{t('common.undo')}
+					</Button>
 				</div>
 			{:else if !ticked}
 				<div class="flex shrink-0 items-center gap-1" data-todo-actions>

@@ -109,19 +109,21 @@
 								distinction={namesakes.get(row.person.id)!}
 							/>{/if}
 					</span>
-					{#if createdIds.has(row.person.id)}<span class="ml-auto text-xs text-fg-subtle"
-							>{t('composer.justCreated')}</span
-						>{/if}
+					{#if createdIds.has(row.person.id)}<span class="ml-auto text-xs text-fg-subtle">
+							{t('composer.justCreated')}
+						</span>{/if}
 				{:else}
 					<span
 						class="grid size-[22px] place-items-center rounded-full border border-dashed border-success text-success-text"
-						aria-hidden="true">+</span
+						aria-hidden="true"
 					>
-					<span class="font-semibold text-success-text"
-						>{row.another
+						+
+					</span>
+					<span class="font-semibold text-success-text">
+						{row.another
 							? t('composer.createAnother', { name: row.name })
-							: t('composer.create', { name: row.name })}</span
-					>
+							: t('composer.create', { name: row.name })}
+					</span>
 					<span class="ml-auto text-xs text-fg-subtle">{t('composer.newPerson')}</span>
 				{/if}
 			</button>

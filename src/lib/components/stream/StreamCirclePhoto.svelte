@@ -64,9 +64,9 @@
 		<b class="font-semibold text-fg">{who}</b>
 		<span>{t('home.stream.addedPhotoTo', { count })}</span>
 		<a {href} class="font-medium text-fg hover:underline">{item.circle.name}</a>
-		{#if t('home.stream.addedPhotoToAfter', { count })}<span
-				>{t('home.stream.addedPhotoToAfter', { count })}</span
-			>{/if}
+		{#if t('home.stream.addedPhotoToAfter', { count })}<span>
+				{t('home.stream.addedPhotoToAfter', { count })}
+			</span>{/if}
 		{#if isPrivate}<PrivateMark {veilId} class="text-[11px]" />{/if}
 		<StreamWhen {time} />
 	</div>
@@ -86,8 +86,9 @@
 			{#if count > SHOWN}
 				<span
 					class="grid size-16 place-items-center rounded-md bg-bg-sunken text-sm font-semibold text-fg-muted"
-					>+{count - SHOWN}</span
 				>
+					+{count - SHOWN}
+				</span>
 			{/if}
 		</div>
 	</Veil>

@@ -31,14 +31,16 @@
 		icon="import"
 		disabled={!reachability.reachable}
 		onclick={() => (open = true)}
-		data-testid="from-immich">{t('immich.library.fromImmich')}</Button
+		data-testid="from-immich"
 	>
+		{t('immich.library.fromImmich')}
+	</Button>
 	{#if !reachability.reachable}
 		<span class="text-fg-subtle">{t('immich.library.needsConnection')}</span>
 	{:else if count > 0}
-		<span class="text-fg-muted" data-testid="from-immich-count"
-			>{t('immich.library.ready', { count })}</span
-		>
+		<span class="text-fg-muted" data-testid="from-immich-count">
+			{t('immich.library.ready', { count })}
+		</span>
 	{/if}
 </div>
 <ImmichLibraryPicker bind:open {onadd} />

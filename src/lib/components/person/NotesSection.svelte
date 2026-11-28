@@ -217,9 +217,9 @@
 						{t('common.private')}
 					</label>
 				</fieldset>
-				<Button variant="primary" size="sm" class="ml-auto" disabled={noteUnclear}
-					>{editingNote ? t('common.save') : t('contact.notes.add')}</Button
-				>
+				<Button variant="primary" size="sm" class="ml-auto" disabled={noteUnclear}>
+					{editingNote ? t('common.save') : t('contact.notes.add')}
+				</Button>
 			</div>
 		</form>
 	{/snippet}

@@ -201,9 +201,9 @@
 			{@const count = matches && !matches.error ? tabCount(matches, which) : null}
 			{which === 'matching'
 				? t('immich.tabs.matching')
-				: t('immich.tabs.new')}{#if count !== null}<span class="tabular-nums"
-					>{` · ${shownCount(count)}`}</span
-				>{/if}
+				: t('immich.tabs.new')}{#if count !== null}<span class="tabular-nums">
+					{` · ${shownCount(count)}`}
+				</span>{/if}
 		{/snippet}
 	</Tabs>
 {/snippet}
@@ -376,9 +376,9 @@
 											/>
 											<span class="w-full truncate text-sm text-fg">{face.name}</span>
 											{#if photoLine(face.photoCount)}
-												<span class="text-xs text-fg-muted tabular-nums"
-													>{photoLine(face.photoCount)}</span
-												>
+												<span class="text-xs text-fg-muted tabular-nums">
+													{photoLine(face.photoCount)}
+												</span>
 											{/if}
 											<span class="text-xs font-medium text-link">{t('immich.match.link')}</span>
 										</button>
@@ -418,9 +418,9 @@
 						/>
 						<div class="min-w-0 flex-1">
 							<p class="truncate text-sm text-fg">
-								<a href="/contacts/{pair.contact.id}" class="font-medium hover:underline"
-									>{pair.contact.displayName}</a
-								>
+								<a href="/contacts/{pair.contact.id}" class="font-medium hover:underline">
+									{pair.contact.displayName}
+								</a>
 								· {pair.immichName
 									? t('immich.match.inImmich', { name: pair.immichName })
 									: t('immich.match.unnamedFace')}

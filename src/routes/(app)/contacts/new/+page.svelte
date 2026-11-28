@@ -213,9 +213,9 @@
 						     the radio keeps its own column and lines up with the other rows'. -->
 						<li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-sm">
 							<span class="flex flex-wrap items-baseline gap-x-3">
-								<a href="/contacts/{s.id}" class="font-medium text-fg hover:underline"
-									>{s.displayName}</a
-								>
+								<a href="/contacts/{s.id}" class="font-medium text-fg hover:underline">
+									{s.displayName}
+								</a>
 								<span class="text-fg-muted">{t(REASON_LABEL[s.reason])}</span>
 							</span>
 							<label class="flex items-center gap-1.5 text-fg-muted">
@@ -275,9 +275,9 @@
 			<summary
 				class="cursor-pointer list-none px-3 py-2 text-sm text-fg-muted [&::-webkit-details-marker]:hidden"
 			>
-				<span class="inline-block transition-transform group-open:rotate-90" aria-hidden="true"
-					>›</span
-				>
+				<span class="inline-block transition-transform group-open:rotate-90" aria-hidden="true">
+					›
+				</span>
 				{t('contacts.new.more')}
 			</summary>
 			<div class="flex flex-col gap-4 border-t border-border-subtle p-3">
@@ -328,8 +328,8 @@
 			<ShareSwitch bind:shared name="visibility" />
 		</div>
 
-		<Button variant="primary" class="mt-2"
-			>{data.isSelf ? t('contacts.new.selfSubmit') : t('nav.addPerson')}</Button
-		>
+		<Button variant="primary" class="mt-2">
+			{data.isSelf ? t('contacts.new.selfSubmit') : t('nav.addPerson')}
+		</Button>
 	</form>
 </main>

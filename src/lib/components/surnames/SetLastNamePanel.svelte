@@ -90,12 +90,14 @@
 				<Button
 					variant="primary"
 					size="sm"
-					disabled={disabled || !typed || plan.written.length === 0}>{t('surnames.set')}</Button
+					disabled={disabled || !typed || plan.written.length === 0}
 				>
+					{t('surnames.set')}
+				</Button>
 			{/if}
-			<Button variant="ghost" size="sm" type="button" onclick={oncancel}
-				>{t('common.cancel')}</Button
-			>
+			<Button variant="ghost" size="sm" type="button" onclick={oncancel}>
+				{t('common.cancel')}
+			</Button>
 		</div>
 	{:else}
 		<input type="hidden" name="lastName" value={typed} />
@@ -123,12 +125,12 @@
 			{/each}
 		</div>
 		<div class="flex gap-2">
-			<Button variant="primary" size="sm" disabled={disabled || plan.written.length === 0}
-				>{t('surnames.set')}</Button
-			>
-			<Button variant="ghost" size="sm" type="button" onclick={() => (confirming = false)}
-				>{t('surnames.back')}</Button
-			>
+			<Button variant="primary" size="sm" disabled={disabled || plan.written.length === 0}>
+				{t('surnames.set')}
+			</Button>
+			<Button variant="ghost" size="sm" type="button" onclick={() => (confirming = false)}>
+				{t('surnames.back')}
+			</Button>
 		</div>
 	{/if}
 </form>

@@ -86,8 +86,10 @@
 					aria-pressed={forUs}
 					onclick={toggleUs}
 					class="rounded-full border border-border bg-bg px-3 py-1 text-[0.8125rem] text-fg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:font-medium aria-pressed:text-primary"
-					data-testid="gift-record-for-us">{t('gifts.record.forUs')}</button
+					data-testid="gift-record-for-us"
 				>
+					{t('gifts.record.forUs')}
+				</button>
 			</div>
 			{#if !forUs}
 				<label for="{uid}-for" class="sr-only">{t('gifts.record.forSearch')}</label>

@@ -13,5 +13,6 @@
 		data-testid="found-by-job"
 		title={t('components.foundByJobHint')}
 		class="ml-1.5 rounded-full bg-primary-soft px-1.5 py-px align-[1px] text-[11px] font-semibold text-primary"
-		>{t('components.foundByJob')}</span
-	>{/if}
+	>
+		{t('components.foundByJob')}
+	</span>{/if}

@@ -51,8 +51,10 @@
 				<button
 					type="button"
 					class="font-medium text-primary underline-offset-2 hover:underline"
-					onclick={() => occasion.on && onRecord(occasion.on)}>{t('gifts.record.overLink')}</button
+					onclick={() => occasion.on && onRecord(occasion.on)}
 				>
+					{t('gifts.record.overLink')}
+				</button>
 			</p>
 		{/if}
 		{#each occasion.recipients as recipient (recipient.contactId)}
@@ -67,8 +69,9 @@
 					<a
 						href={contactSectionPath(recipient.contactId, 'gifts')}
 						class="min-w-0 flex-1 font-medium break-words text-fg hover:underline"
-						>{recipient.contactName}</a
 					>
+						{recipient.contactName}
+					</a>
 					<span class="shrink-0 text-xs text-fg-muted tabular-nums">
 						{t('gifts.byOccasion.tally', recipient.tally)}
 					</span>

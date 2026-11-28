@@ -28,8 +28,9 @@
 				style={accentChipStyle(tagAccent(tag.name))}
 			>
 				#{tag.name}
-				{#if tag.isNew}<span class="font-normal text-fg-muted">· {t('composer.newTagShort')}</span
-					>{/if}
+				{#if tag.isNew}<span class="font-normal text-fg-muted">
+						· {t('composer.newTagShort')}
+					</span>{/if}
 			</span>
 		{/each}
 	{:else}

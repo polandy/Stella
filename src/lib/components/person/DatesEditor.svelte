@@ -162,9 +162,9 @@
 			{#if estimate}
 				{@const age = c.isDeceased ? null : estimatedAge(estimate, today)}
 				<li class="flex items-center gap-3">
-					<span class="w-24 shrink-0 text-fg-subtle"
-						>{age === null ? t('contact.facts.born') : t('contact.facts.ageEstimate')}</span
-					>
+					<span class="w-24 shrink-0 text-fg-subtle">
+						{age === null ? t('contact.facts.born') : t('contact.facts.ageEstimate')}
+					</span>
 					<span class="flex-1 truncate text-fg">
 						{age === null
 							? t('contact.around', { year: estimate })

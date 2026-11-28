@@ -51,9 +51,9 @@
 	);
 </script>
 
-<svelte:head
-	><title>{t('common.pageTitle', { page: t('relationshipTypes.title') })}</title></svelte:head
->
+<svelte:head>
+	<title>{t('common.pageTitle', { page: t('relationshipTypes.title') })}</title>
+</svelte:head>
 
 <main class="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex flex-col gap-1">
@@ -160,9 +160,9 @@
 									</div>
 									{#if !type.symmetric}
 										<label class="flex flex-col gap-1">
-											<span class="text-xs text-fg-muted"
-												>{t('relationshipTypes.fromOtherSide')}</span
-											>
+											<span class="text-xs text-fg-muted">
+												{t('relationshipTypes.fromOtherSide')}
+											</span>
 											<input name="reverseLabel" value={type.reverseLabel} class={INPUT} required />
 										</label>
 									{/if}

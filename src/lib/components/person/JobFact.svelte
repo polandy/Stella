@@ -47,20 +47,22 @@
 			triggerClass="block max-w-full text-left after:absolute after:inset-0 after:rounded-control"
 		>
 			{#if slot}
-				<span class="sr-only"
-					>{t('contact.identity.addThings', {
+				<span class="sr-only">
+					{t('contact.identity.addThings', {
 						things: t('contact.identity.missing.job')
-					})}</span
-				><span class="inline-flex items-center gap-1 text-fg-subtle" aria-hidden="true"
-					><Icon name="add" size={14} />{t('common.add')}</span
-				>
+					})}
+				</span><span class="inline-flex items-center gap-1 text-fg-subtle" aria-hidden="true">
+					<Icon name="add" size={14} />{t('common.add')}
+				</span>
 			{:else}
-				<span class="sr-only">{t('contact.job.edit')}: </span><span class={VALUE_WITH_PENCIL}
-					><Icon name="rename" size={12} class={PENCIL_AT_VALUE_END} /><span
+				<span class="sr-only">{t('contact.job.edit')}: </span><span class={VALUE_WITH_PENCIL}>
+					<Icon name="rename" size={12} class={PENCIL_AT_VALUE_END} /><span
 						class="wrap-break-word"
-						data-testid="person-job">{jobLine}</span
-					></span
-				>
+						data-testid="person-job"
+					>
+						{jobLine}
+					</span>
+				</span>
 			{/if}
 		</JobEdit>
 	</dd>

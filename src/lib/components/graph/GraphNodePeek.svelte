@@ -116,13 +116,14 @@
 				label={t('graph.peek.expand')}
 				disabled={node.kind === 'circle' && roleOptions.length > 0 && chosenRoles.size === 0}
 				onclick={() => onExpand(node.id)}
-				>{@render worded('graph.peek.expand', 'graph.peek.expandShort')}</Button
 			>
+				{@render worded('graph.peek.expand', 'graph.peek.expandShort')}
+			</Button>
 		{:else if fullGraphHref && !withinReach}
 			<!-- The map ends here, so the honest offer is the one place that goes further. -->
-			<Button icon="graph" size="adaptive" href={fullGraphHref(node.id)}
-				>{t('graph.openInGraph')}</Button
-			>
+			<Button icon="graph" size="adaptive" href={fullGraphHref(node.id)}>
+				{t('graph.openInGraph')}
+			</Button>
 		{/if}
 		{#if node.kind === 'person'}
 			<Button
@@ -130,16 +131,18 @@
 				size="adaptive"
 				label={t('graph.peek.openProfile')}
 				href="/contacts/{node.id}"
-				>{@render worded('graph.peek.openProfile', 'graph.peek.openProfileShort')}</Button
 			>
+				{@render worded('graph.peek.openProfile', 'graph.peek.openProfileShort')}
+			</Button>
 		{:else if node.kind === 'circle'}
 			<Button
 				variant="primary"
 				size="adaptive"
 				label={t('graph.peek.openCircle')}
 				href="/circles/{node.id}"
-				>{@render worded('graph.peek.openCircle', 'graph.peek.openCircleShort')}</Button
 			>
+				{@render worded('graph.peek.openCircle', 'graph.peek.openCircleShort')}
+			</Button>
 		{/if}
 	</div>
 	<!-- The general tip and "all shown" are left out of the strip; that the map ends here is

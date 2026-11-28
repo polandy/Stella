@@ -185,9 +185,9 @@
 			class="mb-2"
 		>
 			{#snippet content(which)}
-				{t(`plans.tab.${which}`)}{#if counts[which] > 0}<span class="tabular-nums"
-						>{` · ${counts[which]}`}</span
-					>{/if}
+				{t(`plans.tab.${which}`)}{#if counts[which] > 0}<span class="tabular-nums">
+						{` · ${counts[which]}`}
+					</span>{/if}
 			{/snippet}
 		</Tabs>
 

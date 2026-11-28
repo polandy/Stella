@@ -117,9 +117,9 @@
 			{#each keptEntries as item (item.command.id)}
 				<li>
 					<KeptItem {item}>
-						{#snippet meta()}<span
-								>· {dayHeading(i18n, item.command.payload.entryDate, data.today)}</span
-							>{/snippet}
+						{#snippet meta()}<span>
+								· {dayHeading(i18n, item.command.payload.entryDate, data.today)}
+							</span>{/snippet}
 						{#if item.command.payload.title}<p class="mt-1 font-medium text-fg">
 								{item.command.payload.title}
 							</p>{/if}
@@ -172,9 +172,9 @@
 		>
 			<!-- With the form already open above, a second way to open it would only distract. -->
 			{#if !showForm}
-				<Button variant="primary" icon="write" type="button" onclick={() => (composing = true)}
-					>{t('journal.empty.write')}</Button
-				>
+				<Button variant="primary" icon="write" type="button" onclick={() => (composing = true)}>
+					{t('journal.empty.write')}
+				</Button>
 			{/if}
 		</EmptyState>
 	{/if}

@@ -42,8 +42,10 @@
 					<button
 						type="button"
 						class="rounded-control px-1.5 py-1 text-primary hover:bg-card-hover"
-						onclick={() => onpick(crumb)}>{label(crumb)}</button
+						onclick={() => onpick(crumb)}
 					>
+						{label(crumb)}
+					</button>
 				{/if}
 			</li>
 		{/each}

@@ -83,9 +83,9 @@
 							</span>
 						{/if}
 						<span class="truncate px-1 text-sm font-semibold">{album.name}</span>
-						<span class="truncate px-1 text-xs text-fg-muted tabular-nums"
-							>{about(album.count)} · {albumRange(album.from, album.to, i18n.intlLocale)}</span
-						>
+						<span class="truncate px-1 text-xs text-fg-muted tabular-nums">
+							{about(album.count)} · {albumRange(album.from, album.to, i18n.intlLocale)}
+						</span>
 					</button>
 				</li>
 			{/each}

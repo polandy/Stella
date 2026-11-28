@@ -107,11 +107,11 @@
 							size={22}
 						/>
 						<span class="min-w-0">
-							<span class="block truncate"
-								>{person.displayName}<FormerlyMark
+							<span class="block truncate">
+								{person.displayName}<FormerlyMark
 									name={foundByFormerName(person, query)}
-								/><FoundByJobMark found={foundByJob(person, query)} /></span
-							>
+								/><FoundByJobMark found={foundByJob(person, query)} />
+							</span>
 							{#if namesakeLine}<NamesakeLine distinction={namesakeLine} />{/if}
 							<JobLine job={person} small />
 						</span>

@@ -113,18 +113,19 @@
 					{#if birthday?.kind === 'day'}
 						<!-- The age never splits from its "·", so the line breaks before it (UX-02). -->
 						{dayLabel(i18n, birthday.date)}
-						{#if birthday.age !== null}<span class="whitespace-nowrap text-fg-subtle"
-								>· {t('contact.facts.age', { age: birthday.age })}</span
-							>{:else if birthday.estimatedAge !== null}<span
+						{#if birthday.age !== null}<span class="whitespace-nowrap text-fg-subtle">
+								· {t('contact.facts.age', { age: birthday.age })}
+							</span>{:else if birthday.estimatedAge !== null}<span
 								class="whitespace-nowrap text-fg-subtle"
-								>· {t('contact.facts.estimatedAge', { age: birthday.estimatedAge })}</span
-							>{/if}
+							>
+								· {t('contact.facts.estimatedAge', { age: birthday.estimatedAge })}
+							</span>{/if}
 					{:else if birthday?.kind === 'estimate' && birthday.age !== null}
 						<!-- The age is what was asked; the year it works out to stays quiet beside it. -->
 						{t('contact.facts.estimatedAge', { age: birthday.age })}
-						<span class="whitespace-nowrap text-fg-subtle"
-							>· {t('contact.around', { year: birthday.year })}</span
-						>
+						<span class="whitespace-nowrap text-fg-subtle">
+							· {t('contact.around', { year: birthday.year })}
+						</span>
 					{:else if birthday?.kind === 'estimate'}
 						{t('contact.around', { year: birthday.year })}
 					{/if}
@@ -146,9 +147,9 @@
 			{#each otherDates as date (date.id)}
 				{#snippet dateValue()}
 					{dayLabel(i18n, date.date)}
-					{#if date.years !== null}<span class="whitespace-nowrap text-fg-subtle"
-							>· {t('contact.facts.age', { age: date.years })}</span
-						>{/if}
+					{#if date.years !== null}<span class="whitespace-nowrap text-fg-subtle">
+							· {t('contact.facts.age', { age: date.years })}
+						</span>{/if}
 				{/snippet}
 				<FactCell
 					label={date.label ?? dateKindLabel(date.kind)}
@@ -179,8 +180,10 @@
 						rel="noreferrer noopener"
 						class="ml-2 text-xs text-link hover:underline"
 						data-map-link
-						aria-label={t('contact.facts.mapOf', { address: line })}>{t('contact.facts.map')}</a
+						aria-label={t('contact.facts.mapOf', { address: line })}
 					>
+						{t('contact.facts.map')}
+					</a>
 				{/snippet}
 				{#snippet addressValue()}
 					<!-- Lines broken inline rather than as blocks, so the pencil can follow the last. -->
@@ -194,11 +197,11 @@
 				{/snippet}
 				{#snippet livesWith()}
 					{#each sharedHomes as home (home.id)}
-						<span class="block" data-lives-with={home.id}
-							>{#if sharedHomes.length > 1}<span class="text-xs text-fg-muted"
-									>{home.label ?? oneLine(home.value)}:
-								</span>{/if}<LivesWith housemates={home.livesWith} /></span
-						>
+						<span class="block" data-lives-with={home.id}>
+							{#if sharedHomes.length > 1}<span class="text-xs text-fg-muted">
+									{home.label ?? oneLine(home.value)}:
+								</span>{/if}<LivesWith housemates={home.livesWith} />
+						</span>
 					{/each}
 				{/snippet}
 				<FactCell

@@ -33,8 +33,10 @@
 					: 'border-border bg-card text-fg-muted hover:bg-card-hover'}"
 				aria-current={current === week.week ? 'true' : undefined}
 				aria-label={t('immich.library.jumpToWeek', { week: week.week })}
-				onclick={() => onpick(week)}>{t('immich.library.week', { week: week.week })}</button
+				onclick={() => onpick(week)}
 			>
+				{t('immich.library.week', { week: week.week })}
+			</button>
 		</li>
 	{/each}
 </ul>

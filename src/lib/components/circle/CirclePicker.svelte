@@ -118,9 +118,9 @@
 				<h2 id={titleId} class="text-base font-semibold">{title}</h2>
 				<p class="text-sm text-fg-muted">{subtitle}</p>
 			</div>
-			<Button type="button" variant="ghost" size="sm" onclick={() => dialog?.close()}
-				>{t('common.close')}</Button
-			>
+			<Button type="button" variant="ghost" size="sm" onclick={() => dialog?.close()}>
+				{t('common.close')}
+			</Button>
 		</div>
 
 		<input
@@ -167,16 +167,16 @@
 						<span class="min-w-0 flex-1">
 							<span class="block truncate {row.block ? '' : 'font-medium'}">{row.name}</span>
 							{#if searching && row.path.length > 0}
-								<span class="block truncate text-xs text-fg-subtle"
-									>{t('circles.parent.path', { path: row.path.join(' › ') })}</span
-								>
+								<span class="block truncate text-xs text-fg-subtle">
+									{t('circles.parent.path', { path: row.path.join(' › ') })}
+								</span>
 							{/if}
 							{#if row.block}
 								<span class="block text-xs">{reason(row.block)}</span>
 							{:else if row.movesFrom}
-								<span class="block text-xs text-fg-subtle"
-									>{t('circles.picker.movesFrom', { name: row.movesFrom })}</span
-								>
+								<span class="block text-xs text-fg-subtle">
+									{t('circles.picker.movesFrom', { name: row.movesFrom })}
+								</span>
 							{/if}
 						</span>
 						{#if row.checked}<Icon name="done" size={16} class="text-primary" />{/if}

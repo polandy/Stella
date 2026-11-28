@@ -17,9 +17,9 @@
 	const t = useI18n().t;
 </script>
 
-<svelte:head
-	><title>{t('common.pageTitle', { page: t('journal.tags.listTitle') })}</title></svelte:head
->
+<svelte:head>
+	<title>{t('common.pageTitle', { page: t('journal.tags.listTitle') })}</title>
+</svelte:head>
 
 <main class="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex flex-col gap-1">

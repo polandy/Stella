@@ -140,8 +140,9 @@
 	);
 </script>
 
-<svelte:head><title>{t('common.pageTitle', { page: t('gifts.several.title') })}</title></svelte:head
->
+<svelte:head>
+	<title>{t('common.pageTitle', { page: t('gifts.several.title') })}</title>
+</svelte:head>
 
 <main class="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex items-center gap-2">
@@ -260,11 +261,11 @@
 
 		<div class="flex flex-col gap-3 rounded-app bg-card px-4 py-3 text-sm shadow-card">
 			<p data-testid="group-summary">
-				<span class="font-medium text-fg"
-					>{summary.missing.length
+				<span class="font-medium text-fg">
+					{summary.missing.length
 						? t('gifts.several.forOf', { chosen: summary.chosen, total })
-						: t('gifts.several.for', { chosen: summary.chosen })}</span
-				>{#if missingText}<span class="text-fg-muted"> – {missingText}</span>{/if}
+						: t('gifts.several.for', { chosen: summary.chosen })}
+				</span>{#if missingText}<span class="text-fg-muted"> – {missingText}</span>{/if}
 			</p>
 			<div class="flex flex-wrap items-center gap-4">
 				<fieldset class="flex flex-wrap items-center gap-4">
@@ -290,9 +291,9 @@
 				</fieldset>
 				<span class="ml-auto flex gap-2">
 					<Button variant="ghost" size="sm" href={back}>{t('common.cancel')}</Button>
-					<Button variant="primary" size="sm" disabled={!title.trim() || summary.chosen === 0}
-						>{t('common.save')}</Button
-					>
+					<Button variant="primary" size="sm" disabled={!title.trim() || summary.chosen === 0}>
+						{t('common.save')}
+					</Button>
 				</span>
 			</div>
 		</div>

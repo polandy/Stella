@@ -102,23 +102,24 @@
 				<span
 					class="relative h-6 w-10 rounded-full bg-border transition-colors duration-(--motion-fade) ease-standard peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring"
 					aria-hidden="true"
-					><span
-						class="absolute top-0.5 left-0.5 size-5 rounded-full bg-card shadow-card transition-transform duration-(--motion-fade) ease-standard group-has-checked/blur:translate-x-4"
-					></span></span
 				>
+					<span
+						class="absolute top-0.5 left-0.5 size-5 rounded-full bg-card shadow-card transition-transform duration-(--motion-fade) ease-standard group-has-checked/blur:translate-x-4"
+					></span>
+				</span>
 			</span>
 		</form>
 
 		{#if on}
 			<div class="flex flex-col gap-2 border-t border-border pt-4" data-testid="device-unlock">
 				<p class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-fg">
-					<span class="inline-flex items-center gap-2"
-						><Icon name="deviceUnlock" size={15} />{t('privacy.unlock.heading')}</span
-					>
+					<span class="inline-flex items-center gap-2">
+						<Icon name="deviceUnlock" size={15} />{t('privacy.unlock.heading')}
+					</span>
 					{#if device.status === 'set-up'}
-						<span class="inline-flex items-center gap-1 text-xs font-semibold text-success-text"
-							><Icon name="done" size={12} />{t('privacy.unlock.setUpMark')}</span
-						>
+						<span class="inline-flex items-center gap-1 text-xs font-semibold text-success-text">
+							<Icon name="done" size={12} />{t('privacy.unlock.setUpMark')}
+						</span>
 					{/if}
 				</p>
 				{#if device.status === 'set-up'}
@@ -139,34 +140,34 @@
 							<p class="font-semibold text-fg">{t('privacy.unlock.forgetHeading')}</p>
 							{#each FORGET_LINES as line (line.icon)}
 								<p class="flex items-start gap-2 text-fg-muted">
-									<span class="mt-0.5 shrink-0" aria-hidden="true"
-										><Icon name={line.icon} size={14} /></span
-									>
+									<span class="mt-0.5 shrink-0" aria-hidden="true">
+										<Icon name={line.icon} size={14} />
+									</span>
 									<span>{t(line.key)}</span>
 								</p>
 							{/each}
 							<div class="mt-1 flex flex-wrap gap-2">
-								<Button variant="danger" size="sm" onclick={forget}
-									>{t('privacy.unlock.forgetConfirm')}</Button
-								>
-								<Button variant="ghost" size="sm" data-keep onclick={() => (forgetting = false)}
-									>{t('privacy.unlock.keep')}</Button
-								>
+								<Button variant="danger" size="sm" onclick={forget}>
+									{t('privacy.unlock.forgetConfirm')}
+								</Button>
+								<Button variant="ghost" size="sm" data-keep onclick={() => (forgetting = false)}>
+									{t('privacy.unlock.keep')}
+								</Button>
 							</div>
 						</div>
 					{:else}
 						<div>
-							<Button variant="ghost" size="sm" onclick={() => (forgetting = true)}
-								>{t('privacy.unlock.forget')}</Button
-							>
+							<Button variant="ghost" size="sm" onclick={() => (forgetting = true)}>
+								{t('privacy.unlock.forget')}
+							</Button>
 						</div>
 					{/if}
 				{:else if device.status === 'none'}
 					<p class="text-sm text-fg-muted">{t('privacy.unlock.none')}</p>
 					<div>
-						<Button icon="deviceUnlock" disabled={busy} onclick={setUp}
-							>{t('privacy.unlock.setUp')}</Button
-						>
+						<Button icon="deviceUnlock" disabled={busy} onclick={setUp}>
+							{t('privacy.unlock.setUp')}
+						</Button>
 					</div>
 				{:else if device.status === 'unsupported'}
 					<p class="text-sm text-fg-muted">{t('privacy.unlock.unsupported')}</p>

@@ -288,9 +288,9 @@
 							/>
 						</span>
 						<span class="flex min-w-0 flex-col">
-							<span class="line-clamp-2 leading-tight break-words text-fg-muted"
-								>{kin.displayName}</span
-							>
+							<span class="line-clamp-2 leading-tight break-words text-fg-muted">
+								{kin.displayName}
+							</span>
 							<span
 								id="kin-tile-{kin.personId}"
 								class="truncate text-xs text-fg-subtle"

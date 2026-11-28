@@ -230,9 +230,9 @@
 			<!-- On Home the trail would be "Home" alone, which the tab bar and sidebar already say;
 			     a phone, which has no sidebar, shows the logo there instead. -->
 			{#if crumbs.length <= 1}
-				<a href="/" class="flex items-center md:hidden" aria-label={t('nav.stellaHome')}
-					><Logo size={26} wordmark welcomeTarget /></a
-				>
+				<a href="/" class="flex items-center md:hidden" aria-label={t('nav.stellaHome')}>
+					<Logo size={26} wordmark welcomeTarget />
+				</a>
 			{:else}
 				<!-- A phone shows only the way back: the page's own name is its card's headline, and the
 				     whole trail would wrap a long one onto a second line (docs/dev/05 §5.4). -->
@@ -242,8 +242,9 @@
 						href={parent.href}
 						class="-ml-1 flex min-w-0 items-center gap-0.5 rounded-control py-1 pr-1 text-fg-muted hover:text-fg"
 						data-testid="back-crumb"
-						><Icon name="back" size={16} /><span class="truncate">{parent.label}</span></a
 					>
+						<Icon name="back" size={16} /><span class="truncate">{parent.label}</span>
+					</a>
 				</nav>
 				<nav
 					aria-label={t('nav.breadcrumb')}
@@ -279,9 +280,9 @@
 					<!-- The same words as the button's name, so a voice command can say what it reads
 					     (WCAG 2.5.3); the name stays for widths where the words are hidden. -->
 					<span class="hidden lg:inline">{t('nav.search')}</span>
-					<kbd class="hidden rounded border border-border px-1 text-[10px] font-medium lg:inline"
-						>⌘K</kbd
-					>
+					<kbd class="hidden rounded border border-border px-1 text-[10px] font-medium lg:inline">
+						⌘K
+					</kbd>
 				</button>
 				<!-- Secondary, not primary: the one filled action on a screen is the page's own — the
 				     pencil on Home, *Write a moment* on a person (docs/dev/05 §5.1, §5.4). -->
@@ -296,14 +297,9 @@
 					</Button>
 				{/if}
 				<!-- Wrapped: the button's own display rule would outrank a utility on the element. -->
-				<span class="md:hidden"
-					><Button
-						variant="ghost"
-						icon="settings"
-						href="/settings"
-						label={t('nav.settings')}
-					/></span
-				>
+				<span class="md:hidden">
+					<Button variant="ghost" icon="settings" href="/settings" label={t('nav.settings')} />
+				</span>
 			</div>
 		</header>
 

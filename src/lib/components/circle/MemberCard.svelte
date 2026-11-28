@@ -42,16 +42,16 @@
 {#snippet name(link: boolean)}
 	<span class="flex min-w-0 flex-1 flex-col">
 		{#if link}
-			<a href="/contacts/{m.contactId}" class="truncate font-medium text-fg hover:underline"
-				>{m.displayName}</a
-			>
+			<a href="/contacts/{m.contactId}" class="truncate font-medium text-fg hover:underline">
+				{m.displayName}
+			</a>
 		{:else}
 			<span class="truncate font-medium text-fg">{m.displayName}</span>
 		{/if}
 		{#if caption}
-			<span class="truncate text-xs text-fg-subtle" data-testid="member-face-caption"
-				>{caption}</span
-			>
+			<span class="truncate text-xs text-fg-subtle" data-testid="member-face-caption">
+				{caption}
+			</span>
 		{/if}
 	</span>
 {/snippet}

@@ -33,8 +33,10 @@
 >
 	<span
 		class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"
-		aria-hidden="true"><Icon name={icon} size={18} /></span
+		aria-hidden="true"
 	>
+		<Icon name={icon} size={18} />
+	</span>
 	<span class="min-w-0 flex-1">
 		<span class="block font-medium text-fg">{title}</span>
 		{#if typeof blurb === 'string'}

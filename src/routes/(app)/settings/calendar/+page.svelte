@@ -49,9 +49,9 @@
 	};
 </script>
 
-<svelte:head
-	><title>{t('common.pageTitle', { page: t('settings.calendar.title') })}</title></svelte:head
->
+<svelte:head>
+	<title>{t('common.pageTitle', { page: t('settings.calendar.title') })}</title>
+</svelte:head>
 
 <main class="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex flex-col gap-1">
@@ -70,8 +70,9 @@
 				<code
 					bind:this={linkText}
 					class="min-w-0 flex-1 rounded-control bg-bg px-3 py-2 text-sm break-all text-fg"
-					>{created}</code
 				>
+					{created}
+				</code>
 				<Button type="button" size="sm" onclick={() => copy(created)}>
 					{t(
 						copied === 'yes'
@@ -83,9 +84,9 @@
 				</Button>
 			</div>
 			<div class="flex flex-col gap-2">
-				<span class="text-sm font-medium text-fg-muted" id="calendar-apps"
-					>{t('settings.calendar.addTo')}</span
-				>
+				<span class="text-sm font-medium text-fg-muted" id="calendar-apps">
+					{t('settings.calendar.addTo')}
+				</span>
 				<div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="calendar-apps">
 					{#each APPS as id (id)}
 						<button
@@ -142,9 +143,9 @@
 				data-testid="calendar-link"
 			>
 				<div class="flex items-start gap-3 text-sm">
-					<span class="mt-0.5 text-fg-subtle" aria-hidden="true"
-						><Icon name="calendar" size={16} /></span
-					>
+					<span class="mt-0.5 text-fg-subtle" aria-hidden="true">
+						<Icon name="calendar" size={16} />
+					</span>
 					<span class="flex flex-col gap-0.5">
 						<span class="font-medium text-fg">{t('settings.calendar.link')}</span>
 						<span class="text-fg-subtle">
@@ -164,15 +165,19 @@
 							variant="secondary"
 							size="sm"
 							aria-expanded="false"
-							onclick={() => (confirming = 'replace')}>{t('settings.calendar.replace')}</Button
+							onclick={() => (confirming = 'replace')}
 						>
+							{t('settings.calendar.replace')}
+						</Button>
 						<Button
 							type="button"
 							variant="ghost"
 							size="sm"
 							aria-expanded="false"
-							onclick={() => (confirming = 'revoke')}>{t('settings.calendar.revoke')}</Button
+							onclick={() => (confirming = 'revoke')}
 						>
+							{t('settings.calendar.revoke')}
+						</Button>
 					</div>
 					<p class="text-sm text-fg-subtle">{t('settings.calendar.lost')}</p>
 				{:else}
@@ -195,11 +200,11 @@
 							};
 						}}
 					>
-						<strong class="text-sm text-fg"
-							>{replace
+						<strong class="text-sm text-fg">
+							{replace
 								? t('settings.calendar.confirmReplace.heading')
-								: t('settings.calendar.confirmRevoke.heading')}</strong
-						>
+								: t('settings.calendar.confirmRevoke.heading')}
+						</strong>
 						<p class="text-sm text-fg-muted">
 							{replace
 								? t('settings.calendar.confirmReplace.body')
@@ -217,8 +222,10 @@
 								variant="secondary"
 								size="sm"
 								autofocus
-								onclick={() => (confirming = null)}>{t('settings.calendar.keep')}</Button
+								onclick={() => (confirming = null)}
 							>
+								{t('settings.calendar.keep')}
+							</Button>
 						</div>
 					</form>
 				{/if}

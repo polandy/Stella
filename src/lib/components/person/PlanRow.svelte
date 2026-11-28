@@ -136,11 +136,9 @@
 						</span>
 						<span aria-hidden="true">·</span>
 					{/if}
-					<span
-						>{plan.mine
-							? t('plans.notedByYou')
-							: t('plans.notedBy', { name: plan.notedBy ?? '…' })}</span
-					>
+					<span>
+						{plan.mine ? t('plans.notedByYou') : t('plans.notedBy', { name: plan.notedBy ?? '…' })}
+					</span>
 					{#if plan.url}
 						<span aria-hidden="true">·</span>
 						<a
@@ -177,8 +175,10 @@
 								icon="journal"
 								href={journalEntryPath(contactId, plan.momentId)}
 								label={t('plans.momentLabel', { title: plan.title })}
-								data-testid="plan-moment">{t('plans.moment')}</Button
+								data-testid="plan-moment"
 							>
+								{t('plans.moment')}
+							</Button>
 						{:else}
 							<Button
 								variant="secondary"
@@ -187,8 +187,10 @@
 								type="button"
 								label={t('plans.writeMomentLabel', { title: plan.title })}
 								onclick={() => writeMoment(plan.id)}
-								data-testid="plan-write-moment">{t('plans.writeMoment')}</Button
+								data-testid="plan-write-moment"
 							>
+								{t('plans.writeMoment')}
+							</Button>
 						{/if}
 						<form method="POST" action="?/againPlan" use:enhance={noted}>
 							<input type="hidden" name="planId" value={plan.id} />
@@ -196,8 +198,10 @@
 								variant="ghost"
 								size="sm"
 								label={t('plans.againLabel', { title: plan.title })}
-								data-testid="plan-again">{t('plans.again')}</Button
+								data-testid="plan-again"
 							>
+								{t('plans.again')}
+							</Button>
 						</form>
 					</div>
 				{/if}
@@ -213,8 +217,10 @@
 									variant="ghost"
 									size="sm"
 									label={t('plans.unbookLabel', { title: plan.title })}
-									data-testid="plan-unbook">{t('plans.unbook')}</Button
+									data-testid="plan-unbook"
 								>
+									{t('plans.unbook')}
+								</Button>
 							</form>
 						{/if}
 					</div>
@@ -228,8 +234,10 @@
 							variant="ghost"
 							size="sm"
 							label={t('plans.reopen', { title: plan.title })}
-							data-testid="plan-reopen">{t('plans.notDone')}</Button
+							data-testid="plan-reopen"
 						>
+							{t('plans.notDone')}
+						</Button>
 					</form>
 				{:else if !kept}
 					<Button

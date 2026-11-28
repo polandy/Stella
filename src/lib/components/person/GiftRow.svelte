@@ -165,8 +165,8 @@
 								class="font-normal text-fg-muted"
 								data-testid="gift-value"
 							>
-								· {money.label(gift.value)}</span
-							>{/if}
+								· {money.label(gift.value)}
+							</span>{/if}
 					</p>
 					{#if when}<p class="text-sm text-fg-muted">{when}</p>{/if}
 					{#if giver}<p class="text-sm text-fg-muted" data-testid="gift-giver-line">
@@ -201,11 +201,11 @@
 						<p class="text-sm whitespace-pre-line text-fg-muted">{gift.note}</p>
 					{/if}
 					<p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-fg-subtle">
-						<span
-							>{gift.mine
+						<span>
+							{gift.mine
 								? t('gifts.notedByYou')
-								: t('gifts.notedBy', { name: gift.notedBy ?? '…' })}</span
-						>
+								: t('gifts.notedBy', { name: gift.notedBy ?? '…' })}
+						</span>
 						{#if gift.url}
 							<span aria-hidden="true">·</span>
 							<a

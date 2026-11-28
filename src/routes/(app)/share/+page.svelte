@@ -265,9 +265,9 @@
 			{#if !gone}
 				<p class="text-sm text-fg-muted" data-testid="share-where-from">
 					{t('share.whereFrom')}{#if install.state !== 'installed'}
-						{' '}<a href="/settings#install" class="font-medium text-primary hover:underline"
-							>{t('pwa.install.label')}</a
-						>{/if}
+						{' '}<a href="/settings#install" class="font-medium text-primary hover:underline">
+							{t('pwa.install.label')}
+						</a>{/if}
 				</p>
 			{/if}
 			{#if photosLeftBehind}<p class="text-sm text-fg-muted">{t('share.photosLeftBehind')}</p>{/if}

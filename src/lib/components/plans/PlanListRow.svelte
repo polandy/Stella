@@ -42,21 +42,23 @@
 			<a href={contactSectionPath(plan.contactId, 'plans')} class="hover:underline">{plan.title}</a>
 		</p>
 		<p class="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-subtle">
-			<a href="/contacts/{plan.contactId}" class="hover:underline"
-				>{t('home.planWith', { name: plan.contactName })}</a
-			>
+			<a href="/contacts/{plan.contactId}" class="hover:underline">
+				{t('home.planWith', { name: plan.contactName })}
+			</a>
 			{#if plan.bookedAt !== null}
 				<span aria-hidden="true">·</span>
 				<span
 					class="inline-flex items-center gap-1 font-semibold text-primary"
-					data-testid="plan-booked"><Icon name="done" size={11} />{t('plans.booked')}</span
+					data-testid="plan-booked"
 				>
+					<Icon name="done" size={11} />{t('plans.booked')}
+				</span>
 			{/if}
 			{#if kept}
 				<span aria-hidden="true">·</span>
-				<span class="inline-flex items-center gap-1"
-					><Icon name="offline" size={11} />{t('home.outbox.notSent')}</span
-				>
+				<span class="inline-flex items-center gap-1">
+					<Icon name="offline" size={11} />{t('home.outbox.notSent')}
+				</span>
 			{/if}
 		</p>
 		{#if plan.when}

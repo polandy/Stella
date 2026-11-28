@@ -256,25 +256,21 @@
 				<fieldset class="flex flex-col gap-2">
 					<legend class="mb-2 text-sm text-fg-muted">{t('circles.photos.whoIsIn')}</legend>
 					<div class="flex flex-wrap gap-1.5">
-						<label class={SEG}
-							><input
-								type="radio"
-								name="role"
-								value=""
-								bind:group={uploadRole}
-								class="sr-only"
-							/>{t('circles.noRole')}</label
-						>
+						<label class={SEG}>
+							<input type="radio" name="role" value="" bind:group={uploadRole} class="sr-only" />{t(
+								'circles.noRole'
+							)}
+						</label>
 						{#each data.roleSuggestions as role (role)}
-							<label class={SEG}
-								><input
+							<label class={SEG}>
+								<input
 									type="radio"
 									name="role"
 									value={role}
 									bind:group={uploadRole}
 									class="sr-only"
-								/>{role}</label
-							>
+								/>{role}
+							</label>
 						{/each}
 					</div>
 					<p class="text-xs text-fg-subtle">
@@ -287,18 +283,18 @@
 			<fieldset class="flex flex-col gap-2">
 				<legend class="mb-2 text-sm text-fg-muted">{t('circles.photos.whoCanSee')}</legend>
 				<div class="flex flex-wrap gap-1.5">
-					<label class={SEG}
-						><input type="radio" name="visibility" value="shared" checked class="sr-only" /><Icon
+					<label class={SEG}>
+						<input type="radio" name="visibility" value="shared" checked class="sr-only" /><Icon
 							name="shared"
 							size={14}
-						/>{t('common.shared')}</label
-					>
-					<label class={SEG}
-						><input type="radio" name="visibility" value="private" class="sr-only" /><Icon
+						/>{t('common.shared')}
+					</label>
+					<label class={SEG}>
+						<input type="radio" name="visibility" value="private" class="sr-only" /><Icon
 							name="private"
 							size={14}
-						/>{t('common.private')}</label
-					>
+						/>{t('common.private')}
+					</label>
 				</div>
 			</fieldset>
 			<Button variant="primary" size="sm" disabled={uploading} class="self-start">

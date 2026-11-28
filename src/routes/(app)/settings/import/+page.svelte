@@ -66,8 +66,10 @@
 				<span
 					class="grid size-5 place-items-center rounded-full border border-border text-[11px]"
 					class:bg-primary={current === name}
-					class:text-primary-fg={current === name}>{i + 1}</span
+					class:text-primary-fg={current === name}
 				>
+					{i + 1}
+				</span>
 				{t(`import.step.${name}`)}
 			</li>
 		{/each}
@@ -100,10 +102,10 @@
 			</label>
 			<p class="text-xs text-fg-subtle">
 				{t('import.fileHint.monica')}
-				<code
-					>docker exec monica-db sh -c 'mariadb-dump -u"$MYSQL_USER" "$MYSQL_DATABASE"' | gzip &gt;
-					monica.sql.gz</code
-				>
+				<code>
+					docker exec monica-db sh -c 'mariadb-dump -u"$MYSQL_USER" "$MYSQL_DATABASE"' | gzip &gt;
+					monica.sql.gz
+				</code>
 			</p>
 			<fieldset class="flex flex-wrap items-center gap-4 text-sm">
 				<legend class="mb-1 text-fg-muted">{t('import.visibilityLegend')}</legend>
@@ -135,11 +137,9 @@
 			{#if form.customTypes.length > 0}
 				<p class="text-sm text-fg-muted">
 					{t('import.newTypes')}
-					{#each form.customTypes as t, i (t.forwardLabel)}{i > 0 ? ', ' : ''}<span class="text-fg"
-							>{t.forwardLabel}{t.reverseLabel !== t.forwardLabel
-								? ` / ${t.reverseLabel}`
-								: ''}</span
-						>{/each}.
+					{#each form.customTypes as t, i (t.forwardLabel)}{i > 0 ? ', ' : ''}<span class="text-fg">
+							{t.forwardLabel}{t.reverseLabel !== t.forwardLabel ? ` / ${t.reverseLabel}` : ''}
+						</span>{/each}.
 				</p>
 			{/if}
 			{#if form.report.skipped.length > 0}
@@ -178,9 +178,9 @@
 				<input type="hidden" name="token" value={form.token} />
 				<input type="hidden" name="visibility" value={form.visibility} />
 				<Button variant="ghost" href="/settings/import">{t('import.startOver')}</Button>
-				<Button variant="primary"
-					>{form.isVCard ? t('import.reviewContacts') : t('import.importNow')}</Button
-				>
+				<Button variant="primary">
+					{form.isVCard ? t('import.reviewContacts') : t('import.importNow')}
+				</Button>
 			</form>
 		</section>
 	{:else if form?.step === 'review'}

@@ -13,6 +13,8 @@
 	<time
 		datetime={time.datetime}
 		title={time.title}
-		class="ml-auto text-xs whitespace-nowrap text-fg-subtle tabular-nums">{time.label}</time
+		class="ml-auto text-xs whitespace-nowrap text-fg-subtle tabular-nums"
 	>
+		{time.label}
+	</time>
 {/if}

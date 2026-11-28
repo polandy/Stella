@@ -85,8 +85,10 @@
 				<span
 					class="pointer-events-none absolute top-0.5 right-0.5 rounded-full bg-bg/80 px-1.5 py-px text-[9px] font-semibold text-fg-muted"
 					data-testid="photo-immich-badge"
-					aria-hidden="true">{t('contact.photos.sourceImmich')}</span
+					aria-hidden="true"
 				>
+					{t('contact.photos.sourceImmich')}
+				</span>
 				{#if years}<span class={YEAR}>{photo.year}</span>{/if}
 			</button>
 		</li>
