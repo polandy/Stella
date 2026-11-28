@@ -95,8 +95,8 @@
 						{person.displayName}{#if person.isDeceased}<span
 								class="text-xs font-normal text-fg-subtle"
 							>
-								· {t('surnames.deceased')}</span
-							>{/if}
+								· {t('surnames.deceased')}
+							</span>{/if}
 					</a>
 					{#if !selecting}
 						<!-- Beside the name on a phone, where the field wraps below; after Save on a wide screen. -->
@@ -119,9 +119,9 @@
 								placeholder={t('surnames.lastNamePlaceholder')}
 								class="{FIELD} min-w-0 flex-1 px-3 py-1.5 text-sm sm:w-44"
 							/>
-							<Button size="sm" disabled={disabled || !(drafts[person.id] ?? '').trim()}
-								>{t('common.save')}</Button
-							>
+							<Button size="sm" disabled={disabled || !(drafts[person.id] ?? '').trim()}>
+								{t('common.save')}
+							</Button>
 						</form>
 					{/if}
 				</li>

@@ -98,8 +98,10 @@
 					<button
 						type="button"
 						class="font-medium text-primary underline-offset-2 hover:underline"
-						onclick={() => group.on && onRecord(group.on)}>{t('gifts.record.overLink')}</button
+						onclick={() => group.on && onRecord(group.on)}
 					>
+						{t('gifts.record.overLink')}
+					</button>
 				</p>
 			{/if}
 			{#if openOnes.length > 0}{@render rows(openOnes, 'gift-ideas')}{/if}

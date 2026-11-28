@@ -37,14 +37,15 @@
 	<span
 		class="relative h-4.5 w-7.5 shrink-0 rounded-full bg-border transition-colors duration-(--motion-fade) ease-standard group-has-checked/share:bg-primary"
 		aria-hidden="true"
-		><span
+	>
+		<span
 			class="absolute top-0.5 left-0.5 size-3.5 rounded-full bg-card shadow-card transition-transform duration-(--motion-fade) ease-standard group-has-checked/share:translate-x-3"
-		></span></span
-	>
-	<span class="inline-flex items-center gap-1" aria-hidden="true"
-		><Icon name={shared ? 'shared' : 'private'} size={13} />{shared
+		></span>
+	</span>
+	<span class="inline-flex items-center gap-1" aria-hidden="true">
+		<Icon name={shared ? 'shared' : 'private'} size={13} />{shared
 			? t('common.shared')
-			: t('common.private')}</span
-	>
+			: t('common.private')}
+	</span>
 </label>
 {#if name}<input type="hidden" {name} value={shared ? 'shared' : 'private'} />{/if}

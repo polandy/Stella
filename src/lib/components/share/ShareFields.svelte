@@ -30,8 +30,9 @@
 
 {#if target === 'moment'}
 	<label class="flex flex-col gap-2">
-		<span class="text-sm text-fg-muted">{t('share.moment.label', { name: personName ?? '…' })}</span
-		>
+		<span class="text-sm text-fg-muted">
+			{t('share.moment.label', { name: personName ?? '…' })}
+		</span>
 		<textarea
 			bind:value={momentBody}
 			rows="4"

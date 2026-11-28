@@ -125,8 +125,9 @@
 	{/if}
 	<div class="flex flex-col gap-1.5" hidden={!open}>
 		<label for={searchId} class="text-xs font-medium text-fg-muted">
-			{label}{#if optional}<span class="ms-1 font-normal">· {t('gifts.giver.line.optional')}</span
-				>{/if}
+			{label}{#if optional}<span class="ms-1 font-normal">
+					· {t('gifts.giver.line.optional')}
+				</span>{/if}
 		</label>
 		<PersonSearchSelect
 			id={searchId}

@@ -141,9 +141,9 @@
 		<p class="text-xs text-fg-muted">
 			{t('when.needsYear')}
 			{#if estimateHref}
-				<a href={estimateHref} class="text-link hover:underline" data-testid="when-estimate"
-					>{t('when.estimate')}</a
-				>
+				<a href={estimateHref} class="text-link hover:underline" data-testid="when-estimate">
+					{t('when.estimate')}
+				</a>
 			{/if}
 		</p>
 	{/if}
@@ -155,19 +155,25 @@
 				class={STEP}
 				aria-label={t('when.younger')}
 				disabled={age <= WHEN_AGE_MIN}
-				onclick={() => (age -= 1)}><Icon name="subtract" size={14} /></button
+				onclick={() => (age -= 1)}
 			>
+				<Icon name="subtract" size={14} />
+			</button>
 			<span
 				class="min-w-8 text-center text-sm font-medium text-fg tabular-nums"
-				data-testid="when-age">{age}</span
+				data-testid="when-age"
 			>
+				{age}
+			</span>
 			<button
 				type="button"
 				class={STEP}
 				aria-label={t('when.older')}
 				disabled={age >= WHEN_AGE_MAX}
-				onclick={() => (age += 1)}><Icon name="add" size={14} /></button
+				onclick={() => (age += 1)}
 			>
+				<Icon name="add" size={14} />
+			</button>
 		</div>
 	{:else if kind === 'on_date'}
 		<div class="flex flex-wrap gap-1.5">
@@ -178,8 +184,10 @@
 					aria-pressed={on === day}
 					title={dayLabel(i18n, day)}
 					data-testid="when-pick-{which}"
-					onclick={() => pick(day)}>{pickLabel(which, day)}</button
+					onclick={() => pick(day)}
 				>
+					{pickLabel(which, day)}
+				</button>
 			{/each}
 		</div>
 		{#key picked}

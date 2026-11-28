@@ -42,15 +42,13 @@
 	<div class="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-fg-muted">
 		<b class="font-semibold text-fg">{who}</b>
 		<span>{t('home.stream.logged')}</span>
-		<span class="inline-flex items-center gap-1 font-semibold text-fg"
-			><span style="color:{kind.accent}"><Icon name={kind.icon} size={12} /></span>{t(
-				kind.label
-			)}</span
-		>
+		<span class="inline-flex items-center gap-1 font-semibold text-fg">
+			<span style="color:{kind.accent}"><Icon name={kind.icon} size={12} /></span>{t(kind.label)}
+		</span>
 		<span>{t('home.stream.loggedWith')}</span>
-		<a href="/contacts/{item.subject.id}" class="font-medium text-fg hover:underline"
-			>{item.subject.name}</a
-		>
+		<a href="/contacts/{item.subject.id}" class="font-medium text-fg hover:underline">
+			{item.subject.name}
+		</a>
 		{#if t('home.stream.loggedAfter')}<span>{t('home.stream.loggedAfter')}</span>{/if}
 		{#if item.visibility === 'private'}<PrivateMark
 				veilId="interaction:{item.id}"

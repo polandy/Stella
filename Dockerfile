@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # The runtime is the `packageManager` pin in package.json; src/bun-version.test.ts keeps them equal.
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.4.5
 # Digest of the slim index for that version; bump it together with BUN_VERSION.
 ARG BUN_DIGEST=sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4
 

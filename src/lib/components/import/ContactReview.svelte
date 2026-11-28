@@ -82,8 +82,9 @@
 					size="sm"
 					icon="done"
 					onclick={() => (reviewState = confirmSure(reviewState, review.cards))}
-					>{t('import.review.confirmSure', { count: sure })}</Button
 				>
+					{t('import.review.confirmSure', { count: sure })}
+				</Button>
 			{/if}
 			{#if left > 0}
 				<Button
@@ -91,17 +92,18 @@
 					size="sm"
 					icon="skip"
 					onclick={() => (reviewState = skipRest(reviewState, review.cards))}
-					>{t('import.review.skipRest')}</Button
 				>
+					{t('import.review.skipRest')}
+				</Button>
 			{/if}
 			<Button variant="ghost" size="sm" href="/settings/import">{t('import.startOver')}</Button>
 		</div>
 		{#if review.skippedBefore > 0}
 			<p class="text-xs text-fg-subtle">
 				{t('import.review.skippedBefore', { count: review.skippedBefore })}
-				<a href="/settings/import#skipped" class="text-link underline"
-					>{t('import.skipped.title')}</a
-				>
+				<a href="/settings/import#skipped" class="text-link underline">
+					{t('import.skipped.title')}
+				</a>
 			</p>
 		{/if}
 		{#if review.linkPhotos > 0}
@@ -151,8 +153,8 @@
 		<p class="mr-auto text-sm text-fg-muted" aria-live="polite">
 			{t('import.review.left', { count: left })}
 		</p>
-		<Button variant="primary" disabled={left > 0}
-			>{t('import.review.import', { count: answered })}</Button
-		>
+		<Button variant="primary" disabled={left > 0}>
+			{t('import.review.import', { count: answered })}
+		</Button>
 	</form>
 </section>

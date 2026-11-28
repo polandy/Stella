@@ -363,9 +363,9 @@
 			/>
 		</label>
 		<div class="flex min-w-0 flex-[2_1_18rem] flex-col gap-1 text-sm">
-			<label for="relationship-target" class="text-fg-muted"
-				>{t('contact.relationships.person')}</label
-			>
+			<label for="relationship-target" class="text-fg-muted">
+				{t('contact.relationships.person')}
+			</label>
 			<PersonSearchSelect
 				id="relationship-target"
 				people={otherContacts}

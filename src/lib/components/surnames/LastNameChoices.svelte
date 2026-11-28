@@ -52,12 +52,12 @@
 						size={32}
 					/>
 					<div class="min-w-0 flex-1">
-						<a href="/contacts/{row.person.id}" class="font-medium text-fg hover:underline"
-							>{row.person.displayName}</a
-						>
+						<a href="/contacts/{row.person.id}" class="font-medium text-fg hover:underline">
+							{row.person.displayName}
+						</a>
 						{#if row.person.isDeceased}<span class="text-xs text-fg-subtle">
-								· {t('surnames.deceased')}</span
-							>{/if}
+								· {t('surnames.deceased')}
+							</span>{/if}
 						<div class="mt-1 flex flex-wrap gap-2">
 							{#each row.options as option (option.name)}
 								<form method="POST" action="?/setLastNames" use:enhance={held}>

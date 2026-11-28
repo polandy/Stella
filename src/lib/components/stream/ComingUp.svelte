@@ -105,9 +105,9 @@
 						size={28}
 					/>
 					<div class="min-w-0 text-[13px] leading-snug text-fg-muted">
-						<a href="/contacts/{item.contactId}" class="font-semibold text-fg hover:underline"
-							>{item.contactName}</a
-						>
+						<a href="/contacts/{item.contactId}" class="font-semibold text-fg hover:underline">
+							{item.contactName}
+						</a>
 						<span>{occasionLabel(i18n, item)}</span>
 						<span class="block text-xs text-fg-subtle">
 							{whenLabel(i18n, item.daysUntil, item.date)}
@@ -117,8 +117,9 @@
 							<a
 								href="/?about={item.contactId}"
 								class="text-link hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-6 pointer-coarse:items-center"
-								>{t('home.writeMoment')}</a
 							>
+								{t('home.writeMoment')}
+							</a>
 						</span>
 						{#if item.giftIdeas > 0}
 							<!-- The occasion is the moment an idea was noted for (docs/dev/02 §2.13.3). -->
@@ -130,30 +131,33 @@
 									name: item.contactName
 								})}
 								data-testid="coming-up-gift-ideas"
-								><Icon name="gift" size={12} />{t('home.giftIdeas', {
-									count: item.giftIdeas
-								})}</a
 							>
+								<Icon name="gift" size={12} />{t('home.giftIdeas', {
+									count: item.giftIdeas
+								})}
+							</a>
 						{/if}
 						{#if item.readyGifts.length > 0}
 							<a
 								href={contactSectionPath(item.contactId, 'gifts')}
 								class="mt-0.5 flex items-center gap-1 text-xs text-fg-muted hover:underline"
 								data-testid="coming-up-ready"
-								><Icon name="bought" size={12} /><span class="truncate"
-									>{t('home.ready', { titles: item.readyGifts.join(', ') })}</span
-								></a
 							>
+								<Icon name="bought" size={12} /><span class="truncate">
+									{t('home.ready', { titles: item.readyGifts.join(', ') })}
+								</span>
+							</a>
 						{/if}
 						{#if item.bookedPlans.length > 0}
 							<a
 								href={contactSectionPath(item.contactId, 'plans')}
 								class="mt-0.5 flex items-center gap-1 text-xs text-fg-muted hover:underline"
 								data-testid="coming-up-booked"
-								><Icon name="explore" size={12} /><span class="truncate"
-									>{t('home.planBooked', { titles: item.bookedPlans.join(', ') })}</span
-								></a
 							>
+								<Icon name="explore" size={12} /><span class="truncate">
+									{t('home.planBooked', { titles: item.bookedPlans.join(', ') })}
+								</span>
+							</a>
 						{/if}
 						{#if item.planIdeas > 0}
 							<a
@@ -164,10 +168,11 @@
 									name: item.contactName
 								})}
 								data-testid="coming-up-plan-ideas"
-								><Icon name="explore" size={12} />{t('home.planIdeas', {
-									count: item.planIdeas
-								})}</a
 							>
+								<Icon name="explore" size={12} />{t('home.planIdeas', {
+									count: item.planIdeas
+								})}
+							</a>
 						{/if}
 					</div>
 				{/if}

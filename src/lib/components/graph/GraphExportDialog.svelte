@@ -181,10 +181,11 @@
 			<span
 				class="relative h-6 w-10 rounded-full bg-border transition-colors duration-(--motion-fade) ease-standard peer-checked:bg-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus-ring"
 				aria-hidden="true"
-				><span
-					class="absolute top-0.5 left-0.5 size-5 rounded-full bg-card shadow-card transition-transform duration-(--motion-fade) ease-standard group-has-checked/switch:translate-x-4"
-				></span></span
 			>
+				<span
+					class="absolute top-0.5 left-0.5 size-5 rounded-full bg-card shadow-card transition-transform duration-(--motion-fade) ease-standard group-has-checked/switch:translate-x-4"
+				></span>
+			</span>
 		</span>
 	</div>
 {/snippet}

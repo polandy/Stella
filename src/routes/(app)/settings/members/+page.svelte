@@ -37,9 +37,9 @@
 	const PILL = 'rounded-full px-2 py-px text-[11px] font-semibold';
 </script>
 
-<svelte:head
-	><title>{t('common.pageTitle', { page: t('settings.members.title') })}</title></svelte:head
->
+<svelte:head>
+	<title>{t('common.pageTitle', { page: t('settings.members.title') })}</title>
+</svelte:head>
 
 <main class="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex flex-col gap-1">
@@ -63,9 +63,9 @@
 								<span class="{PILL} bg-bg-sunken text-fg-muted">{t('settings.members.you')}</span>
 							{/if}
 							{#if member.role === 'admin'}
-								<span class="{PILL} bg-primary-soft text-primary"
-									>{t('settings.members.admin')}</span
-								>
+								<span class="{PILL} bg-primary-soft text-primary">
+									{t('settings.members.admin')}
+								</span>
 							{/if}
 						</p>
 						<p class="truncate text-sm text-fg-muted">{member.email}</p>
@@ -79,8 +79,9 @@
 							label={t('settings.members.removeLabel', { name: member.name })}
 							aria-expanded={removing === member.id}
 							onclick={() => (removing = removing === member.id ? null : member.id)}
-							>{t('settings.members.remove')}</Button
 						>
+							{t('settings.members.remove')}
+						</Button>
 					{/if}
 				</div>
 				{#if preview && removing === member.id}
@@ -123,8 +124,9 @@
 									label={t('settings.members.restoreLabel', { name: member.name })}
 									aria-expanded={restoring === member.id}
 									onclick={() => (restoring = restoring === member.id ? null : member.id)}
-									>{t('settings.members.restore')}</Button
 								>
+									{t('settings.members.restore')}
+								</Button>
 							{/if}
 						</div>
 						{#if preview && restoring === member.id}

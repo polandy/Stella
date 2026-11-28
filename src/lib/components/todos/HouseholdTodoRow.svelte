@@ -68,8 +68,10 @@
 			label={t('todos.recallTick', { title: todo.title })}
 			onclick={() =>
 				recallKeptTick(keptTick.command.id, () => removals.notify(t('todos.tickOnItsWay')))}
-			data-testid="todo-recall">{t('common.undo')}</Button
+			data-testid="todo-recall"
 		>
+			{t('common.undo')}
+		</Button>
 	{/if}
 {/snippet}
 
@@ -87,9 +89,9 @@
 		<div class="min-w-0 text-[13px] leading-snug">
 			{@render line('')}
 			<span class="flex flex-wrap items-center gap-x-1.5 text-xs text-fg-subtle">
-				<a href={personHref} class="font-semibold text-fg-muted hover:underline"
-					>{todo.contactName}</a
-				>
+				<a href={personHref} class="font-semibold text-fg-muted hover:underline">
+					{todo.contactName}
+				</a>
 				<span aria-hidden="true">·</span>
 				{#if keptTick}{@render notSent()}{:else}<TodoDue dueOn={todo.dueOn} {today} />{/if}
 			</span>

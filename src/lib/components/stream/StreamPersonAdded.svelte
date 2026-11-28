@@ -36,14 +36,15 @@
 	<div class="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-fg-muted">
 		<b class="font-semibold text-fg">{who}</b>
 		<span>{t('home.stream.added')}</span>
-		<a href="/contacts/{item.person.id}" class="font-medium text-fg hover:underline"
-			>{item.person.name}</a
-		>
+		<a href="/contacts/{item.person.id}" class="font-medium text-fg hover:underline">
+			{item.person.name}
+		</a>
 		{#if t('home.stream.addedAfter')}<span>{t('home.stream.addedAfter')}</span>{/if}
 		<span
 			class="rounded bg-success/16 px-1.5 text-[10px] font-semibold tracking-wide text-fg uppercase"
-			>{t('home.stream.newPerson')}</span
 		>
+			{t('home.stream.newPerson')}
+		</span>
 		{#if item.visibility === 'private'}<PrivateMark class="text-[11px]" />{/if}
 		<StreamWhen {time} />
 	</div>

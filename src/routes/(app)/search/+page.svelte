@@ -102,9 +102,9 @@
 				<section class="flex flex-col gap-1">
 					<h2 class="text-sm font-medium text-fg-muted">
 						{t('search.people')}
-						<span class="font-normal" data-testid="search-count"
-							>{data.results.contacts.length}</span
-						>
+						<span class="font-normal" data-testid="search-count">
+							{data.results.contacts.length}
+						</span>
 					</h2>
 					<ul class="flex flex-col gap-1">
 						{#each data.results.contacts as c (c.id)}
@@ -122,14 +122,14 @@
 									<!-- The job gets its own line under the name and description (docs/dev/02 §2.9). -->
 									<span class="flex min-w-0 flex-col">
 										<span class="flex min-w-0 items-center gap-1">
-											<span class="shrink-0 text-fg"
-												>{c.displayName}<FormerlyMark name={c.formerly} /><FoundByJobMark
+											<span class="shrink-0 text-fg">
+												{c.displayName}<FormerlyMark name={c.formerly} /><FoundByJobMark
 													found={c.foundByJob}
-												/></span
-											>
-											{#if c.description}<span class="truncate text-sm text-fg-muted"
-													>· {c.description}</span
-												>{/if}
+												/>
+											</span>
+											{#if c.description}<span class="truncate text-sm text-fg-muted">
+													· {c.description}
+												</span>{/if}
 										</span>
 										<JobLine job={c} />
 									</span>
@@ -154,11 +154,11 @@
 									class="flex flex-col rounded-app border border-transparent px-3 py-2 hover:border-border hover:bg-card"
 								>
 									<span class="flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-										<span
-											>{#if n.title && !(n.visibility === 'private' && veil.isVeiled(`note:${n.noteId}`))}{n.title}
+										<span>
+											{#if n.title && !(n.visibility === 'private' && veil.isVeiled(`note:${n.noteId}`))}{n.title}
 												·
-											{/if}{t('search.noteOn', { name: n.contactName })}</span
-										>
+											{/if}{t('search.noteOn', { name: n.contactName })}
+										</span>
 										{#if n.visibility === 'private'}<PrivateMark class="text-xs" />{/if}
 									</span>
 									<!-- Search finds private words, it is the author's search; they stay blurred (docs/dev/02 §2.10.1). -->
@@ -197,10 +197,10 @@
 									<span class="flex min-w-0 flex-col">
 										<span class="break-words text-fg">{g.title}</span>
 										<!-- Wraps rather than truncates: the day it was given is the point. -->
-										<span class="text-sm text-fg-muted"
-											>{t('search.giftFor', { name: g.contactName })} · {stateLabel(i18n, g)}
-											{@render marks(g)}</span
-										>
+										<span class="text-sm text-fg-muted">
+											{t('search.giftFor', { name: g.contactName })} · {stateLabel(i18n, g)}
+											{@render marks(g)}
+										</span>
 									</span>
 								</a>
 							</li>
@@ -224,15 +224,17 @@
 									href={contactSectionPath(todo.contactId, 'todos')}
 									class="flex items-center gap-3 rounded-app border border-transparent px-3 py-2 hover:border-border hover:bg-card"
 								>
-									<span class="shrink-0 {todo.done ? 'text-success-text' : 'text-fg-muted'}"
-										><Icon name={todo.done ? 'done' : 'todo'} size={16} /></span
-									>
+									<span class="shrink-0 {todo.done ? 'text-success-text' : 'text-fg-muted'}">
+										<Icon name={todo.done ? 'done' : 'todo'} size={16} />
+									</span>
 									<span class="flex min-w-0 flex-col">
-										<span class="break-words {todo.done ? 'text-fg-muted line-through' : 'text-fg'}"
-											>{todo.title}</span
+										<span
+											class="break-words {todo.done ? 'text-fg-muted line-through' : 'text-fg'}"
 										>
-										<span class="text-sm text-fg-muted"
-											>{[
+											{todo.title}
+										</span>
+										<span class="text-sm text-fg-muted">
+											{[
 												t('search.todoFor', { name: todo.contactName }),
 												todo.done &&
 													[t('search.todoDone'), todo.doneOn && shortDate(todo.doneOn)]
@@ -241,8 +243,8 @@
 											]
 												.filter(Boolean)
 												.join(' · ')}
-											{@render marks(todo)}</span
-										>
+											{@render marks(todo)}
+										</span>
 									</span>
 								</a>
 							</li>
@@ -265,15 +267,15 @@
 									href={contactSectionPath(plan.contactId, 'plans')}
 									class="flex items-center gap-3 rounded-app border border-transparent px-3 py-2 hover:border-border hover:bg-card"
 								>
-									<span class="shrink-0 {plan.done ? 'text-success-text' : 'text-fg-muted'}"
-										><Icon name={plan.done ? 'done' : 'explore'} size={16} /></span
-									>
+									<span class="shrink-0 {plan.done ? 'text-success-text' : 'text-fg-muted'}">
+										<Icon name={plan.done ? 'done' : 'explore'} size={16} />
+									</span>
 									<span class="flex min-w-0 flex-col">
-										<span class="break-words {plan.done ? 'text-fg-muted' : 'text-fg'}"
-											>{plan.title}</span
-										>
-										<span class="text-sm text-fg-muted"
-											>{[
+										<span class="break-words {plan.done ? 'text-fg-muted' : 'text-fg'}">
+											{plan.title}
+										</span>
+										<span class="text-sm text-fg-muted">
+											{[
 												t('search.planWith', { name: plan.contactName }),
 												plan.done &&
 													[t('search.planDone'), plan.doneOn && shortDate(plan.doneOn)]
@@ -282,8 +284,8 @@
 											]
 												.filter(Boolean)
 												.join(' · ')}
-											{@render marks(plan)}</span
-										>
+											{@render marks(plan)}
+										</span>
 									</span>
 								</a>
 							</li>
@@ -296,8 +298,9 @@
 				<section class="flex flex-col gap-1">
 					<h2 class="text-sm font-medium text-fg-muted">
 						{t('search.moments')}
-						<span class="font-normal" data-testid="search-count">{data.results.moments.length}</span
-						>
+						<span class="font-normal" data-testid="search-count">
+							{data.results.moments.length}
+						</span>
 					</h2>
 					{#if tagHead}
 						<a
@@ -317,8 +320,8 @@
 									class="flex flex-col rounded-app border border-transparent px-3 py-2 hover:border-border hover:bg-card"
 								>
 									<span class="flex flex-wrap items-center gap-x-2 text-sm text-fg-muted">
-										<span
-											>{#if m.title && !(m.visibility === 'private' && veil.isVeiled(`journal:${m.entryId}`))}{m.title}
+										<span>
+											{#if m.title && !(m.visibility === 'private' && veil.isVeiled(`journal:${m.entryId}`))}{m.title}
 												·
 											{/if}{t('search.momentOn', {
 												date: shortDate(m.entryDate),
@@ -326,8 +329,8 @@
 													m.contactName,
 													...m.otherNames
 												])
-											})}</span
-										>
+											})}
+										</span>
 										{#if m.visibility === 'private'}<PrivateMark class="text-xs" />{/if}
 									</span>
 									<!-- Private words stay blurred on the author's own search, as a note's do. -->

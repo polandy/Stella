@@ -59,8 +59,9 @@
 					>
 						<span class="size-2 shrink-0 rounded-full" style={accentDotStyle(circle.color)}></span>
 						<span class="truncate">{circle.name}</span>
-						{#if circle.role}<span class="shrink-0 text-xs text-fg-subtle">· {circle.role}</span
-							>{/if}
+						{#if circle.role}<span class="shrink-0 text-xs text-fg-subtle">
+								· {circle.role}
+							</span>{/if}
 					</a>
 				</li>
 			{/each}

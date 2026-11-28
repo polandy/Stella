@@ -253,8 +253,10 @@
 				variant="primary"
 				size="sm"
 				class="pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-4"
-				disabled={offline}>{t('common.save')}</Button
+				disabled={offline}
 			>
+				{t('common.save')}
+			</Button>
 			<Button
 				variant="ghost"
 				size="sm"
@@ -282,8 +284,9 @@
 			>
 				<span
 					class="min-w-0 text-2xl leading-tight font-semibold wrap-break-word @min-[48rem]/identity:text-[2rem]"
-					>{name.displayName}</span
-				><Icon name="rename" size={16} class="text-fg-subtle" />
+				>
+					{name.displayName}
+				</span><Icon name="rename" size={16} class="text-fg-subtle" />
 			</button>
 		</h1>
 	{/snippet}

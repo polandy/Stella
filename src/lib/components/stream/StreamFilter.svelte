@@ -99,8 +99,9 @@
 		{#if pill.count}
 			<span
 				class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-fg tabular-nums"
-				>{pill.count}</span
 			>
+				{pill.count}
+			</span>
 		{/if}
 	</button>
 	{#if pill.narrowedTo.length}
@@ -123,9 +124,9 @@
 	</div>
 	<div class="mt-4 flex items-center justify-between">
 		{#if filtered}
-			<a href={streamFilterHref(NO_FILTER)} class="text-sm text-link hover:underline"
-				>{t('home.filter.clear')}</a
-			>
+			<a href={streamFilterHref(NO_FILTER)} class="text-sm text-link hover:underline">
+				{t('home.filter.clear')}
+			</a>
 		{/if}
 		<Button
 			variant="secondary"
@@ -149,12 +150,16 @@
 	<p class="text-sm text-fg-muted" aria-live="polite" data-testid="stream-tag-line">
 		{t('journal.tags.filtered', { count: tagLine.count, names: tagLine.names })}<span
 			class="mx-1.5"
-			aria-hidden="true">·</span
-		><a
+			aria-hidden="true"
+		>
+			·
+		</span><a
 			href={streamFilterHref(withoutTags(filter))}
 			class="text-link underline"
-			data-sveltekit-noscroll>{t('journal.tags.showAll')}</a
+			data-sveltekit-noscroll
 		>
+			{t('journal.tags.showAll')}
+		</a>
 	</p>
 {/if}
 
@@ -196,15 +201,15 @@
 					current={filter.tags.includes(tag.key)}
 				/>
 			{/each}
-			<a href={TAGS_PAGE} class="px-2 text-sm font-medium text-link hover:underline"
-				>{t('journal.tags.allTags')}</a
-			>
+			<a href={TAGS_PAGE} class="px-2 text-sm font-medium text-link hover:underline">
+				{t('journal.tags.allTags')}
+			</a>
 		</div>
 	{/if}
 {/snippet}
 
 {#snippet chip(label: string, target: StreamFilter, current: boolean)}
-	<a href={streamFilterHref(target)} class={CHIP} aria-current={current ? 'true' : undefined}
-		>{label}</a
-	>
+	<a href={streamFilterHref(target)} class={CHIP} aria-current={current ? 'true' : undefined}>
+		{label}
+	</a>
 {/snippet}

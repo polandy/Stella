@@ -30,8 +30,10 @@
 		class={STEP}
 		aria-label={t('immich.library.earlier')}
 		disabled={onearlier === null}
-		onclick={() => onearlier?.()}><Icon name="back" size={18} /></button
+		onclick={() => onearlier?.()}
 	>
+		<Icon name="back" size={18} />
+	</button>
 	<div class="min-w-0 flex-1 text-center">
 		<p class="truncate text-sm font-semibold">{label}</p>
 		<p class="text-xs text-fg-subtle">
@@ -43,6 +45,8 @@
 		class={STEP}
 		aria-label={t('immich.library.later')}
 		disabled={onlater === null}
-		onclick={() => onlater?.()}><Icon name="forward" size={18} /></button
+		onclick={() => onlater?.()}
 	>
+		<Icon name="forward" size={18} />
+	</button>
 </div>

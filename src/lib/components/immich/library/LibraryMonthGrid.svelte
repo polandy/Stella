@@ -75,9 +75,9 @@
 			{@attach !loading && nearEnd(onmore, { root, page: nextCursor })}
 			class="flex justify-center py-3"
 		>
-			<Button type="button" variant="ghost" size="sm" aria-disabled={loading} onclick={onmore}
-				>{loading ? t('immich.library.loading') : t('immich.library.loadMore')}</Button
-			>
+			<Button type="button" variant="ghost" size="sm" aria-disabled={loading} onclick={onmore}>
+				{loading ? t('immich.library.loading') : t('immich.library.loadMore')}
+			</Button>
 		</div>
 	{/if}
 </div>

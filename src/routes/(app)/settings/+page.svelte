@@ -76,9 +76,9 @@
 					<p class="min-w-0 flex-1 basis-56 text-sm text-fg-muted">
 						{t('settings.self.nobodyYet')}
 					</p>
-					<Button variant="primary" icon="self" href={newPersonHref({ self: true })}
-						>{t('settings.self.addYourself')}</Button
-					>
+					<Button variant="primary" icon="self" href={newPersonHref({ self: true })}>
+						{t('settings.self.addYourself')}
+					</Button>
 				</div>
 			{:else}
 				<form method="POST" action="?/setSelf" class="flex flex-wrap items-center gap-2">
@@ -95,9 +95,9 @@
 				{#if !data.user.selfContactId}
 					<p class="text-sm text-fg-muted">
 						{t('settings.self.notListed')}
-						<a href={newPersonHref({ self: true })} class="font-medium text-link hover:underline"
-							>{t('settings.self.addYourself')}</a
-						>
+						<a href={newPersonHref({ self: true })} class="font-medium text-link hover:underline">
+							{t('settings.self.addYourself')}
+						</a>
 					</p>
 				{/if}
 			{/if}
@@ -223,8 +223,10 @@
 				>
 					<span
 						class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"
-						aria-hidden="true"><Icon name="export" size={18} /></span
+						aria-hidden="true"
 					>
+						<Icon name="export" size={18} />
+					</span>
 					<span class="min-w-0 flex-1">
 						<span class="block font-medium text-fg">{t('settings.data.download')}</span>
 						<span class="block text-sm text-fg-muted">{t('settings.data.downloadBlurb')}</span>
@@ -250,8 +252,10 @@
 			<div class="flex items-start gap-4 rounded-app bg-card p-4 shadow-card">
 				<span
 					class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"
-					aria-hidden="true"><Icon name="photo" size={18} /></span
+					aria-hidden="true"
 				>
+					<Icon name="photo" size={18} />
+				</span>
 				<div class="flex min-w-0 flex-1 flex-col gap-1">
 					{#await data.immich}
 						<p class="text-sm text-fg-subtle">{t('immich.settings.checking')}</p>
@@ -308,8 +312,10 @@
 			>
 				<span
 					class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"
-					aria-hidden="true"><Icon name="signOut" size={18} /></span
+					aria-hidden="true"
 				>
+					<Icon name="signOut" size={18} />
+				</span>
 				<span class="min-w-0 flex-1">
 					<span class="block font-medium text-fg">{t('nav.signOut')}</span>
 				</span>
@@ -329,18 +335,21 @@
 						<p class="flex flex-wrap items-center gap-2 text-sm">
 							<span
 								class="rounded-control bg-primary-soft px-2 py-0.5 text-xs font-medium tracking-wide text-primary uppercase"
-								>{t('settings.about.badge')}</span
 							>
-							<span class="text-fg"
-								>{t('settings.about.available', { version: update.latest })}</span
-							>
+								{t('settings.about.badge')}
+							</span>
+							<span class="text-fg">
+								{t('settings.about.available', { version: update.latest })}
+							</span>
 							{#if update.releaseUrl}
 								<a
 									class="text-link hover:underline"
 									href={update.releaseUrl}
 									target="_blank"
-									rel="noopener noreferrer">{t('settings.about.releaseNotes')}</a
+									rel="noopener noreferrer"
 								>
+									{t('settings.about.releaseNotes')}
+								</a>
 							{/if}
 						</p>
 					{:else if update.state === 'unreachable'}

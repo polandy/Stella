@@ -36,8 +36,9 @@
 		<span class="sr-only">{t('nav.accountMenu')}</span>
 		<span
 			class="grid size-8 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-fg"
-			>{initials}</span
 		>
+			{initials}
+		</span>
 		<span class="min-w-0 flex-1">
 			<span class="block truncate text-sm font-medium text-fg">{name}</span>
 			<span class="block truncate text-xs text-fg-subtle">{email}</span>

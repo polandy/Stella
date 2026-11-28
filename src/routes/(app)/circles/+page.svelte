@@ -101,8 +101,9 @@
 				<label class="flex flex-1 flex-col gap-1 text-sm">
 					<span class="text-fg-muted">{t('circles.kindLabel')}</span>
 					<select name="kind" class="{FIELD} px-3 py-2">
-						{#each data.kinds as kind (kind)}<option value={kind}>{circleKindLabel(t, kind)}</option
-							>{/each}
+						{#each data.kinds as kind (kind)}<option value={kind}>
+								{circleKindLabel(t, kind)}
+							</option>{/each}
 					</select>
 				</label>
 				<label class="flex flex-[2] flex-col gap-1 text-sm">

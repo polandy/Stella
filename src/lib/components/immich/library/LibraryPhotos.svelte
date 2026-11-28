@@ -53,14 +53,18 @@
 						class="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full border-2 border-scrim-fg text-xs font-bold text-primary-fg tabular-nums shadow-card {number
 							? 'bg-primary'
 							: 'bg-scrim/20'}"
-						aria-hidden="true">{number ?? ''}</span
+						aria-hidden="true"
 					>
+						{number ?? ''}
+					</span>
 				{/if}
 				{#if label}
 					<span
 						class="absolute bottom-1 left-1 rounded bg-scrim/55 px-1 text-[11px] text-scrim-fg tabular-nums"
-						aria-hidden="true">{label}</span
+						aria-hidden="true"
 					>
+						{label}
+					</span>
 				{/if}
 			</button>
 		</li>

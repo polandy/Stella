@@ -90,8 +90,8 @@
 								{row.person.displayName}{#if row.person.isDeceased}<span
 										class="text-xs font-normal text-fg-subtle"
 									>
-										· {t('surnames.deceased')}</span
-									>{/if}
+										· {t('surnames.deceased')}
+									</span>{/if}
 							</span>
 							<span class="block text-xs text-fg-muted">
 								{#each row.reasons as reason, index}{#if index > 0}{' · '}{/if}<LinkedNames

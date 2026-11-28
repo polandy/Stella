@@ -27,8 +27,10 @@
 	{#if count}<span
 			class="absolute -top-0.5 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-fg tabular-nums"
 			aria-hidden="true"
-			data-testid="photo-count">{count}</span
-		>{/if}
+			data-testid="photo-count"
+		>
+			{count}
+		</span>{/if}
 {/snippet}
 {#if immichLibrary}
 	<PhotoSourceMenu

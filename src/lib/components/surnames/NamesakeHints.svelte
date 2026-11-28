@@ -22,8 +22,10 @@
 				{t('surnames.namesake', { name: hint.name })} —
 				<a
 					href="/contacts/{hint.otherId}?merge={hint.id}#merge"
-					class="font-medium text-link hover:underline">{t('surnames.namesakeAsk')}</a
+					class="font-medium text-link hover:underline"
 				>
+					{t('surnames.namesakeAsk')}
+				</a>
 			</li>
 		{/each}
 	</ul>

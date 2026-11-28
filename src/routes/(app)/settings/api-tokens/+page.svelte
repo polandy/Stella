@@ -53,8 +53,9 @@
 				<code
 					bind:this={tokenText}
 					class="min-w-0 flex-1 rounded-control bg-bg px-3 py-2 text-sm break-all text-fg"
-					>{form.created.token}</code
 				>
+					{form.created.token}
+				</code>
 				<Button type="button" size="sm" onclick={() => form?.created && copy(form.created.token)}>
 					{t(
 						copied === 'yes'
@@ -66,9 +67,9 @@
 				</Button>
 			</div>
 			<p class="text-sm text-fg-muted">{t('settings.apiTokens.usage')}</p>
-			<code class="rounded-control bg-bg px-3 py-2 text-xs break-all text-fg"
-				>{example(form.created.token)}</code
-			>
+			<code class="rounded-control bg-bg px-3 py-2 text-xs break-all text-fg">
+				{example(form.created.token)}
+			</code>
 		</section>
 	{/if}
 
@@ -120,9 +121,9 @@
 				<ul data-testid="api-tokens" class="flex flex-col divide-y divide-border-subtle">
 					{#each data.tokens as token (token.id)}
 						<li class="flex items-center gap-3 py-2 text-sm">
-							<span class="text-fg-subtle" aria-hidden="true"
-								><Icon name="apiToken" size={16} /></span
-							>
+							<span class="text-fg-subtle" aria-hidden="true">
+								<Icon name="apiToken" size={16} />
+							</span>
 							<span class="min-w-0 flex-1">
 								<span class="block font-medium text-fg">{token.name}</span>
 								<span class="block text-fg-subtle">

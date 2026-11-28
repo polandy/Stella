@@ -122,9 +122,9 @@
 	>
 	{#if people.length > 0}
 		<div class="flex flex-col gap-1 text-sm">
-			<label for="interaction-participants-{item.id}" class="text-fg-muted"
-				>{t('contact.interaction.whoElse')}</label
-			>
+			<label for="interaction-participants-{item.id}" class="text-fg-muted">
+				{t('contact.interaction.whoElse')}
+			</label>
 			<PersonSearchSelect
 				id="interaction-participants-{item.id}"
 				{people}

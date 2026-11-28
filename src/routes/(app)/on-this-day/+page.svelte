@@ -77,21 +77,21 @@
 		onchange={visitPicked}
 		onsubmit={visitPicked}
 	>
-		<a href={hrefFor(addDays(data.day, -1))} class={STEP} aria-label={t('memories.page.earlier')}
-			><Icon name="back" size={16} /></a
-		>
+		<a href={hrefFor(addDays(data.day, -1))} class={STEP} aria-label={t('memories.page.earlier')}>
+			<Icon name="back" size={16} />
+		</a>
 		{#key fieldGeneration}
 			<DateField name="day" bind:value={picked} max={data.today} label={t('memories.page.day')} />
 		{/key}
 		{#if isToday}
 			<span class="{STEP} opacity-40" aria-hidden="true"><Icon name="forward" size={16} /></span>
 		{:else}
-			<a href={hrefFor(addDays(data.day, 1))} class={STEP} aria-label={t('memories.page.later')}
-				><Icon name="forward" size={16} /></a
-			>
-			<a href="/on-this-day" class="px-2 text-sm font-medium text-link hover:underline"
-				>{t('memories.page.today')}</a
-			>
+			<a href={hrefFor(addDays(data.day, 1))} class={STEP} aria-label={t('memories.page.later')}>
+				<Icon name="forward" size={16} />
+			</a>
+			<a href="/on-this-day" class="px-2 text-sm font-medium text-link hover:underline">
+				{t('memories.page.today')}
+			</a>
 		{/if}
 	</form>
 
@@ -117,8 +117,10 @@
 							size="sm"
 							disabled={immich.loadingMore === shown.year}
 							onclick={() => immich.showMore(shown.year)}
-							data-testid="memory-immich-more">{t('immich.strip.showMore')}</Button
+							data-testid="memory-immich-more"
 						>
+							{t('immich.strip.showMore')}
+						</Button>
 					</div>
 				{/if}
 				{#if year.rows.length}

@@ -51,9 +51,9 @@
 					{t('journal.tags.summary', { moments: summary.moments, people: summary.people })}
 				</p>
 			</div>
-			<a href={TAGS_PAGE} class="text-sm font-medium text-link hover:underline"
-				>{t('journal.tags.allTags')}</a
-			>
+			<a href={TAGS_PAGE} class="text-sm font-medium text-link hover:underline">
+				{t('journal.tags.allTags')}
+			</a>
 		</header>
 		<ol class="flex flex-col" data-testid="tag-stream">
 			{#each stream.days as day (day.label)}

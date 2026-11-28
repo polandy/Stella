@@ -68,16 +68,18 @@
 
 <div class="flex flex-col gap-1 text-sm" data-testid="parent-field">
 	<div class="flex items-baseline justify-between gap-3">
-		<span class="text-fg-muted" id="{idPrefix}-parent-label"
-			>{optional ? t('circles.parent.labelOptional') : t('circles.parent.label')}</span
-		>
+		<span class="text-fg-muted" id="{idPrefix}-parent-label">
+			{optional ? t('circles.parent.labelOptional') : t('circles.parent.label')}
+		</span>
 		{#if value !== null}
 			<button
 				type="button"
 				class="text-sm text-link hover:underline"
 				onclick={() => (value = null)}
-				data-testid="parent-detach">{t('circles.parent.detach')}</button
+				data-testid="parent-detach"
 			>
+				{t('circles.parent.detach')}
+			</button>
 		{/if}
 	</div>
 	<input type="hidden" name="parent" value={value ?? ''} />

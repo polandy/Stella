@@ -201,9 +201,9 @@
 				class="flex items-center gap-2"
 			>
 				<input type="hidden" name="photoId" value={photo.id} />
-				<label for="circle-photo-role" class="text-sm text-fg-muted"
-					>{t('circles.photos.role')}</label
-				>
+				<label for="circle-photo-role" class="text-sm text-fg-muted">
+					{t('circles.photos.role')}
+				</label>
 				<select id="circle-photo-role" name="role" value={photo.roleLabel ?? ''} class={INPUT}>
 					<option value="">{t('circles.noRole')}</option>
 					{#each photo.roleOptions as role (role)}<option value={role}>{role}</option>{/each}
@@ -262,14 +262,14 @@
 								>
 									<input type="hidden" name="photoId" value={photo.id} />
 									<input type="hidden" name="visibility" value="private" />
-									<Button variant="secondary" size="sm" icon="private"
-										>{t('circles.cut.privateAnyway')}</Button
-									>
+									<Button variant="secondary" size="sm" icon="private">
+										{t('circles.cut.privateAnyway')}
+									</Button>
 								</form>
 							{/if}
-							<Button variant="ghost" size="sm" type="button" onclick={() => (confirming = null)}
-								>{t('common.cancel')}</Button
-							>
+							<Button variant="ghost" size="sm" type="button" onclick={() => (confirming = null)}>
+								{t('common.cancel')}
+							</Button>
 						</div>
 					</div>
 				{:else}

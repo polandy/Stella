@@ -42,8 +42,9 @@
 						variant="ghost"
 						size="sm"
 						label={t('import.skipped.askAgainLabel', { name: card.cardName })}
-						>{t('import.skipped.askAgain')}</Button
 					>
+						{t('import.skipped.askAgain')}
+					</Button>
 				</form>
 			</li>
 		{/each}

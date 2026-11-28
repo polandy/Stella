@@ -45,9 +45,9 @@
 				data-edit={edit.key}
 				onclick={edit.open}
 			>
-				<span class="sr-only">{edit.what}: </span><span class={VALUE_WITH_PENCIL}
-					><Icon name="rename" size={12} class={PENCIL_AT_VALUE_END} />{@render value()}</span
-				>
+				<span class="sr-only">{edit.what}: </span><span class={VALUE_WITH_PENCIL}>
+					<Icon name="rename" size={12} class={PENCIL_AT_VALUE_END} />{@render value()}
+				</span>
 			</button>
 		{:else}
 			{@render value()}

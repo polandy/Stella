@@ -21,9 +21,9 @@
 <FormError message={data.ssoError} />
 
 {#if data.oidcEnabled}
-	<Button variant="primary" href="/login/sso" class="justify-center"
-		>{t('auth.signInWithSso')}</Button
-	>
+	<Button variant="primary" href="/login/sso" class="justify-center">
+		{t('auth.signInWithSso')}
+	</Button>
 	{#if data.localEnabled}
 		<div class="flex items-center gap-3 text-xs text-fg-subtle">
 			<span class="h-px flex-1 bg-border"></span>{t('auth.or')}<span class="h-px flex-1 bg-border"
@@ -75,7 +75,8 @@
 		>
 			{t('auth.signInAsDemo')}
 		</button>
-		<span class="text-xs text-fg-subtle">{t('auth.demoHint', { email: data.demoLogin.email })}</span
-		>
+		<span class="text-xs text-fg-subtle">
+			{t('auth.demoHint', { email: data.demoLogin.email })}
+		</span>
 	</form>
 {/if}

@@ -52,9 +52,9 @@
 						avatarPhotoId={person.avatarPhotoId}
 						size={36}
 					/>
-					<a href="/contacts/{person.id}" class="truncate font-medium text-fg hover:underline"
-						>{person.displayName}</a
-					>
+					<a href="/contacts/{person.id}" class="truncate font-medium text-fg hover:underline">
+						{person.displayName}
+					</a>
 					<span
 						class="text-xs whitespace-nowrap text-fg-subtle tabular-nums"
 						title={since
@@ -71,9 +71,9 @@
 					>
 						<input type="hidden" name="id" value={person.id} />
 						<label class="min-w-0 flex-1">
-							<span class="sr-only"
-								>{t('settings.firstNameOnly.knowThemBy', { name: person.displayName })}</span
-							>
+							<span class="sr-only">
+								{t('settings.firstNameOnly.knowThemBy', { name: person.displayName })}
+							</span>
 							<input
 								name="description"
 								type="text"

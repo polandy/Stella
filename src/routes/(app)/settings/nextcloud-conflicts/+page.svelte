@@ -61,8 +61,10 @@
 						<div class="min-w-0">
 							<a
 								href="/contacts/{row.contactId}"
-								class="block truncate font-medium text-fg hover:underline">{row.displayName}</a
+								class="block truncate font-medium text-fg hover:underline"
 							>
+								{row.displayName}
+							</a>
 							<p class="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
 								<Icon name="conflict" size={14} class="text-warning" />{title(row.conflict)}
 							</p>
@@ -94,9 +96,9 @@
 										<span class="text-sm text-fg-muted">{t('nextcloud.conflicts.noPhoto')}</span>
 									{/if}
 								{:else}
-									<span class="max-w-full truncate text-sm text-fg"
-										>{side(row.conflict, which)}</span
-									>
+									<span class="max-w-full truncate text-sm text-fg">
+										{side(row.conflict, which)}
+									</span>
 								{/if}
 							</button>
 						{/each}

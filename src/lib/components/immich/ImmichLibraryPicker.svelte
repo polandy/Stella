@@ -174,21 +174,21 @@
 	<div class="flex h-[85vh] flex-col gap-3 p-4 md:h-[min(85vh,44rem)]">
 		<div class="flex items-center justify-between gap-3">
 			<h2 id={titleId} class="text-base font-semibold">{t('immich.library.fromImmich')}</h2>
-			<Button type="button" variant="ghost" size="sm" onclick={() => dialog?.close()}
-				>{t('common.close')}</Button
-			>
+			<Button type="button" variant="ghost" size="sm" onclick={() => dialog?.close()}>
+				{t('common.close')}
+			</Button>
 		</div>
 
 		<LibrarySearch bind:value={query} onsearch={(words) => browser.search(words)} />
 
 		{#if browser.searched !== null}
 			<div class="flex items-center justify-between gap-2 text-sm">
-				<span class="truncate text-fg-muted"
-					>{t('immich.library.bestMatches', { query: browser.searched })}</span
-				>
-				<Button type="button" variant="ghost" size="sm" onclick={clearSearch}
-					>{t('immich.library.clearSearch')}</Button
-				>
+				<span class="truncate text-fg-muted">
+					{t('immich.library.bestMatches', { query: browser.searched })}
+				</span>
+				<Button type="button" variant="ghost" size="sm" onclick={clearSearch}>
+					{t('immich.library.clearSearch')}
+				</Button>
 			</div>
 		{:else if open && (at.level !== 'day' || at.day !== '')}
 			{#if browser.hasAlbums}

@@ -47,8 +47,10 @@
 					{#snippet meta()}
 						<span
 							class="ml-auto text-xs whitespace-nowrap text-fg-subtle"
-							title={item.command.payload.entryDate}>{keptDay(item.command.payload.entryDate)}</span
+							title={item.command.payload.entryDate}
 						>
+							{keptDay(item.command.payload.entryDate)}
+						</span>
 					{/snippet}
 					<p class="mt-1 whitespace-pre-line text-fg">
 						{asTyped(item.command.payload.body, [
@@ -59,8 +61,9 @@
 				</KeptItem>
 			{:else if isKept(item, 'note.add')}
 				<KeptItem {item} editHref={contactSectionPath(item.command.payload.contactId, 'notes')}>
-					{#snippet meta()}<span>{t('home.outbox.noteOn', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.noteOn', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 whitespace-pre-line text-fg">
 						{asTyped(item.command.payload.body, people)}
 					</p>
@@ -73,8 +76,9 @@
 						<span
 							class="ml-auto text-xs whitespace-nowrap text-fg-subtle"
 							title={item.command.payload.happenedAt}
-							>{keptDay(item.command.payload.happenedAt)}</span
 						>
+							{keptDay(item.command.payload.happenedAt)}
+						</span>
 					{/snippet}
 					{#if item.command.payload.title}<p class="mt-1 text-fg">
 							{item.command.payload.title}
@@ -82,8 +86,9 @@
 				</KeptItem>
 			{:else if isKept(item, 'tag.assign')}
 				<KeptItem {item}>
-					{#snippet meta()}<span>{t('home.outbox.tagOn', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.tagOn', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">{item.command.payload.name}</p>
 				</KeptItem>
 			{:else if isKept(item, 'contact.add')}
@@ -98,8 +103,9 @@
 				</KeptItem>
 			{:else if isKept(item, 'circle.join')}
 				<KeptItem {item}>
-					{#snippet meta()}<span>{t('home.outbox.circleFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.circleFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">
 						{item.command.payload.circleName}{item.command.payload.role
 							? ` · ${item.command.payload.role}`
@@ -112,8 +118,10 @@
 						<span>{t('home.outbox.journalOf', { name: item.about ?? '' })}</span>
 						<span
 							class="ml-auto text-xs whitespace-nowrap text-fg-subtle"
-							title={item.command.payload.entryDate}>{keptDay(item.command.payload.entryDate)}</span
+							title={item.command.payload.entryDate}
 						>
+							{keptDay(item.command.payload.entryDate)}
+						</span>
 					{/snippet}
 					<p class="mt-1 whitespace-pre-line text-fg">
 						{asTyped(item.command.payload.body, people)}
@@ -121,14 +129,16 @@
 				</KeptItem>
 			{:else if isKept(item, 'field.add')}
 				<KeptItem {item}>
-					{#snippet meta()}<span>{t('home.outbox.contactFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.contactFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">{item.command.payload.value}</p>
 				</KeptItem>
 			{:else if isKept(item, 'date.add')}
 				<KeptItem {item}>
-					{#snippet meta()}<span>{t('home.outbox.dateFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.dateFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">
 						{[item.command.payload.label, calendarDayLabel(i18n, item.command.payload.date)]
 							.filter(Boolean)
@@ -137,55 +147,62 @@
 				</KeptItem>
 			{:else if isKept(item, 'contact.birthEstimate')}
 				<KeptItem {item}>
-					{#snippet meta()}<span>{t('home.outbox.dateFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.dateFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">{t('contact.around', { year: item.command.payload.year })}</p>
 				</KeptItem>
 			{:else if isKept(item, 'gallery.add')}
 				<KeptItem {item}>
-					{#snippet meta()}<span>{t('home.outbox.photosOf', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.photosOf', { name: item.about ?? '' })}
+						</span>{/snippet}
 				</KeptItem>
 			{:else if isKept(item, 'circleGallery.add')}
 				<KeptItem {item}>
-					{#snippet meta()}<span>{t('home.outbox.photosFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.photosFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 				</KeptItem>
 			{:else if isKept(item, 'gift.add')}
 				<KeptItem {item} editHref={contactSectionPath(item.command.payload.contactId, 'gifts')}>
-					{#snippet meta()}<span>{t('home.outbox.giftFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.giftFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">{item.command.payload.title}</p>
 				</KeptItem>
 			{:else if isKept(item, 'giftGroup.add')}
 				<!-- `about` names everyone it is for. -->
 				<KeptItem {item}>
-					{#snippet meta()}<span>{t('home.outbox.giftFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.giftFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">{item.command.payload.title}</p>
 				</KeptItem>
 			{:else if isKept(item, 'todo.add')}
 				<KeptItem {item} editHref={contactSectionPath(item.command.payload.contactId, 'todos')}>
-					{#snippet meta()}<span>{t('home.outbox.todoFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.todoFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">{item.command.payload.title}</p>
 				</KeptItem>
 			{:else if isKept(item, 'plan.add')}
 				<KeptItem {item} editHref={contactSectionPath(item.command.payload.contactId, 'plans')}>
-					{#snippet meta()}<span>{t('home.outbox.planFor', { name: item.about ?? '' })}</span
-						>{/snippet}
+					{#snippet meta()}<span>
+							{t('home.outbox.planFor', { name: item.about ?? '' })}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">{item.command.payload.title}</p>
 				</KeptItem>
 			{:else if isKept(item, 'plan.book') || isKept(item, 'plan.done')}
 				<!-- A step carries only ids; `about` holds the idea's line, kept for this. -->
 				<KeptItem {item}>
-					{#snippet meta()}<span
-							>{t(
+					{#snippet meta()}<span>
+							{t(
 								item.command.type === 'plan.done'
 									? 'home.outbox.planDone'
 									: 'home.outbox.planBooked'
-							)}</span
-						>{/snippet}
+							)}
+						</span>{/snippet}
 					<p class="mt-1 text-fg">{item.about}</p>
 				</KeptItem>
 			{:else if isKept(item, 'todo.tick')}

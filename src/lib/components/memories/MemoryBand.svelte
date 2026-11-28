@@ -55,7 +55,8 @@
 			href="/on-this-day"
 			class="inline-block px-1.5 text-xs font-medium text-link hover:underline"
 			data-testid="memory-band-more"
-			>{t('memories.moreFrom', { day: dayLabel(i18n, `--${today.slice(5)}`) })}</a
 		>
+			{t('memories.moreFrom', { day: dayLabel(i18n, `--${today.slice(5)}`) })}
+		</a>
 	{/if}
 </div>

@@ -61,9 +61,9 @@
 					<span>{t('privacy.hint.done')}</span>
 				</p>
 				<div>
-					<Button variant="ghost" onclick={() => (phase = 'idle')}
-						>{t('privacy.hint.doneButton')}</Button
-					>
+					<Button variant="ghost" onclick={() => (phase = 'idle')}>
+						{t('privacy.hint.doneButton')}
+					</Button>
 				</div>
 			{:else}
 				<header>
@@ -82,14 +82,15 @@
 						disabled={phase === 'waiting'}
 						onclick={setUp}
 						class="max-sm:w-full"
-						>{phase === 'waiting' ? t('privacy.hint.waiting') : t('privacy.unlock.setUp')}</Button
 					>
-					<Button variant="ghost" disabled={phase === 'waiting'} onclick={later}
-						>{t('privacy.hint.later')}</Button
-					>
-					<Button variant="ghost" disabled={phase === 'waiting'} onclick={never}
-						>{t('privacy.hint.never')}</Button
-					>
+						{phase === 'waiting' ? t('privacy.hint.waiting') : t('privacy.unlock.setUp')}
+					</Button>
+					<Button variant="ghost" disabled={phase === 'waiting'} onclick={later}>
+						{t('privacy.hint.later')}
+					</Button>
+					<Button variant="ghost" disabled={phase === 'waiting'} onclick={never}>
+						{t('privacy.hint.never')}
+					</Button>
 				</div>
 			{/if}
 		</div>

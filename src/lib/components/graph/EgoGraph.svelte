@@ -188,8 +188,10 @@
 			textLength={n.firstName.length * 6.5 > layout.labelWidth - 8
 				? layout.labelWidth - 8
 				: undefined}
-			lengthAdjust="spacingAndGlyphs">{n.firstName}</text
+			lengthAdjust="spacingAndGlyphs"
 		>
+			{n.firstName}
+		</text>
 	{/each}
 	{#if layout.more}
 		{@const more = layout.more}
@@ -201,9 +203,16 @@
 			stroke="var(--border)"
 			stroke-width="2"
 		/>
-		<text x={more.x} y={more.y} dy="0.35em" text-anchor="middle" fill="var(--fg-muted)" class="more"
-			>+{more.count}</text
+		<text
+			x={more.x}
+			y={more.y}
+			dy="0.35em"
+			text-anchor="middle"
+			fill="var(--fg-muted)"
+			class="more"
 		>
+			+{more.count}
+		</text>
 	{/if}
 </svg>
 

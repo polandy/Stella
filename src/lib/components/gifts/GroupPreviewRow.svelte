@@ -62,25 +62,25 @@
 		/>
 	</span>
 	<div class="flex min-w-0 flex-1 flex-col gap-1">
-		<span class="text-sm font-medium {grey ? 'text-fg-muted' : 'text-fg'}"
-			>{person.displayName}</span
-		>
-		<span class="text-xs text-fg-muted" data-testid="group-row-line"
-			>{whenPreview(i18n, preview.outlook)}</span
-		>
+		<span class="text-sm font-medium {grey ? 'text-fg-muted' : 'text-fg'}">
+			{person.displayName}
+		</span>
+		<span class="text-xs text-fg-muted" data-testid="group-row-line">
+			{whenPreview(i18n, preview.outlook)}
+		</span>
 		{#if preview.estimate !== null && !grey}
-			<span class="text-xs text-fg-muted" data-testid="group-row-estimate"
-				>{t('gifts.several.estimated', { year: preview.estimate, name: person.displayName })}</span
-			>
+			<span class="text-xs text-fg-muted" data-testid="group-row-estimate">
+				{t('gifts.several.estimated', { year: preview.estimate, name: person.displayName })}
+			</span>
 		{/if}
 		{#if preview.own}
 			<span class="flex items-center gap-2 text-xs">
-				<span class="rounded-full bg-bg-sunken px-2 py-0.5 text-fg-muted"
-					>{t('gifts.several.own')}</span
-				>
-				<button type="button" class="text-link hover:underline" onclick={resetOwn}
-					>{t('gifts.several.reset')}</button
-				>
+				<span class="rounded-full bg-bg-sunken px-2 py-0.5 text-fg-muted">
+					{t('gifts.several.own')}
+				</span>
+				<button type="button" class="text-link hover:underline" onclick={resetOwn}>
+					{t('gifts.several.reset')}
+				</button>
 			</span>
 		{/if}
 		{#if askAge}
@@ -98,21 +98,21 @@
 					data-testid="group-row-age"
 				/>
 				<span>{t('gifts.several.or')}</span>
-				<a href={datesEditorPath(person.id)} class="text-link hover:underline"
-					>{t('gifts.several.enterBirthday')}</a
-				>
+				<a href={datesEditorPath(person.id)} class="text-link hover:underline">
+					{t('gifts.several.enterBirthday')}
+				</a>
 			</span>
 		{:else if preview.fix?.kind === 'birthYear'}
-			<a href={datesEditorPath(person.id)} class="w-fit text-xs text-link hover:underline"
-				>{t('gifts.several.enterBirthday')}</a
-			>
+			<a href={datesEditorPath(person.id)} class="w-fit text-xs text-link hover:underline">
+				{t('gifts.several.enterBirthday')}
+			</a>
 		{:else if preview.fix?.kind === 'instead'}
 			<span class="flex flex-wrap items-center gap-1.5 text-xs" data-testid="group-row-instead">
 				<span>{t('gifts.several.insteadLabel')}</span>
 				{#each preview.fix.offers as offer (offer.pick)}
-					<button type="button" class={CHIP} onclick={() => own(offer.when)}
-						>{offerLabel(offer)}</button
-					>
+					<button type="button" class={CHIP} onclick={() => own(offer.when)}>
+						{offerLabel(offer)}
+					</button>
 				{/each}
 			</span>
 		{/if}

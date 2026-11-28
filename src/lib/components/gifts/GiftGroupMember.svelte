@@ -89,14 +89,14 @@
 		<p class="font-medium text-fg">{member.name}</p>
 		<div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-fg-muted">
 			{#if given}
-				<span class="inline-flex items-center gap-1 text-success-text"
-					><Icon name="done" size={12} />{given}</span
-				>
+				<span class="inline-flex items-center gap-1 text-success-text">
+					<Icon name="done" size={12} />{given}
+				</span>
 			{:else}
 				{#if member.state === 'bought'}
-					<span class="inline-flex items-center gap-1"
-						><Icon name="bought" size={12} />{t('gifts.group.bought')} ·</span
-					>
+					<span class="inline-flex items-center gap-1">
+						<Icon name="bought" size={12} />{t('gifts.group.bought')} ·
+					</span>
 				{/if}
 				{#if member.when}
 					<WhenChip when={member.when} state={standing} {today} />
@@ -104,14 +104,14 @@
 					<span>{t('gifts.group.openNow')}</span>
 				{/if}
 				{#if member.ownWhen}
-					<span class="rounded-full bg-bg-sunken px-2 py-0.5 text-xs"
-						>{t('gifts.group.ownWhen')}</span
-					>
+					<span class="rounded-full bg-bg-sunken px-2 py-0.5 text-xs">
+						{t('gifts.group.ownWhen')}
+					</span>
 				{/if}
 				{#if member.ownTitle}
-					<span class="rounded-full bg-bg-sunken px-2 py-0.5 text-xs"
-						>{t('gifts.group.ownTitle')}</span
-					>
+					<span class="rounded-full bg-bg-sunken px-2 py-0.5 text-xs">
+						{t('gifts.group.ownTitle')}
+					</span>
 				{/if}
 			{/if}
 		</div>
@@ -164,11 +164,11 @@
 					<input type="hidden" name="groupId" value={groupId} />
 					<input type="hidden" name="giftId" value={member.giftId} />
 					<button type="submit" role="menuitem" class={MENU_ITEM}>
-						<Icon name="unlink" size={14} /><span
-							>{t('gifts.group.detach')}<span class="block text-xs text-fg-subtle"
-								>{t('gifts.group.detachHint', { name: member.name })}</span
-							></span
-						>
+						<Icon name="unlink" size={14} /><span>
+							{t('gifts.group.detach')}<span class="block text-xs text-fg-subtle">
+								{t('gifts.group.detachHint', { name: member.name })}
+							</span>
+						</span>
 					</button>
 				</form>
 				{#if open}

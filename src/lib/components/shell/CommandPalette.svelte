@@ -132,32 +132,30 @@
 			{#if row.kind === 'person'}
 				<Avatar id={row.id} name={row.label} avatarPhotoId={row.avatarPhotoId} size={24} />
 			{:else}
-				<span class="grid size-6 place-items-center text-fg-subtle"
-					><Icon name={row.icon} size={15} /></span
-				>
+				<span class="grid size-6 place-items-center text-fg-subtle">
+					<Icon name={row.icon} size={15} />
+				</span>
 			{/if}
 			{#if row.kind === 'person' && (row.distinction || row.job)}
 				<span class="min-w-0">
-					<span class="block truncate"
-						>{row.label}<FormerlyMark name={row.formerly} /><FoundByJobMark
-							found={row.foundByJob}
-						/></span
-					>
+					<span class="block truncate">
+						{row.label}<FormerlyMark name={row.formerly} /><FoundByJobMark found={row.foundByJob} />
+					</span>
 					{#if row.distinction}<NamesakeLine distinction={row.distinction} />{/if}
 					<JobLine job={row.job} small />
 				</span>
 			{:else}
-				<span class="truncate"
-					>{row.label}{#if row.kind === 'person'}<FormerlyMark name={row.formerly} /><FoundByJobMark
+				<span class="truncate">
+					{row.label}{#if row.kind === 'person'}<FormerlyMark name={row.formerly} /><FoundByJobMark
 							found={row.foundByJob}
-						/>{/if}</span
-				>
+						/>{/if}
+				</span>
 			{/if}
-			{#if row.kind !== 'person'}<span class="ml-auto text-xs text-fg-subtle"
-					>{row.kind === 'search'
+			{#if row.kind !== 'person'}<span class="ml-auto text-xs text-fg-subtle">
+					{row.kind === 'search'
 						? t('components.palette.kindSearch')
-						: t('components.palette.kindAction')}</span
-				>{/if}
+						: t('components.palette.kindAction')}
+				</span>{/if}
 		</a>
 	</li>
 {/snippet}
@@ -178,8 +176,9 @@
 				onclick={() => goTo('start')}
 				aria-label={t('components.palette.back')}
 				class="-m-1 grid place-items-center rounded-control p-1 text-fg-muted hover:text-fg"
-				><Icon name="back" size={16} /></button
 			>
+				<Icon name="back" size={16} />
+			</button>
 		{/if}
 		<input
 			bind:this={input}
@@ -199,8 +198,9 @@
 			autocomplete="off"
 			class="min-w-0 flex-1 bg-transparent text-[15px] text-fg placeholder:text-fg-subtle focus-visible:outline-none"
 		/>
-		<kbd class="rounded border border-border px-1.5 text-[10px] font-medium text-fg-subtle">esc</kbd
-		>
+		<kbd class="rounded border border-border px-1.5 text-[10px] font-medium text-fg-subtle">
+			esc
+		</kbd>
 	</div>
 	<ul id="palette-rows" role="listbox" class="max-h-[60vh] overflow-y-auto p-1.5">
 		{#each sections as section (section.group ?? 'all')}

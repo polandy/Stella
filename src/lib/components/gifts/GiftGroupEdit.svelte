@@ -101,9 +101,9 @@
 			{#each previews as preview (preview.contactId)}
 				<li class="flex gap-2">
 					<span class="font-medium text-fg">{nameOf(preview.contactId)}</span>
-					<span class={preview.problem ? 'text-fg-subtle' : 'text-fg-muted'}
-						>{preview.problem ? t('gifts.group.keeps') : whenPreview(i18n, preview.outlook)}</span
-					>
+					<span class={preview.problem ? 'text-fg-subtle' : 'text-fg-muted'}>
+						{preview.problem ? t('gifts.group.keeps') : whenPreview(i18n, preview.outlook)}
+					</span>
 				</li>
 			{/each}
 		</ul>
@@ -111,21 +111,22 @@
 	<fieldset class="flex flex-col gap-2 text-sm">
 		<legend class="mb-1 text-xs font-medium text-fg-muted">{t('gifts.group.scope')}</legend>
 		<label class="flex items-start gap-2">
-			<span class="min-w-0 flex-1"
-				>{t('gifts.group.scopeAll', { count: open.length })}<span
+			<span class="min-w-0 flex-1">
+				{t('gifts.group.scopeAll', { count: open.length })}<span
 					class="block text-xs text-fg-subtle"
-					>{t('gifts.group.scopeAllHint', { names: list(open.map((m) => m.name)) })}</span
-				></span
-			>
+				>
+					{t('gifts.group.scopeAllHint', { names: list(open.map((m) => m.name)) })}
+				</span>
+			</span>
 			<input type="radio" name="scope" value="all" bind:group={scope} class="mt-1" />
 		</label>
 		{#if own}
 			<label class="flex items-start gap-2">
-				<span class="min-w-0 flex-1"
-					>{t('gifts.group.scopeOne', { name: own.name })}<span class="block text-xs text-fg-subtle"
-						>{t('gifts.group.scopeOneHint')}</span
-					></span
-				>
+				<span class="min-w-0 flex-1">
+					{t('gifts.group.scopeOne', { name: own.name })}<span class="block text-xs text-fg-subtle">
+						{t('gifts.group.scopeOneHint')}
+					</span>
+				</span>
 				<input type="radio" name="scope" value="one" bind:group={scope} class="mt-1" />
 			</label>
 		{/if}

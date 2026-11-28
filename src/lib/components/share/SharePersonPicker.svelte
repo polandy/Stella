@@ -65,9 +65,9 @@
 							avatarPhotoId={person.avatarPhotoId}
 							size={44}
 						/>
-						<span class="w-full truncate text-center text-xs leading-tight"
-							>{person.nickname || person.firstName || person.displayName}</span
-						>
+						<span class="w-full truncate text-center text-xs leading-tight">
+							{person.nickname || person.firstName || person.displayName}
+						</span>
 					</button>
 				</li>
 			{/each}

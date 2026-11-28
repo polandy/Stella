@@ -32,8 +32,10 @@
 					class="{chip} {active.length
 						? 'text-fg-muted hover:text-fg'
 						: 'bg-card text-fg shadow-card'}"
-					aria-current={active.length ? undefined : 'page'}>{t('journal.tags.all')}</a
+					aria-current={active.length ? undefined : 'page'}
 				>
+					{t('journal.tags.all')}
+				</a>
 			</li>
 			{#each tags as tag (tag.key)}
 				<li>
@@ -49,8 +51,10 @@
 			<p class="text-sm text-fg-muted" aria-live="polite">
 				{t('journal.tags.filtered', { count: shown, names: active.map((tag) => tag.name) })}<span
 					class="mx-1.5"
-					aria-hidden="true">·</span
-				><a href="?" class="text-link underline">{t('journal.tags.showAll')}</a>
+					aria-hidden="true"
+				>
+					·
+				</span><a href="?" class="text-link underline">{t('journal.tags.showAll')}</a>
 			</p>
 		{/if}
 	</nav>

@@ -36,17 +36,18 @@
 	<div class="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-fg-muted">
 		<b class="font-semibold text-fg">{who}</b>
 		<span>{t('home.stream.linked')}</span>
-		<a href="/contacts/{item.from.id}" class="font-medium text-fg hover:underline"
-			>{item.from.name}</a
-		>
+		<a href="/contacts/{item.from.id}" class="font-medium text-fg hover:underline">
+			{item.from.name}
+		</a>
 		<span class="text-fg-subtle">→</span>
 		<span>{relationshipRowLabel(t, item)}</span>
 		<a href="/contacts/{item.to.id}" class="font-medium text-fg hover:underline">{item.to.name}</a>
 		{#if t('home.stream.linkedAfter')}<span>{t('home.stream.linkedAfter')}</span>{/if}
 		<span
 			class="rounded bg-link/16 px-1.5 text-[10px] font-semibold tracking-wide text-fg uppercase"
-			>{t('home.stream.relationship')}</span
 		>
+			{t('home.stream.relationship')}
+		</span>
 		<StreamWhen {time} />
 	</div>
 </div>

@@ -173,8 +173,9 @@
 				onclick={openDate}
 				onkeydown={onDateKeydown}
 				class="underline decoration-fg-subtle underline-offset-2 hover:text-primary hover:decoration-primary"
-				>{createdLabel(i18n, note.createdAt, Date.now(), timeZone)}</button
 			>
+				{createdLabel(i18n, note.createdAt, Date.now(), timeZone)}
+			</button>
 			{#if dateOpen}
 				<!-- border-fg-subtle, not border-border: on bg-sunken, border nearly vanishes in
 				     dark theme (same fix as LinkedNames' underline). -->
@@ -187,8 +188,9 @@
 					class:bottom-full={bubbleUpward}
 					class:mb-1={bubbleUpward}
 					style:translate={bubbleShift ? `${bubbleShift}px 0` : undefined}
-					>{createdOnLabel(i18n, note.createdAt, timeZone)}</span
 				>
+					{createdOnLabel(i18n, note.createdAt, timeZone)}
+				</span>
 			{/if}
 		</span>
 		<span class="ml-auto inline-flex items-center gap-2">

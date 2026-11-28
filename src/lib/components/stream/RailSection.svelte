@@ -26,9 +26,9 @@
 
 <section data-testid={testid} aria-labelledby="{uid}-title" class="max-lg:px-3.5">
 	<h2 id="{uid}-title" class="text-sm font-semibold text-fg">
-		<span class="flex items-center gap-2 pb-2 max-lg:hidden"
-			><Icon name={icon} size={13} />{title}</span
-		>
+		<span class="flex items-center gap-2 pb-2 max-lg:hidden">
+			<Icon name={icon} size={13} />{title}
+		</span>
 		<button
 			type="button"
 			class="flex min-h-12 w-full items-center gap-2.5 rounded-app text-left lg:hidden"

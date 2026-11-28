@@ -102,8 +102,10 @@
 			size="sm"
 			disabled={saving || kept}
 			label={t('plans.tick', { title: plan.title })}
-			data-testid="plan-done">{label}</Button
+			data-testid="plan-done"
 		>
+			{label}
+		</Button>
 	{:else if step === 'done'}
 		<!-- On the row's right end, where a right thumb finds it (docs/dev/05 §5.1). -->
 		<label class="tap-target flex cursor-pointer">
@@ -124,7 +126,9 @@
 			size="sm"
 			disabled={saving || kept}
 			label={t('plans.bookLabel', { title: plan.title })}
-			data-testid="plan-book">{t('plans.book')}</Button
+			data-testid="plan-book"
 		>
+			{t('plans.book')}
+		</Button>
 	{/if}
 </form>

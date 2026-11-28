@@ -47,12 +47,13 @@
 	>
 		<p id="sign-out-unsent" class="text-fg">{t('signOut.unsent', { count: outbox.mine.length })}</p>
 		<div class="flex flex-wrap gap-1.5">
-			<Button variant="primary" size="sm" onclick={() => form?.submit()}>{t('signOut.keep')}</Button
-			>
+			<Button variant="primary" size="sm" onclick={() => form?.submit()}>
+				{t('signOut.keep')}
+			</Button>
 			<Button variant="danger" size="sm" onclick={discardAndSignOut}>{t('signOut.discard')}</Button>
-			<Button variant="ghost" size="sm" onclick={() => (asking = false)}
-				>{t('common.cancel')}</Button
-			>
+			<Button variant="ghost" size="sm" onclick={() => (asking = false)}>
+				{t('common.cancel')}
+			</Button>
 		</div>
 	</div>
 {/if}

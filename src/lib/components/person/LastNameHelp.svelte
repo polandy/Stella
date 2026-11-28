@@ -134,8 +134,10 @@
 			variant="primary"
 			size="sm"
 			class="pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-4"
-			{disabled}>{t('surnames.toast.yes')}</Button
+			{disabled}
 		>
+			{t('surnames.toast.yes')}
+		</Button>
 		<Button
 			variant="ghost"
 			size="sm"
@@ -193,8 +195,9 @@
 				size="sm"
 				class="pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:px-4"
 				disabled={disabled || renamed.length === 0}
-				>{t('surnames.renameApply', { count: renamed.length })}</Button
 			>
+				{t('surnames.renameApply', { count: renamed.length })}
+			</Button>
 			<Button
 				variant="ghost"
 				size="sm"

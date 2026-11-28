@@ -78,8 +78,10 @@
 				{:else}
 					<span
 						class="grid size-[22px] place-items-center rounded-full border border-dashed border-success text-success-text"
-						aria-hidden="true">#</span
+						aria-hidden="true"
 					>
+						#
+					</span>
 					<span class="min-w-0 truncate font-semibold text-success-text">#{row.name}</span>
 					<span class="ml-auto text-xs text-fg-subtle">{t('composer.newTag')}</span>
 				{/if}

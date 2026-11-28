@@ -102,12 +102,13 @@
 			disabled={month <= firstMonth}
 			aria-label={i18n.t('components.calendar.previous')}
 			class="grid size-8 place-items-center rounded-control text-fg-muted hover:bg-primary-soft hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
-			>‹</button
 		>
+			‹
+		</button>
 		<div class="flex items-center justify-center gap-1.5">
-			<span class="text-sm font-semibold text-fg" aria-live="polite"
-				>{monthName(month, i18n.intlLocale)}</span
-			>
+			<span class="text-sm font-semibold text-fg" aria-live="polite">
+				{monthName(month, i18n.intlLocale)}
+			</span>
 			<select
 				value={Number(month.slice(0, 4))}
 				onchange={(e) => (month = inYear(month, Number(e.currentTarget.value), lastMonth))}
@@ -125,8 +126,9 @@
 			disabled={month >= lastMonth}
 			aria-label={i18n.t('components.calendar.next')}
 			class="grid size-8 place-items-center rounded-control text-fg-muted hover:bg-primary-soft hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent"
-			>›</button
 		>
+			›
+		</button>
 	</div>
 	<div bind:this={grid} class="grid grid-cols-7 gap-0.5 text-center">
 		{#each weekdayNames(i18n.intlLocale, weekStart) as name (name)}
@@ -147,8 +149,10 @@
 						onclick={() => onpick(day)}
 						class="grid aspect-square place-items-center rounded-full text-sm text-fg tabular-nums hover:bg-primary-soft disabled:text-fg-subtle disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-fg"
 						class:ring-1={day === max}
-						class:ring-primary={day === max}>{Number(day.slice(8))}</button
+						class:ring-primary={day === max}
 					>
+						{Number(day.slice(8))}
+					</button>
 				{/if}
 			{/each}
 		{/each}

@@ -452,9 +452,9 @@
 		>
 			<div class="flex justify-end gap-2">
 				<!-- `type="button"`: inside the moment's form, these must never save it. -->
-				<Button type="button" variant="ghost" size="sm" onclick={cancelCreate}
-					>{t('components.personSearch.cancel')}</Button
-				>
+				<Button type="button" variant="ghost" size="sm" onclick={cancelCreate}>
+					{t('components.personSearch.cancel')}
+				</Button>
 				<Button
 					type="button"
 					variant="primary"
@@ -515,9 +515,9 @@
 		<ComposerSaveHint {reading} anchored={anchorId !== null} />
 		<div class="ml-auto flex items-center gap-2">
 			{#if editing}
-				<Button variant="ghost" type="button" onclick={() => onEditDone?.()}
-					>{t('common.cancel')}</Button
-				>
+				<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
+					{t('common.cancel')}
+				</Button>
 			{:else if onCancel}
 				<Button variant="ghost" type="button" onclick={cancel}>{t('common.cancel')}</Button>
 			{/if}
@@ -530,8 +530,9 @@
 				<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 				<kbd
 					class="rounded border border-primary-fg/40 px-1 text-[10px] font-medium opacity-75 pointer-coarse:hidden"
-					>⌘⏎</kbd
 				>
+					⌘⏎
+				</kbd>
 			</Button>
 		</div>
 	</div>

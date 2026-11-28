@@ -135,9 +135,9 @@
 	</li>
 {/snippet}
 
-<Button variant="secondary" size="sm" icon="self" onclick={open} data-testid="cut-open"
-	>{t('circles.cut.use')}</Button
->
+<Button variant="secondary" size="sm" icon="self" onclick={open} data-testid="cut-open">
+	{t('circles.cut.use')}
+</Button>
 
 <dialog
 	bind:this={dialog}
@@ -157,12 +157,12 @@
 				<Icon name="done" size={16} />{t('circles.cut.done', { name: done })}
 			</p>
 			<div class="flex flex-wrap gap-2">
-				<Button variant="primary" size="sm" onclick={() => (done = null)}
-					>{t('circles.cut.next')}</Button
-				>
-				<Button variant="ghost" size="sm" onclick={() => dialog?.close()}
-					>{t('circles.cut.finish')}</Button
-				>
+				<Button variant="primary" size="sm" onclick={() => (done = null)}>
+					{t('circles.cut.next')}
+				</Button>
+				<Button variant="ghost" size="sm" onclick={() => dialog?.close()}>
+					{t('circles.cut.finish')}
+				</Button>
 			</div>
 		{:else}
 			<p class="text-sm text-fg-muted">{t('circles.cut.whom')}</p>

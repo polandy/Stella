@@ -21,5 +21,6 @@
 {#each segments as segment}{#if 'person' in segment}<a
 			href="/contacts/{segment.person.id}"
 			class="underline decoration-fg-subtle underline-offset-2 hover:text-primary hover:decoration-primary"
-			>{segment.person.name}</a
-		>{:else}{segment.text}{/if}{/each}
+		>
+			{segment.person.name}
+		</a>{:else}{segment.text}{/if}{/each}

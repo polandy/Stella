@@ -80,10 +80,9 @@
 		'-mx-1.5 flex items-baseline gap-2 rounded-app px-1.5 py-1 text-sm hover:bg-bg-sunken';
 </script>
 
-<svelte:head
-	><title>{t('common.pageTitle', { page: t('brief.title', { name: c.displayName }) })}</title
-	></svelte:head
->
+<svelte:head>
+	<title>{t('common.pageTitle', { page: t('brief.title', { name: c.displayName }) })}</title>
+</svelte:head>
 
 <main
 	class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-6 md:py-10 print:max-w-none print:p-0"
@@ -120,9 +119,9 @@
 						class="flex items-center gap-3 rounded-app bg-card px-4 py-3 shadow-card hover:bg-bg-sunken print:col-span-2 print:shadow-none"
 						data-testid="brief-next"
 					>
-						<span class="text-primary"
-							><Icon name={date.kind === 'birthday' ? 'gift' : 'calendar'} size={20} /></span
-						>
+						<span class="text-primary">
+							<Icon name={date.kind === 'birthday' ? 'gift' : 'calendar'} size={20} />
+						</span>
 						<span class="min-w-0">
 							<span class="block text-sm font-medium text-fg">
 								{t('brief.next.line', {
@@ -130,9 +129,9 @@
 									occasion: occasionLabel(i18n, date)
 								})}
 							</span>
-							<span class="block text-xs text-fg-muted"
-								>{whenLabel(i18n, date.daysUntil, date.date)}</span
-							>
+							<span class="block text-xs text-fg-muted">
+								{whenLabel(i18n, date.daysUntil, date.date)}
+							</span>
 						</span>
 					</a>
 				{:else if block.kind === 'family'}
@@ -143,9 +142,9 @@
 								<li>
 									<a href={member.href} class={ROW}>
 										<span class="font-medium text-fg">{member.name}</span>
-										<span class="text-fg-muted"
-											>· {roleTermLabel(t, member.role, member.variant)}</span
-										>
+										<span class="text-fg-muted">
+											· {roleTermLabel(t, member.role, member.variant)}
+										</span>
 										<span class="ml-auto text-xs text-fg-subtle">
 											{#if member.deceased}{t(
 													'brief.family.deceased'
@@ -277,8 +276,8 @@
 										<span class="text-fg-subtle"><Icon name="idea" size={14} /></span>
 										<span class="min-w-0 flex-1 text-fg">
 											{idea.title}{#if idea.occasion}<span class="text-fg-muted">
-													· {giftOccasionLabel(t, idea.occasion)}</span
-												>{/if}
+													· {giftOccasionLabel(t, idea.occasion)}
+												</span>{/if}
 										</span>
 										{#if idea.isPrivate}<PrivateMark class="text-[11px]" />{/if}
 									</a>
@@ -289,9 +288,9 @@
 				{:else if block.kind === 'met'}
 					<section class={CARD} aria-labelledby="brief-met" data-testid="brief-met">
 						<h2 id="brief-met" class={HEADING}>{t('brief.met.title')}</h2>
-						<a href={block.href} class="{ROW} font-serif text-[15px] leading-relaxed text-fg"
-							>{block.line}</a
-						>
+						<a href={block.href} class="{ROW} font-serif text-[15px] leading-relaxed text-fg">
+							{block.line}
+						</a>
 					</section>
 				{/if}
 			{/each}
@@ -301,6 +300,8 @@
 	<a
 		href="/contacts/{c.id}"
 		class="self-center py-2 text-sm font-medium text-link hover:underline print:hidden"
-		data-testid="brief-whole-page">{t('brief.wholePage')}</a
+		data-testid="brief-whole-page"
 	>
+		{t('brief.wholePage')}
+	</a>
 </main>

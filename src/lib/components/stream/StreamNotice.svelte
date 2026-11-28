@@ -79,9 +79,9 @@
 		{#if content.kind === 'text'}
 			<span class="font-medium text-fg">{content.text}</span>
 		{:else if content.kind === 'lastNames'}
-			<span class="font-medium text-fg"
-				>{t('home.stream.lastNames', { name: content.lastName, count: content.count })}</span
-			>
+			<span class="font-medium text-fg">
+				{t('home.stream.lastNames', { name: content.lastName, count: content.count })}
+			</span>
 		{:else if content.kind === 'memberRemoved'}
 			<span>{t('home.stream.memberRemoved', { name: content.name })}</span>
 		{:else if content.kind === 'memberRestored'}
@@ -90,31 +90,31 @@
 			<span>{t('home.stream.circleDeleted')}</span>
 			<span class="font-medium text-fg">{content.name}</span>
 		{:else if content.kind === 'removed'}
-			<span
-				>{removedLine(content.recordKind, content.authorId === readerId, content.authorName)}</span
-			>
+			<span>
+				{removedLine(content.recordKind, content.authorId === readerId, content.authorName)}
+			</span>
 			{#if content.contactId && canOpen(content.contactId)}
-				<a href="/contacts/{content.contactId}" class="font-medium text-fg hover:underline"
-					>{content.person}</a
-				>
+				<a href="/contacts/{content.contactId}" class="font-medium text-fg hover:underline">
+					{content.person}
+				</a>
 			{:else}
 				<span class="font-medium text-fg">{content.person}</span>
 			{/if}
 		{:else if content.from === content.to}
 			<span>{t('home.stream.nameEdited')}</span>
 			{#if content.contactId && canOpen(content.contactId)}
-				<a href="/contacts/{content.contactId}" class="font-medium text-fg hover:underline"
-					>{content.to}</a
-				>
+				<a href="/contacts/{content.contactId}" class="font-medium text-fg hover:underline">
+					{content.to}
+				</a>
 			{:else}
 				<span class="font-medium text-fg">{content.to}</span>
 			{/if}
 		{:else}
 			<span>{t('home.stream.renamed', { from: content.from })}</span>
 			{#if content.contactId && canOpen(content.contactId)}
-				<a href="/contacts/{content.contactId}" class="font-medium text-fg hover:underline"
-					>{content.to}</a
-				>
+				<a href="/contacts/{content.contactId}" class="font-medium text-fg hover:underline">
+					{content.to}
+				</a>
 			{:else}
 				<span class="font-medium text-fg">{content.to}</span>
 			{/if}

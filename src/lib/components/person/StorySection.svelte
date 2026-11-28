@@ -311,9 +311,9 @@
 	error={form?.interactionError ?? null}
 >
 	{#snippet action()}
-		<Button variant="ghost" size="sm" icon="journal" href="/contacts/{c.id}/journal"
-			>{t('contact.openJournal')}</Button
-		>
+		<Button variant="ghost" size="sm" icon="journal" href="/contacts/{c.id}/journal">
+			{t('contact.openJournal')}
+		</Button>
 	{/snippet}
 	{#if openForm === 'moment'}
 		<!-- Unfolds in place (docs/dev/05 §5.11); keyed so an Undo starts from the draft it offers. -->
@@ -353,9 +353,9 @@
 				<li>
 					<KeptItem {item} onEdit={() => editKeptMoment(item)}>
 						{#snippet meta()}
-							<span class="ml-auto text-xs whitespace-nowrap text-fg-subtle"
-								>{dayLabel(i18n, item.command.payload.entryDate)}</span
-							>
+							<span class="ml-auto text-xs whitespace-nowrap text-fg-subtle">
+								{dayLabel(i18n, item.command.payload.entryDate)}
+							</span>
 						{/snippet}
 						<p class="mt-1 font-serif whitespace-pre-line text-fg">
 							{asTyped(item.command.payload.body, [
@@ -376,9 +376,9 @@
 					<KeptItem {item} onEdit={() => editKeptLog(item)}>
 						{#snippet meta()}
 							<span>· {t(kind.label)}</span>
-							<span class="ml-auto text-xs whitespace-nowrap text-fg-subtle"
-								>{dayLabel(i18n, item.command.payload.happenedAt)}</span
-							>
+							<span class="ml-auto text-xs whitespace-nowrap text-fg-subtle">
+								{dayLabel(i18n, item.command.payload.happenedAt)}
+							</span>
 						{/snippet}
 						{#if item.command.payload.title}<p class="mt-1 text-fg">
 								{item.command.payload.title}
@@ -440,9 +440,9 @@
 			{#if otherContacts.length > 0}
 				<!-- The label names the field only, not the chips and list around it. -->
 				<div class="flex flex-col gap-1 text-sm">
-					<label for="interaction-participants" class="text-fg-muted"
-						>{t('contact.interaction.whoElse')}</label
-					>
+					<label for="interaction-participants" class="text-fg-muted">
+						{t('contact.interaction.whoElse')}
+					</label>
 					<PersonSearchSelect
 						id="interaction-participants"
 						people={otherContacts}

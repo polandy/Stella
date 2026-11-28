@@ -299,9 +299,9 @@
 				title={t('home.filter.empty.title')}
 				hint={t('home.filter.empty.hint')}
 			>
-				<Button variant="secondary" href={streamFilterHref(NO_FILTER)}
-					>{t('home.filter.clear')}</Button
-				>
+				<Button variant="secondary" href={streamFilterHref(NO_FILTER)}>
+					{t('home.filter.clear')}
+				</Button>
 			</EmptyState>
 		{:else if !data.welcome}
 			<EmptyState icon="write" title={t('home.empty.title')} hint={t('home.empty.hint')} />
