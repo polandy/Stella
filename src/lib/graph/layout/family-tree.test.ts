@@ -5,11 +5,6 @@ import { TREE_LINES } from './tree-lines';
 import { brunnerKeller, twoHouseholds } from './family-fixtures';
 import type { GraphEdge, GraphModel, GraphNode } from '../model/types';
 
-/*
- * The family-tree arrangement (docs/dev/02 §2.7, docs/dev/05 §5.8): every generation one row, the
- * oldest at the top, partners side by side and children under their parents.
- */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 
 const stored = (source: string, target: string, typeKey: string): GraphEdge => ({
@@ -89,9 +84,7 @@ describe('familyTreeLayout', () => {
 	});
 
 	it('draws the family lines at right angles, and no route for a line the bars already draw', () => {
-		// Otto, Hans and Lena stand in one column. How a line bends is `tree-lines.ts`'s; here,
-		// that the tree asks for it — and not for the grandparent line, which the two parent
-		// lines already draw, so it takes no lane between the rows (`tree-shown.ts`).
+		// The tree asks to route the parent lines, not the grandparent line they already draw (`tree-shown.ts`).
 		const grandparent = stored('otto', 'lena', 'grandparent_grandchild');
 		const { routes } = familyTreeLayout({
 			nodes: ['otto', 'hans', 'lena'].map(person),
@@ -124,7 +117,6 @@ describe('familyTreeLayout', () => {
 
 		expect(routes?.has(friends.id)).toBe(false);
 		expect(positions.get('eva')!.y).toBeGreaterThan(positions.get('hans')!.y);
-		// The shelf starts at the tree's left edge, so Eva stands right under Hans.
 		expect(positions.get('eva')!.x).toBe(positions.get('hans')!.x);
 		expect(bows.has(friends.id)).toBe(true);
 	});
@@ -149,7 +141,6 @@ describe('familyTreeLayout', () => {
 	});
 
 	it('keeps the shelf no wider than the family above it, wrapping it into more rows', () => {
-		// Lena's family and eight friends with long captions beneath.
 		const friends = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'];
 		const model: GraphModel = {
 			nodes: [...brunnerKeller.nodes, ...friends.map(person)],
@@ -167,7 +158,6 @@ describe('familyTreeLayout', () => {
 		expect(left(friends)).toBeGreaterThanOrEqual(left(family));
 		expect(new Set(friends.map((id) => positions.get(id)!.y)).size).toBeGreaterThan(1);
 
-		// A family of two is narrow: the shelf beneath it is no wider.
 		const small = familyTreeLayout(
 			{
 				nodes: ['anna', 'bert', ...friends].map(person),
@@ -231,11 +221,9 @@ describe('familyTreeLayout', () => {
 	it('leaves every gap between rows room for its lanes, clear of the names above and below', () => {
 		const lowest = TREE_SPACING.row - TREE_LINES.above;
 		const highest = lowest - (TREE_LINES.lanes - 1) * TREE_LINES.lane;
-		// The name and role hang up to about 80 units under a disc; the biggest disc and its
-		// "+N" reach about 40 above its centre.
+		// Name and role hang about 80 under a disc; the biggest disc with its "+N" reaches about 40 above.
 		expect(highest).toBeGreaterThan(80 + TREE_LINES.lane);
 		expect(TREE_LINES.above).toBeGreaterThan(40);
-		// Lanes far enough apart to read as separate lines even on a phone.
 		expect(TREE_LINES.lane).toBeGreaterThanOrEqual(18);
 	});
 });

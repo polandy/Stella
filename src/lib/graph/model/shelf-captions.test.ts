@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { shelfCaptions } from './shelf-captions';
 import type { GraphEdge, GraphModel, GraphNode } from './types';
 
-/*
- * What the family tree writes under the people and circles on its "Outside the family" shelf
- * (docs/dev/05 §5.8): without lines to read, a friend of Sandra's has to say so, and a circle which
- * of the people on the map are in it.
- */
-
 const person = (id: string, wording: GraphNode['wording'] = 'neutral'): GraphNode => ({
 	id,
 	kind: 'person',
@@ -74,8 +68,7 @@ describe('shelfCaptions', () => {
 	});
 
 	it('names who on the map somebody without a tie to the centre hangs off, by the far end', () => {
-		// Nicole is Sandra's friend and Markus's neighbour. Both are Lena's parents, as close as
-		// each other, so the name decides: Markus, and Sandra makes the "+1".
+		// Both are Lena's parents, as close as each other, so the name decides: Markus, and Sandra makes the "+1".
 		expect(captions.get('nicole')).toEqual({
 			kind: 'tie',
 			role: { term: 'neighbor', variant: 'female' },
@@ -136,9 +129,7 @@ describe('shelfCaptions', () => {
 	});
 
 	it('centred on a circle, captions everybody by their ties and names a circle’s people by name', () => {
-		// Nobody has a role towards the Chor, so Lena's friend Mia says whose friend she is; the
-		// Chor itself is the centre, not on the shelf; and with no person at the centre to count
-		// from, the Turnverein names its people by name alone.
+		// Nobody has a role towards the Chor; with no person at the centre the Turnverein names its people by name alone.
 		const aroundChor = shelfCaptions(map, map, 'chor');
 
 		expect(aroundChor.get('mia')).toEqual({

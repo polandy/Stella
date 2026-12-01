@@ -1,11 +1,7 @@
 import type { GraphEdge } from '../model/types';
 import type { Bridge, Point, Route } from './geometry';
 
-/*
- * Where one line of the family tree still runs across another's bar once the lanes are set
- * (docs/dev/05 §5.8): there the bar gets a short gap the crossing line runs through, so the
- * crossing reads as a bridge and not as a junction. Pure.
- */
+// A short gap in a bar where another line crosses it, so the crossing reads as a bridge, not a junction.
 
 /** One line's ends and bends, as drawn: where it leaves its source, its bends, its target. */
 export interface DrawnLine {

@@ -2,15 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { contrastRatio, AA_TEXT } from '../../design/color';
 import { expandBadge } from './badge';
 
-/*
- * The "+N" a node wears while expanding it would bring more people onto the map (docs/dev/05
- * §5.8). The canvas cannot draw a DOM badge, so the badge is a small image; these hold what it
- * says and that it is drawn in the colours it is handed.
- */
-
 const colours = { fill: '#eff1f5', text: '#4c4f69', ring: '#6c6f85' };
 
-/** The SVG inside the data URI. */
 const svgOf = (uri: string) => decodeURIComponent(uri.slice(uri.indexOf(',') + 1));
 
 describe('expandBadge', () => {

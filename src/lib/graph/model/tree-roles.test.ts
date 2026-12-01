@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { rolesTowards } from './tree-roles';
 import type { GraphEdge, GraphModel, GraphNode } from './types';
 
-/*
- * Who everybody on the family tree is to the person it is centred on (docs/dev/05 §5.8): written
- * under each name instead of a name on every line. Read off the links the map already carries —
- * an entered tie from its far end, a worked-out relative by the kinship engine's term.
- */
-
 const person = (id: string, wording?: GraphNode['wording']): GraphNode => ({
 	id,
 	kind: 'person',
@@ -70,8 +64,7 @@ describe('rolesTowards', () => {
 	});
 
 	it('reads a worked-out line from the other end, worded by the relative’s own gender', () => {
-		// The line was drawn from Otto's side: Lena is his granddaughter. Seen from Lena, Otto is
-		// her grandfather — the kinship engine's term turned round, and his wording, not hers.
+		// Drawn from Otto's side; seen from Lena he is her grandfather, in his wording, not hers.
 		const graph: GraphModel = {
 			nodes: [person('lena'), person('otto', 'male')],
 			edges: [kin('lena', 'otto', 'grandchild', 'female')]
@@ -158,7 +151,6 @@ describe('rolesTowards', () => {
 			]
 		};
 
-		// The made-up type is passed over; the friendship, which has a noun, is said.
 		expect(rolesTowards(graph, 'lena').get('gerd')?.term).toBe('friend');
 	});
 });

@@ -1,17 +1,10 @@
 import type { PreferenceStorage } from './density-preference';
 
-/*
- * The adapter that keeps the Filter menu's switches per device (docs/dev/05 §5.8): how a map is
- * looked at is a habit, not a filter, so this browser keeps it. Like `density-preference.ts`
- * it only reads and writes, through the slice of `Storage` it is handed.
- */
+// Keeps the Filter menu's switches per device: how a map is looked at is a habit, not a filter (docs/dev/05 §5.8).
 
 /** The Filter menu's on/off switches. */
 export interface ViewSwitches {
-	/**
-	 * Every line named. On by default: with the lines that only repeat a chain left off, the
-	 * names left are what the map is read by.
-	 */
+	/** Every line named; on by default, since with repeated chains left off the names are what the map is read by. */
 	edgeLabels: boolean;
 	/** The circles grouped by role (docs/dev/02 §2.7): off by default. */
 	groupRoles: boolean;
@@ -19,10 +12,7 @@ export interface ViewSwitches {
 	innerLinks: boolean;
 	/** Every derived line, including those whose chain is already drawn — for reading the whole family. */
 	allKinship: boolean;
-	/**
-	 * The links marked former (docs/dev/02 §2.7). On by default: an ex-partner is still part of how
-	 * a family hangs together; the switch is for reading only what holds today.
-	 */
+	/** Former links (docs/dev/02 §2.7); on by default, as an ex-partner still shapes the family. */
 	formerLinks: boolean;
 	/** A plus over everybody up the family tree's line with a parent missing, not only the selected. */
 	gaps: boolean;

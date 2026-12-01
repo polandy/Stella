@@ -6,11 +6,6 @@ import { lenaParentPairs as lena, parentOf } from './parent-pairs-fixtures';
 import { dockOffsets, pairOrderBreaks, pairRank } from './parent-pairs';
 import { treeRoutes } from './tree-lines';
 
-/*
- * A child with several parent pairs in the family tree (docs/dev/05 §5.8): one bar and one dock
- * per pair, the family the child lives with nearest, and the kind's stroke on its branch alone.
- */
-
 const size = () => DEFAULT_NODE_SIZE;
 const members = new Set(lena.nodes.map((n) => n.id));
 const laidOut = familyTreeLayout(lena);

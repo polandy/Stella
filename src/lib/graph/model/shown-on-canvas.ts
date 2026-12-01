@@ -7,10 +7,7 @@ export interface ShownIds {
 	edges: Set<string>;
 }
 
-/**
- * What the canvas shows: the filtered map, less the derived lines `implied` by a chain already
- * drawn, plus the frames and bundles grouping adds (docs/dev/05 §5.8).
- */
+/** The filtered map, less derived lines `implied` by a drawn chain, plus grouping's frames and bundles (docs/dev/05 §5.8). */
 export function shownOnCanvas(
 	drawnVisible: GraphModel,
 	implied: ReadonlySet<string>,

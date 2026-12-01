@@ -10,11 +10,6 @@ import { expandBadge } from './badge';
 import { HAS_MORE_CLASS, LIT_CLASS } from './canvas-classes';
 import type { CyStyle, StyleContext, StyledElement } from './stylesheet';
 
-/*
- * The nodes of the graph stylesheet (docs/dev/05 §5.8): people, circles, role frames, the "+N"
- * badge; the slots and the canvas caption are `stylesheet-marks.ts`.
- */
-
 /** How far a person's name sits below their disc, in model units. */
 const NAME_MARGIN = 6;
 /** A circle's pill height off the family tree, in model units. */
@@ -40,11 +35,10 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 	};
 
 	return [
-		// ── People ────────────────────────────────────────────────────────────
 		{
 			selector: 'node.person',
 			style: {
-				'background-color': p.card, // overridden per-accent below
+				'background-color': p.card,
 				// The diameter the elements carry: a square-root scale of the lines on the map.
 				width: 'data(size)',
 				height: 'data(size)',
@@ -67,8 +61,7 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 				'transition-duration': transition
 			}
 		},
-		// The same disc as the avatar component (docs/dev/05 §5.10): the accent tints the card and
-		// rings the node, so a face keeps its colour between the list and the map.
+		// The avatar's disc (docs/dev/05 §5.10), so a face keeps its colour between the list and the map.
 		...Object.entries(p.accents).map(([name, hex]) => ({
 			selector: `node.person[accent = "${name}"]`,
 			style: { 'background-color': mixHex(hex, p.avatarTint, p.card), 'border-color': hex }
@@ -87,8 +80,7 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 			selector: 'node.center',
 			style: { 'border-color': p.primary, 'border-width': 4, 'font-weight': 600, 'z-index': 10 }
 		},
-		// The tree is read from its centre outwards: a soft glow around the ring finds it at once.
-		// Fainter than a selection's halo, which still wins when the centre is selected.
+		// A soft glow finds the tree's centre, fainter than a selection's halo.
 		...(tree
 			? [
 					{
@@ -102,9 +94,7 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 					}
 				]
 			: []),
-		// Somebody who has died keeps their full weight on the map — a faded disc read as "not
-		// really there" — and is told apart by colour drained to the neutral grey and a double
-		// ring, so the mark holds without colour too.
+		// The dead keep full weight, drained to grey with a double ring, so the mark holds without colour.
 		{
 			selector: 'node.deceased',
 			style: {
@@ -114,9 +104,7 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 				'border-width': 5
 			}
 		},
-		// ── Circles (shared contexts) — a distinct pill shape ─────────────────
-		// The tint and the ring carry the circle colour; the name is written in the text colour,
-		// as on a chip, because lavender words on a lavender tint fell under AA in Latte.
+		// Circle names use the text colour: lavender on its own tint fell under AA in Latte.
 		{
 			selector: 'node.circle',
 			style: {
@@ -125,8 +113,7 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 				'border-color': p.membership,
 				'border-width': 2,
 				width: 'label',
-				// In the tree a circle on the shelf says under its name who on the map is in it
-				// (`shelf-captions.ts`): two lines, so the pill grows to them.
+				// On the shelf a circle's pill grows to its two-line caption (`shelf-captions.ts`).
 				height: tree ? 'label' : CIRCLE_HEIGHT,
 				padding: '8px',
 				label: tree ? nameAndRole : 'data(label)',
@@ -139,8 +126,7 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 				'min-zoomed-font-size': LABEL_MIN_ZOOMED_FONT_SIZE
 			}
 		},
-		// ── Groups by role (docs/dev/02 §2.7) — a frame around the members ─────────
-		// Cytoscape sizes a compound node around its members; the role and count sit on top.
+		// Cytoscape sizes a compound node around its members; role and count sit on top.
 		{
 			selector: 'node.role-group',
 			style: {
@@ -168,9 +154,7 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 				'transition-duration': transition
 			}
 		},
-		// ── "+N": expanding this node would bring more people in ──────────────
-		// A small pill over the node's upper right edge, drawn as an image because the canvas
-		// has no DOM. It sits outside the disc (`containment: over`), so a photo stays whole.
+		// "+N" is an image (the canvas has no DOM), drawn outside the disc so a photo stays whole.
 		{
 			selector: `node.${HAS_MORE_CLASS}`,
 			style: {
@@ -205,12 +189,7 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 	];
 }
 
-/**
- * The lit names grown by `growth` (`nameGrowth`, docs/dev/05 §5.8), laid over the stylesheet while
- * the map is zoomed out: the selected person and their neighbours stay readable on a phone, the
- * faded rest keeps its size. Nothing at full size, and never in the family tree, whose names
- * wrap over their roles and whose pills grow to them already.
- */
+/** Lit names grown by `growth` while zoomed out; never in the family tree, whose names wrap over roles. */
 export function grownNames(growth: number): CyStyle[] {
 	if (growth === 1) return [];
 	return [

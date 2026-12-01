@@ -1,11 +1,6 @@
 import type { ConnectionPath, GraphDataSource, GraphEdge, GraphNode } from './types';
 
-/*
- * findConnectionPath (docs/dev/02 §2.7): the shortest chain linking two people through
- * relationships and circle co-membership — "how do we know each other?". Breadth-first over
- * the GraphDataSource port (so the first path found is a shortest one), returning exactly the
- * ordered nodes and connecting edges of that chain. Bounded by `maxDepth` for large graphs.
- */
+// The shortest chain linking two people, breadth-first over the port so the first path found is a shortest one (docs/dev/02 §2.7).
 
 export async function findConnectionPath(
 	source: GraphDataSource,
@@ -22,7 +17,6 @@ export async function findConnectionPath(
 		return { nodeIds: [fromId], model: { nodes: [start.center], edges: [] } };
 	}
 
-	// BFS, remembering the edge that first reached each node so the chain can be rebuilt.
 	const cameFrom = new Map<string, { via: string; edge: GraphEdge }>();
 	const visited = new Set<string>([fromId]);
 	let frontier = [fromId];
@@ -53,7 +47,6 @@ export async function findConnectionPath(
 
 	if (!found) return null;
 
-	// Walk predecessors back from the target, then reverse into source → target order.
 	const nodeIds: string[] = [];
 	const edges: GraphEdge[] = [];
 	for (let cur = toId; cur !== fromId;) {

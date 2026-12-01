@@ -3,12 +3,6 @@ import { familyTreeLayout, TREE_SPACING } from './family-tree';
 import { siaCousins } from './family-fixtures';
 import type { GraphEdge, GraphModel } from '../model/types';
 
-/*
- * Relatives the tree has no bar for (docs/dev/05 §5.8): a cousin entered straight onto Sia, with
- * no aunt or uncle on record, stands with the others like it at the end of the row, on the side
- * of the parent the link runs through, and no line runs over the row to them.
- */
-
 const cousins = ['lacky', 'checky', 'hoat', 'mouy'];
 const anchored = ['sebi', 'steve', 'linda', 'andy', 'sia'];
 const cousinLines = cousins.map((c) => `${c}-cousin-sia`);

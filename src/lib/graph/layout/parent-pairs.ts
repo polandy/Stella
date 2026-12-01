@@ -2,19 +2,11 @@ import { BIOLOGICAL_PARENT_KIND, type ParentKind } from '../../relationships/par
 import type { GraphEdge } from '../model/types';
 import { MIN_NODE_DIAMETER } from './legibility';
 
-/*
- * A child with several parent pairs in the family tree (docs/dev/05 §5.8): which pair stands
- * nearest the child, and where on top of the child each pair's line docks. Pure.
- */
-
 /** A parent link's kind; a line that carries none is biological. */
 export const parentKindOf = (edge: GraphEdge): ParentKind =>
 	edge.parentKind ?? BIOLOGICAL_PARENT_KIND;
 
-/**
- * How near the child a pair's drop stands, nearest first: the family the child lives or grew up
- * with (adoptive, current foster), then the biological parents, a step-parent, an ended foster.
- */
+/** Nearest first: the family the child lives with, then biological, step-parent, ended foster. */
 export function pairRank(edge: GraphEdge): number {
 	switch (parentKindOf(edge)) {
 		case 'adoptive':
@@ -49,17 +41,12 @@ export function dockRise(offset: number): number {
 /** One child's place on a bar, as `pairOrderBreaks` reads it. */
 export interface Hanging {
 	child: string;
-	/** The x of the child. */
 	at: number;
-	/** The x the bar's drop leaves from. */
 	drop: number;
 	rank: number;
 }
 
-/**
- * How often a child's pair stands farther from the child than a pair that should stand
- * farther out (`pairRank`): the tree's search keeps the family the child lives with nearest.
- */
+/** How often a pair stands farther from the child than one ranked farther out (`pairRank`). */
 export function pairOrderBreaks(hangings: readonly Hanging[]): number {
 	const byChild = new Map<string, Hanging[]>();
 	for (const h of hangings) byChild.set(h.child, [...(byChild.get(h.child) ?? []), h]);

@@ -3,11 +3,7 @@ import type { Translate } from '../i18n/translate';
 import { roleTermLabel } from '../relationships/roles';
 import type { ShelfCaption } from './model/shelf-captions';
 
-/*
- * The family tree's shelf captions in the viewer's language (docs/dev/05 §5.8, docs/dev/02 §2.19):
- * "Friend of Sandra", "Freundin von Sandra +1", "Lena, Noah +2". `nameOf` gives the name a
- * person is called by on the map.
- */
+// The family tree's shelf captions in the viewer's language (docs/dev/05 §5.8).
 export function captionWords(
 	t: Translate,
 	caption: ShelfCaption,

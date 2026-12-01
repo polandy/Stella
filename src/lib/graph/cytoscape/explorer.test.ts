@@ -12,21 +12,6 @@ import {
 	announce
 } from './explorer-fixtures';
 
-/*
- * The controller's lifecycle, exercised against a headless Cytoscape core — the same core the
- * canvas adapter drives, minus the renderer. What is under test is not the drawing but the
- * teardown: a graph lives inside a page that can be navigated away from at any moment, and a
- * call still in flight when that happens must find a closed door rather than a half-demolished
- * one. Unguarded, Cytoscape throws on the renderer it no longer has (docs/dev/04 §4.11).
- *
- * Layouts overlap: tidying the map up re-arranges it while the opening arrangement may still
- * be moving the nodes. Both of them are still running, so both have to be accounted for — at
- * teardown, and in the settled signal the canvas publishes (`motion.ts`).
- *
- * The controller's other parts have their own cases beside this one: `explorer-arranging`,
- * `explorer-framing`, `explorer-graph-diff`, `explorer-highlighting` and `explorer-reframe`.
- */
-
 describe('explorerFromCore', () => {
 	it('drives the core it was handed', () => {
 		const cy = core();
@@ -54,7 +39,6 @@ describe('explorerFromCore', () => {
 
 		controller(cy);
 
-		// Worked out by the forces, then set in place.
 		expect(names).toEqual(['cose', 'preset']);
 	});
 
@@ -101,9 +85,7 @@ describe('explorerFromCore', () => {
 	});
 
 	it('stops every layout that has started, not only the most recent one', () => {
-		// A tidy-up re-lays out while the opening arrangement is still moving the nodes, so two
-		// layouts are in flight at once. Tracking only the last one leaves the first ticking
-		// against a core that is already gone — the very thing the teardown exists to prevent.
+		// Two layouts in flight at once: a tidy-up while the opening arrangement still moves.
 		const cy = core();
 		const explorer = controller(cy);
 		const stopped: string[] = [];
@@ -129,8 +111,7 @@ describe('explorerFromCore', () => {
 	});
 
 	it('keeps the canvas marked as moving until the last layout has stopped', () => {
-		// The e2e suite reads node positions as soon as this says `settled`, so one layout
-		// finishing while another still moves the nodes would hand it a canvas mid-flight.
+		// The e2e suite reads positions as soon as this says `settled`.
 		const container = containerStub();
 		const cy = coreWithContainer(container.element);
 		const stopped: string[] = [];
@@ -154,8 +135,7 @@ describe('explorerFromCore', () => {
 		const explorer = controller(cy);
 		explorer.destroy();
 
-		// Each of these reaches Cytoscape through a batch or an animation, and a torn-down core
-		// has no renderer left to notify — unguarded, setGraph alone throws here.
+		// Unguarded, setGraph alone throws on a torn-down core.
 		expect(() => {
 			explorer.setGraph([node('a'), node('c')]);
 			explorer.setVisible(new Set(['a']), new Set());

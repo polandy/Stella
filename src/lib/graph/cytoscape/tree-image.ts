@@ -6,12 +6,7 @@ import { buildStylesheet, type CyStyle } from './stylesheet';
 import { bendLines, writeMarks } from './tree-canvas';
 import { lightPaletteFromDom, type Palette } from './theme';
 
-/*
- * Draws the family tree for export (docs/dev/02 §2.7) on a core of its own, out of sight, so the
- * reader's map neither moves nor flickers: laid out afresh from the scene, in the light theme,
- * with every photo loaded before the picture is taken. The title and the date it was made stand
- * above the tree, over a rule. Like the rest of `cytoscape/`, it holds no domain rules.
- */
+// Draws the family tree for export on an off-screen core, so the reader's map neither moves nor flickers.
 
 export interface TreeImageRequest {
 	scene: ExportScene;
@@ -22,10 +17,7 @@ export interface TreeImageRequest {
 	title: string;
 	/** "Made 2 November 2026", already in the reader's language. */
 	madeOn: string;
-	/**
-	 * Whether the title and date are written above the tree, or their room left blank: the
-	 * dialog's preview lays them over it as text, so typing a title does not draw the tree again.
-	 */
+	/** Whether the header is drawn or left blank: the dialog's preview overlays it, so typing a title skips a redraw. */
 	writeHeader: boolean;
 	/** How many pixels per canvas pixel, given the picture's whole size in canvas pixels. */
 	scaleFor: (size: Size) => number;
@@ -114,7 +106,6 @@ export async function drawTreeImage(request: TreeImageRequest): Promise<TreeImag
 	}
 }
 
-/** The screen's tree stylesheet, light, every name drawn however small the preview. */
 function stylesheetFor(palette: Palette, request: TreeImageRequest): CyStyle[] {
 	return [
 		...buildStylesheet(palette, {
@@ -126,7 +117,6 @@ function stylesheetFor(palette: Palette, request: TreeImageRequest): CyStyle[] {
 	];
 }
 
-/** Lays the tree out as the explorer does, and sets everybody straight down where they go. */
 function arrange(cy: Core, request: TreeImageRequest): void {
 	const arrangement = sceneLayout(request.scene, (id) => {
 		const node = cy.$id(id);
@@ -148,11 +138,7 @@ interface ImageCacheRenderer {
 	getCachedImage(url: string, crossOrigin: string, onLoad: () => void): HTMLImageElement;
 }
 
-/**
- * Every photo in the renderer's cache, loaded or failed. Cytoscape draws a photo only once it
- * has arrived and leaves the disc plain until then — a picture taken straight away would have
- * no faces in it.
- */
+/** Cytoscape leaves a disc plain until its photo arrives, so wait for every photo before the picture is taken. */
 async function photosLoaded(cy: Core): Promise<void> {
 	const renderer = (cy as unknown as { renderer(): ImageCacheRenderer }).renderer();
 	const urls = new Set(cy.nodes('[photo]').map((node) => String(node.data('photo'))));

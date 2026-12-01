@@ -11,11 +11,6 @@ import { buildEgoNetwork } from './ego-network';
 import { familyEdges, familyNodes, familySource } from './fixtures';
 import type { GraphModel } from './types';
 
-/*
- * Pure value operations over GraphModel (docs/dev/04 §4.11) — merging, adjacency, reachability
- * and applyFilters. No I/O; every function returns a fresh model and never mutates its input.
- */
-
 const nodeIds = (m: GraphModel) => new Set(m.nodes.map((n) => n.id));
 const edgeIds = (m: GraphModel) => new Set(m.edges.map((e) => e.id));
 
@@ -71,30 +66,24 @@ describe('applyFilters', () => {
 			edgeKinds: ['relationship', 'kinship'],
 			keepNodeId: 'mara'
 		});
-		// membership gone → the circle and doris (only reachable via it) disappear
 		expect(nodeIds(filtered).has('kegel')).toBe(false);
 		expect(nodeIds(filtered).has('doris')).toBe(false);
-		// relationship and kinship survive
 		expect(nodeIds(filtered).has('walter')).toBe(true);
 		expect(edgeIds(filtered).has('k1')).toBe(true);
 		expect([...edgeIds(filtered)].every((id) => !id.startsWith('m'))).toBe(true);
 	});
 
 	it('filters relationship edges by category without touching other kinds', async () => {
-		// depth 1: each neighbour hangs off a single edge, so a category filter cleanly reveals
-		// which nodes survive (at depth 2 Jonas would still be reachable via the circle).
+		// At depth 2 Jonas would still be reachable via the circle.
 		const model = await buildEgoNetwork(familySource(), 'mara', 1);
 		const familyOnly = applyFilters(model, { categories: ['family'], keepNodeId: 'mara' });
 
-		// non-family relationships and their exclusive nodes are gone
 		expect(nodeIds(familyOnly).has('jonas')).toBe(false); // romantic
 		expect(nodeIds(familyOnly).has('sarah')).toBe(false); // social
 		expect(nodeIds(familyOnly).has('tobias')).toBe(false); // professional
 		expect(edgeIds(familyOnly).has('r7')).toBe(false);
-		// family relationships remain
 		expect(nodeIds(familyOnly).has('peter')).toBe(true);
 		expect(nodeIds(familyOnly).has('lio')).toBe(true);
-		// kinship and membership are unaffected by a category filter
 		expect(edgeIds(familyOnly).has('k1')).toBe(true);
 		expect(nodeIds(familyOnly).has('walter')).toBe(true);
 		expect(nodeIds(familyOnly).has('kegel')).toBe(true);

@@ -76,7 +76,6 @@ describe('impliedKinshipEdgeIds', () => {
 	});
 
 	it('does not lean on another derived line to make the chain', () => {
-		// Andy and Steve are siblings only by inference here; their shared mother is off the map.
 		const derivedSibling: GraphModel = {
 			nodes: nephew.nodes,
 			edges: [
@@ -136,7 +135,6 @@ describe('impliedKinshipEdgeIds', () => {
 	});
 
 	it('gives up on a chain longer than any relative Stella works out', () => {
-		// Five links apart: a chain the reader can no longer follow by eye, so the line stays.
 		const far: GraphModel = {
 			nodes: ['a', 'b', 'c', 'd', 'e', 'f'].map(person),
 			edges: [

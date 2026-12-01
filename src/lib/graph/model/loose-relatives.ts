@@ -7,13 +7,7 @@ import {
 import { isFamilyLink, isSameGenerationLink } from './generations';
 import type { GraphEdge } from './types';
 
-/*
- * Relatives the family tree has no bar for (docs/dev/05 §5.8). Pure. A cousin entered straight
- * onto somebody, with no aunt or uncle on record, stands on a row without a parent's line or a
- * partner's to hang from — and the line along the row to them would read as a siblings' bar. So
- * the tree stands such loose relatives at the end of their row and draws their line only while
- * one end is selected.
- */
+// Relatives with no bar to hang from stand at their row's end, their line drawn only while one end is selected (docs/dev/05 §5.8).
 
 /** Siblings share a bar, so a sibling line along the row is the one the tree keeps. */
 export function isSiblingLine(edge: GraphEdge): boolean {
@@ -34,11 +28,7 @@ export function isLooseLine(edge: GraphEdge): boolean {
 	return isSameGenerationLink(edge) && !isSiblingLine(edge) && !isBarLine(edge);
 }
 
-/**
- * The members of one family with no bar to hang from: neither a parent's line, a partner's nor a
- * sibling's ties them to anybody who has one, and every family line they have runs along their
- * generation. Nobody is loose in a family where nobody hangs from a bar.
- */
+/** Members of one family with no bar to hang from, every family line of theirs running along their generation. */
 export function looseRelatives(
 	members: ReadonlySet<string>,
 	edges: readonly GraphEdge[]
@@ -66,11 +56,7 @@ export function looseRelatives(
 	return loose;
 }
 
-/**
- * Whom a loose relative is tied to the tree through: the first person a worked-out line names
- * who is on the tree and not loose — the parent a cousin is related through. None for a line
- * entered by hand, which says no more than the pair.
- */
+/** Whom a loose relative is tied to the tree through: the first on-tree non-loose person a worked-out line names. */
 export function looseVia(
 	id: string,
 	edges: readonly GraphEdge[],

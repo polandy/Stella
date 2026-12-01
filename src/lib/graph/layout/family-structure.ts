@@ -4,11 +4,6 @@ import type { GraphEdge } from '../model/types';
 import type { Point, SizeOf } from './geometry';
 import { dockOffsets, parentKindOf } from './parent-pairs';
 
-/*
- * What the family tree's lines and their crossings are both read from (docs/dev/05 §5.8), for
- * `tree-lines.ts`. Pure: the positions are worked out already.
- */
-
 /** Two rows count as one within this much, so a rounding error never splits a row. */
 export const SAME_ROW = 0.5;
 
@@ -29,17 +24,7 @@ export function isPartnerLine(edge: GraphEdge): boolean {
 	return edge.typeKey !== undefined && PARTNER_TYPE_KEYS.includes(edge.typeKey);
 }
 
-/**
- * What both the lines and their crossings are read from: the family lines between members, and
- * where the line from a parent to a child leaves. A child's parents standing side by side share
- * one bar: partners, former or not, drop once from the middle of the line between them;
- * co-parents with no partnership entered each drop from under their own name into it. A parent
- * with nobody beside them, or somebody standing in between, has a bar of their own — dropped from
- * their outer edge, away from the one beside them they share another bar with, so the two bars
- * never share a stretch under the couple. Parents of different kinds never share a bar: a
- * step-parent's, a foster family's and the biological parents' are each their own, and a child
- * with several docks on top of it, one per bar, so their drops never run down one line.
- */
+/** Family lines and where each parent's drop leaves: partners share one bar, parents of different kinds never do. */
 export function familyStructure(
 	edges: readonly GraphEdge[],
 	positions: ReadonlyMap<string, Point>,
@@ -100,10 +85,7 @@ export function familyStructure(
 		return coParents;
 	};
 
-	/**
-	 * Which way is out for a parent standing beside somebody they share a bar with: away from
-	 * them, -1 left or 1 right. Undefined with nobody such beside them, or one on each side.
-	 */
+	/** Which way is out for a parent beside a bar-sharer: away from them; undefined with none or one each side. */
 	const outwardOf = (parent: string): Outward | undefined => {
 		const p = at(parent);
 		const sides = new Set(
@@ -149,10 +131,7 @@ export function familyStructure(
 	};
 	const barsOver = (child: string) => barsOf(child).length;
 
-	/**
-	 * The x where the line from `parent` docks on top of `child`: the child's centre under one bar,
-	 * one dock per bar under several, left to right as their drops stand.
-	 */
+	/** Where `parent`'s line docks on `child`: the centre under one bar, one dock per bar under several. */
 	const dockOf = (parent: string, child: string): number => {
 		const bars = barsOf(child);
 		const index = bars.indexOf(dropOf(parent, child).group);

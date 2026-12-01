@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { boxAroundPoints, unionBox, withinScreen } from './boxes';
 
-/*
- * The boxes the canvas frames by (docs/dev/05 §5.8): what a framing takes in, and whether something
- * already stands in view below the toolbar.
- */
-
 describe('unionBox', () => {
 	it('takes in both boxes', () => {
 		expect(unionBox({ x1: 0, y1: 10, x2: 50, y2: 20 }, { x1: -5, y1: 15, x2: 40, y2: 90 })).toEqual(

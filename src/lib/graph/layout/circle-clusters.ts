@@ -11,20 +11,11 @@ import {
 	type SizeOf
 } from './geometry';
 
-/*
- * The arrangement by circles (docs/dev/02 §2.7, docs/dev/05 §5.8). Pure: positions from the model, no
- * renderer. Each circle stands with its members in a ring around it and the groups keep their
- * distance, largest first; whoever is in no circle is shelved beneath. Someone in several
- * circles stands with the biggest one — their other memberships still show as lines. With the
- * circles grouped by role (docs/dev/02 §2.7) a group stands on the ring as one block, its members
- * in rows inside it, in place of each of them standing there alone.
- */
+// Each circle with its members in a ring, largest first, the rest shelved beneath; a person stands with their biggest circle.
 
 /** Distances of the arrangement by circles, in model units. */
 const CLUSTER_SPACING = {
-	/** The least room between any two nodes' names. */
 	gap: 30,
-	/** Between one group and the next. */
 	group: 80
 } as const;
 
@@ -63,8 +54,7 @@ export function circleClustersLayout(
 		membersOf.get(circleId)?.add(personId);
 	}
 
-	// Each person stands with the biggest of their circles; a tie goes to the one listed first.
-	// Someone in a group stands with the group's circle, which the grouping chose the same way.
+	// The biggest circle wins, a tie going to the one listed first; group members follow the group's circle.
 	const home = new Map<string, string>();
 	const groupsBy = new Map<string, RoleGrouping['groups']>();
 	for (const g of grouping?.groups ?? []) {
@@ -92,7 +82,6 @@ export function circleClustersLayout(
 	}));
 
 	const rings = groups.map((g) => ring(g, sizeOf));
-	// Room enough for the groups side by side in a roughly square block.
 	const footprint = rings.reduce((sum, r) => sum + (2 * r.reach + CLUSTER_SPACING.group) ** 2, 0);
 	const width = Math.max(Math.sqrt(footprint), ...rings.map((r) => 2 * r.reach), MIN_WIDTH);
 
@@ -133,17 +122,12 @@ export function circleClustersLayout(
 	return { positions, bows: bowsAround(positions, model.edges, sizeOf, LINE_CLEARANCE) };
 }
 
-/** One person standing on the ring by themselves. */
 function alone(id: string, sizeOf: SizeOf): Unit {
 	const size = sizeOf(id);
 	return { ids: [id], offsets: [{ x: 0, y: 0 }], reach: Math.max(size.width, size.height) / 2 };
 }
 
-/**
- * The ring a group's units stand on, and how far the group reaches from its centre. The ring
- * keeps the widest unit clear of the circle in the middle and of its neighbours on either
- * side; the reach adds the widest unit's own room.
- */
+/** The ring keeps the widest unit clear of the centre and its neighbours; the reach adds that unit's own room. */
 function ring(group: Group, sizeOf: SizeOf): { radius: number; reach: number } {
 	const centre = sizeOf(group.circleId);
 	const halfCentre = Math.max(centre.width, centre.height) / 2;

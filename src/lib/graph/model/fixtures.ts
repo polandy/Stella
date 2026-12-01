@@ -1,12 +1,8 @@
 import type { GraphDataSource, GraphEdge, GraphNode } from './types';
 import { inMemoryGraphSource } from './in-memory-source';
 
-/*
- * Test support: a family fixture mirroring the explorer mockup, plus a convenience wrapper
- * over the real in-memory source. Kept out of *.test.ts so several test files can share it.
- */
+// Shared test fixture mirroring the explorer mockup.
 
-/** A data source over plain node/edge arrays (thin wrapper on the production in-memory source). */
 export function fakeGraphSource(nodes: GraphNode[], edges: GraphEdge[]): GraphDataSource {
 	return inMemoryGraphSource({ nodes, edges });
 }
@@ -51,7 +47,6 @@ export const familyEdges: GraphEdge[] = [
 	{ id: 'm4', source: 'kegel', target: 'doris', kind: 'membership' }
 ];
 
-/** A ready-made fake source over the family fixture. */
 export function familySource(): GraphDataSource {
 	return fakeGraphSource(familyNodes, familyEdges);
 }

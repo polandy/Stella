@@ -2,14 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import cytoscape, { type Core } from 'cytoscape';
 import { controller } from './explorer-fixtures';
 
-/*
- * Entering or leaving full screen frames the map afresh for its new room (docs/dev/05 §5.8) — once
- * the canvas has actually resized, and only while the view is still the one the map framed
- * itself. Exercised against a headless core whose size the test sets, standing in for the
- * container growing to fill the screen.
- */
-
-/** Two people at known places on a canvas of the given size. */
 function pairOn(size: { width: number; height: number }) {
 	const cy = cytoscape({
 		headless: true,
@@ -31,13 +23,12 @@ function pairOn(size: { width: number; height: number }) {
 	return { cy, explorer };
 }
 
-/** The container takes a new size; Cytoscape is told only when it notices, as `resize`. */
+/** Cytoscape learns of a new size only on `resize`. */
 function resizeTo(cy: Core, size: { width: number; height: number }) {
 	cy.width = () => size.width;
 	cy.height = () => size.height;
 }
 
-/** Where the middle of the map is drawn. */
 const middle = (cy: Core) => {
 	const a = cy.$id('a').renderedPosition();
 	const b = cy.$id('b').renderedPosition();

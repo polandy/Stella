@@ -3,23 +3,7 @@ import { familiesOf, isFamilyLink } from './generations';
 import { isLooseLine } from './loose-relatives';
 import type { GraphEdge, GraphModel } from './types';
 
-/*
- * Which lines the family tree leaves off (docs/dev/05 §5.8). Pure.
- *
- * The tree is drawn from two kinds of line: a parent's line to a child, and the bar between
- * partners. Every other family line — a grandparent, an aunt, a cousin, a sibling, an in-law,
- * entered or worked out — names a chain of those, and where the chain is on the map the bars
- * already say it; drawn again, it only stacks lines between the rows. So it is left off, even
- * around the selected person, whose roles under the names say it in words. Where its chain is
- * not on the map it stays: then it is the one thing tying the two together. One along a row — a
- * cousin, an in-law, a half-sibling, never a sibling — would read as a siblings' bar, so it
- * shows only while one of its ends is selected, like a friend's (`loose-relatives.ts`).
- *
- * Whoever is outside the family stands on the shelf beneath without a line up to the tree, and
- * a tie that is no family line — a friendship, a colleague, a circle — is not drawn across the
- * tree either: such a line shows while one of its ends is selected. A traced path shows every
- * line it runs along.
- */
+// Family lines whose chain of parent lines and partner bars is on the map are left off; ones along a row and non-family ties show only while an end is selected (docs/dev/05 §5.8).
 
 /** The longest chain a family term names: a cousin is up two parents and down two. */
 const MAX_CHAIN_LINKS = 4;
@@ -43,7 +27,6 @@ export function hiddenInTree(
 		neighbours.set(edge.source, [...(neighbours.get(edge.source) ?? []), edge.target]);
 		neighbours.set(edge.target, [...(neighbours.get(edge.target) ?? []), edge.source]);
 	}
-	/** Whether a chain of at most four tree lines joins the two, not counting a direct one. */
 	const joined = (from: string, to: string): boolean => {
 		const reached = new Set([from]);
 		let frontier = [from];

@@ -3,10 +3,7 @@ import { nameGrowth } from '../layout/legibility';
 import { grownNames } from './stylesheet-nodes';
 import type { CyStyle } from './stylesheet';
 
-/**
- * Lays the grown lit names over the stylesheet as the zoom crosses a step (`nameGrowth`,
- * docs/dev/05 §5.8). Stepped, so a pinch restyles the canvas a few times rather than every frame.
- */
+/** Lays grown lit names over the stylesheet, stepped by zoom so a pinch restyles only a few times. */
 export function growNamesOn(cy: Core) {
 	let sheet: CyStyle[] | undefined;
 	let growing = false;

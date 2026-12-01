@@ -2,13 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { segmentsOf } from './segments';
 import type { Point } from '../layout/geometry';
 
-/*
- * A routed line handed to Cytoscape (docs/dev/05 §5.8). Cytoscape places each bend of a `segments`
- * edge by a weight along the line between the two node centres and a distance off it, to the
- * left-hand normal (-dy, dx) of that line — so the bends worked out in model units have to be
- * said that way, and must come back out exactly where they were worked out.
- */
-
 /** Where Cytoscape puts a bend, by its own formula (`findSegmentsPoints`). */
 function placed(source: Point, target: Point, weight: number, distance: number): Point {
 	const length = Math.hypot(target.x - source.x, target.y - source.y);

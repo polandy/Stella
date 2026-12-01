@@ -1,23 +1,11 @@
 import type { KinTerm, KinVariant } from '../../kinship/kinship';
 import type { ParentKind } from '../../relationships/parent-kinds';
-/*
- * Pure graph domain — value types (docs/dev/04 §4.11, docs/dev/02 §2.7).
- *
- * This is the neutral model the explorer reasons over: framework- and library-agnostic,
- * with no Cytoscape (or any renderer) types leaking in. The Drizzle-backed adapter feeds it
- * through the `GraphDataSource` port and applies access scoping (docs/dev/03 §3.7); the pure
- * builders in this folder never touch the database.
- */
+// The renderer-agnostic graph model; the DB adapter feeds it through `GraphDataSource` with access scoping (docs/dev/04 §4.11).
 
 /** A node is either a person (contact) or a circle / shared context (docs/dev/02 §2.4.2). */
 export type NodeKind = 'person' | 'circle';
 
-/**
- * Edge kinds carried by the model. `relationship` is a typed pairwise link (its `category`
- * drives colour); `membership` connects a person to a circle; `kinship` is a derived,
- * clearly-inferred link (docs/dev/02 §2.4.1) — added as its own kind so filters and rendering
- * treat it distinctly without special-casing.
- */
+/** `relationship` is typed and coloured by `category`, `membership` ties a person to a circle, `kinship` is derived (docs/dev/02 §2.4.1). */
 import type { RelationshipCategory } from '../../relationships/categories';
 
 export type EdgeKind = 'relationship' | 'membership' | 'kinship';
@@ -25,26 +13,16 @@ export type EdgeKind = 'relationship' | 'membership' | 'kinship';
 export interface GraphNode {
 	id: string;
 	kind: NodeKind;
-	/** Display label: a person's name or a circle's name. */
 	label: string;
 	/** Person only: deceased contacts are rendered subtly desaturated (docs/dev/05 §5.8). */
 	deceased?: boolean;
 	/** Person only: the avatar photo the node wears, when there is one (docs/dev/05 §5.8). */
 	avatarPhotoId?: string | null;
-	/**
-	 * Person only: how a role word for this person is worded — gendered where a gender is on
-	 * record — so the family tree can call them Father rather than Parent (docs/dev/05 §5.8).
-	 */
+	/** Person only: gendered role wording, so the tree says Father rather than Parent. */
 	wording?: KinVariant;
-	/**
-	 * Person only: the first name a caption calls them by ("Friend of Sandra"), or the full
-	 * name where no first name is on record (docs/dev/05 §5.8).
-	 */
+	/** Person only: the first name a caption uses, else the full name. */
 	shortName?: string;
-	/**
-	 * Marked private by its author (docs/dev/03 §3.7): the reader may see it, but a family tree that
-	 * leaves the household carries it only when asked (docs/dev/02 §2.7).
-	 */
+	/** Private (docs/dev/03 §3.7): a family tree leaving the household carries it only when asked. */
 	private?: true;
 	/** Person only: the year they were born, where the whole year is on record. */
 	born?: number;
@@ -64,24 +42,15 @@ export interface GraphEdge {
 	label?: string;
 	/** The relationship type's machine key, so a built-in label can be translated. */
 	typeKey?: string;
-	/**
-	 * For a derived kinship edge: the term and how it is worded, translated at the edge, and the
-	 * people it runs through, nearest the asking end first.
-	 */
+	/** A derived edge's term and wording, translated at the edge, and whom it runs through, nearest the asking end first. */
 	kin?: { term: KinTerm; variant: KinVariant; via?: string[] };
 	/** `true` when the link is derived/inferred rather than stored (docs/dev/02 §2.4.1). */
 	derived?: boolean;
 	/** `true` when direction is meaningful (asymmetric relationship, source → target). */
 	directed?: boolean;
-	/**
-	 * `true` for an entered link marked former — an ex-partner, a former colleague (docs/dev/03
-	 * §3.3). Still a link, drawn muted and dashed; absent on every current one.
-	 */
+	/** An entered link marked former (docs/dev/03 §3.3), drawn muted and dashed. */
 	former?: true;
-	/**
-	 * A parent link's kind other than biological (docs/dev/02 §2.4); absent on a biological one.
-	 * The family tree draws it as the line's stroke (docs/dev/05 §5.8).
-	 */
+	/** A non-biological parent link's kind (docs/dev/02 §2.4), drawn as the line's stroke. */
 	parentKind?: Exclude<ParentKind, 'biological'>;
 }
 
@@ -90,21 +59,14 @@ export interface GraphModel {
 	edges: GraphEdge[];
 }
 
-/**
- * The neighbourhood of a single node: the node itself plus its directly adjacent nodes and
- * the edges incident to it. Every edge here touches `center`.
- */
+/** One node, its adjacent nodes and the edges incident to it. */
 export interface Neighborhood {
 	center: GraphNode;
 	nodes: GraphNode[];
 	edges: GraphEdge[];
 }
 
-/**
- * Port through which the pure builders obtain graph data. An adapter (Drizzle) implements it
- * and returns only what the viewer may see; `null` means the node is missing or not visible —
- * indistinguishable on purpose, so existence is never revealed (docs/dev/03 §3.7).
- */
+/** The builders' data port; `null` means missing or not visible, indistinguishable so existence is never revealed (docs/dev/03 §3.7). */
 export interface GraphDataSource {
 	neighborhood(nodeId: string): Promise<Neighborhood | null>;
 }

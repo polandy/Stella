@@ -1,10 +1,6 @@
 import { parseDensity, type Density } from './layout/density';
 
-/*
- * The adapter that keeps the graph's density per device (docs/dev/05 §5.8). What a stored value
- * means is decided in `layout/density.ts`; this only reads and writes it, through the slice of
- * `Storage` it is handed, so it tests with a map instead of a browser.
- */
+// Keeps the graph's density per device; what a stored value means is `layout/density.ts`.
 
 /** The part of `localStorage` the preference needs. */
 export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>;

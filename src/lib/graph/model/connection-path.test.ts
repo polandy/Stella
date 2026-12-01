@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { findConnectionPath } from './connection-path';
 import { familySource } from './fixtures';
 
-/*
- * findConnectionPath (docs/dev/02 §2.7): the shortest chain that links two people through
- * relationships and circle co-membership, e.g. "You → Peter → Ski Course → Hans". BFS over
- * the GraphDataSource port; returns exactly the nodes and edges of that chain.
- */
-
 describe('findConnectionPath', () => {
 	it('finds a multi-hop path through an intermediate person', async () => {
 		const path = await findConnectionPath(familySource(), 'mara', 'elena');
@@ -23,8 +17,7 @@ describe('findConnectionPath', () => {
 	});
 
 	it('prefers the shortest chain when several exist', async () => {
-		// Mara reaches Walter directly via the derived kinship edge (k1) and indirectly via
-		// Peter (r3 + r4). BFS must take the single-hop kinship edge.
+		// Mara reaches Walter directly via kinship (k1) and via Peter (r3 + r4); BFS must take the single hop.
 		const path = await findConnectionPath(familySource(), 'mara', 'walter');
 		expect(path?.nodeIds).toEqual(['mara', 'walter']);
 		expect(path?.model.edges.map((e) => e.id)).toEqual(['k1']);
@@ -47,7 +40,6 @@ describe('findConnectionPath', () => {
 	});
 
 	it('respects the maximum search depth', async () => {
-		// mara → tobias → elena needs 2 hops; capping at 1 must find nothing.
 		expect(await findConnectionPath(familySource(), 'mara', 'elena', 1)).toBeNull();
 	});
 

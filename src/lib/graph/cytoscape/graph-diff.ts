@@ -4,11 +4,7 @@ import { isFrame, peopleOn } from './canvas-nodes';
 import { placeNewcomers, type Placement, type Point } from './placement';
 import { CAPTION_CLASS, HAS_MORE_CLASS, TUCKED_CLASS } from './canvas-classes';
 
-/*
- * Reconciling the canvas with a fresh element set: who stays keeps their place and takes on what
- * the elements now say about them, who is gone leaves, and the newcomers are placed clear of
- * everyone (docs/dev/05 §5.8). Nobody is moved here beyond setting the newcomers down.
- */
+// Reconciles the canvas with a fresh element set; only newcomers are placed (docs/dev/05 §5.8).
 
 /** The classes the elements decide, which an element already on the canvas takes on afresh. */
 const SYNCED_CLASSES = [TUCKED_CLASS, HAS_MORE_CLASS];
@@ -22,10 +18,7 @@ export interface Reconciled {
 	wasEmpty: boolean;
 }
 
-/**
- * Brings the canvas to `elements`. Newcomers are placed `edgeLength` out; with `startAtOrigin`
- * they are set down on the person they came from, to travel out from there, else at their place.
- */
+/** Brings the canvas to `elements`; with `startAtOrigin` newcomers start on the person they came from. */
 export function reconcile(
 	cy: Core,
 	elements: CyElement[],
@@ -36,8 +29,7 @@ export function reconcile(
 	let placements = new Map<string, Placement>();
 	let wasEmpty = false;
 	cy.batch(() => {
-		// A frame goes in before anybody can be moved into it, and people leave a frame
-		// before it goes: removing a compound node takes everyone still inside with it.
+		// Removing a compound node takes everyone inside, so frames go in first and out last.
 		cy.add(
 			elements.filter(
 				(e) => isFrame(e) && cy.$id(e.data.id as string).empty()
@@ -57,10 +49,7 @@ export function reconcile(
 				if (!el.hasClass(CAPTION_CLASS)) el.remove();
 				return;
 			}
-			// Switching the grouping keeps most elements, but tucks lines away or brings
-			// them back, and recounts a group; an expand takes the "+N" off whoever has
-			// nothing more behind them. Only what the elements own is synced: the
-			// highlight, filter and bend classes belong to the controller.
+			// Only what the elements own is synced; highlight, filter and bend classes belong to the controller.
 			const owned = wanted.classes.split(' ');
 			for (const name of SYNCED_CLASSES) el.toggleClass(name, owned.includes(name));
 			const { id: _id, source: _s, target: _t, parent: _p, ...data } = wanted.data;

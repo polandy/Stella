@@ -10,11 +10,6 @@ import {
 } from './missing-parents';
 import type { GraphEdge, GraphModel, GraphNode } from './types';
 
-/*
- * Where the family tree around a person offers a parent nobody entered (docs/dev/02 §2.7,
- * docs/dev/05 §5.8): only up the centre's own line, three generations deep.
- */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 const parentOf = (parent: string, child: string): GraphEdge => ({
 	id: `${parent}-parent_child-${child}`,

@@ -2,11 +2,6 @@ import cytoscape, { type Core, type Layouts } from 'cytoscape';
 import { explorerFromCore, type ControllerOptions } from './explorer';
 import type { CyElement } from './elements';
 
-/*
- * The headless Cytoscape cores the controller's cases run against (`explorer*.test.ts`) — the
- * same core the canvas adapter drives, minus the renderer — and the elements they hand it.
- */
-
 export const node = (id: string): CyElement => ({
 	group: 'nodes',
 	data: { id },
@@ -105,11 +100,7 @@ export function containerStub() {
 	};
 }
 
-/**
- * A core that reports a container and whose layouts do nothing. Cose measures a real container
- * through the window, which a headless test has none of; these cases are about the signal the
- * canvas publishes, not about the arrangement, so the layouts are stood down.
- */
+/** Layouts are stood down: cose measures a real container through the window, which a headless test lacks. */
 export function coreWithContainer(container: HTMLElement): Core {
 	const cy = cytoscape({
 		headless: true,

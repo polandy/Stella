@@ -1,12 +1,7 @@
 import { DEFAULT_VIEW_SWITCHES, type ViewSwitches } from '../view-switches';
 import { FILTER_KEYS, type FilterKey } from './view-filters';
 
-/*
- * Saved views (docs/dev/02 §2.7): a name the reader gives to a Filter-menu state — the kinds of
- * line shown and the switches for looking at them — so a way of reading the map is one tap
- * away. Not the centre person and not where anybody stands: a view is how to look, not where.
- * Kept per device; `saved-views-preference.ts` only reads and writes what this decides.
- */
+// A saved view names a Filter-menu state, how to look and not where; kept per device (docs/dev/02 §2.7).
 
 /** One saved view, as it is kept. */
 export interface SavedView {
@@ -27,10 +22,7 @@ const SWITCH_NAMES = Object.keys(DEFAULT_VIEW_SWITCHES) as (keyof ViewSwitches)[
 // Names are compared as a reader would: "Family" and "family " are one view.
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/**
- * The list with the current state saved under `name`. A name already saved is replaced in its
- * place, so re-saving a view updates it rather than adding a twin; a blank name saves nothing.
- */
+/** Saves the current state under `name`, replacing a same-named view in place; a blank name saves nothing. */
 export function saveView(views: readonly SavedView[], name: string, state: ViewState): SavedView[] {
 	const trimmed = name.trim();
 	if (!trimmed) return views as SavedView[];
@@ -77,11 +69,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isFilterKey = (value: unknown): value is FilterKey =>
 	(FILTER_KEYS as readonly unknown[]).includes(value);
 
-/*
- * One stored entry, or null for one this version cannot honour. A view naming a filter or a
- * switch that no longer exists would not show what it was saved to show, so it is dropped
- * rather than half-applied; a switch it does not mention (one added since) takes its default.
- */
+// One stored entry, or null if it names a filter or switch that no longer exists; a missing switch takes its default.
 function parseEntry(entry: unknown): SavedView | null {
 	if (!isRecord(entry)) return null;
 	const { name, filters, switches } = entry;
@@ -100,17 +88,13 @@ function parseEntry(entry: unknown): SavedView | null {
 	};
 }
 
-/**
- * The views kept in `stored`. Anything unreadable reads as no views, and an entry this version
- * cannot honour is dropped on its own: a stale device must never break the Filter menu.
- */
+/** The views in `stored`; anything unreadable reads as none, so a stale device never breaks the Filter menu. */
 export function parseSavedViews(stored: string | null): SavedView[] {
 	if (stored === null) return [];
 	let raw: unknown;
 	try {
 		raw = JSON.parse(stored);
 	} catch {
-		// Not JSON — written by something else, or cut short. Nothing in it can be trusted.
 		return [];
 	}
 	if (!Array.isArray(raw)) return [];

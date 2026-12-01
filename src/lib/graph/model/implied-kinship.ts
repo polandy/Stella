@@ -5,18 +5,7 @@ import {
 } from '../../relationships/type-keys';
 import type { GraphEdge, GraphModel } from './types';
 
-/*
- * Which derived kinship lines the map already says (docs/dev/02 §2.7).
- *
- * A derived line is shorthand for a chain of entered links: Frederick is Andy's nephew because
- * Frederick is Steve's son and Steve is Andy's brother. When that chain is drawn, the dotted
- * "Nephew" line only repeats it — and in a family with a few children per sibling those
- * repeats outnumber the links themselves. So a derived line is left off the map while its two
- * ends are joined by the links the kinship engine reasons from, and drawn only where it is the
- * one thing connecting them: someone on the chain not opened up, filtered away, or private.
- *
- * Pure and cheap: one bounded walk per person a derived line touches.
- */
+// A derived kinship line is left off while the entered chain it names is drawn, and shown only where it alone connects (docs/dev/02 §2.7).
 
 /** The links kinship is inferred from (`kinship-graph-read.ts`), so a chain of them explains it. */
 const CHAIN_TYPE_KEYS: ReadonlySet<string> = new Set([
@@ -25,21 +14,13 @@ const CHAIN_TYPE_KEYS: ReadonlySet<string> = new Set([
 	...PARTNER_TYPE_KEYS
 ]);
 
-/**
- * The longest chain behind any term Stella works out: a cousin whose parents' sibling link was
- * never entered runs up to the shared grandparent and down again — four links. A longer route
- * on the map is one the reader cannot follow by eye, so the line stays.
- */
+/** The longest chain behind any term: a cousin via the shared grandparent; longer routes are not followed by eye, so the line stays. */
 const MAX_CHAIN_LINKS = 4;
 
 const isChainLink = (edge: GraphEdge) =>
 	edge.kind === 'relationship' && edge.typeKey !== undefined && CHAIN_TYPE_KEYS.has(edge.typeKey);
 
-/**
- * The ids of the derived kinship edges in `model` whose chain of entered links it also holds.
- * The lines of `selectedId` are never among them: selecting a person names every line around
- * them, and "Nephew" is exactly the word the chain leaves the reader to work out.
- */
+/** Derived edges whose entered chain `model` holds; never `selectedId`'s, since selecting names every line around them. */
 export function impliedKinshipEdgeIds(model: GraphModel, selectedId?: string | null): Set<string> {
 	const neighbours = new Map<string, string[]>();
 	const connect = (from: string, to: string) => {

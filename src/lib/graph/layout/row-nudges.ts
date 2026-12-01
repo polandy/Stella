@@ -5,11 +5,7 @@ import type { RowSpacing } from './family-rows';
 import type { Rows } from './row-order';
 import { reachesBack, type BarSpan } from './bar-spans';
 
-/*
- * The small moves the family tree makes after its rows are ordered (docs/dev/05 §5.8), for
- * `family-rows.ts`. Pure, in place on the positions: a unit moves only where it keeps its gap
- * from its neighbours, or with every unit beyond it, and adds no crossing.
- */
+// Small moves after the rows are ordered, kept only where they hold every gap and add no crossing.
 
 /** Whether moving `unit` by `delta` keeps it `gap` clear of the other units on its row. */
 function fitsInRow(
@@ -34,12 +30,7 @@ function fitsInRow(
 		});
 }
 
-/**
- * The positions with every only child's drop made one straight line: the child set right under
- * the parents' drop, or — where the child's row has no room — a lone parent set right over the
- * child. A move is kept only where it keeps every name its gap from its neighbours and adds no
- * crossing; otherwise the drop keeps its small jog.
- */
+/** Makes every only child's drop straight, by moving the child or a lone parent, where that adds no crossing. */
 export function straightened(
 	rows: Rows,
 	start: Map<string, number>,
@@ -72,13 +63,10 @@ export function straightened(
 		return false;
 	};
 
-	// From the top down: straightening a drop may move its parents' unit, so the drop over them
-	// is straightened first, or the one beneath would be left pointing where they used to stand.
+	// Top down: straightening a drop may move its parents, so the drop above is done first.
 	const generationOf = (key: string) => family.get(key.split('+')[0])!;
 	const topDown = [...byDrop].sort(([a], [b]) => generationOf(a) - generationOf(b));
-	// The units a straight drop already rests on: moving one again would bend that drop — a
-	// couple whose partners each hang from a lone parent of their own would line up under the
-	// second and leave the first askew.
+	// Units a straight drop rests on stay put, or a second straightening would bend the first.
 	const settled = new Set<string[]>();
 	for (const [key, children] of topDown) {
 		if (children.length !== 1) continue;
@@ -106,12 +94,7 @@ export function straightened(
 	return x;
 }
 
-/**
- * The positions with every lone parent's children moved out past that parent's outer edge, where
- * the packing left one in under the parent's couple: the children's side of their row shifted
- * outwards, or else the parent's unit, then with the rest of its row, shifted inwards. A move is
- * kept only where it removes a crossing; where none does, the bar keeps reaching back.
- */
+/** Moves a lone parent's children past their outer edge, out from under the couple, where that removes a crossing. */
 export function clearOfCouples(
 	rows: Rows,
 	x: Map<string, number>,
@@ -133,7 +116,6 @@ export function clearOfCouples(
 		for (const id of ids) x.set(id, x.get(id)! - delta);
 		return false;
 	};
-	/** The units of `id`'s row standing on `side` of `id`'s unit, that unit included. */
 	const unitsToward = (id: string, side: -1 | 1) => {
 		const centre = (u: string[]) => u.reduce((sum, m) => sum + x.get(m)!, 0) / u.length;
 		const from = centre(unitOf(id));
@@ -162,11 +144,7 @@ export function clearOfCouples(
 	}
 }
 
-/**
- * The positions with each child of several parent pairs moved toward the drop of the pair it
- * lives or grew up with (`parent-pairs.ts`), as far as its row has room. A move is kept only
- * where it puts more of the child's pairs in their order and adds no crossing.
- */
+/** Moves each child of several pairs toward its home pair's drop, where that improves pair order and adds no crossing. */
 export function towardHome(
 	rows: Rows,
 	x: Map<string, number>,

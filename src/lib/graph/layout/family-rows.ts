@@ -9,32 +9,7 @@ import { clearOfCouples, straightened, towardHome } from './row-nudges';
 import { barycentreOrder, husbandsLeft, improve, mirrored, type Rows } from './row-order';
 import { inRememberedOrder, orderBreaks, type RowOrders } from './tree-order';
 
-/*
- * The order of each row of one family in the family tree (docs/dev/05 §5.8). Pure. A row is a list
- * of units — a couple, two parents of the same children, or a longer chain of either, moves
- * together — and the order is chosen so that nobody stands amid another family's children (a
- * partner who married in stands at the edge of the siblings) and every couple's bar over their
- * children stands clear of every other couple's: then no family's drop runs through another
- * family's bar, siblings stand side by side, and each child's family hangs under its own parents.
- *
- * It starts from the usual barycentre passes (each unit under the mean of its neighbours on
- * the row above, then over the row below) and then improves the order by moving one unit at a
- * time — anywhere on its row, or turned round — for as long as that takes somebody out from
- * among strangers, removes a crossing, puts a child's parent pairs in their order (the family
- * the child lives with nearest, `parent-pairs.ts`) or draws the bars shorter. Last, of the
- * order and its mirror image, it keeps the one with more husbands to the left of their wives, so a person's
- * father's family stands on the left and their mother's on the right, as a family tree is
- * usually drawn. A row the reader ordered by
- * dragging (`tree-order.ts`) keeps that order above all else. The search itself is
- * `row-order.ts`; this file packs the rows, straightens the drops to only children and moves
- * a lone parent's children out past that parent's outer edge where the packing left them under
- * the parent's couple.
- *
- * A relative with no bar to hang from — a cousin entered with no aunt or uncle on record — takes
- * no part in the search: they stand at the end of their row, a family's distance out, on the
- * side of the parent they are related through, or on the right where no line says which
- * (`loose-relatives.ts`). Their place is the tree's, not the reader's to drag.
- */
+// Orders each family's rows so no bar crosses another; the search is `row-order.ts`, loose relatives `loose-relatives.ts`.
 
 /** Distances a row is packed with, in model units. */
 export interface RowSpacing {
@@ -76,12 +51,10 @@ export function arrangeFamily(
 	const wording = new Map(model.nodes.map((n) => [n.id, n.wording] as const));
 	const allEdges = model.edges.filter((e) => everyone.has(e.source) && everyone.has(e.target));
 	const loose = looseRelatives(new Set(everyone.keys()), allEdges);
-	// The search orders whoever hangs from a bar; the loose stand at the rows' ends after it.
 	const family = new Map([...everyone].filter(([id]) => !loose.has(id)));
 	const familyEdges = allEdges.filter((e) => family.has(e.source) && family.has(e.target));
 	const members = new Set(family.keys());
 
-	// Rows of units: a couple, two co-parents, or a longer chain of either moves together.
 	const together = couplesOf(family, familyEdges, partners);
 	let rows: Rows = [];
 	const assigned = new Set<string>();
@@ -94,7 +67,6 @@ export function arrangeFamily(
 	}
 	rows = Array.from(rows, (row) => row ?? []);
 
-	/** Every member's position with the rows packed in this order, each row centred on 0. */
 	const place = (order: Rows): Map<string, number> => {
 		const x = new Map<string, number>();
 		for (const row of order) {
@@ -113,7 +85,6 @@ export function arrangeFamily(
 		return x;
 	};
 
-	/** How badly an order draws the bars: every crossing first, then their total length. */
 	const cost = (order: Rows): number => {
 		const x = place(order);
 		const positions = new Map(
@@ -132,9 +103,7 @@ export function arrangeFamily(
 
 	rows = inRememberedOrder(barycentreOrder(rows, family, neighbours, place), orders);
 	rows = improve(rows, cost);
-	// A couple free to turn round puts the husband left. Which way the whole tree faces is
-	// decided by the couples joining two families on the map — Lena's parents, whose sides are
-	// her father's and her mother's family — or by every couple where none does.
+	// Couples turn husband-left; the couples joining two families on the map decide which way the tree faces.
 	const withParents = new Set(
 		familyEdges.filter((e) => e.typeKey === PARENT_CHILD_TYPE_KEY).map((e) => e.target)
 	);
@@ -163,10 +132,7 @@ export function arrangeFamily(
 	return { x, rows: chosen };
 }
 
-/**
- * Who stands beside whom in a unit: partners, and two parents of one child on one row of one
- * kind — a child's foster parent and biological parents are no unit for that child.
- */
+/** Who stands beside whom: partners, and two parents of one child of one kind. */
 function couplesOf(
 	family: ReadonlyMap<string, number>,
 	familyEdges: readonly GraphEdge[],
