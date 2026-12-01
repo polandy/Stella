@@ -48,11 +48,18 @@ Three slices, each useful alone:
    - **Fact** on Anna: *Moving to Bern in March* (a note, `note.add`).
    Each row: the kind's icon, the text (editable in place), the person chip, and the checkbox
    at the **right end** (owner rule). All are ticked by default.
-5. **Save 4 items** files the ticked rows as one batch of the existing commands through the
+5. **Take all** (*Alle übernehmen*) is the primary button while every row is ticked and every
+   person is clear: one tap files everything. Once a row is unticked it reads **Save 4 items**
+   (*4 Einträge speichern*) and the list's head offers **Tick all** (*Alle anhaken*); while a
+   person is still open (§2.3) it counts only the rows it can save. It files the ticked rows as one batch of the existing commands through the
    outbox — the same path as every other capture, so undo, the stream and the
    *Moment saved · Show* toast work as they do. Unticking everything but the moment equals a
    plain *Save*.
-6. Editing the text after the proposals came back marks them stale (*The text changed ·
+6. **On a phone** the proposals are a **second step** in the compose sheet, not a list under
+   the field: *Sort it out* moves the sheet on to *Suggestions*, with the text as a two-line
+   quote, the rows and the save buttons; **‹ Text** goes back to the field, where the button
+   then reads *Suggestions (5)* (owner, 2026-12-01).
+7. Editing the text after the proposals came back marks them stale (*The text changed ·
    Sort it out again*), so a saved proposal never disagrees with what the member sees.
 
 ### 2.2 What the model may propose
@@ -179,9 +186,12 @@ itself.
   after the moment has scrolled away (owner, 2026-12-01).
 - **Model**: `qwen3:14b` is the documented default (owner, 2026-12-01).
 - **Who**: every household member; no per-member switch (owner, 2026-12-01).
+- **Name**: *Einsortieren* / *Sort it out* (owner, 2026-12-01).
+- **Phone**: the proposals are a second step in the sheet (owner, 2026-12-01).
+- **Take all**: one tap takes every proposal (owner's wish, 2026-12-01); it is the primary
+  button's label while everything is ticked, not a second button beside it, so the bar keeps
+  one primary.
 
 ## 6. Open questions for the owner
 
-1. **Button name**: *Sort it out* / *Einsortieren*, or another; to be settled on the mockup.
-2. **Phone**: the proposals list inside the compose sheet makes it tall; acceptable, or a
-   second step in the sheet?
+None left for slice 1.
