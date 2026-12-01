@@ -10,6 +10,7 @@
 	import CreatePersonPanel from '#lib/components/people/CreatePersonPanel.svelte';
 	import ComposerPeopleList from '#lib/components/stream/ComposerPeopleList.svelte';
 	import ComposerPhotos from '#lib/components/stream/ComposerPhotos.svelte';
+	import ComposerProposals from '#lib/components/stream/ComposerProposals.svelte';
 	import ComposerSaveHint from '#lib/components/stream/ComposerSaveHint.svelte';
 	import ComposerSubjects from '#lib/components/stream/ComposerSubjects.svelte';
 	import TagListbox from '#lib/components/ui/TagListbox.svelte';
@@ -17,6 +18,15 @@
 	import type { KnownTag } from '#lib/hashtags/picker.js';
 	import { TagPicker } from '#lib/hashtags/tag-picker.svelte.js';
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
+	import Icon from '#lib/components/ui/Icon.svelte';
+	import {
+		isStale,
+		momentPeople,
+		primaryOf,
+		spinOffsOf,
+		withReviewAnchor
+	} from '#lib/assistant/review.js';
+	import { Sorter } from '#lib/components/stream/sort-it-out.svelte.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tellApart } from '#lib/people/namesakes.js';
@@ -67,6 +77,11 @@
 	 *
 	 * `#` offers the household's tags (docs/dev/02 §2.20.2) from a list of its own beside the state
 	 * below: a chosen tag comes back as typed text, so the transitions never learn about tags.
+	 *
+	 * With `assistant` on, *Sort it out* asks the household's model what in the text is worth
+	 * keeping on its own (docs/dev/02 §2.28.1). Its proposals lie under the field — on a phone
+	 * (`stepped`) they are the sheet's second step — and Save files the ticked ones once the moment
+	 * itself is saved or kept, so nothing rides along with a moment Stella refused.
 	 */
 
 	interface Props {
@@ -100,6 +115,10 @@
 		immichLibrary?: boolean;
 		/** The households the author can see, offered in one tap beside the moment's person. */
 		homes?: readonly HomeMembers[];
+		/** The household's model answers: the bar offers *Sort it out* (docs/dev/02 §2.28). */
+		assistant?: boolean;
+		/** A phone's sheet: the proposals take the field's place rather than following it. */
+		stepped?: boolean;
 	}
 	interface Anchor {
 		id: string;
@@ -124,7 +143,9 @@
 		onDraft,
 		tags = [],
 		immichLibrary = false,
-		homes = []
+		homes = [],
+		assistant = false,
+		stepped = false
 	}: Props = $props();
 
 	const t = useTranslate();
@@ -239,7 +260,42 @@
 		anchorPerson ?? candidates.find((c) => c.id === reading.referenced[0]?.id) ?? null
 	);
 	const unclear = $derived(reading.unclear);
-	const canSave = $derived(reading.canSave);
+
+	const sorter = new Sorter();
+	const review = $derived(sorter.review);
+	// Proposals for a text the field no longer says are shown, greyed, but never filed.
+	const stale = $derived(review !== null && isStale(review, body));
+	const taking = $derived(review !== null && !stale && !editing ? review : null);
+	const takenPeople = $derived(
+		taking
+			? momentPeople(taking, {
+					anchorId,
+					referenced: reading.referenced.map((c) => c.id),
+					subjectIds,
+					allowed: (id) => audience.some((c) => c.id === id)
+				})
+			: null
+	);
+	const saveReading = $derived(withReviewAnchor(reading, takenPeople?.anchorId ?? null));
+	const canSave = $derived(saveReading.canSave);
+	const primary = $derived(taking ? primaryOf(taking) : null);
+	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
+	const showText = $derived(!stepped || !sorter.onSuggestions || review === null);
+	const sortable = $derived(body.trim() !== '' && !saving && !sorter.reading);
+
+	function sortItOut() {
+		const named = [
+			...reading.referenced.map((c) => c.id),
+			...(anchorId ? [anchorId] : []),
+			...subjectIds
+		];
+		void sorter.run(body, [...new Set(named)], stepped);
+	}
+
+	// A saved or kept moment starts the field afresh, and its proposals go with the old text.
+	$effect(() => {
+		if (ui.fresh > 0) untrack(() => sorter.reset());
+	});
 
 	const ERRORS = {
 		couldNotKeep: 'composer.couldNotKeep',
@@ -360,7 +416,19 @@
 			await dispatch({
 				type: 'submitted',
 				entryDate: String(data.get('entryDate') ?? day),
-				editing: editing?.command.id ?? null
+				editing: editing?.command.id ?? null,
+				...(taking && takenPeople
+					? {
+							extras: {
+								...takenPeople,
+								spinOffs: spinOffsOf(taking, {
+									visibility,
+									issuedAt: Date.now(),
+									newId: ulid
+								})
+							}
+						}
+					: {})
 			});
 		} catch {
 			failed = true;
@@ -394,7 +462,31 @@
 			onremove={(id) => void dispatch({ type: 'subjectRemoved', id })}
 		/>
 	{/if}
-	<div class="flex items-start gap-3 p-3 pb-2">
+	{#if stepped && review}
+		<!-- A phone's sheet holds either the text or the proposals; this switches between them. -->
+		<div class="flex items-center gap-2 px-3 pt-2 text-sm">
+			{#if sorter.onSuggestions}
+				<button
+					type="button"
+					onclick={() => (sorter.onSuggestions = false)}
+					class="tap-target inline-flex items-center gap-1 font-semibold text-link"
+				>
+					<Icon name="back" size={16} />{t('assistant.backToText')}
+				</button>
+			{:else}
+				<button
+					type="button"
+					onclick={() => (sorter.onSuggestions = true)}
+					class="tap-target ml-auto inline-flex items-center gap-1 font-semibold text-link"
+				>
+					<Icon name="sparkle" size={16} />{t('assistant.suggestionsCount', {
+						count: review.sorted.proposals.length
+					})}
+				</button>
+			{/if}
+		</div>
+	{/if}
+	<div class="{showText ? 'flex' : 'hidden'} items-start gap-3 p-3 pb-2">
 		{#if !anchorPerson}
 			<Avatar id={me.id} name={me.name} avatarPhotoId={me.avatarPhotoId ?? null} size={40} />
 		{/if}
@@ -432,7 +524,7 @@
 			class="min-h-14 flex-1 resize-y bg-transparent font-serif text-[17px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle"
 		></textarea>
 	</div>
-	{#if body.trim()}
+	{#if body.trim() && showText}
 		<div class="px-3 pb-2 {anchorPerson ? '' : 'pl-16'}">
 			<TagsLine {body} known={tags} />
 		</div>
@@ -494,6 +586,19 @@
 		<div class="mx-3 mb-2"><WhichNamesake {unclear} /></div>
 	{/if}
 
+	{#if sorter.error !== null}
+		<FormError message={sorter.error || t('assistant.error.failed')} class="mx-3 mb-2" />
+	{/if}
+	{#if review && showProposals}
+		<ComposerProposals
+			{review}
+			{stale}
+			candidates={audience}
+			onchange={(next) => (sorter.review = next)}
+			onresort={sortItOut}
+		/>
+	{/if}
+
 	<div class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-3 py-2">
 		<ShareSwitch
 			shared={visibility === 'shared'}
@@ -512,7 +617,7 @@
 			{/if}
 			<DayPill name="entryDate" value={kept?.entryDate ?? ui.startDay ?? day} today={day} />
 		{/key}
-		<ComposerSaveHint {reading} anchored={anchorId !== null} />
+		<ComposerSaveHint reading={saveReading} anchored={anchorId !== null} />
 		<div class="ml-auto flex items-center gap-2">
 			{#if editing}
 				<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
@@ -521,12 +626,33 @@
 			{:else if onCancel}
 				<Button variant="ghost" type="button" onclick={cancel}>{t('common.cancel')}</Button>
 			{/if}
+			{#if assistant && !editing}
+				<Button
+					variant="ghost"
+					type="button"
+					disabled={!sortable || !reachability.reachable}
+					onclick={sortItOut}
+					aria-busy={sorter.reading}
+					data-testid="sort-it-out"
+				>
+					<Icon name="sparkle" size={16} />
+					{sorter.reading
+						? t('assistant.reading')
+						: reachability.reachable
+							? t('assistant.sortItOut')
+							: t('assistant.needsConnection')}
+				</Button>
+			{/if}
 			<Button variant="primary" disabled={!canSave}>
 				{saving
 					? t('common.saving')
-					: reachability.reachable
-						? t('common.save')
-						: t('composer.saveForLater')}
+					: !reachability.reachable
+						? t('composer.saveForLater')
+						: primary?.kind === 'takeAll'
+							? t('assistant.takeAll')
+							: primary && primary.count > 1
+								? t('assistant.saveItems', { count: primary.count })
+								: t('common.save')}
 				<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 				<kbd
 					class="rounded border border-primary-fg/40 px-1 text-[10px] font-medium opacity-75 pointer-coarse:hidden"

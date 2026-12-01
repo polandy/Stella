@@ -61,7 +61,9 @@ import {
 	Settings,
 	Shrink,
 	SkipForward,
+	Sparkles,
 	SquarePen,
+	StickyNote,
 	Star,
 	UserPlus,
 	Users,
@@ -200,7 +202,10 @@ export const ICONS = {
 	brief: ClipboardList,
 	print: Printer,
 	turnLeft: RotateCcwSquare,
-	turnRight: RotateCwSquare
+	turnRight: RotateCwSquare,
+	// *Sort it out* (docs/dev/02 §2.28), and the fact it files as a note on a person.
+	sparkle: Sparkles,
+	note: StickyNote
 };
 
 /** One of `ICONS`. */

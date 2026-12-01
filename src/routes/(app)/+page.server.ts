@@ -110,6 +110,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		today: day,
 		homes,
+		// *Sort it out* is offered only where the household runs a model (docs/dev/02 §2.28).
+		assistant: locals.services.assistant !== null,
 		...composerFor(url.searchParams, named, onList),
 		upcoming,
 		plans: { asking: plans.asking, coming: plans.coming },

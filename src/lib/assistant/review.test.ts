@@ -10,8 +10,10 @@ import {
 	rowsOf,
 	settledAs,
 	spinOffsOf,
-	toggled
+	toggled,
+	withReviewAnchor
 } from './review';
+import type { ComposerReading } from '../stream/composer-reading';
 
 const proposal = (key: string, fields: Partial<Proposal>): Proposal => ({
 	key,
@@ -78,7 +80,10 @@ describe('the rows', () => {
 			reviewOf(
 				sorted({
 					people: [open('Anna')],
-					proposals: [proposal('0', { person: open('Anna') }), proposal('1', { person: open('ANNA') })]
+					proposals: [
+						proposal('0', { person: open('Anna') }),
+						proposal('1', { person: open('ANNA') })
+					]
 				}),
 				text
 			),
@@ -100,9 +105,10 @@ describe('the rows', () => {
 	});
 
 	it('shows an edited text in place of the model’s', () => {
-		expect(rowsOf(edited(reviewOf(sorted(), text), '0', 'Raclette')).map((r) => r.text)).toEqual(
-			['Raclette', 'Rezept schicken']
-		);
+		expect(rowsOf(edited(reviewOf(sorted(), text), '0', 'Raclette')).map((r) => r.text)).toEqual([
+			'Raclette',
+			'Rezept schicken'
+		]);
 	});
 });
 
@@ -282,5 +288,36 @@ describe('the spin-offs', () => {
 	it('is nothing when every row is unticked', () => {
 		const none = toggled(toggled(reviewOf(sorted(), text), '0'), '1');
 		expect(spinOffsOf(none, frame())).toEqual([]);
+	});
+});
+
+describe('the reading with the proposals taken', () => {
+	const reading = (blocked: ComposerReading['blocked']): ComposerReading => ({
+		referenced: [],
+		unclear: [],
+		blocked,
+		canSave: blocked === null,
+		saveHint: blocked === 'noPerson' ? 'mentionSomeone' : null,
+		unfitSubject: null
+	});
+
+	it('lets a moment that names nobody save once the proposals give it its person', () => {
+		expect(withReviewAnchor(reading('noPerson'), 'anna')).toMatchObject({
+			blocked: null,
+			canSave: true,
+			saveHint: null
+		});
+	});
+
+	it('stays blocked without that person, and for any other reason', () => {
+		expect(withReviewAnchor(reading('noPerson'), null)).toMatchObject({
+			blocked: 'noPerson',
+			canSave: false,
+			saveHint: 'mentionSomeone'
+		});
+		expect(withReviewAnchor(reading('unclear'), 'anna')).toMatchObject({
+			blocked: 'unclear',
+			canSave: false
+		});
 	});
 });

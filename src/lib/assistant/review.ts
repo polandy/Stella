@@ -1,4 +1,5 @@
 import type { JsonCommand } from '../commands/commands';
+import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
 import type { PersonChoice } from './people';
 import { commandOf, type CommandFrame, type Proposal, type SortedOut } from './proposals';
@@ -141,4 +142,16 @@ export function spinOffsOf(
 				]
 			: []
 	);
+}
+
+/**
+ * A moment that names nobody is held back only for want of a person; once the proposals give it
+ * one (`momentPeople`), it may be saved.
+ */
+export function withReviewAnchor(
+	reading: ComposerReading,
+	anchorId: string | null
+): ComposerReading {
+	if (reading.blocked !== 'noPerson' || anchorId === null) return reading;
+	return { ...reading, blocked: null, canSave: true, saveHint: null };
 }

@@ -153,6 +153,8 @@
 			onEditDone={stopEditing}
 			onKept={() => sheetOpen && closeSheet()}
 			homes={data.homes}
+			assistant={data.assistant}
+			stepped={phone.current}
 		/>
 	{/key}
 {/snippet}
