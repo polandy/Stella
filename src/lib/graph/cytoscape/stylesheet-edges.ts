@@ -97,6 +97,7 @@ export function edgeStyles(context: StyleContext): CyStyle[] {
 			selector: `edge.${ROUTED_CLASS}`,
 			style: {
 				'curve-style': 'segments',
+				// Bends measured from node centres; Cytoscape's default measures from the borders.
 				'edge-distances': 'node-position',
 				'segment-weights': field(ROUTE_FIELDS.weights),
 				'segment-distances': field(ROUTE_FIELDS.distances),
