@@ -224,6 +224,37 @@ Private people never go to Nextcloud, and deleting a contact there never deletes
 Stella. To unlink the book, remove the three lines and deploy again; the address book keeps
 everything Stella wrote to it.
 
+## A local assistant
+
+*Sort it out* in the composer (the user guide, *Sort it out*) asks a language model that runs
+in your own house what in a moment is worth keeping as a gift idea, a to-do, a date or a fact.
+It is optional; without these lines it appears nowhere.
+
+1. **Run a model.** Any server that speaks the OpenAI-compatible `/v1/chat/completions` will
+   do — Ollama, llama.cpp, LM Studio, vLLM. With Ollama on a machine with a GPU:
+   `ollama pull qwen3:14b`. Smaller models work but miss more; the model needs structured output
+   (JSON schema), which Ollama provides.
+2. **Add to `.env`:**
+
+   ```
+   STELLA_ASSISTANT_URL=http://gpu-box:11434/v1
+   STELLA_ASSISTANT_MODEL=qwen3:14b
+   ```
+
+   - `STELLA_ASSISTANT_URL` is the server's OpenAI-compatible base, as Stella's server reaches
+     it. `STELLA_ASSISTANT_MODEL` defaults to `qwen3:14b`.
+   - `STELLA_ASSISTANT_API_KEY` only if your runtime wants one; it is never logged.
+3. Run `./deploy.sh` again. *Sort it out* now stands beside *Save* on Home.
+
+**What leaves Stella.** The moment's text, today's date and the names of the people the
+member may see — nothing else about them — go to that address, and nowhere else. Stella logs
+neither the text nor the answer. Point it only at a model you run yourself, unless you mean the
+household's names to leave the house.
+
+**When it is slow.** The first request after the model was unloaded can take a while; Stella
+gives up after 30 seconds and says the assistant isn't reachable. Ollama's `keep_alive` keeps
+the model loaded longer.
+
 ## Backups
 
 Everything Stella knows lives in one place: the `/data` volume, holding the database file

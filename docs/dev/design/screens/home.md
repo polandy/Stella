@@ -19,6 +19,13 @@ first to find somebody, so there the page opens on the person search.
 - Once the first `@` names whose moment it is, that person's chip opens a line above the field,
   with *＋ Person* and the offer of their home, as on the person page (docs/dev/02 §2.20.3); before
   it there is no one to offer a home for, so the line stays away.
+- With the assistant on (docs/dev/02 §2.28), **Sort it out** is a ghost button with the
+  `sparkle` icon left of *Save*, never a second primary: the bar keeps one. Its suggestions
+  (`ComposerProposals`) lie under the field in a `--bg` box, the moment's row first; each row's
+  box sits at the right end (§5.1), and an open person is a dashed `--warning` chip *? Anna*
+  that unfolds its question in the row. The primary then reads *Take all* or *Save N items*.
+  On a phone the suggestions are the sheet's second step, with *‹ Text* back and
+  *Suggestions (N)* forward, so the sheet never holds a field and a list at once.
 - From `md` the stream carries rows of filter chips, *What* and *Who*, in the Circles chip
   style: links with `aria-current`, wrapping onto a second line, never scrolling sideways.
 - A third row, *Tags*, follows while the household has a tag: *All*, the **eight** most used
