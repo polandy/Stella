@@ -5,13 +5,7 @@ import { cameraDayOf as dayOf, cameraDaysWindow, DAY_MS, MAX_OFFSET_MS } from '.
 import type { ImmichAsset, ImmichGateway } from './gateway';
 import type { ImmichMediaSigner } from './signed-media';
 
-/*
- * The whole Immich library, for the picker beside a photo upload (docs/dev/02 §2.24.9, docs/dev/04
- * ADR-129): every photo of a day on the camera's clock, whoever is in it, and a search by
- * description. Any member may browse it — the library is open to the household, which Settings
- * tells the admin — so a photo is signed for the viewer's household, not for a contact, and the
- * proxy checks nothing more. A copy is made in the browser from the signed preview.
- */
+// Any member may browse the whole library (ADR-129), so a photo is signed for the household, not a contact, and the proxy checks nothing more.
 
 export interface ImmichLibraryDeps {
 	gateway: Pick<
@@ -34,11 +28,7 @@ export const LIBRARY_QUERY_MAX_LENGTH = 200;
 const NEIGHBOUR_PAGE = 100;
 const NEIGHBOUR_PAGES = 5;
 
-/**
- * Every photo taken on `day` (`YYYY-MM-DD`, on the camera's clock), oldest first, and the nearest
- * earlier and later day that has any — for ‹ ›. Any failure in Immich reads as "Immich didn't
- * answer"; Settings names what is wrong.
- */
+/** Every photo of `day` on the camera's clock, oldest first, with the nearest earlier and later day that has any; a failure reads as "Immich didn't answer". */
 export async function readLibraryDay(
 	deps: ImmichLibraryDeps,
 	viewer: Viewer,
@@ -72,10 +62,7 @@ export async function readLibraryDay(
 	};
 }
 
-/**
- * The photos that best match a description, best first; `searchOff` when the library runs
- * without machine learning. An empty description finds nothing, and asks Immich nothing.
- */
+/** Best matches first; `searchOff` without machine learning, and an empty description asks Immich nothing. */
 export async function searchLibrary(
 	deps: ImmichLibraryDeps,
 	viewer: Viewer,
@@ -92,11 +79,7 @@ export async function searchLibrary(
 	};
 }
 
-/**
- * When a copy made from the library was taken: what Immich said, as signed into the preview it
- * was made from (docs/dev/02 §2.24.9) — not what the browser sends. Null for a token that is not a
- * preview of this household's library, and when Immich did not say.
- */
+/** What Immich said, as signed into the preview, never what the browser sends; null for another token or when Immich did not say. */
 export async function libraryCopyTakenAt(
 	signer: ImmichMediaSigner,
 	viewer: Viewer,
@@ -109,11 +92,7 @@ export async function libraryCopyTakenAt(
 	return media.size === 'preview' ? (media.takenAt ?? null) : null;
 }
 
-/**
- * When an uploaded photo was taken: for a copy from Immich, what its signed preview says
- * (`libraryCopyTakenAt`), whatever the browser sent beside it, and nothing without Immich on the
- * instance; otherwise `takenAt` as the browser read it from EXIF, for the command to check.
- */
+/** For a copy from Immich its signed preview's date (nothing without Immich); otherwise the browser's EXIF `takenAt`, for the command to check. */
 export async function photoTakenAt<T>(
 	signer: ImmichMediaSigner | null,
 	viewer: Viewer,
@@ -123,11 +102,7 @@ export async function photoTakenAt<T>(
 	return signer ? libraryCopyTakenAt(signer, viewer, sent.immichToken) : null;
 }
 
-/**
- * The first day past `day` in `order` that has a photo: the photos of the window are read in the
- * camera's order, and those of the day itself — maybe hundreds — are stepped over, a page at a
- * time, a bounded number of pages.
- */
+/** The first day past `day` in `order` with a photo; the day's own photos are stepped over a page at a time, for a bounded number of pages. */
 async function nearestDay(
 	deps: ImmichLibraryDeps,
 	window: { from: string | null; before: string | null },

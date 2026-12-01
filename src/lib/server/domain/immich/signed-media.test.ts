@@ -7,12 +7,6 @@ import {
 import { BERT_ID, CARL_ID } from './test-library';
 import { fixedClock } from '../testing';
 
-/*
- * The signature on every Immich image URL Stella hands out (docs/dev/02 §2.24.4). What it
- * must hold: a token names exactly what it was signed for, stops working at its expiry, and any
- * change to it — or a token signed with another secret — is refused rather than read.
- */
-
 const SECRET = 'test-secret-not-a-real-one';
 const ASSET_ID = '00000000-4d5e-4f60-8a1b-2c3d4e5f6a70';
 

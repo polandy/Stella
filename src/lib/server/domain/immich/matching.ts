@@ -14,25 +14,12 @@ import type { ImmichNameIgnoreRepository } from './name-ignores';
 import { newcomerRows, type IgnoredNewcomer, type NewcomerRow } from './newcomer-rows';
 import type { ImmichMediaSigner } from './signed-media';
 
-/*
- * *Settings → Immich → Find your people* (docs/dev/02 §2.24.7): the
- * people the viewer sees, next to the faces Immich has named, matched by name in
- * `src/lib/immich/match.ts`. Any member may use it — a link is household data (§2.24.2) — and it
- * only ever lists contacts the access layer lets the viewer see. Linking itself is
- * `linkToImmich`, the same use-case the person page's picker calls, so every check holds here too.
- *
- * The same reading of Immich also gives the page's second tab, *New from Immich*: the named faces
- * nobody in Stella holds and nobody is proposed (`newcomer-rows.ts`). One round trip for both, and
- * only when the page is opened — nothing runs in the background.
- */
+// *Find your people* and *New from Immich* from one reading of Immich, only when the page opens; linking is `linkToImmich`, so every check holds here too.
 
 /** Immich's largest page of people (`GET /api/people`). */
 export const PEOPLE_PAGE_SIZE = 1000;
 
-/**
- * Where the reading of Immich's people stops — a hundred thousand faces, far beyond a family's
- * library. Only a server that claims one more page forever would reach it.
- */
+/** A hundred thousand faces: only a server that claims one more page forever reaches it. */
 const MAX_PEOPLE_PAGES = 100;
 
 /** How many photo counts are asked of Immich at once, so a long list does not flood it. */
@@ -76,7 +63,6 @@ export interface MatchFace {
 	faceUrl: string;
 }
 
-/** One row of the list. */
 export interface MatchRow {
 	contact: { id: string; displayName: string; avatarPhotoId: string | null };
 	/** `likely`: one tap links it, and *Link all likely* takes it. `maybe`: the member picks a face. */
@@ -139,11 +125,7 @@ async function eachLimited<T, R>(
 	return results;
 }
 
-/**
- * The rows of *Matching* from one reading of Immich's people: who holds which face, which pairs
- * were ignored, and the name matching over all of it. Shared by the list and the person page's
- * suggestion (`person-match.ts`), so both propose exactly the same.
- */
+/** The rows from one reading of Immich's people, shared with `person-match.ts`, so both propose exactly the same. */
 export async function matchListed(
 	deps: Pick<ImmichMatchingDeps, 'links' | 'ignores'>,
 	viewer: Viewer,
@@ -155,9 +137,7 @@ export async function matchListed(
 ) {
 	const named = read.listed.filter((person) => !person.hidden && person.name !== '');
 	const [holders, ignores] = await Promise.all([
-		// Unscoped on the Immich side: a face held by someone the viewer cannot see is taken all
-		// the same, and is simply not offered (docs/dev/04 ADR-096). Unnamed faces are asked about too:
-		// the comparison step shows the face a similar person is linked to, named or not.
+		// Unscoped on Immich's side: a face held by someone unseen is still taken, just not offered (ADR-096); unnamed faces too, for the comparison step.
 		deps.links.holdersOf(
 			viewer,
 			read.listed.map((person) => person.id)

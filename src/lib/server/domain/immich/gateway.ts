@@ -1,8 +1,4 @@
-/*
- * What Stella asks of Immich, and how Immich's answers are read (docs/dev/04 §4.3, ADR-101). The
- * port is narrow and owned here; `src/lib/server/immich/http-gateway.ts` implements it over HTTP
- * and `fake-gateway.ts` in memory. Every answer is untrusted, so `gateway-payloads.ts` reads it.
- */
+// The Immich port; `immich/http-gateway.ts` implements it, `gateway-payloads.ts` reads its untrusted answers (ADR-101).
 
 /** A server version, as `GET /api/server/version` reports it. */
 export interface ImmichVersion {
@@ -40,11 +36,7 @@ export interface ImmichStatistics {
 /** A photo in the library, as the glimpse needs it (docs/dev/02 §2.24.3). */
 export interface ImmichAsset {
 	id: string;
-	/**
-	 * When it was taken, in the shape Stella keeps a capture date in (`../../../image/taken-at`):
-	 * the camera's wall clock where it was taken, or an instant in UTC when Immich only knows the
-	 * file's; null when Immich does not say.
-	 */
+	/** The camera's wall clock, or a UTC instant when Immich only knows the file's; null when Immich does not say. */
 	takenAt: string | null;
 }
 
@@ -55,31 +47,19 @@ export interface ImmichAssetPage {
 	nextCursor: string | null;
 }
 
-/**
- * A stretch of time photos were taken in, as instants in UTC (`…Z`): from `from` on, and before
- * `before`; null leaves that end open. Immich filters on when the file was made, an instant — not
- * on the camera's clock — so a caller after one day on that clock widens the window and reads
- * each photo's `takenAt` (docs/dev/02 §2.24.9).
- */
+/** UTC instants, `from` inclusive, `before` exclusive, null open; Immich filters on the instant, not the camera's clock (§2.24.9). */
 export interface ImmichTakenWindow {
 	from: string | null;
 	before: string | null;
 }
 
-/**
- * One month of the timeline (`GET /api/timeline/buckets`): `YYYY-MM` on the camera's clock, and how
- * many assets Immich counts in it — videos too, so a count of photos is only about this many.
- */
+/** A timeline month on the camera's clock; the count includes videos, so it is only about this many photos. */
 export interface ImmichTimelineMonth {
 	month: string;
 	count: number;
 }
 
-/**
- * An album the key's owner sees in Immich — their own and those shared with them (`GET /api/albums`).
- * `from` and `to` are the days its first and last photo were taken (`YYYY-MM-DD`); an empty album
- * has none, and no cover.
- */
+/** An album the key's owner sees, own or shared; `from`/`to` are its first and last photo's days, none when empty. */
 export interface ImmichAlbum {
 	id: string;
 	name: string;
@@ -93,10 +73,7 @@ export interface ImmichAlbum {
 /** A smart search's answer: the photos that match best, or that the library has it switched off. */
 export type ImmichSmartSearch = { enabled: true; assets: ImmichAsset[] } | { enabled: false };
 
-/**
- * Whose photos a listing asks for: the photos any of these people is in, or — the together-view
- * of docs/dev/02 §2.24.8 — only those all of them are in (Immich's `personIds.any` / `personIds.all`).
- */
+/** The photos any of these people is in, or only those all are in (Immich's `personIds.any` / `personIds.all`). */
 export interface ImmichPeopleFilter {
 	personIds: readonly string[];
 	match: 'any' | 'all';
@@ -111,14 +88,7 @@ export interface ImmichImage {
 	contentType: string;
 }
 
-/**
- * Why a call did not answer. The three statuses Immich uses for a key that cannot do what was
- * asked are outcomes, not exceptions — Settings has a sentence for each (docs/dev/02 §2.24.1):
- * - `unauthorized`: the key was refused outright (revoked, or mistyped) — 401;
- * - `forbidden`: the key is valid but lacks the scope this call needs — 403;
- * - `notFound`: the person asked for is not (any more) in the library;
- * - `unreachable`: no usable answer at all — down, timed out, a 5xx, or a body we cannot read.
- */
+/** Why a call did not answer: `unauthorized` 401, `forbidden` 403 (a scope missing), `notFound`, `unreachable` (down, timeout, 5xx, unreadable). */
 export type ImmichFailure = 'unauthorized' | 'forbidden' | 'notFound' | 'unreachable';
 
 /** A call's answer, or the reason there is none. */
@@ -140,63 +110,38 @@ export interface ImmichGateway {
 	personStatistics(id: string): Promise<ImmichOutcome<ImmichStatistics>>;
 	/** One person's face (`person.read`). */
 	personThumbnail(id: string): Promise<ImmichOutcome<ImmichImage>>;
-	/**
-	 * The latest photos of some people in the timeline, newest first (`asset.read`): `limit` of
-	 * them, from `cursor` on (null for the first page). Archived, locked and trashed photos never
-	 * come. No people, or an id that is not Immich's, is `notFound` without asking.
-	 */
+	/** The latest timeline photos, newest first; no people or a non-Immich id is `notFound` without asking. */
 	latestAssets(
 		people: ImmichPeopleFilter,
 		limit: number,
 		cursor: string | null
 	): Promise<ImmichOutcome<ImmichAssetPage>>;
-	/**
-	 * Every photo in the timeline taken within `window`, whoever is in it (`asset.read`), in the
-	 * order of the camera's clock — `oldest` or `newest` first — `limit` of them from `cursor` on.
-	 * Archived, locked and trashed photos never come.
-	 */
+	/** Timeline photos within `window` in camera-clock order; archived, locked and trashed ones never come. */
 	takenAssets(
 		window: ImmichTakenWindow,
 		order: 'oldest' | 'newest',
 		limit: number,
 		cursor: string | null
 	): Promise<ImmichOutcome<ImmichAssetPage>>;
-	/**
-	 * The photos in the timeline that best match a description, best first (`asset.read`): Immich's
-	 * smart search (CLIP). One page only — Immich pages it no further. `enabled: false` when the
-	 * library runs without machine learning.
-	 */
+	/** Immich's smart search (CLIP), one page only; `enabled: false` when the library runs without machine learning. */
 	smartSearch(query: string, limit: number): Promise<ImmichOutcome<ImmichSmartSearch>>;
-	/**
-	 * Every month of the timeline that has anything in it, with its count (`timeline.read`).
-	 * Archived and locked assets are not counted.
-	 */
+	/** Every timeline month with its count (`timeline.read`); archived and locked assets not counted. */
 	timelineMonths(): Promise<ImmichOutcome<ImmichTimelineMonth[]>>;
 	/** Every album the key's owner sees, their own and those shared with them (`album.read`). */
 	albums(): Promise<ImmichOutcome<ImmichAlbum[]>>;
-	/**
-	 * The photos of one album in the timeline, oldest first by the camera's clock (`asset.read`),
-	 * `limit` of them from `cursor` on. An album Immich does not have, or an id that is not
-	 * Immich's, is `notFound`.
-	 */
+	/** One album's timeline photos, oldest first; an unknown or non-Immich id is `notFound`. */
 	albumAssets(
 		albumId: string,
 		limit: number,
 		cursor: string | null
 	): Promise<ImmichOutcome<ImmichAssetPage>>;
-	/**
-	 * One photo, when it is one Stella may show: an image in the timeline (`asset.read`). Archived,
-	 * locked, trashed or not there at all is `notFound`.
-	 */
+	/** One photo, if it is an image in the timeline (`asset.read`); anything else is `notFound`. */
 	timelinePhoto(assetId: string): Promise<ImmichOutcome<ImmichAsset>>;
 	/** One photo, at one of the sizes Immich renders (`asset.view`). */
 	assetImage(assetId: string, size: ImmichImageSize): Promise<ImmichOutcome<ImmichImage>>;
 }
 
-/**
- * The image types a face may be passed on as. SVG is not among them: it can carry script, and
- * these bytes are served from Stella's own origin.
- */
+/** No SVG: it can carry script, and these bytes are served from Stella's own origin. */
 const SERVABLE_IMAGE_TYPES: ReadonlySet<string> = new Set([
 	'image/jpeg',
 	'image/png',
@@ -219,11 +164,7 @@ export type ImmichOptionalScope = 'timeline.read' | 'album.read';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Whether a value is an Immich id. Ids travel into URL paths — Immich's and Stella's own
- * thumbnail route — so anything but a UUID is refused rather than escaped: a `..` must never
- * reach `/api/people/{id}`.
- */
+/** Only UUIDs, refused rather than escaped: ids travel into URL paths, and a `..` must never reach `/api/people/{id}`. */
 export function isImmichId(value: unknown): value is string {
 	return typeof value === 'string' && UUID.test(value);
 }

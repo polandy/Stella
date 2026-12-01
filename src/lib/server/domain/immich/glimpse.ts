@@ -12,12 +12,7 @@ import {
 import type { ImmichLinkRepository, LinkVisibleContacts } from './links';
 import type { ImmichCompanion, ImmichMediaSigner, SignedImmichMedia } from './signed-media';
 
-/*
- * A glimpse of a linked person's photos (docs/dev/02 §2.24.3, §2.24.4): their photos on the
- * Photos card, and what the proxy serves for each picture in it. Every image URL handed out is
- * signed, and only after the access layer let the viewer see the contact; the proxy checks the
- * signature, the viewer and the link again on every request, so a token outlives none of them.
- */
+// Every image URL is signed after the access check; the proxy checks signature, viewer and link again per request, so a token outlives none of them.
 
 /** How many photos the strip shows at first, and how many more each *Show more* adds. */
 export const GLIMPSE_PAGE_SIZE = 12;
@@ -38,22 +33,7 @@ interface GlimpseSource {
 	signedFor: { contactId: string; personId: string; together?: ImmichCompanion; heldBy?: string };
 }
 
-/**
- * The linked person's latest photos, a page at a time, newest first; null when the viewer
- * cannot see the contact or it is not linked — the strip then does not exist. A key that may not
- * read photos reads as "Immich didn't answer", as everywhere on the person page; Settings names
- * the scope it lacks.
- *
- * With `with`, only the photos both people are in (docs/dev/02 §2.24.8, *You and Julia*): the
- * other person must be someone else the viewer sees and who is linked too, or there is no
- * strip, and Immich is not asked. Which pairs the page offers is the page's choice; what is
- * checked here is only what the viewer could already see of each of them.
- *
- * With `of`, the other person's own photos, listed for this person's page so that one can become
- * their picture (§2.24.2, §2.24.6). This person need not be linked — that is the picker's case —
- * but must be someone the viewer sees; the other must be someone else the viewer sees, and linked.
- * Nothing new is shown: the viewer could open the other's own page and see the same photos.
- */
+/** The person's latest photos a page at a time, null when not visible or not linked; `with` keeps the photos of both, `of` lists the other's for a picture. */
 export async function readImmichGlimpse(
 	deps: ImmichGlimpseDeps,
 	viewer: Viewer,
@@ -131,11 +111,7 @@ async function glimpseSource(
 	};
 }
 
-/**
- * Of `candidates`, the people the page may offer photos together with (docs/dev/02 §2.24.8): those the
- * viewer sees who are linked too, in the order given — and nobody when the page's own person is
- * not linked. Immich is asked nothing; the page offers, the strip's own request checks again.
- */
+/** Of `candidates`, those visible and linked, in order; none when the page's person is unlinked. The strip's own request checks again. */
 export async function readTogetherOffers(
 	deps: Pick<ImmichGlimpseDeps, 'links'>,
 	viewer: Viewer,
@@ -151,11 +127,7 @@ export async function readTogetherOffers(
 	return linked.filter((id): id is string => id !== null);
 }
 
-/**
- * The signed URL of a face the picker offers while linking `contactId`. Faces go through the
- * same proxy as photos (docs/dev/04 ADR-097): the picker's route has checked the viewer may see the
- * contact, and the proxy checks it again.
- */
+/** A face the picker offers; faces go through the photo proxy (ADR-097), which checks visibility again. */
 export async function faceUrlFor(
 	signer: ImmichMediaSigner,
 	contactId: string,
@@ -164,11 +136,7 @@ export async function faceUrlFor(
 	return immichMediaUrl(await signer.sign({ kind: 'face', contactId, personId }));
 }
 
-/**
- * The signed URL of a face on *New from Immich* (docs/dev/02 §2.24.7): someone Immich names whom
- * no contact holds. There is no contact to sign for, so it is signed for the viewer's household;
- * the proxy serves it only to a member of that household, and only while nobody holds the face.
- */
+/** A face on *New from Immich*: no contact to sign for, so signed for the household and served only while nobody holds it. */
 export async function newcomerFaceUrl(
 	signer: ImmichMediaSigner,
 	householdId: string,
@@ -190,12 +158,7 @@ export interface ImmichMediaDeps {
 	signer: ImmichMediaSigner;
 }
 
-/**
- * The image a signed token names, for this viewer now. In order, each refused before Immich is
- * asked anything: the signature and its expiry; whether the viewer may see the contact, through
- * the access layer; and, for a photo, whether the contact is still linked to the person the
- * photo was listed for — an unlink or a relink ends every URL issued before it.
- */
+/** Each check refuses before Immich is asked: signature and expiry, visibility, then the link, so an unlink or relink ends earlier URLs. */
 export async function openImmichMedia(
 	deps: ImmichMediaDeps,
 	viewer: Viewer,
@@ -212,13 +175,7 @@ export async function openImmichMedia(
 /** Why a token is turned away before Immich is asked anything. */
 export type ImmichMediaAdmissionRefusal = 'invalid' | 'expired' | 'notVisible' | 'notLinked';
 
-/**
- * Whether a token still names something this viewer may have, asking Immich nothing: the
- * signature and its expiry; whether the viewer sees the contact, through the access layer; and,
- * for a photo, whether the contact is still linked to the person the photo was listed for. A
- * photo of two people together asks both questions of both. The proxy asks it before serving,
- * *Use as photo* before keeping a copy.
- */
+/** Whether a token still names something this viewer may have, asking Immich nothing; the proxy asks before serving, *Use as photo* before copying. */
 export async function admitImmichMedia(
 	deps: Pick<ImmichMediaDeps, 'links' | 'contacts' | 'signer'>,
 	viewer: Viewer,
@@ -230,15 +187,13 @@ export async function admitImmichMedia(
 	if (!verified.ok) return { ok: false, refusal: verified.reason };
 	const { media } = verified;
 
-	// Any member browses the whole library (docs/dev/02 §2.24.9, docs/dev/04 ADR-129): the household is
-	// the only question.
+	// Any member browses the whole library (ADR-129): the household is the only question.
 	if (media.kind === 'library')
 		return media.householdId === viewer.householdId
 			? { ok: true, media }
 			: { ok: false, refusal: 'notVisible' };
 	if (media.kind === 'newcomer') {
-		// Not the viewer's household, or someone holds the face now — then it is that person's face,
-		// shown through them to whoever sees them, and no longer anybody's to add.
+		// Someone holds the face now: it is shown through them, and no longer anybody's to add.
 		if (media.householdId !== viewer.householdId) return { ok: false, refusal: 'notVisible' };
 		const held = await deps.links.holdersOf(viewer, [media.personId]);
 		return held.size > 0 ? { ok: false, refusal: 'notVisible' } : { ok: true, media };
@@ -249,8 +204,7 @@ export async function admitImmichMedia(
 
 	const { together, heldBy } = media;
 	if (heldBy !== undefined) {
-		// Someone else's photo, for this person's page (docs/dev/02 §2.24.2): it rests on the other
-		// person's link alone, whether or not this person is linked.
+		// Someone else's photo for this page rests on the other person's link alone (docs/dev/02 §2.24.2).
 		if (!(await deps.contacts.findByIdVisibleTo(viewer, heldBy)))
 			return { ok: false, refusal: 'notVisible' };
 		const holderLink = await deps.links.findForContactVisibleTo(viewer, heldBy);

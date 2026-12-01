@@ -4,11 +4,7 @@ import type { Viewer } from '../../access/visibility';
 import type { ImmichAlbum } from './gateway';
 import { signLibraryPhotos, type ImmichLibraryDeps } from './library';
 
-/*
- * The albums as the photo picker walks them (docs/dev/02 §2.24.9): the key owner's own and shared
- * albums, last photo first, and an album read a page at a time. The proxy signs any asset, so a
- * cover is checked to be a timeline photo first — an archived or locked one stays hidden.
- */
+// The proxy signs any asset, so a cover is checked to be a timeline photo first: an archived or locked one stays hidden.
 
 /** How many photos one page of an album reads from Immich. */
 export const LIBRARY_ALBUM_PAGE = 100;
@@ -16,10 +12,7 @@ export const LIBRARY_ALBUM_PAGE = 100;
 /** How many covers are checked with Immich at once. */
 const COVER_CHECKS_AT_ONCE = 8;
 
-/**
- * The albums that hold photos, last photo first, then by name. A key without `album.read` is
- * `forbidden`: the picker leaves the albums out and keeps the timeline.
- */
+/** The albums with photos, last photo first, then by name; without `album.read` it is `forbidden` and the picker keeps the timeline. */
 export async function readLibraryAlbums(
 	deps: ImmichLibraryDeps,
 	viewer: Viewer
@@ -39,10 +32,7 @@ export async function readLibraryAlbums(
 	return { state: 'albums', albums };
 }
 
-/**
- * One page of the photos in album `albumId`, oldest first, from `cursor` on. Any failure — an
- * album gone or no longer shared included — reads as "Immich didn't answer".
- */
+/** One page of an album, oldest first; any failure, a gone or unshared album included, reads as "Immich didn't answer". */
 export async function readLibraryAlbum(
 	deps: ImmichLibraryDeps,
 	viewer: Viewer,

@@ -7,11 +7,7 @@ import type {
 	ImmichVersion
 } from './gateway';
 
-/*
- * "Is Stella connected to Immich, and to whose?" (docs/dev/02 §2.24.1). Settings shows
- * the answer as one line to every member. The answer is kept for a while, so opening pages does
- * not turn into a round of calls to Immich each time.
- */
+// The answer is kept a while, so opening pages does not call Immich each time.
 
 /** The oldest Immich Stella speaks to (docs/dev/04 ADR-103): one code path, the v3.2 search form. */
 export const MINIMUM_VERSION: ImmichVersion = { major: 3, minor: 2, patch: 0 };
@@ -81,8 +77,7 @@ async function probe(gateway: ImmichGateway): Promise<ImmichStatus> {
 			return { state: 'missingScope', scope: 'person.statistics' };
 		}
 
-		// The glimpse lists their photos and shows them: two scopes, and the second can only be
-		// tried on a photo that exists — their newest, at the smallest size there is.
+		// The second scope can only be tried on a photo that exists: their newest, at the smallest size.
 		const photos = await gateway.latestAssets({ personIds: [someone.id], match: 'any' }, 1, null);
 		if (!photos.ok && photos.failure === 'forbidden')
 			return { state: 'missingScope', scope: 'asset.read' };

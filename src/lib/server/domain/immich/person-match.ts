@@ -4,16 +4,7 @@ import type { ImmichFailure } from './gateway';
 import { faceUrlFor } from './glimpse';
 import { allPeople, matchListed, type ImmichMatchingDeps } from './matching';
 
-/*
- * The person page's suggestion (docs/dev/02 §2.24.7): for one unlinked person, the face *Find your
- * people* would link in one tap — or nothing. It is that list, read the same way and cut to one
- * person, rather than a matcher of its own: whether a match is likely depends on everyone else
- * the viewer sees (a full name two people share is a doubt), and on the household's ignored
- * pairs, so only the whole list can say it. A maybe is never offered here; it stays in Settings.
- *
- * Linking and ignoring go through the same use-cases as the list (`linkToImmich`,
- * `ignoreMatch`), so every rule holds on the person page too.
- */
+// The whole *Find your people* list cut to one person, not a matcher of its own: likeliness depends on everyone else and on ignored pairs. A maybe stays in Settings.
 
 export type PersonMatchDeps = Pick<
 	ImmichMatchingDeps,

@@ -6,11 +6,7 @@ import type { ImmichNameIgnore } from './name-ignores';
 import { newcomerRows } from './newcomer-rows';
 import type { ImmichMediaSigner } from './signed-media';
 
-/*
- * The rows of *New from Immich* built from what was read already (docs/dev/02 §2.24.7). The tab as a
- * whole is `matching.test.ts`'s; these pin the comparison step's edges: a similar person whose
- * face Immich no longer lists or never named, and the context read for the similar alone.
- */
+// The comparison step's edges; the tab as a whole is `matching.test.ts`'s.
 
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 const day = { selfContactId: null, today: '2026-11-06' };

@@ -6,21 +6,7 @@ import {
 	type ImmichMediaDeps
 } from './glimpse';
 
-/*
- * *Use as photo* from the Immich viewer (docs/dev/02 §2.24.6): the one
- * way Immich content enters Stella, as a deliberate copy by a person, never a sync. A person
- * added from *New from Immich* takes the face Immich shows of them the same way (§2.24.7).
- *
- * The browser cuts the square out of the preview the signed proxy served it, in the same cropper
- * and through the same canvas re-encode as any new picture (docs/dev/02 §2.14) — so the server needs
- * no image library and no EXIF ever reaches it. What the server decides is whether to take that
- * square as a copy of an Immich photo: only with the preview token it signed for this person,
- * while the viewer still sees them (the access layer) and they are still linked to the Immich
- * person the photo was listed for — or with a preview the library picker signed for the household,
- * for anyone the viewer sees. Immich is never asked anything here, so no asset id the browser names
- * is ever fetched. The capture date is the one Immich gave, signed into the token,
- * not one the browser sends.
- */
+// The browser cuts the square, so no EXIF reaches the server; it is taken only on a preview token signed for this person or the household, Immich is never asked, and the date is the signed one.
 
 export interface UseImmichPhotoDeps extends Pick<ImmichMediaDeps, 'links' | 'contacts' | 'signer'> {
 	/** Stores a new picture and makes it the person's photo: the path every new avatar takes. */
@@ -39,10 +25,7 @@ export interface ImmichPhotoCopy {
 export type UseImmichPhotoOutcome =
 	{ ok: true; photoId: string } | { ok: false; refusal: ImmichMediaAdmissionRefusal };
 
-/**
- * Keep the square as the person's new photo, dated as Immich dated the original. Throws the
- * avatar path's `InvalidAvatarError` for a square that is not an image Stella stores.
- */
+/** Keeps the square as the new photo, dated as Immich dated it; throws `InvalidAvatarError` for a square that is not a stored image type. */
 export async function useImmichPhoto(
 	deps: UseImmichPhotoDeps,
 	viewer: Viewer,
@@ -59,9 +42,7 @@ export async function useImmichPhoto(
 	} else if (media.kind === 'newcomer' || media.contactId !== copy.contactId) {
 		return { ok: false, refusal: 'invalid' };
 	} else if (media.kind === 'face') {
-		// The face Immich shows of them, as a person added from *New from Immich* starts with
-		// (docs/dev/02 §2.24.7). A face token is also signed for a mere proposal, so it is taken only
-		// while they are linked to that very face. Immich does not date a face.
+		// A face token is also signed for a mere proposal, so it is taken only while they are linked to that face; Immich does not date a face.
 		const link = await deps.links.findForContactVisibleTo(viewer, copy.contactId);
 		if (link?.immichPersonId !== media.personId) return { ok: false, refusal: 'notLinked' };
 	} else if (media.size !== 'preview') {
