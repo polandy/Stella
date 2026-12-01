@@ -30,4 +30,29 @@ describe('createAssistantServices', () => {
 			{ kind: 'gift', text: 'a scarf', person: { status: 'known', id: 't1' } }
 		]);
 	});
+
+	it('hands Settings the configuration with the key masked, never the key itself', () => {
+		const services = createAssistantServices({
+			config: {
+				assistant: {
+					mode: 'http',
+					url: 'https://openrouter.ai/api/v1',
+					model: 'openai/gpt-5.5',
+					apiKey: 'sk-or-v1-0123456789abcdef0123456789abcdef',
+					temperature: 0,
+					reasoningEffort: 'none'
+				}
+			},
+			directory
+		});
+		expect(services?.summary).toEqual({
+			mode: 'http',
+			url: 'https://openrouter.ai/api/v1',
+			model: 'openai/gpt-5.5',
+			key: 'sk-o••••cdef',
+			temperature: 0,
+			reasoningEffort: 'none'
+		});
+		expect(JSON.stringify(services?.summary)).not.toContain('0123456789');
+	});
 });

@@ -147,8 +147,8 @@ A few things worth knowing:
 
 ### Sort it out: let the assistant file the rest
 
-If your household runs its own language model (install.md, *A local assistant*), **Sort it
-out** stands beside *Save*. Write the moment the way you would tell it — *Coffee with Anna,
+If your household's server is set up with a language model (install.md, *An assistant*),
+**Sort it out** stands beside *Save*; without one the button is not there. Write the moment the way you would tell it — *Coffee with Anna,
 she's moving to Bern in March, wishes for a fondue set, I should send her the recipe* — and
 tap it. After a few seconds a list of suggestions opens under the field: the moment itself,
 then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue set*) and a
@@ -166,7 +166,8 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
 - On a phone the suggestions are a second page of the sheet; *‹ Text* takes you back to what you
   wrote.
 - Nothing is saved that you did not tick, and the suggestions follow the moment's *Shared* or
-  *Private*. Your text goes only to your household's own model.
+  *Private*. Your text goes only to the model your household configured — its own, or a hosted
+  one if the household chose that. Settings, *Assistant*, shows which.
 - Without a connection the button says *Needs a connection*; if the model is off, Stella says
   the assistant isn't reachable right now. *Save* works either way.
 

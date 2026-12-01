@@ -1,3 +1,5 @@
+import type { AssistantSummary } from '../../assistant/settings';
+import { assistantSummary } from '../assistant/config';
 import { createDemoModel } from '../assistant/demo-model';
 import { createOpenAiCompatibleModel } from '../assistant/openai-compatible';
 import type { Config } from '../config';
@@ -12,6 +14,8 @@ import type { ContactDirectoryReads } from '../domain/contacts/directory';
  */
 export interface AssistantServices {
 	sortItOutDeps: SortItOutDeps;
+	/** What Settings shows of the configuration, the key masked (docs/dev/02 §2.28.7). */
+	summary: AssistantSummary;
 }
 
 /** The part of the configuration the assistant context reads. */
@@ -37,7 +41,9 @@ export function createAssistantServices({
 			: createOpenAiCompatibleModel({
 					url: assistant.url,
 					model: assistant.model,
-					apiKey: assistant.apiKey
+					apiKey: assistant.apiKey,
+					temperature: assistant.temperature,
+					reasoningEffort: assistant.reasoningEffort
 				});
-	return { sortItOutDeps: { directory, model } };
+	return { sortItOutDeps: { directory, model }, summary: assistantSummary(assistant) };
 }

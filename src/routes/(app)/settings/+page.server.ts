@@ -14,7 +14,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 /**
  * Settings landing (docs/dev/02 §2.17): the language, who you are, privacy, the data-quality checks,
- * the admin "Data" section, Immich when it is configured, and the "About" line.
+ * the admin "Data" section, Immich and the assistant when they are configured, and the "About" line.
  *
  * The release check is handed over as a promise on purpose (docs/dev/02 §2.17.1): the page is
  * rendered and sent at once, and the line about a newer version fills itself in when GitHub
@@ -41,7 +41,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 		update: check?.status() ?? null,
 		// Immich's line (docs/dev/02 §2.24.1), streamed like the release check; null
 		// when this instance has no Immich, and then the section is not there at all.
-		immich: locals.services.immich?.connection.status() ?? null
+		immich: locals.services.immich?.connection.status() ?? null,
+		// What the operator configured (docs/dev/02 §2.28.7), the key masked; null without one.
+		assistant: locals.services.assistant?.summary ?? null
 	};
 };
 

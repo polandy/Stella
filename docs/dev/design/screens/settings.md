@@ -28,6 +28,11 @@ are what it holds today. The household-wide checks are their own page (§5.5.8).
 - *You* is a labelled person search select; it marks the same person as the identity card's
   *This is me* (§5.5.2).
 - Settings links to *Calendar* under *Calendar*, before *API tokens* under *API*.
+- An **Assistant** section after *Immich*, only when one is configured (docs/dev/02 §2.28.7):
+  one card with the `sparkle` icon and a two-column list — address, model and API key in mono,
+  the key masked to `ab••••yz`, *none* without one; temperature and reasoning effort, *the
+  provider's default* when left out — and a subtle last line that it is set in the server's
+  configuration. Read only, no button: the configuration is declarative.
 - **About** shows the running version as the card's own line. When the release check is on, one
   line under it names the newest published release: a small `New` pill in soft primary, the
   version, and *Release notes* as an ordinary link, laid out to wrap on a narrow screen. Nothing

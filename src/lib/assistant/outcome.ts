@@ -1,7 +1,7 @@
 import type { SortedOut } from './proposals';
 
 /*
- * What came back from Home's `?/sortItOut` (docs/dev/02 §2.28.7): the proposals, or why not in
+ * What came back from Home's `?/sortItOut` (docs/dev/02 §2.28.4): the proposals, or why not in
  * the server's words — and without words when the round trip itself failed, for the composer to
  * say in its own. Pure.
  */

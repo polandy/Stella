@@ -38,7 +38,19 @@ export const assistant = {
 	'assistant.whoIs': (p: { name: string }) => `Who is ${p.name}?`,
 	'assistant.pickFirst': 'Pick who is meant first',
 	'assistant.findPerson': 'Find someone',
-	'assistant.noMatch': 'Nobody by that name'
+	'assistant.noMatch': 'Nobody by that name',
+	// Settings: what the operator configured, the key masked (§2.28.7).
+	'assistant.settings.heading': 'Assistant',
+	'assistant.settings.demo':
+		'The demo’s scripted stand-in: it sorts by fixed rules, without a language model.',
+	'assistant.settings.address': 'Address',
+	'assistant.settings.model': 'Model',
+	'assistant.settings.key': 'API key',
+	'assistant.settings.noKey': 'none',
+	'assistant.settings.temperature': 'Temperature',
+	'assistant.settings.reasoningEffort': 'Reasoning effort',
+	'assistant.settings.providerDefault': 'the provider’s default',
+	'assistant.settings.configured': 'Set in the server’s configuration, not here.'
 };
 
 export type AssistantMessages = typeof assistant;

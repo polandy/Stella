@@ -81,6 +81,13 @@ describe('buildPrompt', () => {
 	it('asks for exactly the answer shape it later reads', () => {
 		const { schema } = buildPrompt({ text: 'x', today: '2026-12-01', people: [], named: [] });
 		expect(schema.required).toEqual(['people', 'items']);
+		// Closed at every level, as OpenAI's strict structured output requires.
+		expect(schema.additionalProperties).toBe(false);
+		expect(schema.properties.people.items.additionalProperties).toBe(false);
+		expect(schema.properties.items.items.additionalProperties).toBe(false);
+		expect(Object.keys(schema.properties.items.items.properties).sort()).toEqual(
+			[...schema.properties.items.items.required].sort()
+		);
 		expect(schema.properties.items.items.properties.kind.enum).toEqual([
 			'note',
 			'gift',

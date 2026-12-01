@@ -35,7 +35,12 @@ const ANSWER_SCHEMA = {
 	properties: {
 		people: {
 			type: 'array',
-			items: { type: 'object', properties: personFields, required: ['name', 'ref'] }
+			items: {
+				type: 'object',
+				properties: personFields,
+				required: ['name', 'ref'],
+				additionalProperties: false
+			}
 		},
 		items: {
 			type: 'array',
@@ -49,11 +54,14 @@ const ANSWER_SCHEMA = {
 					month: nullableString,
 					dateKind: { type: ['string', 'null'], enum: [...IMPORTANT_DATE_KINDS, null] }
 				},
-				required: ['kind', 'name', 'ref', 'text', 'day', 'month', 'dateKind']
+				required: ['kind', 'name', 'ref', 'text', 'day', 'month', 'dateKind'],
+				additionalProperties: false
 			}
 		}
 	},
-	required: ['people', 'items']
+	required: ['people', 'items'],
+	// OpenAI's strict structured output takes a schema only with every object closed.
+	additionalProperties: false
 } as const;
 
 const SYSTEM = `You help a family keep their personal address book. A member wrote a moment: a few

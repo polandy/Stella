@@ -14,7 +14,8 @@ the things inside it — a gift idea, a to-do, a date, a fact. Later, the owner 
 question in the same field and gets an answer from the household's own records.
 
 The model is the owner's **own, local** one (Ollama with a GPU on the *coolermaster*), so the
-household's data never leaves the house. Stella talks to it over the OpenAI-compatible
+household's data never leaves the house; a hosted provider is possible but the operator's
+explicit choice (§2.28). Stella talks to it over the OpenAI-compatible
 `/v1/chat/completions` endpoint, which Ollama, llama.cpp, LM Studio and vLLM all serve; nothing
 here is tied to one runtime or one model.
 
@@ -41,7 +42,8 @@ Built: docs/dev/02 §2.28, ADR-143. Open from it: *New person* from an open name
   The tools: `find_people(query)`, `person_summary(id)` (fields, dates, open gifts and
   to-dos, recent moments, capped), `upcoming(days)`, `search(query)` (the existing search,
   §2.9).
-- **Private entries**: the member's own private entries count — the model is local; other
+- **Private entries**: the member's own private entries count — the model is local (with a
+  hosted one, Ask must decide this anew); other
   members' private entries are invisible anyway, since the tools go through `access/`. The
   answer is shown under the field and never stored.
 - The answer names its sources as links (*from the moment of 3 May*, *Anna's gift ideas*), so
@@ -64,7 +66,7 @@ Built: docs/dev/02 §2.28, ADR-143. Open from it: *New person* from an open name
 
 ## 5. Decisions
 
-Slice 1's decisions (facts as notes, `qwen3:14b`, every member, the name, the phone's second
+Slice 1's decisions (facts as notes, `gemma4:26b-a4b`, every member, the name, the phone's second
 step, *Take all*) are in §2.28. For the later slices: the same model and the same rule that it
 only ever proposes or reads.
 

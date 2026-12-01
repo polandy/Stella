@@ -25,14 +25,17 @@ const answering = (content: unknown) =>
 const request = { system: 'S', user: 'U', schema: { type: 'object' } };
 const model = (
 	fetch: typeof globalThis.fetch,
-	extra: { apiKey?: string | null; timeout?: () => AbortSignal } = {}
+	extra: Partial<Parameters<typeof createOpenAiCompatibleModel>[0]> = {}
 ) =>
 	createOpenAiCompatibleModel({
 		url: 'http://coolermaster:11434/v1',
-		model: 'qwen3:14b',
-		apiKey: extra.apiKey ?? null,
+		model: 'gemma4:26b-a4b',
+		apiKey: null,
+		temperature: 0,
+		reasoningEffort: 'none',
 		fetch,
-		timeout: extra.timeout
+		log: () => {},
+		...extra
 	});
 
 describe('createOpenAiCompatibleModel', () => {
@@ -42,7 +45,7 @@ describe('createOpenAiCompatibleModel', () => {
 		expect(seen[0].url).toBe('http://coolermaster:11434/v1/chat/completions');
 		expect(seen[0].init.method).toBe('POST');
 		expect(JSON.parse(String(seen[0].init.body))).toEqual({
-			model: 'qwen3:14b',
+			model: 'gemma4:26b-a4b',
 			messages: [
 				{ role: 'system', content: 'S' },
 				{ role: 'user', content: 'U' }
@@ -56,6 +59,15 @@ describe('createOpenAiCompatibleModel', () => {
 			stream: false
 		});
 		expect(new Headers(seen[0].init.headers).get('authorization')).toBeNull();
+	});
+
+	it('sends the configured temperature and effort, and leaves out each set to the provider default', async () => {
+		const { fetch, seen } = fakeFetch(() => answering('{}'));
+		await model(fetch, { temperature: 0.4, reasoningEffort: 'low' }).complete(request);
+		await model(fetch, { temperature: null, reasoningEffort: null }).complete(request);
+		const [tuned, plain] = seen.map((s) => JSON.parse(String(s.init.body)));
+		expect(tuned).toMatchObject({ temperature: 0.4, reasoning_effort: 'low' });
+		expect(Object.keys(plain)).toEqual(['model', 'messages', 'response_format', 'stream']);
 	});
 
 	it('sends the key when the runtime wants one', async () => {
@@ -76,11 +88,15 @@ describe('createOpenAiCompatibleModel', () => {
 
 	it('says the model is unreachable when the runtime refuses, without the answer’s body', async () => {
 		const { fetch } = fakeFetch(
-			() => new Response('model "qwen3:14b" not found, secret detail', { status: 404 })
+			() => new Response('model "gemma4:26b-a4b" not found, secret detail', { status: 404 })
 		);
-		const asked = model(fetch).complete(request);
+		const logged: string[] = [];
+		const asked = model(fetch, { log: (m) => logged.push(m) }).complete(request);
 		await expect(asked).rejects.toBeInstanceOf(AssistantUnreachableError);
 		await expect(asked).rejects.toMatchObject({ reason: 'HTTP 404' });
+		expect(logged).toEqual([
+			'Assistant: gemma4:26b-a4b at http://coolermaster:11434/v1 answered HTTP 404.'
+		]);
 	});
 
 	it('says the model is unreachable when the connection fails', async () => {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import SignOutForm from '#lib/components/shell/SignOutForm.svelte';
+	import AssistantSettings from '#lib/components/settings/AssistantSettings.svelte';
 	import SettingsLink from '#lib/components/settings/SettingsLink.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -299,6 +300,11 @@
 				blurb={t('immich.match.blurb')}
 			/>
 		</section>
+	{/if}
+
+	<!-- Every member uses it, so every member sees how it is set up; the key only masked (§2.28.7). -->
+	{#if data.assistant}
+		<AssistantSettings summary={data.assistant} />
 	{/if}
 
 	<InstallCard />

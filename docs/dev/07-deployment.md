@@ -140,12 +140,21 @@ NEXTCLOUD_DEMO=false                          # true → an in-memory book for t
                                               # day off — one fill-in, one difference. Never beside a real book.
 
 # --- Assistant (optional; docs/dev/02 §2.28, using-stella.md) ---
-STELLA_ASSISTANT_URL=                         # empty: no assistant, and it appears nowhere. Otherwise the household's
-                                              # own model, OpenAI-compatible, e.g. http://coolermaster:11434/v1 (Ollama).
+STELLA_ASSISTANT_URL=                         # empty: no assistant, and it appears nowhere. Otherwise any OpenAI-compatible
+                                              # base: the household's own model, e.g. http://coolermaster:11434/v1 (Ollama),
+                                              # or a hosted one — https://openrouter.ai/api/v1, https://api.openai.com/v1,
+                                              # https://api.anthropic.com/v1 — and then the text leaves the house.
                                               # The composer's text goes there and nowhere else; nothing of it is logged.
-STELLA_ASSISTANT_MODEL=                       # empty: qwen3:14b. Any model the runtime serves with structured output.
-STELLA_ASSISTANT_API_KEY=                     # only for a runtime that wants a bearer key; Ollama does not. Never logged.
-                                              # A model or a key without the URL stops the server at start.
+STELLA_ASSISTANT_MODEL=                       # empty: gemma4:26b-a4b. Any model the endpoint serves with structured output
+                                              # (json_schema), e.g. openai/gpt-5.5 on OpenRouter.
+STELLA_ASSISTANT_API_KEY=                     # sent as `Authorization: Bearer`; Ollama needs none. Never logged; Settings
+                                              # shows it masked (at most four characters at each end).
+STELLA_ASSISTANT_TEMPERATURE=                 # empty: 0. A number 0–2, or `default` to send none — Claude through
+                                              # Anthropic's endpoint refuses anything below 1.
+STELLA_ASSISTANT_REASONING_EFFORT=            # empty: none (a thinking model answers at once). none, minimal, low, medium,
+                                              # high, xhigh, max, or `default` to send none — for a model that refuses it.
+                                              # A refusal is logged as `Assistant: <model> at <url> answered HTTP 400.`
+                                              # Any of these without the URL stops the server at start.
 STELLA_ASSISTANT_DEMO=false                   # true → a scripted stand-in for the demo household (needs SEED_DEMO=true;
                                               # the e2e server uses it). Never beside STELLA_ASSISTANT_URL.
 

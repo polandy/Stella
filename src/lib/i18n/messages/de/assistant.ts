@@ -33,5 +33,16 @@ export const assistant: AssistantMessages = {
 	'assistant.whoIs': (p) => `Wer ist ${p.name}?`,
 	'assistant.pickFirst': 'Zuerst wählen, wer gemeint ist',
 	'assistant.findPerson': 'Person suchen',
-	'assistant.noMatch': 'Niemand mit diesem Namen'
+	'assistant.noMatch': 'Niemand mit diesem Namen',
+	'assistant.settings.heading': 'Assistent',
+	'assistant.settings.demo':
+		'Der vorgegebene Platzhalter der Demo: Er sortiert nach festen Regeln, ohne Sprachmodell.',
+	'assistant.settings.address': 'Adresse',
+	'assistant.settings.model': 'Modell',
+	'assistant.settings.key': 'API-Schlüssel',
+	'assistant.settings.noKey': 'keiner',
+	'assistant.settings.temperature': 'Temperatur',
+	'assistant.settings.reasoningEffort': 'Denkaufwand',
+	'assistant.settings.providerDefault': 'Vorgabe des Anbieters',
+	'assistant.settings.configured': 'Wird in der Konfiguration des Servers festgelegt, nicht hier.'
 };
