@@ -1,11 +1,6 @@
 import type { GraphEdge, GraphModel, GraphNode } from '../model/types';
 
-/*
- * Test support: households shaped like the demo's, for the family tree's tests (docs/dev/05 §5.8).
- * Kept out of *.test.ts so the layout and the line tests can share them. Listed in an unhelpful
- * order on purpose — in-laws first, a sister between the brothers — so the arrangement has to
- * find the order itself.
- */
+// Test households; listed in an unhelpful order on purpose, so the arrangement has to find the order itself.
 
 const person = (id: string, wording: GraphNode['wording']): GraphNode => ({
 	id,
@@ -39,11 +34,7 @@ const kin = (
 const parentsOf = (child: string, ...parents: string[]) =>
 	parents.map((parent) => stored(parent, child, 'parent_child'));
 
-/**
- * Lena's family, as her map holds it: the Brunner grandparents on her father's side, the
- * Keller grandparents on her mother's, an uncle and his son, an aunt, her brothers — with the
- * grandparent and sibling links the household entered besides, and a worked-out cousin.
- */
+/** Lena's family: both sets of grandparents, an uncle and son, an aunt, her brothers and a worked-out cousin. */
 export const brunnerKeller: GraphModel = {
 	nodes: [
 		person('corinne', 'female'),
@@ -120,11 +111,7 @@ export const twoFamilies: GraphModel = {
 	]
 };
 
-/**
- * One family over three generations: siblings Bert and Carl, each married with two children.
- * Listed in an unhelpful order — partners apart, the right-hand couple's children first — so
- * the arrangement has to do the ordering itself.
- */
+/** Siblings Bert and Carl, each married with two children, listed partners apart. */
 export const twoHouseholds: GraphModel = {
 	nodes: ['otto', 'rosa', 'anna', 'dora', 'bert', 'carl', 'finn', 'gina', 'emil', 'hugo'].map(
 		(id) => person(id, undefined)
@@ -142,11 +129,7 @@ export const twoHouseholds: GraphModel = {
 	]
 };
 
-/**
- * The Pollaris, as Leo's tree holds them: Francesco and Wing Kam have four children and no
- * partnership entered, Andy married Sia from outside, and the slots for missing parents stand in
- * as people. Listed with Kek Ly between Leo's grandparents and Sia among the siblings.
- */
+/** The Pollaris: four children, no partnership entered, slots for missing parents standing in as people. */
 export const pollari: GraphModel = {
 	nodes: [
 		person('pasquale', 'male'),
@@ -216,11 +199,7 @@ export const pollariSizeOf = (id: string) => ({
 	height: 64
 });
 
-/**
- * Sia's tree as the owner's screenshot holds it: her husband's family, her mother Kek Ly, and
- * four cousins entered straight onto Sia with no aunt or uncle on record. Listed with the
- * cousins first, so the arrangement has to send them to the row's end itself.
- */
+/** Sia's tree: four cousins entered straight onto her with no aunt or uncle, listed first. */
 export const siaCousins: GraphModel = {
 	nodes: [
 		person('lacky', 'female'),
@@ -252,11 +231,7 @@ export const siaCousins: GraphModel = {
 	]
 };
 
-/**
- * Francesco and Wing Kam as a former couple, as the owner's second screenshot holds them: Linda
- * and Andy entered under both, Sebi and Steve under Francesco alone. Listed with the lone
- * parent's children between the couple's, so the arrangement has to sort them out itself.
- */
+/** Francesco and Wing Kam as a former couple, with the lone parent's children listed between the couple's. */
 export const loneParentOfCouple: GraphModel = {
 	nodes: [
 		person('wingkam', 'female'),

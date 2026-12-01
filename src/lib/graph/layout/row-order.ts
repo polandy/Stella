@@ -1,15 +1,9 @@
-/*
- * How the family tree searches for the order of one family's rows (docs/dev/05 §5.8), for
- * `family-rows.ts`. Pure. A row is a list of units — a couple, or a longer chain of partners,
- * moves together. The search starts from the usual barycentre passes, then makes single moves
- * for as long as one draws the bars better, and last turns couples husband-left where that
- * costs nothing. How good an order is, `cost` says; this only searches.
- */
+// The row-order search: barycentre passes, then single moves while `cost` improves, then couples turned husband-left.
 
 /** Each generation's row, left to right, as units of partners that move together. */
 export type Rows = string[][][];
 
-/** Down-and-up barycentre passes; a few settle a household-sized tree. */
+/** Down-and-up passes; a few settle a household-sized tree. */
 const ORDERING_PASSES = 4;
 /** The most rounds of single moves; each round either improves the order or ends the search. */
 const SEARCH_ROUNDS = 40;
@@ -23,7 +17,6 @@ export function barycentreOrder(
 ): Rows {
 	const rows = start.map((row) => [...row]);
 	let x = place(rows);
-	/** Mean position of a unit's neighbours on row `towards`, or where it stands without any. */
 	const pull = (unit: string[], towards: number) => {
 		const xs = unit.flatMap((id) =>
 			[...(neighbours.get(id) ?? [])].filter((n) => family.get(n) === towards).map((n) => x.get(n)!)
@@ -90,15 +83,11 @@ function* movesFrom(rows: Rows): Generator<Rows> {
 const withRow = (rows: Rows, g: number, row: string[][]): Rows =>
 	rows.map((r, k) => (k === g ? row : r));
 
-/** The same order seen in a mirror: every row and every unit back to front. */
 export function mirrored(rows: Rows): Rows {
 	return rows.map((row) => [...row].reverse().map((unit) => [...unit].reverse()));
 }
 
-/**
- * The order with every couple whose turning round costs nothing turned husband-left, and how
- * many more of the couples that `counts` then stand husband-left than wife-left.
- */
+/** Turns husband-left every couple for whom it costs nothing, and counts how many more of `counts` then stand so. */
 export function husbandsLeft(
 	start: Rows,
 	partners: ReadonlyMap<string, ReadonlySet<string>>,

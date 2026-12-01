@@ -1,8 +1,6 @@
 import type { ParentKind } from '../../relationships/parent-kinds';
 import type { GraphEdge, GraphModel, GraphNode } from '../model/types';
 
-/* Test support: a child with several parent pairs, for the family tree's tests (docs/dev/05 §5.8). */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 const stored = (source: string, target: string, typeKey: string): GraphEdge => ({
 	id: `${source}-${typeKey}-${target}`,
@@ -21,11 +19,7 @@ export const parentOf = (
 	...(kind ? { parentKind: kind } : {})
 });
 
-/**
- * Lena with four pairs of parents: Mara and Tom, her biological parents, apart now; Karl, Mara's
- * husband, her step-father; Jonas and Eva, who adopted her, with their own son Noah; and Ruth,
- * her foster mother once, with her own son Ben.
- */
+/** Lena with four parent pairs: biological (apart), step-father, adoptive with their son, a former foster mother with hers. */
 export const lenaParentPairs: GraphModel = {
 	nodes: ['ruth', 'ben', 'karl', 'lena', 'eva', 'tom', 'noah', 'mara', 'jonas'].map(person),
 	edges: [

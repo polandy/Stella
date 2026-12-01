@@ -3,16 +3,7 @@ import type { GraphEdge } from '../model/types';
 import type { RowSpacing } from './family-rows';
 import type { SizeOf } from './geometry';
 
-/*
- * Where the family tree stands its loose relatives (docs/dev/05 §5.8, `loose-relatives.ts`):
- * once the rest of the family is placed, at the ends of their rows. Pure.
- */
-
-/**
- * Sets each loose relative at the end of their row, a family's distance past whoever stands
- * there: on the side of the parent their line runs through, else on the right. Those tied to one
- * person stand together.
- */
+/** Sets each loose relative a family's distance past their row's end, on their parent's side, else on the right. */
 export function atRowEnds(
 	x: Map<string, number>,
 	loose: ReadonlySet<string>,

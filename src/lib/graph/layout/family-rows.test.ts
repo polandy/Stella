@@ -14,12 +14,6 @@ import {
 import { applyFilters } from '../model/graph-model';
 import type { GraphFilters, GraphModel } from '../model/types';
 
-/*
- * The order of each family's rows in the family tree (docs/dev/05 §5.8, `family-rows.ts`): no bar
- * crosses another, an only child hangs straight under the drop, the father's side on the left.
- * Read through the whole arrangement, as the map draws it.
- */
-
 describe('arrangeFamily', () => {
 	describe('keeps each family together, so no bar crosses another', () => {
 		// Names of every length, as the canvas measures them, not one width for all.
@@ -37,9 +31,7 @@ describe('arrangeFamily', () => {
 			twoFamilies
 		})) {
 			it(`in ${name}, whatever order the map lists its people in`, () => {
-				// A bar for every couple with children on the map, and not one of them crossed —
-				// for every order the people can arrive in, since a map grows from whoever it is
-				// centred on.
+				// For every arrival order, since a map grows from whoever it is centred on.
 				const { positions } = familyTreeLayout(model);
 				expect(
 					barSpans(model.edges, positions, new Set(positions.keys()), defaultSizeOf).length
@@ -66,7 +58,6 @@ describe('arrangeFamily', () => {
 				const { positions, routes } = familyTreeLayout(model, measured);
 				const members = new Set(positions.keys());
 				const spans = barSpans(model.edges, positions, members, measured);
-				// Every drop to an only child is a single straight line: no bar at all.
 				const onlyChildren = model.edges.filter((e) => {
 					if (e.typeKey !== 'parent_child') return false;
 					const route = routes?.get(e.id);
@@ -83,7 +74,6 @@ describe('arrangeFamily', () => {
 						})
 						.map((e) => e.id)
 				);
-				// And straightening never buys a crossing.
 				expect(crossingBars(spans)).toBe(0);
 			});
 		}
@@ -108,20 +98,17 @@ describe('arrangeFamily', () => {
 			'sandra',
 			'corinne'
 		]);
-		// Lena and her brothers stand together, their cousin outside the three.
 		const children = order(['lena', 'noah', 'elias', 'timo']);
 		expect(children[0] === 'timo' || children[3] === 'timo').toBe(true);
 	});
 
 	describe('stands co-parents and the partners who married in where the bars stay clear', () => {
 		const measured: SizeOf = (id) => ({ width: 50 + 9 * id.length, height: 64 });
-		/** Every order the people can arrive in: each rotation, forwards and backwards. */
 		const arrivals = (model: GraphModel) =>
 			model.nodes.flatMap((_, k) => {
 				const rotated = [...model.nodes.slice(k), ...model.nodes.slice(0, k)];
 				return [rotated, [...rotated].reverse()];
 			});
-		/** Who stands on the row strictly between the outermost of `ids`, apart from them. */
 		const between = (model: GraphModel, ids: string[]) => {
 			const sizeOf = model.nodes.some((n) => n.id === 'leo') ? pollariSizeOf : measured;
 			const { positions } = familyTreeLayout(model, sizeOf);

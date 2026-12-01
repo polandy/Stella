@@ -4,11 +4,6 @@ import type { Point } from './geometry';
 import { groupByRole } from '../model/role-groups';
 import type { GraphEdge, GraphModel, GraphNode } from '../model/types';
 
-/*
- * The arrangement by circles (docs/dev/02 §2.7, docs/dev/05 §5.8): each circle with its members
- * around it, the circles apart from each other, and everyone in no circle set to one side.
- */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 const circle = (id: string): GraphNode => ({ id, kind: 'circle', label: id });
 const member = (circleId: string, personId: string, role?: string): GraphEdge => ({
@@ -58,7 +53,6 @@ describe('circleClustersLayout', () => {
 	});
 
 	it('keeps the groups apart, and nobody on the map on top of anybody else', () => {
-		// Circles are drawn as wide name tags; a person is a small node with a name under it.
 		const sizeOf = (id: string) =>
 			clubs.nodes.find((n) => n.id === id)!.kind === 'circle'
 				? { width: 260, height: 40 }
@@ -78,7 +72,6 @@ describe('circleClustersLayout', () => {
 	});
 
 	describe('with the circles grouped by role', () => {
-		/** A class of four children and three parents, and a coach who stands alone. */
 		const school: GraphModel = {
 			nodes: [
 				circle('class'),
@@ -110,7 +103,6 @@ describe('circleClustersLayout', () => {
 		});
 
 		it('keeps every group clear of the circle, of the other groups and of whoever stands alone', () => {
-			// A frame reaches past its members by its padding and the name on top.
 			const box = (ids: string[]) => {
 				const xs = ids.flatMap((id) => [layout.get(id)!.x - 55, layout.get(id)!.x + 55]);
 				const ys = ids.flatMap((id) => [layout.get(id)!.y - 35, layout.get(id)!.y + 35]);

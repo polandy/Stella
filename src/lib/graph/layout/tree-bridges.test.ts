@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { bridgesOf, drawnLine, routeBridges } from './tree-bridges';
 
-/*
- * Where a line of the family tree crosses another's bar, the bar gets a gap the crossing line
- * runs through (docs/dev/05 §5.8).
- */
-
 const line = (id: string, ...points: [number, number][]) => ({
 	id,
 	points: points.map(([x, y]) => ({ x, y }))

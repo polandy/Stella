@@ -1,10 +1,5 @@
 import type { Point } from './geometry';
 
-/*
- * The boxes the canvas frames by (docs/dev/05 §5.8). Pure arithmetic, so the renderer only measures
- * and these decide: what a framing takes in, and whether something already stands in view.
- */
-
 /** An axis-aligned box, from its top-left to its bottom-right corner. */
 export interface Box {
 	x1: number;
@@ -33,10 +28,7 @@ export function boxAroundPoints(points: readonly Point[], margin: number): Box {
 	};
 }
 
-/**
- * Whether `box`, in screen pixels, stands wholly on a screen of `screen`'s size below the
- * `topInset` pixels the toolbar covers.
- */
+/** Whether screen-pixel `box` stands wholly on `screen` below the toolbar's `topInset`. */
 export function withinScreen(
 	box: Box,
 	screen: { width: number; height: number },

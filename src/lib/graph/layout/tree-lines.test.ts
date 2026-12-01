@@ -5,12 +5,6 @@ import { barSpans, crossingBars } from './bar-spans';
 import { TREE_LINES, treeRoutes } from './tree-lines';
 import type { GraphEdge, GraphModel, GraphNode } from '../model/types';
 
-/*
- * How the family tree draws its lines (docs/dev/05 §5.8): partners joined by a short bar, one drop
- * from the middle of it to a bar over their children, a short drop to each child — right angles
- * everywhere, and never a line through somebody standing on the way.
- */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 
 const stored = (source: string, target: string, typeKey: string): GraphEdge => ({
@@ -39,14 +33,12 @@ const kin = (
 const ROW = TREE_SPACING.row;
 const size = () => DEFAULT_NODE_SIZE;
 
-/** Routes for a model laid out as the tree lays it out, with everybody counted in the family. */
 function routed(model: GraphModel) {
 	const { positions } = familyTreeLayout(model);
 	const members = new Set(model.nodes.map((n) => n.id));
 	return { positions, routes: treeRoutes(model.edges, positions, members, size, ROW) };
 }
 
-/** The line as drawn: from where it leaves its source, over its bends, to its target. */
 function pathOf(edge: GraphEdge, route: Route, positions: ReadonlyMap<string, Point>): Point[] {
 	return [
 		route.sourceEnd ?? positions.get(edge.source)!,
@@ -55,12 +47,10 @@ function pathOf(edge: GraphEdge, route: Route, positions: ReadonlyMap<string, Po
 	];
 }
 
-/** Every piece of the line runs straight across or straight down. */
 function isRightAngled(path: Point[]): boolean {
 	return path.slice(1).every((to, i) => to.x === path[i].x || to.y === path[i].y);
 }
 
-/** Who a straight piece from `a` to `b` runs through, by their box centred on where they stand. */
 function crossed(a: Point, b: Point, positions: ReadonlyMap<string, Point>, except: string[]) {
 	const half = { x: DEFAULT_NODE_SIZE.width / 2, y: DEFAULT_NODE_SIZE.height / 2 };
 	return [...positions]
@@ -102,7 +92,6 @@ describe('treeRoutes', () => {
 
 		expect(routes.has('otto-spouse-rosa')).toBe(false);
 		expect(routes.has('anna-spouse-bert')).toBe(false);
-		// The parent lines below them are bent, so the bar is the only straight one.
 		expect(routes.has('otto-parent_child-bert')).toBe(true);
 	});
 
@@ -131,10 +120,8 @@ describe('treeRoutes', () => {
 		const { positions, routes } = routed(exes);
 		const middle = (positions.get('otto')!.x + positions.get('rosa')!.x) / 2;
 
-		// They stand side by side on one row, the bar between them drawn straight.
 		expect(positions.get('otto')!.y).toBe(positions.get('rosa')!.y);
 		expect(routes.has('otto-spouse-rosa')).toBe(false);
-		// One drop for both, from the middle of it.
 		for (const parent of ['otto', 'rosa']) {
 			const route = routes.get(`${parent}-parent_child-bert`)!;
 			expect(route.sourceEnd).toEqual({ x: middle, y: positions.get(parent)!.y });
@@ -161,7 +148,6 @@ describe('treeRoutes', () => {
 			expect(route.sourceEnd).toBeUndefined();
 			expect(route.waypoints[0].x).toBe(positions.get(e.source)!.x);
 		}
-		// One bar: every line runs along it at the same height.
 		const heights = new Set(edges.map((e) => routes.get(e.id)!.waypoints.at(-1)!.y));
 		expect(heights.size).toBe(1);
 		const spans = barSpans(edges, positions, new Set(positions.keys()), size);
@@ -187,13 +173,11 @@ describe('treeRoutes', () => {
 			return { bar: route.waypoints.at(-1)!, child: positions.get(child)! };
 		});
 
-		// One bar: every child's line turns down off it at the same height, above the child.
 		expect(bars[0].bar.y).toBe(bars[1].bar.y);
 		for (const { bar, child } of bars) {
 			expect(bar.x).toBe(child.x);
 			expect(bar.y).toBeLessThan(child.y);
 		}
-		// Just above the children, not halfway down from the parents.
 		expect(bars[0].bar.y).toBe(positions.get('bert')!.y - TREE_LINES.above);
 	});
 
@@ -210,10 +194,8 @@ describe('treeRoutes', () => {
 			false,
 			true
 		]);
-		// A lone parent's line and a line of its own are named as they are.
 		expect(named('carl-parent_child-finn')).toBe(true);
 		expect(named('otto-grandparent_grandchild-emil')).toBe(true);
-		// Named where the line arrives from above: over the child, clear of the shared bar.
 		expect(routes.get('carl-parent_child-finn')!.nameEnd).toBe('target');
 	});
 
