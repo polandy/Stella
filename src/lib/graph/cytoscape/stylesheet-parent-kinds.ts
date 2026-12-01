@@ -1,11 +1,6 @@
 import { BRIDGE_OVER_CLASS } from './canvas-classes';
 import type { CyStyle, StyleContext } from './stylesheet';
 
-/*
- * A parent line's stroke says its kind (docs/dev/05 §5.8): solid biological, double adoptive,
- * dash-dot foster, short-dash step; and the line that crosses a bar over a bridge.
- */
-
 const adoptive = 'edge[parentKind = "adoptive"]';
 /** An adoptive line's rims: the outline drawn around its ground-coloured core. */
 const DOUBLE_RIMS = 3.4;

@@ -19,12 +19,6 @@ import {
 	ROUTED_CLASS
 } from './canvas-classes';
 
-/*
- * The arranged maps' lines and the family tree's caption, against a headless core (docs/dev/05
- * §5.8). The controller's own cases (`explorer-arranging.test.ts`) cover how it calls these; here, what
- * each leaves on the canvas.
- */
-
 function core() {
 	return cytoscape({
 		headless: true,

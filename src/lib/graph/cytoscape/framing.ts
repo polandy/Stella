@@ -8,12 +8,6 @@ import { peopleOn, sizeOf } from './canvas-nodes';
 import type { Motion } from './motion';
 import type { Point } from './placement';
 
-/*
- * Where the view stands: framing the map below the toolbar and clear of a panel, stepping back to
- * show newcomers, following a node the keyboard or a search went to, and framing afresh after a
- * full-screen change unless the reader has taken the view over (docs/dev/05 §5.8).
- */
-
 /** The margin kept around the map, in screen pixels, when it is framed or widened. */
 const FRAME_PADDING = 48;
 
@@ -29,11 +23,7 @@ export interface FramingOptions {
 }
 
 export interface Framing {
-	/**
-	 * The view that frames the map with everyone at `placeOf` — and, with `focusIds` (the family
-	 * tree), never so far out that the names vanish. Remembered for a later reframe. Null when
-	 * there is nobody shown or no canvas to frame them on.
-	 */
+	/** The view framing everyone at `placeOf`; with `focusIds` never so far out that names vanish. Null with nobody to frame. */
 	frame(
 		placeOf: (node: NodeSingular) => Point,
 		focusIds: ReadonlySet<string> | undefined
@@ -58,12 +48,9 @@ export interface Framing {
 
 export function frameOn(cy: Core, motion: Motion, opts: FramingOptions): Framing {
 	const { duration } = opts;
-	// Screen pixels at the top of the canvas the toolbar floats over; framing leaves them free.
 	let topInset = opts.topInset;
-	// Screen pixels a panel covers at the right or along the foot; framing leaves them free.
 	let covered = { right: 0, bottom: 0 };
-	// Whether the view is still the map's own framing, and a reframe a full-screen change asked
-	// for (`view-follow.ts`); the canvas only reports what happened and does what it says.
+	// Whether the view is still the map's own framing (`view-follow.ts`).
 	let viewFollow = FOLLOWING;
 	// The family the last framing kept first, so a reframe frames the tree the same way.
 	let framedFocus: ReadonlySet<string> | undefined;
@@ -118,12 +105,7 @@ export function frameOn(cy: Core, motion: Motion, opts: FramingOptions): Framing
 			: null;
 	};
 
-	/*
-	 * Frames the map afresh where everyone stands now, keeping the family first as the last
-	 * framing did (docs/dev/05 §5.8). At once: the canvas has just jumped to its new size, and a
-	 * glide would only replay that jump. While the canvas still moves, the glide under way is
-	 * aiming at the old size, so the reframe waits until it has come to rest.
-	 */
+	// At once, since the canvas just jumped; while a glide aims at the old size, wait until it rests.
 	const reframe = () =>
 		motion.afterSettling(() => {
 			// The reader may have taken the view over while the canvas was coming to rest.
@@ -134,10 +116,7 @@ export function frameOn(cy: Core, motion: Motion, opts: FramingOptions): Framing
 			cy.viewport(view);
 		});
 
-	/*
-	 * Only the family tree tells who stands off screen (docs/dev/05 §5.8), and only once the canvas
-	 * is at rest, so a glide under way does not flicker the hint.
-	 */
+	// Told only once at rest, so a glide under way does not flicker the hint.
 	let told: Outside = { left: 0, right: 0 };
 	const tellOutside = () => {
 		if (!opts.onOutside || cy.destroyed() || !motion.atRest()) return;
@@ -155,8 +134,7 @@ export function frameOn(cy: Core, motion: Motion, opts: FramingOptions): Framing
 	cy.on('viewport', tellOutside);
 	motion.onRest(tellOutside);
 
-	// Only the reader's own gestures raise these — never `cy.viewport`, `cy.animate` or a
-	// layout — so the map's framing and its glides are not mistaken for the reader moving it.
+	// Only the reader's gestures raise these, so the map's own framing is not mistaken for theirs.
 	cy.on('dragpan pinchzoom scrollzoom', () => follow({ kind: 'navigated' }));
 	// Raised once the container has been measured afresh: Cytoscape watches its size itself.
 	cy.on('resize', () => follow({ kind: 'resized', size: size() }));
@@ -171,10 +149,7 @@ export function frameOn(cy: Core, motion: Motion, opts: FramingOptions): Framing
 			follow({ kind: 'framed', size: size() });
 		},
 
-		/*
-		 * Newcomers set down beside a node at the edge of the view can land off screen. Rather
-		 * than re-framing the map, the view steps back just far enough to take them in as well.
-		 */
+		// Newcomers can land off screen: step back just far enough rather than reframing.
 		reveal(targets, margin) {
 			if (targets.length === 0 || cy.width() === 0 || cy.height() === 0) return;
 			// The strip under the toolbar does not count as in view.
@@ -205,8 +180,7 @@ export function frameOn(cy: Core, motion: Motion, opts: FramingOptions): Framing
 
 		bringIntoView(node) {
 			if (cy.width() === 0 || cy.height() === 0) return;
-			// The keyboard can step to someone the view has left behind; the view follows,
-			// but only when it has to, so walking a map in view never moves it.
+			// Follow the keyboard only when it has to, so walking a map in view never moves it.
 			if (withinScreen(node.renderedBoundingBox({ includeLabels: true }), size(), topInset)) return;
 			// The keyboard moved the view, so it counts as the reader's own, as a drag would.
 			follow({ kind: 'navigated' });
@@ -222,8 +196,7 @@ export function frameOn(cy: Core, motion: Motion, opts: FramingOptions): Framing
 		},
 
 		screenChanged() {
-			// The size Cytoscape last measured: it measures afresh, and says `resize`, only once
-			// the container has settled at its new one.
+			// Cytoscape measures afresh, and says `resize`, only once the container has settled.
 			follow({ kind: 'screenChanged', size: size() });
 		},
 

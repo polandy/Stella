@@ -23,12 +23,6 @@ import {
 	NODE_LABEL_WIDTH
 } from '../layout/legibility';
 
-/*
- * Palette resolution + stylesheet building (docs/dev/05 §5.6/§5.8), tested with a fake token
- * reader so no DOM or Cytoscape is needed. Proves categories map to their fixed accents and
- * that every colour is sourced from a token.
- */
-
 const TOKENS: Record<string, string> = {
 	'--font-sans': 'Test Sans, sans-serif',
 	'--fg': '#111',
@@ -69,10 +63,10 @@ describe('resolvePalette', () => {
 	const p = resolvePalette(read);
 
 	it('maps relationship categories to their fixed accents', () => {
-		expect(p.categories.family).toBe('#40a02b'); // green
-		expect(p.categories.romantic).toBe('#ea76cb'); // pink
-		expect(p.categories.social).toBe('#1e66f5'); // blue
-		expect(p.categories.professional).toBe('#fe640b'); // peach
+		expect(p.categories.family).toBe('#40a02b');
+		expect(p.categories.romantic).toBe('#ea76cb');
+		expect(p.categories.social).toBe('#1e66f5');
+		expect(p.categories.professional).toBe('#fe640b');
 	});
 
 	it('uses lavender for circle membership and the subtle fg for kinship', () => {
@@ -104,11 +98,7 @@ describe('resolvePalette', () => {
 	});
 });
 
-/*
- * The real stylesheet against the real tokens (docs/dev/05 §5.9): on the canvas an edge is the
- * only carrier of its category once the legend is off screen, so every line the explorer
- * draws has to clear the 3:1 non-text bar on the page ground in both themes.
- */
+// Every line must clear 3:1 on the page ground in both themes (docs/dev/05 §5.9).
 const css = await Bun.file(new URL('../../../app.css', import.meta.url)).text();
 
 describe('every explorer line clears 3:1 on the canvas', () => {
@@ -128,12 +118,7 @@ describe('every explorer line clears 3:1 on the canvas', () => {
 			expect(failing).toEqual([]);
 		});
 
-		/*
-		 * A line drawn see-through is a different colour from its token: 0.6 opacity took every
-		 * line in Latte back under 3:1 after `ensureContrast` had lifted it over. So the colour
-		 * that counts is the one on screen — the line blended over the ground by its rule's
-		 * opacity — and only fading, which de-emphasises on purpose, may go below.
-		 */
+		// Opacity counts: 0.6 once took Latte's lines back under 3:1; only fading may go below.
 		it(`keeps every line clear of 3:1 as drawn, opacity included, in ${theme}`, () => {
 			const sheet = buildStylesheet(p);
 			const rule = (selector: string) => sheet.find((s) => s.selector === selector)?.style ?? {};
@@ -161,10 +146,6 @@ describe('every explorer line clears 3:1 on the canvas', () => {
 			expect(failing).toEqual([]);
 		});
 
-		/*
-		 * The family tree draws its lines at right angles, but in the same colours: a routed line
-		 * may change its shape, never its colour or its opacity, so the 3:1 above still holds.
-		 */
 		it(`keeps the family tree's lines and caption as readable as the rest, in ${theme}`, () => {
 			const sheet = buildStylesheet(p, { familyTree: true });
 			const routed = sheet.filter((s) => s.selector.includes(`edge.${ROUTED_CLASS}`));
@@ -195,7 +176,6 @@ describe('buildStylesheet as the family tree', () => {
 			'Otto Brunner\nGrandfather'
 		);
 		expect(label(element({ label: 'Eva Roth', role: '' }))).toBe('Eva Roth');
-		// Two lines need wrapping rather than cutting short; the 8 px floor stays.
 		expect(rulesFor(tree, 'node.person')[0]).toMatchObject({
 			'text-wrap': 'wrap',
 			'min-zoomed-font-size': LABEL_MIN_ZOOMED_FONT_SIZE
@@ -211,7 +191,6 @@ describe('buildStylesheet as the family tree', () => {
 		);
 		expect(circle).toMatchObject({
 			'text-wrap': 'wrap',
-			// The names wrap within a pill as wide as a long circle name, never wider.
 			'text-max-width': `${CIRCLE_LABEL_WIDTH}px`,
 			height: 'label',
 			'min-zoomed-font-size': LABEL_MIN_ZOOMED_FONT_SIZE
@@ -268,9 +247,7 @@ describe('buildStylesheet as the family tree', () => {
 		expect(routed['target-label'](line('target'))).toBe('Parent of');
 		expect(routed['source-label'](line('target'))).toBe('');
 		expect(routed['source-label'](line('source'))).toBe('Parent of');
-		// The child's other parent's line runs down the same drop and says nothing more.
 		expect(routed['target-label'](line(null))).toBe('');
-		// Level, so it reads across the drop, and far enough up to clear the disc it ends on.
 		expect(routed).toMatchObject({
 			'source-text-rotation': 'none',
 			'target-text-rotation': 'none'
@@ -289,10 +266,8 @@ describe('buildStylesheet as the family tree', () => {
 		const treeNamed = buildStylesheet(palette, { familyTree: true, edgeLabels: true });
 
 		expect(lastWord(tree)).toBe(true);
-		// Switched on in the tree, every line is named, its routed ones included.
 		expect(lastWord(treeNamed)).toBe(false);
 		expect(rulesFor(treeNamed, 'edge')[0]['text-opacity']).toBe(1);
-		// Without a centre to say roles towards, a line keeps its name as before.
 		expect(lastWord(free)).toBe(false);
 	});
 
@@ -301,7 +276,6 @@ describe('buildStylesheet as the family tree', () => {
 		const line = rulesFor(tree, `edge.${SLOT_CLASS}`)[0];
 
 		expect(ring).toMatchObject({ label: 'data(label)', 'border-style': 'dashed' });
-		// Filled with the canvas, so a drop running in under it never shows through the plus.
 		expect(ring).toMatchObject({ 'background-color': palette.bg, 'background-opacity': 1 });
 		expect(contrastRatio(String(ring['border-color']), palette.bg)).toBeGreaterThanOrEqual(3);
 		expect(contrastRatio(String(ring.color), palette.bg)).toBeGreaterThanOrEqual(3);
@@ -350,19 +324,16 @@ describe('buildStylesheet', () => {
 		const former = rule('edge.former');
 		expect(former).toMatchObject({ 'line-style': 'dashed' });
 		expect(Number(former?.width)).toBeLessThan(Number(rule('edge')?.width));
-		// A longer dash than a circle's line, so the two never read alike.
 		expect(former?.['line-dash-pattern']).not.toEqual(
 			rule('edge[kind = "membership"]')?.['line-dash-pattern']
 		);
 		for (const c of RELATIONSHIP_CATEGORIES) {
 			expect(rule(`edge.former[category = "${c}"]`)?.['line-color']).toBe(p.lines.former[c]);
 		}
-		// Muted: the family green moves toward the subtle grey rather than staying itself.
 		expect(p.lines.former.family).not.toBe(p.lines.categories.family);
 	});
 
 	it('keeps a former link thinner than a current one when it is highlighted or hovered', () => {
-		// The cascade's last word on width for a former line that is selected or pointed at.
 		const widthOf = (state: string) => {
 			let width: unknown;
 			for (const s of styles) {
@@ -377,7 +348,6 @@ describe('buildStylesheet', () => {
 		const lit = Number(styles.find((s) => s.selector === '.highlight')?.style.width);
 		expect(widthOf('.highlight')).toBeLessThan(lit);
 		expect(widthOf(`.${HOVERED_CLASS}`)).toBeLessThan(lit);
-		// Still lifted above its resting width, so the selection shows on it too.
 		expect(widthOf('.highlight')).toBeGreaterThan(
 			Number(styles.find((s) => s.selector === 'edge.former')?.style.width)
 		);
@@ -437,7 +407,6 @@ describe('buildStylesheet', () => {
 	it('marks the selection and the keyboard cursor differently, not by colour alone', () => {
 		const selected = styles.find((s) => s.selector === 'node.selected')?.style ?? {};
 		const cursor = styles.find((s) => s.selector === `node.${CURSOR_CLASS}`)?.style ?? {};
-		// The selection is a filled halo around a solid border; the cursor a dashed ring.
 		expect(Number(selected['underlay-opacity'])).toBeGreaterThan(0);
 		expect(Number(selected['underlay-padding'])).toBeGreaterThan(0);
 		expect(cursor['outline-style']).toBe('dashed');
@@ -467,7 +436,6 @@ describe('buildStylesheet', () => {
 		const images = image({ data: (key) => ({ more: 5 })[key] });
 		expect(images).toHaveLength(1);
 		expect(decodeURIComponent(images[0])).toContain('>+5<');
-		// Drawn over the node's edge, not clipped to its disc.
 		expect(rule['background-clip']).toBe('none');
 		expect(rule['background-image-containment']).toBe('over');
 	});
@@ -497,8 +465,7 @@ describe('buildStylesheet', () => {
 	});
 
 	it('thickens the lines of a traced path without squashing the people on it', () => {
-		// `width` is a line's thickness but a node's size: set on both, the path's people
-		// were drawn three pixels wide.
+		// `width` is a node's size too: set on both, the path's people were drawn three pixels wide.
 		const nodeRules = styles.filter((s) => /(^|,\s*)(node)?\.onpath/.test(s.selector));
 		for (const rule of nodeRules) expect(rule.style.width).toBeUndefined();
 		expect(styles.find((s) => s.selector === 'edge.onpath')?.style.width).toBe(3);

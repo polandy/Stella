@@ -21,11 +21,6 @@ import {
 	layoutNames
 } from './explorer-fixtures';
 
-/*
- * Moving people (`arranging.ts`, docs/dev/05 §5.8): every arrangement is worked out, then glided
- * into; the lines it says to bend or route are drawn so, and the shelf outside the family named.
- */
-
 describe('arranging the map', () => {
 	it('tidies the whole map on request: worked out by the forces, then set in place', () => {
 		const cy = linkedPair();
@@ -76,7 +71,6 @@ describe('arranging the map', () => {
 
 		explorer.arrangeAt({ positions: new Map([['a', { x: 500, y: 700 }]]), bows: new Map() });
 
-		// Handed a place, a node goes there; a node it was not handed stays where it was.
 		expect(cy.$id('a').position()).toEqual({ x: 500, y: 700 });
 		expect(cy.$id('b').position()).toEqual(b);
 	});
@@ -154,7 +148,6 @@ describe('arranging the map', () => {
 		expect(line.hasClass('bowed')).toBe(false);
 		expect(line.data(ROUTE_FIELDS.weights)).toHaveLength(2);
 		expect(line.data(ROUTE_FIELDS.sourceEndpoint)).toBe('-60px 0px');
-		// Its name goes on the drop down to the child, the end the route says.
 		expect(line.data(ROUTE_FIELDS.nameEnd)).toBe('target');
 
 		explorer.arrange();

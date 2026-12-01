@@ -4,11 +4,6 @@ import { controller, linkedPair } from './explorer-fixtures';
 import { DRAGGED_LINE_CLASS, SLOT_CLASS } from './canvas-classes';
 import type { Point } from '../layout/geometry';
 
-/*
- * Dragging in the family tree (docs/dev/05 §5.8, `tree-dragging.ts`), driven through the events
- * Cytoscape's renderer emits for a drag: grab, a drag per step, free.
- */
-
 const place = new Map([
 	['a', { x: 0, y: 0 }],
 	['b', { x: 120, y: 0 }]
@@ -70,7 +65,6 @@ describe('dragging in the tree', () => {
 	});
 
 	it('takes the plus over a dragged person along with them, its short line still drawn', () => {
-		// The slot `a` asks for a parent of `b`: its line runs from the slot down to the child.
 		const cy = linkedPair();
 		cy.$id('a').addClass(SLOT_CLASS);
 		cy.$id('a-b').addClass(SLOT_CLASS);

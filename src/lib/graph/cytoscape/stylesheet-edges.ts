@@ -4,13 +4,7 @@ import { BOW_FIELD, BOWED_CLASS, DOTTED_CLASS, ROUTE_FIELDS, ROUTED_CLASS } from
 import { parentKindStyles } from './stylesheet-parent-kinds';
 import type { CyStyle, StyleContext, StyledElement } from './stylesheet';
 
-/* The lines of the graph stylesheet (docs/dev/05 §5.8): their kinds, bends and routes. */
-
-/**
- * How far up a routed line's name sits from the person its last drop comes down to, in model
- * units: clear of the disc's rim below and of the bar above, which is never closer than about
- * twice this (`tree-lines.ts`).
- */
+/** Clear of the disc's rim below and of the bar above, which is never closer than about twice this. */
 const ROUTE_NAME_OFFSET = 22;
 
 /** Each line is drawn in one colour, its arrowhead included (docs/dev/05 §5.8). */
@@ -24,18 +18,14 @@ export function edgeStyles(context: StyleContext): CyStyle[] {
 		ele.data(ROUTE_FIELDS.nameEnd) === end ? String(ele.data('label') ?? '') : '';
 
 	return [
-		// ── Edges ─────────────────────────────────────────────────────────────
-		// Opaque on purpose: each line colour is deepened until it clears 3:1 on the page ground
-		// (docs/dev/05 §5.8), and drawing it see-through would undo exactly that.
+		// Opaque on purpose: line colours are deepened to clear 3:1, and see-through would undo that.
 		{
 			selector: 'edge',
 			style: {
 				width: 1.6,
 				'curve-style': 'bezier',
 				...lineColour(p.lines.categories.other),
-				// Every line knows its name ("Parent of", "Grandfather"). Named all at once only when
-				// the caller asks (see `edgeLabels`); otherwise a name shows while its line is
-				// highlighted, hovered or traced, so pointing at a person still names their lines.
+				// Named all at once only on request (`edgeLabels`); otherwise while highlighted, hovered or traced.
 				label: 'data(label)',
 				'text-opacity': options.edgeLabels ? 1 : 0,
 				'min-zoomed-font-size': LABEL_MIN_ZOOMED_FONT_SIZE,
@@ -72,12 +62,9 @@ export function edgeStyles(context: StyleContext): CyStyle[] {
 			selector: 'edge[kind = "kinship"]',
 			style: { ...lineColour(p.lines.kinship), 'line-style': 'dotted', width: 1.2 }
 		},
-		// A cousin's or an in-law's line along a row of the family tree: dotted like a worked-out
-		// one, so it never reads as a siblings' bar (docs/dev/05 §5.8).
+		// Dotted, so a row line never reads as a siblings' bar.
 		{ selector: `edge.${DOTTED_CLASS}`, style: { 'line-style': 'dotted', width: 1.2 } },
-		// A link marked former (docs/dev/02 §2.7): still a link, so still in its category's hue, but
-		// muted toward the grey, thinner, and dashed longer than a circle's line so the two never
-		// read alike. Its name says "former" too, so the mark holds without colour.
+		// Former: muted, thinner and dashed longer than a circle's line; its name says so too (docs/dev/02 §2.7).
 		{
 			selector: 'edge.former',
 			style: { width: 1.2, 'line-style': 'dashed', 'line-dash-pattern': [9, 4] }
@@ -91,14 +78,12 @@ export function edgeStyles(context: StyleContext): CyStyle[] {
 			selector: 'edge[directed = 1]',
 			style: { 'target-arrow-shape': 'triangle', 'arrow-scale': 0.8 }
 		},
-		// One line standing in for several (docs/dev/02 §2.7): thicker the more it carries, and it
-		// always says how many, since that count is the one thing the bundle adds.
+		// A bundle (docs/dev/02 §2.7): thicker the more it carries, always saying how many.
 		{
 			selector: 'edge.bundle',
 			style: { width: 'mapData(count, 2, 12, 3, 7)', 'text-opacity': 1 }
 		},
-		// A line an arrangement bends around whoever stands in its way (docs/dev/05 §5.8): its bow
-		// is the control point's sideways offset, set by the controller.
+		// Bent around whoever stands in its way; the controller sets the bow.
 		{
 			selector: `edge.${BOWED_CLASS}`,
 			style: {
@@ -107,9 +92,7 @@ export function edgeStyles(context: StyleContext): CyStyle[] {
 				'control-point-weights': 0.5
 			}
 		},
-		// A family line the tree draws at right angles (docs/dev/05 §5.8): straight pieces through the
-		// bends the controller set, measured from the node centres. Up and down already say who is
-		// whose parent, so no arrowhead; its colour, dots and width stay those of its kind.
+		// Routed at right angles through the controller's bends; up and down say who is whose parent, so no arrowhead.
 		{
 			selector: `edge.${ROUTED_CLASS}`,
 			style: {
@@ -120,9 +103,7 @@ export function edgeStyles(context: StyleContext): CyStyle[] {
 				'source-endpoint': field(ROUTE_FIELDS.sourceEndpoint),
 				'target-endpoint': field(ROUTE_FIELDS.targetEndpoint),
 				'target-arrow-shape': 'none',
-				// Named on its last drop, just over the person it comes down to — never in the
-				// middle, which may be a bar its siblings' lines share or a junction — and only
-				// once a drop: a child's two parents' lines run down the same one.
+				// Named on its last drop only: the middle may be a shared bar, and both parents' lines share the drop.
 				label: '',
 				'source-label': nameAt('source'),
 				'target-label': nameAt('target'),

@@ -2,12 +2,7 @@ import { AA_LARGE, ensureContrast, mixHex } from '../../design/color';
 import { ACCENTS, categoryVar } from '../../design/tokens';
 import { RELATIONSHIP_CATEGORIES, type RelationshipCategory } from '../../relationships/categories';
 
-/*
- * Resolve the semantic design tokens (docs/dev/05) into concrete hex values for the Cytoscape
- * canvas, which cannot read CSS custom properties itself. `resolvePalette` is pure — it takes
- * a token reader — so it unit-tests with a fake and works identically in light/dark; the DOM
- * helper wires it to the live computed styles and must be re-run when the theme changes.
- */
+// Resolves the semantic tokens to hex, because the canvas cannot read CSS custom properties; re-run on a theme change.
 
 /** The semantic tokens the canvas needs, resolved to hex once per theme. */
 export interface Palette {
@@ -35,10 +30,7 @@ export interface Palette {
 		kinship: string;
 		/** A traced connection path: the yellow accent, deepened like the rest. */
 		path: string;
-		/**
-		 * A link marked former, per category: its colour taken halfway to `--fg-subtle`, then
-		 * deepened to the same floor — muted, the hue still there (docs/dev/05 §5.8).
-		 */
+		/** A former link per category: halfway to `--fg-subtle`, then deepened to the same floor. */
 		former: Record<RelationshipCategory, string>;
 	};
 }
@@ -49,7 +41,6 @@ const FORMER_HUE_PERCENT = 50;
 /** Reads one custom property's resolved value; the DOM helper and the tests each supply one. */
 export type TokenReader = (cssVariable: string) => string;
 
-/** Strip the `var(--x)` wrapper a token helper returns, leaving the bare custom property. */
 function propertyOf(token: string): string {
 	return token.slice('var('.length, -1);
 }
@@ -61,14 +52,12 @@ function percentOf(read: TokenReader, cssVariable: string): number {
 	return Number(match[1]);
 }
 
-/** Build the palette from a token reader; pure, so it runs identically in tests and both themes. */
 export function resolvePalette(read: TokenReader): Palette {
 	const accents: Record<string, string> = {};
 	for (const name of ACCENTS) accents[name] = read(`--accent-${name}`);
 
 	const fg = read('--fg');
 	const bg = read('--bg');
-	// relationship categories → fixed accents (docs/dev/05 §5.6)
 	const categories: Record<RelationshipCategory, string> = {
 		family: read(propertyOf(categoryVar('family'))),
 		romantic: read(propertyOf(categoryVar('romantic'))),
@@ -76,7 +65,7 @@ export function resolvePalette(read: TokenReader): Palette {
 		professional: read(propertyOf(categoryVar('professional'))),
 		other: read(propertyOf(categoryVar('other')))
 	};
-	const membership = read('--edge-membership'); // circle edges
+	const membership = read('--edge-membership');
 	const kinship = read('--edge-kinship'); // derived kinship: neutral, clearly inferred
 	const onCanvas = (hex: string) => ensureContrast(hex, bg, fg, AA_LARGE);
 	const fgSubtle = read('--fg-subtle');
@@ -113,8 +102,7 @@ export function resolvePalette(read: TokenReader): Palette {
 			},
 			membership: onCanvas(membership),
 			kinship: onCanvas(kinship),
-			// Latte's yellow sits near 2:1 on the page ground; the traced chain is the one thing
-			// the reader asked to see, so it is held to the same floor as every other line.
+			// Latte's yellow sits near 2:1; the traced chain is what the reader asked for, so it gets the same floor.
 			path: onCanvas(accents.yellow),
 			former
 		}
@@ -127,11 +115,7 @@ export function paletteFromDom(root: Element = document.documentElement): Palett
 	return resolvePalette((cssVar) => styles.getPropertyValue(cssVar).trim());
 }
 
-/**
- * The light palette whatever the reader's theme: a family tree on paper or shared as a picture
- * is dark on white (docs/dev/02 §2.7). The light tokens are read by switching the page to light for
- * the one synchronous read and straight back, so nothing is painted in between.
- */
+/** The light palette whatever the theme, for print and export; read by switching to light for one synchronous read. */
 export function lightPaletteFromDom(root: HTMLElement = document.documentElement): Palette {
 	const before = root.getAttribute('data-theme');
 	root.setAttribute('data-theme', 'light');

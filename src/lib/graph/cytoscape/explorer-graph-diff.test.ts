@@ -16,15 +16,8 @@ import {
 	layoutNames
 } from './explorer-fixtures';
 
-/*
- * Reconciling the canvas with a fresh element set (`graph-diff.ts`, docs/dev/05 §5.8): who stays keeps
- * their place and takes on what the elements now say, and only the newcomers are placed.
- */
-
 describe('a fresh element set', () => {
 	it('leaves everyone already on the canvas where they stood when a node is expanded', () => {
-		// The reader has learnt where people are; an expand that re-arranged the whole map made
-		// them find their way again. Only the newcomers may move.
 		const cy = linkedPair();
 		const explorer = controller(cy);
 		const before = positionsOf(cy, ['a', 'b']);
@@ -38,8 +31,7 @@ describe('a fresh element set', () => {
 	});
 
 	it('sets newcomers down on the person they came from when an arrangement follows', () => {
-		// The family tree lays the whole map out again after an expand; a newcomer then glides
-		// out from whoever brought it in, together with everybody else, instead of first.
+		// The family tree re-arranges after an expand, so the newcomer glides with everyone else.
 		const cy = linkedPair();
 		const explorer = controller(cy);
 		const b = { ...cy.$id('b').position() };
@@ -104,7 +96,6 @@ describe('a fresh element set', () => {
 	});
 
 	it('takes the "+N" badge off a node once there is nothing more behind it', () => {
-		// Expanding a node brings its people in; the node itself stays, and its badge must go.
 		const cy = core();
 		const explorer = controller(cy);
 		const growing: CyElement = {

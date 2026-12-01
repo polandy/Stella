@@ -13,21 +13,13 @@ import {
 	ROUTED_CLASS
 } from './canvas-classes';
 
-/*
- * What the canvas does for the arranged maps beyond moving people (docs/dev/05 §5.8): bending and
- * routing their lines, masking a bar where another line crosses it, and writing the family tree's "Outside the family" caption and its rule. Split from
- * `explorer.ts`, which drives the core and calls these; like the controller's other parts, it
- * touches the library only inside `cytoscape/`, and holds no domain rules.
- */
+// Bending and routing lines, bridge masks and the shelf caption for the arranged maps (docs/dev/05 §5.8).
 
 /** The words an arrangement's caption reads, in the viewer's language. */
 export interface Captions {
 	/** Over the shelf of people outside the family, beneath the family tree. */
 	outsideFamily?: string;
-	/**
-	 * Never frame so far out that the names stop being drawn (`legibleZoom`): the family tree,
-	 * whose roles are what it is read by. The other arrangements frame the whole map.
-	 */
+	/** Never frame so far out that names stop being drawn: the family tree is read by its roles. */
 	keepNamesDrawn?: boolean;
 	/** Whom `keepNamesDrawn` frames first: the centre's core family; else the whole family. */
 	coreFamily?: ReadonlySet<string>;
@@ -44,11 +36,7 @@ const CAPTION_ABOVE = 16;
 /** How far above the caption its rule runs. */
 const RULE_ABOVE = 16;
 
-/**
- * Bends exactly the lines in `bows`, routes exactly those in `routes`, and straightens every
- * other; dots exactly those in `dottedLines`. A route's bends are measured from where its two people are going (`placeOf`), not
- * where they stand mid-glide: they are only right once the glide has arrived.
- */
+/** Bends `bows`, routes `routes`, dots `dottedLines`, straightens the rest; routes measure from the glide's destination. */
 export function bendLines(
 	cy: Core,
 	{ bows, routes, dottedLines }: Pick<Arrangement, 'bows' | 'routes' | 'dottedLines'>,
@@ -83,12 +71,7 @@ export function bendLines(
 	});
 }
 
-/**
- * Writes the shelf's caption, and the thin rule over it, where `at` says the shelf begins, or
- * takes them away, and says where they are to stand. They are marks on the canvas, not somebody:
- * no tap reaches them (`events: no`), nobody drags them, and the keyboard, the framing and the
- * filters all pass them by.
- */
+/** Writes or removes the shelf's caption and rule at `at`; marks no tap, drag, keyboard, framing or filter reaches. */
 export function writeCaption(
 	cy: Core,
 	at: Shelf | undefined,
@@ -128,11 +111,7 @@ export function writeCaption(
 	]);
 }
 
-/**
- * Writes a mask over the bar at each bridge, in the ground colour, and lifts each line crossing
- * there above it; takes away the masks no bridge needs any more. Captions like the shelf's: no
- * tap, no drag, and the keyboard, framing and filters pass them by. Says where each stands.
- */
+/** Writes a ground-coloured mask at each bridge and lifts the crossing line above it; drops unneeded masks. */
 export function writeBridges(cy: Core, bridges: readonly Bridge[] | undefined): Map<string, Point> {
 	const places = new Map((bridges ?? []).map((b) => [`bridge:${b.at.x}:${b.at.y}`, b.at]));
 	const over = new Set((bridges ?? []).flatMap((b) => b.over));
@@ -157,10 +136,7 @@ export function writeBridges(cy: Core, bridges: readonly Bridge[] | undefined): 
 	return places;
 }
 
-/**
- * Writes an arrangement's marks — the shelf's caption and the bridges' masks — and says where
- * each is to stand, for the explorer and the export alike.
- */
+/** Writes the shelf caption and bridge masks, for the explorer and the export alike. */
 export function writeMarks(
 	cy: Core,
 	arrangement: Pick<Arrangement, 'outsideFamily' | 'bridges'>,

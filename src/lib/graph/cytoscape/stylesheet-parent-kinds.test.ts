@@ -7,16 +7,10 @@ import { resolvePalette } from './theme';
 
 cytoscape.warnings(false);
 
-/*
- * A parent line's stroke says its kind (docs/dev/05 §5.8): solid biological, double adoptive,
- * dash-dot foster, short-dash step — on the canvas and in the export, which share the sheet.
- */
-
 const css = await Bun.file(new URL('../../../app.css', import.meta.url)).text();
 const tokens = tokensFor(css, 'light');
 const p = resolvePalette((name) => resolveColor(tokens, name) ?? tokens.get(name) ?? '');
 
-/** A hex colour as Cytoscape reports it. */
 const rgb = (hex: string) =>
 	`rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')})`;
 
@@ -28,7 +22,6 @@ interface Computed {
 }
 type Styled = { pstyle(key: string): Computed };
 
-/** Reads one element's computed style. */
 const at = (cy: Core, id: string) => (key: string) => (cy.$id(id) as unknown as Styled).pstyle(key);
 
 function core() {

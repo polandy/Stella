@@ -4,11 +4,6 @@ import { frameAround } from '../layout/group-blocks';
 import { READABLE_ZOOM } from '../layout/legibility';
 import { group, inGroup, linkedPair, styledCore, controller } from './explorer-fixtures';
 
-/*
- * Framing the map (`framing.ts`, docs/dev/05 §5.8): below the toolbar, clear of a panel, and never
- * so far out that the family tree's names stop being drawn.
- */
-
 describe('framing the map', () => {
 	it('frames the map in the part of the canvas the toolbar leaves free', () => {
 		const middleAfterArranging = (inset: number) => {
@@ -27,8 +22,6 @@ describe('framing the map', () => {
 			return cy.$id('a').renderedPosition().y;
 		};
 
-		// Without a toolbar the map sits in the middle of the canvas; with one it sits in the
-		// middle of what the toolbar leaves.
 		expect(middleAfterArranging(0)).toBeCloseTo(400);
 		expect(middleAfterArranging(100)).toBeCloseTo(100 + 700 / 2);
 	});
@@ -68,7 +61,6 @@ describe('framing the map', () => {
 		expect(b.y).toBeLessThan(700);
 		expect(cy.$id('shelf').renderedPosition().y).toBeGreaterThan(700);
 
-		// Arranged otherwise, the whole map is framed, however far out that takes it.
 		explorer.arrangeAt({
 			positions: new Map([
 				['a', { x: 0, y: 0 }],
@@ -81,7 +73,6 @@ describe('framing the map', () => {
 	});
 
 	it('frames the core family at a readable size and tells who stands off screen', () => {
-		// The centre, a sibling and a parent, and a cousin row far out to the right.
 		const ids = ['sia', 'linda', 'mum', 'c1', 'c2', 'c3'];
 		const cy = cytoscape({
 			headless: true,
@@ -117,7 +108,6 @@ describe('framing the map', () => {
 		explorer.setVisible(new Set(['sia', 'linda', 'mum', 'c1', 'c2']), new Set());
 		expect(told.at(-1)).toEqual({ left: 0, right: 2 });
 
-		// A step towards them brings the cousins in; the family now stands off to the left.
 		explorer.stepToward('right');
 		expect(told.at(-1)).toEqual({ left: 3, right: 0 });
 	});

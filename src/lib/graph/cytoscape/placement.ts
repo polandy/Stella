@@ -1,12 +1,4 @@
-/*
- * Where the people an expand brings in first appear (docs/dev/05 §5.8). Pure geometry, so it tests
- * without Cytoscape: the canvas the reader has been looking at is their map of it, and an
- * expand that re-arranged everything made them find their way again. Instead every newcomer
- * is set down one edge length from the person it hangs off, fanned out into the open side of
- * that person, and nobody already on the canvas is touched. Where that side is crowded the fan
- * moves further out until it is clear of everyone, so a newcomer never lands in the middle of
- * the map where it would make it harder to read.
- */
+// Where an expand's newcomers first appear: fanned into their anchor's open side, nobody else moved (docs/dev/05 §5.8).
 
 /** A position on the canvas, in the renderer's model coordinates. */
 export interface Point {
@@ -37,13 +29,7 @@ const MAX_PUSHES = 60;
 /** Rounding slack for "at least one edge length away". */
 const TOLERANCE = 1e-9;
 
-/**
- * Positions for `newcomers`, given where everyone else already stands. Returns only the
- * newcomers — `placed` is never moved. A newcomer is anchored on a neighbour that already has a
- * place (one opened off another newcomer follows it, round by round) and keeps at least one
- * edge length from everyone placed before it; one with no tie to anyone placed is set beside
- * the map rather than on top of it.
- */
+/** Positions for `newcomers` only, each one edge length clear of everyone placed; unattached ones go beside the map. */
 export function placeNewcomers(
 	placed: ReadonlyMap<string, Point>,
 	newcomers: readonly string[],
@@ -68,7 +54,6 @@ export function placeNewcomers(
 	let pending = newcomers.filter((id) => !placed.has(id));
 
 	while (pending.length > 0) {
-		// Everyone reachable from a placed person this round, grouped under that person.
 		const byAnchor = new Map<string, string[]>();
 		for (const id of pending) {
 			const anchor = neighbours.get(id)?.find((n) => positions.has(n));
@@ -112,11 +97,7 @@ function centroid(points: Point[]): Point {
 	return { x: sum.x / points.length, y: sum.y / points.length };
 }
 
-/**
- * The direction from `anchor` with the most room: the middle of the widest gap between the
- * directions to the anchor's placed neighbours and to the centre of the map. With nothing to
- * steer by, it opens to the right.
- */
+/** The middle of the widest gap around `anchor`; opens to the right with nothing to steer by. */
 function openSide(anchor: Point, taken: Point[], centre: Point): number {
 	const toward = [...taken, centre]
 		.filter((p) => Math.hypot(p.x - anchor.x, p.y - anchor.y) > Number.EPSILON)
@@ -137,13 +118,7 @@ function openSide(anchor: Point, taken: Point[], centre: Point): number {
 	return heading;
 }
 
-/**
- * `count` points around `anchor`, centred on `heading`, in rows: the first row `radius` out,
- * each further row one edge length beyond the last. A row holds as many as fit on an arc no
- * wider than {@link MAX_FAN} with neighbours one edge length apart (measured straight across,
- * which is how far apart their names are drawn), and the inner rows fill first — so a big
- * family stays near the person it was opened from instead of on one ring far out.
- */
+/** `count` points in rows around `anchor`, each no wider than {@link MAX_FAN}, inner rows first. */
 function fan(
 	anchor: Point,
 	heading: number,
@@ -169,11 +144,7 @@ function fan(
 	return points;
 }
 
-/**
- * The nearest {@link fan} that keeps every point at least one edge length from everyone in
- * `occupied`: it starts one edge length out and moves out step by step, so a person with room
- * around them keeps their people close and one in a crowd sends them past it.
- */
+/** The nearest {@link fan} one edge length clear of `occupied`, moving out step by step. */
 function clearFan(
 	anchor: Point,
 	heading: number,
