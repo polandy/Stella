@@ -2,7 +2,7 @@ import type { Viewer } from '../../access/visibility';
 import { readAnswer } from '../../../assistant/answer';
 import { buildPrompt } from '../../../assistant/prompt';
 import type { PersonChoice } from '../../../assistant/people';
-import { settleAnswer, type Settled } from '../../../assistant/proposals';
+import { settleAnswer, type SortedOut } from '../../../assistant/proposals';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
 
@@ -24,13 +24,6 @@ export interface SortItOutInput {
 	named: readonly string[];
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
-}
-
-export interface SortedOut extends Settled {
-	/** Suggestions that did not read, so the member learns something was left out. */
-	unread: number;
-	/** The shown name of everyone the answer points at, settled or as a candidate. */
-	names: Record<string, string>;
 }
 
 /** The ids a choice points at. */

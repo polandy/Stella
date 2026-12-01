@@ -23,6 +23,14 @@ export interface Settled {
 	proposals: Proposal[];
 }
 
+/** What *Sort it out* hands the composer: the settled answer and what it needs to show it. */
+export interface SortedOut extends Settled {
+	/** Suggestions that did not read, so the member learns something was left out. */
+	unread: number;
+	/** The shown name of everyone the answer points at, settled or as a candidate. */
+	names: Record<string, string>;
+}
+
 const sameChoice = (a: PersonChoice, b: PersonChoice) =>
 	a.status === 'known'
 		? b.status === 'known' && a.id === b.id

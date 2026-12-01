@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { MomentCapturePayload } from '#lib/commands/commands.js';
+import type { JsonCommand, MomentCapturePayload } from '#lib/commands/commands.js';
 import type { KeptPhoto } from '#lib/pwa/outbox.js';
 import {
 	composerAfter,
@@ -221,6 +221,85 @@ describe('reset after saving', () => {
 		const { state } = run(created, submitted, prepared(true), applied(false));
 		expect(state.visibility).toBe('private');
 		expect(state.newPeople).toEqual([]);
+	});
+});
+
+describe('saving what *Sort it out* proposed (§2.28.1)', () => {
+	const gift: JsonCommand = {
+		id: 'g-1',
+		issuedAt: 1,
+		type: 'note.add',
+		payload: { contactId: 'anna', body: 'Zieht nach Bern', visibility: 'shared', isPinned: false }
+	};
+	const withExtras: ComposerEvent = {
+		type: 'submitted',
+		entryDate: '2026-10-05',
+		editing: null,
+		extras: { anchorId: 'tom', subjectIds: ['lea'], spinOffs: [gift] }
+	};
+	const kinds = (commands: ComposerCommand[]) => commands.map((c) => c.kind);
+
+	it('saves the moment about the people it recognised', () => {
+		const { state } = run(opened(), withExtras);
+		expect(state.sending).toEqual({ ...payload, anchorId: 'tom', subjectIds: ['lea'] });
+	});
+
+	it('keeps the page’s anchor and its chips, adding the recognised people beside them', () => {
+		const { state } = run(
+			opened('anna'),
+			{ type: 'subjectsAdded', ids: ['sandra'], anchorId: 'anna' },
+			{ ...withExtras, extras: { anchorId: 'anna', subjectIds: ['sandra', 'lea'], spinOffs: [] } }
+		);
+		expect(state.sending).toMatchObject({ anchorId: 'anna', subjectIds: ['sandra', 'lea'] });
+	});
+
+	it('files the proposals once the moment is saved, before going back to the stream', () => {
+		const { commands } = run(opened(), withExtras, prepared(true), applied(false));
+		expect(kinds(commands).slice(-2)).toEqual(['fileSpinOffs', 'backToStream']);
+		expect(commands.find((c) => c.kind === 'fileSpinOffs')).toEqual({
+			kind: 'fileSpinOffs',
+			commands: [gift]
+		});
+	});
+
+	it('files them too when the moment was kept, in reach or not', () => {
+		const lost = run(opened(), withExtras, prepared(true), {
+			type: 'answered',
+			delivery: { status: 'kept' },
+			inPlace: false,
+			nextCommandId: 'cmd-2'
+		});
+		expect(kinds(lost.commands).slice(-2)).toEqual(['fileSpinOffs', 'onKept']);
+		const away = run(opened(), withExtras, prepared(false), {
+			type: 'keptOnDevice',
+			nextCommandId: 'cmd-2'
+		});
+		expect(kinds(away.commands).slice(-2)).toEqual(['fileSpinOffs', 'onKept']);
+	});
+
+	it('files nothing when Stella refuses the moment', () => {
+		const { commands } = run(opened(), withExtras, prepared(true), {
+			type: 'answered',
+			delivery: { status: 'refused', reason: 'Too long' },
+			inPlace: false,
+			nextCommandId: 'cmd-2'
+		});
+		expect(kinds(commands)).not.toContain('fileSpinOffs');
+	});
+
+	it('files nothing for a plain save, nor again for the next moment', () => {
+		expect(kinds(run(opened(), submitted, prepared(true), applied(false)).commands)).not.toContain(
+			'fileSpinOffs'
+		);
+		const after = run(opened(), withExtras, prepared(true), applied(true), settled).state;
+		const next = run(
+			after,
+			{ type: 'typed', text: '@{contact:anna} again', caret: 0 },
+			submitted,
+			prepared(true),
+			applied(true)
+		);
+		expect(kinds(next.commands)).not.toContain('fileSpinOffs');
 	});
 });
 

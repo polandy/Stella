@@ -108,6 +108,10 @@ export class ComposerController {
 				const saved = await outbox.revise(command.id, command.payload, ulid());
 				return this.dispatch({ type: 'revised', saved, nextCommandId: ulid() });
 			}
+			case 'fileSpinOffs':
+				// Each on its own, as if filed on the person's page: one refused leaves the others.
+				for (const spinOff of command.commands) await outbox.add(spinOff);
+				return;
 			case 'backToStream':
 				return host.backToStream(command.href, command.entryId);
 			case 'onSaved':

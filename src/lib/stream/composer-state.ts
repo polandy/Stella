@@ -1,4 +1,8 @@
-import type { MomentCapturePayload, MomentNewPerson } from '#lib/commands/commands.js';
+import type {
+	JsonCommand,
+	MomentCapturePayload,
+	MomentNewPerson
+} from '#lib/commands/commands.js';
 import type { LibraryPhoto } from '#lib/immich/library.js';
 import { pickedTokens } from '#lib/immich/library-pick.js';
 import type { MentionAudience } from '#lib/mentions/audience.js';
@@ -80,6 +84,8 @@ export interface ComposerState {
 	creating: Creating | null;
 	/** The moment as Save found it, until the save has settled. */
 	sending: MomentCapturePayload | null;
+	/** What *Sort it out* proposed and the member ticked, filed once the moment is (§2.28.1). */
+	spinOffs: readonly JsonCommand[];
 	error: ComposerError | null;
 }
 
@@ -122,6 +128,8 @@ export type ComposerCommand =
 	| { kind: 'submit'; id: string; payload: MomentCapturePayload; photos: KeptPhoto[] }
 	/** Save an edit into the kept moment `id`; answered by `revised`. */
 	| { kind: 'revise'; id: string; payload: MomentCapturePayload }
+	/** Put the ticked proposals in the outbox, once the moment they came from is saved or kept. */
+	| { kind: 'fileSpinOffs'; commands: readonly JsonCommand[] }
 	/** Home again, `entryId` naming the journal entry the moment landed in. */
 	| { kind: 'backToStream'; href: string; entryId: string }
 	| { kind: 'onSaved' }
@@ -173,6 +181,7 @@ export function composerAtOpen(at: ComposerOpening): ComposerState {
 		highlighted: 0,
 		creating: null,
 		sending: null,
+		spinOffs: [],
 		error: null
 	};
 }
