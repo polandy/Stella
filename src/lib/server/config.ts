@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { dirname, join } from 'node:path';
 import * as env from '$app/env/private';
 import { RawSchema } from './config-schema';
+import { readAssistantConfig } from './assistant/config';
 import { readImmichConfig } from './immich/config';
 import { readNextcloudConfig } from './nextcloud/config';
 
@@ -56,6 +57,7 @@ function build() {
 		updateFeedUrl: raw.UPDATE_FEED_URL,
 		immich: readImmichConfig(raw),
 		nextcloud: readNextcloudConfig(raw),
+		assistant: readAssistantConfig(raw),
 		auth: {
 			local: raw.AUTH_LOCAL_ENABLED,
 			oidc: raw.AUTH_OIDC_ENABLED

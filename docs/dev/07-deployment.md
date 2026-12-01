@@ -139,6 +139,16 @@ NEXTCLOUD_DEMO=false                          # true → an in-memory book for t
                                               # next sync finds it changed by a "phone": a new email, a birthday a
                                               # day off — one fill-in, one difference. Never beside a real book.
 
+# --- Assistant (optional; docs/dev/02 §2.28, using-stella.md) ---
+STELLA_ASSISTANT_URL=                         # empty: no assistant, and it appears nowhere. Otherwise the household's
+                                              # own model, OpenAI-compatible, e.g. http://coolermaster:11434/v1 (Ollama).
+                                              # The composer's text goes there and nowhere else; nothing of it is logged.
+STELLA_ASSISTANT_MODEL=                       # empty: qwen3:14b. Any model the runtime serves with structured output.
+STELLA_ASSISTANT_API_KEY=                     # only for a runtime that wants a bearer key; Ollama does not. Never logged.
+                                              # A model or a key without the URL stops the server at start.
+STELLA_ASSISTANT_DEMO=false                   # true → a scripted stand-in for the demo household (needs SEED_DEMO=true;
+                                              # the e2e server uses it). Never beside STELLA_ASSISTANT_URL.
+
 # --- Test phase (leave off for real use) ---
 SEED_DEMO=false                               # true → seed the Brunner demo dataset on startup (idempotent);
                                               # on a fresh DB also creates admin demo@stella.local / stella-demo-1234
