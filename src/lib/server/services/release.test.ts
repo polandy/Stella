@@ -83,6 +83,7 @@ describe('createServices', () => {
 				...config,
 				immich: null,
 				nextcloud: null,
+				assistant: null,
 				sessionSecret: 'a-session-secret',
 				mediaDir: '/nonexistent/stella-media',
 				giftCurrency: 'CHF',

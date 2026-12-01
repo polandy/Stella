@@ -70,6 +70,18 @@ export const RawSchema = v.object({
 	NEXTCLOUD_APP_PASSWORD: v.optional(v.string(), ''),
 	NEXTCLOUD_DEMO: boolFrom(false),
 
+	// The household's own language model, for *Sort it out* in the composer (docs/dev/02 §2.28).
+	// Any OpenAI-compatible base (Ollama: http://host:11434/v1); without it the assistant appears
+	// nowhere. The model defaults to gemma4:26b-a4b; the key goes out as a Bearer token. Temperature
+	// (0) and reasoning effort (none) take `default` for a hosted model that refuses them.
+	// STELLA_ASSISTANT_DEMO wires a scripted stand-in for the demo/e2e server instead (SEED_DEMO only).
+	STELLA_ASSISTANT_URL: v.optional(v.string(), ''),
+	STELLA_ASSISTANT_MODEL: v.optional(v.string(), ''),
+	STELLA_ASSISTANT_API_KEY: v.optional(v.string(), ''),
+	STELLA_ASSISTANT_TEMPERATURE: v.optional(v.string(), ''),
+	STELLA_ASSISTANT_REASONING_EFFORT: v.optional(v.string(), ''),
+	STELLA_ASSISTANT_DEMO: boolFrom(false),
+
 	OIDC_ISSUER: v.optional(v.string(), ''),
 	OIDC_CLIENT_ID: v.optional(v.string(), ''),
 	OIDC_CLIENT_SECRET: v.optional(v.string(), ''),

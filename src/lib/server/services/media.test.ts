@@ -196,6 +196,7 @@ describe('createServices', () => {
 				...config,
 				immich: null,
 				nextcloud: null,
+				assistant: null,
 				sessionSecret: 'a-session-secret',
 				updateCheck: false,
 				giftCurrency: 'CHF',

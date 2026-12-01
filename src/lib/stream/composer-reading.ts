@@ -148,6 +148,7 @@ export function cleared(state: ComposerState, nextCommandId: string): ComposerSt
 		planId: null,
 		startDay: null,
 		fresh: state.fresh + 1,
-		commandId: nextCommandId
+		commandId: nextCommandId,
+		spinOffs: []
 	};
 }

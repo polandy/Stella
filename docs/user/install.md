@@ -224,6 +224,70 @@ Private people never go to Nextcloud, and deleting a contact there never deletes
 Stella. To unlink the book, remove the three lines and deploy again; the address book keeps
 everything Stella wrote to it.
 
+## An assistant
+
+*Sort it out* in the composer (the user guide, *Sort it out*) asks a language model what in a
+moment is worth keeping as a gift idea, a to-do, a date or a fact. It is optional; without
+these lines it appears nowhere — no button, no Settings section.
+
+It is set in `.env`, never in the app: Settings only shows what is configured, with the key
+masked to a few characters at each end so you can tell which one it is.
+
+Stella speaks the OpenAI-compatible `/v1/chat/completions` standard, so either kind works:
+
+- **Your own model** (recommended — nothing leaves the house). Any server that speaks it:
+  Ollama, llama.cpp, LM Studio, vLLM. With Ollama on a machine with a GPU:
+  `ollama pull gemma4:26b-a4b`. Smaller models work but miss more; the model needs structured
+  output (JSON schema), which Ollama provides.
+
+  ```
+  STELLA_ASSISTANT_URL=http://gpu-box:11434/v1
+  STELLA_ASSISTANT_MODEL=gemma4:26b-a4b
+  ```
+
+- **A hosted provider**, with its API key:
+
+  | Provider | `STELLA_ASSISTANT_URL` | `STELLA_ASSISTANT_MODEL`, e.g. | Also set |
+  |---|---|---|---|
+  | OpenRouter | `https://openrouter.ai/api/v1` | `openai/gpt-5.5` | — |
+  | OpenAI | `https://api.openai.com/v1` | `gpt-5.5` | — |
+  | Anthropic | `https://api.anthropic.com/v1` | `claude-haiku-5-5` | `STELLA_ASSISTANT_TEMPERATURE=default` |
+
+  ```
+  STELLA_ASSISTANT_URL=https://openrouter.ai/api/v1
+  STELLA_ASSISTANT_MODEL=openai/gpt-5.5
+  STELLA_ASSISTANT_API_KEY=sk-or-…
+  ```
+
+  The model must support structured output (on OpenRouter: the *structured outputs* filter).
+
+The settings:
+
+- `STELLA_ASSISTANT_URL` — the OpenAI-compatible base, as Stella's server reaches it.
+- `STELLA_ASSISTANT_MODEL` — defaults to `gemma4:26b-a4b`.
+- `STELLA_ASSISTANT_API_KEY` — sent as `Authorization: Bearer`; never logged.
+- `STELLA_ASSISTANT_TEMPERATURE` — `0` by default, so a moment sorts the same way twice.
+- `STELLA_ASSISTANT_REASONING_EFFORT` — `none` by default, so a thinking model answers in
+  seconds rather than thinking past the timeout.
+
+Either of the last two set to `default` is not sent at all, and the provider's own default
+holds. When the assistant only ever says it isn't reachable, look at Stella's log: a line such
+as `Assistant: gpt-4.1 at https://api.openai.com/v1 answered HTTP 400.` means the provider
+refused the request — usually one of those two values; set it to `default`.
+
+Run `./deploy.sh` again. *Sort it out* now stands beside *Save* on Home, and Settings shows an
+*Assistant* section.
+
+**What leaves Stella.** The moment's text, today's date and the names of the people the
+member may see — nothing else about them — go to that address, and nowhere else; private
+moments too, if their author sorts them. Stella logs neither the text nor the answer. With a
+hosted provider all of that leaves the house and is subject to the provider's terms: choose one
+only if the household agrees.
+
+**When it is slow.** The first request after the model was unloaded can take a while; Stella
+gives up after 30 seconds and says the assistant isn't reachable. Ollama's `keep_alive` keeps
+the model loaded longer.
+
 ## Backups
 
 Everything Stella knows lives in one place: the `/data` volume, holding the database file

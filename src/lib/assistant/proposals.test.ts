@@ -1,0 +1,185 @@
+import { describe, expect, it } from 'bun:test';
+import * as v from 'valibot';
+import { COMMAND_PAYLOAD_SCHEMAS } from '../commands/payloads';
+import type { AnswerItem } from './answer';
+import { commandOf, settleAnswer, type Proposal } from './proposals';
+
+const person = (id: string, first: string, last: string | null) => ({
+	id,
+	displayName: last ? `${first} ${last}` : first,
+	firstName: first,
+	lastName: last,
+	nickname: null,
+	formerName: null
+});
+const people = [
+	person('a1', 'Anna', 'Müller'),
+	person('a2', 'Anna', 'Keller'),
+	person('t1', 'Tom', 'Brunner')
+];
+const refs = new Map([
+	['P1', 'a1'],
+	['P2', 'a2'],
+	['P3', 't1']
+]);
+const item = (fields: Partial<AnswerItem>): AnswerItem => ({
+	kind: 'gift',
+	name: 'Tom',
+	ref: 'P3',
+	text: 'x',
+	day: null,
+	month: null,
+	dateKind: null,
+	...fields
+});
+
+describe('settleAnswer', () => {
+	it('settles each proposal’s person and numbers the proposals', () => {
+		const settled = settleAnswer(
+			{
+				people: [],
+				items: [item({ text: 'Fondue-Set' }), item({ name: 'Anna', ref: null, text: 'Buch' })],
+				unread: 0
+			},
+			people,
+			refs,
+			[]
+		);
+		expect(settled.proposals).toEqual([
+			{
+				key: '0',
+				kind: 'gift',
+				person: { status: 'known', id: 't1' },
+				text: 'Fondue-Set',
+				day: null,
+				month: null,
+				dateKind: null
+			},
+			{
+				key: '1',
+				kind: 'gift',
+				person: { status: 'open', said: 'Anna', candidateIds: ['a1', 'a2'] },
+				text: 'Buch',
+				day: null,
+				month: null,
+				dateKind: null
+			}
+		]);
+	});
+
+	it('lists everyone the moment is about once, the named people and the proposals’ alike', () => {
+		const settled = settleAnswer(
+			{
+				people: [
+					{ name: 'Tom', ref: 'P3' },
+					{ name: 'Tom Brunner', ref: 'P3' },
+					{ name: 'Lukas', ref: null },
+					{ name: 'lukas', ref: null }
+				],
+				items: [item({}), item({ name: 'Anna Keller', ref: null })],
+				unread: 0
+			},
+			people,
+			refs,
+			[]
+		);
+		expect(settled.people).toEqual([
+			{ status: 'known', id: 't1' },
+			{ status: 'open', said: 'Lukas', candidateIds: [] },
+			{ status: 'known', id: 'a2' }
+		]);
+	});
+
+	it('gives nothing for an empty answer', () => {
+		expect(settleAnswer({ people: [], items: [], unread: 0 }, people, refs, [])).toEqual({
+			people: [],
+			proposals: []
+		});
+	});
+});
+
+describe('commandOf', () => {
+	const proposal = (fields: Partial<Proposal>): Proposal => ({
+		key: '0',
+		kind: 'gift',
+		person: { status: 'known', id: 't1' },
+		text: 'Fondue-Set',
+		day: null,
+		month: null,
+		dateKind: null,
+		...fields
+	});
+	const make = (fields: Partial<Proposal>, visibility: 'shared' | 'private' = 'shared') =>
+		commandOf(proposal(fields), 't1', { id: 'C1', issuedAt: 7, visibility });
+
+	it('turns each kind into the command that already exists, in the composer’s visibility', () => {
+		expect(make({ kind: 'note', text: 'Zieht nach Bern' }, 'private')).toEqual({
+			id: 'C1',
+			type: 'note.add',
+			issuedAt: 7,
+			payload: { contactId: 't1', body: 'Zieht nach Bern', visibility: 'private', isPinned: false }
+		});
+		expect(make({ kind: 'gift' }).payload).toEqual({
+			contactId: 't1',
+			state: 'idea',
+			title: 'Fondue-Set',
+			note: null,
+			url: null,
+			givenOn: null,
+			occasion: null,
+			when: null,
+			visibility: 'shared'
+		});
+		expect(make({ kind: 'todo', text: 'Anrufen', day: '2026-12-04' }).payload).toEqual({
+			contactId: 't1',
+			title: 'Anrufen',
+			dueOn: '2026-12-04',
+			visibility: 'shared'
+		});
+		expect(make({ kind: 'todo', text: 'Anrufen' }).payload).toMatchObject({ dueOn: null });
+	});
+
+	it('labels only a custom date, and keeps a yearless one yearly', () => {
+		expect(
+			make({ kind: 'date', text: 'Geburtstag', day: '--06-14', dateKind: 'birthday' }).payload
+		).toEqual({
+			contactId: 't1',
+			kind: 'birthday',
+			label: null,
+			date: '--06-14',
+			recursYearly: true,
+			remind: true
+		});
+		expect(
+			make({ kind: 'date', text: 'Einzug', day: '2027-03-01', dateKind: 'custom' }).payload
+		).toMatchObject({
+			kind: 'custom',
+			label: 'Einzug'
+		});
+	});
+
+	it('dates an outing on its day, else in its month, else not at all', () => {
+		expect(make({ kind: 'plan', day: '2027-03-06' }).payload).toMatchObject({
+			when: { kind: 'on_date', on: '2027-03-06' }
+		});
+		expect(make({ kind: 'plan', month: '2027-03' }).payload).toMatchObject({
+			when: { kind: 'in_month', on: '2027-03' }
+		});
+		expect(make({ kind: 'plan' }).payload).toMatchObject({ when: null });
+	});
+
+	it('builds payloads the command schemas take as they are', () => {
+		const kinds: Partial<Proposal>[] = [
+			{ kind: 'note' },
+			{ kind: 'gift' },
+			{ kind: 'todo', day: '2026-12-04' },
+			{ kind: 'date', day: '--06-14', dateKind: 'birthday' },
+			{ kind: 'plan', month: '2027-03' }
+		];
+		for (const fields of kinds) {
+			const command = make(fields);
+			const schema = COMMAND_PAYLOAD_SCHEMAS[command.type];
+			expect(v.safeParse(schema, command.payload).issues).toBeUndefined();
+		}
+	});
+});

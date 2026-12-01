@@ -28,6 +28,7 @@ import { householdTodoActions, readHouseholdTodos } from './_shared/household-to
 import { householdPlanActions, readHomePlans } from './_shared/household-plans';
 import { streamForView } from './_shared/stream-view';
 import { memoryBandForView } from './_shared/memories-view';
+import { sortItOutAction } from './sort-it-out';
 import { memoriesOn } from '#lib/server/domain/memories/memories.js';
 import { MEMORY_BAND_CAP, MEMORY_STRIP_CAP } from '#lib/memories/memories.js';
 
@@ -109,6 +110,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		today: day,
 		homes,
+		// *Sort it out* is offered only where the household runs a model (docs/dev/02 §2.28).
+		assistant: locals.services.assistant !== null,
 		...composerFor(url.searchParams, named, onList),
 		upcoming,
 		plans: { asking: plans.asking, coming: plans.coming },
@@ -147,6 +150,8 @@ export const actions: Actions = {
 	...householdTodoActions('/'),
 	// A passed outing idea is answered here, and *Undo* of its tick (docs/dev/02 §2.27.7).
 	...householdPlanActions('/'),
+	// The composer's *Sort it out*, which proposes and saves nothing (docs/dev/02 §2.28).
+	sortItOut: sortItOutAction,
 	capture: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const author = {
