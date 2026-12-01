@@ -44,7 +44,7 @@ const GENDER_CODES = ['M', 'F', 'O'];
 /** A source id ends up in `/contacts/<id>` and `/media/<id>`; a card whose UID is not URL-safe is keyed by its contents instead. */
 const URL_SAFE_ID = /^[A-Za-z0-9._~:@+-]+$/;
 
-/** Read a vCard file into the typed view the mapping works on. Pure; see the module comment. */
+/** Read a vCard file into the typed view the mapping works on. Pure. */
 export function readVCard(text: string): SourceExport {
 	const contacts: MonicaContact[] = [];
 	const specialDates: MonicaSpecialDate[] = [];

@@ -33,7 +33,7 @@ interface GlimpseSource {
 	signedFor: { contactId: string; personId: string; together?: ImmichCompanion; heldBy?: string };
 }
 
-/** The person's latest photos a page at a time, null when not visible or not linked; `with` keeps the photos of both, `of` lists the other's for a picture. */
+/** The person's latest photos a page at a time, null when not visible or not linked; `with` lists only photos both are in, `of` the other's for a picture, which adds no exposure since the viewer could open their page. */
 export async function readImmichGlimpse(
 	deps: ImmichGlimpseDeps,
 	viewer: Viewer,
@@ -193,7 +193,7 @@ export async function admitImmichMedia(
 			? { ok: true, media }
 			: { ok: false, refusal: 'notVisible' };
 	if (media.kind === 'newcomer') {
-		// Someone holds the face now: it is shown through them, and no longer anybody's to add.
+		// Another household, or someone holds the face now: it is shown through them, and no longer anybody's to add.
 		if (media.householdId !== viewer.householdId) return { ok: false, refusal: 'notVisible' };
 		const held = await deps.links.holdersOf(viewer, [media.personId]);
 		return held.size > 0 ? { ok: false, refusal: 'notVisible' } : { ok: true, media };

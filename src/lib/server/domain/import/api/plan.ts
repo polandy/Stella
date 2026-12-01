@@ -238,7 +238,7 @@ export function idsNamedBy(document: ApiImportDocument): {
 	};
 }
 
-/** Plan a document against the household. See the module comment. */
+/** Plan a document against the household; all or nothing. */
 export function planApiImport(
 	document: ApiImportDocument,
 	context: ApiImportContext

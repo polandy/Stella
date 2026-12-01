@@ -1,4 +1,5 @@
 // A merge's table walk as data, run by `db/contact-merge.ts`; `db/merge-plan-coverage.test.ts` fails until a new person column is listed.
+// The search index is not listed: its triggers follow every row the plan moves.
 
 import { phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
@@ -67,8 +68,7 @@ export const MERGE_PLAN: readonly MergeStep[] = [
 	repoint('immich_link', 'contact_id', 'survivor-keeps'),
 	// An ignored proposal follows the person; the survivor's own record of a pair wins.
 	repoint('immich_ignore', 'contact_id', 'survivor-keeps'),
-	// A card of another address book that was this person is the survivor now; cards are keyed
-	// by their source, so the survivor's own links never collide with these.
+	// Cards are keyed by their source, so the survivor's own links never collide with these.
 	repoint('contact_source_link', 'contact_id', 'cannot-collide'),
 
 	repoint('contact_field', 'contact_id', 'cannot-collide'),

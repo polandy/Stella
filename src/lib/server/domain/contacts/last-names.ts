@@ -165,7 +165,7 @@ export interface LastNameTakeBack {
 	before: Pick<StoredName, 'displayName' | 'firstName'>;
 }
 
-/** Undoes a chip-given last name, only while the name is still what giving it made; false when not visible. */
+/** Undoes a chip-given last name, only while the name is still what giving it made; settled *no last name* people are left alone; false when not visible. */
 export async function takeBackLastName(
 	deps: LastNameDeps,
 	viewer: Viewer,

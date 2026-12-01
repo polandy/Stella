@@ -43,7 +43,7 @@ export function planRelationships(
 			}
 		}
 		const symmetric = mapped.custom?.symmetric ?? isBuiltInSymmetric(mapped.key);
-		// The row reads backwards (Monica's `migrate_offsprings`): `of_contact` holds the named role, so it is the forward side.
+		// The row reads backwards (Monica's `migrate_offsprings`): the named role belongs to `of_contact`, not `contact_is`.
 		const [a, b] = mapped.forward ? [r.ofContact, r.contactIs] : [r.contactIs, r.ofContact];
 		const ends = relationshipPair(contactId(a), contactId(b), symmetric);
 		const dedupeKey = `${typeId}|${ends.fromContactId}|${ends.toContactId}`;

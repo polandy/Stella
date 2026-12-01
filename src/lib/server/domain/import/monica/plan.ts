@@ -173,7 +173,7 @@ export interface MonicaPlanContext {
 	warn: (warning: ImportWarning) => void;
 }
 
-/** Plan the import of a Monica export. Pure; see the module comment. */
+/** Plan the import of a Monica export. Pure. */
 export function planMonicaImport(exp: SourceExport, opts: ImportOptions): ImportPlan {
 	const prefix = sourcePrefix(exp.source);
 	const warnings: ImportWarning[] = [];

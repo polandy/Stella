@@ -23,6 +23,7 @@ import type {
 import { orNull } from './text';
 
 // A parent is always a ref listed earlier; a move of an existing circle is walked up the whole nesting, hidden circles included, with `closesLoop` (ADR-126).
+// A circle this document created earlier is left as it is, hand edits included.
 
 type ChangedColumns = PlannedCircleChange['set'];
 

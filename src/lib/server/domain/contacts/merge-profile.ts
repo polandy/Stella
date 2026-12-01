@@ -47,7 +47,7 @@ const FILL_IF_EMPTY = [
 	'metPlace'
 ] as const satisfies readonly (keyof MergeableProfile)[];
 
-/** The survivor keeps what it says and blanks fill from the other; birth date and precision move together, deceased is an OR with its date. */
+/** The survivor keeps what it says and blanks fill from the other; birth date and precision move together, deceased is an OR with its date; *no last name* fills only while neither record has a last name. */
 export function mergeProfiles(
 	keep: MergeableProfile,
 	mergedAway: MergeableProfile
