@@ -95,6 +95,26 @@ describe('createDemoModel', () => {
 		});
 	});
 
+	it('passes a name it does not know through, so the member settles it', async () => {
+		expect(await ask('Kaffee mit Tom. Lea zieht nach Bern.')).toEqual({
+			people: [
+				{ name: 'Tom', ref: null },
+				{ name: 'Lea', ref: null }
+			],
+			items: [
+				{
+					kind: 'note',
+					name: 'Lea',
+					ref: null,
+					text: 'Lea zieht nach Bern',
+					day: null,
+					month: null,
+					dateKind: null
+				}
+			]
+		});
+	});
+
 	it('proposes nothing for a moment without a known name', async () => {
 		expect(await ask('Wir waren spazieren.')).toEqual({ people: [], items: [] });
 	});

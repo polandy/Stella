@@ -4,7 +4,8 @@ import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports
  * The demo household's stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): a few
  * fixed cues, English and German, read off the prompt, so the preview and the e2e suite can sort a
  * moment without a GPU. Deterministic by design; it is no model and does not try to be one. It
- * names people by first name and never by ref, so the people's own resolution is exercised.
+ * names people by first name and never by ref, so the people's own resolution is exercised; a
+ * subject it does not know is passed through as said, so an open name can be settled.
  */
 
 const MONTHS: Record<string, number> = {
@@ -36,6 +37,10 @@ const BIRTHDAY =
 const TODO = /^(?:erinnern|remind me|todo)\s*:\s*(.+)/i;
 const PLAN = /\b(?:im|in)\s+([a-zä]+)\b.*\b(?:zoo|kino|cinema|ausflug|trip|museum)\b/i;
 const NOTE = /\b(?:zieht|moves|arbeitet|works|ist allergisch|is allergic)\b/i;
+
+/** A sentence's subject when it opens on a name and a cue, known or not: *Lea zieht nach Bern*. */
+const SUBJECT =
+	/^(\p{Lu}\p{Ll}+)\s+(?:zieht|moves|arbeitet|works|ist allergisch|is allergic|wünscht sich|wishes for)\b/u;
 
 const two = (n: number) => String(n).padStart(2, '0');
 
@@ -83,16 +88,18 @@ export function createDemoModel(): LanguageModel {
 			const moment = /<moment>\n([\s\S]*)\n<\/moment>$/.exec(user)?.[1] ?? '';
 			const says = (text: string, first: string) => new RegExp(`\\b${first}\\b`).test(text);
 			const named = (text: string) => firstNames.find((first) => says(text, first));
-			const people = [...new Set(firstNames.filter((first) => says(moment, first)))];
-			const items = moment
+			const known = firstNames.filter((first) => says(moment, first));
+			const sentences = moment
 				// A full stop after a digit is a date's (14.6.), not a sentence's end.
 				.split(/(?<=[^\d.]\.)\s+/)
-				.map((sentence) => sentence.replace(/\.$/, '').trim())
-				.flatMap((sentence) => {
-					const name = named(sentence) ?? people[0];
-					const item = name ? itemOf(sentence, name, today) : null;
-					return item ? [item] : [];
-				});
+				.map((sentence) => sentence.replace(/\.$/, '').trim());
+			const strangers = sentences.flatMap((sentence) => SUBJECT.exec(sentence)?.[1] ?? []);
+			const people = [...new Set([...known, ...strangers])];
+			const items = sentences.flatMap((sentence) => {
+				const name = named(sentence) ?? SUBJECT.exec(sentence)?.[1] ?? people[0];
+				const item = name ? itemOf(sentence, name, today) : null;
+				return item ? [item] : [];
+			});
 			return { people: people.map((name) => ({ name, ref: null })), items };
 		}
 	};
