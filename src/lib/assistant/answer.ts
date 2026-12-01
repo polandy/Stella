@@ -55,7 +55,8 @@ const AnswerShape = v.object({
 });
 
 const FULL_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-const YEARLESS_DAY = /^--(\d{2})-(\d{2})$/;
+/** `--MM-DD`; a small model often drops the dashes, which says the same. */
+const YEARLESS_DAY = /^(?:--)?(\d{2})-(\d{2})$/;
 
 /** Whether `y-m-d` is a day the calendar has; a yearless one is checked in a leap year. */
 function isCalendarDay(year: number, month: number, day: number): boolean {
@@ -63,13 +64,13 @@ function isCalendarDay(year: number, month: number, day: number): boolean {
 	return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-/** The day as written, or null when it is no day; `yearless` allows `--MM-DD`. */
+/** The day as written, or null when it is no day; `yearless` allows `--MM-DD` (or `MM-DD`). */
 function dayOf(raw: string | null, yearless: boolean): string | null {
 	const text = raw?.trim() ?? '';
 	const full = FULL_DAY.exec(text);
 	if (full) return isCalendarDay(+full[1], +full[2], +full[3]) ? text : null;
 	const bare = yearless ? YEARLESS_DAY.exec(text) : null;
-	return bare && isCalendarDay(2000, +bare[1], +bare[2]) ? text : null;
+	return bare && isCalendarDay(2000, +bare[1], +bare[2]) ? `--${bare[1]}-${bare[2]}` : null;
 }
 
 const refOf = (raw: string | null) => raw?.trim() || null;

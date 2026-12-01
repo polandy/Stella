@@ -113,6 +113,17 @@ describe('readAnswer', () => {
 		expect(answer?.unread).toBe(3);
 	});
 
+	it('reads a yearly date written without its leading dashes as yearless, and still drops one that is no day', () => {
+		const answer = readAnswer({
+			items: [
+				item({ kind: 'date', text: 'a', day: '06-14', dateKind: 'birthday' }),
+				item({ kind: 'date', text: 'b', day: '02-30' })
+			]
+		});
+		expect(answer?.items.map((i) => [i.text, i.day])).toEqual([['a', '--06-14']]);
+		expect(answer?.unread).toBe(1);
+	});
+
 	it('keeps a to-do whose day is no day, without the day', () => {
 		const answer = readAnswer({
 			items: [item({ kind: 'todo', day: 'next Friday' }), item({ kind: 'todo', day: '--05-01' })]
