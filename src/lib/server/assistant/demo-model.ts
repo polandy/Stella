@@ -1,0 +1,99 @@
+import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports';
+
+/*
+ * The demo household's stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): a few
+ * fixed cues, English and German, read off the prompt, so the preview and the e2e suite can sort a
+ * moment without a GPU. Deterministic by design; it is no model and does not try to be one. It
+ * names people by first name and never by ref, so the people's own resolution is exercised.
+ */
+
+const MONTHS: Record<string, number> = {
+	januar: 1,
+	january: 1,
+	februar: 2,
+	february: 2,
+	märz: 3,
+	march: 3,
+	april: 4,
+	mai: 5,
+	may: 5,
+	juni: 6,
+	june: 6,
+	juli: 7,
+	july: 7,
+	august: 8,
+	september: 9,
+	oktober: 10,
+	october: 10,
+	november: 11,
+	dezember: 12,
+	december: 12
+};
+
+const GIFT = /(?:wünscht sich|wishes for|would love)\s+(.+)/i;
+const BIRTHDAY =
+	/(\d{1,2})\.\s?(\d{1,2})\.?.*(?:geburtstag|birthday)|(?:geburtstag|birthday).*?(\d{1,2})\.\s?(\d{1,2})\./i;
+const TODO = /^(?:erinnern|remind me|todo)\s*:\s*(.+)/i;
+const PLAN = /\b(?:im|in)\s+([a-zä]+)\b.*\b(?:zoo|kino|cinema|ausflug|trip|museum)\b/i;
+const NOTE = /\b(?:zieht|moves|arbeitet|works|ist allergisch|is allergic)\b/i;
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+function monthAfter(today: string, month: number): string {
+	const [year, now] = today.split('-').map(Number);
+	return `${month < now ? year + 1 : year}-${two(month)}`;
+}
+
+function itemOf(sentence: string, name: string, today: string) {
+	const base = { name, ref: null, day: null, month: null, dateKind: null };
+	const gift = GIFT.exec(sentence);
+	if (gift) return { ...base, kind: 'gift', text: gift[1] };
+	const birthday = BIRTHDAY.exec(sentence);
+	if (birthday) {
+		const [day, month] = (
+			birthday[1] ? [birthday[1], birthday[2]] : [birthday[3], birthday[4]]
+		).map(Number);
+		return {
+			...base,
+			kind: 'date',
+			text: 'Geburtstag',
+			day: `--${two(month)}-${two(day)}`,
+			dateKind: 'birthday'
+		};
+	}
+	const todo = TODO.exec(sentence);
+	if (todo) return { ...base, kind: 'todo', text: todo[1] };
+	const plan = PLAN.exec(sentence);
+	if (plan && MONTHS[plan[1].toLowerCase()])
+		return {
+			...base,
+			kind: 'plan',
+			text: sentence,
+			month: monthAfter(today, MONTHS[plan[1].toLowerCase()])
+		};
+	if (NOTE.test(sentence)) return { ...base, kind: 'note', text: sentence };
+	return null;
+}
+
+export function createDemoModel(): LanguageModel {
+	return {
+		async complete({ user }: CompletionRequest) {
+			const today = /Today is \w+, (\d{4}-\d{2}-\d{2})\./.exec(user)?.[1] ?? '2000-01-01';
+			const firstNames = [...user.matchAll(/^P\d+: (\S+)/gm)].map((m) => m[1]);
+			const moment = /<moment>\n([\s\S]*)\n<\/moment>$/.exec(user)?.[1] ?? '';
+			const says = (text: string, first: string) => new RegExp(`\\b${first}\\b`).test(text);
+			const named = (text: string) => firstNames.find((first) => says(text, first));
+			const people = [...new Set(firstNames.filter((first) => says(moment, first)))];
+			const items = moment
+				// A full stop after a digit is a date's (14.6.), not a sentence's end.
+				.split(/(?<=[^\d.]\.)\s+/)
+				.map((sentence) => sentence.replace(/\.$/, '').trim())
+				.flatMap((sentence) => {
+					const name = named(sentence) ?? people[0];
+					const item = name ? itemOf(sentence, name, today) : null;
+					return item ? [item] : [];
+				});
+			return { people: people.map((name) => ({ name, ref: null })), items };
+		}
+	};
+}

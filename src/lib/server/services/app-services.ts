@@ -1,4 +1,5 @@
 import { createArchiveServices, type ArchiveServices, type ArchiveWiring } from './archive';
+import { createAssistantServices, type AssistantServices, type AssistantWiring } from './assistant';
 import { createAuthServices, type AuthServices, type AuthWiring } from './auth';
 import { createCircleServices, type CircleServices, type CircleWiring } from './circles';
 import {
@@ -49,6 +50,8 @@ export interface AppServices {
 	immich: ImmichServices | null;
 	/** Null when this instance has no Nextcloud address book: the link then appears nowhere. */
 	nextcloud: NextcloudServices | null;
+	/** Null when this instance has no assistant: *Sort it out* then appears nowhere. */
+	assistant: AssistantServices | null;
 	release: ReleaseServices;
 	health: HealthServices;
 	offline: OfflineServices;
@@ -63,7 +66,7 @@ export interface AppServices {
  * (`people` reads `auth`'s accounts, the relationships context's kinship graph and `media`'s
  * store; `circles` and `story` read `people`'s contacts and `media`'s store; `gifts`, `todos`, `plans` and
  * `records` read `people`'s contacts, `story` and `records` read `gifts`', `todos`' and `plans`' repositories; `archive` restores into `media`'s
- * store and hands what it restored to `gifts`' conversion; `immich` reads `people`'s contacts and `media`'s avatar deps; `nextcloud` reads `media`'s store and avatar deps; `offline`'s command
+ * store and hands what it restored to `gifts`' conversion; `immich` reads `people`'s contacts and `media`'s avatar deps; `nextcloud` reads `media`'s store and avatar deps; `assistant` reads `people`'s directory; `offline`'s command
  * handlers read the contexts whose use-cases they call), so each repository exists once.
  */
 export type ServicesWiring = AuthWiring &
@@ -86,6 +89,7 @@ export type ServicesWiring = AuthWiring &
 		| 'ownEntryImmichPhotos'
 	> &
 	Omit<NextcloudWiring, 'media' | 'avatarDeps'> &
+	Omit<AssistantWiring, 'directory'> &
 	ReleaseWiring &
 	HealthWiring &
 	Omit<OfflineWiring, 'contexts'> &
@@ -155,6 +159,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		media: media.store,
 		avatarDeps: media.avatarDeps
 	});
+	const assistant = createAssistantServices({ ...wiring, directory: people.directory });
 	const release = createReleaseServices(wiring);
 	const health = createHealthServices(wiring);
 	const offline = createOfflineServices({
@@ -187,6 +192,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		archive,
 		immich,
 		nextcloud,
+		assistant,
 		release,
 		health,
 		offline,

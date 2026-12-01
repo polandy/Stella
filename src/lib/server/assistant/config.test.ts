@@ -15,9 +15,14 @@ describe('readAssistantConfig', () => {
 	});
 
 	it('takes the address without its trailing slash, and the documented model when none is named', () => {
-		expect(readAssistantConfig({ ...off, STELLA_ASSISTANT_URL: 'http://coolermaster:11434/v1/' })).toEqual(
-			{ mode: 'http', url: 'http://coolermaster:11434/v1', model: DEFAULT_ASSISTANT_MODEL, apiKey: null }
-		);
+		expect(
+			readAssistantConfig({ ...off, STELLA_ASSISTANT_URL: 'http://coolermaster:11434/v1/' })
+		).toEqual({
+			mode: 'http',
+			url: 'http://coolermaster:11434/v1',
+			model: DEFAULT_ASSISTANT_MODEL,
+			apiKey: null
+		});
 		expect(DEFAULT_ASSISTANT_MODEL).toBe('qwen3:14b');
 	});
 
@@ -29,7 +34,12 @@ describe('readAssistantConfig', () => {
 				STELLA_ASSISTANT_MODEL: ' gpt-oss:20b ',
 				STELLA_ASSISTANT_API_KEY: 'sk-1'
 			})
-		).toEqual({ mode: 'http', url: 'https://llm.example.com/v1', model: 'gpt-oss:20b', apiKey: 'sk-1' });
+		).toEqual({
+			mode: 'http',
+			url: 'https://llm.example.com/v1',
+			model: 'gpt-oss:20b',
+			apiKey: 'sk-1'
+		});
 	});
 
 	it('refuses a model or a key without an address, without echoing the key', () => {
@@ -43,9 +53,9 @@ describe('readAssistantConfig', () => {
 	});
 
 	it('refuses an address that is not http(s)', () => {
-		expect(() => readAssistantConfig({ ...off, STELLA_ASSISTANT_URL: 'coolermaster:11434' })).toThrow(
-			'Configuration error: STELLA_ASSISTANT_URL must be an http:// or https:// address.'
-		);
+		expect(() =>
+			readAssistantConfig({ ...off, STELLA_ASSISTANT_URL: 'coolermaster:11434' })
+		).toThrow('Configuration error: STELLA_ASSISTANT_URL must be an http:// or https:// address.');
 	});
 
 	it('wires the scripted stand-in only beside the demo household, and never with a real model', () => {

@@ -1,0 +1,83 @@
+import { describe, expect, it } from 'bun:test';
+import { inMemoryContactDirectory, somebody } from '../testing/contacts';
+import {
+	AssistantAnswerUnreadableError,
+	type CompletionRequest,
+	type LanguageModel
+} from './ports';
+import { sortItOut } from './sort-it-out';
+
+const viewer = { id: 'u', householdId: 'h' };
+const directory = inMemoryContactDirectory([
+	somebody('a1', 'Anna Müller', { firstName: 'Anna', lastName: 'Müller' }),
+	somebody('a2', 'Anna Keller', { firstName: 'Anna', lastName: 'Keller' }),
+	somebody('gone', 'Old Friend', { firstName: 'Old', archived: true })
+]);
+
+/** A model that answers `answer` and keeps what it was asked. */
+function scripted(answer: unknown) {
+	const asked: CompletionRequest[] = [];
+	const model: LanguageModel = {
+		complete: async (request) => {
+			asked.push(request);
+			return answer;
+		}
+	};
+	return { model, asked };
+}
+
+const input = { text: 'Anna wünscht sich ein Fondue-Set.', named: [], today: '2026-12-01' };
+
+describe('sortItOut', () => {
+	it('asks about the people the member may browse, and reads the answer back onto them', async () => {
+		const { model, asked } = scripted({
+			people: [{ name: 'Anna', ref: 'P2' }],
+			items: [{ kind: 'gift', name: 'Anna', ref: 'P2', text: 'Fondue-Set' }, { kind: 'nonsense' }]
+		});
+		const sorted = await sortItOut({ directory, model }, viewer, input);
+		expect(asked).toHaveLength(1);
+		expect(asked[0].user).toContain('P1: Anna Keller\nP2: Anna Müller\n');
+		expect(asked[0].user).not.toContain('Old Friend');
+		expect(sorted).toEqual({
+			people: [{ status: 'known', id: 'a1' }],
+			proposals: [
+				{
+					key: '0',
+					kind: 'gift',
+					person: { status: 'known', id: 'a1' },
+					text: 'Fondue-Set',
+					day: null,
+					month: null,
+					dateKind: null
+				}
+			],
+			unread: 1
+		});
+	});
+
+	it('lets a person the member already linked settle a name two people share', async () => {
+		const { model, asked } = scripted({
+			items: [{ kind: 'note', name: 'Anna', ref: null, text: 'Zieht nach Bern' }]
+		});
+		const sorted = await sortItOut({ directory, model }, viewer, { ...input, named: ['a2'] });
+		expect(asked[0].user).toContain('The member already linked: P1 (Anna Keller).');
+		expect(sorted.proposals[0].person).toEqual({ status: 'known', id: 'a2' });
+	});
+
+	it('refuses an answer that is no answer at all', async () => {
+		const { model } = scripted('Sure! Here are the items: …');
+		await expect(sortItOut({ directory, model }, viewer, input)).rejects.toBeInstanceOf(
+			AssistantAnswerUnreadableError
+		);
+	});
+
+	it('does not ask about an empty text', async () => {
+		const { model, asked } = scripted({});
+		expect(await sortItOut({ directory, model }, viewer, { ...input, text: '  \n' })).toEqual({
+			people: [],
+			proposals: [],
+			unread: 0
+		});
+		expect(asked).toHaveLength(0);
+	});
+});

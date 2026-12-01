@@ -70,6 +70,7 @@ async function servicesWith(immich: boolean): Promise<void> {
 			...config,
 			immich: immich ? { mode: 'demo', publicUrl: 'https://photos.example.test' } : null,
 			nextcloud: null,
+			assistant: null,
 			sessionSecret: 'a-session-secret',
 			updateCheck: false,
 			giftCurrency: 'CHF',

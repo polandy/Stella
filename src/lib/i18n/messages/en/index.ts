@@ -4,6 +4,7 @@
  */
 
 import { archive } from './archive';
+import { assistant } from './assistant';
 import { auth } from './auth';
 import { brief } from './brief';
 import { circles } from './circles';
@@ -39,6 +40,7 @@ import { when } from './when';
 /** Every message Stella can say in English — the source of truth for the key set. */
 export const en = {
 	...archive,
+	...assistant,
 	...auth,
 	...brief,
 	...circles,
