@@ -63,6 +63,9 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 						},
 						// The same moment should sort the same way twice.
 						temperature: 0,
+						// Thinking models (qwen3, gemma4) otherwise reason ten times longer than they answer,
+						// past the timeout, for a task that needs none; a runtime without the switch ignores it.
+						reasoning_effort: 'none',
 						stream: false
 					})
 				});

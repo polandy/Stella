@@ -36,7 +36,7 @@ const model = (
 	});
 
 describe('createOpenAiCompatibleModel', () => {
-	it('asks the chat completions endpoint for structured output, and parses the answer', async () => {
+	it('asks the chat completions endpoint for structured output without thinking, and parses the answer', async () => {
 		const { fetch, seen } = fakeFetch(() => answering('{"items":[]}'));
 		expect(await model(fetch).complete(request)).toEqual({ items: [] });
 		expect(seen[0].url).toBe('http://coolermaster:11434/v1/chat/completions');
@@ -52,6 +52,7 @@ describe('createOpenAiCompatibleModel', () => {
 				json_schema: { name: 'answer', schema: { type: 'object' }, strict: true }
 			},
 			temperature: 0,
+			reasoning_effort: 'none',
 			stream: false
 		});
 		expect(new Headers(seen[0].init.headers).get('authorization')).toBeNull();
