@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'bun:test';
+import { createTranslator } from '#lib/i18n/translate.js';
+import {
+	AssistantUnreachableError,
+	type LanguageModel
+} from '#lib/server/domain/assistant/ports.js';
+import { inMemoryContactDirectory, somebody } from '#lib/server/domain/testing/contacts.js';
+import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
+import { actions } from './+page.server';
+
+/*
+ * *Sort it out* on Home (docs/dev/02 §2.28) as the edge answers it: the text and the people
+ * already linked read off the form, the proposals handed back to the composer, and a model that
+ * is off or babbling said in the reader's language with nothing saved. The use-case has its own
+ * suite; the model here only answers.
+ */
+
+const t = createTranslator('en');
+const directory = inMemoryContactDirectory([
+	somebody('a1', 'Anna Müller', { firstName: 'Anna' }),
+	somebody('a2', 'Anna Keller', { firstName: 'Anna' })
+]);
+
+async function sortItOut(form: FormData, model: LanguageModel | null) {
+	const services = { assistant: model && { sortItOutDeps: { directory, model } } };
+	return answerOf(actions.sortItOut!(routeEvent({ services, form })));
+}
+
+const answering = (answer: unknown): LanguageModel => ({ complete: async () => answer });
+
+describe('sortItOut', () => {
+	it('hands the proposals back, settled by the people already linked', async () => {
+		const answer = await sortItOut(
+			formOf({ text: 'Anna wishes for a scarf.', named: ['a2', 'nobody'] }),
+			answering({ items: [{ kind: 'gift', name: 'Anna', ref: null, text: 'a scarf' }] })
+		);
+		expect(answer).toEqual({
+			kind: 'data',
+			data: {
+				sorted: {
+					people: [{ status: 'known', id: 'a2' }],
+					proposals: [
+						{
+							key: '0',
+							kind: 'gift',
+							person: { status: 'known', id: 'a2' },
+							text: 'a scarf',
+							day: null,
+							month: null,
+							dateKind: null
+						}
+					],
+					unread: 0,
+					names: { a2: 'Anna Keller' }
+				}
+			}
+		});
+	});
+
+	it('says the assistant is not reachable, and saves nothing', async () => {
+		const answer = await sortItOut(formOf({ text: 'x' }), {
+			complete: async () => {
+				throw new AssistantUnreachableError('HTTP 500');
+			}
+		});
+		expect(answer).toEqual({
+			kind: 'fail',
+			status: 503,
+			data: { assistantError: t('assistant.error.unreachable') }
+		});
+	});
+
+	it('says an answer that is no answer could not be read', async () => {
+		const answer = await sortItOut(formOf({ text: 'x' }), answering('Sure!'));
+		expect(answer).toEqual({
+			kind: 'fail',
+			status: 502,
+			data: { assistantError: t('assistant.error.unreadable') }
+		});
+	});
+
+	it('is not there on an instance without an assistant', async () => {
+		expect(await sortItOut(formOf({ text: 'x' }), null)).toEqual({
+			kind: 'error',
+			status: 404,
+			message: 'Not Found'
+		});
+	});
+
+	it('lets nobody in who is not signed in', async () => {
+		const answer = await answerOf(
+			actions.sortItOut!(routeEvent({ services: {}, user: null, form: formOf({ text: 'x' }) }))
+		);
+		expect(answer).toEqual({ kind: 'redirect', status: 302, location: '/login' });
+	});
+});

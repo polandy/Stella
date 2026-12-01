@@ -51,7 +51,8 @@ describe('sortItOut', () => {
 					dateKind: null
 				}
 			],
-			unread: 1
+			unread: 1,
+			names: { a1: 'Anna Müller' }
 		});
 	});
 
@@ -62,6 +63,19 @@ describe('sortItOut', () => {
 		const sorted = await sortItOut({ directory, model }, viewer, { ...input, named: ['a2'] });
 		expect(asked[0].user).toContain('The member already linked: P1 (Anna Keller).');
 		expect(sorted.proposals[0].person).toEqual({ status: 'known', id: 'a2' });
+	});
+
+	it('names every candidate of a person left open', async () => {
+		const { model } = scripted({
+			items: [{ kind: 'gift', name: 'Anna', ref: null, text: 'Schal' }]
+		});
+		const sorted = await sortItOut({ directory, model }, viewer, input);
+		expect(sorted.proposals[0].person).toEqual({
+			status: 'open',
+			said: 'Anna',
+			candidateIds: ['a2', 'a1']
+		});
+		expect(sorted.names).toEqual({ a1: 'Anna Müller', a2: 'Anna Keller' });
 	});
 
 	it('refuses an answer that is no answer at all', async () => {
@@ -76,7 +90,8 @@ describe('sortItOut', () => {
 		expect(await sortItOut({ directory, model }, viewer, { ...input, text: '  \n' })).toEqual({
 			people: [],
 			proposals: [],
-			unread: 0
+			unread: 0,
+			names: {}
 		});
 		expect(asked).toHaveLength(0);
 	});
