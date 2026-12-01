@@ -104,7 +104,11 @@ test('the dated ideas join Coming up, and a passed one asks until answered', asy
 	// Then by day: this month's idea, Mia's birthday, tomorrow's concert, the cinema in three days.
 	const birthday = order.findIndex((item) => item.includes(name) && item.includes('turns 7'));
 	expect(at(titles.walk)).toBeLessThan(at(titles.secret));
-	expect(at(titles.secret)).toBeLessThan(birthday);
+	// The month's idea sits on its first day: on the 1st it shares Mia's birthday, and a date
+	// goes before an idea on the same day.
+	if (today.endsWith('-01')) expect(birthday).toBeLessThan(at(titles.secret));
+	else expect(at(titles.secret)).toBeLessThan(birthday);
+	expect(at(titles.walk)).toBeLessThan(birthday);
 	expect(birthday).toBeLessThan(at(titles.concert));
 	expect(at(titles.concert)).toBeLessThan(at(titles.cinema));
 	// Three dated ideas, however many there are; the booked zoo is on Mia's line instead.
@@ -196,7 +200,9 @@ test.describe('on a phone', () => {
 	test('the folded line never names a private idea', async ({ page }, testInfo) => {
 		await page.clock.install();
 		await signIn(page);
-		const { titles } = await seedMia(page);
+		const { today, titles } = await seedMia(page);
+		// On the 1st the month's idea shares the day of today's birthdays, which go first.
+		test.skip(today.endsWith('-01'), 'a private idea is the first row on any day but the 1st');
 		await page.goto('/');
 		await appReady(page);
 		const toggle = page.getByTestId('coming-up-toggle');
