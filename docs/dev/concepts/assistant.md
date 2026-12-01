@@ -6,8 +6,8 @@ adapter), `docs/dev/07` (configuration), `docs/dev/design/screens/home.md` and
 `docs/user/using-stella.md`, and this file shrinks to the slices still open; once all are
 built it is deleted (concept retirement).
 
-Mockup: owed before slice 1 is built (an interactive claude.ai Artifact, light and dark,
-English and German).
+Mockup (slice 1): <https://claude.ai/artifact/Gcphmix2fUzDKy9qk4f32j>: interactive, desktop
+and phone, light and dark, English and German, with the *not reachable* and *offline* states.
 
 ## 1. The idea
 
@@ -173,13 +173,15 @@ itself.
 - Dependency: `@modelcontextprotocol/sdk`, exact-pinned — or a hand-written JSON-RPC edge if
   the SDK turns out to drag in much; to be weighed when slice 3 starts.
 
-## 5. Open questions for the owner
+## 5. Decisions
 
-1. **Button name**: *Sort it out* / *Einsortieren* — or *Assist*, *Auto-fill*?
-2. **Facts as notes**: *Moving to Bern in March* as a note on Anna — or as a moment of its
-   own, or not proposed at all?
-3. **Phone**: the proposals list inside the compose sheet makes it tall; acceptable, or a
+- **Facts become notes** on the person (`note.add`), so they stay on the person's page long
+  after the moment has scrolled away (owner, 2026-12-01).
+- **Model**: `qwen3:14b` is the documented default (owner, 2026-12-01).
+- **Who**: every household member; no per-member switch (owner, 2026-12-01).
+
+## 6. Open questions for the owner
+
+1. **Button name**: *Sort it out* / *Einsortieren*, or another; to be settled on the mockup.
+2. **Phone**: the proposals list inside the compose sheet makes it tall; acceptable, or a
    second step in the sheet?
-4. **Model**: `qwen3:14b` as the documented default for the coolermaster's GPU, or another the
-   owner already runs?
-5. **Who may use it**: every household member, or only those an admin turns it on for?
