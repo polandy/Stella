@@ -13,13 +13,7 @@ import {
 } from '../../relationships/type-keys';
 import type { GraphEdge, GraphModel } from './types';
 
-/*
- * Which generation each person on the map belongs to — the rows of the family-tree
- * arrangement (docs/dev/02 §2.7, docs/dev/05 §5.8). Pure: read off the family links the model already
- * carries. The links a household enters decide first; the worked-out kinship lines only place
- * a relative the entered ones cannot reach, since on a partial map a cousin can arrive with
- * nothing but the dotted line.
- */
+// Each person's generation, the tree's rows (docs/dev/05 §5.8); entered links decide first, kinship places only who they cannot reach.
 
 /** How many generations below the edge's source its target stands, per stored type. */
 const STORED_OFFSET: Readonly<Record<string, number>> = {
@@ -35,11 +29,7 @@ const STORED_OFFSET: Readonly<Record<string, number>> = {
 	...Object.fromEntries(PARTNER_TYPE_KEYS.map((key) => [key, 0]))
 };
 
-/**
- * How many generations below the edge's source its target stands, per derived term. A kinship
- * edge runs from the relative to the subject and names the relative's role, so a grandparent
- * source stands two above its target.
- */
+/** Generations below the source per derived term; a kinship edge runs from the relative, so a grandparent source stands two above. */
 const KIN_OFFSET: Readonly<Record<KinTerm, number>> = {
 	sibling: 0,
 	'half-sibling': 0,
@@ -59,7 +49,6 @@ const KIN_OFFSET: Readonly<Record<KinTerm, number>> = {
 	'sibling-in-law': 0
 };
 
-/** Entered links are trusted before worked-out ones. */
 const ENTERED = 0;
 const WORKED_OUT = 1;
 
@@ -89,7 +78,6 @@ function constraintOf(edge: GraphEdge): Constraint | null {
 	return null;
 }
 
-/** Whether a line ties two people into one family — one of the links the rows are read from. */
 export function isFamilyLink(edge: GraphEdge): boolean {
 	return constraintOf(edge) !== null;
 }
@@ -99,14 +87,7 @@ export function isSameGenerationLink(edge: GraphEdge): boolean {
 	return constraintOf(edge)?.offset === 0;
 }
 
-/**
- * The entered family links of `snapshot` between people already on the map. The map grows from
- * one person, so it holds their own lines but not the ones among their relatives — the parents'
- * marriage, the partner's children — and a family tree without them is a star, not a tree.
- * Only the links a tree is drawn from come along, parents and partners: a grandparent or an
- * in-law, entered or worked out, is what those lines already say, and drawn again it would
- * only stack lines between the rows.
- */
+/** The entered parent and partner links of `snapshot` among people on the map, so the tree is not a star around one person. */
 export function familyLinksAmong(snapshot: GraphModel, onMap: ReadonlySet<string>): GraphEdge[] {
 	return snapshot.edges.filter(
 		(e) =>
@@ -118,12 +99,7 @@ export function familyLinksAmong(snapshot: GraphModel, onMap: ReadonlySet<string
 	);
 }
 
-/**
- * The separate families on the map, each as its members' generations, 0 at the top of each.
- * Only people tied to someone by a family link belong to one; everyone else (and every circle)
- * is absent rather than guessed at. Links that contradict each other cannot all hold — the
- * first one reached wins, entered links before worked-out ones, so a map is always drawn.
- */
+/** Each family's generations, 0 at the top; contradicting links: the first reached wins, entered before worked out. */
 export function familiesOf(model: GraphModel): Map<string, number>[] {
 	const present = new Set(model.nodes.map((n) => n.id));
 	const constraints = model.edges
@@ -144,8 +120,6 @@ export function familiesOf(model: GraphModel): Map<string, number>[] {
 	for (const seed of model.nodes) {
 		if (placed.has(seed.id) || !byNode.has(seed.id)) continue;
 
-		// Grow this family from the seed, always taking the most trusted link that reaches
-		// someone new.
 		const family = new Map<string, number>([[seed.id, 0]]);
 		for (;;) {
 			let best: { id: string; generation: number; priority: number } | null = null;
@@ -171,7 +145,6 @@ export function familiesOf(model: GraphModel): Map<string, number>[] {
 	return families;
 }
 
-/** Generation per person across every family on the map — see {@link familiesOf}. */
 export function generationsOf(model: GraphModel): Map<string, number> {
 	return new Map(familiesOf(model).flatMap((family) => [...family]));
 }

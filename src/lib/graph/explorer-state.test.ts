@@ -9,16 +9,9 @@ import {
 } from './explorer-state';
 import type { ConnectionPath } from './model/types';
 
-/*
- * The explorer's selection, peek panel and connection path (docs/dev/05 §5.8): which tap selects,
- * which opens up, which picks the ends of a path, and what Escape lets go of first. The
- * arrangement, filters and full screen are in `explorer-look.test.ts`.
- */
-
 const opened = (centerId: string | null = 'ann', compact = false) =>
 	explorerAtOpen({ centerId, compact });
 
-/** Every event in turn, and every command they asked for, in order. */
 function run(state: ExplorerState, ...events: ExplorerEvent[]) {
 	const commands: ExplorerCommand[] = [];
 	for (const event of events) {
@@ -86,7 +79,6 @@ describe('selection and the peek panel', () => {
 		const stillDrawn = { type: 'groupsDrawn', groupIds: new Set(['rolegroup:club']) } as const;
 		expect(explorerAfter(onGroup, stillDrawn).state).toBe(onGroup);
 		expect(run(onGroup, { type: 'groupsDrawn', groupIds: new Set() }).state.selected).toBeNull();
-		// A person is not a group, whatever groups are drawn.
 		expect(run(opened(), { type: 'groupsDrawn', groupIds: new Set() }).state.selected).toBe('ann');
 
 		const dissolved = run(onGroup, { type: 'groupDissolved', id: 'rolegroup:club' }).state;
@@ -101,7 +93,6 @@ describe('the connection path', () => {
 		expect(picking.state).toMatchObject({ pathMode: true, selected: null, pathFrom: null });
 		const asked = run(picking.state, tap('ann'), tap('bob'));
 		expect(asked.commands).toEqual([{ kind: 'tracePath', from: 'ann', to: 'bob' }]);
-		// The first end stays picked while the chain is looked for.
 		expect(asked.state.pathFrom).toBe('ann');
 		expect(asked.state.selectionCause).toBe('tapped');
 	});

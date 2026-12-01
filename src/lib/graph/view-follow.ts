@@ -1,10 +1,4 @@
-/*
- * Whether the map is framed afresh for a new canvas size (docs/dev/05 §5.8). Entering or leaving full
- * screen changes how much room the map has; a view the map framed itself is framed again for
- * the new room, but a view the reader has panned or zoomed to is theirs and is kept. Pure, so the
- * rule is tested without a renderer: the canvas adapter reports what happened and does what this
- * says.
- */
+// Reframes a self-framed view for a new canvas size; a view the reader panned or zoomed is theirs (docs/dev/05 §5.8).
 
 /** The canvas's size in screen pixels. */
 export interface ViewSize {
@@ -17,10 +11,7 @@ export interface ViewFollow {
 	navigated: boolean;
 	/** The canvas size the map last framed itself for; null before it has. */
 	framedFor: ViewSize | null;
-	/**
-	 * Full screen has been entered or left since the reader last moved the view, so each new size
-	 * the canvas settles at is framed for.
-	 */
+	/** Full screen changed since the reader last moved, so each new size the canvas settles at is framed for. */
 	followingSize: boolean;
 }
 
@@ -47,14 +38,7 @@ const empty = (size: ViewSize) => size.width <= 0 || size.height <= 0;
 const outgrown = (state: ViewFollow, size: ViewSize) =>
 	state.framedFor !== null && !empty(size) && !sameSize(state.framedFor, size);
 
-/**
- * The state after `event`, and whether the map is to be framed afresh now. After a full-screen
- * change, the map is framed for every size the canvas measures that it was not framed for —
- * at once if the canvas measured its new size before the change was reported, else on the
- * resize that follows. The canvas also reports resizes that changed nothing, and can take its
- * new size in more than one step (the width before the height). The reader moving the view stops
- * it until the next full-screen change.
- */
+/** After a full-screen change the map frames for each new size measured, before or after the report; moving the view stops it. */
 export function followView(
 	state: ViewFollow,
 	event: ViewEvent

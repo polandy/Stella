@@ -1,27 +1,16 @@
 import { applyFilters } from './graph-model';
 import type { GraphFilters, GraphModel } from './types';
 
-/*
- * How many people (or circles) expanding a node would bring onto the map (docs/dev/05 §5.8) — the
- * count behind the "+N" a node wears while it can still grow. Pure over the snapshot the
- * explorer already holds, so it costs no request and tests without a canvas.
- */
+// The "+N" on a node that can still grow (docs/dev/05 §5.8), counted over the snapshot already held.
 
 export interface HiddenNeighbourOptions {
-	/**
-	 * What the map currently lets through. A neighbour reached only by a line the filters hide
-	 * would not appear on an expand, so it is not promised either.
-	 */
+	/** A neighbour reached only by a line the filters hide would not appear on expand, so it is not counted. */
 	filters?: GraphFilters;
 	/** Whether the map may expand a node at all — the embedded map stops at its last ring. */
 	expandable?: (nodeId: string) => boolean;
 }
 
-/**
- * For every node `shown`, the number of distinct neighbours `graph` links it to that `shown`
- * does not hold. Nodes with none (or that may not be expanded) are absent, so a caller reads a
- * missing entry as "nothing more here".
- */
+/** Per shown node, the distinct neighbours `graph` links it to that `shown` lacks; absent means nothing more. */
 export function hiddenNeighbourCounts(
 	graph: GraphModel,
 	shown: GraphModel,

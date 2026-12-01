@@ -3,12 +3,6 @@ import { familyEdges, familyNodes } from './fixtures';
 import { canExpand, hasLinks, hasMoreAround, ringsFrom } from './rings';
 import type { GraphModel } from './types';
 
-/*
- * How far a node is from the centre, and how far the map embedded in a person's page is
- * allowed to grow (docs/dev/02 §2.7). The family fixture is the same one the ego-network and path
- * tests use, so a change to it is caught in one place.
- */
-
 const family: GraphModel = { nodes: familyNodes, edges: familyEdges };
 
 describe('ringsFrom', () => {
@@ -94,7 +88,6 @@ describe('hasMoreAround', () => {
 	});
 
 	test('says no once every link of the node is already on the map', () => {
-		// positive control above: Ben has more; Ana's only link is drawn
 		expect(hasMoreAround(graph, shown, 'ana')).toBe(false);
 	});
 

@@ -1,17 +1,6 @@
 import type { ArrangementKey } from './layout/arrangements';
 
-/*
- * What the family tree decides about how it is looked at (docs/dev/05 §5.8), apart from the
- * drawing itself. Pure.
- *
- * How the Labels switch reads in the tree:
- *
- * Elsewhere the switch is the reader's habit, kept per device (`view-switches.ts`). In the tree
- * around a person the roles under the names say what the line names would, so the tree starts
- * with them off; the same switch still turns them on and off there. That choice is the tree's
- * own and lasts while the tree is the arrangement: it never overwrites the habit, so leaving the
- * tree brings back exactly what applied before, and entering it again starts from off.
- */
+// The tree starts with line names off, as roles say it; the in-tree choice never overwrites the per-device habit (docs/dev/05 §5.8).
 
 export interface LabelsState {
 	/** The reader's Labels switch as this device keeps it, for every other arrangement. */
@@ -42,21 +31,12 @@ export function labelsAfterArranging(
 /** What last put somebody in the selection. */
 export type SelectionCause = 'opened' | 'tapped' | 'found' | 'treeRelaid';
 
-/**
- * Whether the selection is a question the reader asked, which the tree answers by drawing that
- * person's friends' and circles' lines (`tree-shown.ts`). A tap or a search is; the centre the
- * route opens with is not, and neither is the person just expanded once the expand has laid the
- * tree out again — their lines would fan out across the new tree before anybody asked.
- */
+/** Whether the selection is a question asked: a tap or search is; the opening centre and a just-expanded person are not. */
 export function selectionAsked(cause: SelectionCause): boolean {
 	return cause === 'tapped' || cause === 'found';
 }
 
-/**
- * Whether an expand lays the whole map out again: in the family tree, as soon as somebody new
- * is on it — a newcomer belongs in their generation's row or on the shelf, not wherever there
- * was room beside the person opened. Free and By circle move nobody already there.
- */
+/** In the family tree an expand bringing somebody new lays it all out again, so newcomers land in their row; Free and By circle move nobody. */
 export function treeRelaidFor(
 	arrangedBy: ArrangementKey,
 	before: ReadonlySet<string>,

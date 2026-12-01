@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { KinshipGraph } from '../../kinship/kinship';
 import { deriveKinshipEdges } from './kinship-edges';
 
-/*
- * Derived-kinship edges for the explorer (docs/dev/02 §2.7, §2.4.1). Pure: the caller hands in the
- * people and links the viewer may see, so these tests need no database.
- */
-
 const person = (id: string, displayName: string, gender?: string) => ({ id, displayName, gender });
 
 /** The example from docs/dev/02 §2.4.1: Bettina parents Hans, Otto parents Bettina. */
@@ -54,7 +49,6 @@ describe('deriveKinshipEdges', () => {
 	it('emits one edge per pair rather than one per perspective', () => {
 		const edges = deriveKinshipEdges(threeGenerations());
 
-		// Otto sees a grandchild where Hans sees a grandfather — the same line, drawn once.
 		expect(edges.map((e) => e.id)).toEqual(['kin:hans:otto']);
 	});
 
@@ -81,7 +75,6 @@ describe('deriveKinshipEdges', () => {
 
 		expect(edges).toHaveLength(1);
 		expect(edges[0]).toMatchObject({ id: 'kin:hans:lisa', directed: false });
-		// Source Hans, in his role towards Lisa; the word for it is the interface's business.
 		expect(edges[0].kin).toMatchObject({ term: 'sibling', variant: 'male' });
 	});
 
@@ -110,7 +103,6 @@ describe('deriveKinshipEdges', () => {
 
 	it('never re-derives a pair the household has already linked itself', () => {
 		const graph = threeGenerations();
-		// The household entered "Otto grandparent of Hans" by hand; the derived line must go.
 		const withStoredLink: KinshipGraph = {
 			...graph,
 			storedPairs: [...graph.storedPairs, { a: 'otto', b: 'hans' }]

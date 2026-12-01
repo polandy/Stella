@@ -2,12 +2,7 @@ import type { RelationshipCategory } from '../../relationships/categories';
 import type { CircleRole } from './ego-network';
 import type { EdgeKind, GraphEdge, GraphModel } from './types';
 
-/*
- * Grouping a circle's members by role (docs/dev/02 §2.7). Pure: a model in, the groups and the
- * lines standing in for others out — the renderer draws a group as a frame around its members.
- * A big circle otherwise hangs every member off one node on a line of their own; grouped, one
- * line joins each role to the circle, and the links between two groups travel as one line.
- */
+// Groups a circle's members by role: one line per role to the circle, links between two groups bundled (docs/dev/02 §2.7).
 
 /** Everyone holding one role in one circle, standing together. */
 export interface RoleGroup {
@@ -35,10 +30,7 @@ export interface RoleGrouping {
 	/** Person id → the id of the group they stand in. */
 	groupOf: Map<string, string>;
 	bundles: EdgeBundle[];
-	/**
-	 * Edges drawn only while their node is selected: the ones a bundle stands for, and the
-	 * links inside a group when those are switched off.
-	 */
+	/** Drawn only while their node is selected: what bundles stand for, and in-group links when switched off. */
 	tucked: Set<string>;
 }
 
@@ -47,11 +39,7 @@ export interface RoleGroupOptions {
 	innerLinks: boolean;
 	/** Groups the reader asked to see individually, by id. */
 	dissolved?: ReadonlySet<string>;
-	/**
-	 * Edges the map leaves off unless their person is selected — the derived kinship lines its
-	 * chains already say (docs/dev/02 §2.7). A bundle never stands for one, or its count would name
-	 * lines the map does not draw; each stays its person's own, shown as they are selected.
-	 */
+	/** Derived lines left off unless their person is selected; never bundled, or the count would name undrawn lines. */
 	leftOff?: ReadonlySet<string>;
 }
 
@@ -78,7 +66,6 @@ export function groupByRole(model: GraphModel, options: RoleGroupOptions): RoleG
 	const order = new Map(model.nodes.map((n, i) => [n.id, i]));
 	const isCircle = new Set(model.nodes.filter((n) => n.kind === 'circle').map((n) => n.id));
 
-	// Every circle's memberships, as (person, role, edge).
 	const memberships = new Map<string, { personId: string; role: CircleRole; edgeId: string }[]>();
 	for (const edge of model.edges) {
 		if (edge.kind !== 'membership') continue;
@@ -137,7 +124,6 @@ export function groupByRole(model: GraphModel, options: RoleGroupOptions): RoleG
 		}
 	}
 
-	// Links between two groups gather into one line per kind; links inside a group stay.
 	const between = new Map<string, EdgeBundle>();
 	for (const edge of model.edges) {
 		if (edge.kind === 'membership' || options.leftOff?.has(edge.id)) continue;
@@ -170,11 +156,7 @@ export function groupByRole(model: GraphModel, options: RoleGroupOptions): RoleG
 	return { groups, groupOf, bundles, tucked };
 }
 
-/**
- * The links of grouped people to anybody else on the map, from the whole `snapshot`. The map
- * holds only what the reader opened up, so a circle's members arrive without their links to
- * one another — and a group is about how its people belong together (docs/dev/02 §2.7).
- */
+/** Grouped people's links to anybody on the map from the whole `snapshot`, since the map holds only what was opened. */
 export function linksOfGrouped(
 	snapshot: GraphModel,
 	onMap: ReadonlySet<string>,

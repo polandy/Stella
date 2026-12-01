@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { FOLLOWING, followView, type ViewEvent, type ViewFollow } from './view-follow';
 
-/*
- * Whether the map is framed afresh when full screen is entered or left (docs/dev/05 §5.8): only
- * while the view is still the one the map framed itself, and only for a size the canvas has
- * actually measured — whichever of the two, the full-screen change or the new size, is heard of
- * first.
- */
-
 const small = { width: 800, height: 384 };
 const large = { width: 1920, height: 1080 };
 
-/** Runs the events in turn from `start`, and says which of them asked for a reframe. */
 function run(events: ViewEvent[], start: ViewFollow = FOLLOWING) {
 	let state = start;
 	const reframes: boolean[] = [];
@@ -19,7 +11,6 @@ function run(events: ViewEvent[], start: ViewFollow = FOLLOWING) {
 		const next = followView(state, event);
 		state = next.state;
 		reframes.push(next.reframe);
-		// The canvas does what it is told, and a reframe is a framing like any other.
 		if (next.reframe && event.kind !== 'navigated' && 'size' in event) {
 			state = followView(state, { kind: 'framed', size: event.size }).state;
 		}

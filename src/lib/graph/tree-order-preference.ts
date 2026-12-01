@@ -1,11 +1,7 @@
 import type { PreferenceStorage } from './density-preference';
 import type { RowOrders } from './layout/tree-order';
 
-/*
- * The adapter that keeps, per device, the row orders a reader dragged the family tree into —
- * for each centre person's tree its own (docs/dev/05 §5.8). Only the most recent trees are
- * kept, so the entry cannot grow without end.
- */
+// Keeps the dragged row orders per device and centre person; only the most recent trees, so the entry cannot grow without end.
 
 const KEY = 'stella.graph.treeOrders';
 /** The most trees whose orders are kept; the longest untouched goes first. */
@@ -18,7 +14,6 @@ export interface TreeOrderPreference {
 
 type Kept = [centre: string, orders: string[][]][];
 
-/** What a stored entry says, or nothing where it is missing, damaged or of another shape. */
 function parse(raw: string | null): Kept {
 	if (!raw) return [];
 	try {

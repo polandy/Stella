@@ -2,11 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { matchPeople, peopleOf, SUGGESTION_LIMIT } from './people-search';
 import type { GraphModel } from './types';
 
-/*
- * Finding somebody on the explorer route (docs/dev/05 §5.8): the people the graph holds, and the
- * handful the find field suggests for what was typed.
- */
-
 const graph: GraphModel = {
 	nodes: [
 		{ id: 'z', kind: 'person', label: 'Zora' },

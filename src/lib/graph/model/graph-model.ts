@@ -1,16 +1,11 @@
 import type { GraphEdge, GraphFilters, GraphModel, GraphNode } from './types';
 
-/*
- * Pure value operations over GraphModel (docs/dev/04 §4.11). Every function returns a fresh model
- * and never mutates its input, so the rendering adapter can treat models as immutable
- * snapshots and re-render from whatever a builder or filter returns.
- */
+// Pure value operations over GraphModel; inputs are never mutated, so the renderer treats models as immutable snapshots.
 
 export function emptyModel(): GraphModel {
 	return { nodes: [], edges: [] };
 }
 
-/** Merge `b` into `a`, deduplicating nodes and edges by id (first occurrence wins). */
 export function mergeModels(a: GraphModel, b: GraphModel): GraphModel {
 	const nodes = dedupeById([...a.nodes, ...b.nodes]);
 	const edges = dedupeById([...a.edges, ...b.edges]);
@@ -28,18 +23,11 @@ function dedupeById<T extends { id: string }>(items: T[]): T[] {
 	return out;
 }
 
-/**
- * The model stripped of derived links (docs/dev/02 §2.7). A derived edge is a *name for a chain
- * that already exists* — "Cousin" restates a route through the shared grandparent. Letting a
- * connection path travel one would answer "how do we know each other?" with the label instead
- * of the chain, so path finding searches this projection. Nodes are kept: a person is not
- * removed just because their only line was an inferred one.
- */
+/** Without derived links, so a connection path answers with the chain, not the "Cousin" label naming it; nodes are kept. */
 export function withoutDerivedLinks(model: GraphModel): GraphModel {
 	return { nodes: [...model.nodes], edges: model.edges.filter((e) => !e.derived) };
 }
 
-/** Undirected adjacency: node id → set of directly connected node ids. */
 function adjacency(edges: GraphEdge[]): Map<string, Set<string>> {
 	const adj = new Map<string, Set<string>>();
 	const link = (from: string, to: string) => {
@@ -52,12 +40,10 @@ function adjacency(edges: GraphEdge[]): Map<string, Set<string>> {
 	return adj;
 }
 
-/** Distinct node ids directly connected to `nodeId`. */
 export function neighborsOf(model: GraphModel, nodeId: string): Set<string> {
 	return adjacency(model.edges).get(nodeId) ?? new Set();
 }
 
-/** Every node id reachable from `startId` (inclusive) through the model's edges. */
 export function reachableFrom(model: GraphModel, startId: string): Set<string> {
 	const adj = adjacency(model.edges);
 	const seen = new Set<string>([startId]);
@@ -74,12 +60,7 @@ export function reachableFrom(model: GraphModel, startId: string): Set<string> {
 	return seen;
 }
 
-/**
- * Filter a model by edge kind and/or relationship category, then prune nodes the filtering
- * orphaned. With `keepNodeId`, pruning is by reachability from that centre (so a node left
- * hanging off a removed edge disappears too, matching the explorer's live re-layout); without
- * it, only edgeless nodes are dropped. `keepNodeId` itself is always retained.
- */
+/** Filters by edge kind and category, then prunes orphans: by reachability from `keepNodeId` when given, else edgeless nodes only. */
 export function applyFilters(model: GraphModel, filters: GraphFilters): GraphModel {
 	const kinds = filters.edgeKinds ? new Set(filters.edgeKinds) : null;
 	const categories = filters.categories ? new Set(filters.categories) : null;

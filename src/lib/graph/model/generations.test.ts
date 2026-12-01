@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { familiesOf, familyLinksAmong, generationsOf, isFamilyLink } from './generations';
 import type { GraphEdge, GraphModel, GraphNode } from './types';
 
-/*
- * Which generation each person on the map belongs to, read off the family links alone — what
- * the family-tree arrangement puts into rows (docs/dev/02 §2.7, docs/dev/05 §5.8).
- */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 
 const stored = (source: string, target: string, typeKey: string): GraphEdge => ({
@@ -59,7 +54,6 @@ describe('generationsOf', () => {
 	});
 
 	it('places the confirmed kinship types as far apart as the terms they confirm', () => {
-		// A confirmed term replaces its dotted line, so it has to place people just as well.
 		const offsetOf = (typeKey: string) => {
 			const generations = generationsOf(model(['a', 'b'], [stored('a', 'b', typeKey)]));
 			return generations.get('b')! - generations.get('a')!;
@@ -78,7 +72,6 @@ describe('generationsOf', () => {
 	});
 
 	it('places a relative only the worked-out kinship ties to the map', () => {
-		// Timo's parents are not on the canvas, only the dotted cousin line to Lena is.
 		const generations = generationsOf(
 			model(
 				['hans', 'lena', 'timo'],
@@ -166,7 +159,6 @@ describe('generationsOf', () => {
 	});
 
 	it('survives links that contradict each other', () => {
-		// Nobody can be their own grandparent; the map still has to be drawn.
 		const generations = generationsOf(
 			model(['a', 'b', 'c'], [parentOf('a', 'b'), parentOf('b', 'c'), parentOf('c', 'a')])
 		);
@@ -195,7 +187,6 @@ describe('isFamilyLink', () => {
 	it('leaves out a friendship, a household’s own type and a membership', () => {
 		expect(isFamilyLink(stored('anna', 'eva', 'friend'))).toBe(false);
 		expect(isFamilyLink(stored('anna', 'eva', 'godparent_of'))).toBe(false);
-		// A childminder cares for a child without belonging to the family (docs/dev/02 §2.4).
 		expect(isFamilyLink(stored('anna', 'eva', 'cares_for'))).toBe(false);
 		expect(isFamilyLink({ id: 'm', source: 'ski', target: 'anna', kind: 'membership' })).toBe(
 			false
@@ -204,8 +195,7 @@ describe('isFamilyLink', () => {
 });
 
 describe('familyLinksAmong', () => {
-	// The map around Sandra holds her parents and children, but only her own lines: the ones
-	// between them — her parents' marriage, her husband's children — are in the snapshot.
+	// The map holds Sandra's own lines; the ones among her relatives are only in the snapshot.
 	const snapshot: GraphModel = {
 		nodes: ['peter', 'ursula', 'sandra', 'markus', 'lena', 'vreni'].map(person),
 		edges: [
@@ -238,7 +228,6 @@ describe('familyLinksAmong', () => {
 	});
 
 	it('brings none to somebody off the map, nor a friendship or a worked-out line', () => {
-		// Nor an entered grandparent or in-law: the tree's own lines already say it.
 		const links = familyLinksAmong(snapshot, new Set(['peter', 'markus', 'lena', 'vreni']));
 
 		expect(links.map((e) => e.id)).toEqual(['markus-parent_child-lena']);

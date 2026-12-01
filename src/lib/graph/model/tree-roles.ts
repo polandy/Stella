@@ -2,13 +2,7 @@ import { reciprocalKinTerm, type KinVariant } from '../../kinship/kinship';
 import { otherEndRole, type RoleTerm } from '../../relationships/roles';
 import type { GraphEdge, GraphModel } from './types';
 
-/*
- * Who everybody on the family tree is to the person it is centred on (docs/dev/05 §5.8): the tree
- * writes it under each name instead of naming every line. Pure: read off the links the snapshot
- * already carries. An entered tie is read from its far end, as the People card reads it; a
- * worked-out relative takes the kinship engine's term, turned round when the line was drawn from
- * the other side. Somebody tied to the centre only through others has no role of their own.
- */
+// Who everybody on the tree is to its centre, written under each name (docs/dev/05 §5.8); people tied only through others have none.
 
 /** A role and how it is worded; the caller says it in the viewer's language. */
 export interface TreeRole {
@@ -21,11 +15,7 @@ export interface TreeRole {
 /** How many ranks a current line spans, so every former one ranks after all of them. */
 const KINDS_OF_RANK = 4;
 
-/**
- * Which of several lines to one person names them: family first, worked-out last, and any tie
- * that still holds before one that has ended — a former wife who is still a colleague is a
- * colleague today.
- */
+/** Which of several lines names a person: family first, worked-out last, a current tie before an ended one. */
 function rank(edge: GraphEdge): number {
 	const ended = edge.former ? KINDS_OF_RANK : 0;
 	if (edge.kind === 'kinship') return 3;
@@ -34,10 +24,7 @@ function rank(edge: GraphEdge): number {
 	return ended + 2;
 }
 
-/**
- * What the far end of `edge` is to `centerId` by this one line, or null when the line names
- * nothing: a worked-out term, or an entered built-in tie read from its far end.
- */
+/** What `edge`'s far end is to `centerId`, or null when the line names nothing. */
 export function roleBy(
 	edge: GraphEdge,
 	centerId: string,
