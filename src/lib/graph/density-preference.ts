@@ -25,7 +25,9 @@ export function densityPreference(storage: PreferenceStorage): DensityPreference
 		save(density) {
 			try {
 				storage.setItem(KEY, density);
-			} catch {}
+			} catch {
+				// Not remembered, still applied for this visit.
+			}
 		}
 	};
 }
