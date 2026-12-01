@@ -1,15 +1,7 @@
 import type { BirthDatePrecision } from './contacts';
 import { clearsNoLastName } from '../../../surnames/review';
 
-/*
- * Combining the two profiles when a household merges duplicates (docs/dev/02 §2.2). Pure: it
- * decides only what the merged person should say, never what happens to their notes, links
- * or photos — that is the repository's job, because the collisions live in the constraints.
- *
- * The shape is the set of profile columns that can be empty; `display_name` and `visibility`
- * are deliberately absent, because the surviving record's own answer is the one the household
- * chose when they picked which of the two to keep.
- */
+// The merged profile only; `display_name` and `visibility` are absent, as the survivor's own answer was chosen.
 
 /** The nullable profile columns of a contact (docs/dev/03 §contact). */
 export interface MergeableProfile {
@@ -55,21 +47,7 @@ const FILL_IF_EMPTY = [
 	'metPlace'
 ] as const satisfies readonly (keyof MergeableProfile)[];
 
-/**
- * The profile the surviving contact should carry. Everything the survivor already says is
- * kept; every blank is filled from the record being merged away, so a duplicate that only
- * ever got a phone number and a job title gives both up rather than taking them with it.
- *
- * Two fields do not follow that rule on their own:
- *
- * - **the birth date and its precision travel together** — filling one from each record would
- *   claim a day that nobody entered (docs/dev/03 §3.4);
- * - **deceased is an OR, and the death date rides with it** — if either record says the person
- *   has died, the merged one does, and it keeps the day that was recorded with it.
- *
- * *No last name* fills a blank like the rest, but only while the merged person still has no
- * last name: one brought by either record ends it, as any last name given does.
- */
+/** The survivor keeps what it says and blanks fill from the other; birth date and precision move together, deceased is an OR with its date. */
 export function mergeProfiles(
 	keep: MergeableProfile,
 	mergedAway: MergeableProfile

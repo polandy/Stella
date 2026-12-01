@@ -7,12 +7,7 @@ import {
 } from '../../../people/context';
 import { hasNothingTyped, type Distinguishable } from '../../../people/namesakes';
 
-/*
- * What a namesake's second line may fall back on when nothing was typed to tell them apart
- * (docs/dev/02 §2.2.3): their relationships and circles, as far as the viewer may see them. The
- * adapter scopes both reads through the access layer, so the browser is never sent a link or a
- * circle it could not open.
- */
+// A namesake's fallback second line (docs/dev/02 §2.2.3); the adapter scopes both reads, so the browser never gets a link or circle it could not open.
 
 /** A link of `contactId`'s, read from their end. */
 export type ContextTieRow = Omit<TieCandidate, 'otherIsViewer'> & { contactId: string };
@@ -40,10 +35,7 @@ function groupBy<T extends { contactId: string }>(rows: readonly T[]): Map<strin
 	return groups;
 }
 
-/**
- * The context for every person on `people` whose second line would otherwise say *Nothing
- * yet*, by id; people with nothing to fall back on are left out.
- */
+/** The context of each of `people` whose second line would read *Nothing yet*; those with nothing to fall back on are left out. */
 export async function contextOfPeople(
 	deps: PersonContextDeps,
 	viewer: Viewer,

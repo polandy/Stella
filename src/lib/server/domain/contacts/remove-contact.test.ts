@@ -39,11 +39,7 @@ const existing: Contact = {
 	updatedAt: 1
 };
 
-/*
- * Deleting a person for good (docs/dev/02 §2.2). The row goes with everything hanging off it, so
- * the log entry is written in the same breath — once the contact is gone, nothing else can
- * say they were ever there.
- */
+// The log entry is written with the delete: once the contact is gone, nothing else says they were there.
 describe('deleteContact', () => {
 	function deletableRepo(found: Contact | null, media: DeletedContactMedia[] = []) {
 		const deleted: { id: string; audit: ActivityOf<'contact.deleted'> }[] = [];
@@ -171,10 +167,7 @@ describe('deleteContact', () => {
 	});
 });
 
-/*
- * Merging duplicates (docs/dev/02 §2.2). The use-case decides what the log says and which record's
- * answers win; every collision belongs to the repository, which the integration spec covers.
- */
+// The use-case decides the log and whose answers win; collisions are the repository's, covered by the integration spec.
 describe('mergeContacts', () => {
 	function mergeableRepo(pair: MergePair | null) {
 		const merges: {

@@ -21,12 +21,7 @@ import { activityRecord } from '../activity/activity';
 import { withNameParts, type StoredName } from '../../../people/display-name';
 import { noLastNameAfter, type NameDeps, type NameWrite } from './name-parts';
 
-/*
- * Last names for several people at once (docs/dev/02 §2.2.4.4). One write
- * behind every bulk path — the *Last names* list, *Select* on People and on a circle, passing a
- * name on — and the household's *not this name*. Nothing is written without a tap, and nothing
- * already there is overwritten unless that person was ticked by hand.
- */
+// The one write behind every bulk last-name path; nothing written without a tap, nothing overwritten unless ticked (docs/dev/02 §2.2.4.4).
 
 /** A person as the *Last names* list shows them, and as the rules read them. */
 export interface SurnameListPerson extends ReviewPerson {
@@ -42,11 +37,7 @@ export interface SurnameFactsSource {
 	}>;
 }
 
-/**
- * The kinship graph the rules read a name along, as this viewer may see it (docs/dev/03 §3.7).
- * Declared here rather than borrowed from `relationships`, so the two contexts do not import
- * each other: the relationships context's `KinshipGraphReads` adapter fulfils it as it is.
- */
+/** Declared here, not borrowed from `relationships`, so the two contexts do not import each other. */
 export interface SurnameKinshipSource {
 	loadKinshipGraphVisibleTo(viewer: Viewer): Promise<KinshipGraph>;
 }
@@ -94,21 +85,14 @@ export class EmptyLastNameError extends TranslatableError {
 	}
 }
 
-/**
- * Thrown when a change would replace a last name nobody ticked to replace — a screen gone stale
- * since it was drawn, so the household's earlier answer is never silently overwritten (§5).
- */
+/** Thrown when a change would replace a last name nobody ticked, so a stale screen never overwrites an answer. */
 export class LastNameWouldOverwriteError extends TranslatableError {
 	constructor(name: string) {
 		super(phrase('errors.contact.lastNameWouldOverwrite', { name }), 'LastNameWouldOverwriteError');
 	}
 }
 
-/**
- * Write the changes in one transaction with one log entry (§7). Returns how many people were
- * given a name — those who already carried it are left alone and not counted — or null when one
- * of them is not visible to the viewer, in which case nothing at all is written.
- */
+/** Writes in one transaction with one log entry: how many were given a name, or null and nothing written if one is not visible. */
 export async function setLastNames(
 	deps: LastNameDeps,
 	viewer: Viewer,
@@ -165,10 +149,7 @@ export async function setLastNames(
 	return written ? writes.length : null;
 }
 
-/**
- * Thrown when *Undo* on a given last name finds the name changed since it was given — someone
- * edited it meanwhile, so taking it back would overwrite their change (§2.2.4.6).
- */
+/** Thrown when *Undo* finds the name edited since it was given, so taking it back would overwrite that edit. */
 export class LastNameChangedError extends TranslatableError {
 	constructor(name: string) {
 		super(phrase('errors.contact.lastNameChanged', { name }), 'LastNameChangedError');
@@ -184,14 +165,7 @@ export interface LastNameTakeBack {
 	before: Pick<StoredName, 'displayName' | 'firstName'>;
 }
 
-/**
- * Take a last name given from the profile chip back (§2.2.4.6): the person's name exactly as
- * it was before. Only while the name is still what giving `lastName` to `before` made of it —
- * otherwise it was changed meanwhile and `LastNameChangedError` refuses, writing nothing; that
- * same check means `before` can only restore a name that really led here. *No last name* is
- * left alone: a chip is never offered to someone settled as having none. Returns false when
- * the person is not visible to the viewer.
- */
+/** Undoes a chip-given last name, only while the name is still what giving it made; false when not visible. */
 export async function takeBackLastName(
 	deps: LastNameDeps,
 	viewer: Viewer,
@@ -293,11 +267,7 @@ export interface SurnameHelp {
 	family: NamedKin[];
 }
 
-/**
- * Read once per page: whom a saved name can be passed on to, and what Stella proposes for the
- * person the page is about. Archived and settled people are not offered a name, as they are
- * not listed.
- */
+/** Read once per page: whom a saved name passes on to and the subject's proposal; archived and settled people are not offered one. */
 export async function readSurnameHelp(
 	deps: SurnameReviewDeps,
 	viewer: Viewer,
@@ -375,11 +345,7 @@ export async function countLastNames(
 	return { missing: suggested + list.none.length, suggested };
 }
 
-/**
- * *Not this name* (§5): the household's answer for this person and this name, folded, so it
- * holds for every member and a different name can still be proposed later. False when the
- * person is not visible to the viewer.
- */
+/** *Not this name*, folded, for every member; a different name can still be proposed. False when not visible. */
 export async function dismissLastName(
 	deps: SurnameDismissalDeps,
 	viewer: Viewer,

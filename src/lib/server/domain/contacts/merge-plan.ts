@@ -1,62 +1,30 @@
-/*
- * What a merge does to everything that points at the record being merged away (docs/dev/02 §2.2),
- * as data: the tables in the order they are walked, and per column what happens where the
- * survivor already has that row. `db/contact-merge.ts` runs this list in its one transaction
- * and owns the SQL; the decisions are here, so a new table that points at a person is one line
- * in this file, and `db/merge-plan-coverage.test.ts` fails until it is.
- *
- * A step that cannot be said as "move this column" is a named settlement the adapter
- * implements — named, not squeezed into a format that would only pretend to describe it. The
- * search index is not in here: its triggers follow every row the plan moves.
- */
+// A merge's table walk as data, run by `db/contact-merge.ts`; `db/merge-plan-coverage.test.ts` fails until a new person column is listed.
 
 import { phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import type { Visibility } from '../../access/visibility';
 
-/**
- * - `cannot-collide`: nothing keys on this column, or a settlement before it has cleared every
- *   collision; a plain update, which would fail loud if that ever stopped being true.
- * - `survivor-keeps`: the column is part of a key, so the survivor may already have the row.
- *   Theirs stays; the merged record's copy is left behind and goes with that record.
- */
+/** `cannot-collide`: nothing keys on the column, a plain update; `survivor-keeps`: part of a key, the survivor's row stays. */
 export type MergeConflictRule = 'cannot-collide' | 'survivor-keeps';
 
-/** The steps the adapter implements by name, each on the table it settles. */
 export type MergeSettlement =
 	/** A cut the merged record wears becomes a photo of its own before its photos move. */
 	| 'turn-merged-cuts'
-	/**
-	 * The survivor stands in for the merged record among each entry's people; two entries by
-	 * the same member about the same people that day become one, both bodies kept.
-	 */
+	/** The survivor stands in among each entry's people; two same-day entries by one member about the same people merge. */
 	| 'move-journal-subjects'
-	/**
-	 * A link to a third person lands in stored order (`merge-links.ts`): one the survivor
-	 * already has folds into theirs, a symmetric one is re-sorted.
-	 */
+	/** A link to a third person lands in stored order (`merge-links.ts`). */
 	| 'move-links-in-stored-order'
-	/**
-	 * A link that ran between the two would run from the survivor to themselves, which the table
-	 * refuses; it goes before either end is repointed.
-	 */
+	/** A link between the two would point at the survivor themselves, which the table refuses; it goes first. */
 	| 'drop-links-between-the-two'
 	/** A membership of a circle the survivor is already in; nothing keys on it, so drop it. */
 	| 'drop-memberships-survivor-has'
-	/**
-	 * An interaction about one of the two that had the other along is, once both moved, about
-	 * the survivor with the survivor among its people; they go from that list. Runs after the
-	 * interactions and their participants have both been repointed.
-	 */
+	/** Once both moved, the survivor leaves their own interactions' people; runs after interactions and participants are repointed. */
 	| 'drop-survivor-from-own-interactions'
 	/** One open idea per person in a group (ADR-134): the merged record's duplicate leaves it. */
 	| 'unlink-merged-duplicate-group-ideas'
 	/** A gift the one gave the other would come from its own person; it names no giver then. */
 	| 'drop-givers-of-own-gifts'
-	/**
-	 * Once both moved, a person may stand twice among a gift's givers, or beside the first who is
-	 * now the same person, or for their own gift: each is named once and never for themselves.
-	 */
+	/** Once both moved, each giver is named once and never for their own gift. */
 	| 'drop-repeated-co-givers';
 
 export type MergeStep =
@@ -124,11 +92,7 @@ export const MERGE_PLAN: readonly MergeStep[] = [
 	repoint('user', 'self_contact_id', 'cannot-collide')
 ];
 
-/**
- * Columns that name a person but which a merge deliberately does not move. Whatever stays
- * behind is deleted with the merged record by its foreign key, or — without one — simply names
- * a record that is gone.
- */
+/** Person columns a merge deliberately leaves; they go with the merged record by foreign key, or name a record that is gone. */
 export const MERGE_LEAVES_BEHIND: readonly { table: string; column: string; why: string }[] = [
 	{
 		table: 'suggestion_dismissal',
@@ -142,14 +106,7 @@ export const MERGE_LEAVES_BEHIND: readonly { table: string; column: string; why:
 	}
 ];
 
-/**
- * Whether a merge leaves everything written about the two where its readers still see it
- * (docs/dev/02 §2.2). It all follows the survivor, and what hangs off a private person is seen by
- * their owner alone: a shared record merged into a private one would take every note, photo,
- * gift and to-do the household wrote about them out of everyone else's view — and the log of
- * the merge, private like the survivor, would not even tell them. The admin makes the survivor
- * shared first, or merges the other way round.
- */
+/** A merge into a private survivor would hide everything written about a shared record from everyone else (docs/dev/02 §2.2). */
 export function mergeKeepsRecordsInView(keep: Visibility, mergedAway: Visibility): boolean {
 	return !(keep === 'private' && mergedAway === 'shared');
 }

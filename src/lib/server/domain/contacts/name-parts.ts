@@ -8,11 +8,7 @@ import { EmptyContactNameError } from './profile';
 import type { Contact } from './contacts';
 import { clearsNoLastName } from '../../../surnames/review';
 
-/*
- * Changing the parts of a person's name after they were added (docs/dev/02 §2.2, §2.2.4.4,
- * ADR-106). Every path goes through `withNameParts`, so the shown name follows its parts the
- * same way wherever they change.
- */
+// Every name change goes through `withNameParts`, so the shown name follows its parts alike (ADR-106).
 
 /** One person's name as it is written back, with the moment it changed. */
 export interface NameWrite extends StoredName {
@@ -31,11 +27,7 @@ export function noLastNameAfter(lastName: string | null): Pick<NameWrite, 'witho
 /** The port the name use-cases write through (docs/dev/08 §8.3). */
 export interface NameRepository {
 	findByIdVisibleTo(viewer: Viewer, id: string): Promise<Contact | null>;
-	/**
-	 * Write every name of `writes` and, when given, the log entry, in **one** transaction — a
-	 * batch lands whole or not at all. Each write asks visibility again; false, with nothing
-	 * written, when the viewer no longer sees one of them.
-	 */
+	/** Writes all of `writes` and the log entry in one transaction; false, with nothing written, if one is no longer visible. */
 	writeNames(
 		viewer: Viewer,
 		writes: readonly NameWrite[],
@@ -63,13 +55,7 @@ export interface NamePartsEdit {
 	keepFormerName: boolean;
 }
 
-/**
- * Write the whole name from the profile's one editor — the only way to rename someone by hand.
- * Emptying every part is allowed while a shown name stands; with no parts and no shown name the
- * edit is refused (`EmptyContactNameError`), since nobody may end up without a name. Returns
- * false when the person is not visible to the viewer, so the route answers 404 as for a
- * missing one.
- */
+/** The profile's name editor, the only hand rename; refuses no parts and no shown name; false when not visible. */
 export async function editNameParts(
 	deps: NameDeps,
 	viewer: Viewer,

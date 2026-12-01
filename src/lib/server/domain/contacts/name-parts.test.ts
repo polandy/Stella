@@ -4,13 +4,6 @@ import { editNameParts, type NameRepository, type NameWrite } from './name-parts
 import { EmptyContactNameError } from './profile';
 import type { ActivityOf } from '../activity/activity';
 
-/*
- * Editing a person's name parts on their profile (docs/dev/02 §2.2, ADR-106): first
- * name, last name and nickname, which until now could only be given when the person was added.
- * The shown name follows the parts when the parts made it, and a changed last name may be kept
- * as the former one.
- */
-
 const NOW = 1_700_000_000_000;
 const viewer = { id: 'user-1', householdId: 'household-1' };
 
@@ -255,10 +248,7 @@ describe('editNameParts', () => {
 		expect(await editNameParts(f.deps, viewer, 'thomas', parts, 'de')).toBe(false);
 	});
 
-	/*
-	 * *Shown as* is in the same editor (docs/dev/02 §2.2): while it follows the parts it is made
-	 * again from them; once a member types their own, that is what is stored.
-	 */
+	// While *Shown as* follows the parts it is made again; once typed, that is stored.
 	it('makes a following shown name again from the new parts when it comes back untouched', async () => {
 		const f = fakeNames({ ...thomas, displayName: 'Thomas Meier', lastName: 'Meier' });
 
@@ -368,10 +358,7 @@ describe('editNameParts', () => {
 		expect(f.batches).toEqual([]);
 	});
 
-	/*
-	 * Home is told (docs/dev/02 §2.11): one line per save that changes the name, no more visible than
-	 * the person.
-	 */
+	// One Home line per save that changes the name, no more visible than the person.
 	it('tells the household nothing when the save changed nothing', async () => {
 		const f = fakeNames({ ...thomas, displayName: 'Thomas Brunner', lastName: 'Brunner' });
 
@@ -421,10 +408,6 @@ describe('editNameParts', () => {
 		});
 	});
 
-	/*
-	 * The former name is a part of its own (docs/dev/02 §2.2): typed, cleared, or filled by *Keep …
-	 * as former name*, and never in the shown name.
-	 */
 	it('stores a typed former name, trimmed, and clears an emptied one', async () => {
 		const typed = fakeNames({
 			...thomas,
