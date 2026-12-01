@@ -131,6 +131,23 @@ export const outbox = {
 	},
 
 	/**
+	 * Keep several commands in one write, so an app closed half way keeps all of them or none
+	 * (*Sort it out*'s rows, docs/dev/02 §2.28.1); each is still sent and answered on its own.
+	 */
+	async addAll(commands: readonly JsonCommand[]): Promise<void> {
+		const member = memberId;
+		if (!member) throw new Error('The outbox was used before a member signed in.');
+		const savedAt = Date.now();
+		await apply((list) =>
+			commands.reduce(
+				(items, command) => queue(items, { command, memberId: member, savedAt }),
+				list
+			)
+		);
+		void outbox.send();
+	},
+
+	/**
 	 * Save `command` while Stella is in reach, and wait for what became of it. The command is
 	 * kept first, so a save cut off half way is never lost; a refused one leaves the device, as
 	 * the form still holds what was typed.

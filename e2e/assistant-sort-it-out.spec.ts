@@ -47,10 +47,14 @@ async function sortOnHome(page: Page, text: string): Promise<void> {
 	await expect(proposals(page)).toBeVisible();
 }
 
-/** Saves and waits for the composer to empty, the moment taken. */
+/**
+ * Saves and waits for *Moment saved*: it is told once the rows are kept on the device, so a page
+ * loaded afterwards cannot cut their keeping short.
+ */
 async function takeAll(page: Page): Promise<void> {
 	await expect(primary(page)).toHaveText(/^\s*Take all/);
 	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
 	await expect(proposals(page)).toHaveCount(0);
 	await expect(field(page)).toHaveValue('');
 }
