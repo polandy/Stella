@@ -5,11 +5,6 @@ import { englishWording } from './monica/wording.fixture';
 import type { ImportPlan } from './monica/plan';
 import { MonicaJsonError } from './monica/json-export';
 
-/*
- * The import use-cases (docs/dev/02 §2.16): a preview plans without writing, an apply hands that
- * same plan to the repository in one go. The plan itself is `monica/plan.test.ts`'s.
- */
-
 const VCARD = ['BEGIN:VCARD', 'VERSION:4.0', 'UID:u1', 'FN:Severin Hauenstein', 'END:VCARD'].join(
 	'\r\n'
 );

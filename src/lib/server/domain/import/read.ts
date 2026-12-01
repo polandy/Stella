@@ -5,12 +5,7 @@ import type { ImportSource } from './source';
 import { parseSqlDump } from './monica/sql-dump';
 import { readVCard, VCardError } from './vcard';
 
-/*
- * Which accepted export an uploaded file is, and reading it whichever it is (docs/dev/02 §2.16).
- * The wizard is the same for all three, so the format is worked out from the file rather than
- * asked for, and each says what it is in its first characters: Monica writes JSON as one
- * object, a vCard opens with BEGIN:VCARD, and `mariadb-dump` writes SQL statements.
- */
+// The format is read from the file, not asked for: Monica's JSON is one object, a vCard opens with BEGIN:VCARD, a dump with SQL statements.
 
 /** The format a file is, decided by its first meaningful characters. */
 export function detectImportFormat(text: string): ImportSource {
@@ -20,10 +15,7 @@ export function detectImportFormat(text: string): ImportSource {
 	return 'sql';
 }
 
-/**
- * A contacts CSV — Google Contacts offers its own first, Outlook's opens alike: a header row of
- * comma-separated column names. A dump's first line is a comment or a statement, never that.
- */
+/** A contacts CSV (Google's or Outlook's): a header row of comma-separated column names, which a dump's first line never is. */
 const CSV_HEADER = /^[^,\n]*name[^,\n]*(,[^,\n]*){2,}$/i;
 
 const looksLikeContactsCsv = (text: string): boolean =>

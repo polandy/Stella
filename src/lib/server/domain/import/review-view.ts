@@ -14,12 +14,7 @@ import type {
 	SkippedCard
 } from './source-links';
 
-/*
- * What the wizard's review step reads (docs/dev/02 §2.16): the cards that need an answer with who
- * each may be, a search for someone else, whose photo a reviewed card's picture becomes, and
- * the skipped cards with their *Ask again*. Every person here comes from `matchablePeople`, so
- * the member only ever sees people they may browse.
- */
+// Every person here comes from `matchablePeople`, so the member only ever sees people they may browse.
 
 export interface ReviewViewDeps {
 	sources: ContactSourceRepository;
@@ -107,11 +102,7 @@ export async function findForReview(
 		.map((p) => candidateOf(card, p, []));
 }
 
-/**
- * Whose photo a picture of a reviewed card becomes, from the answer remembered for it: a new
- * person's own, or the picture as the photo of the person the card was linked to — their
- * avatar only when they had none. Null when the card was skipped or never answered.
- */
+/** Whose photo a reviewed card's picture becomes, from the remembered answer (avatar only if they had none); null when skipped or never answered. */
 export async function reviewedPhotoTarget(
 	deps: ReviewViewDeps,
 	viewer: Viewer,

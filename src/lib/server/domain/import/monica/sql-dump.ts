@@ -1,12 +1,6 @@
 import { TranslatableError } from '../../../../i18n/translatable';
 import { phrase, type Phrase } from '../../../../i18n/phrase';
-/*
- * A minimal reader for `mariadb-dump` / `mysqldump` output (docs/dev/02 §2.16, "SQL dump").
- * It recovers each table's rows keyed by column name and nothing else: `CREATE TABLE` gives
- * the column order, `INSERT INTO … VALUES` gives the data. It is deliberately not an SQL
- * parser — a dump is a flat, regular text, and reading only what the mapping needs keeps
- * this pure, dependency-free and easy to test with a hand-written fixture.
- */
+// Deliberately not an SQL parser: `CREATE TABLE` gives the column order and `INSERT INTO … VALUES` the data, all the mapping needs.
 
 /** A cell as it appears in a dump: text, a number, or NULL. */
 export type SqlValue = string | number | null;
@@ -45,10 +39,7 @@ const ESCAPES: Record<string, string> = {
 	'\\': '\\'
 };
 
-/**
- * Read the tuples of one INSERT statement starting at `start` (just after `VALUES`).
- * Returns the tuples and the index just past the terminating `;`.
- */
+/** Read the tuples of one INSERT from `start` (just after `VALUES`); returns them and the index past the closing `;`. */
 function readTuples(
 	text: string,
 	start: number,

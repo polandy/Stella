@@ -29,12 +29,7 @@ import { detectSource, ownCategories } from './vcard-source';
 
 export { VCardError } from './vcard-lines';
 
-/*
- * Reading a vCard into the importer's typed view (docs/dev/02 §2.16). A vCard is the one accepted
- * source Monica did not write: contacts only — no relationships, no activities, no journal —
- * so it fills the same view sparsely and the mapping downstream is unchanged. The format
- * itself is read in `vcard-lines.ts`.
- */
+// A vCard is contacts only, so it fills the same view sparsely and the mapping downstream is unchanged.
 
 /** The field types a vCard can produce; Monica's own numeric ids have no meaning here. */
 const FIELD_TYPES: MonicaContactFieldType[] = [
@@ -46,11 +41,7 @@ const FIELD_TYPES: MonicaContactFieldType[] = [
 /** vCard's three gender codes; the mapping turns them into Stella's free text. */
 const GENDER_CODES = ['M', 'F', 'O'];
 
-/**
- * What a source id may be made of. It ends up in `/contacts/<id>` and `/media/<id>`, so a UID
- * carrying a slash, a hash or a query mark is not usable as one — such a card is keyed by its
- * contents instead, exactly like a card with no UID at all.
- */
+/** A source id ends up in `/contacts/<id>` and `/media/<id>`; a card whose UID is not URL-safe is keyed by its contents instead. */
 const URL_SAFE_ID = /^[A-Za-z0-9._~:@+-]+$/;
 
 /** Read a vCard file into the typed view the mapping works on. Pure; see the module comment. */
@@ -72,13 +63,10 @@ export function readVCard(text: string): SourceExport {
 		const all = (name: string) => card.filter((p) => p.name === name);
 
 		const uid = orNull(first('UID')?.raw)?.replace(/^urn:uuid:/i, '');
-		// Without a usable UID the card must still get a *stable* id, and its position is not
-		// one: two address books would then collide and the second one's people be dropped as
-		// duplicates.
+		// Without a usable UID the id must still be stable; a positional one would make two address books collide.
 		const ownId =
 			uid !== undefined && URL_SAFE_ID.test(uid) ? uid : `card-${cardFingerprint(card)}`;
-		// A contact saved twice is two identical cards; the review asks about each, so each
-		// becomes its own person rather than the second silently folding into the first.
+		// A contact saved twice becomes two people, since the review asks about each card.
 		const count = (seenIds.get(ownId) ?? 0) + 1;
 		seenIds.set(ownId, count);
 		const id = count === 1 ? ownId : `${ownId}~${count}`;
@@ -190,8 +178,7 @@ export function readVCard(text: string): SourceExport {
 		});
 	});
 
-	// A tag is its name, and the id has to say so: numbering them per file made the id mean
-	// "the first tag in whichever file this was", which two address books cannot both be.
+	// A tag's id is its name: a per-file number cannot hold across two address books.
 	const tags: MonicaTag[] = [...tagContacts.entries()].map(([name, contactIds]) => ({
 		id: `tag-${fingerprint(name)}`,
 		name,

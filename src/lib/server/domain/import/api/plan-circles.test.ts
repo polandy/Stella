@@ -4,11 +4,7 @@ import type { ApiImportProblem } from './plan';
 import { planCircles } from './plan-circles';
 import { context, doc, knownCircle, ME, NOW, SOURCE } from './plan.fixture';
 
-/*
- * The circles of an API import, planned on their own (docs/dev/02 §2.16.1). The whole planner's
- * tests (`plan.test.ts`, `plan-circle-changes.test.ts`) cover moves, loops and periods; these
- * pin what a circle entry becomes and the refusals only a circle can raise.
- */
+// What a circle entry becomes and the refusals only a circle can raise; moves, loops and periods are in `plan.test.ts`.
 
 const KITA_ID = `api~${SOURCE}~c~kita`;
 

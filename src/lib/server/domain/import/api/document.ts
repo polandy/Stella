@@ -2,17 +2,7 @@ import type { Visibility } from '../../../access/visibility';
 import type { CircleKind } from '../../circles/circles';
 import type { ContactFieldKind } from '../../../../people/contact-fields';
 
-/*
- * The document the import API accepts (docs/dev/02 §2.16.1), as the domain reads it once the edge
- * has validated its shape. It is written by another program — a script, an agent reading a
- * class list — so it names people by **refs** it chose itself and never by row ids it would have
- * to invent. A ref is local to the document; together with `source` it becomes the stable id of
- * what it creates, which is what makes sending the same document twice a no-op.
- *
- * Someone already in Stella is named by their id instead (`existingId`), found beforehand
- * through the search endpoint. That is the whole answer to duplicates: the API never guesses
- * that two people with the same name are one, it only points out that they might be.
- */
+// People are named by refs the sender chose; `source` plus a ref is the stable id, so re-sending is a no-op, and the API never decides two names are one person.
 
 /** One way to reach somebody, as the profile lists it. */
 export interface ApiContactField {
@@ -21,10 +11,7 @@ export interface ApiContactField {
 	label: string | null;
 }
 
-/**
- * Living with somebody else the document names, by their ref: in place of typing their address
- * again, the person moves into their home (docs/dev/02 §2.2, *A shared home*).
- */
+/** Moving in with somebody the document names, in place of typing their address again (docs/dev/02 §2.2). */
 export interface ApiHome {
 	with: string;
 }
@@ -43,11 +30,7 @@ export interface ApiNewPerson {
 	home?: ApiHome;
 }
 
-/**
- * A person already in Stella, given a ref so the document can link to them. Their `fields` only
- * ever add to what the person has — a class list completing a child's address — and never
- * change or remove a field.
- */
+/** Someone already in Stella; their `fields` only ever add, never change or remove one. */
 export interface ApiExistingPerson {
 	ref: string;
 	existingId: string;
@@ -98,11 +81,7 @@ export interface ApiCircleDetails {
 	parent: string | null;
 }
 
-/**
- * A circle already in Stella, so the document can add members to it and change its details.
- * `details` holds only what the entry names — a detail left out stays as it is, and `null`
- * clears one that may be empty.
- */
+/** `details` holds only what the entry names: one left out stays, `null` clears one that may be empty. */
 export interface ApiExistingCircle {
 	ref: string;
 	existingId: string;
@@ -131,11 +110,7 @@ export const isExistingPerson = (person: ApiPerson): person is ApiExistingPerson
 export const isExistingCircle = (circle: ApiCircle): circle is ApiExistingCircle =>
 	'existingId' in circle;
 
-/*
- * The ids a document's records are stored under. Readable on purpose — a person's page URL
- * says which import they came from — and joined with `~`, which is unreserved in a URL and so
- * survives being a path segment (the reason the vCard import uses it too, docs/dev/04 §4.9).
- */
+// Readable ids joined with `~`, unreserved in a URL, so they survive as a path segment (like the vCard import's).
 const ID_SEPARATOR = '~';
 const ID_PREFIX = 'api';
 

@@ -2,10 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { BUILT_IN_RELATIONSHIP_TYPES } from '../../relationships/built-in-types';
 import { builtInReplacingImportedType } from './relationship-types';
 
-/*
- * An older Monica import created its own *Cousin of* and *Uncle/aunt of*; Stella has both
- * built in now, so Settings offers to fold each into the built-in (docs/user/monica-mapping.md).
- */
+// An older import created its own *Cousin of* and *Uncle/aunt of*; Stella has both built in now.
 
 describe('builtInReplacingImportedType', () => {
 	it('names the built-in that replaces a type an older import created', () => {

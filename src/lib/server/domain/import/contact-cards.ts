@@ -22,11 +22,7 @@ import {
 } from './vcard-lines';
 import { detectSource, ownCategories, type VCardSource } from './vcard-source';
 
-/*
- * A vCard read for the matching review (docs/dev/02 §2.16.2): each card
- * as the facts the review compares, under a key that stays the same from one export of the
- * address book to the next. A new person is still created through `readVCard` and the mapping.
- */
+// Each card as the facts the review compares, under a key stable across exports; new people still go through `readVCard`.
 
 export interface ContactCards {
 	source: VCardSource;
@@ -41,10 +37,7 @@ const KNOWN_TYPES: Record<string, KnownLabel> = { HOME: 'home', WORK: 'work', CE
 /** Google's photo URL carries the contact's id, the one thing about a Google card that lasts. */
 const GOOGLE_CONTACT_ID = /googleusercontent\.com\/contacts\/([^/?#=]+)/i;
 
-/**
- * Properties that change on every save without saying anything new; a card that differs only
- * in these is not a changed card.
- */
+/** Properties that change on every save; a card differing only in these is not changed. */
 const STAMPS = ['REV', 'PRODID'];
 
 /** A custom label (`itemN.X-ABLabel`) wins; else the first type Stella has a label for. */
@@ -97,11 +90,7 @@ function birthdayOf(property: Property | undefined): PartialDate | null {
 	return partialDateOfDay(day.isYearUnknown ? `--${day.date.slice(5)}` : day.date);
 }
 
-/**
- * The card's key: its UID, else Google's contact id from its photo, else its folded name and
- * first email or number — so a renamed Google contact without a picture is new next time,
- * and matches its person strongly by that email or number (§1.4).
- */
+/** UID, else Google's id from the photo, else folded name and first email or number: a renamed picture-less Google contact is new next time but matches strongly. */
 function keyOf(card: Property[], incoming: Omit<IncomingCard, 'key' | 'hash'>): string {
 	const uid = orNull(card.find((p) => p.name === 'UID')?.raw)?.replace(/^urn:uuid:/i, '');
 	if (uid) return uid;

@@ -3,15 +3,7 @@ import { TranslatableError } from '../../../i18n/translatable';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import type { MonicaPhoto } from './monica/monica-export';
 
-/*
- * The vCard format itself (RFC 6350 for 4.0, RFC 2426 for 3.0, and 2.1's quoted-printable):
- * cards, content lines, escapes. Both readers stand on it — `readVCard` for a fresh import,
- * `readContactCards` for the matching review (docs/dev/02 §2.16).
- *
- * Hand-rolled rather than pulled from a package: the subset a contacts export uses is small
- * and stable, and every published parser brings a dependency far larger than the two dozen
- * lines of unfolding and unescaping it saves.
- */
+// Hand-rolled: the subset a contacts export uses is small and stable, and any parser package is far larger than the lines it saves.
 
 /** The file is not a vCard, or a card in it is broken. Carries a message meant for the admin. */
 export class VCardError extends TranslatableError {
@@ -36,12 +28,7 @@ export interface Property {
 	raw: string;
 }
 
-/**
- * Fold continuation lines back into the line they belong to: a line starting with a space or
- * tab continues the one before it, with that one character dropped (RFC 6350 §3.2). vCard 2.1
- * folds a second way — a quoted-printable value breaks with a trailing `=` and continues on a
- * line of its own — so that is joined here too, before anything reads the value.
- */
+/** Join folded lines (RFC 6350 §3.2) and vCard 2.1's quoted-printable soft breaks (`=`) before anything reads a value. */
 export function unfold(text: string): string[] {
 	const lines: string[] = [];
 	const last = () => lines[lines.length - 1] ?? '';
@@ -92,10 +79,7 @@ export function splitEscaped(value: string, separator: string): string[] {
 	return parts;
 }
 
-/**
- * Split a property's name and parameters on `;`. Unlike a value's separators, one inside
- * double quotes is part of the parameter (RFC 6350 §3.3) — `TYPE="home;postal"` is one type.
- */
+/** Split name and parameters on `;`, except inside double quotes (RFC 6350 §3.3): `TYPE="home;postal"` is one type. */
 function splitParams(head: string): string[] {
 	const parts: string[] = [];
 	let current = '';
@@ -188,11 +172,7 @@ export function splitCards(text: string): Property[][] {
 	return cards;
 }
 
-/**
- * A short, stable, URL-safe fingerprint of a string. Two 32-bit FNV-1a rounds rather than a
- * digest: this has to be synchronous and dependency-free, and 64 bits is far more than an
- * address book needs to keep two records apart.
- */
+/** Two 32-bit FNV-1a rounds rather than a digest: this must be synchronous and dependency-free, and 64 bits is plenty. */
 export function fingerprint(text: string): string {
 	const round = (seed: number) => {
 		let hash = seed;
@@ -213,11 +193,7 @@ export const orNull = (value: string | undefined): string | null => {
 	return trimmed.length > 0 ? trimmed : null;
 };
 
-/**
- * The card's name parts: structured `N` first, the formatted `FN` when that is all there is.
- * A card naming nobody takes its company, else its email, else its number: Google keeps
- * contacts that are only that, and one of them must not stop the other few hundred.
- */
+/** Structured `N` first, else `FN`; a card naming nobody takes its company, email or number, since Google keeps such contacts. */
 export function readName(card: Property[], index: number) {
 	const first = (name: string) => card.find((p) => p.name === name);
 	const structured = first('N') ? splitEscaped(first('N')!.raw, ';').map(unescape) : [];
@@ -235,10 +211,7 @@ export function readName(card: Property[], index: number) {
 	return { firstName, middleName: orNull(structured[2]), lastName, formatted };
 }
 
-/**
- * A vCard date, which may withhold the year (`--0407`). Null when it is free text or a day no
- * calendar has (`1990-13-45`): the card then has no birthday rather than an impossible one.
- */
+/** A vCard date, maybe without a year (`--0407`); null for free text or a day no calendar has. */
 export function parseDay(raw: string): { date: string; isYearUnknown: boolean } | null {
 	const value = raw.trim().split('T')[0]!;
 	const full = /^(\d{4})-?(\d{2})-?(\d{2})$/.exec(value);
@@ -285,8 +258,7 @@ function base64Size(payload: string): number {
 
 /** The picture a card carries, or null when it only points at one somewhere else. */
 export function readPhoto(property: Property, id: string, contactId: string): MonicaPhoto | null {
-	// A data URI is a URI value, and Nextcloud's web app escapes its comma (`base64\,`); the
-	// base64 alphabet has no backslash, so unescaping cannot touch the picture itself.
+	// Nextcloud escapes a data URI's comma (`base64\,`); base64 has no backslash, so unescaping cannot touch the picture.
 	const value = unescape(property.raw.trim());
 	if (value.startsWith('data:')) {
 		const mime = /^data:([^;,]+)/.exec(value)?.[1] ?? 'image/jpeg';

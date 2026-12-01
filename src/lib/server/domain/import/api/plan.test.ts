@@ -19,11 +19,6 @@ import {
 	SOURCE
 } from './plan.fixture';
 
-/*
- * The import API's planner (docs/dev/02 §2.16.1): a document plus what the household already has,
- * in; the rows to write and what to say about them, out. Pure, so every case here is a value.
- */
-
 describe('people', () => {
 	it('creates each new person under an id made of the source and their ref', () => {
 		const plan = planned(doc({ people: [person('anna', { birthDate: '2019-06-23' })] }));

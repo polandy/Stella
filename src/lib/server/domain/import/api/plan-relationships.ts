@@ -13,11 +13,7 @@ import type { NewRelationship, RelationshipType } from '../../relationships/rela
 import { relationshipIdFor, type ApiImportDocument } from './document';
 import type { ApiImportContext, ApiImportProblem } from './plan';
 
-/*
- * The relationships half of an API import plan (docs/dev/02 §2.16.1). Each link passes the same
- * guardrails as one entered by hand — duplicate, contradiction, exclusion — measured against
- * the household's links and the ones accepted earlier in the same document.
- */
+// Each link passes the same guardrails as one entered by hand, against the household's links and those accepted earlier in the document.
 
 /** A link on record or accepted earlier in the document, as the guardrails read it. */
 interface Link {
@@ -84,8 +80,7 @@ export function planRelationships(
 	problems: ApiImportProblem[]
 ) {
 	const typeById = new Map(context.types.map((t) => [t.id, t]));
-	// A built-in wins a key the household happens to reuse: the built-ins are what the
-	// guardrails and the kinship engine know by key.
+	// A built-in wins a key the household reuses: the guardrails and the kinship engine know built-ins by key.
 	const typeByKey = new Map<string, RelationshipType>();
 	for (const type of context.types) {
 		const held = typeByKey.get(type.key);

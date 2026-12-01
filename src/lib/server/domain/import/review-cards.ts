@@ -10,12 +10,6 @@ import type { ImportWording } from './monica/plan';
 import { fieldLabelText } from './monica/plan-fields';
 import type { RememberedAnswer } from './source-links';
 
-/*
- * The pure half of the matching review (docs/dev/02 §2.16): which cards of an export still need an
- * answer, and what *Same person* writes onto the person. No I/O; the use-case reads the answers
- * and people, and the writer applies the result in one transaction.
- */
-
 /** A card the member is asked about, with who it may be. */
 export interface CardToReview {
 	card: IncomingCard;
@@ -27,11 +21,7 @@ export interface CardToReview {
 const ORDER: Record<CardMatch['kind'], number> = { strong: 0, weak: 1, several: 2, none: 3 };
 const rank = (r: CardToReview) => (r.linkedTo ? 0 : ORDER[r.match.kind]);
 
-/**
- * The cards that need an answer: new ones and linked ones that changed since. A skipped card,
- * an unchanged linked one and one linked to somebody out of the member's reach are left alone.
- * The sure ones come first, so the member can confirm them in one go.
- */
+/** New cards and linked ones changed since; skipped, unchanged and out-of-reach ones are left alone, and sure ones come first to confirm in one go. */
 export function cardsToReview(
 	cards: readonly IncomingCard[],
 	remembered: ReadonlyMap<string, RememberedAnswer>,
@@ -82,10 +72,7 @@ export interface CompletionContext {
 	locale: Locale;
 }
 
-/**
- * What the card gives the person: what they are missing, and the card's side of each conflict
- * named in `takeCard` — of one that exists; a stale choice for a conflict that is gone is ignored.
- */
+/** What the person lacks, plus the card's side of each conflict named in `takeCard`; a stale choice for a conflict that is gone is ignored. */
 export function completionOf(
 	card: IncomingCard,
 	person: StellaPerson,
@@ -151,8 +138,7 @@ export function completionOf(
 		}
 	}
 
-	// A name part goes through the one rule every name change follows, so a shown name the parts
-	// made follows them and one a member chose stays (docs/dev/02 §2.2).
+	// Name parts go through the rule every name change follows, so a chosen shown name stays (docs/dev/02 §2.2).
 	if (Object.keys(names).length > 0) {
 		Object.assign(completion.set, withNameParts(person, names, ctx.locale));
 	}

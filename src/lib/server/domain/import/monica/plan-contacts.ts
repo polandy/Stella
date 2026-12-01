@@ -6,11 +6,6 @@ import type { MonicaContact, MonicaId, MonicaSpecialDate, SourceExport } from '.
 import type { ImportedContact, ImportedPhoto, ImportWording, MonicaPlanContext } from './plan';
 import { orNull } from './text';
 
-/*
- * The Monica contacts that were not deleted there, with the tags on them and their photos
- * (docs/dev/02 §2.16, docs/user/monica-mapping.md).
- */
-
 /** Monica's gender codes → Stella's gender. "Prefer not to say" stays empty. */
 const GENDER: Record<string, Gender> = { M: 'male', F: 'female' };
 

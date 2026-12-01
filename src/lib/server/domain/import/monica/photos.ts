@@ -3,12 +3,7 @@ import type { Clock } from '../../../clock';
 import type { MediaStore, PhotoRepository } from '../../media/avatars';
 import { validateImageUpload, validateTakenAt, type ImageUpload } from '../../media/journal-photos';
 
-/*
- * Photos of a Monica import (docs/dev/02 §2.16). The dump only names the files; their bytes are
- * picked from Monica's storage folder in the browser, downscaled there like every other
- * upload (docs/dev/04: no native image library on the server), and sent one by one. Each lands
- * under the plan's stable photo id, so a retried upload is a no-op rather than a duplicate.
- */
+// The dump only names the files; the browser picks and downscales them (no image library on the server), and each lands under the plan's stable photo id, so a retry is a no-op.
 
 export interface ImportedPhotoDeps {
 	photos: Pick<PhotoRepository, 'exists' | 'insert' | 'setContactAvatar'>;
