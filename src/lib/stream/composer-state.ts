@@ -1,8 +1,4 @@
-import type {
-	JsonCommand,
-	MomentCapturePayload,
-	MomentNewPerson
-} from '#lib/commands/commands.js';
+import type { JsonCommand, MomentCapturePayload, MomentNewPerson } from '#lib/commands/commands.js';
 import type { LibraryPhoto } from '#lib/immich/library.js';
 import { pickedTokens } from '#lib/immich/library-pick.js';
 import type { MentionAudience } from '#lib/mentions/audience.js';
