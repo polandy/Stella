@@ -27,7 +27,7 @@ export function trackMotion(cy: Core): Motion {
 	const container = cy.container();
 	const setLayoutState = (state: string) => container?.setAttribute(LAYOUT_STATE_ATTRIBUTE, state);
 
-	// Every running layout, stopped at teardown: a layout survives `destroy` and would throw on the gone renderer.
+	// A Set, as a tidy-up can overlap the opening layout; stopped at teardown, since a layout survives `destroy`.
 	const running = new Set<Layouts>();
 	// Animations from an expand still under way; positions move until they end.
 	let moving = 0;

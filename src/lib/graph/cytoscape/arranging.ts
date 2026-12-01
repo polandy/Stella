@@ -19,7 +19,7 @@ function forceLayout({ edgeLength, repulsion }: Spacing) {
 	return {
 		name: 'cose',
 		animate: false,
-		randomize: false,
+		randomize: false, // start from current positions
 		fit: false,
 		nodeRepulsion: () => repulsion,
 		// A tucked line ties its member at a longer reach, so the group's block stands clear (docs/dev/02 §2.7).

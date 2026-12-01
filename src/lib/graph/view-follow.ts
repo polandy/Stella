@@ -38,7 +38,7 @@ const empty = (size: ViewSize) => size.width <= 0 || size.height <= 0;
 const outgrown = (state: ViewFollow, size: ViewSize) =>
 	state.framedFor !== null && !empty(size) && !sameSize(state.framedFor, size);
 
-/** After a full-screen change the map frames for each new size measured, before or after the report; moving the view stops it. */
+/** After a full-screen change, frames for each new size measured; resizes can be no-ops or come in two steps, hence `framedFor`. */
 export function followView(
 	state: ViewFollow,
 	event: ViewEvent
