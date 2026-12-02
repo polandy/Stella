@@ -37,7 +37,7 @@ import { translator } from '#lib/server/i18n/say.js';
 import type { Translate } from '#lib/i18n/translate.js';
 import type { Actions, PageServerLoad } from './$types';
 
-// The household-wide review (docs/dev/02 §2.4.1, docs/dev/04 ADR-010), not admin-only: totals come from `reviewPage` before the slice and describe the household, only range and `matched` follow the search; scoped to the viewer's graph, so nobody hears of a person they may not see.
+// The household-wide review (docs/dev/02 §2.4.1, docs/dev/04 ADR-010), not admin-only, as any member may take a declined claim back (docs/dev/03 §3.9): totals come from `reviewPage` before the slice and describe the household, only range and `matched` follow the search; scoped to the viewer's graph, so nobody hears of a person they may not see.
 
 /** A suggestion whose reason has stopped waiting for a language and become a said sentence. */
 type SaidSuggestion = Omit<ProposedLink, 'reason'> & { reason: Segment[] };
