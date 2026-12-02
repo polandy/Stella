@@ -2,16 +2,9 @@ import type { ImmichMemoryPhoto, ImmichMemoryYear } from '#lib/immich/on-this-da
 import { MEMORY_STRIP_CAP } from './memories';
 import type { MemoryYearView } from './view';
 
-/*
- * Immich's photos of the day beside Stella's own (docs/dev/02 §2.12.1). They arrive after the page is
- * drawn, so Home's band and the page fold them into what the server already gave: the gallery's
- * photos first, then Immich's, newest year first.
- */
+// They arrive after the page is drawn, so they fold into what the server gave: gallery first, then Immich, newest year first (docs/dev/02 §2.12.1).
 
-/**
- * The Immich photos Home's one row has room for after `galleryShown` of the gallery's, and
- * whether Immich holds more than that — then the band's *More* links to the page.
- */
+/** After `galleryShown` of the gallery's; if Immich holds more, the band's *More* links to the page. */
 export function immichStrip(
 	galleryShown: number,
 	years: readonly ImmichMemoryYear[]
@@ -44,11 +37,7 @@ export function memoryCardsWithImmich(
 		.sort((a, b) => b.year - a.year);
 }
 
-/**
- * `years` with `next` below the shown photos of `year` — *Show more* on the page. An empty page
- * means Immich lost photos since it counted them, so what is shown becomes the total: no
- * *Show more* that brings nothing.
- */
+/** An empty page means Immich lost photos since counting, so what is shown becomes the total: no *Show more* that brings nothing. */
 export function withNextPage(
 	years: readonly ImmichMemoryYear[],
 	year: number,

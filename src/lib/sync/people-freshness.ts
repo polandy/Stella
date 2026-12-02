@@ -1,10 +1,4 @@
-/*
- * The app shell sends the people the viewer may see once, and every picker reads that list
- * rather than a copy in each page's data (docs/dev/04 §4.9). A client-side navigation does not
- * reload the shell, so after one the stamp of what the server would send now is asked for —
- * a few bytes — and the list is reloaded only when it differs: someone added, renamed,
- * archived or made private in the meantime, by anyone in the household.
- */
+// A client-side navigation does not reload the shell, so the stamp is asked for and the list reloaded only when it differs (docs/dev/04 §4.9).
 
 export interface PeopleFreshnessDeps {
 	/** The stamp of the list the server would send now. */
@@ -33,11 +27,7 @@ export async function refreshPeopleIfChanged(
 	return 'reloaded';
 }
 
-/**
- * Whether the shell's own data was reloaded since the last look — then the list is as fresh
- * as a stamp could make it, and asking would cost a request to learn nothing. Told apart by
- * identity: a reload hands the layout a new list, a kept shell the same one.
- */
+/** Then asking would cost a request to learn nothing; told apart by identity, as a reload hands a new list. */
 export function shellReloads(initial: unknown) {
 	let lastSeen = initial;
 	return {

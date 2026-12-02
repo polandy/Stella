@@ -1,11 +1,4 @@
-/*
- * What another app shared into Stella (docs/dev/02 §2.18.3), and where it can go. Pure: the share
- * sheet reads it on the device, offline too, and the service worker only hands over the parts.
- *
- * Android is loose about the fields: a browser sharing a page often sends its title as `title`
- * and the address inside `text`, leaving `url` empty. So the link is taken from `url` when it
- * is one, else from the first web address in the text, and the words are what is left.
- */
+// Read on the device, offline too (docs/dev/02 §2.18.3); Android often sends the address inside `text`, so the link is `url` or the first web address in the text.
 
 /** The most photos one share takes; the rest are left out and the sheet says so. */
 export const MAX_SHARED_PHOTOS = 10;
@@ -80,11 +73,7 @@ export function todoTitleFrom(shared: SharedWords): string {
 	return [shared.words.replace(/\s+/g, ' ').trim(), shared.link].filter(Boolean).join(' ');
 }
 
-/**
- * The targets a share can go to, the one picked at first leading. Every target but the
- * profile photo waits in the outbox when Stella cannot be reached (docs/dev/02 §2.18.1); a profile
- * photo is cropped and sent at once, so it needs the connection.
- */
+/** The picked one leading; all but the profile photo wait in the outbox when Stella is unreachable, a profile photo needs the connection (docs/dev/02 §2.18.1). */
 export function choicesFor(shared: Shared, { reachable }: { reachable: boolean }): ShareChoice[] {
 	switch (shared.kind) {
 		case 'words':

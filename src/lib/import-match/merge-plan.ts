@@ -3,11 +3,7 @@ import { foldAddress } from '../people/same-address';
 import type { CardField, CardLabel, IncomingCard, StellaPerson } from './card';
 import { foldName, foldText, normaliseEmail, normalisePhone, samePhone } from './normalise';
 
-/*
- * What *Same person* writes (docs/dev/02 §2.16.2): only what the person is
- * missing, compared the API import's way (docs/dev/02 §2.16.1, *Fields complete, never change*).
- * A differing birthday or name is asked about; anything else that differs stays out, said so.
- */
+// Only what the person is missing, never a change (docs/dev/02 §2.16.1); a differing birthday or name is asked about, anything else stays out, said so.
 
 export type FieldFactKind = 'email' | 'phone' | 'address' | 'url';
 
@@ -40,8 +36,7 @@ function fieldKeys(kind: FieldFactKind, value: string): string[] {
 
 function missingFields(kind: FieldFactKind, incoming: CardField[], held: string[]): CardField[] {
 	if (kind === 'phone') {
-		// A phone is held when it is the same number or one alike: the same number written
-		// nationally on one side is not a second number.
+		// The same number written nationally on one side is not a second number.
 		const known = held.map(normalisePhone);
 		const added: CardField[] = [];
 		for (const field of incoming) {
@@ -63,10 +58,7 @@ function missingFields(kind: FieldFactKind, incoming: CardField[], held: string[
 	return added;
 }
 
-/**
- * A card's fields of one kind with a value it repeats left out: Google writes a number twice
- * when two of its contacts were merged, and the person should get it once.
- */
+/** Google writes a number twice when two of its contacts were merged; the person gets it once. */
 export const distinctFields = (kind: FieldFactKind, fields: CardField[]): CardField[] =>
 	missingFields(kind, fields, []);
 

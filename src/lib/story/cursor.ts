@@ -1,12 +1,7 @@
 import * as v from 'valibot';
 import type { StoryCursorView } from './item';
 
-/*
- * The wire format of the story cursor (docs/dev/02 §2.23). The client posts back exactly what the
- * previous page handed it, so anything else is refused rather than coerced: a cursor silently
- * read as "from the top" re-serves the whole story, and one read as "finished" truncates it.
- * Both failures look like a rendering glitch and are impossible to diagnose from the screen.
- */
+// Anything else is refused, not coerced: "from the top" re-serves the story, "finished" truncates it, both undiagnosable on screen (docs/dev/02 §2.23).
 
 const PointSchema = v.object({
 	day: v.pipe(v.string(), v.minLength(1)),
@@ -16,12 +11,7 @@ const PointSchema = v.object({
 /** A source resumes at the top, after a point, or not at all. */
 const ResumeSchema = v.union([v.literal('top'), v.literal('finished'), PointSchema]);
 
-/*
- * Every source is required, gifts, to-dos and done outing ideas included (docs/dev/02 §2.25–§2.27): a page opened
- * before a source joined the story posts a cursor without it, and reading that as "from the
- * top" or "finished" would repeat or drop its items. It is refused, and the page's *Show
- * earlier* says so; a reload hands it a whole cursor.
- */
+// Every source required: a cursor from a page older than a source is refused (*Show earlier* says so) rather than repeating or dropping its items.
 const CursorSchema = v.object({
 	journal: ResumeSchema,
 	interactions: ResumeSchema,

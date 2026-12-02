@@ -1,9 +1,6 @@
 import type { InteractionKind } from '#lib/story/interaction-kinds.js';
 
-/*
- * *On this day* rows as the band and the page show them (docs/dev/02 §2.12.1) — the shape the server
- * hands the components, so neither needs the server's types.
- */
+// The shape the server hands the components, so neither needs the server's types.
 
 /** Someone a memory is about, with what their face needs. */
 export interface MemoryPerson {

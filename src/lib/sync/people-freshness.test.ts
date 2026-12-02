@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { refreshPeopleIfChanged, shellReloads } from './people-freshness';
 
-/*
- * The shell's list of people stays as fresh as a page's own copy would be (docs/dev/04 §4.9):
- * after a navigation the stamp of what the server would send now is compared with the one the
- * list came with, and only a difference reloads it.
- */
-
 function harness(answer: () => Promise<string>) {
 	const reloads: string[] = [];
 	return {
@@ -42,11 +36,7 @@ describe('refreshPeopleIfChanged', () => {
 	});
 });
 
-/*
- * A form submit or an invalidation reloads the shell's own data in the same navigation; asking
- * for the stamp afterwards only confirms what was just read. The list's identity says which
- * happened: a reloaded shell is handed a new list, a kept one the very same.
- */
+// A reloaded shell is handed a new list, a kept one the very same, so asking for the stamp after a reload is skipped.
 describe('shellReloads', () => {
 	it('says a navigation that kept the shell needs the check', () => {
 		const list = [{ id: 'anna' }];

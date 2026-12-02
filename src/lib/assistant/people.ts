@@ -1,12 +1,6 @@
 import { foldName } from '../immich/match';
 
-/*
- * Who a proposal is about (docs/dev/02 §2.28.3). The model names a person by the short ref the
- * prompt gave it and by the name it read; neither is trusted unchecked. A ref counts only when
- * it is someone the member may see and the name it came with fits them; otherwise Stella matches
- * the name itself, and a name that fits nobody or several stays open for the member to settle.
- * Pure and client-safe.
- */
+// A ref counts only for someone the member may see whose name fits; else Stella matches the name, and none or several stays open for the member (docs/dev/02 §2.28.3).
 
 /** A person the member may see, with the names they can be called by. */
 export interface NameablePerson {
@@ -53,11 +47,7 @@ export function isCalled(person: NameablePerson, said: string): boolean {
 	return folded !== '' && namesOf(person).has(folded);
 }
 
-/**
- * Who `said` (with the model's `ref`, if any) is. `refs` maps the prompt's refs to ids;
- * `named` are the people the member already picked in the text, who settle a name that
- * fits them among others.
- */
+/** `refs` maps prompt refs to ids; `named` are people already picked in the text, who settle a name that fits several. */
 export function resolvePerson(
 	people: readonly NameablePerson[],
 	refs: ReadonlyMap<string, string>,

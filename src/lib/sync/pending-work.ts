@@ -1,21 +1,6 @@
-/*
- * What the app is still waiting for, counted in one place (docs/dev/05 §5.7).
- *
- * Saving something that reloads what is on screen — a relationship change and the graph
- * behind it — can take long enough to read as nothing having happened. One store per tab
- * counts that work, and the shell draws a single activity indicator from it, so a section never has
- * to make room for an indicator of its own.
- *
- * A count rather than a flag: two changes that overlap must not let the first one's answer
- * clear the second one's bar. And the count is not the same thing as what is shown — see the
- * two windows below. Nothing here knows about Svelte, forms or fetch; the timer is injected,
- * so the rules are unit-tested without waiting for one.
- */
+// A count, not a flag, so one change's answer never clears an overlapping one's bar; timer injected (docs/dev/05 §5.7).
 
-/**
- * How long work must last before it is worth showing. Below this, a save is over about as soon
- * as it is read, and announcing it only makes the app look busier than it is.
- */
+/** Shorter work is over as soon as it is read; announcing it only makes the app look busy. */
 export const SHOW_AFTER_MS = 250;
 /** Once the indicator is up it stays at least this long, so it cannot appear as a blink. */
 export const MIN_VISIBLE_MS = 400;
@@ -28,10 +13,7 @@ export interface Scheduler {
 
 /** What a caller reports to; the sink side of the store, and all a form needs. */
 export interface PendingSink {
-	/**
-	 * `label` says in a few words what the work is waiting for — *Asking Immich for its
-	 * people…* — when the generic *Updating…* would say too little; `end` names it again.
-	 */
+	/** Words for what the work waits for (*Asking Immich for its people…*) where *Updating…* says too little; `end` names it again. */
 	begin(label?: string): void;
 	end(label?: string): void;
 }
@@ -39,10 +21,7 @@ export interface PendingSink {
 export interface PendingWork extends PendingSink {
 	/** Whether the app should be showing that it is working right now. */
 	busy(): boolean;
-	/**
-	 * What the newest worded work in flight is waiting for, or null to say the generic thing.
-	 * Kept while the indicator stays up for its minimum, so its words do not change on the way out.
-	 */
+	/** Null for the generic wording; kept while the indicator stays up so its words do not change on the way out. */
 	label(): string | null;
 	/** Called when `busy()` or, while shown, `label()` changes — never for a change that leaves both as they were. */
 	subscribe(listener: () => void): () => void;
@@ -109,8 +88,7 @@ export function createPendingWork(deps: PendingWorkDeps): PendingWork {
 			showTimer = scheduler.setTimeout(show, showAfterMs);
 		},
 		end(words) {
-			// Fail loud: an unbalanced end would leave the count below idle, and from then on
-			// the indicator would stay hidden through work that really is in flight.
+			// An unbalanced end would leave the count below idle and hide the indicator through real work.
 			if (inFlight === 0) throw new Error('PendingWork.end() called while nothing was pending');
 			inFlight -= 1;
 			if (words !== undefined) {

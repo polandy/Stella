@@ -1,11 +1,7 @@
 import type { Lookup } from './ask-prompt';
 import type { AskSource } from './ask-records';
 
-/*
- * What *Ask* hands back (docs/dev/02 §2.28.8), and what came back from Home's `?/ask` as the
- * composer reads it: the answer, or why not in the server's words — without words when the round
- * trip itself failed. Pure.
- */
+// The answer, or why not in the server's words, without words when the round trip itself failed (docs/dev/02 §2.28.8).
 
 export interface AskAnswer {
 	text: string;

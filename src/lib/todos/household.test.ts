@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { todoBand, todoListGroups } from './household';
 import type { CardTodo } from './todos';
 
-/*
- * The household's to-dos beyond one person (docs/dev/02 §2.26.6): Home's band and the `/todos`
- * groups, both handed *today* and the card's rows (`cardTodos`), so a struck row stays put.
- */
-
 const TODAY = '2026-10-31';
 type T = { id: string; dueOn: string | null; createdAt: number };
 const row = (id: string, dueOn: string | null, done = false): CardTodo<T> => ({

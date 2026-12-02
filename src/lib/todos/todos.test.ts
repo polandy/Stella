@@ -12,10 +12,7 @@ import {
 	orderOpenTodos
 } from './todos';
 
-/*
- * How an open to-do stands and reads (docs/dev/02 §2.26): the card's order, whether a day is
- * overdue, and its label — all handed *today*, never reading the clock.
- */
+// All handed *today*, never reading the clock.
 
 const en: DateLanguage = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
 const de: DateLanguage = { t: createTranslator('de'), intlLocale: INTL_LOCALES.de };

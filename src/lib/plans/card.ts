@@ -1,8 +1,3 @@
-/*
- * How the person page's Outings card stands (docs/dev/02 §2.27, docs/dev/05 §5.5). Pure, so how its
- * lists are divided and ordered is tested without a browser; the card only renders.
- */
-
 import type { PartialDate } from '../dates/partial-date';
 import { whenDay } from '../when/resolve';
 import { dayOfInstant } from '../dates/today';
@@ -28,11 +23,7 @@ export type PlanTab = 'ideas' | 'done';
 const dayOf = (plan: PlanTiming, birth: PartialDate | null) =>
 	plan.when ? (whenDay(plan.when, birth)?.on ?? '~') : '~';
 
-/**
- * The open ideas, the ones folded under *Later* (more than `WHEN_LEAD_DAYS` ahead) and the done
- * ones. Open and later run soonest first, *some time* last and newest first among them; done runs
- * newest first. A booked idea is never folded: it is fixed, and stays in view until done.
- */
+/** Open and later soonest first, *some time* last and newest first; done newest first; a booked idea is never folded and stays in view until done. */
 export function splitPlans<T extends PlanTiming>(
 	plans: readonly T[],
 	birth: PartialDate | null,

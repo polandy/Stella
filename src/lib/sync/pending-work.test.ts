@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createPendingWork, MIN_VISIBLE_MS, SHOW_AFTER_MS, type Scheduler } from './pending-work';
 
-/*
- * A clock the test moves by hand. Nothing here waits for a real timer, so these tests say what
- * the rule is rather than racing it.
- */
+// Moved by hand, so the tests state the rule rather than race a timer.
 function fakeClock(): Scheduler & { advance(ms: number): void } {
 	let now = 0;
 	let nextHandle = 1;

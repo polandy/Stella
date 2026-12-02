@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { groupStoryByDay } from './grouping';
 import type { StoryItemView } from './item';
 
-/*
- * The timeline draws one heading per day and a rail under it (docs/dev/05 §5.5). The grouping is a
- * pure pass over an already-ordered list, so it lives here rather than inside the component:
- * a page appended after "Show earlier" must extend the last day rather than repeat its heading.
- */
+// A page appended after "Show earlier" must extend the last day rather than repeat its heading.
 
 const item = (id: string, day: string): StoryItemView => ({
 	kind: 'interaction',
@@ -38,8 +34,7 @@ describe('groupStoryByDay', () => {
 	});
 
 	it('keeps a day that comes back later apart, rather than merging it into the earlier one', () => {
-		// Only reachable if the order is ever broken; grouping must not paper over it by
-		// silently reordering, which would put an item under a heading it does not belong to.
+		// Only reachable if the order breaks; reordering silently would file an item under the wrong heading.
 		const groups = groupStoryByDay([
 			item('a', '2026-08-05'),
 			item('b', '2026-08-03'),

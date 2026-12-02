@@ -9,10 +9,7 @@ import {
 	type HintAnswer
 } from './unlock-hint';
 
-/*
- * The browser side of the device-unlock hint (docs/dev/02 §2.10.1): this member's answer on this
- * device's storage, and the day from its clock. The rules are in `unlock-hint.ts`.
- */
+// The member's answer in this device's storage, the day from its clock; rules in `unlock-hint.ts`.
 
 export interface UnlockHint {
 	/** Reactive: whether Home offers device unlock now. */

@@ -1,14 +1,7 @@
 import type { DateLanguage } from '#lib/dates/labels.js';
 import { addDays } from '#lib/dates/month.js';
 
-/*
- * How an open to-do stands and reads (docs/dev/02 §2.26). Pure and handed *today* — the server's
- * day, never the wall clock — so the card's order, the overdue mark and the label are tested
- * without a browser; the card only renders.
- *
- * Days are ISO strings compared as text and formatted in UTC: the day is already the
- * household's, and reading it in a zone west of Greenwich would name the day before.
- */
+// Handed the server's day, never the wall clock; ISO days compared as text and formatted in UTC, as a western zone would name the day before.
 
 /** How far ahead a day still counts as *soon*: the coming week. */
 const SOON_DAYS = 7;
@@ -23,10 +16,7 @@ export function dueStanding(dueOn: string | null, today: string): DueStanding | 
 	return dueOn <= addDays(today, SOON_DAYS) ? 'soon' : 'later';
 }
 
-/**
- * The day as a row shows it: *Fri, 6 Nov*, with the year only when it is another one. ICU
- * versions differ on what stands between weekday and date, so that literal is set here.
- */
+/** ICU versions differ between weekday and date, so that literal is set here. */
 function shortDay(lang: DateLanguage, day: string, today: string): string {
 	const parts = new Intl.DateTimeFormat(lang.intlLocale, {
 		weekday: 'short',
@@ -52,10 +42,7 @@ export function dueLabel(lang: DateLanguage, dueOn: string | null, today: string
 	return dueOn < today ? lang.t('todos.wasDue', { day }) : lang.t('todos.dueBy', { day });
 }
 
-/**
- * The card's order: to-dos with a day first, soonest first, then those without, newest first —
- * what is pressing on top, and among the rest what was just thought of.
- */
+/** Dated first, soonest first, then undated newest first: pressing on top, then what was just thought of. */
 export function orderOpenTodos<T extends { dueOn: string | null; createdAt: number }>(
 	todos: readonly T[]
 ): T[] {
@@ -83,12 +70,7 @@ export interface CardTodo<T> {
 	done: boolean;
 }
 
-/**
- * What the card shows: the open to-dos, and each one just ticked where it stood, struck
- * through, while its toast stands — so ticking the last one does not take the card away under
- * the reader's thumb, as a removal waits for its window (docs/dev/02 §2.23). `standing` holds the
- * ids of the notices still shown.
- */
+/** A just-ticked row stays struck where it stood while its toast stands (`standing`), so the card does not vanish under the thumb (docs/dev/02 §2.23). */
 export function cardTodos<T extends { id: string; dueOn: string | null; createdAt: number }>(
 	open: readonly T[],
 	justDone: readonly JustDone<T>[],
@@ -109,10 +91,7 @@ export function cardTodos<T extends { id: string; dueOn: string | null; createdA
 
 const TODO_PARAM = 'todo';
 
-/**
- * Where the command palette's *To-do for …* lands (docs/dev/05 §5.4): the person's page with the
- * card's add field open. No hash, for the reason `giftIdeaPath` gives.
- */
+/** No hash, for the reason `giftIdeaPath` gives. */
 export function newTodoPath(contactId: string): string {
 	return `/contacts/${contactId}?${TODO_PARAM}=new`;
 }

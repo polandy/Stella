@@ -1,8 +1,4 @@
-/*
- * A share waits on the device between the service worker taking it and the sheet saving it
- * (docs/dev/02 §2.18.3). One that is never finished — the sheet closed, the phone put away — must
- * not hold its photos for ever.
- */
+// Waits between the worker taking it and the sheet saving it; an unfinished one must not hold its photos for ever (docs/dev/02 §2.18.3).
 
 /** How long an unfinished share is kept: long enough to come back to it, short enough to forget. */
 export const PENDING_SHARE_MAX_AGE_MS = 24 * 60 * 60 * 1000;

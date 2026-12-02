@@ -1,24 +1,14 @@
 import type { KnownTag } from './picker';
 
-/*
- * Reading a tag across the household (docs/dev/02 §2.20.2): Home's Tags row and the line under it,
- * and the head of a tag's own page. Pure; the tags arrive scoped and counted, most used first
- * (`EntryTagReads.listVisibleTo`), and the moments scoped by the stream's read.
- */
+// Tags arrive scoped and counted, most used first (`EntryTagReads.listVisibleTo`), moments scoped by the stream's read (docs/dev/02 §2.20.2).
 
 /** Tags Home offers as chips before *All tags*. */
 export const HOME_TAG_LIMIT = 8;
 
-/**
- * How many moments a tag's page reads: all of a family's, in practice — the head counts its
- * people from the rows, so a page cut short would undercount them.
- */
+/** The head counts its people from the rows, so a page cut short would undercount them. */
 export const TAG_PAGE_LIMIT = 1000;
 
-/**
- * Home's Tags row: the most used tags, and the chosen ones too when they are not among them, so
- * the row always shows what the stream is narrowed to.
- */
+/** The chosen ones too when not among the most used, so the row always shows what the stream is narrowed to. */
 export function homeTagChips(tags: readonly KnownTag[], chosen: readonly string[]): KnownTag[] {
 	const top = tags.slice(0, HOME_TAG_LIMIT);
 	const extra = chosen.flatMap((key) =>
@@ -35,10 +25,7 @@ export interface TagsNarrowing {
 	count: number;
 }
 
-/**
- * The line over Home's stream narrowed to `keys`. One tag's count is every moment the viewer can
- * read that carries it; several tags, or a member as well, count the moments shown instead.
- */
+/** One tag counts every moment the viewer can read with it; several tags or a member count the moments shown. */
 export function tagNarrowing(
 	keys: readonly string[],
 	memberId: string | null,
@@ -73,10 +60,7 @@ export interface TagSummary {
 	people: number;
 }
 
-/**
- * The head of the page for `key`, over the moments it shows. Null when the viewer has none: a tag
- * that does not exist and one only on someone else's private moments read the same.
- */
+/** Null when the viewer has none: a missing tag and one only on someone else's private moments read the same. */
 export function tagSummary(
 	key: string,
 	tags: readonly KnownTag[],
@@ -93,11 +77,7 @@ export function tagSummary(
 	};
 }
 
-/**
- * The head row of a search for one `#tag`, leading to the tag's page (docs/dev/02 §2.9): the count
- * is the household's, which the search's own limit may cut short. Null when the query was no
- * tag or found nothing.
- */
+/** The count is the household's, which the search's limit may cut short (docs/dev/02 §2.9); null when no tag or nothing found. */
 export function searchTagHead(
 	key: string | null,
 	tags: readonly KnownTag[],

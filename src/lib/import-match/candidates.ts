@@ -1,11 +1,7 @@
 import { fullName, type IncomingCard, type MatchablePerson } from './card';
 import { foldName, normaliseEmail, normalisePhone, samePhone } from './normalise';
 
-/*
- * Who a card may be (docs/dev/02 §2.16.2). The people handed in are already
- * the ones the member may see and who are not archived; the access layer chose them, so a
- * private person of someone else is never a candidate, never named and never counted.
- */
+// The access layer chose the people (visible, not archived), so someone else's private person is never a candidate, named or counted (docs/dev/02 §2.16.2).
 
 /** Why a person was suggested, with the value as Stella holds it so the member recognises it. */
 export type MatchReason =
@@ -67,10 +63,7 @@ function byLikelihood(people: Map<string, MatchablePerson>) {
 		people.get(a.personId)!.displayName.localeCompare(people.get(b.personId)!.displayName);
 }
 
-/**
- * Which of `people` the card may be. Strong only when a shared email or phone points at exactly
- * one person; as soon as more than one person is reached by any rule, the member picks.
- */
+/** Strong only when a shared email or phone reaches exactly one person; once any rule reaches several, the member picks. */
 export function matchCard(card: IncomingCard, people: MatchablePerson[]): CardMatch {
 	const candidates: Candidate[] = [];
 	for (const person of people) {

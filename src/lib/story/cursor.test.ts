@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { parseStoryCursor } from './cursor';
 
-/*
- * The story cursor crosses the wire (docs/dev/02 §2.23): the client posts back whatever the last
- * page handed it. Anything else has to be refused rather than coerced — a cursor read as
- * "start from the top" would quietly re-serve the whole story from the beginning, and one read
- * as "finished" would silently truncate it.
- */
+// Anything but what the last page handed out is refused, not coerced: "from the top" would re-serve the story, "finished" truncate it.
 
 const point = { day: '2026-08-05', recordedAt: 1_733_000_000_000 };
 

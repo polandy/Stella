@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { momentDraftOf } from './afterwards';
 
-/*
- * *Write a moment* after an outing (docs/dev/02 §2.27.8): the composer starts from the idea, on
- * the day it was done, and saving links the moment to it.
- */
-
 const idea = {
 	id: 'p1',
 	title: 'Climbing hall',

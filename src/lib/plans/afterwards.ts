@@ -9,10 +9,7 @@ export interface DoneIdea {
 	doneOn: string | null;
 }
 
-/**
- * The composer's start for a moment about a done outing idea (docs/dev/02 §2.27.8). A surprise
- * starts private: a shared moment would tell the member it was kept from; the writer may share it.
- */
+/** A surprise starts private, as a shared moment would tell the member it was kept from; the writer may share it (docs/dev/02 §2.27.8). */
 export function momentDraftOf(idea: DoneIdea, today: string): MomentDraft {
 	return {
 		body: idea.title,

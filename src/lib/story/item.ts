@@ -2,11 +2,7 @@ import type { InteractionKind } from '#lib/story/interaction-kinds.js';
 import type { EntryImmichPhoto } from '#lib/immich/library.js';
 import type { SubjectFace } from '#lib/story/subjects.js';
 
-/*
- * What the story timeline renders (docs/dev/02 §2.23). Client-safe: the type lives here so the
- * component and the two server routes that build it agree on one shape, without dragging the
- * server's Markdown renderer into the browser bundle.
- */
+// Client-safe, so the component and both server routes share one shape without the server's Markdown renderer in the bundle.
 
 /** Fields every story item carries, whoever wrote it. */
 interface StoryItemBase {
@@ -53,10 +49,7 @@ export interface StoryInteractionItem extends StoryItemBase {
 	participants: { contactId: string; displayName: string }[];
 }
 
-/**
- * A gift given to this person or received from them (docs/dev/02 §2.25), read from the gift
- * itself. It is changed and removed on the Gifts card, so the story offers no removal of its own.
- */
+/** Changed and removed on the Gifts card, so the story offers no removal (docs/dev/02 §2.25). */
 export interface StoryGiftItem extends StoryItemBase {
 	kind: 'gift';
 	giftState: 'given' | 'received';
@@ -65,20 +58,13 @@ export interface StoryGiftItem extends StoryItemBase {
 	occasion: string | null;
 }
 
-/**
- * A to-do ticked off for this person (docs/dev/02 §2.26), on the day it was ticked and read from the
- * to-do itself: unticking it here opens it again on the card, and removing it erases it. Whoever
- * may see it may do either; the author named is the member who ticked it.
- */
+/** Unticking here reopens it on the card, removing erases it; whoever may see it may do either; the author is who ticked it (docs/dev/02 §2.26). */
 export interface StoryTodoItem extends StoryItemBase {
 	kind: 'todo';
 	title: string;
 }
 
-/**
- * An outing idea ticked off with this person (docs/dev/02 §2.27.8), on the day it was done. It is
- * changed on the Outings card, so the story offers no removal; the author is who ticked it.
- */
+/** Changed on the Outings card, so no removal here; the author is who ticked it (docs/dev/02 §2.27.8). */
 export interface StoryPlanItem extends StoryItemBase {
 	kind: 'plan';
 	title: string;

@@ -104,10 +104,7 @@ describe('tagRows', () => {
 	});
 });
 
-/*
- * The `#` list as a host drives it (`tag-picker.svelte.ts` only holds this state): follow the
- * caret, move the highlight, write the choice in.
- */
+// `tag-picker.svelte.ts` only holds this state.
 describe('the tag list', () => {
 	const known = [tag('Holiday', 3), tag('hiking', 7)];
 	const rowsAt = (text: string, caret: number) => {

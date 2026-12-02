@@ -6,12 +6,7 @@ export interface StoryDay {
 	items: StoryItemView[];
 }
 
-/**
- * Split an already-ordered story into consecutive days, one heading each.
- *
- * Consecutive, not keyed: the list arrives ordered from the server, and re-keying by day here
- * would let a broken order quietly file an item under a heading it does not belong to.
- */
+/** Consecutive, not keyed: re-keying by day would let a broken order file an item under the wrong heading. */
 export function groupStoryByDay(items: StoryItemView[]): StoryDay[] {
 	const days: StoryDay[] = [];
 	for (const item of items) {

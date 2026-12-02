@@ -1,8 +1,4 @@
-/*
- * The assistant's configuration as a browser may see it (docs/dev/02 §2.28.7): what Settings
- * shows, with the key masked. The server reads the environment into it
- * (`server/assistant/config.ts`); this module is pure and client-safe.
- */
+// What a browser may see, the key masked; the server fills it from the environment (`server/assistant/config.ts`).
 
 /** The OpenAI `reasoning_effort` values; which a model takes is the provider's business. */
 export const REASONING_EFFORTS = [
@@ -32,10 +28,7 @@ export type AssistantSummary =
 
 const MASK = '••••';
 
-/**
- * Enough of the key to tell which one it is: up to four characters at each end, never more than
- * an eighth of it each, so a short key shows nothing.
- */
+/** Up to four characters at each end, never more than an eighth each, so a short key shows nothing. */
 export function maskedKey(key: string): string {
 	const shown = Math.min(4, Math.floor(key.length / 8));
 	return shown === 0 ? MASK : `${key.slice(0, shown)}${MASK}${key.slice(-shown)}`;

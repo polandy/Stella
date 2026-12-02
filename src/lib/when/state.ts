@@ -79,10 +79,7 @@ function monthDayOf(birth: PartialDate | null): { month: number; day: number } |
 const inYear = ({ month, day }: { month: number; day: number }, year: number) =>
 	new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 
-/**
- * *Later* is looked at once a year, from `WHEN_LEAD_DAYS` before the birthday — or before the
- * anniversary of its noting — and asks until somebody answers.
- */
+/** Looked at yearly from `WHEN_LEAD_DAYS` before the birthday, or the noting's anniversary, asking until somebody answers. */
 function laterState({ birth, notedOn, checkedOn }: WhenHistory, today: string): WhenState {
 	const anchor = monthDayOf(birth) ?? monthDayOf({ value: notedOn, precision: 'full' });
 	if (anchor === null) throw new Error(`Not a day: ${notedOn}`);

@@ -1,10 +1,6 @@
 import type { UnlockStatus } from './veil';
 
-/*
- * The device-unlock hint (docs/dev/02 §2.10.1): the card on Home that offers device unlock once
- * per member and device. Pure: the day is passed in, never read from the clock. The browser
- * side is `unlock-hint.svelte.ts`.
- */
+// Offered once per member and device (docs/dev/02 §2.10.1); the day is passed in, never read from the clock.
 
 /** How many days *Later* waits. */
 export const SNOOZE_DAYS = 7;

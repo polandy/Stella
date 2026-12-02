@@ -9,10 +9,7 @@ import {
 	yearsAgoOn
 } from './memories';
 
-/*
- * *On this day* (docs/dev/02 §2.12.1): which calendar days a day remembers, the years they fall in,
- * and what Home's band keeps of them — handed the day, never the clock.
- */
+// Handed the day, never the clock.
 
 type M = { id: string; date: string; at: number };
 const m = (id: string, date: string, at = 0): M => ({ id, date, at });

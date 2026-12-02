@@ -1,10 +1,6 @@
 import { dueStanding, type CardTodo } from './todos';
 
-/*
- * The household's to-dos beyond one person (docs/dev/02 §2.26.6): what Home's *To-dos* band holds
- * and how `/todos` groups them. Pure and handed *today*, the household's day; both take the
- * card's rows (`cardTodos`), so a row just ticked stays where it stood while its toast does.
- */
+// Handed *today*, the household's day; both take `cardTodos` rows, so a just-ticked row stays put while its toast does (docs/dev/02 §2.26.6).
 
 /** An open to-do as Home's band and `/todos` show it: the card's words and whom it is about. */
 export interface HouseholdTodoView {

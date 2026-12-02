@@ -1,11 +1,6 @@
 import { hasMessage, type Translate } from '#lib/i18n/translate.js';
 
-/*
- * What a restored table is called on screen (docs/dev/02 §2.15). The report comes back keyed by
- * table name, and "journal_entry: 4" is not something to show a household. The order lives
- * here; the words live in the message catalogue, so the report reads in the viewer's
- * language (docs/dev/02 §2.19).
- */
+// The order lives here, the words in the catalogue, so the report reads in the viewer's language (docs/dev/02 §2.15, §2.19).
 
 /** Every table a report can mention, in the order a report reads best. */
 const RESTORE_TABLES: readonly string[] = [
@@ -52,11 +47,7 @@ export function countLabel(t: Translate, table: string, count: number): string {
 	return t('archive.count', { count, what: tableLabel(t, table, count) });
 }
 
-/**
- * The report as lines to read, in the order above and leaving out what the archive had none
- * of. A kind that was entirely already here still gets a line — "0 added, 12 already here" is
- * the answer to the question a second import raises.
- */
+/** Kinds the archive had none of are left out; an all-already-here kind still gets a line, the answer a second import asks for. */
 export function summariseRestore(
 	added: Readonly<Record<string, number>>,
 	skipped: Readonly<Record<string, number>>

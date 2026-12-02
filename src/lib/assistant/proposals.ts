@@ -3,12 +3,7 @@ import { foldName } from '../immich/match';
 import type { AnswerItem, ReadAnswer } from './answer';
 import { resolvePerson, type NameablePerson, type PersonChoice } from './people';
 
-/*
- * From a read answer to what the member ticks (docs/dev/02 §2.28.2): each item with its person
- * settled or left open, and, once ticked, the existing command it becomes. The model decides
- * nothing here — visibility is the composer's, and the person is whoever the member confirmed.
- * Pure and client-safe.
- */
+// The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
 
 /** One row of the proposal list. */
 export interface Proposal extends Omit<AnswerItem, 'name' | 'ref'> {

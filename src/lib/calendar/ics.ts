@@ -1,13 +1,4 @@
-/*
- * The iCalendar text of a subscribed calendar (RFC 5545; docs/dev/02 §2.13.4). Pure: the events
- * arrive already worded in the member's language, and the stamp is the caller's reading of
- * the clock, so the same input always gives the same bytes — which is what the feed's ETag
- * relies on.
- *
- * Every event is an all-day one (`VALUE=DATE`, the end the day after, as RFC 5545 §3.6.1 has
- * it) and marked free, so a birthday never blocks a day in the member's calendar. There is no
- * `VALARM`: when and whether to be reminded is the calendar's setting, per member.
- */
+// Same input, same bytes, for the feed's ETag; all-day and free so a birthday never blocks a day; no `VALARM`, reminders are the calendar's setting (RFC 5545, docs/dev/02 §2.13.4).
 
 /** One date in the calendar. */
 export interface IcsEvent {
@@ -47,10 +38,7 @@ export function escapeText(value: string): string {
 		.replace(/\r?\n/g, '\\n');
 }
 
-/**
- * Fold a content line at 75 octets, each continuation starting with one space (RFC 5545
- * §3.1). Counted in UTF-8 octets, and never through the middle of a character.
- */
+/** At 75 octets, continuations start with a space (RFC 5545 §3.1); counted in UTF-8 octets, never through a character. */
 export function foldLine(line: string): string {
 	const encoder = new TextEncoder();
 	const parts: string[] = [];
@@ -91,10 +79,7 @@ const utcStamp = (ms: number) =>
 		.replace(/\.\d{3}Z$/, 'Z')
 		.replace(/[-:]/g, '');
 
-/**
- * The yearly rule. 29 February repeats on the last day of February, so a common year shows it
- * on the 28th instead of skipping it — which a plain `FREQ=YEARLY` would do.
- */
+/** 29 February repeats on February's last day, so a common year shows it on the 28th instead of skipping it as plain `FREQ=YEARLY` would. */
 const yearlyRule = (start: string) =>
 	start.endsWith('-02-29') ? 'FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1' : 'FREQ=YEARLY';
 

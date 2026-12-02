@@ -2,11 +2,7 @@ import * as v from 'valibot';
 import { IMPORTANT_DATE_KINDS, type ImportantDateKind } from '../dates/kinds';
 import { MONTH_SHAPE } from '../when/when';
 
-/*
- * What the model answers to *Sort it out* (docs/dev/02 §2.28.2), read without trusting it. The
- * shape is asked for as structured output, but a small model may still drift: each item is read
- * on its own, and one that does not read is counted, not guessed at. Pure and client-safe.
- */
+// Read without trusting it: a small model may drift, so each item is read alone and one that does not read is counted, not guessed (docs/dev/02 §2.28.2).
 
 /** What the model may propose, each onto a command that already exists (§2.28.2). */
 export const ITEM_KINDS = ['note', 'gift', 'todo', 'date', 'plan'] as const;

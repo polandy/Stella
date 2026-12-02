@@ -11,13 +11,7 @@ import {
 	type UnlockRecord
 } from './device-unlock';
 
-/*
- * The browser side of device unlock (docs/dev/02 §2.10.1): WebAuthn for the prompts, the device's
- * storage for the fact that it is set up. The rules are in `device-unlock.ts`.
- *
- * A browser that has no passkey on this device's own authenticator — or no WebAuthn at all, as
- * on the http preview — answers `unsupported`, and the veil falls back to a tap.
- */
+// Rules in `device-unlock.ts`; no platform passkey or no WebAuthn (the http preview) answers `unsupported`, and the veil falls back to a tap.
 
 function readStorage(): string | null {
 	try {

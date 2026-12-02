@@ -1,10 +1,6 @@
 import { AVATAR_ACCENTS } from '../design/tokens';
 
-/*
- * The grammar of a tag on a journal entry (docs/dev/02 §2.20.2). A tag is written into the text as
- * `#word`; the entry's tags are what its text says, so the server reads them from the body on
- * every write and the renderer turns the same words into chips. One reading, shared by both.
- */
+// An entry's tags are what its text says: the server reads them on every write and the renderer chips the same words, one reading (docs/dev/02 §2.20.2).
 
 /** A tag's characters: letters (umlauts, in either composition), digits and `_`. */
 const WORD = String.raw`[\p{L}\p{M}\p{N}_]+`;
@@ -61,10 +57,7 @@ export function journalTagHref(contactId: string): (key: string) => string {
 	return (key) => `/contacts/${contactId}/journal?tag=${encodeURIComponent(key)}`;
 }
 
-/**
- * Where a tag chip in a journal's filter row leads, relative to the journal: an unchosen tag joins
- * the chosen ones — an entry must then carry them all — and a chosen one is taken off.
- */
+/** An unchosen tag joins the chosen ones (an entry must carry them all), a chosen one is taken off. */
 export function journalTagToggle(chosen: readonly string[], key: string): string {
 	const keys = chosen.includes(key) ? chosen.filter((k) => k !== key) : [...chosen, key];
 	return `?${new URLSearchParams(keys.map((k) => ['tag', k]))}`;
@@ -73,10 +66,7 @@ export function journalTagToggle(chosen: readonly string[], key: string): string
 /** The list of every tag the viewer can see (docs/dev/02 §2.20.2). */
 export const TAGS_PAGE = '/tags';
 
-/**
- * Where a tag chip leads outside one person's journal — on Home, a person's Activity, search:
- * the tag's own page, its moments across the household.
- */
+/** Outside one person's journal (Home, Activity, search): the tag's own page across the household. */
 export function tagPageHref(key: string): string {
 	return `${TAGS_PAGE}/${encodeURIComponent(key)}`;
 }
