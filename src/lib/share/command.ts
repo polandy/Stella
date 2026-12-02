@@ -1,10 +1,6 @@
 import type { JsonCommand } from '#lib/commands/commands.js';
 
-/*
- * The command a share is saved with (docs/dev/02 §2.18.3): the same ones the person page sends,
- * so the outbox keeps and sends a share exactly as it would a moment, an idea, a to-do or
- * photos added there. The profile photo is not one: it is cropped and posted on its own.
- */
+// The person page's commands, so the outbox keeps and sends a share alike; the profile photo is not one, it is cropped and posted alone (docs/dev/02 §2.18.3).
 
 /** What the sheet holds for the target picked, as the writer left it. */
 export type ShareDraft =

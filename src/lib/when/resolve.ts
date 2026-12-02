@@ -82,10 +82,7 @@ export function monthEnd(month: string): string {
 	return new Date(Date.UTC(year, index, 0)).toISOString().slice(0, 10);
 }
 
-/**
- * The day a when falls on — a month's first — null for *later*, and for an age without a
- * birth year.
- */
+/** A month's first; null for *later* and for an age without a birth year. */
 export function whenDay(when: When, birth: PartialDate | null): WhenDay | null {
 	switch (when.kind) {
 		case 'from_age':
@@ -102,10 +99,7 @@ export function whenDay(when: When, birth: PartialDate | null): WhenDay | null {
 	}
 }
 
-/**
- * Whether a when, as just chosen, waits: *later* always, a day until `WHEN_LEAD_DAYS` before it.
- * An age whose birth year went missing does not. A stored record's standing is `whenState`.
- */
+/** *Later* always, a day until `WHEN_LEAD_DAYS` before; an age missing its birth year does not; a stored record's standing is `whenState`. */
 export function isWaiting(when: When | null, birth: PartialDate | null, today: string): boolean {
 	if (when === null) return false;
 	if (when.kind === 'later') return true;

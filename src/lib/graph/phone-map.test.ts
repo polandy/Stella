@@ -52,8 +52,7 @@ describe('phoneMapAfter and mapLayers', () => {
 	});
 
 	it('grows with the drawing alone, and mounts the live map once the height has arrived', () => {
-		// Building the canvas is the heaviest moment, and done mid-glide it costs the glide
-		// its frames on a phone; at the end it lays out once, at its final size.
+		// Building the canvas mid-glide costs the glide its frames on a phone, so it lays out once at the end.
 		const growing = run('enlarge');
 		expect(mapLayers(growing)).toEqual({
 			tall: true,

@@ -1,8 +1,4 @@
-/*
- * Who a share is offered to before anything is typed (docs/dev/02 §2.18.3): the people last opened
- * on this device, then whoever the household last touched. Pure; the device's list is kept by
- * `recent.svelte.ts`, the last touches come from the server.
- */
+// People last opened on this device, then whoever the household last touched (docs/dev/02 §2.18.3); the device list is kept by `recent.svelte.ts`.
 
 /** How many people the share sheet shows before a search. */
 export const RECENT_OFFERED = 8;

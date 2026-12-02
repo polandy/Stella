@@ -1,7 +1,4 @@
-/*
- * A web address a record links to (docs/dev/02 §2.25, §2.27): a gift's shop page, an outing's
- * booking page. Pure and client-safe, so the form, the payload schemas and the use-cases read one rule.
- */
+// Client-safe so form, payload schemas and use-cases read one rule (docs/dev/02 §2.25, §2.27).
 
 /** A link as a form gave it: a web address, none, or something that is not one. */
 export type WebLink = { ok: true; url: string | null } | { ok: false };
@@ -10,11 +7,7 @@ const WEB_SCHEME = /^https?:\/\//i;
 /** Any scheme at all (`javascript:`, `mailto:`, …) — refused unless it is the web's. */
 const ANY_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
-/**
- * The link a record may carry. Only a web address is kept, because the card renders it as a link
- * and a `javascript:` one would run when tapped. An address pasted without its scheme —
- * `shop.example/teapot` — is read as `https://`.
- */
+/** Only a web address, as a `javascript:` link would run when tapped; one without a scheme is read as `https://`. */
 export function webLink(raw: string): WebLink {
 	const text = raw.trim();
 	if (text.length === 0) return { ok: true, url: null };

@@ -1,8 +1,4 @@
-/*
- * *On this day* (docs/dev/02 §2.12.1): what the household wrote on today's day and month in earlier
- * years. Pure and handed the day — the household's, read off the injected clock at the edge —
- * so the 29 February rule and the grouping are tested without a calendar on the wall.
- */
+// Handed the household's day from the injected clock, so the 29 February rule and grouping are tested without a wall clock (docs/dev/02 §2.12.1).
 
 /** Home's band stops after three entries, as *Coming up* and *To-dos* do (docs/dev/05 §5.5.1). */
 export const MEMORY_BAND_CAP = 3;
@@ -15,10 +11,7 @@ const isLeapYear = (year: number): boolean =>
 
 const yearOf = (day: string): number => Number(day.slice(0, 4));
 
-/**
- * The `MM-DD` days a day remembers: its own, and on 28 February of a common year also the 29th,
- * which would otherwise only come round every fourth year.
- */
+/** On 28 February of a common year also the 29th, which would otherwise come round only every fourth year. */
 export function memoryDaysFor(day: string): string[] {
 	const monthDay = day.slice(5, 10);
 	if (monthDay === '02-28' && !isLeapYear(yearOf(day))) return ['02-28', '02-29'];
@@ -39,10 +32,7 @@ export interface MemoryYear<T> {
 
 type Remembered = { date: string; at: number };
 
-/**
- * The entries grouped by year, newest year first, and within a year the last written first.
- * Only earlier years count: what was written today is not a memory yet.
- */
+/** Newest year first, last written first within it; only earlier years, as today's writing is not a memory yet. */
 export function memoryYears<T extends Remembered>(
 	items: readonly T[],
 	day: string
@@ -96,10 +86,7 @@ export function memoryBand<T, P>(
 
 const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
-/**
- * The day `/on-this-day?day=` asks for: a real `YYYY-MM-DD` no later than today — a day still to
- * come has nothing to remember yet. Anything else reads as today.
- */
+/** A real `YYYY-MM-DD` no later than today (a day to come has nothing to remember); anything else reads as today. */
 export function pickedDay(param: string | null, today: string): string {
 	if (param === null || !DAY_SHAPE.test(param) || param > today) return today;
 	const at = Date.parse(`${param}T00:00:00Z`);

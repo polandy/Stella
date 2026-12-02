@@ -15,13 +15,7 @@ export interface ViewFollow {
 	followingSize: boolean;
 }
 
-/**
- * What happened to the view:
- * - `framed`: the map framed itself for a canvas of `size` — an arrangement, a tidy-up, a reframe.
- * - `navigated`: the reader moved the view — a drag, a pinch, the wheel, the keyboard.
- * - `screenChanged`: full screen was entered or left, the canvas last measured at `size`.
- * - `resized`: the canvas has measured itself at `size`.
- */
+/** `framed` the map framed itself at `size`, `navigated` the reader moved it, `screenChanged` full screen toggled, `resized` the canvas measured `size`. */
 export type ViewEvent =
 	| { kind: 'framed'; size: ViewSize }
 	| { kind: 'navigated' }

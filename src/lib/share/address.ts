@@ -1,10 +1,6 @@
 import type { ShareParts } from './shared';
 
-/*
- * A share that reached Stella's server rather than the service worker (docs/dev/02 §2.18.3): the
- * app opened before its worker took over. The server cannot hold it for the sheet, so it hands
- * the words back in the sheet's address; photos cannot ride along there, and the sheet says so.
- */
+// A share the server got before the worker took over: the words ride back in the sheet's address, photos cannot, and the sheet says so (docs/dev/02 §2.18.3).
 
 const FIELDS = ['title', 'text', 'url'] as const;
 

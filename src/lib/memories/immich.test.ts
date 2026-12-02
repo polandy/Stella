@@ -3,11 +3,6 @@ import type { ImmichMemoryPhoto, ImmichMemoryYear } from '#lib/immich/on-this-da
 import { immichStrip, memoryCardsWithImmich, withNextPage } from './immich';
 import type { MemoryYearView } from './view';
 
-/*
- * Immich's photos of the day beside Stella's own (docs/dev/02 §2.12.1): the gallery's come first, then
- * Immich's, newest year first — on Home's one row, and in the page's year cards.
- */
-
 const photo = (year: number, n: number): ImmichMemoryPhoto => ({
 	id: `${year}-${n}`,
 	year,

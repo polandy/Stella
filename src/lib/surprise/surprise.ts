@@ -1,8 +1,4 @@
-/*
- * A shared record kept from the member whose own person it is about — a surprise (docs/dev/02
- * §2.25.10, §2.27). Gifts and outings offer the same three-way choice; each stores it under its own
- * column name.
- */
+// A shared record kept from the member whose own person it is about (docs/dev/02 §2.25.10, §2.27); each stores it under its own column.
 
 /** The form's third choice beside *shared* and *private*: *Everyone but them*. */
 export const SURPRISE = 'surprise';
