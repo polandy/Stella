@@ -38,7 +38,7 @@
 		onPick?: (person: SelectablePerson) => void;
 		/** Called with someone the create panel just made, before the pick lands on them. */
 		onCreate?: (person: SelectablePerson) => void;
-		/** With `multiple`: null for no limit; at the limit the search closes and says `fullPlaceholder`. */
+		/** With `multiple`: null for no limit; at the limit the search closes and says `fullPlaceholder`; chips beyond it stay, for the form to explain. */
 		max?: number | null;
 		/** With `multiple`: the fewest chips the field keeps; that many have no ×. */
 		min?: number;

@@ -14,7 +14,7 @@
 	import { submitAction } from '#lib/undo/submit-action.js';
 	import type { SubmitFunction } from '$app/forms';
 
-	// Ticking saves at once through the outbox, so it works out of reach; the row stays struck through while the Undo toast does (`justDone`) (docs/dev/02 §2.26).
+	// Ticking saves at once through the outbox, so it works out of reach; the row stays struck through while the toast, whose *Undo* opens it again, does (`justDone`) (docs/dev/02 §2.26).
 	interface Props {
 		todo: T;
 		/** Whose to-do it is. */

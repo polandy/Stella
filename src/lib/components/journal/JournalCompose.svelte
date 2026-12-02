@@ -70,7 +70,7 @@
 		libraryOpen = true;
 	}
 
-	// Saved as a command through the outbox, in reach or not (docs/dev/02 §2.18.1, ADR-076), photos processed first; without JavaScript the form posts to its action.
+	// Saved as a command through the outbox, in reach or not (docs/dev/02 §2.18.1, ADR-076), photos processed first (downscaled, location stripped); kept on the device when Stella cannot take it, shown above the timeline until sent; without JavaScript the form posts to its action.
 	function doneComposing() {
 		composeForm?.reset();
 		picked = [];
