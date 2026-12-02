@@ -369,7 +369,8 @@
 			{/each}
 		</ul>
 	{/if}
-	<!-- Keyed on the story, so a new touchpoint reaches the timeline as a fresh first page; the empty state steps aside for the composer. -->
+	<!-- Keyed on the story, so a new touchpoint reaches the timeline as a fresh first page. -->
+	<!-- A person with nothing yet: the empty state steps aside while the composer is open. -->
 	{#if !(openForm === 'moment' && data.story.items.length === 0)}
 		{#key data.story}
 			<StoryTimeline
