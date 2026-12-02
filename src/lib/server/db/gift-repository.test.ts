@@ -103,13 +103,13 @@ describe('createDrizzleGiftRepository', () => {
 	it('keeps the giver someone else cannot see through their edit, and changes it on update', async () => {
 		await repo.insert(gift({ id: 'g-1', giverContactId: 'c-priv' }));
 		const seen = await repo.findVisibleTo(viewerU2, 'c-shared', 'g-1');
-		await repo.update({ ...seen!, title: 'Kettle' });
+		await repo.update(H, { ...seen!, title: 'Kettle' });
 		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toMatchObject({
 			title: 'Kettle',
 			giverName: 'P'
 		});
 
-		await repo.update({ ...seen!, giverContactId: null, giverIsHousehold: true });
+		await repo.update(H, { ...seen!, giverContactId: null, giverIsHousehold: true });
 		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toMatchObject({
 			giverContactId: null,
 			giverIsHousehold: true
@@ -129,7 +129,7 @@ describe('createDrizzleGiftRepository', () => {
 				gift({ id: `g-${i}`, when })
 			);
 		}
-		await repo.update(gift({ id: 'g-0', when: null }));
+		await repo.update(H, gift({ id: 'g-0', when: null }));
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-0'))?.when).toBeNull();
 	});
 
@@ -163,29 +163,29 @@ describe('createDrizzleGiftRepository', () => {
 
 	it('updates and removes a gift', async () => {
 		await repo.insert(gift({ id: 'g-1' }));
-		await repo.update(gift({ id: 'g-1', state: 'given', givenOn: '2026-10-18', updatedAt: 7 }));
+		await repo.update(H, gift({ id: 'g-1', state: 'given', givenOn: '2026-10-18', updatedAt: 7 }));
 		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toMatchObject({
 			state: 'given',
 			givenOn: '2026-10-18',
 			updatedAt: 7
 		});
-		await repo.remove('g-1');
+		await repo.remove(H, 'g-1');
 		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toBeNull();
 	});
 
 	it('keeps where a bought gift is stored, and changes it on update (D20)', async () => {
 		await repo.insert(gift({ id: 'g-1', state: 'bought', storedAt: 'Estrich' }));
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.storedAt).toBe('Estrich');
-		await repo.update(gift({ id: 'g-1', state: 'idea', storedAt: null }));
+		await repo.update(H, gift({ id: 'g-1', state: 'idea', storedAt: null }));
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.storedAt).toBeNull();
 	});
 
 	it('keeps what a gift was worth, whole, and changes or clears it on update (§2.25.16)', async () => {
 		await repo.insert(gift({ id: 'g-1', state: 'given', value: 45 }));
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.value).toBe(45);
-		await repo.update(gift({ id: 'g-1', state: 'given', value: 0 }));
+		await repo.update(H, gift({ id: 'g-1', state: 'given', value: 0 }));
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.value).toBe(0);
-		await repo.update(gift({ id: 'g-1', state: 'given', value: null }));
+		await repo.update(H, gift({ id: 'g-1', state: 'given', value: null }));
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.value).toBeNull();
 	});
 
@@ -382,11 +382,11 @@ describe('createDrizzleGiftRepository', () => {
 				gift({ id: 'g-1', giverContactId: 'c-a', coGivers: together([['c-b', 'Bo']]) })
 			);
 			const stored = (await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))!;
-			await repo.update({ ...stored, coGivers: [] });
+			await repo.update(H, { ...stored, coGivers: [] });
 			expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.coGivers).toEqual([]);
 
-			await repo.update({ ...stored, coGivers: together([['c-b', 'Bo']]) });
-			await repo.remove('g-1');
+			await repo.update(H, { ...stored, coGivers: together([['c-b', 'Bo']]) });
+			await repo.remove(H, 'g-1');
 			expect(db.select().from(schema.giftCoGiver).all()).toEqual([]);
 		});
 
@@ -541,5 +541,55 @@ describe('createDrizzleGiftRepository', () => {
 		it('leaves out a private gift of somebody else', async () => {
 			expect(await page(viewerU2, { givenOn: '2024-12-24', createdAt: 3 })).toEqual([]);
 		});
+	});
+});
+
+describe('gift writes are scoped to the household', () => {
+	const OTHER = 'household-2';
+	const OUT: Viewer = { id: 'u-out', householdId: OTHER };
+
+	async function giftOfAnotherHousehold() {
+		db.insert(schema.household).values({ id: OTHER, name: 'Other' }).run();
+		db.insert(schema.user)
+			.values({ id: OUT.id, householdId: OTHER, email: 'out@x.test', name: 'Out' })
+			.run();
+		db.insert(schema.contact)
+			.values({
+				id: 'c-out',
+				householdId: OTHER,
+				createdBy: OUT.id,
+				visibility: 'shared',
+				displayName: 'Out'
+			})
+			.run();
+		const stored = gift({ id: 'g-out', contactId: 'c-out', createdBy: OUT.id, title: 'Theirs' });
+		await repo.insert(stored);
+		return stored;
+	}
+
+	it('update leaves another household’s gift and its co-givers alone', async () => {
+		const stored = await giftOfAnotherHousehold();
+		await repo.update(H, {
+			...stored,
+			title: 'Overwritten',
+			coGivers: [{ contactId: 'c-out', leftName: null, name: 'Out' }]
+		});
+		expect(await repo.findVisibleTo(OUT, 'c-out', 'g-out')).toEqual(stored);
+	});
+
+	it('remove leaves another household’s gift alone', async () => {
+		await giftOfAnotherHousehold();
+		await repo.remove(H, 'g-out');
+		expect(await repo.findVisibleTo(OUT, 'c-out', 'g-out')).toMatchObject({ title: 'Theirs' });
+	});
+
+	it('update and remove still work for the gift’s own household', async () => {
+		await repo.insert(gift({ id: 'g-1' }));
+		await repo.update(H, gift({ id: 'g-1', title: 'Kettle' }));
+		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toMatchObject({
+			title: 'Kettle'
+		});
+		await repo.remove(H, 'g-1');
+		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toBeNull();
 	});
 });

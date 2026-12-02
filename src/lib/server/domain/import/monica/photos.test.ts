@@ -15,7 +15,7 @@ function fakes() {
 			stored.push(p);
 		},
 		exists: async (id) => stored.some((p) => p.id === id),
-		setContactAvatar: async (contactId, photoId) => {
+		setContactAvatar: async (_household, contactId, photoId) => {
 			avatars.push({ contactId, photoId });
 		}
 	};

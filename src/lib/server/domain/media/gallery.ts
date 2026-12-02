@@ -62,7 +62,11 @@ export async function pinGalleryPhoto(
 	const photo = await deps.gallery.findVisibleGalleryPhoto(viewer, input.contactId, input.photoId);
 	if (!photo) return false;
 	if (input.pinned === (photo.pinnedAt !== null)) return true;
-	await deps.photos.setGalleryPhotoPin(photo.id, input.pinned ? deps.clock.now() : null);
+	await deps.photos.setGalleryPhotoPin(
+		viewer.householdId,
+		photo.id,
+		input.pinned ? deps.clock.now() : null
+	);
 	return true;
 }
 
@@ -76,6 +80,7 @@ export async function captionGalleryPhoto(
 	const trimmed = caption.trim();
 	if (trimmed.length > CAPTION_MAX_LENGTH) throw new CaptionTooLongError();
 	return deps.photos.updateOwnGalleryPhoto({
+		householdId: viewer.householdId,
 		authorId: viewer.id,
 		photoId,
 		caption: trimmed.length === 0 ? null : trimmed
@@ -89,7 +94,12 @@ export async function setGalleryPhotoVisibility(
 	photoId: string,
 	visibility: Visibility
 ): Promise<boolean> {
-	return deps.photos.updateOwnGalleryPhoto({ authorId: viewer.id, photoId, visibility });
+	return deps.photos.updateOwnGalleryPhoto({
+		householdId: viewer.householdId,
+		authorId: viewer.id,
+		photoId,
+		visibility
+	});
 }
 
 /** Deletes a photo and its files (uploader, or admin on a shared one), row first, the harmless direction of a failure; another's removal is told to the household. */

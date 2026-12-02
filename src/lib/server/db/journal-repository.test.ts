@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
+import { eq } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import type { Viewer } from '../access/visibility';
@@ -12,6 +13,8 @@ import {
 import { createDrizzleJournalRepository } from './journal-repository';
 import { systemClock } from '../clock';
 import * as schema from './schema';
+import { createSqliteUnitOfWork } from './unit-of-work';
+import type { UnitOfWork } from '../domain/unit-of-work';
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -22,16 +25,18 @@ const viewerU1: Viewer = { id: U1, householdId: H };
 const viewerU2: Viewer = { id: U2, householdId: H };
 
 let db: BunSQLiteDatabase<typeof schema>;
+let uow: UnitOfWork;
 let ids: { next: () => string };
 
 function deps() {
-	return { journal: createDrizzleJournalRepository(db, ids), ids, clock: systemClock };
+	return { journal: createDrizzleJournalRepository(db, ids), uow, ids, clock: systemClock };
 }
 
 beforeEach(() => {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
+	uow = createSqliteUnitOfWork(db, sqlite);
 	migrate(db, { migrationsFolder: './drizzle' });
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
@@ -198,13 +203,13 @@ describe('journal repository + upsert', () => {
 			body: 'x'
 		});
 
-		await repo.replaceMentions(id, ['ada', 'bo']);
+		await repo.replaceMentions(H, id, ['ada', 'bo']);
 		expect((await repo.listMentionedContactIds(id)).sort()).toEqual(['ada', 'bo']);
 
-		await repo.replaceMentions(id, ['ada']); // wholesale replace, not append
+		await repo.replaceMentions(H, id, ['ada']); // wholesale replace, not append
 		expect(await repo.listMentionedContactIds(id)).toEqual(['ada']);
 
-		await repo.replaceMentions(id, []);
+		await repo.replaceMentions(H, id, []);
 		expect(await repo.listMentionedContactIds(id)).toEqual([]);
 	});
 
@@ -218,11 +223,19 @@ describe('journal repository + upsert', () => {
 		});
 
 		expect(
-			await repo.updateOwn({ authorId: U2, id, title: 'Hijacked', body: 'nope', updatedAt: 2000 })
+			await repo.updateOwn({
+				householdId: H,
+				authorId: U2,
+				id,
+				title: 'Hijacked',
+				body: 'nope',
+				updatedAt: 2000
+			})
 		).toBe(false); // not U2's
 
 		expect(
 			await repo.updateOwn({
+				householdId: H,
 				authorId: U1,
 				id,
 				title: 'New title',
@@ -239,5 +252,105 @@ describe('journal repository + upsert', () => {
 			entryDate: '2026-07-11',
 			visibility: 'shared'
 		});
+	});
+});
+
+describe('journal writes are scoped to the household', () => {
+	const OTHER = 'household-2';
+
+	async function entryOfAnotherHousehold() {
+		db.insert(schema.household).values({ id: OTHER, name: 'Other' }).run();
+		db.insert(schema.user)
+			.values({ id: 'u-out', householdId: OTHER, email: 'out@x.test', name: 'Out' })
+			.run();
+		db.insert(schema.contact)
+			.values([
+				{
+					id: 'out-kid',
+					householdId: OTHER,
+					createdBy: 'u-out',
+					visibility: 'shared',
+					displayName: 'Out'
+				},
+				{
+					id: 'out-two',
+					householdId: OTHER,
+					createdBy: 'u-out',
+					visibility: 'shared',
+					displayName: 'Two'
+				}
+			])
+			.run();
+		const id = await saveJournalEntry(
+			deps(),
+			{ userId: 'u-out', householdId: OTHER, defaultVisibility: 'shared' },
+			{ contactId: 'out-kid', entryDate: '2026-07-11', body: 'theirs #mine', title: 'Theirs' }
+		);
+		return id;
+	}
+
+	const row = (id: string) =>
+		db.select().from(schema.journalEntry).where(eq(schema.journalEntry.id, id)).get()!;
+
+	it('updateBody leaves another household’s entry alone', async () => {
+		const id = await entryOfAnotherHousehold();
+		await createDrizzleJournalRepository(db, ids).updateBody({
+			householdId: H,
+			id,
+			title: 'x',
+			body: 'overwritten',
+			updatedAt: 9
+		});
+		expect(row(id)).toMatchObject({ title: 'Theirs', body: 'theirs #mine' });
+	});
+
+	it('updateOwn leaves another household’s entry alone, even for its own author id', async () => {
+		const id = await entryOfAnotherHousehold();
+		const edited = await createDrizzleJournalRepository(db, ids).updateOwn({
+			householdId: H,
+			authorId: 'u-out',
+			id,
+			title: 'x',
+			body: 'overwritten',
+			updatedAt: 9
+		});
+		expect(edited).toBe(false);
+		expect(row(id).body).toBe('theirs #mine');
+	});
+
+	it('setSubjectsOwn leaves another household’s entry alone', async () => {
+		const id = await entryOfAnotherHousehold();
+		const held = await createDrizzleJournalRepository(db, ids).setSubjectsOwn({
+			householdId: H,
+			authorId: 'u-out',
+			id,
+			subjectIds: ['out-two'],
+			updatedAt: 9
+		});
+		expect(held).toBeNull();
+		expect(row(id)).toMatchObject({ contactId: 'out-kid', updatedAt: expect.any(Number) });
+		expect(row(id).updatedAt).not.toBe(9);
+	});
+
+	it('replaceMentions leaves another household’s mentions alone', async () => {
+		const id = await entryOfAnotherHousehold();
+		const repo = createDrizzleJournalRepository(db, ids);
+		await repo.replaceMentions(OTHER, id, ['out-two']);
+		await repo.replaceMentions(H, id, []);
+		expect(await repo.listMentionedContactIds(id)).toEqual(['out-two']);
+	});
+
+	it('replaceTags leaves another household’s tags alone', async () => {
+		const id = await entryOfAnotherHousehold();
+		const repo = createDrizzleJournalRepository(db, ids);
+		await repo.replaceTags(H, id, ['stolen']);
+		const tags = db.select().from(schema.journalEntryTag).all();
+		const names = db
+			.select()
+			.from(schema.entryTag)
+			.all()
+			.map((t) => t.name);
+		expect(tags).toHaveLength(1);
+		expect(names).toEqual(['mine']);
 	});
 });

@@ -8,6 +8,7 @@ import type { Clock } from '../clock';
 import { createDrizzleAccountRepository } from '../db/account-repository';
 import { createDrizzleContactRepository } from '../db/contact-repository';
 import * as schema from '../db/schema';
+import { passThroughUnitOfWork } from '../domain/testing';
 import { createContact } from '../domain/contacts/create-contact';
 import { listMentionedIn } from '../domain/mentions/mentioned-in';
 import { createNote, listNotesForContact, setNoteMentions } from '../domain/notes/notes';
@@ -43,7 +44,7 @@ beforeEach(async () => {
 			locale: 'en'
 		}
 	);
-	wiring = { db, clock, ids };
+	wiring = { db, clock, ids, uow: passThroughUnitOfWork };
 });
 
 const viewerOf = (user: AuthUser) => ({ id: user.id, householdId: user.householdId });

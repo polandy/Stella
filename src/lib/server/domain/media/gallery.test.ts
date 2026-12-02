@@ -18,6 +18,7 @@ const NOW = 5_000;
 function deps(over: { photos?: GalleryPhoto[] } = {}) {
 	const pins: { photoId: string; pinnedAt: number | null }[] = [];
 	const updates: {
+		householdId: string;
 		authorId: string;
 		photoId: string;
 		caption?: string | null;
@@ -25,7 +26,7 @@ function deps(over: { photos?: GalleryPhoto[] } = {}) {
 	}[] = [];
 
 	const photos: GalleryDeps['photos'] = {
-		async setGalleryPhotoPin(photoId, pinnedAt) {
+		async setGalleryPhotoPin(_household, photoId, pinnedAt) {
 			pins.push({ photoId, pinnedAt });
 		},
 		async updateOwnGalleryPhoto(input) {
@@ -149,7 +150,9 @@ describe('captionGalleryPhoto', () => {
 	it('stores a trimmed caption on the author’s own photo', async () => {
 		const d = deps();
 		expect(await captionGalleryPhoto(d, viewer, 'p1', '  At the lake  ')).toBe(true);
-		expect(d.updates).toEqual([{ authorId: 'u1', photoId: 'p1', caption: 'At the lake' }]);
+		expect(d.updates).toEqual([
+			{ householdId: 'h1', authorId: 'u1', photoId: 'p1', caption: 'At the lake' }
+		]);
 	});
 
 	it('clears the caption when the text is blank', async () => {
@@ -178,7 +181,9 @@ describe('setGalleryPhotoVisibility', () => {
 	it('re-scopes the author’s own photo', async () => {
 		const d = deps();
 		expect(await setGalleryPhotoVisibility(d, viewer, 'p1', 'private')).toBe(true);
-		expect(d.updates).toEqual([{ authorId: 'u1', photoId: 'p1', visibility: 'private' }]);
+		expect(d.updates).toEqual([
+			{ householdId: 'h1', authorId: 'u1', photoId: 'p1', visibility: 'private' }
+		]);
 	});
 
 	it('leaves someone else’s photo alone', async () => {

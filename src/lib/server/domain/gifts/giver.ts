@@ -51,7 +51,7 @@ export async function assignGift(
 		asksHidden === gift.hiddenFromRecipient
 			? gift.hiddenFromRecipient
 			: await hiddenOf(deps, actor, gift.contactId, gift.visibility, asksHidden);
-	await deps.gifts.update({
+	await deps.gifts.update(actor.householdId, {
 		...gift,
 		...(await giverOf(deps, actor, gift, input.giver, input.coGivers)),
 		when,

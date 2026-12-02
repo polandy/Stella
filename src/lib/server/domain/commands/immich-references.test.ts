@@ -6,6 +6,7 @@ import type { OwnEntryImmichPhotos } from '../immich/entry-immich-photos';
 import { createImmichMediaSigner, type ImmichMediaSigner } from '../immich/signed-media';
 import { fixedClock } from '../testing';
 import { writeReferringToImmich } from './immich-references';
+import { PartiallyAppliedError } from './partially-applied';
 
 const NOW = 1_700_000_000_000;
 const anna: Viewer = { id: 'u-anna', householdId: 'h1' };
@@ -42,6 +43,20 @@ describe('writeReferringToImmich', () => {
 		const result = await writeReferringToImmich({ entries, signer }, anna, [await token()], write);
 		expect(result).toEqual({ entryId: 'e1', anchorContactId: 'c1' });
 		expect(linked).toEqual([{ authorId: anna.id, entryId: 'e1', assetIds: [ASSET] }]);
+	});
+
+	it('says the entry is written when the reference fails, so the command keeps its claim', async () => {
+		const { write } = recorded();
+		const down = new Error('immich link failed');
+		const entries: OwnEntryImmichPhotos = {
+			linkOwn: async () => {
+				throw down;
+			},
+			unlinkOwn: async () => false
+		};
+		const failed = writeReferringToImmich({ entries, signer }, anna, [await token()], write);
+		await expect(failed).rejects.toBeInstanceOf(PartiallyAppliedError);
+		await expect(failed).rejects.toHaveProperty('cause', down);
 	});
 
 	it('only writes when nothing was picked, Immich or not', async () => {

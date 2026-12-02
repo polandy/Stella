@@ -1,6 +1,7 @@
 import { mentionsOtherThan } from '../../../mentions/mentions';
 import type { Visibility } from '../../access/visibility';
 import type { Clock } from '../../clock';
+import type { UnitOfWork } from '../unit-of-work';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { resolveForAudience } from '../mentions/resolve-for-audience';
 import { EmptyNoteError, orNull, setNoteMentions, type NoteRepository } from './notes';
@@ -10,6 +11,7 @@ import { EmptyNoteError, orNull, setNoteMentions, type NoteRepository } from './
 export interface EditNoteDeps {
 	notes: Pick<NoteRepository, 'findOwn' | 'updateOwn' | 'replaceMentions'>;
 	clock: Clock;
+	uow: UnitOfWork;
 	/** Whom an @-mention can name: the people the author sees. */
 	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;
 }
@@ -24,7 +26,15 @@ export interface EditNoteInput {
 }
 
 /** Rewrites a note's title, body and visibility; whether it did, gone and no-longer-editable answering alike so a foreign id reveals nothing. */
-export async function editNote(
+export function editNote(
+	deps: EditNoteDeps,
+	author: { userId: string; householdId: string },
+	input: EditNoteInput
+): Promise<boolean> {
+	return deps.uow.run(() => rewriteNote(deps, author, input));
+}
+
+async function rewriteNote(
 	deps: EditNoteDeps,
 	author: { userId: string; householdId: string },
 	input: EditNoteInput

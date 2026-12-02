@@ -8,7 +8,7 @@ import { ContactGoneError } from '../contacts/require-visible';
 import { MomentNeedsPersonError, captureMoment, type CaptureMomentDeps } from './moments';
 import { InvalidJournalDayError } from '../journal/journal';
 import { JournalSubjectNotAllowedError } from '../journal/subjects';
-import { contactRepositoryWith } from '../testing';
+import { contactRepositoryWith, passThroughUnitOfWork } from '../testing';
 
 const author: JournalAuthor & { locale: 'en' } = {
 	userId: 'u1',
@@ -78,6 +78,7 @@ function fakes(seedContacts: Partial<NewContact>[] = []) {
 				return contacts.filter((c) => visible(v, c)).map(summary);
 			}
 		},
+		uow: passThroughUnitOfWork,
 		journal: {
 			async findDay(p) {
 				return (
@@ -118,7 +119,7 @@ function fakes(seedContacts: Partial<NewContact>[] = []) {
 			async deleteRemovableBy() {
 				return null;
 			},
-			async replaceMentions(id, ids) {
+			async replaceMentions(_household, id, ids) {
 				mentions.set(id, ids);
 			},
 			async replaceTags() {},

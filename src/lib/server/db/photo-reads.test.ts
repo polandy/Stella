@@ -119,7 +119,12 @@ describe('the gallery (docs/dev/02 §2.14)', () => {
 			.run();
 		await repo.insert(photo({ id: 'in-journal', journalEntryId: 'j1', createdAt: 400 }));
 		// A caption is written after the upload, the way the interface does it.
-		await repo.updateOwnGalleryPhoto({ authorId: U1, photoId: 'g-shared', caption: 'At the lake' });
+		await repo.updateOwnGalleryPhoto({
+			householdId: H,
+			authorId: U1,
+			photoId: 'g-shared',
+			caption: 'At the lake'
+		});
 	});
 
 	it('lists the gallery newest first, hiding a private photo from everyone but its author', async () => {
@@ -177,7 +182,7 @@ describe('the gallery (docs/dev/02 §2.14)', () => {
 	});
 
 	it('marks the photo the contact currently wears', async () => {
-		await repo.setContactAvatar('mara', 'g-shared');
+		await repo.setContactAvatar(H, 'mara', 'g-shared');
 		const found = await gallery.listGalleryPhotos(viewerU1, 'mara');
 		expect(found.filter((p) => p.isAvatar).map((p) => p.id)).toEqual(['g-shared']);
 	});

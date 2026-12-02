@@ -4,6 +4,7 @@ import { phrase } from '../../../i18n/phrase';
 import type { Visibility, Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
+import type { UnitOfWork } from '../unit-of-work';
 import { newPersonMentionId, type MomentNewPerson } from '../../../commands/commands';
 import {
 	extractHandles,
@@ -46,6 +47,7 @@ export interface CaptureMomentDeps {
 	/** Whom a handle can name — read again after the moment's new people are created. */
 	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;
 	journal: JournalRepository;
+	uow: UnitOfWork;
 	ids: IdGenerator;
 	clock: Clock;
 }
@@ -69,7 +71,15 @@ export class MomentNeedsPersonError extends TranslatableError {
 }
 
 /** Creates the queued people the body mentions, resolves handles against the audience, saves on the anchor and links the rest; a person created inline takes the moment's visibility. */
-export async function captureMoment(
+export function captureMoment(
+	deps: CaptureMomentDeps,
+	author: JournalAuthor & { locale: Locale },
+	input: CaptureMomentInput
+): Promise<CapturedMoment> {
+	return deps.uow.run(() => captureInOne(deps, author, input));
+}
+
+async function captureInOne(
 	deps: CaptureMomentDeps,
 	author: JournalAuthor & { locale: Locale },
 	input: CaptureMomentInput
@@ -142,7 +152,7 @@ export async function captureMoment(
 	const mentionedContactIds = mentionsOtherThan(anchored.mentionedContactIds, furtherSubjectIds);
 	// A moment is an addition (§2.20): a day slot that already holds an entry gets it appended.
 	const entryId = await addToJournalDay(
-		{ journal: deps.journal, ids: deps.ids, clock: deps.clock },
+		{ journal: deps.journal, uow: deps.uow, ids: deps.ids, clock: deps.clock },
 		author,
 		{
 			contactId: anchorContactId,

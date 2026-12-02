@@ -85,7 +85,14 @@ describe('captionPhoto', () => {
 			status: 303,
 			location: BACK_TO_PHOTOS
 		});
-		expect(written).toEqual([{ authorId: MEMBER.id, photoId: 'p1', caption: 'At the lake' }]);
+		expect(written).toEqual([
+			{
+				householdId: MEMBER.householdId,
+				authorId: MEMBER.id,
+				photoId: 'p1',
+				caption: 'At the lake'
+			}
+		]);
 	});
 
 	it('refuses a form without the photo or the caption', async () => {
@@ -161,7 +168,7 @@ describe('pinPhoto', () => {
 	function pinning(contactId = 'anna') {
 		const pins: [string, number | null][] = [];
 		const { services } = galleryOver([someGalleryPhoto('p1', { contactId })], {
-			setGalleryPhotoPin: async (id, at) => void pins.push([id, at])
+			setGalleryPhotoPin: async (_household, id, at) => void pins.push([id, at])
 		});
 		return { services, pins };
 	}

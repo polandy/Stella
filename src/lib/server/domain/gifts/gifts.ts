@@ -127,10 +127,10 @@ export interface GiftRepository {
 	insert(gift: Gift): Promise<void>;
 	/** The gift on `contactId` the viewer may see, or null. */
 	findVisibleTo(viewer: Viewer, contactId: string, giftId: string): Promise<Gift | null>;
-	/** Store a gift's new state and giver; the caller found it through `findVisibleTo`. */
-	update(gift: Gift): Promise<void>;
-	/** Remove a gift; the caller found it through `findVisibleTo`. */
-	remove(giftId: string): Promise<void>;
+	/** Store a gift's new state and giver; the caller found it through `findVisibleTo`, and a gift on another household's person is left alone. */
+	update(householdId: string, gift: Gift): Promise<void>;
+	/** Remove a gift; the caller found it through `findVisibleTo`, and a gift on another household's person is left alone. */
+	remove(householdId: string, giftId: string): Promise<void>;
 	/** Every gift on a person the viewer may see: ideas newest first, then given and received newest day first. */
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<Gift[]>;
 	/** When each visible open idea on `contactIds` is meant for, with its person's birth date, for Home's *Coming up* (docs/dev/02 §2.13.3). */
@@ -391,7 +391,7 @@ export async function editGift(
 	const when = kept
 		? gift.when
 		: whenOf(asked, await birthOfVisible(deps.contacts, editor, gift.contactId), today);
-	await deps.gifts.update({
+	await deps.gifts.update(editor.householdId, {
 		...gift,
 		...checkedContent(gift.state, input),
 		value: input.value === undefined ? gift.value : input.value,
@@ -413,7 +413,7 @@ export async function markGiftGiven(
 ): Promise<{ giftId: string }> {
 	const gift = await requireVisibleGift(deps, actor, input.contactId, input.giftId);
 	if (hasGiftDay(gift.state)) throw new InvalidGiftError(phrase('errors.gift.alreadyGiven'));
-	await deps.gifts.update({
+	await deps.gifts.update(actor.householdId, {
 		...gift,
 		state: 'given',
 		givenOn: dayOf('given', input.givenOn),
@@ -438,7 +438,12 @@ export async function answerIdeaWhen(
 		input.when === null
 			? null
 			: whenOf(input.when, await birthOfVisible(deps.contacts, actor, gift.contactId), today);
-	await deps.gifts.update({ ...gift, when, whenCheckedOn: today, updatedAt: deps.clock.now() });
+	await deps.gifts.update(actor.householdId, {
+		...gift,
+		when,
+		whenCheckedOn: today,
+		updatedAt: deps.clock.now()
+	});
 	return { giftId: gift.id };
 }
 
@@ -449,7 +454,7 @@ export async function removeGift(
 	input: RemoveGiftInput
 ): Promise<{ giftId: string }> {
 	const gift = await requireVisibleGift(deps, actor, input.contactId, input.giftId);
-	await deps.gifts.remove(gift.id);
+	await deps.gifts.remove(actor.householdId, gift.id);
 	return { giftId: gift.id };
 }
 

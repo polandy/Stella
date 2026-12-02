@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { passThroughUnitOfWork } from '../testing';
 import type { Viewer } from '../../access/visibility';
 import type { Contact, ContactSummary } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
@@ -46,6 +47,7 @@ function fakes(people = [person('julia'), person('marco'), person('sam', 'privat
 				return visible(v);
 			}
 		},
+		uow: passThroughUnitOfWork,
 		journal: {
 			async findDay(p) {
 				return (
@@ -67,7 +69,7 @@ function fakes(people = [person('julia'), person('marco'), person('sam', 'privat
 				e.body = p.body;
 				e.updatedAt = p.updatedAt;
 			},
-			async replaceMentions(id, ids) {
+			async replaceMentions(_household, id, ids) {
 				mentions.set(id, ids);
 			},
 			async replaceTags() {},

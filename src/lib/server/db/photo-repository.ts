@@ -42,22 +42,37 @@ export function createDrizzlePhotoRepository(
 			return db.select({ id: photo.id }).from(photo).where(eq(photo.id, id)).get() !== undefined;
 		},
 
-		async setContactAvatar(contactId: string, photoId: string) {
+		async setContactAvatar(householdId: string, contactId: string, photoId: string) {
 			db.transaction((tx) => {
+				const worn = tx
+					.select({ id: photo.id })
+					.from(photo)
+					.where(and(eq(photo.id, photoId), eq(photo.householdId, householdId)))
+					.get();
+				const person = tx
+					.select({ id: contact.id })
+					.from(contact)
+					.where(and(eq(contact.id, contactId), eq(contact.householdId, householdId)))
+					.get();
+				if (!worn || !person) return;
 				// A profile picture cut from a group photo stays theirs as a photo (docs/dev/02 §2.14).
 				keepCutLeftBehind(tx, contactId, { framingOf: null });
-				tx.update(contact).set({ avatarPhotoId: photoId }).where(eq(contact.id, contactId)).run();
+				tx.update(contact)
+					.set({ avatarPhotoId: photoId })
+					.where(and(eq(contact.id, contactId), eq(contact.householdId, householdId)))
+					.run();
 			});
 		},
 
-		async setGalleryPhotoPin(photoId: string, pinnedAt: number | null) {
+		async setGalleryPhotoPin(householdId: string, photoId: string, pinnedAt: number | null) {
 			db.update(photo)
 				.set({ pinnedAt })
-				.where(and(eq(photo.id, photoId), isGalleryPhoto()))
+				.where(and(eq(photo.id, photoId), eq(photo.householdId, householdId), isGalleryPhoto()))
 				.run();
 		},
 
 		async updateOwnGalleryPhoto(input: {
+			householdId: string;
 			authorId: string;
 			photoId: string;
 			caption?: string | null;
@@ -72,7 +87,12 @@ export function createDrizzlePhotoRepository(
 					.update(photo)
 					.set(changes)
 					.where(
-						and(eq(photo.id, input.photoId), eq(photo.createdBy, input.authorId), isGalleryPhoto())
+						and(
+							eq(photo.id, input.photoId),
+							eq(photo.householdId, input.householdId),
+							eq(photo.createdBy, input.authorId),
+							isGalleryPhoto()
+						)
 					)
 					.returning({ id: photo.id })
 					.all();
@@ -80,7 +100,9 @@ export function createDrizzlePhotoRepository(
 				if (updated.length > 0 && changes.visibility) {
 					tx.update(photo)
 						.set({ visibility: changes.visibility })
-						.where(eq(photo.framingOf, input.photoId))
+						.where(
+							and(eq(photo.framingOf, input.photoId), eq(photo.householdId, input.householdId))
+						)
 						.run();
 				}
 				return updated.length > 0;

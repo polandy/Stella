@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
 import { someJournalEntry } from '../testing/journal';
+import { passThroughUnitOfWork } from '../testing';
 import {
 	addToJournalDay,
 	editJournalEntry,
@@ -107,13 +108,13 @@ function fakeRepo(seed: JournalEntry[] = []) {
 		async deleteRemovableBy() {
 			return null;
 		},
-		async replaceMentions(journalEntryId: string, contactIds: string[]) {
+		async replaceMentions(_household: string, journalEntryId: string, contactIds: string[]) {
 			mentions.set(journalEntryId, [...contactIds]);
 		},
 		async listMentionedContactIds(journalEntryId: string) {
 			return mentions.get(journalEntryId) ?? [];
 		},
-		async replaceTags(journalEntryId: string, names: string[]) {
+		async replaceTags(_household: string, journalEntryId: string, names: string[]) {
 			tags.set(journalEntryId, [...names]);
 		}
 	};
@@ -130,6 +131,7 @@ function deps(repo = fakeRepo()): JournalDeps & {
 		repo,
 		removedFiles,
 		journal: repo,
+		uow: passThroughUnitOfWork,
 		media: {
 			delete: async (path: string) => {
 				removedFiles.push(path);

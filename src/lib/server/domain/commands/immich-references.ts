@@ -1,6 +1,7 @@
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import type { Viewer } from '../../access/visibility';
+import { afterCommit, PartiallyAppliedError } from './partially-applied';
 import { sentImmichAssets, type EntryImmichPhotoDeps } from '../immich/entry-immich-photos';
 
 // The picker's signed tokens are read before the entry is written, so a refusal writes nothing; the entry it lands in, new or joined, refers to the photos, nothing copied and Immich not asked (docs/dev/02 §2.20, docs/dev/04 ADR-132).
@@ -26,8 +27,13 @@ export async function writeReferringToImmich<R extends { entryId: string }>(
 	}
 	if (assetIds === 'invalid') throw new ImmichReferenceError(phrase('errors.photo.fromImmichGone'));
 	const written = await write();
-	if (!(await deps.entries.linkOwn(viewer.id, written.entryId, assetIds))) {
-		throw new Error(`entry ${written.entryId} was just written, yet is not the author's`);
+	const linked = await afterCommit(() =>
+		deps.entries.linkOwn(viewer.id, written.entryId, assetIds)
+	);
+	if (!linked) {
+		throw new PartiallyAppliedError(
+			new Error(`entry ${written.entryId} was just written, yet is not the author's`)
+		);
 	}
 	return written;
 }
