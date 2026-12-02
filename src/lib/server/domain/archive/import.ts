@@ -4,7 +4,7 @@ import type { IdGenerator } from '../../id';
 import { activityRecord, type ActivityOf } from '../activity/activity';
 import type { Locale } from '../../../i18n/locales';
 import type { HeldGiftsReport } from '../gifts/held-gifts';
-import type { MediaStore } from '../media/avatars';
+import { sniffImageMime, type MediaStore } from '../media/avatars';
 import { DOCUMENT_ENTRY, MEDIA_PREFIX, isSafeMediaPath } from './archive';
 import { ArchiveFormatError, planRestore, type RestorePlan, type RestoreTarget } from './restore';
 import type { RestoreWarning } from './restore-context';
@@ -67,7 +67,7 @@ interface ArchiveEntry {
 	bytes: Uint8Array;
 }
 
-/** The document and images of an unpacked archive, other files ignored; an unsafe media path is refused, never cleaned up. */
+/** The document and images of an unpacked archive, other files ignored; an unsafe media path or a non-image file is refused, never cleaned up. */
 export function splitArchive(entries: readonly ArchiveEntry[]): ArchiveFile {
 	let documentText: string | null = null;
 	const media = new Map<string, Uint8Array>();
@@ -81,6 +81,10 @@ export function splitArchive(entries: readonly ArchiveEntry[]): ArchiveFile {
 		const key = entry.name.slice(MEDIA_PREFIX.length);
 		if (!isSafeMediaPath(key)) {
 			throw new ArchiveFormatError(phrase('archive.error.unusableFileName', { name: entry.name }));
+		}
+		// Same sniffer as an upload: a file that is no jpeg/png/webp never reaches the media store.
+		if (sniffImageMime(entry.bytes) === null) {
+			throw new ArchiveFormatError(phrase('archive.error.notAnImage', { name: entry.name }));
 		}
 		media.set(key, entry.bytes);
 	}

@@ -18,6 +18,7 @@ const NOW = Date.UTC(2026, 9, 1, 8, 0);
 const clock: Clock = { now: () => NOW };
 const ids: IdGenerator = { next: () => 'activity-1' };
 const utf8 = new TextEncoder();
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 
 const snapshot: HouseholdSnapshot = {
 	householdName: 'Familie Brunner',
@@ -107,7 +108,7 @@ describe('taking the archive apart', () => {
 	it('finds the document and the images beside it', () => {
 		const file = splitArchive([
 			{ name: 'household.yaml', bytes: utf8.encode('format: stella-archive') },
-			{ name: 'media/p1.jpg', bytes: new Uint8Array([1]) },
+			{ name: 'media/p1.jpg', bytes: JPEG },
 			{ name: 'README.txt', bytes: utf8.encode('ignored') }
 		]);
 		expect(file.documentText).toBe('format: stella-archive');
@@ -115,16 +116,23 @@ describe('taking the archive apart', () => {
 	});
 
 	it('refuses an archive with no document in it', () => {
-		expect(() => splitArchive([{ name: 'media/p1.jpg', bytes: new Uint8Array([1]) }])).toThrow(
-			ArchiveFormatError
-		);
+		expect(() => splitArchive([{ name: 'media/p1.jpg', bytes: JPEG }])).toThrow(ArchiveFormatError);
+	});
+
+	it('refuses a media file that is HTML, not an image', () => {
+		expect(() =>
+			splitArchive([
+				{ name: 'household.yaml', bytes: utf8.encode('x') },
+				{ name: 'media/p1.jpg', bytes: utf8.encode('<html><script>alert(1)</script>') }
+			])
+		).toThrow('not a JPEG, PNG or WebP');
 	});
 
 	it('refuses a media file whose name climbs out of the media directory', () => {
 		expect(() =>
 			splitArchive([
 				{ name: 'household.yaml', bytes: utf8.encode('x') },
-				{ name: 'media/../../etc/passwd', bytes: new Uint8Array([1]) }
+				{ name: 'media/../../etc/passwd', bytes: JPEG }
 			])
 		).toThrow(ArchiveFormatError);
 	});

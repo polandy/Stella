@@ -137,6 +137,8 @@ export const archive: ArchiveMessages = {
 			: `Das Archiv enthielt Geschenke als Monica-Notizen oder als Kontakte der Art Geschenk; sie stehen jetzt als ${p.count} Geschenke auf den Geschenke-Karten.`,
 	'archive.error.unusableFileName': (p) =>
 		`Dieses Archiv enthält einen unbrauchbaren Dateinamen: „${p.name}“.`,
+	'archive.error.notAnImage': (p) =>
+		`Dieses Archiv enthält eine Datei, die kein JPEG-, PNG- oder WebP-Bild ist: „${p.name}“.`,
 	'archive.error.noDocument': (p) =>
 		`Dieses Archiv enthält kein ${p.document} und ist damit kein Stella-Archiv.`,
 	'archive.restoredSummary': (p) =>
