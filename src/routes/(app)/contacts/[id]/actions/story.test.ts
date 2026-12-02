@@ -15,7 +15,7 @@ import {
 } from '#lib/server/testing/index.js';
 import { storyActions as actions } from './story';
 
-// A held remove reads a 404 as done (docs/dev/02 §2.23); gone and someone else's are said alike, so a foreign id reveals nothing.
+// A held remove reads a 404 as done (docs/dev/02 §2.23); gone and someone else's are said alike, so a foreign id reveals nothing; the story offers Remove only where the rule allows it.
 
 const t = createTranslator('en');
 const BACK: EdgeAnswer = { kind: 'redirect', status: 303, location: '/contacts/anna' };
