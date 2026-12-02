@@ -9,7 +9,7 @@ import {
 	type CircleNestingDeps
 } from './nesting';
 
-// Visibility is not editable here: making a shared circle private would hide its memberships and photos from the household.
+// Visibility is not editable here: making a shared circle private would hide its memberships and photos from the household. Nothing is written to the stream.
 
 export interface UpdateCircleDeps {
 	circles: Pick<CircleRepository, 'update'> & CircleNestingDeps['circles'];

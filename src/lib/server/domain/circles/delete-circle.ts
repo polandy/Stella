@@ -7,7 +7,7 @@ import { cutsToTurn, type Cut } from '../media/cuts';
 import { CircleGoneError } from './circle-details';
 import type { Circle, CircleRepository } from './circles';
 
-// Takes everything in the circle, unseen parts included; cuts become their wearers' own photos and children stay without a parent (docs/dev/02 §2.4.2).
+// Its creator always, an admin when shared (`canDeleteCircle`, docs/dev/03 §3.7); takes everything in the circle, unseen parts included; cuts become their wearers' own photos and children stay without a parent (docs/dev/02 §2.4.2).
 
 /** What deleting a circle would take, as the repository reads it for one remover. */
 export interface CircleDeletionFacts {
@@ -91,7 +91,7 @@ export async function circleDeletionPreview(
 	};
 }
 
-/** Deletes with its log row in one transaction, then unlinks files: a leftover file is harmless, an untraced deletion is not. */
+/** Deletes with its log row in one transaction, then unlinks files: a leftover file is harmless, an untraced deletion is not; a circle not deletable, unseen or gone answers `CircleGoneError`, which the edge reads as done (docs/dev/02 §2.23). */
 export async function deleteCircle(
 	deps: DeleteCircleDeps,
 	remover: Remover,

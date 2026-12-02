@@ -21,7 +21,7 @@ import { todayFor } from '../../../dates/today';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 
-// Beside it: `details.ts` checks a link's content, `exclusions.ts` what records rule out, `edit.ts` corrects, `kinship.ts` reads derived kin.
+// Relationship domain (docs/dev/02 §2.4); beside it: `details.ts` checks a link's content, `exclusions.ts` what records rule out, `edit.ts` corrects, `kinship.ts` reads derived kin.
 
 export interface RelationshipType {
 	id: string;

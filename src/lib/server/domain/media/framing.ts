@@ -23,7 +23,7 @@ const EXT: Record<ImageMime, string> = {
 };
 
 /** A framing as stored: a photo row that belongs to another photo and carries its square. */
-// A framing carries no capture date: it is never listed, and a cut turned own photo takes its group photo's.
+// A framing carries no capture date: it is never listed, and a cut that becomes its own photo takes its group photo's.
 export interface StoredFraming extends Omit<StoredPhoto, 'takenAt'> {
 	framingOf: string;
 	crop: CropRect;
@@ -71,7 +71,7 @@ export function assertCropInside(
 	if (!inside) throw new InvalidAvatarError(phrase('errors.image.cropOutside'));
 }
 
-/** Frames and wears a gallery photo; false when the viewer cannot see it, so a guessed id neither borrows a face nor confirms a private photo. */
+/** Frames and wears a gallery photo; false when the viewer cannot see it, so a guessed id neither borrows a face nor confirms a private photo; throws InvalidAvatarError for a bad square or bytes. */
 export async function frameAsAvatar(
 	deps: FramingDeps,
 	viewer: Viewer,

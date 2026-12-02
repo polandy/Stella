@@ -284,7 +284,7 @@ export async function setCirclePhotoVisibility(
 	return deps.circlePhotos.setOwnVisibility({ authorId: viewer.id, ...input });
 }
 
-/** Removes a photo and its files: whoever added it, or an admin on a shared one; the row goes first, so a failed file removal is the harmless direction. */
+/** Removes a photo and its files: whoever added it, or an admin on a shared one; the row goes first, so a failed file removal is the harmless direction; another's removal is told to the household. */
 export async function removeCirclePhoto(
 	deps: Pick<CirclePhotoDeps, 'circlePhotos' | 'media' | 'ids' | 'clock'>,
 	remover: Remover,

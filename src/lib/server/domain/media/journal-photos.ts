@@ -46,7 +46,7 @@ export function validateTakenAt(
 	return storedTakenAt(upload.takenAt, nowMs, (message) => new InvalidImageError(message));
 }
 
-/** Validates a journal image and returns its sniffed mime; a circle photo's full picture has its own cap (`../circles/circle-photos`). */
+/** Validates a journal image and returns its sniffed mime, or throws InvalidImageError; a circle photo's full picture has its own cap (`../circles/circle-photos`). */
 export function validateImageUpload(
 	upload: ImageUpload,
 	imageMaxBytes = JOURNAL_IMAGE_MAX_BYTES

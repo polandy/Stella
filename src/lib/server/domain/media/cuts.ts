@@ -69,7 +69,7 @@ export interface OwnPhotoFromCut {
 	visibility: Visibility;
 }
 
-/** A cut as an own photo, dated like its group photo; a group photo turning private leaves its cuts shared, so no face disappears (§5.4). */
+/** A cut as an own photo, dated like its group photo; a group photo turning private leaves its cuts shared, so no face disappears (concept §5.4). */
 export function ownPhotoFromCut(
 	cut: { visibility: Visibility },
 	group: { id: string; createdAt: number; takenAt: string | null },
@@ -157,7 +157,7 @@ const EXT: Record<ImageMime, string> = {
 	'image/webp': 'webp'
 };
 
-/** Cuts and wears a profile picture for whoever sees both photo and person; false otherwise, the same answer whether it exists or not. */
+/** Cuts and wears a profile picture for whoever sees both photo and person; false otherwise, the same answer whether it exists or not; throws InvalidAvatarError for a bad square or bytes. */
 export async function cutProfilePicture(
 	deps: CutDeps,
 	viewer: Viewer,

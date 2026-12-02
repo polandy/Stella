@@ -3,7 +3,7 @@ import type { Locale } from '../../../i18n/locales';
 import type { Visibility } from '../../access/visibility';
 import { NO_GIVER, type Gift } from './gifts';
 
-// Runs at every start and restore; an original goes only with its gifts, which take its id, so one that comes back is only removed (docs/dev/02 §2.25.4).
+// Runs at every start and restore; an original goes only with its gifts, which take its id, so one that comes back is only removed; a note edited since the import is left alone and logged (docs/dev/02 §2.25.4).
 
 /** A note the Monica import wrote for a gift. */
 export interface HeldGiftNote {

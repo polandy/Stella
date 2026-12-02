@@ -140,7 +140,7 @@ export interface GiftRepository {
 	): Promise<IdeaWithBirth<Pick<Gift, 'contactId' | 'when' | 'whenCheckedOn' | 'createdAt'>>[]>;
 	/** Every visible open idea, newest noted first; an archived person's ideas stay on their page only (docs/dev/02 §2.25.6). */
 	listOpenIdeasVisibleTo(viewer: Viewer): Promise<IdeaWithBirth<OpenIdea>[]>;
-	/** What `giverId` gives, newest noted first, through each gift's own visibility, so a surprise never shows by its giver (§2.25.15). */
+	/** What `giverId` gives, newest noted first, through each gift's own visibility, so a surprise never shows by its giver (docs/dev/02 §2.25.15). */
 	listGivenByVisibleTo(viewer: Viewer, giverId: string): Promise<GivenGift[]>;
 	/** As `listOpenIdeasVisibleTo`, with the bought ones too: what *Nachtragen…* may tick (§2.25.14). */
 	listPlannedVisibleTo(viewer: Viewer): Promise<IdeaWithBirth<OpenIdea>[]>;
@@ -462,7 +462,7 @@ export async function listGiftsForContact(
 	return deps.gifts.listForContactVisibleTo(viewer, contactId);
 }
 
-/** The gifts a person gives, as the viewer may see them (§2.25.15). */
+/** The gifts a person gives, as the viewer may see them (docs/dev/02 §2.25.15). */
 export async function listGiftsGivenBy(
 	deps: Pick<GiftDeps, 'gifts'>,
 	viewer: Viewer,
@@ -497,7 +497,7 @@ export async function countOpenIdeas(
 	return counts;
 }
 
-/** Every visible open idea with its person (§2.25.6), each placed against its when so the waiting ones can fold away. */
+/** Every visible open idea with its person (docs/dev/02 §2.25.6), each placed against its when so the waiting ones can fold away. */
 export async function listOpenIdeas(
 	deps: Pick<GiftDeps, 'gifts' | 'clock'>,
 	viewer: Viewer

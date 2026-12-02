@@ -39,7 +39,7 @@ export async function addMembers(
 	await deps.circles.addMemberships(memberships);
 }
 
-/** Gives several members one role, or none when blank; only members the viewer sees in this circle are touched (§3.7). */
+/** Gives several members one role, or none when blank; only members the viewer sees in this circle are touched (docs/dev/03 §3.7). */
 export async function setMembersRole(
 	deps: MemberRoleDeps,
 	viewer: Viewer,
@@ -55,7 +55,7 @@ export async function setMembersRole(
 	await deps.circles.setRoles(circleId, chosen, orNull(role), deps.clock.now());
 }
 
-/** Takes one person out, only when the viewer sees both circle and contact (§3.7); answers whether anyone was removed. */
+/** Takes one person out, only when the viewer sees both circle and contact (docs/dev/03 §3.7); answers whether anyone was removed. */
 export async function removeMember(
 	deps: MemberRemovalDeps,
 	viewer: Viewer,

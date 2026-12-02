@@ -118,7 +118,7 @@ export async function importArchive(
 			}
 		)
 	);
-	// The rows and log line are in: later failures are reported, not thrown, except the gift conversion, which every start retries.
+	// The rows and log line are in: later failures are reported, not thrown, except the gift conversion, which throws loudly (a bug, not a full disk) and is retried at every start.
 	const converted = await deps.convertHeldGifts();
 	const added: Record<string, number> = {};
 	const skipped: Record<string, number> = {};
