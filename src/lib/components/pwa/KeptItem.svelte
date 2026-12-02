@@ -8,7 +8,7 @@
 	import Button from '../ui/Button.svelte';
 	import Icon from '../ui/Icon.svelte';
 
-	// Kept on this device (docs/dev/02 §2.18): editable until on its way, and discarding asks twice because this device holds the only copy.
+	// Kept on this device (docs/dev/02 §2.18): editable until on its way, and discarding asks twice because this device holds the only copy; a stuck one says so and waits for edit or discard.
 
 	interface Props {
 		item: OutboxItem;

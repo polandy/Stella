@@ -27,7 +27,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { heldAnswer } from '#lib/undo/held-answer.js';
 
-	// Suggestion rows (docs/dev/02 §2.4.1): confirm, dismiss or neither; no bulk accept, as a sweep writes a wrong parent across a tree; works without script; an answer is held for the undo window (§2.23).
+	// Suggestion rows (docs/dev/02 §2.4.1): confirm, dismiss, or neither, which offers the claim again next time; no bulk accept, as a sweep writes a wrong parent across a tree (*Add all* beside it is one `relationship.addMany` with one Undo); works without script; an answer is held for the undo window (§2.23).
 	interface Suggestion {
 		ruleId: string;
 		confidence: 'certain' | 'likely' | 'possible';
@@ -84,7 +84,7 @@
 
 	const keyOf = (s: Suggestion) => answerKey(s.relation, s.fromId, s.toId);
 
-	// Set only for a keyboard answer, so a row leaving for any other reason never moves focus; plain, as nothing renders from it.
+	// Set only for a keyboard answer, so a row leaving for any other reason never moves focus; once gone, focus goes to the same button of the next row across the `data-kin-scope` (`#lib/relationships/answer-focus.ts`), else its `data-kin-heading`; plain, as nothing renders from it.
 	let owed: { key: string; control: AnswerControl } | null = null;
 
 	// Undo happens in the toast, so a claim the store dropped before sending was taken back and returns.

@@ -78,7 +78,7 @@
 			update({ reset: false });
 </script>
 
-<!-- Anyone who sees the photo may caption, role and pin it; shared/private and Remove are for whoever added it (docs/dev/02 §2.4.2); the arrows walk only the photos it opened among. -->
+<!-- Anyone who sees the photo may caption, role and pin it; shared/private and Remove are for whoever added it (docs/dev/02 §2.4.2); a modal `<dialog>`, so focus stays inside and returns on the way out (docs/dev/05 §5.9); Escape closes, the arrow keys and step buttons walk only the photos it opened among. -->
 {#snippet removeButton(label: string, className: string)}
 	<RemoveButton
 		kind="circle-photo"

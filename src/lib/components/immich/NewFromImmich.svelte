@@ -20,7 +20,7 @@
 	import { deferredRemoval } from '#lib/undo/deferred-removal.js';
 	import { removalKey, type RemovalKind } from '#lib/undo/keys.js';
 
-	// Faces nobody in Stella is (docs/dev/02 §2.24.7), paged; assign and add have no undo, *Ignore* is held for the undo window (§2.23).
+	// Faces nobody in Stella is (docs/dev/02 §2.24.7), paged; an assigned or added face leaves with a toast and the member stays in the list; neither has an undo, while *Ignore* is held for the undo window (§2.23).
 	interface IgnoredFace {
 		personId: string;
 		immichName: string | null;

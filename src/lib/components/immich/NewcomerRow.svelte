@@ -51,7 +51,7 @@
 	import { wantsSomethingToKnowThemBy } from '#lib/people/new-person.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 
-	// One face of *New from Immich* (docs/dev/02 §2.24.7): Compare first when a similar name exists and nothing is decided for the member; replacing a linked face asks first.
+	// One face of *New from Immich* (docs/dev/02 §2.24.7): Compare first when a similar name exists and nothing is decided for the member; replacing a linked face asks first; Create is prefilled from Immich's name (a kin word becomes the nickname, a trailing initial dropped) and *Find person* links a picked person.
 	interface Props {
 		row: NewcomerView;
 		/** The people the member may pick in *Find person*: the shell's. */

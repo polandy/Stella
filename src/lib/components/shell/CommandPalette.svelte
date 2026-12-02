@@ -20,7 +20,7 @@
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tick, untrack } from 'svelte';
 
-	// A native <dialog> for focus trap, Escape and backdrop (docs/dev/05 §5.4); resets on every open so a stale query never greets the next keystroke.
+	// A native <dialog> for focus trap, Escape and backdrop (docs/dev/05 §5.4); arrows move, Enter follows; resets on every open so a stale query never greets the next keystroke; *Gift idea for …* empties the field to list people, and Backspace in the empty field or the back arrow returns.
 
 	interface Props {
 		people: PalettePerson[];

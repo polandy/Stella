@@ -196,7 +196,7 @@
 		return !!element;
 	}
 
-	// Focus follows the step after the DOM changes (`tick`, never a timer): first able card or Cancel, back to the starter, then the toast's Undo.
+	// Focus follows the step after the DOM changes (`tick`, never a timer): first able card or Cancel, back to the starter (or, with that gone, the first selected person), then the toast's Undo.
 	async function choose(how: ArrangeMode) {
 		choosing = how;
 		await tick();

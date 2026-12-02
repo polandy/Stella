@@ -8,7 +8,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 
-	// Inline delete confirm (docs/dev/02 §2.4.2), counts asked only once open; the cursor starts on *Keep it* so a second Enter never deletes; no Undo.
+	// Inline delete confirm (docs/dev/02 §2.4.2), counts asked only once open; the cursor starts on *Keep it* so a second Enter never deletes; no Undo: the reader lands on the circles list with a *deleted* toast.
 	interface Props {
 		circle: { id: string; name: string };
 		/** Closes the step unchanged. */
