@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { enlargeMap, signIn } from './app';
 import { arrangeBy, settled } from './graph-canvas';
 
-// Full screen reframes the map unless the reader moved it (docs/dev/05 §5.8); each case waits for the final measured size and rest before reading the view.
+// Desktop Chromium, the browser's own Fullscreen API: full screen reframes the map unless the reader moved it (docs/dev/05 §5.8); each case waits for the final measured size and rest before reading the view.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

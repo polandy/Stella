@@ -3,7 +3,7 @@ import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/dem
 import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 import { seedHousehold } from './seed';
 
-// The calendar link (docs/dev/02 §2.13.4, §2.25.6); every refusal follows an answer, a member has one link so its life is one case, and to-dos sit on a fixed far day.
+// The calendar link (docs/dev/02 §2.13.4, §2.25.6); every refusal follows an answer, a member has one link so its life is one case, and to-dos sit on a fixed far day, so no clock is read and Home's band never shows them.
 
 const OK = 200;
 const NOT_FOUND = 404;
