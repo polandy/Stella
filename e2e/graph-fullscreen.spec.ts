@@ -2,20 +2,7 @@ import { devices, expect, test } from '@playwright/test';
 import { enlargeMap, signIn } from './app';
 import { settled } from './graph-canvas';
 
-/*
- * The graph's full screen on a touch device (docs/dev/05 §5.8): an app-level overlay rather than
- * the browser's own Fullscreen API, because iPadOS/iOS Safari reads a downward drag inside a
- * real Fullscreen-API element as "swipe to dismiss" — the same gesture that closes a full-screen
- * video — and panning the canvas is exactly that drag. What a touch context here can prove: the
- * overlay covers the whole viewport, and nothing but its own button removes it. Safari's native
- * dismiss gesture, and the desktop Fullscreen API path, are not something this runner can
- * exercise either way — written after the fix was seen working on the owner's own iPad.
- *
- * The app keys the overlay off the device (iPad/iPhone user agent, or a "Mac" with touch points
- * — iPadOS's own disguise), not off touch capability in general, since Android has no such
- * dismiss-gesture quirk. `hasTouch` alone would no longer pick the overlay path here, so this
- * borrows Playwright's iPad user agent string too.
- */
+// Touch full screen is an app overlay (docs/dev/05 §5.8), since iOS reads a drag in the Fullscreen API as dismiss; keyed off the iPad user agent, hence the borrowed one.
 test.use({ hasTouch: true, userAgent: devices['iPad Pro 11'].userAgent });
 
 test.beforeEach(async ({ page }) => {
@@ -40,9 +27,7 @@ test('full screen on touch is an app overlay covering the viewport, not a modal 
 	if (!box || !viewport) throw new Error('the full screen overlay has no layout');
 	expect(box).toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
 
-	// Panning is a drag across the canvas — the very gesture Safari's native full screen would
-	// read as "leave". The app-level overlay has nothing tying it to pointer activity, so a pan
-	// must not clear it.
+	// A pan is the gesture native full screen would read as "leave"; the overlay must not clear on it.
 	const canvasBox = await canvas.boundingBox();
 	if (!canvasBox) throw new Error('the canvas has no layout');
 	const startX = canvasBox.x + canvasBox.width / 2;
@@ -57,11 +42,7 @@ test('full screen on touch is an app overlay covering the viewport, not a modal 
 	await expect(overlay).toHaveCSS('position', 'relative');
 });
 
-/*
- * Escape from a keyboard (an iPad with one attached) leaves the overlay, as it leaves the
- * browser's own full screen — but only once the map has nothing left to let go of: the first
- * Escape on a selection takes back the selection and the page stays full screen.
- */
+// The first Escape lets go of the selection; only the next leaves full screen.
 test('Escape on the map lets go of the selection first, and leaves full screen after', async ({
 	page
 }) => {
@@ -90,16 +71,7 @@ test('Escape on the map lets go of the selection first, and leaves full screen a
 	await expect(page.getByRole('button', { name: 'Full screen' })).toBeVisible();
 });
 
-/*
- * The embedded map on a person's page always has a real page behind it (unlike the /graph
- * route, which has nothing to scroll behind it). The scroll lock used to target
- * `document.body`, which is never the app's own scroller (the shell root is already
- * `h-screen overflow-hidden`; the real one is an inner div) — a no-op that let a touch drag
- * over the peek panel scroll-chain to the real page behind the overlay. Checked directly by
- * reading the same ancestor the app itself locks — the actual gesture is Safari's own, and not
- * something this runner can reproduce (see the header comment above) — so the case proves the
- * lock lands on the right element rather than trying to simulate the chaining itself.
- */
+// The lock must land on the shell's inner scroller, not `document.body`; Safari's chaining itself cannot be reproduced here.
 test('touch full screen locks the page’s real scroll container, not document.body', async ({
 	page
 }) => {
@@ -110,9 +82,7 @@ test('touch full screen locks the page’s real scroll container, not document.b
 	await map.scrollIntoViewIfNeeded();
 	await settled(page);
 
-	// Found by "has more content than it shows" rather than by its overflow-y value: the lock
-	// itself sets that to `hidden`, which would make the element that owns it unrecognisable to
-	// a check that went looking for `auto`/`scroll` after the very thing it is verifying.
+	// Found by overflowing content, not overflow-y: the lock itself sets that to `hidden`.
 	const lockState = () =>
 		page.evaluate(() => {
 			const el: HTMLElement | null = document.querySelector('canvas');

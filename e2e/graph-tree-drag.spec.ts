@@ -2,11 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 import { arrangeBy, arrangement, drawnNode, settled } from './graph-canvas';
 
-/*
- * Dragging in the family tree (docs/dev/05 §5.8): the person keeps to their row, snaps into it
- * with their partner on the drop, the tree is laid out again, and the order is kept on this
- * device for the tree around the same centre.
- */
+// Dragging in the family tree (docs/dev/05 §5.8): the row is kept, the partner snaps beside, and the order is kept on this device.
 
 const LENA = 'demo-c-lena';
 const [HANS, ROSA, PETER, URSULA] = ['hans', 'rosa', 'peter', 'ursula'].map((k) => `demo-c-${k}`);

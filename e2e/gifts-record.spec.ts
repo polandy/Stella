@@ -2,11 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, fillDate, isoDaysAfter, pickPerson, serverToday, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * *Record given…* (docs/dev/02 §2.25.14): a passed occasion's sheet ticks what was planned for it
- * and notes what else was given, from the card's hint; on `/gifts` a row *For: Us* is noted as
- * received from its giver. The people are the run's own, since the suite shares one database.
- */
+// *Record given…* (docs/dev/02 §2.25.14) on the run's own people.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

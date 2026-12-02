@@ -2,14 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
-/*
- * The household's list of every open gift idea (docs/dev/02 §2.25.6): reached from the ⌘K palette,
- * one group per person with whoever's occasion comes next on top, and *Mark as given* right on
- * the row, held for one undo window. Written after the owner tried the page (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every case adds people of its own under first names no
- * demo household and no other spec uses, and the run's letters keep them apart from retries.
- */
+// The household's open gift ideas (docs/dev/02 §2.25.6); every case adds people under first names no other spec uses.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -18,11 +11,7 @@ function runLetters(): string {
 	).join('');
 }
 
-/**
- * A new person whose birthday is the server's tomorrow. Tomorrow rather than today: a run that
- * steps over midnight turns it into today, still next on the list, where a birthday of today
- * would become one a year away (docs/dev/08 §8.4.2).
- */
+/** Tomorrow, not today: past midnight it becomes today and stays next, where today would jump a year (docs/dev/08 §8.4.2). */
 async function addPersonBornTomorrow(page: Page, first: string, last: string): Promise<void> {
 	const tomorrow = isoDaysAfter(await serverToday(page), 1).slice(5);
 	await page.goto('/contacts/new');
@@ -51,8 +40,7 @@ const group = (page: Page, name: string) =>
 test('the palette opens the list, whoever’s occasion comes next on top', async ({ page }) => {
 	await signIn(page);
 	const letters = runLetters();
-	// Born tomorrow, so they come first whatever else the shared database holds; on Christmas Eve
-	// and the day before both share the day and the name still puts them first.
+	// Born tomorrow, so first whatever the database holds; on a shared day the name still puts them first.
 	const soon = `Aurelio Quendt${letters}`;
 	await addPersonBornTomorrow(page, 'Aurelio', `Quendt${letters}`);
 	await addIdea(page, `Telescope ${letters}`);

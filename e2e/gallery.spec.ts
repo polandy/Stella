@@ -11,24 +11,13 @@ const english: DateLanguage = { t: createTranslator('en'), intlLocale: INTL_LOCA
 /** The day the server will stamp on something written now; CI pins `TZ` so both agree. */
 const today = () => new Date().toISOString().slice(0, 10);
 
-/**
- * A pattern matching any one of these literal strings, for a web-first assertion that has more
- * than one acceptable answer — a run that steps over midnight between the upload and reading
- * the date back is the one case where "today" has two honest answers.
- */
+/** A run over midnight between upload and read-back has two honest answers for "today". */
 const anyOf = (texts: string[]) =>
 	new RegExp(texts.map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 
-/*
- * The photo gallery on a person (docs/dev/02 §2.14). Written after the maintainer verified the
- * flow in the app (docs/dev/08 §8.4.1). Runs against the demo dataset as the demo admin, on a
- * person no other spec photographs, since the suite shares one database.
- */
+// The photo gallery (docs/dev/02 §2.14), on a person no other spec photographs.
 
-/*
- * The suite shares one database and runs serially, so each case works on a person of its
- * own rather than assuming an empty gallery someone else has just filled.
- */
+// Each case works on its own person rather than assuming an empty gallery.
 const PHOTOGRAPHED = /Corinne Keller/;
 const UNPHOTOGRAPHED = /Beat Steiner/;
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
@@ -85,8 +74,7 @@ test('adds photos, captions one, and keeps the caption on the picture it belongs
 	await expect(grid.getByRole('img', { name: 'At the lake', exact: true })).toHaveCount(1);
 	await appReady(page);
 
-	// The action comes back to the photos, not to the story; the caption is on the picture
-	// it was written for, and only on that one.
+	// The caption is on the picture it was written for, and only on that one.
 	await grid.getByRole('button').first().click();
 	await expect(page.getByTestId('photo-lightbox')).toContainText('At the lake');
 	await page
@@ -135,8 +123,7 @@ test('wears a gallery photo as the avatar, and gives it back when the photo is r
 
 	// Removing the photo takes the face with it rather than leaving a broken one.
 	await lightbox.getByRole('button', { name: 'Remove' }).click();
-	// The photo is gone from the grid at once, with Undo on offer; the page settles when the
-	// 8-second window closes (docs/dev/02 §2.23).
+	// The page settles when the undo window closes (docs/dev/02 §2.23).
 	await expect(lightbox).toBeHidden();
 	await expect(grid.getByRole('button')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible();
@@ -188,8 +175,7 @@ test('keeps the old profile photo in Photos and says so, but only once there is 
 	await expect(avatar).toHaveAttribute('src', /\/media\//);
 	await expect(notice).toHaveCount(0);
 
-	// Replacing it is the case the toast is for — and proves the check above was not just a
-	// locator that never finds a toast at all.
+	// Replacing it shows the toast, proving the check above can find one at all.
 	const firstSrc = await avatar.getAttribute('src');
 	await uploader.locator('input[type=file]').setInputFiles(file('older.png'));
 	await useAsFramed(page);

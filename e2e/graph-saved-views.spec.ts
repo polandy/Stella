@@ -2,14 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signIn } from './app';
 import { filterMenu } from './graph-canvas';
 
-/*
- * The Filter menu's saved views, its near-miss tolerance and its phone-sized line-kind chips
- * (docs/dev/02 §2.7, docs/dev/05 §5.8). Written after the owner tried them in the running app
- * (docs/dev/08 §8.4.1).
- *
- * Saved views live in this device's storage; each test gets a fresh browser context, so every
- * test starts with none.
- */
+// Saved views, near-miss tolerance and phone chips (docs/dev/02 §2.7, docs/dev/05 §5.8); views live in device storage, so each fresh context starts with none.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const KINDS = ['Family', 'Romantic', 'Social', 'Work', 'Circles', 'Kinship'];
@@ -104,15 +97,11 @@ test.describe('on a phone', () => {
 		const menu = await filterMenu(page);
 		const box = await menu.boundingBox();
 		if (!box) throw new Error('the Filter menu has no layout');
-		// Beside the menu rather than below it: on a phone the menu reaches nearly to the foot of
-		// the screen, and it opens from the pills at the right, so the map's room is on its left.
+		// Beside the menu: on a phone it reaches nearly to the foot of the screen and the map's room is on its left.
 		const y = box.y + box.height / 2;
 		if (box.x < 120) throw new Error('no room beside the Filter menu to tap');
 
-		// A thumb that missed the edge: the menu stays. Toggling a chip afterwards is the positive
-		// signal — taps are handled in order, so the near miss was handled before it. 12px out
-		// rather than a hair: Chromium's own touch adjustment already snaps a tap a few pixels
-		// off the edge onto the menu, so a closer tap would pass without the menu's help.
+		// 12px out, as Chromium's touch adjustment snaps closer taps onto the menu; the later chip toggle proves the miss was handled.
 		await page.touchscreen.tap(box.x - 12, y);
 		await chip(menu, 'Family').tap();
 		await expect(chip(menu, 'Family')).toHaveAttribute('aria-checked', 'false');

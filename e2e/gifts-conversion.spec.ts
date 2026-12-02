@@ -2,17 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { tarEntry, tarTrailer } from '../src/lib/archive/tar';
 import { appReady, signIn } from './app';
 
-/*
- * Gifts from before the gift record (docs/dev/02 §2.25.4): Monica gift notes and touchpoints of the
- * former kind *gift* become gift records, and *Log contact* no longer offers *Gift*. Written
- * after the owner tried the conversion in the app (docs/dev/08 §8.4.1).
- *
- * The e2e database starts from today's seed, which holds no such rows; the way to put them in
- * front of the running app is the one an operator has too — restoring an archive from before,
- * after which the same conversion every start runs goes over it. The archive is made here: one
- * YAML document (JSON is YAML) in a tar, with people of its own whose ids carry this run's
- * letters, so a second run and every other spec never meet them.
- */
+// Pre-gift-record gifts converted (docs/dev/02 §2.25.4); seeded by restoring a YAML-in-tar archive with this run's letters, as an operator would.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

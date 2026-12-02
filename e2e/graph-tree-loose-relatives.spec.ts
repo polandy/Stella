@@ -2,14 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPerson, pickPerson, signIn } from './app';
 import { arrangeBy, arrangement, clickNode, filterMenu, settled, stateOf } from './graph-canvas';
 
-/*
- * Loose relatives in the family tree (docs/dev/02 §2.7, docs/dev/05 §5.8): cousins entered straight
- * onto somebody, with no aunt or uncle on record, stand together at the end of that person's row,
- * a gap apart; no bar runs over the row to them, their line shows dotted only while one end is
- * selected, and *Show gaps* offers one "+ Aunt/uncle?" over the group.
- *
- * The family is made from scratch so nothing the demo family asserts elsewhere shifts.
- */
+// Cousins with no aunt or uncle on record stand at the end of the row, dotted only while selected (docs/dev/02 §2.7, docs/dev/05 §5.8); the family is invented.
 
 const PARENT = { first: 'Gian', last: 'Caflisch' };
 const CHILD = { first: 'Ladina', last: 'Caflisch' };
@@ -104,8 +97,7 @@ test('cousins with no aunt or uncle stand at the row end, their line dotted on s
 		);
 	}
 
-	// As the map opens no line runs over the row to them; tapping her draws them dotted, not
-	// as a siblings' bar, while her father's line stays solid.
+	// No line runs to them as the map opens; tapping her draws them dotted while her father's line stays solid.
 	for (const cousin of cousins) {
 		await expect
 			.poll(() => lineBetween(page, child, cousin))

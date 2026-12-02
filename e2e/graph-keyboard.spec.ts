@@ -3,18 +3,7 @@ import { signIn } from './app';
 import { settled } from './graph-canvas';
 import { nextInDirection, type Direction } from '../src/lib/graph/keyboard';
 
-/*
- * Walking the relationship map from the keyboard (docs/dev/05 §5.8). Written after the owner
- * signed the change off in the running app (docs/dev/08 §8.4.1).
- *
- * A canvas has no DOM to read, so every case reads what the page says aloud — the live line
- * that names who the keyboard is on, the peek panel, the path prompt — and, for which node
- * the cursor ring is on, the renderer's own class. Where the next step should land is asked
- * of the same pure rule the canvas uses (`nextInDirection`) over the positions the renderer
- * holds, so the spec checks the wiring, not a guess at the layout.
- *
- * Read-only against the demo household.
- */
+// Walking the map by keyboard (docs/dev/05 §5.8), read from what the page says aloud; the expected step comes from the canvas's own `nextInDirection`. Read-only.
 
 const LENA = 'demo-c-lena';
 const ARROW: Record<Direction, string> = {
@@ -103,10 +92,7 @@ async function openMap(page: Page): Promise<Locator> {
 	return canvas;
 }
 
-/**
- * Tabs onto the map from the control after it, the way a keyboard arrives, so the canvas sees
- * `:focus-visible` rather than a script's focus.
- */
+/** From the control after it, so the canvas sees `:focus-visible` rather than a script's focus. */
 async function tabOntoMap(page: Page, canvas: Locator): Promise<void> {
 	await page.getByLabel('Find a person').focus();
 	await page.keyboard.press('Shift+Tab');
@@ -173,8 +159,6 @@ test('arrows step to the nearest person that way, Enter selects, Home goes back,
 	await expect(announcement(page)).toHaveText(spoken(neighbourName, true));
 	await expect.poll(() => ringed(page)).toBe(neighbour);
 
-	// Escape lets go of the selection: the keyboard stays on the neighbour, no longer
-	// selected, and the panel closes.
 	await page.keyboard.press('Escape');
 	await expect(announcement(page)).toHaveText(spoken(neighbourName));
 	await expect(peek).toHaveCount(0);
@@ -211,8 +195,7 @@ test('an arrow with nobody further that way keeps the cursor and the page where 
 	const positions = positionsOf(nodes);
 	await tabOntoMap(page, canvas);
 
-	// Every arrow press is recorded once the map has had its say, so "the browser did not
-	// scroll" is read as a positive fact: the map claimed the key.
+	// Arrow presses are recorded after the map's handler, so "the browser did not scroll" is a positive fact.
 	await page.evaluate(() => {
 		const log: { key: string; claimed: boolean }[] = [];
 		(window as unknown as { arrowLog: typeof log }).arrowLog = log;

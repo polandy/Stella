@@ -2,17 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { enlargeMap, signIn } from './app';
 import { arrangeBy, settled } from './graph-canvas';
 
-/*
- * Entering or leaving full screen frames the map afresh for its new size — unless the reader has
- * panned or zoomed since the map last framed itself, then their view is kept (docs/dev/05 §5.8).
- * Desktop Chromium, so this is the browser's own Fullscreen API.
- *
- * The canvas re-measures its container only once the container has settled (Cytoscape's own
- * resize observer), and the reframe follows from that measurement at once, or once a glide still
- * under way has come to rest. So each case waits for the renderer to report the size the
- * container ends at and for the canvas to be at rest, and then reads the view: a reframe that was
- * going to happen has happened by then, and one that was not never will.
- */
+// Full screen reframes the map unless the reader moved it (docs/dev/05 §5.8); each case waits for the final measured size and rest before reading the view.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -54,11 +44,7 @@ async function viewOf(page: Page): Promise<View> {
 	});
 }
 
-/**
- * Waits until the renderer has measured its container at `size`, and the canvas has come to
- * rest. The container can take a new size in steps — leaving full screen, the width before the
- * height — so the case names the size it ends at rather than taking the first change.
- */
+/** The container can resize in steps (width before height), so the final size is named. */
 async function measuredAt(page: Page, size: { width: number; height: number }): Promise<View> {
 	await expect.poll(async () => (await viewOf(page)).measured).toEqual(size);
 	await settled(page);

@@ -2,13 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPerson, pickPerson, signIn } from './app';
 import { arrangeBy, settled } from './graph-canvas';
 
-/*
- * Framing a wide family tree (docs/dev/05 §5.8): when the whole tree fits only with tiny names, the
- * centre's core family is framed at a readable size, and a pill at the edge counts who stands off
- * screen that way; a tap on it pans there.
- *
- * The family is made from scratch so nothing the demo family asserts elsewhere shifts.
- */
+// Framing a wide family tree on its core family, with an edge pill counting who is off screen (docs/dev/05 §5.8); the family is invented so the demo family is untouched.
 
 /** The family, its surnames tagged so a repeat run never picks the last run's namesakes. */
 function family(tag: string) {

@@ -2,15 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPerson, pickPerson, signIn } from './app';
 import { arrangeBy, arrangement, filterMenu, settled, stateOf } from './graph-canvas';
 
-/*
- * The family tree's slots for missing parents (docs/dev/02 §2.7, docs/dev/05 §5.8): a "+" just over
- * a person of the centre's line whose parent is missing, shown while they are selected or while
- * *Show gaps* is on, read by the keyboard walk as the button it is, and opening the child's page
- * with the relationship form on *Child of*. Only in the tree, and no kind of line the Filter counts. Written after the owner tried it on #376 (docs/dev/08 §8.4.1).
- *
- * The pair is made from scratch so nothing the demo family asserts elsewhere in the serial
- * suite shifts.
- */
+// The family tree's missing-parent slots (docs/dev/02 §2.7, docs/dev/05 §5.8); the pair is invented so the demo family is untouched.
 
 const CHILD = { first: 'Annalena', last: 'Gadient' };
 const PARENT = { first: 'Jachen', last: 'Gadient' };
@@ -104,8 +96,7 @@ test('the tree offers a slot for each missing parent, walked to by keyboard, tha
 			.filter({ hasText: fullName(PARENT) })
 	).toBeVisible();
 
-	// Back in the tree the parent stands over her; her slot now asks for her other parent, and
-	// one over him for his own — shown only once he is selected, or while the gaps are asked for.
+	// His slot shows only once he is selected or gaps are asked for.
 	await openMap(page, child, 'Tree');
 	await expect.poll(() => stateOf(page, parent)).toBe('drawn');
 	await expect
@@ -127,8 +118,7 @@ test('the tree offers a slot for each missing parent, walked to by keyboard, tha
 	await expect.poll(() => stateOf(page, slotOf(parent))).toBe('filtered-out');
 	await page.keyboard.press('Escape');
 
-	// A slot is no kind of line: the Filter sums up the same with the slots drawn or gone.
-	// Nor does the pill stand out as if the map had been narrowed.
+	// A slot is no kind of line: the Filter sums the same with slots drawn or gone.
 	await expect(filterPill(page)).toHaveAccessibleName('Filter: 6 of 6 kinds of line shown');
 	await expect(filterPill(page)).not.toHaveClass(/border-transparent/);
 	const inTree = await filterPill(page).ariaSnapshot();

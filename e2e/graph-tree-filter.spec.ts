@@ -2,12 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 import { arrangeBy, arrangement, filterMenu, linesShownBetween, settled } from './graph-canvas';
 
-/*
- * A filter in the family tree only takes lines away (docs/dev/05 §5.8): the people stand where
- * every link among them puts them, whether a kind of line was switched off before the tree was
- * laid out or not — a couple stays together with their line hidden, and a "+N" badge a filter
- * takes away leaves its person's room as it was.
- */
+// A filter in the family tree only takes lines away (docs/dev/05 §5.8): people stand where every link puts them, whenever the filter was set.
 
 const LENA = 'demo-c-lena';
 const [HANS, ROSA] = ['hans', 'rosa'].map((k) => `demo-c-${k}`);

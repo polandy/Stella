@@ -3,12 +3,7 @@ import { appReady, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * Who gives a gift (docs/dev/02 §2.25.12): *Assign…* gives an idea to one of the person's links,
- * to the household, and frees it again; *+ Given* asks whom it was from. A giver out of a member's
- * view reads *taken*, naming nobody (docs/dev/03 §3.7). The person is the run's own, since the
- * suite shares one database.
- */
+// Who gives a gift (docs/dev/02 §2.25.12); a giver out of view reads *taken*, naming nobody (docs/dev/03 §3.7).
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

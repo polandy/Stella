@@ -1,11 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fromPeopleMenu, openPerson, signIn } from './app';
 
-/*
- * Out of a person's page into the household's graph, and back again (docs/dev/02 §2.7,
- * docs/dev/05 §5.5). The map on a profile reaches two hops; this is the way past it, and the way
- * home from it. Written after the maintainer walked it in the running app (docs/dev/08 §8.4.1).
- */
+// From a person's page into the graph and back (docs/dev/02 §2.7, docs/dev/05 §5.5).
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -34,8 +30,7 @@ test('a graph opened on its own owes no way back', async ({ page }) => {
 	await page.goto('/graph');
 	await expect(page.locator('canvas').first()).toBeVisible();
 
-	// The explorer fell back to a centre nobody asked for, so there is no page to return to —
-	// the hint is there in its place, which is what says the bar itself rendered.
+	// A fallback centre has no page to return to; the hint in its place says the bar rendered.
 	await expect(page.getByRole('link', { name: /^Back to/ })).toHaveCount(0);
 	await expect(page.getByText('Click to focus · click again to expand')).toBeVisible();
 });

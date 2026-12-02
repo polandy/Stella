@@ -1,16 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/*
- * Reading and driving the relationship canvas from a spec (docs/dev/05 §5.8).
- *
- * A canvas has no DOM to address, so these read the renderer's own state through the instance
- * Cytoscape registers on its container: which nodes it holds, which it has filtered out, and
- * where it has drawn them. That is the renderer answering — not the model being re-read — and
- * it makes clicking a named person deterministic instead of a guess at a coordinate.
- *
- * Shared by the explorer route's spec and the map embedded in a person's page, which must
- * agree about what a node is — one copy, so the two cannot come to read the canvas differently.
- */
+// The canvas has no DOM, so these read the renderer's own state through Cytoscape's instance; one copy so the explorer and embedded map agree (docs/dev/05 §5.8).
 
 /** The slice of the Cytoscape instance these helpers read from the page. */
 export interface CyForTests {
@@ -79,12 +69,7 @@ export async function clickNode(page: Page, id: string): Promise<void> {
 	await page.mouse.click(point.x, point.y);
 }
 
-/**
- * What the renderer's own hit test answers at the centre of this node. A layout is free to
- * set somebody down on top of somebody else — nothing in the forces forbids it — and a tap
- * there reaches whoever is on top. Asking first turns that into a loud failure naming both,
- * instead of a click on the wrong node that a later assertion misreads.
- */
+/** A layout may stack nodes, so asking first turns a misplaced tap into a loud failure naming both. */
 async function elementOnTopOf(page: Page, id: string): Promise<string | null> {
 	return page.evaluate((nodeId) => {
 		type Core = {
@@ -106,17 +91,7 @@ async function elementOnTopOf(page: Page, id: string): Promise<string | null> {
 	}, id);
 }
 
-/**
- * Waits until this point actually resolves to something under the canvas, not just the
- * document root. Right after a DOM mutation near the canvas — content above it growing, a
- * newly expanded node — Chromium's hit-test tree can lag the layout by more than the couple of
- * frames a spec naturally waits between actions; the first pointer event dispatched against a
- * stale tree then lands nowhere (`elementFromPoint` agrees: it answers `<html>`). Playwright's
- * own click on an addressable element already waits out exactly this — "receives events" is
- * part of its actionability protocol — but a canvas has no per-node DOM for that machinery to
- * hook into, so a caller driving it by raw coordinates has to ask for it explicitly. A timeout
- * here is left for the click itself to fail loudly on, rather than swallowed.
- */
+/** Chromium's hit-test tree can lag a DOM change; raw canvas coordinates get no actionability wait, so this asks; a timeout is left to the click. */
 async function awaitHitTestable(page: Page, point: { x: number; y: number }): Promise<void> {
 	await page
 		.waitForFunction(
@@ -130,11 +105,7 @@ async function awaitHitTestable(page: Page, point: { x: number; y: number }): Pr
 		.catch(() => {});
 }
 
-/**
- * Taps a group's frame where the frame itself is on top: its centre is where a member stands,
- * and the lines to and between the members cross it, so the spot is asked of the renderer's
- * own hit test rather than guessed — where they fall depends on the layout.
- */
+/** Members and lines cross the frame, so a spot where the frame is on top is asked of the hit test. */
 export async function clickFrame(page: Page, id: string) {
 	const at = await page.evaluate((frameId) => {
 		type Box = { x1: number; y1: number; x2: number; y2: number };
@@ -191,11 +162,7 @@ export async function highlightedLabels(page: Page): Promise<string[]> {
 /** A node's place in the renderer's own model coordinates. */
 type ModelPoint = { x: number; y: number };
 
-/**
- * Where the renderer holds every node, in its own model coordinates — the arrangement itself,
- * untouched by how far the view is zoomed or panned, so a view that steps back to show
- * newcomers does not read as the map having moved.
- */
+/** Model coordinates, untouched by zoom or pan, so a view stepping back does not read as the map moving. */
 export async function arrangement(page: Page): Promise<Map<string, ModelPoint>> {
 	const entries = await page.evaluate(() => {
 		type Node = { id(): string; position(): { x: number; y: number } };
@@ -216,11 +183,7 @@ export async function settled(page: Page): Promise<void> {
 	await expect(page.locator('[data-layout]')).toHaveAttribute('data-layout', 'settled');
 }
 
-/**
- * Hop distance from `centerId` for every node the renderer currently holds, walked over the
- * edges it has drawn. A spec picks "somebody two hops out" by what is on the screen rather
- * than by naming a person the seed might one day relate differently.
- */
+/** Picked by what is drawn rather than by a person the seed might one day relate differently. */
 export async function ringsOnCanvas(page: Page, centerId: string): Promise<Map<string, number>> {
 	const pairs = await page.evaluate((center) => {
 		let el: HTMLElement | null = document.querySelector('canvas');
@@ -267,22 +230,13 @@ export async function ringsOnCanvas(page: Page, centerId: string): Promise<Map<s
 	return new Map(pairs);
 }
 
-/**
- * The first of these nodes the renderer draws somewhere the canvas itself answers for — the
- * toolbar and the peek panel float over the drawing, and a node underneath one of them cannot
- * be clicked at all. Which nodes those are depends on the layout, so a spec picks a target it
- * can actually reach rather than naming one and hoping.
- */
+/** The toolbar and peek panel float over the drawing, so a target is picked that can actually be clicked. */
 export async function firstClickableNode(page: Page, ids: string[]): Promise<string | null> {
 	const owners = await nodeOwners(page, ids);
 	return ids.find((id) => owners[id] === 'canvas') ?? null;
 }
 
-/**
- * What is on top at each node's drawn point — `canvas` for a node nothing covers, otherwise
- * the element in the way, or `undrawn`/`offscreen`. A failing case reports this, so "no node
- * was clickable" says which floating thing was over them.
- */
+/** `canvas`, the covering element, `undrawn` or `offscreen`, so a failure says what was in the way. */
 export async function nodeOwners(page: Page, ids: string[]): Promise<Record<string, string>> {
 	const owners: Record<string, string> = {};
 	for (const id of ids) {
@@ -291,9 +245,7 @@ export async function nodeOwners(page: Page, ids: string[]): Promise<Record<stri
 			owners[id] = 'undrawn';
 			continue;
 		}
-		// Checked before awaitHitTestable: an offscreen point never resolves through
-		// elementFromPoint, so waiting for one to become hit-testable would just burn its whole
-		// timeout instead of reporting 'offscreen' at once.
+		// An offscreen point never resolves through elementFromPoint, so waiting would burn the whole timeout.
 		const offscreen = await page.evaluate(
 			(p) => p.x < 0 || p.y < 0 || p.x > innerWidth || p.y > innerHeight,
 			point
@@ -311,10 +263,7 @@ export async function nodeOwners(page: Page, ids: string[]): Promise<Record<stri
 	return owners;
 }
 
-/**
- * The toolbar's Filter menu, opened (docs/dev/05 §5.8): the line kinds are its checkbox items and
- * double as the legend. Open already, it is left open rather than toggled shut.
- */
+/** The line kinds are its checkbox items (docs/dev/05 §5.8); an open menu is left open, not toggled shut. */
 export async function filterMenu(scope: Page | Locator): Promise<Locator> {
 	const menu = scope.getByRole('menu', { name: /^Filter/ });
 	if (!(await menu.isVisible())) await scope.getByRole('button', { name: /^Filter/ }).click();
@@ -362,10 +311,7 @@ export const routedLines = (page: Page) => askCore(page, (cy) => cy.edges('.rout
 export const circlesOnCanvas = (page: Page) =>
 	askCore(page, (cy) => cy.nodes('[kind = "circle"]').map((n) => n.id()));
 
-/**
- * Every pair of drawn nodes whose boxes — the name under each included — overlap. Empty is the
- * answer an arrangement owes the reader; a pair names who ran into whom.
- */
+/** Boxes include the name; empty is what an arrangement owes the reader. */
 export const overlappingNodes = (page: Page) =>
 	askCore(page, (cy) => {
 		const boxes = cy
@@ -398,11 +344,7 @@ type StyledCore = {
 type StyledEdge = { data(key: string): string; style(name: string): string };
 type StyledNode = { id(): string; hasClass(name: string): boolean; style(name: string): string };
 
-/**
- * The words the renderer writes at a node — its name, and in the family tree the role or the
- * shelf caption on a second line beneath — as the stylesheet computes them, not as the model
- * holds them. Empty when the node is not on the canvas.
- */
+/** As the stylesheet computes them, not as the model holds them; empty when the node is not drawn. */
 export async function nodeLabel(page: Page, id: string): Promise<string> {
 	return page.evaluate((nodeId) => {
 		let el: HTMLElement | null = document.querySelector('canvas');
@@ -413,10 +355,7 @@ export async function nodeLabel(page: Page, id: string): Promise<string> {
 	}, id);
 }
 
-/**
- * The family tree's right-angled lines, and how many of them the renderer names right now: a
- * routed line is named at one of its ends, and its name shows only while its text is opaque.
- */
+/** A routed line is named at one end, and its name shows only while its text is opaque. */
 export async function routedLineNames(page: Page): Promise<{ routed: number; named: number }> {
 	return page.evaluate(() => {
 		let el: HTMLElement | null = document.querySelector('canvas');
@@ -432,11 +371,7 @@ export async function routedLineNames(page: Page): Promise<{ routed: number; nam
 	});
 }
 
-/**
- * Of the people and circles on the canvas, how many carry a name and which of those the
- * renderer leaves unwritten at the current zoom — Cytoscape skips a label whose font would
- * come out under its `min-zoomed-font-size`, and this asks it that very question.
- */
+/** Cytoscape skips a label under `min-zoomed-font-size`; this asks it that very question. */
 export async function namesNotDrawn(page: Page): Promise<{ named: number; undrawn: string[] }> {
 	return page.evaluate(() => {
 		let el: HTMLElement | null = document.querySelector('canvas');

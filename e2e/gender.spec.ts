@@ -3,14 +3,7 @@ import { appReady, openPerson, signIn } from './app';
 import { AUTH_STATE_PATH } from './auth-state';
 import { LINK, seedHousehold } from './seed';
 
-/*
- * A person's gender, set in the editor behind their name and while adding them (docs/dev/02 §2.2). Written
- * after the owner tried it in the running app (docs/dev/08 §8.4.1).
- *
- * The profile case brings its own family, which no other spec names: Olga is the sister of
- * Kim's mother Ines, so Kim's page works out an aunt — or, with no gender on record, an aunt or
- * uncle. What the gender changes is seen where it matters, on the relative's page.
- */
+// A person's gender (docs/dev/02 §2.2), seen on the relative's page: Kim's aunt, or aunt or uncle with no gender on record.
 
 const AUNT = 'Olga Aregger';
 const MOTHER = 'Ines Aregger';
@@ -107,10 +100,7 @@ test('Escape closes the name editor without changing the gender', async ({ page 
 	await expect(editor.getByRole('radio', { name: 'Not on record', exact: true })).toBeChecked();
 });
 
-/*
- * The form's own action, which is what saves a person when the page runs without JavaScript;
- * with it, the form goes through the command outbox instead.
- */
+// The form action saves without JavaScript; with it, the form goes through the command outbox.
 test.describe('without JavaScript', () => {
 	test.use({ javaScriptEnabled: false });
 
