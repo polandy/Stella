@@ -1,5 +1,4 @@
-// A merge's table walk as data, run by `db/contact-merge.ts`; `db/merge-plan-coverage.test.ts` fails until a new person column is listed.
-// The search index is not listed: its triggers follow every row the plan moves.
+// A merge's table walk as data, run by `db/contact-merge.ts`; `db/merge-plan-coverage.test.ts` fails until a new person column is listed; the search index is not listed, its triggers follow every row the plan moves.
 
 import { phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
