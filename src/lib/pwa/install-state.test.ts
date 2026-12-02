@@ -15,8 +15,7 @@ describe('the install offer', () => {
 	});
 
 	it('is not made again even while a prompt is still being held', () => {
-		// Chromium can hold a prompt for an app that is already installed; offering to install
-		// it a second time reads as a bug to the person looking at the card.
+		// Chromium can hold a prompt for an installed app; offering it again reads as a bug.
 		expect(installStateFrom({ installed: true, hasPrompt: true })).toBe('installed');
 	});
 });

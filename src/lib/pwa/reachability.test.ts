@@ -8,11 +8,7 @@ import {
 	readCheck
 } from './reachability';
 
-/*
- * A page's message channel is shared with anything else that cares to post to it, so the
- * guard is what stops a stray message putting the offline banner up — or, worse, taking it
- * down while Stella is still unreachable.
- */
+// The message channel is shared, so the guard stops a stray message raising or, worse, clearing the offline banner.
 
 describe('a reachability report', () => {
 	it('is recognised when the worker sends one', () => {
@@ -31,8 +27,7 @@ describe('a reachability report', () => {
 	});
 
 	it('still counts from a worker older than the age of a copy, as a report of no known age', () => {
-		// During an update the page of the new build can still hear the previous worker for a
-		// moment. Rejecting its report would leave the offline line away while Stella is out of reach.
+		// During an update the new page can still hear the old worker; rejecting its report would hide the offline line.
 		expect(isReachabilityReport({ type: REPORT_REACHABILITY, reachable: false })).toBe(true);
 	});
 
@@ -51,10 +46,7 @@ describe('a reachability report', () => {
 	});
 });
 
-/*
- * A check runs when something changed under the page without a request to notice it: the
- * connection dropped, the app came back into view (docs/dev/02 §2.18, *Saying so*).
- */
+// A check runs when something changed with no request to notice it: network dropped, app back in view.
 describe('what a reachability check concludes', () => {
 	const stella = { ok: true, type: 'basic' as const, body: { status: 'ok' } };
 
@@ -90,11 +82,7 @@ describe('what a reachability check concludes', () => {
 	});
 });
 
-/*
- * The page hears `offline` and `online` before the worker's own `navigator.onLine` has caught
- * up, so a check carries what the page saw. Trusting the worker's lagging view kept From Immich
- * enabled offline (pwa-offline.spec.ts, PR #425).
- */
+// The page hears `offline`/`online` before the worker's `navigator.onLine` catches up; trusting the worker kept From Immich enabled offline.
 describe('a reachability check', () => {
 	it('carries what the page saw of the device', () => {
 		expect(readCheck(checkMessage(false))).toEqual({ deviceOnline: false });

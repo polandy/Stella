@@ -1,19 +1,10 @@
 /// <reference lib="webworker" />
 
-/*
- * Writing to the pages cache: the one `put` every copy goes through, so a full device gives up
- * its oldest photos wherever the write came from (docs/dev/02 §2.18).
- */
-
 import { holdsPageData } from '#lib/pwa/cache-policy.js';
 import { isStorageFull, mediaToEvict } from '#lib/pwa/storage-full.js';
 import { isOwnAnswer, worker } from './scope';
 
-/**
- * Keep `response` under `key` if it is Stella's own answer — and, for a page's data, the page
- * itself rather than the redirect a lapsed session gets with a 200 (`holdsPageData`). The body
- * is read from a copy, so `response` can still be served. False when it was not kept.
- */
+/** Keep `response` if it is Stella's own answer, and for page data the page, not a lapsed session's 200 redirect; false when not kept. */
 export async function keepCopy(
 	cache: Cache,
 	key: string,
@@ -25,11 +16,7 @@ export async function keepCopy(
 	return put(cache, key, response);
 }
 
-/**
- * Keep `response` under `key`. A full device gives up its oldest photos and tries once more
- * (docs/dev/02 §2.18); still full, nothing is kept and false says so, so a refresh stops there
- * instead of failing. Any other failure is thrown.
- */
+/** The one write to the pages cache: a full device drops its oldest photos and retries once; still full returns false, any other failure throws. */
 export async function put(cache: Cache, key: string, response: Response): Promise<boolean> {
 	const spare = response.clone();
 	try {

@@ -1,33 +1,12 @@
-/*
- * How a page learns that Stella is out of reach (docs/dev/02 §2.18).
- *
- * Not `navigator.onLine`: it answers "is this device on a network", which is not the
- * question. Stella is on the household's own network, so a phone on mobile data is perfectly
- * online and cannot reach Stella at all — the case the offline story exists for. The only
- * thing that knows the truth is the service worker, which has just either fetched a page or
- * failed to and fallen back to the cache.
- *
- * So the worker reports, and the page asks on load rather than waiting for a report it might
- * have missed. These are the two messages that pass between them; pure, so both sides agree
- * on the wire format and a malformed message from anywhere else is rejected rather than
- * believed.
- */
+// Not `navigator.onLine`: a phone on mobile data is online but cannot reach Stella; only the worker knows, so it reports and the page asks on load; malformed messages are rejected.
 
 /** A page asking the worker where things stand, because it has just been opened. */
 export const ASK_REACHABILITY = 'stella:reachability?';
 
-/**
- * A page telling the worker that something changed under it without a request to notice: the
- * device lost or joined a network, or the app came back into view. The worker finds out and
- * reports only if the answer changed, so a page left open learns it is offline without a tap.
- */
+/** A page telling the worker something changed with no request to notice; the worker reports only if the answer changed. */
 export const CHECK_REACHABILITY = 'stella:reachability!';
 
-/**
- * A check as a page sends it, with what the page itself just saw of the device. The page hears
- * `offline` and `online` before the worker's own `navigator.onLine` has caught up, so the
- * worker takes the page's word for it rather than its own lagging one.
- */
+/** Carries what the page saw, since the worker's own `navigator.onLine` lags behind the page's events. */
 export interface ReachabilityCheck {
 	type: typeof CHECK_REACHABILITY;
 	deviceOnline: boolean;
@@ -38,11 +17,7 @@ export function checkMessage(deviceOnline: boolean): ReachabilityCheck {
 	return { type: CHECK_REACHABILITY, deviceOnline };
 }
 
-/**
- * The check in `data` off a `message` event, or null when it is something else. A page of the
- * previous build sends the bare string during an update; it says nothing of the device, so
- * `deviceOnline` is null and the worker asks its own.
- */
+/** The check in a `message` event's data, or null; a previous build's page sends the bare string, so `deviceOnline` is null. */
 export function readCheck(data: unknown): { deviceOnline: boolean | null } | null {
 	if (data === CHECK_REACHABILITY) return { deviceOnline: null };
 	if (typeof data !== 'object' || data === null) return null;
@@ -62,11 +37,7 @@ export interface ReachabilityReport {
 	type: typeof REPORT_REACHABILITY;
 	/** Whether the last request the worker made actually got through to Stella. */
 	reachable: boolean;
-	/**
-	 * When the page on screen was kept (epoch ms), if the worker answered it from the device;
-	 * null when it came from Stella or its age is unknown. Absent from a worker of a build
-	 * before it, which a page can still hear for a moment during an update.
-	 */
+	/** When the page on screen was kept (epoch ms); null when from Stella or of unknown age; absent from an older build's worker. */
 	keptAt?: number | null;
 }
 
@@ -89,12 +60,7 @@ export interface ProbeAnswer {
 	body: unknown;
 }
 
-/**
- * Whether a check found Stella. A device that says it has no network is believed at once, since
- * a flight-mode request can hang rather than fail; a device that says it is online is not, which
- * is the whole point of asking. Only Stella's own health answer counts: a Wi-Fi login page
- * answers every address with a 200 of its own.
- */
+/** A device with no network is believed at once (flight mode can hang), one that says online is not; only Stella's health answer counts, not a Wi-Fi login page's 200. */
 export function probeSays(check: { deviceOnline: boolean; answer: ProbeAnswer | null }): boolean {
 	const { deviceOnline, answer } = check;
 	if (!deviceOnline || answer === null) return false;

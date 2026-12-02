@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { iconSvg, markReachFraction } from './icon-art';
 
-/*
- * The one thing about an icon that is a fact rather than a taste: a maskable icon is cropped
- * to whatever shape the launcher likes, and only the centre 80% is guaranteed to survive.
- * Getting that wrong clips the mark on some phones and nowhere else, which is exactly the
- * bug nobody sees before shipping — so it is measured here instead of squinted at.
- */
+// A maskable icon keeps only the centre 80%; clipping shows only on some launchers, so it is measured here.
 
 /** The share of a maskable icon's edge the platform promises to keep: a centred 80% circle. */
 const SAFE_ZONE_RADIUS_FRACTION = 0.4;

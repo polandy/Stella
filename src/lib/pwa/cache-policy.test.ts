@@ -83,10 +83,7 @@ describe('what may be kept on the device', () => {
 	});
 });
 
-/**
- * The data SvelteKit fetches for `path` when a link inside the app is followed, rather than
- * the whole document. `nodes` is its invalidation mask, one digit per layout and the page.
- */
+/** The data SvelteKit fetches for `path` on an in-app link; `nodes` is the invalidation mask. */
 function pageData(path: string, nodes = '001', query = '') {
 	const base = path === '/' ? '' : path;
 	const search = new URLSearchParams(query);
@@ -126,8 +123,7 @@ describe('a page opened from inside the app', () => {
 
 describe('how long the network is given', () => {
 	it('is long enough for Stella to answer, and short enough that nobody stares at a spinner', () => {
-		// A phone that has lost its network does not always say so: the request goes out and
-		// nothing ever comes back. Waiting for that would leave the kept copy unused forever.
+		// A phone without network may never answer, which would leave the kept copy unused forever.
 		expect(patienceFor({ reachable: true, hasCopy: true })).toBe(NETWORK_PATIENCE_MS);
 		expect(NETWORK_PATIENCE_MS).toBeGreaterThan(0);
 	});
@@ -174,15 +170,13 @@ describe('what must never be kept', () => {
 	});
 
 	it('refuses a page that answers a question rather than being a place', () => {
-		// `/search?q=ada` is a query someone typed, not somewhere they will come back to, and
-		// caching one per phrase fills the device with answers nobody asked for twice.
+		// A typed query is not a place someone returns to; caching each would fill the device.
 		expect(verdictFor(page('/search?q=ada'))).toBe('skip');
 		expect(verdictFor(page('/graph?focus=abc'))).toBe('skip');
 	});
 
 	it('refuses a page that only reports how an upload went', () => {
-		// The import screens describe a run that has finished; replayed offline they would
-		// claim a restore is in progress that nobody started.
+		// Replayed offline, the import screens would claim a restore nobody started.
 		expect(verdictFor(page('/settings/import/archive'))).toBe('skip');
 	});
 });
@@ -220,8 +214,7 @@ describe('an answer to a page’s data', () => {
 	});
 
 	it('is not kept when it sends a lapsed session to sign in, though it came as a 200', () => {
-		// SvelteKit answers a `redirect` thrown in a load with this body and status 200, so
-		// neither `ok` nor `redirected` tells it from the page it would overwrite.
+		// SvelteKit answers a load `redirect` with status 200, so neither `ok` nor `redirected` tells it apart.
 		expect(holdsPageData('{"type":"redirect","location":"/login"}')).toBe(false);
 	});
 
@@ -289,8 +282,7 @@ describe('signing out', () => {
 	});
 
 	it('is recognised without JavaScript, which is how the form actually posts', () => {
-		// The sign-out button is a plain form post, so there is no client-side hook to hang
-		// the purge on — the request passing through the worker is the only signal there is.
+		// Sign-out is a plain form post, so the request through the worker is the only signal.
 		expect(endsTheSession({ ...asset('/logout'), method: 'POST', isNavigation: true })).toBe(true);
 	});
 

@@ -3,11 +3,6 @@ import type { CommandAnswer, JsonCommand } from '../commands/commands';
 import { discard, hold, queue, settle, takeBatch } from './outbox';
 import { keptPhotoCount, photoAnswer, settlePhoto, takePhoto } from './outbox-photos';
 
-/*
- * The photos kept with an outbox item (docs/dev/02 §2.18.1): sent one at a time after the item,
- * and dropped only once Stella has each.
- */
-
 const moment = (id: string, body = `moment ${id}`): JsonCommand => ({
 	id,
 	type: 'moment.capture',

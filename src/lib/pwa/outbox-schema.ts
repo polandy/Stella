@@ -1,11 +1,7 @@
 import { COMMAND_SCHEMA_VERSION } from '../commands/commands';
 import type { OutboxItem } from './outbox';
 
-/*
- * An outbox kept by an older build, brought up to this one as it is read (docs/dev/04 §4.11.2,
- * docs/dev/08 §8.12). Pure; `outbox-store.ts` runs it on every read. A version is raised only
- * with a migration from the one before it here and a fixture of the queue it replaces.
- */
+// Brings an older build's outbox up to date on read (docs/dev/04 §4.11.2); raise a version only with a migration and a fixture of the queue it replaces.
 
 type StoredItem = Record<string, unknown>;
 

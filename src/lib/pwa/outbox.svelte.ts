@@ -25,22 +25,7 @@ import { readOutbox, updateOutbox } from './outbox-store';
 import { postCommands, postPhoto } from './outbox-wire';
 import { sendRounds } from './send-rounds';
 
-/*
- * The outbox on this device, as a rune the page reads (docs/dev/02 §2.18.1).
- * An adapter: what each step *means* is `outbox.ts` and `outbox-photos.ts`, where it is tested;
- * this file keeps the list in IndexedDB, sends it through `outbox-wire.ts`, and mirrors it for
- * the page.
- *
- * Sending is tried when the app opens, when Stella is reported reachable again, when the tab
- * comes back into view and right after something is saved — never on a timer. A send that
- * gets no answer puts everything back as it was; Stella knows every command's id, so trying
- * again can never save anything twice.
- *
- * A form saving while Stella is in reach goes through here too (docs/dev/04 ADR-076) and *watches*
- * its save: `submit` resolves once Stella has answered for it, or with *kept* when the round
- * ended without an answer. While watched, the item is not in `mine`, so a save that goes
- * through never flashes up as kept.
- */
+// Sent on open, on reconnect, on tab return and after a save, never on a timer; an unanswered send is rolled back, ids make a retry safe, and a watched save stays out of `mine`.
 
 /** Refusals the device words itself, since Stella's answer does not carry a reason for them. */
 export interface OutboxReasons {
@@ -79,10 +64,7 @@ async function apply(change: (list: OutboxItem[]) => OutboxItem[]): Promise<void
 	items = await updateOutbox(change);
 }
 
-/**
- * Change the stored list with a step that may refuse (returns null); true when it did not.
- * A refusal leaves the list as it was.
- */
+/** Change the stored list with a step that may refuse (null); true when it did not, and a refusal leaves the list as it was. */
 async function attempt(step: (list: OutboxItem[]) => OutboxItem[] | null): Promise<boolean> {
 	let done = false;
 	await apply((list) => {
@@ -99,10 +81,7 @@ export const outbox = {
 		return items.filter((item) => item.memberId === memberId && !watched.includes(item.command.id));
 	},
 
-	/**
-	 * Start for the signed-in member: pick up where a closed app left off, then try to send.
-	 * `onApplied` runs whenever Stella took something, so the page can read it back.
-	 */
+	/** Pick up where a closed app left off, then send; `onApplied` runs whenever Stella took something. */
 	async start(member: string, onApplied: () => void, refusals: OutboxReasons): Promise<void> {
 		memberId = member;
 		whenApplied = onApplied;
@@ -130,10 +109,7 @@ export const outbox = {
 		void outbox.send();
 	},
 
-	/**
-	 * Keep several commands in one write, so an app closed half way keeps all of them or none
-	 * (*Sort it out*'s rows, docs/dev/02 §2.28.1); each is still sent and answered on its own.
-	 */
+	/** Keep several commands in one write, all or none (docs/dev/02 §2.28.1); each is still sent on its own. */
 	async addAll(commands: readonly JsonCommand[]): Promise<void> {
 		const member = memberId;
 		if (!member) throw new Error('The outbox was used before a member signed in.');
@@ -147,11 +123,7 @@ export const outbox = {
 		void outbox.send();
 	},
 
-	/**
-	 * Save `command` while Stella is in reach, and wait for what became of it. The command is
-	 * kept first, so a save cut off half way is never lost; a refused one leaves the device, as
-	 * the form still holds what was typed.
-	 */
+	/** Save `command` in reach and wait for the outcome; kept first so a cut-off save is never lost, and a refused one leaves the device. */
 	async submit(
 		command: JsonCommand,
 		photos: KeptPhoto[] = [],
@@ -197,10 +169,7 @@ export const outbox = {
 	/** Throw an item away; false when it is on its way and cannot be recalled. */
 	discard: (id: string): Promise<boolean> => attempt((list) => discard(list, id)),
 
-	/**
-	 * Send what waits, batch by batch, then the photos of items Stella already has, until
-	 * nothing waits or Stella stops answering.
-	 */
+	/** Send batch by batch, then photos of items Stella has, until nothing waits or Stella stops answering. */
 	async send(): Promise<void> {
 		if (memberId) await sendInRounds();
 	}
@@ -280,10 +249,7 @@ async function sendPhotos(member: string): Promise<void> {
 	}
 }
 
-/**
- * Tell a watched save what Stella answered for it. A refused one leaves the device — the form
- * it came from still holds the text, and shows the reason.
- */
+/** Tell a watched save Stella's answer; a refused one leaves the device, as the form still holds the text. */
 async function report(answer: CommandAnswer): Promise<void> {
 	const watcher = watchers.get(answer.id);
 	if (!watcher) return;

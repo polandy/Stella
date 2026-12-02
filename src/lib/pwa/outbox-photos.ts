@@ -1,15 +1,9 @@
 import { photoCommandFor, type CommandAnswer, type PhotoCommandType } from '../commands/commands';
 import type { KeptPhoto, OutboxItem } from './outbox';
 
-/*
- * The photos kept with an outbox item (docs/dev/02 §2.18.1): sent one at a time once Stella has the
- * item they follow, and what an upload's answer does to it. Pure, like `outbox.ts`.
- */
+// Photos are sent one at a time once Stella has their item (docs/dev/02 §2.18.1).
 
-/**
- * The photos a kept item shows it carries: the device's, and the Immich photos its text refers to
- * (ADR-132), which reach Stella with the item itself.
- */
+/** The photos a kept item carries: the device's and the Immich ones its text refers to (ADR-132). */
 export function keptPhotoCount(
 	item: Pick<OutboxItem, 'command' | 'delivered'> & { photos: readonly unknown[] }
 ): number {
@@ -22,12 +16,7 @@ export function keptPhotoCount(
 /** The same for one photo, which is megabytes rather than a few lines of text. */
 export const PHOTO_PATIENCE_MS = 60_000;
 
-/**
- * What a photo upload's response says. A 413 comes from the server in front of Stella, not
- * Stella itself: the photo is over its request cap (`BODY_SIZE_LIMIT`, docs/dev/07) and would be
- * turned away on every try, so it is refused with `tooLarge` instead of waiting for ever.
- * Anything else that is not Stella's answer may pass next time, so it waits (null).
- */
+/** A 413 comes from the proxy's request cap (`BODY_SIZE_LIMIT`, docs/dev/07) and fails every try, so it is refused `tooLarge`; anything else not Stella's waits (null). */
 export function photoAnswer(
 	id: string,
 	httpStatus: number,
@@ -45,10 +34,7 @@ export interface PhotoUpload {
 	photo: KeptPhoto;
 }
 
-/**
- * The next photo of `memberId`'s to upload, from an item Stella already has, marking that
- * item *sending*; null when there is none.
- */
+/** The next photo of `memberId`'s from an item Stella already has, marking it *sending*; null when none. */
 export function takePhoto(
 	items: readonly OutboxItem[],
 	memberId: string
@@ -64,10 +50,7 @@ export function takePhoto(
 	};
 }
 
-/**
- * Apply Stella's answer to one photo upload (null: no answer came). *Applied* drops the photo,
- * and the item with its last one; *refused* stays with the reason; anything else waits.
- */
+/** Apply a photo upload's answer (null: none came): *applied* drops it and the item with its last, *refused* keeps the reason, else it waits. */
 export function settlePhoto(
 	items: readonly OutboxItem[],
 	parentId: string,

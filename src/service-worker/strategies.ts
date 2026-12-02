@@ -1,10 +1,5 @@
 /// <reference lib="webworker" />
 
-/*
- * How a request the fetch handler took on is answered: network-first with the device's copy
- * behind it, a stand-in page, a share from another app, the sign-out purge.
- */
-
 import { version } from '$app/env';
 import {
 	OFFLINE_FALLBACK_PATH,
@@ -34,11 +29,7 @@ function silence(ms: number): Promise<null> {
 	return new Promise((resolve) => setTimeout(() => resolve(null), ms));
 }
 
-/**
- * Ask the network, and give it as long as `patienceFor` says: the response, or null when it
- * failed or said nothing in time. A response that lands after that still reaches `onAnswer`,
- * so a late page refreshes the copy and says Stella is back.
- */
+/** Ask the network within `patienceFor`; null on failure or silence, and a late answer still reaches `onAnswer` to refresh the copy. */
 export async function networkWithin(
 	request: Request,
 	hasCopy: boolean,
@@ -60,18 +51,14 @@ export async function networkWithin(
 	return answer;
 }
 
-/**
- * Serve from the network, keeping a copy under `key`; fall back to the copy when the network
- * does not answer.
- */
+/** Network first, keeping a copy under `key`, falling back to it when the network does not answer. */
 export async function networkFirst(event: FetchEvent, key: string): Promise<Response> {
 	const { request } = event;
 	const cache = await caches.open(PAGES);
 	const cached = await cache.match(key);
 	const pageData = isPageData(describe(request));
 	const response = await networkWithin(request, cached !== undefined, (answer) => {
-		// Only a plain success is worth keeping: a redirect to the sign-in page is about this
-		// moment, and an error page cached now would outlive the error.
+		// Only a plain success is kept: a sign-in redirect is momentary and a cached error would outlive the error.
 		void keepCopy(cache, key, answer.clone(), pageData);
 	});
 	if (response) {
@@ -90,11 +77,7 @@ export async function networkFirst(event: FetchEvent, key: string): Promise<Resp
 	return Response.error();
 }
 
-/**
- * A share from another app (docs/dev/02 §2.18.3): kept on the device and the sheet opened on it,
- * whether Stella is in reach or not — the sheet saves through the outbox, which waits when it
- * must. A 303, so the sheet is a GET the cache can answer and a reload does not post again.
- */
+/** A share is kept and the sheet opened, reachable or not; a 303 so the sheet is a cacheable GET and a reload does not repost. */
 export async function takeShare(request: Request): Promise<Response> {
 	const share = shareFrom(await request.formData(), crypto.randomUUID(), Date.now());
 	await keepShare(share);
@@ -103,10 +86,7 @@ export async function takeShare(request: Request): Promise<Response> {
 	return Response.redirect(sheet.href, 303);
 }
 
-/**
- * A page that is never kept, answered by the network — or, when that does not answer, by the
- * kept page it asks something of (`standInFor`). Nothing is written to the cache here.
- */
+/** A never-kept page from the network, else the kept page it asks something of (`standInFor`); nothing is cached here. */
 export async function networkOrStandIn(event: FetchEvent, standIn: string): Promise<Response> {
 	const cache = await caches.open(PAGES);
 	const kept = await cache.match(standIn);

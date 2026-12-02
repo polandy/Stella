@@ -17,12 +17,7 @@ import {
 	type OutboxItem
 } from './outbox';
 
-/*
- * The outbox (docs/dev/02 §2.18.1): what a phone holds back while Stella is out
- * of reach. Pure — the IndexedDB store and the fetch that sends are adapters around it. The
- * rule it keeps: nothing leaves until Stella has confirmed it or the member discards it, and an
- * item being edited is never sent from under the editor.
- */
+// Nothing leaves until Stella confirms it or the member discards it, and an item being edited is never sent.
 
 const moment = (id: string, body = `moment ${id}`): JsonCommand => ({
 	id,

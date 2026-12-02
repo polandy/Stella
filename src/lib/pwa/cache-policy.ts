@@ -1,14 +1,4 @@
-/*
- * What a device may keep (docs/dev/02 §2.18).
- *
- * This is the whole of the offline story's judgement, kept pure and away from the service
- * worker so it can be read and tested without a browser. `src/service-worker/` is the adapter
- * that asks these questions of a real `Request` and does what it is told.
- *
- * The rule behind the rules: a cached page is household data sitting on a device, so only
- * what someone would plausibly want to re-read offline is kept, nothing that describes the
- * session or a moment in time, and the lot is thrown away on sign-out.
- */
+// What a device may keep (docs/dev/02 §2.18): only what is re-read offline, nothing about the session or a moment, all of it gone on sign-out.
 
 import { IMMICH_MEDIA_PATH } from '../immich/media-url';
 
@@ -32,11 +22,7 @@ export const OFFLINE_FALLBACK_PATH = '/offline';
 /** Prefix every cache Stella owns shares, so `purgeCaches` can recognise its own. */
 const CACHE_PREFIX = 'stella-';
 
-/**
- * Paths whose answer is only ever true at the instant it is given: the session routes, the
- * health probe, the language switch, and the manifest (which is itself language-dependent).
- * Serving any of these from a cache would state something that has since stopped being so.
- */
+/** Answers only true at the instant they are given (the manifest is language-dependent); a cached one would state something no longer so. */
 const NEVER_CACHED = [
 	'/login',
 	'/logout',
@@ -48,11 +34,7 @@ const NEVER_CACHED = [
 	// describe work that is not happening.
 	'/settings/import',
 	'/settings/export',
-	// Faces and photos from Immich, through the signed proxy: Immich owns them and may delete,
-	// archive or lock one away, and the device keeps no copy of anything from Immich
-	// (docs/dev/04 ADR-099). The strip that lists them is a question with a query or
-	// none, and neither a page nor media, so it is never kept either. Nor is *Find your people*,
-	// whose rows are Immich's names, counts and signed faces.
+	// Immich media and the faces strip are never kept: Immich may delete or lock them away, and the device keeps no copy (docs/dev/04 ADR-099).
 	IMMICH_MEDIA_PATH,
 	'/settings/immich'
 ];
@@ -60,22 +42,14 @@ const NEVER_CACHED = [
 /** The share sheet, and where the phone posts what another app shares (docs/dev/02 §2.18.3). */
 export const SHARE_PATH = '/share';
 
-/**
- * Whether `request` is a share from another app arriving: the phone posts it to the share
- * sheet, and the worker keeps it on the device and opens the sheet on it, reachable or not.
- */
+/** Whether `request` is a share arriving from another app; the worker keeps it and opens the sheet, reachable or not. */
 export function isShareArrival(request: CacheableRequest): boolean {
 	if (request.method !== 'POST') return false;
 	const url = new URL(request.url);
 	return url.origin === request.origin && url.pathname === SHARE_PATH;
 }
 
-/**
- * Pages the service worker keeps as soon as a page opens in reach, rather than once they are
- * read: the places a phone starts from (docs/dev/02 §2.18, *What a device keeps*). Every update
- * starts from an empty cache, so without these the app is empty on the train the morning after
- * one — and Settings is opened rarely and wanted offline all the same.
- */
+/** Kept as soon as a page opens in reach, since every update starts from an empty cache (docs/dev/02 §2.18). */
 export const KEPT_AHEAD: readonly string[] = [
 	'/',
 	'/contacts',
@@ -84,11 +58,7 @@ export const KEPT_AHEAD: readonly string[] = [
 	SHARE_PATH
 ];
 
-/**
- * When a kept copy was fetched, from its response's `Date` header: the moment Stella wrote it,
- * so the offline line can say how old the page on screen is. Null when the header is missing
- * or unreadable — the line then says only that the page is from the device, never a made-up age.
- */
+/** When a kept copy was fetched, from its `Date` header; null when missing or unreadable, so no age is made up. */
 export function keptAt(dateHeader: string | null): number | null {
 	if (!dateHeader) return null;
 	const time = Date.parse(dateHeader);
@@ -103,12 +73,7 @@ function isVolatile(path: string): boolean {
 	return NEVER_CACHED.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
 
-/*
- * Following a link inside the app fetches only the page's data, from `<page>/__data.json`,
- * never the page itself — so unless that is kept too, a page reached by tapping is never
- * readable offline. SvelteKit adds a mask saying which layouts and the page to reload; the
- * digits change with where the reader came from, so they are no part of what is kept.
- */
+// An in-app link fetches only `<page>/__data.json`, so that is kept too; the layout mask varies with the origin and is no part of the key.
 const DATA_SUFFIX = '/__data.json';
 const INVALIDATED_PARAM = 'x-sveltekit-invalidated';
 const TRAILING_SLASH_PARAM = 'x-sveltekit-trailing-slash';
@@ -132,42 +97,22 @@ function questionOf(url: URL): string {
 	return search.toString();
 }
 
-/**
- * How long the network gets to answer before the device's copy is used instead. A phone that
- * has lost its network does not always say so — the request goes out and nothing comes back —
- * so without a limit the copy would never be reached. Stella on the household's own network
- * answers far sooner; a response that is merely late still refreshes the copy when it lands.
- */
+/** How long the network gets before the device's copy is used; a lost network may never answer, and a late answer still refreshes the copy. */
 export const NETWORK_PATIENCE_MS = 4000;
 
-/**
- * How long to wait for the network. Once the last request did not reach Stella, a tap with a
- * copy to show is answered from the device at once, while the network is still asked in the
- * background — its answer is what says Stella is back. Without a copy the network is the only
- * answer there is, so it gets the full wait.
- */
+/** Once Stella was unreachable, a tap with a copy is answered at once while the network is still asked; without a copy it gets the full wait. */
 export function patienceFor(state: { reachable: boolean; hasCopy: boolean }): number {
 	return state.hasCopy && !state.reachable ? 0 : NETWORK_PATIENCE_MS;
 }
 
-/**
- * Whether `request` is a page's data, kept or not. Those are what a tap inside the app waits
- * on, so none of them may wait on silence: failing is what makes SvelteKit fall back to a
- * whole page, which the worker can answer from the device.
- */
+/** Whether `request` is a page's data; it must fail rather than wait on silence, so SvelteKit falls back to a whole page the worker can answer. */
 export function isPageData(request: CacheableRequest): boolean {
 	if (request.method !== 'GET') return false;
 	const url = new URL(request.url);
 	return url.origin === request.origin && dataPageOf(url) !== null;
 }
 
-/**
- * Whether the body of a page's data answer is the page, by its first line (later lines are the
- * chunks of streamed promises). Only that is worth keeping: SvelteKit answers a `redirect`
- * thrown in a load — a lapsed session sent to sign in — with a 200 and `{"type":"redirect"}`,
- * which no status or header tells from the page, and kept it would replace a good copy with
- * a way to the sign-in page, which is never kept.
- */
+/** Whether a data answer's first line is the page; a load `redirect` comes as 200 `{"type":"redirect"}` and kept would replace a good copy. */
 export function holdsPageData(body: string): boolean {
 	const firstLine = body.split('\n', 1)[0];
 	try {
@@ -197,9 +142,7 @@ export function verdictFor(request: CacheableRequest): CacheVerdict {
 
 	if (isVolatile(url.pathname)) return 'skip';
 
-	// Pages and the media they are made of; a query string means a search or a filter, which
-	// is a question rather than a page somebody returns to. `?thumb` and `?view` are not: they
-	// name the sizes every avatar and a group photo's lightbox are drawn at.
+	// A query string is a question, not a page; `?thumb` and `?view` are not: they name avatar and lightbox sizes.
 	const isMedia = url.pathname.startsWith('/media/');
 	const isReReadable = request.isNavigation || isMedia;
 	if (!isReReadable) return 'skip';
@@ -209,22 +152,14 @@ export function verdictFor(request: CacheableRequest): CacheVerdict {
 	return 'keep';
 }
 
-/**
- * The address a kept response is stored and looked up under: a page's data under the page
- * alone (see `DATA_SUFFIX`), everything else under its own.
- */
+/** The key a response is stored under: a page's data under the page alone (see `DATA_SUFFIX`). */
 export function cacheKeyFor(request: CacheableRequest): string {
 	const url = new URL(request.url);
 	if (dataPageOf(url) === null) return request.url;
 	return `${url.origin}${url.pathname}`;
 }
 
-/**
- * The kept page that may stand in for `request` when the network is gone and the page itself
- * was never kept, or null. A question in the URL (`/?compose`, `?relate=…`) is not kept, but
- * it asks something *of* a page that is: offline, that page is a far better answer than the
- * browser's error screen, and the app on it can still read the question from the address.
- */
+/** The kept page that may stand in for a never-kept `request` offline, or null; the app still reads the question from the address. */
 export function standInFor(request: CacheableRequest): string | null {
 	if (request.method !== 'GET' || !request.isNavigation) return null;
 
@@ -236,13 +171,7 @@ export function standInFor(request: CacheableRequest): string | null {
 /** The route that ends a session. A POST to it is the last thing a signed-in device does. */
 const SIGN_OUT_PATH = '/logout';
 
-/**
- * Whether this request is somebody signing out.
- *
- * The sign-out button is a plain form post with no client-side step to hang a purge on, so
- * the request passing through the worker is the only signal there is that the pages on this
- * device have stopped being the reader's to see.
- */
+/** Whether this request is a sign-out; a plain form post, so passing through the worker is the only signal. */
 export function endsTheSession(request: CacheableRequest): boolean {
 	if (request.method !== 'POST') return false;
 
@@ -250,14 +179,7 @@ export function endsTheSession(request: CacheableRequest): boolean {
 	return url.origin === request.origin && url.pathname === SIGN_OUT_PATH;
 }
 
-/*
- * Two caches per build, because sign-out may empty only one of them. The *shell* holds the
- * build's own assets and the offline page — nobody's data, and fetched only when a build is
- * installed, so a purge would leave the device without them until the next update. The
- * *pages* hold everything a member read, which is household data and goes at sign-out.
- * Both are named after the app version, so an update starts from empty ones rather than
- * mixing a new shell with pages the old one rendered.
- */
+// Two caches per build: the shell (assets, offline page, no data) survives sign-out, the pages go; both versioned, so an update starts empty.
 
 /** The cache holding one build's precached assets and the offline page. */
 export function shellCacheNameFor(version: string): string {
@@ -269,10 +191,7 @@ export function pagesCacheNameFor(version: string): string {
 	return `${CACHE_PREFIX}pages-${version}`;
 }
 
-/**
- * The caches sign-out deletes: every one of Stella's but the running build's shell, which
- * holds no household data and could not be fetched again before the next update.
- */
+/** The caches sign-out deletes: all of Stella's but the running build's shell, which holds no household data. */
 export function purgedAtSignOut(names: readonly string[], version: string): string[] {
 	return names.filter((name) => isStellaCache(name) && name !== shellCacheNameFor(version));
 }

@@ -1,11 +1,4 @@
-/*
- * The app icon, drawn once (docs/dev/02 §2.18).
- *
- * `static/logo.svg` cannot be used directly: it is transparent and swaps its palette with
- * `prefers-color-scheme`, while a launcher icon has to be opaque and to look the same on
- * every home screen. So the mark is re-laid here on a Mocha ground, centred on its own
- * ink rather than on its viewBox, and rasterised by `scripts/icons/generate.sh`.
- */
+// `static/logo.svg` is transparent and follows the colour scheme, so the launcher mark is re-laid here opaque and centred on its ink.
 
 /** The mark's bounding box inside the 100×100 viewBox — its ink, not its canvas. */
 const INK = { x: 11.5, y: 15.5, width: 79, height: 53 };
@@ -21,13 +14,7 @@ const NODES = {
 	pink: '#f5c2e7'
 };
 
-/**
- * How wide the mark is drawn, as a fraction of the icon's edge.
- *
- * `any` is shown as-is and only wants breathing room. `maskable` is cropped to the
- * launcher's own shape, which is guaranteed to keep only the centre 80% — so the mark is
- * drawn small enough that its *diagonal* stays inside that circle, not just its width.
- */
+/** The mark's width as a fraction of the edge; for `maskable` small enough that its diagonal stays inside the centre 80%. */
 const MARK_WIDTH_FRACTION = { any: 0.7, maskable: 0.62 } as const;
 
 /** Which of the two ways an icon can be treated it is drawn for. */
