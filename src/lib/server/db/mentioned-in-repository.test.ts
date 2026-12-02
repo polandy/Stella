@@ -7,12 +7,7 @@ import type { Viewer } from '../access/visibility';
 import * as schema from './schema';
 import { createDrizzleMentionedInRepository } from './mentioned-in-repository';
 
-/*
- * Integration spec for the Drizzle MentionedInRepository (docs/dev/02 §2.20.1): the reverse lookup
- * from a person to the notes and journal entries elsewhere that name them, scoped through the
- * central `childRecordVisibleTo` so a passive item never shows a viewer something the entry
- * itself would have hidden.
- */
+// Scoped by `childRecordVisibleTo`, so a mention never shows what the entry itself would hide (docs/dev/02 §2.20.1).
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -20,7 +15,7 @@ const U2 = 'user-2';
 const viewerU1: Viewer = { id: U1, householdId: H };
 const viewerU2: Viewer = { id: U2, householdId: H };
 
-/** A day in July 2026, as epoch milliseconds — 2026-07-12T09:00:00Z. */
+/** 2026-07-12T09:00:00Z. */
 const JULY_12 = Date.UTC(2026, 6, 12, 9);
 
 let db: BunSQLiteDatabase<typeof schema>;
@@ -66,7 +61,7 @@ beforeEach(() => {
 	repo = createDrizzleMentionedInRepository(db);
 });
 
-/** A note on `contactId` naming `mentions`, written by U1 unless said otherwise. */
+/** Written by U1 unless said otherwise. */
 function note(
 	id: string,
 	over: Partial<typeof schema.note.$inferInsert> = {},
@@ -87,7 +82,7 @@ function note(
 	db.insert(schema.noteMention).values({ noteId: id, contactId: mentions }).run();
 }
 
-/** A journal entry on `contactId` naming `mentions`; each gets its own day (the slot is unique). */
+/** Each gets its own day (the slot is unique). */
 function entry(
 	id: string,
 	over: Partial<typeof schema.journalEntry.$inferInsert> = {},

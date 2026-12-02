@@ -7,18 +7,11 @@ import type * as schema from './schema';
 import { journalAbout } from './journal-subjects';
 import { contact, journalEntry, photo } from './schema';
 
-/*
- * Drizzle adapter for the journal photos a story reads (docs/dev/08 §8.3), scoped through the
- * central `childRecordVisibleTo`: the person must be visible and a private photo only to its
- * author (docs/dev/03 §3.7).
- */
+// Drizzle adapter for a story's journal photos, scoped by `childRecordVisibleTo`: a private photo only to its author (docs/dev/03 §3.7).
 export function createDrizzleJournalPhotoReads(
 	db: BunSQLiteDatabase<typeof schema>
 ): JournalPhotoReads {
-	/**
-	 * The photos of entries about a person (anchor or subject, docs/dev/02 §2.20.3) the viewer may
-	 * see, oldest first, among the entries `entries` picks. A photo's `contact_id` is the anchor.
-	 */
+	/** Visible photos of entries about a person (anchor or subject, docs/dev/02 §2.20.3), oldest first, among the entries `entries` picks; `contact_id` is the anchor. */
 	function journalPhotosWhere(viewer: Viewer, contactId: string, entries: SQL): JournalPhotoRef[] {
 		const rows = db
 			.select({ id: photo.id, journalEntryId: photo.journalEntryId })

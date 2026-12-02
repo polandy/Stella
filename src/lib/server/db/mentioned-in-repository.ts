@@ -6,20 +6,9 @@ import type { MentionedIn, MentionedInRepository } from '../domain/mentions/ment
 import type * as schema from './schema';
 import { contact, journalEntry, journalMention, note, noteMention } from './schema';
 
-/*
- * Drizzle adapter for the MentionedInRepository port (docs/dev/08 §8.3) — the reverse lookup from
- * a person to what names them (docs/dev/02 §2.20.1).
- *
- * Each read starts at the mention table, joins the entry and then the person it is about, and
- * is scoped through the central `childRecordVisibleTo`: the source contact must be visible and
- * a private entry stays with its author. That is the whole rule — a passive item may never show
- * a viewer something the entry itself would have hidden, so nothing is filtered here by hand.
- */
+// Drizzle adapter for the MentionedInRepository port (docs/dev/02 §2.20.1): from the mention through entry and person, scoped by `childRecordVisibleTo` alone, so nothing is filtered by hand.
 
-/**
- * A note is about no day but the one it was written on, so that is the day the list shows.
- * Read in UTC, which is also how the day bands elsewhere read a stored instant.
- */
+/** A note's day is the one it was written on, read in UTC as the day bands elsewhere read a stored instant. */
 const dayOf = (column: AnyColumn) => sql<string>`date(${column} / 1000, 'unixepoch')`;
 
 export function createDrizzleMentionedInRepository(

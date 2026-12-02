@@ -16,14 +16,10 @@ import {
 	tag
 } from './schema';
 
-/*
- * The people linked to a card of the Nextcloud book, with what the sync reads and writes of them
- * (docs/dev/02 §2.16.3): only those `viewer` may browse, and their avatar only when it is shared.
- */
+// Only people `viewer` may browse, their avatar only when shared (docs/dev/02 §2.16.3).
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
-/** Rows of one person each, gathered per person in row order. */
 function grouped<T>(rows: readonly { contactId: string; item: T }[]): Map<string, T[]> {
 	const byId = new Map<string, T[]>();
 	for (const { contactId, item } of rows)

@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { backupName, backupsToPrune, migrationState } from './migration-state';
 
-/*
- * What startup does before `migrate()` (docs/dev/07 §7.10): back up a database that is about to
- * change, and refuse one that a newer Stella already migrated.
- */
+// Before `migrate()` (docs/dev/07 §7.10): back up a database about to change, refuse one a newer Stella migrated.
 
 const journal = [1000, 2000, 3000];
 

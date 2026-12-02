@@ -4,15 +4,11 @@ import { distinctSubjects, subjectKeyOf } from '../domain/journal/subjects';
 import type * as schema from './schema';
 import { journalEntry, journalMention, journalSubject, photo } from './schema';
 
-/*
- * Writing the people a journal entry is about (docs/dev/02 §2.20.3, docs/dev/03 §journal_subject): the
- * anchor in `contact_id`, the rest in `journal_subject`, the slot in `subject_key`. One place,
- * so an edit, a merge and a deleted person keep the three in step and join entries alike.
- */
+// The anchor in `contact_id`, the rest in `journal_subject`, the slot in `subject_key` (docs/dev/02 §2.20.3), kept in step in one place for edits, merges and deletes.
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
-/** Entries about the person: anchored on them, or with them among the further subjects. */
+/** Anchored on the person, or with them among the further subjects. */
 export function journalAbout(contactId: string | SQL): SQL {
 	return or(
 		eq(journalEntry.contactId, contactId),
@@ -20,7 +16,7 @@ export function journalAbout(contactId: string | SQL): SQL {
 	)!;
 }
 
-/** The entry's subjects, the anchor first. */
+/** The anchor first. */
 export function subjectsOf(tx: Db, entryId: string): string[] {
 	const anchor = tx
 		.select({ contactId: journalEntry.contactId })
@@ -38,7 +34,6 @@ export function subjectsOf(tx: Db, entryId: string): string[] {
 	return [anchor.contactId, ...others];
 }
 
-/** Store the further subjects of a new entry, beside its anchor. */
 export function insertFurtherSubjects(tx: Db, entryId: string, subjectIds: readonly string[]) {
 	const [anchor, ...others] = distinctSubjects(subjectIds);
 	const rows = others.filter((id) => id !== anchor);
@@ -49,10 +44,7 @@ export function insertFurtherSubjects(tx: Db, entryId: string, subjectIds: reado
 	}
 }
 
-/**
- * Append `from` to `into` — the same people, author, day and visibility — with its photos, Immich
- * references, mentions and tags, then delete it. Nothing anybody wrote is dropped (ADR-086).
- */
+/** Append `from` to `into` with its photos, Immich references, mentions and tags, then delete it; nothing anybody wrote is dropped (ADR-086). */
 function joinInto(tx: Db, fromId: string, into: { id: string; anchor: string }, updatedAt: number) {
 	const from = tx
 		.select({ body: journalEntry.body })
@@ -86,11 +78,7 @@ function joinInto(tx: Db, fromId: string, into: { id: string; anchor: string }, 
 	tx.delete(journalEntry).where(eq(journalEntry.id, fromId)).run();
 }
 
-/**
- * Give an entry exactly these subjects, the first its anchor (its photos follow). When the
- * author already has an entry about the same people that day and visibility, the two are joined
- * into that one (docs/dev/02 §2.20.3). Returns the id that holds the entry afterwards.
- */
+/** Give an entry exactly these subjects, the first its anchor; joins it into the author's entry about the same people, day and visibility (docs/dev/02 §2.20.3); returns the id holding it. */
 export function setEntrySubjects(
 	tx: Db,
 	entryId: string,
@@ -150,11 +138,7 @@ function dropSubjectMentions(tx: Db, entryId: string, subjects: readonly string[
 		.run();
 }
 
-/**
- * Take `gone` out of every entry about them: `by` stands in for them (a merge's survivor), or
- * nobody (a deleted person) and the next subject becomes the anchor. An entry about `gone` alone
- * is left to go with them.
- */
+/** Take `gone` out of every entry: `by` stands in (a merge's survivor) or the next subject becomes anchor (a deletion); an entry about `gone` alone goes with them. */
 export function replaceSubjectEverywhere(
 	tx: Db,
 	gone: string,

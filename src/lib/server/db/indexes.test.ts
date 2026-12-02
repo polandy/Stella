@@ -7,11 +7,7 @@ import { createDrizzleMemoryRepository } from './memory-repository';
 import * as schema from './schema';
 import { createDrizzleStreamRepository } from './stream-repository';
 
-/*
- * The lookups a page or a delete repeats are answered from an index, not by reading the whole
- * table (docs/dev/04 §4.8). Checked against SQLite's own query plan on the migrated schema, so a
- * dropped or mistyped index shows up here rather than as a slow page in a large household.
- */
+// Repeated lookups are answered from an index (docs/dev/04 §4.8), checked against SQLite's own plan, so a dropped index shows here rather than as a slow page.
 
 let sqlite: Database;
 
@@ -20,7 +16,6 @@ beforeAll(() => {
 	migrate(drizzle(sqlite, { schema }), { migrationsFolder: './drizzle' });
 });
 
-/** SQLite's plan for `sql`, one step per line. */
 const planOf = (sql: string) =>
 	(sqlite.query(`EXPLAIN QUERY PLAN ${sql}`).all() as { detail: string }[]).map(
 		(step) => step.detail
@@ -66,13 +61,9 @@ describe('index-ordered pages', () => {
 	});
 });
 
-/*
- * The statements below are captured from the repositories themselves, so the plan checked is the
- * plan the page gets — joins, scoping and all — rather than a hand-written approximation of it.
- */
+// Captured from the repositories themselves, so the plan checked is the plan the page gets.
 const viewer = { id: 'u', householdId: 'h' };
 
-/** Every statement `read` sends, in order. */
 async function statementsOf(
 	read: (db: ReturnType<typeof drizzle<typeof schema>>) => Promise<unknown>
 ) {
@@ -87,7 +78,6 @@ async function statementsOf(
 	return sent;
 }
 
-/** The plan of the one statement `read` sends. */
 async function planOfRead(read: Parameters<typeof statementsOf>[0]) {
 	const [statement, ...rest] = await statementsOf(read);
 	expect(rest).toEqual([]);

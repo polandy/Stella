@@ -10,20 +10,13 @@ import {
 import { MERGE_LEAVES_BEHIND, MERGE_PLAN, type MergeStep } from '../domain/contacts/merge-plan';
 import * as schema from './schema';
 
-/*
- * AR-06's guardrail for merging: every column
- * in the schema that points at a person is either moved by the merge plan or listed as left
- * behind, so a new table cannot be forgotten by a merge. Read from the Drizzle schema itself —
- * a foreign key onto `contact`, or a column named like one where SQLite could not add the key
- * (`user.self_contact_id`, `activity_log.contact_id`).
- */
+// Every person column is moved by the merge plan or listed as left behind, so a new table cannot be forgotten; read from the schema, plus columns where SQLite could not add the key.
 
 type Leaves = readonly { table: string; column: string }[];
 
 const tablesOf = (module: Record<string, unknown>): SQLiteTable[] =>
 	Object.values(module).filter((value): value is SQLiteTable => value instanceof SQLiteTable);
 
-/** `table.column` for every column of these tables that names a contact. */
 function personColumns(tables: readonly SQLiteTable[]): string[] {
 	const found = new Set<string>();
 	for (const table of tables) {
@@ -40,7 +33,6 @@ function personColumns(tables: readonly SQLiteTable[]): string[] {
 	return [...found].sort();
 }
 
-/** The person columns neither the plan moves nor the list leaves behind. */
 function forgotten(
 	tables: readonly SQLiteTable[],
 	plan: readonly MergeStep[],
@@ -53,7 +45,7 @@ function forgotten(
 	return personColumns(tables).filter((column) => !handled.has(column));
 }
 
-/** Plan and list entries that name no column of the schema — a typo, or a table since gone. */
+/** A typo, or a table since gone. */
 function unknown(
 	tables: readonly SQLiteTable[],
 	plan: readonly MergeStep[],
@@ -72,7 +64,6 @@ function unknown(
 	].filter((name) => !(name.includes('.') ? columns.has(name) : names.has(name)));
 }
 
-/** `table.column` for every column that is part of a primary key or a unique constraint. */
 function keyedColumns(tables: readonly SQLiteTable[]): Set<string> {
 	const keyed = new Set<string>();
 	for (const table of tables) {

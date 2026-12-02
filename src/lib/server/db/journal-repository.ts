@@ -25,13 +25,7 @@ import {
 	user
 } from './schema';
 
-/*
- * Drizzle adapter for the JournalRepository port (docs/dev/08 §8.3). Reads join the parent contact
- * and are scoped through the central `childRecordVisibleTo`, so a private entry — or any entry
- * on a private contact — is only returned to those allowed to see it. The `journal_day_slot`
- * unique index backs the per-day/visibility upsert done in the domain use-case. An entry is read
- * in each of its subjects' journals (docs/dev/02 §2.20.3); its visibility is its anchor's.
- */
+// Drizzle adapter for the JournalRepository port, scoped by `childRecordVisibleTo` (a private entry or one on a private contact reaches only those allowed); `journal_day_slot` backs the domain's per-day upsert; an entry reads in each subject's journal, with its anchor's visibility (docs/dev/02 §2.20.3).
 
 const columns = {
 	id: journalEntry.id,
@@ -247,10 +241,7 @@ export function createDrizzleJournalRepository(
 					.get();
 				if (!removable) return null;
 
-				// The photos go first and explicitly: the migration that added
-				// `photo.journal_entry_id` never carried a cascade (schema/media.ts), so
-				// the database refuses to delete an entry that still has them (docs/dev/03 §photo).
-				// Their bytes go back to the caller to unlink.
+				// The photos go first: `photo.journal_entry_id` has no cascade (docs/dev/03 §photo), so the entry's delete would be refused; their bytes go back to be unlinked.
 				const files = tx
 					.delete(photo)
 					.where(eq(photo.journalEntryId, id))

@@ -7,12 +7,7 @@ import type { MemoryQuery } from '../domain/memories/memories';
 import { createDrizzleMemoryRepository } from './memory-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the Drizzle MemoryRepository (docs/dev/02 §2.12.1): each kind reads its
- * `MM-DD` column, before the day, newest first — and only what the viewer may see: another
- * member's private entry, a person the household archived, another household's day never come
- * back; a person who died keeps theirs.
- */
+// Each kind reads its `MM-DD` column, before the day, newest first, never another member's private entry, an archived person or another household; the dead keep theirs (docs/dev/02 §2.12.1).
 
 const H = 'household-1';
 const OTHER = 'household-2';

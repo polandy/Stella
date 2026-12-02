@@ -6,15 +6,11 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { createDrizzleOwnPersonReads } from './own-person-reads';
 import * as schema from './schema';
 
-/*
- * The Drizzle OwnPersonReads (docs/dev/03 §3.7): a person is a member's own only while that member
- * is a current one of the household.
- */
+// A person is a member's own only while that member is a current one (docs/dev/03 §3.7).
 
 const H = 'household-1';
 const ANDY = 'user-andy';
 const JULIA = 'user-julia';
-/** Julia's own person. */
 const JULIA_PERSON = 'c-julia';
 
 let db: BunSQLiteDatabase<typeof schema>;
