@@ -1,10 +1,6 @@
 import { ulid } from 'ulid';
 
-/*
- * IdGenerator port — injected wherever logic needs a new id, so units stay deterministic
- * (docs/dev/08 §8.2, §8.3). Production wires `ulidGenerator` (sortable ids, see docs/dev/03 §3.1);
- * tests pass a predictable fake.
- */
+// IdGenerator port, injected wherever logic needs a new id (docs/dev/08 §8.3); production wires `ulidGenerator` (sortable, docs/dev/03 §3.1), tests a fake.
 
 export interface IdGenerator {
 	next(): string;

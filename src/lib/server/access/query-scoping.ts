@@ -3,27 +3,16 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { activityLog, circle, contact, gift, journalEntry, user } from '../db/schema';
 import type { Remover, Viewer } from './visibility';
 
-/*
- * Query-scoping adapter — the SQL expression of the pure rules in `visibility.ts`
- * (docs/dev/03 §3.7, docs/dev/08 §8.3). It produces Drizzle WHERE conditions so list queries
- * are filtered in the database instead of loading everything and filtering in memory.
- *
- * These builders are the *adapter*; `visibility.ts` is the domain rule.
- * `visibility-parity.test.ts` asserts the two stay equivalent for every viewer.
- */
+// The SQL of the pure rules in `visibility.ts` (docs/dev/03 §3.7), so lists filter in the database; `visibility-parity.test.ts` holds the two equal.
 
-/** The contact columns an access decision depends on (works for the base table or an alias). */
+/** The contact columns an access decision depends on, on the base table or an alias. */
 export interface ContactColumns {
 	householdId: AnyColumn;
 	visibility: AnyColumn;
 	createdBy: AnyColumn;
 }
 
-/**
- * Condition for "this contact (given by its columns) is visible to the viewer": same
- * household, and either shared or owned by the viewer. Accepts a column set so it works
- * on the base `contact` table and on aliases (e.g. relationship endpoints).
- */
+/** Same household and shared or owned by the viewer; takes columns so it works on `contact` and its aliases (e.g. relationship endpoints). */
 export function contactColumnsVisibleTo(viewer: Viewer, columns: ContactColumns): SQL {
 	return and(
 		eq(columns.householdId, viewer.householdId),
@@ -31,53 +20,32 @@ export function contactColumnsVisibleTo(viewer: Viewer, columns: ContactColumns)
 	)!;
 }
 
-/** Condition for the base `contact` table being visible to the viewer. */
 export function contactVisibleTo(viewer: Viewer): SQL {
 	return contactColumnsVisibleTo(viewer, contact);
 }
 
-/**
- * Condition for the surfaces the household *browses*: visible, and not archived. Archiving
- * takes someone out of the directory, the search, the pickers and the Home bands — but not
- * out of the graph or the relatives Stella works out, which keep reading `contactVisibleTo`
- * (docs/dev/04 §4.9). Anything that lists people to choose from or to be reminded of uses this;
- * anything that reasons about the household's shape does not.
- */
+/** Visible and not archived (docs/dev/04 §4.9): for what lists people to choose or be reminded of; the graph and inferred relatives keep `contactVisibleTo`. */
 export function contactBrowsableBy(viewer: Viewer): SQL {
 	return and(contactVisibleTo(viewer), isNull(contact.archivedAt))!;
 }
 
-/**
- * Condition for a contact the remover may delete — the SQL of `canDeleteContact`: an admin, and
- * a contact they see.
- */
+/** The SQL of `canDeleteContact`: an admin, and a contact they see. */
 export function contactDeletableBy(remover: Remover): SQL {
 	if (!remover.isAdmin) return sql`0`;
 	return contactVisibleTo(remover);
 }
 
-/**
- * Condition for a contact the remover may merge, on either side — the SQL of
- * `canMergeContacts`, row by row: both rows of the pair must match.
- */
+/** The SQL of `canMergeContacts`, row by row: both rows of the pair must match. */
 export function contactMergeableBy(remover: Remover): SQL {
 	return contactDeletableBy(remover);
 }
 
-/**
- * Condition for a person the linked address book may hold (docs/dev/02 §2.16.3): one `viewer` may
- * browse, and shared — a private person never reaches the book, not even through the member
- * who made them.
- */
+/** A person the linked book may hold (docs/dev/02 §2.16.3): browsable and shared; a private person never reaches the book, not even through its maker. */
 export function contactInBookFor(viewer: Viewer): SQL {
 	return and(contactBrowsableBy(viewer), eq(contact.visibility, 'shared'))!;
 }
 
-/**
- * Condition for a child record (note / photo / interaction) being visible: its parent
- * contact must be visible (the query must join `contact`), and a private child is only
- * visible to its author.
- */
+/** Its parent contact visible (the query must join `contact`), and a private child only to its author. */
 export function childRecordVisibleTo(
 	viewer: Viewer,
 	record: { visibility: AnyColumn; createdBy: AnyColumn }
@@ -88,12 +56,7 @@ export function childRecordVisibleTo(
 	)!;
 }
 
-/**
- * Condition for a child record on a surface the household *browses* (the search, a list to act
- * on): visible as `childRecordVisibleTo`, and its person not archived, so a note, moment, gift
- * or to-do cannot bring an archived person back into view (docs/dev/04 §4.9). The query must join
- * `contact`.
- */
+/** As `childRecordVisibleTo` with its person not archived, so a record cannot bring them back into view (docs/dev/04 §4.9); the query must join `contact`. */
 export function childRecordBrowsableBy(
 	viewer: Viewer,
 	record: { visibility: AnyColumn; createdBy: AnyColumn }
@@ -101,10 +64,7 @@ export function childRecordBrowsableBy(
 	return and(childRecordVisibleTo(viewer, record), isNull(contact.archivedAt))!;
 }
 
-/**
- * The moment a record links to (an outing idea's, docs/dev/02 §2.27.8) as a selected column, or
- * null when the viewer may not see that journal entry — `canViewChildRecord` on it and its person.
- */
+/** An outing idea's linked moment (docs/dev/02 §2.27.8) as a column, or null when the viewer may not see that entry (`canViewChildRecord`). */
 export function linkedMomentVisibleTo(viewer: Viewer, momentId: AnyColumn): SQL<string | null> {
 	const name = 'moment_person';
 	const person = alias(contact, name);
@@ -113,10 +73,7 @@ export function linkedMomentVisibleTo(viewer: Viewer, momentId: AnyColumn): SQL<
 	>`(SELECT ${journalEntry.id} FROM ${journalEntry} INNER JOIN ${contact} ${sql.identifier(name)} ON ${person.id} = ${journalEntry.contactId} WHERE ${journalEntry.id} = ${momentId} AND ${contactColumnsVisibleTo(viewer, person)} AND (${journalEntry.visibility} = 'shared' OR ${journalEntry.createdBy} = ${viewer.id}))`;
 }
 
-/**
- * The name of a gift's giver, where the viewer may see that person (docs/dev/03 §3.7): null for
- * none, and for a person out of their view — the gift then reads *vergeben*, naming nobody.
- */
+/** The giver's name where the viewer sees them (docs/dev/03 §3.7); null for none and for a hidden one, so the gift names nobody. */
 export function giverNameVisibleTo(viewer: Viewer, giverId: AnyColumn): SQL<string | null> {
 	const name = 'gift_giver';
 	const person = alias(contact, name);
@@ -125,7 +82,6 @@ export function giverNameVisibleTo(viewer: Viewer, giverId: AnyColumn): SQL<stri
 	>`(SELECT ${person.displayName} FROM ${contact} ${sql.identifier(name)} WHERE ${person.id} = ${giverId} AND ${contactColumnsVisibleTo(viewer, person)})`;
 }
 
-/** The columns `surpriseVisibleTo` decides on. */
 export interface SurpriseColumns {
 	visibility: AnyColumn;
 	createdBy: AnyColumn;
@@ -133,11 +89,7 @@ export interface SurpriseColumns {
 	hiddenFromPerson: AnyColumn;
 }
 
-/**
- * Condition for a surprise (a gift, an outing idea) being visible — the SQL of `canViewSurprise`:
- * a visible child record, and not one hidden from the viewer as its person. The query must join
- * `contact`.
- */
+/** The SQL of `canViewSurprise`: a visible child record not hidden from the viewer as its person; the query must join `contact`. */
 export function surpriseVisibleTo(viewer: Viewer, record: SurpriseColumns): SQL {
 	return and(
 		childRecordVisibleTo(viewer, record),
@@ -149,12 +101,11 @@ export function surpriseVisibleTo(viewer: Viewer, record: SurpriseColumns): SQL 
 	)!;
 }
 
-/** Condition for a surprise on a surface the household browses: visible, its person not archived. */
+/** Visible, and its person not archived. */
 export function surpriseBrowsableBy(viewer: Viewer, record: SurpriseColumns): SQL {
 	return and(surpriseVisibleTo(viewer, record), isNull(contact.archivedAt))!;
 }
 
-/** The gift columns `giftVisibleTo` decides on. */
 export interface GiftColumns {
 	visibility: AnyColumn;
 	createdBy: AnyColumn;
@@ -176,16 +127,12 @@ export function giftVisibleTo(viewer: Viewer, record: GiftColumns): SQL {
 	)!;
 }
 
-/** Condition for a gift on a surface the household browses: visible, its person not archived. */
+/** Visible, and its person not archived. */
 export function giftBrowsableBy(viewer: Viewer, record: GiftColumns): SQL {
 	return and(giftVisibleTo(viewer, record), isNull(contact.archivedAt))!;
 }
 
-/**
- * Condition for an authored record (note / journal entry / interaction / photo) being one the
- * remover may remove — the SQL of `canRemoveAuthored`: visible, and their own or, for an
- * admin, shared. The query must join `contact`.
- */
+/** The SQL of `canRemoveAuthored`: visible, and the remover's own or, for an admin, shared; the query must join `contact`. */
 export function authoredRemovableBy(
 	remover: Remover,
 	record: { visibility: AnyColumn; createdBy: AnyColumn }
@@ -197,10 +144,7 @@ export function authoredRemovableBy(
 	)!;
 }
 
-/**
- * Condition for an authored record being one the viewer may edit — the SQL of
- * `canEditAuthored`: visible, and their own. The query must join `contact`.
- */
+/** The SQL of `canEditAuthored`: visible, and the viewer's own; the query must join `contact`. */
 export function authoredEditableBy(
 	viewer: Viewer,
 	record: { visibility: AnyColumn; createdBy: AnyColumn }
@@ -208,10 +152,7 @@ export function authoredEditableBy(
 	return and(childRecordVisibleTo(viewer, record), eq(record.createdBy, viewer.id))!;
 }
 
-/**
- * Condition for a relationship being visible: both endpoints must be visible. Pass the
- * two aliased contact tables the query joins on.
- */
+/** Both endpoints visible; pass the two aliased contact tables the query joins. */
 export function relationshipVisibleTo(
 	viewer: Viewer,
 	fromContact: ContactColumns,
@@ -223,18 +164,12 @@ export function relationshipVisibleTo(
 	)!;
 }
 
-/**
- * Condition for a circle being visible — same rule as a contact (household + shared-or-owned),
- * expressed over the circle's columns so it works on the base table or an alias.
- */
+/** A contact's rule (household, shared or owned) over a circle's columns, base table or alias. */
 export function circleColumnsVisibleTo(viewer: Viewer, columns: ContactColumns): SQL {
 	return contactColumnsVisibleTo(viewer, columns);
 }
 
-/**
- * Condition for a membership being visible: its circle and its contact must both be visible.
- * Pass the circle columns and the joined contact columns.
- */
+/** Its circle and its contact both visible. */
 export function membershipVisibleTo(
 	viewer: Viewer,
 	circle: ContactColumns,
@@ -243,10 +178,7 @@ export function membershipVisibleTo(
 	return and(circleColumnsVisibleTo(viewer, circle), contactColumnsVisibleTo(viewer, contact))!;
 }
 
-/**
- * Condition for a photo of a circle's gallery being visible: its circle must be visible (the
- * query must join `circle`), and a private photo only to whoever added it.
- */
+/** Its circle visible (the query must join `circle`), and a private photo only to whoever added it. */
 export function circlePhotoVisibleTo(
 	viewer: Viewer,
 	record: { visibility: AnyColumn; createdBy: AnyColumn }
@@ -254,7 +186,7 @@ export function circlePhotoVisibleTo(
 	return circlePhotoColumnsVisibleTo(viewer, circle, record);
 }
 
-/** `circlePhotoVisibleTo` over an aliased circle, for a query that already joins `circle` otherwise. */
+/** Over an aliased circle, for a query that joins `circle` otherwise. */
 export function circlePhotoColumnsVisibleTo(
 	viewer: Viewer,
 	circleColumns: ContactColumns,
@@ -266,10 +198,7 @@ export function circlePhotoColumnsVisibleTo(
 	)!;
 }
 
-/**
- * The SQL of `canRemoveCirclePhoto`: visible, and the remover's own or, for an admin, shared.
- * The query must join `circle`.
- */
+/** The SQL of `canRemoveCirclePhoto`: visible, and the remover's own or, for an admin, shared; the query must join `circle`. */
 export function circlePhotoRemovableBy(
 	remover: Remover,
 	record: { visibility: AnyColumn; createdBy: AnyColumn }
@@ -281,10 +210,7 @@ export function circlePhotoRemovableBy(
 	)!;
 }
 
-/**
- * Condition for a `circle` row being one the remover may delete — the SQL of `canDeleteCircle`:
- * visible, and their own or, for an admin, shared.
- */
+/** The SQL of `canDeleteCircle`: visible, and the remover's own or, for an admin, shared. */
 export function circleDeletableBy(remover: Remover): SQL {
 	const own = eq(circle.createdBy, remover.id);
 	return and(
@@ -293,10 +219,7 @@ export function circleDeletableBy(remover: Remover): SQL {
 	)!;
 }
 
-/**
- * Condition for an `activity_log` entry being visible: same household, and either shared or
- * the viewer's own action. The entry is scoped by itself — what it describes may be gone.
- */
+/** Same household, shared or the viewer's own action; scoped by the entry itself, since what it describes may be gone. */
 export function activityVisibleTo(viewer: Viewer): SQL {
 	return and(
 		eq(activityLog.householdId, viewer.householdId),
@@ -304,18 +227,12 @@ export function activityVisibleTo(viewer: Viewer): SQL {
 	)!;
 }
 
-/**
- * Condition for a `user` row being a member — someone who signs in — and not the system actor
- * the activity log names for the linked address book (docs/dev/02 §2.16.3).
- */
+/** A member who signs in, not the system actor named for the linked book (docs/dev/02 §2.16.3). */
 export function isMemberAccount(): SQL {
 	return eq(user.kind, 'member');
 }
 
-/**
- * Condition for a `user` row being a member the remover may remove — the SQL of
- * `canRemoveMember`: an admin, another current member of the same household.
- */
+/** The SQL of `canRemoveMember`: an admin, another current member of the same household. */
 export function memberRemovableBy(remover: Remover): SQL {
 	if (!remover.isAdmin) return sql`0`;
 	return and(
@@ -326,10 +243,7 @@ export function memberRemovableBy(remover: Remover): SQL {
 	)!;
 }
 
-/**
- * Condition for a `user` row being a member the remover may restore — the SQL of
- * `canRestoreMember`: an admin, a former member of the same household.
- */
+/** The SQL of `canRestoreMember`: an admin, a former member of the same household. */
 export function memberRestorableBy(remover: Remover): SQL {
 	if (!remover.isAdmin) return sql`0`;
 	return and(

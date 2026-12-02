@@ -54,22 +54,13 @@ import {
 	type Visibility
 } from './visibility';
 
-/*
- * Parity of the two statements of the visibility rules (docs/dev/03 §3.7, AR-19): every rule in
- * `visibility.ts` is restated as SQL in `query-scoping.ts`, because lists are filtered in the
- * database. For one fixed set of rows — shared and private, own and someone else's, across two
- * households, every record kind a rule covers — and several viewers, each pair must pick the
- * same ids: the TS rule filtering every row in memory, the SQL condition filtering in SQLite.
- * A mismatch is a visibility bug on one side, never something to fix in this test.
- */
+// Every rule in `visibility.ts` is restated as SQL in `query-scoping.ts` (docs/dev/03 §3.7); per viewer both must pick the same ids, and a mismatch is a visibility bug, never a test fix.
 
 let db: BunSQLiteDatabase<typeof schema>;
 
 beforeAll(() => {
 	db = seedParityDb();
 });
-
-// ---- reading rows back, for the TS side -------------------------------------------------
 
 function asVisibility(value: unknown): Visibility {
 	if (value === 'shared' || value === 'private') return value;
@@ -110,19 +101,16 @@ function parentOf<T>(parents: Map<string, T>, id: string): T {
 
 const ids = (rows: { id: unknown }[]) => rows.map((r) => String(r.id)).sort();
 
-// ---- the pairs --------------------------------------------------------------------------
-
 interface Pair {
-	/** What `CASES` names it by. */
 	key: string;
 	name: string;
-	/** Ids the `visibility.ts` rule allows, filtering every row in memory. */
+	/** Ids the `visibility.ts` rule allows, filtering in memory. */
 	ts: (viewer: Viewer) => string[];
 	/** Ids the `query-scoping.ts` condition lets through in SQLite. */
 	sql: (viewer: Viewer) => string[];
 }
 
-/** A table of records hanging off a contact, as `childRecordVisibleTo` sees it. */
+/** Records hanging off a contact, as `childRecordVisibleTo` sees them. */
 interface ChildTable {
 	table: SQLiteTable;
 	id: SQLiteColumn;
@@ -170,7 +158,7 @@ function childRecordPair(name: string, t: ChildTable): Pair {
 	};
 }
 
-/** Gifts, as `canViewGift` sees them: a child record that may be kept from the member it is for. */
+/** As `canViewGift` sees them: a child record that may be kept from the member it is for. */
 const giftPair: Pair = {
 	key: 'gift',
 	name: 'canViewGift ↔ giftVisibleTo',
@@ -208,7 +196,7 @@ const giftPair: Pair = {
 		)
 };
 
-/** Outing ideas, as `canViewSurprise` sees them: kept from their person like a gift (§2.27). */
+/** As `canViewSurprise` sees them: kept from their person like a gift (docs/dev/02 §2.27). */
 const planPair: Pair = {
 	key: 'plan',
 	name: 'canViewSurprise ↔ surpriseVisibleTo',
@@ -400,11 +388,7 @@ describe('visibility.ts and query-scoping.ts pick the same rows', () => {
 	}
 });
 
-/*
- * Equal sets would also be two empty sets, or two complete ones. So each case below pins one
- * row the viewer must not see, next to a positive control: a row of the same kind the same
- * viewer does see — on both sides.
- */
+// Equal sets could be both empty or both full, so each case pins a hidden row beside a seen control of the same kind, on both sides.
 const CHILD_PREFIXES: Record<string, string> = {
 	note: 'n',
 	'journal entry': 'j',
@@ -501,11 +485,7 @@ describe('each hidden row has a visible control', () => {
 	});
 });
 
-/*
- * The removal rule (docs/dev/03 §3.7) is no visibility rule but is stated twice the same way:
- * `canRemoveAuthored` decides one record, `authoredRemovableBy` scopes a delete. Same rows,
- * same answer — over every authored table, so the rule holds before the next kind uses it.
- */
+// `canRemoveAuthored` and `authoredRemovableBy` give the same answer over every authored table (docs/dev/03 §3.7).
 const AUTHORED: [string, ChildTable][] = [
 	['note', { table: note, ...note }],
 	['journal entry', { table: journalEntry, ...journalEntry }],
@@ -560,7 +540,7 @@ describe('canRemoveAuthored and authoredRemovableBy pick the same rows', () => {
 	}
 });
 
-/** The circle twin: `canRemoveCirclePhoto` and `circlePhotoRemovableBy` over a circle's gallery. */
+/** `canRemoveCirclePhoto` and `circlePhotoRemovableBy` over a circle's gallery. */
 const circlePhotoRemovable = {
 	ts: (remover: Remover) => {
 		const circles = circlesById();
@@ -630,10 +610,7 @@ describe('canRemoveCirclePhoto and circlePhotoRemovableBy pick the same rows', (
 	});
 });
 
-/*
- * Deleting a circle is the authored-record rule with the circle as the record:
- * `canDeleteCircle` decides one circle, `circleDeletableBy` scopes the delete.
- */
+// The authored rule with the circle as the record: `canDeleteCircle` and `circleDeletableBy`.
 const circleDeletable = {
 	ts: (remover: Remover) =>
 		ids([...circlesById()].filter(([, k]) => canDeleteCircle(remover, k)).map(([id]) => ({ id }))),
@@ -721,10 +698,7 @@ describe('each refused removal has an allowed control', () => {
 	}
 });
 
-/*
- * The edit rule is the author's alone, and still needs to see the record: `canEditAuthored` and
- * `authoredEditableBy` over the same authored tables.
- */
+// The author's alone, still seeing it: `canEditAuthored` and `authoredEditableBy`.
 function editable(t: ChildTable) {
 	return {
 		ts: (viewer: Viewer) => {

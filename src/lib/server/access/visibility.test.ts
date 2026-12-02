@@ -17,11 +17,7 @@ import {
 	type Viewer
 } from './visibility';
 
-/*
- * Behavior specification for the central access-control rules (docs/dev/03 §3.7).
- * These are pure functions — no DB, no DI. They are the single source of truth
- * for "who may see what"; every query is filtered through them.
- */
+// The central access rules (docs/dev/03 §3.7): pure, and the one source of "who may see what".
 
 const HOUSEHOLD = 'household-1';
 const OTHER_HOUSEHOLD = 'household-2';

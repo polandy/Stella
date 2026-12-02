@@ -6,10 +6,7 @@ import { readAssistantConfig } from './assistant/config';
 import { readImmichConfig } from './immich/config';
 import { readNextcloudConfig } from './nextcloud/config';
 
-/**
- * Central, validated runtime configuration. Parsed once at startup.
- * See docs/dev/04-architecture.md §4.5 and docs/dev/07-deployment.md.
- */
+/** Validated runtime configuration (docs/dev/04 §4.5, docs/dev/07). */
 
 export { configKeys } from './config-schema';
 
@@ -45,7 +42,7 @@ function build() {
 		url: raw.STELLA_URL.replace(/\/$/, ''),
 		databasePath: raw.DATABASE_PATH,
 		mediaDir: raw.MEDIA_DIR,
-		// Uploaded dumps wait here between the wizard's preview and confirm steps (docs/dev/02 §2.16).
+		// Uploaded dumps wait here between the import preview and confirm (docs/dev/02 §2.16).
 		importDir: join(dirname(raw.DATABASE_PATH), 'import'),
 		sessionSecret: raw.SESSION_SECRET,
 		isProd,
@@ -84,12 +81,7 @@ function build() {
 
 export type Config = ReturnType<typeof build>;
 
-/*
- * Lazy, memoized config. Built on first access at runtime — never at import time — so the
- * SvelteKit build's route analysis (which imports server modules under NODE_ENV=production)
- * does not trigger the production validation. Fails loud on the first real access if
- * misconfigured.
- */
+// Built on first runtime access, never at import, so the build's route analysis under NODE_ENV=production does not validate; fails loud on that first access.
 let cached: Config | null = null;
 export function getConfig(): Config {
 	return (cached ??= build());

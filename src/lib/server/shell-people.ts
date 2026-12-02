@@ -7,21 +7,15 @@ import type { PeopleServices } from './services/people';
 import { systemClock } from './clock';
 import { todayFor } from '#lib/dates/today.js';
 
-/*
- * The people the app shell carries for the ⌘K palette and every picker (docs/dev/05 §5.4), with
- * what the viewer may see of the links and circles of namesakes with nothing typed to tell
- * them apart (docs/dev/02 §2.2.3). One scoped read, sent once rather than again in each page's
- * data; the stamp lets a page that kept the shell tell whether it is still current
- * (`#lib/sync/people-freshness.js`, docs/dev/04 §4.9).
- */
+// The shell's people for ⌘K and every picker (docs/dev/05 §5.4), with namesakes' visible links and circles (docs/dev/02 §2.2.3), read once; the stamp tells a page whether they are current (docs/dev/04 §4.9).
 
-/** What the shell's people are read with; the edge hands in `locals.services.people`. */
+/** The edge hands in `locals.services.people`. */
 export type ShellPeopleDeps = Pick<
 	PeopleServices,
 	'contactDirectoryDeps' | 'personContextDeps' | 'peopleStampDeps'
 >;
 
-/** The shell's people as `user` may see them, and the stamp of exactly that. */
+/** As `user` may see them, and the stamp of exactly that. */
 export async function readShellPeople(deps: ShellPeopleDeps, user: AuthUser) {
 	const viewer = { id: user.id, householdId: user.householdId };
 	// One reading of the clock, so the context and its stamp are about the same day.
@@ -60,10 +54,7 @@ export async function readShellPeople(deps: ShellPeopleDeps, user: AuthUser) {
 	return { people, peopleContext, peopleStamp };
 }
 
-/**
- * The stamp alone, for `GET /api/people/stamp`: a few aggregates instead of the list and its
- * context, because it is asked after every client-side navigation (docs/dev/04 §4.9).
- */
+/** The stamp alone, for `GET /api/people/stamp`: a few aggregates, since it is asked after every client navigation (docs/dev/04 §4.9). */
 export function readPeopleStamp(deps: ShellPeopleDeps, user: AuthUser): Promise<string> {
 	return stampFor(deps, user, todayFor(systemClock));
 }

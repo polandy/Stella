@@ -1,9 +1,6 @@
 import * as v from 'valibot';
 
-/*
- * The raw variables Stella reads, apart from the checks across them (`config.ts`). Its own module
- * so `src/env.ts` can declare the keys to SvelteKit without importing `$app/env/private` itself.
- */
+// Its own module so `src/env.ts` can declare the keys without importing `$app/env/private`; the cross checks are `config.ts`.
 
 const boolFrom = (fallback: boolean) =>
 	v.pipe(
@@ -33,48 +30,34 @@ export const RawSchema = v.object({
 	// `json` writes one access-log line per request to stdout (docs/dev/07 §7.4).
 	LOG_FORMAT: v.optional(v.picklist(['text', 'json']), 'text'),
 
-	// Serve the development-only workbench pages under /settings/debug from a build too.
-	// Off by default: they are diagnostics, untranslated, and of no use to a household.
+	// Serve the /settings/debug workbench from a build too; off by default, since they are untranslated diagnostics.
 	DEBUG_PAGES: boolFrom(false),
 
-	// Populate the database with the demo dataset on startup (test phase only). Idempotent.
+	// Seed the demo dataset on startup (test phase only); idempotent.
 	SEED_DEMO: boolFrom(false),
 
-	// What a gift's value is counted in (docs/dev/02 §2.25.16): a plain string appended to the
-	// amount, nothing converted. Empty shows the number alone; unset is CHF.
+	// Appended to a gift's amount, nothing converted (docs/dev/02 §2.25.16); empty shows the number alone, unset is CHF.
 	GIFT_CURRENCY: v.optional(v.string(), 'CHF'),
 
-	// Ask GitHub once a day whether a newer Stella has been released (docs/dev/02 §2.17.1).
-	// On by default; it is the only request an instance makes on its own, and a household
-	// can opt out with UPDATE_CHECK=false.
+	// A daily check for a newer release (docs/dev/02 §2.17.1), the only request an instance makes on its own; on unless false.
 	UPDATE_CHECK: boolFrom(true),
 
-	// Which feed that asks. Empty means Stella's own releases; a fork points this at its
-	// own, and the e2e suite at a local stub (docs/dev/07 §7.4).
+	// Empty means Stella's own releases; a fork points it at its own, e2e at a stub (docs/dev/07 §7.4).
 	UPDATE_FEED_URL: v.optional(v.string(), ''),
 
-	// A person's photos from Immich (docs/dev/02 §2.24, docs/dev/04 §4.5). URL and key together or not
-	// at all; without IMMICH_URL the feature appears nowhere. IMMICH_PUBLIC_URL is what links
-	// for the browser point at and defaults to IMMICH_URL. IMMICH_DEMO wires an in-memory
-	// stand-in for the demo/e2e server instead (SEED_DEMO only).
+	// Immich (docs/dev/02 §2.24): URL and key together or not at all; IMMICH_PUBLIC_URL for browser links defaults to IMMICH_URL; IMMICH_DEMO is an in-memory stand-in (SEED_DEMO only).
 	IMMICH_URL: v.optional(v.string(), ''),
 	IMMICH_PUBLIC_URL: v.optional(v.string(), ''),
 	IMMICH_API_KEY: v.optional(v.string(), ''),
 	IMMICH_DEMO: boolFrom(false),
 
-	// The household's Nextcloud address book, linked both ways (docs/dev/02 §2.16.3). All three or
-	// none; the app password stays here, out of the database. NEXTCLOUD_DEMO wires an in-memory
-	// book for the demo/e2e server instead (SEED_DEMO only).
+	// The linked Nextcloud book (docs/dev/02 §2.16.3): all three or none, the app password stays out of the database; NEXTCLOUD_DEMO is in-memory (SEED_DEMO only).
 	NEXTCLOUD_ADDRESS_BOOK_URL: v.optional(v.string(), ''),
 	NEXTCLOUD_USER: v.optional(v.string(), ''),
 	NEXTCLOUD_APP_PASSWORD: v.optional(v.string(), ''),
 	NEXTCLOUD_DEMO: boolFrom(false),
 
-	// The household's own language model, for *Sort it out* in the composer (docs/dev/02 §2.28).
-	// Any OpenAI-compatible base (Ollama: http://host:11434/v1); without it the assistant appears
-	// nowhere. The model defaults to gemma4:26b-a4b; the key goes out as a Bearer token. Temperature
-	// (0) and reasoning effort (none) take `default` for a hosted model that refuses them.
-	// STELLA_ASSISTANT_DEMO wires a scripted stand-in for the demo/e2e server instead (SEED_DEMO only).
+	// The assistant's OpenAI-compatible model (docs/dev/02 §2.28), absent without it; model defaults to gemma4:26b-a4b, the key goes as Bearer, `default` skips temperature/effort; STELLA_ASSISTANT_DEMO is scripted (SEED_DEMO only).
 	STELLA_ASSISTANT_URL: v.optional(v.string(), ''),
 	STELLA_ASSISTANT_MODEL: v.optional(v.string(), ''),
 	STELLA_ASSISTANT_API_KEY: v.optional(v.string(), ''),
@@ -98,5 +81,5 @@ export const RawSchema = v.object({
 	OIDC_RP_LOGOUT: boolFrom(true)
 });
 
-/** Every variable the schema reads — `.env.example` and docs/dev/04 §4.5 list each one. */
+/** `.env.example` and docs/dev/04 §4.5 list each one. */
 export const configKeys = Object.keys(RawSchema.entries);

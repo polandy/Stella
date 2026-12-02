@@ -1,22 +1,15 @@
 import type { TreeCircle } from '../../circles/tree';
 import { canViewCircle, type Viewer } from './visibility';
 
-/*
- * The circle nesting as one reader may see it (docs/dev/02 §2.4.2, §3.7). The nesting is read for
- * the whole household in one go, so the visibility rule runs here, on the rows, rather than in
- * the query: a hidden circle still has to be counted under a parent the reader sees.
- */
+// Scoped here on the rows, not in the query (docs/dev/02 §2.4.2, docs/dev/03 §3.7): a hidden circle still has to be counted under a parent the reader sees.
 
-/** One circle of the household as the tree's read takes it, before any scoping. */
+/** One household circle as the tree's read takes it, before any scoping. */
 export interface CircleTreeRow extends Omit<TreeCircle, 'hiddenChildCount'> {
 	householdId: string;
 	createdBy: string;
 }
 
-/**
- * The circles `viewer` may see, each with its parent only when that is visible too and with its
- * hidden private sub-circles counted. Nothing else of a hidden circle leaves this function.
- */
+/** The circles `viewer` may see, a parent only when visible too, hidden private sub-circles counted; nothing else of a hidden circle leaves here. */
 export function circleTreeVisibleTo(viewer: Viewer, rows: readonly CircleTreeRow[]): TreeCircle[] {
 	const visible = new Set(
 		rows
