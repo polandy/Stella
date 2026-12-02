@@ -276,6 +276,17 @@ describe('the stream lines for the reader themself (docs/dev/02 §2.22.2)', () =
 	});
 });
 
+describe('the German mention lines on a person', () => {
+	const sayDe = createTranslator('de');
+
+	it('names whose notes or journal mention them, and who wrote it', () => {
+		expect(sayDe('contact.mentions.inNotes', { name: 'Nina' })).toBe('in den Notizen von Nina');
+		expect(sayDe('contact.mentions.inJournal', { name: 'Nina' })).toBe('im Tagebuch von Nina');
+		expect(sayDe('contact.mentions.by', { author: 'Nina' })).toBe('von Nina');
+		expect(sayDe('contact.mentions.byYou')).toBe('von dir');
+	});
+});
+
 describe('names with a genitive in the German journal copy', () => {
 	const sayDe = createTranslator('de');
 
