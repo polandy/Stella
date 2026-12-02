@@ -46,8 +46,7 @@ export const relationshipActions = {
 	addRelationship: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
-		// A command (docs/dev/04 §4.11.2), named by the form so one kept on the phone is recognised;
-		// `addRelationshipChecked` holds every check the page used to make here.
+		// A command (docs/dev/04 §4.11.2) named by the form so one kept on the phone is recognised; `addRelationshipChecked` holds every check.
 		const form = await request.formData();
 		const reading = readCommand({
 			id: form.get('commandId') || ulidGenerator.next(),
@@ -78,13 +77,7 @@ export const relationshipActions = {
 		throw redirect(303, proposeHref(params.id, [command.payload.targetId]));
 	},
 
-	/**
-	 * Link several people in one go (docs/dev/02 §2.4, ADR-118): the shared fields once, then
-	 * `targetId` and `sinceDate` once per picked person, in
-	 * the same order. All or nothing; a refusal names each refused person so the form can mark
-	 * them. Applied, it answers the new ids, so one *Undo* can take the whole batch back
-	 * (`removeRelationships`).
-	 */
+	/** Links several people (docs/dev/02 §2.4, ADR-118), all or nothing; a refusal names each refused person, and the new ids let one *Undo* take the batch back. */
 	addRelationships: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
@@ -131,10 +124,7 @@ export const relationshipActions = {
 		return fail(409, { error: outcome.reason(t), refusals });
 	},
 
-	/**
-	 * Take back a batch added together, in one step (docs/dev/02 §2.4): every `relationshipId`
-	 * posted, or — when any is gone or out of sight — none.
-	 */
+	/** Every `relationshipId` posted, or none when any is gone or out of sight. */
 	removeRelationships: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
@@ -225,10 +215,7 @@ export const relationshipActions = {
 		throw redirect(303, contactSectionPath(params.id, 'relationships'));
 	},
 
-	/**
-	 * Store one propagation suggestion (docs/dev/02 §2.4.1). Both endpoints are checked against
-	 * the viewer, and the pair is carried on so the remaining suggestions stay on screen.
-	 */
+	/** Both endpoints are checked against the viewer; the pair is carried on so the other suggestions stay (docs/dev/02 §2.4.1). */
 	addProposedRelationship: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
@@ -242,11 +229,7 @@ export const relationshipActions = {
 		throw redirect(303, contactSectionPath(params.id, 'relationships', back));
 	},
 
-	/**
-	 * Decline a claim, so it stops being offered however a rule reaches it later
-	 * (docs/dev/04 ADR-117). The household decided, so the *no*
-	 * holds for every member — and `restoreSuggestion` takes it back.
-	 */
+	/** The household's *no* holds for every member however a rule reaches the claim later (ADR-117); `restoreSuggestion` takes it back. */
 	dismissSuggestion: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 

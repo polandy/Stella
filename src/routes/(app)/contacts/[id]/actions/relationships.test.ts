@@ -34,13 +34,6 @@ import {
 import type { ClaimAnswerServices } from '../../../_shared/suggestion-answers';
 import { relationshipActions as actions } from './relationships';
 
-/*
- * The relationships card's actions (docs/dev/02 §2.4) as the edge answers them: the form read, each
- * outcome of the command or the use-case turned into a status and a sentence, and where a
- * success goes back to. The use-cases have their own suites; the fakes here only answer the way
- * the case under test needs.
- */
-
 const t = createTranslator('en');
 const viewer: Viewer = { id: MEMBER.id, householdId: MEMBER.householdId };
 const COMMAND_ID = '01HZZZZZZZZZZZZZZZZZZZZZZA';
@@ -446,10 +439,7 @@ describe('removeRelationship', () => {
 	});
 });
 
-/*
- * The three answers to a suggestion: what `suggestion-answers.ts` decides is its own suite's;
- * here only how the card's actions pass a refusal on and where they go back to.
- */
+// What `suggestion-answers.ts` decides is its own suite's; here only how a refusal passes on and where it goes back to.
 describe('the answers to a suggestion', () => {
 	const PARENT: RelationshipType = {
 		id: 'type-parent',

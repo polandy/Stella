@@ -13,11 +13,7 @@ import { renderMarkdownWithMentions } from '#lib/server/domain/notes/markdown.js
 import { authorLabel } from '#lib/story/author.js';
 import { faceLookup, subjectFacesOf, type SubjectFace } from '#lib/story/subjects.js';
 
-/*
- * The journal's entries as the page shows them (docs/dev/02 §2.20), as plain data so it is tested
- * without a request (docs/dev/08 §8.5): `+page.server.ts` reads the entries, their photos and the
- * names they mention, and hands them over.
- */
+// Plain data so it is tested without a request (docs/dev/08 §8.5).
 
 export interface JournalViewInput {
 	remover: Remover;
@@ -72,8 +68,7 @@ export function journalEntriesFor({
 		photosByEntry.set(p.journalEntryId, list);
 	}
 
-	// Name lookup for @-mention chips, scoped to what the viewer may see — archived people
-	// included, since a mention already written still names them (docs/dev/02 §2.2).
+	// Scoped to what the viewer may see, archived people included, as a mention already written still names them (docs/dev/02 §2.2).
 	const nameById = new Map(names.map((c) => [c.id, c.displayName]));
 	const nameOf = (id: string) => nameById.get(id) ?? null;
 	const faceOf = faceLookup(names);
@@ -86,16 +81,13 @@ export function journalEntriesFor({
 	});
 	const tagHref = journalTagHref(contactId);
 
-	// render Markdown, @-mentions and #tags server-side; the output is already safe
-	// (docs/dev/02 §2.5, §2.20.1, §2.20.2)
+	// Rendered server-side; the output is already safe (docs/dev/02 §2.5, §2.20.1, §2.20.2).
 	return shown.map((e) => ({
 		id: e.id,
 		entryDate: e.entryDate,
 		title: e.title,
 		bodyHtml: renderMarkdownWithMentions(e.body, nameOf, { tagHref }),
-		// the stored body for the edit form, which shows its tokens as handles and keeps whom
-		// each one names — including people the picker does not offer, such as the subject.
-		// Only an author edits an entry, so only their own carry it.
+		// The stored body keeps whom each token names, the subject included; only an author edits an entry, so only their own carry it.
 		bodyForEdit: e.createdBy === viewerId ? e.body : null,
 		mentionNames: Object.fromEntries(
 			extractMentionIds(e.body).flatMap((id) => (nameById.has(id) ? [[id, nameById.get(id)!]] : []))

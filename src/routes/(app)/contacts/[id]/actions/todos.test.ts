@@ -6,11 +6,7 @@ import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { todoActions as actions } from './todos';
 
-/*
- * The To-dos card's actions (docs/dev/02 §2.26), as the edge answers them: every change is a command
- * on the person the URL names, back to their card when it worked. A to-do already gone answers
- * 404, which a held remove reads as done (docs/dev/02 §2.23).
- */
+// A to-do already gone answers 404, which a held remove reads as done (docs/dev/02 §2.23).
 
 const t = createTranslator('en');
 

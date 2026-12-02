@@ -94,10 +94,7 @@ export const photoActions = {
 		throw redirect(303, contactSectionPath(params.id, 'photos'));
 	},
 
-	/**
-	 * Wear a gallery photo as this contact's avatar through the square chosen in the cropper
-	 * (docs/dev/02 §2.14). The browser sends the square and its rendering, as for a new avatar.
-	 */
+	/** Wears a gallery photo as the avatar through the square chosen in the cropper (docs/dev/02 §2.14). */
 	framePhotoAsAvatar: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 		const form = await request.formData();
@@ -137,10 +134,7 @@ export const photoActions = {
 		throw redirect(303, contactSectionPath(params.id, 'photos'));
 	},
 
-	/**
-	 * Cut this person's profile picture out of a photo of one of their circles
-	 * (docs/dev/02 §2.14). The browser sends the square and its rendering.
-	 */
+	/** Cuts this person's picture out of one of their circles' photos (docs/dev/02 §2.14). */
 	cutFromGroupPhoto: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 		const form = await request.formData();
@@ -159,11 +153,7 @@ export const photoActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/**
-	 * Delete a gallery photo and its files: its uploader may, and an admin on a shared one. The
-	 * page holds the removal for a few seconds so it can be undone; the right is checked again
-	 * at the moment it happens.
-	 */
+	/** Its uploader may, and an admin on a shared one; held for undo, so the right is checked again when it happens. */
 	removePhoto: async ({ request, params, locals }) => {
 		const remover = requireRemover(locals);
 		const form = await request.formData();

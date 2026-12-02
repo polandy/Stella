@@ -18,10 +18,7 @@ import {
 import type { Actions } from '../$types';
 import { onCard } from './gifts';
 
-/*
- * *Who has it?* on the Gifts card (docs/dev/02 §2.25.11): one idea several people get, followed up
- * from any of them. A row changes the gift of the person it names, and lands back on this card.
- */
+// *Who has it?* (docs/dev/02 §2.25.11): a row changes only the named person's gift and lands back on this card.
 
 type CardEvent = Pick<RequestEvent, 'locals'> & { params: { id: string } };
 

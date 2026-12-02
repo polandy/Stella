@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { allOf } from './all-of';
 
-/*
- * `Promise.all` over a record: each result lands under the name it was asked for, so a page
- * reading twenty things at once cannot mix up which answer is which by their position.
- */
-
 describe('allOf', () => {
 	it('settles every promise and hands each result back under its own name', async () => {
 		const results = await allOf({ names: Promise.resolve(['Anna']), count: Promise.resolve(3) });

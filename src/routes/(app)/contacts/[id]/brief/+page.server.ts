@@ -26,11 +26,7 @@ import type { PageServerLoad } from './$types';
 /** How far ahead the brief looks for a date worth knowing: a year, so there always is one. */
 const NEXT_DATE_HORIZON_DAYS = 366;
 
-/*
- * A person's brief (docs/dev/02 §2.2.5): what to know before a visit, read-only, on one page that
- * also prints. Every read is the person page's own use-case, scoped to the viewer; this only
- * picks from them.
- */
+// Every read is the person page's own viewer-scoped use-case; this only picks from them (docs/dev/02 §2.2.5).
 export const load = (async ({ locals, params }) => {
 	const viewer = requireViewer(locals);
 	const { services } = locals;

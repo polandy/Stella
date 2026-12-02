@@ -18,8 +18,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
-	// People the @-picker may offer — the shell's list — minus the person whose journal this is:
-	// naming them here is not a mention, it is the entry's own subject (docs/dev/02 §2.20.1).
+	// Without the journal's subject: naming them here is not a mention (docs/dev/02 §2.20.1).
 	const candidates = $derived(data.people.filter((p) => p.id !== data.contact.id));
 
 	const i18n = useI18n();

@@ -22,11 +22,7 @@ const EditProfileSchema = v.object({
 	description: v.optional(v.string())
 });
 
-/**
- * The three name parts and *Shown as*; each may be emptied (docs/dev/02 §2.2) —
- * the use-case refuses only a name with nothing left in it. The gender rides along: it is
- * edited with the name (docs/dev/02 §2.2), one of the three or empty for none on record.
- */
+/** Each name part may be emptied; the use-case refuses only a name with nothing left (docs/dev/02 §2.2); gender rides along, empty for none. */
 const NamePartsSchema = v.object({
 	firstName: v.pipe(v.string(), v.trim()),
 	lastName: v.pipe(v.string(), v.trim()),
@@ -34,15 +30,11 @@ const NamePartsSchema = v.object({
 	displayName: v.pipe(v.string(), v.trim()),
 	formerName: v.pipe(v.string(), v.trim()),
 	keepFormerName: v.boolean(),
-	// Checked here, not left to setGender: that runs after the name is written, so a gender
-	// it refused would leave half the edit saved.
+	// Checked here, as setGender runs after the name is written and a refusal there would leave half the edit saved.
 	gender: v.optional(v.union([v.picklist(GENDERS), v.literal('')]))
 });
 
-/**
- * The job editor's two fields; either may be emptied. Trimming and the length are the
- * use-case's. `place` says which of the two editors posted, so only it reopens on a refusal.
- */
+/** `place` says which of the two job editors posted, so only it reopens on a refusal. */
 const JobSchema = v.object({
 	place: v.picklist(JOB_EDITOR_PLACES),
 	jobTitle: v.string(),

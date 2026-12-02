@@ -1,8 +1,4 @@
-/*
- * `Promise.all` over a record rather than a list. With a list, every result is matched to its
- * question by position, and a page that reads many things at once breaks silently the day one
- * is added in the wrong place; here each result keeps the name it was asked for.
- */
+// `Promise.all` over a record, so each result keeps its name instead of a position that silently breaks when a read is added.
 
 type Settled<T extends Record<string, Promise<unknown>>> = { [K in keyof T]: Awaited<T[K]> };
 

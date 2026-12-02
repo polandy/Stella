@@ -11,11 +11,7 @@ import {
 } from '../../../_shared/plan-commands';
 import type { Actions } from '../$types';
 
-/*
- * The Outings card (docs/dev/02 §2.27). Every change is a command (docs/dev/04 §4.11.2): noting,
- * booking and ticking an idea may wait on a phone like any addition; rewriting, undoing a booking
- * or a tick and removing one go straight to Stella.
- */
+// Every change is a command (docs/dev/04 §4.11.2): noting, booking and ticking may wait on a phone; the rest go straight to Stella (docs/dev/02 §2.27).
 
 /** One outing command on the person the URL names, back to their Outings card when it worked. */
 const onCard = async (

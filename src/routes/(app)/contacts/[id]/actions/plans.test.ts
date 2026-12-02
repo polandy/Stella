@@ -6,11 +6,7 @@ import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { planActions as actions } from './plans';
 
-/*
- * The Outings card's actions (docs/dev/02 §2.27), as the edge answers them: every change is a command
- * on the person the URL names, back to their card when it worked. An idea already gone, or kept
- * from the member asking, answers 404 alike, so the answer does not say it is there.
- */
+// An idea gone or kept from the asker answers 404 alike, so the answer does not say it is there (docs/dev/02 §2.27).
 
 const t = createTranslator('en');
 

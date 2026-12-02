@@ -61,10 +61,7 @@ export const fieldActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/*
-	 * Not a command: editing is not kept on the phone like adding (docs/dev/02 §2.18), so the
-	 * editor's Save waits for a connection, as the name's does.
-	 */
+	// Not a command: editing is not kept on the phone like adding (docs/dev/02 §2.18), so Save waits for a connection.
 	editField: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 

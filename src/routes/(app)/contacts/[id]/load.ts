@@ -48,12 +48,7 @@ export const load = (async ({ locals, params, url }) => {
 	// Whether *Remove* shows on someone else's note turns on the role (docs/dev/03 §3.7).
 	const remover = requireRemover(locals);
 
-	/*
-	 * The page had tabs until its content became one column of cards (docs/dev/05 §5.5). A
-	 * bookmark or a history entry still carrying `?tab=` is answered with the card it meant,
-	 * rather than silently landing at the top of the page. After the sign-in check, so an
-	 * old link cannot bounce a signed-out reader anywhere but the login page.
-	 */
+	// An old `?tab=` link gets the card it meant (docs/dev/05 §5.5); after the sign-in check, so it cannot bounce a signed-out reader elsewhere.
 	const legacy = sectionForLegacyTab(url.searchParams.get('tab'));
 	if (legacy) throw redirect(302, contactSectionPath(params.id, legacy));
 
@@ -110,8 +105,7 @@ export const load = (async ({ locals, params, url }) => {
 	const named = peopleNamedIn(read.family.graph);
 	const ctx: PersonViewContext = {
 		viewerId: viewer.id,
-		// The visible graph holds everyone the viewer may see, archived people included, so a
-		// mention already written keeps its name (docs/dev/02 §2.2) without a second read of them.
+		// The visible graph includes archived people, so a written mention keeps its name (docs/dev/02 §2.2).
 		nameOf: nameLookup(named),
 		nameOfAuthor: read.nameOfAuthor
 	};
@@ -135,10 +129,7 @@ export const load = (async ({ locals, params, url }) => {
 		contact,
 		// A shown name a member chose does not follow its parts; the name editor says so (§2.2).
 		shownNameChosen: shownNameIsChosen(contact),
-		/*
-		 * Last names (docs/dev/02 §2.2.4.5, §2.2.4.6): the proposal for this person, as
-		 * chips under the name, and whom a name given here is offered on to afterwards.
-		 */
+		// Last names (docs/dev/02 §2.2.4.5, §2.2.4.6): this person's proposal and whom a given name is offered on to.
 		lastNameHelp: {
 			chips: lastNameChips(read.surnameHelp.proposal, t),
 			passOn: read.surnameHelp.passOn,
@@ -189,13 +180,7 @@ export const load = (async ({ locals, params, url }) => {
 		mentionedIn: read.mentionedIn.map((reference) => mentionedInView(reference, ctx)),
 		// The person's photo gallery (docs/dev/02 §2.14), favourites first, already visibility-scoped.
 		gallery: read.gallery.map((photo) => galleryPhotoView(photo, remover, person)),
-		/*
-		 * Immich (docs/dev/02 §2.24.2): null when this instance has none, so the menu and
-		 * the line never appear. What Immich says about a linked person is a promise on purpose —
-		 * the page is sent at once and the line fills itself in, so a slow or absent Immich never
-		 * holds the page up (docs/dev/02 §2.24.3). `togetherWith` is whom the strip and the relationship
-		 * rows offer photos together with (docs/dev/02 §2.24.8).
-		 */
+		// Null without Immich; the rest is a promise so a slow or absent Immich never holds the page up (docs/dev/02 §2.24.3, §2.24.8).
 		immich: immich ? { linked: immichLink !== null, togetherWith: immichTogether } : null,
 		immichPerson: immich && immichLink ? readLinkedPerson(immich, immichLink.immichPersonId) : null,
 		// Every group photo they were cut from, now and before (docs/dev/02 §2.14).
@@ -212,21 +197,13 @@ export const load = (async ({ locals, params, url }) => {
 		// Links implied by the ones just added — one, or a whole batch — offered for a confirmation each.
 		proposals: withReasonsSaid(read.family.kinship.proposals, t),
 		proposeFor,
-		/*
-		 * The on-demand review (docs/dev/02 §2.4.1): what stands
-		 * around this person right now, asked for rather than raised by a write. Closed, it
-		 * costs nothing — no rule runs until somebody presses the control.
-		 */
+		// On demand (docs/dev/02 §2.4.1): no rule runs until somebody presses the control.
 		review: {
 			open: reviewOpen,
 			suggestions: withReasonsSaid(read.family.reviewed, t),
 			memberNames: declinedBy(read.family.reviewed, ctx.nameOfAuthor)
 		},
-		/*
-		 * What the household's own records already rule out (docs/dev/02 §2.4), so the picker can
-		 * grey an entry out with the reason rather than let it be saved and refused. The rules
-		 * are the ones the use-case is guarded by, run over the same facts.
-		 */
+		// What the household's records rule out (docs/dev/02 §2.4), so the picker greys an entry out with the reason instead of a refused save.
 		exclusionFacts: read.family.exclusionFacts,
 		/** The person's own slice of the visible graph, for the map on their page (docs/dev/05 §5.5). */
 		graph: await personMap(read.family.graph, params.id),
@@ -247,8 +224,7 @@ export const load = (async ({ locals, params, url }) => {
 		fieldKinds: CONTACT_FIELD_KINDS,
 		tagColors: TAG_COLORS,
 
-		// Who is looking: the gallery only offers caption/remove on your own photos, and
-		// deleting a person for good is admin-only (docs/dev/02 §2.2); archiving is for everyone.
+		// The gallery offers caption/remove only on your own photos; deleting a person is admin-only, archiving everyone's (docs/dev/02 §2.2).
 		viewerId: viewer.id,
 		isAdmin: user.role === 'admin'
 	};

@@ -15,12 +15,7 @@ import {
 } from '#lib/server/testing/index.js';
 import { storyActions as actions } from './story';
 
-/*
- * Removing a touchpoint or a journal entry from the story (docs/dev/02 §2.20). The remove is held
- * for the undo window and posted later; a 404 tells that post the item is already gone, which
- * counts as removed (docs/dev/02 §2.23). Gone and someone else's are said alike, as on the journal
- * page, so a foreign id reveals nothing — and the story offers Remove only where the rule allows it.
- */
+// A held remove reads a 404 as done (docs/dev/02 §2.23); gone and someone else's are said alike, so a foreign id reveals nothing.
 
 const t = createTranslator('en');
 const BACK: EdgeAnswer = { kind: 'redirect', status: 303, location: '/contacts/anna' };

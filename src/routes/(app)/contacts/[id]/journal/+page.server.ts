@@ -98,11 +98,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 	};
 };
 
-/*
- * The form read only checks the shape the page posts. Text that is only spaces is the
- * use-case's to refuse, with its own sentence; a form the page would never post gets the
- * general one.
- */
+// Only the posted shape: blank text is the use-case's to refuse with its own sentence; a form the page would never post gets the general one.
 const EditSchema = v.object({
 	id: v.string(),
 	title: v.optional(v.pipe(v.string(), v.trim())),
@@ -127,8 +123,7 @@ export const actions: Actions = {
 		const contact = await getContact(locals.services.people.contactDeps, viewer, params.id);
 		if (!contact) throw error(404, say(locals, 'errors.contact.notFound'));
 
-		// Writing is an addition (§2.20) and a command (docs/dev/04 §4.11.2): named by the form when it
-		// can, so a save whose answer was lost and is kept on the phone is recognised on arrival.
+		// A command (docs/dev/04 §4.11.2) named by the form, so a save kept on the phone after a lost answer is recognised.
 		const form = await request.formData();
 		const reading = readCommand({
 			id: form.get('commandId') || ulidGenerator.next(),
@@ -153,8 +148,7 @@ export const actions: Actions = {
 			});
 		}
 
-		// Photos are not the form's: with JavaScript they follow the command through the outbox
-		// (docs/dev/04 §4.11.2); without it the page has none to send.
+		// Photos follow the command through the outbox (docs/dev/04 §4.11.2); without JavaScript there are none.
 		throw redirect(303, `/contacts/${params.id}/journal`);
 	},
 
@@ -174,8 +168,7 @@ export const actions: Actions = {
 			return fail(400, { journalError: say(locals, 'errors.form.checkAndRetry') });
 		}
 
-		// Need the entry's own visibility to scope the @-picker candidates the same way `save`
-		// does — editing never changes the day/visibility slot (docs/dev/02 §2.20).
+		// The entry's own visibility scopes the @-picker like `save`; editing never changes day or visibility (docs/dev/02 §2.20).
 		const entries = await listJournalForContact(
 			locals.services.story.journalDeps,
 			viewer,
@@ -244,10 +237,7 @@ export const actions: Actions = {
 		throw redirect(303, `/contacts/${params.id}/journal`);
 	},
 
-	/**
-	 * Immich photos picked while an own entry is edited, kept as references to the asset (docs/dev/04
-	 * ADR-132). The picker's signed tokens name them; the editor sends its edit after.
-	 */
+	/** Immich references on an own entry being edited (ADR-132), named by signed tokens; the editor sends its edit after. */
 	linkImmichPhotos: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const form = await request.formData();
@@ -272,10 +262,7 @@ export const actions: Actions = {
 		return { linked: tokens.length };
 	},
 
-	/**
-	 * One photo added to an own entry while it is edited (docs/dev/02 §2.20), processed in the
-	 * browser like any journal photo. Answers the new photo's id; the editor sends its edit after.
-	 */
+	/** One photo on an own entry being edited, processed in the browser; the editor sends its edit after (docs/dev/02 §2.20). */
 	addPhoto: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const form = await request.formData();

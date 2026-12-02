@@ -3,11 +3,7 @@ import { requireViewer } from '#lib/server/auth/guards.js';
 import { suggestNameCandidates } from '#lib/server/domain/contacts/suggestions.js';
 import type { RequestHandler } from './$types';
 
-/*
- * Duplicate & relative suggestions for quick-add (docs/dev/02 §2.2.1): the people the viewer
- * may see whose name looks like the one being typed. Read-only, visibility-scoped through
- * the same access layer as every other read.
- */
+// Read-only, visibility-scoped like every other read (docs/dev/02 §2.2.1).
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	const viewer = requireViewer(locals);

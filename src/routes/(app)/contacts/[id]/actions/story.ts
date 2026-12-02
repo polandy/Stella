@@ -21,9 +21,7 @@ export const storyActions = {
 	logInteraction: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
-		// A touchpoint is a command (docs/dev/04 §4.11.2), named by the form when it can, so one
-		// kept on the phone after a lost answer is recognised when it arrives again. The form
-		// names the people with it `participants`, one field each.
+		// A command (docs/dev/04 §4.11.2) named by the form, so one kept on the phone after a lost answer is recognised; `participants` one field each.
 		const form = await request.formData();
 		const reading = readCommand({
 			id: form.get('commandId') || ulidGenerator.next(),
@@ -54,15 +52,11 @@ export const storyActions = {
 			});
 		}
 
-		// The story timeline owns its paged list, so the page reloads to show the new item — and
-		// has to be told where it came from, or the reader lands back at the top.
+		// The timeline owns its paged list, so the reload must say where it came from, or the reader lands at the top.
 		throw redirect(303, contactSectionPath(params.id, 'story'));
 	},
 
-	/*
-	 * Not a command: editing waits for a connection, like removing, so the right to edit — its
-	 * author's alone — is checked when the edit lands. Gone and not-theirs are said alike.
-	 */
+	// Not a command: it waits for a connection, so the author-only right is checked when the edit lands; gone and not-theirs are said alike.
 	editInteraction: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
@@ -120,16 +114,12 @@ export const storyActions = {
 			remover,
 			interactionId
 		);
-		// Gone meanwhile or not theirs to remove: said alike, so a foreign id reveals nothing. A
-		// 404 is what a held remove reads as done (docs/dev/02 §2.23).
+		// Gone or not theirs: said alike, so a foreign id reveals nothing; a held remove reads the 404 as done (docs/dev/02 §2.23).
 		if (!removed) return fail(404, { interactionError: say(locals, 'errors.interaction.gone') });
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/*
-	 * The story timeline shows journal entries beside touchpoints, so removing one has to be
-	 * possible from here too — previously only the full journal page could.
-	 */
+	// The story shows journal entries too, so they can be removed from here.
 	removeJournalEntry: async ({ request, params, locals }) => {
 		const remover = requireRemover(locals);
 

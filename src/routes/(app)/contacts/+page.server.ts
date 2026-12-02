@@ -11,21 +11,15 @@ import type { Actions, PageServerLoad } from './$types';
 import { systemClock } from '#lib/server/clock.js';
 import { todayFor } from '#lib/dates/today.js';
 
-/*
- * People (docs/dev/02 §2.2): every person the viewer may see, with the last day anything was
- * written about them. That day comes from the attention repository, a scoped read, so a
- * private entry the viewer may not see never dates anyone.
- */
+// The last-written day is a scoped read, so a private entry the viewer may not see never dates anyone (docs/dev/02 §2.2).
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const viewer = requireViewer(locals);
 	const activeTag = url.searchParams.get('tag');
-	// `?archived` is its own view: the tag chips filter the household's people, and the
-	// archived ones are by definition not among them.
+	// `?archived` is its own view: archived people are not among the tag chips' people.
 	const showArchived = url.searchParams.has('archived');
 
-	// The archive's size is what the chip says — and a chip that leads to an empty room is
-	// worse than no chip — so it is counted either way; the list only when it is shown.
+	// Counted either way, as a chip leading to an empty room is worse than none.
 	const [tags, archivedCount, contacts, touches, surnameHelp] = await Promise.all([
 		listTags(locals.services.records.tagListDeps, viewer.householdId),
 		countArchivedContacts(locals.services.people.contactDirectoryDeps, viewer),
@@ -58,8 +52,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		archivedCount,
 		showArchived,
 		tags,
-		// The archive is its own view; a tag left in the URL would otherwise make the header
-		// claim a filter that is not being applied.
+		// Otherwise a tag left in the URL claims a filter that is not applied.
 		activeTag: showArchived ? null : activeTag,
 		today: todayFor(systemClock),
 		// Whom a last name set here is offered on to (docs/dev/02 §2.2.4.5).

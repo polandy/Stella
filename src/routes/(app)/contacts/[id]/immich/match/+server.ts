@@ -3,11 +3,7 @@ import { answerMatchHint } from '#lib/server/immich/routes.js';
 import { say } from '#lib/server/i18n/say.js';
 import type { RequestHandler } from './$types';
 
-/*
- * The face the Photos card suggests for an unlinked person (docs/dev/02 §2.24.7), asked for after the
- * page has loaded, so reading all of Immich's people never holds the page up. What it answers is
- * decided and tested in `#lib/server/immich/routes.ts`; this only wires it.
- */
+// Asked for after the page loads, so reading Immich's people never holds it up; decided in `#lib/server/immich/routes.ts` (docs/dev/02 §2.24.7).
 export const GET: RequestHandler = async ({ locals, params }) => {
 	const viewer = locals.user ? { id: locals.user.id, householdId: locals.user.householdId } : null;
 	const answer = await answerMatchHint(

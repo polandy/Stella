@@ -29,13 +29,7 @@ import {
 } from '#lib/server/testing/index.js';
 import { actions, load } from './+page.server';
 
-/*
- * A person's journal page (docs/dev/02 §2.20) as the edge answers it: the entries of a person the
- * viewer may see, an entry written as a command (its photos are the outbox's, never the form's), an own entry edited
- * or removed — each refusal said in the reader's language, each success back to the journal.
- * How each entry is shown (`journal-view.test.ts`), the journal use-cases and the dispatcher have
- * their own suites; the ports here only answer the way the case needs.
- */
+// A person's journal page (docs/dev/02 §2.20): an entry's photos are the outbox's, never the form's.
 
 const en = createTranslator('en');
 const de = createTranslator('de');
@@ -85,10 +79,7 @@ const ANNA: Contact = {
 	archivedAt: null
 };
 
-/**
- * Whom the viewer can see: Anna, Ben, Pia (private, so only a private entry may name her) and
- * two people called Thomas with nothing else typed.
- */
+/** Pia is private, so only a private entry may name her; two Thomases with nothing else typed. */
 const PEOPLE = [
 	somebody('anna', 'Anna Berg', { firstName: 'Anna', lastName: 'Berg' }),
 	somebody('ben', 'Ben Brunner', { firstName: 'Ben', lastName: 'Brunner' }),
@@ -358,11 +349,7 @@ describe('save', () => {
 		expect(answer).toEqual(refused(400, en('errors.journal.couldNotSave')));
 	});
 
-	/*
-	 * Photos are never the form's: with JavaScript they follow the command through the outbox
-	 * (`/api/commands/photo`), and without it the file input has no name. Fields that look like
-	 * a photo are passed over, so a resent form cannot store them twice.
-	 */
+	// Photo-like fields are passed over, so a resent form cannot store them twice.
 	it('writes the entry and adds no photo, when the form carries photo fields', async () => {
 		const photos: unknown[] = [];
 		const { answer, receipts } = await save(formOf({ ...entry, ...photo }), {

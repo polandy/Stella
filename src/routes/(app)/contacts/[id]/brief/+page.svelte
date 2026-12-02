@@ -14,10 +14,7 @@
 	import { KIND_PRESENTATION } from '#lib/story/interaction-kinds.js';
 	import type { PageData } from './$types';
 
-	/*
-	 * A person's brief (docs/dev/02 §2.2.5): what to know before a visit, read in a minute on the
-	 * phone or taken along on paper. Nothing here is edited — every row leads to where it is.
-	 */
+	// A person's brief (docs/dev/02 §2.2.5): read-only, every row leads to where it is edited.
 	let { data }: { data: PageData } = $props();
 
 	const i18n = useI18n();
@@ -50,10 +47,7 @@
 			timeZone: 'UTC'
 		});
 
-	/*
-	 * Paper is white whatever the screen's theme: a dark page printed is a page of ink. The theme
-	 * is lent to the print and handed back after, Ctrl+P as much as the button.
-	 */
+	// Paper is white whatever the theme; the theme is lent to the print and handed back, for Ctrl+P as much as the button.
 	onMount(() => {
 		const root = document.documentElement;
 		let theme: string | undefined;

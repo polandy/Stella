@@ -18,8 +18,7 @@ export const dateActions = {
 	addDate: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
-		// The date field posts `--MM-DD` itself when the year was left blank (docs/dev/02 §2.13), and
-		// the two checkboxes are booleans the form leaves out when unticked.
+		// The date field posts `--MM-DD` itself for a blank year (docs/dev/02 §2.13); unticked checkboxes are left out.
 		const form = await request.formData();
 		// A birthday given as an age alone is an estimated birth year (docs/dev/02 §2.13.1).
 		const estimate = String(form.get('birthYearEstimate') ?? '');

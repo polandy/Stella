@@ -19,11 +19,7 @@ import type { Actions } from '../$types';
 
 /** The record itself, from the foot of the profile card (docs/dev/02 §2.2, §2.1.3). */
 export const recordActions = {
-	/*
-	 * Merging a duplicate into this person (docs/dev/02 §2.2). Admin only for the same reason as
-	 * deleting: it ends a record, and there is no way back. The 403 here says so in words; the
-	 * use-case holds the rule itself (`canMergeContacts`).
-	 */
+	// Admin only like deleting, as it ends a record with no way back (docs/dev/02 §2.2); the use-case holds the rule (`canMergeContacts`).
 	merge: async ({ request, params, locals }) => {
 		requireAdmin(locals);
 		const remover = requireRemover(locals);
@@ -54,28 +50,18 @@ export const recordActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/*
-	 * Deleting for good (docs/dev/02 §2.2). Admin only, like the other irreversible tools in
-	 * Settings → Data: archiving is there for everyone, and this is the one that cannot be
-	 * taken back. The visibility scope still applies, so an admin cannot reach another
-	 * member's private contact. As for merging, the use-case holds the rule (`canDeleteContact`).
-	 */
+	// Admin only, as it cannot be taken back; the visibility scope still applies, so an admin cannot reach another member's private contact (`canDeleteContact`).
 	delete: async ({ params, locals }) => {
 		const user = requireAdmin(locals);
 		const remover = requireRemover(locals);
 		const done = await deleteContact(locals.services.people.deleteContactDeps, remover, params.id);
 		if (!done) throw error(404, say(locals, 'errors.contact.notFound'));
-		// Their tag assignments went with them by cascade, so a tag they were the last
-		// carrier of is orphaned here rather than by `unassignTag` (docs/dev/02 §2.8).
+		// Their tag assignments went by cascade, so a tag they last carried is orphaned here rather than by `unassignTag` (docs/dev/02 §2.8).
 		await pruneOrphanTags(locals.services.records.tagDeps, user.householdId);
 		throw redirect(303, '/contacts');
 	},
 
-	/*
-	 * Archiving (docs/dev/02 §2.2): out of the household's lists, not out of its history. An
-	 * archived person keeps their page — this is where they are brought back from — and stays
-	 * in the graph and the kinship Stella works out (docs/dev/04 §4.9).
-	 */
+	// Archived people leave the lists but keep their page, the graph and derived kinship (docs/dev/02 §2.2, docs/dev/04 §4.9).
 	archive: async ({ params, locals }) => {
 		const viewer = requireViewer(locals);
 		const done = await archiveContact(locals.services.people.contactDeps, viewer, params.id);
@@ -83,10 +69,7 @@ export const recordActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/*
-	 * "This is me" (docs/dev/02 §2.1.3), from the page of the person it is about. It toggles: the
-	 * same button lets go of the link again, so a wrong pick is undone where it was made.
-	 */
+	// Toggles, so a wrong pick is undone where it was made (docs/dev/02 §2.1.3).
 	setSelf: async ({ params, locals }) => {
 		const user = requireUser(locals);
 		const viewer = requireViewer(locals);

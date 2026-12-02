@@ -10,11 +10,7 @@ import type { Note } from '#lib/server/domain/notes/notes.js';
 import type { StoryItem } from '#lib/server/domain/story/story.js';
 import type { Todo } from '#lib/server/domain/todos/todos.js';
 
-/*
- * The brief's blocks as the page renders them (docs/dev/02 §2.2.5): one short line per row and the
- * place it is edited, so tapping any row lands where it can be changed. The words around them —
- * *turns 13*, *daughter*, a veil's label — are the component's, in the reader's language.
- */
+// Each row carries the place it is edited; the words around it are the component's, in the reader's language (docs/dev/02 §2.2.5).
 
 /** How long a note's or a moment's line runs before it is cut: one line on a phone. */
 const BRIEF_LINE_LENGTH = 90;

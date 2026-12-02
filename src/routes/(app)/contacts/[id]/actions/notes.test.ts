@@ -14,11 +14,7 @@ import {
 } from '#lib/server/testing/index.js';
 import { noteActions as actions } from './notes';
 
-/*
- * Removing a note (docs/dev/02 §2.5, docs/dev/03 §3.7). The remove is held for the undo window and
- * posted later; gone and not-yours are said alike with a 404, which that post reads as done
- * (docs/dev/02 §2.23). The route only says who is asking — admin or not — and the domain decides.
- */
+// Removing a note is held for the undo window; gone and not-yours are both a 404, which that post reads as done (docs/dev/02 §2.23); the route only says whether an admin asks, the domain decides.
 
 const t = createTranslator('en');
 const BACK: EdgeAnswer = { kind: 'redirect', status: 303, location: '/contacts/anna' };
@@ -83,10 +79,7 @@ describe('removeNote', () => {
 	});
 });
 
-/*
- * Editing a note (docs/dev/02 §2.5): the author's alone, online only. Gone and not-yours are said
- * alike with a 404; the route only reads the form and says who is asking.
- */
+// Editing a note (docs/dev/02 §2.5): the author's alone, online only; gone and not-yours are both a 404.
 function editable(written: { id: string; title: string | null; body: string }[]): FakeServices {
 	const repo: Pick<NoteRepository, 'findOwn' | 'updateOwn' | 'replaceMentions'> = {
 		findOwn: async (_author, id) =>
