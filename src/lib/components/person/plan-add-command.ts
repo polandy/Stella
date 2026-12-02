@@ -2,10 +2,7 @@ import type { JsonCommand } from '#lib/commands/commands.js';
 import { isPlanWhen, PLAN_WHEN_KINDS, planVisibilityFromForm } from '#lib/plans/plans.js';
 import { parsedWhenFromForm } from '#lib/when/form.js';
 
-/*
- * The Outings card's add form as the `plan.add` command the outbox keeps (docs/dev/02 §2.18,
- * §2.27), read the way the form action reads it. Null when the fields are not one yet.
- */
+// The Outings card's add form as the `plan.add` command the outbox keeps (docs/dev/02 §2.18, §2.27); null when the fields are not one yet.
 
 const text = (data: FormData, key: string): string | null => {
 	const value = String(data.get(key) ?? '').trim();

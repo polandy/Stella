@@ -12,10 +12,7 @@
 	import type { SubmitFunction } from '$app/forms';
 	import { INPUT } from '../ui/inputs';
 
-	/*
-	 * Noting an outing idea, or rewriting one (docs/dev/02 §2.27). It asks for what it is and when;
-	 * the note and the link fold away until asked for. Saving needs only the title.
-	 */
+	// Noting or rewriting an outing idea (docs/dev/02 §2.27); only the title is required, note and link fold away.
 	interface Props {
 		/** The idea being rewritten; absent while noting a new one. */
 		plan?: {

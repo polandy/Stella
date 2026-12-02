@@ -20,7 +20,6 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
 
-	// What was written down about someone (docs/dev/02 §2.5): the person page's notes card.
 	let {
 		data,
 		form,
@@ -36,10 +35,7 @@
 	const t = i18n.t;
 	const removals = useRemovals();
 
-	// Saving through `enhance` keeps the page — and with it any open undo window — alive, so
-	// each section closes itself here instead of on the reload a redirect used to cause.
-	// Logging a touchpoint too: the story timeline, which owns its paged list, is keyed on the
-	// page's story, so the reloaded data hands it the new item as a fresh first page.
+	// `enhance` keeps the page and any open undo window alive, so each section closes itself here.
 	let openSection = $state({ note: false });
 	type SectionName = keyof typeof openSection;
 	// The note's audience narrows whom the @-picker offers (docs/dev/02 §2.20.1).
@@ -51,11 +47,7 @@
 	// Only one note is open for editing at a time.
 	let editingNoteId = $state<string | null>(null);
 
-	/*
-	 * Notes written here while Stella was out of reach (docs/dev/02 §2.18): kept on the device and
-	 * shown at the top of this person's notes until they are sent. One can be opened in the
-	 * note form again until it is on its way; the form then saves into the kept copy.
-	 */
+	// Notes kept on the device until sent (docs/dev/02 §2.18), shown first; one can be reopened until it is on its way, saving into the kept copy.
 	const keptNotes = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'note.add'> =>
@@ -110,7 +102,7 @@
 		notePinned = false;
 		openSection.note = false;
 	}
-	// The note form saves through the outbox, keeping the note when Stella cannot take it (§2.18).
+	// The note form saves through the outbox, keeping the note when Stella cannot take it (docs/dev/02 §2.18).
 	const keepNote = $derived(
 		keepable(
 			{

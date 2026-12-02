@@ -13,11 +13,7 @@
 	import { scrollBehavior } from '#lib/motion/motion.js';
 	import { refusedMergeOf, type PersonForm, type PersonPageData } from './types';
 
-	/*
-	 * The confirm step of the identity card's record-keeping actions (docs/dev/02 §2.2). The ⋯ menu
-	 * only names them; what each one does to the record is said here, once it was asked for,
-	 * beside the button that does it — never as standing prose on the page.
-	 */
+	// The confirm step of the identity card's record actions (docs/dev/02 §2.2): what each does is said here, never as standing prose.
 	let {
 		data,
 		form,
@@ -40,21 +36,12 @@
 	const removals = useRemovals();
 
 	const savedArchive = savedEnhance(removals, t('components.saved'), () => (panel = null));
-	/*
-	 * `?merge=<id>` arrives from *There is already a Lea Brunner — the same person?* after a
-	 * last name was given (docs/dev/02 §2.2.4.4): the card opens this step with that
-	 * person in it, and the merge still waits for the admin's own click. A refused merge comes
-	 * back with its pick the same way.
-	 */
+	// `?merge=<id>` (docs/dev/02 §2.2.4.4), or a refused merge, opens this step with that person; the merge still waits for the admin's click.
 	const proposedMerge = untrack(() => refusedMergeOf(form)) ?? page.url.searchParams.get('merge');
 	let mergeTargetId = $state<string[]>(proposedMerge ? [proposedMerge] : []);
 
 	let box = $state<HTMLDivElement>();
-	/*
-	 * An opened step takes the cursor, so a keyboard reader lands where the menu sent them: in
-	 * the picker, on the step's own button — or, for the one that cannot be undone, on *Keep
-	 * them*, so a second Enter never deletes anybody.
-	 */
+	// An opened step takes focus; for delete it lands on *Keep them*, so a second Enter never deletes anybody.
 	$effect(() => {
 		if (panel === null || !box) return;
 		const step = panel;
@@ -115,8 +102,7 @@
 			<!-- Merging ends a record, so it asks which duplicate to fold in; the survivor is this page. -->
 			<form method="POST" action="?/merge" class="flex flex-col gap-2">
 				<p class="text-sm text-fg">{t('contact.merge.explain', { name: c.displayName })}</p>
-				<!-- The label names the field only: wrapped around the picker, it would also
-				     take in the chips' remove buttons and the list (docs/dev/05 §5.7). -->
+				<!-- The label names the field only: wrapped round the picker it would take in the chips' buttons (docs/dev/05 §5.7). -->
 				<div class="flex flex-col gap-1">
 					<label for="merge-target" class="text-xs text-fg-muted">{t('contact.merge.who')}</label>
 					<PersonSearchSelect

@@ -13,18 +13,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 
-	/*
-	 * The person's name, edited where it is read (docs/dev/02 §2.2).
-	 * A tap on the name opens one editor for all of it: first name, last name, nickname and,
-	 * below them, *Shown as* — and the gender, which is rarely looked up and exists so kinship
-	 * terms can say *aunt* or *son*, so it has no row of its own on the card. While the shown name follows the parts it changes as they are
-	 * typed; once the member types their own, it stays as typed. The server applies the same rule
-	 * (`withNameEdit`), so a form without JavaScript, or a stale one, ends up the same way.
-	 *
-	 * Built for a finger first (docs/dev/05 §5.9): on a coarse pointer every control here is at least
-	 * 44 px tall with room between neighbours, and the fields use 16 px text so a phone does not
-	 * zoom into them. Enter saves, Escape puts everything back, and focus returns to the name.
-	 */
+	// The whole name in one editor (docs/dev/02 §2.2), gender included for kinship terms; *Shown as* follows the parts until typed, as `withNameEdit` does on the server; finger-sized (docs/dev/05 §5.9).
 	let {
 		name,
 		gender,
@@ -49,10 +38,7 @@
 	let editing = $state(false);
 	const open = $derived(editing || error !== null);
 
-	/*
-	 * The drafts are this editor's own: seeded from the stored name (also for an editor opened by
-	 * a refused save) and again on each open, never overwritten while being typed.
-	 */
+	// Drafts are this editor's own: seeded from the stored name on each open, never overwritten while typed.
 	// svelte-ignore state_referenced_locally
 	let firstName = $state(name.firstName ?? '');
 	// svelte-ignore state_referenced_locally

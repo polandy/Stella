@@ -14,15 +14,7 @@
 	import { submitAction } from '#lib/undo/submit-action.js';
 	import type { PersonPageData } from './types';
 
-	/*
-	 * Under the shown name (docs/dev/02 §2.2, §2.2.4.5, §2.2.4.6): Stella's
-	 * proposal for a missing last name as a chip (*Brunner?*). A tap saves it at once under the
-	 * shell's activity indicator; once the page has reloaded with the new name, a toast offers
-	 * *Undo* (`chip-give.ts`). When someone is given their first last name — by the chip or the
-	 * name editor — their children and siblings who still have none are offered it right here,
-	 * as a batch with the usual undo window; when a last name is changed, the family still
-	 * carrying the old one is offered the new one, each ticked and untickable. Sized for a finger on a coarse pointer (docs/dev/05 §5.9).
-	 */
+	// A missing last name offered as a chip (docs/dev/02 §2.2, §2.2.4.5, §2.2.4.6), saved at once with an *Undo* toast; a first or changed last name is then offered to the family, ticked and untickable.
 	let { data }: { data: PersonPageData } = $props();
 
 	const i18n = useI18n();
@@ -52,10 +44,7 @@
 		}).finally(() => (giving = false));
 	};
 
-	/*
-	 * A first last name given to this person: seen as the blank turning into a name once the
-	 * page has reloaded. A name taken back (*Undo*) withdraws the offer with it.
-	 */
+	// A first last name, seen once the page has reloaded; an *Undo* withdraws the offer with it.
 	// svelte-ignore state_referenced_locally
 	let before = { id: c.id, lastName: c.lastName };
 	let passOn = $state<{ lastName: string; people: { id: string; name: string }[] } | null>(null);

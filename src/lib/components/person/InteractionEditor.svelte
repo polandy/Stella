@@ -31,6 +31,7 @@
 	const removals = useRemovals();
 
 	// Seeded once; a save reloads the story, which starts the editor afresh.
+	// svelte-ignore state_referenced_locally
 	let kind = $state(item.interactionKind);
 	// svelte-ignore state_referenced_locally
 	let participantIds = $state(item.participants.map((p) => p.contactId));

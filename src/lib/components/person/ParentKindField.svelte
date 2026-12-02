@@ -2,10 +2,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { PARENT_KINDS, type ParentKind } from '#lib/relationships/parent-kinds.js';
 
-	/*
-	 * A parent link's kind (docs/dev/02 §2.4): one segment of four, posted as `parentKind`, with
-	 * what the chosen kind means under it. Radios, so the form posts the kind without script.
-	 */
+	// A parent link's kind (docs/dev/02 §2.4) as radios posting `parentKind`, so it works without script.
 
 	interface Props {
 		value: ParentKind;

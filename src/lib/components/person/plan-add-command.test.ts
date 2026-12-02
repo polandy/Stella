@@ -3,11 +3,6 @@ import { PlanAddSchema } from '#lib/commands/plan-payloads.js';
 import * as v from 'valibot';
 import { planAddCommand } from './plan-add-command';
 
-/*
- * The Outings card's add form as the command the outbox keeps (docs/dev/02 §2.18, §2.27): what the
- * three-way visibility and the when post, and that a form which is not an idea yet is none.
- */
-
 const formOf = (fields: Record<string, string>) => {
 	const data = new FormData();
 	for (const [key, value] of Object.entries(fields)) data.set(key, value);
