@@ -6,11 +6,6 @@ import { CURRENT_RELATIONSHIP_STATUS, RELATIONSHIP_STATUSES } from '../relations
 import { TAG_COLORS } from '../design/tag-colors';
 import { nonEmpty, optionalText, requiredText, visibility } from './payload-fields';
 
-/*
- * What the commands about a person themselves carry (docs/dev/04 §4.11.2) — adding them, their
- * tags, circles, links, ways to reach them and dates — one Valibot schema each.
- */
-
 /** A tag put on a person by name; a name the household has not used yet makes a new tag. */
 export const TagAssignSchema = v.object({
 	contactId: nonEmpty,
@@ -39,11 +34,7 @@ export const RelationshipAddSchema = v.object({
 	parentKind: optionalText
 });
 
-/**
- * One type of link between the person whose page it was entered on and several others at once
- * (docs/dev/02 §2.4, ADR-118). The type, status and description are shared; each pair keeps its
- * own since day. Applied all or nothing: one person refused, and none of the links is stored.
- */
+/** Shared type, status and description, a since day per pair (ADR-118); all or nothing: one person refused and no link is stored. */
 export const RelationshipAddManySchema = v.object({
 	contactId: nonEmpty,
 	/** Type *and* side, as the picker encodes them (`encodeRelationshipChoice`). */
@@ -81,8 +72,7 @@ export const ContactAddSchema = v.pipe(
 		// Left out by a build from before the field, which is the same as none chosen.
 		gender: v.optional(v.nullable(v.picklist(GENDERS)), null),
 		visibility,
-		// "This is me" (docs/dev/02 §2.1.3): Stella records this person as who the member is. Absent
-		// from a build that predates it, which means no.
+		// "This is me" (docs/dev/02 §2.1.3); absent from an older build, which means no.
 		isSelf: v.optional(v.boolean(), false)
 	}),
 	// A person needs something to be called by (docs/dev/02 §2.2).
@@ -97,19 +87,13 @@ export const FieldAddSchema = v.object({
 	value: requiredText
 });
 
-/**
- * A birth year worked out from an age alone (docs/dev/02 §2.13.1), on the writer's device so a
- * kept command keeps its year. Whether an age gives it is the use-case's to judge.
- */
+/** Worked out on the writer's device so a kept command keeps its year (docs/dev/02 §2.13.1); the use-case judges the age. */
 export const BirthEstimateSchema = v.object({
 	contactId: nonEmpty,
 	year: v.pipe(v.string(), v.regex(/^\d{4}$/))
 });
 
-/**
- * An important date on a person (docs/dev/02 §2.13). The day — ISO `YYYY-MM-DD`, or `--MM-DD`
- * when the year is not known — is the use-case's to judge, with a reason to show.
- */
+/** `YYYY-MM-DD` or `--MM-DD` without a year; the use-case judges the day, with a reason to show (docs/dev/02 §2.13). */
 export const DateAddSchema = v.object({
 	contactId: nonEmpty,
 	kind: v.picklist(IMPORTANT_DATE_KINDS),

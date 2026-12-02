@@ -1,15 +1,6 @@
 import { isRealCalendarDay } from './calendar';
 
-/*
- * The pieces a date field is made of (docs/dev/05 §5.7). A native `<input type="date">` takes its
- * order, its separators and its month names from the *browser's* locale, which has nothing to
- * do with the language Stella is being read in — a German household on an English browser is
- * asked for `mm/dd/yyyy`. So the field is assembled here instead, from the app's own locale,
- * and this module is the part that can be tested without a browser.
- *
- * The year is a segment like any other, which is also how a birthday whose year nobody
- * remembers becomes expressible at all: leave it blank and the value is `--MM-DD` (docs/dev/03).
- */
+// Built from the app's locale, as `<input type="date">` follows the browser's; a blank year gives `--MM-DD` (docs/dev/05 §5.7, docs/dev/03).
 
 /** The three segments, as text exactly as typed — empty means "not filled in yet". */
 export interface DateParts {
@@ -27,11 +18,7 @@ const YEAR_SHAPE = /^\d{4}$/;
 /** A leap year, so a year-less 29 February validates rather than being refused. */
 const CARRIER_YEAR = 2000;
 
-/**
- * The order the segments are written in, for this language: `day, month, year` in German,
- * `month, day, year` in American English. Read out of `Intl` rather than listed per locale,
- * so a language Stella gains later is ordered correctly without anyone editing a table.
- */
+/** Read out of `Intl` rather than a table, so a new language is ordered correctly. */
 export function segmentOrder(intlLocale: string): DateSegment[] {
 	const order = new Intl.DateTimeFormat(intlLocale)
 		.formatToParts(new Date(Date.UTC(CARRIER_YEAR, 0, 1)))
@@ -51,11 +38,7 @@ export function monthNames(intlLocale: string): string[] {
 
 const pad = (value: string): string => value.padStart(2, '0');
 
-/**
- * The stored value for what has been typed: a full ISO day, a year-less `--MM-DD` when the
- * year was left out, or an empty string while the date is incomplete or impossible. Empty is
- * how the field says "nothing to submit" — the same thing a blank native date input says.
- */
+/** Empty while incomplete or impossible, which is how the field says "nothing to submit", like a blank native date input. */
 export function partsToIso(parts: DateParts): string {
 	const day = parts.day.trim();
 	const month = parts.month.trim();
@@ -80,14 +63,7 @@ export interface DateExpectation {
 	age?: string;
 }
 
-/**
- * What is wrong with what has been typed, or null when it is usable — including the untouched
- * field, whose emptiness is the edge's own `required` to complain about.
- *
- * The half-filled case is the one that matters: three separate controls can hold a day and a
- * month with no year, which is not a date and which nothing native objects to. Left unsaid, an
- * optional field would submit and store nothing at all, losing what someone just typed.
- */
+/** Null when usable, the untouched field included (that is `required`'s job); a half-filled date is refused, or an optional field would store nothing. */
 export function dateProblem(parts: DateParts, expected: DateExpectation = {}): DateProblem | null {
 	const day = parts.day.trim();
 	const month = parts.month.trim();
@@ -132,20 +108,13 @@ function wholeAge(age: string): number | null {
 	return /^\d{1,3}$/.test(years) && Number(years) <= MAX_AGE ? Number(years) : null;
 }
 
-/**
- * The birth year an age alone stands for on `today`: this year less the age, so the estimate
- * reads the typed age back until New Year (docs/dev/03 §3.4). Empty for no whole age.
- */
+/** This year less the age, so the estimate reads the typed age back until New Year (docs/dev/03 §3.4); empty for no whole age. */
 export function estimateFromAge(age: string, today: string): string {
 	const years = wholeAge(age);
 	return years === null ? '' : String(Number(today.slice(0, 4)) - years);
 }
 
-/**
- * The birth year for a day and month and the age someone is `today` (`YYYY-MM-DD`), as the
- * field's year segment; empty while the day, month or age is missing or no whole age. A birthday
- * on `today` has passed; 29 February counts as still to come until 1 March in a common year.
- */
+/** Empty while day, month or age is missing; a birthday on `today` has passed; 29 February is still to come until 1 March in a common year. */
 export function birthYearFromAge(parts: DateParts, age: string, today: string): string {
 	const day = Number(parts.day.trim());
 	const month = Number(parts.month.trim());

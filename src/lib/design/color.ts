@@ -1,8 +1,4 @@
-/*
- * Colour maths for the design system: blending two colours the way CSS `color-mix(in srgb, …)`
- * does, and WCAG 2.1 contrast, so docs/dev/05 §5.9's accessibility promise is a test rather than a
- * claim. Pure arithmetic over hex colours — no DOM, no colour library.
- */
+// Colour mixing as CSS `color-mix(in srgb, …)` and WCAG 2.1 contrast, so docs/dev/05 §5.9 is a test rather than a claim.
 
 /** WCAG AA needs this ratio for body text, and 3:1 for large text and UI boundaries. */
 export const AA_TEXT = 4.5;
@@ -46,13 +42,7 @@ export function contrastRatio(a: string, b: string): number {
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-/**
- * Blend `accent` `pct`% into `base`, both `#rgb`/`#rrggbb`, and return `#rrggbb`.
- *
- * The canvas renderer parses colours itself and rejects CSS functions, so a `color-mix()`
- * string is silently dropped and the element loses that colour entirely — the mixing has to
- * happen here. A colour we cannot parse is returned as the accent, which still renders.
- */
+/** Mixed here because the canvas renderer silently drops a `color-mix()` string; an unparseable colour returns the accent. */
 export function mixHex(accent: string, pct: number, base: string): string {
 	if (!HEX.test(accent) || !HEX.test(base)) return accent;
 	const a = channels(accent);
@@ -65,12 +55,7 @@ export function mixHex(accent: string, pct: number, base: string): string {
 /** How far each step moves toward `toward` while looking for the floor, in percent. */
 const CONTRAST_STEP_PERCENT = 5;
 
-/**
- * The colour itself when it already clears `floor` against `ground`, otherwise the nearest
- * blend toward `toward` that does. Built for the explorer canvas (docs/dev/05 §5.8): in Latte
- * most accents sit under 3:1 on the page ground, and an edge is the only carrier of its
- * category once the legend is off screen. The hue survives; only the depth changes.
- */
+/** `hex` if it clears `floor` on `ground`, else the nearest blend toward `toward` that does: on the canvas an edge alone carries its category (docs/dev/05 §5.8). */
 export function ensureContrast(hex: string, ground: string, toward: string, floor: number): string {
 	if (contrastRatio(hex, ground) >= floor) return hex;
 	for (let pct = CONTRAST_STEP_PERCENT; pct < 100; pct += CONTRAST_STEP_PERCENT) {

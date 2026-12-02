@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createPendingRemovals, UNDO_WINDOW_MS, type Scheduler } from './pending-removals';
 
-/*
- * Removing with undo (docs/dev/02 §2.23, docs/dev/05 §5.7): a removal is held back for one window
- * and only reaches the server when the window closes or the page is left. Pure, with the
- * timer injected, so every rule about the window is asserted here without waiting for it.
- */
-
 /** A scheduler whose clock only moves when the test says so. */
 function fakeScheduler() {
 	let now = 0;
@@ -219,11 +213,7 @@ describe('createPendingRemovals', () => {
 	});
 });
 
-/*
- * Something just added that can be taken back (docs/dev/02 §2.4: several links saved in one go).
- * The addition is already stored, so the notice carries *Undo* the other way round from a
- * removal: nothing happens when its window closes, and pressing it sends the taking back.
- */
+// Already stored, so nothing happens when the window closes and *Undo* sends the taking back.
 describe('a notice that can be taken back', () => {
 	it('says whether it carries Undo', () => {
 		const { store } = setup();
@@ -270,11 +260,7 @@ describe('a notice that can be taken back', () => {
 	});
 });
 
-/*
- * A notice may offer one step on from what it announces beside Undo — *Done: Climbing hall ·
- * Write a moment · Undo* (docs/dev/02 §2.27.8). Taking it closes the notice, so the step runs
- * once and Undo is no longer offered.
- */
+// Taking the step on closes the notice, so it runs once and Undo is no longer offered (docs/dev/02 §2.27.8).
 describe('a notice with a step on', () => {
 	it('names its step, and none without one', () => {
 		const { store } = setup();
@@ -329,11 +315,7 @@ describe('a notice with a step on', () => {
 	});
 });
 
-/*
- * The window is not a fixed eight seconds for somebody still reading the toast or reaching
- * for its Undo (WCAG 2.2.1): while the toast region is hovered or holds focus, it stands still,
- * and once it is let go the window starts over in full.
- */
+// Hovered or focused, the window stands still and restarts in full once let go (WCAG 2.2.1).
 describe('holding the window open', () => {
 	it('commits nothing while held, however long it is held', async () => {
 		const { clock, store } = setup();
@@ -435,11 +417,7 @@ async function settled() {
 	for (let i = 0; i < 4; i++) await Promise.resolve();
 }
 
-/*
- * An offer beside Undo (docs/dev/02 §2.2.4.5): *Lea and Max have none yet — Brunner
- * too? [Yes]*. Taking it runs once and leaves the toast with Undo alone; the window itself is
- * untouched, so the save it belongs to is still sent when it closes.
- */
+// Taking the offer runs once and leaves Undo alone; the window is untouched, so the save is still sent (docs/dev/02 §2.2.4.5).
 describe('an offer beside Undo', () => {
 	it('runs once, leaves the toast, and keeps the window running', () => {
 		const timer = fakeScheduler();

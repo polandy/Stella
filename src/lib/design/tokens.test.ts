@@ -71,8 +71,7 @@ describe('accent styles', () => {
 	});
 
 	it('deepens the tint when the chip is the active filter, opaque over the card', () => {
-		// Latte's red at the active strength over the page ground is 4.11:1; over --card it
-		// clears AA, so the active chip carries its own ground wherever it sits.
+		// Latte's active red is 4.11:1 over the page ground and clears AA over --card, so the active chip carries its own ground.
 		expect(accentChipStyle('teal', { active: true })).toBe(
 			'background:color-mix(in srgb, var(--accent-teal) var(--tint-chip-active), var(--card));color:var(--fg)'
 		);

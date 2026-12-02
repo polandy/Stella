@@ -1,18 +1,11 @@
 import { compareMonthDay, dayParts, type DayParts } from './calendar';
 
-/*
- * A date that may be known only in part (docs/dev/03 §3.4): the stored text plus how much of it is
- * known. A plain value rather than a class, so it crosses a `load` and an import plan unchanged;
- * the storage keeps its two columns, and this is where the rules about them live.
- */
+// A plain value, not a class, so it crosses a `load` and an import plan unchanged (docs/dev/03 §3.4).
 
 /** How much of a date is known: a whole day, a day without a year, a year, or an estimated year. */
 export type DatePrecision = 'full' | 'month_day' | 'year' | 'age';
 
-/**
- * `full` is `YYYY-MM-DD`, `month_day` is `--MM-DD`, and `year` and `age` are a bare `YYYY` —
- * `age` one worked out from an age someone gave.
- */
+/** `full` `YYYY-MM-DD`, `month_day` `--MM-DD`, `year` and `age` a bare `YYYY`, `age` worked out from a given age. */
 export interface PartialDate {
 	readonly value: string;
 	readonly precision: DatePrecision;
@@ -45,10 +38,7 @@ function known(date: PartialDate): { year: number | null; day: DayParts | null }
 	return { year: parts.year, day: parts };
 }
 
-/**
- * How old someone born in an estimated `year` is on `today`: this year less that one, so the age
- * grows each New Year by itself (docs/dev/03 §3.4). Null for a year to come or no bare year.
- */
+/** Grows each New Year by itself (docs/dev/03 §3.4); null for a year to come or no bare year. */
 export function estimatedAge(year: string, today: string): number | null {
 	const now = dayParts(today);
 	if (!BARE_YEAR.test(year) || now === null || now.year === null) return null;
@@ -56,11 +46,7 @@ export function estimatedAge(year: string, today: string): number | null {
 	return age >= 0 ? age : null;
 }
 
-/**
- * Which of two partial dates came first, as far as both say: negative, zero or positive, or
- * null when what is known cannot decide it — a year-less day against a dated one, or two dates
- * in the same year when either knows only the year.
- */
+/** Null when what is known cannot decide: a year-less day against a dated one, or the same year when either knows only the year. */
 export function comparePartialDates(a: PartialDate, b: PartialDate): number | null {
 	const x = known(a);
 	const y = known(b);

@@ -7,10 +7,7 @@ import { ISO_DAY, nonEmpty, optionalText, requiredText, visibility } from './pay
 
 /* What the gift and to-do commands carry (docs/dev/04 §4.11.2), one Valibot schema each. */
 
-/**
- * What a gift says (docs/dev/02 §2.25). Only the title is required; whether the day is — and
- * whether it is real — is the use-case's to judge by the gift's state, and so is the link.
- */
+/** Only the title is required; the day, its being real and the link are the use-case's to judge by the gift's state (docs/dev/02 §2.25). */
 const giftContent = {
 	title: requiredText,
 	note: optionalText,

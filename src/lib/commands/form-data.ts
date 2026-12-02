@@ -1,11 +1,6 @@
 import type * as v from 'valibot';
 
-/*
- * A form's fields as the payload a command schema reads (docs/dev/04 §4.11.2), so a form action
- * parses its command once, with the schema the outbox's commands are parsed with, instead of
- * declaring the same fields again. Not a parse: the result is still untrusted, and the schema
- * judges it. The rules are spelled out in the test beside this file.
- */
+// So a form action parses its command with the outbox's schema; not a parse, the result is still untrusted (docs/dev/04 §4.11.2).
 
 /** A schema that is a wrapper (`optional`, `nullable`, …) around another one. */
 interface Wrapper {
@@ -24,11 +19,7 @@ function textOf(value: FormDataEntryValue | null): string | undefined {
 	return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
-/**
- * The fields of `form` the object `schema` names, each read as the schema expects it: a list
- * whole, a boolean as a checkbox, a number with `Number`, anything else as its first text.
- * Fields the form left out or empty are left out, so the schema's own default applies.
- */
+/** Each read as the schema expects; left-out or empty fields are omitted so the schema's default applies. */
 export function fromFormData(
 	schema: { readonly entries: v.ObjectEntries },
 	form: FormData

@@ -19,13 +19,7 @@ import {
 } from './tokens';
 import { INTERACTION_KINDS } from '../story/interaction-kinds';
 
-/*
- * The design system lives in two files that TypeScript cannot tie together: the custom
- * properties in `app.css` and the names `tokens.ts` builds for inline styles. These tests hold
- * them to each other, and hold the contrast ratios docs/dev/05 §5.9 promises to their floors — a
- * renamed token or a re-picked grey now fails here instead of silently unsetting a colour or
- * quietly dropping text below AA.
- */
+// Holds `app.css` and `tokens.ts` to each other, and the contrast ratios of docs/dev/05 §5.9 to their floors.
 
 const css = await Bun.file(new URL('../../app.css', import.meta.url)).text();
 const THEMES: Theme[] = ['light', 'dark', 'system-dark'];
@@ -169,8 +163,7 @@ describe('AA contrast, both themes (docs/dev/05 §5.9)', () => {
 		{ text: '--danger', on: '--bg', floor: AA_TEXT },
 		// "Create …" in the mention list is written in green; Latte's flat green is 3.3:1 on a card.
 		{ text: '--success-text', on: '--card', floor: AA_TEXT },
-		// The edge of a text field is what tells it is one (1.4.11): 3:1 on the card it sits in
-		// and on the page ground that is also its own fill.
+		// A text field's edge is what tells it is one (1.4.11): 3:1 on the card and on the page ground.
 		{ text: '--border-input', on: '--card', floor: AA_LARGE },
 		{ text: '--border-input', on: '--bg', floor: AA_LARGE },
 		{ text: '--border', on: '--card', floor: 1.2 },
@@ -178,12 +171,7 @@ describe('AA contrast, both themes (docs/dev/05 §5.9)', () => {
 		{ text: '--focus-ring', on: '--card', floor: AA_LARGE },
 		{ text: '--focus-ring', on: '--bg', floor: AA_LARGE },
 		{ text: '--focus-ring', on: '--bg-sunken', floor: AA_LARGE },
-		// The explorer's lines are non-text boundaries on the page ground (docs/dev/05 §5.8). These
-		// tokens are drawn as they are, at full opacity: the inferred kinship line, and a line of
-		// no known category with its arrowhead. The accent-coloured lines are deepened on the
-		// canvas instead, and held to the same floor as drawn in `graph/cytoscape/theme.test.ts`.
-		// (A deceased person's ring is `--fg-subtle`, the "+N" badge `--fg` on `--card`: both
-		// are held above.)
+		// Explorer lines drawn as they are on the page ground (docs/dev/05 §5.8); accent lines are deepened on the canvas and held in `graph/cytoscape/theme.test.ts`.
 		{ text: '--edge-kinship', on: '--bg', floor: AA_LARGE },
 		{ text: '--cat-other', on: '--bg', floor: AA_LARGE }
 	];
@@ -203,13 +191,7 @@ describe('AA contrast, both themes (docs/dev/05 §5.9)', () => {
 	}
 });
 
-/*
- * Chips and avatars tint a surface with an accent and write on top of it. The accent is *not*
- * the label colour: in Latte most accents land between 2.6:1 and 3.7:1 against a tint of
- * themselves, below AA at any size, which is why `accentChipStyle` and `accentAvatarStyle`
- * write in `--fg` (docs/dev/05 §5.6). These cases hold that pairing to the AA floor, so a future
- * change back to a coloured label fails here rather than in a screenshot.
- */
+// Chip and avatar labels are written in `--fg`, not the accent: Latte accents on their own tint fall below AA (docs/dev/05 §5.6).
 describe('text on an accent tint', () => {
 	for (const theme of THEMES) {
 		const tokens = tokensFor(css, theme);
@@ -229,12 +211,7 @@ describe('text on an accent tint', () => {
 			});
 		});
 
-		/*
-		 * Mirrors the grounds `tokens.ts` mixes over: a resting chip is see-through, so it is held
-		 * on both grounds it sits on; an active chip and an avatar are opaque over --card, which
-		 * is what they read against wherever they sit — Latte's red active chip over --bg would
-		 * be 4.11:1, which is why it carries its own ground.
-		 */
+		// A resting chip is see-through, so held on both grounds; an active chip and an avatar are opaque over --card.
 		const TINTS = [
 			{ what: 'chip', percent: tint.chip, over: '--card' },
 			{ what: 'chip', percent: tint.chip, over: '--bg' },
@@ -283,15 +260,13 @@ describe('accents as fills', () => {
 			for (const accent of AVATAR_ACCENTS) {
 				const color = resolveColor(tokens, property(accentVar(accent)));
 				expect(color).not.toBeNull();
-				// A dot or disc is not text, and it never carries meaning alone — the name it sits
-				// beside does. It only has to be visibly a colour, not a 3:1 boundary.
+				// A dot is not text and never carries meaning alone, so it only has to be visibly a colour.
 				expect(contrastRatio(color as string, card as string)).toBeGreaterThan(1.2);
 			}
 		});
 
 		it(`resolves every category to a colour in ${theme}`, () => {
-			// No floor here: as chips and dots the categories sit beside a label. On the canvas,
-			// where an edge carries its category alone, `theme.test.ts` holds them to 3:1.
+			// No floor: chips and dots sit beside a label; on the canvas `theme.test.ts` holds them to 3:1.
 			for (const category of RELATIONSHIP_CATEGORIES) {
 				expect(resolveColor(tokens, property(categoryVar(category)))).not.toBeNull();
 			}
@@ -299,11 +274,7 @@ describe('accents as fills', () => {
 	}
 });
 
-/*
- * The offline line (docs/dev/05 §5.7) is tinted with `--warning` so it is not missed, but the
- * yellow is only the ground and the icon: the words stay in `--fg`, which has to read on the
- * tint in every theme. The percentage mirrors `--warning-soft` in app.css.
- */
+// The offline line's words stay in `--fg` on the `--warning` tint in every theme; the percentage mirrors `--warning-soft` in app.css.
 describe('text on the offline tint', () => {
 	const WARNING_SOFT_PERCENT = 18;
 
@@ -329,12 +300,7 @@ describe('text on the offline tint', () => {
 	}
 });
 
-/*
- * Words on a state tint — the error banner on `--danger-soft`, an active filter chip or the
- * highlighted Filter pill on `--primary-soft` — are written in `--fg` (docs/dev/05 §5.6): the state
- * colour itself drops below AA on its own tint in Latte (danger 4.0:1, primary 3.8:1 over the
- * page ground). The percentages mirror app.css and MenuButton.svelte.
- */
+// Words on a state tint are in `--fg`, as the state colour drops below AA on its own tint in Latte; percentages mirror app.css and MenuButton.svelte.
 describe('text on a state tint', () => {
 	const DANGER_SOFT_PERCENT = 10;
 	const PRIMARY_SOFT_PERCENT = 14;

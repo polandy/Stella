@@ -1,8 +1,4 @@
-/*
- * The adapter that remembers, per member on this device, whether the household's list shows the
- * gift ideas still waiting for their time (docs/dev/02 §2.25.8). It reads and writes only through
- * the slice of `Storage` it is handed, so it tests with a map instead of a browser.
- */
+// Per member on this device (docs/dev/02 §2.25.8), only through the handed `Storage` slice.
 
 /** The part of `localStorage` the preference needs. */
 export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>;

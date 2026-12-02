@@ -1,11 +1,6 @@
 import { dayParts } from '../dates/calendar';
 
-/*
- * The household's list of open gift ideas (docs/dev/02 §2.25.6), a Christmas shopping list. Pure, so
- * its order is tested without a database: one group per person, whoever's occasion comes next
- * on top. A person's occasion is their next birthday, or Christmas Eve when that comes first or
- * no birthday is on the household's radar.
- */
+// A person's occasion is their next birthday, or Christmas Eve when that comes first or no birthday is known (docs/dev/02 §2.25.6).
 
 /** The occasion a person's ideas are for, and how far off it is. */
 export interface NextOccasion {
@@ -53,10 +48,7 @@ export function christmasFrom(today: string): Omit<NextOccasion, 'kind'> {
 	return { date: iso(eve), daysUntil: Math.round((eve - todayMs) / DAY_MS) };
 }
 
-/**
- * The ideas by person, whoever's occasion comes next first; people sharing a day by name.
- * `datesAhead` is nearest first, so a person's first birthday in it is their next.
- */
+/** Whoever's occasion comes next first, a shared day by name; `datesAhead` is nearest first, so the first birthday is the next. */
 export function ideaListGroups<I extends IdeaOnList>(
 	ideas: readonly I[],
 	datesAhead: readonly DateAhead[],

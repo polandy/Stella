@@ -1,8 +1,4 @@
-/*
- * The arrange screen's decisions, pure (docs/dev/02 §2.4.2, ADR-127): what a drop on a card would do,
- * what a drag carries, and what to say afterwards. The server decides again from its own
- * reading; this only keeps the screen from offering what would be refused.
- */
+// Pure (docs/dev/02 §2.4.2, ADR-127); the server decides again, this only keeps the screen from offering what would be refused.
 
 /** What the screen can do with the people it drags or picks. */
 export const ARRANGE_MODES = ['move', 'copy'] as const;
@@ -61,11 +57,7 @@ export function effectiveMode(mode: ArrangeMode, altKey: boolean): ArrangeMode {
 	return mode === 'move' ? 'copy' : 'move';
 }
 
-/**
- * Whether `picks` can go to `targetId`, and how many people it would be. A person picked from
- * the target itself is no change; a copy needs someone not in the target yet; a move of someone
- * already there still takes them out of the old place.
- */
+/** A pick from the target itself is no change, a copy needs someone not in it yet, a move of someone already there still leaves the old place. */
 export function verdictFor(
 	cards: readonly ArrangeCardRef[],
 	picks: readonly ArrangePickRef[],

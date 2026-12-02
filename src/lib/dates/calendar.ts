@@ -1,11 +1,4 @@
-/*
- * Calendar-day validation shared by everything that stores a day as text (important dates,
- * interactions). A shape check alone lets `2026-02-30` through, and the date maths downstream
- * would silently roll it into March rather than refuse it.
- *
- * Client-safe on purpose: the date field refuses an impossible day while it is being typed,
- * and it has to refuse exactly the days the server would, not a second opinion.
- */
+// Client-safe so the date field refuses exactly the days the server would; a shape check alone lets `2026-02-30` roll into March.
 
 /** A full ISO day, or a year-less `--MM-DD`. */
 export const DATE_SHAPE = /^(?:(\d{4})-(\d{2})-(\d{2})|--(\d{2})-(\d{2}))$/;
@@ -20,10 +13,7 @@ export interface DayParts {
 	day: number;
 }
 
-/**
- * The parts of a full ISO day or a year-less `--MM-DD`; null for anything else — a bare year or
- * an age estimate has no day in it (docs/dev/03 §3.4). Shape only: `2026-02-30` still reads.
- */
+/** Full ISO or `--MM-DD`; null for a bare year or an age estimate; shape only, `2026-02-30` still reads. */
 export function dayParts(value: string): DayParts | null {
 	const m = DATE_SHAPE.exec(value);
 	if (!m) return null;
@@ -39,10 +29,7 @@ export function compareMonthDay(a: DayParts, b: DayParts): number {
 	return a.month - b.month || a.day - b.day;
 }
 
-/**
- * Whether the value names a day that exists. A year-less date is validated against a leap
- * year so 29 February stays legal.
- */
+/** A year-less date is checked against a leap year so 29 February stays legal. */
 export function isRealCalendarDay(value: string): boolean {
 	const parts = dayParts(value);
 	if (!parts) return false;
@@ -52,10 +39,7 @@ export function isRealCalendarDay(value: string): boolean {
 	return day <= lastDayOfMonth;
 }
 
-/**
- * A day with its year that exists — what a relationship's since day must be, and what a since
- * day can be suggested from: `--06-01` is a birthday but says nothing about *when*.
- */
+/** What a relationship's since day must be: `--06-01` is a birthday but says nothing about *when*. */
 export function isWholeDay(value: string): boolean {
 	return FULL_DATE_SHAPE.test(value) && isRealCalendarDay(value);
 }

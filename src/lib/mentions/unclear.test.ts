@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { PersonContext } from '../people/context';
 import { unclearHandles } from './unclear';
 
-/*
- * While a text is written, a typed `@Thomas` several people answer to is asked about there and
- * then (docs/dev/02 §2.2.3), naming each Thomas with the line the pickers show — the same question
- * the server would refuse the text with.
- */
-
 const audience = [
 	{ id: 'thomas-hut', displayName: 'Thomas', firstName: 'Thomas', description: 'Mountain guide' },
 	{ id: 'thomas-bare', displayName: 'Thomas', firstName: 'Thomas' },

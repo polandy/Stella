@@ -4,12 +4,7 @@ import { createPendingRemovals, type Scheduler } from './pending-removals';
 import type { ActionFetch } from './submit-action';
 import type { PendingSink } from '../sync/pending-work';
 
-/*
- * What a RemoveButton hands to the undo store (docs/dev/02 §2.23, docs/dev/05 §5.7). The rule worth
- * defending is which part of a removal counts as work: the undo window is the reader's own
- * time and nothing is on its way to the server yet, so only the commit — the request plus the
- * reload behind it — is reported to the activity indicator.
- */
+// The undo window is the reader's time with nothing sent, so only the commit is reported to the activity indicator.
 
 /** Writes down everything both sides were told, in one list, so order can be asserted. */
 function trail(): {
@@ -89,8 +84,7 @@ describe('deferredRemoval', () => {
 		// Built, held, and offered as Undo — the server has not been told anything yet.
 		expect(calls).toEqual([]);
 
-		// The sink is a real one and is heard the moment the window closes, so the silence
-		// above is the window being free and not a sink that was never wired up.
+		// The sink is real and heard when the window closes, so the silence above is meaningful.
 		await removal.commit();
 		expect(calls).toContain('begin');
 	});
@@ -137,8 +131,7 @@ describe('deferredRemoval', () => {
 		const commit = deferredRemoval(request(), { fetch, reload, pending: sink }).commit();
 
 		await expect(commit).rejects.toThrow();
-		// The failure must reach the store, which brings the row back — and the count must not
-		// be left standing, or the indicator would never go again.
+		// The failure reaches the store, which brings the row back, and the count must not stay standing.
 		expect(calls).toEqual(['begin', 'post', 'end']);
 	});
 
@@ -152,8 +145,7 @@ describe('deferredRemoval', () => {
 
 			await removals.flush();
 
-			// Another tab removed it first: the goal is reached, so the row stays away and the
-			// reload drops it for good — no "could not remove it", which is what brings it back.
+			// Another tab removed it first: the row stays away, no "could not remove it".
 			expect(failures).toEqual([]);
 			expect(calls).toEqual(['reload']);
 			expect(removals.isPending('date:date-1')).toBe(false);

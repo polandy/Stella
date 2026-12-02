@@ -1,9 +1,4 @@
-/*
- * The circle picker (docs/dev/02 §2.4.2): every circle the reader sees, indented as the tree nests
- * them, for *Belongs to* (choosing a parent) and for the sub-circles card's *Add existing*. A
- * circle that cannot be chosen stays in the list and says why, so nobody wonders where it went.
- * Pure and client-safe; the server checks every move again (ADR-126).
- */
+// A circle that cannot be chosen stays in the list and says why; the server checks every move again (ADR-126).
 
 import { matchesCircleQuery } from './browse';
 import type { CircleTree, TreeCircle } from './tree';
@@ -11,11 +6,7 @@ import type { CircleTree, TreeCircle } from './tree';
 /** `parent`: where a circle is to belong. `add`: which circle to put inside this one. */
 export type PickerMode = 'parent' | 'add';
 
-/**
- * Why a row cannot be chosen. `self`: the circle in question. `inside`: it lies inside it, so it
- * cannot be its parent. `contains`: it holds it, so it cannot go inside it. `alreadyIn`: a direct
- * sub-circle already. `name` is the circle in question's, for the row's reason.
- */
+/** `self` the circle itself, `inside` lies inside it (no parent), `contains` holds it (cannot go inside), `alreadyIn` a direct sub-circle; `name` is for the reason. */
 export type PickerBlock =
 	| { reason: 'self' }
 	| { reason: 'inside'; name: string }
@@ -94,10 +85,7 @@ export function pickerRows(tree: CircleTree<TreeCircle>, question: PickerQuestio
 	return rows;
 }
 
-/**
- * The rows a search leaves, as a flat list — each one's path then says where it sits. An empty
- * query keeps the tree.
- */
+/** A flat list whose paths say where each sits; an empty query keeps the tree. */
 export function searchPickerRows(rows: readonly PickerRow[], query: string): PickerRow[] {
 	if (query.trim() === '') return [...rows];
 	return rows

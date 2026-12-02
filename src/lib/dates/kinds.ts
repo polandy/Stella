@@ -1,7 +1,4 @@
-/*
- * Important date kinds (docs/dev/02 §2.13). Pure and framework-free so the domain, the command
- * vocabulary on a phone and the form all check against one list.
- */
+// Pure so the domain, the phone's command vocabulary and the form check one list (docs/dev/02 §2.13).
 
 /** Every kind an important date can have. */
 export const IMPORTANT_DATE_KINDS = ['birthday', 'anniversary', 'custom'] as const;

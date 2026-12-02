@@ -27,17 +27,12 @@ describe('whenLabel', () => {
 	});
 
 	test('falls back to a weekday and date further out', () => {
-		// Matched loosely on purpose: the separator differs between ICU builds (Bun says
-		// "Sun, 13 Sept", Chromium "Sun 13 Sept"), and the wording is what matters.
+		// Loose: the separator differs between ICU builds (Bun "Sun, 13 Sept", Chromium "Sun 13 Sept").
 		expect(whenLabel(en, 9, '2026-09-13')).toMatch(/Sun.*13 Sept/);
 	});
 });
 
-/*
- * The test process runs in UTC, which hides a label that formats a calendar day in the
- * device's zone: west of Greenwich the day is read as UTC midnight and shown one day early.
- * Bun applies a change to `TZ` at once, so these cases run as a member in California would.
- */
+// UTC hides a day shown one early west of Greenwich; Bun applies `TZ` at once, so these run as in California.
 describe('labels west of Greenwich', () => {
 	let zone: string | undefined;
 	beforeEach(() => {

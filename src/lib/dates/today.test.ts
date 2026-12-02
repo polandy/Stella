@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { dayOfInstant, todayFor, writersDay } from './today';
 
-/*
- * "Today" is the server's calendar day, read off the injected clock. The instants are built
- * with the local-time Date constructor, so each case means the same wall-clock moment in
- * whatever `TZ` the run is pinned to (docs/dev/08 §8.4.2) — the assertion never depends on it.
- */
+// Local-time instants mean the same wall-clock moment in whatever `TZ` the run is pinned to (docs/dev/08 §8.4.2).
 
 const at = (...parts: [number, number, number, number, number]) => ({
 	now: () => new Date(...parts).getTime()

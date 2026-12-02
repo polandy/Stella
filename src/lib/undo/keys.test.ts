@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { removalKey, REMOVAL_KINDS } from './keys';
 
-/*
- * Every deferred removal is identified by one key, built here (docs/dev/02 §2.23). The key is
- * what a list checks to hide a row, so two different things must never produce the same one.
- */
+// A list hides rows by key, so two different things must never share one.
 
 describe('removalKey', () => {
 	it('names the kind and the id, so a row can ask whether it is on its way out', () => {

@@ -106,11 +106,7 @@ describe('dateProblem', () => {
 		expect(dateProblem(parts({ day: '5', month: '3', year: '1987' }))).toBe(null);
 	});
 
-	/*
-	 * The case splitting one control into three introduced: a day and a month with no year is
-	 * not a date, but nothing native complains about it on an optional field — so it would
-	 * submit and be stored as nothing at all.
-	 */
+	// Nothing native objects to a day and month with no year on an optional field, so it would be stored as nothing.
 	it('refuses a half-filled date rather than letting it be posted as blank', () => {
 		expect(dateProblem(parts({ day: '24', month: '12' }))).toBe('incomplete');
 	});

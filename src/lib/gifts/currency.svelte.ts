@@ -2,10 +2,7 @@ import { getContext, setContext } from 'svelte';
 import { useI18n } from '#lib/i18n/context.svelte.js';
 import { valueLabel } from './value.js';
 
-/*
- * The one currency the instance is configured with (`GIFT_CURRENCY`, docs/dev/02 §2.25.16) comes
- * down with the app shell, and every row and field that shows a gift's value reads it from here.
- */
+// The instance's one currency (`GIFT_CURRENCY`, docs/dev/02 §2.25.16), from the app shell.
 
 const CONTEXT_KEY = Symbol('gift-currency');
 

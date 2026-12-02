@@ -1,10 +1,6 @@
 import { segmentMentions } from './mentions';
 
-/*
- * The one-line preview of a body, for the places that list an entry rather than render it
- * (docs/dev/02 §2.20.1). Shared rather than server-only: it is plain string work over the same
- * token grammar the picker and the chip already use.
- */
+// Shared, not server-only: plain string work over the token grammar the picker and chip use.
 
 /** How much of a body a passive reference shows before it is cut. */
 export const SNIPPET_LENGTH = 140;
@@ -30,11 +26,7 @@ function truncate(text: string, limit: number): string {
 	return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…';
 }
 
-/**
- * A body as one short line of plain text, with its @-mention tokens read as the people's
- * current names. `nameOf` is scoped to what the viewer may see; an id it does not know reads
- * as a neutral marker, so a hidden person's name never arrives through a preview.
- */
+/** `nameOf` is scoped to the viewer; an unknown id reads as a neutral marker, so a hidden person's name never arrives through a preview. */
 export function mentionSnippet(
 	body: string,
 	nameOf: (id: string) => string | null,
@@ -59,10 +51,7 @@ function flatten(body: string, nameOf: (id: string) => string | null): string {
 /** How much a cut search snippet shows before the word it was found by, and after it at least. */
 const MATCH_LEAD = 30;
 
-/**
- * One character lowercased and stripped of its accents, the way the FTS index folds a word —
- * kept to one character, so an index into the folded text is an index into the original.
- */
+/** One character at a time, so an index into the folded text is one into the original. */
 function foldChar(ch: string): string {
 	const folded = ch.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 	return folded.length === 1 ? folded : ch;
@@ -80,12 +69,7 @@ function firstMatch(text: string, words: readonly string[]): number {
 	return best;
 }
 
-/**
- * A search hit's body as one line, cut around the first word the query found (docs/dev/02 §2.9).
- * Built here rather than by the index, so a mention reads as the person's name exactly as the
- * chip does — the index only knows the name sits somewhere in the entry. `nameOf` is scoped to
- * the viewer, as for {@link mentionSnippet}; a body matched only by its title shows its start.
- */
+/** Built here so a mention reads as the chip does; `nameOf` scoped to the viewer; a body matched only by its title shows its start (docs/dev/02 §2.9). */
 export function matchSnippet(
 	body: string,
 	nameOf: (id: string) => string | null,

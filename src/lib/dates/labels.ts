@@ -1,13 +1,6 @@
 import type { Translate } from '#lib/i18n/translate.js';
 
-/*
- * How a date reads on screen (docs/dev/02 §2.13.3). Pure and framework-free so the wording is
- * unit-tested rather than eyeballed in a component: an upcoming date is a countdown, not a
- * calendar entry, and a named anniversary says more than a bare count.
- *
- * The words themselves come from the message catalogue and the calendar formatting from
- * `Intl`, both handed in as `DateLanguage` — the viewer's `I18n` satisfies it as it is.
- */
+// Words from the catalogue and formatting from `Intl`, handed in as `DateLanguage` (docs/dev/02 §2.13.3).
 
 /** What these labels need of the viewer's language (docs/dev/02 §2.19). */
 export interface DateLanguage {
@@ -29,8 +22,7 @@ export function whenLabel(lang: DateLanguage, daysUntil: number, date: string): 
 	if (daysUntil === 0) return lang.t('common.today');
 	if (daysUntil === 1) return lang.t('common.tomorrow');
 	if (daysUntil < 7) return lang.t('dates.inDays', { days: daysUntil });
-	// `new Date('YYYY-MM-DD')` is UTC midnight, so it is formatted in UTC too: in the device's
-	// zone it would read one day early west of Greenwich.
+	// UTC midnight is formatted in UTC, or it reads one day early west of Greenwich.
 	return new Date(date).toLocaleDateString(lang.intlLocale, {
 		timeZone: 'UTC',
 		weekday: 'short',
@@ -59,11 +51,7 @@ export function occasionLabel(lang: DateLanguage, occasion: Occasion): string {
 	return occasion.label ?? lang.t('dates.somethingComingUp');
 }
 
-/**
- * The heading over a day's entries — Home's stream, a journal, a person's Activity card — so
- * one day reads one way everywhere: *Today*, *Yesterday*, else the weekday and the date, with
- * the year only for a day of an earlier year. Both days are ISO days in the household's zone.
- */
+/** One day reads one way everywhere: *Today*, *Yesterday*, else weekday and date, the year only for an earlier year; both days in the household's zone. */
 export function dayHeading(lang: DateLanguage, day: string, today: string): string {
 	const daysAgo = Math.round((Date.parse(today) - Date.parse(day)) / DAY_MS);
 	if (daysAgo === 0) return lang.t('home.today');
@@ -108,11 +96,7 @@ function coarseSpan(days: number): Span {
 	return { unit: 'day', amount: days };
 }
 
-/**
- * A span as a point in the past: "3 months ago". Its own set of messages rather than a
- * duration glued to an "ago", because German declines the duration there
- * ("3 Monate" but "vor 3 Monaten").
- */
+/** Its own messages rather than a duration plus "ago", because German declines it ("3 Monate" but "vor 3 Monaten"). */
 function agoLabel(lang: DateLanguage, days: number): string {
 	const span = coarseSpan(days);
 	if (span.unit === 'year') {
@@ -125,10 +109,7 @@ function agoLabel(lang: DateLanguage, days: number): string {
 	return lang.t('dates.ago.days', { days: span.amount });
 }
 
-/**
- * How long ago something was last written about someone, for the People directory: `null`
- * when nothing ever was, so the screen can show a dash rather than a made-up date.
- */
+/** `null` when nothing was ever written, so the screen shows a dash rather than a made-up date. */
 export function sinceLabel(
 	lang: DateLanguage,
 	lastTouchedOn: string | null,
@@ -148,12 +129,7 @@ function dayInZone(atMs: number, timeZone: string): string {
 	return new Date(atMs).toLocaleDateString('en-CA', { timeZone });
 }
 
-/**
- * When an exact moment was, worded as a point in the past — a note's *vor 3 Tagen* — using the
- * same today/yesterday/coarse-unit ladder as `sinceLabel`, but from two timestamps rather than
- * two calendar days, so a note made minutes ago still reads as today in the viewer's own zone
- * rather than the server's.
- */
+/** From two timestamps rather than two days, so a note made minutes ago reads as today in the viewer's zone, not the server's. */
 export function createdLabel(
 	lang: DateLanguage,
 	createdAt: number,

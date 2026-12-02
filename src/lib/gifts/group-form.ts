@@ -52,10 +52,7 @@ export interface ShortcutSources {
 const childrenOf = (edges: readonly ParentEdge[], id: string) =>
 	edges.filter((e) => e.parentId === id).map((e) => e.childId);
 
-/**
- * The anchor's children, the children of each of their parents, their siblings, their homes and
- * circles — each once, none empty, none of only the anchor, none past the most one idea is for.
- */
+/** Each group once, none empty, none of only the anchor, none past the most one idea is for. */
 export function groupShortcuts(from: ShortcutSources): GroupShortcut[] {
 	const { anchor, parentEdges } = from;
 	const parents = parentEdges.filter((e) => e.childId === anchor.id).map((e) => e.parentId);

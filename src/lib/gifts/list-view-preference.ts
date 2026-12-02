@@ -1,7 +1,4 @@
-/*
- * Which way the household's list is read — by person or by occasion — is each member's own habit,
- * kept by this browser (docs/dev/02 §2.25.6). Only the slice of `Storage` it is handed is touched.
- */
+// Each member's own habit, kept by this browser; only the handed `Storage` slice is touched.
 
 export type ListView = 'person' | 'occasion';
 

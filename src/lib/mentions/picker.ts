@@ -1,10 +1,6 @@
 import { mentionKey, type MentionCandidate } from './mentions';
 
-/*
- * Pure helpers behind the @-mention picker in the moment composer (docs/dev/02 §2.22.1). Kept out
- * of the Svelte component so the caret/handle logic is unit-testable: find the handle being
- * typed at the caret, rank candidates for it, and splice the chosen handle back into the text.
- */
+// Out of the component so the caret and handle logic is unit-tested (docs/dev/02 §2.22.1).
 
 /** Max suggestions the picker shows. */
 const PICKER_LIMIT = 5;
@@ -32,10 +28,7 @@ export function handleFor(c: MentionCandidate): string {
 	return '@' + raw.normalize('NFC').replace(/[^\p{L}\p{N}]/gu, '');
 }
 
-/**
- * Whom the picker offers for a moment that already belongs to `anchorId` (docs/dev/02 §2.20.1):
- * everyone else, since naming the anchor would be the entry's own subject, not a mention.
- */
+/** Naming the anchor would be the entry's own subject, not a mention. */
 export function pickableBeside<C extends { id: string }>(
 	candidates: readonly C[],
 	anchorId: string | null
@@ -51,10 +44,7 @@ export interface Suggestions<C extends MentionCandidate> {
 	createsAnother: boolean;
 }
 
-/**
- * Rank people for a query: prefix matches on any name part first, then substring matches,
- * each alphabetically. Offers creation for any typed name, saying when it is somebody's already.
- */
+/** Prefix matches first, then substring, each alphabetically; creation offered for any typed name, saying when it is somebody's already. */
 export function suggest<C extends MentionCandidate>(
 	query: string,
 	candidates: C[],
@@ -108,11 +98,7 @@ export interface ListPlacement {
 	maxHeight: number;
 }
 
-/**
- * Where the list opens so it stays on screen: below the field when it fits, else on whichever
- * side has more room — the phone's composer sheet sits at the bottom, with the keyboard under
- * it — and never taller than that side, scrolling instead.
- */
+/** Below when it fits, else on the roomier side (the phone composer sits at the bottom over the keyboard), never taller than that side. */
 export function listPlacement(
 	space: { above: number; below: number },
 	listHeight: number

@@ -2,10 +2,7 @@ import type { PersonContext } from '../people/context';
 import { tellApart, type Distinction, type Distinguishable } from '../people/namesakes';
 import { createHandleResolver, resolveMentions, type MentionCandidate } from './mentions';
 
-/*
- * A typed `@Thomas` several people answer to, asked about while the text is written (docs/dev/02
- * §2.2.3): the same question the server refuses the text with, asked before saving is offered.
- */
+// Asked while writing, the same question the server refuses the text with (docs/dev/02 §2.2.3).
 
 /** A handle in the text that could be several people, and who each of them is. */
 export interface UnclearHandle<P> {
@@ -13,10 +10,7 @@ export interface UnclearHandle<P> {
 	people: { person: P; line: Distinction | null }[];
 }
 
-/**
- * Every typed handle in `stored` that more than one person on `audience` answers to — the people
- * the text may name — each told apart by the line the pickers show, `contexts` included.
- */
+/** Among `audience`, the people the text may name, each told apart by the pickers' line, `contexts` included. */
 export function unclearHandles<P extends MentionCandidate & Distinguishable>(
 	stored: string,
 	audience: readonly P[],

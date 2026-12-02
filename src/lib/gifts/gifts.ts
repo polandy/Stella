@@ -1,10 +1,7 @@
 import { surpriseFromForm } from '../surprise/surprise';
 import type { GiverView, SingleGiverView } from './giver';
 
-/*
- * The words a gift is made of (docs/dev/02 §2.25). Pure and client-safe, so the form, the command's
- * payload schema and the use-case read one list of states and one list of occasions.
- */
+// Pure and client-safe, so form, command schema and use-case read one list of states and occasions.
 
 /** An idea may be bought, then becomes a given gift; a received one is noted as such from the start. */
 export const GIFT_STATES = ['idea', 'bought', 'given', 'received'] as const;
@@ -38,11 +35,7 @@ export function isOpenGift(state: GiftState): state is 'idea' | 'bought' {
 	return !hasGiftDay(state);
 }
 
-/**
- * The occasions the form offers as chips. Stored as these keys and worded in the reader's
- * language when shown, so a gift noted in German reads *Birthday* to an English reader; any
- * other occasion is stored as typed.
- */
+/** Stored as keys and worded in the reader's language; any other occasion is stored as typed. */
 export const GIFT_OCCASION_PRESETS = ['birthday', 'christmas', 'anniversary'] as const;
 
 /** One of `GIFT_OCCASION_PRESETS`. */
@@ -56,11 +49,7 @@ export function isGiftOccasionPreset(value: string): value is GiftOccasionPreset
 /** The chip that opens a field for an occasion of the member's own wording. */
 export const OTHER_OCCASION = 'other';
 
-/**
- * The occasion a form chose: a preset's key, or the text typed beside *Other*. The chips and
- * the text field are two fields, so the form works without JavaScript too; the action and the
- * outbox's `toCommand` read them the same way through this.
- */
+/** Chips and text are two fields so the form works without JavaScript; the action and `toCommand` both read them through this. */
 export function occasionFromForm(choice: string | null, typed: string | null): string | null {
 	if (choice === OTHER_OCCASION) return (typed ?? '').trim() || null;
 	return choice !== null && isGiftOccasionPreset(choice) ? choice : null;

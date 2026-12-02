@@ -1,12 +1,4 @@
-/*
- * The welcome on start (docs/dev/05 §5.11.4): once per session, the logo's constellation comes
- * together and docks into the logo on the page.
- *
- * It has to run before the app's JavaScript has arrived, so it lives as inline SVG, CSS and
- * script in `src/app.html`, which cannot import anything. This module is the specification
- * that copy follows: the timings, whether a start is welcomed, and where the mark docks.
- * `welcome-overlay.test.ts` reads `app.html` and holds its copy to this one.
- */
+// The welcome (docs/dev/05 §5.11.4) runs inline in `app.html` before the JavaScript; this is the spec it follows, held by `welcome-overlay.test.ts`.
 
 import { MOTION } from '../design/tokens';
 
@@ -16,11 +8,7 @@ export const WELCOME_FLAG = 'stella-welcomed';
 /** What a start shows: the animation, the finished mark standing still, or nothing. */
 export type WelcomeMode = 'animate' | 'still' | 'skip';
 
-/**
- * Whether this start is welcomed. `flag` is the session flag's value (`null` when unset): the
- * browser keeps it for one tab across reloads and the sign-in round trip, which is exactly
- * "once per session".
- */
+/** `flag` is the session flag (`null` when unset), kept per tab across reloads and sign-in: once per session. */
 export function shouldWelcome(flag: string | null, reducedMotion: boolean): WelcomeMode {
 	if (flag !== null) return 'skip';
 	return reducedMotion ? 'still' : 'animate';
@@ -32,10 +20,7 @@ export interface Span {
 	durationMs: number;
 }
 
-/**
- * The build-up, keyed by each part's class in `app.html`: `n-*` a node popping in, `t-*` the
- * thread drawn to that node, `halo` the ripple from the centre, `word` the wordmark rising.
- */
+/** Keyed by class in `app.html`: `n-*` node, `t-*` thread, `halo` ripple, `word` wordmark. */
 export const WELCOME_SEQUENCE = {
 	'n-pink': { delayMs: 0, durationMs: 260 },
 	't-mauve': { delayMs: 170, durationMs: 300 },
@@ -50,10 +35,7 @@ export const WELCOME_SEQUENCE = {
 	halo: { delayMs: 700, durationMs: 520 }
 } as const satisfies Record<string, Span>;
 
-/**
- * The exit, from `startMs` on: the mark docks into the page's logo while the wordmark and the
- * backdrop fade — or, with no logo to dock into, the whole overlay fades in place.
- */
+/** From `startMs`: the mark docks into the page's logo while wordmark and backdrop fade, or with no logo the overlay fades in place. */
 export const WELCOME_EXIT = {
 	startMs: 1100,
 	dockMs: 320,
@@ -85,11 +67,7 @@ export interface DockMove {
 	scale: number;
 }
 
-/**
- * Where the mark docks: onto the first of the page's logos that is laid out and on screen —
- * a breakpoint's `display: none` measures as an empty box. `null` when there is none, or the
- * mark itself cannot be measured: the overlay then fades in place.
- */
+/** The first logo laid out and on screen (`display: none` measures empty); `null` when none or the mark cannot be measured, and the overlay fades in place. */
 export function dockMove(
 	mark: Box,
 	logos: readonly Box[],

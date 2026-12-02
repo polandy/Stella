@@ -38,10 +38,7 @@ export interface OverviewOccasion {
 const rank = (gift: OverviewGift): number =>
 	gift.state === 'bought' ? 2 : isAssigned(gift.giver) ? 0 : 1;
 
-/**
- * The planned gifts by day, soonest first. Gifts without an occasion come last and only when
- * somebody gives them or they are done; a free undated idea stays on the by-person list.
- */
+/** Soonest first; gifts without an occasion come last and only when someone gives them or they are done. */
 export function occasionOverview(gifts: readonly OverviewGift[]): OverviewOccasion[] {
 	const days = new Map<string | null, OverviewGift[]>();
 	for (const gift of gifts) {

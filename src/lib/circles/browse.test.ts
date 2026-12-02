@@ -11,12 +11,6 @@ import {
 /** English wording, as the page passes it in an English session. */
 const labels: KindLabels = { all: 'All', kind: (kind) => kind };
 
-/*
- * Finding a circle among many (docs/dev/02 §2.4.2): what a typed query matches and what the kind
- * chips offer. Pure and client-safe, because the page filters as you type without a round
- * trip — the rule has to run in the browser as well as on the server render.
- */
-
 const circles: BrowsableCircle[] = [
 	{ id: 'c1', name: 'Kegelclub Bühl', kind: 'club', description: 'Thursdays, since 1998' },
 	{ id: 'c2', name: 'Klasse 1B', kind: 'school', description: 'Spitalacker, 2024/25' },

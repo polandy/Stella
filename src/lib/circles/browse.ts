@@ -1,8 +1,4 @@
-/*
- * Browsing circles (docs/dev/02 §2.4.2): a typed query over name and description, plus one chip per
- * kind that is actually there. Pure and client-safe — a household has few enough circles that
- * the page filters what it already has instead of asking the server on every keystroke.
- */
+// Client-safe: a household has few circles, so the page filters what it has on every keystroke.
 
 /** What browsing needs of a circle; the page's own type carries more. */
 export interface BrowsableCircle {
@@ -57,14 +53,7 @@ export function filterCircles<T extends BrowsableCircle>(
 	);
 }
 
-/**
- * One chip per kind present in what the query left, counted so no chip leads to an empty
- * page, and *All* first with the total. Kinds are listed alphabetically: the set is small and
- * a stable order matters more than frequency, which would make the row jump as you type.
- *
- * The wording comes from the caller (`labels`), which keeps this module language-free while
- * the chips still read in the viewer's language (docs/dev/02 §2.19).
- */
+/** Counted so no chip leads to an empty page; alphabetical so the row does not jump as you type; wording from the caller. */
 export function kindChips(
 	circles: BrowsableCircle[],
 	query: string,
@@ -80,10 +69,7 @@ export function kindChips(
 	];
 }
 
-/**
- * The kind actually in force: the chosen one while the chips still offer it, otherwise *All*.
- * A kind the query has filtered away would leave the page empty with no chip pressed.
- */
+/** A kind the query filtered away falls back to *All*, or the page would be empty with no chip pressed. */
 export function activeKind(chips: KindChip[], chosen: string): string {
 	return chips.some((chip) => chip.kind === chosen) ? chosen : ALL_KINDS;
 }

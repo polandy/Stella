@@ -8,12 +8,7 @@ import {
 } from './pending-removals';
 import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-/*
- * The app shell owns one removals store per tab and hands it down through context, so a
- * list can hide a pending item and the toast region can offer Undo without either knowing
- * the other. Context rather than a module singleton: on the server a module is shared by
- * every request, and a removal must never leak between them.
- */
+// One store per tab via context, not a module singleton: on the server a module is shared by every request, and a removal must never leak.
 
 const CONTEXT_KEY = Symbol('pending-removals');
 
@@ -29,10 +24,7 @@ export interface Removals {
 	isPending(key: string): boolean;
 	/** Returns the notice's id (`RemovalsSnapshot.notices`). */
 	notify(text: string, takeBack?: () => void, action?: NoticeAction): number;
-	/**
-	 * Moves focus to the *Undo* of the undoable notice `noticeId`, once the region has rendered
-	 * it; false when that notice is gone or has no Undo.
-	 */
+	/** Focus the *Undo* of `noticeId` once rendered; false when the notice is gone or has no Undo. */
 	focusNoticeUndo(noticeId: number): boolean;
 	/** A message with a link to what it announces — *Lena Köhler added · Open*. */
 	notifyWithLink(text: string, link: NoticeLink, windowMs?: number): void;
@@ -45,10 +37,7 @@ export interface Removals {
 	release(): void;
 }
 
-/**
- * Creates the store for this tab and puts it in context. Call once, from the app shell —
- * which is inside the root layout, so the toast's wording comes from the viewer's language.
- */
+/** Call once, from the app shell inside the root layout, so the toast speaks the viewer's language. */
 export function provideRemovals(): Removals {
 	const t = useTranslate();
 	const store = createPendingRemovals({

@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { waitingPreference, type PreferenceStorage } from './waiting-preference';
 
-/*
- * Whether the household's list shows the ideas still waiting is each member's own habit, kept by
- * this browser (docs/dev/02 §2.25.8). A map stands in for `localStorage`.
- */
-
 function memoryStorage(): PreferenceStorage {
 	const entries = new Map<string, string>();
 	return {

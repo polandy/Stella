@@ -1,7 +1,4 @@
-/*
- * What a gift was worth (docs/dev/02 §2.25.16): a whole number, no decimals, in the one currency
- * the instance is configured with. Pure, so the form, the command and the row read it alike.
- */
+// A whole number, no decimals, in the instance's one currency (docs/dev/02 §2.25.16).
 
 /** Nine digits: far past any gift, and safe in a SQLite integer and a JSON number. */
 export const MAX_VALUE = 999_999_999;
