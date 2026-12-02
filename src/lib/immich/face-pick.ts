@@ -1,15 +1,6 @@
-/*
- * What a tap on a face in *Find in Immich* does (docs/dev/02 §2.24.2). One Immich person is one
- * contact, so a face someone else holds is never linked again from here; but when the member sees
- * who holds it, their photos are worth looking through — a group photo may hold the person the
- * picker is for, unlinked in Immich or nameless there — and one of them can become this person's
- * picture (§2.24.6). Pure, so the rule is tested without the dialog.
- */
+// One Immich person is one contact, so a held face is never linked again; if the holder is seen, their photos open instead (docs/dev/02 §2.24.2).
 
-/**
- * Who holds a face, as the faces route says it: the contact and their name when the member sees
- * them, neither when not — then only that somebody does.
- */
+/** Who holds a face: contact and name when the member sees them, neither when not. */
 export type FaceHolder = { contactId: string; name: string } | { contactId: null; name: null };
 
 export type FaceChoice =

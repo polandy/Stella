@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { faceChoice } from './face-pick';
 
-/*
- * What a tap on a face in *Find in Immich* does (docs/dev/02 §2.24.2): a free face links, a face held
- * by someone the member sees opens that person's photos, and one held out of the member's reach
- * does nothing at all.
- */
+// A free face links, one held by someone seen opens their photos, one held out of reach does nothing.
 
 describe('faceChoice', () => {
 	it('links a face nobody holds', () => {

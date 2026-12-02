@@ -1,8 +1,4 @@
-/*
- * The whole Immich library as the photo picker beside an upload browses it (docs/dev/02 §2.24.9), as
- * the browser receives it from `/immich/library`. Shared by the server, which builds it, and the
- * picker, which shows it.
- */
+// The Immich library as `/immich/library` sends it to the picker (docs/dev/02 §2.24.9).
 
 /** One photo the picker offers. */
 export interface LibraryPhoto {
@@ -57,10 +53,7 @@ export interface LibraryMonth {
 	count: number;
 }
 
-/**
- * The timeline's months for the years overview, newest first, as `/immich/library/months` answers;
- * `forbidden` when the key lacks `timeline.read` — the picker then shows days only.
- */
+/** Months newest first; `forbidden` without `timeline.read`, and the picker then shows days only. */
 export type LibraryMonths =
 	{ state: 'months'; months: LibraryMonth[] } | { state: 'forbidden' } | { state: 'unreachable' };
 
@@ -77,17 +70,11 @@ export interface LibraryAlbum {
 	coverUrl: string | null;
 }
 
-/**
- * The albums for the picker's album list, last photo first, as `/immich/library/albums` answers;
- * `forbidden` when the key lacks `album.read` — the picker then shows the timeline only.
- */
+/** Albums, last photo first; `forbidden` without `album.read`, and the picker then shows the timeline only. */
 export type LibraryAlbums =
 	{ state: 'albums'; albums: LibraryAlbum[] } | { state: 'forbidden' } | { state: 'unreachable' };
 
-/**
- * An Immich photo on a journal entry, kept as a reference (docs/dev/02 §2.20, docs/dev/04 ADR-132): both
- * URLs signed for the reader's household, or null when Immich is not on the instance any more.
- */
+/** An Immich photo on an entry, kept as a reference (docs/dev/04 ADR-132): URLs signed for the household, or null when Immich is gone. */
 export interface EntryImmichPhoto {
 	/** Immich's id for the photo, which keys it on the entry. */
 	assetId: string;

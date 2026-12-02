@@ -1,9 +1,6 @@
 import type { LibraryLevel } from './library-nav';
 
-/*
- * How the photo picker names the timeline in the reader's locale (docs/dev/02 §2.24.9). Dates are
- * on the camera's clock, so they are read as UTC and never moved into the device's zone.
- */
+// Dates are on the camera's clock, so they are read as UTC and never moved into the device's zone.
 
 const dateOf = (day: string) => new Date(`${day}T00:00:00Z`);
 
@@ -30,10 +27,7 @@ export const monthAndYear = (month: string, locale: string): string =>
 export const shortDate = (takenAt: string, locale: string): string =>
 	format(takenAt.slice(0, 10), locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
-/**
- * When an album's photos were taken, as briefly as its first and last day allow: *Jul 2026*,
- * *Feb – Mar 2025*, *2019–2026*.
- */
+/** An album's date span as briefly as its first and last day allow: *Jul 2026*, *Feb – Mar 2025*, *2019–2026*. */
 export function albumRange(from: string, to: string, locale: string): string {
 	const month = (day: string, year: boolean) =>
 		format(day, locale, { month: 'short', ...(year ? { year: 'numeric' } : {}) });
@@ -42,10 +36,7 @@ export function albumRange(from: string, to: string, locale: string): string {
 	return `${from.slice(0, 4)}–${to.slice(0, 4)}`;
 }
 
-/**
- * What a crumb of the trail says; `allYears` and `allAlbums` are the tops', already translated.
- * Without the overview the month is the top, so it names its year too.
- */
+/** A crumb's label; without the overview the month is the top, so it names its year too. */
 export function crumbLabel(
 	at: LibraryLevel,
 	locale: string,

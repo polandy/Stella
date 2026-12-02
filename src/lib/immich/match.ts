@@ -1,15 +1,4 @@
-/*
- * Which Immich person a contact probably is, by name (docs/dev/02 §2.24.7). Pure: the
- * *Find your people* list (docs/dev/02 §2.24.7) reads the household's contacts and Immich's named
- * people through the access layer and the gateway, and this decides what to propose.
- *
- * A name agreeing is a hint, not a proof — the face settles it. So the rules only decide how
- * sure the list may sound: a full name that agrees is *likely*, and gets a one-tap Link; a
- * nickname or a first name alone is a *maybe*, as is one half of a double last name, and so is
- * anything ambiguous — two faces with the
- * same name, or one face that two people in Stella share a name with. A maybe never links
- * without a member picking the face.
- */
+// A name is a hint, the face settles it: a full name is *likely* with a one-tap Link, anything partial or ambiguous is a *maybe* that never links without a member picking the face.
 
 /** What matching reads of a contact. */
 export interface MatchableContact {
@@ -36,11 +25,7 @@ export interface MatchCandidate {
 	strength: MatchStrength;
 }
 
-/**
- * One row of the list: a contact and the faces proposed for them. `likely` only when there is
- * exactly one, it is a likely match, and no other contact is a likely match for it — the rows
- * *Link all likely* may take without asking.
- */
+/** `likely` only with exactly one face, a likely match, that no other contact likely matches: what *Link all likely* takes unasked. */
 export interface ImmichMatch {
 	contactId: string;
 	kind: MatchStrength;
@@ -54,10 +39,7 @@ export interface MatchInput {
 	linkedContactIds: ReadonlySet<string>;
 	/** Immich people already linked to someone, whether or not the viewer sees them. */
 	linkedPersonIds: ReadonlySet<string>;
-	/**
-	 * Pairs a member said are not the same person. Never proposed again — but the face stays free
-	 * for anyone else, and the contact for any other face.
-	 */
+	/** Never proposed again, but the face stays free for others and the contact for other faces. */
 	ignoredPairs: readonly { contactId: string; personId: string }[];
 }
 
@@ -72,13 +54,7 @@ const UNDECOMPOSED: Record<string, string> = {
 	þ: 'th'
 };
 
-/**
- * A name folded onto one spelling: case, accents and the German transliteration go, so that
- * `Müller`, `Mueller` and `muller` agree. The transliterated pairs (`ae`, `oe`, `ue`) are folded
- * onto their plain vowel on *both* sides, which also merges some names that merely contain them
- * ("Raphael" and "Raphal") — harmless for a list that only proposes. Anything that is not a
- * letter or a digit separates words.
- */
+/** Folds case, accents and German transliteration on both sides so `Müller` and `Mueller` agree; the over-merging is harmless for a proposal list. */
 export function foldName(name: string): string {
 	return name
 		.toLowerCase()
@@ -112,8 +88,7 @@ function namesOf(contact: MatchableContact) {
 	const single = new Set(
 		[first, nick, isOneWord(shown) ? shown : ''].filter((name) => name !== '')
 	);
-	// A double last name is often only half there on the other side: Stella's "Sandra
-	// Brunner-Keller" is "Sandra Brunner" in Immich. One half with the first name is a maybe.
+	// Immich often has only half a double last name; one half with the first name is a maybe.
 	const halves = last.includes(' ') ? last.split(' ') : [];
 	const partial = new Set(
 		[first, nick]
@@ -152,8 +127,7 @@ export function matchImmichPeople(input: MatchInput): ImmichMatch[] {
 		const names = namesOf(contact);
 		const candidates: (MatchCandidate & { name: string })[] = [];
 		for (const p of people) {
-			// Dropped before anything is weighed: an ignored likely match leaves room for the
-			// contact's maybes, and stops making the face a doubt for anyone else.
+			// Dropped first, so an ignored likely match frees the contact's maybes and stops being a doubt for others.
 			if (ignored.has(pairKey(contact.id, p.id))) continue;
 			const strength = strengthOf(names, p.folded);
 			if (strength) candidates.push({ personId: p.id, strength, name: p.name });
@@ -161,8 +135,7 @@ export function matchImmichPeople(input: MatchInput): ImmichMatch[] {
 		return { contact, candidates };
 	});
 
-	// How many contacts each face is the likely match of. A face somebody's full name agrees with
-	// is theirs to confirm, not a first-name guess for anyone else; one shared by two is a doubt.
+	// A face someone's full name agrees with is theirs to confirm; shared by two it is a doubt.
 	const likelyFor = new Map<string, number>();
 	for (const { candidates } of found)
 		for (const c of candidates)
@@ -195,11 +168,7 @@ export function matchImmichPeople(input: MatchInput): ImmichMatch[] {
 	return rows.map(({ contactId, kind, candidates }) => ({ contactId, kind, candidates }));
 }
 
-/**
- * The face a person's row offers for one tap, or null: only a `likely` row has one — a maybe
- * asks, so it stays in the settings list (docs/dev/02 §2.24.7). Read off the whole list's rows, so
- * a face two people share a full name with is a doubt here as it is there.
- */
+/** The one-tap face for a person, or null: only `likely` rows; read off the whole list so shared full names stay a doubt. */
 export function likelyMatchFor(rows: readonly ImmichMatch[], contactId: string): string | null {
 	const row = rows.find((match) => match.contactId === contactId);
 	return row?.kind === 'likely' ? row.candidates[0].personId : null;

@@ -1,9 +1,4 @@
-/*
- * Where the browser asks for an image from Immich: Stella's own signed proxy, which fetches it
- * with the key the browser never sees (docs/dev/02 §2.24.4, docs/dev/04 ADR-101). The one place
- * this URL is spelled; the route lives at `src/routes/media/immich/[token]`, and the token is
- * issued by `src/lib/server/domain/immich/signed-media.ts`.
- */
+// Images come through Stella's signed proxy, which holds the key the browser never sees (docs/dev/04 ADR-101); the one place this URL is spelled.
 
 /** The path every image from Immich is served under; the service worker never keeps one. */
 export const IMMICH_MEDIA_PATH = '/media/immich';

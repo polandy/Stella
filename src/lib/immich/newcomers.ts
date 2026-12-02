@@ -1,17 +1,7 @@
 import { splitTypedName } from '../people/new-person';
 import { foldName, type MatchableImmichPerson } from './match';
 
-/*
- * *New from Immich* — the other way round from *Find your people* (docs/dev/02 §2.24.7): the
- * people Immich knows by name who have no Stella person yet,
- * so a member can add them. Pure: the use-case reads Immich, the links and the ignores, and this
- * decides who is new, in which order, and what name a new person starts with.
- *
- * "No Stella person yet" means nobody holds the face — not even someone the member cannot see,
- * whose link takes the face all the same (docs/dev/04 ADR-096) — and *Find your people* proposes it for
- * nobody: a face whose name agrees with somebody's is theirs to confirm there, and offering it
- * here as well would put one person in both tabs.
- */
+// Named Immich faces nobody holds (even someone unseen, docs/dev/04 ADR-096) and *Find your people* proposes for nobody, so no person shows in both tabs.
 
 export interface NewcomerInput {
 	people: readonly MatchableImmichPerson[];
@@ -31,11 +21,7 @@ export interface ImmichNewcomer {
 
 const tidy = (name: string) => name.trim().replace(/\s+/g, ' ');
 
-/**
- * The faces to offer, in the order Immich listed them (which puts the most photographed first,
- * but only roughly — `mostPhotosFirst` settles it once the counts are in). Two faces of one name
- * stay two rows.
- */
+/** In Immich's rough most-photographed order until `mostPhotosFirst` settles it; two faces of one name stay two rows. */
 export function immichNewcomers(input: NewcomerInput): ImmichNewcomer[] {
 	return input.people
 		.filter(
@@ -49,11 +35,7 @@ export function immichNewcomers(input: NewcomerInput): ImmichNewcomer[] {
 		.filter((p) => p.name !== '');
 }
 
-/**
- * The rows with the most photos first: the people who matter most in the library come up first.
- * A face Immich would not count goes last; a tie is ordered by name, then by id, so the list
- * never reshuffles between two visits that saw the same library.
- */
+/** Most photos first, uncounted faces last, ties by name then id, so the list never reshuffles. */
 export function mostPhotosFirst<
 	T extends { personId: string; name: string; photoCount: number | null }
 >(rows: readonly T[]): T[] {
@@ -66,12 +48,7 @@ export function mostPhotosFirst<
 	);
 }
 
-/**
- * Words for a relative that people put in front of a name when they name a face — *Opa
- * Manfred*, *Aunt Rose*. They say who the person is to the family, which is what a nickname is
- * for in Stella (docs/dev/02 §2.2), not part of their name. Compared folded, so case and accents do
- * not matter.
- */
+/** Kin words before a name (*Opa Manfred*) say who someone is to the family, so they become the nickname (docs/dev/02 §2.2). */
 const KIN_WORDS = new Set(
 	[
 		// German, and the Swiss forms a family uses
@@ -136,12 +113,7 @@ export interface NameFromImmich {
 	nickname: string;
 }
 
-/**
- * The name a person added from Immich starts with. The first word is the first name and the rest
- * the last name, as when a name is typed into a picker (docs/dev/02 §2.2.2) — `van der Berg` stays one
- * last name. A leading kin word becomes the nickname (*Opa Manfred*: Manfred, called Opa), unless
- * it is all there is; a trailing initial is dropped, since *B.* is not anybody's last name.
- */
+/** First word is the first name, the rest the last (`van der Berg` stays one); a leading kin word becomes the nickname unless alone; a trailing initial is dropped. */
 export function newPersonFromImmichName(name: string): NameFromImmich {
 	let words = tidy(name).split(' ').filter(Boolean);
 	let nickname = '';
