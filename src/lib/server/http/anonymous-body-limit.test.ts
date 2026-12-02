@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import { ANONYMOUS_BODY_LIMIT_BYTES, judgeAnonymousBody } from './anonymous-body-limit';
+import {
+	ANONYMOUS_BODY_LIMIT_BYTES,
+	anonymousBodyRefusal,
+	judgeAnonymousBody
+} from './anonymous-body-limit';
 
 const post = (contentLength: string | null, chunked = false) =>
 	judgeAnonymousBody({ method: 'POST', contentLength, chunked });
@@ -25,5 +29,28 @@ describe('judgeAnonymousBody', () => {
 		expect(judgeAnonymousBody({ method: 'GET', contentLength: '999999', chunked: false })).toBe(
 			'ok'
 		);
+	});
+});
+
+describe('anonymousBodyRefusal', () => {
+	const request = (headers: Record<string, string>) =>
+		new Request('http://localhost/login', { method: 'POST', headers, body: 'x' });
+
+	it('answers 413 for an oversized anonymous body and 411 for a chunked one', () => {
+		const big = String(ANONYMOUS_BODY_LIMIT_BYTES + 1);
+		expect(anonymousBodyRefusal(false, request({ 'content-length': big }))?.status).toBe(413);
+		expect(anonymousBodyRefusal(false, request({ 'transfer-encoding': 'chunked' }))?.status).toBe(
+			411
+		);
+	});
+
+	it('lets a small anonymous form through', () => {
+		expect(anonymousBodyRefusal(false, request({ 'content-length': '200' }))).toBeNull();
+	});
+
+	it('never holds a signed-in request (cookie or bearer token) to the small cap', () => {
+		const big = String(ANONYMOUS_BODY_LIMIT_BYTES * 100);
+		expect(anonymousBodyRefusal(true, request({ 'content-length': big }))).toBeNull();
+		expect(anonymousBodyRefusal(true, request({ 'transfer-encoding': 'chunked' }))).toBeNull();
 	});
 });

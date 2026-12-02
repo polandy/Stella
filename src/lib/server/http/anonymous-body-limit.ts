@@ -18,3 +18,15 @@ export function judgeAnonymousBody(request: {
 	if (!Number.isInteger(length) || length < 0) return 'length-required';
 	return length > ANONYMOUS_BODY_LIMIT_BYTES ? 'too-large' : 'ok';
 }
+
+/** The refusal for a request that carries no session and an unacceptable body, or null when it may go on; a signed-in request (cookie or bearer) is never held to the small cap. */
+export function anonymousBodyRefusal(signedIn: boolean, request: Request): Response | null {
+	if (signedIn) return null;
+	const verdict = judgeAnonymousBody({
+		method: request.method,
+		contentLength: request.headers.get('content-length'),
+		chunked: request.headers.has('transfer-encoding')
+	});
+	if (verdict === 'ok') return null;
+	return new Response(null, { status: verdict === 'too-large' ? 413 : 411 });
+}
