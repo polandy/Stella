@@ -56,7 +56,7 @@ export function closesLoop(
 	return false;
 }
 
-/** Checks the move under `parentId` (null: on its own) without writing; the parent the viewer already sees is no move, which keeps a shared circle under a private parent. */
+/** Checks the move under `parentId` (null: on its own) without writing: throws CircleGoneError, CircleParentGoneError or CircleLoopError; the parent the viewer already sees is no move, which keeps a shared circle under a private parent. */
 export async function planCircleMove(
 	deps: Omit<CircleNestingDeps, 'clock'>,
 	viewer: Viewer,
