@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { countLabel, summariseRestore, tableLabel } from './labels';
 
-/*
- * The words the restore report is read in (docs/dev/02 §2.15) — the report comes back keyed by
- * table name, and nobody reads "journal_entry: 4". The real catalogues are used, so a
- * wording change has to be made in both languages at once.
- */
+// The real catalogues, so a wording change is made in both languages at once.
 
 const en = createTranslator('en');
 const de = createTranslator('de');

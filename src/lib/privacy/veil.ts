@@ -1,11 +1,4 @@
-/*
- * The private-entry veil (docs/dev/02 §2.10.1): the title, text and picture of a member's own
- * private entries stay blurred on their screen until they ask for them, so a glance over the
- * shoulder shows *that* something private is there, never *what*. It guards the screen, not the
- * data: the access layer already keeps everyone else out.
- *
- * Pure: the state is a value, every step returns a new one, and "now" is handed in.
- */
+// A glance over the shoulder shows *that* something private is there, never *what*; it guards the screen, the access layer the data (docs/dev/02 §2.10.1).
 
 /** How long one reveal of everything lasts. */
 export const WINDOW_MS = 5 * 60_000;
@@ -62,10 +55,7 @@ export function lockAll(): VeilState {
 	return LOCKED;
 }
 
-/**
- * What a reveal takes: with device unlock set up here, the device's own check first, and then
- * everything is shown for the window; without it a tap is enough.
- */
+/** With device unlock set up here its check first, then everything shows for the window; without it a tap. */
 export function revealPath(unlock: UnlockStatus): 'verify' | 'tap' {
 	return unlock === 'set-up' ? 'verify' : 'tap';
 }
@@ -105,11 +95,7 @@ function textOf(html: string): string {
 		.trim();
 }
 
-/**
- * Stand-in text the length and shape of the real one, every word kept as long, none of it
- * kept. Blurred it looks like the entry; and since the real words are not on the page while
- * veiled, the browser's find-in-page cannot land on them.
- */
+/** Same length and shape, none of the words, so blurred it looks like the entry and find-in-page cannot land on the real text. */
 export function placeholderFor(text: string | null | undefined): string {
 	if (!text) return '';
 	let next = 0;

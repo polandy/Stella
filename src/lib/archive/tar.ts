@@ -1,16 +1,7 @@
-// Relative rather than `#lib`: the e2e suite builds archives with this writer (`e2e/seed.ts`),
-// and Playwright's runner does not know SvelteKit's aliases.
+// Relative, not `#lib`: `e2e/seed.ts` builds archives with this, and Playwright does not know SvelteKit's aliases.
 import { TranslatableError } from '../i18n/translatable';
 import { phrase, type Phrase } from '../i18n/phrase';
-/*
- * A minimal ustar (POSIX tar) writer and reader for the household archive (docs/dev/02 §2.15).
- *
- * Hand-written rather than pulled in: the format is one 512-byte header per file and the
- * project prefers a Bun/Web API or a few lines of its own over a dependency (docs/dev/08 §8.8).
- * Only what an archive needs is here — regular files, no symlinks, no long names. Writing is a
- * pure function over bytes, so the export route can stream entry after entry without ever
- * holding the whole archive; reading takes the uploaded bytes apart in one go.
- */
+// Hand-written over a dependency (docs/dev/08 §8.8): regular files only, no symlinks or long names; writing streams entry by entry.
 
 /** Every tar structure is a whole number of these. */
 export const TAR_BLOCK = 512;
@@ -18,8 +9,7 @@ export const TAR_BLOCK = 512;
 /** ustar keeps the file name in 100 bytes; nothing in an export comes near it. */
 const MAX_NAME_LENGTH = 100;
 
-/** A name the format cannot carry. Thrown rather than truncated: a silently renamed file in a
- * backup is worse than a failed export. */
+/** Thrown rather than truncated: a silently renamed file in a backup is worse than a failed export. */
 export class TarNameTooLongError extends Error {
 	constructor(name: string) {
 		super(`"${name}" is longer than the ${MAX_NAME_LENGTH} bytes a tar name can hold.`);
@@ -34,10 +24,7 @@ function writeText(block: Uint8Array, offset: number, text: string): void {
 	block.set(encoder.encode(text), offset);
 }
 
-/**
- * An octal field: `width - 1` digits, zero-padded, then the NUL terminator ustar expects.
- * Sizes and times are the only numbers an export writes, and both fit.
- */
+/** `width - 1` zero-padded digits and a NUL; sizes and times are the only numbers written, and both fit. */
 function writeOctal(block: Uint8Array, offset: number, value: number, width: number): void {
 	writeText(block, offset, value.toString(8).padStart(width - 1, '0'));
 }
@@ -49,11 +36,7 @@ const SIZE_OFFSET = 124;
 const SIZE_WIDTH = 12;
 const TYPEFLAG_OFFSET = 156;
 
-/**
- * The header's own checksum: the sum of its bytes with the checksum field itself read as
- * spaces. Both directions use it — the writer stores it, the reader holds the header against
- * it — so it lives here once.
- */
+/** The checksum field read as spaces; writer and reader both use it. */
 function checksumOf(block: Uint8Array): number {
 	let sum = 0;
 	for (let at = 0; at < TAR_BLOCK; at++) {
@@ -148,17 +131,7 @@ function isZeroBlock(block: Uint8Array): boolean {
 const REGULAR_TYPEFLAGS = ['0', '\0'];
 const DIRECTORY_TYPEFLAG = '5';
 
-/**
- * The files in an archive, in the order they were written.
- *
- * Deliberately strict about what it accepts and lenient about what an ordinary `tar` adds:
- * every header is held against its own checksum and an archive that stops mid-file is refused
- * — a restore reading half a photo, or a header it guessed at, is worse than one that fails —
- * while directory entries and the `./` prefixes `tar` writes when a folder is repacked are
- * accepted, because the household may well hand back an archive it unpacked and packed again.
- * Anything else (long-name and pax extensions, symlinks) is refused rather than skipped: those
- * entries change the meaning of the entry after them, so skipping one corrupts a name silently.
- */
+/** Strict on checksum and truncation, lenient on directories and `./` prefixes from a repack; pax, long names and symlinks refused, as skipping one corrupts the next name. */
 export function readTar(archive: Uint8Array): TarEntry[] {
 	if (archive.length < TAR_BLOCK) throw new TarFormatError(phrase('archive.error.notATar'));
 
@@ -183,8 +156,7 @@ export function readTar(archive: Uint8Array): TarEntry[] {
 		}
 
 		if (REGULAR_TYPEFLAGS.includes(typeflag)) {
-			// Sliced to the size field, not to the block boundary: the padding after a file is
-			// not part of it.
+			// Sliced to the size field, not the block: the padding is not part of the file.
 			entries.push({ name, bytes: archive.slice(at, at + size) });
 		} else if (typeflag !== DIRECTORY_TYPEFLAG) {
 			throw new TarFormatError(phrase('archive.error.unsupportedEntry', { name, typeflag }));

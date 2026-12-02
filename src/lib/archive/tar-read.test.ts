@@ -4,16 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TAR_BLOCK, TarFormatError, readTar, tarEntry, tarTrailer } from './tar';
 
-/*
- * Reading an archive back (docs/dev/02 §2.15). The writer's counterpart: a restore starts by
- * taking a `.tar` apart, and the household may well hand back an archive that `tar` itself
- * repacked rather than the exact bytes Stella wrote.
- *
- * The cases that matter are the ones a hand-written parser gets wrong: the padding between
- * entries, an archive that stops in the middle, and a header whose checksum does not hold.
- * The last case here does what the writer's spec does in reverse — it reads what the system's
- * own `tar` produced.
- */
+// The cases a hand-written parser gets wrong (padding, truncation, checksum), and an archive the system's own `tar` repacked.
 
 const utf8 = new TextEncoder();
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
@@ -46,8 +37,7 @@ describe('readTar', () => {
 	});
 
 	it('does not hand back the padding as part of a file', () => {
-		// Three bytes in a 512-byte block: a reader that trusts the block boundary instead of
-		// the size field returns 509 zeroes too, and every restored photo is corrupt.
+		// A reader trusting the block boundary over the size field returns 509 zeroes too, and every restored photo is corrupt.
 		const [entry] = readTar(archive([{ name: 'small.bin', bytes: new Uint8Array([9, 9, 9]) }]));
 		expect(entry.bytes.length).toBe(3);
 	});

@@ -10,10 +10,7 @@ import {
 	type HintInput
 } from './unlock-hint';
 
-/*
- * The device-unlock hint (docs/dev/02 §2.10.1): when Home offers it. The day is passed in, so
- * the week a *Later* waits is read off the argument, never the clock.
- */
+// The day is passed in, so the week a *Later* waits is read off the argument, never the clock.
 
 const ready: HintInput = {
 	blurOn: true,

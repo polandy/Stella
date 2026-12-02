@@ -1,9 +1,6 @@
 import type { SelectablePerson } from '../people/select';
 
-/*
- * The people a moment is about as a page draws them (docs/dev/02 §2.20.3): names and faces, the
- * anchor first. Client-safe, so the timeline, the journal page and the editor read one shape.
- */
+// Anchor first; client-safe so timeline, journal page and editor read one shape (docs/dev/02 §2.20.3).
 
 /** A subject the reader may see, with what draws them. */
 export interface SubjectFace {
@@ -47,10 +44,7 @@ export interface SubjectCandidate {
 	avatarPhotoId: string | null;
 }
 
-/**
- * Whom a moment's people field offers: its subjects, then the candidates the moment's audience
- * may see — for a shared moment only people the household sees (ADR-131).
- */
+/** Its subjects, then candidates the audience may see; a shared moment only people the household sees (ADR-131). */
 export function subjectPool(
 	subjects: readonly SubjectFace[],
 	candidates: readonly SubjectCandidate[],

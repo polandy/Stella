@@ -16,14 +16,7 @@ import {
 	type VeilState
 } from './veil';
 
-/*
- * The veil's state for this tab (docs/dev/02 §2.10.1), handed down through context: which entries
- * a tap showed, the window that shows everything, and which veiled entries the page holds, so
- * the header lock can count them. An adapter: the rules are `veil.ts`.
- *
- * Context, not a module singleton: on the server a module is shared by every request. The
- * window lives in memory only; a reload starts blurred.
- */
+// Context, not a module singleton, as on the server a module is shared by every request; the window lives in memory only, a reload starts blurred.
 
 const CONTEXT_KEY = Symbol('privacy-veil');
 
@@ -54,10 +47,7 @@ export interface Veil {
 	leftPage(): void;
 }
 
-/**
- * Creates the veil for this tab and puts it in context. Call once, from the app shell. Stella
- * going to the background locks everything at once, whatever was shown.
- */
+/** Call once, from the app shell; Stella going to the background locks everything at once. */
 export function provideVeil(options: {
 	enabled: () => boolean;
 	device: DeviceUnlock;
@@ -135,8 +125,7 @@ export function provideVeil(options: {
 		get holdsAny() {
 			return onScreen.size > 0;
 		},
-		// Called from a veil's effect: reading the map there would make that effect depend on
-		// it, and its own write would run it again, for ever.
+		// Called from a veil's effect: reading the map there would make the effect depend on its own write and run for ever.
 		register(id) {
 			untrack(() => onScreen.set(id, (onScreen.get(id) ?? 0) + 1));
 			return () =>

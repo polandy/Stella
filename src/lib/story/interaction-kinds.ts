@@ -1,8 +1,4 @@
-/*
- * Interaction kinds (docs/dev/02 §2.6) and how each reads on screen. Pure and framework-free so
- * the domain can validate against the same list the timeline renders — one table, no drift.
- * Accents follow docs/dev/05 §5.6: a fixed hue per kind, consistent across timeline and stream.
- */
+// One table for the domain's validation and the timeline (docs/dev/02 §2.6); a fixed hue per kind (docs/dev/05 §5.6).
 
 import type { MessageKey } from '../i18n/translate';
 
@@ -21,12 +17,7 @@ export function isInteractionKind(value: string): value is InteractionKind {
 export interface KindPresentation {
 	/** The message naming the kind; the wording lives in the catalogue (docs/dev/02 §2.19). */
 	label: MessageKey;
-	/**
-	 * Name of the icon for the timeline dot; decorative, always paired with the label.
-	 * Typed as the kind rather than as an `IconName` on purpose: the icon registry pulls in
-	 * Svelte components, and this table is imported by the domain, which stays framework-free.
-	 * The registry declares one icon per kind, so `bun run check` still catches a missing one.
-	 */
+	/** Decorative, paired with the label; typed as the kind, not `IconName`, so the domain does not import Svelte; `bun run check` still catches a missing icon. */
 	icon: InteractionKind;
 	/** The kind's semantic colour token (docs/dev/05 §5.6), for the dot and the kind label. */
 	accent: string;

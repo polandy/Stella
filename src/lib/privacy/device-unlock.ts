@@ -1,14 +1,6 @@
 import type { UnlockStatus } from './veil';
 
-/*
- * Device unlock (docs/dev/02 §2.10.1): before the veil lifts, the device's own fingerprint, face or
- * PIN, asked through a passkey. The check stays on the device: the assertion is not sent
- * anywhere, so it works offline and needs nothing on the server. That makes it a guard for the
- * screen, not for the data, which is all the veil is for.
- *
- * Pure: the stored record and the two prompts' options. The browser calls are the adapter's,
- * `device-unlock.svelte.ts`.
- */
+// The assertion never leaves the device, so it works offline and guards the screen, not the data (docs/dev/02 §2.10.1); the browser calls are `device-unlock.svelte.ts`.
 
 /** Where this device keeps the fact that it is set up. */
 export const UNLOCK_STORAGE_KEY = 'stella.deviceUnlock';
