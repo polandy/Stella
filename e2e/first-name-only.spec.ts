@@ -1,14 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { appReady, signIn } from './app';
 
-/*
- * Tidying up the people known by a first name only (docs/dev/02 §2.2.3), from Settings → Data
- * quality. Written after the screen was seen in the running app (docs/dev/08 §8.4.1).
- *
- * A first name alone can no longer be added by hand, so the case makes one the way older
- * data got there: added with a description, which is then emptied on their page. Theobald
- * is a name neither the demo household nor any other case uses.
- */
+// First-name-only people in Data quality (docs/dev/02 §2.2.3); one is made the way older data got there, by emptying the description.
 
 const NAME = 'Theobald';
 const FIRST_DESCRIPTION = 'Met at the Blüemlisalp hut';

@@ -3,15 +3,7 @@ import { readFileSync } from 'node:fs';
 import { addPerson, appReady, pickPerson, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * A circle's photos by role (docs/dev/02 §2.4.2): a photo without a role is the circle's cover, a
- * photo with one is the banner above that role's people. Written after the owner tried it in
- * the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database and runs serially, so every case builds a circle of its own out
- * of people it invents. Tiles, the cover and the banners are told apart by the photo id each one
- * shows — a grid tile carries it, a strip and the lightbox load `/media/<id>?view`.
- */
+// A circle's photos by role (docs/dev/02 §2.4.2); tiles, cover and banners are told apart by photo id (`/media/<id>?view`).
 
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
 const file = (name: string) => ({ name, mimeType: 'image/png', buffer: PIXEL });
@@ -223,8 +215,7 @@ test('the other member may caption, re-role and pin a circle photo, but not hide
 	try {
 		await nina.goto(circleUrl);
 		await appReady(nina);
-		// The shared photo is there for her; the private one is not — not on the page, not as the
-		// cover, and not at its address, while the shared one's address answers.
+		// The private photo is absent on the page, as cover and at its address, while the shared one's address answers.
 		await expect(tiles(nina)).toHaveCount(1);
 		await expect.poll(tileIds(nina)).toEqual([sharedId]);
 		await expect(cover(nina)).toHaveCount(0);
@@ -266,8 +257,7 @@ test('the other member may caption, re-role and pin a circle photo, but not hide
 		await nina.context().close();
 	}
 
-	// Her edits are the household's; the uploader keeps the actions only she has. The pinned
-	// shared photo now leads the no-role photos, so it is the cover here too.
+	// The uploader keeps the actions only she has; the pinned shared photo now leads, so it is the cover.
 	await page.reload();
 	await appReady(page);
 	await expect(grid(page).getByRole('img', { name: 'Our first evening' })).toHaveCount(1);
@@ -303,11 +293,7 @@ test('the stream says who added how many photos to which circle, under the Circl
 	await expect(tiles(page)).toHaveCount(3);
 });
 
-/*
- * Profile pictures cut from a group photo (docs/dev/02 §2.14). The picture is
- * drawn in the browser rather than read from a fixture: the cropper needs something larger
- * than a pixel to frame, and a cut is rendered from the full picture the cropper loads.
- */
+// Profile pictures from a group photo (docs/dev/02 §2.14); drawn in the browser because the cropper needs more than a pixel.
 
 /** A 1200×800 landscape in three bands, large enough for the cropper to frame a square of. */
 async function groupPicture(
@@ -343,8 +329,7 @@ async function cutFor(page: Page, name: string): Promise<void> {
 	await expect(cropper.getByRole('button', { name: 'Use photo' })).toBeEnabled();
 	// A cut is a square on the group photo itself, so it cannot be turned (docs/dev/02 §2.14).
 	await expect(cropper.getByRole('button', { name: /^Rotate (left|right)$/ })).toHaveCount(0);
-	// The square is rendered in the browser before it is posted, which a cold runner can take a
-	// while over: Stella's answer to the post is the signal the cut is done, not a guess at time.
+	// Rendered in the browser before posting; Stella's answer is the signal the cut is done.
 	const stored = page.waitForResponse(
 		(response) =>
 			response.url().includes('?/cutProfilePicture') && response.request().method() === 'POST'
@@ -451,8 +436,6 @@ test('a new profile picture keeps the old cut as their own photo, from the circl
 	await appReady(page);
 	const cut = await wornPictureId(page);
 
-	// A different picture, from a file: the uploader's own input, as the chooser's *Choose a
-	// picture…* would open it.
 	await page
 		.getByTestId('avatar-uploader')
 		.locator('input[type=file]')
@@ -553,8 +536,7 @@ for (const [action, confirm, keeps, family] of [
 		await warning.getByRole('button', { name: confirm }).click();
 		if (action === 'Remove') {
 			await expect(tiles(page)).toHaveCount(0);
-			// The removal is held for Undo. Leaving through the app's own link sends it and waits
-			// for it; a `page.goto` would fire it with `keepalive` and race it (see openPeople).
+			// Leaving through the app's link sends the held removal and waits; `page.goto` would race it (see openPeople).
 			await page
 				.getByTestId('member-grid')
 				.getByRole('link', { name: `Aurelio ${family}` })

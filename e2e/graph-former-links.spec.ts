@@ -2,15 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPerson, editPeople, pickPerson, signIn } from './app';
 import { arrangeBy, filterMenu, nodeLabel, settled } from './graph-canvas';
 
-/*
- * A link marked former on the map (docs/dev/02 §2.7, docs/dev/05 §5.8): still drawn, dashed and named
- * "· former", behind a Filter switch that is remembered and that the pill owns up to, and read
- * as "· former" under the name in the family tree. Written after the owner tried it on #375
- * (docs/dev/08 §8.4.1).
- *
- * The pair is made from scratch so nothing the demo family asserts elsewhere in the serial
- * suite shifts.
- */
+// A former link on the map (docs/dev/02 §2.7, docs/dev/05 §5.8); the pair is invented so the demo family is untouched.
 
 const ME = { first: 'Corsin', last: 'Albin' };
 const EX = { first: 'Ladina', last: 'Flury' };
@@ -86,8 +78,7 @@ test('a former link is drawn dashed and named so, hides behind a remembered swit
 	await editor.getByRole('button', { name: 'Save' }).click();
 	await expect(enteredRow(page, fullName(EX))).toContainText('former');
 
-	// On the map the line stays, dashed, its name saying former. The explorer opens with the
-	// centre selected, so the line is lifted — and still thinner than a current line would be.
+	// The explorer opens with the centre selected, so the line is lifted and still thinner than a current one.
 	await page.goto(`/graph?center=${me}`);
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await settled(page);

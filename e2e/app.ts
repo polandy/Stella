@@ -1,43 +1,23 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { isoToParts } from '../src/lib/dates/field';
 
-/*
- * Shared steps for driving the signed-in app.
- *
- * `appReady` exists because several controls do nothing until this shell has mounted — the
- * ⌘K palette, a section's *Add*, *New circle*. The palette trigger is disabled until then
- * (`(app)/+layout.svelte`), so waiting for it to be enabled is the page saying it is ready
- * rather than a test waiting and hoping.
- */
+// Several controls do nothing until the shell mounts, and the palette trigger is disabled until then, so waiting for it is the page saying it is ready.
 
 /** Where an unauthenticated request lands, so `signIn` can tell it needs to sign in. */
 const LOGIN_PATH = '/login';
 
-/**
- * Opens Home signed in. The `setup` project normally hands every spec a stored session, so
- * this is one navigation; when that project was filtered out (`--grep`), the app redirects
- * to the login screen and the SEED_DEMO one-click button gets a session here instead.
- */
+/** One navigation with the stored session; when `setup` was filtered out, the SEED_DEMO one-click button signs in here. */
 export async function signIn(page: Page): Promise<void> {
 	await page.goto('/');
 	if (new URL(page.url()).pathname === LOGIN_PATH) {
 		await page.getByRole('button', { name: 'Sign in as demo user' }).click();
 	}
 	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
-	// Home is served fast enough now that a spec can start typing into the moment composer
-	// before its @-picker is wired up, so hand back a shell that has actually mounted.
+	// A spec could start typing before the @-picker is wired up.
 	await appReady(page);
 }
 
-/**
- * Waits until the app shell is interactive, so a JavaScript-only control will answer. The top
- * bar's search button is enabled once the shell has mounted; on a phone's Home it is hidden
- * (the page's own field is the search there), so it is read whether shown or not.
- *
- * It also waits out the welcome on start (docs/dev/05 §5.11.4), which a fresh context's first page
- * shows: a click waits for it by itself, but a wheel or a raw `page.mouse` press would land on
- * the overlay instead of the page.
- */
+/** The search button is read shown or hidden (a phone's Home hides it); also waits out the welcome (docs/dev/05 §5.11.4), which would catch a wheel or raw mouse press. */
 export async function appReady(page: Page): Promise<void> {
 	await expect(
 		page.getByTestId('top-bar').getByRole('button', { name: 'Search', includeHidden: true })
@@ -45,10 +25,7 @@ export async function appReady(page: Page): Promise<void> {
 	await expect(page.locator('#stella-welcome')).toHaveCount(0);
 }
 
-/**
- * Shows every private entry on the page for the veil's window (docs/dev/02 §2.10.1), through the
- * header lock: a member's own private text is blurred on their screen until asked for.
- */
+/** Through the header lock: a member's own private text is blurred until asked for (docs/dev/02 §2.10.1). */
 export async function showPrivate(page: Page): Promise<void> {
 	await page
 		.getByTestId('top-bar')
@@ -57,14 +34,7 @@ export async function showPrivate(page: Page): Promise<void> {
 	await expect(page.getByTestId('veil-lock')).toContainText(/\d:\d\d/);
 }
 
-/**
- * Opens the people directory through the app's own nav link.
- *
- * Client-side on purpose, where a spec has just removed something: the layout cancels such a
- * navigation, flushes the deferred removal and only then re-issues it, so the next screen
- * cannot read the item back ((app)/+layout.svelte). A `page.goto` is a `leave` instead, which
- * fires the removal with `keepalive` and does not wait for it — a race, not a seam.
- */
+/** Client-side on purpose: the layout flushes a deferred removal before navigating, while a `page.goto` fires it with `keepalive` and races it. */
 export async function openPeople(page: Page): Promise<void> {
 	await page.getByRole('link', { name: 'People' }).first().click();
 	await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
@@ -78,11 +48,7 @@ export async function openPerson(page: Page, name: RegExp): Promise<void> {
 	await appReady(page);
 }
 
-/**
- * Turns on the People card's edit mode (docs/dev/05 §5.5), which puts *Edit*, remove and *Confirm*
- * on every row. The toggle is a script control, so a press that lands before the page has
- * hydrated is pressed again — but only while the card still says it is not editing.
- */
+/** A press before hydration is repeated, but only while the card still says it is not editing (docs/dev/05 §5.5). */
 export async function editPeople(page: Page): Promise<void> {
 	const toggle = page.getByTestId('relationships-edit');
 	await expect(async () => {
@@ -98,10 +64,7 @@ export async function unfoldPeople(page: Page): Promise<void> {
 	await expect(card.getByRole('button', { name: 'Show fewer' })).toBeVisible();
 }
 
-/**
- * Enlarges the People card's map: the card shows a preview on every width and the live map is
- * one *Enlarge map* away (docs/dev/05 §5.5). Done once the live map shows and holds the cursor.
- */
+/** The live map is one *Enlarge map* away (docs/dev/05 §5.5); done once it shows and holds the cursor. */
 export async function enlargeMap(page: Page): Promise<void> {
 	const enlarge = page
 		.getByTestId('person-map-preview')
@@ -120,8 +83,7 @@ export async function fromPeopleMenu(page: Page, item: string): Promise<void> {
 		.locator('#section-relationships')
 		.getByRole('button', { name: 'More for these relationships' });
 	const choice = page.getByRole('menuitem', { name: item });
-	// The ⋯ is a script control: a press before the page has hydrated opens nothing, so it is
-	// pressed again — but only while the menu is still closed.
+	// A press before hydration opens nothing, so it is repeated while the menu is closed.
 	await expect(async () => {
 		if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
 		await expect(choice).toBeVisible({ timeout: 1000 });
@@ -139,10 +101,7 @@ export async function addPerson(page: Page, first: string, last: string): Promis
 	await appReady(page);
 }
 
-/**
- * A row of the person page's identity card, on the card: an empty one waits behind the card's
- * one quiet button (docs/dev/05 §5.5), which is pressed when the row is not there yet.
- */
+/** An empty row waits behind the card's quiet button (docs/dev/05 §5.5), pressed when the row is missing. */
 export async function identityRow(page: Page, row: Locator): Promise<Locator> {
 	const addMore = page.getByTestId('identity-add-more');
 	await expect(row.or(addMore).first()).toBeVisible();
@@ -151,11 +110,7 @@ export async function identityRow(page: Page, row: Locator): Promise<Locator> {
 	return row;
 }
 
-/**
- * A row of the person page's identity card, unfolded (docs/dev/05 §5.5). A row holding nothing
- * waits behind the card's quiet button and arrives folded, so the content under test is only
- * on the page once both have been opened.
- */
+/** An empty row waits behind the quiet button and arrives folded, so both are opened (docs/dev/05 §5.5). */
 export async function profileRow(page: Page, title: string): Promise<Locator> {
 	const row = await identityRow(page, page.locator(`section[data-row="${title}"]`));
 	const toggle = row.getByRole('button', { name: new RegExp(`^${title}`) });
@@ -164,11 +119,7 @@ export async function profileRow(page: Page, title: string): Promise<Locator> {
 	return row;
 }
 
-/**
- * Opens the editor of one of the identity card's facts — the dates, the address or the circles
- * — where it is read (docs/dev/05 §5.5). A fact the record does not hold yet waits behind the
- * card's quiet button as a slot, which is pressed when it is not there yet.
- */
+/** A fact not on record waits behind the quiet button as a slot, pressed when missing (docs/dev/05 §5.5). */
 export async function factEditor(
 	page: Page,
 	fact: 'dates' | 'address' | 'circles'
@@ -181,11 +132,7 @@ export async function factEditor(
 	return editor;
 }
 
-/**
- * Picks an entry of the ⋯ menu on the person page's identity card (docs/dev/05 §5.5) — where
- * logging a touchpoint and the record-keeping actions live. Archiving, merging and deleting
- * open a confirm step on the card; the caller presses its button.
- */
+/** Archive, merge and delete open a confirm step on the card; the caller presses its button (docs/dev/05 §5.5). */
 export async function recordAction(page: Page, name: string): Promise<void> {
 	await page.getByRole('button', { name: 'More actions' }).click();
 	await page.getByRole('menuitem', { name, exact: true }).click();
@@ -206,11 +153,7 @@ export async function mention(page: Page, query: string, label: RegExp): Promise
 	await page.getByRole('option', { name: label }).click();
 }
 
-/**
- * Mentions somebody new in the moment composer: "Create …" opens a small panel with the name
- * filled in (docs/dev/02 §2.22.1), and adding from it writes the mention. A first name alone needs a
- * line to know them by (§2.2.3), so one is given.
- */
+/** A first name alone needs a line to know them by (docs/dev/02 §2.2.3, §2.22.1), so one is given. */
 export async function mentionNew(
 	page: Page,
 	name: string,
@@ -223,35 +166,19 @@ export async function mentionNew(
 	await panel.getByRole('button', { name: 'Add to the moment' }).click();
 }
 
-/**
- * Types a name into a `PersonSearchSelect` combobox (relationship target, circle member,
- * interaction participant, merge duplicate) and picks the matching option. Replaces a plain
- * `<select>` interaction: the field filters as you type, so it needs a query first.
- */
+/** The field filters as you type, so it needs a query first. */
 export async function pickPerson(field: Locator, name: string): Promise<void> {
 	await field.click();
 	await field.fill(name);
-	// Among the people only: the offer to add someone new is an option too, and its name
-	// carries the query, so it would match a full name typed here.
+	// Among the people only: the add-new offer carries the query in its name.
 	await field.page().getByTestId('person-search-listbox').getByRole('option', { name }).click();
-	// Multi-select keeps the list open for adding another person; close it so it cannot
-	// overlap and intercept the next click (the single-select case is already closed). The
-	// input keeps focus through the option's mousedown handler, so send the key to whatever
-	// is focused rather than re-resolving `field` — its own actionability check can stall
-	// while the just-added chip is still shifting the input's layout.
-	// A multiple picker whose list closed itself needs none, and an Escape then would reach the
-	// form around it.
+	// Close a multi-select list so it cannot catch the next click; the key goes to the focused input, as re-resolving `field` can stall on a shifting chip.
 	if (await field.page().getByTestId('person-search-panel').isVisible()) {
 		await field.page().keyboard.press('Escape');
 	}
 }
 
-/**
- * Gives back the signed-in member's claim to a person, if a spec made one: the suite shares
- * one database, and a claim left behind changes the next spec's Settings and map. Waits for
- * the settled page before asking, because an instantaneous `isVisible()` on a page still
- * hydrating could say no and skip the cleanup silently.
- */
+/** A claim left behind changes the next spec's Settings and map; waits for the settled page so a hydrating `isVisible()` cannot skip it. */
 export async function releaseSelfClaim(page: Page): Promise<void> {
 	await page.goto('/settings');
 	await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
@@ -264,12 +191,7 @@ export async function releaseSelfClaim(page: Page): Promise<void> {
 	}
 }
 
-/**
- * The server's today, `YYYY-MM-DD`: `/on-this-day` without a day shows today, and its day
- * picker posts that day in a hidden field. A spec that dates something "today" counts from here
- * rather than from the runner's own clock, so only one clock is in play (docs/dev/08 §8.4.2).
- * Navigates away from the current page.
- */
+/** Counted from the server's day so only one clock is in play (docs/dev/08 §8.4.2). Navigates away. */
 export async function serverToday(page: Page): Promise<string> {
 	await page.goto('/on-this-day');
 	const today = await page.locator('input[type="hidden"][name="day"]').inputValue();
@@ -282,11 +204,7 @@ export function isoDaysAfter(iso: string, days: number): string {
 	return new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/**
- * Fills a `DateField` with an ISO day. The field is three controls in the reader's own
- * language rather than one native `<input type="date">`, so a spec names the day it wants
- * and this puts it in the right segments — `--MM-DD` leaving the year blank.
- */
+/** The field is three segments in the reader's language; `--MM-DD` leaves the year blank. */
 export async function fillDate(scope: Locator, groupName: string, iso: string): Promise<void> {
 	const parts = isoToParts(iso);
 	const group = scope.getByRole('group', { name: groupName });

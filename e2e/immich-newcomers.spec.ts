@@ -1,23 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, recordAction, signIn } from './app';
 
-/*
- * *Settings → Immich → Find your people → New from Immich* (docs/dev/02 §2.24.7): the faces Immich
- * has a name for that are nobody in Stella yet. Written after the owner tried #252 in the preview
- * (docs/dev/08 §8.4.1).
- *
- * The e2e server runs with `IMMICH_DEMO=true`, whose library ends in four faces made for this
- * tab (`src/lib/server/immich/demo-library.ts`): Grosi Ursula (420 photos) and Thomas W. (12)
- * have namesakes in Stella to compare with, Andrea Meier (77) and Pius (5) have none and go
- * straight to the form.
- *
- * The faces and the household are shared by the whole suite, so every case hands them back as it
- * found them: a person it adds is deleted again afterwards (which frees the face it was linked
- * to, and takes the namesake out of the next case's comparison), an ignore is proposed again.
- * The Thomas case does not link Thomas Widmer, as the by-hand list says: `immich-link.spec.ts`
- * keeps his face linked to somebody else, so what Matching offers him depends on what ran
- * before. It links a person of its own to the face "Timo" instead, which no other case keeps.
- */
+// *New from Immich* (docs/dev/02 §2.24.7): named faces nobody in Stella has; each case deletes what it adds and the Thomas case links "Timo", which no other case keeps.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -73,10 +57,7 @@ async function openNewcomers(page: Page): Promise<void> {
 	await expect(row(page, 'Grosi Ursula')).toBeVisible();
 }
 
-/**
- * The person a toast says was added, found by its *Open* link and marked for deletion at once, so
- * a case that fails further on still hands the face back. Returns the person's page.
- */
+/** Marked for deletion at once, so a case failing further on still hands the face back. */
 async function addedPerson(page: Page): Promise<string> {
 	const href = await toast(page).getByRole('link', { name: 'Open' }).getAttribute('href');
 	if (!href) throw new Error("The toast's Open leads nowhere.");
@@ -99,8 +80,7 @@ async function linkFace(page: Page, personName: string, faceName: string): Promi
 	const picker = page.getByRole('dialog', {
 		name: `Find ${personName} in Immich`
 	});
-	// The picker first searches the person's own name; its answer, whichever it is, is the
-	// settled state the second search starts from.
+	// The picker's first search answer, whichever it is, is the settled state for the second.
 	await expect(
 		picker
 			.getByText('Pick the face that is this person.')
@@ -119,8 +99,7 @@ test('while Immich is asked grey rows stand in for the list; then Matching is th
 	await page.goto('/settings');
 	await appReady(page);
 
-	// The test holds Immich's answer open: the page's data arrives with the list still a promise
-	// that nothing settles, so "loading" is a state the test is in, not one it hopes to catch.
+	// Immich's answer is held open, so "loading" is a state the test is in, not one it hopes to catch.
 	await page.route(/\/settings\/immich\/__data\.json/, async (route) => {
 		const answer = await route.fetch();
 		const [first] = (await answer.text()).split('\n');
@@ -171,8 +150,7 @@ test('New from Immich lists the faces Immich names that nobody holds, the most p
 		await expect(row(page, name)).toContainText(`In Immich · ${photos}`);
 	}
 
-	// A face Stella proposes on Matching is not offered here as well, and the tab's summary
-	// counts what it lists.
+	// A face proposed on Matching is not offered here too.
 	await expect(row(page, 'Luca Widmer')).toHaveCount(0);
 	await expect(row(page, 'Timo')).toHaveCount(0);
 	await expect(
@@ -195,9 +173,7 @@ test('Assign… compares the face with the person of a similar name; adding a ne
 	const grosi = row(page, 'Grosi Ursula');
 	await grosi.getByRole('button', { name: 'Assign Grosi Ursula' }).click();
 
-	// Face beside face: Immich's, then Ursula Keller-Marti's own — with a way to see it in Immich.
-	// The suite shares one household, so another spec may have added an Ursula: the question is
-	// asked in the singular or the plural, and Ursula Keller-Marti is one of the candidates.
+	// Another spec may have added an Ursula, so the question may be singular or plural.
 	await expect(
 		grosi.getByText(/similar name\. Is (it|one of them) the same person\?/)
 	).toBeVisible();

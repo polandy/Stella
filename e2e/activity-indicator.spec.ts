@@ -3,24 +3,9 @@ import { editPeople, enlargeMap, openPeople, openPerson, pickPerson, signIn } fr
 import { LINK, seedHousehold } from './seed';
 import { stateOf } from './graph-canvas';
 
-/*
- * The app saying it is still working, and the map keeping step with the list while a removal
- * waits out its undo window (docs/dev/05 §5.7, docs/dev/02 §2.23). Written after the flow was verified
- * in the running app (docs/dev/08 §8.4.1).
- *
- * Neither case waits and hopes. The indicator only shows for work that lasts, so the save here
- * is **held open by the test**: the request cannot finish until the test releases it, which is
- * a seam rather than a sleep. And the removal case proves the map is following the pending
- * state, not the server, by watching that no request has gone out at all — an instrument the
- * same test then shows working, by leaving the page and seeing the removal sent.
- *
- * Its people are seeded for it and named after nobody: the suite shares one database.
- */
+// The indicator and the map keeping step during an undo window (docs/dev/05 §5.7, docs/dev/02 §2.23); saves are held open by the test, a seam rather than a sleep.
 
-/*
- * A pair per case: the restore is add-only and keyed by an id derived from the name, so two
- * cases sharing a pair would leave the second one seeding nobody.
- */
+// A pair per case: the restore is add-only by a name-derived id, so a shared pair would seed nobody the second time.
 const ANNA = 'Anna Wildbach';
 const BERT = 'Bert Wildbach';
 const CARL = 'Carl Wildbach';
@@ -28,10 +13,7 @@ const DORA = 'Dora Wildbach';
 /** `seed.ts` derives ids from the name, and the canvas addresses its nodes by contact id. */
 const DORA_ID = 'e2e-dora-wildbach';
 
-/**
- * Holds every save until the returned `release` is called: a form post, and an addition sent
- * as a command through the outbox (docs/dev/04 §4.11.2).
- */
+/** A form post, and an addition sent as a command through the outbox (docs/dev/04 §4.11.2). */
 async function holdSaves(page: Page): Promise<() => void> {
 	let release!: () => void;
 	const held = new Promise<void>((resolve) => (release = resolve));
@@ -64,11 +46,7 @@ test('says it is working while a change is in flight, without moving the page', 
 	const form = page.locator('form[action="?/addRelationship"]');
 	await form.locator('select[name=typeChoice]').selectOption({ label: 'Knows' });
 	await pickPerson(form.getByLabel('Person'), BERT);
-	/*
-	 * Measured here and not earlier: opening the form scrolls its card into view, which is the
-	 * section doing its job. From this point until the answer lands the only thing that changes
-	 * on screen is the indicator, so anything that moves, it moved.
-	 */
+	// Measured after opening scrolls the card into view; from here only the indicator changes, so anything that moves, it moved.
 	const before = await heading.boundingBox();
 	await form.getByRole('button', { name: 'Add', exact: true }).click();
 
@@ -91,8 +69,6 @@ test('takes a removed link out of the map at once, before it is sent', async ({ 
 	// The map is a canvas; this is the renderer answering, not the model being re-read.
 	await expect.poll(() => stateOf(page, DORA_ID)).toBe('drawn');
 
-	// Every request the page makes from here, so "nothing has been sent" is something seen
-	// rather than assumed.
 	const posts: string[] = [];
 	page.on('request', (request) => {
 		if (request.method() === 'POST') posts.push(request.url());
@@ -109,25 +85,14 @@ test('takes a removed link out of the map at once, before it is sent', async ({ 
 	// The undo window is still open: the household's copy still has the link.
 	expect(posts).toEqual([]);
 
-	/*
-	 * Leaving ends the window — and shows the instrument above can see a post when there is one.
-	 * Waited for by the event and not by the navigation: `openPeople` is finished once the next
-	 * heading is up, while the request it set off reaches this process a moment later, so reading
-	 * the recorder right there is a race. `waitForRequest` settles on the same event the recorder
-	 * listens to, and the recorder was registered first, so it has the post by the time this
-	 * resolves.
-	 */
+	// Waited for by the event, not the navigation: the post reaches this process after `openPeople` returns, and the recorder registered first.
 	const sent = page.waitForRequest((request) => request.method() === 'POST');
 	await openPeople(page);
 	await sent;
 	expect(posts.length).toBeGreaterThan(0);
 });
 
-/*
- * The workbench is development scaffolding: it is served in `bun run dev`, and in a build only
- * to a server that sets `DEBUG_PAGES` (docs/dev/07). The suite runs a build without it, so here the
- * route must not exist at all.
- */
+// The workbench is served only by `bun run dev` or with `DEBUG_PAGES` (docs/dev/07); the suite's build has neither.
 test('does not serve the workbench from a build that did not ask for it', async ({ page }) => {
 	const response = await page.goto('/settings/debug');
 

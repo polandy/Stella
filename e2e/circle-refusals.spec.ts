@@ -2,12 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 import { circleIdOf, personIdOf, seedHousehold } from './seed';
 
-/*
- * What a circle's page and a person's circles card say to a form they would not expect
- * (docs/dev/02 §2.4.2): one that names no member or no circle is asked to be checked, in a sentence,
- * and nothing is taken out. Written after the owner checked the circle editors in the running
- * app (docs/dev/08 §8.4.1). Each case seeds a circle of its own through the archive restore.
- */
+// A form naming no member or circle is asked to be checked and nothing is removed (docs/dev/02 §2.4.2); each case seeds its circle by restore.
 
 const CHECK = 'Please check the form and try again.';
 
@@ -15,10 +10,7 @@ test.beforeEach(async ({ page }) => {
 	await signIn(page);
 });
 
-/**
- * Posts `form` straight at `action` of the page at `path`, asking for a page as a browser
- * without JavaScript does: anything else gets SvelteKit's 200 with the outcome in its JSON.
- */
+/** As a browser without JavaScript: anything else gets SvelteKit's 200 with the outcome in JSON. */
 async function postBare(page: Page, path: string, action: string, form: Record<string, string>) {
 	const origin = new URL(page.url()).origin;
 	return page.request.post(`${path}?/${action}`, {

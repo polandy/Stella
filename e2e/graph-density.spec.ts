@@ -11,18 +11,7 @@ import {
 } from './graph-canvas';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * How dense the relationship map reads (docs/dev/05 §5.8, docs/dev/02 §2.7): the "+N" on a node that
- * can still grow, the Spacing choice, line names pausing on a busy map, the deceased mark and
- * what the keyboard cursor says. Written after the owner tried them in the running app
- * (docs/dev/08 §8.4.1).
- *
- * A canvas has no DOM, so these read the renderer's own state through the instance Cytoscape
- * registers on its container — the classes and data the stylesheet draws from, and the style
- * it computed. What only shows as pixels (contrast, the halo against the dashed ring, names
- * dropping out when zoomed far out, rows of newcomers on a big fan) is held by the unit tests
- * of `theme.ts`, `stylesheet.ts` and `placement.ts` instead.
- */
+// Map density (docs/dev/05 §5.8, docs/dev/02 §2.7) read from the renderer's state; what shows only as pixels is unit-tested in `theme.ts`, `stylesheet.ts` and `placement.ts`.
 
 const HANS = 'demo-c-hans';
 const LENA = 'demo-c-lena';
@@ -170,9 +159,7 @@ test('a "+N" counts who an expand brings in, moves to the newcomers, and follows
 		.sort((a, b) => b.more - a.more)[0];
 	expect(hub.more).toBeGreaterThan(0);
 
-	// The Family kind off: the count is taken under the filters, so the relatives an expand
-	// would no longer bring in drop out of it. Counted against everybody instead, the same
-	// switch would raise it, since the relatives it hides from the map would count as missing.
+	// The count is taken under the filters; counted against everybody, hiding relatives would raise it.
 	const menu = await filterMenu(page);
 	await menu.getByRole('menuitemcheckbox', { name: 'Family', exact: true }).click();
 	await expect.poll(async () => (await factsOf(page, hub.id))?.more ?? 0).toBeLessThan(hub.more);
@@ -216,7 +203,6 @@ test('on a person’s page nobody on the last ring wears a "+N", though the expl
 	await expect.poll(async () => (await factsOf(page, near))?.badged).toBe(false);
 	await settled(page);
 
-	// Who came in stands on the last ring this map draws, so nothing more is offered there.
 	// Counted among the drawn: this map opens with Circles filtered out, and so does the "+N".
 	const known = new Set(before.map((n) => n.id));
 	const newcomers = (await nodes(page)).filter((n) => !known.has(n.id) && n.drawn);
@@ -259,9 +245,7 @@ test('Spacing re-arranges Free at once, sets later newcomers at its step, and th
 	await page.keyboard.press('Escape');
 	await expect(menu).toHaveCount(0);
 
-	// A newcomer is set one step from the person it hangs off, or a whole number of half steps
-	// further where that side is crowded (placement.ts). Spacious is 150; Comfortable's 116
-	// would put them at multiples of 58 instead.
+	// Spacious is 150 (placement.ts); Comfortable's 116 would give multiples of 58.
 	const placed = await nodes(page);
 	const hub = placed
 		.filter((n) => n.drawn && n.kind === 'person')
@@ -375,8 +359,7 @@ test('the keyboard cursor reads out how many more a node would open up', async (
 		.filter({ has: page.locator('xpath=self::p') })
 		.first();
 
-	// Arrive from the keyboard, which is what shows the cursor: a click would focus the canvas
-	// without one.
+	// From the keyboard, which shows the cursor; a click focuses without one.
 	await page.keyboard.press('Tab');
 	await canvas.focus();
 	await expect(canvas).toBeFocused();

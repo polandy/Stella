@@ -1,18 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * Entering a date in the language Stella is read in (docs/dev/05 §5.7, docs/dev/02 §2.13.1). Written
- * after the field was seen in the running app (docs/dev/08 §8.4.1).
- *
- * The browser these cases run in is en-US, which writes the month first. That is the whole
- * point: every assertion below would also hold if the field simply followed the browser —
- * except the ones that say it does not.
- *
- * The suite shares one database and asserts English elsewhere, so the German case hands the
- * account back in English afterwards, the way `language.spec.ts` does. Names are absent from
- * the demo seed and from every other spec.
- */
+// Dates in Stella's language (docs/dev/05 §5.7, docs/dev/02 §2.13.1); the browser is en-US, so only the app's own locale explains the order asserted.
 
 /** The three segments of a date field, in the order they are written on screen. */
 function segments(group: Locator): Locator {
@@ -33,8 +22,7 @@ test('writes the day first, where the browser would have written the month', asy
 	await openQuickAdd(page, 'More — nickname, birthday');
 	const birthday = page.getByRole('group', { name: 'Birthday' });
 
-	// en-GB, the app's English: day, month, year. The browser is en-US and would say month
-	// first, so this ordering can only have come from the app's own locale.
+	// en-GB is day, month, year; the en-US browser would put the month first.
 	const labels = await segments(birthday).evaluateAll((els) =>
 		els.map((el) => el.getAttribute('aria-label'))
 	);
@@ -42,8 +30,7 @@ test('writes the day first, where the browser would have written the month', asy
 });
 
 test.describe('read in German', () => {
-	// The rest of the suite asserts English, and the choice lives in the shared profile, so
-	// this hands the account back the way it found it — as `language.spec.ts` does.
+	// The language lives in the shared profile and the suite asserts English, so it is handed back.
 	test.afterEach(async ({ page }) => {
 		await page.goto('/settings');
 		await page.getByRole('button', { name: 'English' }).click();
@@ -78,8 +65,7 @@ test('keeps a birthday whose year nobody knows, and never invents one', async ({
 	const birthday = page.getByRole('group', { name: 'Birthday' });
 	await birthday.getByLabel('Day', { exact: true }).fill('29');
 	await birthday.getByLabel('Month', { exact: true }).selectOption('2');
-	// 29 February with no year: a real day in some years, which is exactly why the year may
-	// be left out rather than guessed.
+	// No year: a real day in some years, which is why the year may be left out rather than guessed.
 
 	await page.getByRole('button', { name: 'Add person' }).click();
 	await expect(page.getByRole('heading', { name: 'Miro Stalder-Amrein' })).toBeVisible();
@@ -100,9 +86,7 @@ test('refuses a day the calendar does not have, and will not submit it', async (
 
 	await expect(page.getByText('There is no such day in the calendar.')).toBeVisible();
 
-	// Refused *here*, not by the server afterwards: the field hangs its verdict on the day
-	// segment, so the form is invalid before it is ever sent. Without this the case would
-	// stay green on a server-side rejection and say nothing about the field.
+	// Refused by the field before sending; without this the case would stay green on a server-side rejection.
 	const refused = await birthday
 		.getByLabel('Day', { exact: true })
 		.evaluate((el: HTMLInputElement) => el.checkValidity());
@@ -120,8 +104,7 @@ test('refuses a half-filled date rather than quietly storing nothing', async ({ 
 
 	await birthday.getByLabel('Day', { exact: true }).fill('24');
 	await birthday.getByLabel('Month', { exact: true }).selectOption('12');
-	// The year is left blank on a field that allows exactly that, and the year-less day is
-	// what gets posted — the positive half of this case.
+	// The positive half: the year-less day is what gets posted.
 	await expect(page.getByText('Fill in the whole date, or clear it.')).toHaveCount(0);
 	await expect(page.locator('input[name=birthDate]')).toHaveValue('--12-24');
 

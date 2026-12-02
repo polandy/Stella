@@ -2,16 +2,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * *Sort it out* on Home's composer (docs/dev/02 §2.28.1–§2.28.3) and the assistant's read-only
- * section in Settings (§2.28.7), against the demo's scripted stand-in (`STELLA_ASSISTANT_DEMO`):
- * fixed cues — *wünscht sich* a gift, *Erinnern:* a to-do, *zieht* a fact — and a sentence opening
- * on an unknown name leaves that name open. Written after the owner tried it in the app
- * (docs/dev/08 §8.4.1).
- *
- * Each case that saves adds its own person with a first name no other spec uses, so the stand-in
- * recognises exactly that person and what is filed lands on nobody another spec reads.
- */
+// *Sort it out* (docs/dev/02 §2.28.1–§2.28.3) and its Settings section (§2.28.7) against the scripted stand-in; each saving case adds its own person.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 
@@ -47,10 +38,7 @@ async function sortOnHome(page: Page, text: string): Promise<void> {
 	await expect(proposals(page)).toBeVisible();
 }
 
-/**
- * Saves and waits for *Moment saved*: it is told once the rows are kept on the device, so a page
- * loaded afterwards cannot cut their keeping short.
- */
+/** *Moment saved* comes once the rows are kept on the device, so a later page load cannot cut their keeping short. */
 async function takeAll(page: Page): Promise<void> {
 	await expect(primary(page)).toHaveText(/^\s*Take all/);
 	await primary(page).click();
@@ -59,10 +47,7 @@ async function takeAll(page: Page): Promise<void> {
 	await expect(field(page)).toHaveValue('');
 }
 
-/**
- * The rows are filed through the outbox one after the other once the moment is in; the person's
- * page shows them all once the last one is there.
- */
+/** The rows are filed through the outbox one after another; the page shows them all once the last is there. */
 async function expectOnPage(
 	page: Page,
 	url: string,

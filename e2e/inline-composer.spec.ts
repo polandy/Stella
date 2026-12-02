@@ -1,15 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * Writing a moment on a person's own page (UX review C6, docs/dev/02 §2.20, §2.22.1, docs/dev/05 §5.5):
- * *Write a moment* opens Home's composer at the top of the Activity card, anchored on that
- * person, and *Log contact* takes turns with it in the same spot. Written after the owner tried
- * it in the app (docs/dev/08 §8.4.1).
- *
- * Each case that writes adds its own person, so what it saves lands on nobody another spec
- * reads. The phone and jump-bar cases only open forms on a demo person and save nothing.
- */
+// *Write a moment* on a person's page (docs/dev/02 §2.20, §2.22.1, docs/dev/05 §5.5); cases that write add their own person.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -153,9 +145,7 @@ test('creates a person named with @ in the anchored composer and mentions them',
 });
 
 test.describe('the jump bar', () => {
-	// The demo page is short enough at this size that Photos can never reach the bar: the page
-	// stops at its foot, where by position alone the bar would mark the last card on screen.
-	// Only the tap can leave Photos marked.
+	// At this size Photos never reaches the bar by scrolling, so only the tap can leave it marked.
 	test.use({ viewport: { width: 1440, height: 900 } });
 
 	test('marks the card it was tapped for, even one the page cannot bring to the top', async ({
@@ -187,8 +177,7 @@ test.describe('the jump bar', () => {
 			.evaluate((el) => el.scrollIntoView({ block: 'start' }));
 		await expect(bar).toHaveAttribute('data-visible', 'true');
 
-		// The stuck bar lies in the scroller's top padding, which the browser counts as out of
-		// sight: a cursor arriving there used to scroll the bar back to where it rests, hidden.
+		// The stuck bar lies in the scroller's top padding, which the browser counts as out of sight.
 		await bar.getByRole('link', { name: /^People/ }).focus();
 		await page.keyboard.press('Tab');
 		await expect(bar.getByRole('link', { name: /^Photos/ })).toBeFocused();
@@ -197,12 +186,7 @@ test.describe('the jump bar', () => {
 });
 
 test.describe('on a phone whose address bar is showing', () => {
-	/*
-	 * A phone browser counts 100vh with its address bar hidden, so while the bar shows the
-	 * document can be a little taller than the screen. Then a glide that scrolled the document
-	 * too carried the sticky bars off the top (docs/dev/05 §5.11). The body is pinned to that taller
-	 * height here as a stand-in for the bar, and the glides run as a reader sees them.
-	 */
+	// A phone's 100vh can exceed the screen while its address bar shows, and a glide then carried the sticky bars off (docs/dev/05 §5.11); the body is pinned taller to stand in.
 	test.use({
 		viewport: { width: 412, height: 915 },
 		isMobile: true,
@@ -245,8 +229,7 @@ test.describe('on a phone whose address bar is showing', () => {
 		expect(after.barTop).toBeGreaterThanOrEqual(0);
 	}
 
-	// Dispatched rather than clicked: a click first scrolls its target into view itself, by every
-	// scrollable ancestor, which is the very thing under test.
+	// Dispatched, not clicked: a click scrolls its target into view itself, the very thing under test.
 	const actions: [string, (page: Page) => Promise<void>][] = [
 		['Write a moment', (page) => writeButton(page).dispatchEvent('click')],
 		[

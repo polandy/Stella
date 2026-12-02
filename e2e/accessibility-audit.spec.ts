@@ -2,15 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { addPerson, addTag, appReady, profileRow, signIn } from './app';
 
-/*
- * The keyboard and screen-reader promises of the accessibility audit (docs/dev/05 §5.9, docs/dev/02
- * §2.19). Written after the owner checked them in the running app (docs/dev/08 §8.4.1).
- *
- * Everything this file writes lands on people it invents, so no other spec's counts move.
- * Searches read the demo household (Kurt and Heidi Lehmann are the two Lehmanns) without
- * changing it. The one case that switches the interface to German hands the account back in
- * English, since the language is stored in the profile and the rest of the suite reads English.
- */
+// Keyboard and screen-reader promises (docs/dev/05 §5.9, docs/dev/02 §2.19); writes only invented people, and the German case hands the account back in English.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -30,10 +22,7 @@ function pointedAt(field: Locator) {
 	});
 }
 
-/**
- * Waits until the field announces `option` as the highlighted one, while keeping the cursor.
- * Both sides are read in the same poll: the list re-sorts as the query settles.
- */
+/** Both sides are read in the same poll: the list re-sorts as the query settles. */
 async function expectPointingAt(field: Locator, option: Locator): Promise<void> {
 	await expect
 		.poll(async () => {
@@ -46,10 +35,7 @@ async function expectPointingAt(field: Locator, option: Locator): Promise<void> 
 	await expect(field).toBeFocused();
 }
 
-/**
- * Puts keyboard focus on a control the way a keyboard does — by tabbing onto it — so the page
- * sees a keyboard user (`:focus-visible`) rather than a script.
- */
+/** By tabbing, so the page sees a keyboard user (`:focus-visible`) rather than a script. */
 async function tabOnto(page: Page, control: Locator): Promise<void> {
 	await control.focus();
 	await page.keyboard.press('Shift+Tab');
@@ -75,8 +61,7 @@ test.describe('the moment composer', () => {
 		await page.keyboard.press('Space');
 		await expect(shared).toBeChecked();
 
-		// The photo button is a real stop in the tab order — with Immich on, the menu of where the
-		// photos come from (docs/dev/02 §2.24.9), whose hidden file field takes no stop of its own.
+		// The photo button is a real tab stop (docs/dev/02 §2.24.9); its hidden file field takes none.
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('button', { name: 'Add photos' })).toBeFocused();
 	});
@@ -127,8 +112,7 @@ test('the person picker points at the highlighted person, and "No one found." is
 	await page.keyboard.press('ArrowDown');
 	await expectPointingAt(field, options.nth(1));
 
-	// Nobody matches: the note says so on screen, and is not offered as something to pick.
-	// The one option left is the offer to add them, and the field can point at it.
+	// Nobody matches: the note is not an option, so the offer to add is the one option left.
 	await field.fill('Zyxwvutsrq');
 	await expect(listbox.getByText('No one found.')).toBeVisible();
 	const picker = page.locator(`[id="${await field.getAttribute('aria-controls')}"]`);
@@ -275,8 +259,7 @@ test.describe('removing with the keyboard', () => {
 test('the undo toast waits while hovered or focused, and commits a full window after', async ({
 	page
 }) => {
-	// Re-open Home with the page's clock under the test's hand, then stop it: from here on
-	// only `runFor` moves the undo window.
+	// From here on only `runFor` moves the undo window.
 	await page.clock.install();
 	await signIn(page);
 	await addPerson(page, 'Leander', 'Wyrschenbach');

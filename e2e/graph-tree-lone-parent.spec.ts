@@ -2,13 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPerson, pickPerson, signIn } from './app';
 import { arrangeBy, arrangement, settled } from './graph-canvas';
 
-/*
- * A lone parent's children in the family tree (docs/dev/02 §2.7, docs/dev/05 §5.8): a child entered
- * under only one parent, while that parent stands beside the other parent of their shared children,
- * stands on that parent's outer side, so the two bars never share a stretch under the couple.
- *
- * The family is made from scratch so nothing the demo family asserts elsewhere shifts.
- */
+// A one-parent child stands on that parent's outer side, so the two bars never share a stretch (docs/dev/02 §2.7, docs/dev/05 §5.8); the family is invented.
 
 const FATHER = { first: 'Reto', last: 'Bundi' };
 const MOTHER = { first: 'Mena', last: 'Bundi' };

@@ -1,17 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, recordAction, releaseSelfClaim, signIn } from './app';
 
-/*
- * Empty screens as invitations, and adding yourself (docs/dev/02 §2.1.3, §2.22.3, docs/dev/05 §5.10).
- * Written after the maintainer checked the screens in the running app (docs/dev/08 §8.4.1).
- *
- * The suite runs on the demo household, so the first-run welcome card itself — shown only
- * while the household holds nobody but the member — is not reachable here; its rule is the
- * pure `src/lib/stream/welcome.ts`, unit-tested. What the demo can show is checked below.
- *
- * The Fennwicks are absent from the demo dataset, and each case names them under this
- * attempt's letters, so a retry against the same database finds no earlier attempt's person.
- */
+// Empty screens and adding yourself (docs/dev/02 §2.1.3, §2.22.3, docs/dev/05 §5.10); the first-run welcome is unreachable on the demo and unit-tested in `src/lib/stream/welcome.ts`.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -94,8 +84,7 @@ test('a search that finds nobody offers to add them, with the name split into th
 test('People offers to add a name that matches nobody, but not from the archive', async ({
 	page
 }) => {
-	// The archive view needs somebody in it to have a filter; this case brings its own and
-	// takes them back out, so the rest of the suite meets the archive it expects.
+	// The archive needs somebody for a filter; this case adds and removes its own, so the suite meets the archive it expects.
 	await addPerson(page, 'Tobiah', fennwick());
 	const archived = page.url();
 	await recordAction(page, 'Archive');
@@ -153,8 +142,7 @@ test('a new person’s page keeps its empty sections short and opens the relatio
 	const name = `Tobiah ${fennwick()}`;
 	await addPerson(page, 'Tobiah', name.split(' ')[1]);
 
-	// Empty Photos and Notes are one line each; nobody mentions a new person, so that card is
-	// not on the page at all (docs/dev/05 §5.5).
+	// Nobody mentions a new person, so that card is not on the page (docs/dev/05 §5.5).
 	await expect(page.locator('#section-notes').getByText('Nothing noted yet.')).toBeVisible();
 	await expect(page.locator('#section-photos').getByText('No photos yet.')).toBeVisible();
 	await expect(page.locator('#section-mentions')).toHaveCount(0);
@@ -187,8 +175,7 @@ test('the map centred on someone with no links invites the first relationship', 
 	const id = shownPersonId(page);
 
 	await page.goto(`/graph?center=${id}`);
-	// The explorer opens with its centre selected; the invitation sits under the dot once
-	// that panel is put away, so it never covers the panel's own actions.
+	// The invitation sits under the dot once the panel is closed, so it never covers the panel's actions.
 	await page.getByRole('complementary').getByRole('button', { name: 'Close' }).click();
 	const alone = page.getByTestId('graph-alone');
 	await expect(alone).toContainText(`${name} is not linked to anyone yet`);

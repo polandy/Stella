@@ -3,12 +3,7 @@ import { appReady, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * Several people give one gift (docs/dev/02 §2.25.12): *+ Given* names them as chips in a quiet
- * *Von* line, the row reads *from A and B* with each name a link, the other giver's *Gives* tab
- * lists the gift *together with* the first, and a giver the other member may not see reads
- * *someone else* beside one they may see by name (docs/dev/03 §3.7).
- */
+// Several people give one gift (docs/dev/02 §2.25.12); a giver the member may not see reads *someone else* (docs/dev/03 §3.7).
 
 function runLetters(): string {
 	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>

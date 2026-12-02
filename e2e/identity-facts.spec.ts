@@ -2,16 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, fillDate, openPerson, profileRow, signIn } from './app';
 import { seedHousehold } from './seed';
 
-/*
- * The identity card's facts, each edited where it is read (docs/dev/05 §5.5, docs/dev/02 §2.2; UX
- * review C1, C5). Written after the owner tried it in the running app (docs/dev/08 §8.4.1).
- *
- * The demo household is only read here — Markus Brunner's and Kurt Lehmann's pages are opened
- * by id, editors opened and the quiet button pressed, nothing saved. Every case that writes
- * brings its own person, whom no other spec names (the restore seed adds each name once).
- * Already covered elsewhere: the job slot (contact-job.spec.ts), gender in the name editor
- * (gender.spec.ts), adding a date to an empty record and its refusal (offline-additions.spec.ts).
- */
+// The identity card's facts edited in place (docs/dev/05 §5.5, docs/dev/02 §2.2); the demo is only read, cases that write add their own person.
 
 const MARKUS = 'demo-c-markus';
 const KURT = 'demo-c-kurt';
@@ -268,10 +259,7 @@ test('Kurt’s card has no last contact, and its quiet button names what is miss
 	);
 });
 
-/*
- * The language is stored in the profile, which every spec shares, so the case hands the
- * account back in English.
- */
+// The language is shared in the profile, so the case restores English.
 test.describe('in German', () => {
 	test.beforeEach(async ({ page }) => {
 		await chooseLanguage(page, 'Deutsch', /^Einstellungen$/);
@@ -316,8 +304,7 @@ test.describe('on a phone the size of a Pixel 9 Pro', () => {
 			await opener.click();
 			const editor = editorOf(page, fact);
 			await expect(editor).toBeVisible();
-			// The editor and every control in it, inside the screen — not merely clipped by a
-			// card that hides what spills over.
+			// Inside the screen, not merely clipped by a card hiding what spills over.
 			const edges = await editor.evaluate((box) =>
 				[box, ...box.querySelectorAll('input:not([type=hidden]), select, textarea, button')].map(
 					(el) => {
@@ -336,10 +323,7 @@ test.describe('on a phone the size of a Pixel 9 Pro', () => {
 	});
 });
 
-/**
- * How the card stands at the viewport a case runs in: the portrait and the name side by side
- * or stacked, the name's line count, the fact columns, and where *Write a moment* sits.
- */
+/** Portrait and name side by side or stacked, the name's lines, the fact columns and where *Write a moment* sits. */
 async function cardLayout(page: Page) {
 	return card(page).evaluate((section) => {
 		const box = (el: Element | null) => el!.getBoundingClientRect();

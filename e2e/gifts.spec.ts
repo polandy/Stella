@@ -2,15 +2,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import { addPerson, appReady, openPeople, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * The Gifts card on the person page (docs/dev/02 §2.25): ideas noted the moment they come, marked
- * as given with an occasion, gifts received, and the story that shows what changed hands.
- * Written after the owner tried the card in the app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every case works on a person of its own, added under a
- * first name no demo household and no other spec uses — a picker or search elsewhere must
- * never find it — and gifts named with the same letters.
- */
+// The Gifts card (docs/dev/02 §2.25); every case adds a person under a first name no other spec uses.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -162,10 +154,7 @@ test('a gift already removed in another tab counts as removed', async ({ page, c
 	await expect(page.getByTestId('toast-undo')).toBeVisible();
 	await openPeople(page);
 
-	// The second tab's removal finds nothing left: what it asked for is done, so nothing failed.
-	// The layout holds the navigation until the removal is sent and answered, so a notice
-	// would be up by the time the address changes — the heading is no proof, as the person
-	// page has a People card of its own.
+	// What the second tab asked for is done, so nothing failed; the layout holds navigation until the removal is answered.
 	await ideaRow(other, book)
 		.getByRole('button', { name: `Remove “${book}”` })
 		.click();

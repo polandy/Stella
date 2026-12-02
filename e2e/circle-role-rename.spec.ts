@@ -2,11 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 import { circleIdOf, seedHousehold, type SeedCircle } from './seed';
 
-/*
- * Renaming a circle's role from its heading (docs/dev/02 §2.4.2). Written after the owner tried it
- * in the running app (docs/dev/08 §8.4.1). Each case seeds its own circle and people through the
- * archive restore — the setting — and drives the rename itself through the heading.
- */
+// Renaming a circle's role from its heading (docs/dev/02 §2.4.2); each case seeds its own circle by restore.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

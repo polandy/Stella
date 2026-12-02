@@ -2,18 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, signIn } from './app';
 import { CARD_FACE, linkCardFace, photoTab, unlinkFace, uploadPhotos } from './photo-card';
 
-/*
- * The person page's Photos card (docs/dev/02 §2.14, §2.24.3, docs/dev/design/screens/person.md): the
- * tabs *All · Stella n · Immich n* over one grid, *All*'s glance of one row with its last tile
- * *All n photos*, *Show more* under Immich's, and the one lightbox that walks the list its tile
- * was opened from. Written after the owner tried #309 in the preview (docs/dev/08 §8.4.1).
- *
- * The e2e server runs with `IMMICH_DEMO=true`. Every case adds a person of its own, gives them two
- * gallery photos and links them to the demo face Luca Widmer (210 photos), which it unlinks again
- * afterwards (`e2e/photo-card.ts`). The demo's Immich photos are dated 1 September 2026 and
- * before, so the gallery photos a case uploads are newer than all of them and lead *All*. The glance's shape is read off the tiles' boxes, not their
- * classes: what is measured is what the reader sees.
- */
+// The Photos card's tabs, glance and lightbox (docs/dev/02 §2.14, §2.24.3, docs/dev/design/screens/person.md); uploads are newer than the demo's photos so they lead *All*, and the shape is read off boxes.
 
 /** The person pages a case linked, unlinked again after it. */
 const linkedHere: string[] = [];

@@ -1,11 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { appReady, signIn } from './app';
 
-/*
- * Finding a circle among many (docs/dev/02 §2.4.2, docs/dev/05 §5.5). Written after the screen was
- * seen in the running app (docs/dev/08 §8.4.1). Read-only against the demo dataset: it types and
- * clicks chips, and changes nothing another case could depend on.
- */
+// Finding a circle among many (docs/dev/02 §2.4.2, docs/dev/05 §5.5); read-only.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -13,11 +9,7 @@ test.beforeEach(async ({ page }) => {
 	await appReady(page);
 });
 
-/*
- * The counts asserted below are the ones `kl` leaves, never the unfiltered total: another
- * case creates a circle of its own, and a total would then depend on the order the files run
- * in. Nothing in the seed or in any other case matches `kl` besides these three.
- */
+// Counts are those `kl` leaves, never the total, which another case changes; only these three match `kl`.
 test('narrows the list as you type, over the description as well as the name', async ({ page }) => {
 	const cards = page.getByTestId('circle-cards').getByRole('listitem');
 	await expect(cards.filter({ hasText: 'Klasse 3a' })).toHaveCount(1);
@@ -25,8 +17,7 @@ test('narrows the list as you type, over the description as well as the name', a
 
 	await page.getByRole('searchbox', { name: 'Find a circle' }).fill('kl');
 
-	// Two classes by name, and the music school by its description ("Klavierunterricht"). The
-	// classes are sub-circles of Schule Breitenrain: rows on its card, not cards of their own.
+	// The classes are sub-circles of Schule Breitenrain: rows on its card, not cards of their own.
 	await expect(cards).toHaveCount(2);
 	await expect(cards.filter({ hasText: 'Schule Breitenrain' })).toHaveCount(1);
 	await expect(cards.filter({ hasText: 'Klasse 3a' })).toHaveCount(1);
@@ -65,8 +56,7 @@ test('hands the pressed state back to All when the query filters that kind away'
 		'true'
 	);
 
-	// "Frauenchor" is a club, so the chosen Class chip is gone; the row must not leave the
-	// page empty with nothing pressed.
+	// The chosen Class chip is gone; the row must not leave the page empty with nothing pressed.
 	await search.fill('frauenchor');
 	await expect(chips.getByRole('button', { name: /^all/i })).toHaveAttribute(
 		'aria-pressed',

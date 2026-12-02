@@ -2,15 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * Gifts in the full search (docs/dev/02 §2.9, §2.25.5): found on the search page by their title or
- * their note — not their link — in a group of their own, each hit naming the person and where
- * the gift stands and leading to that person's Gifts card; a private gift only for whoever
- * noted it. Written after the owner tried it in the app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so each case works on a person of its own and names its gifts
- * with letters no other attempt shares — the searched word is those letters alone.
- */
+// Gifts in search (docs/dev/02 §2.9, §2.25.5): by title or note, not link; private only for its author; the searched word is the run's letters.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

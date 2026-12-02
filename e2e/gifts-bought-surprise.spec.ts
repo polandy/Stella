@@ -4,11 +4,7 @@ import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * A gift bought and waiting to be handed over (docs/dev/02 §2.25.9), and one kept from the member
- * it is for (§2.25.10). The suite shares one database, so the person is the run's own, and Nina's
- * claim to be them is given back before the case ends.
- */
+// A gift bought and waiting (docs/dev/02 §2.25.9) and one kept from its member (§2.25.10); Nina's claim is given back before the end.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

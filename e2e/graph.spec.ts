@@ -20,11 +20,7 @@ import {
 	stateOf
 } from './graph-canvas';
 
-/*
- * The explorer's toolbar and peek panel (docs/dev/05 §5.8). Written after the screen was seen in
- * the running app (docs/dev/08 §8.4.1). What the canvas draws is held by `theme.test.ts` and
- * `elements.test.ts`; this covers what surrounds it.
- */
+// The explorer's toolbar and peek panel (docs/dev/05 §5.8); what the canvas draws is held by `theme.test.ts` and `elements.test.ts`.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -81,17 +77,13 @@ test('opens the peek panel on the centred person with their face, name and a way
 test('expanding a person brings the connections of theirs the canvas did not have', async ({
 	page
 }) => {
-	// Sandra's father Peter is no relative of Hans, so nothing puts him on the opening
-	// canvas — and the canvas only re-lays out when its element set actually moved, so this
-	// is also what says that guard still lets a growing graph settle again.
+	// Peter is no relative of Hans; this also proves the re-layout guard lets a growing graph settle.
 	await page.goto('/graph?center=demo-c-hans');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await settled(page);
 	expect(await stateOf(page, 'demo-c-peter')).toBe('absent');
 
-	// Reached through the search field rather than by aiming at the canvas: a node the peek
-	// panel happens to sit over cannot be clicked, and where the layout puts her is not this
-	// case's business.
+	// Through the search field: a node under the peek panel cannot be clicked, and where the layout puts her is not this case's business.
 	await page.getByLabel('Find a person').fill('Sandra');
 	await page.getByTestId('graph-suggestions').getByRole('button', { name: 'Sandra' }).click();
 	const peek = page.getByRole('complementary');
@@ -119,8 +111,7 @@ test('in Free, expanding moves nobody already on the map, and arranging it freel
 	await expect(async () => expect(await stateOf(page, 'demo-c-peter')).toBe('drawn')).toPass();
 	await settled(page);
 
-	// Peter came in, and everyone who was already there stands exactly where they stood. (The
-	// map opens in Free; in the Tree an expand lays the whole tree out again, docs/dev/05 §5.8.)
+	// Peter came in and everyone else stands where they stood (the map opens in Free; the Tree lays out again on expand, docs/dev/05 §5.8).
 	const grown = await arrangement(page);
 	expect(grown.has('demo-c-peter')).toBe(true);
 	for (const [id, point] of before) expect(grown.get(id), id).toEqual(point);
@@ -181,11 +172,7 @@ test('Tree sets each generation on a row of its own and draws the family lines a
 	expect(await routedLines(page)).toBe(0);
 });
 
-/*
- * The family tree around a person (docs/dev/05 §5.8): roles under the names instead of names on
- * the lines, an "Outside the family" shelf beneath that says who is who, and an expand that
- * lays the tree out again. Written after the owner tried it on #310 (docs/dev/08 §8.4.1).
- */
+// The family tree around a person (docs/dev/05 §5.8): roles under the names, an "Outside the family" shelf, and an expand that lays the tree out again.
 
 const LENA = 'demo-c-lena';
 const SANDRA = 'demo-c-sandra';
@@ -298,8 +285,7 @@ test('By circle stands Lena with one of her circles, the circles apart and nobod
 test('draws the relatives nobody entered, and the Kinship filter takes them away', async ({
 	page
 }) => {
-	// Lena's cousin Timo is tied to her by nothing stored: he is in her neighbourhood only
-	// because the cousin line is worked out, through the grandparents they share.
+	// Timo is tied to Lena by nothing stored; the cousin line is worked out through shared grandparents.
 	await page.goto('/graph?center=demo-c-lena');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await expect(async () => expect(await stateOf(page, 'demo-c-timo')).toBe('drawn')).toPass();
@@ -330,16 +316,14 @@ async function findPerson(page: Page, name: string) {
 test('leaves a derived line off while the links it abbreviates are on the map', async ({
 	page
 }) => {
-	// Markus and Daniel are brothers; Lena is Markus's daughter, so Daniel's niece, and Timo,
-	// Daniel's son, is Markus's nephew (docs/dev/02 §2.7).
+	// Markus and Daniel are brothers: Lena is Daniel's niece and Timo Markus's nephew (docs/dev/02 §2.7).
 	const niece = kinshipLineId('demo-c-daniel', 'demo-c-lena');
 	const nephew = kinshipLineId('demo-c-markus', 'demo-c-timo');
 	await page.goto('/graph?center=demo-c-daniel');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await settled(page);
 
-	// Nothing selected, and Markus not opened up yet: his link to Lena is not on the map, so the
-	// niece line is the only thing joining her to Daniel, and it stays as the bridge.
+	// Markus not opened yet, so the niece line alone joins Lena to Daniel and stays as the bridge.
 	await page.getByRole('complementary').getByRole('button', { name: 'Close' }).click();
 	await expect(async () => expect(await highlightedLabels(page)).toEqual([])).toPass();
 	expect(await lineStateOf(page, niece)).toBe('drawn');
@@ -347,8 +331,7 @@ test('leaves a derived line off while the links it abbreviates are on the map', 
 	// Opening Markus up draws the chain Daniel – Markus – Lena, and the shorthand goes.
 	await findPerson(page, 'Markus Brunner');
 	await page.getByRole('complementary').getByRole('button', { name: 'Expand connections' }).click();
-	// Corinne is Markus's sister-in-law and nobody's relative on Daniel's side: her arrival says
-	// the expansion has landed.
+	// Corinne is nobody's relative on Daniel's side, so her arrival says the expansion has landed.
 	await expect(async () => expect(await stateOf(page, 'demo-c-corinne')).toBe('drawn')).toPass();
 	await expect(async () => expect(await lineStateOf(page, niece)).toBe('filtered-out')).toPass();
 	// Lena herself stays: she is on the map through her father now.
@@ -412,9 +395,7 @@ test('a connection path answers with the people in between, not with the derived
 	await page.goto('/graph?center=demo-c-lena');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await expect(async () => expect(await stateOf(page, 'demo-c-timo')).toBe('drawn')).toPass();
-	// Picking a person means clicking where the renderer has drawn them, so the nodes have to
-	// have stopped travelling first. Clicking one mid-flight lands on the background, which
-	// clears the pick that was already made and leaves the prompt back at its first sentence.
+	// Nodes must stop travelling first: a click mid-flight lands on the background and clears the pick.
 	await settled(page);
 
 	// Reachable with the peek panel open — the toolbar keeps clear of it.
@@ -447,11 +428,7 @@ test('names the lines around the selected person, and only while they are select
 	await expect(async () => expect(await highlightedLabels(page)).toEqual([])).toPass();
 });
 
-/*
- * The toolbar's search (docs/dev/05 §5.8). On a narrow window the chip row wraps under the field,
- * and the suggested names were painted behind the chips — so this reads what is actually on
- * top at each name's own position, not merely whether the list is in the DOM.
- */
+// The toolbar's search (docs/dev/05 §5.8): on a narrow window the names were painted behind the wrapped chips, so what is on top is read.
 
 /** The owner of the topmost element at each page point — a positive reading, never a nothing. */
 async function ownersAt(page: Page, points: { x: number; y: number }[]): Promise<string[]> {
@@ -480,8 +457,7 @@ test('keeps the phone toolbar to the search field’s row, clear of the suggeste
 	const list = page.getByTestId('graph-suggestions');
 	await expect(list.getByRole('button', { name: 'Hans Brunner' })).toBeVisible();
 
-	// On a phone every tool is an icon beside the field (docs/dev/05 §5.8), even at 320 pixels: the
-	// last of them, the connection path, sits in the field's row and above the list.
+	// On a phone every tool is an icon beside the field (docs/dev/05 §5.8), even at 320 pixels.
 	const fieldBox = await field.boundingBox();
 	const chipBox = await page.getByRole('button', { name: 'Connection path' }).boundingBox();
 	const listBox = await list.boundingBox();
@@ -506,10 +482,7 @@ test('keeps the phone toolbar to the search field’s row, clear of the suggeste
 	await expect(page.getByRole('complementary').getByText('Hans Brunner')).toBeVisible();
 });
 
-/*
- * The phone layout of the explorer (docs/dev/05 §5.8, screens/graph.md), at the reference
- * Pixel 9 Pro's width.
- */
+// The explorer's phone layout (docs/dev/05 §5.8, screens/graph.md) at the Pixel 9 Pro's width.
 
 test('on a phone the peek panel is a one-row strip with short-worded actions', async ({ page }) => {
 	await page.setViewportSize({ width: 412, height: 915 });

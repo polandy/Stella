@@ -2,16 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * A photo from Immich as the person's own photo (docs/dev/02 §2.24.6):
- * *Use as photo* in the lightbox on an Immich photo, *From Immich* and *Browse the library…* in
- * the picture's chooser. Written after the owner tried #245 in the preview (docs/dev/08 §8.4.1).
- *
- * The e2e server runs with `IMMICH_DEMO=true`: Immich is the in-memory demo library, whose
- * photos are solid tiles dated a day apart, newest first. One Immich face links to one person
- * only, and the faces are shared by the whole suite (`immich-link.spec.ts` takes Elias, Hans and
- * Thomas), so every case links a person it adds itself to a face no other case links.
- */
+// An Immich photo as the person's own (docs/dev/02 §2.24.6); faces are shared, so each case links its own person to a face no other case links.
 
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
 
@@ -41,11 +32,7 @@ async function immichMenu(
 	await page.getByRole('menuitem', { name: item }).click();
 }
 
-/**
- * Searches the open face picker for `faceName` and picks it for `personName`. The picker first
- * searches the person's own name, which no demo face carries; its "nobody" answer is the settled
- * state the second search starts from.
- */
+/** The picker's first search, the person's own name, answers "nobody"; that is the settled state for the second. */
 async function pickFace(page: Page, personName: string, faceName: string): Promise<Locator> {
 	const picker = page.getByRole('dialog', {
 		name: `Find ${personName} in Immich`
@@ -122,8 +109,7 @@ test('Use as photo in the lightbox keeps the crop as their picture, dated by Imm
 	await expect(worn(page)).toHaveCount(0);
 	await expect(galleryPhotos(page)).toHaveCount(0);
 
-	// The same photo used now is stored, so the checks above were not locators that could never
-	// find a picture — and a cancelled crop does not block the next one.
+	// Using it now stores it, so the checks above could find a picture, and a cancelled crop does not block the next.
 	await cropFromViewer(page);
 	// An Immich preview is re-encoded whole, so it can be turned (docs/dev/02 §2.14).
 	await cropper(page).getByRole('button', { name: 'Rotate right' }).click();

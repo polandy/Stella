@@ -1,21 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * API tokens and the import API (docs/dev/02 §2.16.1), end to end: a token is made on its settings
- * page, shown once, signs the API in, and stops the moment it is revoked; and what a script
- * sends through it lands in the household as a person with a page and a circle, completes a
- * person already there with the details they lack, once, or renames and nests circles already
- * there. Written after the flow
- * was verified in the running app (docs/dev/08 §8.4.1).
- *
- * Every refusal is paired with the same thing succeeding first — the token answering before it
- * is revoked, the page being signed in while its cookie is refused by the API — so no case can
- * pass because nothing works at all.
- *
- * The suite shares one demo database: the Okafors are in no seed and no other spec, and each
- * case names its token after itself so the two cannot find each other's rows.
- */
+// API tokens and the import API (docs/dev/02 §2.16.1); every refusal is paired with the same thing succeeding first, and each case names its token after itself.
 
 const UNAUTHORIZED = 401;
 const OK = 200;
@@ -202,8 +188,7 @@ test('the import API renames circles already in Stella and nests them, never in 
 			headers: bearer(token),
 			data
 		});
-	// A class and a kindergarten year enter the household first, from earlier lists. No name
-	// here contains `kl`: circles-browse.spec.ts counts what that query leaves.
+	// No name here contains `kl`: circles-browse.spec.ts counts what that query leaves.
 	const earlier = await (
 		await send({
 			source: 'e2e-okafor-years',

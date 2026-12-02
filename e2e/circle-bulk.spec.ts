@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * Filling a circle from one search, and changing the role of several members at once
- * (docs/dev/02 §2.4.2). Written after the screens were seen in the running app (docs/dev/08 §8.4.1).
- * Every case invents its own people and circle, so none reads another case's data or disturbs
- * the demo household the other specs measure.
- */
+// Filling a circle from one search and bulk role changes (docs/dev/02 §2.4.2); every case invents its own people and circle.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -40,11 +35,7 @@ async function addMembers(page: Page, people: string[], role: string): Promise<v
 	}
 }
 
-/**
- * A family of three under a surname of its own, and someone outside it. The household is shared
- * by every case, so each case brings a surname no other uses — otherwise the second case would
- * find two Aurels and could not say which one it meant.
- */
+/** Each case brings its own surname, or the second would find two Aurels. */
 async function family(
 	page: Page,
 	surname: string,

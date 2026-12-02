@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady } from './app';
 
-/*
- * *Ask* on Home's composer (docs/dev/02 §2.28.8), against the demo's scripted stand-in
- * (`STELLA_ASSISTANT_DEMO`): a question naming a person looks them up and answers from their
- * records, cited as links Stella built; the command palette hands a typed question over. It
- * writes nothing, so the cases share the demo household freely.
- */
+// *Ask* on Home's composer (docs/dev/02 §2.28.8) against the scripted stand-in (`STELLA_ASSISTANT_DEMO`); it writes nothing.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const QUESTION = 'What about Noah?';

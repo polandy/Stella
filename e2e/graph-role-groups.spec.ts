@@ -11,16 +11,7 @@ import {
 } from './graph-canvas';
 import { circleIdOf, LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * Grouping a circle's members by role on the map (docs/dev/02 §2.7, docs/dev/05 §5.8). Written after
- * the maintainer tried it in the running app (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household, save the last case, which seeds its own family: the
- * others centre Lena and open her Turnverein, whose two
- * "Aktive" — Sandra and Franziska, friends with each other — are the only role held twice.
- * Lena (Kinderriege) and Beat (Leiter) hold theirs alone and stay ordinary nodes; Sandra is
- * Lena's mother, a link from inside the group to somebody outside it.
- */
+// Grouping a circle by role (docs/dev/02 §2.7, docs/dev/05 §5.8); Lena's Turnverein has two "Aktive" (Sandra, Franziska), the only role held twice.
 
 const LENA = 'demo-c-lena';
 const TURNVEREIN = 'demo-circle-turnverein';
@@ -143,17 +134,13 @@ test('tucks the links within a group away when that switch is off', async ({ pag
 	await toggle(page, 'Links within groups');
 
 	await expect.poll(async () => (await groupingOnCanvas(page)).inner).toBe(0);
-	// Still there to be shown: tapping Sandra names her friendship again. Nobody else stands
-	// under her group's frame, so the tap reaches her wherever the layout put the group.
+	// Nobody else stands under her group's frame, so the tap reaches her wherever the group lies.
 	await clickNode(page, SANDRA);
 	await expect(page.getByRole('complementary').getByText('Sandra Brunner-Keller')).toBeVisible();
 	await expect.poll(async () => (await groupingOnCanvas(page)).inner).toBe(1);
 });
 
-/**
- * Everyone drawn who is not in a group but reaches into a group's frame, as `frame ⊃ node`:
- * such a node hides a member's name and takes their tap. Model boxes, names included.
- */
+/** Such a node hides a member's name and takes their tap; model boxes, names included. */
 async function underFrames(page: Page): Promise<string[]> {
 	return page.evaluate(() => {
 		type Box = { x1: number; y1: number; x2: number; y2: number };
@@ -237,8 +224,7 @@ test('leaves the family tree ungrouped, and groups again on leaving it', async (
 			parents: { a: null, b: null },
 			circleToMembers: 0
 		});
-	// The tree draws a circle's lines only around the person the reader selects (docs/dev/05 §5.8):
-	// none before the tap, then Sandra's to the club, not Franziska's.
+	// The tree draws a circle's lines only around the selected person (docs/dev/05 §5.8).
 	await clickNode(page, SANDRA);
 	await expect
 		.poll(async () => {
@@ -272,16 +258,7 @@ test('remembers the switch on this device', async ({ page }) => {
 	);
 });
 
-/*
- * A derived kinship line the map leaves off, because the chain of entered links it abbreviates
- * is drawn, is never counted in a bundle between two groups (docs/dev/02 §2.7) — the count would
- * name lines the map does not draw. This case brings its own household, seeded through the
- * archive as its setting, with names the demo household and the other specs do not use:
- * Brigitte is the mother of Cla and Dario and Arnold's sister, so Arnold is their uncle through
- * a chain that is on the map. In the Schachklub, Arnold and Brigitte are the Trainer, the
- * children the Junioren — two groups, with Brigitte's parent links and Arnold's uncle lines
- * both running between them.
- */
+// A derived line the map leaves off is never counted in a bundle between groups (docs/dev/02 §2.7); Arnold is Cla and Dario's uncle through Brigitte, across Trainer and Junioren.
 const ARNOLD = 'Arnold Vonlanthen';
 const BRIGITTE = 'Brigitte Vonlanthen';
 const CLA = 'Cla Vonlanthen';
@@ -366,9 +343,7 @@ test('counts no derived kinship line the map leaves off in a bundle between two 
 
 	await toggle(page, 'Group by role');
 
-	// Brigitte's two parent links travel as one bundle — the sign the groups are drawn and the
-	// bundles between them counted. Arnold's uncle lines, their chain through her on the map,
-	// make no bundle of their own.
+	// Brigitte's parent links make the bundle; Arnold's uncle lines, chained through her, make none.
 	await expect.poll(() => bundlesBetween(page, TRAINER, JUNIOREN)).toEqual(['relationship × 2']);
 
 	// Selecting Arnold names his lines, the uncle lines among them, as without groups.

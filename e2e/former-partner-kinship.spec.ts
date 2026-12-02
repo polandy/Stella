@@ -1,14 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, editPeople, openPerson, pickPerson, signIn } from './app';
 
-/*
- * A partnership marked *former* stops carrying step-family (docs/dev/02 §2.4, §2.4.1). Written
- * after the fix was verified in the running app (docs/dev/08 §8.4.1).
- *
- * The family is built from scratch — the demo dataset has no step-family, and inventing
- * three people keeps this case from colliding with anything the Brunners assert elsewhere in
- * the serial suite.
- */
+// A former partnership stops carrying step-family (docs/dev/02 §2.4, §2.4.1); the demo has no step-family, so the family is invented.
 
 const PARENT = { first: 'Gian', last: 'Casutt' };
 const CHILD = { first: 'Elin', last: 'Casutt' };
@@ -43,8 +36,7 @@ test('stops naming an ex-partner a stepparent, without dropping the link', async
 	await addLink(page, { type: 'Parent of', person: fullName(CHILD) });
 	await addLink(page, { type: 'Partner of', person: fullName(EX), status: 'current' });
 
-	// While the partnership holds, Vera is Elin's stepparent — nobody entered that, Stella
-	// works it out. This is the positive control for the disappearance below.
+	// The positive control for the disappearance below: Stella works out the stepparent.
 	await openPerson(page, new RegExp(fullName(CHILD)));
 	const derived = page.getByTestId('derived-kin');
 	await expect(derived).toContainText('Step-parent');

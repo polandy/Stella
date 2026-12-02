@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * What a gift was worth (docs/dev/02 §2.25.16): an optional whole number under *Note or link*,
- * shown after the title in the instance's currency on the person's card and on *All gift ideas*;
- * anything but a whole number is refused. The person is the run's own, since the suite shares one
- * database.
- */
+// A gift's worth (docs/dev/02 §2.25.16): a whole number or refused, on the run's own person.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

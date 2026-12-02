@@ -1,22 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * Photos from the whole Immich library wherever a photo can be added (docs/dev/02 §2.24.9): the
- * photo menu of a moment and of a journal entry, which refer to the picks (ADR-132) and show them
- * on Home too (§2.22), *or From Immich* beside a person's and a circle's gallery, which copy, the
- * sheet's day arrows, ticks and smart search. Written after the owner
- * tried #407 in the preview (docs/dev/08 §8.4.1). Offline, *From Immich* is greyed out; that needs
- * the service worker's reachability, so it is a case of `pwa-offline.spec.ts`.
- *
- * The e2e server runs with `IMMICH_DEMO=true`: the in-memory demo library, whose newest photos
- * were taken on 1 September 2026 at 15:30, one per person and group. The sheet opens on today,
- * which is later, so *An earlier day with photos* lands on that day whenever the suite runs.
- * Its smart search finds a person's own photos by a word of their name, and nothing else.
- *
- * Each case adds the people and circle it saves to, invented here and in no seed: its photos land
- * on nobody another spec counts.
- */
+// Photos from the whole Immich library wherever one is added (docs/dev/02 §2.24.9, §2.22; ADR-132); the demo's newest photos are from 1 September 2026, and each case saves to people of its own.
 
 const NEWEST_DAY = 'Tuesday, 1 September 2026';
 
