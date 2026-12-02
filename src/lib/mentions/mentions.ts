@@ -64,7 +64,7 @@ export interface AmbiguousHandle {
 	ids: readonly string[];
 }
 
-/** Unknown and ambiguous handles stay literal; ambiguous ones are returned for the caller to refuse rather than drop (docs/dev/02 §2.2.3). */
+/** Unknown and ambiguous handles stay literal; `ids` are unique in first-seen order; ambiguous handles are returned for the caller to refuse rather than drop (docs/dev/02 §2.2.3). */
 export function resolveMentions(
 	body: string,
 	resolve: HandleResolver
