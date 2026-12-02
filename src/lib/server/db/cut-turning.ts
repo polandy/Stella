@@ -11,14 +11,7 @@ import {
 import type * as schema from './schema';
 import { contact, photo } from './schema';
 
-/*
- * Turning profile pictures cut from a group photo into photos of their own
- * (docs/dev/02 §2.14). Every write that takes a cut off a person — a
- * new picture, the group photo removed or made private, a merge — calls these inside its own
- * transaction, so there is never a moment in which someone's face is gone. The decisions are
- * the domain's (`domain/media/cuts.ts`); this only reads the rows they need and writes the
- * outcome. Nothing is re-encoded: the framing row itself becomes the gallery photo.
- */
+// Called inside every write that takes a cut off a person, so a face is never gone (docs/dev/02 §2.14); decisions are `domain/media/cuts.ts`, nothing is re-encoded: the framing row becomes the gallery photo.
 
 /** A transaction, or the database itself: both read and write the same way. */
 type Db = BunSQLiteDatabase<typeof schema>;
@@ -76,10 +69,7 @@ function turnCuts(tx: Db, cutIds: readonly string[], reason: CutTurnReason): voi
 	}
 }
 
-/**
- * Before these group photos are removed (or made private): turn every cut of them into its
- * person's own photo, still worn. Returns how many people that concerned.
- */
+/** Before these group photos are removed or made private: every cut becomes its person's own photo, still worn; returns how many people that concerned. */
 export function turnCutsOfGroupPhotos(
 	tx: Db,
 	groupPhotoIds: readonly string[],
@@ -97,10 +87,7 @@ export function turnCutsOfGroupPhotos(
 	return turning.people;
 }
 
-/**
- * Before `contactId` puts on another picture: the cut they wore, if any, becomes their own
- * photo — unless the next picture is a new cut of the same group photo, which replaces it.
- */
+/** Before `contactId` puts on another picture, their worn cut becomes their own photo, unless the next is a new cut of the same group photo, which replaces it. */
 export function keepCutLeftBehind(
 	tx: Db,
 	contactId: string,
@@ -120,10 +107,7 @@ export function keepCutLeftBehind(
 	if (left) turnCuts(tx, [left], 'switched');
 }
 
-/**
- * Every cut `contactId` has but does not wear becomes their own photo — or every cut at all with
- * `evenWorn`, for a record about to be merged away, whose worn cut may clash with the survivor's.
- */
+/** Every cut `contactId` has but does not wear becomes their own photo, or every cut with `evenWorn`, for a record merged away whose worn cut may clash. */
 export function keepUnwornCuts(
 	tx: Db,
 	contactId: string,

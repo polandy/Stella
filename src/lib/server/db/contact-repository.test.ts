@@ -11,12 +11,6 @@ import * as schema from './schema';
 import { createDrizzleContactDirectoryReads } from './contact-directory-reads';
 import { createDrizzleContactRepository } from './contact-repository';
 
-/*
- * Integration spec for the Drizzle ContactRepository adapter: the writes, and the one-record
- * reads they rest on, scoped via the central query-scoping (docs/dev/03 §3.7, docs/dev/08 §8.3). The
- * lists and names are read models of their own, specified in `contact-reads.test.ts`.
- */
-
 const H1 = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -162,8 +156,7 @@ describe('editing the hero in place', () => {
 	});
 
 	it('keeps a rename made since the description editor read the person (SV-05)', async () => {
-		// Another member renames Bea between this member's read and their save: the save
-		// carries no name, so it cannot put the old one back.
+		// Another member renames Bea between this member's read and save: the save carries no name, so it cannot put the old one back.
 		db.update(schema.contact)
 			.set({ displayName: 'Bea Renamed' })
 			.where(eq(schema.contact.id, 'c-shared'))
@@ -293,10 +286,7 @@ describe('archiving', () => {
 	});
 });
 
-/*
- * Every write asks visibility again in its own statement (docs/dev/03 §3.7): a person made private
- * between a member's read and their save is not written, and a new caller cannot skip the read.
- */
+// Every write asks visibility again in its own statement (docs/dev/03 §3.7): a person made private after the read is not written.
 describe('a write to a person the writer cannot see (SV-06)', () => {
 	const renamed: ActivityOf<'contact.renamed'> = {
 		id: 'log-1',
@@ -367,10 +357,6 @@ describe('a write to a person the writer cannot see (SV-06)', () => {
 	});
 });
 
-/*
- * Deleting a person for good (docs/dev/02 §2.2): the row goes with everything hanging off it,
- * the bytes to unlink come back, and the log entry is written in the same transaction.
- */
 describe('deleting a contact', () => {
 	const audit = (
 		over: Partial<ActivityOf<'contact.deleted'>['event']> = {}
@@ -510,8 +496,7 @@ describe('deleting a contact', () => {
 	});
 
 	it('hands back the bytes of their gallery *and* their journal photos', async () => {
-		// The journal entry cascades with the contact, so its photo would leave orphaned
-		// bytes behind if only the gallery were collected.
+		// The journal entry cascades with the contact, so its photo would leave orphaned bytes if only the gallery were collected.
 		const files = await repo.deleteDeletableBy(adminU1, 'c-gone', audit());
 
 		expect(files?.map((f) => f.filePath).sort()).toEqual(['g.jpg', 'j.jpg']);
@@ -519,8 +504,7 @@ describe('deleting a contact', () => {
 	});
 
 	it('deletes someone who is wearing one of their own photos', async () => {
-		// The photos go before the contact, so this is the shape that would break first:
-		// `contact.avatar_photo_id` still points at the row being deleted.
+		// The photos go before the contact, so this breaks first: `contact.avatar_photo_id` still points at the row being deleted.
 		db.update(schema.contact)
 			.set({ avatarPhotoId: 'p-gallery' })
 			.where(eq(schema.contact.id, 'c-gone'))
@@ -592,10 +576,7 @@ describe('deleting a contact', () => {
 	});
 });
 
-/*
- * Reads that answer for a handful of people, or with one number, where a page used to read
- * the whole household and look the few up or count them itself (docs/dev/04 §4.8).
- */
+// Reads that answer for a handful of people or with one number, instead of the page reading the whole household (docs/dev/04 §4.8).
 describe('writeNames', () => {
 	const write = (id: string, lastName: string) => ({
 		id,
@@ -659,11 +640,7 @@ describe('writeNames', () => {
 	});
 });
 
-/*
- * The owner's case from the preview (docs/dev/02 §2.2, ADR-106): Franziska — first name
- * Franziska, no last name, shown as "Franziska" — given Widmer by a batch must read "Franziska
- * Widmer". Driven through the real adapter and the use-case, the way the batch action runs it.
- */
+// The owner's case (docs/dev/02 §2.2, ADR-106): Franziska, first name only, given Widmer by a batch must read "Franziska Widmer".
 describe('a batch over a first name alone', () => {
 	it('makes the shown name again from the new parts', async () => {
 		const { setLastNames } = await import('../domain/contacts/last-names');

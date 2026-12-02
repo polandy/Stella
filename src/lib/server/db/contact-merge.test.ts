@@ -13,11 +13,7 @@ import { createDrizzleRelationshipRepository } from './relationship-repository';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 
-/*
- * Merging duplicates (docs/dev/02 §2.2). Everything hanging off the record merged away has to
- * arrive at the survivor, and every constraint that says "the survivor already has that" has
- * to be settled without losing what somebody wrote.
- */
+// Everything of the record merged away has to arrive at the survivor, and every "survivor already has that" constraint settles without losing what somebody wrote.
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -403,8 +399,7 @@ describe('what would collide', () => {
 	});
 
 	it('joins two journal entries written about the same day, keeping both bodies', () => {
-		// One entry per (contact, author, day, visibility), so the rows cannot both survive —
-		// but neither may what somebody wrote.
+		// One entry per (contact, author, day, visibility), so the rows cannot both survive, but neither may what somebody wrote.
 		db.insert(schema.journalEntry)
 			.values([
 				{
@@ -646,8 +641,7 @@ describe('what would collide', () => {
 });
 
 describe('links in their stored order (docs/dev/03 §relationship)', () => {
-	// 'dup' < 'elias' < 'keep': a symmetric link of dup's to Elias is stored (dup, elias) and,
-	// moved by a plain repoint, would read (keep, elias) — the wrong way round for the index.
+	// 'dup' < 'elias' < 'keep': dup's symmetric link to Elias is stored (dup, elias) and a plain repoint would leave (keep, elias), the wrong way round.
 	const link = (
 		id: string,
 		fromContactId: string,
@@ -770,8 +764,7 @@ describe('links in their stored order (docs/dev/03 §relationship)', () => {
 	});
 
 	it('never re-sorts a directed link, whichever end the merged record was', () => {
-		// Positive control for the sorting: from stays the forward-label side even where the
-		// survivor's id sorts after the other end's.
+		// Positive control for the sorting: from stays the forward-label side even where the survivor's id sorts after the other end's.
 		link('r-parent', 'dup', 'elias', 'parent_child');
 		link('r-child', 'elias', 'dup', 'grandparent_grandchild');
 
@@ -879,8 +872,7 @@ describe('ignored Immich proposals', () => {
 });
 
 describe('profile pictures cut from a group photo', () => {
-	// docs/dev/02 §2.14: one cut per person and photo, and a cut nobody wears
-	// any more is a photo of its own. Both records cut from one class photo would otherwise clash.
+	// One cut per person and photo (docs/dev/02 §2.14), so both records cut from one class photo would otherwise clash.
 	function seedCut(id: string, contactId: string) {
 		db.insert(schema.photo)
 			.values({

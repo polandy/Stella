@@ -12,11 +12,7 @@ import { createDrizzleContactReviewWriter } from './contact-review-writer';
 import { createDrizzleContactSourceRepository } from './contact-source-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for applying the matching review (docs/dev/02 §2.16) against a real schema: one
- * transaction writes the new people, what the people here gain, the remembered answers and one
- * activity row — or nothing at all — and a second run of the same export writes nothing.
- */
+// One transaction writes the new people, the gains, the answers and one activity row, or nothing; a second run of the same export writes nothing (docs/dev/02 §2.16).
 
 const H = 'household-1';
 const ANNA = 'u-anna';

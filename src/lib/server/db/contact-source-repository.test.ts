@@ -11,12 +11,6 @@ import {
 	writeSourceLinks
 } from './contact-source-repository';
 
-/*
- * Integration spec for the remembered answers of the matching review (docs/dev/02 §2.16): they
- * belong to the household, they say nothing about a person the member may not browse, and the
- * people a card is matched against are only those the member may browse.
- */
-
 const H = 'household-1';
 const OTHER_H = 'household-2';
 const ANNA = 'u-anna';

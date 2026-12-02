@@ -7,11 +7,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkDatabase } from './database-health';
 
-/*
- * What `/healthz` asks the database (docs/dev/07 §7.5.1): can it read, can it take the write lock
- * and write, and how many migrations it has.
- */
-
 const journalLength = (
 	JSON.parse(readFileSync('./drizzle/meta/_journal.json', 'utf8')) as { entries: unknown[] }
 ).entries.length;

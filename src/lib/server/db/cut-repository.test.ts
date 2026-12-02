@@ -16,12 +16,7 @@ import { createDrizzlePhotoFileReads } from './photo-file-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for profile pictures cut from a group photo (docs/dev/02 §2.14): a cut is a framing
- * of a circle photo that one person wears, one per person and photo. Whatever takes a cut off a
- * person — another picture, the group photo going away or turning private — first turns it into a
- * photo of their own, in the same transaction.
- */
+// Whatever takes a cut off a person first turns it into their own photo, in the same transaction (docs/dev/02 §2.14).
 
 const H = 'household-1';
 const U1 = 'user-1';

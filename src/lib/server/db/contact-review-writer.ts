@@ -14,12 +14,7 @@ import { writeImportPlan } from './import-repository';
 import type * as schema from './schema';
 import { activityLog, contact, contactField, contactTag, tag } from './schema';
 
-/*
- * Drizzle adapter for the matching review's write (docs/dev/02 §2.16). One transaction: the
- * people the review names are checked first — still ones the member may browse — so a person
- * made private or archived meanwhile refuses the whole review rather than half of it. Then the
- * new people through the import's own write, what the others gain, the answers, and the log.
- */
+// Drizzle adapter for the ContactReviewWriter port, one transaction (docs/dev/02 §2.16): the named people are checked first, so one made private or archived meanwhile refuses the whole review, then the new people, gains, answers and log.
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
@@ -35,7 +30,6 @@ function tagIdFor(tx: Db, householdId: string, wanted: { id: string; name: strin
 	return wanted.id;
 }
 
-/** Build the ContactReviewWriter adapter over a Drizzle handle. */
 export function createDrizzleContactReviewWriter(
 	db: Db,
 	wording: ActivityWording
