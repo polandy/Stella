@@ -14,14 +14,7 @@ import type { AvatarUpload } from '../media/avatars';
 import { storablePicture } from './card-photo';
 import type { NextcloudStore } from './store';
 
-/*
- * The linked book's new cards in the matching review (docs/dev/02 §2.16.3). Every card of the book
- * Stella has not met yet is asked about once, as a card of an uploaded file would be, but read
- * from what the sync holds rather than from a file, remembered under the book's source, and
- * matched against shared people only: a private person never reaches the book. A new person
- * is always shared. There is no browser photo step: a card's picture is stored as it is when
- * it fits, the way the sync stores one.
- */
+// Each new card is asked about once, remembered under the book's source and matched against shared people only, so a private person never reaches the book; a new person is always shared, and a card's picture is stored as it is when it fits (docs/dev/02 §2.16.3).
 
 export interface BookCardsDeps {
 	store: Pick<NextcloudStore, 'cards'>;
@@ -79,10 +72,7 @@ export async function prepareBookReview(
 	return prepareContactReview(deps, viewer, text, scopeOf(source));
 }
 
-/**
- * Apply the answers to the book's new cards as they stand now: a card answered meanwhile is
- * not asked about, and one new since makes the review unanswered.
- */
+/** Applies the answers to the book's new cards as they stand now: a card answered meanwhile is not asked about, and one new since makes the review unanswered. */
 export async function applyBookReview(
 	deps: BookReviewDeps,
 	request: BookReviewRequest

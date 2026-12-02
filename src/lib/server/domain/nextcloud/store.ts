@@ -4,11 +4,7 @@ import type { ContactFieldKind } from '../../../people/contact-fields';
 import type { Viewer } from '../../access/visibility';
 import type { SyncConflict, SyncConflictKind } from './sync-plan';
 
-/*
- * What the Nextcloud sync keeps (docs/dev/02 §2.16.3, docs/dev/03 §3.3): where the last sync stopped,
- * every card of the book as it was then, and the conflicts waiting for an answer. The links
- * themselves are the matching review's (`contact_source_link`), written through its writer.
- */
+// The sync keeps where it stopped, every card as it was then and the waiting conflicts; the links themselves are the matching review's (`contact_source_link`) (docs/dev/02 §2.16.3, docs/dev/03 §3.3).
 
 /** A card of the book as Stella last saw it. */
 export interface MirroredCard {
@@ -77,10 +73,7 @@ export interface NextcloudStore {
 		href: string,
 		hash: string | null
 	): Promise<void>;
-	/**
-	 * Forget a card gone from the book, with its link and its person's conflicts: the person
-	 * stays as they are. Returns whether it was linked.
-	 */
+	/** Forgets a card gone from the book, with its link and its person's conflicts (the person stays); returns whether it was linked. */
 	dropCard(householdId: string, source: NextcloudSource, href: string): Promise<boolean>;
 	/** Forget every link of the book that names a private person, and their conflicts. */
 	unlinkPrivate(householdId: string, source: NextcloudSource): Promise<number>;

@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { anna, b64, cardOf, JPEG, linkedAnna, setup, vcf } from '../testing/nextcloud-book';
 import { BOOK, SYSTEM } from '../testing/nextcloud-household';
 
-/*
- * The sync both ways (docs/dev/02 §2.16.3), driven through a book in memory whose `phone` edits it
- * from aside, as the household's phones would.
- */
-
 describe('a first sync', () => {
 	it('holds every card and leaves the new ones to the review', async () => {
 		const { house, sync } = setup({ 'anna.vcf': anna(), 'bert.vcf': vcf('bert', 'FN:Bert') });

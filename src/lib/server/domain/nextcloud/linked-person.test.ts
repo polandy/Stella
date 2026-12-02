@@ -3,12 +3,6 @@ import type { KnownLabel } from '../../../import-match/card';
 import { asStellaPerson, cardAvatar, onCard } from './linked-person';
 import type { LinkedPerson } from './store';
 
-/*
- * A linked person both ways a sync reads them (docs/dev/02 §2.16.3): as the person a card is merged
- * against, and as what their card holds — labels in the words address books share, the home
- * they live in as their home address, and a picture only in a format a phone shows.
- */
-
 const anna = (over: Partial<LinkedPerson> = {}): LinkedPerson => ({
 	id: 'c-anna',
 	firstName: 'Anna',

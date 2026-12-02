@@ -5,12 +5,6 @@ import { BOOK, person, SYSTEM, testHousehold } from '../testing/nextcloud-househ
 import { createFakeAddressBook } from '../../nextcloud/fake-gateway';
 import { createNextcloudLink, FAILURE_RETRY_MS, SYNC_ON_OPEN_INTERVAL_MS } from './link';
 
-/*
- * The household's link to its Nextcloud book (docs/dev/02 §2.16.3): synced by *Sync now* and on
- * opening Stella — the latter at most every few minutes, sooner again after a failure — never
- * twice at once, and always as the Nextcloud actor.
- */
-
 const H = SYSTEM.householdId;
 const ADA = { id: 'u-ada', householdId: H };
 

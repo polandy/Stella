@@ -1,10 +1,4 @@
-/*
- * What Stella asks of the household's Nextcloud address book (docs/dev/02 §2.16.3, docs/dev/04 §4.5).
- * Stella is a CardDAV *client* of it, never a server. The port is narrow and owned here;
- * `src/lib/server/nextcloud/http-gateway.ts` implements it over WebDAV and `fake-gateway.ts` in
- * memory. A card's text is another program's: it is read by the vCard reader, which refuses
- * what it cannot read.
- */
+// Stella is a CardDAV client of the household's Nextcloud book, never a server; a card is another program's text, read by the vCard reader, which refuses what it cannot read (docs/dev/02 §2.16.3, docs/dev/04 §4.5).
 
 /** One card as the book holds it. */
 export interface RemoteCard {
@@ -23,10 +17,7 @@ export interface BookChanges {
 	changed: RemoteCard[];
 	/** Paths of cards deleted since. */
 	deleted: string[];
-	/**
-	 * The whole book, not a difference: there was no token, or the server no longer knew it.
-	 * A card Stella holds that is not among `changed` is then gone.
-	 */
+	/** The whole book, not a difference (no token, or the server no longer knew it): a card Stella holds that is not among `changed` is then gone. */
 	complete: boolean;
 }
 
