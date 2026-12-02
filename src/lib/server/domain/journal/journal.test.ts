@@ -15,21 +15,11 @@ import {
 } from './journal';
 import { NoJournalSubjectError } from './subjects';
 
-/*
- * Journal use-cases (docs/dev/02 §2.20). A journal entry is a per-person, per-day diary entry
- * authored by a household member. Uniqueness is per (contact, author, day, visibility): each
- * member gets at most one shared and one private entry for a given contact on a given day, so
- * saving the same slot again *edits* it rather than piling up duplicates. Visibility follows
- * the child-record rule (private ⇒ only the author). Orchestration is pure; scoping lives in
- * the adapter.
- */
-
 const author: JournalAuthor = { userId: 'u1', householdId: 'h1', defaultVisibility: 'shared' };
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 
 const keyOf = (ids: readonly string[]) => [...ids].sort().join(',');
 
-/** In-memory fake of the JournalRepository, enough to exercise the pure use-cases. */
 function fakeRepo(seed: JournalEntry[] = []) {
 	const rows = [...seed];
 	const mentions = new Map<string, string[]>();
@@ -223,10 +213,6 @@ describe('saveJournalEntry', () => {
 	});
 });
 
-/*
- * An entry's tags are what its text says (docs/dev/02 §2.20.2): every write reads them from the
- * body it leaves behind and hands them to the port, which keeps the household's tag set.
- */
 describe('tags from the text', () => {
 	it('saves the tags a new entry is written with', async () => {
 		const d = deps();
@@ -297,10 +283,6 @@ describe('listJournalForContact', () => {
 	});
 });
 
-/*
- * Editing changes the text of an existing entry in place; the day and visibility stay put,
- * since those are the slot the entry occupies (docs/dev/02 §2.20).
- */
 describe('editJournalEntry', () => {
 	it('updates the title and body of an owned entry', async () => {
 		const d = deps(
@@ -383,10 +365,6 @@ describe('editJournalEntry', () => {
 	});
 });
 
-/*
- * A moment about several people (docs/dev/02 §2.20.3, ADR-131): the first is the anchor, the slot
- * is the set of them, and a subject is never also a mention.
- */
 describe('a moment about several people', () => {
 	const day = { entryDate: '2026-07-11', visibility: 'shared' as const, title: null };
 

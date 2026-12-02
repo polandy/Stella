@@ -2,11 +2,7 @@ import type { Tag } from '../tags/tags';
 import type { TagListReads } from '../tags/tag-lists';
 import type { FakePerson } from './contacts';
 
-/*
- * An in-memory read model of the household's tags. The people it is built over are the ones the
- * viewer may see (as in `contacts.ts`); the scoping is covered against SQLite in
- * `db/tag-list-reads.test.ts`.
- */
+// A fake holds only the people the viewer may see: scoping is covered against SQLite in `db/tag-list-reads.test.ts`.
 
 /** A tag, and the ids of the people who carry it. */
 export interface FakeTag extends Tag {
@@ -25,10 +21,7 @@ export function someTag(
 const tagOf = ({ carriedBy: _carriedBy, ...tag }: FakeTag): Tag => tag;
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
-/**
- * `TagListReads` over fixed tags and people. Archived people still carry their tags and show
- * under them: the adapter reads a tag's people by visibility alone, not the browsing scope.
- */
+/** `TagListReads` over fixed tags and people; archived people still show under their tags, as the adapter reads by visibility alone, not the browsing scope. */
 export function inMemoryTagLists(
 	tags: readonly FakeTag[],
 	people: readonly FakePerson[] = []

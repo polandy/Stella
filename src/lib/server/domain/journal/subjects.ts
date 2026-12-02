@@ -3,10 +3,7 @@ import { phrase } from '../../../i18n/phrase';
 import { allowedForAudience } from '../../../mentions/audience';
 import type { Visibility } from '../../access/visibility';
 
-/*
- * The people a journal entry is about, its subjects (docs/dev/02 §2.20.3, ADR-131): the anchor
- * first, as `contact_id`, the rest beside it. The day slot is keyed by the set of them.
- */
+// The day slot is keyed by the set of an entry's subjects, the anchor first as `contact_id` (docs/dev/02 §2.20.3, docs/dev/04 ADR-131).
 
 /** An entry is about somebody; dropping the last person is removing it. */
 export class NoJournalSubjectError extends TranslatableError {
@@ -32,11 +29,7 @@ export function distinctSubjects(subjectIds: readonly string[]): string[] {
 	return [...new Set(subjectIds)];
 }
 
-/**
- * The subjects an entry of this visibility may have, anchor first: each one already on it, or
- * one the author sees — for a shared entry one the household sees (the mention rule,
- * `allowedForAudience`). Throws rather than drop anyone, so an edit never loses a person in silence.
- */
+/** The subjects an entry of this visibility may have, anchor first: each already on it, or one its audience sees (`allowedForAudience`); throws rather than drop anyone, so an edit never loses a person silently. */
 export function subjectsForAudience(
 	visible: readonly { id: string; visibility: Visibility }[],
 	visibility: Visibility,
@@ -53,10 +46,7 @@ export function subjectsForAudience(
 	return subjects;
 }
 
-/**
- * The posted subjects plus those already on the entry that the author does not see: the editor
- * could not show them as chips, so their absence from the form is no removal.
- */
+/** The posted subjects plus those on the entry the author does not see: the editor could not show them, so their absence is no removal. */
 export function withUnseenSubjects(
 	posted: readonly string[],
 	already: readonly string[],

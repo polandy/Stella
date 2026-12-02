@@ -1,12 +1,7 @@
 import type { NewContactField } from '../contact-fields/contact-fields';
 import type { HeldAddress, HomeChange, HomeRepository, NewHome } from '../homes/homes';
 
-/*
- * A `HomeRepository` over plain arrays, for the home use-cases. Which people the viewer may
- * see is the access layer's decision, covered against SQLite in `db/home-repository.test.ts`;
- * here it is a fixed set the test names. The one rule the database keeps is kept too: a home
- * left with nobody in it is gone.
- */
+// Who the viewer may see is a fixed set here (covered against SQLite in `db/home-repository.test.ts`); the database's one rule is kept: a home left with nobody in it is gone.
 
 export interface HomeWorld {
 	homes: NewHome[];

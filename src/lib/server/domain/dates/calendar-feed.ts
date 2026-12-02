@@ -15,16 +15,7 @@ import type { HouseholdTodo, TodoRepository } from '../todos/todos';
 import type { ImportantDateRepository } from './important-dates';
 import { datesOnTheRadar, type UpcomingSource } from './upcoming';
 
-/*
- * A member's dates as a subscribed calendar (docs/dev/02 §2.13.4): what *Coming up* would show
- * them, without its 30-day horizon — every date on the radar of every person they may see,
- * read through the same scoped port — every open to-do of theirs with a day, on that day, and
- * every gift idea of theirs whose time draws near, on its day — and each dated outing idea once,
- * when its time starts to draw near (§2.27.11). The phone's calendar then does the reminding.
- *
- * "Anna turns 11" cannot be said by one event that repeats every year, so an event names the
- * occasion and its description carries the year it began.
- */
+// What *Coming up* would show without its 30-day horizon, plus open to-dos with a day, near gift ideas and each dated outing idea once (docs/dev/02 §2.13.4); an event names the occasion and its description the year it began, so "Anna turns 11" needs no per-year event.
 
 export interface CalendarFeedDeps {
 	dates: Pick<ImportantDateRepository, 'listSourcesVisibleTo'>;
@@ -52,10 +43,7 @@ export interface CalendarFeedReader {
 /** The calendar's name, as the subscribing app first shows it; the member may rename it there. */
 const CALENDAR_NAME = 'Stella';
 
-/**
- * The first year of a date whose year nobody knows. A leap year, so a year-less 29 February is
- * a real day to start from.
- */
+/** A leap year, so a year-less 29 February is a real day to start from. */
 const YEARLESS_START_YEAR = 2000;
 
 const DAY_MS = 86_400_000;
@@ -96,10 +84,7 @@ function eventOf(source: UpcomingSource, t: Translate, origin: string): IcsEvent
 	};
 }
 
-/**
- * A fixed order: the same records give the same bytes whatever order the database returned
- * them in.
- */
+/** A fixed order: the same records give the same bytes whatever order the database returned them in. */
 const byUid = (events: IcsEvent[]) =>
 	events.sort((a, b) => (a.uid < b.uid ? -1 : a.uid > b.uid ? 1 : 0));
 
@@ -116,11 +101,7 @@ export function calendarEvents(
 	);
 }
 
-/**
- * The events for these open to-dos, in a fixed order. One without a day has none to stand on;
- * an overdue one stays on the day it was given rather than following the reader to today —
- * the calendar brings back only what a member wrote down, on their day (§2.26).
- */
+/** The events for these open to-dos, in a fixed order: one without a day has none, and an overdue one stays on its own day rather than following the reader to today (docs/dev/02 §2.26). */
 export function todoEvents(
 	todos: readonly HouseholdTodo[],
 	t: Translate,
@@ -147,13 +128,7 @@ export function todoEvents(
 /** An open idea that stands on its day in the calendar. */
 type DayIdea = { idea: IdeaWithBirth<OpenIdea>; on: string };
 
-/**
- * The events for these open gift ideas on `today`, in a fixed order: one whose time is near or
- * here stands on its day; a waiting one, one asking whether it still stands, one meant for now
- * and an estimated year, which names no day, stay out — and so does every idea for the member.
- * The ideas of one group with the same title on the same day are one event naming everyone
- * (§2.25.11).
- */
+/** The events for these open gift ideas on `today`, in a fixed order: only near or due ideas stand on their day (never a waiting, asking, now-meant, estimated-year or the member's own one); one group's ideas with the same title on one day are one event (docs/dev/02 §2.25.11). */
 export function giftIdeaEvents(
 	ideas: readonly IdeaWithBirth<OpenIdea>[],
 	today: string,
@@ -211,10 +186,7 @@ function giftEvent(
 	};
 }
 
-/**
- * The events for these open outing ideas on `today`, in a fixed order: one each, on the day its
- * time starts to draw near (`planLeadDay`) — never on the idea's own day, which is no appointment.
- */
+/** The events for these open outing ideas on `today`, in a fixed order: one each, on the day its time starts to draw near (`planLeadDay`), never on the idea's own day, which is no appointment. */
 export function planEvents(
 	plans: readonly OpenPlan[],
 	today: string,
@@ -239,11 +211,7 @@ export function planEvents(
 	);
 }
 
-/**
- * The member's calendar as iCalendar text. Stamped with the start of today (UTC) rather than
- * the moment of the fetch, so the hourly re-fetches of one day give the same bytes and the
- * same ETag.
- */
+/** The member's calendar as iCalendar text, stamped with the start of today (UTC) rather than the fetch, so one day's hourly re-fetches give the same bytes and ETag. */
 export async function calendarFeed(
 	deps: CalendarFeedDeps,
 	reader: CalendarFeedReader

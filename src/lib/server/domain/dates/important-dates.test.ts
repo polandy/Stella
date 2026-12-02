@@ -12,11 +12,6 @@ import {
 	type NewImportantDate
 } from './important-dates';
 
-/*
- * Important dates (docs/dev/02 §2.13). The use-cases are thin orchestration, so the tests cover
- * what they actually decide: normalisation, the defaults, and every way an input is refused.
- */
-
 const NOW = 1_700_000_000_000;
 const clock: Clock = { now: () => NOW };
 const ids: IdGenerator = { next: () => 'date-1' };

@@ -1,15 +1,7 @@
 import { dayParts, type DayParts } from '../../../dates/calendar';
 import type { ImportantDateKind } from '../../../dates/kinds';
 
-/*
- * Upcoming important dates (docs/dev/02 §2.13). Pure date arithmetic: given every date the viewer
- * may see, work out the next occurrence of each and keep the ones inside the horizon. There is
- * no reminder object — a date is either on the household's radar (`remind`) or it is not.
- *
- * Birthdays are normally *derived* from `contact.birth_date` and never duplicated; an explicit
- * `important_date` of kind `birthday` overrides the derived one, which is also how a birthday
- * gets muted (an explicit row with `remind` off).
- */
+// Pure date arithmetic: no reminder object, a date is on the household's radar (`remind`) or not; an explicit `birthday` row overrides the derived one, which is also how a birthday is muted (docs/dev/02 §2.13).
 
 /** How far ahead Home looks. */
 export const UPCOMING_HORIZON_DAYS = 30;
@@ -60,10 +52,7 @@ const utc = (year: number, month: number, day: number) => Date.UTC(year, month -
 
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/**
- * The next occurrence of a recurring month/day on or after `from`. A 29 February date falls on
- * 1 March in a common year, so the anniversary is never silently skipped.
- */
+/** The next occurrence of a recurring month/day on or after `from`; 29 February falls on 1 March in a common year, so it is never silently skipped. */
 function nextRecurrence(source: DayParts, from: DayParts): { ms: number; year: number } {
 	for (let year = from.year!; ; year++) {
 		const ms = utc(year, source.month, source.day);
@@ -72,12 +61,7 @@ function nextRecurrence(source: DayParts, from: DayParts): { ms: number; year: n
 	}
 }
 
-/**
- * The dates on the household's radar, whenever they fall: deceased people and muted dates are
- * left out, and the derived birthday of a contact that also has an explicit birthday row is
- * dropped in favour of the explicit one. *Coming up* and the calendar feed (docs/dev/02 §2.13.4)
- * both start from here, so muting a date means the same in both.
- */
+/** The dates on the radar, whenever they fall: deceased people and muted dates left out, a derived birthday dropped for an explicit one; *Coming up* and the calendar feed both start here (docs/dev/02 §2.13.4). */
 export function datesOnTheRadar(sources: readonly UpcomingSource[]): UpcomingSource[] {
 	const explicitBirthdays = new Set(
 		sources.filter((s) => s.kind === 'birthday' && !s.derived).map((s) => s.contactId)
@@ -90,10 +74,7 @@ export function datesOnTheRadar(sources: readonly UpcomingSource[]): UpcomingSou
 	);
 }
 
-/**
- * The upcoming dates for a viewer, nearest first: the dates on the radar, less one-off dates
- * that have passed and anything beyond the horizon.
- */
+/** The upcoming dates for a viewer, nearest first: the dates on the radar, less one-off dates that have passed and anything beyond the horizon. */
 export function upcomingDates(
 	sources: UpcomingSource[],
 	today: string,

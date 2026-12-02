@@ -16,11 +16,7 @@ import {
 } from '../testing/removal-db';
 import { removeJournalEntry } from './journal';
 
-/*
- * Removing a journal entry (docs/dev/02 §2.20, docs/dev/03 §3.7): its author always, an admin on a
- * shared one. Wired to the real adapter, because the photos inside it, its mentions and the
- * activity entry in the same transaction live there.
- */
+// Wired to the real adapter, because the photos, mentions and the activity entry in the same transaction live there.
 
 const NOW = 1_760_000_000_000;
 

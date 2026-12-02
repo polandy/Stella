@@ -5,13 +5,7 @@ import type { Remover } from '../../access/visibility';
 import * as schema from '../../db/schema';
 import { ensureSearchIndex } from '../../db/search-index';
 
-/*
- * A real migrated in-memory database for the tests of removing an authored record (docs/dev/03
- * §3.7): what a removal takes with it, and the activity entry written in the same transaction,
- * live in the adapter. Two households; in the first, Nina authors, Andy is an admin and Mia a
- * plain member; Kurt and Lea are shared people, Secret a private one of Andy's; a shared circle
- * of Andy's and a private one.
- */
+// A migrated in-memory database for removal tests (docs/dev/03 §3.7); household one: Nina authors, Andy is admin, Mia a plain member, Kurt and Lea shared, Secret private to Andy, plus a shared and a private circle of Andy's.
 
 export const H = 'household-1';
 export const H2 = 'household-2';

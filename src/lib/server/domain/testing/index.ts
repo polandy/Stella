@@ -1,11 +1,4 @@
-/*
- * Shared test support for the domain (docs/dev/08 §8.4): the clock and id fakes every use-case test
- * needs, and one in-memory fake per read-model port. Imported by `*.test.ts` files only — a
- * guard in `testing.test.ts` holds that — so nothing here reaches the build.
- *
- * A fake that records the calls it was made, to assert on them, stays in its test: what was
- * called is that test's behaviour, not boilerplate.
- */
+// Imported by `*.test.ts` only (guarded in `testing.test.ts`), so nothing here reaches the build; a fake that records calls to assert on stays in its test.
 
 export { fixedClock, type FixedClock } from './clock';
 export { sequentialIds } from './ids';

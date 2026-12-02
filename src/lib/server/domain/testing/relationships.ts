@@ -7,11 +7,7 @@ import type {
 } from '../relationships/relationships';
 import type { KinshipGraphReads } from '../relationships/suggestion-review';
 
-/*
- * In-memory read models of the links between people. Like the people fakes (`contacts.ts`),
- * what a fake is built over is what the viewer may see: both endpoints visible is the access
- * layer's rule, covered against SQLite in `db/relationship-reads.test.ts`.
- */
+// A fake holds only what the viewer may see (both endpoints visible), covered against SQLite in `db/relationship-reads.test.ts`.
 
 /** A current link from the subject to `otherContactId`, with no specifics, plus what the test is about. */
 export function someTie(
@@ -69,10 +65,7 @@ const RELATIONSHIP_REPOSITORY_METHODS: Record<keyof RelationshipRepository, true
 	removeAllVisibleTo: true
 };
 
-/**
- * A `RelationshipRepository` that does what the test hands it and fails loud on anything else
- * (as `contactRepositoryWith`). The writes a test records are its own: that is what it asserts.
- */
+/** A `RelationshipRepository` that does what the test hands it and fails loud on anything else; the writes a test records are its own. */
 export function relationshipRepositoryWith(
 	methods: Partial<RelationshipRepository>
 ): RelationshipRepository {

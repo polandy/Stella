@@ -10,12 +10,7 @@ import { partialDateOfDay } from '../../../dates/partial-date';
 import { IMPORTANT_DATE_KINDS, type ImportantDateKind } from '../../../dates/kinds';
 import type { UpcomingSource } from './upcoming';
 
-/*
- * Important date use-cases (docs/dev/02 §2.13). Dates are child records of a contact and have no
- * visibility of their own — they inherit the contact's, enforced by the adapter's
- * visibility-scoped reads. Birthdays are usually derived from `contact.birth_date`; an
- * explicit row is for anniversaries, one-offs, and for overriding or muting a birthday.
- */
+// Dates inherit their contact's visibility through the adapter's scoped reads; birthdays are usually derived from `contact.birth_date`, and an explicit row overrides or mutes one (docs/dev/02 §2.13).
 
 export interface NewImportantDate {
 	id: string;
@@ -33,10 +28,7 @@ export interface NewImportantDate {
 export interface ImportantDate extends NewImportantDate {}
 
 export interface ImportantDateRepository {
-	/**
-	 * Store a date; with `replacesBirthYear`, clear the contact's birth year alone in the same
-	 * transaction (a birthday with its year supersedes an estimate, docs/dev/02 §2.13.1).
-	 */
+	/** Stores a date; with `replacesBirthYear`, clears the contact's birth year alone in the same transaction (a birthday with its year supersedes an estimate, docs/dev/02 §2.13.1). */
 	insert(date: NewImportantDate, options?: { replacesBirthYear?: boolean }): Promise<void>;
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<ImportantDate[]>;
 	/** Remove a date, scoped to its contact (`removeImportantDate` checked it is visible). */
@@ -47,11 +39,7 @@ export interface ImportantDateRepository {
 	listBirthEstimatesVisibleTo(
 		viewer: Viewer
 	): Promise<{ contactId: string; year: string; isDeceased: boolean }[]>;
-	/**
-	 * Write the contact's estimated birth year, or clear a birth year alone with null — only
-	 * while its birth date names no day. False when the viewer does not see the contact or a
-	 * day is on record.
-	 */
+	/** Writes the contact's estimated birth year, or clears a birth year alone with null, only while its birth date names no day; false when the viewer does not see the contact or a day is on record. */
 	setBirthYear(
 		viewer: Viewer,
 		contactId: string,
@@ -88,10 +76,7 @@ const orNull = (value?: string | null): string | null => {
 	return trimmed.length > 0 ? trimmed : null;
 };
 
-/**
- * Add an important date. The caller must have verified the contact is visible. A `custom`
- * date needs a label — without one it would show up in the stream as an unnamed reminder.
- */
+/** Adds an important date; the caller must have verified the contact is visible, and a `custom` date needs a label, or it would show as an unnamed reminder. */
 export async function addImportantDate(
 	deps: ImportantDateDeps,
 	input: AddImportantDateInput
@@ -132,7 +117,6 @@ export async function addImportantDate(
 	return id;
 }
 
-/** List the important dates of a contact the viewer may see. */
 export async function listImportantDates(
 	deps: Pick<ImportantDateDeps, 'dates'>,
 	viewer: Viewer,
@@ -141,20 +125,12 @@ export async function listImportantDates(
 	return deps.dates.listForContactVisibleTo(viewer, contactId);
 }
 
-/**
- * Whether these explicit dates take over the birthday derived from the contact's birth date
- * (docs/dev/02 §2.13.2). The same rule decides what the person page shows and what `upcomingDates`
- * keeps, so it is stated once here.
- */
+/** Whether these explicit dates take over the derived birthday (docs/dev/02 §2.13.2); the person page and `upcomingDates` share this one rule. */
 export function overridesDerivedBirthday(dates: readonly Pick<ImportantDate, 'kind'>[]): boolean {
 	return dates.some((d) => d.kind === 'birthday');
 }
 
-/**
- * Remove an important date. Anyone who sees the person may: a date is a household fact, not
- * anyone's authored record (docs/dev/03 §3.7). A person the viewer does not see is refused with
- * `ContactGoneError`; a date already gone is not an error, so a second tap changes nothing.
- */
+/** Removes an important date: anyone who sees the person may, as a date is a household fact (docs/dev/03 §3.7); an unseen person is refused with `ContactGoneError`, a date already gone is no error. */
 export async function removeImportantDate(
 	deps: Pick<ImportantDateDeps, 'dates' | 'contacts'>,
 	viewer: Viewer,

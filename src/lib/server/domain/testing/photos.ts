@@ -1,11 +1,7 @@
 import type { GalleryPhoto, PhotoRepository } from '../media/avatars';
 import type { GalleryPhotoReads } from '../media/gallery';
 
-/*
- * In-memory read models of a person's photos. Like the people fakes (`contacts.ts`), the photos
- * a fake is built over are the ones the viewer may see: scoping is the access layer's job,
- * covered against SQLite in `db/photo-reads.test.ts`.
- */
+// A fake holds only the photos the viewer may see: scoping is covered against SQLite in `db/photo-reads.test.ts`.
 
 /** A shared gallery photo of `c1`, undated, unpinned and not worn, plus what the test is about. */
 export function someGalleryPhoto(
@@ -30,11 +26,7 @@ export function someGalleryPhoto(
 	};
 }
 
-/**
- * `GalleryPhotoReads` over a fixed list of photos, newest added first. The capture date's part
- * in the order is the adapter's (`db/photo-dated-at.ts`), and `orderGallery` puts the
- * favourites first on top of either.
- */
+/** `GalleryPhotoReads` over fixed photos, newest added first; the capture date's part is the adapter's (`db/photo-dated-at.ts`), and `orderGallery` puts favourites on top. */
 export function inMemoryGalleryPhotos(photos: readonly GalleryPhoto[]): GalleryPhotoReads {
 	return {
 		listGalleryPhotos: async (_viewer, contactId) =>
@@ -55,10 +47,7 @@ const PHOTO_REPOSITORY_METHODS: Record<keyof PhotoRepository, true> = {
 	deleteRemovableGalleryPhoto: true
 };
 
-/**
- * A `PhotoRepository` that does what the test hands it and fails loud on anything else (as
- * `contactRepositoryWith`). The writes a test records are its own: that is what it asserts.
- */
+/** A `PhotoRepository` that does what the test hands it and fails loud on anything else; the writes a test records are its own. */
 export function photoRepositoryWith(methods: Partial<PhotoRepository>): PhotoRepository {
 	const unexpected = (name: string) => async () => {
 		throw new Error(`PhotoRepository.${name} was not expected in this test`);

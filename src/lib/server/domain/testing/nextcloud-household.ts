@@ -12,11 +12,7 @@ import type {
 	StoredConflict
 } from '../nextcloud/store';
 
-/*
- * A household in memory for the sync's tests: people, the answers linking them to cards, and
- * what the store keeps. The fakes do what the Drizzle adapters do, with no visibility beyond
- * what a sync needs: only a shared, unarchived person is linked.
- */
+// The fakes do what the Drizzle adapters do, with no visibility beyond what a sync needs: only a shared, unarchived person is linked.
 
 export const BOOK: NextcloudSource = 'nextcloud:family/contacts';
 export const SYSTEM: Viewer = { id: 'nextcloud', householdId: 'h1' };
