@@ -79,3 +79,19 @@ describe('POST /setup with a setup token configured', () => {
 		expect(registered).toBe(0);
 	});
 });
+
+describe('setup load', () => {
+	const load = async (setupToken: string) => {
+		const { load } = await import('./+page.server');
+		const locals = {
+			user: null,
+			services: { auth: { setupToken, accounts: { countUsers: async () => 0 } } }
+		};
+		return load({ locals } as unknown as Parameters<typeof load>[0]);
+	};
+
+	it('asks for the token only when one is configured', async () => {
+		expect(await load('s3cret')).toEqual({ tokenRequired: true });
+		expect(await load('')).toEqual({ tokenRequired: false });
+	});
+});
