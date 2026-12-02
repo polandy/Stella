@@ -1,9 +1,4 @@
-/*
- * Tags on a page's data, so a device holding a copy can ask whether it changed and be told
- * "no" in a few bytes (docs/dev/04 ADR-074). The tag is a hash of exactly
- * what this member was sent: whatever changed a page — a deletion, a relative's new name, a
- * visibility — changed its bytes, so no list of tables has to be kept in step with the page.
- */
+// A hash of exactly what this member was sent (docs/dev/04 ADR-074), so whatever changed a page changed its bytes and no table list must be kept in step.
 
 const DATA_SUFFIX = '/__data.json';
 
@@ -19,10 +14,7 @@ export function isUnchanged(ifNoneMatch: string | null, etag: string): boolean {
 	return ifNoneMatch.split(',').some((candidate) => candidate.trim().replace(/^W\//, '') === etag);
 }
 
-/**
- * Whether a response gets a tag: a page's data, answered whole. Streamed data (promises in a
- * `load`) has no whole body to hash, and an error is not worth keeping.
- */
+/** A page's data answered whole; streamed data has no whole body to hash, and an error is not worth keeping. */
 export function wantsEtag(answer: {
 	method: string;
 	pathname: string;

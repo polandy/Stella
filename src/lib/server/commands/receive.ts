@@ -10,15 +10,7 @@ import { dispatchCommand, type CommandActor, type CommandDeps } from '../domain/
 import { RelationshipsRefusedError } from '../domain/relationships/add-many';
 import { parseCommand } from './parse';
 
-/*
- * What `POST /api/commands` does with a phone's outbox (docs/dev/04 §4.11.2):
- * each command in the order sent, each answered on its own. One the phone cannot fix by
- * waiting is *refused*, in the member's language; one that failed on our side is *failed*,
- * which says nothing about the command, so the phone keeps it and tries again later.
- *
- * Only additions are accepted here. A change never waits on a device, so a queued one is
- * either a bug or a forgery, and this is the place that does not rely on the device knowing.
- */
+// Each command in order, answered on its own (docs/dev/04 §4.11.2): *refused* in the member's language, or *failed* on our side so the phone retries; only additions are accepted, since a queued change is a bug or a forgery.
 
 /** The id `raw` claims to have, so even an unreadable command is answered by its name. */
 function claimedId(raw: unknown): string {
@@ -27,10 +19,7 @@ function claimedId(raw: unknown): string {
 	return typeof id === 'string' ? id : '';
 }
 
-/**
- * What to tell the phone about `command`, applied or not. Our own failure answers `failed`, so
- * the phone keeps the command and tries later; it is logged here, where it happened.
- */
+/** Our own failure answers `failed`, so the phone keeps the command and tries later; it is logged here, where it happened. */
 export async function answerFor(
 	deps: CommandDeps,
 	actor: CommandActor,
@@ -47,7 +36,7 @@ export async function answerFor(
 		}
 		if (outcome.status === 'refused') {
 			const reason = outcome.reason(t);
-			// A batch of links names each refused person, so the form can mark their chips (§2.4).
+			// A batch of links names each refused person, so the form can mark their chips (docs/dev/02 §2.4).
 			if (outcome.error instanceof RelationshipsRefusedError) {
 				const refusals = outcome.error.refusals.map((refusal) => ({
 					targetId: refusal.targetId,
@@ -69,11 +58,7 @@ export async function answerFor(
 export type BatchReading =
 	{ ok: true; commands: unknown[] } | { ok: false; code: 'invalidBatch' | 'schemaAhead' };
 
-/**
- * The envelope of a phone's batch: `{ schemaVersion, commands }`. A batch from a build before
- * versions has none and is read as it always was; one from a newer build is not read at all,
- * since its fields this build does not know would be dropped, and the phone keeps it.
- */
+/** `{ schemaVersion, commands }`: a batch without a version is read as before; one from a newer build is not read, so the phone keeps it rather than lose fields. */
 export function readBatch(body: unknown): BatchReading {
 	if (typeof body !== 'object' || body === null) return { ok: false, code: 'invalidBatch' };
 	const { schemaVersion, commands } = body as Record<string, unknown>;
@@ -86,7 +71,6 @@ export function readBatch(body: unknown): BatchReading {
 	return { ok: true, commands };
 }
 
-/** Apply `raws` for `actor` in order, answering each. */
 export async function receiveQueued(
 	deps: CommandDeps,
 	actor: CommandActor,

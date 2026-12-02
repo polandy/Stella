@@ -1,8 +1,4 @@
-/*
- * Reading a body from a server Stella does not control (GitHub's release feed, Immich): up to a
- * cap, and refused beyond it rather than buffered, so a confused or hostile answer cannot fill
- * the server's memory.
- */
+// A body from a server Stella does not control, refused past a cap rather than buffered, so it cannot fill the server's memory.
 
 /** A body that grew past its cap; nothing beyond the cap was kept. */
 export class BodyTooLargeError extends Error {
@@ -12,7 +8,7 @@ export class BodyTooLargeError extends Error {
 	}
 }
 
-/** The body's bytes, or a refusal once it grows past `maxBytes`. */
+/** The body's bytes, or `BodyTooLargeError` once it grows past `maxBytes`. */
 export async function readCapped(
 	response: Response,
 	maxBytes: number

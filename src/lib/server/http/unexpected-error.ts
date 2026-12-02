@@ -1,19 +1,11 @@
 import { CommandFailedError } from '../domain/commands/dispatch';
 
-/*
- * What `handleError` in `hooks.server.ts` decides, kept pure (docs/dev/04 §4.4). An error nobody
- * planned for is logged once, here at the edge, under the request's id; the member sees the id
- * rather than the error, so "it said something went wrong" can be found in the log.
- */
+// `handleError` in `hooks.server.ts`, pure (docs/dev/04 §4.4): logged once under the request's id, which the member sees instead of the error.
 
 /** A token a proxy may hand us: short, and nothing that could start a new log line. */
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 
-/**
- * The request's id: the one a reverse proxy already gave it (`X-Request-Id`), so its log and
- * ours agree, or a fresh one. A header is the client's to write, so anything but a plain
- * token is replaced rather than copied into the log.
- */
+/** A reverse proxy's `X-Request-Id` so the logs agree, or a fresh one; anything but a plain token is replaced, never copied into the log. */
 export function requestIdFrom(header: string | null, generate: () => string): string {
 	return header && REQUEST_ID.test(header) ? header : generate();
 }

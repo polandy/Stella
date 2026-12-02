@@ -1,17 +1,12 @@
 import * as v from 'valibot';
 import type { CutProfilePictureInput } from '../domain/media/cuts';
 
-/*
- * The form a profile picture cut from a group photo is sent with (docs/dev/02 §2.14): which photo and
- * whom, the square in the full picture's pixels, and that square rendered by the browser at 1024 px
- * with its thumbnail. Read the same way from the circle page's lightbox and from the person page,
- * which both send it.
- */
+// A picture cut from a group photo (docs/dev/02 §2.14): photo and person, the square in full-picture pixels, and that square rendered at 1024 px with its thumbnail; sent by the circle lightbox and the person page.
 
 const Id = v.pipe(v.string(), v.minLength(1));
 const Measure = v.pipe(v.string(), v.transform(Number), v.number());
 
-/** The form as a cut, or null when it is not one. */
+/** Null when it is not one. */
 export async function readCutForm(form: FormData): Promise<CutProfilePictureInput | null> {
 	const image = form.get('image');
 	const thumb = form.get('thumb');

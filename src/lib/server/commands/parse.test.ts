@@ -5,11 +5,7 @@ import { OUTBOX_FIXTURES } from '../../pwa/fixtures/outbox-fixtures';
 import { migrateOutbox } from '../../pwa/outbox-schema';
 import { parseCommand, parsePhotoCommand, readCommand } from './parse';
 
-/*
- * Reading a command off the wire (docs/dev/04 §4.11.2). The outbox on a phone
- * sends JSON that may have been written by an older build, or tampered with; anything that is
- * not exactly a known command is refused as a whole rather than half-read.
- */
+// A phone's outbox may send JSON from an older build or tampered with (docs/dev/04 §4.11.2): anything not exactly a known command is refused whole.
 
 const ID = '01K6A5ZQ3V9W8X7Y6Z5A4B3C2D';
 const good: {

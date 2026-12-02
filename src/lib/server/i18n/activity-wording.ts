@@ -3,11 +3,7 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import type { ActivityWording } from '#lib/server/domain/activity/activity.js';
 import { sourceWord } from '#lib/import-match/card.js';
 
-/*
- * The activity log's localized lines (docs/dev/02 §2.19), from the catalogues. The entry is data the
- * household keeps, so it is written once, in the language of the member who caused it, and stays
- * as written.
- */
+// Written once in the language of the member who caused it and kept as written (docs/dev/02 §2.19): the entry is the household's data.
 export const activityWording: ActivityWording = {
 	restored: (locale, people, household) => {
 		const t = createTranslator(locale);
