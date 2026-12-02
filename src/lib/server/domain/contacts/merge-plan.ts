@@ -4,7 +4,7 @@ import { phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import type { Visibility } from '../../access/visibility';
 
-/** `cannot-collide`: nothing keys on the column, a plain update; `survivor-keeps`: part of a key, the survivor's row stays. */
+/** `cannot-collide`: nothing keys on the column, or an earlier settlement cleared every collision, so a plain update; `survivor-keeps`: part of a key, the survivor's row stays. */
 export type MergeConflictRule = 'cannot-collide' | 'survivor-keeps';
 
 export type MergeSettlement =
