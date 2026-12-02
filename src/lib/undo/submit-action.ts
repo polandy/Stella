@@ -16,12 +16,7 @@ export class ActionFailedError extends Error {
 /** The header SvelteKit reads to answer a form action with a JSON result instead of a page. */
 export const ACTION_HEADER = 'x-sveltekit-action';
 
-/**
- * Sends `body` to a form action the way the browser would have, minus the navigation.
- * `keepalive` lets the request finish after the page is left, which is when a deferred
- * removal is most often sent (docs/dev/04 §4.9). Browsers refuse it for a body over 64 KB, so a
- * request carrying a picture turns it off.
- */
+/** `keepalive` lets the request outlive the page, when removals are usually sent; browsers refuse it over 64 KB, so a picture turns it off. */
 export async function submitAction(
 	fetch: ActionFetch,
 	action: string,

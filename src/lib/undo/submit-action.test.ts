@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { ActionFailedError, submitAction, type ActionFetch } from './submit-action';
 
-/*
- * The deferred removal reaches the server as a plain POST to the form action it would have
- * submitted natively. The fetch is injected so the request shape and the reading of
- * SvelteKit's action result are asserted without a server.
- */
-
 function fakeFetch(body: unknown, status = 200) {
 	const calls: { url: string; init: RequestInit }[] = [];
 	const fetch: ActionFetch = async (url, init) => {

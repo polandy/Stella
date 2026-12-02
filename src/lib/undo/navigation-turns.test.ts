@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { navigationTurns } from './navigation-turns';
 
-/*
- * Leaving a page ends its undo window: the layout holds the navigation back, sends what was
- * pending, then issues it again (docs/dev/04 §4.9). Only the latest navigation may be issued again —
- * one the reader has since moved on from would pull them back to where they no longer are.
- */
+// Only the latest navigation may be reissued, or the reader is pulled back to where they no longer are.
 
 describe('navigationTurns', () => {
 	it('lets the latest navigation go ahead once its removals are sent', () => {

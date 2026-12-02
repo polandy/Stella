@@ -1,16 +1,7 @@
 import type { SubmitFunction } from '$app/forms';
 import { submitAction, type ActionFetch } from './submit-action';
 
-/*
- * Answering a suggestion without leaving the page (docs/dev/02 §2.4.1, §2.23).
- *
- * `savedEnhance` submits and then reports; this one does not submit at all. The answer is
- * handed to the removals store, which holds it for one undo window and sends it when the
- * window closes — so *Undo* costs no request, and nothing is written for a mis-tap.
- *
- * The form is left exactly as it was, which is what keeps the screen working with JavaScript
- * off: without this the same form posts to the same action and the page reloads.
- */
+// Does not submit: the store holds the answer one window and sends it after, so *Undo* costs no request; the form stays as is for JavaScript-off.
 
 /** The one thing this needs from the removals store, so the rule is testable without it. */
 export interface Holder {
@@ -28,11 +19,7 @@ export interface HeldAnswer {
 	key: string;
 	/** What the toast says while the window is open. */
 	label: string;
-	/**
-	 * The window closed and the request is going out. Called before anything is awaited, because
-	 * the store stops holding the answer the moment the window closes: a screen that reads "no
-	 * longer held" as "taken back" would put the row back while its write is in flight.
-	 */
+	/** Called before any await: a screen reading "no longer held" as "taken back" would restore the row while its write is in flight. */
 	onSending: () => void;
 	/** The answer went through: the row may leave for good. */
 	onCommitted: () => void;
@@ -40,11 +27,7 @@ export interface HeldAnswer {
 	onFailed: () => void;
 }
 
-/**
- * `use:enhance={heldAnswer(deps, answer)}` — cancels the submit, hands the answer to the undo
- * window, and sends it only once that window closes. The three callbacks are the whole of what
- * a screen needs to keep its own list straight: sending, then arrived or failed.
- */
+/** `use:enhance={heldAnswer(deps, answer)}`: cancels the submit, holds the answer for the undo window and sends it when that closes. */
 export function heldAnswer(deps: HeldAnswerDeps, answer: HeldAnswer): SubmitFunction {
 	return ({ action, formData, cancel }) => {
 		// Nothing is posted now. From here the window owns this answer.

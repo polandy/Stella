@@ -4,13 +4,7 @@ import { removalKey, type RemovalKind } from './keys';
 import type { Removal } from './pending-removals';
 import { ActionFailedError, submitAction, type ActionFetch } from './submit-action';
 
-/*
- * What a RemoveButton hands to the undo store (docs/dev/02 §2.23): the item's key, what the toast
- * says, and the work to do once the window has closed. It lives here rather than inside the
- * component because it holds a rule of its own — which part of a removal is work the app
- * should say it is doing (docs/dev/05 §5.7) — and a rule inside a `<script>` is a rule no unit
- * test can reach.
- */
+// Outside the component because it holds a rule: only the commit counts as work (docs/dev/05 §5.7).
 
 /** One press of a remove button, before anything has been sent. */
 export interface RemovalRequest {
@@ -29,20 +23,11 @@ export interface DeferredRemovalDeps {
 	fetch: ActionFetch;
 	/** Brings the screen behind the removal up to date — `invalidateAll` in the app. */
 	reload: () => Promise<void>;
-	/**
-	 * Told about the commit, where a section shows how long a change is taking. The undo
-	 * window itself is never counted: nothing is on its way to the server during it, and a
-	 * reader thinking it over is not the app being slow.
-	 */
+	/** Told about the commit; the undo window is never counted, as nothing is on its way and thinking is not slowness. */
 	pending?: PendingSink;
 }
 
-/**
- * Posts one held removal to its form action. A 404 means the item is already gone — another
- * tab or another member removed it first — so the goal is reached: it resolves, the screen is
- * reloaded, and the reader is not told something failed (docs/dev/02 §2.23). Every other refusal
- * rejects, and the undo store brings the row back.
- */
+/** A 404 means another tab or member removed it first, so it resolves and reloads silently; any other refusal rejects and the row comes back. */
 export async function removeThroughAction(
 	fetch: ActionFetch,
 	action: string,
@@ -56,11 +41,7 @@ export async function removeThroughAction(
 	}
 }
 
-/**
- * The removal to hold for one undo window. Nothing happens until `commit` is called, which the
- * store does when the window closes or the page is left; a commit that fails rejects, and the
- * store brings the row back.
- */
+/** Nothing happens until the store calls `commit` (window closed or page left); a failed commit rejects and the row comes back. */
 export function deferredRemoval(request: RemovalRequest, deps: DeferredRemovalDeps): Removal {
 	const { fetch, reload, pending } = deps;
 	const remove = async () => {

@@ -1,12 +1,4 @@
-/*
- * Removing with undo (docs/dev/02 §2.23, docs/dev/05 §5.7).
- *
- * A removal is not sent to the server when the button is pressed. It is held here, hidden
- * from the screen, for one window in which a toast offers *Undo*; the request goes out only
- * when the window closes or the page is left (docs/dev/04 §4.9). Nothing in this module knows
- * about Svelte, forms or fetch: the timer is injected and the request is a callback, so the
- * rules of the window are unit-tested without waiting for it.
- */
+// A removal is held, hidden, for one toast window and sent only when it closes or the page is left (docs/dev/04 §4.9); timer and request are injected.
 
 /** How long a removal can be taken back, in milliseconds. */
 export const UNDO_WINDOW_MS = 8000;
@@ -17,10 +9,7 @@ export interface Scheduler {
 	clearTimeout(handle: unknown): void;
 }
 
-/**
- * Something the toast offers beside Undo — *Brunner too? [Yes]* after a last name was saved
- * (docs/dev/02 §2.2.4.5). Taken at most once.
- */
+/** Beside Undo, e.g. *Brunner too? [Yes]* (docs/dev/02 §2.2.4.5); taken at most once. */
 export interface Offer {
 	label: string;
 	accept: () => void;
@@ -36,10 +25,7 @@ export interface Removal {
 	offer?: Offer;
 }
 
-/**
- * A message, e.g. "Saved" or the reason a removal failed. `undoable` when it announces an
- * addition that can be taken back — "2 links saved" — whose *Undo* runs `takeBack(id)`.
- */
+/** `undoable` when it announces an addition that *Undo* takes back via `takeBack(id)`. */
 export interface Notice {
 	id: number;
 	text: string;
@@ -78,26 +64,15 @@ export interface PendingRemovals {
 	/** Commits everything still pending — called when the page is left. */
 	flush(): Promise<void>;
 	isPending(key: string): boolean;
-	/**
-	 * Shows a message for one window. With `takeBack`, the message carries *Undo*: the thing it
-	 * announces is already done, so nothing happens when the window closes, and pressing it
-	 * runs `takeBack` — which reports its own failure, since only it knows what went wrong.
-	 * Returns the notice's id, so a list can keep what it announces in view while it stands.
-	 */
+	/** With `takeBack` the notice carries *Undo* for something done, which `takeBack` reverses and reports its own failure; returns the notice id. */
 	notify(text: string, takeBack?: () => void, action?: NoticeAction): number;
-	/**
-	 * Shows a message with a link to what it announces, which was just made — for one window, or
-	 * for `windowMs` when the message is only a pointer and should not stand as long.
-	 */
+	/** With a link to what was just made, for one window or `windowMs` when only a pointer. */
 	notifyWithLink(text: string, link: NoticeLink, windowMs?: number): void;
 	/** *Undo* on an undoable notice: drops it and runs its `takeBack`, once. Otherwise a no-op. */
 	takeBack(noticeId: number): void;
 	/** The step a notice offers: drops it and runs the step, once. Otherwise a no-op. */
 	act(noticeId: number): void;
-	/**
-	 * Stops every window while the reader is at the toasts — hovering them or focused in them —
-	 * so Undo cannot run out under their hand (WCAG 2.2.1). A second hold is a no-op.
-	 */
+	/** Stops every window while the toasts are hovered or focused, so Undo cannot run out (WCAG 2.2.1); a second hold is a no-op. */
 	hold(): void;
 	/** Lets the windows run again, each from a full window. A release without a hold is a no-op. */
 	release(): void;

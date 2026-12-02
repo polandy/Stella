@@ -1,8 +1,4 @@
-/*
- * Keys for deferred removals (docs/dev/02 §2.23). A key identifies one thing on screen for as
- * long as its undo window is open: the list that holds it hides the row whose key is pending,
- * and the store commits at most one removal per key.
- */
+// A key names one thing while its undo window is open; the list hides it and the store commits at most one removal per key.
 
 /** The kinds of thing that can be removed with undo. */
 export const REMOVAL_KINDS = [

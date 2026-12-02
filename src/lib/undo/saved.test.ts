@@ -4,10 +4,7 @@ import { savedEnhance } from './saved';
 /** Whatever the caller's language calls it; the rule under test does not care. */
 const SAVED_NOTICE = 'Saved';
 
-/*
- * The "Saved" toast (docs/dev/05 §5.7): a form that succeeded says so, a form that came back with
- * an error says nothing — the error already has a home in the section that opened it.
- */
+// A failed form says nothing: the error already shows in its section.
 
 function run(resultType: string) {
 	const notices: string[] = [];

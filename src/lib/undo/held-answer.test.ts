@@ -4,13 +4,7 @@ import { heldAnswer, type Holder } from './held-answer';
 /** The enhance callback's argument; the tests build only the parts `heldAnswer` reads. */
 type EnhanceEvent = Parameters<ReturnType<typeof heldAnswer>>[0];
 
-/*
- * Answering a suggestion without leaving the page (docs/dev/02 §2.4.1).
- *
- * Two things have to hold, and both are invisible from the screen: the answer must not be sent
- * when the button is pressed — otherwise *Undo* is undoing a write rather than preventing one —
- * and the row must not be declared gone until the send actually succeeded.
- */
+// The answer must not be sent on press, or *Undo* undoes a write, and the row is not gone until the send succeeded.
 
 /** A holder that records what it was handed, so a test can run the window by hand. */
 function recordingHolder() {
@@ -93,11 +87,7 @@ describe('heldAnswer', () => {
 		expect(committed).toBe(1);
 	});
 
-	/*
-	 * The failure path. A contradiction (409) is a real answer, not a glitch — the row has to
-	 * come back, so it must never have been declared gone. The store puts it back; this only has
-	 * to refrain from saying it left.
-	 */
+	// A 409 is a real answer: the row must come back, so it must never have been declared gone.
 	it('does not call the claim gone when the send failed', async () => {
 		const { holder, held } = recordingHolder();
 		const { fetch } = fakeFetch({ ok: false });
@@ -113,14 +103,7 @@ describe('heldAnswer', () => {
 		expect(committed).toBe(0);
 	});
 
-	/*
-	 * The order the screen depends on, and the one defect this file exists to keep out. The
-	 * store stops calling a removal pending the moment the window closes, which is *before* the
-	 * request it triggers comes back — so between those two moments the list has nothing to tell
-	 * an answer in flight from one that was taken back. It read it as taken back: the answered
-	 * row reappeared as an open question while its write was on its way, and stayed wrong until
-	 * the page was reloaded. So the sending mark must be set before anything is awaited.
-	 */
+	// The store stops calling it pending before the request returns, so the sending mark must be set before anything is awaited, or the row reappeared as open.
 	it('says the answer is on its way before it awaits the request', async () => {
 		const { holder, held } = recordingHolder();
 		let release = () => {};
