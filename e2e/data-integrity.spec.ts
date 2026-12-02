@@ -58,6 +58,13 @@ test('refuses to merge a shared person into a private one, and says why', async 
 	await recordAction(page, 'Merge someone into this person');
 	await pickPerson(form.getByLabel('Who is the same person?'), kept);
 	await form.getByRole('button', { name: `Merge into ${shared}` }).click();
+
+	// A private person folded into a shared one asks first: it becomes visible to everyone.
+	await expect(page.getByTestId('record-confirm')).toContainText(
+		`${kept} is private and ${shared} is shared`
+	);
+	await form.getByLabel('This will become visible to everyone').check();
+	await form.getByRole('button', { name: `Merge into ${shared}` }).click();
 	await expect(page.getByTestId('record-confirm')).toHaveCount(0);
 	await searchFor(page, kept);
 	await expect(page.getByText(`No results for “${kept}”.`)).toBeVisible();
