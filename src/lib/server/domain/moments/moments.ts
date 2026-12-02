@@ -46,6 +46,7 @@ export interface CaptureMomentDeps {
 
 export interface CapturedMoment {
 	entryId: string;
+	/** The contact whose journal the moment landed in (first mention). */
 	anchorContactId: string;
 	/** The other people referenced, in first-seen order. */
 	mentionedContactIds: string[];

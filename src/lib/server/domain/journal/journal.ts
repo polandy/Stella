@@ -156,7 +156,7 @@ export async function listJournalForContact(
 	return deps.journal.listForContactVisibleTo(viewer, contactId);
 }
 
-/** One page for infinite scroll, newest first, fetching one extra row to know whether an older page exists; the caller must have verified the contact is visible. */
+/** One page for infinite scroll, newest first, fetching one extra row to know whether an older page exists and hand back the next cursor; the caller must have verified the contact is visible. */
 export async function listJournalPage(
 	deps: Pick<JournalDeps, 'journal'>,
 	viewer: Viewer,

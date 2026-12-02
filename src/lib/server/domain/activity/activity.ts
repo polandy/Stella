@@ -16,7 +16,7 @@ import {
 	type RemovedRecordKind
 } from '../../../stream/notices';
 
-// Only what leaves nothing else to query is logged (a deletion, a merge, an export or import, a name changed in passing); contexts hand an `ActivityEvent` to their write, so the row shares its transaction (docs/dev/02 §2.11, docs/dev/04 ADR-048).
+// Only what leaves nothing else to query is logged (a deletion, a merge, an export or import, a name changed in passing); contexts hand an `ActivityEvent` to their write, so the row shares its transaction (docs/dev/02 §2.11, docs/dev/04 ADR-048); how an event becomes a row and what its line says is decided here alone.
 
 /** What happened to the entity, as the log row stores it. */
 export type ActivityAction =

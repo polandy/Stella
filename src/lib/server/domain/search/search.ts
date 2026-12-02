@@ -4,7 +4,7 @@ import { foundByJob } from '../../../people/job';
 import type { Viewer, Visibility } from '../../access/visibility';
 import { searchedTag, toFtsQuery } from './query';
 
-// Global search (docs/dev/02 §2.9): the port applies the visibility scoping; a query that is one `#tag` finds only the moments carrying it (§2.20.2).
+// Global search (docs/dev/02 §2.9): the port applies the visibility scoping; a query that is one `#tag` finds only the moments carrying it (docs/dev/02 §2.20.2).
 
 export interface ContactHit {
 	id: string;

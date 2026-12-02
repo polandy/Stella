@@ -7,7 +7,7 @@ import type { CapturedMoment } from '../moments/moments';
 import type { SkippedRecipient } from '../gifts/gift-groups';
 import type { Visibility } from '../../access/visibility';
 
-// Every change arrives as a command applied here once, however often it arrives (docs/dev/04 §4.11.2, ADR-075): the id is claimed first and the result kept, the tables staying the truth; access is checked in the handler's reads, not here.
+// Every change arrives as a command applied here once, however often it arrives (docs/dev/04 §4.11.2, ADR-075): the id is claimed first and the result kept, the tables staying the truth (a receipt is never replayed); access is checked in the handler's reads, not here.
 
 export interface CommandActor {
 	userId: string;

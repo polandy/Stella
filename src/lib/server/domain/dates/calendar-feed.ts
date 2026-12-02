@@ -128,7 +128,7 @@ export function todoEvents(
 /** An open idea that stands on its day in the calendar. */
 type DayIdea = { idea: IdeaWithBirth<OpenIdea>; on: string };
 
-/** The events for these open gift ideas on `today`, in a fixed order: only near or due ideas stand on their day (never a waiting, asking, now-meant, estimated-year or the member's own one); one group's ideas with the same title on one day are one event (docs/dev/02 §2.25.11). */
+/** The events for these open gift ideas on `today`, in a fixed order: only near or due ideas stand on their day (never a waiting, asking, now-meant or estimated-year one, nor any idea for the member); one group's ideas with the same title on one day are one event (docs/dev/02 §2.25.11). */
 export function giftIdeaEvents(
 	ideas: readonly IdeaWithBirth<OpenIdea>[],
 	today: string,

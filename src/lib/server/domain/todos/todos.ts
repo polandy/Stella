@@ -11,6 +11,7 @@ import { requiredTitle, viewerOf, type IdeaActor } from '../shared/idea-on-perso
 
 // To-dos (docs/dev/02 §2.26): visibility follows the central rule (docs/dev/03 §3.7); whoever may see one may tick, rewrite or remove it, only its author makes it private or shared.
 
+/** A to-do as stored and as read back. */
 export interface Todo {
 	id: string;
 	contactId: string;

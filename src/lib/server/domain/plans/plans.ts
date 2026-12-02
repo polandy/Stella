@@ -59,6 +59,7 @@ export interface OpenPlan extends Plan {
 	birth: PartialDate | null;
 }
 
+/** Port the domain owns; the Drizzle adapter implements it with visibility-scoped reads. */
 export interface PlanRepository {
 	insert(plan: Plan): Promise<void>;
 	/** The idea on `contactId` the viewer may see, open or done, or null. */

@@ -2,6 +2,8 @@ import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { TAG_COLORS, type TagColor } from '../../../design/tag-colors';
 
+// Tags are household-global; assignments to contacts are visibility-scoped in the adapter (docs/dev/02 §2.8).
+
 const DEFAULT_COLOR: TagColor = 'blue';
 
 /** Validate/normalise a tag colour: blank → default, unknown → error. */

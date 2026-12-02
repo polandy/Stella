@@ -55,11 +55,12 @@ export interface InteractionCursor {
 	createdAt: number;
 }
 
+/** Port the domain owns; the Drizzle adapter implements it with visibility-scoped reads. */
 export interface InteractionRepository {
 	insert(interaction: NewInteraction): Promise<void>;
 	/** Interactions on a contact the viewer may see, most recent day first. */
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<Interaction[]>;
-	/** One keyset page, most recent day first; `before` excludes everything at or after that (happenedAt, createdAt) point, the journal's contract, as the story merges the two (docs/dev/02 §2.23). */
+	/** One keyset page, most recent day first; `before` excludes everything at or after that (happenedAt, createdAt) point, so the last row walks back without gaps or repeats, the journal's contract, as the story merges the two (docs/dev/02 §2.23). */
 	listPageForContactVisibleTo(
 		viewer: Viewer,
 		contactId: string,

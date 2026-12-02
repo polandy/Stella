@@ -10,6 +10,7 @@ import {
 
 // Household stream (docs/dev/02 §2.22.2): a pure merge over the adapter's scoped reads, nothing logged twice; filters narrow the reads, not the merged result, so one member's items are not pushed out; removals come from `activity_log` (docs/dev/04 §4.9).
 
+/** Number of items Home shows per page of its stream. */
 export const STREAM_LIMIT = 40;
 
 export interface StreamActor {

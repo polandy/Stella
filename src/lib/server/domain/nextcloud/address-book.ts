@@ -1,4 +1,4 @@
-// Stella is a CardDAV client of the household's Nextcloud book, never a server; a card is another program's text, read by the vCard reader, which refuses what it cannot read (docs/dev/02 §2.16.3, docs/dev/04 §4.5).
+// Stella is a CardDAV client of the household's Nextcloud book, never a server; a card is another program's text, read by the vCard reader, which refuses what it cannot read (docs/dev/02 §2.16.3, docs/dev/04 §4.5); the port is owned here, `nextcloud/http-gateway.ts` and `fake-gateway.ts` implement it.
 
 /** One card as the book holds it. */
 export interface RemoteCard {
