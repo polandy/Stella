@@ -5,11 +5,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 
-	/*
-	 * Whom a proposal is about (docs/dev/02 §2.28.3): a settled person as a chip, an open one as a
-	 * question. Asked, it unfolds in the row rather than floating over it, so on a phone it grows
-	 * the sheet: the people the name could be first, then a search over everyone the member sees.
-	 */
+	// Whom a proposal is about (docs/dev/02 §2.28.3): a chip, or a question that unfolds in the row so on a phone it grows the sheet.
 
 	interface Props {
 		person: PersonChoice;

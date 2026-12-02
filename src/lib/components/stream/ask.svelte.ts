@@ -1,11 +1,7 @@
 import type { AskAnswer } from '#lib/assistant/ask-answer.js';
 import { postAsk } from './ask-post';
 
-/*
- * *Ask* in the composer (docs/dev/02 §2.28.8): asking, and the answer that came back. Nothing is
- * kept past the page: a newer question replaces the answer once answered, so a failed retry
- * keeps the old one, and closing it forgets it.
- */
+// Nothing outlives the page; a newer answer replaces the old only once answered, so a failed retry keeps it (docs/dev/02 §2.28.8).
 export class Asker {
 	reading = $state(false);
 	answer: AskAnswer | null = $state.raw(null);

@@ -3,10 +3,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { PARENT_KINDS } from '#lib/relationships/parent-kinds.js';
 
-	/*
-	 * Under the Family filter: how a parent line's stroke tells its kind, as the canvas draws it
-	 * (docs/dev/05 §5.8). A key to strokes, hidden from assistive tech: the person page names each kind.
-	 */
+	// A key to parent strokes (docs/dev/05 §5.8), hidden from assistive tech as the person page names each kind.
 	const t = useTranslate();
 	const family = categoryVar('family');
 	const dashes = { biological: '', adoptive: '', foster: '9 3 2 3', step: '4 4' } as const;

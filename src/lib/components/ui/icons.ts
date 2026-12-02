@@ -77,16 +77,7 @@ import {
 	X
 } from '@lucide/svelte';
 
-/*
- * The icon set (docs/dev/05 §5.10): Lucide, self-hosted through `@lucide/svelte`, addressed by an
- * intention-revealing name rather than by glyph. Naming them for the job — `journal`, not
- * `book-open` — means swapping in a better icon for the same job is a one-line change here,
- * and it keeps emoji out of the interface, where they never matched the stroke weight of
- * anything around them.
- *
- * Add an entry when a screen needs an icon; there is no dynamic lookup, so an unused icon is
- * dropped by the bundler.
- */
+// Lucide icons named for the job, not the glyph (docs/dev/05 §5.10); no dynamic lookup, so an unused icon is dropped by the bundler.
 
 /** Every icon the interface may render, keyed by what it means here. */
 export const ICONS = {
@@ -118,8 +109,7 @@ export const ICONS = {
 	rename: Pencil,
 	journal: BookOpen,
 	explore: Waypoints,
-	// Two points and the way between them: "how are we connected?" (docs/dev/02 §2.7). Its own
-	// glyph, because it sits next to "Open in the graph" and two identical icons say nothing.
+	// Its own glyph, as it sits next to "Open in the graph" (docs/dev/02 §2.7).
 	connectionPath: Route,
 	photo: Image,
 	remove: X,

@@ -37,10 +37,7 @@ import { selectionAsked } from '#lib/graph/tree-view.js';
 import { privateCount, type ExportChoices } from '#lib/graph/tree-export.js';
 import { exportScene } from '#lib/graph/tree-export-scene.js';
 
-/**
- * What the explorer reads its view from. Each input is its own getter, so a value derived from
- * one of them is worked out again only when that one changes — never on every explorer event.
- */
+/** One getter per input, so a derived re-runs only when its own input changes. */
 export interface ExplorerViewInput {
 	/** The graph the explorer may reach, as the server delivered it. */
 	graph: () => GraphModel;
@@ -95,14 +92,9 @@ export interface ExplorerView {
 	canvasNameOf(id: string): string;
 }
 
-/**
- * Called while the explorer initialises, since it creates deriveds. The transitions of the
- * explorer's state are `explorer-state.ts`; this works out what that state shows.
- */
+/** Called while the explorer initialises; the state's transitions are `explorer-state.ts`, this is what it shows. */
 export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerView {
 	const { graph, model, centerId, compact, maxRings, mayAddParents } = input;
-	// One derived per field, as in the explorer: an event that changes one of them re-runs only
-	// what reads that one.
 	const selected = $derived(input.ui().selected);
 	const selectionCause = $derived(input.ui().selectionCause);
 	const active = $derived(input.ui().active);
@@ -111,19 +103,13 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 	const dissolved = $derived(input.ui().dissolved);
 	const arrangedBy = $derived(input.ui().arrangedBy);
 
-	// A built-in relationship type reads in the viewer's language, a household's own type as
-	// somebody typed it, and a former link says so (docs/dev/02 §2.19, §2.7).
 	const edgeLabel = (edge: GraphEdge): string => edgeWords(t, edge);
 
 	function buildFilters(): GraphFilters {
 		return graphFiltersFor(active, centerId(), switches);
 	}
 
-	/*
-	 * The family tree around a person says who everybody is to them under each name — Father,
-	 * Grandmother — instead of naming every line (docs/dev/05 §5.8). Around a circle there is nobody
-	 * to be anybody's father, and the lines keep their names as in every other arrangement.
-	 */
+	// The tree around a person writes roles under the names instead of naming lines (docs/dev/05 §5.8); around a circle the lines keep their names.
 	const rolesInstead = $derived(
 		arrangedBy === 'tree' &&
 			centerId() !== null &&
@@ -145,8 +131,7 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 	};
 
 	const visible = $derived(applyFilters(model(), buildFilters()));
-	// Grouping reads what is shown, so the Circles chip off leaves no membership to group by;
-	// the tree's rows are generations, which a group would only pull apart (docs/dev/02 §2.7).
+	// The tree's rows are generations, which grouping would only pull apart (docs/dev/02 §2.7).
 	const groupingOn = $derived(groupingApplies(input.ui()));
 	// Who is grouped depends only on the memberships shown; it decides whose links come along.
 	const grouped = $derived(
@@ -154,13 +139,7 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 			? new Set(groupByRole(visible, { innerLinks: switches.innerLinks, dissolved }).groupOf.keys())
 			: null
 	);
-	/*
-	 * The map as drawn: what was opened up, plus the links of grouped people to anyone else on
-	 * it. Opening a circle brings its members without their links to each other, and a group is
-	 * about how its people belong together (docs/dev/02 §2.7). The family tree likewise draws the
-	 * family links among the people on it — the parents' marriage, both parents' lines to a
-	 * child — or a map grown from one person would be a star rather than a tree (docs/dev/05 §5.8).
-	 */
+	// Also draws grouped people's links and the tree's family links among those shown, or a tree from one person would be a star (docs/dev/05 §5.8).
 	const drawn = $derived.by(() => {
 		const opened = model();
 		const onMap = () => new Set(opened.nodes.map((n) => n.id));
@@ -182,12 +161,7 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 		const centre = centerId();
 		return rolesInstead && centre ? shelfCaptions(graph(), drawnVisible, centre) : null;
 	});
-	/*
-	 * The derived lines whose chain of entered links is on the map only repeat it, so they stay
-	 * off unless the reader asks for every one of them (docs/dev/02 §2.7). Read without the
-	 * selection, so a bundle between two groups counts only the lines the map draws, and
-	 * selecting someone neither rebuilds the canvas nor moves anybody.
-	 */
+	// Derived lines whose entered chain is on the map stay off unless asked for (docs/dev/02 §2.7); read without the selection so selecting moves nobody.
 	const leftOff = $derived(
 		switches.allKinship ? new Set<string>() : impliedKinshipEdgeIds(drawnVisible)
 	);
@@ -214,16 +188,7 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 			slot.relatives ? t('graph.tree.auntUncleGap') : '+'
 		)
 	];
-	/*
-	 * Every line is named only while the names fit (docs/dev/05 §5.8); past that they pile up
-	 * around a hub, and pointing at a line or selecting somebody names theirs. Counted without
-	 * the selection, so selecting somebody never switches every name on or off.
-	 */
-	/*
-	 * The Labels switch as it stands now: the reader's habit, or — in the tree around a person,
-	 * where the roles under the names say it — the tree's own choice, off each time the tree is
-	 * entered (`tree-view.ts`, docs/dev/05 §5.8).
-	 */
+	// Line names show only while they fit (docs/dev/05 §5.8), counted without the selection; in the tree around a person the tree's own choice, off on each entry (`tree-view.ts`).
 	const labelsSwitch = $derived(labelsSwitchOf(input.ui(), rolesInstead));
 	// The lines the tree leaves off are no more drawn than the left-off kinship.
 	const treeLeftOff = $derived(
@@ -239,18 +204,14 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 			)
 		)
 	);
-	// The same lines, but the selected person's own are drawn: selecting names every line. The
-	// family tree also leaves off the lines its bars already draw, and the shelf's lines until
-	// one end is selected (docs/dev/05 §5.8); a traced path shows every line it runs along.
+	// The selected person's lines are drawn; the tree leaves off lines its bars draw and the shelf's until one end is selected (docs/dev/05 §5.8).
 	const implied = $derived.by(() => {
 		const left = switches.allKinship
 			? new Set<string>()
 			: impliedKinshipEdgeIds(drawnVisible, selected);
 		if (arrangedBy !== 'tree') return left;
 		const onPath = new Set(path?.model.edges.map((e) => e.id) ?? []);
-		// Neither the centre the route opens with nor the person an expand just laid the tree out
-		// around is a question the reader asked: their friends and circles stay unlinked until
-		// somebody is tapped (`tree-view.ts`).
+		// Neither the opening centre nor an expand's new centre is a reader's question: their links stay off until somebody is tapped (`tree-view.ts`).
 		const asked = selectionAsked(selectionCause) ? selected : null;
 		for (const id of hiddenInTree(drawnVisible, asked, onPath)) left.add(id);
 		return left;
@@ -302,12 +263,7 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 		const centre = centerId();
 		return centre ? ringsFrom(model(), centre) : new Map<string, number>();
 	});
-	/*
-	 * The slots for missing parents up the centre's line, and for the aunt or uncle over loose
-	 * cousins, while the tree writes roles around a person (docs/dev/02 §2.7). Never part of
-	 * `model`: no filter, "+N" or path counts them. A person's page carries two hops, so whose
-	 * parents it holds is whoever an expand could open.
-	 */
+	// Missing-parent and aunt/uncle slots in the tree around a person (docs/dev/02 §2.7); never part of `model`, so no filter, "+N" or path counts them.
 	const slots = $derived.by(() => {
 		const centre = centerId();
 		if (!rolesInstead || !mayAddParents() || !centre) return [];
@@ -326,30 +282,23 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 					: 'graph.tree.addParent',
 			{ name: shortNameOf(slot.childId) }
 		);
-	// Inside the map's reach, and with something left to open — Expand on somebody whose every
-	// link is drawn already, or who has none, was a button that did nothing (docs/dev/02 §2.7).
+	// Expand is not offered when it would open nothing (docs/dev/02 §2.7).
 	const peekWithinReach = $derived(
 		peekNode !== null && (centerId() === null || canExpand(rings, peekNode.id, maxRings()))
 	);
-	// The "+N" on a node that can still grow: who an expand would bring in under the current
-	// filters, and none past the embedded map's last ring (docs/dev/05 §5.8).
+	// Who an expand would bring in under the current filters, none past the embedded map's last ring (docs/dev/05 §5.8).
 	const hidden = $derived(
 		hiddenNeighbourCounts(graph(), drawnVisible, {
 			filters: buildFilters(),
 			expandable: (id) => centerId() === null || canExpand(rings, id, maxRings())
 		})
 	);
-	// Expand is offered exactly when it would add something under the current filters: somebody
-	// behind the "+N", or a line among people already shown — never a button that does nothing,
-	// and never missing where a circle's roles are still to be drawn (docs/dev/02 §2.7).
+	// Offered exactly when it would add someone or a line under the current filters, including a circle's roles still to draw (docs/dev/02 §2.7).
 	const peekHasMore = $derived(
 		peekNode !== null && expandWouldAdd(graph(), drawn, peekNode.id, buildFilters())
 	);
 	const peekExpandable = $derived(peekWithinReach && peekHasMore);
-	/*
-	 * A centre linked to nobody draws one lonely dot. The explorer route says why and offers
-	 * the step that changes it; an embedded map is never drawn for somebody without links.
-	 */
+	// The explorer route says why and offers the next step; an embedded map is never drawn for somebody without links.
 	const lonelyCentre = $derived.by(() => {
 		const centre = centerId();
 		return !compact() && centre !== null && !hasLinks(graph(), centre)

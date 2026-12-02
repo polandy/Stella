@@ -16,27 +16,7 @@
 	import { PERSON_MAP_RINGS } from '#lib/graph/model/person-map.js';
 	import type { GraphModel } from '#lib/graph/model/types.js';
 
-	/*
-	 * The map on a person's page (docs/dev/05 §5.5): the same explorer the graph route runs, with a
-	 * narrower brief — this person stays in the middle and the map reaches two steps.
-	 *
-	 * The plain SVG ego graph is what the server renders and what the reader sees first; the
-	 * ~400 KB engine is fetched afterwards and takes its place once it is ready. So the map is
-	 * never a blank box waiting on a download, the page costs nothing extra to open, and a
-	 * browser that never finishes the fetch still shows the relationships — the SVG it already
-	 * had is the fallback, not an error state.
-	 *
-	 * On every width the map is a preview at the card's top: a canvas at rest there is too small
-	 * to read, too easy to pan by accident while scrolling past it, and as a column it squeezed
-	 * the list beside it. A phone's is a 9.5 rem ring, a wider card's a 7.5 rem strip, both with
-	 * every first name (`EgoGraph`). The preview offers two ways in, two icons in its corner
-	 * (docs/dev/05 §5.5): *Enlarge map* grows this same explorer inside the card — about a screen's
-	 * height on a phone, 24 rem wider up — the reader still on the page, and *Shrink map* in the
-	 * map's own toolbar puts the preview back; *Full screen* opens it full screen, and leaving
-	 * full screen brings the preview back. Without full screen — or before the engine has
-	 * arrived — that second one is a plain link into the graph. `mapViewAfter` decides which
-	 * view follows which.
-	 */
+	// The person page's map (docs/dev/05 §5.5): the server's SVG shows first and stays the fallback until the engine arrives; *Enlarge map* grows it in the card, *Full screen* opens it; `mapViewAfter` decides.
 	interface Props {
 		centerId: string;
 		centerName: string;
@@ -108,30 +88,20 @@
 	let enlargeButton = $state<HTMLButtonElement>();
 	/** The disc an icon on the preview sits on, so it reads over the drawing in either theme. */
 	const MAP_ICON_DISC = 'grid size-8 place-items-center rounded-full bg-card text-fg shadow-card';
-	/**
-	 * The enlarged height. On a phone, about a screen less the top bar, the jump bar and the tab
-	 * bar, so the whole map fits on one screen with a strip of page below it to scroll by — the
-	 * canvas takes a swipe as a pan, so it must never fill the screen. Wider up, 24 rem, which
-	 * the page has room for. The live map is mounted at this height once the frame has glided
-	 * there and keeps it while the frame shrinks over it, so its canvas is never resized while
-	 * the frame moves and is framed once, at its final size.
-	 */
+	/** A phone's enlarged map leaves a strip of page to scroll by, as the canvas takes a swipe as a pan; mounted at the final height so it is framed once. */
 	const ENLARGED_HEIGHT = 'h-[max(20rem,calc(100dvh-12.75rem))] sm:h-96';
 	/** The preview's height: the phone's 9.5 rem named ring, a wider card's 7.5 rem strip. */
 	const PREVIEW_HEIGHT = 'h-38 sm:h-30';
 	let frame = $state<HTMLDivElement>();
 	const scrolling = () => scrollBehavior(prefersReducedMotion.current);
 
-	/* The frame's height has arrived. Only its own height counts: the fades inside it end too,
-	   and a reversed glide cancels the first one without having arrived anywhere. */
+	// Only the frame's own height counts: inner fades end too, and a reversed glide cancels without arriving.
 	function arrived(event: TransitionEvent) {
 		if (event.target !== frame || event.propertyName !== 'height') return;
 		go('settled');
 		if (view === 'enlarged') frame?.scrollIntoView({ block: grownBlock(), behavior: scrolling() });
 		else enlargeButton?.scrollIntoView({ block: 'nearest', behavior: scrolling() });
 	}
-	/* Where the grown frame is brought: a phone's, about a screen tall, to the top; a wider one's
-	   only as far as it takes to show it. */
 	const grownBlock = (): ScrollLogicalPosition => (phone.current ? 'start' : 'nearest');
 
 	function openFullscreen(event: MouseEvent) {
@@ -142,8 +112,7 @@
 		go('openFullscreen');
 	}
 
-	/* The cursor goes with the map: to *Shrink map* once it has grown, back to *Enlarge map* as
-	   it shrinks, and the page keeps the card in view either way. */
+	// Focus goes with the map: to *Shrink map* once grown, back to *Enlarge map* as it shrinks.
 	async function enlarge() {
 		// Until the live map shows, the cursor stays on this button, which is still there.
 		focusFollows = true;
@@ -186,13 +155,7 @@
 		/>
 	</div>
 {:else}
-	<!--
-		One frame on every width: the preview and, once enlarged, the live map under it; its
-		height glides between the two and the layers cross-fade (`mapLayers`, docs/dev/05 §5.5).
-		Its border lies outside its height (`box-content`), so the live map, mounted at that same
-		height, fills it exactly: a frame overflowing by its border would pass for the page's
-		scroller, and full screen on touch would lock it instead of the page.
-	-->
+	<!-- `box-content`, so the live map fills the frame exactly; one overflowing by its border would pass for the page's scroller and full screen on touch would lock it. -->
 	<div
 		bind:this={frame}
 		class="relative box-content scroll-mt-2 overflow-hidden rounded-app border border-border bg-bg-sunken transition-[height] duration-(--motion-expand) ease-standard {layers.tall
@@ -224,12 +187,7 @@
 				/>
 			</div>
 		{/if}
-		<!--
-			The whole picture is the way to enlarge it, its icon in the corner beside full screen's;
-			until the engine is here there is nothing to enlarge. Each icon is a 44 px target around
-			a smaller disc, so the drawing keeps its room. The drawing keeps its size and rides in the
-			middle of the frame while it grows, until the live map has drawn and takes over.
-		-->
+		<!-- The whole picture enlarges it once the engine is here; each icon is a 44 px target around a smaller disc. -->
 		<div
 			class="absolute inset-0 bg-bg-sunken transition-opacity duration-(--motion-fade) ease-standard"
 			class:opacity-0={!layers.previewShown}

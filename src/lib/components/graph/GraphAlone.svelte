@@ -5,10 +5,7 @@
 	import { addRelationshipPath } from '#lib/people/sections.js';
 	import type { GraphNode } from '#lib/graph/model/types.js';
 
-	/*
-	 * A centre linked to nobody draws one lonely dot: the explorer route says why and offers the
-	 * step that changes it. Below the centre rather than over it.
-	 */
+	// Says why a centre linked to nobody stands alone, below it rather than over it.
 	let { centre }: { centre: GraphNode } = $props();
 
 	const t = useTranslate();

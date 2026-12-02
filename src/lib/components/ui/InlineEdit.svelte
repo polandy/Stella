@@ -10,14 +10,7 @@
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import { FocusReturn } from '#lib/ui/focus-return.svelte.js';
 
-	/*
-	 * Edit one line where it is read (docs/dev/02 §2.2, docs/dev/05 §5.7). Click the value, a field
-	 * appears in its place, Enter saves and Escape puts it back. It is a real form posting to a
-	 * real action, so it works without JavaScript too — then the field is simply always open.
-	 *
-	 * The value is not bound to the page's data: the input keeps the draft, and only a save
-	 * changes what the page shows. Cancelling therefore needs no undo.
-	 */
+	// Edit one line in place (docs/dev/05 §5.7): Enter saves, Escape restores; a real form, so without script the field is always open; only a save changes the page, so cancel needs no undo.
 	interface Props {
 		/** The action to post to, e.g. `?/editProfile`. */
 		action: string;
@@ -35,16 +28,9 @@
 		heading?: boolean;
 		/** Shown in place of an empty value, e.g. "Add a description"; defaults to *Add*. */
 		empty?: string;
-		/**
-		 * Show the pencil beside the value at full strength, always. For a value that does not
-		 * look editable on its own — a small heading. Without it the pencil is the faint one every
-		 * in-place value carries (docs/dev/05 §5.7): always on touch, on hover or focus elsewhere.
-		 */
+		/** The pencil at full strength always, for a value that does not look editable, like a small heading. */
 		pencil?: boolean;
-		/**
-		 * Let the value wrap to two lines on a phone and show in full from `md`, instead of
-		 * cutting it off at one line — for a value worth reading whole, like a description.
-		 */
+		/** Two lines on a phone, in full from `md`, for a value worth reading whole. */
 		clamp?: boolean;
 		/** Classes for the value as read, when it is styled unlike the field it opens into. */
 		valueClass?: string;
@@ -70,8 +56,7 @@
 	const emptyLabel = $derived(empty ?? t('common.add'));
 
 	let editing = $state(false);
-	// Seeded on each open, not from the prop: the draft is this control's own state, and a page
-	// update while the field is open must not overwrite what is being typed.
+	// Seeded on each open: a page update while open must not overwrite the draft.
 	let draft = $state('');
 	let field = $state<HTMLInputElement | null>(null);
 	const open = $derived(editing || error !== null);
@@ -99,10 +84,7 @@
 		if (open) field?.focus();
 	});
 
-	/*
-	 * And hand it back to the value once the field goes — saved, cancelled or escaped — so the
-	 * next Tab carries on from here rather than from the top of the page (WCAG 2.4.3).
-	 */
+	// Focus returns here when the field goes, so the next Tab carries on from here (WCAG 2.4.3).
 	let trigger = $state<HTMLButtonElement | null>(null);
 	const focusBack = new FocusReturn(() => trigger);
 	$effect(() => {
@@ -156,11 +138,7 @@
 	</form>
 	<FormError message={error} id={errorId} variant="inline" class="mt-1" />
 {:else}
-	<!--
-		The trigger is named by the value itself, never by an `aria-label`: this button sits
-		inside the page's `h1`, and a label here would replace the heading's accessible name
-		with "Edit name". The affordance is carried by the tooltip instead.
-	-->
+	<!-- Named by the value, never an `aria-label`: inside the page's `h1` a label would replace the heading's name. -->
 	<button
 		bind:this={trigger}
 		type="button"
@@ -169,11 +147,7 @@
 		class="group/inline -mx-1 flex max-w-full items-center gap-1.5 rounded-control px-1 text-left transition-colors hover:bg-card-hover pointer-coarse:min-h-11"
 		class:min-h-8={pencil}
 	>
-		<!-- The pencil follows the value with no whitespace, which would join a heading's text. A
-		     one-line value is only as wide as its text, so the pencil beside it sits right after
-		     the last word. A clamped value wraps and would push a sibling pencil to the column's
-		     edge, so there the pencil goes inside it, after the last word (docs/dev/05 §5.7); when the clamp cuts the value, the pencil goes with the cut tail —
-		     the whole value is still the button. -->
+		<!-- No whitespace before the pencil, which would join a heading's text; a clamped value holds the pencil inside it, after the last word (docs/dev/05 §5.7). -->
 		{#if value && clamp}
 			<span
 				class="line-clamp-2 md:line-clamp-none {valueClass}"

@@ -27,15 +27,7 @@
 	import Button from './Button.svelte';
 	import { syncModal } from './modal';
 
-	/*
-	 * Choosing which square of a picture becomes a person's photo (docs/dev/02 §2.14). The picture
-	 * moves behind a fixed round window: drag it, pinch or scroll to zoom, or use the slider and
-	 * the arrow keys; where `turnable`, turn it a quarter left or right. All geometry lives in
-	 * `#lib/media/crop.js` and `#lib/media/turn.js`; this component only turns pointer
-	 * and key events into calls there and draws the result. A native <dialog> gives focus
-	 * trapping, Escape and the backdrop for free, as in the command palette. Keys stay inside it:
-	 * the gallery's lightbox walks its photos with the same arrows on `window`.
-	 */
+	// Picks a photo's square (docs/dev/02 §2.14); geometry lives in `#lib/media/crop.js` and `turn.js`; keys stay inside, since the lightbox uses the same arrows on `window`.
 
 	interface Props {
 		/** The picked picture; the dialog is open while this is set. */

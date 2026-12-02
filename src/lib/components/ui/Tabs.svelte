@@ -2,12 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { tabAfterKey } from '#lib/ui/tabs.js';
 
-	/*
-	 * The pill-shaped tab list (docs/dev/05 §5.7): the Gifts card, the Photos card, the Immich
-	 * settings page. Tabs in the ARIA sense, so the arrow keys move between them and only the
-	 * chosen one is a Tab stop. The panel stays with the caller, which names it in `panel` and
-	 * labels it with the chosen tab's id, `${idPrefix}-${chosen}`.
-	 */
+	// ARIA tabs (docs/dev/05 §5.7): arrows move, only the chosen one is a Tab stop; the caller's panel is labelled by `${idPrefix}-${chosen}`.
 	interface Props {
 		tabs: readonly T[];
 		chosen: T;

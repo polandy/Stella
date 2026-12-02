@@ -3,24 +3,11 @@
 	import Icon from './Icon.svelte';
 	import type { IconName } from './icons';
 
-	/*
-	 * The button family (docs/dev/05 §5.7). Four variants, and each one means something:
-	 *   primary    the one action a screen is for — at most one per view
-	 *   secondary  a real action next to it, outlined so it reads as a control
-	 *   ghost      a quiet action inside a list or a card header
-	 *   danger     removes something
-	 * Renders an `<a>` when `href` is set, so a link that looks like a button still behaves
-	 * like a link. Inside a form the native submit behaviour is left alone. An icon alone is
-	 * small to draw but reached with a whole finger on a touch screen (`tap-target`, §5.9).
-	 */
+	// The button family (docs/dev/05 §5.7): at most one `primary` per view; renders an `<a>` when `href` is set; an icon alone gets a finger-sized `tap-target` (§5.9).
 	type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 	interface Props {
 		variant?: Variant;
-		/**
-		 * `sm` for controls inside rows and card headers, `md` for a screen's own actions;
-		 * `adaptive` is `md` that turns `sm` on a phone, for a strip that must keep to one row.
-		 */
 		size?: 'sm' | 'md' | 'adaptive';
 		icon?: IconName;
 		/** Renders as a link to this URL instead of a button. */

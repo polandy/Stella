@@ -10,11 +10,7 @@
 	import GraphFindField from './GraphFindField.svelte';
 	import GraphViewButtons from './GraphViewButtons.svelte';
 
-	/*
-	 * The explorer's toolbar, floating over the top of the canvas: finding a person, the Filter
-	 * and Arrange menus, and the view buttons. Its element and height are bound, since framing
-	 * the map leaves the strip it takes free.
-	 */
+	// Element and height are bound, since framing leaves the toolbar's strip free.
 	let {
 		graph,
 		compact,
@@ -59,18 +55,14 @@
 		dispatch({ type: 'switchFlipped', name, rolesInstead: view.rolesInstead });
 </script>
 
-<!-- It keeps clear of the peek panel while that is open: the chips wrap on a narrow window, and
-     the row that wraps would otherwise slide underneath it — leaving the button under there
-     unclickable. -->
+<!-- Clear of the peek panel, or a wrapped row would slide under it and become unclickable. -->
 <div
 	bind:this={element}
 	bind:clientHeight={height}
 	class="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap items-center gap-2 transition-[padding]"
 	class:lg:pr-[17rem]={peekOpen}
 >
-	<!-- Above the chips: on a narrow window the chip row wraps under the field, and the
-	     suggestion list would otherwise be hidden behind it. Embedded, there is nobody to
-	     find: the map holds one person's neighbourhood and the page has its own search. -->
+	<!-- Above the chips so its list is not hidden behind them; embedded there is nobody to find. -->
 	{#if !compact}
 		<GraphFindField {graph} {onReveal} />
 	{/if}

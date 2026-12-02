@@ -5,11 +5,7 @@
 	import { savedViewNamed, type SavedView } from '#lib/graph/model/saved-views.js';
 	import { MENU_ITEM } from './menu-item';
 
-	/*
-	 * The Filter menu's saved views (docs/dev/05 §5.8): one tap shows a view, the cross beside it
-	 * deletes it, and "Save this view…" names what the menu shows now. It lives inside the open
-	 * menu, so a half-typed name is forgotten when the menu closes.
-	 */
+	// Saved views (docs/dev/05 §5.8), inside the open menu, so a half-typed name is forgotten when it closes.
 	interface Props {
 		views: readonly SavedView[];
 		/** The view the map shows right now, ticked in the list. */
@@ -49,11 +45,7 @@
 		void stopNaming();
 	}
 
-	/*
-	 * The menu moves focus on the arrow keys and closes on Escape and Tab. In the name field
-	 * those belong to the text: Escape gives up the name instead of the menu, and the rest stay
-	 * in the field.
-	 */
+	// In the name field Escape gives up the name, not the menu, and the arrows and Tab stay in the field.
 	function onFieldKeydown(event: KeyboardEvent) {
 		event.stopPropagation();
 		if (event.key === 'Escape') {

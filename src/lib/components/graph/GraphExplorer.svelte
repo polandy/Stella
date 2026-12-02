@@ -43,54 +43,26 @@
 	import GraphToolbar from './GraphToolbar.svelte';
 
 	interface Props {
-		/**
-		 * The graph this explorer may reach: the whole visible household on the explorer route,
-		 * one person's slice on their page. Delivered once by the server; explored entirely
-		 * client-side.
-		 */
+		/** Delivered once by the server; explored entirely client-side. */
 		graph: GraphModel;
 		centerId: string | null;
-		/**
-		 * Embedded in somebody's page rather than filling the route: the toolbar drops what is
-		 * about travelling the household (finding a person elsewhere), because the page it sits
-		 * on is about one person (docs/dev/05 §5.5).
-		 */
+		/** Embedded on a person's page: the toolbar drops finding a person elsewhere (docs/dev/05 §5.5). */
 		compact?: boolean;
-		/**
-		 * How far from the centre the map may grow. A node on the last ring cannot be expanded;
-		 * its peek panel offers the full graph instead. `Infinity` on the explorer route, where
-		 * walking the household is the point.
-		 */
+		/** A node on the last ring cannot be expanded; its peek offers the full graph. `Infinity` on the explorer route. */
 		maxRings?: number;
 		/** Where "Open in the graph" leads from the peek panel; absent hides it. */
 		fullGraphHref?: (nodeId: string) => string;
-		/**
-		 * Trace the chain from the centre to this person as soon as the canvas is up. A
-		 * person's page asks for this when somebody wanted to know how they are connected to
-		 * somebody the page's own two hops do not reach (docs/dev/05 §5.5).
-		 */
+		/** Trace the chain to this person as soon as the canvas is up (docs/dev/05 §5.5). */
 		tracePathTo?: string | null;
-		/**
-		 * Open straight into full screen. A phone shows a person's map as a small preview, and
-		 * tapping it means "show me the map" (docs/dev/05 §5.5) — the frame is mounted for that tap,
-		 * so it asks while the tap still counts as the reader's own gesture.
-		 */
+		/** Asks for full screen on mount, while the tap still counts as the reader's own gesture (docs/dev/05 §5.5). */
 		startFullscreen?: boolean;
 		/** Told when full screen is left, so a preview can take the frame's place again. */
 		onFullscreenExit?: () => void;
-		/**
-		 * A phone's map enlarged inside a person's card asks to be a preview again. Given, the
-		 * toolbar carries a *Shrink map* icon just left of full screen — inside the map, where
-		 * the preview's own *Enlarge map* sits (docs/dev/05 §5.5).
-		 */
+		/** Given, the toolbar carries *Shrink map* left of full screen (docs/dev/05 §5.5). */
 		onShrink?: () => void;
 		/** Told once the canvas has drawn itself, so a picture standing in for it can fade out. */
 		onReady?: () => void;
-		/**
-		 * The reader may add a relationship (the access layer's `canAddRelationshipTo`, decided by
-		 * the page): the family tree around a person then offers a slot for each missing parent
-		 * up their line (docs/dev/02 §2.7).
-		 */
+		/** `canAddRelationshipTo`, decided by the page: the tree then offers a slot per missing parent (docs/dev/02 §2.7). */
 		mayAddParents?: boolean;
 	}
 	let {
@@ -109,11 +81,9 @@
 
 	const t = useTranslate();
 
-	// The snapshot is a prop, not a constant: a person's page hands a fresh one over after a
-	// save, and the map follows it (see the resync effect below).
+	// A prop, not a constant: a person's page hands a fresh snapshot after a save.
 	const source = $derived(inMemoryGraphSource(graph));
-	// Path finding travels stored links only: a derived edge names a chain rather than being
-	// one, so hopping it would answer "how do we know each other?" with the label (docs/dev/02 §2.7).
+	// Stored links only: a derived edge names a chain rather than being one (docs/dev/02 §2.7).
 	const pathSource = $derived(inMemoryGraphSource(withoutDerivedLinks(graph)));
 
 	const reducedMotion =
@@ -125,12 +95,7 @@
 	let ready = $state(false);
 
 	const explored = exploredMap(() => source);
-	/*
-	 * Who is selected and why, the path being picked, how the map is looked at, and what the
-	 * canvas last heard of full screen: the transitions are `explorer-state.ts`, and this
-	 * component carries out the commands they hand back. Raw, and read through one derived per
-	 * field, so an event that changes one of them re-runs only what reads that one.
-	 */
+	// Transitions are `explorer-state.ts`; raw and read one derived per field, so an event re-runs only what reads it.
 	let ui = $state.raw(untrack(() => explorerAtOpen({ centerId, compact })));
 	const selected = $derived(ui.selected);
 	const pathMode = $derived(ui.pathMode);
@@ -149,8 +114,7 @@
 
 	/** Moves the state on, then carries out what it asks for; settles once all of it has. */
 	async function dispatch(event: ExplorerEvent): Promise<void> {
-		// Untracked: an effect that dispatches must not come to depend on the state it writes, nor
-		// on whatever a command reads on its way.
+		// Untracked: a dispatching effect must not depend on the state it writes.
 		const step = explorerAfter(
 			untrack(() => ui),
 			event
@@ -179,8 +143,7 @@
 			case 'keepDensity':
 				return stores.density?.save(command.density);
 			case 'respace':
-				// A new density re-runs the free arrangement, since that is the shape it describes; the
-				// tree and the circles measure every name already, and only the next expand follows it.
+				// Only the free arrangement re-runs on a new density; the tree and circles follow on the next expand.
 				controller?.setSpacing(spacingFor(command.density));
 				if (command.rearrange) controller?.arrange();
 				return;
@@ -209,11 +172,7 @@
 	// The tree goes out as it is shown, in the tree arrangement only (docs/dev/02 §2.7).
 	let exporting = $state(false);
 
-	/*
-	 * The selected circle's roles, fetched for the peek panel to choose which of them the next
-	 * expansion opens (`explorer-state.ts` drops an answer for a circle since left). A primitive,
-	 * so growing the model (which may hand back new node objects) doesn't reset it.
-	 */
+	// A primitive, so growing the model does not reset it; `explorer-state.ts` drops an answer for a circle since left.
 	const peekCircleId = $derived(view.peekNode?.kind === 'circle' ? view.peekNode.id : null);
 	$effect(() => {
 		const circleId = peekCircleId;
@@ -226,15 +185,10 @@
 	/** The snapshot the model on screen was built from; a different one means resync. */
 	let synced = untrack(() => graph);
 
-	/*
-	 * Follow a new snapshot. A person's page re-runs its load after every save (a relationship
-	 * added, retyped or removed), so the map above the list shows the same links the list
-	 * does — without a reload, and keeping whatever the reader had expanded (docs/dev/05 §5.5).
-	 */
+	// Follows a new snapshot after a save without a reload, keeping what was expanded (docs/dev/05 §5.5).
 	$effect(() => {
 		const next = graph;
-		// `synced` is a plain variable on purpose: reading it here must not make this effect
-		// depend on it, or assigning it below would re-run the effect forever.
+		// A plain variable: reading it must not make the effect depend on it, or it would re-run forever.
 		if (next === synced) return;
 		synced = next;
 		void resync();
@@ -247,11 +201,7 @@
 		void dispatch({ type: 'rebuilt', nodeIds });
 	}
 
-	/*
-	 * Who stood in which group when the canvas last took the map in. Someone joining a group —
-	 * grouping switched on, a circle expanded — needs the map settled afresh, because a group's
-	 * members must stand together and newcomers are set down one by one (docs/dev/02 §2.7).
-	 */
+	// A newcomer to a group needs the map settled afresh, since a group's members must stand together (docs/dev/02 §2.7).
 	let placedInGroups = new Map<string, string>();
 	/** Set when joining a group settled the map, so an arrangement asked for then is not run twice. */
 	let settledForGroups = false;
@@ -264,8 +214,7 @@
 		const arranged = arrangedBy;
 		if (!ready || !controller) return;
 		const nodeIds = new Set(els.filter((e) => e.group === 'nodes').map((e) => e.data.id as string));
-		// In the family tree an expand lays the whole tree out again (`tree-view.ts`). A slot is
-		// nobody arriving: it relays the tree, but leaves the selection as the reader left it.
+		// A slot is nobody arriving: it relays the tree but leaves the selection.
 		const people = new Set([...nodeIds].filter((id) => !isParentSlot(id)));
 		const arrival = treeRelaidFor(arranged, onCanvas, people);
 		const slotsCame = [...nodeIds].some((id) => isParentSlot(id) && !onCanvas.has(id));
@@ -311,10 +260,7 @@
 					isGroup: view.grouping?.groups.some((g) => g.id === id) ?? false
 				});
 
-	/*
-	 * A slot opens the child's page with the relationship form on *Child of* (docs/dev/02 §2.7).
-	 * Full screen is left first, or the form would open underneath the map.
-	 */
+	// Full screen is left first, or the form would open under the map (docs/dev/02 §2.7).
 	async function openSlot(id: string) {
 		const slot = view.slots.find((s) => s.id === id);
 		if (!slot) return;
@@ -324,8 +270,7 @@
 	const onTapBackground = () => dispatch({ type: 'tappedBackground' });
 
 	async function expand(id: string) {
-		// The embedded map is one person's neighbourhood, not a way into the whole household:
-		// past its last ring the reader is sent to the explorer route instead (docs/dev/02 §2.7).
+		// Past the embedded map's last ring the reader goes to the explorer route (docs/dev/02 §2.7).
 		if (centerId !== null && !canExpand(view.rings, id, maxRings)) return;
 		// Until the circle's roles have arrived there is nothing to narrow by: open it whole.
 		const narrowed = peekCircleId === id && roleOptions.length > 0;
@@ -368,9 +313,7 @@
 		arrangeNow('tree');
 	}
 
-	// The room each node really takes, its name included; a node the canvas is not drawing
-	// (filtered out) has none to measure, and is given the usual room. The tree leaves the badge
-	// out, which a filter can take away.
+	// A filtered-out node has nothing to measure and gets the usual room; the tree leaves the badge out.
 	const measuredOn = (canvas: ExplorerController, options?: { badge: boolean }) => (id: string) => {
 		const size = canvas.sizeOf(id, options);
 		return size.width > 0 ? size : DEFAULT_NODE_SIZE;
@@ -394,8 +337,7 @@
 		);
 	}
 
-	// The one place a stylesheet is built: theme changes and the label toggle share it, so
-	// re-theming can never drop the toggle and vice versa.
+	// The one place a stylesheet is built, so re-theming never drops the label toggle.
 	function stylesheet() {
 		return buildStylesheet(paletteFromDom(), {
 			edgeLabels: view.labelsFit,
@@ -409,19 +351,10 @@
 	}
 
 	let stopWatchingTheme: (() => void) | null = null;
-	/*
-	 * Mounting is asynchronous — the ego network, a traced chain, and the ~400 KB engine are all
-	 * awaited — and a page can be left before any of that lands. The component is then already
-	 * destroyed when the canvas would be built, so the teardown has to be remembered: otherwise
-	 * a live Cytoscape instance is left animating against a container nobody can see any more.
-	 */
+	// Mounting awaits the engine, so a page left meanwhile must not get a live Cytoscape instance built for nothing.
 	let disposed = false;
 
-	/*
-	 * The toolbar floats over the top of the canvas; framing the map leaves that strip free, so
-	 * the top row of a family tree is not drawn underneath the chips. It wraps to more rows on a
-	 * narrow window, hence measured rather than assumed.
-	 */
+	// Framing keeps the wrapping toolbar's measured strip free.
 	let toolbar = $state<HTMLDivElement>();
 	let toolbarHeight = $state(0);
 	const toolbarBottom = () => (toolbar ? toolbar.offsetTop + toolbarHeight : 0);
@@ -434,12 +367,7 @@
 	let coveredRight = $state(0);
 	/** Who of the family tree stands off screen, as the canvas last told it. */
 	let outside = $state<Outside>({ left: 0, right: 0 });
-	/*
-	 * The peek panel floats beside the map on a wide window and along its foot below `lg`. The
-	 * next framing — the family tree after an expand — keeps the map clear of it, so nobody it
-	 * brought in lands underneath. Read from the layout, not the screen, so a panel still
-	 * sliding in is measured where it will stand.
-	 */
+	// The next framing keeps clear of the peek panel, read from the layout so a sliding panel counts where it will stand.
 	const peekOpen = $derived((view.peekNode !== null || view.peekGroup !== null) && !pathMode);
 	$effect(() => {
 		const open = peekOpen;
@@ -463,11 +391,7 @@
 
 	const screen = frameFullscreen(() => frame);
 	const overlay = $derived(screen.on && screen.usesCss);
-	/*
-	 * Leaving full screen is told to the page, so a preview can take the frame's place again;
-	 * entering or leaving it gives the map a different room, which the canvas frames afresh once
-	 * it has resized, unless the reader has moved the view (docs/dev/05 §5.8).
-	 */
+	// Leaving full screen is told to the page; the canvas reframes after the resize unless the reader moved the view (docs/dev/05 §5.8).
 	$effect(() => {
 		void dispatch({ type: 'screen', on: screen.on, canvasReady: ready && controller !== null });
 	});
@@ -478,8 +402,7 @@
 		// Build the initial ego view around the centre from the in-memory snapshot.
 		if (centerId) await explored.open(centerId);
 
-		// A link may arrive with the question already asked (docs/dev/05 §5.5): trace it before the
-		// canvas is built, so the chain is what the first layout lays out rather than a jump.
+		// Traced before the canvas is built, so the first layout shows the chain rather than a jump (docs/dev/05 §5.5).
 		if (centerId && tracePathTo) {
 			const found = await findConnectionPath(pathSource, centerId, tracePathTo);
 			if (found) explored.merge(found.model);

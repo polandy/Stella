@@ -5,12 +5,7 @@
 	import Icon from '../ui/Icon.svelte';
 	import type { IconName } from '../ui/icons';
 
-	/*
-	 * The first-run card on Home (docs/dev/02 §2.22.3, docs/dev/05 §5.10). Which steps it offers and
-	 * which are done is decided in `#lib/stream/welcome.js`; this only draws them. Each step is
-	 * one link — the whole row, so a thumb on a phone cannot miss it — and a done step stays in
-	 * its place, ticked, so the list does not shift under the reader.
-	 */
+	// Steps decided in `#lib/stream/welcome.js` (docs/dev/02 §2.22.3); each a whole-row link, and a done step stays ticked in place.
 	let { steps }: { steps: WelcomeStep[] } = $props();
 
 	const t = useTranslate();

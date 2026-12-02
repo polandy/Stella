@@ -7,11 +7,7 @@
 	import { menuOpensUpward, menuShift } from '#lib/ui/menu.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * The day of a moment, as one pill beside Shared and Photo (docs/dev/02 §2.22.1, docs/dev/05 §5.7).
-	 * Almost every moment is from today, so the pill stays quiet until another day is picked;
-	 * the last week is one tap away, and *Another day…* opens a calendar for any earlier one.
-	 */
+	// The moment's day as a pill (docs/dev/02 §2.22.1), quiet until another day than today is picked.
 	interface Props {
 		/** The form field the ISO day is posted under. */
 		name: string;

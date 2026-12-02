@@ -4,11 +4,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { UnclearHandle } from '#lib/mentions/unclear.js';
 
-	/*
-	 * Asks which one a typed `@Thomas` means while the text is written (docs/dev/02 §2.2.3): one line,
-	 * with who is who folded away — the @-list shows the same lines where the pick is made. The
-	 * form holding it keeps saving off meanwhile.
-	 */
+	// Asks which namesake a typed `@Thomas` means (docs/dev/02 §2.2.3); the form keeps saving off meanwhile.
 
 	let { unclear }: { unclear: UnclearHandle<{ id: string; displayName: string }>[] } = $props();
 

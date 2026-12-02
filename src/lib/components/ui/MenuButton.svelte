@@ -12,14 +12,7 @@
 	import Icon from './Icon.svelte';
 	import type { IconName } from './icons';
 
-	/*
-	 * A pill that opens a small menu below it (docs/dev/05 §5.8) — the graph toolbar's Filter and
-	 * Arrange. The menu floats over the canvas and takes no room of its own. It follows the
-	 * menu-button pattern: the arrow keys move between items, Escape closes and hands focus
-	 * back to the pill, and a click anywhere else closes it — bar a near miss just outside the edge. The items are the caller's, marked
-	 * `role="menuitemcheckbox"` or `"menuitemradio"`; the caller closes the menu after a choice
-	 * that ends it, and leaves it open for one of several toggles.
-	 */
+	// A pill with a menu below (docs/dev/05 §5.8): arrows move, Escape closes and hands focus back, an outside click closes; the caller closes after a choice that ends it.
 	interface Props {
 		/** Accessible name of the pill, which says more than its short visible text. */
 		label: string;
@@ -31,18 +24,9 @@
 		highlighted?: boolean;
 		/** Which edge of the pill the menu lines up with. */
 		align?: 'start' | 'end';
-		/**
-		 * `pill` is the small rounded toggle of a toolbar; `button` frames the trigger like a
-		 * secondary button and drops the chevron, for a ⋯ beside a screen's own actions — the
-		 * person page's identity card (docs/dev/05 §5.5). `icon` is a bare round icon button, and
-		 * `outline` a bordered one with a word beside the icon — the photo button of a moment and
-		 * of a journal entry, which open *From this device* / *From Immich* (docs/dev/02 §2.24.9).
-		 */
+		/** `pill` for a toolbar, `button` a ⋯ beside a screen's actions, `icon` a bare round one, `outline` a bordered one with a word (docs/dev/02 §2.24.9). */
 		look?: 'pill' | 'button' | 'icon' | 'outline';
-		/**
-		 * A pill that shows only this icon on a phone, so the graph toolbar keeps one row beside
-		 * its search (docs/dev/05 §5.8); `highlighted` is then a dot on it.
-		 */
+		/** Only this icon on a phone, so the graph toolbar keeps one row (docs/dev/05 §5.8); `highlighted` is then a dot. */
 		phoneIcon?: IconName;
 	}
 
@@ -72,10 +56,7 @@
 	/** Between the pill and its menu: the `mt-1.5` / `mb-1.5` below. */
 	const PILL_GAP = 6;
 
-	/**
-	 * What can show the menu: the nearest box that cuts off what overflows it (the map is one),
-	 * within the window.
-	 */
+	/** What can show the menu: the nearest overflow-clipping box, within the window. */
 	function visibleSpan(from: HTMLElement): Span {
 		const span = { left: 0, right: document.documentElement.clientWidth };
 		for (let el = from.parentElement; el; el = el.parentElement) {
@@ -86,10 +67,7 @@
 		return span;
 	}
 
-	/**
-	 * The part of the screen actually showing — which an open phone keyboard shortens — within
-	 * the nearest box that cuts off what overflows it, as the small map on a person's page does.
-	 */
+	/** The visible part of the screen, shortened by a phone keyboard, within the nearest overflow-clipping box. */
 	function visibleBand(from: HTMLElement): Band {
 		const view = window.visualViewport;
 		const band = view

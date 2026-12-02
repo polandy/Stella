@@ -5,11 +5,7 @@
 	import type { TagRow } from '#lib/hashtags/picker.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * The `#` list (docs/dev/02 §2.20.2): the household's tags matching what is typed, then the typed
-	 * word as a new tag. The field keeps focus and points here with aria-activedescendant, as with
-	 * the `@` list; where the list sits is the host's (`class`).
-	 */
+	// The `#` list (docs/dev/02 §2.20.2); the field keeps focus and points here with aria-activedescendant.
 	interface Props {
 		id: string;
 		rows: readonly TagRow[];

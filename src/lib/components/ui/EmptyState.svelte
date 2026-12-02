@@ -3,15 +3,7 @@
 	import Icon from './Icon.svelte';
 	import type { IconName } from './icons';
 
-	/*
-	 * An empty screen is an invitation, not a dead end (docs/dev/05 §5.10): one large icon in the
-	 * subtle text colour, a line that says what belongs here, and the one action that starts
-	 * it. A band that is absent when empty (Coming up) does not use this.
-	 *
-	 * `compact` is the same invitation inside a card that holds other things — a person's
-	 * relationships, say — where a screen-sized block would push everything else away: a small
-	 * icon beside the words, the action after them.
-	 */
+	// An empty screen as an invitation (docs/dev/05 §5.10); `compact` is the same inside a card that holds other things.
 	interface Props {
 		icon: IconName;
 		title: string;

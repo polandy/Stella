@@ -20,13 +20,7 @@ export interface PreferenceStores {
 	treeOrders?: TreeOrderPreference;
 }
 
-/*
- * The habits this browser keeps (docs/dev/05 §5.8, docs/dev/02 §2.7): the Filter menu's switches, the
- * density, and the saved views — named Filter-menu states, never the centre or anybody's
- * position, since a view is how to look, not where — and the family tree's dragged row orders,
- * per centre person. `storage` is a getter because merely reading
- * `localStorage` throws where storage is blocked; the defaults then stand.
- */
+// The habits this browser keeps (docs/dev/05 §5.8), never a position; `storage` is a getter since reading a blocked `localStorage` throws, and the defaults then stand.
 export function loadKeptPreferences(storage: () => PreferenceStorage): {
 	stores: PreferenceStores;
 	kept: KeptPreferences;

@@ -6,10 +6,6 @@
 	import GraphNodePeek from './GraphNodePeek.svelte';
 	import GraphPathPrompt from './GraphPathPrompt.svelte';
 
-	/*
-	 * What floats over the map about the selection: the path being picked while path mode is on,
-	 * otherwise the peek panel of the selected group or person.
-	 */
 	let {
 		ui,
 		view,

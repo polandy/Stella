@@ -6,10 +6,7 @@
 	import type { RecordKind } from '#lib/assistant/ask-records.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * *Ask*'s answer (docs/dev/02 §2.28.8): the text, the records it cites as links Stella built,
-	 * and what was looked up — so the member can check the answer against the records.
-	 */
+	// *Ask*'s answer (docs/dev/02 §2.28.8) with the records it cites and what was looked up, so the member can check it.
 	let { answer, onclose }: { answer: AskAnswer; onclose: () => void } = $props();
 
 	const t = useTranslate();

@@ -4,11 +4,7 @@
 	import { tagsToSave, type KnownTag } from '#lib/hashtags/picker.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * What saving the text will file it under (docs/dev/02 §2.20.2), read the way the server reads it:
-	 * each tag in the household's spelling, a new one marked. Without a tag, a line saying how to
-	 * add one — the only place a writer learns that `#` does something.
-	 */
+	// What the text will be filed under, read as the server reads it (docs/dev/02 §2.20.2); without a tag, how to add one.
 	interface Props {
 		body: string;
 		known: readonly KnownTag[];

@@ -1,11 +1,4 @@
-/*
- * A `<dialog>` that opens and shuts with a prop (docs/dev/05 §5.7). The component's effect says
- * *whether* it should be open; this tells the element only what changed, because `showModal()`
- * on an open dialog throws, and runs the opener's fresh start once per opening.
- *
- * Dialogs that are open for as long as they are mounted (the lightboxes) use
- * `{@attach (d) => d.showModal()}` instead — there is nothing to keep in step.
- */
+// Tells the `<dialog>` only what changed, as `showModal()` on an open one throws, and runs `onOpen` once per opening; always-open dialogs use `{@attach (d) => d.showModal()}`.
 
 /** As much of an `HTMLDialogElement` as keeping it in step needs. */
 export interface ModalDialog {
@@ -14,10 +7,7 @@ export interface ModalDialog {
 	close(): void;
 }
 
-/**
- * Call from an `$effect`: `$effect(() => { syncModal(dialog, open, reset); })`. `onOpen` runs
- * just before the dialog shows — clearing a query, a selection, last time's error.
- */
+/** Call from an `$effect`; `onOpen` runs just before the dialog shows. */
 export function syncModal(
 	dialog: ModalDialog | undefined,
 	open: boolean,

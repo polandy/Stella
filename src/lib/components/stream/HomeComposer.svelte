@@ -4,12 +4,7 @@
 	import Tabs from '#lib/components/ui/Tabs.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * Home's composer (docs/dev/02 §2.28.8): with an assistant, two modes under tabs — write a
-	 * moment, or ask about the records. Once opened both stay mounted and only the chosen one shows,
-	 * so each keeps its own text when the member switches. Editing a kept moment shows only the moment,
-	 * and *Ask* waits hidden with its question and answer.
-	 */
+	// Write or *Ask* under tabs (docs/dev/02 §2.28.8), both kept mounted so each keeps its text; editing a kept moment shows only the moment.
 	interface Props {
 		assistant: boolean;
 		/** A question from the command palette: opens *Ask* and asks it. */

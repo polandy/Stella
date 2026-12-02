@@ -1,11 +1,6 @@
 import type { Attachment } from 'svelte/attachments';
 
-/**
- * Calls `onnear` when the element it is attached to comes within 600 px of the bottom of `root`
- * (the viewport when null) — the foot of a list that loads more by itself (docs/dev/02 §2.22.2,
- * §2.24.9). Attach a fresh one per page, `{@attach more && nearEnd(load, { page })}`: a new
- * observer reports at once, so a foot still in view after a short page asks for the next.
- */
+/** Calls `onnear` within 600 px of `root`'s bottom (the viewport when null); attach a fresh one per page, as a new observer reports at once. */
 export function nearEnd(
 	onnear: () => void,
 	{ root = null }: { root?: Element | null; page?: unknown } = {}

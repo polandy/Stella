@@ -6,14 +6,7 @@
 	import { placeholderFor, revealPath } from '#lib/privacy/veil.js';
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 
-	/*
-	 * A private entry's content, blurred on its author's screen until they ask for it
-	 * (docs/dev/02 §2.10.1, docs/dev/05 §5.7). While veiled the real words are not on the page: a
-	 * stand-in of the same shape is blurred instead, so find-in-page cannot land on them and a
-	 * screen reader hears only the button. A photo is blurred itself — there are no words to find.
-	 *
-	 * Anything shared passes straight through, so a caller wraps every entry the same way.
-	 */
+	// A private entry blurred until asked for (docs/dev/02 §2.10.1): while veiled the real words are not on the page; shared content passes through.
 	interface Props {
 		/** Unique on the page across kinds, e.g. `note:<id>`. */
 		id: string;
@@ -26,10 +19,7 @@
 		photo?: boolean;
 		/** Too small for words on the veil (a thumbnail): just the icon. */
 		compact?: boolean;
-		/**
-		 * Inside a link (a mention, a search hit): no button of its own, which a link may not
-		 * hold. The link opens the entry; the header lock shows it here.
-		 */
+		/** Inside a link: no button of its own, which a link may not hold. */
 		passive?: boolean;
 		/** Classes for the box, in both states. */
 		class?: string;

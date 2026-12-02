@@ -10,12 +10,7 @@
 	import { neighbourAfterLeaving } from '#lib/ui/focus-return.js';
 	import { tick } from 'svelte';
 
-	/*
-	 * The one way to remove something with undo (docs/dev/02 §2.23). It is a real form with the
-	 * action's own fields, so it still works without JavaScript; with JavaScript the submit is
-	 * held back and the toast offers Undo. The list around it hides the row whose key is
-	 * pending — `removalKey(kind, id)` builds the same key on both sides.
-	 */
+	// Removal with undo (docs/dev/02 §2.23): a real form, so it works without script; the list hides the row whose `removalKey(kind, id)` is pending.
 	interface Props {
 		/** What is being removed; with `id` it makes the key the surrounding list checks. */
 		kind: RemovalKind;
@@ -34,11 +29,7 @@
 		spelled?: boolean;
 		/** The spelled-out button's icon, where leaving is not removing — e.g. *Moved out*. */
 		icon?: IconName;
-		/**
-		 * Counts the commit — the real request plus the reload behind it — for a section that
-		 * shows how long it is taking. The undo window itself is not counted: nothing is on its
-		 * way to the server yet (docs/dev/05 §5.7).
-		 */
+		/** Counts the commit and its reload, not the undo window, when nothing is on its way yet (docs/dev/05 §5.7). */
 		pending?: PendingSink;
 		/** Runs as the removal is held, e.g. to close a lightbox the removed thing was open in. */
 		onremove?: () => void;
@@ -81,13 +72,7 @@
 		if (handOff) void tick().then(handOff);
 	}
 
-	/*
-	 * The row this button sits in disappears the moment it is pressed, and the focused button
-	 * with it — so the browser drops focus on the page and the next Tab starts at the top
-	 * (WCAG 2.4.3). From a keyboard, focus moves to the same control of the row that takes its
-	 * place, or the row above, or the list's heading once it is empty. A pointer press owes
-	 * nothing: moving focus there could scroll the page out from under the hand.
-	 */
+	// From a keyboard only, focus moves to the same control of the next row, the row above, or the heading (WCAG 2.4.3); a pointer press could scroll the page away.
 	function focusHandOff(formEl: HTMLFormElement): (() => void) | null {
 		const pressed = document.activeElement;
 		if (!(pressed instanceof HTMLElement) || !formEl.contains(pressed)) return null;

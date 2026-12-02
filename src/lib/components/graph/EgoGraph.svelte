@@ -1,19 +1,5 @@
 <script lang="ts">
-	/*
-	 * A picture of a person's map (docs/dev/05 §5.5): the viewed contact at the centre, their
-	 * directly connected people around them. Pure presentation over the relationships the page
-	 * already loaded — no graph engine, no extra fetch — and drawn by the server, so the People
-	 * card shows the shape at once and keeps it where the engine never arrives. It is a picture
-	 * rather than the map: no links, hidden from a screen reader (the list beside it names and
-	 * links everybody), one button as a whole in the card. As on the map, a face wears the
-	 * person's own accent, the one their avatar has (docs/dev/05 §5.10), so nobody changes colour when
-	 * the map takes over; a line wears its relationship category (§5.6).
-	 *
-	 * Two shapes, both drawn at their own size, so a narrow card crops their ends rather than
-	 * shrinking the names. `ring` is the phone's 9.5 rem preview: a ring with every first name,
-	 * the people past its last place folded into a "+N" disc (`namedRing`). `strip` is a wide
-	 * card's 7.5 rem strip: a sideways fan with every first name (`stripFan`).
-	 */
+	// A server-drawn picture of a person's map (docs/dev/05 §5.5), hidden from a screen reader as the list names everybody; `ring` folds the rest into "+N", `strip` fans sideways, both cropped rather than shrunk.
 	import { accentDiscFill, accentVar, categoryVar } from '#lib/design/tokens.js';
 	import { avatarAccent, initials } from '#lib/people/avatar.js';
 	import { namedRing } from '#lib/graph/layout/named-ring.js';
@@ -108,10 +94,7 @@
 	preserveAspectRatio="xMidYMid meet"
 	aria-hidden="true"
 >
-	<!--
-		One clip per disc: an SVG image is a rectangle until something rounds it, and the
-		interactive map draws the same faces as circles (docs/dev/05 §5.8).
-	-->
+	<!-- One clip per disc: an SVG image is a rectangle, and the map draws faces as circles (docs/dev/05 §5.8). -->
 	<defs>
 		<clipPath id="{uid}-center"><circle cx={c.x} cy={c.y} r={c.r} /></clipPath>
 		{#each placed as n (n.id)}
@@ -217,8 +200,7 @@
 </svg>
 
 <style>
-	/* Both keep their own size, centred in their box, which crops what does not fit.
-	   (`shape-`, never the bare `ring`: that is a Tailwind utility.) */
+	/* `shape-`, never the bare `ring`: that is a Tailwind utility. */
 	.ego {
 		display: block;
 		position: absolute;

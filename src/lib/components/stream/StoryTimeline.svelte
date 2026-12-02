@@ -32,11 +32,7 @@
 	import { submitAction } from '#lib/undo/submit-action.js';
 	import type { ComponentProps } from 'svelte';
 
-	/*
-	 * A person's story (docs/dev/02 §2.23): what people wrote about them, the times they were in
-	 * touch, the gifts that changed hands, the to-dos ticked off and the outings done, in one order. Older pages load on demand from the story endpoint, which merges the
-	 * sources server-side — the client only ever appends what it is handed.
-	 */
+	// A person's story (docs/dev/02 §2.23); older pages come merged server-side and the client only appends them.
 	interface Props {
 		contactId: string;
 		initial: StoryPageView;
@@ -54,8 +50,7 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 
-	// Seeded once per contact; the page wraps this in {#key contactId} so navigating to another
-	// person makes a fresh instance with fresh state.
+	// Seeded once per contact: the page keys this on `contactId`, so another person gets fresh state.
 	// svelte-ignore state_referenced_locally
 	let items = $state<StoryItemView[]>(initial.items);
 	// svelte-ignore state_referenced_locally
@@ -85,18 +80,13 @@
 		}
 	}
 
-	// Removing is held back for an undo window (docs/dev/02 §2.23): the item leaves the list at
-	// once, the toast offers Undo, and the form is posted only when the window closes.
+	// Held for an undo window (docs/dev/02 §2.23): the item leaves at once, the form posts when the window closes.
 	const removals = useRemovals();
 	const removalKey = (item: StoryItemView) => buildKey(item.kind, item.id);
 	const shown = $derived(items.filter((item) => !removals.isPending(removalKey(item))));
 	const days = $derived(groupStoryByDay(shown));
 
-	/*
-	 * A given or received gift (docs/dev/02 §2.25) reads like a touchpoint: the gift icon and
-	 * `--kind-gift` — the gift's alone since the touchpoint kind went (§2.25.4) — and what
-	 * happened as its label.
-	 */
+	// A gift reads like a touchpoint with `--kind-gift`, the gift's alone since the touchpoint kind went (docs/dev/02 §2.25.4).
 	const GIFT_PRESENTATION = {
 		given: { label: 'gifts.story.given', icon: 'gift', accent: 'var(--kind-gift)' },
 		received: { label: 'gifts.story.received', icon: 'gift', accent: 'var(--kind-gift)' }
@@ -116,8 +106,7 @@
 		accent: 'var(--accent-lavender)'
 	} as const;
 
-	// Unticked from here, a to-do opens again on the card and leaves the story; the box stays
-	// checked and still until Stella has answered.
+	// Unticked, a to-do reopens on the card; the box stays checked until Stella has answered.
 	let reopeningId = $state<string | null>(null);
 	async function reopen(item: StoryTodoItem) {
 		reopeningId = item.id;
@@ -138,8 +127,7 @@
 	// One touchpoint or moment is corrected at a time, in its place (docs/dev/02 §2.6, §2.20).
 	let editingId = $state<string | null>(null);
 
-	// A private item's words and photos stay blurred until asked for (docs/dev/02 §2.10.1); its
-	// kind, author and day stay readable, so the story still reads in order.
+	// A private item's words and photos are veiled (docs/dev/02 §2.10.1); kind, author and day stay readable.
 	const veil = useVeil();
 	const veilId = (item: StoryItemView) => `${item.kind}:${item.id}`;
 
@@ -261,11 +249,9 @@
 											: undefined}
 									/>
 								{/if}
-								<!-- A gift is changed and removed on the Gifts card, where it lives; a done to-do's cross
-								     stands beside its line, as on the card. -->
+								<!-- A gift is changed and removed on the Gifts card, where it lives. -->
 								{#if ((item.kind === 'interaction' || item.kind === 'journal') && item.editable) || (item.removable && item.kind !== 'todo')}
-									<!-- On hover or focus — always on a touch screen, which has no hover, and
-									     while the item is being edited. -->
+									<!-- Always on a touch screen, and while the item is edited. -->
 									<span
 										class="ml-auto inline-flex items-center gap-1 transition-opacity pointer-coarse:gap-4 {editingId ===
 										item.id
@@ -296,8 +282,7 @@
 
 							{#if item.kind === 'journal'}
 								<MomentWith others={othersThan(item.subjects, contactId)} />
-								<!-- The moment and the journal's own editor glide into each other in place
-								     (docs/dev/05 §5.11); its day and photos stay as they are. -->
+								<!-- Glides into its editor in place (docs/dev/05 §5.11). -->
 								<Swap when={editingId === item.id}>
 									<div class="mt-1">
 										<JournalEntryEditor
@@ -402,8 +387,7 @@
 								{/if}
 							{:else if item.kind === 'todo'}
 								<div class="mt-0.5 flex items-start gap-2">
-									<!-- Still checked: unchecking it opens the to-do again, as on the card. The box
-									     stands on the right, under the thumb (docs/dev/05 §5.1). -->
+									<!-- Unchecking reopens the to-do; the box on the right, under the thumb (docs/dev/05 §5.1). -->
 									<label
 										for="story-todo-{item.id}"
 										class="min-w-0 flex-1 cursor-pointer font-medium text-fg"

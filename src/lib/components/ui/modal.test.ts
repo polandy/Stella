@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { syncModal, type ModalDialog } from './modal';
 
-/*
- * `showModal()` on a dialog that is already open throws `InvalidStateError`, and `close()` on a
- * closed one fires no `close` event a caller may be waiting for. So the dialog is only told what
- * changed, and the opener's fresh start runs once per opening, not on every effect run.
- */
+// `showModal()` on an open dialog throws and `close()` on a closed one fires no `close`, so only changes reach it.
 
 function fakeDialog(startOpen = false) {
 	const calls: string[] = [];

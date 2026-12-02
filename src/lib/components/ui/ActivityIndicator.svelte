@@ -1,23 +1,5 @@
 <script lang="ts">
-	/*
-	 * "Still working", said once for the whole app (docs/dev/05 §5.7).
-	 *
-	 * A change that reloads what is on screen — a relationship and the graph behind it — or a
-	 * page that is still loading, shows as a small label under the top edge of the window. It is
-	 * fixed to the viewport and so takes **no space in the layout**: an indicator that pushes the
-	 * page down as it appears makes the wait worse than showing nothing, because the line
-	 * somebody was reading moves out from under them. Nothing is dimmed, covered or disabled
-	 * while it runs.
-	 *
-	 * It arrives and leaves on a short fade — the shape is quiet enough that appearing outright
-	 * reads as a flash, and a wait that announces itself abruptly feels longer than it is.
-	 *
-	 * The live region is always mounted, so a screen reader hears the work start rather than the
-	 * region appear; the spinner is decorative and `label` is what is announced. Polite, and
-	 * without the `status` role, for the reason the toast region gives: the role would make this
-	 * the page's second status region and take `getByRole('status')` away from the inline hint
-	 * that is actually about what the reader is doing.
-	 */
+	// "Still working" for the whole app (docs/dev/05 §5.7): fixed, so it takes no layout space; the region is always mounted, polite and without the `status` role, which the inline hint keeps.
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';

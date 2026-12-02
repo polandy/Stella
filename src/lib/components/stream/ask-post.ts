@@ -2,11 +2,7 @@ import { deserialize } from '$app/forms';
 import { askOutcomeOf, type AskOutcome } from '#lib/assistant/ask-answer.js';
 import { ACTION_HEADER } from '#lib/undo/submit-action.js';
 
-/*
- * *Ask* (docs/dev/02 §2.28.8): the question posted to Home's action. An adapter: what came back
- * is read by `askOutcomeOf`, and a round trip that broke off fails without words, for the
- * composer to say in its own.
- */
+// An adapter read by `askOutcomeOf`; a broken round trip fails without words, for the composer to say (docs/dev/02 §2.28.8).
 export async function postAsk(question: string): Promise<AskOutcome> {
 	const body = new FormData();
 	body.set('question', question);
