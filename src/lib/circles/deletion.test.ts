@@ -3,12 +3,6 @@ import { INTL_LOCALES } from '#lib/i18n/locales.js';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { circleDeletionSentences, type CircleDeletionCounts } from './deletion';
 
-/*
- * What a circle's confirm step says goes and what stays (docs/dev/02 §2.4.2): the members and
- * photos, the profile pictures that become their wearer's own, and the nested circles that stay
- * without a parent — named when the reader sees them, else only counted.
- */
-
 const en = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
 const de = { t: createTranslator('de'), intlLocale: INTL_LOCALES.de };
 

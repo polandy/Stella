@@ -1,11 +1,6 @@
 import type { Translate } from '#lib/i18n/translate.js';
 
-/*
- * What a circle's confirm step says goes and what stays (docs/dev/02 §2.4.2), from the counts the
- * page reads when the step opens. Members are only the ones the reader sees; photos and wearers
- * are all of them, since all of them go. Nested circles stay without a parent: named when the
- * reader sees them, else only counted.
- */
+// Members are only those the reader sees, photos and wearers all since all go; nested circles stay, named when seen, else only counted.
 
 /** What deleting a circle would take, as `/circles/[id]/deletion` answers it. */
 export interface CircleDeletionCounts {

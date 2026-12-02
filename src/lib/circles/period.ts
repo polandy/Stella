@@ -1,9 +1,6 @@
 import type { DateLanguage } from '#lib/dates/labels.js';
 
-/*
- * A circle's period as its page's header line shows it (docs/dev/02 §2.4.2). A circle's period is
- * a school year or a season, so months say it better than days: *Aug 2025 – Jul 2026*.
- */
+// Months, not days: *Aug 2025 – Jul 2026* (docs/dev/02 §2.4.2).
 
 /** One end of the period: month and year, or the year alone when that is all that is stored. */
 function monthOrYear(lang: DateLanguage, value: string): string {
@@ -16,10 +13,7 @@ function monthOrYear(lang: DateLanguage, value: string): string {
 	});
 }
 
-/**
- * The period as a sub-circle's row says it: a school year as *23/24*, a single year once, and
- * an open end with its month (*from Aug 2025*). Null when the circle has none.
- */
+/** *23/24*, a single year once, an open end as *from Aug 2025*; null when the circle has none. */
 export function circleShortPeriodLabel(
 	lang: DateLanguage,
 	startDate: string | null,

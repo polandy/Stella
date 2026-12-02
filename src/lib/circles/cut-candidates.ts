@@ -1,13 +1,7 @@
 import { filterPeople, type SelectablePerson } from '#lib/people/select.js';
 import { roleKey } from './role-key';
 
-/*
- * Whom a group photo's profile picture is cut for (docs/dev/02 §2.4.2). The
- * people most likely on the photo come first — the circle's members, those in the photo's role
- * ahead of the rest — and a search reaches everyone else the viewer can see. Someone already
- * wearing a cut of this photo is marked, so a whole class gets its pictures in one sitting
- * without anybody being done twice by accident. Pure, so the dialog only draws the result.
- */
+// Members first (the photo's role ahead), then a search over everyone the viewer sees; someone already wearing a cut is marked so nobody is done twice.
 
 /** A person as the picker shows them: the shell's people carry exactly this. */
 export type CandidatePerson = SelectablePerson;

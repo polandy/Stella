@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { allChosen, toggleEveryone, toggleGroup, toggleMember } from './selection';
 
-/*
- * Choosing several members of a circle to re-role or remove them together (docs/dev/02 §2.4.2).
- * The page holds the selection as a list of contact ids; these are the rules for changing it.
- */
-
 describe('toggleMember', () => {
 	it('adds someone who is not chosen yet, after those already chosen', () => {
 		expect(toggleMember(['a'], 'b')).toEqual(['a', 'b']);

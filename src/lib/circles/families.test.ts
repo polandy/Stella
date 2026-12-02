@@ -3,12 +3,6 @@ import { ALL_KINDS } from './browse';
 import { circleFamilies, type CircleFamily } from './families';
 import { circleTree, type TreeCircle } from './tree';
 
-/*
- * The Circles list as families (docs/dev/02 §2.4.2): one card per top-level circle with its direct
- * sub-circles as rows, the past ones behind a toggle, and search and the kind chips reaching
- * into every family.
- */
-
 const TODAY = '2026-10-19';
 
 function node(id: string, parentId: string | null, fields: Partial<TreeCircle> = {}): TreeCircle {

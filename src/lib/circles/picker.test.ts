@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { pickerRows, searchPickerRows, subCircleKindFor, type PickerRow } from './picker';
 import { circleTree, type TreeCircle } from './tree';
 
-/*
- * The circle picker (docs/dev/02 §2.4.2): every circle the reader sees, as a tree, with the ones that
- * cannot be chosen still there and saying why. Choosing a parent and adding an existing circle
- * rule out different circles; neither lets a circle land inside itself.
- */
-
 function node(id: string, parentId: string | null, fields: Partial<TreeCircle> = {}): TreeCircle {
 	return {
 		id,

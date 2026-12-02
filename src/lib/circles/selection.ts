@@ -1,8 +1,4 @@
-/*
- * Choosing several members of a circle to re-role or remove them together (docs/dev/02 §2.4.2).
- * The selection is a list of contact ids in the order they were chosen; the page owns it and
- * these say how one gesture changes it.
- */
+// Contact ids in the order chosen; the page owns the selection.
 
 /** One person ticked or unticked. */
 export function toggleMember(selected: readonly string[], contactId: string): string[] {

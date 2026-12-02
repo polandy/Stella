@@ -10,10 +10,7 @@ import {
 	type ArrangeCardRef
 } from './arrange';
 
-/*
- * The arrange screen's decisions (docs/dev/02 §2.4.2, ADR-127): what a drop would do, what a drag
- * carries, and the toast. Cards: School holds Keller and Lena, Class holds Lena and Mia.
- */
+// Cards: School holds Keller and Lena, Class holds Lena and Mia.
 
 const cards: ArrangeCardRef[] = [
 	{ circleId: 'school', name: 'School', contactIds: ['keller', 'lena'] },

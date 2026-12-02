@@ -1,12 +1,7 @@
 import { ALL_KINDS, matchesCircleQuery } from './browse';
 import { isPastCircle, type CircleTree, type TreeCircle } from './tree';
 
-/*
- * The Circles list as families (docs/dev/02 §2.4.2): a card per top-level circle, its direct
- * sub-circles as rows inside it — current and future ones shown, past ones behind a toggle.
- * Search and the kind chips reach into every family at any depth. Pure and client-safe, like
- * the rest of browsing.
- */
+// One card per top-level circle with its direct sub-circles, past ones behind a toggle; search and kind chips reach every depth.
 
 /** A sub-circle as a row of its parent's card. */
 export interface CircleRow<T extends TreeCircle> {

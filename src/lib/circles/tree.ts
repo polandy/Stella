@@ -1,11 +1,4 @@
-/*
- * The nesting of circles (docs/dev/02 §2.4.2), built once in memory from one flat read and asked by
- * every screen that shows it: the list's families, a circle's breadcrumb, its siblings and its
- * sub-circles. Pure and client-safe.
- *
- * The import refuses a loop (ADR-125), but a page must not hang on bad data either: a loop is
- * cut where the tree is built, and every walk still keeps its own visited set.
- */
+// The import refuses a loop (ADR-125), but a page must not hang either: loops are cut here and every walk keeps its own visited set.
 
 import type { Accent } from '#lib/design/tokens.js';
 
@@ -65,10 +58,7 @@ function endKey(date: string): string {
 
 type Ordered = Pick<TreeCircle, 'name' | 'startDate' | 'endDate'>;
 
-/**
- * Chronological order: by period start, undated last, then by name. The top level runs in it,
- * and so do a sub-circle's *previous* and *next* steps, which follow the time axis.
- */
+/** By start, undated last, then by name; the top level and a sub-circle's previous and next follow it. */
 export function compareChronological(a: Ordered, b: Ordered): number {
 	if (a.startDate !== b.startDate) {
 		if (a.startDate === null) return 1;
@@ -79,10 +69,7 @@ export function compareChronological(a: Ordered, b: Ordered): number {
 	return a.name.localeCompare(b.name);
 }
 
-/**
- * Display order of a list of sub-circles: the newest period first — by start, then by the later
- * end, a period without an end counting as the latest — undated last, ties by name.
- */
+/** Newest first by start then later end (no end counts as latest), undated last, ties by name. */
 export function compareNewestFirst(a: Ordered, b: Ordered): number {
 	if (a.startDate !== b.startDate) {
 		if (a.startDate === null) return 1;
@@ -104,10 +91,7 @@ export function isPastCircle(circle: Pick<TreeCircle, 'endDate'>, today: string)
 	return circle.endDate !== null && endKey(circle.endDate) < today;
 }
 
-/**
- * Each circle's parent as the tree uses it: only parents that are there, and with every loop
- * cut at its smallest id, so walking up always ends.
- */
+/** Only parents that exist, every loop cut at its smallest id, so walking up always ends. */
 function acyclicParents(circles: readonly TreeCircle[]): Map<string, string> {
 	const parents = new Map<string, string>();
 	const present = new Set(circles.map((c) => c.id));
