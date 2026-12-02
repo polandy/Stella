@@ -122,7 +122,7 @@ export async function exportHousehold(
 export type ArchivePlanEntry =
 	{ name: typeof DOCUMENT_ENTRY; kind: 'document' } | { name: string; kind: 'media'; path: string };
 
-/** Names every entry before a byte is written: once the response is on its way, a failure leaves a truncated file that looks like a backup. */
+/** Names every entry before a byte is written; one the archive cannot carry fails here, as once the response is on its way, a failure leaves a truncated file that looks like a backup. */
 export function planArchive(mediaPaths: readonly string[]): ArchivePlanEntry[] {
 	return [
 		{ name: DOCUMENT_ENTRY, kind: 'document' },

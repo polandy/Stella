@@ -7,7 +7,7 @@ import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 
-// A review asks the rules on demand, so claims from links entered before them are reachable; the log keeps a *no*, or it re-offers forever (ADR-117).
+// A review asks the rules on demand, so claims from links entered before them are reachable; the log keeps a *no*, or it re-offers forever (docs/dev/04 ADR-117).
 
 /** The primary links this viewer may see, with their ends (docs/dev/02 §2.4.1, docs/dev/03 §3.7); a review needs nothing else. */
 export interface KinshipGraphReads {

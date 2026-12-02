@@ -85,7 +85,7 @@ export function parseRelationshipDetails(
 	};
 }
 
-/** A parent link's kind, biological when unsaid; one named on another type is refused rather than dropped, so its caller learns. */
+/** A parent link's kind, biological when unsaid; any other type carries none (null), and one named there is refused rather than dropped, so its caller learns. */
 export function parentKindFor(
 	typeKey: string,
 	value: string | null | undefined

@@ -94,7 +94,7 @@ export function readArchiveDocument(parsed: unknown): Row {
 	return document;
 }
 
-/** Turns a parsed document into rows to insert without touching the database; each table group has its own `restore-*.ts`. */
+/** Turns a parsed document into rows to insert without touching the database; each table group has its own `restore-*.ts`, planned in the order their warnings read. */
 export function planRestore(
 	deps: RestorePlanDeps,
 	parsed: unknown,
