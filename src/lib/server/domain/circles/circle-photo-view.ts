@@ -89,7 +89,7 @@ export function circlePhotoView<T extends RoledPhoto>(
 	return { photos: placed, cover: leadPhoto(placed, null), banners, chips };
 }
 
-/** The circle's current roles plus the photo's own when nobody has it any more, so the picker never loses it; case-folded. */
+/** The circle's current roles plus the photo's own when nobody has it any more, so the picker never loses it; case-folded; *No role* is offered besides these. */
 export function photoRoleOptions(memberRoles: readonly string[], ownRole: string | null): string[] {
 	const options = [...memberRoles];
 	const ownKey = roleKey(ownRole);
