@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Online backup of a running Stella (docs/user/install.md, Backups): a consistent database snapshot plus the photos as one archive laid out like /data; keeps the newest <keep>.
+# Online backup of a running Stella, which keeps serving (docs/user/install.md, Backups): a consistent database snapshot plus the photos as one archive laid out like /data, read back by scripts/restore.sh.
 set -euo pipefail
 
 container=stella

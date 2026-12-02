@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fails on a fixable CRITICAL vulnerability in a locally built image (unfixed ones would block every build until upstream ships); a fixable HIGH only warns. CI runs it before any push.
+# Fails on a fixable CRITICAL vulnerability (unfixed ones would block every build until upstream ships); a fixable HIGH only warns. CI runs it before any push.
+# The image must be in the local Docker daemon: locally, `docker build -t stella:local .` then `scripts/scan-image.sh stella:local`.
 set -euo pipefail
 
 # Pinned by digest: a scanner that can be swapped under its tag is no gate.
