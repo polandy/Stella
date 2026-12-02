@@ -5,10 +5,7 @@
 	import { thumbnailUrl } from '#lib/media/urls.js';
 	import type { PersonPageData } from './types';
 
-	/*
-	 * *On group photos* (docs/dev/02 §2.14): every group photo the person's picture was cut from, now
-	 * and before, each a link to its circle. A grid that wraps, never a strip that scrolls sideways.
-	 */
+	// *On group photos* (docs/dev/02 §2.14): every group photo the picture was cut from, a wrapping grid, never a sideways strip.
 	let { photos }: { photos: PersonPageData['groupPhotos'] } = $props();
 
 	const i18n = useI18n();

@@ -14,11 +14,7 @@
 	import type { WhenState } from '#lib/when/state.js';
 	import type { When } from '#lib/when/when.js';
 
-	/*
-	 * *Still current?* on an idea whose occasion went by, or a *later* one at its yearly look
-	 * (docs/dev/02 §2.25.8): keep it as a plain idea, give it a new time, or remove it. Asked,
-	 * never decided: until somebody answers, the idea stays where it is, marked.
-	 */
+	// *Still current?* on a passed or yearly idea (docs/dev/02 §2.25.8): keep, retime or remove; never decided for the household, the idea stays until answered.
 	interface Props {
 		gift: { id: string; title: string; when: When };
 		standing: Extract<WhenState, { kind: 'passed' | 'review' }>;

@@ -23,10 +23,7 @@
 	import { announceSavedBatch, relationshipIdsOf } from './saved-batch';
 	import type { PersonPageData } from './types';
 
-	/*
-	 * What the relationships card works out rather than holds (docs/dev/02 §2.4.1): the links the
-	 * one just added implies, the on-demand review, and the kin derived from the entered links.
-	 */
+	// What the relationships card works out (docs/dev/02 §2.4.1): implied links, the on-demand review and derived kin.
 	let {
 		data,
 		editing,
@@ -51,22 +48,14 @@
 		new Map(data.graph.nodes.map((node) => [node.id, node.avatarPhotoId ?? null]))
 	);
 
-	/*
-	 * Confirming a worked-out relative re-reads the page where the reader is. The action ends in
-	 * a redirect for a browser without script; following it would jump to the section's anchor,
-	 * so it is answered by reloading the data instead of navigating.
-	 */
+	// Confirming reloads the data instead of following the no-script redirect, which would jump to the section anchor.
 	const confirmKin = trackPending(graphPending, () => async ({ result, update }) => {
 		if (result.type !== 'redirect') return update();
 		await invalidateAll();
 		removals.notify(t('components.saved'));
 	});
 
-	/*
-	 * *Add all* (docs/dev/02 §2.4, *Several people in one go*): the claims of the *Also true?*
-	 * block that one batch can store, still listed and answerable row by row above. Worked out
-	 * from the rows still standing — one already answered in its undo window is not sent twice.
-	 */
+	// *Add all* (docs/dev/02 §2.4): the *Also true?* claims one batch can store, from the rows still standing, so an answered one is not sent twice.
 	let answered = $state<AnsweredClaims>({});
 	/** Batches sent while Stella was out of reach: kept on the device, so not offered again. */
 	let keptBatches = $state<string[]>([]);
@@ -139,10 +128,7 @@
 		);
 </script>
 
-<!--
-	Propagation suggestions (docs/dev/02 §2.4.1): what the link just added implies.
-	Each is one confirmation of its own — Stella never writes them by itself.
--->
+<!-- Propagation suggestions (docs/dev/02 §2.4.1): each its own confirmation; Stella never writes them by itself. -->
 {#if data.proposals.length > 0}
 	<div
 		class="mt-4 flex flex-col gap-2 rounded-md border border-border-subtle bg-bg-sunken p-3"
@@ -189,13 +175,7 @@
 	</div>
 {/if}
 
-<!--
-	The on-demand review (docs/dev/02 §2.4.1). Every
-	other suggestion in Stella lives for one page load after a write; this is the
-	control that asks the same rules what stands around this person *now*, which
-	is the only way a household ever sees what follows from links entered years
-	ago. It runs nothing until it is pressed.
--->
+<!-- The on-demand review (docs/dev/02 §2.4.1): the only way to see what follows from old links; it runs nothing until pressed. -->
 {#if data.review.open}
 	<div
 		class="mt-4 flex flex-col gap-3 rounded-md border border-border-subtle bg-bg-sunken p-3"
@@ -226,11 +206,7 @@
 	</div>
 {/if}
 
-<!--
-	Derived kinship (docs/dev/02 §2.4.1): worked out from the entered links, and
-	stored only when the household says so. Kept visually apart and labelled, so
-	nobody mistakes an inference for something the household wrote down.
--->
+<!-- Derived kinship (docs/dev/02 §2.4.1), stored only on the household's say, kept apart so it never passes for something entered. -->
 {#if shownKin.length > 0}
 	<div
 		class="@container mt-3 border-t border-border-subtle pt-2"
@@ -244,22 +220,14 @@
 		>
 			<Icon name="explore" size={12} />{t('contact.relationships.derived')}
 		</h3>
-		<!--
-			Laid out like the entered tiles, but quieter — a dashed ring round a faded face, the
-			name in the muted colour — so an inference never passes for something typed in.
-		-->
+		<!-- Quieter than the entered tiles, so an inference never passes for something typed in. -->
 		<ul
 			class="grid gap-x-3 {editing
 				? 'grid-cols-1 @md:grid-cols-2 @3xl:grid-cols-3'
 				: 'grid-cols-2 @lg:grid-cols-3 @3xl:grid-cols-4'}"
 		>
 			{#each shownKin as kin (kin.personId)}
-				<!--
-					Every row can become something entered. A step term is only as much as
-					Stella can see — the link runs through a partner and no direct one is on
-					record — so it is corrected to the direct link the household may well
-					mean. Every other term is confirmed as it stands.
-				-->
+				<!-- A step term is only what Stella can see, so it is corrected to the likely direct link; every other term is confirmed as is. -->
 				{@const claim = directClaimFor(kin.term)}
 				{@const confirmed = confirmedClaimFor(kin.term)}
 				{@const stored = claim ?? confirmed}

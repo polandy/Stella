@@ -7,10 +7,7 @@
 	import TagsRow from './TagsRow.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The identity card's rows that have no fact: the ways to reach someone but their address,
-	 * the tags, and how we met. An empty one waits behind the quiet button with the empty facts.
-	 */
+	// The card's rows without a fact (contact, tags, how we met); an empty one waits behind the quiet button.
 	let {
 		data,
 		form,
@@ -50,12 +47,7 @@
 {/if}
 
 <style>
-	/*
-	 * Each row draws the line above itself and the first one does not. Wrapped in a cell, every
-	 * row is its cell's first: the line is drawn here instead, between cells — and once the card
-	 * is wide enough for the rows to stand two abreast, not above the second column's first row
-	 * either. The card's own width decides, not the viewport's (IdentityCard).
-	 */
+	/* Each row is its cell's first, so the line is drawn between cells here, and not over the second column once rows stand two abreast. */
 	.identity-rows > :global(*) > :global(*) {
 		border-top-width: 0;
 	}
@@ -68,13 +60,7 @@
 		}
 	}
 
-	/*
-	 * Each row is a line and its actions (Section's `as="row"`). The rows share their columns
-	 * through subgrid, so the actions of every row in a column start at one edge and their "+"
-	 * icons stand one above the other, whatever each label's length — "Hinzufügen" over
-	 * "Beitreten" no longer leaves the two icons a few pixels apart. A row that is not a
-	 * Section (job, gender) spans the pair.
-	 */
+	/* Subgrid shares columns, so every row's actions and "+" icons line up whatever each label's length; a non-Section row spans the pair. */
 	.identity-rows {
 		grid-template-columns: minmax(0, 1fr) auto;
 	}

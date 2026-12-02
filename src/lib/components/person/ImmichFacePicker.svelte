@@ -18,25 +18,7 @@
 	import { submitAction } from '#lib/undo/submit-action.js';
 	import { ImmichPhotos } from './immich-photos.svelte';
 
-	/*
-	 * *Find in Immich* (docs/dev/02 §2.24.2): the faces in the household's Immich, searched
-	 * by the person's name, and one tap links the face that is them. The face does the work — you
-	 * recognise your aunt faster than you read her name — so faces lead and names follow. Faces
-	 * come through Stella's signed proxy, never from Immich directly: each arrives with a URL
-	 * signed for this person's picker (docs/dev/04 ADR-097).
-	 *
-	 * Opened by the Photos card's menu through `open`; a pick is a plain form post, so the page
-	 * reloads with the link and the dialog goes with it. Opened from the picture's chooser
-	 * (docs/dev/02 §2.24.6) it is given `onlinked` instead: the link is posted in place, the page's
-	 * data reloaded, and the chooser opens again on the person's Immich photos. A face already linked to another person
-	 * stays in the grid — leaving it out would read as "Immich does not know them" — but cannot
-	 * be linked, and says whose it is when the member may see that person (docs/dev/04 ADR-096).
-	 *
-	 * A face held by someone the member sees opens that person's photos instead (`faceChoice`):
-	 * a group photo may hold this person, unlinked or nameless in Immich. A tap on one opens the
-	 * cropper, and the square becomes *this* person's picture — *Use as photo* (§2.24.6), with
-	 * tokens the server signed for this person and the other's link. *Back to faces* returns.
-	 */
+	// *Find in Immich* (docs/dev/02 §2.24.2): faces via the signed proxy (docs/dev/04 ADR-097); with `onlinked` a pick links in place, else a form post; a face linked elsewhere stays but cannot be linked (docs/dev/04 ADR-096); a face of someone the member sees opens their photos to cut this person's picture.
 	interface Props {
 		contactId: string;
 		/** The person's name as the page shows it, for the title. */
@@ -47,10 +29,7 @@
 		open?: boolean;
 		/** When given, a pick links in place and this follows, instead of the page navigating. */
 		onlinked?: () => void;
-		/**
-		 * Whether the person wears a photo now: one taken from someone else's photos then drops it
-		 * back into the gallery, and a toast says so.
-		 */
+		/** Whether the person wears a photo now: one taken from someone else's photos then drops it back into the gallery, with a toast. */
 		hasPhoto?: boolean;
 	}
 	let {
@@ -82,8 +61,7 @@
 	let searching = $state(false);
 	/** Searched at least once since opening, so "nobody" is only said after an answer. */
 	let answered = $state(false);
-	/* Only the latest search may fill the list: an earlier, slower answer arriving last would
-	 * otherwise show faces for a name no longer in the field. */
+	// Only the latest search fills the list, so a slower earlier answer never shows faces for an old name.
 	let latest = 0;
 
 	async function search() {
@@ -122,10 +100,7 @@
 		});
 	});
 
-	/*
-	 * Someone else's photos, opened from a face they hold. The list is asked for this person's page
-	 * (`?of=`), so every photo in it is signed for this person and the other's link.
-	 */
+	// Someone else's photos, asked for this person's page (`?of=`), so each is signed for this person and the other's link.
 	let browsing = $state<{ contactId: string; name: string } | null>(null);
 	const browsed = new ImmichPhotos();
 	let stopBrowsing: (() => void) | null = null;
@@ -175,7 +150,7 @@
 		}
 	}
 
-	/** The square becomes this person's picture: the path *Use as photo* takes (§2.24.6). */
+	/** The square becomes this person's picture, the *Use as photo* path (docs/dev/02 §2.24.6). */
 	async function keep(crop: CropRect, turns: QuarterTurns) {
 		const chosen = picked;
 		picked = null;
@@ -388,11 +363,7 @@
 		{/if}
 	</div>
 </dialog>
-<!--
-	Outside the dialog, so it opens over it and *Cancel* comes back to the photos. Mounted only
-	while a photo is picked: the person page holds two pickers, and each already has a cropper
-	beside it.
--->
+<!-- Outside the dialog so it opens over it; mounted only while a photo is picked, as the page holds two pickers. -->
 {#if picked}
 	<PhotoCropper
 		file={picked.picture}

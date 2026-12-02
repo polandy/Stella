@@ -21,11 +21,7 @@
 	import LivesWith from './LivesWith.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The facts one looks up on the identity card (docs/dev/05 §5.5), only those the record holds,
-	 * each edited in place. Which facts and slots show is decided in `identity-card.ts`; this
-	 * only renders them.
-	 */
+	// The facts the record holds (docs/dev/05 §5.5), each edited in place; `identity-card.ts` decides which show.
 	let {
 		element = $bindable(),
 		data,

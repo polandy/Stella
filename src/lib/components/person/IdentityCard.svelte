@@ -38,14 +38,7 @@
 	import RecordActions from './RecordActions.svelte';
 	import { refusedMergeOf, type PersonForm, type PersonPageData } from './types';
 
-	/*
-	 * The top of a person's page (docs/dev/05 §5.5): who this is. Portrait, name and description, a
-	 * few labelled facts — only what the record holds, each edited where it is read — and below
-	 * them the rows that have no fact (*Contact*, *Tags*, *How we met*). What the record does not
-	 * hold yet waits behind one quiet button that names it. One thing to do here (write a
-	 * moment); everything else is in the ⋯ menu. Which facts, slots and rows show is decided in
-	 * `identity-card.ts`; the facts, the rows and the ⋯ menu render in parts of their own.
-	 */
+	// The top of a person's page (docs/dev/05 §5.5): only facts the record holds, each edited in place; what shows is decided in `identity-card.ts`.
 	let {
 		data,
 		form,
@@ -75,11 +68,7 @@
 
 	const t = useTranslate();
 
-	/*
-	 * *Write a moment* opens the composer on this page (docs/dev/05 §5.5). It stays a link to the
-	 * journal page underneath: without JavaScript, or opened in a new tab, it still leads
-	 * somewhere a moment can be written.
-	 */
+	// *Write a moment* opens the composer here (docs/dev/05 §5.5) but stays a link to the journal page for no-script or a new tab.
 	function writeInPlace(event: MouseEvent) {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 			return;
@@ -101,10 +90,7 @@
 		data.circles.filter((m) => !removals.isPending(removalKey('membership', m.membershipId)))
 	);
 
-	/*
-	 * Circles joined while Stella was out of reach: kept on the device and shown as dashed chips
-	 * beside the real ones until they are sent (docs/dev/02 §2.18).
-	 */
+	// Circles joined offline: dashed chips beside the real ones until sent (docs/dev/02 §2.18).
 	const keptCircles = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'circle.join'> =>
@@ -130,11 +116,7 @@
 	/** "Teacher at Primarschule Muri" (docs/dev/02 §2.2). */
 	const jobLine = $derived(jobShortForm(c, (parts) => t('contact.job.at', parts)));
 
-	/*
-	 * What this visit to the page has already listed, whether the quiet button was pressed, and
-	 * which fact is being edited. All belong to one person: following a link to somebody else
-	 * keeps this component, and must not bring the last person's slots or open editor along.
-	 */
+	// This visit's listed slots and open editor belong to one person: a link to someone else keeps the component and must not carry them along.
 	let visit = $state<{
 		id: string;
 		revealed: boolean;
@@ -168,9 +150,7 @@
 			}
 		)
 	);
-	// What was listed stays listed for the visit, so emptying it does not make it vanish.
-	// It writes the `visit` it reads, and stops there: the write makes `current` this person's visit
-	// with every listed name kept, so the next run finds nothing to add.
+	// Listed stays listed for the visit; it writes the `visit` it reads and stops, since the next run finds nothing to add.
 	$effect(() => {
 		const added = layout.listed.filter((name) => !current.kept.includes(name));
 		if (added.length > 0 || visit.id !== c.id)
@@ -216,20 +196,13 @@
 	const menu = $derived(
 		recordMenu({ isAdmin: data.isAdmin, archived, isSelf, canTracePath: otherContacts.length > 0 })
 	);
-	/**
-	 * The confirm step the menu opened; `?merge=` opens merging (docs/dev/02 §2.2.4.4), and so does a
-	 * merge the server refused, to say why.
-	 */
+	/** The confirm step the menu opened; `?merge=` opens merging (docs/dev/02 §2.2.4.4), as does a refused merge, to say why. */
 	let panel = $state<'archive' | 'merge' | 'delete' | null>(
 		untrack(() =>
 			initialPanel(refusedMergeOf(form) ?? page.url.searchParams.get('merge'), data.isAdmin)
 		)
 	);
-	/*
-	 * This component outlives any one person: following a link from their page to somebody
-	 * else's keeps it mounted, with only `data` changing underneath. Without this, a step left
-	 * open (Archive, Merge, Delete) would follow the reader to the next person's page too.
-	 */
+	// The component outlives a person: without this, an open Archive, Merge or Delete step would follow the reader to the next page.
 	let panelContactId = untrack(() => c.id);
 	$effect(() => {
 		if (c.id === panelContactId) return;
@@ -238,10 +211,7 @@
 	});
 </script>
 
-<!--
-	The card lays itself out by its own width, not the viewport's: beside the tablet's sidebar the
-	column is phone-narrow, and the wide layout there squeezed the name to a letter a line.
--->
+<!-- Laid out by its own width, not the viewport's: beside the tablet sidebar the column is phone-narrow. -->
 <div class="@container/identity">
 	<section
 		class="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 rounded-app bg-card p-4 shadow-card @min-[48rem]/identity:grid-cols-[168px_minmax(0,1fr)_auto] @min-[48rem]/identity:items-start @min-[48rem]/identity:gap-x-7 @min-[48rem]/identity:gap-y-5 @min-[48rem]/identity:p-6"

@@ -12,10 +12,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { INPUT } from '../ui/inputs';
 
-	/*
-	 * A touchpoint corrected in place (docs/dev/02 §2.6): the log form's fields but who sees it,
-	 * which stays as it was. Its author's alone; online only, like removing.
-	 */
+	// A touchpoint corrected in place (docs/dev/02 §2.6): visibility stays; its author's alone, online only.
 	let {
 		item,
 		contactId,
@@ -33,18 +30,14 @@
 	const t = useI18n().t;
 	const removals = useRemovals();
 
-	// Seeded once from the item; a save reloads the story, which starts the editor afresh.
-	// svelte-ignore state_referenced_locally
+	// Seeded once; a save reloads the story, which starts the editor afresh.
 	let kind = $state(item.interactionKind);
 	// svelte-ignore state_referenced_locally
 	let participantIds = $state(item.participants.map((p) => p.contactId));
 	let saving = $state(false);
 	let error = $state<string | null>(null);
 
-	/*
-	 * Someone already on it stays a chip though the picker would not offer them now — archived
-	 * since, say — so saving never drops a person nobody took off.
-	 */
+	// Someone already on it stays a chip even if the picker would not offer them now, so saving never drops a person.
 	const people = $derived([
 		...candidates,
 		...item.participants

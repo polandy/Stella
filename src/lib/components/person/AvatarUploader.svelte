@@ -215,7 +215,7 @@
 </div>
 
 <style>
-	// 88px beside the name, 168px in its own column once the card is 48rem wide (docs/dev/05 §5.5): the card's width, not the viewport's.
+	/* 88px beside the name, 168px in its own column once the card is 48rem wide (docs/dev/05 §5.5): the card's width, not the viewport's. */
 	.portrait {
 		display: block;
 		width: 88px;
