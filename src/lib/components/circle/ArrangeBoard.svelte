@@ -22,12 +22,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 
-	/*
-	 * Arrange people (docs/dev/02 §2.4.2, ADR-127): one card per circle — the circle itself and each
-	 * sub-circle — holding the people directly in it. People move or copy between cards by
-	 * dragging, or without dragging: tap people, pick *Move to…* or *Copy to…*, tap a card. Both
-	 * routes end in the same checked post, and every change is made at once with an *Undo* toast.
-	 */
+	// Arrange people (docs/dev/02 §2.4.2, ADR-127): drag or tap-then-*Move to…*/*Copy to…*, both one checked post, each change at once with *Undo*.
 	interface Member {
 		contactId: string;
 		displayName: string;
@@ -201,11 +196,7 @@
 		return !!element;
 	}
 
-	/*
-	 * Focus follows the target step, after the DOM has changed (`tick`, never a timer): into the
-	 * first card that can take the people, else to Cancel; back to the button that began the step
-	 * (or, with that gone, the first selected person); and after a pick to the toast's Undo.
-	 */
+	// Focus follows the step after the DOM changes (`tick`, never a timer): first able card or Cancel, back to the starter, then the toast's Undo.
 	async function choose(how: ArrangeMode) {
 		choosing = how;
 		await tick();

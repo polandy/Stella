@@ -4,12 +4,7 @@ import type { Translate } from '#lib/i18n/translate.js';
 import type { Removals } from '#lib/undo/context.svelte.js';
 import { ACTION_HEADER } from '#lib/undo/submit-action.js';
 
-/*
- * Moving a circle from its page without a form (docs/dev/02 §2.4.2): the sub-circles card's *Add
- * existing* and *Detach*, and every *Undo* of a move. No confirmation step: the move happens, a
- * toast says where the circle is now, and its *Undo* posts the circle back through the same
- * checked action (ADR-126). An adapter — it holds the fetch and the reload, nothing to decide.
- */
+// Moves without a confirm step (docs/dev/02 §2.4.2, ADR-126): a toast says where, its *Undo* posts back through the same checked action.
 
 /** What a move answered: where the circle was before, or the refusal in the reader's words. */
 export type MoveAnswer = { ok: true; from: string | null } | { ok: false; message: string | null };
@@ -48,10 +43,7 @@ export async function postMove(
 	return { ok: false, message: null };
 }
 
-/**
- * Says `text` in a toast whose *Undo* puts `circleId` back under `backTo` (null: on its own).
- * The way back is checked again, and a refusal is said in a toast of its own.
- */
+/** `backTo` null means on its own; the way back is checked again and a refusal gets its own toast. */
 export function offerUndo(
 	context: MoveContext,
 	text: string,
@@ -72,10 +64,7 @@ export function offerUndo(
 	});
 }
 
-/**
- * Moves `circleId` under `parentId` (null: on its own), reloads the page and offers *Undo* in a
- * toast saying `text`. A refusal is said in a toast instead, and nothing moves.
- */
+/** `parentId` null means on its own; a refusal is toasted and nothing moves. */
 export async function moveWithUndo(
 	context: MoveContext,
 	circleId: string,

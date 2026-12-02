@@ -27,36 +27,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { heldAnswer } from '#lib/undo/held-answer.js';
 
-	/*
-	 * The rows of a suggestion block (docs/dev/02 §2.4.1). One component for both places a
-	 * suggestion appears — the *Also true?* block in the
-	 * instant after a link is stored, and the review panel a member opens themselves — because
-	 * they are the same claim asking the same question, and a household should not have to learn
-	 * it twice.
-	 *
-	 * Three answers, never two: confirm writes the link, dismiss records the *no*, and doing
-	 * neither costs nothing and offers the claim again next time. That last one is what keeps
-	 * the list honest — with only confirm and dismiss, members decline things to clear a screen.
-	 *
-	 * No bulk accept here, deliberately: a sweep of *yes* over a family is how one wrong parent
-	 * gets written across a tree. The one exception sits beside this list rather than in it —
-	 * *Add all* on the *Also true?* block (`KinPanels`, docs/dev/02 §2.4, *Several people in one
-	 * go*) stores a batch as one `relationship.addMany`, so its one *Undo* takes the whole sweep
-	 * back. The review keeps answering one claim at a time.
-	 *
-	 * Every control is a form action and the declined list is a `<details>`, so the whole panel
-	 * works with no JavaScript at all. With JavaScript, an answered row *goes at once* — fading
-	 * as it closes, while the list gives its height back to the scroll offset so the rows below
-	 * stay under the reader's hand (`#lib/ui/leaving.ts`). The answer itself is still held for
-	 * one undo window and sent only when that window closes (docs/dev/02 §2.23): what leaves the
-	 * screen and what reaches the server are two different promises.
-	 *
-	 * Keyboard focus is kept as the scroll offset is: the button that had it leaves with its
-	 * row, so once the row has gone focus moves to the same button of the row that took its
-	 * place (`#lib/relationships/answer-focus.ts`). The rows are read across the nearest
-	 * `data-kin-scope` ancestor, so on the review page a person's last answer carries on into the
-	 * next person's card; with no row left, focus goes to that scope's `data-kin-heading`.
-	 */
+	// Suggestion rows (docs/dev/02 §2.4.1): confirm, dismiss or neither; no bulk accept, as a sweep writes a wrong parent across a tree; works without script; an answer is held for the undo window (§2.23).
 	interface Suggestion {
 		ruleId: string;
 		confidence: 'certain' | 'likely' | 'possible';
@@ -65,10 +36,7 @@
 		toId: string;
 		fromName: string;
 		toName: string;
-		/**
-		 * Why the claim is offered, already said in the reader's language and already cut into
-		 * words and people, so every name in it can be followed (docs/dev/02 §2.4.1).
-		 */
+		/** Already said in the reader's language and cut into words and people (docs/dev/02 §2.4.1). */
 		reason: readonly Segment[];
 		/** Who declined this claim and when; null while it stands unanswered. */
 		dismissed: { at: number; by: string } | null;
@@ -78,29 +46,15 @@
 
 	interface Props {
 		suggestions: readonly Suggestion[];
-		/**
-		 * The `?propose=` pointer to carry back, so confirming one row keeps the others on
-		 * screen. The review panel has none — it hangs on `?review` instead.
-		 */
+		/** Carried back so confirming one row keeps the others; the review panel uses `?review` instead. */
 		propose?: string | null;
 		/** The member behind a dismissal, for the trail on a declined row. */
 		nameOfMember?: (id: string) => string | null;
-		/**
-		 * Whether the declined drawer starts open. A page whose whole purpose *is* the log
-		 * (docs/dev/05 §5.5) would otherwise open on a closed disclosure with nothing else on it.
-		 */
+		/** Open where the log is the page's whole purpose (docs/dev/05 §5.5). */
 		declinedOpen?: boolean;
-		/**
-		 * The review location to come back to, as a query string. A form action is resolved
-		 * against the current URL, so `?/dismissSuggestion` would drop the search and the cursor
-		 * and answer one claim at the cost of the reader's place in the list.
-		 */
+		/** A form action resolves against the current URL, so without this an answer would drop the reader's place. */
 		returnTo?: string | null;
-		/**
-		 * Claims answered during this visit, keyed by `answerKey`. Shared with the screen so its
-		 * header count can fall as rows are answered; a caller that has no count of its own may
-		 * leave it and the block keeps its own.
-		 */
+		/** Shared with the screen so its count falls as rows are answered; optional. */
 		answered?: AnsweredClaims;
 	}
 	let {
@@ -130,19 +84,10 @@
 
 	const keyOf = (s: Suggestion) => answerKey(s.relation, s.fromId, s.toId);
 
-	/*
-	 * The one answer whose row owes focus back once it has gone. Set only when the reader
-	 * answered from a keyboard-focused button, so a row leaving for any other reason — another member's
-	 * answer arriving with fresh data, a failed send, an undo — never moves focus. Plain rather
-	 * than `$state`: nothing renders from it.
-	 */
+	// Set only for a keyboard answer, so a row leaving for any other reason never moves focus; plain, as nothing renders from it.
 	let owed: { key: string; control: AnswerControl } | null = null;
 
-	/*
-	 * Undo is pressed in the toast, which knows nothing about this block — so the way back is
-	 * observed rather than reported: a claim the store no longer holds, and that never went as
-	 * far as *sending*, was taken back, and its row returns to the open list.
-	 */
+	// Undo happens in the toast, so a claim the store dropped before sending was taken back and returns.
 	const takenBack = $derived(
 		Object.keys(answered).filter((key) => wasTakenBack(answered[key], removals.isPending(key)))
 	);
@@ -154,11 +99,7 @@
 		}
 	});
 
-	/**
-	 * Runs when a row's way out ends — after 200ms, or at once under `prefers-reduced-motion`,
-	 * where the transition has no duration and ends in the same step. The row is still in the
-	 * page at that moment, which is what lets its place in the list be read.
-	 */
+	/** Runs as the row's exit ends, at once under reduced motion, while the row is still in the page. */
 	function settleFocus(row: HTMLElement, key: string) {
 		if (owed?.key !== key) return;
 		const { control } = owed;
@@ -190,12 +131,7 @@
 		element?.focus();
 	}
 
-	/*
-	 * An answered row goes immediately, whether or not its undo window has closed: it is the
-	 * reader's *answer* that takes it out of the list, and the window is a promise about what
-	 * reaches the server, not about what stays on screen (docs/dev/02 §2.23). A claim taken back
-	 * comes straight back here, because `answered` forgets it.
-	 */
+	// An answered row leaves at once: the undo window is about what reaches the server, not the screen (docs/dev/02 §2.23).
 	const standing = $derived(suggestions.filter((s) => s.dismissed === null && !answered[keyOf(s)]));
 	const declined = $derived(suggestions.filter((s) => s.dismissed !== null));
 
@@ -219,14 +155,7 @@
 		});
 	}
 
-	/**
-	 * Hands one answer to the undo window instead of posting it.
-	 *
-	 * The row is marked *after* the submit was cancelled, never from a submit handler on the
-	 * form: marking first re-renders the row, which takes the form out of the DOM before
-	 * `use:enhance` can intercept it — so the browser posts it after all and the page reloads.
-	 * That is the very bug this change exists to remove, reintroduced one line higher up.
-	 */
+	/** Marked only after the submit was cancelled: marking first unmounts the form before `use:enhance` intercepts, and the browser posts it. */
 	function hold(s: Suggestion, answer: 'accept' | 'decline') {
 		const key = keyOf(s);
 		const submit = heldAnswer(
@@ -242,8 +171,7 @@
 		);
 		return (event: Parameters<typeof submit>[0]) => {
 			const result = submit(event);
-			// Remember the control only if a keyboard reader was on it: `:focus-visible` is the
-			// browser's own word for that, and a click leaves the pointer path exactly as it was.
+			// `:focus-visible` says a keyboard reader was on it.
 			const active = document.activeElement;
 			const owes = owesFocus({
 				inAnswer: event.formElement.contains(active),
@@ -290,15 +218,7 @@
 			<span class="min-w-0 text-sm font-medium text-fg">
 				<LinkedNames segments={claimOf(suggestion)} />
 			</span>
-			<!--
-				Both cells are placed explicitly. With only `row-start-1`, the answers take the first
-				free column of that row — grid places definite items before auto ones — and the claim
-				gets pushed to the right edge, read last and ragged against it.
-
-				An answered row keeps this shape rather than collapsing to a one-line strip: measured,
-				swapping the shape shortened the list by 65px the instant a row was answered, which
-				moved the page under the reader's next tap — the very thing the hold exists to stop.
-			-->
+			<!-- Both cells placed explicitly, or the claim is pushed right; an answered row keeps its shape so the page does not move under the next tap. -->
 			<span
 				class="col-start-2 row-start-1 flex shrink-0 items-center gap-1.5 justify-self-end max-[34rem]:col-start-1 max-[34rem]:row-auto max-[34rem]:justify-self-start"
 			>
@@ -341,12 +261,7 @@
 			<span
 				class="col-span-full flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-fg-subtle"
 			>
-				<!--
-					Confidence is a word rather than a colour bar: "certain" here means a logical
-					consequence of what the household entered, not a strong hunch. The word is in
-					`--fg` and only the outline carries the colour — green and yellow text sat
-					below AA on Latte's card (docs/dev/05 §5.9).
-				-->
+				<!-- Confidence as a word in `--fg`, the outline carrying colour, as green and yellow text fell below AA on Latte (docs/dev/05 §5.9). -->
 				<span
 					class="rounded-full border px-1.5 text-[0.6875rem] font-semibold tracking-wide text-fg"
 					class:border-success={suggestion.confidence === 'certain'}
@@ -360,10 +275,7 @@
 	{/each}
 </ul>
 
-<!--
-	A *no* is never a silent permanent veto: what was declined stays one disclosure away, with
-	the member and the day on it, and *Ask again* puts the claim back in front of the household.
--->
+<!-- A *no* is never a silent veto: declined claims stay one disclosure away with *Ask again*. -->
 {#if declined.length > 0}
 	<details class="mt-1" open={declinedOpen} data-testid="kin-declined">
 		<summary class="cursor-pointer text-sm text-fg-subtle hover:text-fg">
@@ -371,8 +283,7 @@
 		</summary>
 		<ul class="flex list-none flex-col gap-1.5 border-t border-dashed border-border pt-2">
 			{#each declined as suggestion (suggestion.relation + suggestion.fromId + suggestion.toId)}
-				<!-- A grid, not a wrapping flex row: a long claim wraps on the left and *Ask again*
-				     stays at the row's end, in line with the other rows. -->
+				<!-- A grid so *Ask again* stays at the row's end. -->
 				<li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 text-sm text-fg-muted">
 					<span class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
 						<span><LinkedNames segments={claimOf(suggestion)} /></span>

@@ -20,15 +20,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 
-	/*
-	 * The circle page's header (docs/dev/02 §2.4.2, docs/dev/design/screens/circles.md): its colour, name
-	 * and one line of facts, *Open in the graph*, and a ⋯ menu. *Edit circle* turns the header
-	 * into a form in place with the create form's fields plus the period, which only editing
-	 * sets, and *Belongs to* — the one place a circle's parent is chosen. A changed parent is said
-	 * in the toast with *Undo* (ADR-126). Anyone who sees the circle may edit it, so everyone gets the menu; *Delete circle…*
-	 * is in it only for whoever may delete (its creator, an admin on a shared one), and opens
-	 * the confirm step under the header.
-	 */
+	// The header edits in place, with *Belongs to* the one place a parent is chosen (ADR-126); anyone who sees the circle may edit, *Delete circle…* only its creator or an admin on a shared one.
 	interface Props {
 		circle: {
 			id: string;
@@ -64,8 +56,7 @@
 	let deleting = $state(false);
 	let root = $state<HTMLElement>();
 	let nameInput = $state<HTMLInputElement>();
-	// What *Belongs to* holds while the form is open; it is posted, never saved on its own, and
-	// starts from where the circle sits whenever that changes.
+	// Posted with the form, never saved on its own.
 	let chosenParent = $derived(parentId);
 	// A refused save keeps the form open, so the error has somewhere to be read.
 	const showForm = $derived(editing || error !== null || parentError !== null);
@@ -100,10 +91,7 @@
 
 	const circleName = (id: string | null) => circles.find((c) => c.id === id)?.name ?? '';
 
-	/**
-	 * Saves as every in-place editor does, then says *Saved* — or, when the parent changed, where
-	 * the circle is now, with *Undo* putting it back where it was (docs/dev/02 §2.4.2).
-	 */
+	/** A changed parent is said with *Undo* putting it back (docs/dev/02 §2.4.2). */
 	const saved: SubmitFunction = ({ formData }) => {
 		const before = parentId;
 		const after = (formData.get('parent') as string | null) || null;
@@ -131,11 +119,7 @@
 		void closeEditor();
 	}
 
-	/*
-	 * The period's fields take whole days. A period imported through the API may stop at the
-	 * month or the year (docs/dev/03 `circle`); that one is offered as typed text instead, so opening
-	 * the form and saving something else never wipes it.
-	 */
+	// A period imported as a month or year is offered as text, so saving something else never wipes it (docs/dev/03 `circle`).
 	const isDay = (value: string | null) => value === null || /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 	const INPUT = `${FIELD} px-3 py-2`;
@@ -148,7 +132,7 @@
 
 <div bind:this={root} data-testid="circle-header">
 	{#if showForm}
-		<!-- Escape anywhere in the form leaves it unchanged, as every in-place editor does (docs/dev/05 §5.7). -->
+		<!-- Escape anywhere leaves the form unchanged, as every in-place editor (docs/dev/05 §5.7). -->
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 		<form
 			transition:reveal

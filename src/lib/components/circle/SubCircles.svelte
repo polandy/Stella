@@ -248,8 +248,7 @@
 			</div>
 		{/each}
 		{#if timeline}
-			<!-- The year marks under the tracks, lined up with them on a wide screen; the empty
-			     column under the rows' ⋯ keeps them in line. -->
+			<!-- The empty column under the rows' ⋯ keeps the year marks in line with the tracks. -->
 			<div class="flex gap-1" aria-hidden="true">
 				<div class="flex-1 px-2 md:grid md:grid-cols-[minmax(180px,34%)_1fr] md:gap-4">
 					<span class="hidden md:block"></span>

@@ -11,11 +11,7 @@
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 
-	/*
-	 * What the person picker's search found, and under it the offer to add somebody new. The
-	 * search field keeps focus throughout and points at a row with aria-activedescendant, so
-	 * every row is a `tabindex="-1"` option and a press lands on `mousedown`, before the blur.
-	 */
+	// The field keeps focus via aria-activedescendant, so rows are `tabindex="-1"` options pressed on `mousedown`, before the blur.
 
 	interface Props {
 		listboxId: string;
@@ -70,12 +66,7 @@
 		</button>
 	</div>
 {/if}
-<!--
-	One listbox holding the people and, under them, the offer to add somebody new: the
-	field points at either with aria-activedescendant, so both have to be its options.
-	The people scroll on their own list (`person-search-listbox`), presentational to a
-	screen reader, so the offer stays in view below however many match.
--->
+<!-- One listbox, as aria-activedescendant needs both as options; the people scroll on their own so the offer stays in view. -->
 <div id={listboxId} role="listbox">
 	<ul role="none" data-testid="person-search-listbox" class="max-h-56 overflow-y-auto p-1">
 		{#if matches.length === 0}

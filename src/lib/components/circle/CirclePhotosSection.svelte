@@ -22,12 +22,7 @@
 	import { ulid } from 'ulid';
 	import type { CirclePageData, OpenPhotos } from './types';
 
-	/*
-	 * The Photos section of a circle (docs/dev/02 §2.4.2, concept §3.1): a square grid in the gallery's
-	 * order, role chips over it when there is more than one group to choose between, and *Add
-	 * photos* for several files at once. An upload asks for the role — preset to the chip that is
-	 * active, offering only roles the circle's members have — and for shared or private.
-	 */
+	// A circle's Photos (docs/dev/02 §2.4.2): an upload's role is preset to the active chip and offers only roles members have.
 	let {
 		data,
 		error,
@@ -46,8 +41,7 @@
 	const circle = $derived(data.circle);
 	const view = $derived(data.photos);
 
-	// The chip that is active: `undefined` is *All*, null is *No role*, else a role key. A role
-	// whose last photo went away falls back to *All*.
+	// `undefined` is *All*, null is *No role*; a role whose last photo went falls back to *All*.
 	let chosen = $state<string | null | undefined>(undefined);
 	const active = $derived(view.chips.some((c) => c.key === chosen) ? chosen : undefined);
 	// A photo whose removal is held (docs/dev/02 §2.23) is already gone from the grid.
@@ -74,8 +68,7 @@
 		uploadRole = data.roleSuggestions.find((role) => roleKey(role) === key) ?? '';
 	}
 
-	// An upload goes through the outbox like a person's photos (docs/dev/02 §2.18.1), kept on the
-	// device while Stella cannot take it and shown here until it is sent.
+	// Uploads go through the outbox (docs/dev/02 §2.18.1), kept on the device and shown here until sent.
 	const kept = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'circleGallery.add'> =>

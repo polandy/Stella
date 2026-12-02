@@ -57,14 +57,12 @@
 
 	const i18n = useI18n();
 	const t = i18n.t;
-	// A private photo and its caption stay blurred until asked for (docs/dev/02 §2.10.1), shared
-	// with the grid's tile.
+	// A private photo and caption stay veiled (docs/dev/02 §2.10.1), shared with the grid tile.
 	const veil = useVeil();
 	const veilId = $derived(`circlePhoto:${photo.id}`);
 	const hidden = $derived(photo.visibility === 'private' && veil.isVeiled(veilId));
 	const mine = $derived(photo.createdBy === viewerId);
-	// Removing or making private a photo people wear asks first (concept §5.4); the cuts are
-	// turned into their own photos either way, so the question is about knowing, not losing.
+	// Removing or privatising a worn photo asks first; the cuts survive either way, so it is about knowing, not losing.
 	const wornBy = $derived(cuts?.people ?? 0);
 	let confirming = $state<'remove' | 'private' | null>(null);
 	$effect(() => {
@@ -80,12 +78,7 @@
 			update({ reset: false });
 </script>
 
-<!--
-	The lightbox of a circle photo (docs/dev/02 §2.4.2, concept §3.1). Anyone who sees the photo may
-	caption it, give it a role and pin it; shared/private and Remove are for whoever added it, set
-	apart below. Escape closes, the arrow keys and the two step buttons walk only the photos it was
-	opened among. A modal <dialog>, so focus stays inside and returns on the way out (docs/dev/05 §5.9).
--->
+<!-- Anyone who sees the photo may caption, role and pin it; shared/private and Remove are for whoever added it (docs/dev/02 §2.4.2); the arrows walk only the photos it opened among. -->
 {#snippet removeButton(label: string, className: string)}
 	<RemoveButton
 		kind="circle-photo"
