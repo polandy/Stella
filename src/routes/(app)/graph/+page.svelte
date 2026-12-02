@@ -18,8 +18,7 @@
 <main class="flex h-full flex-col">
 	<!-- The canvas is the page, so the heading is for screen readers; the sidebar says where you are. -->
 	<h1 class="sr-only">{t('nav.graph')}</h1>
-	<!-- On a phone the hint is left out, so without a way back the bar would be an empty band
-	     over the map. -->
+	<!-- Without a way back the phone bar would be an empty band, as its hint is left out. -->
 	<div
 		data-testid="graph-hint-bar"
 		class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-6 py-3 text-sm {data.cameFrom
@@ -40,12 +39,10 @@
 		<p class="hidden text-fg-subtle sm:block">{t('graph.hint')}</p>
 	</div>
 
-	<!-- `min-h-0`: the canvas Cytoscape draws has a fixed pixel height, which a flex item would
-	     otherwise keep as its minimum — after full screen the map stayed screen-tall. -->
+	<!-- `min-h-0`: otherwise the flex item keeps Cytoscape's pixel height as its minimum, and the map stays screen-tall after full screen. -->
 	<div class="relative min-h-0 flex-1">
 		{#if data.centerId}
-			<!-- Both ends decide what is drawn, so a link that only changes the far end still
-			     rebuilds the canvas. -->
+			<!-- Keyed on both ends, so a change of only the far end still rebuilds the canvas. -->
 			{#key `${data.centerId}:${data.pathTo}`}
 				<GraphExplorer
 					graph={data.graph}

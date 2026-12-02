@@ -31,8 +31,7 @@
 	// A failed submit keeps the form open, so the error has somewhere to be read.
 	const showForm = $derived(wantForm || form?.error !== undefined);
 
-	// Find as you type over what is already loaded (docs/dev/02 §2.4.2): a household has few enough
-	// circles that a round trip per keystroke would only add latency.
+	// Filtered over what is loaded: a household has few enough circles that a round trip per keystroke only adds latency.
 	let query = $state('');
 	let chosenKind = $state<string>(ALL_KINDS);
 	// The chips count every circle the reader sees, sub-circles included.
@@ -263,8 +262,7 @@
 							class="@container mx-3 mb-3 flex flex-col border-t border-border-subtle pt-1"
 							data-testid="circle-subrows"
 						>
-							<!-- A narrow card (a phone, or two cards side by side) puts the meta on a small
-							     second line, so the name keeps the row's full width. -->
+							<!-- A narrow card puts the meta on a second line, so the name keeps the full width. -->
 							{#each rows as row (row.circle.id)}
 								{@const sub = row.circle}
 								{@const period = circleShortPeriodLabel(lang, sub.startDate, sub.endDate)}

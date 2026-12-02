@@ -11,12 +11,6 @@ import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/tes
 import { actions } from './+page.server';
 import { actions as circlePageActions } from './[id]/+page.server';
 
-/*
- * Making a circle from a screen (docs/dev/02 §2.4.2) as the edge answers it: the list's *New circle*
- * and the sub-circles card's *New sub-circle*, each with an optional *Belongs to*. The checks are
- * `createCircle`'s; the ports here only answer as the case needs.
- */
-
 const t = createTranslator('en');
 
 /** The viewer sees `school` only; every insert is kept. */

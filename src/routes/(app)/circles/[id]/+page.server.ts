@@ -33,10 +33,7 @@ import { lastNameActions } from '../../_shared/last-names-actions';
 import type { Actions, PageServerLoad } from './$types';
 import { say, translator } from '#lib/server/i18n/say.js';
 
-/*
- * Circle detail (docs/dev/02 §2.4.2): the circle, its visible members grouped by role, and a picker to
- * add one or more other visible contacts at once. Both endpoints of a membership must be visible (§3.7).
- */
+// Both endpoints of a membership must be visible (§3.7).
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const viewer = requireViewer(locals);
 	const remover = requireRemover(locals);
@@ -63,8 +60,6 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 
 	return {
 		circle,
-		// Where the circle sits (docs/dev/02 §2.4.2): the way up, the siblings either side, and its
-		// direct sub-circles with their own members and what lies further inside each.
 		nesting: {
 			ancestors: tree.ancestors(circle.id),
 			previous: siblings.previous,
@@ -106,8 +101,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			})),
 			roles
 		),
-		// Who wears a profile picture cut from which photo (concept §5): marked in the person
-		// picker, and counted when Remove or Make private warns.
+		// Who wears a profile picture cut from which photo: marked in the picker, counted when Remove or Make private warns.
 		cuts,
 		// Who is looking: shared/private and Remove are only offered on their own photos.
 		viewerId: viewer.id,
@@ -135,10 +129,7 @@ export const actions: Actions = {
 		const pick = readPeopleAndRole(await request.formData());
 		if (!pick) return fail(400, { error: say(locals, 'errors.circle.choosePerson') });
 
-		// Every chosen person must be visible to the actor — one that is not fails the whole
-		// pick rather than being dropped silently from it (§3.7). Visible, not browsable: the
-		// picker leaves archived people out, but archiving tidies the lists, it does not hide
-		// (docs/dev/02 §2.2), so someone archived while the pick was made still joins.
+		// One invisible person fails the whole pick rather than being dropped (§3.7); visible, not browsable, so someone archived meanwhile still joins (docs/dev/02 §2.2).
 		const chosen = new Set(pick.contactIds);
 		const visible = await listContactNamesAmong(locals.services.people.contactNameDeps, viewer, [
 			...chosen

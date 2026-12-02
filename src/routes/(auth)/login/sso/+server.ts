@@ -3,10 +3,7 @@ import { setOidcTransaction } from '#lib/server/auth/cookies.js';
 import { createAuthorizationRequest } from '#lib/server/auth/oidc/login.js';
 import type { RequestHandler } from './$types';
 
-/*
- * Start of the SSO flow: build the provider authorization redirect (auth-code + PKCE) and
- * stash the one-time state/nonce/verifier in a short-lived cookie for the callback.
- */
+// Auth-code + PKCE; the one-time state, nonce and verifier wait for the callback in a short-lived cookie.
 
 export const GET: RequestHandler = async ({ cookies, locals }) => {
 	if (!locals.services.auth.methods.oidc) {

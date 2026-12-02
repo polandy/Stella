@@ -17,11 +17,7 @@ import { recordGivenFromForm } from '../_shared/gift-record';
 import { openIdeaView } from './idea-view';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * Every open gift idea of the household on one page (docs/dev/02 §2.25.6) — a Christmas shopping
- * list. One group per person, whoever's next birthday or Christmas Eve comes first on top. An
- * idea is given right here; everything else about it stays on the person's Gifts card.
- */
+// Every open idea, one group per person, next occasion first (docs/dev/02 §2.25.6); only giving happens here, the rest stays on the Gifts card.
 
 /** Christmas Eve is never more than a year off, so no birthday further out can come first. */
 const BIRTHDAY_HORIZON_DAYS = 366;

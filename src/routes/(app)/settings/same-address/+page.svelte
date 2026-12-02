@@ -17,13 +17,7 @@
 	import { heldAnswer } from '#lib/undo/held-answer.js';
 	import type { PageData } from './$types';
 
-	/*
-	 * *Settings → Data quality → Same address* (docs/dev/02 §2.17).
-	 * Nothing is read until *Check addresses*. Each finding is a card: the line, the home that
-	 * already has it if one does, everyone with it as an own line in their own spelling, and the
-	 * two answers. An answer leaves at once and is held for the undo window like the relationship
-	 * checks' (docs/dev/02 §2.4.1); once sent the page reloads, so *Not the same* lands in its drawer.
-	 */
+	// Nothing is read until *Check addresses*; an answer leaves at once and is held for the undo window (docs/dev/02 §2.4.1), then the page reloads so *Not the same* lands in its drawer.
 	let { data }: { data: PageData } = $props();
 
 	const i18n = useI18n();
@@ -39,8 +33,7 @@
 	/** Findings answered in this visit, keyed by the finding's key. Undone ones are removed. */
 	let answered = $state<AnsweredClaims>({});
 
-	// *Undo* is pressed in the toast: a finding the store no longer holds, and that never went as
-	// far as *sending*, was taken back, and its card returns.
+	// Undone in the toast: gone from the store without ever being sent, so its card returns.
 	const takenBack = $derived(
 		Object.keys(answered).filter((key) => wasTakenBack(answered[key], removals.isPending(key)))
 	);

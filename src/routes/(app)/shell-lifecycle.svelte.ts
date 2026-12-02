@@ -6,11 +6,7 @@ import type { Removals } from '#lib/undo/context.svelte.js';
 import { navigationTurns } from '#lib/undo/navigation-turns.js';
 import { onMount, untrack } from 'svelte';
 
-/*
- * What keeps the app shell current while it stays open across navigations: the people every
- * picker reads, the removals held back for an undo, and the moments kept on this device.
- * Called once while the layout initialises, so the navigation hooks register with it.
- */
+// Called once while the layout initialises, so the navigation hooks register with it.
 
 export interface ShellLifecycle {
 	/** Read on every call: the layout's data changes under it. */
@@ -21,12 +17,7 @@ export interface ShellLifecycle {
 }
 
 export function keepShellCurrent({ data, removals, outboxPhrases }: ShellLifecycle): void {
-	/*
-	 * The people every picker reads come with the shell, which a client-side navigation keeps,
-	 * and so does a tab left open while someone else adds a person. After a navigation, and
-	 * whenever the tab comes back into view, they are reloaded if anyone changed them
-	 * (docs/dev/04 §4.9).
-	 */
+	// Reloaded after a navigation and when the tab returns, if anyone changed them (docs/dev/04 §4.9).
 	const refreshPeople = () =>
 		void refreshPeopleIfChanged(
 			{
@@ -46,10 +37,7 @@ export function keepShellCurrent({ data, removals, outboxPhrases }: ShellLifecyc
 		if (navigation.type !== 'enter') refreshPeople();
 	});
 
-	// Removals are held back for an undo window (docs/dev/04 §4.9). Leaving the page ends the
-	// window: a client-side navigation waits for the requests so the next screen cannot read
-	// the item back; an unload — or a native form post, which must not be replayed as a GET —
-	// sends them with keepalive alongside and hopes for the best.
+	// Leaving ends the undo window (docs/dev/04 §4.9): a navigation waits for the requests; an unload or native form post (never replayed as a GET) sends them with keepalive.
 	const turns = navigationTurns();
 	beforeNavigate((navigation) => {
 		// Taken for every navigation, so a newer one retires any held back below.
@@ -74,12 +62,7 @@ export function keepShellCurrent({ data, removals, outboxPhrases }: ShellLifecyc
 		return () => window.removeEventListener('pagehide', flush);
 	});
 
-	/*
-	 * What this member saved while Stella was out of reach (docs/dev/02 §2.18.1) is sent when the app
-	 * opens, when Stella answers again, when the tab comes back into view and when the device
-	 * joins a network — never on a timer. What Stella took is read back by reloading the page's
-	 * data.
-	 */
+	// Kept moments (docs/dev/02 §2.18.1) are sent on open, reconnect, tab return and network join — never on a timer; a page-data reload reads back what Stella took.
 	onMount(() => {
 		void outbox
 			.start(data().userId, () => void invalidateAll(), outboxPhrases)

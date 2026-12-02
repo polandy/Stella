@@ -33,11 +33,7 @@ import { sortItOutAction } from './sort-it-out';
 import { memoriesOn } from '#lib/server/domain/memories/memories.js';
 import { MEMORY_BAND_CAP, MEMORY_STRIP_CAP } from '#lib/memories/memories.js';
 
-/*
- * Home (docs/dev/02 §2.22, §2.12): the "What happened?" capture field, the household stream, and
- * the rail beside it — what is to do and what is coming up. Everything on it is a scoped query over existing
- * tables; capture is the moments use-case. The layout guard already ensures `locals.user`.
- */
+// Home (docs/dev/02 §2.22, §2.12): scoped queries over existing tables; the layout guard already ensures `locals.user`.
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = requireUser(locals);
@@ -54,8 +50,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// How far down the reader has scrolled, so the back button draws the same rows (§2.22.2).
 	const pages = streamPagesOf(url.searchParams);
 
-	// One reading of the clock, so the composer's day, the horizon and *On this day* cannot
-	// straddle midnight.
+	// One reading of the clock, so the composer's day, the horizon and *On this day* cannot straddle midnight.
 	const day = todayFor(systemClock);
 
 	const [streamPage, onList, dateSources, firstPeople, entryTags, todos, memories, homes] =
@@ -92,8 +87,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	);
 
 	const dates = upcomingDates(dateSources, day);
-	// A person coming up with open gift ideas says how many, and what is bought for them (§2.13.3),
-	// and what outing is booked with them and how many wait without a day (§2.27.7).
+	// Open gift ideas and what is bought (§2.13.3), and outings booked or waiting (§2.27.7).
 	const coming = dates.map((date) => date.contactId);
 	const [ideas, ready, plans] = await Promise.all([
 		countOpenIdeas(locals.services.gifts.giftDeps, viewer, coming),
@@ -163,8 +157,7 @@ export const actions: Actions = {
 			defaultVisibility: 'shared' as const
 		};
 
-		// The composer names its command when it can, so a double submit is one moment; a form
-		// posted without JavaScript gets an id here.
+		// The composer names its command so a double submit is one moment; a no-JavaScript post gets an id here.
 		const form = await request.formData();
 		const reading = readCommand({
 			id: form.get('commandId') || ulidGenerator.next(),
@@ -194,8 +187,7 @@ export const actions: Actions = {
 		}
 		const captured = outcome.result;
 
-		// Photos ride along as commands of their own, named by the composer, so a save whose
-		// answer was lost can send them again from the phone without doubling any.
+		// Each photo is its own named command, so a resend after a lost answer doubles none.
 		for (const posted of photosPosted(form)) {
 			const photo = parsePhotoCommand({
 				id: posted.photoId ?? ulidGenerator.next(),

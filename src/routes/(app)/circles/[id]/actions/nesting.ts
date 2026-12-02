@@ -10,13 +10,7 @@ import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions } from '../$types';
 import { createCircleFromForm } from '../../create-circle-form';
 
-/*
- * Moving a circle without its edit form (docs/dev/02 §2.4.2): the sub-circles card's *Add existing*
- * and *Detach*, and every *Undo* of a move — the edit form's included. No confirmation: the page
- * stays, and the answer carries the move so the toast's *Undo* posts back exactly where it was
- * (ADR-126). The circle moved need not be the page's own: *Detach* moves one of its children.
- * *New sub-circle* makes one as the list's *New circle* does, and opens it.
- */
+// Moves without a confirmation (docs/dev/02 §2.4.2, ADR-126): the answer carries the move so *Undo* posts back exactly where it was; *Detach* moves one of the page's children, not the page's own circle.
 export const nestingActions = {
 	moveCircle: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);

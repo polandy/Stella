@@ -4,11 +4,7 @@ import { CircleGoneError } from '#lib/server/domain/circles/circle-details.js';
 import { deleteCircle } from '#lib/server/domain/circles/delete-circle.js';
 import type { Actions } from '../$types';
 
-/*
- * Deleting a circle from its header's confirm step (docs/dev/02 §2.4.2): its creator always, an admin
- * when it is shared — checked by the write itself. Afterwards the member lands on the circles
- * list, where the page that posted says *Class 1B deleted*.
- */
+// Its creator may delete a circle, an admin a shared one — checked by the write itself; the member then lands on the circles list (docs/dev/02 §2.4.2).
 export const deleteActions = {
 	deleteCircle: async ({ params, locals }) => {
 		const remover = requireRemover(locals);

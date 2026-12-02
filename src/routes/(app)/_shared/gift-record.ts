@@ -10,11 +10,7 @@ import { say, translator } from '#lib/server/i18n/say.js';
 import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { formErrorOf, textOf } from './command-form';
 
-/*
- * *Nachtragen…* posted (docs/dev/02 §2.25.14), from a person's Gifts card or from `/gifts`: every
- * gift its own command, applied in order, so each goes the way one alone would — the access
- * layer judges each, and one already applied stays applied when a later one is refused.
- */
+// Each gift is its own command (docs/dev/02 §2.25.14), judged alone by the access layer; one already applied stays applied when a later one is refused.
 
 const PROBLEM = {
 	nothing: 'errors.gift.record.nothing',

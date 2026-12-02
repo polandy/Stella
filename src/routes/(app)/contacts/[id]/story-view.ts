@@ -14,12 +14,7 @@ import { authorLabel } from '#lib/story/author.js';
 import type { StoryItemView } from '#lib/story/item.js';
 import { subjectFacesOf, type SubjectFace } from '#lib/story/subjects.js';
 
-/*
- * Turn a domain story item into what the timeline renders (docs/dev/02 §2.23). This is the edge's
- * job, not the domain's — Markdown rendering, photo ids and author names are presentation. It
- * lives here rather than inside either route because the page's first page and the endpoint's
- * later pages must produce exactly the same shape; two copies would drift on the first change.
- */
+// Shared by the page's first page and the endpoint's later pages, which must produce exactly the same shape (docs/dev/02 §2.23).
 
 /** Items per page of the timeline: the first comes with the page, the rest from the endpoint. */
 export const STORY_PAGE_SIZE = 12;
@@ -51,10 +46,7 @@ export function entryIdsOf(items: readonly StoryItem[]): string[] {
 	return items.flatMap((item) => (item.kind === 'journal' ? [item.entry.id] : []));
 }
 
-/**
- * The name lookup for @-mention chips. Built from the visibility scope, not the browsing one:
- * an archived person keeps their name in a sentence that already mentions them (docs/dev/02 §2.2).
- */
+/** From the visibility scope, not the browsing one: an archived person keeps their name in a mention (docs/dev/02 §2.2). */
 export function nameLookup(
 	names: readonly { id: string; displayName: string }[]
 ): (contactId: string) => string | null {

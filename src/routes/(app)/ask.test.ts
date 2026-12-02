@@ -9,11 +9,7 @@ import {
 import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
 
-/*
- * *Ask* on Home (docs/dev/02 §2.28.8) as the edge answers it: the question read off the form, the
- * lookups run as the signed-in member, and a model that is off or babbling said in the reader's
- * language. The use-case has its own suite; the model here only answers.
- */
+// The lookups run as the signed-in member; a model that is off or babbling is said in the reader's language (docs/dev/02 §2.28.8).
 
 const t = createTranslator('en');
 const fondue: AskRecord = {

@@ -10,11 +10,7 @@ import {
 import type { StoryItem } from '#lib/server/domain/story/story.js';
 import { NO_GIVER } from '#lib/server/domain/gifts/gifts.js';
 
-/*
- * What the story timeline is handed (docs/dev/02 §2.23). The merge decides the order; this decides
- * what each item says — including which of them offers a remove button, which is an
- * authorization statement rendered as a control.
- */
+// Which items offer a remove button is an authorization statement rendered as a control (docs/dev/02 §2.23).
 
 const VIEWER = 'user-1';
 
@@ -383,10 +379,7 @@ describe('toStoryItem, who wrote it', () => {
 });
 
 describe('toStoryItem, who may remove what', () => {
-	/*
-	 * `mine` is what decides whether a remove button is drawn. The server refuses either way,
-	 * but drawing a control that always fails is its own defect.
-	 */
+	// The server refuses either way, but drawing a control that always fails is its own defect.
 	it('marks the viewer’s own items as theirs, and other people’s as not', () => {
 		expect(toStoryItem(journalItem(), context()).mine).toBe(true);
 		expect(toStoryItem(journalItem({ createdBy: 'someone-else' }), context()).mine).toBe(false);
@@ -459,10 +452,7 @@ describe('nameLookup', () => {
 	});
 });
 
-/*
- * A page of the story reads names and photos for itself, not for the whole household: these
- * say which. Rendering a page with only them must give what rendering it with everything gave.
- */
+// A page reads names and photos only for itself; rendering with only them must equal rendering with everything.
 describe('a moment about several people', () => {
 	const face = (id: string) => ({ id, displayName: id.toUpperCase(), avatarPhotoId: null });
 

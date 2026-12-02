@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { MAX_PAIRS, newcomerOf, newcomerToAdd, pairsOf, rowOf } from './immich-form';
 
-/*
- * What the forms of *Find your people* post (docs/dev/02 §2.24.7), read before any use-case runs: a
- * post that is not from the page is refused whole, never guessed at.
- */
+// A post that is not from the page is refused whole, never guessed at (docs/dev/02 §2.24.7).
 
 const formOf = (fields: [string, string | File][]) => {
 	const form = new FormData();

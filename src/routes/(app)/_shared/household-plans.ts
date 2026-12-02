@@ -7,11 +7,7 @@ import type { ListPlanView } from '#lib/plans/list.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { applyPlanCommand, planWhenOf, type PlanCommand, type PlanErrorKey } from './plan-commands';
 
-/*
- * The outing ideas on Home (docs/dev/02 §2.27.7): the dated ones mixed into *Coming up*, a passed
- * one asking for a week. Home has no person in its URL, so the form names them and the access
- * layer checks it, as for the household's to-dos (§2.26.6).
- */
+// Home has no person in its URL, so the form names them and the access layer checks it (docs/dev/02 §2.27.7).
 
 /** An idea as Home's row needs it, and nothing more. */
 export interface HomePlanView {

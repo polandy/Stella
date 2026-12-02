@@ -13,13 +13,7 @@ import { InvalidAvatarError } from '#lib/server/domain/media/avatars.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions } from '../$types';
 
-/*
- * The Photos card's Immich menu (docs/dev/02 §2.24.2). Any member who can see the person
- * may link or unlink them; without Immich configured, neither exists. *Use as photo* in the
- * Immich viewer keeps a square of one of their photos as their own (docs/dev/02 §2.24.6).
- * *Ignore* on the card's suggestion is the matching list's lasting no (docs/dev/02 §2.24.7), through
- * the same use-case; its *Link* is `linkImmich`.
- */
+// The Photos card's Immich menu (docs/dev/02 §2.24.2): any member who can see the person may link or unlink; without Immich configured, neither exists.
 export const immichActions = {
 	linkImmich: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
@@ -83,15 +77,9 @@ export const immichActions = {
 		throw redirect(303, contactSectionPath(params.id, 'photos'));
 	},
 
-	/**
-	 * Keep the square cut in the browser from a photo in the Immich viewer as the person's new
-	 * photo. The browser names the preview by its signed token, never by an Immich id; the
-	 * use-case checks the token, the viewer and the link before anything is stored.
-	 */
+	/** The browser names the preview by its signed token, never an Immich id; the use-case checks token, viewer and link before storing (docs/dev/02 §2.24.6). */
 	useImmichPhoto: async ({ request, params, locals }) => {
-		// Before Immich configuration or the upload itself is read, so an anonymous caller is
-		// redirected rather than answered as if the route were simply unconfigured, and never
-		// has their upload decoded at all.
+		// Before Immich config or the upload is read, so an anonymous caller is redirected and their upload never decoded.
 		const viewer = requireViewer(locals);
 		const deps = locals.services.immich?.useImmichPhotoDeps;
 		if (!deps) throw error(404, say(locals, 'errors.notFound'));
@@ -111,8 +99,7 @@ export const immichActions = {
 		};
 		try {
 			const kept = await useImmichPhoto(deps, viewer, { contactId: params.id, token, upload });
-			// Every refusal reads the same: what changed — an unlink, a private person, a day gone
-			// by — is not the proxy's to tell, and a reload shows the page as it is now.
+			// Every refusal reads the same: what changed is not the proxy's to tell.
 			if (!kept.ok) return fail(404, { photoError: say(locals, 'errors.photo.fromImmichGone') });
 		} catch (err) {
 			if (err instanceof InvalidAvatarError)

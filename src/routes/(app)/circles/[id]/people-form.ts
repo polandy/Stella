@@ -1,10 +1,6 @@
 import * as v from 'valibot';
 
-/*
- * The pick the circle page posts to add people or re-role them (docs/dev/02 §2.4.2): the people
- * chosen, one `contactId` field each, and the role they are to take. A blank role is handed on
- * as it came; the use-cases read it as none.
- */
+// One `contactId` field per person; a blank role is handed on as it came, and the use-cases read it as none.
 
 const PeopleAndRoleSchema = v.object({
 	contactIds: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),

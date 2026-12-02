@@ -19,8 +19,7 @@ export const noteActions = {
 	addNote: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
-		// A note is a command (docs/dev/04 §4.11.2): named by the form when it can, so a save whose
-		// answer was lost and is then kept on the phone is recognised when it arrives again.
+		// A command (docs/dev/04 §4.11.2) named by the form, so a save kept on the phone after a lost answer is recognised again.
 		const form = await request.formData();
 		const reading = readCommand({
 			id: form.get('commandId') || ulidGenerator.next(),
@@ -55,10 +54,7 @@ export const noteActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/*
-	 * Not a command: editing waits for a connection, like removing, so the right to edit — its
-	 * author's alone — is checked when the edit lands. Gone and not-theirs are said alike.
-	 */
+	// Not a command: it waits for a connection, so the author-only right is checked when the edit lands; gone and not-theirs are said alike.
 	editNote: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
@@ -104,10 +100,7 @@ export const noteActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/*
-	 * Held for the undo window and posted when it closes (docs/dev/02 §2.23). Not a command: it
-	 * waits for a connection, so the right to remove is checked at the moment it happens.
-	 */
+	// Held for the undo window (docs/dev/02 §2.23); not a command, so the right to remove is checked when it happens.
 	removeNote: async ({ request, params, locals }) => {
 		const remover = requireRemover(locals);
 

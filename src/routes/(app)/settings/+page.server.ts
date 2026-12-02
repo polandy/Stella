@@ -12,14 +12,7 @@ import { waitingConflicts } from '#lib/server/domain/nextcloud/conflicts.js';
 import { APP_VERSION } from '#lib/version.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/**
- * Settings landing (docs/dev/02 §2.17): the language, who you are, privacy, the data-quality checks,
- * the admin "Data" section, Immich and the assistant when they are configured, and the "About" line.
- *
- * The release check is handed over as a promise on purpose (docs/dev/02 §2.17.1): the page is
- * rendered and sent at once, and the line about a newer version fills itself in when GitHub
- * answers — so an instance that cannot reach it still opens Settings immediately.
- */
+/** The release check is a promise (docs/dev/02 §2.17.1) so Settings opens at once even when GitHub cannot be reached. */
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = requireUser(locals);
 	const check = locals.services.release.updateCheck;
@@ -39,8 +32,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		nextcloudConflicts,
 		version: APP_VERSION,
 		update: check?.status() ?? null,
-		// Immich's line (docs/dev/02 §2.24.1), streamed like the release check; null
-		// when this instance has no Immich, and then the section is not there at all.
+		// Streamed like the release check; null without Immich, and then the section is absent (docs/dev/02 §2.24.1).
 		immich: locals.services.immich?.connection.status() ?? null,
 		// What the operator configured (docs/dev/02 §2.28.7), the key masked; null without one.
 		assistant: locals.services.assistant?.summary ?? null
@@ -60,8 +52,7 @@ export const actions: Actions = {
 				viewer,
 				typeof contactId === 'string' ? contactId : null
 			);
-			// The load functions re-run inside this same request, off the `locals` the hook
-			// filled before the write — without this they would answer with the old pick.
+			// The load functions re-run in this request off `locals`; without this they would answer with the old pick.
 			locals.user = { ...user, selfContactId: saved };
 		} catch (err) {
 			if (err instanceof UnknownSelfContactError)

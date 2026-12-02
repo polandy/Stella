@@ -3,12 +3,7 @@ import type { VisiblePerson } from '#lib/pwa/people-ahead.js';
 import { listContacts } from '#lib/server/domain/contacts/directory.js';
 import type { RequestHandler } from './$types';
 
-/*
- * `GET /api/offline/people` (docs/dev/02 §2.18, docs/dev/04 ADR-114): who the member can see right
- * now, so the service worker knows whose pages to keep ahead and whose to throw away. The same
- * list as the People directory, read through the same use-case. Signed in by the session
- * cookie, like `/api/commands`: the app talking to itself, not the scripting API.
- */
+// Who the member can see now, so the service worker keeps and drops pages (docs/dev/02 §2.18, ADR-114); cookie-signed, not the scripting API.
 export const GET: RequestHandler = async ({ locals }) => {
 	const user = locals.user;
 	if (!user) return json({ error: { code: 'unauthorized' } }, { status: 401 });

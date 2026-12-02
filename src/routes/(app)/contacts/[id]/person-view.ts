@@ -30,11 +30,7 @@ import type { ProposedLink } from '#lib/server/domain/relationships/suggestion-r
 import { authorLabel } from '#lib/story/author.js';
 import type { LinkSuggestion } from '#lib/suggestions/types.js';
 
-/*
- * Turn what the person page read into what it renders (docs/dev/02 §2.2). Presentation, so the
- * edge's job — Markdown, names, links, who counts as "you" — kept out of `load` so each piece
- * is tested on its own rather than only through a whole page.
- */
+// Presentation kept out of `load` so each piece is tested on its own (docs/dev/02 §2.2).
 
 /** What the pieces need to know about the reader. */
 export interface PersonViewContext {
@@ -46,10 +42,7 @@ export interface PersonViewContext {
 	nameOfAuthor: (userId: string) => string | null;
 }
 
-/**
- * The birthday derived from the profile, unless an entered birthday takes over (§2.13.2) or the
- * birth date is only an estimated year, which names no day — then the year is offered instead.
- */
+/** An entered birthday takes over (§2.13.2); an estimated birth year names no day, so the year is offered instead. */
 export function birthdayOf(
 	contact: Pick<Contact, 'birthDate' | 'birthDatePrecision'>,
 	dates: readonly Pick<ImportantDate, 'kind'>[]
@@ -70,10 +63,7 @@ export function peopleNamedIn(graph: GraphModel): SubjectFace[] {
 	);
 }
 
-/**
- * The names of the circles in the visible graph, for the circle form's suggestions. Sorted by
- * code unit, which is how SQLite's default collation ordered the read this replaces.
- */
+/** Sorted by code unit, as SQLite's default collation ordered the read this replaces. */
 export function circleNamesIn(graph: GraphModel): string[] {
 	return graph.nodes
 		.flatMap((node) => (node.kind === 'circle' ? [node.label] : []))
@@ -91,10 +81,7 @@ export function fieldView(field: Pick<ContactField, 'id' | 'kind' | 'label' | 'v
 	};
 }
 
-/**
- * A gift as the Gifts card shows it (docs/dev/02 §2.25). Who noted it is named by first name, like
- * an item of the story; `mine` is what offers *Private*, which only the author may set.
- */
+/** `mine` is what offers *Private*, which only the author may set (docs/dev/02 §2.25). */
 export function giftView(gift: Gift, ctx: PersonViewContext) {
 	const mine = gift.createdBy === ctx.viewerId;
 	return {
@@ -150,10 +137,7 @@ export function givenGiftView(gift: GivenGift, giverId: string) {
 const isGiver = (one: SingleGiverView, contactId: string) =>
 	one.kind === 'person' && one.contactId === contactId;
 
-/**
- * An outing idea as the Outings card shows it (docs/dev/02 §2.27): who noted it and who fixed it
- * are named by first name; `mine` is what offers who may see it, which only the author sets.
- */
+/** `mine` is what offers who may see it, which only the author sets (docs/dev/02 §2.27). */
 export function planView(plan: Plan, ctx: PersonViewContext) {
 	const mine = plan.createdBy === ctx.viewerId;
 	return {
@@ -178,10 +162,7 @@ export function planView(plan: Plan, ctx: PersonViewContext) {
 	};
 }
 
-/**
- * An open to-do as the To-dos card shows it (docs/dev/02 §2.26): who noted it is named by first name,
- * like a gift; `mine` is what offers *Private*, which only the author may set.
- */
+/** `mine` is what offers *Private*, which only the author may set (docs/dev/02 §2.26). */
 export function todoView(todo: Todo, ctx: PersonViewContext) {
 	const mine = todo.createdBy === ctx.viewerId;
 	return {
@@ -195,10 +176,7 @@ export function todoView(todo: Todo, ctx: PersonViewContext) {
 	};
 }
 
-/**
- * A gallery photo as the page shows it: *Remove* is offered as the access layer allows
- * (docs/dev/03 §3.7) — its uploader, or an admin on a shared one — never one that would fail.
- */
+/** *Remove* only as the access layer allows (its uploader, or an admin on a shared one), never one that would fail (docs/dev/03 §3.7). */
 export function galleryPhotoView(photo: GalleryPhoto, remover: Remover, person: ContactAccess) {
 	return {
 		...photo,
@@ -210,10 +188,7 @@ export function galleryPhotoView(photo: GalleryPhoto, remover: Remover, person: 
 	};
 }
 
-/**
- * A note, rendered server-side; the output is already safe (docs/dev/02 §2.5). Someone else's is
- * named, and *Remove* and *Edit* are offered as the access layer allows (docs/dev/03 §3.7).
- */
+/** Rendered server-side and already safe (docs/dev/02 §2.5); *Remove* and *Edit* only as the access layer allows (docs/dev/03 §3.7). */
 export function noteView(
 	note: Note,
 	ctx: PersonViewContext,
@@ -232,8 +207,7 @@ export function noteView(
 		editable,
 		// The stored source, tokens and all, for the editor; only an author edits (docs/dev/03 §3.7).
 		bodyForEdit: editable ? note.body : null,
-		// What each token in the body reads as — including people the @-picker does not offer,
-		// such as the note's own subject.
+		// Including people the @-picker does not offer, such as the note's own subject.
 		mentionNames: Object.fromEntries(
 			extractMentionIds(note.body).flatMap((id) => {
 				const name = ctx.nameOf(id);
@@ -246,10 +220,7 @@ export function noteView(
 	};
 }
 
-/**
- * Where this person is named by somebody else (docs/dev/02 §2.20.1). Read-only: the entry belongs
- * to the person it is about, so it links there rather than offering an edit on another page.
- */
+/** Read-only: the entry belongs to the person it is about, so it links there (docs/dev/02 §2.20.1). */
 export function mentionedInView(reference: MentionedIn, ctx: PersonViewContext) {
 	return {
 		kind: reference.kind,
@@ -264,10 +235,7 @@ export function mentionedInView(reference: MentionedIn, ctx: PersonViewContext) 
 	};
 }
 
-/**
- * Suggestions with their reason said in the reader's language, cut into words and people so
- * every name can be followed. A closure cannot cross `load` into `data`.
- */
+/** Said here, as a closure cannot cross `load` into `data`. */
 export function withReasonsSaid(proposals: readonly ProposedLink[], t: Translate) {
 	return proposals.map((proposal) => ({ ...proposal, reason: segmentsOf(proposal.reason(t)) }));
 }

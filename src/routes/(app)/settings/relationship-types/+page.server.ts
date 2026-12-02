@@ -15,16 +15,9 @@ import { builtInReplacingImportedType } from '#lib/server/domain/import/monica/r
 import type { Actions, PageServerLoad } from './$types';
 import { say, translator } from '#lib/server/i18n/say.js';
 
-/*
- * The household's relationship vocabulary (docs/dev/02 §2.4). Admin only: a type is shared by
- * everyone's pages, so renaming one rewrites what every member reads.
- */
+// Admin only: a type is shared by everyone's pages, so renaming one rewrites what every member reads (docs/dev/02 §2.4).
 
-/*
- * The form read only checks the shape the page posts. A blank label or a category Stella does
- * not know is the use-case's to refuse, with its own sentence; a form the page would never
- * post gets the general one.
- */
+// Shape only; a blank label or unknown category is the use-case's to refuse with its own sentence, a form the page would never post gets the general one.
 const TypeSchema = v.object({
 	forwardLabel: v.string(),
 	reverseLabel: v.optional(v.string(), ''),
@@ -72,9 +65,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		locals.services.relationships.relationshipTypeUsage.countRelationshipsByType(viewer)
 	]);
 
-	// A type still in use cannot be removed, so the page counts first and offers the button
-	// only where it would succeed — an undo toast that quietly fails at commit would lie.
-	// One grouped count for all of them, not one query per type.
+	// Remove is offered only where it would succeed — an undo toast that fails at commit would lie; one grouped count for all types.
 	const custom = types
 		.filter((type) => type.householdId !== null)
 		.map((type) => ({

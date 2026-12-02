@@ -25,11 +25,7 @@
 
 	const t = useTranslate();
 
-	/*
-	 * Duplicate & relative suggestions (docs/dev/02 §2.2.1): once a surname is typed, the people
-	 * who may already be this person — or a relative — appear under the name fields. Picking
-	 * one as a relative sends the new person straight into the relationship editor.
-	 */
+	// Once a surname is typed, likely duplicates or relatives appear; picking a relative opens the relationship editor (docs/dev/02 §2.2.1).
 	const REASON_LABEL: Record<RankedCandidate['reason'], MessageKey> = {
 		'same-name': 'contacts.new.reason.sameName',
 		'same-surname': 'contacts.new.reason.sameSurname',
@@ -74,12 +70,7 @@
 		timer = setTimeout(loadSuggestions, SUGGEST_DEBOUNCE_MS);
 	}
 
-	/*
-	 * Saved through the outbox (docs/dev/04 ADR-076). Out of reach, the
-	 * person is kept on this device and added once Stella answers again (docs/dev/02 §2.18). Their
-	 * page cannot open before then, so the form says so and stays here, empty, ready for the
-	 * next one; they show on Home as not sent yet.
-	 */
+	// Through the outbox (ADR-076): out of reach the person is kept on the device and their page cannot open yet, so the form stays here, empty (docs/dev/02 §2.18).
 	let keptName = $state<string | null>(null);
 	let formElement: HTMLFormElement | undefined = $state();
 	const text = (data: FormData, name: string) => String(data.get(name) ?? '').trim() || null;
@@ -138,8 +129,7 @@
 	);
 
 	const field = 'flex min-w-0 flex-col gap-1 text-sm';
-	// `w-full min-w-0`: an input's intrinsic width (~20 characters) would otherwise push a
-	// two-column row past the card's edge on a phone.
+	// `w-full min-w-0`: an input's intrinsic width would push a two-column row past the card on a phone.
 	const input = `${FIELD} w-full min-w-0 px-3 py-2`;
 </script>
 
@@ -209,8 +199,7 @@
 				</h2>
 				<ul class="flex flex-col gap-1.5">
 					{#each suggestions as s (s.id)}
-						<!-- Two columns, not one wrapping line: a long reason wraps beside the name, so
-						     the radio keeps its own column and lines up with the other rows'. -->
+						<!-- Two columns, so a long reason wraps beside the name and the radio keeps its own column. -->
 						<li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-sm">
 							<span class="flex flex-wrap items-baseline gap-x-3">
 								<a href="/contacts/{s.id}" class="font-medium text-fg hover:underline">
@@ -257,8 +246,7 @@
 			</label>
 		{/if}
 
-		<!-- Stacked on a phone: "How we met" wraps to two lines there and would drop its field
-		     below its neighbour's. Side by side from `sm`, bottoms aligned for the same reason. -->
+		<!-- Stacked on a phone, as "How we met" wraps to two lines; bottoms aligned from `sm` for the same reason. -->
 		<div class="grid gap-3 sm:grid-cols-2 sm:items-end">
 			<label class={field}>
 				<span class="text-fg-muted">{t('contacts.new.howWeMet')}</span>

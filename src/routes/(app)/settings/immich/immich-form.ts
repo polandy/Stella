@@ -2,11 +2,7 @@ import * as v from 'valibot';
 import type { ConfirmedMatch } from '#lib/server/domain/immich/links.js';
 import type { NewcomerName } from '#lib/server/domain/immich/add-from-immich.js';
 
-/*
- * What the forms of *Find your people* post (docs/dev/02 §2.24.7), read as plain data so it is
- * tested without a request (docs/dev/08 §8.5). Each reader answers null for a post that is not from
- * the page; `+page.server.ts` refuses it.
- */
+// Reads the *Find your people* posts as plain data (docs/dev/02 §2.24.7); each reader answers null for a post not from the page, which `+page.server.ts` refuses.
 
 /** More pairs than any list shows at once; a post with more is not from this page. */
 export const MAX_PAIRS = 2000;

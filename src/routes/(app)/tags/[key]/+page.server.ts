@@ -6,12 +6,7 @@ import { TAG_PAGE_LIMIT, tagSummary } from '#lib/hashtags/tag-pages.js';
 import type { PageServerLoad } from './$types';
 import { streamForView } from '../../_shared/stream-view';
 
-/*
- * A tag's own page (docs/dev/02 §2.20.2): every moment the viewer may see that carries it, across
- * everyone's journals, newest first. The moments are the stream's own read narrowed to the tag,
- * so they are scoped exactly as Home's are; one on a private moment of someone else's never
- * shows, and a tag only there reads as unknown.
- */
+// The stream's own read narrowed to the tag (docs/dev/02 §2.20.2): another's private moment never shows, and a tag only there reads as unknown.
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const viewer = requireViewer(locals);
 	const key = tagKey(params.key);

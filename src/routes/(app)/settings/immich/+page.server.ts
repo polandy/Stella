@@ -22,18 +22,7 @@ import { systemClock } from '#lib/server/clock.js';
 import { todayFor } from '#lib/dates/today.js';
 import { newcomerOf, newcomerToAdd, pairsOf, rowOf } from './immich-form';
 
-/*
- * *Settings → Immich → Find your people* (docs/dev/02 §2.24.7): every
- * person the viewer sees, next to the Immich face their name matches. Any member may use it — a
- * link is household data (§2.24.2). Without Immich it does not exist.
- *
- * The list is handed over as a promise: the page opens at once, and the rows arrive when Immich
- * has listed its people. A link changes nothing else on the page, so linking does not ask Immich
- * for the whole list again — the screen takes the linked rows away itself.
- *
- * The second tab, *New from Immich*, comes from the same promise: the named faces nobody in
- * Stella holds, each to be assigned to someone already here or added as a new person.
- */
+// *Find your people* (docs/dev/02 §2.24.7), any member's, as a link is household data (§2.24.2), absent without Immich; the list is a promise so the page opens at once, and a link does not re-ask Immich — the screen drops the linked rows itself.
 
 /** What the page says when Immich gave no list. */
 const FAILURE_MESSAGE: Record<ImmichFailure, MessageKey> = {
@@ -151,11 +140,7 @@ export const actions: Actions = {
 		return { linked: [], refused: [], error: null };
 	},
 
-	/*
-	 * *This is the person* on *New from Immich*, from the comparison step or the person search:
-	 * the face goes to someone already in Stella. `replace` is posted only once the member
-	 * confirmed that it takes the place of the face they are linked to.
-	 */
+	// *This is the person* on *New from Immich*: `replace` is posted only once the member confirmed it takes the place of their current face.
 	assignNewcomer: async ({ request, locals }) => {
 		const actor = actorOf(locals);
 		const deps = locals.services.immich?.immichLinkDeps;
@@ -187,11 +172,7 @@ export const actions: Actions = {
 		return { assigned: { personId, contactId, name: contact?.displayName ?? '' } };
 	},
 
-	/*
-	 * *Add and link*: a new person from the face, shared like anyone added by hand. With *Use the
-	 * face as photo*, the answer carries the face signed for the new person; the browser keeps it
-	 * as their photo through *Use as photo* (docs/dev/02 §2.24.6), re-encoded like any new picture.
-	 */
+	// *Add and link*: shared like a hand-added person; with *Use the face as photo* the answer carries the face signed for the browser to keep as photo (docs/dev/02 §2.24.6).
 	addNewcomer: async ({ request, locals }) => {
 		const actor = actorOf(locals);
 		const { immich } = locals.services;

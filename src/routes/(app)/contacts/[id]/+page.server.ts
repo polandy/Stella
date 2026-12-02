@@ -17,11 +17,6 @@ import { tagActions } from './actions/tags';
 import { lastNameActions, lastNameTakeBackActions } from '../../_shared/last-names-actions';
 import type { Actions } from './$types';
 
-/*
- * The person page (docs/dev/02 §2.2, docs/dev/05 §5.5). What it reads is `load.ts`; what its forms
- * post is grouped in `actions/` the way the page groups its cards, so each card's actions sit
- * in one short file rather than in one long list.
- */
 export { load } from './load';
 
 export const actions = {

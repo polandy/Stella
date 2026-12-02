@@ -38,10 +38,7 @@
 	const found = $derived(people.filter((c) => matchesQuery(c, query)));
 	const groups = $derived(groupByLetter(found));
 
-	/*
-	 * *Select* (docs/dev/02 §2.2.4.3): rows become ticks, and the bar gives the chosen
-	 * people one last name. Everyone means everyone the find field has left on the list.
-	 */
+	// *Select* (docs/dev/02 §2.2.4.3): everyone means everyone the find field has left on the list.
 	let selecting = $state(false);
 	let selected = $state<Record<string, boolean>>({});
 	const chosen = $derived(found.filter((c) => selected[c.id]));
@@ -82,8 +79,7 @@
 					)}{/if}
 			</p>
 		</div>
-		<!-- Selecting has one use, setting a last name for several people, so the menu says that
-		     rather than a bare "Select…" that leaves the reader to guess. -->
+		<!-- Selecting's one use is setting a last name, so the menu says that. -->
 		{#if selecting}
 			<Button size="sm" onclick={stopSelecting}>{t('common.cancel')}</Button>
 		{:else if !data.showArchived && data.contacts.length > 0}
@@ -105,8 +101,6 @@
 
 	<NamesakeHints hints={namesakes} />
 
-	<!-- Find as you type. Filtering runs on what is already loaded, so there is no round trip
-	     and no wait between the keystroke and the list. -->
 	<label class="{FIELD_FRAME} flex items-center gap-2 bg-card px-3 py-2 shadow-card">
 		<Icon name="search" size={15} />
 		<span class="sr-only">{t('contacts.find')}</span>
@@ -118,11 +112,7 @@
 			class="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle"
 		/>
 	</label>
-	<!--
-		How many the typing left, for a screen reader (WCAG 4.1.3). Always in the page, so it is
-		listening before the first keystroke; silent when nothing is typed, and when nobody
-		matches, since the "Nobody matches" line below says so itself.
-	-->
+	<!-- For a screen reader (WCAG 4.1.3): always in the page so it listens before the first keystroke; silent when empty or when "Nobody matches" says it. -->
 	<p class="sr-only" aria-live="polite" data-testid="people-match-count">
 		{query.trim() !== '' && found.length > 0
 			? t('contacts.matchCount', { count: found.length })
@@ -130,8 +120,7 @@
 	</p>
 
 	{#if data.tags.length > 0 || data.archivedCount > 0}
-		<!-- Named so a test can assert on the row itself rather than on a link's accessible
-		     name, which matches nothing while the page is between renders (#101). -->
+		<!-- Named so a test asserts the row, not a link name that matches nothing between renders (#101). -->
 		<div class="flex flex-wrap items-center gap-2" data-testid="tag-chips">
 			<a
 				href="/contacts"
@@ -184,8 +173,7 @@
 			<Button variant="primary" icon="add" href="/contacts/new">{t('nav.addPerson')}</Button>
 		</EmptyState>
 	{:else if found.length === 0}
-		<!-- A status, so a screen reader hears that the list emptied. Not from the archive: nobody
-		     there matching says nothing about who is missing, so it offers no new person. -->
+		<!-- A status, so a screen reader hears the list emptied; the archive offers no new person. -->
 		<div role="status">
 			{#if data.showArchived}
 				<EmptyState icon="search" title={t('contacts.noMatch', { query })} />
@@ -265,9 +253,7 @@
 										{/if}
 										<JobLine job={contact} />
 									</span>
-									<!-- The "last written about" read leaves archived people out, so claiming
-									     anything here would be claiming they were never written about. A row
-									     with nothing written yet stays quiet rather than ending in a dash. -->
+									<!-- The "last written about" read leaves archived people out, so nothing is claimed here; a row never written about stays quiet. -->
 									{#if data.showArchived}
 										<span class="text-xs whitespace-nowrap text-fg-subtle">
 											{t('contacts.archived')}

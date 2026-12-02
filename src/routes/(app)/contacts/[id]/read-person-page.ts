@@ -30,10 +30,7 @@ import type { AppServices } from '#lib/server/services/app-services.js';
 import { allOf } from './all-of';
 import { STORY_PAGE_SIZE } from './story-view';
 
-/**
- * Everything the person page reads, at once and each under its own name. Every read goes
- * through a use-case scoped to the viewer; nothing here decides what anyone may see.
- */
+/** Every read goes through a viewer-scoped use-case; nothing here decides what anyone may see. */
 export function readPersonPage(
 	{
 		people,
@@ -99,13 +96,7 @@ export function readPersonPage(
 		groupPhotos: listGroupPhotosOf(circles.cutDeps, viewer, contactId),
 		groupPhotosToCut: listGroupPhotosToCut(circles.cutDeps, viewer, contactId),
 
-		/*
-		 * Their place in the family: their links, derived kin, proposals, the review, what the
-		 * picker greys out and the map, all from one read of the visible graph. The map is cut
-		 * from the same access-scoped snapshot the explorer route reads, and for the same reason:
-		 * derived kinship is worked out over the whole visible graph, so an inference cut from a
-		 * slice could name the wrong relative. Only the person's own slice is sent to the browser.
-		 */
+		// Derived kinship needs the whole visible graph, as a slice could name the wrong relative; only the person's own slice reaches the browser.
 		family: readFamilyOf(relationships.familyReadDeps, viewer, contactId, request),
 		surnameHelp: readSurnameHelp(people.surnameReviewDeps, viewer, contactId),
 

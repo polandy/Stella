@@ -10,11 +10,7 @@ export interface IdeaGroup {
 	members: readonly { contactId: string; name: string }[];
 }
 
-/*
- * An open idea as the household's list shows it (docs/dev/02 §2.25.6) — the same words as on the
- * person's Gifts card: who noted it by first name, its link, and whether only the viewer sees it;
- * an idea several people get names the others, linked to *Who has it?* on its person's card.
- */
+// The same words as on the person's Gifts card (docs/dev/02 §2.25.6), including whether only the viewer sees it.
 export function openIdeaView(
 	idea: OpenIdea & { whenState: WhenState | null },
 	viewerId: string,

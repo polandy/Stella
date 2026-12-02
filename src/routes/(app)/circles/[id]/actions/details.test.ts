@@ -10,20 +10,10 @@ import {
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { detailsActions as actions } from './details';
 
-/*
- * Editing a circle's details from its header (docs/dev/02 §2.4.2) as the edge answers it: the save,
- * the circle it belongs to, a refusal said in the reader's language under the form, a circle that
- * is gone, and a form the page did not make. `updateCircle` and `moveCircle` have their own
- * suites; the ports here only answer as the case needs.
- */
-
 const t = createTranslator('en');
 const NOW = 5000;
 
-/**
- * The circle page's ports: the viewer sees `k1`, its sub-circle `group` and `school`, but not
- * `hidden`. The detail writes and the parent writes are kept.
- */
+/** The viewer sees `k1`, its sub-circles `group` and `school`, but not `hidden`. */
 function household() {
 	const visible = ['k1', 'school', 'group'];
 	const written: CircleDetails[] = [];

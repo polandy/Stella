@@ -7,12 +7,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * A member's calendar link (docs/dev/02 §2.13.4). A new link is shown once, on the answer to the
-	 * form that made it, with how to add it on each kind of phone; until *Done* it stands in for
-	 * the link's row, which afterwards says only when it was made and last fetched. Replacing and revoking each pass a confirm step, since a calendar
-	 * that silently stopped updating is noticed only when a birthday goes unremarked.
-	 */
+	// A new link is shown once, with how to add it on each phone, in place of its row until *Done* (docs/dev/02 §2.13.4); replacing and revoking are confirmed, as a feed that silently stops is noticed only when a birthday goes unremarked.
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -190,8 +185,7 @@
 						use:enhance={() => {
 							const revoking = !replace;
 							return async ({ result, update }) => {
-								// After the answer, not before: until it lands `form` still holds the old,
-								// replaced link, and undoing *Done* would show it again.
+								// After the answer: until it lands `form` still holds the replaced link, and undoing *Done* would show it again.
 								await update();
 								reset();
 								if (revoking && result.type === 'success') {

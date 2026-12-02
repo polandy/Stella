@@ -11,11 +11,7 @@ import {
 	type LastNameServices
 } from './last-names-actions';
 
-/*
- * The one action behind every path that gives several people a last name (docs/dev/02 §2.2.4).
- * `setLastNames` has its own suite; pinned here is the edge's part — the form read, which
- * failure becomes a form message and which a 404 — against a fake of the one port it writes.
- */
+// The edge's part: the form read, and which failure becomes a form message and which a 404 (docs/dev/02 §2.2.4).
 
 const t = createTranslator('en');
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };

@@ -9,11 +9,7 @@ import {
 } from '../../../_shared/todo-commands';
 import type { Actions } from '../$types';
 
-/*
- * The To-dos card (docs/dev/02 §2.26). Every change is a command (docs/dev/04 §4.11.2): noting and
- * ticking a to-do may wait on a phone like any addition; rewriting, reopening and removing one
- * go straight to Stella.
- */
+// Every change is a command (docs/dev/04 §4.11.2): noting and ticking may wait on a phone; the rest go straight to Stella (docs/dev/02 §2.26).
 
 /** One to-do command on the person the URL names, back to their To-dos card when it worked. */
 const onCard = async (

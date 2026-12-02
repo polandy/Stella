@@ -8,12 +8,7 @@ import { getContact } from '#lib/server/domain/contacts/contacts.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { RequestHandler } from './$types';
 
-/*
- * Creating a person from inside a person picker (docs/dev/02 §2.2.2). The same use-case the
- * quick-add page runs, answered as JSON so the picker can name someone new without leaving
- * the form it sits in — and hand back a person in exactly the shape it already renders for
- * a search hit.
- */
+// The quick-add use-case as JSON (docs/dev/02 §2.2.2), answering a person in the shape the picker renders for a search hit.
 
 const optional = v.optional(v.pipe(v.string(), v.trim()));
 
@@ -30,8 +25,7 @@ const InlineCreateSchema = v.object({
 });
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	// Before anything the request sent is read, so an anonymous caller is redirected rather
-	// than answered with a 400 for a body it was never going to be allowed to post anyway.
+	// Before the body is read, so an anonymous caller is redirected rather than answered with a 400.
 	const viewer = requireViewer(locals);
 
 	const parsed = v.safeParse(InlineCreateSchema, await request.json());
@@ -58,8 +52,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		);
 	}
 
-	// Read back through the same visibility-scoped path every other read takes, rather than
-	// echoing the input: what the picker shows must be what the person actually is.
+	// Read back through the visibility-scoped path rather than echoing the input.
 	const created = await getContact(locals.services.people.contactDeps, viewer, id);
 	if (created === null) throw error(500, say(locals, 'errors.contact.couldNotCreate'));
 

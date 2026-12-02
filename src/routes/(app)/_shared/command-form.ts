@@ -8,11 +8,7 @@ import { redirect, type RequestEvent } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 
-/*
- * A command applied from a form (docs/dev/04 §4.11.2): the one edge the gift, outing and to-do
- * forms share. Each says only what differs — which payload field names which mistake, its own
- * *could not save*, and what *gone* looks like — in a `CommandFormEdge`.
- */
+// The form edge the gift, outing and to-do forms share (docs/dev/04 §4.11.2); each supplies only what differs in a `CommandFormEdge`.
 
 /** A form field's text, or null when it was not posted as text. */
 export function textOf(form: FormData, key: string): string | null {
@@ -34,10 +30,7 @@ export interface CommandFormEdge {
 	isGone: (error: unknown) => boolean;
 }
 
-/**
- * What a form is told when its command did not read: the member's mistake where the failing field
- * is theirs, otherwise that Stella could not read what was sent.
- */
+/** The member's mistake where the failing field is theirs, else that Stella could not read what was sent. */
 export function formErrorOf(
 	reading: Extract<CommandReading, { ok: false }>,
 	fieldErrors: CommandFormEdge['fieldErrors']
@@ -55,10 +48,7 @@ export interface CommandFormTarget {
 	back: string;
 }
 
-/**
- * Apply one command for the member and answer as the form expects: back to `target.back` when it
- * worked, `failure(message, status)` when it was refused.
- */
+/** Back to `target.back` on success, `failure(message, status)` when refused. */
 export async function applyCommandFromForm<R>(
 	locals: RequestEvent['locals'],
 	form: FormData,

@@ -15,12 +15,7 @@ import {
 
 export { textOf };
 
-/*
- * A gift changed from a form (docs/dev/02 §2.25): the person's Gifts card and the household's list
- * of ideas (§2.25.6) post the same commands (docs/dev/04 §4.11.2) and answer the same way. The
- * occasion comes as two fields — a chip and the text beside *Other* — and is read the way the
- * outbox's `toCommand` reads it; so does when an idea is for (§2.25.8).
- */
+// Shared by the Gifts card and the ideas list (docs/dev/02 §2.25.6, docs/dev/04 §4.11.2); occasion and when are read as the outbox's `toCommand` reads them.
 
 export type GiftCommand = Extract<CommandType, `gift.${string}` | `giftGroup.${string}`>;
 
@@ -31,11 +26,7 @@ export type GiftErrorKey = 'giftError' | 'giftRowError' | 'giftGroupError';
 export const occasionOf = (form: FormData) =>
 	occasionFromForm(textOf(form, 'occasionChoice'), textOf(form, 'occasionText'));
 
-/**
- * What it was worth, as the field posted it (§2.25.16): a form without the field leaves the value
- * as it was, a blank one clears it, and what is no whole number goes on as typed for the schema
- * to refuse under `value`.
- */
+/** No field leaves the value as it was, a blank clears it, and a non-whole number goes on for the schema to refuse under `value` (§2.25.16). */
 export function valueOf(form: FormData): { value?: number | string | null } {
 	if (!form.has('value')) return {};
 	const raw = textOf(form, 'value');
@@ -49,10 +40,7 @@ export const visibilityOf = (form: FormData) => visibilityFromForm(textOf(form, 
 /** When the idea is for, as the picker posted it; undefined where the form has no picker. */
 export const whenOf = (form: FormData) => whenFromForm((key) => textOf(form, key));
 
-/**
- * Who gives it, as the giver field posted it (§2.25.12), one `giver` value per person; left out or
- * empty, or *Wieder frei*, nobody.
- */
+/** One `giver` per person; none, empty or *Wieder frei* means nobody (§2.25.12). */
 export const giversOf = (form: FormData) =>
 	textOf(form, 'free') ? giversFromForm([]) : giversFromForm(form.getAll('giver').map(String));
 
@@ -86,10 +74,7 @@ const GIFT_FORM: CommandFormEdge = {
 /** Whose gift it is, and where the member lands once it worked. */
 export type GiftTarget = CommandFormTarget;
 
-/**
- * Apply one gift command for the member and answer as the form expects: back to `target.back`
- * when it worked, its reason under `errorKey` when it was refused.
- */
+/** Back to `target.back` on success, the reason under `errorKey` when refused. */
 export async function applyGiftCommand(
 	locals: RequestEvent['locals'],
 	form: FormData,

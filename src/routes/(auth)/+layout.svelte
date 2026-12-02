@@ -4,12 +4,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { Snippet } from 'svelte';
 
-	/*
-	 * The auth shell (docs/dev/05 §5.5): the brand on one side, the form on the other. On a
-	 * phone the brand panel shrinks to a header so the form is the first thing on screen.
-	 * The language picker sits here too — the first screen a visitor sees has to be readable
-	 * before there is a profile to remember a preference in (docs/dev/02 §2.19).
-	 */
+	// The language picker sits here: the first screen must be readable before there is a profile to remember a preference (docs/dev/02 §2.19).
 	let { children }: { children: Snippet } = $props();
 	const t = useTranslate();
 </script>

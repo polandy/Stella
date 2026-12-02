@@ -26,10 +26,7 @@ import {
 import { recordGivenFromForm } from '../../../_shared/gift-record';
 import type { Actions } from '../$types';
 
-/*
- * The Gifts card (docs/dev/02 §2.25). Every change is a command (docs/dev/04 §4.11.2): noting a gift may
- * wait on a phone like any addition; changing, giving and removing one go straight to Stella.
- */
+// Every change is a command (docs/dev/04 §4.11.2): noting may wait on a phone; changing, giving and removing go straight to Stella (docs/dev/02 §2.25).
 
 /** One gift command on the person the URL names, back to their Gifts card when it worked. */
 export const onCard = (

@@ -1,11 +1,7 @@
 import * as v from 'valibot';
 import { ARRANGE_MODES } from '#lib/circles/arrange.js';
 
-/*
- * The arrange screen's two posts, read at the edge (docs/dev/02 §2.4.2, ADR-127). The page sends
- * JSON in one field; the bounds keep a hand-made post from asking for a huge batch. The domain
- * checks every circle and person again, so this only says what shape a post has.
- */
+// Bounds keep a hand-made post from asking for a huge batch; the domain re-checks every circle and person (ADR-127).
 
 /** The most people one drop or one receipt may name. */
 export const MAX_ARRANGE_ITEMS = 500;

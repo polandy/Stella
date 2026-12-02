@@ -3,14 +3,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * The page the service worker falls back to when a request can be answered neither by the
-	 * network nor from the cache (docs/dev/02 §2.18).
-	 *
-	 * It sits outside both route groups and loads nothing: it is fetched and cached while the
-	 * connection still works, and shown much later, so anything it read then would be stale by
-	 * the time anybody saw it.
-	 */
+	// The service worker's fallback (docs/dev/02 §2.18): loads nothing, as it is cached early and shown much later, when anything it read would be stale.
 	const t = useTranslate();
 
 	function retry() {

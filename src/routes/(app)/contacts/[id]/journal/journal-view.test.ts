@@ -7,11 +7,6 @@ import type { SubjectFace } from '#lib/story/subjects.js';
 import type { EntryImmichPhoto } from '#lib/immich/library.js';
 import { activeTagsFor, journalEntriesFor } from './journal-view';
 
-/*
- * The journal's entries as the page shows them (docs/dev/02 §2.20): what only the author gets, who
- * wrote each, its photos, and the names its mentions carry. Rendering Markdown has its own suite.
- */
-
 const VIEWER = 'u1';
 
 const entry = (id: string, fields: Partial<JournalEntry> = {}) =>
@@ -139,10 +134,7 @@ describe('journalEntriesFor', () => {
 	});
 });
 
-/*
- * The journal filtered by tags (docs/dev/02 §2.20.2): `?tag=` carries a key, once per chosen tag, so
- * any spelling of the tag finds the entry, and an entry's own chips link back to the filter.
- */
+// `?tag=` carries a key, once per chosen tag, so any spelling finds the entry (docs/dev/02 §2.20.2).
 describe('journalEntriesFor with tags', () => {
 	const entries = [
 		entry('e1', { body: 'Up the #Gurten' }),

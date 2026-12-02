@@ -21,11 +21,7 @@ import {
 	type PersonViewContext
 } from './person-view';
 
-/*
- * What the person page is handed (docs/dev/02 §2.2), piece by piece. The reads are scoped by the
- * access layer; this decides what each piece says — including who counts as "you", which is
- * an authorization statement rendered as a control.
- */
+// Who counts as "you" is an authorization statement rendered as a control (docs/dev/02 §2.2).
 
 const VIEWER = 'user-1';
 
@@ -395,10 +391,7 @@ describe('declinedBy', () => {
 	});
 });
 
-/*
- * The person page names people and circles from the visible graph it reads for the map,
- * instead of reading the household's names and circles again (docs/dev/04 §4.11).
- */
+// Names come from the visible graph read for the map, not a second read (docs/dev/04 §4.11).
 describe('names out of the visible graph', () => {
 	const graph: GraphModel = {
 		nodes: [

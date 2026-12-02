@@ -6,12 +6,7 @@ import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
 
-/*
- * *Mark as given* on the household's list (docs/dev/02 §2.25.6), as the edge answers it. The list
- * has no person in its URL, so the form names them and the access layer checks it; the answer
- * goes back to the list. The row's answer is held for the undo window, and a 404 tells that
- * post the idea is already gone (docs/dev/02 §2.23).
- */
+// The form names the person and the access layer checks it; a 404 tells a held post the idea is already gone (docs/dev/02 §2.23).
 
 const t = createTranslator('en');
 

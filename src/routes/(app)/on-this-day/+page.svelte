@@ -15,11 +15,7 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import type { PageData } from './$types';
 
-	/*
-	 * Every memory of a day's date in earlier years (docs/dev/02 §2.12.1), newest year first. The
-	 * picker walks a day back or on, or jumps to any day up to today; Home's band leads here.
-	 * Immich's photos of the day join the cards once it answers, a year only Immich has its own.
-	 */
+	// Immich's photos join once it answers; a year only Immich has gets its own card (docs/dev/02 §2.12.1).
 	let { data }: { data: PageData } = $props();
 
 	const immich = new ImmichMemories();
@@ -38,11 +34,7 @@
 	const hrefFor = (day: string) =>
 		day === data.today ? '/on-this-day' : `/on-this-day?day=${day}`;
 
-	/*
-	 * The day in the picker's segments; empty while they do not make a day up to today. It is
-	 * visited when a segment is committed — a month chosen, a day or year left or entered — not
-	 * on each key, so typing *12* does not first open the 1st.
-	 */
+	// Empty while the segments make no day up to today; visited on a committed segment, not each key, so typing *12* does not first open the 1st.
 	let picked = $state(untrack(() => data.day));
 	// The field seeds itself once; a day reached by the chevrons or *Today* starts it afresh.
 	let fieldGeneration = $state(0);

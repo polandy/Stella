@@ -4,15 +4,7 @@ import { importViaApi } from '#lib/server/domain/import/api/api-import.js';
 import { readApiImportDocument } from '#lib/server/import/api-document.js';
 import type { RequestHandler } from './$types';
 
-/*
- * `POST /api/v1/import` (docs/dev/02 §2.16.1): people, their contact details, the links between
- * them and the circles they belong to, in one JSON document, as the member whose token signs
- * the request. `?dryRun=true` answers with exactly what would be written and writes nothing.
- *
- * 400 — the body is not a well-formed document; 422 — it is, but cannot be applied to this
- * household (an unknown ref, a link the guardrails refuse …). Both list every problem, and in
- * both cases nothing was written.
- */
+// As the token's member (docs/dev/02 §2.16.1); `?dryRun=true` writes nothing; 400 for a malformed body, 422 for one that cannot apply, both listing every problem with nothing written.
 
 /** The only spellings of the switch. Anything else is refused: a typo must not mean "write". */
 const DRY_RUN_VALUES: Readonly<Record<string, boolean>> = { true: true, false: false };

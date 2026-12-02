@@ -18,15 +18,7 @@ import {
 import type { RequestHandler } from './$types';
 import { say } from '#lib/server/i18n/say.js';
 
-/*
- * Older pages of the story timeline (docs/dev/02 §2.23). The first page comes with the person's
- * page; this hands back the next one when the reader asks for it. Same visibility scoping as
- * everywhere else — a private entry or touchpoint only ever reaches its author.
- *
- * The cursor is posted back verbatim as JSON rather than flattened into query parameters: it
- * carries two independent resume points, and pulling them apart into six parameters would put
- * the merge's rules in the URL where nothing checks them.
- */
+// Older story pages (docs/dev/02 §2.23); a private item only reaches its author; the cursor is posted as JSON so the merge's rules stay out of the URL.
 
 export const POST: RequestHandler = async ({ locals, params, request }) => {
 	const remover = requireRemover(locals);

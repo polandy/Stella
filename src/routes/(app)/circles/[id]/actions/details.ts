@@ -11,11 +11,7 @@ import { updateCircle } from '#lib/server/domain/circles/update-circle.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions } from '../$types';
 
-/*
- * Editing a circle's details from its header (docs/dev/02 §2.4.2): name, kind, colour, description,
- * period and the circle it belongs to, for anyone who sees the circle. The use-case validates;
- * this only reads the form and says a refusal under it — a parent's under *Belongs to*.
- */
+// For anyone who sees the circle (docs/dev/02 §2.4.2); the use-case validates, and a parent's refusal is said under *Belongs to*.
 
 const optionalText = v.optional(v.string());
 /** What the header's form posts; the checks themselves are `readCircleDetails`'s. */

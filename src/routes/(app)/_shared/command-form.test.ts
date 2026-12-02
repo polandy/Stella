@@ -8,10 +8,7 @@ import { applyPlanCommand } from './plan-commands';
 import { applyTodoCommand } from './todo-commands';
 import { applyGiftCommand } from './gift-commands';
 
-/*
- * The form edge of a command (docs/dev/04 §4.11.2): a field the member got wrong is named in their
- * words; anything else the form posted wrong is *could not read*, never a title that is there.
- */
+// A wrong field is named in the member's words; anything else is *could not read*, never a title that is there (docs/dev/04 §4.11.2).
 
 const t = createTranslator('en');
 const back = '/contacts/c-1';

@@ -15,12 +15,7 @@ import {
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/**
- * The household's members (docs/dev/02 §2.1): who signs in, and how. Every member sees the page;
- * an admin also gets, for each other member, what removing them would leave behind, and for
- * each former member what restoring them would bring back — a household has a handful of
- * members, so neither confirm step needs a second request.
- */
+/** Every member sees the page; an admin also gets what removing or restoring each member would mean, so neither confirm step needs a second request (docs/dev/02 §2.1). */
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = requireUser(locals);
 	const remover = requireRemover(locals);

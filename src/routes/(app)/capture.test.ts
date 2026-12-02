@@ -6,12 +6,7 @@ import { commandDepsWith, inMemoryReceipts } from '#lib/server/domain/testing/in
 import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
 
-/*
- * Home's capture (docs/dev/02 §2.22.1) as the edge answers it: the moment read off the form, a
- * refusal said in the composer with the draft kept, then each photo as a command of its own
- * under the moment — and back Home, with the link hint when the moment named two people. The
- * moment and photo use-cases have their own suites; their handlers here only answer.
- */
+// Home's capture (docs/dev/02 §2.22.1): a refusal keeps the draft, each photo is its own command under the moment, and two named people bring the link hint.
 
 const t = createTranslator('en');
 const MOMENT_ID = '01HZZZZZZZZZZZZZZZZZZZZZZA';

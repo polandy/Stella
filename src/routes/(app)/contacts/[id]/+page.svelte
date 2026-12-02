@@ -20,28 +20,15 @@
 	import { tick } from 'svelte';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * A person's page (docs/dev/05 §5.5): one column of full-width cards in the order a reader asks
-	 * their questions — who this is, who they belong with, what was taken — then what happened
-	 * and what was written down, side by side on a wide screen, and last, quietly, where somebody
-	 * else named them. Everything about the record rather than the person is in the identity
-	 * card's ⋯ menu.
-	 *
-	 * Every form is closed until asked for, so the page reads as a person rather than as a stack
-	 * of empty inputs. Each card is its own component under `#lib/components/person/`; this page
-	 * lays them out and holds only what more than one of them shares.
-	 */
+	// A person's page (docs/dev/05 §5.5): every form closed until asked for; cards live in `#lib/components/person/`, this holds only what they share.
 	let { data, form }: { data: PageData; form: ActionData } = $props();
-	// Candidate targets for a new relationship: everyone visible but this person, from the
-	// shell's list rather than a second copy of it in this page's data.
 	const otherContacts = $derived(data.people.filter((p) => p.id !== data.contact.id));
 
 	const i18n = useI18n();
 	const t = i18n.t;
 	const c = $derived(data.contact);
 
-	// The identity card's *Write a moment* and the menu's *Log contact* open the story card's
-	// forms; the card owns their state.
+	// The identity card's *Write a moment* and *Log contact* open the story card's forms; the card owns their state.
 	let story: StorySection | undefined = $state();
 	function logContact() {
 		story?.logContact();
@@ -60,11 +47,7 @@
 		if (card) showOpenedForm(card, document.getElementById('path-target'));
 	}
 
-	/*
-	 * The Photos card's tab and, from Immich (docs/dev/02 §2.24.8), the pair a relationship row's
-	 * *Together* asked for and the pair the Immich tab shows. All of it belongs to this person,
-	 * so another person's page starts on *All* and their own photos again.
-	 */
+	// All of it belongs to this person, so another person's page starts on *All* again (docs/dev/02 §2.24.8).
 	const PHOTO_VIEW_AT_START: PhotoView = {
 		tab: 'all',
 		expanded: false,
@@ -100,12 +83,7 @@
 	/** This record is the viewer's own person (docs/dev/02 §2.1.3). */
 	const isSelf = $derived(data.user.selfContactId === c.id);
 
-	/*
-	 * The To-dos card (docs/dev/02 §2.26) is read first while something is open — right under the
-	 * identity card — and waits at the page's end, as one line, while nothing is (docs/dev/05 §5.5).
-	 * One just ticked counts while its toast stands, so the last one does not move the card away
-	 * under the reader's thumb.
-	 */
+	// One just ticked counts while its toast stands, so the last one does not move the card away under the thumb (docs/dev/02 §2.26).
 	const justDone = new JustDoneTodos<PageData['todos'][number]>(useRemovals());
 	const todoRows = $derived(justDone.rows(data.todos));
 	const todosFirst = $derived(todoRows.length > 0);

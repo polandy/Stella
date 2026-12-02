@@ -6,15 +6,9 @@ import { setSessionCookie } from '#lib/server/auth/cookies.js';
 import { createSession } from '#lib/server/auth/session.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * First-run setup: create the household and its break-glass admin. Only reachable while
- * no account exists yet (docs/dev/02 §2.1).
- */
+// Only reachable while no account exists yet (docs/dev/02 §2.1).
 
-/*
- * Validation messages are message keys (docs/dev/02 §2.19): the page turns them into the
- * visitor's language, so the schema stays a single, language-free description of the form.
- */
+// Messages are keys, so the schema stays language-free (docs/dev/02 §2.19).
 const SetupSchema = v.object({
 	householdName: v.pipe(
 		v.string(),

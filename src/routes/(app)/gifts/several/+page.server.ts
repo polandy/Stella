@@ -13,11 +13,7 @@ import { say, translator } from '#lib/server/i18n/say.js';
 import { ulidGenerator } from '#lib/server/id.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * One gift idea for several people (docs/dev/02 §2.25.11): who it is for, and what the one *when*
- * comes to for each. `?for=` names the person it was opened from — ticked, and the source of the
- * shortcuts (their parents' children, siblings, homes, circles).
- */
+// `?for=` names the person it was opened from — ticked, and the source of the shortcuts (docs/dev/02 §2.25.11).
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const viewer = requireViewer(locals);

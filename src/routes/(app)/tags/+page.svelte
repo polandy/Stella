@@ -8,10 +8,7 @@
 	import { COMPOSE_TAG_HREF } from '../home-view';
 	import type { PageData } from './$types';
 
-	/*
-	 * Every tag the viewer can see, most used first (docs/dev/02 §2.20.2): the layout has already
-	 * read them, scoped and counted, for the tag picker, so this page needs no load of its own.
-	 */
+	// The layout already read the tags, scoped and counted, so no load of its own (docs/dev/02 §2.20.2).
 	let { data }: { data: PageData } = $props();
 
 	const t = useI18n().t;

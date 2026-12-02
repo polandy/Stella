@@ -6,11 +6,7 @@ import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { giftActions as actions } from './gifts';
 
-/*
- * Removing a gift from its row (docs/dev/02 §2.21), as the edge answers it. The row's remove is
- * held for the undo window and posted later; a 404 tells that post the gift is already gone,
- * which counts as removed (docs/dev/02 §2.23) — any other refusal brings the row back.
- */
+// Removing a gift is held for the undo window; a 404 counts as removed (docs/dev/02 §2.23), any other refusal brings the row back.
 
 const t = createTranslator('en');
 

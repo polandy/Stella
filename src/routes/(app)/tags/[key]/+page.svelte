@@ -8,10 +8,7 @@
 	import { streamDays, streamTime } from '#lib/stream/days.js';
 	import type { PageData } from './$types';
 
-	/*
-	 * A tag's own page (docs/dev/02 §2.20.2, docs/dev/design/screens/tags.md): the moments carrying it,
-	 * by day as on Home. A person's name opens their journal narrowed to the same tag.
-	 */
+	// A person's name opens their journal narrowed to the same tag (docs/dev/02 §2.20.2).
 	let { data }: { data: PageData } = $props();
 
 	const i18n = useI18n();

@@ -3,11 +3,7 @@ import { systemClock } from '#lib/server/clock.js';
 import { householdTodoActions, readHouseholdTodos } from '../_shared/household-todos';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * Every open to-do of the household on one page (docs/dev/02 §2.26.6), grouped by its day as Home's
- * band reads it. A to-do is ticked right here; rewriting and removing it stay on the person's
- * card.
- */
+// Only ticking happens here; rewriting and removing stay on the person's card (docs/dev/02 §2.26.6).
 
 export const load: PageServerLoad = async ({ locals }) => ({
 	today: todayFor(systemClock),

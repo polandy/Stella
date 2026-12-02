@@ -10,22 +10,13 @@ import { tarEntry, tarTrailer } from '#lib/archive/tar.js';
 import type { RequestHandler } from './$types';
 import { say } from '#lib/server/i18n/say.js';
 
-/*
- * Downloading the household archive (docs/dev/02 §2.15).
- *
- * POST rather than GET: the export writes itself into the activity log, and a link a browser
- * may prefetch is the wrong shape for something that leaves a trail.
- *
- * The body is streamed entry by entry, so a household with a real photo library never has its
- * archive in memory — only the file currently being written.
- */
+// The household archive (docs/dev/02 §2.15): POST because the export leaves a trail in the activity log and a GET could be prefetched; streamed entry by entry so photos are never all in memory.
 
 const MIME = 'application/x-tar';
 
 export const POST: RequestHandler = async ({ locals }) => {
 	const user = requireUser(locals);
-	// The archive carries every member's private records, so only the household admin may take
-	// it (docs/dev/02 §2.15). This is the authorisation; the repository scopes by household.
+	// The archive carries every member's private records, so only the admin may take it (docs/dev/02 §2.15); the repository scopes by household.
 	if (user.role !== 'admin') throw error(403, say(locals, 'errors.export.adminOnly'));
 
 	const { fileName, document, mediaPaths, exportedAt } = await exportHousehold(
@@ -36,8 +27,7 @@ export const POST: RequestHandler = async ({ locals }) => {
 		}
 	);
 
-	// Named before anything is sent: a path the archive cannot carry must fail as an error,
-	// not as a truncated file that still looks like a backup.
+	// Planned before anything is sent: a path the archive cannot carry must fail as an error, not as a truncated file that looks like a backup.
 	const plan = planArchive(mediaPaths);
 
 	const media = locals.services.media.store;

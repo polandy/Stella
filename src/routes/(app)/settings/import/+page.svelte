@@ -10,11 +10,7 @@
 	import SkippedContacts from '#lib/components/import/SkippedContacts.svelte';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * The import wizard (docs/dev/02 §2.16), which takes either Monica export or a vCard. The steps
-	 * are plain form posts, a vCard's with a review of who each contact is; the photos are
-	 * stored from the browser (`ImportPhotos`).
-	 */
+	// The import wizard (docs/dev/02 §2.16): plain form posts; the photos are stored from the browser (`ImportPhotos`).
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const t = useTranslate();

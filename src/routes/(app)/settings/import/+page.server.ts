@@ -22,14 +22,7 @@ import { nextcloudActions, nextcloudPanel } from './actions/nextcloud';
 import { reviewActions, reviewStep } from './actions/review';
 import { photoManifest, stagedStep, VisibilitySchema } from './actions/staged';
 
-/*
- * The import wizard (docs/dev/02 §2.16): upload → preview → confirm → photos. Either of Monica's
- * exports is accepted — the SQL dump or the JSON file — and a vCard besides, and which one it
- * is comes from the file itself. A vCard is reviewed against the people already here instead
- * of confirmed (`actions/review.ts`). It is staged on disk between steps; every step re-plans from it, so
- * the preview and the import can never disagree. The linked Nextcloud book's new cards take the
- * same review (`actions/nextcloud.ts`). Admin only.
- */
+// The import wizard (docs/dev/02 §2.16), admin only: staged on disk and re-planned on every step, so the preview and the import can never disagree.
 
 /** The errors that mean "this file is not an export I can read", whichever format it claimed. */
 const UNREADABLE = [SqlDumpError, MonicaJsonError, VCardError] as const;
@@ -119,8 +112,7 @@ export const actions = {
 			report: plan.report,
 			inserted: outcome.inserted,
 			photos: photoManifest(plan.photos),
-			// A JSON export carries its pictures; a dump only names them, and the admin has to
-			// point at Monica's folder. The step reads differently for each (docs/dev/02 §2.16).
+			// A JSON export carries its pictures; a dump only names them, so the admin points at Monica's folder.
 			photosAreEmbedded: plan.photos.some((p) => p.dataUrl !== null)
 		};
 	},

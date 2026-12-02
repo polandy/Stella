@@ -17,12 +17,7 @@ import { say, translator } from '#lib/server/i18n/say.js';
 import { readCutForm } from '#lib/server/http/cut-form.js';
 import type { Actions } from '../$types';
 
-/*
- * The lightbox of a circle's photos (docs/dev/02 §2.4.2). Caption, role and pin are for anyone who
- * sees the photo; shared/private and removing for whoever added it (concept §4) — the
- * use-cases decide, these only read the form. A save answers with data rather than a redirect,
- * so the lightbox stays open on the photo and the page keeps its scroll.
- */
+// Caption, role and pin are for anyone who sees the photo; shared/private and removing for whoever added it — the use-cases decide; a save answers with data so the lightbox stays open and the page keeps its scroll.
 
 const PhotoId = v.pipe(v.string(), v.minLength(1));
 
@@ -139,10 +134,7 @@ export const photoActions = {
 		return saved;
 	},
 
-	/**
-	 * Cut someone's profile picture out of the photo (concept §5.1). The lightbox sends the
-	 * square and its rendering, then offers the next person; Remove and Make private warn first.
-	 */
+	/** The lightbox sends the square and its rendering, then offers the next person; Remove and Make private warn first. */
 	cutProfilePicture: async (event) => {
 		const { viewer } = await circleOf(event);
 		const input = await readCutForm(await event.request.formData());

@@ -9,11 +9,7 @@ import { createSession } from '#lib/server/auth/session.js';
 import { say } from '#lib/server/i18n/say.js';
 import type { RequestHandler } from './$types';
 
-/*
- * SSO callback: validate `state`, exchange the code, resolve/provision the user, and
- * establish a Stella session. Any failure returns to the login page with an error flag
- * (never a blank page).
- */
+// Any failure returns to the login page with an error flag, never a blank page.
 
 export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	if (!locals.services.auth.methods.oidc) throw error(404, say(locals, 'errors.notFound'));
@@ -23,8 +19,7 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	const transaction = readOidcTransaction(cookies);
 	clearOidcTransaction(cookies);
 
-	// A member already signed in keeps their session: a callback they did not start (a crafted
-	// link) must not swap it for another account, and the sign-in page never starts one for them.
+	// A signed-in member keeps their session: a crafted callback must not swap it for another account.
 	if (locals.user) throw redirect(303, '/');
 
 	if (!code || !state || !transaction || transaction.state !== state) {
@@ -39,8 +34,7 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 			expectedNonce: transaction.nonce
 		});
 	} catch (failure) {
-		// The visitor sees one sentence; the operator setting up the provider needs the cause —
-		// a wrong client secret, an unreachable token endpoint, a nonce mismatch.
+		// The visitor sees one sentence; the operator needs the cause.
 		console.error(`[sso] ${locals.requestId} sign-in failed:`, failure);
 		throw redirect(302, '/login?error=sso');
 	}

@@ -5,11 +5,7 @@ import { systemClock } from '#lib/server/clock.js';
 import { sheetAddressFor } from '#lib/share/address.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * The share sheet (docs/dev/02 §2.18.3): what another app shared, saved about one person. The
- * service worker takes the share and keeps it on the device, so the page itself needs only who
- * was written about last, for whom it offers first; the people come with the shell.
- */
+// The service worker keeps the share on the device, so this needs only who was written about last (docs/dev/02 §2.18.3).
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const viewer = requireViewer(locals);

@@ -24,12 +24,7 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * Every open gift idea of the household (docs/dev/02 §2.25.6), one card per person, whoever's
-	 * occasion comes next on top. An idea given here leaves the list while its undo window runs
-	 * and for as long as its answer is on the way. Ideas still waiting for their time stay folded
-	 * away unless the viewer chose to see them (§2.25.8).
-	 */
+	// A given idea leaves the list during its undo window and while its answer is on the way; ideas waiting for their time stay folded unless asked for (§2.25.8).
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const i18n = useI18n();

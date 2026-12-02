@@ -1,9 +1,5 @@
 <script lang="ts">
-	/*
-	 * The activity-indicator workbench (docs/dev/05 §5.7). Development only — `+page.server.ts` answers
-	 * 404 in a build — which is also why its copy is English in place and not in the message
-	 * catalogues: nobody in a household can reach it, so there is nothing to translate.
-	 */
+	// Development-only workbench (docs/dev/05 §5.7), so its copy is English in place, not in the catalogues.
 	import Button from '#lib/components/ui/Button.svelte';
 	import Section from '#lib/components/ui/Section.svelte';
 	import { usePending } from '#lib/sync/context.svelte.js';

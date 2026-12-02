@@ -10,21 +10,9 @@ import {
 import type { Actions, PageServerLoad } from './$types';
 import { say, translator } from '#lib/server/i18n/say.js';
 
-/*
- * Restoring the household from an archive (docs/dev/02 §2.15). Admin only, like the export: the
- * archive carries every member's private records.
- *
- * One step, not a wizard. The Monica import previews first because it *maps* one model onto
- * another and the admin has to agree with the mapping; a restore adds records that are already
- * ours, never overwrites, and is a no-op the second time — so the honest thing is to do it and
- * report exactly what was written (docs/dev/04 §4.9).
- */
+// Restore from an archive (docs/dev/02 §2.15), admin only as it carries private records; one step, no preview: a restore never overwrites and is a no-op the second time (docs/dev/04 §4.9).
 
-/**
- * Largest archive accepted. It is read into memory whole, so this is a real limit — and it
- * sits just under the deployment's `BODY_SIZE_LIMIT` (250M in the image), so a household that
- * is over it reads this sentence instead of adapter-node's bare 413.
- */
+/** Read into memory whole; just under the image's 250M `BODY_SIZE_LIMIT`, so an oversized archive gets this sentence instead of a bare 413. */
 const ARCHIVE_MAX_BYTES = 200 * 1024 * 1024;
 
 export const load: PageServerLoad = async ({ locals }) => {

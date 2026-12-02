@@ -19,28 +19,7 @@
 	import { removalKey, type RemovalKind } from '#lib/undo/keys.js';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * *Settings → Immich → Find your people* (docs/dev/02 §2.24.7): a
-	 * review list in the style of the relationship suggestions. Each row puts the Immich face next
-	 * to the Stella avatar — you recognise your aunt faster than you read her name. A likely row
-	 * links in one tap, and *Link all likely* takes every one of them; a maybe asks, showing every
-	 * face it could be side by side, and links the one picked.
-	 *
-	 * A linked row leaves the list here, without asking Immich for the list again; a reload — or
-	 * the page without JavaScript, where every control is a plain form — reads it afresh. *Not
-	 * now* only hides a row for this visit: nothing is kept, and the next visit asks again. When
-	 * no row is left the list ends quietly.
-	 *
-	 * *Ignore* is the lasting no (docs/dev/02 §2.24.7): the pair is kept with who said so and when, and is
-	 * listed under *Ignored* at the end, where *Propose again* takes it back. Both are held for the
-	 * undo window like any removal (docs/dev/02 §2.23), then sent, and the list is read afresh. While
-	 * it is read, the rows already on screen stay — the list does not flash back to "Asking".
-	 *
-	 * Two tabs, from the one reading of Immich: *Matching*, this list, first; *New from Immich*,
-	 * the named faces nobody in Stella holds (`NewFromImmich`). Each says how many rows it has.
-	 * While Immich is asked, the shell's activity indicator says so and both tabs show grey rows
-	 * where the list will be.
-	 */
+	// *Find your people* (docs/dev/02 §2.24.7): a linked row leaves without re-asking Immich; *Not now* hides a row for this visit only; *Ignore* and *Propose again* are held for the undo window (§2.23), and rows stay on screen while the list is read afresh.
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const i18n = useI18n();

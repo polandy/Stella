@@ -8,12 +8,7 @@ import type { MemoryPhotoView, MemoryRowView, MemoryYearView } from '#lib/memori
 /** How long a moment's line runs before it is cut: one line of the 17 rem rail. */
 const MEMORY_LINE_LENGTH = 90;
 
-/*
- * *On this day* as Home's band and `/on-this-day` show it (docs/dev/02 §2.12.1): one quiet row per
- * memory — the faces, the first line, and where tapping it lands. Shared so the band and the page
- * read a memory the same way; the kind's label and the veil's words are the component's, in the
- * reader's language.
- */
+// Shared so Home's band and `/on-this-day` read a memory alike (docs/dev/02 §2.12.1); labels and veil words are the component's.
 
 function uniquePeople(people: readonly StreamPerson[]): StreamPerson[] {
 	const seen = new Set<string>();
@@ -74,10 +69,7 @@ export function memoryYearsForView(
 	return [...byYear.values()].sort((a, b) => b.year - a.year);
 }
 
-/**
- * Home's band: at most three rows under their years, one strip of the day's photos across the
- * years, latest year first, and whether `/on-this-day` holds more.
- */
+/** At most three rows, one photo strip latest year first, and whether `/on-this-day` holds more. */
 export function memoryBandForView({ years, photos }: Memories) {
 	const band = memoryBand(
 		years,

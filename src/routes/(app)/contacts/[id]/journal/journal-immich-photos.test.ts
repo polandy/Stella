@@ -13,12 +13,7 @@ import {
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
 
-/*
- * Immich photos on an entry as references (docs/dev/02 §2.20, docs/dev/04 ADR-132): `linkImmichPhotos`
- * refers to the picker's signed photos from the author's own entry, `edit` takes the marked ones
- * off. Without Immich a pick is refused while taking a reference off still works, since it never
- * reaches Immich.
- */
+// Immich photos as references (ADR-132): without Immich a pick is refused, while taking a reference off still works, as it never reaches Immich.
 
 const en = createTranslator('en');
 const de = createTranslator('de');
