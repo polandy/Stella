@@ -45,6 +45,17 @@ test('a question is answered from the records, each source a link to it', async 
 	await expect(page.getByRole('heading', { level: 1, name: 'Noah Brunner' })).toBeVisible();
 });
 
+test('the answer reads as the member: another member’s private note stays out', async ({
+	page
+}) => {
+	await page.goto('/');
+	await appReady(page);
+	await askNoah(page);
+	const sources = answer(page).getByTestId('ask-sources');
+	await expect(sources).toContainText('Noah steht neu im Tor');
+	await expect(sources).not.toContainText('Vulkane');
+});
+
 test('each mode keeps its own text, and closing the answer forgets it', async ({ page }) => {
 	await page.goto('/');
 	await appReady(page);

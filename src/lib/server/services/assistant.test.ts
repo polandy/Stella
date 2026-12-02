@@ -73,8 +73,8 @@ describe('createAssistantServices', () => {
 	});
 });
 
-/** The whole graph over the seeded demo household, as the server builds it. */
-function demoServices() {
+/** The whole graph over the seeded demo household, as the server builds it; `adjust` runs after the seed. */
+function demoServices(adjust?: (sqlite: Database) => void) {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	const db = drizzle(sqlite, { schema });
@@ -83,6 +83,7 @@ function demoServices() {
 	seedRelationshipTypes(db);
 	const clock = fixedClock(Date.UTC(2026, 11, 2, 12));
 	seedDemoData(db, { hashPassword: (password) => `stub:${password}`, clock });
+	adjust?.(sqlite);
 	const services = createServices({
 		config: {
 			url: 'https://stella.example.test',
@@ -188,6 +189,21 @@ describe('Ask’s lookups over the demo household', () => {
 			occasion: 'birthday',
 			href: '/contacts/demo-c-noah'
 		});
+	});
+
+	it('marks a private person’s dates private, from their lookup and from upcoming', async () => {
+		const { lookups } = demoServices((sqlite) =>
+			sqlite.run("UPDATE contact SET visibility = 'private' WHERE id = 'demo-c-bettina'")
+		).askDeps;
+		const ofBettina = (records: AskRecord[]) =>
+			records.filter((r) => r.kind === 'date' && r.person === 'Bettina Roth');
+		const fromPerson = ofBettina(await lookups.person(admin, 'Bettina', today));
+		const fromUpcoming = ofBettina(await lookups.upcoming(admin, 14, today));
+		expect(fromPerson.length).toBeGreaterThan(0);
+		expect(fromUpcoming).toHaveLength(1);
+		expect([...fromPerson, ...fromUpcoming].every((r) => r.private)).toBe(true);
+		const shared = await lookups.upcoming(admin, 366, today);
+		expect(shared.filter((r) => r.person !== 'Bettina Roth').some((r) => r.private)).toBe(false);
 	});
 
 	it('answers a question end to end with the demo stand-in, citing what it found', async () => {

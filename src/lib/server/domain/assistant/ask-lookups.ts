@@ -77,7 +77,8 @@ function giftText(gift: Pick<Gift, 'state' | 'title' | 'note'>): string {
 	return joined(`${gift.state}: ${gift.title}`, gift.note);
 }
 
-function dateRecord(date: UpcomingDate): AskRecord {
+/** A date has no visibility of its own: it is as private as its contact. */
+function dateRecord(date: UpcomingDate, privateIds: ReadonlySet<string>): AskRecord {
 	const what = date.kind === 'custom' ? (date.label ?? 'date') : date.kind;
 	const words = date.kind === 'custom' ? (date.label ?? '') : '';
 	return {
@@ -93,7 +94,7 @@ function dateRecord(date: UpcomingDate): AskRecord {
 		...(words ? {} : { occasion: date.kind }),
 		day: date.date,
 		href: personPath(date.contactId),
-		private: false
+		private: privateIds.has(date.contactId)
 	};
 }
 
@@ -102,11 +103,14 @@ async function upcomingFor(
 	viewer: Viewer,
 	today: string,
 	horizonDays: number,
+	privateIds: ReadonlySet<string>,
 	contactId?: string
 ): Promise<AskRecord[]> {
 	const sources = await deps.dates.listSourcesVisibleTo(viewer);
 	const own = contactId ? sources.filter((s) => s.contactId === contactId) : sources;
-	return upcomingDates(own, today, { horizonDays, limit: DATES }).map(dateRecord);
+	return upcomingDates(own, today, { horizonDays, limit: DATES }).map((date) =>
+		dateRecord(date, privateIds)
+	);
 }
 
 /** All the member may read of one person, the first of each kind as the person page lists them. */
@@ -125,7 +129,7 @@ async function summaryOf(
 		listOpenTodosForContact(deps.todos, viewer, id),
 		listPlansForContact(deps.plans, viewer, id),
 		listStoryPage(deps.story, viewer, id, { limit: PER_KIND }),
-		upcomingFor(deps, viewer, today, 366, id)
+		upcomingFor(deps, viewer, today, 366, new Set(isPrivate(contact) ? [id] : []), id)
 	]);
 	const of = <T>(rows: T[]) => rows.slice(0, PER_KIND);
 	return [
@@ -205,8 +209,10 @@ export function createAskLookups(deps: AskLookupDeps): AskLookups {
 			return contact ? summaryOf(deps, viewer, contact, names, today) : [];
 		},
 
-		upcoming(viewer, days, today) {
-			return upcomingFor(deps, viewer, today, days);
+		async upcoming(viewer, days, today) {
+			const people = await deps.directory.listVisibleTo(viewer);
+			const privateIds = new Set(people.filter(isPrivate).map((p) => p.id));
+			return upcomingFor(deps, viewer, today, days, privateIds);
 		},
 
 		async search(viewer, words) {

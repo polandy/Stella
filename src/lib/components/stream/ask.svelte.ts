@@ -14,8 +14,9 @@ export class Asker {
 	/** Counts the questions asked and closed, so an answer that comes back too late is dropped. */
 	#latest = 0;
 
+	/** A question asked while another is read (from the palette) takes over; the older answer is dropped. */
 	async run(question: string): Promise<void> {
-		if (this.reading || !question.trim()) return;
+		if (!question.trim()) return;
 		const mine = ++this.#latest;
 		this.reading = true;
 		this.error = null;
