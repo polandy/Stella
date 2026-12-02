@@ -1,17 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { WELCOME_EXIT } from '../src/lib/motion/welcome';
 
-/*
- * The welcome on start (docs/dev/05 §5.11.4): once per session the constellation comes together and
- * docks into the visible logo, or fades in place where there is none. Written after the owner
- * tried it on the phone and the desktop (docs/dev/08 §8.4.1).
- *
- * Every context here is fresh, so its first page is a cold start. The overlay plays from the
- * first paint, before any test step could catch it, so an init script holds its animations
- * paused from the start and each test moves the timeline itself (`currentTime`, `finish()`):
- * nothing waits on how long the welcome takes, and a slow machine cannot run it out early.
- * Read-only against the demo household.
- */
+// The welcome on start (docs/dev/05 §5.11.4); an init script holds its animations paused so each test moves the timeline itself; read-only.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 
@@ -28,10 +18,7 @@ async function holdTheWelcome(page: Page): Promise<void> {
 	});
 }
 
-/**
- * Plays the build-up to the moment the exit starts: the constellation and the wordmark are
- * complete and the exit cue fires, so the overlay picks its exit.
- */
+/** Plays the build-up until the exit cue fires, so the overlay picks its exit. */
 async function reachTheExit(page: Page): Promise<void> {
 	await expect(overlay(page)).toBeAttached();
 	await page.evaluate((startMs) => {
@@ -43,10 +30,7 @@ async function reachTheExit(page: Page): Promise<void> {
 	}, WELCOME_EXIT.startMs);
 }
 
-/**
- * Plays the dock to its last frame and says where the flying mark and the target logo are,
- * read in the same task, before the landing takes the overlay away.
- */
+/** Plays the dock to its last frame and reads both positions in the same task, before the overlay goes. */
 async function landTheMark(page: Page, logo: Locator) {
 	const target = await logo.elementHandle();
 	return page.evaluate((target) => {
@@ -84,8 +68,7 @@ async function expectDockInto(page: Page, logo: Locator): Promise<void> {
 	await expect(logo).toBeVisible();
 }
 
-// The motion is what this file is about, so it runs with motion (playwright.config.ts); the
-// reduced-motion case below opts back in to less.
+// The motion is the subject, so it runs with motion; the reduced-motion case opts back in.
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
 test.beforeEach(async ({ page }) => {

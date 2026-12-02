@@ -4,16 +4,7 @@ import { DOCUMENT_ENTRY } from '../src/lib/server/domain/archive/archive';
 import { tarEntry, tarTrailer } from '../src/lib/archive/tar';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from '../src/lib/server/domain/archive/document';
 
-/*
- * Rows a restore cannot hang anywhere are named as left out, never counted as already here
- * (docs/dev/02 §2.15). Written after the owner checked the restore in the running app
- * (docs/dev/08 §8.4.1).
- *
- * A hand-edited archive with two circles nested in each other: neither has a parent the
- * database can hold, so both are left out, while a third circle beside them comes in. The ids
- * carry letters no other run shares, so the control circle is added on every run, not found
- * already here from the one before.
- */
+// Rows a restore cannot hang anywhere are named as left out, never counted as already here (docs/dev/02 §2.15): two circles nested in each other are left out, a third beside them comes in; the ids carry this run's letters.
 
 function runLetters(): string {
 	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>

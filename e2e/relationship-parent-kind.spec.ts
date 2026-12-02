@@ -1,10 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addPerson, editPeople, fillDate, signIn } from './app';
 
-/*
- * A parent link's kind (docs/dev/02 §2.4): chosen in the form, named on the profile, changed in
- * the editor. Both people are named here, absent from the seed and from every other spec.
- */
+// A parent link's kind (docs/dev/02 §2.4), on people of its own.
 
 test('a foster parent is named by the kind and the kind can be changed afterwards', async ({
 	page

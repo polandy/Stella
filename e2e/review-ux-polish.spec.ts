@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { isoDaysAfter, serverToday, signIn } from './app';
 
-/*
- * The first half of review 2026-11's UX polish (UX-02, UX-09, UX-11, UX-18, UX-24): back
- * links, the On this day picker, a new circle's focus, Settings' Household section and an age
- * that keeps to its line. Written after the owner's hand test (docs/dev/08 §8.4.1). Nothing is
- * saved; the pure parts (`breadcrumbs`, `dayHeading`, `installRouteFor`) have their unit tests.
- */
+// Review 2026-11's UX polish, first half (UX-02, UX-09, UX-11, UX-18, UX-24); nothing is saved, the pure parts have unit tests.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -20,8 +15,7 @@ test('On this day visits a day picked in its date field', async ({ page }) => {
 	const day = isoDaysAfter(await serverToday(page), -400);
 	const [year, month, date] = day.split('-');
 
-	// No button: each committed segment of a complete date takes the reader there by itself
-	// (UX-11). The year goes first, so every step on the way is a day up to today.
+	// No button: each committed segment of a complete date navigates (UX-11); the year goes first so every step is a day up to today.
 	const field = page.getByTestId('memory-day-picker').getByRole('group', { name: 'Day' });
 	await field.getByLabel('Year', { exact: true }).fill(year);
 	await field.getByLabel('Year', { exact: true }).press('Tab');

@@ -1,14 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * What a Google Contacts export brings to the vCard import (docs/dev/02 §2.16) that a tidy address
- * book does not: a merged contact's repeated values, contacts that are only a number or a firm,
- * a contact saved twice, and Google's own CSV offered first. Written after a ~400-contact Google
- * file stopped at its first nameless card every time. Its people (Aaron Doppelt, Ueli Zwilling,
- * Gärtnerei Zbinden) appear in no seed and in no other fixture, so these cases share the suite's
- * one database safely.
- */
+// What a Google Contacts export brings to the vCard import (docs/dev/02 §2.16): repeated values, number-only or firm-only contacts, duplicates and Google's CSV; its people are in no seed.
 
 /** Upload a file the member picked; the wizard answers with a preview or its message. */
 async function upload(page: Page, name: string, lines: string[]): Promise<void> {

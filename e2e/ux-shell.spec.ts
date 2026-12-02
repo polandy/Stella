@@ -1,17 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * The shell's two fixes. An address that
- * leads nowhere lands on Stella's own screen — inside the shell when it is the app's — with
- * the way back to its list (docs/dev/design/screens/across-screens.md); and on a touch screen the
- * small controls answer a fingertip around them (docs/dev/05 §5.9). Written after the owner tried
- * both in the running app (docs/dev/08 §8.4.1).
- *
- * Immich is wired in this suite, so its address is never missing here; which way back it gets
- * is stated in `src/lib/ui/stranded.test.ts`. The suite shares one database, so every touch
- * case works on a person of its own.
- */
+// An address that leads nowhere lands on Stella's own screen with the way back (docs/dev/design/screens/across-screens.md), and small controls answer a fingertip (docs/dev/05 §5.9); Immich's case is in `stranded.test.ts`.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 
@@ -32,8 +22,7 @@ test.describe('an address that leads nowhere', () => {
 		await signIn(page);
 	});
 
-	// A page that answers *not found* renders in the shell; an address no route matches —
-	// `/settings/…` included — gets the same screen without it.
+	// A *not found* page renders in the shell; an unmatched address, `/settings/…` included, gets the same screen without it.
 	for (const { path, place, heading, way, href, inShell } of [
 		{
 			path: '/contacts/does-not-exist',

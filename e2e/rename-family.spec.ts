@@ -2,14 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, openPeople, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * Correcting a family's last name (docs/dev/02 §2.2.4.7): changing a last name in the name
- * editor offers the new spelling to the relatives still carrying the old one, all ticked; a
- * tick can be taken off, *Change for N people* writes the rest, and *No* writes nothing.
- * Never offered: a partner who kept their own name, someone outside the person's own family.
- *
- * Each case has a family of its own, with a last name no other case and not the demo household uses.
- */
+// Correcting a family's last name (docs/dev/02 §2.2.4.7); never offered to a partner who kept their name or anyone outside the family. Each case has a family and last name of its own.
 
 /** Anna's family, the surname typed wrong: her child and sibling carry it, her partner does not. */
 function family(last: string) {
@@ -47,10 +40,7 @@ async function correctLastName(page: Page, anna: string, last: string): Promise<
 	return page.getByTestId('rename-family');
 }
 
-/**
- * Leaves for Home and comes back through the nav: a client-side navigation flushes the batch
- * held in the undo window, so the list shows what was written (e2e/app.ts, `openPeople`).
- */
+/** Leaves for Home and back through the nav: a client-side navigation flushes the undo window's batch (e2e/app.ts, `openPeople`). */
 async function onPeople(page: Page): Promise<void> {
 	await page.getByRole('link', { name: 'Home' }).first().click();
 	await openPeople(page);

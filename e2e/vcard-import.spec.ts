@@ -1,19 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * The third file the import wizard takes: a vCard (docs/dev/02 §2.16, docs/user/monica-mapping.md).
- * Written after a real address-book export went through the wizard and was checked in the app
- * (docs/dev/08 §8.4.1).
- *
- * What this file proves that neither Monica spec can: a `.vcf` is recognised with nothing to
- * pick, a format that carries people but no relationships says so instead of leaving the gap to
- * be noticed, vCard 2.1's quoted-printable text survives the whole way to the person's page, and
- * a card with no UID still becomes exactly one person. And the review a vCard goes through: who
- * each card is, asked before anything is written, remembered so a re-run asks nothing, and a
- * skip that *Skipped contacts* can take back. Its people (the Trachsels, Beat Schläfli) appear
- * in no seed and in no other fixture, so these cases share the suite's one database safely.
- */
+// A vCard in the import wizard (docs/dev/02 §2.16, docs/user/monica-mapping.md): recognised alone, says it carries no relationships, keeps quoted-printable, makes one person per UID-less card, reviewed first; its people are in no seed.
 
 const VCARD = 'e2e/fixtures/contacts-mini.vcf';
 const MATCH = 'e2e/fixtures/contacts-match.vcf';
@@ -82,8 +70,7 @@ test('reviews a vCard, adds the ticked contacts, stores the picture and shows th
 	await page.getByRole('button', { name: 'Import 3 answers' }).click();
 	await expect(page.getByTestId('import-done')).toContainText('0 completed, 3 new, 0 skipped.');
 
-	// The picture is inside the card, so there is nothing to point at — and the button that
-	// replaces the folder picker is the positive control for that absence.
+	// The picture is inside the card; the button replacing the folder picker is the positive control.
 	await expect(page.getByLabel('Monica photo folder')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Store photos' }).click();
 	// One of the two PHOTO lines was only a link, so its bytes were never in the file.

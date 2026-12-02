@@ -1,15 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * The device-unlock hint on Home (docs/dev/02 §2.10.1): it shows once the member has a private
- * entry, on a device that can do it, and its answers stay on the device. The device is a
- * virtual authenticator, added before Home loads because the browser is asked once at load.
- * Written after the flow was verified in the running app (docs/dev/08 §8.4.1).
- */
+// The device-unlock hint on Home (docs/dev/02 §2.10.1), via a virtual authenticator added before Home loads, since the browser is asked once at load.
 
-// A passkey's relying party cannot be an IP address, so the browser reaches the app as
-// `localhost`; the server is configured for 127.0.0.1, so each request is relayed there.
+// A passkey's relying party cannot be an IP, so the browser uses `localhost` and requests are relayed to 127.0.0.1.
 const PORT = process.env.E2E_PORT ?? '4173';
 const SERVER = `http://127.0.0.1:${PORT}`;
 test.use({ baseURL: `http://localhost:${PORT}` });

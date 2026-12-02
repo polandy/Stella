@@ -2,24 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, editPeople, openPerson, pickPerson, signIn } from './app';
 import { seedHousehold } from './seed';
 
-/*
- * A household naming its own kinds of link (docs/dev/02 §2.4). Written after the flow was
- * verified in the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one demo database and runs serially, so every case invents its own type
- * name — the Brunners' vocabulary is the twelve built-in ones — and puts back whatever it
- * entered. Thomas Widmer carries the one link these cases need; no other spec names him.
- */
+// A household naming its own kinds of link (docs/dev/02 §2.4); each case invents its own type name and puts back what it entered; Thomas Widmer, whom no other spec names, carries the one link needed.
 
 /** One row of the household's own types, by its label. */
 const customRow = (page: Page, label: string) =>
 	page.getByTestId('custom-types').locator('li').filter({ hasText: label });
 
-/*
- * Reached through the app's own links rather than `goto`: a browser-level navigation ends a
- * pending removal with a keepalive request nobody waits for, and these cases read the list
- * back straight afterwards.
- */
+// Through the app's own links rather than `goto`: a browser navigation ends a pending removal with an unawaited keepalive, and the list is read back straight after.
 async function openTypeSettings(page: Page): Promise<void> {
 	await page.getByRole('link', { name: 'Settings' }).first().click();
 	await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
@@ -112,8 +101,7 @@ test('refuses a label that already names a type, and writes nothing', async ({ p
 test('refuses a label of nothing but spaces in a sentence, and writes nothing', async ({
 	page
 }) => {
-	// Spaces pass the field's `required`; the use-case is what refuses them. The German
-	// sentence is pinned by the route's own suite — this spec shares the demo account in English.
+	// Spaces pass the field's `required`; the use-case refuses them. The German sentence is pinned by the route's own suite.
 	await openTypeSettings(page);
 	const before = await page.getByTestId('custom-types').locator('li').count();
 
@@ -143,9 +131,7 @@ test('counts a type already removed in another tab as removed', async ({ page, c
 	await openTypeSettings(page);
 	await expect(customRow(page, 'Bakes with')).toHaveCount(0);
 
-	// The second tab's removal finds nothing left to remove: what it asked for is done, so
-	// nothing failed and the type stays away. The layout holds the navigation until the
-	// removal is sent and answered, so a notice would be up by the time the address changes.
+	// The second tab's removal finds nothing left, so nothing failed; the layout holds the navigation until the removal is answered, so a notice would already be up.
 	await customRow(other, 'Bakes with')
 		.getByRole('button', { name: 'Remove the type Bakes with' })
 		.click();
@@ -193,8 +179,7 @@ test('removes a type nothing uses, with Undo', async ({ page }) => {
 });
 
 test('folds a Cousin of an older Monica import created into the built-in one', async ({ page }) => {
-	// Imports land on the built-in now, so only a restore can still write the type they used to
-	// create — under the id they gave it, which is what the offer recognises.
+	// Imports land on the built-in now, so only a restore can still write the old type, under the id the offer recognises.
 	await seedHousehold(
 		page,
 		['Ida Kuster', 'Pia Kuster'],

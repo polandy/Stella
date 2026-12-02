@@ -1,11 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * Duplicate & relative suggestions in quick-add (docs/dev/02 §2.2.1). Written after the flow
- * was verified in the running app (docs/dev/08 §8.4.1). Runs against the demo dataset as the
- * demo admin; the people added here carry a first name (Quill) no seeded person uses.
- */
+// Duplicate and relative suggestions in quick-add (docs/dev/02 §2.2.1); added people carry the first name Quill, which no seeded person uses.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -77,8 +73,7 @@ test('link as relative creates the person and opens their relationship editor wi
 	await editor.locator('select[name=typeChoice]').selectOption({ label: 'Sibling of' });
 	await editor.getByRole('button', { name: 'Add', exact: true }).click();
 	await await expect(page.locator('#section-relationships > header')).toContainText('1');
-	// In the stored list, not just anywhere on the page: a suggestion's claim and its reason name
-	// the same person too, and every one of those names is a link now (docs/dev/02 §2.4.1).
+	// In the stored list: a suggestion's claim and reason link the same person too (docs/dev/02 §2.4.1).
 	await expect(
 		page.getByTestId('relationship-list').getByRole('link', { name: 'Lena Brunner' })
 	).toBeVisible();

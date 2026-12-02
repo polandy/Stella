@@ -1,13 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openPerson, signIn } from './app';
 
-/*
- * Who wrote each story item (docs/dev/02 §2.23, docs/dev/05 §5.5). Written after the screens were
- * seen in the running app (docs/dev/08 §8.4.1).
- *
- * The demo household has two members: the admin this suite signs in as, and Nina Brunner,
- * who wrote part of Hans Brunner's story. Read-only — it asserts what the seed already says.
- */
+// Who wrote each story item (docs/dev/02 §2.23, docs/dev/05 §5.5), read-only: Nina Brunner, the second member, wrote part of Hans Brunner's story.
 
 const NINA_ENTRY = 'sharpened every knife';
 const MY_ENTRY = '1972 flood';

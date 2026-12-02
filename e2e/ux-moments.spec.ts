@@ -1,13 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady, mention, mentionNew, openPerson, signIn } from './app';
 
-/*
- * A moment's polish (review 2026-11, UX-03, UX-10, UX-12): edited in place from a person's
- * Activity card (docs/dev/02 §2.23), pointed to after a save from the phone's sheet (§2.22.1), and
- * found by search with the people it mentions named (§2.9). Written after the owner's hand test
- * (docs/dev/08 §8.4.1). Each case writes its own moment under letters no other run shares, so the
- * seed's entries stay as other specs expect them.
- */
+// A moment's polish (review 2026-11, UX-03, UX-10, UX-12; docs/dev/02 §2.23, §2.22.1, §2.9); each case writes its own moment under this run's letters.
 
 function runLetters(): string {
 	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>

@@ -2,13 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, appReady, pickPerson, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * The relationship form with several people picked (docs/dev/02 §2.4). Written after the flow was
- * verified in the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one demo database, so every case seeds the family it works on, under names
- * no other spec uses; the demo people are left as they are.
- */
+// The relationship form with several people (docs/dev/02 §2.4); each case seeds its own family.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 
@@ -19,10 +13,7 @@ async function openSeeded(page: Page, name: string): Promise<void> {
 	await appReady(page);
 }
 
-/**
- * Opens the *Add relationship* form on the person page shown. Found by its type picker, not by
- * its action: the action becomes `?/addRelationships` once two people are picked.
- */
+/** Found by its type picker, as the action becomes `?/addRelationships` once two are picked. */
 async function openRelationshipForm(page: Page): Promise<Locator> {
 	await page.getByRole('button', { name: 'Add relationship' }).click();
 	const form = page
@@ -168,8 +159,7 @@ test('marks a person the rules refuse on their chip, and keeps Add off until the
 });
 
 test('marks a person the save refuses, and stores nobody of the batch', async ({ page }) => {
-	// Cölestin is already Albin's parent: "Albin is a parent of Cölestin" is refused by the server,
-	// which the form's own rules do not know about.
+	// Refused by the server, which the form's own rules do not know.
 	const [subject, ernst, gina] = ['Albin Gnehm', 'Cölestin Gnehm', 'Brigitta Gnehm'];
 	await seedHousehold(
 		page,

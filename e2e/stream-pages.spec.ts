@@ -1,10 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * Home's stream loads its older pages as the reader scrolls (docs/dev/02 §2.22.2). The demo
- * dataset alone holds more than one page of 40 rows.
- */
+// Home's stream loads older pages on scroll (docs/dev/02 §2.22.2); the demo alone holds more than one page of 40 rows.
 
 const PAGE_SIZE = 40;
 
@@ -39,8 +36,7 @@ test('Show older loads the next page by keyboard', async ({ page }) => {
 
 test('back from a row on the second page returns to the same rows and place', async ({ page }) => {
 	await page.goto('/?pages=2');
-	// A row past the first page that links a person, whatever other specs have added above it;
-	// not the row's own cover link, whose middle a mention may sit over.
+	// A person link past the first page, not the row's cover link, whose middle a mention may sit over.
 	const personLink = page.locator('a[href^="/contacts/"]:not(.moment-open)');
 	const row = page
 		.getByTestId('stream')

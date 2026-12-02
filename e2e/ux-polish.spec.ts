@@ -1,20 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, mention, pickPerson, signIn } from './app';
 
-/*
- * The UX polish of #290 (docs/dev/05 §5.4, §5.5, §5.7; docs/dev/02 §2.22.2): the person page's jump bar
- * shows only once it sticks, an in-place value carries a pencil, a phone wraps a long
- * description and shows only the way back in its top bar, the stream says the time of day
- * where its day heading does not, and the composer's controls are a switch, a photo button and
- * the day pill. Written after the owner tried it in the app (docs/dev/08 §8.4.1).
- *
- * Only what the cases write themselves is changed: a description on Heidi Lehmann, a moment on
- * Bettina Roth mentioning Jan Steiner and a touchpoint on Reto Hofer with Kurt Lehmann — people
- * no other spec counts — each carrying a run's own letters, so a repeat finds its own item.
- * Everything else is read. *Yesterday*'s time of day is left to `days.test.ts`: the seed's item
- * from a day back is dated from the server's start, which a run past midnight would move a day
- * further.
- */
+// UX polish of #290 (docs/dev/05 §5.4, §5.5, §5.7; docs/dev/02 §2.22.2); only the cases' own items change, and *Yesterday* is left to `days.test.ts`, as a midnight run moves the seed's day.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 /** A phone as the browser reports one: touch, and a coarse pointer for `pointer-coarse:`. */
@@ -62,8 +49,7 @@ test.describe('the jump bar on a phone', () => {
 		const bar = jumpBar(page);
 		const notes = bar.locator('a', { hasText: /^Notes/ });
 
-		// At rest nothing stands between the identity card and the People card, and the hidden
-		// bar takes no focus.
+		// At rest nothing stands between the identity and People cards, and the hidden bar takes no focus.
 		await expect(bar).toHaveAttribute('data-visible', 'false');
 		await expect(bar).toHaveAttribute('inert', '');
 		await expect(bar).toHaveCSS('opacity', '0');
@@ -232,8 +218,7 @@ test.describe('the stream on Home', () => {
 
 		const moment = page.locator('article', { hasText: `swapped seedlings ${letters}` });
 		await expect(moment).toHaveCount(1);
-		// Jan is a chip in the text; no row of avatars repeats him under it. (A day's moments on
-		// one person share an article, so a repeat finds earlier chips in it too.)
+		// Jan is a chip in the text, with no avatar row repeating him; a day's moments share an article.
 		const toJan = 'a[href="/contacts/demo-c-jan"]';
 		await expect(moment.locator('.note-body p', { hasText: letters }).locator(toJan)).toHaveCount(
 			1
@@ -274,9 +259,7 @@ test.describe('the stream on Home', () => {
 		await expect(time).toHaveAttribute('title', /\d{4}.*\d{1,2}:\d{2}/);
 		await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
 
-		// An older day's heading is its date, and its rows carry no time. Narrowed to Nina, the
-		// household's other member, whom no spec writes as: what the suite writes today would push
-		// the seed's older days off the stream's first page.
+		// Narrowed to Nina, whom no spec writes as, so the seed's older days stay on the first page.
 		await page
 			.getByRole('navigation', { name: 'Filter the stream' })
 			.getByRole('link', { name: 'Nina Brunner', exact: true })
@@ -306,8 +289,7 @@ test.describe('the composer’s controls', () => {
 		await expect(share(page)).toBeChecked();
 		await expect(page.getByText('Shared', { exact: true })).toBeVisible();
 
-		// The photo control is a button — with Immich on, a menu of where the photos come from
-		// (docs/dev/02 §2.24.9); its badge counts what was picked.
+		// With Immich on the photo button opens a source menu (docs/dev/02 §2.24.9); its badge counts the picks.
 		const photos = page.getByRole('button', { name: 'Add photos' });
 		await expect(photos).toBeVisible();
 		await expect(page.getByTestId('photo-count')).toHaveCount(0);

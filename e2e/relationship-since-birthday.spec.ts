@@ -1,14 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, openPerson, pickPerson, signIn } from './app';
 
-/*
- * The since day a new family link starts out with (docs/dev/02 §2.4). Written after the flow was
- * verified in the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one demo database, so the cases that only read the suggestion never submit
- * the form — they fill nothing in but the picker and read the day back out. The one case that
- * does save works on people it names itself, absent from the seed and from every other spec.
- */
+// A new family link's suggested since day (docs/dev/02 §2.4); reading cases never submit, the saving one uses its own people.
 
 /** The day the form would post: the field's own hidden value, in ISO. */
 const sinceValue = (form: Locator) => form.locator('input[name=sinceDate]');
@@ -48,10 +41,7 @@ test('dates a parent–child link from the child, whichever side the sentence is
 	await expect(since.getByLabel('Month', { exact: true })).toHaveValue('7');
 	await expect(since.getByLabel('Year', { exact: true })).toHaveValue('2017');
 
-	// "Bettina is a child of …" — now she is the child, and it is her own birthday. The field
-	// takes several people now, so Jan is let go first; and the day comes from her side alone,
-	// so it stands before anyone is picked (who, and whether a parent slot is free, depends on
-	// what other specs in this shared database have given her).
+	// The day comes from her side alone, so it stands before anyone is picked; other specs decide her free parent slots.
 	await form.getByRole('button', { name: 'Remove Jan Steiner' }).click();
 	await form.locator('select[name=typeChoice]').selectOption({ label: 'Child of' });
 	await expect(sinceValue(form)).toHaveValue('1990-12-15');
@@ -60,15 +50,13 @@ test('dates a parent–child link from the child, whichever side the sentence is
 test('dates a sibling link from the later birth, and suggests nothing outside the family', async ({
 	page
 }) => {
-	// Neither side of "Sibling of" says who is older, so the two birthdays decide: Timo Brunner
-	// 2016, Jan Steiner 2017 — children no spec partners, since a partner greys out "Partner of".
+	// Sibling birthdays decide who is older: Timo 2016, Jan 2017, neither partnered.
 	await openPerson(page, /Timo Brunner/);
 	const form = await openRelationshipForm(page);
 	await say(form, 'Sibling of', 'Jan Steiner');
 	await expect(sinceValue(form)).toHaveValue('2017-07-14');
 
-	// A partnership begins at a meeting or a wedding, which no birthday knows — so the same
-	// two people, retyped, leave the day to whoever is entering the link.
+	// No birthday knows when a partnership began, so the day is left to the person entering it.
 	await form.locator('select[name=typeChoice]').selectOption({ label: 'Partner of' });
 	await expect(sinceValue(form)).toHaveValue('');
 	await expect(
@@ -121,11 +109,7 @@ test('dates the link from a child named in the picker itself, and saves that day
 test('leaves the type picker standing on its first entry, which an untouched form still posts', async ({
 	page
 }) => {
-	/*
-	 * Watching the picker must not take it over: a value of its own before anybody has chosen
-	 * would deselect every option, and the form would post no type at all. Both people are
-	 * named here, and the type is deliberately never touched.
-	 */
+	// Watching the picker must not take it over: a value of its own would deselect every option and post no type, so the type is never touched.
 	await page.goto('/contacts/new');
 	await page.getByLabel('First name').fill('Regula');
 	await page.getByLabel('Last name').fill('Bachmann-Hodel');

@@ -4,17 +4,7 @@ import { DOCUMENT_ENTRY } from '../src/lib/server/domain/archive/archive';
 import { tarEntry, tarTrailer } from '../src/lib/archive/tar';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from '../src/lib/server/domain/archive/document';
 
-/*
- * The relationships an archive brings, stored the way the app stores them (docs/dev/02 §2.15,
- * docs/dev/03 §relationship). Written after the owner restored such an archive in the running app
- * (docs/dev/08 §8.4.1).
- *
- * The archive is an older or hand-edited one: a symmetric link the wrong way round, the same
- * friendship from both ends, a person linked to themselves. `seedHousehold` cannot write it — it
- * expects every link it is given to arrive — so the spec builds the file the same way and goes
- * through the restore screen, which also shows the report. The ids sort duri < flurina < seraina;
- * every name here is absent from the demo seed and from every other spec.
- */
+// An archive's relationships stored as the app stores them (docs/dev/02 §2.15, docs/dev/03 §relationship): reversed symmetric links, both-ended friendships, self links, which `seedHousehold` cannot write; ids sort duri < flurina < seraina.
 
 const DURI = { id: 'e2e-restore-duri', name: 'Duri Caduff' };
 const FLURINA = { id: 'e2e-restore-flurina', name: 'Flurina Caduff' };

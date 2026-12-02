@@ -2,18 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 
-/*
- * The rest of the UX review in #292 (docs/dev/05 §5.5, §5.7; docs/dev/02 §2.24): a stream row another
- * member wrote carries that member's small face on its subject's, the Photos card's menu is
- * named for the photo library, and an in-place value's pencil follows its last word. Written
- * after the owner tried it in the app (docs/dev/08 §8.4.1).
- *
- * The demo household has two members, the admin this suite signs in as and Nina Brunner, who
- * wrote a journal entry and logged a video call about Hans Brunner; every other spec writes as
- * the admin, so Nina's rows are stable. A household of one shows no badge at all — the suite
- * has only the demo household, so that side is `actor-badge.test.ts`. The pencil case seeds a
- * person of its own under this attempt's letters.
- */
+// Rest of the UX review in #292 (docs/dev/05 §5.5, §5.7; docs/dev/02 §2.24); Nina's rows are stable, the one-member side is `actor-badge.test.ts`'s, and the pencil case seeds its own person.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 /** A phone as the browser reports one: touch, and a coarse pointer. */

@@ -1,17 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openPerson, pickPerson, recordAction, releaseSelfClaim, signIn } from './app';
 
-/*
- * Saying which of these people you are (docs/dev/02 §2.1.3). Written after the screens were seen
- * in the running app (docs/dev/08 §8.4.1).
- *
- * The link lives in the profile and the whole suite shares one database, so every case takes
- * it back again — left standing, it would put Sandra in the middle of the map and in the
- * People list for every spec after this file.
- *
- * Sandra rather than Markus on purpose: Markus is the first person the demo household has, so
- * a map centred on him would pass whether or not anything here works.
- */
+// Saying which person you are (docs/dev/02 §2.1.3); every case takes the link back, and Sandra not Markus, since a map centred on the first person would pass anyway.
 
 const ME = 'Sandra Brunner-Keller';
 const ME_ID = 'demo-c-sandra';
@@ -94,8 +84,7 @@ test('leaves the other end of a new relationship empty, said or not', async ({ p
 	await page.getByRole('button', { name: 'Add relationship' }).click();
 	await expect(otherEndField(page)).toHaveValue('');
 
-	// Saying who you are changes the map and the badge, but never fills this field in: a name
-	// already sitting there is read as an answer rather than as an offer.
+	// Saying who you are never fills this field: a name already there reads as an answer, not an offer.
 	await sayIAm(page, ME);
 
 	await openPerson(page, /Bettina Roth/);
@@ -124,10 +113,7 @@ test('says it, and takes it back, from the person’s own page', async ({ page }
 	await expect(page.getByLabel('Which of these people is you')).toHaveValue('');
 });
 
-/*
- * The Settings picker holds an unsaved pick and follows what is stored once it changes — a
- * derivation now, not an effect copying the stored value over (review 2026-11 CO-03).
- */
+// The Settings picker holds an unsaved pick and follows what is stored, as a derivation rather than an effect (review 2026-11 CO-03).
 test('the Settings picker keeps what was saved across a reload, and clears it again', async ({
 	page
 }) => {

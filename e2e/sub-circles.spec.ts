@@ -3,16 +3,7 @@ import { appReady, signIn } from './app';
 import { seedHousehold } from './seed';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * Sub-circles shown, read-only (docs/dev/02 §2.4.2): the Circles page as families — a card per
- * top-level circle, its sub-circles as rows inside it — and on a circle's page the way up, the
- * siblings either side and the Sub-circles card. Written after the owner saw it in the running
- * app (docs/dev/08 §8.4.1).
- *
- * The demo's Schule Breitenrain with Klasse 5b and Klasse 3a is read as it is. What the demo has
- * no example of — a sub-circle whose period is over, one private to its creator — comes from a
- * family of the case's own, brought in through the archive restore.
- */
+// Sub-circles shown, read-only (docs/dev/02 §2.4.2): the demo's Schule Breitenrain as it is; an ended or private sub-circle comes from a family the case restores.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -29,10 +20,7 @@ function academyOf(school: string) {
 	};
 }
 
-/**
- * Brings in the academy with two open years, a year long over and a staff room private to its
- * creator. The restore is add-only by id, so each case seeds an academy of its own name.
- */
+/** Brings in the academy; the restore is add-only by id, so each case uses its own school name. */
 async function seedAcademy(page: Page, school: string): Promise<ReturnType<typeof academyOf>> {
 	const names = academyOf(school);
 	await seedHousehold(page, [], [], {}, [

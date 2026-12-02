@@ -1,16 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * The second half of review 2026-11's UX polish (UX-16, UX-19, UX-22, UX-25): the Tags page's
- * way to a first tag, an empty Share page, *Add person* off its own page, People's quiet dates
- * and a last name found while its Undo is still open. Written after the owner's hand test
- * (docs/dev/08 §8.4.1).
- *
- * The suite runs on the demo household, which has tags, so the empty Tags page itself is not
- * reachable here; what its button opens is. Every name carries this attempt's letters, so a
- * retry against the same database never finds an earlier attempt's person.
- */
+// Review 2026-11's UX polish, second half (UX-16, UX-19, UX-22, UX-25); the demo has tags, so only the empty Tags page's button target is reachable.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

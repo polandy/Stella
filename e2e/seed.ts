@@ -5,19 +5,7 @@ import { DOCUMENT_ENTRY } from '../src/lib/server/domain/archive/archive';
 import { tarEntry, tarTrailer } from '../src/lib/archive/tar';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from '../src/lib/server/domain/archive/document';
 
-/*
- * Seeding people and links through the archive restore (docs/dev/02 §2.15) instead of the forms.
- *
- * A family entered through the UI costs a page load and a form post per person and per link —
- * a spec that needs nine people and eight links spent twenty seconds getting to its first
- * assertion. The restore writes the same rows in one request, through a real endpoint the suite
- * covers on its own in `import-archive.spec.ts`; the forms stay covered where they are the
- * subject. Use it for the *setting* of a case, never for the step under test.
- *
- * The tar is built with the app's own writer (`src/lib/archive/tar.ts`, alias-free for that
- * reason), and the document is JSON — every JSON document is a YAML document, so the server
- * reads it as it reads an export.
- */
+// Seeds people and links through the archive restore (docs/dev/02 §2.15), one request instead of a form post each; for a case's setting, never the step under test. The tar uses the app's writer and JSON is YAML.
 
 /** The built-in relationship types the seed can write, by their stable id. */
 export const LINK = {
@@ -36,10 +24,7 @@ for (const id of Object.values(LINK)) {
 	}
 }
 
-/**
- * A symmetric type of the household's own, for a case whose setting is a type the forms cannot
- * make — one an older import created under the id it chose, say.
- */
+/** A symmetric household type the forms cannot make, such as one an older import created under its own id. */
 export interface SeedType {
 	id: string;
 	key: string;
@@ -55,7 +40,6 @@ export interface SeedLink {
 	type: (typeof LINK)[keyof typeof LINK] | SeedType['id'];
 }
 
-/** A circle and who holds which role in it, people by full name as `people` spells them. */
 /** A gift idea and its when, as `gift` stores it (docs/dev/03 §gift); `createdAt` in ISO. */
 export interface SeedGift {
 	title: string;
@@ -104,10 +88,7 @@ export const circleIdOf = (name: string) => idOf(`circle ${name}`);
 /** The `restore` action of the archive screen; a plain form post, answered with the report. */
 const RESTORE_ACTION = '/settings/import/archive?/restore';
 
-/**
- * Writes `people` (full names, first and last) and the `links` between them into the household
- * and waits for the restore report to say every person was added.
- */
+/** Writes `people` (full names) and their `links`, and waits for the restore report to say every person was added. */
 export async function seedHousehold(
 	page: Page,
 	people: readonly string[],
@@ -210,8 +191,7 @@ export async function seedHousehold(
 	const archive = Buffer.concat([tarEntry(DOCUMENT_ENTRY, text, 0), tarTrailer()]);
 
 	const response = await page.request.post(RESTORE_ACTION, {
-		// SvelteKit refuses a form post whose origin it does not recognise; the browser would
-		// send this header itself.
+		// SvelteKit refuses a form post from an unknown origin; a browser would send this itself.
 		headers: { origin: appOrigin() },
 		multipart: {
 			archive: {
@@ -222,11 +202,9 @@ export async function seedHousehold(
 		}
 	});
 	expect(response.status()).toBe(200);
-	// A refused archive answers 200 too, with an error where the report would be — so the
-	// report's own counts are the signal, not the status.
+	// A refused archive answers 200 too, so the report's counts are the signal.
 	const report = restoreReportFrom(await response.text());
-	// A count the report leaves out is a zero: a household of people with no links between them
-	// is a perfectly good setting, and `toBe(0)` against a missing count would fail on it.
+	// A count the report leaves out is a zero.
 	expect(report.added.contact ?? 0).toBe(people.length);
 	expect(report.added.relationship ?? 0).toBe(links.length);
 	expect(report.added.circle ?? 0).toBe(circles.length);
@@ -252,11 +230,7 @@ interface RestoreCounts {
 	};
 }
 
-/**
- * Playwright's request context asks for JSON, so the form action answers with its result the
- * way SvelteKit hands it to `use:enhance`: `data` is a devalue-flattened array, where every
- * object holds indexes into the array instead of values.
- */
+/** Playwright asks for JSON, so the action answers as for `use:enhance`: `data` is a devalue-flattened array of indexes. */
 function restoreReportFrom(body: string): RestoreCounts {
 	const result = JSON.parse(body) as { type: string; data?: string };
 	expect(result.type).toBe('success');

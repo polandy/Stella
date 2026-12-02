@@ -2,13 +2,7 @@ import { expect, test, type Browser, type Locator, type Page } from '@playwright
 import { addPerson, appReady, showPrivate, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * Removing a note (docs/dev/02 §2.5, §2.11, §2.23, docs/dev/03 §3.7): its author always, an admin on a
- * shared one, never on a private one; held for the undo window; an admin's removal of someone
- * else's note is told in What's new, an author's own is not. Written after the flow was
- * verified in the running app (docs/dev/08 §8.4.1). The person is the spec's own, so no other
- * case's notes or notices move.
- */
+// Removing a note (docs/dev/02 §2.5, §2.11, §2.23, docs/dev/03 §3.7): author always, admin only on a shared one; held for undo; an admin's removal is told in What's new. The person is the spec's own.
 
 const FIRST = 'Quirin';
 const LAST = 'Notizbaum';
