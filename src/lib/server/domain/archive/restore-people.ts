@@ -2,12 +2,6 @@ import { isImmichId } from '../immich/gateway';
 import type { RestoreContext } from './restore-context';
 import { bool, ms, record, records, str, visibilityOf, type Row } from './restore-fields';
 
-/*
- * The people an archive brings (docs/dev/02 §2.15), and which Immich person each of them is or was
- * said not to be (docs/dev/02 §2.24.5). Everything else hangs off the ids collected here: a record
- * pointing at a person outside `knownPeople` is a person this archive did not bring along.
- */
-
 export interface PeopleRows {
 	contacts: Row[];
 	immichLinks: Row[];
@@ -58,8 +52,7 @@ export function planPeople(people: readonly Row[], ctx: RestoreContext): PeopleR
 		});
 	}
 
-	// Which Immich person each of them is. The id travels into Immich's URL paths, so one that
-	// is not an Immich id is refused rather than restored.
+	// The id travels into Immich's URL paths, so one that is not an Immich id is refused.
 	const immichLinks: Row[] = [];
 	for (const person of people) {
 		const contactId = str(person, 'id');

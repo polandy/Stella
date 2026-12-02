@@ -2,15 +2,9 @@ import type { RestoreContext } from './restore-context';
 import { ids, ms, records, str, visibilityOf, type Row } from './restore-fields';
 import type { PhotoPlan } from './restore-photos';
 
-/*
- * What gathers people together in an archive (docs/dev/02 §2.15): the tags on them, the circles
- * they belong to and the homes they share. Each only keeps the people the archive brought.
- */
+// Tags, circles and homes, each keeping only the people the archive brought (docs/dev/02 §2.15).
 
-/**
- * A tag is unique by name within a household, so one the household already has is reused and
- * the archive's id is re-pointed at it — otherwise every link would hit that constraint.
- */
+/** Tags are unique by name, so an existing one is reused and the archive's id re-pointed at it. */
 export function planTags(
 	document: Row,
 	people: readonly Row[],
@@ -125,10 +119,7 @@ export function planCircles(
 	return { circles, memberships };
 }
 
-/**
- * A home is only ever reached through who lives there (docs/dev/03 §3.3): one with nobody of this
- * archive in it would be an address nobody could see or remove, so it is left out.
- */
+/** A home with nobody of this archive in it could never be seen or removed, so it is left out (docs/dev/03 §3.3). */
 export function planHomes(
 	document: Row,
 	knownPeople: ReadonlySet<string>,

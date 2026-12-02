@@ -2,16 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import { serialiseDocument, type HouseholdSnapshot } from './archive';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION, buildArchiveDocument } from './document';
 
-/*
- * The export document (docs/dev/02 §2.15): the household arranged around its people, so another
- * program can read it. The case this file exists for is the last one — two people with the
- * same name — because a document that joins on names silently merges them.
- */
-
 const NOW = Date.UTC(2026, 8, 7, 9, 30);
 const IMMICH_ASSET = '11111111-1111-4111-8111-111111111111';
 
-/** A household with one of everything, wired together the way the database wires it. */
 function fullHousehold(): HouseholdSnapshot {
 	return {
 		householdName: 'Familie Brunner',
@@ -215,8 +208,7 @@ describe('the document header', () => {
 	});
 
 	it('counts every table, including the empty ones', () => {
-		// An empty table is not a missing one: a reader must be able to tell "no tags" from
-		// "this export did not cover tags".
+		// An empty table is not a missing one: "no tags" must read differently from "tags not covered".
 		const counts = buildArchiveDocument(
 			{ householdName: 'H', tables: { contact: [{ id: 'c' }], tag: [] }, mediaPaths: [] },
 			NOW
@@ -402,11 +394,7 @@ describe('the household around them', () => {
 });
 
 describe('what a restore would otherwise lose', () => {
-	/*
-	 * Every column that carries meaning is in the document, because whatever is missing here
-	 * is gone for good the day the archive is read back. The `updated_at` bookkeeping columns
-	 * are the deliberate exception (docs/dev/02 §2.15).
-	 */
+	// Every meaningful column must be in the document; `updated_at` is the deliberate exception (docs/dev/02 §2.15).
 	const filled: HouseholdSnapshot = {
 		householdName: 'H',
 		tables: {
@@ -597,10 +585,7 @@ describe('what a restore would otherwise lose', () => {
 });
 
 describe('two people with the same name', () => {
-	/*
-	 * The reason the id is the key. Both are "Peter Keller"; one has the phone number and the
-	 * relationship, the other has neither. A document that joined on names would fuse them.
-	 */
+	// Both are "Peter Keller": a document that joined on names would fuse them.
 	const twoPeters: HouseholdSnapshot = {
 		householdName: 'H',
 		tables: {

@@ -21,11 +21,7 @@ export function giverOfRestored(
 	};
 }
 
-/**
- * The givers beside a restored gift's first (§2.25.12), in the order they were named: people the
- * archive brought along, each once, never the gift's own person nor its first giver; a deleted
- * giver by the name they left. A gift received names nobody.
- */
+/** The givers beside a restored gift's first (§2.25.12): known people, each once, never its own person nor first giver; none for a received gift. */
 export function coGiversOfRestored(
 	row: Row,
 	state: GiftState,

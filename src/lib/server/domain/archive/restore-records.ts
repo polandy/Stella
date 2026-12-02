@@ -12,11 +12,7 @@ import { planRowsOf } from './restore-plans';
 import { subjectKeyOf } from '../journal/subjects';
 import { isImmichId } from '../immich/gateway';
 
-/*
- * What each restored person carries (docs/dev/02 §2.15): contact fields, dates, notes, journal
- * entries, touchpoints, gifts, to-dos, outing ideas and photos. A record without the one thing that makes it
- * one — a note without text, a gift without its name — is left out and named in the report.
- */
+// A record without what makes it one (a note's text, a gift's name) is left out and named in the report (docs/dev/02 §2.15).
 
 export interface PersonRecordRows {
 	contactFields: Row[];

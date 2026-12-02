@@ -5,13 +5,6 @@ import { serialiseDocument, type HouseholdSnapshot } from './archive';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION, buildArchiveDocument } from './document';
 import { planRestore, type RestorePlan, type RestoreTarget } from './restore';
 
-/*
- * Reading back what the household has already answered (docs/dev/02 §2.15): the export writes it
- * (`document-answers.test.ts`), and this is the other half — each list turned back into the
- * rows its table holds, so a restore asks nothing again and applies no resend twice. A row the
- * file cannot vouch for is left out and named, like everywhere else in a restore.
- */
-
 const NOW = Date.UTC(2026, 9, 1, 8, 0);
 const EXPORTED = Date.UTC(2026, 8, 7, 9, 30);
 const clock: Clock = { now: () => NOW };

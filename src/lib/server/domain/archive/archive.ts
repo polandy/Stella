@@ -3,31 +3,14 @@ import type { IdGenerator } from '../../id';
 import { activityRecord, type ActivityOf } from '../activity/activity';
 import { buildArchiveDocument, type ArchiveDocument } from './document';
 
-/*
- * Exporting the household as one archive (docs/dev/02 §2.15).
- *
- * The archive is a tar of one text file — `household.yaml`, the whole household arranged around
- * its people (`document.ts`) — and the image files beside it under `media/`. Readable with
- * nothing but `tar` and a text editor, and loadable by any program that speaks YAML: an export
- * only this app can open is not data portability.
- *
- * It carries **everything**, private records included, each with the `visibility` it was
- * written with — a restore that loses a member's private journal is not a restore. That is why
- * exporting is admin-only and why it writes itself into the activity log: the household sees
- * that it happened (docs/dev/04 §4.9).
- */
+// Carries everything, private records included, so exporting is admin-only and logged (docs/dev/04 §4.9).
 
 /** The one text file in the archive; everything else beside it is an image. */
 export const DOCUMENT_ENTRY = 'household.yaml';
 
-/** Two spaces per level, the way YAML is usually read. */
 const YAML_INDENT = 2;
 
-/**
- * The document as the text file the archive carries. Indented block style, not the flow style
- * `Bun.YAML.stringify` writes by default — a 23 KB single line is valid YAML and useless to the
- * person this file is for.
- */
+/** Block style, not `Bun.YAML.stringify`'s default flow style: a 23 KB single line is valid YAML but unreadable. */
 export function serialiseDocument(document: ArchiveDocument): string {
 	return Bun.YAML.stringify(document, null, YAML_INDENT);
 }
@@ -54,11 +37,7 @@ export interface HouseholdSnapshot {
 	mediaPaths: string[];
 }
 
-/**
- * Whether a media key stays inside the media directory. Keys travel in both directions — out
- * of the database into the archive, and back out of a file somebody uploaded — so anything
- * absolute, empty, or climbing with `..` is rejected rather than sanitised.
- */
+/** Whether a media key stays inside the media directory; keys travel both ways, so unsafe ones are rejected, never sanitised. */
 export function isSafeMediaPath(path: string): boolean {
 	return (
 		path.length > 0 &&
@@ -92,7 +71,6 @@ export function archiveFileName(householdName: string, exportedAt: number): stri
 }
 
 export interface ArchiveRepository {
-	/** Every row the household owns, from every table the export covers. */
 	readHousehold(householdId: string): Promise<HouseholdSnapshot>;
 	/** Records that an export happened, so the household can see it in the stream. */
 	recordExport(entry: ActivityOf<'archive.exported'>): Promise<void>;
@@ -114,10 +92,7 @@ export interface ExportedArchive {
 	exportedAt: number;
 }
 
-/**
- * Read the household and describe the archive to be written. The caller streams the bytes —
- * this decides what goes in, names the file, and leaves the trail.
- */
+/** Reads the household and describes the archive; the caller streams the bytes. */
 export async function exportHousehold(
 	deps: ArchiveDeps,
 	actor: { userId: string; householdId: string }
@@ -147,11 +122,7 @@ export async function exportHousehold(
 export type ArchivePlanEntry =
 	{ name: typeof DOCUMENT_ENTRY; kind: 'document' } | { name: string; kind: 'media'; path: string };
 
-/**
- * Name every entry before a byte is written. The names come from the database, so one that the
- * archive cannot carry has to fail *here* — once the response is on its way the household would
- * get a truncated file that still looks like a backup.
- */
+/** Names every entry before a byte is written: once the response is on its way, a failure leaves a truncated file that looks like a backup. */
 export function planArchive(mediaPaths: readonly string[]): ArchivePlanEntry[] {
 	return [
 		{ name: DOCUMENT_ENTRY, kind: 'document' },
@@ -171,11 +142,7 @@ export interface ArchiveSource {
 	onMissing(path: string): void;
 }
 
-/**
- * The archive's entries in order, read one at a time so a real photo library is never in memory
- * at once. An image the database names but the disk has lost is skipped and reported: one
- * missing file must not cost the household the other two thousand.
- */
+/** The entries in order, read one at a time; an image missing on disk is skipped and reported, not fatal. */
 export async function* archiveEntries(
 	plan: readonly ArchivePlanEntry[],
 	source: ArchiveSource

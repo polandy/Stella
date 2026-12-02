@@ -1,21 +1,6 @@
 import type { HouseholdSnapshot, TableRows } from './archive';
 
-/*
- * The export document (docs/dev/02 §2.15): everything the household owns, arranged around the
- * people it is about rather than around Stella's tables — so another program, or a person with
- * a text editor in ten years, can read it without knowing this schema.
- *
- * Two people can share a first and last name, so **the id is the key**: every person carries
- * theirs, and every relationship, mention, participation and membership names people by that id
- * and never by their name.
- *
- * Every column that carries meaning is in here, because whatever this file drops is lost the
- * day the archive is read back. The exceptions are deliberate: `updated_at` (bookkeeping, set
- * afresh on import) and the household's and members' own settings, which belong to the
- * installation the archive lands in rather than to the archive.
- *
- * Pure: rows in, a plain object out. The caller turns it into YAML.
- */
+// Keyed by id, never by name, since two people can share one; omits only `updated_at` and the household's and members' settings (docs/dev/02 §2.15).
 
 /** Stamped into the document so a reader can refuse a file that is not one of ours. */
 export const ARCHIVE_FORMAT = 'stella-archive';
@@ -98,10 +83,6 @@ export interface ArchiveDocument {
 	people: Record<string, unknown>[];
 	relationships: Record<string, unknown>[];
 	activity: Record<string, unknown>[];
-	/*
-	 * What the household has already answered. Nobody reads these as records, but each one a
-	 * restore lost is a question asked again — or, for a command, a phone's resend applied twice.
-	 */
 	/** The Immich faces ignored under *New from Immich* (docs/dev/02 §2.24.7). */
 	immich_names_ignored: Record<string, unknown>[];
 	/** Which card of another address book is whom, and which were skipped (docs/dev/02 §2.16). */

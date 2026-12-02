@@ -13,12 +13,6 @@ import {
 	type HouseholdSnapshot
 } from './archive';
 
-/*
- * Describing the export archive (docs/dev/02 §2.15). Pure orchestration with a fake repository:
- * what goes in the manifest, what the file is called, which media paths the archive refuses to
- * carry, and that an export leaves a trail the household can see.
- */
-
 const NOW = Date.UTC(2026, 8, 7, 9, 30); // 2026-09-07
 const clock: Clock = { now: () => NOW };
 const ids: IdGenerator = { next: () => 'activity-1' };
@@ -134,8 +128,7 @@ describe('planArchive', () => {
 	});
 
 	it('refuses a path it cannot carry before anything is written', () => {
-		// The planning happens before the response is sent, so this throw becomes an error the
-		// household sees — rather than a truncated file that still looks like a backup.
+		// Planned before the response is sent, so this is an error rather than a truncated file that looks like a backup.
 		expect(() => planArchive(['ok.jpg', '../../etc/passwd'])).toThrow(UnsafeMediaPathError);
 	});
 });
@@ -143,7 +136,6 @@ describe('planArchive', () => {
 describe('archiveEntries', () => {
 	const utf8 = new TextEncoder();
 
-	/** A media store with the files it was given, and nothing else. */
 	function store(files: Record<string, string>) {
 		const missing: string[] = [];
 		return {
@@ -177,12 +169,10 @@ describe('archiveEntries', () => {
 	});
 
 	it('skips an image the database knows about and the disk has lost, and says which', async () => {
-		// One missing file must not cost the household the other two thousand — but it must not
-		// vanish silently either, or nobody ever chases it.
+		// One missing file must not cost the household the others, nor vanish silently.
 		const s = store({ 'a.jpg': 'AAA', 'b.jpg': 'BBB' });
 		const written = await collect(planArchive(['a.jpg', 'gone.jpg', 'b.jpg']), s.source);
 
-		// The image after the gap is still written — the loop carries on rather than stopping.
 		expect(written.map((e) => e.name)).toEqual(['household.yaml', 'media/a.jpg', 'media/b.jpg']);
 		expect(s.missing).toEqual(['gone.jpg']);
 	});
