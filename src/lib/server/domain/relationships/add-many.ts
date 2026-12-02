@@ -98,7 +98,7 @@ export class RelationshipsRefusedError extends TranslatableError {
 	}
 }
 
-/** `addRelationships` as a command answers (`relationship.addMany`): a refusal is handed back, naming every refused person, so a batch kept on a phone is never retried for ever. */
+/** `addRelationships` as a command answers (`relationship.addMany`): the stored ids, or a refusal handed back naming every refused person, so a batch kept on a phone is never retried for ever. */
 export async function addRelationshipsOrRefuse(
 	deps: AddRelationshipsDeps,
 	author: { userId: string; householdId: string },

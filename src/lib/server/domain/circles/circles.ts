@@ -147,7 +147,7 @@ export interface CircleRepository {
 		parentId: string | null,
 		updatedAt: number
 	): Promise<boolean>;
-	/** What deleting would take, if `remover` may (`circleDeletableBy`); counts what they cannot see too. */
+	/** What deleting would take, if `remover` may (`circleDeletableBy`), else null; counts what they cannot see too. */
 	readDeletion(remover: Remover, circleId: string): Promise<CircleDeletionFacts | null>;
 	/** Deletes the circle in one transaction if `remover` may, logging `audit`; answers the photo files to unlink after commit, or null. */
 	deleteDeletable(

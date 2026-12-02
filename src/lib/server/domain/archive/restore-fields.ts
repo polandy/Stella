@@ -1,4 +1,4 @@
-// The document is user-supplied: each reader turns a value of the wrong shape into null.
+// The document is user-supplied: each reader turns a value of the wrong shape into null, and the caller decides whether a row without it is still worth restoring.
 
 export type Row = Record<string, unknown>;
 

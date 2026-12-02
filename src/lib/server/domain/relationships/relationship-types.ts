@@ -152,7 +152,7 @@ export interface RelationshipTypeRepository {
 	deleteTypeVisibleTo(viewer: Viewer, typeId: string): Promise<boolean>;
 	/** How many relationships the viewer may see are stored under this type. */
 	countRelationshipsOfType(viewer: Viewer, typeId: string): Promise<number>;
-	/** Moves every link of custom type `fromId` onto `intoId` and deletes it, atomically; a pair already linked by `intoId` keeps that link. */
+	/** Moves every link of custom type `fromId` onto `intoId` and deletes it, atomically (a pair already linked by `intoId` keeps that link); false when `fromId` is not a custom type of the viewer's household. */
 	mergeTypeInto(viewer: Viewer, fromId: string, intoId: string): Promise<boolean>;
 }
 

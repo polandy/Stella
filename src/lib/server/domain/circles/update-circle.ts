@@ -22,7 +22,7 @@ export interface UpdateCircleInput extends CircleDetailsInput {
 	parentId?: string | null;
 }
 
-/** Checks everything before writing; an unseen or deleted circle answers `CircleGoneError`. Answers the move when a parent was sent, else null. */
+/** Checks everything before writing; an unseen or deleted circle answers `CircleGoneError`. Answers the move when a parent was sent (from === to: it stayed), else null. */
 export async function updateCircle(
 	deps: UpdateCircleDeps,
 	viewer: Viewer,

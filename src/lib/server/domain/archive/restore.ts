@@ -22,7 +22,7 @@ export class ArchiveFormatError extends TranslatableError {
 	}
 }
 
-/** An archive id this server holds for another household; restoring it would hang records off that household's rows. */
+/** An archive id this server holds for another household; restoring it would hang records off that household's rows, so the import stops. */
 export class ForeignHouseholdError extends TranslatableError {
 	constructor(table: string, id: string) {
 		super(phrase('archive.error.foreignHousehold', { table, id }), 'ForeignHouseholdError');

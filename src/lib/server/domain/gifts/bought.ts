@@ -59,7 +59,7 @@ export async function markGiftBought(
 export const giftPlaces = (deps: Pick<GiftDeps, 'gifts'>, viewer: Viewer): Promise<string[]> =>
 	deps.gifts.listStoredPlacesVisibleTo(viewer);
 
-/** Bought gifts per person, by title; only those the household hands over itself (D17), never someone else's. */
+/** The bought gifts the viewer may see per person, by title, a person with none left out; only those the household hands over itself (D17), never someone else's. */
 export async function readyGifts(
 	deps: Pick<GiftDeps, 'gifts' | 'ownPeople'>,
 	viewer: Viewer,
