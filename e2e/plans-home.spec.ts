@@ -4,14 +4,7 @@ import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * The outing ideas on Home (docs/dev/02 §2.27.7): the next three dated ones sorted in among the
- * dates of *Coming up*, a booked one and the undated count on the person's date line, a passed one
- * asking *Done? Still on?* and each of its answers, a private idea the other member never sees,
- * and a phone's folded line that never names one. The page's clock is the test's; days come from
- * the server's today. The suite shares one database, so every person is the run's own, and the
- * ideas are the soonest there are.
- */
+// Outing ideas on Home (docs/dev/02 §2.27.7); the page clock is the test's, days the server's, every person the run's own and their ideas the soonest.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -104,8 +97,7 @@ test('the dated ideas join Coming up, and a passed one asks until answered', asy
 	// Then by day: this month's idea, Mia's birthday, tomorrow's concert, the cinema in three days.
 	const birthday = order.findIndex((item) => item.includes(name) && item.includes('turns 7'));
 	expect(at(titles.walk)).toBeLessThan(at(titles.secret));
-	// The month's idea sits on its first day: on the 1st it shares Mia's birthday, and a date
-	// goes before an idea on the same day.
+	// On the 1st the month's idea shares Mia's birthday, and a date goes first.
 	if (today.endsWith('-01')) expect(birthday).toBeLessThan(at(titles.secret));
 	else expect(at(titles.secret)).toBeLessThan(birthday);
 	expect(at(titles.walk)).toBeLessThan(birthday);

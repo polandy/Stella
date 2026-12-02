@@ -4,13 +4,7 @@ import { appReady, signIn } from './app';
 import { stateOf } from './graph-canvas';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * A private person across members (docs/dev/02 §2.10): the member who made them sees them; the
- * household's other member, Nina, finds no trace in People, search, the map, the stream or a
- * shared relative's relationships. Every case reads the same page as the author first, so a
- * missing trace is a hidden one, not an unrendered one.
- * The shared → private warning is not covered: nothing in the app turns a contact private yet.
- */
+// A private person is invisible to the other member (docs/dev/02 §2.10); the author reads each page first so absence means hidden. Shared → private is not covered: nothing makes a contact private yet.
 
 /** Letters no other attempt shares: a seed is add-only by id, so each test seeds its own pair. */
 function runLetters(): string {

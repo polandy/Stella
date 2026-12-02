@@ -1,14 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, appReady, pickPerson, signIn } from './app';
 
-/*
- * A person with a photo wears it wherever they are listed to be found or picked (docs/dev/05
- * §5.10, docs/dev/02 §2.9): the person pickers, the @-lists and the search results. Written after
- * the maintainer verified it in the app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so the person is new and uniquely named, and each case
- * expects exactly the thumbnail their own page shows — not merely some photo.
- */
+// A person's photo wherever they are picked or found (docs/dev/05 §5.10, docs/dev/02 §2.9), exactly the thumbnail of their own page.
 
 /** Letters only, so the name stays one searchable, mentionable word. */
 function runLetters(): string {
@@ -109,8 +102,7 @@ test('shows the photo in the search results', async ({ page }) => {
 	const { name, id, src } = await personWithAPhoto(page);
 	await page.goto(`/search?q=${encodeURIComponent(name.split(' ')[1])}`);
 
-	// Only the page's own result list: ⌘K lists the same person with the same photo, and
-	// whether its rows are rendered yet is a race that must not decide this case.
+	// Only the page's results: whether ⌘K's rows have rendered is a race.
 	const results = page
 		.locator('section')
 		.filter({ has: page.getByRole('heading', { name: /^People \d+$/ }) });

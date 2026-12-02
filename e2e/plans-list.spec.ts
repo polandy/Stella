@@ -3,13 +3,7 @@ import { appReady, isoDaysAfter, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * The household's outing ideas beyond one person (docs/dev/02 §2.27.9–10): `/plans` and its
- * groups, *Ideas beyond three months*, ticking there, *All outings* and *Outing with …* in the palette,
- * full search, and a private idea the other member finds nowhere. The page's clock is the test's;
- * days come from the server's today. The suite shares one database, so every case reads only the
- * rows of its own person, named with letters no other attempt shares.
- */
+// Outing ideas beyond one person (docs/dev/02 §2.27.9–10); the page clock is the test's, days the server's, and each case reads only its own person's rows.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

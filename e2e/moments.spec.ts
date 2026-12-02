@@ -1,14 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady, mention, mentionNew, openPerson, signIn } from './app';
 
-/*
- * Moments capture and the household stream (docs/dev/02 §2.22). Written after the flow was
- * verified in the running app (docs/dev/08 §8.4.1). The suite runs against a fresh database
- * seeded with the demo dataset, signed in as the demo admin.
- *
- * People invented here (Zelda, Yorick, Quill, Ulric, Vesna) are deliberately absent from the
- * demo dataset, so the "Create …" path never collides with a seeded contact.
- */
+// Moments and the household stream (docs/dev/02 §2.22); its people are absent from the demo, so "Create …" never meets a seeded contact.
 
 const composerSave = (page: Page) => page.getByRole('button', { name: /^Save/ });
 

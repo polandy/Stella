@@ -5,18 +5,7 @@ import { ASK_REACHABILITY, REPORT_REACHABILITY } from '../src/lib/pwa/reachabili
 import { addPerson, signIn } from './app';
 import { linkCardFace, photoTab, unlinkFace, uploadPhotos } from './photo-card';
 
-/*
- * Reading and adding while Stella is out of reach, with the service worker running (docs/dev/02
- * §2.18). The only specs that let it run: they belong to the `pwa` project, which allows it,
- * while the rest of the suite blocks it (`playwright.config.ts`). Written after the flow was
- * verified on a phone (docs/dev/08 §8.4.1).
- *
- * Out of reach comes in two shapes. `context.setOffline` fails every request at once; a phone
- * in flight mode behind a VPN instead sends the request and never hears back, which is the
- * shape that hung the app on 0.0.19-rc.1 and that `neverAnswer` reproduces.
- *
- * Stillo Funkloch is invented here and in no seed; kept on the device, never sent.
- */
+// Offline with the service worker running (docs/dev/02 §2.18), only in the `pwa` project; `neverAnswer` is the flight-mode-behind-VPN hang of 0.0.19-rc.1, beside `setOffline`.
 
 /** Waits until the service worker controls the page, so its fetches go through the worker. */
 async function underWorker(page: Page): Promise<void> {
@@ -79,16 +68,10 @@ async function backOnline(page: Page, context: BrowserContext): Promise<void> {
 
 /** The phone's People tab — the sidebar link of the same name is hidden at this width. */
 const peopleTab = (page: Page) => page.locator('a[href="/contacts"]:visible').first();
-/**
- * The phone's Home tab. Not the breadcrumb's Home: the top bar slides away once a long list
- * has been scrolled (docs/dev/05 §5.4), while the tab bar stays; it comes last in the page.
- */
+/** The tab bar's Home: the top bar slides away after scrolling (docs/dev/05 §5.4). */
 const homeTab = (page: Page) => page.locator('a[href="/"]:visible').last();
 
-/**
- * Opens Lena Brunner's page the way a phone does: by tapping, never from the address bar, and
- * returns once the device keeps it.
- */
+/** By tapping, never the address bar, returning once the device keeps it. */
 async function tapToLena(page: Page): Promise<void> {
 	await peopleTab(page).click();
 	// Home links to Lena too: the tap is meant for the list, so the list has to be there.
@@ -98,8 +81,7 @@ async function tapToLena(page: Page): Promise<void> {
 		.first()
 		.click();
 	await expect(page.getByRole('heading', { name: 'Lena Brunner' })).toBeVisible();
-	// A tap fetches only the page's data, which the worker keeps after handing it over: the page
-	// shows a moment before it is readable offline, and the cache holding it is the signal.
+	// The worker keeps a tap's data after handing it over, so the cache is the signal.
 	const lena = new URL(page.url()).pathname;
 	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(true);
 }
@@ -147,8 +129,7 @@ test('opens a page offline that was only ever reached by tapping', async ({ page
 });
 
 test('finds a person from Home offline and opens them', async ({ page, context }) => {
-	// The search reads the people the shell already carries (docs/dev/02 §2.22.1); the page it
-	// opens comes from the worker's cache, which the tap to Lena has filled.
+	// The search reads the shell's people (docs/dev/02 §2.22.1); the page comes from the worker's cache.
 	await tapToLena(page);
 	await homeTab(page).click();
 	await context.setOffline(true);
@@ -175,8 +156,7 @@ test('answers from the device when requests are never answered, and keeps a new 
 		page.getByRole('status').filter({ hasText: 'Stillo Funkloch is kept on this device' })
 	).toBeVisible({ timeout: COMMAND_PATIENCE_MS + 5_000 });
 
-	// A page with a copy opens once the network has had its patience, not on its silence:
-	// without the limit, this tap waits forever and the test times out.
+	// A kept page opens once the network's patience runs out; without the limit the tap waits forever.
 	test.setTimeout(COMMAND_PATIENCE_MS + 4 * NETWORK_PATIENCE_MS + 10_000);
 	await tapToLena(page);
 });
@@ -188,8 +168,7 @@ test('keeps the page it had when the session has lapsed, not the way to sign in'
 	await tapToLena(page);
 	const lena = new URL(page.url()).pathname;
 
-	// Without a session Stella answers the page's data with a redirect, in a plain 200. Asked
-	// the way a tap asks, the page's own load included, so the worker would keep the answer.
+	// Without a session the data is a redirect in a plain 200, asked as a tap asks so the worker would keep it.
 	const session = await context.cookies();
 	await context.clearCookies();
 	const lapsed = await page.evaluate(
@@ -253,8 +232,7 @@ test('keeps From Immich greyed when an answer sent before going offline lands af
 	page,
 	context
 }) => {
-	// A request in flight when the network goes can still be answered a moment later. That
-	// answer is about before: it must not make Stella reachable again over the page's word.
+	// A late answer to an earlier request must not make Stella reachable again.
 	await page.locator('nav a[aria-label="Write a moment"]').click();
 	const sheet = page.getByTestId('compose-sheet');
 	await expect(sheet).toBeVisible();
@@ -298,8 +276,7 @@ test.describe('after signing out', () => {
 		await signIn(page);
 		await underWorker(page);
 
-		// Signing out empties the pages; the offline screen belongs to the shell and stays, as
-		// nothing keeps it again until the next build installs.
+		// The offline screen belongs to the shell and stays until the next build.
 		await expect.poll(() => isKept(page, '/settings')).toBe(true);
 		expect(await isKept(page, '/offline')).toBe(true);
 	});

@@ -1,19 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, factEditor, fillDate, profileRow, signIn } from './app';
 
-/*
- * The additions a person's page and their journal keep while Stella is out of reach, and what
- * saving through the outbox means while it is in reach (docs/dev/02 §2.18.1, §2.20;
- * docs/dev/04 ADR-076). The maintainer chose to verify these in the
- * released app rather than a preview, and asked for the e2e to go ahead (docs/dev/08 §8.4.1).
- *
- * As in `offline-person.spec.ts`, service workers are blocked, so the page does not know it is
- * offline: `context.setOffline` makes the save fail on the way, and the form keeps it instead.
- *
- * Every case works on a person of its own, invented here and in no seed: a journal entry is
- * one per person, author and day, and a gallery shared with another case would count its
- * photos too.
- */
+// A person's additions kept while Stella is out of reach (docs/dev/02 §2.18.1, §2.20; docs/dev/04 ADR-076); service workers are blocked, so `setOffline` fails the save, and each case has its own person.
 
 /** Stella's answer to the next sending of the outbox (see `offline-capture.spec.ts`). */
 const nextSending = (page: Page) =>

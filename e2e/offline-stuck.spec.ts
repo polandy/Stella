@@ -2,15 +2,7 @@ import { expect, test, type BrowserContext, type Page, type Route } from '@playw
 import { FAILURE_SPACING_MS, STUCK_AFTER_FAILURES } from '../src/lib/pwa/outbox-failures';
 import { mention, signIn } from './app';
 
-/*
- * A kept moment Stella keeps failing on gets stuck (docs/dev/02 §2.18.2, the arrival table's
- * "something on Stella's side failed" row). Written before the hand test on the owner's call.
- *
- * The failure is staged: the route answers `failed` for any batch carrying the doomed moment and
- * lets every other batch through. The save is the first failed round; later ones are started by
- * going offline and back (the `online` event; a routed request is answered even offline), and the
- * page clock jumps a spacing between them, so each failure counts.
- */
+// A kept moment that keeps failing gets stuck (docs/dev/02 §2.18.2); the route fails only its batch, and the page clock jumps a spacing between rounds.
 
 const DOOMED = 'the save Stella keeps failing on';
 const kept = (page: Page) => page.getByTestId('outbox').locator('article');
@@ -30,11 +22,7 @@ async function failDoomed(route: Route): Promise<void> {
 	});
 }
 
-/**
- * `rounds` more failed rounds, a spacing apart, each started by going offline and back. A round
- * may send more than once (the `online` event and the reachability check both ask); those
- * resends fall in the same spacing and count once.
- */
+/** A round may send twice (`online` and the reachability check); resends fall in one spacing and count once. */
 async function failRounds(page: Page, context: BrowserContext, rounds: number): Promise<void> {
 	let now = await page.evaluate(() => Date.now());
 	for (let round = 1; round <= rounds; round++) {

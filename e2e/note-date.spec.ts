@@ -1,11 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, signIn } from './app';
 
-/*
- * When a note was written (docs/dev/02 §2.5, docs/dev/05 §5.5): a relative word next to the title/author
- * chain, and the exact day behind it on tap — a small bubble, dismissed like a menu. Written
- * after the flow was verified in the running app (docs/dev/08 §8.4.1).
- */
+// When a note was written (docs/dev/02 §2.5, docs/dev/05 §5.5): a relative word, the exact day in a bubble on tap.
 
 function runLetters(): string {
 	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
@@ -41,9 +37,7 @@ test('a note names when it was written, and the exact day on tap', async ({ page
 	await addPerson(page, 'Edwina', `Prell${runLetters()}`);
 	const before = exactDay();
 	await writeNote(page, text);
-	// A run that steps over midnight around the write has two honest answers — the note dated
-	// the day before and called *yesterday*, or the day after and called *today* — and accepts
-	// either; on any other run both collapse into today (docs/dev/08 §8.4.2).
+	// A run past midnight has two honest answers; otherwise both are today (docs/dev/08 §8.4.2).
 	const days = [...new Set([before, exactDay()])];
 	const words = days.length === 1 ? ['today'] : ['today', 'yesterday'];
 
@@ -64,8 +58,7 @@ test('a note names when it was written, and the exact day on tap', async ({ page
 	await expect(bubble).toHaveCount(0);
 	await expect(dateBtn).toBeFocused();
 
-	// A tap elsewhere on the page closes it too, without following any link — the note's own
-	// body text, well clear of the bubble's near-miss tolerance around the date button.
+	// A tap on the note's body, clear of the date button's near-miss tolerance, closes it without following a link.
 	await dateBtn.click();
 	await expect(bubble).toBeVisible();
 	await note(page, text).locator('.note-body').click();

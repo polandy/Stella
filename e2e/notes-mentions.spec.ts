@@ -1,30 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady, openPerson, signIn } from './app';
 
-/*
- * Naming a person inside a note (docs/dev/02 §2.5, §2.20.1). Written after the flow was verified
- * in the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one demo database and runs serially, so this file puts back what it
- * changes: the note it writes lives on Heidi Lehmann, whom no other case reads, and the
- * person it renames is Kurt Lehmann, whom no other case names at all.
- *
- * The body is deliberately written with words the Brunners never use, so a search hit can
- * only be this note.
- */
+// Naming a person in a note (docs/dev/02 §2.5, §2.20.1); the note lives on Heidi Lehmann and Kurt Lehmann is renamed, both unread by other cases.
 
-// The note written by the first case is what the rest read, so a failure early on must stop
-// the file rather than report four more failures about a note that was never written.
+// The first case's note is what the rest read, so an early failure stops the file.
 test.describe.configure({ mode: 'serial' });
 
 const SUBJECT = /Heidi Lehmann/;
 const MENTIONED = 'Kurt Lehmann';
-/*
- * Searched for instead of his first name: the demo seed builds contact ids out of first
- * names, and an id survives the token strip as a word. Searching "Kurt" would therefore pass
- * against a raw-body index too — green for the wrong reason. His surname is in the index only
- * because the mention put it there.
- */
+// The surname, as demo ids are built from first names and "Kurt" would pass against a raw-body index too.
 const MENTIONED_SURNAME = 'Lehmann';
 const RENAMED = 'Kurt Bosshard';
 const MARKER = 'Briefkasten';
@@ -62,11 +46,7 @@ async function rename(page: Page, from: string, to: string): Promise<void> {
 	await expect(page.getByRole('heading', { name: to })).toBeVisible();
 }
 
-/*
- * The one search result that can only be this note. Counting a filtered locator rather than
- * looking inside the Notes section on purpose: the seeded notes mention the neighbours by
- * name, so a section that merely *has* results says nothing about whether ours is among them.
- */
+// Counted by filter, as the seeded notes name the neighbours too.
 function hitForOurNote(page: Page) {
 	return page.getByRole('link').filter({ hasText: MARKER });
 }
@@ -99,8 +79,7 @@ test('does not index the mention token as the word “contact”', async ({ page
 	await page.goto('/search?q=contact');
 	await expect(hitForOurNote(page)).toHaveCount(0);
 
-	// Positive control: the rest of that same body is indexed, so the empty result above is
-	// the token being stripped and not the search being broken.
+	// The positive control: the rest of the body is indexed, so the empty result is the token stripped.
 	await page.goto(`/search?q=${encodeURIComponent(MARKER)}`);
 	await expect(hitForOurNote(page)).toHaveCount(1);
 });

@@ -1,15 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 
-/*
- * Namesakes in the @-picker and when someone is named for the first time (docs/dev/02 §2.2.3,
- * §2.20.1, §2.22.1). Written after the maintainer checked the flows in the running app
- * (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every case makes its own people under a name no other
- * attempt shares: two people called the same, told apart only by their description, and a
- * person with a full name to write notes and journal entries on.
- */
+// Namesakes in the @-picker and on first naming (docs/dev/02 §2.2.3, §2.20.1, §2.22.1); each case makes its own people.
 
 /** Six letters no other attempt shares, so a name made from them is this attempt's alone. */
 function runLetters(): string {
@@ -207,9 +199,7 @@ test('creates another namesake from a moment, only with something to know them b
 	await page.getByLabel('What happened?').pressSequentially('at the Gurten');
 	await page.getByRole('button', { name: /^Save/ }).click();
 
-	// The moment's name links to the journal of the person it was written about — the one just
-	// created. Their description is on their own page, so go there once the journal has opened;
-	// asserting before that would read the stream still on screen, which shows it too.
+	// Asserted on the person's page, as the stream still on screen shows the description too.
 	const moment = page.locator('article').filter({ hasText: 'at the Gurten' });
 	await moment.getByRole('link', { name, exact: true }).first().click();
 	await expect(page).toHaveURL(/\/contacts\/[^/]+\/journal$/);

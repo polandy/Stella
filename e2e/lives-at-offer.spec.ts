@@ -2,12 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, pickPerson, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 
-/*
- * *Lives at …* (docs/dev/02 §2.4.1): a child or partner created in the relationship picker is
- * offered the address of the person whose page it is, ticked, and moves into that home on *Add*.
- * Written after the owner tried it in the running app (docs/dev/08 §8.4.1). Each case brings its
- * own family, whom no other spec names, and names its new people only here.
- */
+// *Lives at …* for a child or partner made in the picker (docs/dev/02 §2.4.1); each case has its own family.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

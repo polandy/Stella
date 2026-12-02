@@ -2,16 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, editPeople, fromPeopleMenu, signIn, unfoldPeople } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * The person page's compact People card and its jump bar (docs/dev/05 §5.5, docs/dev/02 §2.4). Written
- * after the owner tried them in the running app (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household: forms are opened and cancelled, never sent, so the
- * seed's links stand as written. Markus Brunner has a wife, two parents, three children and a
- * brother (Family), two friends and a neighbour (Friends), and worked-out in-laws, nephews and
- * nieces; no other spec writes a link onto him. The demo has no work or other tie on one
- * person, so the case about all four groups seeds a household of its own.
- */
+// The compact People card and its jump bar (docs/dev/05 §5.5, docs/dev/02 §2.4), read-only on Markus, whom no other spec links; the four-group case seeds its own household.
 
 const MARKUS = 'demo-c-markus';
 
@@ -55,8 +46,7 @@ test.describe('the compact list', () => {
 		// Folded: six entered people, and the worked-out relatives all behind the fold.
 		await expect(list(page).getByRole('link')).toHaveCount(6);
 		await expect(derived(page)).toHaveCount(0);
-		// The friends and the neighbour are past the fold, and the line under the tiles says so,
-		// the worked-out block last; Family, partly shown, is counted by its own heading.
+		// Friends are past the fold and the line under the tiles says so, the worked-out block last.
 		await expect(list(page).getByRole('heading', { name: /^Friends · / })).toHaveCount(0);
 		const foldedAway = card(page).getByRole('list', { name: 'Folded away' });
 		await expect(foldedAway.getByRole('button')).toHaveText([
@@ -73,8 +63,7 @@ test.describe('the compact list', () => {
 		await expect(tile(list(page), 'Thomas Widmer')).toHaveAccessibleDescription(/^Friend\b/);
 		await expect(tile(list(page), 'Kurt Lehmann')).toHaveAccessibleDescription(/^Neighbor\b/);
 		await expect(tile(list(page), 'Daniel Brunner')).toHaveAccessibleDescription(/^Brother\b/);
-		// The worked-out relatives, the quieter group under its own heading, each saying whom the
-		// tie runs through.
+		// The worked-out relatives under their own heading, each saying whom the tie runs through.
 		await expect(derived(page).getByRole('heading', { name: /^Also related/ })).toBeVisible();
 		await expect(derived(page).getByRole('link').first()).toHaveAccessibleDescription(/ · via /);
 		await expect(foldedAway).toHaveCount(0);
@@ -195,8 +184,7 @@ test('the ⋯ menu asks how two people are connected, reviews, and opens the gra
 
 test.describe('the jump bar', () => {
 	const bar = (page: Page) => page.getByRole('navigation', { name: 'Parts of this page' });
-	// A short window, so the demo's few notes and moments still leave room below a card to
-	// scroll it to the top: at the foot of the page the bar marks the last card in view instead.
+	// A short window, so there is room below a card to scroll it to the top.
 	test.use({ viewport: { width: 1280, height: 480 } });
 
 	test('lands a jump with the card’s title in view below the bar', async ({ page }) => {

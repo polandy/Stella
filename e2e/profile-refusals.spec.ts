@@ -1,14 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * What the hero of a person's page does with a form it would not expect (docs/dev/02 §2.2): the
- * description is trimmed by the save itself, and a gender other than the three refuses the whole
- * name edit before anything is written. Written after the maintainer checked the editors in the
- * running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every case writes on a person of its own.
- */
+// The hero's refusals (docs/dev/02 §2.2): the description trimmed, an unknown gender refusing the whole edit; each case has its own person.
 
 /** Six letters no other attempt shares, so a name made from them is this attempt's alone. */
 function runLetters(): string {
@@ -45,9 +38,7 @@ test('refuses a gender it does not know, and keeps the name as it was', async ({
 	await addPerson(page, 'Ottilie', last);
 	const person = new URL(page.url()).pathname;
 
-	// Posted straight at the action: the editor only ever offers the three and *Not on record*,
-	// so this is the guard against a hand-made form. Asking for a page, as a browser without
-	// JavaScript does: anything else gets SvelteKit's 200 with the outcome in its JSON.
+	// Against a hand-made form, asking for HTML as no-JS does; otherwise SvelteKit answers 200 JSON.
 	const response = await page.request.post(`${person}?/editNameParts`, {
 		form: {
 			firstName: 'Renamed',

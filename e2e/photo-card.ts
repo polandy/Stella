@@ -2,12 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { appReady } from './app';
 
-/*
- * The person page's Photos card, for the specs that build one of their own (docs/dev/02 §2.14,
- * §2.24.3): gallery photos uploaded, and a link to the demo Immich face "Luca Widmer" with 210
- * photos. That face is the one no spec keeps linked — the others link a person to it and let go
- * again — so a case here that links it unlinks it afterwards too (`unlinkFace`).
- */
+// A Photos card of its own (docs/dev/02 §2.14, §2.24.3): gallery uploads and the "Luca Widmer" face, which no spec keeps linked, so `unlinkFace` hands it back.
 
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
 
@@ -31,12 +26,7 @@ export async function uploadPhotos(page: Page, count: number): Promise<void> {
 	);
 }
 
-/**
- * Links the person on screen to `CARD_FACE` through the Photos card's menu. The picker first
- * searches the person's own name, which no demo face carries; its answer is the settled state
- * the second search starts from. Luca's name is on two faces; Immich answers the one with 210
- * photos first, and the Immich tab's count is what tells a case it got that one.
- */
+/** Luca's name is on two faces; Immich answers the 210-photo one first, which the Immich tab's count confirms. */
 export async function linkCardFace(page: Page, personName: string): Promise<void> {
 	await page.getByRole('button', { name: 'Photo library options' }).click();
 	await page.getByRole('menuitem', { name: 'Find in Immich' }).click();

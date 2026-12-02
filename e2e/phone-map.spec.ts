@@ -1,15 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady, signIn, unfoldPeople } from './app';
 
-/*
- * The People card's map on a phone (docs/dev/05 §5.5): a small preview with two ways in, the map
- * enlarged inside the card, and back. Written after the owner tried it on the phone itself
- * (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household (Markus Brunner, whom no other spec writes a link onto).
- * Every wait is on an end state — the live map there or gone, the cursor where it goes — never
- * on how long the glide between them takes.
- */
+// The People card's map on a phone (docs/dev/05 §5.5), read-only on Markus; every wait is on an end state, never the glide's length.
 
 const MARKUS = 'demo-c-markus';
 const PIXEL_9_PRO = { width: 412, height: 915 };
@@ -36,7 +28,6 @@ const enlarged = (page: Page) => page.getByTestId('person-map-enlarged');
 const enlargeButton = (page: Page) => preview(page).getByRole('button', { name: 'Enlarge map' });
 const shrinkButton = (page: Page) => enlarged(page).getByRole('button', { name: 'Shrink map' });
 
-/** The frame's drawn height, which is what grows and shrinks in place. */
 /** Taller than the drawn preview (the named ring, 152 px and its border), far short of the live map. */
 const PREVIEW_MAX = 200;
 const frameHeight = async (page: Page) => (await preview(page).boundingBox())?.height ?? 0;
@@ -67,8 +58,7 @@ test('a phone shows a preview with its two ways in, not the live map', async ({ 
 		'href',
 		`/graph?center=${MARKUS}`
 	);
-	// The explorer's code has arrived (the button above is enabled), and still only the drawing
-	// is in the card.
+	// The explorer's code has arrived, and still only the drawing is in the card.
 	expect(await frameHeight(page)).toBeLessThan(PREVIEW_MAX);
 	await expect(enlarged(page)).toHaveCount(0);
 	await expect(people.locator('canvas')).toHaveCount(0);
@@ -84,8 +74,7 @@ test('the preview names everybody and draws each face in its avatar colour', asy
 	expect(await names.count()).toBeGreaterThan(0);
 	for (const name of await names.allTextContents()) expect(name.trim()).not.toBe('');
 
-	// A face wears the accent of its person, as the list's avatar and the map do; the category
-	// colours the line to it.
+	// A face wears its person's accent; the category colours the line.
 	const faces = ring.locator('circle[stroke^="var(--accent-"]');
 	expect(await faces.count()).toBeGreaterThan(1);
 	await expect(ring.locator('line[stroke^="var(--cat-"]').first()).toBeAttached();
@@ -115,8 +104,7 @@ test('with reduced motion the map switches at once, without a glide', async ({ p
 	await openMarkus(page);
 	await expect(enlargeButton(page)).toBeEnabled();
 
-	// The frame wears `contain: layout` exactly while its height is on the way somewhere
-	// (RelationshipMap.svelte), so a recorder of its style says whether a glide ever began.
+	// `contain: layout` is on exactly while the height glides (RelationshipMap.svelte), so a style recorder shows whether one began.
 	await preview(page).evaluate((frame: HTMLElement & { glided?: boolean }) => {
 		frame.glided = false;
 		new MutationObserver(() => {

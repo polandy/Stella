@@ -14,21 +14,12 @@ import {
 	stateOf
 } from './graph-canvas';
 
-/*
- * The map on a person's page (docs/dev/05 §5.5, §5.8): the same explorer the graph route runs,
- * with a narrower brief — this person stays in the middle, the map reaches two hops, and the
- * toolbar drops what is about travelling the household. Written after the maintainer saw it
- * live (docs/dev/08 §8.4.1).
- */
+// The map on a person's page (docs/dev/05 §5.5, §5.8): centred on them, two hops, no household travel controls.
 
 const LENA = 'demo-c-lena';
 /** Lena's father: on her page whatever the layout does, so the no-JS case can name him. */
 const MARKUS = 'demo-c-markus';
-/*
- * Somebody the seed links to nobody, so she cannot already be on Lena's map however the
- * household grows — and linking her is a change no other case reads. The link is taken back
- * again at the end, so the shared demo database is left as it was found.
- */
+// Linked to nobody by the seed, so she is never already on Lena's map; the link is taken back at the end.
 const BETTINA = 'demo-c-bettina';
 const BETTINA_NAME = 'Bettina Roth';
 
@@ -47,10 +38,7 @@ test.describe('on a person’s page', () => {
 	}) => {
 		await expect(map(page).locator('canvas').first()).toBeVisible();
 
-		// The toolbar is there — the Filter menu says so — but the two controls for going
-		// elsewhere are not: the page has its own search, and the whole map is one person's
-		// neighbourhood. Circles are the profile's own list; on a card-sized map they double the
-		// node count, so the map opens without them — which is not the reader narrowing it.
+		// No search or travel controls on a one-person map; Circles start hidden as they double the nodes on a card-sized map.
 		const pill = map(page).getByRole('button', { name: 'Filter: 5 of 6 kinds of line shown' });
 		await expect(pill).toBeVisible();
 		const menu = await filterMenu(map(page));
@@ -66,17 +54,14 @@ test.describe('on a person’s page', () => {
 		await expect(map(page).getByLabel('Find a person')).toHaveCount(0);
 		await expect(map(page).getByRole('button', { name: 'Connection path' })).toHaveCount(0);
 
-		// And nothing is selected on arrival: the peek panel would cover half a card-sized map
-		// before anybody asked it anything, and the page's header already names the person.
+		// Nothing selected on arrival, so the peek panel does not cover half the map.
 		await expect(map(page).getByRole('complementary')).toHaveCount(0);
 	});
 
 	test('the Filter menu stays on the small embedded map, scrolling to its last item', async ({
 		page
 	}) => {
-		// The menu is taller than the card-sized map, which cuts off whatever runs past it; the
-		// switches at its foot must still be reachable (docs/dev/05 §5.8). A phone enlarges the map to
-		// about a screen, so this is a narrow window whose enlarged map is the 24 rem one.
+		// The menu is taller than the map, and its foot must stay reachable (docs/dev/05 §5.8); a narrow window gives the 24 rem enlarged map.
 		await page.setViewportSize({ width: 700, height: 915 });
 		await page.reload();
 		await enlargeMap(page);
@@ -90,8 +75,7 @@ test.describe('on a person’s page', () => {
 			menu.boundingBox(),
 			last.boundingBox()
 		]);
-		// The whole menu stands inside the map — reaching its last item scrolls the menu, not
-		// the map's clipped inside out from under it — and that item is inside the menu.
+		// The menu scrolls, not the map's clipped inside.
 		expect(menuBox!.y).toBeGreaterThanOrEqual(mapBox!.y);
 		expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(mapBox!.y + mapBox!.height);
 		expect(lastBox!.y).toBeGreaterThanOrEqual(menuBox!.y);
@@ -119,14 +103,9 @@ test.describe('on a person’s page', () => {
 		// The canvas learns where it sits when the pointer first crosses it…
 		const lena = await drawnNode(page, LENA);
 		await page.mouse.move(lena.point!.x, lena.point!.y);
-		// …and then the page above it grows — no scroll, no resize, no transition reaches the
-		// canvas, just as when a card above unfolds. The spacer goes in before the card's map
-		// frame: the live map stands absolutely inside it, so a sibling there would not move it.
+		// Only the page above grows; the spacer goes before the frame, as the live map is absolutely positioned inside it.
 		await page.getByTestId('person-map-preview').evaluate((el) => {
-			// Without this, Chrome's scroll anchoring silently cancels the growth out: with the
-			// map already scrolled flush to the top, it treats the map as the anchor and adjusts
-			// scrollTop to keep it exactly where it was, so it never visually moves and the case
-			// proves nothing.
+			// Otherwise Chrome's scroll anchoring cancels the growth out and the case proves nothing.
 			let scroller: HTMLElement | null = el.parentElement;
 			while (scroller && !(scroller.scrollHeight > scroller.clientHeight)) {
 				scroller = scroller.parentElement;
@@ -147,14 +126,11 @@ test.describe('on a person’s page', () => {
 		page
 	}) => {
 		await expect(map(page).locator('canvas').first()).toBeVisible();
-		// The nodes are clicked where the renderer draws them, which is a point in the window:
-		// with the card scrolled past, every one of them is off the screen.
+		// Nodes are clicked at window points, so the map must be on screen.
 		await map(page).scrollIntoViewIfNeeded();
 		await settled(page);
 
-		// Somebody one hop out, picked from what the canvas draws in the clear: the toolbar
-		// floats over the drawing, and where the layout puts a given person is not this
-		// case's business.
+		// Picked from what is drawn in the clear, as the toolbar floats over the drawing.
 		const rings = await ringsOnCanvas(page, LENA);
 		const oneHop = [...rings]
 			.filter(([id, hops]) => hops === 1 && id.startsWith('demo-c-'))
@@ -174,8 +150,7 @@ test.describe('on a person’s page', () => {
 		await expand.click();
 		await settled(page);
 
-		// Whoever that brought along stands two hops from Lena — the edge of what this map
-		// promises.
+		// Who that brought along stands two hops out, the edge this map promises.
 		await peek.getByRole('button', { name: 'Close' }).click();
 		await settled(page);
 		const grown = await ringsOnCanvas(page, LENA);
@@ -212,9 +187,7 @@ test.describe('on a person’s page', () => {
 		await expect(map(page).getByRole('complementary')).toBeVisible();
 		await map(page).getByRole('link', { name: 'Open profile' }).click();
 
-		// That person's own page now, with their own map: the panel belonged to the map we
-		// left, and an explorer carried over from the previous person would still be showing
-		// it — over somebody else's neighbourhood.
+		// A carried-over explorer would still show the old panel over somebody else's neighbourhood.
 		await expect(page).toHaveURL(new RegExp(`/contacts/${nearby}$`));
 		await enlargeMap(page);
 		const theirs = page.getByRole('group', { name: /^The people around / });
@@ -224,12 +197,7 @@ test.describe('on a person’s page', () => {
 	});
 });
 
-/*
- * The map follows a save (docs/dev/05 §5.8). The explorer used to hold the snapshot it was mounted
- * with, so entering a relationship left the list right and the map a version behind until
- * somebody reloaded the page by hand. Written after the maintainer saw the fix live
- * (docs/dev/08 §8.4.1).
- */
+// The map follows a save (docs/dev/05 §5.8); it once held its mount-time snapshot until a reload.
 test.describe('when a relationship is entered', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page);
@@ -241,16 +209,13 @@ test.describe('when a relationship is entered', () => {
 		await expect(map(page).locator('canvas').first()).toBeVisible();
 		await settled(page);
 
-		// The signal the case is worth anything: she is not on the map to begin with. Several
-		// cases borrow her as the household's unlinked person, so say what a failure here
-		// means — one of them left a link behind rather than this map being wrong.
+		// Several cases borrow her as unlinked, so a failure here means one left a link behind.
 		expect(
 			await stateOf(page, BETTINA),
 			`${BETTINA_NAME} should be linked to nobody: another case has left a link behind`
 		).toBe('absent');
 
-		// Survives an in-page update and is wiped by a navigation, so the assertion at the end
-		// can tell a redrawn map from a reloaded page.
+		// Survives an in-page update and is wiped by a navigation, telling a redraw from a reload.
 		await page.evaluate(() => ((window as unknown as { mapStayed: boolean }).mapStayed = true));
 
 		await page.getByRole('button', { name: 'Add relationship' }).click();
@@ -272,8 +237,7 @@ test.describe('when a relationship is entered', () => {
 	});
 
 	test.afterEach(async ({ page }) => {
-		// Put the household back: take the link away and leave the page, which is what sends a
-		// pending removal, then read Lena fresh — the map no longer knows her either.
+		// Leaving sends the pending removal, putting the household back.
 		await openPerson(page, /Lena Brunner/);
 		// Edit mode unfolds the card, so a link listed past the fold is still found.
 		await editPeople(page);
@@ -295,13 +259,7 @@ test.describe('when a relationship is entered', () => {
 	});
 });
 
-/*
- * What the page shows before — or without — the ~400 KB engine. The server renders the plain
- * SVG preview — on a wide card a strip with every first name — and the engine waits behind
- * *Enlarge map*, so the map is never a blank box waiting on a download, and a browser that
- * never finishes the fetch still shows the shape; the list under it links everybody
- * (docs/dev/05 §5.8).
- */
+// Without JavaScript the server renders the SVG preview and the ~400 KB engine waits behind *Enlarge map* (docs/dev/05 §5.8).
 test.describe('without JavaScript', () => {
 	test.use({ javaScriptEnabled: false });
 

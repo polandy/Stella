@@ -2,31 +2,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { AUTH_STATE_PATH } from './auth-state';
 import { addPerson, mention, openPerson, recordAction, signIn } from './app';
 
-/*
- * Keeping a moment for later (docs/dev/02 §2.18.1). Written after
- * the flow was verified in the running app (docs/dev/08 §8.4.1).
- *
- * The suite blocks service workers (playwright.config.ts), so the page never *knows* it is
- * offline: `context.setOffline` makes the save fail on the way, which is the "Stella stops
- * answering in the middle of a save" path. Leaving offline fires the browser's `online`
- * event, one of the send triggers; a reload is another — the app opening.
- *
- * Refusa Wendt, Fotina and Pixelia Vogelsang are invented here and in no seed. The photo cases
- * each write about their own person: a moment joins its person's entry for the day, and the
- * photos show per entry, so a shared person would count another case's photo too.
- * There is no second member account, so "another member does not see them" stays a unit test
- * (`src/lib/pwa/outbox.test.ts`).
- */
+// Keeping a moment for later (docs/dev/02 §2.18.1); service workers are blocked, so `setOffline` fails the save; `online` and a reload trigger the send. Each photo case has its own person.
 
 const composerSave = (page: Page) => page.getByRole('button', { name: /^Save/ });
 const kept = (page: Page) => page.getByTestId('outbox').locator('article');
 const inStream = (page: Page, text: string) => page.getByTestId('stream').getByText(text);
 
-/**
- * Stella's answer to the next sending of the outbox. The signal that a send triggered by the
- * app opening has happened — the outbox being empty right after a reload proves nothing, as it
- * is empty until it has been read from the device.
- */
+/** An empty outbox after a reload proves nothing until it is read from the device, so Stella's answer is the signal. */
 const nextSending = (page: Page) =>
 	page.waitForResponse(
 		(response) => response.url().endsWith('/api/commands') && response.request().method() === 'POST'
@@ -164,8 +146,7 @@ test.describe('signed in', () => {
 		await composerSave(page).click();
 		await expect(kept(page)).toContainText('1 photo');
 
-		// What adapter-node answers a body over BODY_SIZE_LIMIT with; the moment itself goes
-		// through to Stella as usual. The route answering is the signal the upload was tried.
+		// What adapter-node answers past BODY_SIZE_LIMIT; the route answering shows the upload was tried.
 		const turnedAway = new Promise<void>((resolve) => {
 			void page.route('**/api/commands/photo', async (route) => {
 				await route.fulfill({ status: 413, body: 'Payload Too Large' });
@@ -343,8 +324,7 @@ test.describe('signing out', () => {
 		await page.getByRole('button', { name: 'Sign out' }).click();
 		await expect(page.getByRole('alertdialog')).toContainText('1 moment has not been sent yet');
 
-		// Online again only now, with the way to Stella held shut, so nothing is sent before the
-		// sign-out: the moment has to survive it.
+		// Online with the way to Stella shut, so the moment must survive the sign-out.
 		await page.route('**/api/commands', (route) => route.abort());
 		await context.setOffline(false);
 		await page.getByRole('button', { name: 'Keep and sign out' }).click();

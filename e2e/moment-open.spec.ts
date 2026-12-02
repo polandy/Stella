@@ -1,11 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mention, signIn } from './app';
 
-/*
- * A moment shown as a row — Home, a search hit — opens its own entry on tap
- * (docs/dev/05 §5.5). Each case writes its own sentence, so it finds its row whatever else
- * the suite has written.
- */
+// A moment row opens its entry on tap (docs/dev/05 §5.5); each case writes its own sentence.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

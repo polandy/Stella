@@ -1,20 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, recordAction, signIn } from './app';
 
-/*
- * Naming a new person from inside a person picker (docs/dev/02 §2.2.2). Written after the panel
- * was seen in the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every name here is absent from the demo seed and from
- * every other spec, and each case adds the person whose page it works on. Nothing this file
- * writes lands on a seeded person another case asserts about.
- */
+// Naming a new person from a picker (docs/dev/02 §2.2.2); every name is the spec's own and each case adds its own person.
 
-/**
- * Adds a person through the quick-add page and lands on their page, ready to be driven —
- * the section disclosures below do nothing until the shell has mounted, so the heading alone
- * is not enough to start clicking on.
- */
+/** Waits for the shell, as the section disclosures do nothing before it mounts. */
 async function addPerson(page: Page, first: string, last: string): Promise<void> {
 	await page.goto('/contacts/new');
 	await page.getByLabel('First name').fill(first);
@@ -27,8 +16,7 @@ async function addPerson(page: Page, first: string, last: string): Promise<void>
 /** Opens the *Add relationship* form on the person page currently shown. */
 async function openRelationshipForm(page: Page): Promise<Locator> {
 	await page.getByRole('button', { name: 'Add relationship' }).click();
-	// Hand back a form that is actually open, so a caller waits on the form rather than on
-	// whatever it tries to find inside one that never appeared.
+	// Returns an open form, so a caller waits on the form rather than on what it holds.
 	const form = page.locator('form[action="?/addRelationship"]');
 	await expect(form).toBeVisible();
 	return form;
@@ -55,9 +43,7 @@ test('offers the typed name only once it is long enough to be one, and never as 
 	await field.fill('Bo');
 	await expect(createRow(page)).toBeVisible();
 
-	// The list of people stays a list of people, and an empty search leaves it empty; the offer
-	// is an option of the picker beside them (`e2e/accessibility-audit.spec.ts`). (Scoped to
-	// the picker — the relationship-type `<select>` beside it has options of its own.)
+	// The offer is an option beside the people, scoped to the picker, as the type `<select>` has options too.
 	await field.fill('Wendelin Pfyffer');
 	await expect(page.getByTestId('person-search-listbox').getByRole('option')).toHaveCount(0);
 	await expect(page.getByText('No one found.')).toBeVisible();
@@ -73,8 +59,7 @@ test('is what Enter reaches once the search has found nobody', async ({ page }) 
 	await field.fill('Nuria Bircher');
 	await expect(page.getByText('No one found.')).toBeVisible();
 
-	// Nothing else is there to reach, so the shortest path from a name Stella does not know
-	// to a person it does is one key.
+	// The offer is the only option, so one key creates the person.
 	await field.press('Enter');
 	await expect(page.getByTestId('person-search-create')).toBeVisible();
 	await expect(page.getByTestId('person-search-create').getByLabel('First name')).toHaveValue(
@@ -159,8 +144,7 @@ test('returns to the search when the panel is dismissed, having created nobody',
 	await expect(page.getByTestId('person-search-create')).toHaveCount(0);
 	await expect(page.getByTestId('person-search-listbox')).toBeVisible();
 
-	// Nobody by that name exists, so the search still finds no one — the positive control is
-	// the offer still standing beside that emptiness.
+	// The positive control is the offer standing beside the empty search.
 	await expect(page.getByText('No one found.')).toBeVisible();
 	await expect(createRow(page)).toBeVisible();
 	await page.goto('/contacts');
