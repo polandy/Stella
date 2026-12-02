@@ -72,10 +72,7 @@ export function occasionTally(gifts: readonly Pick<OccasionGift, 'state' | 'give
 	};
 }
 
-/**
- * Whether the household hands it over itself (D17): *Besorgt…* then, else *Erledigt*. Several
- * giving together hand it over once one of them is ours.
- */
+/** Whether the household hands it over itself (D17); joint givers do once one of them is ours. */
 export function handsOver(giver: GiverView, householdGivers: ReadonlySet<string>): boolean {
 	if (giver.kind === 'none' || giver.kind === 'household') return true;
 	if (giver.kind === 'several') return giver.givers.some((one) => handsOver(one, householdGivers));

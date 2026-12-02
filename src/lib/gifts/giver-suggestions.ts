@@ -1,11 +1,7 @@
 import type { GraphModel } from '../graph/model/types';
 import { PARENT_CHILD_TYPE_KEY } from '../relationships/type-keys';
 
-/*
- * Whom *Wer schenkt?* suggests before any search (docs/dev/02 §2.25.12): the person's own links,
- * both ways and their children too, then the household — its members' own people and their
- * children. Pure, so the card and its tests read one order.
- */
+// Before any search (docs/dev/02 §2.25.12): the person's own links both ways and their children, then the household's people and their children.
 
 /** Someone offered as a giver, with what they are to the person when that is known. */
 export interface GiverSuggestion {

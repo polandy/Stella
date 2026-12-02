@@ -6,31 +6,19 @@ import type { NextOccasion } from './idea-list';
 import { whenChip } from '../when/labels';
 import type { When } from '../when/when';
 
-/*
- * How a gift's occasion reads (docs/dev/02 §2.25). A preset is stored as its key and worded in the
- * reader's language, so a gift noted in German says *Christmas* to an English reader; an
- * occasion of the member's own wording is shown as typed.
- */
-
 /** The occasion as the reader reads it. */
 export function occasionLabel(t: Translate, occasion: string): string {
 	return isGiftOccasionPreset(occasion) ? t(`gifts.occasion.${occasion}`) : occasion;
 }
 
-/**
- * When an idea was noted: *Added 3 October 2026*. The day is the reader's, in their time zone,
- * and worded the way the page names any other day (`dayLabel`).
- */
+/** *Added 3 October 2026*, the reader's day in their time zone. */
 export function addedLabel(lang: DateLanguage, createdAt: number, timeZone: string): string {
 	// en-CA writes the calendar day as YYYY-MM-DD.
 	const day = new Date(createdAt).toLocaleDateString('en-CA', { timeZone });
 	return lang.t('gifts.addedOn', { day: dayLabel(lang, day) });
 }
 
-/**
- * Where a gift stands, in one phrase: *Idea*, *Bought*, *Given on 24 December 2025*, *Received on …* —
- * how a search hit says which of a person's gifts it is (docs/dev/02 §2.9).
- */
+/** *Idea*, *Bought*, *Given on …*, *Received on …*: how a search hit names the gift (docs/dev/02 §2.9). */
 export function stateLabel(
 	lang: DateLanguage,
 	gift: { state: GiftState; givenOn: string | null }
@@ -40,10 +28,7 @@ export function stateLabel(
 	return lang.t(`gifts.state.${gift.state}`, { day: dayLabel(lang, gift.givenOn) });
 }
 
-/**
- * The occasion a person's ideas on the household's list are for: *Birthday in 12 days · 11 Nov*,
- * *Christmas tomorrow · 24 Dec* (docs/dev/02 §2.25.6).
- */
+/** *Birthday in 12 days · 11 Nov*, *Christmas tomorrow · 24 Dec* (docs/dev/02 §2.25.6). */
 export function nextOccasionLabel(lang: DateLanguage, next: NextOccasion): string {
 	const when =
 		next.daysUntil === 0
@@ -85,10 +70,7 @@ function segmentsOf(phrase: string, names: readonly GiverSegment[]): GiverSegmen
 
 const markOf = (at: number) => `${NAME_MARK}${at}${NAME_MARK}`;
 
-/**
- * Who gives a gift, in pieces (docs/dev/02 §2.25.12), so each person named can be a link; null
- * when nobody is named, or on a gift received — it came from its person.
- */
+/** In pieces so each person can be a link; null when nobody is named or on a received gift. */
 export function giverSegments(
 	t: Translate,
 	giver: GiverView,
@@ -129,10 +111,7 @@ export function togetherSegments(
 const textOf = (segments: GiverSegment[] | null) =>
 	segments === null ? null : segments.map((segment) => segment.text).join('');
 
-/**
- * Who gives a gift, in one phrase (docs/dev/02 §2.25.12): *Sandra schenkt* on an open one, *von
- * Sandra* on one given; null when nobody is named, or on a gift received — it came from its person.
- */
+/** *Sandra schenkt* open, *von Sandra* given; null when nobody is named or on a received gift. */
 export function giverLabel(t: Translate, giver: GiverView, state: GiftState): string | null {
 	return textOf(giverSegments(t, giver, state));
 }

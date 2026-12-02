@@ -14,10 +14,7 @@ import {
 	stateLabel
 } from './labels';
 
-/*
- * An occasion as the reader reads it (docs/dev/02 §2.25): a preset in their language, whoever
- * chose it; anything typed as it was typed.
- */
+// A preset in the reader's language whoever chose it; anything typed as typed.
 
 describe('occasionLabel', () => {
 	it('words a preset in the reader’s language', () => {

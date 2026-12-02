@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { When } from '../when/when';
 import { asksForGiftIdea, byYear, giftIdeaPath, giftTabs, splitGives, splitIdeas } from './card';
 
-/*
- * How the person page's Gifts card stands (docs/dev/02 §2.25, docs/dev/05 §5.5): which tabs it shows,
- * what they count, and how a list of given or received gifts is divided by year.
- */
-
 describe('giftTabs', () => {
 	const counts = { ideas: 0, given: 0, received: 0, gives: 0 };
 

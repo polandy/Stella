@@ -1,7 +1,4 @@
-/*
- * Who gives a gift, as a row shows it (docs/dev/02 §2.25.12). Pure, so the person page and the
- * household's list of ideas say it the same way; an unseen giver's id never leaves the server.
- */
+// An unseen giver's id never leaves the server (docs/dev/02 §2.25.12).
 
 /** One giver of several, as a viewer may know them. */
 export type SingleGiverView =

@@ -1,8 +1,3 @@
-/*
- * How the person page's Gifts card stands (docs/dev/02 §2.25, docs/dev/05 §5.5). Pure, so which tabs
- * it shows and how its lists are divided are tested without a browser; the card only renders.
- */
-
 import type { PartialDate } from '../dates/partial-date';
 import { whenDay } from '../when/resolve';
 import { ideaWaits, type IdeaTiming } from './idea-when';
@@ -32,11 +27,7 @@ export interface GiftTabEntry {
 	count: number | null;
 }
 
-/**
- * The tabs to show. *Received* stays away until something was received: most people never
- * give the household a present anyone notes down, and an empty third tab only takes room.
- * *Gives* is on every person, children too, for it carries *+ Tomy gives…* (§2.25.12).
- */
+/** *Received* only once something was received; *Gives* on every person, children too, for *+ Tomy gives…* (§2.25.12). */
 export function giftTabs(counts: {
 	ideas: number;
 	given: number;
@@ -68,10 +59,7 @@ export interface GiftYear<T> {
 	gifts: T[];
 }
 
-/**
- * Split an already-ordered list into consecutive years, one divider each — *2025 · Birthday ·
- * Teapot*. Consecutive rather than keyed, like the story's days: the order is the server's.
- */
+/** Consecutive years, not keyed, as the order is the server's. */
 export function byYear<T extends { givenOn: string | null }>(gifts: readonly T[]): GiftYear<T>[] {
 	const years: GiftYear<T>[] = [];
 	for (const gift of gifts) {
@@ -86,12 +74,7 @@ export function byYear<T extends { givenOn: string | null }>(gifts: readonly T[]
 
 const GIFT_PARAM = 'gift';
 
-/**
- * Where the command palette's *Gift idea for …* lands (docs/dev/05 §5.4): the person's page, its
- * Gifts card's idea form open. No `#section-gifts`: after a client navigation SvelteKit focuses
- * the hash's target, which would take the cursor back out of the form; opening the form scrolls
- * it into view anyway.
- */
+/** No `#section-gifts`: SvelteKit would focus the hash target after navigation, taking the cursor out of the open form. */
 export function giftIdeaPath(contactId: string): string {
 	return `/contacts/${contactId}?${GIFT_PARAM}=idea`;
 }

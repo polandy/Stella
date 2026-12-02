@@ -2,13 +2,7 @@ import { INTL_LOCALES } from '../i18n/locales';
 import { webLink } from '../links/web-link';
 import type { GiftState } from './gifts';
 
-/*
- * Gifts Stella already held in other shapes, made gift records (docs/dev/02 §2.25.4): the notes the
- * Monica import wrote before gifts existed, and the touchpoints of the dropped kind *gift*. Pure
- * and shared, so the startup job, the restore and the importer decide the same way. Whatever
- * cannot be read back exactly is refused with a reason, never guessed — the caller then leaves
- * the note as it is, so nothing written by hand is lost.
- */
+// Monica gift notes and *gift* touchpoints become gifts (docs/dev/02 §2.25.4); what cannot be read back exactly is refused, never guessed, so the note stays.
 
 /** A gift's content as a conversion makes it; who it is for and who noted it stay the caller's. */
 export interface ConvertedGift {
@@ -53,11 +47,7 @@ const blankToNull = (text: string | null): string | null => {
 	return trimmed.length > 0 ? trimmed : null;
 };
 
-/**
- * A Monica gift as a gift record. A given or received gift needs its day, so one without is
- * refused rather than dated on the day of the import. A link that is no web address goes into
- * the note, where it stays readable without becoming a link.
- */
+/** A given or received gift without a day is refused rather than dated on import day; a non-web link goes into the note. */
 export function giftFromMonica(fields: MonicaGiftFields): GiftConversion {
 	const title = blankToNull(fields.name);
 	if (title === null) return { ok: false, reason: 'noTitle' };
@@ -128,10 +118,7 @@ const FIRST_LINE = /^🎁 \*\*(.+)\*\*(?: — (.+))?$/u;
 const looksLikeAddress = (text: string) =>
 	!/\s/.test(text) && (/^[a-z][a-z0-9+.-]*:/i.test(text) || text.includes('.'));
 
-/**
- * The Monica gift a note holds, read back from the shape the import wrote: the first line, then
- * the comment, then the link — each its own paragraph. Null when the first line is not that.
- */
+/** The import's shape: first line, comment, link, each a paragraph; null when the first line is not that. */
 export function parseMonicaGiftNote(body: string): MonicaGiftFields | null {
 	const [head, ...rest] = body.split('\n\n');
 	const first = FIRST_LINE.exec(head.trim());
@@ -172,10 +159,7 @@ export interface MonicaGiftNote {
 	updatedAt: number;
 }
 
-/**
- * A gift note as a gift record — only a note exactly as the import wrote it. The import stamps
- * both times alike, so a later `updatedAt` means somebody wrote in it: that note is left alone.
- */
+/** Only a note exactly as imported: both times are stamped alike, so a later `updatedAt` means someone edited it and it is left alone. */
 export function giftFromMonicaNote(note: MonicaGiftNote): GiftConversion {
 	if (note.updatedAt !== note.createdAt) return { ok: false, reason: 'edited' };
 	const fields = parseMonicaGiftNote(note.body);
@@ -201,11 +185,7 @@ export interface TouchpointGift {
 	givenOn: string;
 }
 
-/**
- * A gift touchpoint as given gifts — one per person it was logged with, the person first, since
- * a gift belongs to one person (concept §8 Q3). The title stays the title and the description
- * becomes the note; with no title, the description is the title; with neither, `untitled`.
- */
+/** One given gift per person logged with, the person first (concept §8 Q3); with no title the description is the title, with neither `untitled`. */
 export function giftsFromTouchpoint(touch: GiftTouchpoint, untitled: string): TouchpointGift[] {
 	const title = blankToNull(touch.title);
 	const description = blankToNull(touch.description);

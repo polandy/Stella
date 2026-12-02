@@ -15,11 +15,6 @@ import {
 	visibilityFromForm
 } from './gifts';
 
-/*
- * The words a gift is made of (docs/dev/02 §2.25): its states, and the occasions the form offers.
- * Pure, so the form, the command schema and the use-case agree on them.
- */
-
 describe('isGiftState', () => {
 	it('knows the four states and nothing else', () => {
 		expect(['idea', 'bought', 'given', 'received'].every(isGiftState)).toBe(true);

@@ -6,11 +6,7 @@ import { giverFromForm, HOUSEHOLD_GIVER, type GiftOccasionPreset, type GiftState
 import { isAssigned, type GiverView } from './giver';
 import { occasionDayOf, type OccasionGift } from './occasions';
 
-/*
- * *Nachtragen…* (docs/dev/02 §2.25.14): what was given at a passed occasion, several at once — the
- * planned gifts marked given, the rest noted as given, or as received when it was for us. One
- * command per gift (docs/dev/04 §4.11.2), so every path it takes is one that already exists.
- */
+// One command per gift (docs/dev/04 §4.11.2), so every path is one that already exists.
 
 /** A passed day the sheet offers, with the occasion a given gift then says. */
 export interface PastOccasion {
@@ -45,10 +41,7 @@ function lastBirthday(birth: PartialDate | null, today: string): PastOccasion | 
 	return { on, occasion: 'birthday', when: age === null ? null : { kind: 'at_age', age } };
 }
 
-/**
- * The passed occasions, latest first: the last Christmas Eve, the person's last birthday where it is
- * known, and every passed day a planned gift is for.
- */
+/** Latest first: the last Christmas Eve, the person's last known birthday, and every passed day a planned gift is for. */
 export function pastOccasions(input: {
 	today: string;
 	birth: PartialDate | null;
@@ -158,11 +151,7 @@ export type RecordedCommand =
 /** Why nothing was sent. */
 export type RecordProblem = 'nothing' | 'needRecipient' | 'needGiver';
 
-/**
- * The commands for a filled-in sheet: the ticked gifts marked given, then each row noted — a gift
- * recorded after it was given is shared, no surprise left to keep (D12). A blank row is left out;
- * a row that cannot be noted refuses the whole sheet, so nothing is half sent.
- */
+/** A gift recorded after giving is shared (D12); blank rows are left out, and one unnotable row refuses the whole sheet so nothing is half sent. */
 export function recordedCommands(input: {
 	givenOn: string;
 	occasion: string | null;
