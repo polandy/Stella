@@ -14,11 +14,6 @@ import {
 	type GiftDeps
 } from './gifts';
 
-/*
- * A gift kept from the person it is for (docs/dev/02 §2.25.10): shared with the household, never
- * shown to the member whose own person that is. Over an in-memory port that keeps the rule.
- */
-
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };
 /** Julia's own person. */

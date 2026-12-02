@@ -115,11 +115,7 @@ export async function addToGiftGroup(
 	return { groupId: found.group.id, giftIds: gifts.map((g) => g.id), skipped: planned.skipped };
 }
 
-/**
- * Change what a group says. For one person, only their open gift, and a when that does not fit
- * them is refused. For everyone, the group and each open gift; each idea is timed anew, and one
- * the new when no longer fits keeps its own and is named in `kept` (D6).
- */
+/** Changes a group: for one person, only their open gift; for all, each open idea is retimed, and one the new when misfits keeps its own, named in `kept` (D6). */
 export async function editGiftGroup(
 	deps: GiftGroupDeps,
 	editor: GiftActor,

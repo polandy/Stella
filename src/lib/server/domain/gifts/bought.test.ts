@@ -12,8 +12,6 @@ import {
 	type GiftDeps
 } from './gifts';
 
-/* A gift bought and waiting to be handed over (docs/dev/02 §2.25.9), over an in-memory port. */
-
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };
 const HILDE = 'hilde';

@@ -13,8 +13,6 @@ import {
 } from './gifts';
 import { assignGift, membersOwnPeopleOf } from './giver';
 
-/* Who gives a gift (docs/dev/02 §2.25.12), over an in-memory port. */
-
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };
 const TOMY = 'tomy';

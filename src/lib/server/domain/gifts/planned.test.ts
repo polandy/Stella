@@ -5,8 +5,6 @@ import { markGiftBought } from './bought';
 import { addGift, type GiftDeps } from './gifts';
 import { listPassedPlanned, listPlanned } from './planned';
 
-/* What *Nachtragen…* on `/gifts` may tick (docs/dev/02 §2.25.14), over an in-memory port. */
-
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const VIEWER = { id: 'andy', householdId: 'h1' };
 

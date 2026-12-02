@@ -14,12 +14,7 @@ import {
 	type GiverChoice
 } from './gifts';
 
-/*
- * Who gives a gift (docs/dev/02 §2.25.12): an open idea, or one bought, *vergeben* to a person or
- * to the household itself, for the occasion it is meant for. A booking is simply the giver field —
- * one booking per item, its givers together. What was given or received keeps
- * its giver; it happened.
- */
+// A booking is simply the giver field; what was given or received keeps its giver (docs/dev/02 §2.25.12).
 
 export interface AssignGiftInput {
 	contactId: string;

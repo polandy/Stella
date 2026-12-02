@@ -20,13 +20,6 @@ import {
 } from './gifts';
 import { fakeGifts } from './gifts.fixture';
 
-/*
- * The gift use-cases (docs/dev/02 §2.25), over an in-memory port. What the database scopes — a
- * private gift reaching only its author, a gift on a person the viewer cannot see — is the
- * Drizzle adapter's to prove (`db/gift-repository.test.ts`); here the fake keeps the same rule
- * so the use-cases can be seen relying on it.
- */
-
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };
 const HILDE = 'hilde';

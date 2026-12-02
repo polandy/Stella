@@ -2,11 +2,7 @@ import type { PartialDate } from '../../../dates/partial-date';
 import type { Viewer } from '../../access/visibility';
 import type { Gift, GiftRepository } from './gifts';
 
-/*
- * An in-memory GiftRepository for the gift use-case tests. It keeps the adapter's rule — a private
- * gift reaches only its author, a surprise never the member whose own person it is for — so the
- * use-cases can be seen relying on it; the Drizzle adapter proves the rule itself.
- */
+// Keeps the adapter's rule (a private gift reaches only its author, a surprise never the member whose own person it is for) so the use-cases are seen relying on it.
 
 /** `ownPeople`: a person's id, to the member whose own person it is. */
 export function fakeGifts(

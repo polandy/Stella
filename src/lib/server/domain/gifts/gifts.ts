@@ -25,18 +25,7 @@ import {
 	type OwnPersonReads
 } from '../shared/idea-on-person';
 
-/*
- * Gift use-cases (docs/dev/02 §2.25). A gift belongs to the one person it is for: an idea, a
- * gift the household gave, or one it received. An idea and the gift it became are the same
- * record — *Mark as given* only adds the day and the occasion.
- *
- * A gift is a child record of its person, so visibility follows the central rule (docs/dev/03
- * §3.7): shared with the household unless its author made it private. Whoever may see a gift
- * may change it, mark it given or remove it — a present is the household's, and the member who
- * buys the teapot is rarely the one who noted it. Only its author may make it private, so
- * nobody can hide a gift from the one who wrote it down. Every read goes through the adapter's
- * scoped queries.
- */
+// Whoever may see a gift may change, give or remove it, a present being the household's; only its author may make it private (docs/dev/03 §3.7).
 
 export type { GiftState };
 
@@ -142,35 +131,20 @@ export interface GiftRepository {
 	update(gift: Gift): Promise<void>;
 	/** Remove a gift; the caller found it through `findVisibleTo`. */
 	remove(giftId: string): Promise<void>;
-	/**
-	 * Every gift on a person the viewer may see: ideas newest first, then given and received
-	 * newest day first.
-	 */
+	/** Every gift on a person the viewer may see: ideas newest first, then given and received newest day first. */
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<Gift[]>;
-	/**
-	 * When each open idea the viewer may see on `contactIds` is meant for, with its person's
-	 * birth date — what Home's *Coming up* hint counts (docs/dev/02 §2.13.3).
-	 */
+	/** When each visible open idea on `contactIds` is meant for, with its person's birth date, for Home's *Coming up* (docs/dev/02 §2.13.3). */
 	listOpenIdeaWhensVisibleTo(
 		viewer: Viewer,
 		contactIds: readonly string[]
 	): Promise<IdeaWithBirth<Pick<Gift, 'contactId' | 'when' | 'whenCheckedOn' | 'createdAt'>>[]>;
-	/**
-	 * Every open idea the viewer may see, newest noted first, on the people the household still
-	 * browses — an archived person's ideas stay on their page only (docs/dev/02 §2.25.6).
-	 */
+	/** Every visible open idea, newest noted first; an archived person's ideas stay on their page only (docs/dev/02 §2.25.6). */
 	listOpenIdeasVisibleTo(viewer: Viewer): Promise<IdeaWithBirth<OpenIdea>[]>;
-	/**
-	 * What `giverId` gives, to anyone, newest noted first: through the gift's own visibility, so
-	 * a gift kept from its recipient never shows by its giver either (§2.25.15).
-	 */
+	/** What `giverId` gives, newest noted first, through each gift's own visibility, so a surprise never shows by its giver (§2.25.15). */
 	listGivenByVisibleTo(viewer: Viewer, giverId: string): Promise<GivenGift[]>;
 	/** As `listOpenIdeasVisibleTo`, with the bought ones too: what *Nachtragen…* may tick (§2.25.14). */
 	listPlannedVisibleTo(viewer: Viewer): Promise<IdeaWithBirth<OpenIdea>[]>;
-	/**
-	 * One keyset page of the person's given and received gifts, newest day first, then latest
-	 * noted — the story's order (docs/dev/02 §2.23). Ideas are never in it.
-	 */
+	/** One keyset page of given and received gifts, newest day then latest noted, the story's order (docs/dev/02 §2.23); never ideas. */
 	listStoryPageForContactVisibleTo(
 		viewer: Viewer,
 		contactId: string,
@@ -290,12 +264,7 @@ function checkedContent(state: GiftState, content: GiftContent) {
 	};
 }
 
-/**
- * The givers as stored: people the actor can see who are not the one the gift is for, or the
- * household, one or several together. The household, where named, is the first and every person
- * sits beside it; else the first person gives and the rest sit beside them. A gift received came
- * from its person, so it names nobody.
- */
+/** The givers as stored: visible people other than the recipient and/or the household, which then comes first; a gift received names nobody. */
 export async function giverOf(
 	deps: Pick<GiftDeps, 'contacts'>,
 	actor: GiftActor,
@@ -456,11 +425,7 @@ export async function markGiftGiven(
 	return { giftId: gift.id };
 }
 
-/**
- * *Still current?* answered for an idea whose day went by, or a *later* one at its yearly look
- * (docs/dev/02 §2.25.8): kept as a plain idea (`when` null), or given a new when, checked
- * against today like any other. Removing it is `removeGift`.
- */
+/** *Still current?* answered (docs/dev/02 §2.25.8): kept as a plain idea, or given a new when checked against today. */
 export async function answerIdeaWhen(
 	deps: GiftDeps,
 	actor: GiftActor,
@@ -515,10 +480,7 @@ export function ideaWaits(
 	return idea.state === 'idea' && waitsOn(idea, birth, today);
 }
 
-/**
- * The open ideas the viewer may see on each of these people, less those still waiting; one with
- * none is left out.
- */
+/** The visible open ideas per person, less those still waiting; a person with none is left out. */
 export async function countOpenIdeas(
 	deps: Pick<GiftDeps, 'gifts' | 'clock'>,
 	viewer: Viewer,
@@ -535,10 +497,7 @@ export async function countOpenIdeas(
 	return counts;
 }
 
-/**
- * Every open idea the viewer may see, with whom it is for — the household's list (§2.25.6); each
- * says where it stands against its when, so the list can keep the waiting ones folded away.
- */
+/** Every visible open idea with its person (§2.25.6), each placed against its when so the waiting ones can fold away. */
 export async function listOpenIdeas(
 	deps: Pick<GiftDeps, 'gifts' | 'clock'>,
 	viewer: Viewer

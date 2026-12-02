@@ -3,10 +3,7 @@ import { todayFor } from '../../../dates/today';
 import type { Viewer } from '../../access/visibility';
 import type { GiftDeps, OpenIdea } from './gifts';
 
-/**
- * The open and bought gifts the viewer may see, each with the day of its occasion or null — what
- * the household's list shows by occasion (docs/dev/02 §2.25.6).
- */
+/** The visible open and bought gifts, each with its occasion's day or null (docs/dev/02 §2.25.6). */
 export async function listPlanned(
 	deps: Pick<GiftDeps, 'gifts'>,
 	viewer: Viewer
