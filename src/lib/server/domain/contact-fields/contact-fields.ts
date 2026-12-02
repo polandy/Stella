@@ -7,11 +7,7 @@ import { ContactGoneError } from '../contacts/require-visible';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 
-/*
- * Contact field use-cases (docs/dev/02 §2.3). Fields are child records of a contact and have
- * no visibility of their own — they inherit the contact's, enforced by the adapter's
- * visibility-scoped reads. Orchestration and link derivation are pure.
- */
+// Fields have no visibility of their own: they inherit the contact's through the adapter's scoped reads (docs/dev/02 §2.3).
 
 /** A clickable link for a field, or null when the kind has no natural action. */
 export function fieldHref(kind: ContactFieldKind, value: string): string | null {
@@ -110,12 +106,7 @@ export async function addContactField(
 	return id;
 }
 
-/**
- * Rewrite a field where it is read — the identity card's address (docs/dev/02 §2.2). The kind
- * stays: a phone does not become an address by being edited. An empty value is refused, since
- * taking a field off is removing it, which has its own undo. The caller must have verified the
- * contact is visible.
- */
+/** Rewrite a field's value and label; the kind stays, and an empty value is refused since taking a field off is removing it. The caller must have verified the contact is visible. */
 export async function editContactField(
 	deps: Pick<ContactFieldDeps, 'fields' | 'clock'>,
 	input: { contactId: string; fieldId: string; label: string | null; value: string }
@@ -129,11 +120,7 @@ export async function editContactField(
 	});
 }
 
-/**
- * Remove a contact field. Anyone who sees the person may: a way to reach someone is a household
- * fact, not anyone's authored record (docs/dev/03 §3.7). A person the viewer does not see is refused
- * with `ContactGoneError`; a field already gone is not an error, so a second tap changes nothing.
- */
+/** Anyone who sees the person may remove a field (docs/dev/03 §3.7); an unseen person throws `ContactGoneError`, a field already gone is no error, so a second tap changes nothing. */
 export async function removeContactField(
 	deps: Pick<ContactFieldDeps, 'fields' | 'contacts'>,
 	viewer: Viewer,
@@ -145,7 +132,6 @@ export async function removeContactField(
 	await deps.fields.remove(input.contactId, input.fieldId);
 }
 
-/** List the fields of a contact the viewer may see. */
 export async function listContactFields(
 	deps: Pick<ContactFieldDeps, 'fields'>,
 	viewer: Viewer,

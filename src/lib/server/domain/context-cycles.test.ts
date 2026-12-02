@@ -4,25 +4,12 @@ import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 import ts from 'typescript';
 
-/*
- * AR-06's guardrail: the bounded contexts
- * under `domain/` depend on each other one way only. A cycle — `contacts` reading a port of
- * `relationships` while `relationships` reads one of `contacts` — means neither can be read or
- * changed without the other. A type-only import counts as much as a value one: it is the same
- * coupling, only erased at runtime. Where two contexts need each other, the one that is read
- * declares the narrow port it needs itself, and the other side's adapter fulfils it
- * structurally (docs/dev/08 §8.3).
- *
- * Tests are left out: a test may reach for another context's fakes without the code doing so.
- */
+// Contexts under `domain/` depend one way only, type-only imports included; the one read declares the narrow port it needs (docs/dev/08 §8.3). Tests may reach for other contexts' fakes.
 
 const DOMAIN = 'src/lib/server/domain/';
 const SOURCE = new Glob(`${DOMAIN}**/*.ts`);
 
-/**
- * Edges `from → to` still allowed although they close a cycle. It only shrinks: a fix deletes
- * its line, and a line whose import is gone fails the last case below.
- */
+/** Edges still allowed although they close a cycle; it only shrinks, and a line whose import is gone fails the last case. */
 const KNOWN_CYCLE_EDGES: readonly string[] = [];
 
 /** Every module `code` refers to: imports, re-exports, `import type`, `import()` and `import('…').T`. */

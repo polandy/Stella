@@ -13,11 +13,6 @@ import {
 	webLinkOf
 } from './idea-on-person';
 
-/*
- * The checks a gift idea, an outing and a to-do share. Each takes the error it throws, so the
- * tests hand one in and see that it, and only it, comes out.
- */
-
 class Refused extends Error {
 	constructor(readonly why: string) {
 		super(why);

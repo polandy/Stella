@@ -4,12 +4,7 @@ import { foundByJob } from '../../../people/job';
 import type { Viewer, Visibility } from '../../access/visibility';
 import { searchedTag, toFtsQuery } from './query';
 
-/*
- * Global search (docs/dev/02 §2.9). Turns input into a safe FTS query and delegates to the
- * repository port, which applies the central visibility scoping. Results are grouped by type:
- * people, notes, gifts, moments and to-dos. A query that is one `#tag` asks for that tag alone, so it
- * finds only the moments carrying it (docs/dev/02 §2.20.2).
- */
+// Global search (docs/dev/02 §2.9): the port applies the visibility scoping; a query that is one `#tag` finds only the moments carrying it (§2.20.2).
 
 export interface ContactHit {
 	id: string;
@@ -24,10 +19,7 @@ export interface ContactHit {
 	company: string | null;
 }
 
-/**
- * A person found, the former name the query found them by if it was that, and whether only
- * their job explains the match (§2.9).
- */
+/** A person found, the former name that matched if it was that, and whether only their job explains the match (§2.9). */
 export interface FoundContact extends ContactHit {
 	formerly: string | null;
 	foundByJob: boolean;

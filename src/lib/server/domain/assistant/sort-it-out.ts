@@ -6,12 +6,7 @@ import { settleAnswer, type SortedOut } from '../../../assistant/proposals';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
 
-/*
- * *Sort it out* (docs/dev/02 §2.28): the moment's text in, proposals out. Nothing is written —
- * the member ticks what to keep and the composer saves it through the ordinary commands, so
- * the model only ever proposes (§2.28.5). The people it may name are the ones the member may
- * browse, read through the access layer.
- */
+// *Sort it out* (docs/dev/02 §2.28): nothing is written, the member ticks what to keep and the composer saves it through the ordinary commands (§2.28.5); people come from the access layer.
 
 export interface SortItOutDeps {
 	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;
@@ -26,7 +21,6 @@ export interface SortItOutInput {
 	today: string;
 }
 
-/** The ids a choice points at. */
 const idsOf = (choice: PersonChoice) =>
 	choice.status === 'known' ? [choice.id] : choice.candidateIds;
 

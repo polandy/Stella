@@ -1,11 +1,7 @@
 import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 
-/*
- * What the assistant needs from a language model (docs/dev/04 §4.4): one JSON answer to one
- * prompt. The answer is `unknown` on purpose — a small local model may drift from the schema,
- * so the domain reads it (`readAnswer`) rather than trusting the adapter's type.
- */
+// The answer is `unknown` on purpose: a small local model may drift from the schema, so the domain reads it (`readAnswer`) (docs/dev/04 §4.4).
 
 export interface CompletionRequest {
 	system: string;

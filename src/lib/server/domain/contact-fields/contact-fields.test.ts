@@ -13,11 +13,6 @@ import {
 	type NewContactField
 } from './contact-fields';
 
-/*
- * Contact fields (docs/dev/02 §2.3): repeatable contact methods. Pure link derivation
- * (tap-to-call/mail/map) and the addContactField use-case, tested with fakes.
- */
-
 describe('fieldHref', () => {
 	it('builds a tel: link, stripping formatting', () => {
 		expect(fieldHref('phone', '+41 79 123 45 67')).toBe('tel:+41791234567');
