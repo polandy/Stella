@@ -4,11 +4,7 @@ import type { EntryOwnership } from '../domain/commands/photos';
 import type * as schema from './schema';
 import { journalEntry } from './schema';
 
-/*
- * Drizzle adapter for the EntryOwnership port: whether a journal entry is still there and was
- * written by the member asking. Ownership rather than visibility, because only its author may
- * add photos to an entry (docs/dev/02 §2.20).
- */
+// Drizzle adapter for the EntryOwnership port: whether the entry is still there and the asker's; ownership rather than visibility, since only an entry's author may add photos to it (docs/dev/02 §2.20).
 export function createDrizzleEntryOwnership(db: BunSQLiteDatabase<typeof schema>): EntryOwnership {
 	return {
 		async ownsEntry(authorId, entryId) {

@@ -7,12 +7,6 @@ import type { ActivityOf } from '../domain/activity/activity';
 import * as schema from './schema';
 import { createDrizzleImmichLinkRepository } from './immich-link-repository';
 
-/*
- * Integration spec for the Drizzle ImmichLinkRepository: a link follows its contact's
- * visibility (docs/dev/02 §2.24.2), goes with the contact, and is written together with
- * its activity-log line.
- */
-
 const H = 'household-1';
 const OTHER_H = 'household-2';
 const ANNA = 'u-anna';
@@ -138,8 +132,7 @@ describe('createDrizzleImmichLinkRepository', () => {
 	it('holds one Immich person to one contact: a second link is taken, and nothing is written', async () => {
 		await repo.save(link('c-shared'), entry('a1', 'c-shared'));
 
-		// What a second member's request meets when it passed the use-case's check a moment
-		// before the first one wrote: the index, not the check, has the last word.
+		// A second member's request that passed the check before the first wrote: the index, not the check, has the last word.
 		expect(await repo.save(link('c-private'), entry('a2', 'c-private'))).toBe('taken');
 		expect(
 			db

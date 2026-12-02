@@ -5,11 +5,6 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { createDrizzleEntryOwnership } from './entry-ownership';
 import * as schema from './schema';
 
-/*
- * Whether a journal entry is still there and still its author's — what a photo sent after its
- * moment checks before landing (docs/dev/04 ADR-111).
- */
-
 describe('entry ownership', () => {
 	it('answers yes for the author’s own entry, and no for anyone else’s or a deleted one', async () => {
 		const db = drizzle(new Database(':memory:'), { schema });

@@ -11,11 +11,7 @@ import {
 	user as userTable
 } from './schema';
 
-/*
- * Drizzle adapter for the OIDC IdentityStore port (docs/dev/02 §2.1.2, docs/dev/08 §8.3). Maps
- * federated identities to users and provisions/links them. If no household exists yet, the
- * first SSO user bootstraps it and becomes admin so the household always has one.
- */
+// Drizzle adapter for the OIDC IdentityStore port (docs/dev/02 §2.1.2): with no household yet, the first SSO user bootstraps it as admin.
 
 export function createDrizzleIdentityStore(
 	db: BunSQLiteDatabase<typeof schema>,
@@ -55,7 +51,7 @@ export function createDrizzleIdentityStore(
 				if (!existingHousehold) {
 					householdId = ids.next();
 					tx.insert(householdTable).values({ id: householdId, name: 'Household' }).run();
-					effectiveRole = 'admin'; // the first SSO user bootstraps the household
+					effectiveRole = 'admin';
 				} else {
 					householdId = existingHousehold.id;
 				}

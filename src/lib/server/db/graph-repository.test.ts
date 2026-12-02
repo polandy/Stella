@@ -13,11 +13,7 @@ import { loadKinshipGraph } from './kinship-graph-read';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 
-/*
- * Integration spec for the bulk visible-graph loader (docs/dev/04 §4.11). It must apply the same
- * access scoping as the rest of the app (contact visible per §3.7; a relationship edge only
- * when both endpoints are visible) and produce a snapshot the pure builders explore unchanged.
- */
+// The same scoping as the rest of the app (docs/dev/04 §4.11): an edge only when both ends are visible.
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -174,7 +170,7 @@ describe('loadVisibleGraph', () => {
 	});
 
 	it('excludes contacts the viewer cannot see and edges touching them', async () => {
-		seedContact('secret', 'Secret', 'private', U1); // private, owned by U1
+		seedContact('secret', 'Secret', 'private', U1);
 		rel('r-secret', 'mara', 'secret', 'friend');
 
 		const forU2 = await createDrizzleGraphRepository(db).loadVisibleGraph(viewerU2);
@@ -241,10 +237,9 @@ describe('loadVisibleGraph — circles', () => {
 			label: 'captain'
 		});
 
-		// two members reachable through the circle via co-membership
 		const source = inMemoryGraphSource(graph);
 		const path = await findConnectionPath(source, 'mara', 'jonas');
-		// mara↔jonas are also partners (direct); the point is the circle node exists and links both
+		// The point is the circle node exists and links both.
 		expect(
 			graph.edges
 				.filter((e) => e.kind === 'membership')
@@ -272,10 +267,7 @@ describe('loadVisibleGraph — circles', () => {
 	});
 });
 
-/*
- * Derived kinship (docs/dev/02 §2.4.1) joins the snapshot as its own edge kind, under the same
- * scoping as everything else: it is inferred from the links the viewer may see, and no further.
- */
+// Derived kinship (docs/dev/02 §2.4.1) is inferred from the links the viewer may see, and no further.
 describe('loadVisibleGraph — derived kinship', () => {
 	beforeEach(() => {
 		// Mara already parents Lio (see the outer setup); give Lio a grandmother and an aunt.
@@ -289,8 +281,7 @@ describe('loadVisibleGraph — derived kinship', () => {
 		const graph = await createDrizzleGraphRepository(db).loadVisibleGraph(viewerU1);
 		const kinship = graph.edges.filter((e) => e.kind === 'kinship');
 
-		// Lio's grandmother and aunt, plus what follows for Mara's partner Jonas: Lio is his
-		// stepson, Rosa his mother-in-law, Nina his sister-in-law. Mara gains her sister Nina.
+		// Lio's grandmother and aunt, plus Jonas's stepson, mother-in-law and sister-in-law; Mara gains her sister Nina.
 		expect(kinship.map((e) => e.id).sort()).toEqual([
 			'kin:jonas:lio',
 			'kin:jonas:nina',
@@ -310,9 +301,7 @@ describe('loadVisibleGraph — derived kinship', () => {
 	});
 
 	it('keeps an archived contact, because the kinship in between is read through them', async () => {
-		// Archiving takes someone out of the lists the household browses, never out of the
-		// shape of the family (docs/dev/04 §4.9): drop Rosa here and Mara and Nina stop being
-		// sisters, so Stella would not say less — it would say something untrue.
+		// Archiving leaves the shape of the family (docs/dev/04 §4.9): drop Rosa and Mara and Nina stop being sisters, which is untrue.
 		db.update(schema.contact)
 			.set({ archivedAt: 1_700_000_000_000 })
 			.where(eq(schema.contact.id, 'rosa'))
@@ -341,8 +330,7 @@ describe('loadVisibleGraph — derived kinship', () => {
 
 describe('loadVisibleGraphWithKinship', () => {
 	beforeEach(() => {
-		// A family with every case the two readings must agree on: an archived grandmother, a
-		// private relative, a former partnership and a person with a gender on record.
+		// Every case the two readings must agree on: an archived grandmother, a private relative, a former partnership, a recorded gender.
 		seedContact('rosa', 'Rosa');
 		seedContact('nina', 'Nina');
 		seedContact('hidden', 'Hidden', 'private', U1);
@@ -386,14 +374,10 @@ describe('loadVisibleGraphWithKinship', () => {
 			viewerU1
 		);
 
-		// People, links, circles, memberships.
 		expect(sent).toHaveLength(4);
 	});
 
-	// Rule L3 (docs/dev/02 §2.4.1) reads these through this reader
-	// when the person page asks for kinship via `loadVisibleGraphWithKinship` — the second of
-	// the two places that select them (the other is `kinship-graph-read.ts`, covered in
-	// `relationship-repository.test.ts`). Both must carry the values, not just agree on `null`.
+	// Rule L3 (docs/dev/02 §2.4.1) reads these here too, besides `kinship-graph-read.ts`; both must carry the values, not just agree on `null`.
 	it('carries the birth dates and the day a partnership began', async () => {
 		db.update(schema.contact)
 			.set({ birthDate: '2015-05-20' })

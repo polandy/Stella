@@ -8,13 +8,7 @@ import type * as schema from './schema';
 import { journalAbout } from './journal-subjects';
 import { contact, entryTag, journalEntry, journalEntryTag } from './schema';
 
-/*
- * Drizzle adapter for the EntryTagReads port (docs/dev/08 §8.3). A tag is counted over the entries
- * carrying it that the viewer may read — the central `childRecordVisibleTo` — so a tag on no
- * such entry is not returned at all. The private mark is read from those same entries, anywhere
- * in the household: an entry the viewer cannot read never changes it, or it would tell them that
- * someone else's private entry carries the tag.
- */
+// Drizzle adapter for the EntryTagReads port: counted over entries `childRecordVisibleTo` the viewer, and the private mark only from those, or it would betray someone else's private entry.
 
 export function createDrizzleEntryTagReads(db: BunSQLiteDatabase<typeof schema>): EntryTagReads {
 	const count = sql<number>`count(*)`;

@@ -10,13 +10,6 @@ import { NO_GIVER, type Gift } from '../domain/gifts/gifts';
 import { createDrizzleGiftRepository } from './gift-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the Drizzle GiftRepository (docs/dev/02 §2.25): child-record visibility
- * (a private gift reaches only its author, a gift on a private person only that person's
- * creator — docs/dev/03 §3.7), the card's order, and the story's keyset page of given and received
- * gifts (docs/dev/02 §2.23).
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';

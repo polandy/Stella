@@ -7,18 +7,8 @@ import type { ImmichHolder, ImmichLink, ImmichLinkRepository } from '../domain/i
 import type * as schema from './schema';
 import { activityLog, contact, immichLink } from './schema';
 
-/*
- * Drizzle adapter for the ImmichLinkRepository port (docs/dev/08 §8.3). A link has no visibility of
- * its own: reads join the contact and are scoped through the central `contactVisibleTo`, like
- * any record hanging off a contact (docs/dev/02 §2.24.2). Writes come after the use-case
- * has checked the contact, and carry their activity-log line in the same transaction.
- *
- * One Immich person is one contact: the unique index on `immich_person_id` decides, and a write
- * it refuses comes back as `taken` — the race between two members linking the same face ends
- * in a refusal the member can read, never in a server error.
- */
+// Drizzle adapter for the ImmichLinkRepository port, scoped by `contactVisibleTo` (docs/dev/02 §2.24.2), writing the activity-log line in the same transaction; the unique index refuses a second contact as `taken`, never a server error.
 
-/** SQLite's answer when the unique index on the Immich person refuses a row. */
 function isPersonTaken(error: unknown): boolean {
 	return (
 		error instanceof Error &&
@@ -63,9 +53,7 @@ export function createDrizzleImmichLinkRepository(
 		): Promise<Map<string, ImmichHolder>> {
 			const holders = new Map<string, ImmichHolder>();
 			if (immichPersonIds.length === 0) return holders;
-			// Read unscoped on purpose: a face held by a contact the viewer cannot see is still
-			// taken. What the viewer may learn about that contact is decided per row below, by the
-			// central rule — nothing more than that it exists.
+			// Unscoped on purpose: a face held by a contact the viewer cannot see is still taken; what they learn about it is decided per row.
 			const rows = db
 				.select({
 					immichPersonId: immichLink.immichPersonId,

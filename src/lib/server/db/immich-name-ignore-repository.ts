@@ -5,12 +5,7 @@ import type { ImmichNameIgnore, ImmichNameIgnoreRepository } from '../domain/imm
 import type * as schema from './schema';
 import { immichNameIgnore } from './schema';
 
-/*
- * Drizzle adapter for the ImmichNameIgnoreRepository port (docs/dev/08 §8.3). An ignored face of
- * *New from Immich* names no contact, so there is no contact visibility to check: it is the
- * household's, and every read and removal is held to the viewer's household — the scoping the
- * access layer gives household data (docs/dev/03 §3.7). A face ignored twice keeps its first record.
- */
+// Drizzle adapter for the ImmichNameIgnoreRepository port: no contact to check, so held to the viewer's household (docs/dev/03 §3.7); a face ignored twice keeps its first record.
 export function createDrizzleImmichNameIgnoreRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): ImmichNameIgnoreRepository {

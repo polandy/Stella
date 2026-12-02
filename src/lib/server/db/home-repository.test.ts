@@ -8,11 +8,7 @@ import type { HomeChange } from '../domain/homes/homes';
 import * as schema from './schema';
 import { createDrizzleHomeReads, createDrizzleHomeRepository } from './home-repository';
 
-/*
- * Integration spec for the home adapters: a home is reached only through a member the viewer
- * may see, names only the members they may see, applies a change in one transaction, and goes
- * with its last member however they leave (docs/dev/03 §3.3).
- */
+// A home is reached only through a visible member, names only visible members, applies a change in one transaction, and goes with its last member (docs/dev/03 §3.3).
 
 const H = 'household-1';
 const U1 = 'user-1';

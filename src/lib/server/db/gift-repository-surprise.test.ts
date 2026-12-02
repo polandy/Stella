@@ -10,18 +10,13 @@ import { NO_GIVER, type Gift } from '../domain/gifts/gifts';
 import { createDrizzleGiftRepository } from './gift-repository';
 import * as schema from './schema';
 
-/*
- * The Drizzle GiftRepository on a surprise (docs/dev/02 §2.25.10) and a bought gift (§2.25.9):
- * every read keeps a surprise from the member whose own person it is for — the card, the counts,
- * the household's list, Home's ready line, the calendar — and shows it to everyone else.
- */
+// Every read keeps a surprise from the member whose own person it is for, and shows it to everyone else (docs/dev/02 §2.25.10).
 
 const H = 'household-1';
 const ANDY = 'user-andy';
 const JULIA = 'user-julia';
 const andy: Viewer = { id: ANDY, householdId: H };
 const julia: Viewer = { id: JULIA, householdId: H };
-/** Julia's own person. */
 const JULIA_PERSON = 'c-julia';
 
 let db: BunSQLiteDatabase<typeof schema>;

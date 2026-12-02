@@ -38,7 +38,7 @@ export function withCoGivers<G extends { id: string }>(
 	}));
 }
 
-/** Store the givers beside a gift's first, replacing what was there. */
+/** Replaces the givers beside a gift's first. */
 export function storeCoGivers(
 	db: Pick<BunSQLiteDatabase<typeof schema>, 'delete' | 'insert'>,
 	g: Pick<Gift, 'id' | 'coGivers'>

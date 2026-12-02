@@ -5,21 +5,11 @@ import type { IdGenerator } from '../id';
 import type * as schema from './schema';
 import { contact, entryTag, journalEntry, journalEntryTag } from './schema';
 
-/*
- * The write behind an entry's tags (docs/dev/02 §2.20.2), shared by every path that leaves an entry
- * with a body: the journal repository, a restore, and the one-off reading of entries written
- * before tags existed. Which tags an entry has is the domain's reading of its body; this keeps
- * the household's set in step with it.
- */
+// Shared by every path that leaves an entry with a body (docs/dev/02 §2.20.2): the journal repository, a restore and the one-off backfill.
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
-/**
- * Give the entry exactly these tags. A name is matched to the household's tag by its key, so
- * the spelling it was first written in stays; one nobody has yet joins the set. A tag left on
- * no entry of the household is swept. Nothing happens for an entry that is not there — a
- * restored entry whose day slot was taken, say.
- */
+/** Give the entry exactly these tags, matched by key so the first spelling stays; a tag left on no entry is swept; nothing happens for an entry that is not there. */
 export function writeEntryTags(
 	tx: Db,
 	ids: IdGenerator,
@@ -54,7 +44,6 @@ export function writeEntryTags(
 	sweepEntryTags(tx, householdId);
 }
 
-/** Drop the household's tags no entry carries any more. */
 export function sweepEntryTags(tx: Db, householdId: string): void {
 	tx.delete(entryTag)
 		.where(
@@ -66,14 +55,10 @@ export function sweepEntryTags(tx: Db, householdId: string): void {
 		.run();
 }
 
-/** Where the one-off reading below notes that it ran. Its own tiny table, like the search stamp. */
+/** Its own tiny table, like the search stamp. */
 const READ_MARK = 'entry_tag_backfill';
 
-/**
- * Read the tags of every entry once, on the first start of a Stella that has tags: entries
- * written before then carry `#words` the table has never seen. Marked as done afterwards, so a
- * restart touches nothing; from then on every write keeps the tags itself.
- */
+/** Read every entry's tags once on the first start with tags, then mark it done, so a restart touches nothing. */
 export function readEntryTagsOnce(db: Db, ids: IdGenerator): void {
 	db.run(sql.raw(`CREATE TABLE IF NOT EXISTS ${READ_MARK} (done INTEGER NOT NULL);`));
 	if (db.get(sql.raw(`SELECT 1 FROM ${READ_MARK} LIMIT 1`))) return;
