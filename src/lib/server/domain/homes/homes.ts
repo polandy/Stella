@@ -318,6 +318,7 @@ export async function listHomeMembers(deps: HomeListDeps, viewer: Viewer): Promi
 	return deps.homeReads.listMembersVisibleTo(viewer);
 }
 
+/** The homes someone lives in, as the viewer may see them. */
 export async function listHomesOf(
 	deps: HomeListDeps,
 	viewer: Viewer,

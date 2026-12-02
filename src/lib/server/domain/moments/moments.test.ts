@@ -403,7 +403,7 @@ describe('captureMoment with an anchor', () => {
 	});
 
 	it('lets a shared moment land on an anchor only its author can see, as the journal page does', async () => {
-		// The audience rule (§2.20.1) is for mentions; the anchor's own visibility bounds who reads their journal (docs/dev/03 §3.7).
+		// The audience rule (docs/dev/02 §2.20.1) is for mentions; the anchor's own visibility bounds who reads their journal (docs/dev/03 §3.7).
 		const f = fakes([
 			...people,
 			{ id: 'mine', displayName: 'Mine Only', visibility: 'private', createdBy: author.userId }

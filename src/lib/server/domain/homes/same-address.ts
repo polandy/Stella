@@ -14,7 +14,7 @@ import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { HomeGoneError, type HomeChange, type HomeRepository } from './homes';
 
-// Only on a tap and only people the viewer may see (docs/dev/02 §2.17, docs/dev/03 §3.7); *Not the same* is kept beside the relationship checks' (docs/dev/03 §3.9); every write re-checks fresh data, so a stale screen never moves someone who lost the line.
+// Only on a tap and only people the viewer may see, so a private person changes by their owner alone (docs/dev/02 §2.17, docs/dev/03 §3.7); *Not the same* is kept beside the relationship checks' (docs/dev/03 §3.9); every write re-checks fresh data, so a stale screen never moves someone who lost the line.
 
 /** An own address line as the write needs it: what a new home is made from. */
 export interface OwnLineFact extends OwnLine {

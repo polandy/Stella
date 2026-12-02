@@ -114,6 +114,7 @@ export async function createNote(
 	return id;
 }
 
+/** List the notes on a contact that the viewer may see. */
 export async function listNotesForContact(
 	deps: Pick<NoteDeps, 'notes'>,
 	viewer: Viewer,

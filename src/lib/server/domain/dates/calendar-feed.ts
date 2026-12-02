@@ -15,7 +15,7 @@ import type { HouseholdTodo, TodoRepository } from '../todos/todos';
 import type { ImportantDateRepository } from './important-dates';
 import { datesOnTheRadar, type UpcomingSource } from './upcoming';
 
-// What *Coming up* would show without its 30-day horizon, plus open to-dos with a day, near gift ideas and each dated outing idea once (docs/dev/02 §2.13.4); an event names the occasion and its description the year it began, so "Anna turns 11" needs no per-year event.
+// Every date the member may see, read through the same scoped port: what *Coming up* would show without its 30-day horizon, plus open to-dos with a day, near gift ideas and each dated outing idea once (docs/dev/02 §2.13.4); an event names the occasion and its description the year it began, so "Anna turns 11" needs no per-year event.
 
 export interface CalendarFeedDeps {
 	dates: Pick<ImportantDateRepository, 'listSourcesVisibleTo'>;

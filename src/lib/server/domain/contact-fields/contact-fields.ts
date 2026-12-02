@@ -132,6 +132,7 @@ export async function removeContactField(
 	await deps.fields.remove(input.contactId, input.fieldId);
 }
 
+/** List the fields of a contact the viewer may see. */
 export async function listContactFields(
 	deps: Pick<ContactFieldDeps, 'fields'>,
 	viewer: Viewer,

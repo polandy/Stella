@@ -117,6 +117,7 @@ export async function addImportantDate(
 	return id;
 }
 
+/** List the important dates of a contact the viewer may see. */
 export async function listImportantDates(
 	deps: Pick<ImportantDateDeps, 'dates'>,
 	viewer: Viewer,

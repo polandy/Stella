@@ -9,7 +9,7 @@ import {
 	type InteractionRepository
 } from './interactions';
 
-// Its author alone corrects day, kind, text and participants, never its visibility (docs/dev/02 §2.6, docs/dev/03 §3.7); not a command, so the right is checked when the edit lands; edits are not in the activity feed (docs/dev/02 §2.11).
+// Its author alone corrects day, kind, text and participants, never its visibility (docs/dev/02 §2.6, docs/dev/03 §3.7); not a command (editing waits for a connection, like removing), so the right is checked when the edit lands; edits are not in the activity feed (docs/dev/02 §2.11).
 
 export interface EditInteractionDeps {
 	interactions: Pick<InteractionRepository, 'findOwn' | 'updateOwn'>;

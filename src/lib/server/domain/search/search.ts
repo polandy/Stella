@@ -19,7 +19,7 @@ export interface ContactHit {
 	company: string | null;
 }
 
-/** A person found, the former name that matched if it was that, and whether only their job explains the match (§2.9). */
+/** A person found, the former name that matched if it was that, and whether only their job explains the match (docs/dev/02 §2.9). */
 export interface FoundContact extends ContactHit {
 	formerly: string | null;
 	foundByJob: boolean;

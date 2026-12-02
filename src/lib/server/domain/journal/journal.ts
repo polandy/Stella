@@ -218,7 +218,7 @@ export interface JournalDayAddition {
 	mentionIds: string[];
 }
 
-/** What the journal page and a moment both write (docs/dev/02 §2.20, §2.22.1): a new entry in its day slot, or appended to the one there, an existing title kept; returns the entry's id. */
+/** What the journal page and a moment both write (docs/dev/02 §2.20, §2.22.1): a new entry in its day slot, or appended to the one there, an existing title kept and an untitled day taking the new one; returns the entry's id. */
 export async function addToJournalDay(
 	deps: JournalDayDeps,
 	author: JournalAuthor,
