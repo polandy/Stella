@@ -53,7 +53,7 @@ export async function listGallery(
 	return orderGallery(await deps.gallery.listGalleryPhotos(viewer, contactId));
 }
 
-/** Pins or unpins a favourite; a pin is the household's and re-pinning keeps the first; false when the viewer cannot see the photo. */
+/** Pins or unpins a favourite; a pin is the household's and re-pinning keeps the first; false when the viewer cannot see the photo, the same answer whether or not it exists. */
 export async function pinGalleryPhoto(
 	deps: Pick<GalleryDeps, 'gallery' | 'photos' | 'clock'>,
 	viewer: Viewer,

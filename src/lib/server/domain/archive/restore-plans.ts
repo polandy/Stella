@@ -6,7 +6,7 @@ import { whenColumns, whenFromOutside } from '../../../when/when';
 import type { RestoreContext } from './restore-context';
 import { bool, int, ms, records, str, visibilityOf, type Row } from './restore-fields';
 
-// An idea needs its line; a bad link, when or moment is dropped rather than the idea (docs/dev/02 §2.27).
+// An idea needs its line; a bad link, when or moment is dropped rather than the idea; an archive from before ideas brings none (docs/dev/02 §2.27).
 
 const isRealDay = (day: string | null): day is string =>
 	day !== null && FULL_DATE_SHAPE.test(day) && isRealCalendarDay(day);

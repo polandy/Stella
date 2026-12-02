@@ -9,7 +9,7 @@ import { DOCUMENT_ENTRY, MEDIA_PREFIX, isSafeMediaPath } from './archive';
 import { ArchiveFormatError, planRestore, type RestorePlan, type RestoreTarget } from './restore';
 import type { RestoreWarning } from './restore-context';
 
-// Adds what is missing and never overwrites, so importing the same archive twice is a no-op (docs/dev/04 §4.9).
+// Admin-only, as the export, and logged; adds what is missing and never overwrites, so importing the same archive twice is a no-op (docs/dev/04 §4.9).
 
 /** An archive taken apart: the one document, and the image files that came with it. */
 export interface ArchiveFile {

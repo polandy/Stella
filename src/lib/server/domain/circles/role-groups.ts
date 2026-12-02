@@ -25,7 +25,7 @@ function foldByRole<T>(
 		.sort((a, b) => b.items.length - a.items.length || a.label.localeCompare(b.label));
 }
 
-/** Roles in use, most common first, ties alphabetical; `Teacher` and `teacher` fold into one. */
+/** Roles in use, most common first, ties alphabetical; blank roles drop out and `Teacher` and `teacher` fold into one. */
 export function suggestRoles(usedRoles: readonly (string | null | undefined)[]): string[] {
 	return foldByRole(usedRoles, (role) => role).map((group) => group.label);
 }
