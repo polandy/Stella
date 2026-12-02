@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-/*
- * docs/dev/04 §4.3 is the map agents find code by (CLAUDE.md); a folder missing from it is a feature
- * nobody finds (review TD-04). The tree is read by its indentation, two spaces a level, so a
- * name listed under another parent does not count.
- */
+// docs/dev/04 §4.3 is read by indentation, two spaces a level, so a name listed under another parent does not count.
 const repoRoot = join(import.meta.dir, '..');
 
 async function mappedPaths(): Promise<Set<string>> {
