@@ -11,10 +11,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 
-	/*
-	 * One row of *Also given* (docs/dev/02 §2.25.14): *What · For · From*. On a person's card *For*
-	 * is them; on `/gifts` it is anyone, or *Us (household)* — then it is received from *From*.
-	 */
+	// On `/gifts` *For* may be *Us (household)*, then it was received from *From* (docs/dev/02 §2.25.14).
 	interface Props {
 		index: number;
 		row: RecordRow;

@@ -11,12 +11,7 @@
 	import LastNameSelectionBar from './LastNameSelectionBar.svelte';
 	import type { SurnamePersonView } from './types';
 
-	/*
-	 * *No suggestion* (docs/dev/02 §2.2.4.2): a field per person, offering the
-	 * surnames the household already uses. *Select…* ticks several of them and opens the same
-	 * bar as the People directory, so five cousins with no link at all still get one name in
-	 * one step. A row's menu settles a person as having no last name.
-	 */
+	// *No suggestion* (docs/dev/02 §2.2.4.2): *Select…* opens the People directory's bar, so unlinked cousins get one name in one step.
 	let {
 		people,
 		knownSurnames,
@@ -110,8 +105,7 @@
 							class="flex w-full gap-2 sm:w-auto"
 						>
 							<input type="hidden" name="contactId" value={person.id} />
-							<!-- A field nobody typed in starts empty: Combobox's value has a fallback, and
-							     Svelte refuses to bind undefined to one (props_invalid_value). -->
+							<!-- An untouched field starts empty: Svelte refuses to bind undefined to a prop with a fallback (props_invalid_value). -->
 							<Combobox
 								name="lastName"
 								bind:value={() => drafts[person.id] ?? '', (typed) => (drafts[person.id] = typed)}

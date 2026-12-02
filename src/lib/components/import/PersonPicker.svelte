@@ -4,10 +4,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { ReviewCandidate } from '#lib/import-match/review.js';
 
-	/*
-	 * *Pick someone else* on a review card (docs/dev/02 §2.16): a name search among the people the
-	 * member may browse. The server answers with what *Same person* would do to each.
-	 */
+	// Searches only people the member may browse; the server answers what *Same person* would do to each (docs/dev/02 §2.16).
 	interface Props {
 		token: string;
 		cardKey: string;

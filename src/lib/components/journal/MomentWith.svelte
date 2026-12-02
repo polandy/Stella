@@ -5,10 +5,7 @@
 	import { listSentence, segmentsOf } from '#lib/i18n/linked.js';
 	import type { SubjectFace } from '#lib/story/subjects.js';
 
-	/*
-	 * *with Sandra, Lea and Tim* under a moment's kind line (docs/dev/02 §2.20.3): the others it is
-	 * about, small faces and linked names. The names say who; the faces are decorative.
-	 */
+	// The names say who; the faces are decorative (docs/dev/02 §2.20.3).
 	let { others }: { others: readonly SubjectFace[] } = $props();
 
 	const i18n = useI18n();

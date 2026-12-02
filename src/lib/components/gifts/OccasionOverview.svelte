@@ -8,11 +8,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { contactSectionPath } from '#lib/people/sections.js';
 
-	/*
-	 * The household's list by occasion (docs/dev/02 §2.25.6): under each day every recipient, who
-	 * gives what, what is done and what is still free. Read-only; a gift is changed on its
-	 * person's Gifts card, which each recipient's name opens.
-	 */
+	// Read-only: a gift is changed on its person's Gifts card, which each recipient's name opens (docs/dev/02 §2.25.6).
 	interface Props {
 		occasions: readonly OverviewOccasion[];
 		today: string;

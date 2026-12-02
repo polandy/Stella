@@ -5,11 +5,7 @@
 	import Icon from '../ui/Icon.svelte';
 	import { INPUT } from '../ui/inputs';
 
-	/*
-	 * Whom a share is about (docs/dev/02 §2.18.3): one person. Before anything is typed, the few
-	 * the sheet offers first — opened last on this device, then last written about; a name typed
-	 * searches everyone the viewer may see, from the shell's list, offline too.
-	 */
+	// A typed name searches everyone the viewer may see from the shell's list, offline too (docs/dev/02 §2.18.3).
 
 	type Person = DirectoryPerson & { avatarPhotoId: string | null };
 

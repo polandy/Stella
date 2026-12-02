@@ -10,12 +10,7 @@
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 
-	/*
-	 * Settings · Privacy (docs/dev/02 §2.10.1): *Blur my private entries*, the member's own and on
-	 * by default, and below it — only while it is on — this device's unlock in its three states.
-	 * The switch is a form so it works before the page has loaded; device unlock is this
-	 * browser's alone, so it never reaches the server.
-	 */
+	// The switch is a form so it works before the page has loaded; device unlock, shown only while blurring is on, is this browser's alone and never reaches the server (docs/dev/02 §2.10.1).
 	let { blurPrivate }: { blurPrivate: boolean } = $props();
 
 	const i18n = useI18n();
@@ -24,8 +19,7 @@
 	const removals = useRemovals();
 	const device = veil.device;
 
-	// The stored choice, except while a tap is being saved: then the switch shows the tap, so it
-	// never lags the finger. Settled, it follows the stored choice again.
+	// While a tap is being saved the switch shows the tap, so it never lags the finger.
 	let saving = $state<boolean | null>(null);
 	const on = $derived(saving ?? blurPrivate);
 	let blurForm = $state<HTMLFormElement>();

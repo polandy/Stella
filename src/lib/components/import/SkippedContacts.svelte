@@ -3,10 +3,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { sourceWord, type ContactSource } from '#lib/import-match/card.js';
 
-	/*
-	 * *Skipped contacts* on the import page (docs/dev/02 §2.16): a skip is for good, so this is the
-	 * one way back. *Ask again* forgets the skip; the next import of that address book asks.
-	 */
+	// A skip is for good, so this is the one way back; *Ask again* lets the next import ask (docs/dev/02 §2.16).
 	interface Props {
 		skipped: { source: ContactSource; externalUid: string; cardName: string; answeredAt: number }[];
 	}

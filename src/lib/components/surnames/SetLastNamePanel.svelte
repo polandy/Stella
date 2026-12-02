@@ -7,12 +7,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { planLastName, replaceAll } from '#lib/surnames/plan.js';
 
-	/*
-	 * *Set last name* for the people selected (docs/dev/02 §2.2.4.3): one field, with
-	 * the household's surnames offered, then a short confirmation. Whoever already has a
-	 * different last name is named and left unticked, so a bulk action never overwrites
-	 * silently; whoever already carries this one is left alone and not counted.
-	 */
+	// A different last name is named and left unticked, so a bulk action never overwrites silently; one already carrying this one is not counted (docs/dev/02 §2.2.4.3).
 	let {
 		chosen,
 		knownSurnames,
@@ -41,10 +36,7 @@
 	const plan = $derived(planLastName(chosen, typed, replace));
 </script>
 
-<!--
-	One form for both steps, so *Set* can send from the first when nobody has a different last
-	name — there is nothing to confirm then, and the undo window still covers the batch.
--->
+<!-- One form for both steps, so *Set* sends from the first when there is nothing to confirm; the undo window still covers the batch. -->
 <form
 	method="POST"
 	action="?/setLastNames"

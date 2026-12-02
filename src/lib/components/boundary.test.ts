@@ -3,11 +3,7 @@ import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
-/*
- * A shared building block lives in `ui/`, which reaches into no feature folder; a feature folder
- * does not grow new imports from another one (docs/dev/05 §5.7). The pairs below are the ones
- * that existed when the rule came in: the list only shrinks.
- */
+// `ui/` reaches into no feature folder and features gain no new cross-imports (docs/dev/05 §5.7); the allowed pairs below only shrink.
 
 const ROOT = 'src/lib/components/';
 const files = [...new Glob(`${ROOT}*/**/*.{ts,svelte}`).scanSync('.')]

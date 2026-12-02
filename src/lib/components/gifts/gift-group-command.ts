@@ -6,10 +6,7 @@ import { visibilityFromForm } from '#lib/gifts/gifts.js';
 import { GIFT_WHEN_KINDS } from '#lib/gifts/idea-when.js';
 import { parsedWhenFromForm } from '#lib/when/form.js';
 
-/*
- * The form for several people as the `giftGroup.add` command the outbox keeps (docs/dev/02
- * §2.25.11), read the way the form action reads it. Null when the fields are not one yet.
- */
+// The form for several people as the outbox's `giftGroup.add` command (docs/dev/02 §2.25.11); null while the fields are not one yet.
 
 type GiftGroupPayload = v.InferOutput<typeof GiftGroupAddSchema>;
 

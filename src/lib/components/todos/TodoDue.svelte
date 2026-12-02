@@ -2,10 +2,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { dueLabel, dueStanding } from '#lib/todos/todos.js';
 
-	/*
-	 * The day a to-do is due by, as every list of to-dos says it (docs/dev/02 §2.26): weighted while
-	 * it is overdue or within the week, quiet when later. Nothing for a to-do with no day.
-	 */
+	// Weighted while overdue or within the week, quiet later; nothing without a day (docs/dev/02 §2.26).
 	let { dueOn, today }: { dueOn: string | null; today: string } = $props();
 
 	const i18n = useI18n();

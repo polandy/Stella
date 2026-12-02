@@ -3,11 +3,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { LOCALE_NAMES, LOCALES } from '#lib/i18n/locales.js';
 
-	/*
-	 * Choosing the interface language (docs/dev/02 §2.19). A segmented control of plain submit
-	 * buttons — one form post per language, so it works with JavaScript off, and the answer
-	 * comes back rendered in the language just chosen.
-	 */
+	// One form post per language, so it works without JavaScript and answers in the chosen language (docs/dev/02 §2.19).
 
 	let { size = 'md' }: { size?: 'md' | 'sm' } = $props();
 

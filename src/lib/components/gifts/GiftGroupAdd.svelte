@@ -17,10 +17,7 @@
 	import type { GiftGroupView } from '../../../routes/(app)/contacts/[id]/gift-group-view';
 	import GroupPreviewRow from './GroupPreviewRow.svelte';
 
-	/*
-	 * *+ Person* in *Who has it?* (docs/dev/02 §2.25.11): the group's when, worked out for each one
-	 * picked, previewed as the add form does; title, note and link come with it (F11).
-	 */
+	// *+ Person* in *Who has it?* (docs/dev/02 §2.25.11): the group's when worked out per person picked; title, note and link come along (F11).
 	interface Props {
 		group: GiftGroupView;
 		people: SelectablePerson[];

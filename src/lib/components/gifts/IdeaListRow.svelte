@@ -22,12 +22,7 @@
 	import type { When } from '#lib/when/when.js';
 	import { tick } from 'svelte';
 
-	/*
-	 * One open idea on the household's list (docs/dev/02 §2.25.6): what it is, its note, who noted
-	 * it — *Bought* (§2.25.9), and *Mark as given*, asking only for the day and the occasion, with
-	 * the occasion the group is for already chosen. The answer is held for one undo window before it is sent
-	 * (`heldAnswer`), so a mis-tap costs nothing; until then the row is hidden.
-	 */
+	// One open idea on the household's list (docs/dev/02 §2.25.6); an answer is held for one undo window (`heldAnswer`), the row hidden until then.
 	interface Props {
 		idea: {
 			id: string;
@@ -64,7 +59,7 @@
 	const t = i18n.t;
 	const removals = useRemovals();
 
-	// A refusal (without JavaScript, the page came back) leaves the form open with its reason.
+	// A refusal without JavaScript comes back with the page and leaves the form open with its reason.
 	// svelte-ignore state_referenced_locally
 	let giving = $state(error !== null);
 	let row = $state<HTMLElement>();

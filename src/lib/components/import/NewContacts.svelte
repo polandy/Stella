@@ -4,11 +4,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { ReviewCard } from '#lib/import-match/review.js';
 
-	/*
-	 * The contacts nobody in Stella matches (docs/dev/02 §2.16), as one checklist: an address
-	 * book holds plenty of people the family does not keep, so the member ticks the ones to
-	 * add and the others are skipped. Nothing is ticked at the start.
-	 */
+	// Unmatched contacts as one checklist, nothing ticked at the start: an address book holds many people the family does not keep (docs/dev/02 §2.16).
 	interface Props {
 		cards: ReviewCard[];
 		onanswer: (picked: ReadonlySet<string>) => void;

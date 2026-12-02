@@ -14,13 +14,7 @@
 	import type { ComponentProps } from 'svelte';
 	import EntryEditorPhotos from './EntryEditorPhotos.svelte';
 
-	/*
-	 * A journal entry corrected in place (docs/dev/02 §2.20): its title and text, its photos — stored
-	 * ones and Immich references (docs/dev/04 ADR-132) — and the
-	 * people it is about (§2.20.3); the day and who sees it stay. One editor for the journal page
-	 * and the person's Activity card, so both save the same way. Its author's alone; online only,
-	 * like removing.
-	 */
+	// Corrects an entry in place (docs/dev/02 §2.20), the day and audience staying; its author's alone, online only like removing; shared by the journal and Activity card.
 	let {
 		contactId,
 		entry,
@@ -60,7 +54,7 @@
 
 	const t = useI18n().t;
 
-	// Seeded once from the entry; a save reloads the page, which starts the editor afresh.
+	// Seeded once; a save reloads the page, which starts the editor afresh.
 	// svelte-ignore state_referenced_locally
 	let title = $state(entry.title ?? '');
 	// svelte-ignore state_referenced_locally
@@ -87,10 +81,7 @@
 		return deserialize(await res.text());
 	}
 
-	/**
-	 * Store the picked pictures on the entry one at a time, before the text, so a refused one
-	 * stops the save with its reason; those stored by then stay and show as the entry's.
-	 */
+	/** One at a time before the text, so a refused picture stops the save with its reason; those stored by then stay. */
 	async function storeAdded(): Promise<boolean> {
 		while (added.length) {
 			const [next] = added;

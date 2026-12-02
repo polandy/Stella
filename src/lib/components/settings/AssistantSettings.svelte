@@ -3,10 +3,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { AssistantSummary } from '#lib/assistant/settings.js';
 
-	/*
-	 * The assistant as the operator configured it (docs/dev/02 §2.28.7): read only — it is set in
-	 * the server's environment, never here — and the key masked to a few characters at its ends.
-	 */
+	// Read only, set in the server's environment and never here; the key is masked (docs/dev/02 §2.28.7).
 
 	let { summary }: { summary: AssistantSummary } = $props();
 	const t = useTranslate();

@@ -8,10 +8,7 @@
 	import { whenPreview } from '#lib/when/labels.js';
 	import type { When } from '#lib/when/when.js';
 
-	/*
-	 * One person on the form for several (docs/dev/02 §2.25.11): what the shared when comes to for
-	 * them, and — on a grey row — how to help it: an age today, their birthday, or a when instead.
-	 */
+	// A grey row says how to help the shared when: an age today, a birthday, or a when instead (docs/dev/02 §2.25.11).
 	interface Props {
 		preview: PreviewRow;
 		row: GroupFormRow;

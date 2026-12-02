@@ -10,12 +10,7 @@
 	import LastNameRowMenu from './LastNameRowMenu.svelte';
 	import type { SurnamePersonView } from './types';
 
-	/*
-	 * One proposed last name and everyone it is proposed for (docs/dev/02 §2.2.4.2).
-	 * Each row says why; rows from a sure rule start ticked, a partner's or a child's name starts
-	 * unticked. *Apply* gives the ticked people the name in one batch, with Undo. A row's menu
-	 * holds the lower-ranked names, if any, *Not this name* and *No last name*.
-	 */
+	// Rows from a sure rule start ticked, a partner's or child's name unticked; *Apply* is one batch with Undo (docs/dev/02 §2.2.4.2).
 	let {
 		group,
 		hidden,
@@ -43,7 +38,7 @@
 	} = $props();
 
 	const t = useTranslate();
-	// Each row's tick, seeded from the rule's confidence; a tick is this screen's own state.
+	// Seeded from the rule's confidence; a tick is this screen's own state.
 	// svelte-ignore state_referenced_locally
 	let ticked = $state<Record<string, boolean>>(
 		Object.fromEntries(group.rows.map((r) => [r.person.id, r.preTicked]))

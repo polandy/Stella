@@ -20,10 +20,7 @@
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import type { GiftGroupView } from '../../../routes/(app)/contacts/[id]/gift-group-view';
 
-	/*
-	 * One person in *Who has it?* (docs/dev/02 §2.25.11): what their gift came to, *Given…*, and a ⋯
-	 * for the rest. A row changes only their gift; *Not bought* and *Remove* wait out their undo window.
-	 */
+	// A row changes only this person's gift; *Not bought* and *Remove* wait out their undo window (docs/dev/02 §2.25.11).
 	interface Props {
 		member: GiftGroupView['members'][number];
 		groupId: string;

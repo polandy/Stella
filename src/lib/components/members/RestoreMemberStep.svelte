@@ -4,11 +4,7 @@
 	} from '#lib/components/members/MemberConfirmStep.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * Restoring a former member (docs/dev/02 §2.1): how they sign in again, that nothing signs them
-	 * in on its own, and what of theirs comes back. Focus starts on *Cancel*: restoring opens a
-	 * door again, so it is confirmed like the removal that closed it.
-	 */
+	// Focus starts on *Cancel*: restoring opens a door again, so it is confirmed like the removal (docs/dev/02 §2.1).
 	interface Preview {
 		memberId: string;
 		name: string;
