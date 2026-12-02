@@ -7,7 +7,7 @@ import {
 	type FakeImmichPerson
 } from './fake-gateway';
 
-// The demo household's Immich (`IMMICH_DEMO=true`), faces named like the seed's people; one hidden and one unnamed, never offered; namesakes and a first name alone give the matching list a maybe of each kind.
+// The demo household's Immich (`IMMICH_DEMO=true`), faces named like the seed's people; one hidden and one unnamed, never offered; namesakes and a first name alone give the matching list a maybe of each kind; the key belongs to the demo admin, as a household's key belongs to its admin (docs/dev/04 ADR-102).
 
 const face = (
 	id: string,

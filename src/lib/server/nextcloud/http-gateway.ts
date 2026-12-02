@@ -6,7 +6,7 @@ import {
 } from '../domain/nextcloud/address-book';
 import { readCapped } from '../http/read-capped';
 
-// CardDAV adapter for the `AddressBookGateway` port (docs/dev/04 §4.5): sync-collection, multiget, `PUT` with `If-Match`; the app password goes in a Basic header, never a log or error.
+// CardDAV adapter for the `AddressBookGateway` port (docs/dev/04 §4.5): sync-collection, multiget, `PUT` with `If-Match`, so a write never overwrites a newer card; the app password goes in a Basic header, never a log or error.
 
 /** It runs beside a page load, never in front of one. */
 const TIMEOUT_MS = 15_000;

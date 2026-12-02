@@ -27,7 +27,7 @@ import { createStoryServices, type StoryServices, type StoryWiring } from './sto
 import { createTodoServices, type TodoServices, type TodoWiring } from './todos';
 import { createPlanServices, type PlanServices, type PlanWiring } from './plans';
 
-// The application's object graph by bounded context (docs/dev/04 §4.3, docs/dev/08 §8.3), handed to every request as `locals.services` by `hooks.server.ts`; in each group a repository an edge reads sits under its noun, the rest are use-case `deps` named after their type.
+// The application's object graph by bounded context (docs/dev/04 §4.3, docs/dev/08 §8.3), handed to every request as `locals.services` by `hooks.server.ts`; in each group a repository an edge or another context reads sits under its own name (`contacts`, `directory`, `kinship`), the rest are use-case `deps` named after their type.
 export interface AppServices {
 	auth: AuthServices;
 	people: PeopleServices;

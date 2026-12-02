@@ -31,7 +31,7 @@ import type { MediaStore } from '../domain/media/avatars';
 import type { CutDeps, CutRepository } from '../domain/media/cuts';
 import type { IdGenerator } from '../id';
 
-// The `circles` context (docs/dev/08 §8.3): circles, roles, circle photos and the cuts from them; writes and lists are separate ports with an adapter each.
+// The `circles` context (docs/dev/08 §8.3): circles, roles, circle photos and the cuts from them; writes and lists are separate ports: the overview (`circleDirectoryDeps`) and who is in which circle (`circleMembershipDeps`), which re-roling, removing, renaming a role and the photos read too.
 export interface CircleServices {
 	/** A circle's writes and one-circle reads: every use-case below, and the command handlers. */
 	circles: CircleRepository;
