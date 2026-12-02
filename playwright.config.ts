@@ -27,7 +27,9 @@ const PWA_SPECS = /pwa-[^/]*\.spec\.ts$/;
 /*
  * No service worker outside the `pwa` project: with one registered in every per-test context,
  * Chromium's browser process died with a SIGSEGV (measured: two of four runs without the block,
- * none of four with it). If it returns, re-run an untouched commit before blaming the diff.
+ * none of four with it). The pwa rules are unit-tested in `src/lib/pwa/`, and the offline specs use
+ * `context.setOffline`, so only `e2e/pwa-*.spec.ts` needs a running worker. If the crash returns,
+ * re-run an untouched commit before blaming the diff.
  */
 const NO_SERVICE_WORKER = 'block' as const;
 
