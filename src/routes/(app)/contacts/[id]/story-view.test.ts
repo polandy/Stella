@@ -235,7 +235,7 @@ describe('toStoryItem, gifts', () => {
 			visibility: 'shared',
 			mine: false,
 			removable: false,
-			author: 'Lena',
+			author: { self: false, name: 'Lena' },
 			giftState: 'received',
 			title: 'Knitted socks',
 			occasion: 'christmas'
@@ -273,7 +273,7 @@ describe('toStoryItem, done to-dos', () => {
 			visibility: 'shared',
 			mine: false,
 			removable: true,
-			author: 'you',
+			author: { self: true },
 			title: 'Give the book back'
 		});
 	});
@@ -283,7 +283,7 @@ describe('toStoryItem, done to-dos', () => {
 			todoItem({ doneBy: 'user-2' }),
 			context({ nameOfAuthor: (id) => (id === 'user-2' ? 'Lena Brunner' : null) })
 		);
-		expect(view.author).toBe('Lena');
+		expect(view.author).toEqual({ self: false, name: 'Lena' });
 	});
 
 	it('lets whoever sees it remove it, not only its author or an admin', () => {
@@ -327,7 +327,7 @@ describe('toStoryItem, done outing ideas', () => {
 			visibility: 'shared',
 			mine: false,
 			removable: false,
-			author: 'you',
+			author: { self: true },
 			title: 'Climbing hall',
 			momentId: null
 		});
@@ -347,7 +347,7 @@ describe('toStoryItem, who wrote it', () => {
 	it('names the viewer "you" on their own entry', () => {
 		const view = toStoryItem(journalItem(), context({ nameOfAuthor: () => 'Markus Brunner' }));
 
-		expect(view.author).toBe('you');
+		expect(view.author).toEqual({ self: true });
 	});
 
 	it('names the other member on an entry they wrote', () => {
@@ -356,7 +356,7 @@ describe('toStoryItem, who wrote it', () => {
 			context({ nameOfAuthor: (id) => (id === 'user-2' ? 'Lena Brunner' : null) })
 		);
 
-		expect(view.author).toBe('Lena');
+		expect(view.author).toEqual({ self: false, name: 'Lena' });
 	});
 
 	it('names nobody when the author has left the household', () => {
@@ -374,7 +374,7 @@ describe('toStoryItem, who wrote it', () => {
 			context({ nameOfAuthor: () => 'Lena Brunner' })
 		);
 
-		expect(view.author).toBe('Lena');
+		expect(view.author).toEqual({ self: false, name: 'Lena' });
 	});
 });
 

@@ -128,32 +128,82 @@ describe('messageKey', () => {
 	});
 });
 
-describe('the line for a note someone else removed (docs/dev/02 §2.11)', () => {
+describe('the stream lines for a removed record (docs/dev/02 §2.11)', () => {
+	const sayDe = createTranslator('de');
+	const base = { actor: 'Max', self: false, yours: false, person: 'Lea' };
+
 	it('puts the author in the German genitive, with an apostrophe after s, ß, x or z', () => {
-		const sayDe = createTranslator('de');
-		expect(sayDe('home.stream.removedNoteOf', { author: 'Nina' })).toBe('entfernte Ninas Notiz zu');
-		expect(sayDe('home.stream.removedNoteOf', { author: 'Klaus' })).toBe(
-			'entfernte Klaus’ Notiz zu'
+		expect(sayDe('home.stream.removedNote', { ...base, author: 'Nina' })).toBe(
+			'Max entfernte Ninas Notiz zu Lea'
 		);
-		expect(sayDe('home.stream.removedNoteOf', { author: 'Max' })).toBe('entfernte Max’ Notiz zu');
+		expect(sayDe('home.stream.removedNote', { ...base, author: 'Klaus' })).toBe(
+			'Max entfernte Klaus’ Notiz zu Lea'
+		);
+		expect(sayDe('home.stream.removedNote', { ...base, author: 'Max' })).toBe(
+			'Max entfernte Max’ Notiz zu Lea'
+		);
 	});
 
 	it('has a line for each other kind, with the same genitive', () => {
-		const sayDe = createTranslator('de');
-		expect(sayDe('home.stream.removedPhotoOf', { author: 'Klaus' })).toBe(
-			'entfernte Klaus’ Foto von'
+		expect(sayDe('home.stream.removedPhoto', { ...base, author: 'Klaus' })).toBe(
+			'Max entfernte Klaus’ Foto von Lea'
 		);
-		expect(sayDe('home.stream.removedEntryOf', { author: 'Nina' })).toBe(
-			'entfernte Ninas Tagebucheintrag zu'
+		expect(sayDe('home.stream.removedEntry', { ...base, author: 'Nina' })).toBe(
+			'Max entfernte Ninas Tagebucheintrag zu Lea'
 		);
-		expect(createTranslator('en')('home.stream.removedTouchpointOf', { author: 'Nina' })).toBe(
-			'removed Nina’s touchpoint with'
+		expect(
+			createTranslator('en')('home.stream.removedTouchpoint', { ...base, author: 'Nina' })
+		).toBe('Max removed Nina’s touchpoint with Lea');
+	});
+
+	it('says "your" for the reader’s own record, in the right case', () => {
+		const yours = { ...base, yours: true, author: 'Nina' };
+		expect(sayDe('home.stream.removedEntry', yours)).toBe(
+			'Max entfernte deinen Tagebucheintrag zu Lea'
+		);
+		expect(sayDe('home.stream.removedPhoto', yours)).toBe('Max entfernte dein Foto von Lea');
+	});
+});
+
+describe('the stream lines for the reader themself (docs/dev/02 §2.22.2)', () => {
+	const sayDe = createTranslator('de');
+
+	it('conjugates in the second person, never "Du schrieb"', () => {
+		expect(sayDe('home.stream.wroteIn', { actor: 'Du', self: true, owner: 'Nina' })).toBe(
+			'Du schriebst im Tagebuch von Nina'
+		);
+		expect(sayDe('home.stream.wroteIn', { actor: 'Max', self: false, owner: 'Nina' })).toBe(
+			'Max schrieb im Tagebuch von Nina'
+		);
+		expect(
+			sayDe('home.stream.wroteAbout', { actor: 'Du', self: true, names: 'Nina und Lea' })
+		).toBe('Du schriebst über Nina und Lea');
+		expect(sayDe('home.stream.added', { actor: 'Du', self: true, person: 'Nina' })).toBe(
+			'Du legtest Nina an'
 		);
 	});
 
-	it('says it in English with the possessive', () => {
-		expect(createTranslator('en')('home.stream.removedNoteOf', { author: 'Nina' })).toBe(
-			'removed Nina’s note on'
-		);
+	it('says "you" in English with the plain verb', () => {
+		expect(
+			createTranslator('en')('home.stream.wroteIn', { actor: 'You', self: true, owner: 'Nina' })
+		).toBe('You wrote in Nina’s journal');
+	});
+
+	it('says "by you" instead of the name for the reader’s own entry', () => {
+		expect(sayDe('journal.byYou')).toBe('von dir');
+		expect(sayDe('journal.by', { author: 'Nina' })).toBe('von Nina');
+	});
+});
+
+describe('names with a genitive in the German journal copy', () => {
+	const sayDe = createTranslator('de');
+
+	it.each([
+		['Thomas', 'Thomas’ Tagebuch · Stella'],
+		['Max', 'Max’ Tagebuch · Stella'],
+		['Hans', 'Hans’ Tagebuch · Stella'],
+		['Nina', 'Ninas Tagebuch · Stella']
+	])('writes %s’s journal title', (name, title) => {
+		expect(sayDe('journal.title', { name })).toBe(title);
 	});
 });

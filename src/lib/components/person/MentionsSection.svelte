@@ -3,6 +3,7 @@
 	import PrivateMark from '#lib/components/ui/PrivateMark.svelte';
 	import Veil from '#lib/components/ui/Veil.svelte';
 	import { placeholderFor } from '#lib/privacy/veil.js';
+	import Sentence from '#lib/components/ui/Sentence.svelte';
 	import Section from '#lib/components/ui/Section.svelte';
 	import { cardShape } from '#lib/people/empty-cards.js';
 	import { sectionAnchor } from '#lib/people/sections.js';
@@ -35,13 +36,24 @@
 						<div class="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 							<Icon name={reference.kind === 'note' ? 'write' : 'journal'} size={13} />
 							<span class="text-fg-muted">
-								{t('contact.mentions.in')}
-								<span class="font-medium text-fg">{reference.sourceName}</span>’s
-								{reference.kind === 'note'
-									? t('contact.mentions.notes')
-									: t('contact.mentions.journal')}
-								{#if reference.author}· {t('contact.mentions.by', {
-										author: reference.author
+								<Sentence
+									slots={['source']}
+									say={(m) =>
+										t(
+											reference.kind === 'note'
+												? 'contact.mentions.inNotes'
+												: 'contact.mentions.inJournal',
+											{ name: m.source }
+										)}
+								>
+									{#snippet part()}<span class="font-medium text-fg">
+											{reference.sourceName}
+										</span>{/snippet}
+								</Sentence>
+								{#if reference.author?.self}· {t(
+										'contact.mentions.byYou'
+									)}{:else if reference.author}· {t('contact.mentions.by', {
+										author: reference.author.name
 									})}{/if}
 							</span>
 							{#if reference.visibility === 'private'}

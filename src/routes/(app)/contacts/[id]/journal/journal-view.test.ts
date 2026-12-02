@@ -60,10 +60,10 @@ describe('journalEntriesFor', () => {
 		expect(shown!.bodyHtml).toContain('A walk by the river');
 	});
 
-	it("hands the author their entry's stored text to edit, and calls them you", () => {
+	it("hands the author their entry's stored text to edit, and names nobody, as the card says by you", () => {
 		const body = `Met ${mentionToken('ben')} by the river`;
 		const [shown] = view([entry('e1', { body })]);
-		expect(shown).toMatchObject({ mine: true, author: 'you', bodyForEdit: body });
+		expect(shown).toMatchObject({ mine: true, author: null, bodyForEdit: body });
 	});
 
 	it("keeps another member's text from the edit form, and names them by their first name", () => {

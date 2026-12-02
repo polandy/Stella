@@ -128,6 +128,7 @@ export const contact = {
 	'contact.dateRemoved': 'Date removed',
 	'contact.day': 'Day',
 	'contact.dateNameForCustom': 'Name (for custom)',
+	'contact.dateNamePlaceholder': 'Name …',
 	'contact.everyYear': 'Every year',
 	'contact.showOnHome': 'Show on Home',
 	'contact.dateKind.birthday': 'Birthday',
@@ -362,10 +363,10 @@ export const contact = {
 	'contact.photos.next': 'Next photo',
 	'contact.photos.position': (p: { at: number; count: number }) => `${p.at} of ${p.count}`,
 
-	'contact.mentions.in': 'in',
-	'contact.mentions.notes': 'notes',
-	'contact.mentions.journal': 'journal',
-	'contact.mentions.by': (p: { author: string }) => `by ${p.author}`
+	'contact.mentions.inNotes': (p: { name: string }) => `in ${p.name}’s notes`,
+	'contact.mentions.inJournal': (p: { name: string }) => `in ${p.name}’s journal`,
+	'contact.mentions.by': (p: { author: string }) => `by ${p.author}`,
+	'contact.mentions.byYou': 'by you'
 };
 
 /** The key set every translation of this area has to provide. */

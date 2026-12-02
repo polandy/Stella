@@ -1,7 +1,7 @@
 import type { OpenIdea } from '#lib/server/domain/gifts/gifts.js';
 import { giverViewOf } from '#lib/gifts/giver.js';
 import { alsoFor, giftGroupPanelPath } from '#lib/gifts/group-panel.js';
-import { authorLabel } from '#lib/story/author.js';
+import { firstName } from '#lib/story/author.js';
 import type { WhenState } from '#lib/when/state.js';
 
 /** A group of the listed ideas, with everyone in it the viewer may see. */
@@ -34,7 +34,7 @@ export function openIdeaView(
 		hiddenFromRecipient: idea.hiddenFromRecipient,
 		giver: giverViewOf(idea),
 		mine,
-		notedBy: mine ? null : authorLabel(false, nameOfAuthor(idea.createdBy)),
+		notedBy: mine ? null : firstName(nameOfAuthor(idea.createdBy)),
 		group: group
 			? {
 					names: alsoFor(group.members, idea.contactId),

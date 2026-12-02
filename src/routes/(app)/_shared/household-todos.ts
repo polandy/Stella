@@ -3,7 +3,7 @@ import { TodoRefSchema } from '#lib/commands/gift-todo-payloads.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { authorNames } from '#lib/server/domain/household/members.js';
 import { listOpenTodos, type HouseholdTodo } from '#lib/server/domain/todos/todos.js';
-import { authorLabel } from '#lib/story/author.js';
+import { firstName } from '#lib/story/author.js';
 import type { HouseholdTodoView } from '#lib/todos/household.js';
 import { orderOpenTodos } from '#lib/todos/todos.js';
 import type { RequestEvent } from '@sveltejs/kit';
@@ -27,7 +27,7 @@ export function householdTodoView(
 		dueOn: todo.dueOn,
 		visibility: todo.visibility,
 		mine,
-		notedBy: mine ? null : authorLabel(false, nameOfAuthor(todo.createdBy)),
+		notedBy: mine ? null : firstName(nameOfAuthor(todo.createdBy)),
 		createdAt: todo.createdAt
 	};
 }

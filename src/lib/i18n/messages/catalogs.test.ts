@@ -50,3 +50,41 @@ describe('message catalogues', () => {
 		expect(unused).toEqual([]);
 	});
 });
+
+// A message is a whole sentence with parameters; a part a component styles or links arrives through a slot (docs/dev/08 §8.7).
+describe('message catalogues as whole sentences', () => {
+	const sourceOf = (value: unknown): string => (typeof value === 'string' ? value : String(value));
+	/** A bare suffix such as `s Tagebuch` or `’s journal` only makes sense glued to a name. */
+	const BARE_SUFFIX = /^(?:\(?\w*(?:, \w+)*\)?\s*=>\s*)?[`'"]?(?:['’]s\b|s [A-ZÄÖÜ])/;
+
+	it.each([
+		['en', en],
+		['de', de]
+	])('leave no %s message as a bare name suffix', (_language, catalogue) => {
+		const fragments = Object.entries(catalogue).filter(([, value]) =>
+			BARE_SUFFIX.test(sourceOf(value))
+		);
+		expect(fragments.map(([key]) => key)).toEqual([]);
+	});
+
+	it.each([
+		['en', en],
+		['de', de]
+	])(
+		'start every %s stream line with its actor, never a lower-case verb',
+		(_language, catalogue) => {
+			const fragments = Object.entries(catalogue)
+				.filter(([key]) => key.startsWith('home.stream.'))
+				.filter(([, value]) => typeof value === 'string' && /^[a-zäöüß]/.test(value));
+			expect(fragments.map(([key]) => key)).toEqual([]);
+		}
+	);
+
+	it('flags what it is meant to flag', () => {
+		expect(BARE_SUFFIX.test('s Tagebuch')).toBe(true);
+		expect(BARE_SUFFIX.test('’s journal')).toBe(true);
+		expect(BARE_SUFFIX.test('(p) => `s Tagebuch`')).toBe(true);
+		expect(BARE_SUFFIX.test('Sorry')).toBe(false);
+		expect(BARE_SUFFIX.test('(p) => `${p.name}s Tagebuch`')).toBe(false);
+	});
+});

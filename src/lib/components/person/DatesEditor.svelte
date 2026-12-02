@@ -239,7 +239,7 @@
 			/>
 			<input
 				name="label"
-				placeholder={t('contact.dateNameForCustom')}
+				placeholder={t('contact.dateNamePlaceholder')}
 				aria-label={t('contact.dateNameForCustom')}
 				class="w-full {INPUT}"
 			/>

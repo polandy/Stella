@@ -1,7 +1,6 @@
 import type { HomeMessages } from '../en/home';
 
-/** The genitive: „Ninas“, but „Klaus’“ after s, ß, x or z. */
-const genitive = (name: string): string => (/[sßxz]$/i.test(name) ? `${name}’` : `${name}s`);
+import { genitive } from '../../genitive';
 
 /** German for `messages/en/home.ts`. */
 export const home: HomeMessages = {
@@ -98,41 +97,51 @@ export const home: HomeMessages = {
 	'home.stream.more': 'Ältere zeigen',
 	'home.stream.loading': 'Ältere Einträge werden geladen …',
 	'home.stream.end': 'Das ist alles',
-	'home.stream.wroteIn': 'schrieb in',
 	'home.stream.openMoment': 'Diesen Moment öffnen',
-	'home.stream.wroteInJournal': 's Tagebuch',
-	'home.stream.wroteAbout': 'schrieb über',
-	'home.stream.added': 'legte',
-	'home.stream.addedAfter': 'an',
+	'home.stream.wroteIn': (p) =>
+		`${p.actor} ${p.self ? 'schriebst' : 'schrieb'} im Tagebuch von ${p.owner}`,
+	'home.stream.wroteAbout': (p) => `${p.actor} ${p.self ? 'schriebst' : 'schrieb'} über ${p.names}`,
+	'home.stream.added': (p) => `${p.actor} ${p.self ? 'legtest' : 'legte'} ${p.person} an`,
 	'home.stream.newPerson': 'Neue Person',
-	'home.stream.logged': 'hielt',
-	'home.stream.loggedWith': 'mit',
-	'home.stream.loggedAfter': 'fest',
+	'home.stream.logged': (p) =>
+		`${p.actor} ${p.self ? 'hieltest' : 'hielt'} ${p.kind} mit ${p.person} fest`,
 	'home.stream.lastNames': (p) =>
-		p.count === 1
-			? `gab 1 Person den Nachnamen ${p.name}`
-			: `gab ${p.count} Personen den Nachnamen ${p.name}`,
-	'home.stream.renamed': (p) => `benannte ${p.from} in`,
-	'home.stream.renamedAfter': 'um',
-	'home.stream.nameEdited': 'bearbeitete den Namen von',
-	'home.stream.memberRemoved': (p) => `entfernte ${p.name} aus dem Haushalt`,
-	'home.stream.memberRestored': (p) => `holte ${p.name} in den Haushalt zurück`,
-	'home.stream.circleDeleted': 'entfernte den Kreis',
-	'home.stream.removedYourNote': 'entfernte deine Notiz zu',
-	'home.stream.removedNoteOf': (p) => `entfernte ${genitive(p.author)} Notiz zu`,
-	'home.stream.removedYourEntry': 'entfernte deinen Tagebucheintrag zu',
-	'home.stream.removedEntryOf': (p) => `entfernte ${genitive(p.author)} Tagebucheintrag zu`,
-	'home.stream.removedYourTouchpoint': 'entfernte deinen Kontakt mit',
-	'home.stream.removedTouchpointOf': (p) => `entfernte ${genitive(p.author)} Kontakt mit`,
-	'home.stream.removedYourPhoto': 'entfernte dein Foto von',
-	'home.stream.removedPhotoOf': (p) => `entfernte ${genitive(p.author)} Foto von`,
-
-	'home.stream.linked': 'verknüpfte',
-	'home.stream.linkedAfter': '',
+		`${p.actor} ${p.self ? 'gabst' : 'gab'} ${
+			p.count === 1 ? '1 Person' : `${p.count} Personen`
+		} den Nachnamen ${p.name}`,
+	'home.stream.renamed': (p) =>
+		`${p.actor} ${p.self ? 'benanntest' : 'benannte'} ${p.from} in ${p.to} um`,
+	'home.stream.nameEdited': (p) =>
+		`${p.actor} ${p.self ? 'bearbeitetest' : 'bearbeitete'} den Namen von ${p.person}`,
+	'home.stream.memberRemoved': (p) =>
+		`${p.actor} ${p.self ? 'entferntest' : 'entfernte'} ${p.name} aus dem Haushalt`,
+	'home.stream.memberRestored': (p) =>
+		`${p.actor} ${p.self ? 'holtest' : 'holte'} ${p.name} in den Haushalt zurück`,
+	'home.stream.circleDeleted': (p) =>
+		`${p.actor} ${p.self ? 'entferntest' : 'entfernte'} den Kreis ${p.name}`,
+	'home.stream.removedNote': (p) =>
+		`${p.actor} ${p.self ? 'entferntest' : 'entfernte'} ${
+			p.yours ? 'deine' : `${genitive(p.author)}`
+		} Notiz zu ${p.person}`,
+	'home.stream.removedEntry': (p) =>
+		`${p.actor} ${p.self ? 'entferntest' : 'entfernte'} ${
+			p.yours ? 'deinen' : genitive(p.author)
+		} Tagebucheintrag zu ${p.person}`,
+	'home.stream.removedTouchpoint': (p) =>
+		`${p.actor} ${p.self ? 'entferntest' : 'entfernte'} ${
+			p.yours ? 'deinen' : genitive(p.author)
+		} Kontakt mit ${p.person}`,
+	'home.stream.removedPhoto': (p) =>
+		`${p.actor} ${p.self ? 'entferntest' : 'entfernte'} ${
+			p.yours ? 'dein' : genitive(p.author)
+		} Foto von ${p.person}`,
+	'home.stream.linked': (p) =>
+		`${p.actor} ${p.self ? 'verknüpftest' : 'verknüpfte'} ${p.from} → ${p.relation} ${p.to}`,
 	'home.stream.relationship': 'Beziehung',
-	'home.stream.addedPhotoTo': () => 'fügte',
-	'home.stream.addedPhotoToAfter': (p) =>
-		p.count === 1 ? 'ein Foto hinzu' : `${p.count} Fotos hinzu`,
+	'home.stream.addedPhotoTo': (p) =>
+		`${p.actor} ${p.self ? 'fügtest' : 'fügte'} ${p.circle} ${
+			p.count === 1 ? 'ein Foto' : `${p.count} Fotos`
+		} hinzu`,
 	'home.filter.label': 'Verlauf filtern',
 	'home.filter.kind': 'Was',
 	'home.filter.member': 'Wer',
@@ -195,9 +204,8 @@ export const home: HomeMessages = {
 	'composer.dayYesterday': 'Gestern',
 	'composer.dayOther': 'Anderer Tag…',
 	'composer.dayOf': (p) => `Tag: ${p.day}`,
-	'composer.goesTo': 'Kommt in',
-	'composer.goesToJournal': 's Tagebuch',
-	'composer.alsoMentions': (p) => `, erwähnt ${p.count}`,
+	'composer.goesToJournal': (p) => `Kommt ins Tagebuch von ${p.name}`,
+	'composer.goesToJournalAlso': (p) => `Kommt ins Tagebuch von ${p.name}, erwähnt ${p.count}`,
 	'composer.needText': 'Schreib zuerst, was passiert ist',
 	'composer.needMention': 'Erwähne mit @ mindestens eine Person',
 	'composer.saveFailed':
