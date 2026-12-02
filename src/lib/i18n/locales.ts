@@ -1,9 +1,3 @@
-/*
- * The languages Stella speaks (docs/dev/02 §2.19). Pure and framework-free: the same list backs
- * the `user.locale_pref` column, the cookie an anonymous visitor carries, and the language
- * picker — so a new language is added here once rather than in every layer.
- */
-
 /** Every language the interface is fully translated into. */
 export const LOCALES = ['en', 'de'] as const;
 
@@ -25,10 +19,7 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 	de: 'Deutsch'
 };
 
-/**
- * The BCP-47 tag used for `Intl` formatting. Separate from the message locale because dates
- * and numbers need a region ("de-DE", "en-GB") while the catalogue does not.
- */
+/** The BCP-47 tag for `Intl`: dates and numbers need a region the catalogue does not. */
 export const INTL_LOCALES: Record<Locale, string> = {
 	en: 'en-GB',
 	de: 'de-DE'
@@ -39,11 +30,7 @@ export function isLocale(value: unknown): value is Locale {
 	return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 }
 
-/**
- * Pick a language from an `Accept-Language` header, honouring quality values and matching
- * "de-AT" to "de". Falls back to `DEFAULT_LOCALE` when the header is absent or offers
- * nothing we speak.
- */
+/** Honours quality values and matches "de-AT" to "de"; falls back to `DEFAULT_LOCALE`. */
 export function negotiateLocale(acceptLanguage: string | null | undefined): Locale {
 	if (!acceptLanguage) return DEFAULT_LOCALE;
 

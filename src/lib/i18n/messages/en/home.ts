@@ -1,11 +1,4 @@
-/*
- * The home screen (docs/dev/02 §2.22.1): the capture field (a person search on a phone), the household's stream and the rail.
- *
- * A stream line reads "<Actor> wrote in <Name>'s journal", with the names as links; the
- * sentence is therefore split into the words *around* the links rather than kept whole. The
- * two halves keep German's word order intact ("schrieb in Lenas Tagebuch") without the
- * component having to know anything about either language.
- */
+// A stream line is split into the words around its name links, so each language keeps its own word order.
 
 export const home = {
 	'home.title': 'Home · Stella',

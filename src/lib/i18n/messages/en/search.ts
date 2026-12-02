@@ -128,7 +128,6 @@ export const search = {
 	'graph.peek.showIndividually': 'Show individually',
 	'graph.peek.tip':
 		'Tip: click a selected node to expand it, or use the connection path to see how two people are linked.',
-	// The map on a person's page reaches two steps and no further (docs/dev/05 §5.5).
 	// The way into the whole household, offered wherever a map stops (docs/dev/05 §5.5, §5.8).
 	'graph.openInGraph': 'Open in the graph',
 	'graph.backToPerson': (p: { name: string }) => `Back to ${p.name}`,
@@ -144,8 +143,7 @@ export const search = {
 	'graph.aloneCircle.title': (p: { name: string }) => `Nobody is in ${p.name} yet`,
 	'graph.aloneCircle.hint': 'Add the people who share this circle, and the map grows from there.',
 	'graph.onPerson.label': (p: { name: string }) => `The people around ${p.name}`,
-	// A phone's small preview of a person's map, grown inside the People card and back
-	// (docs/dev/05 §5.5) — not full screen, which is `graph.fullscreen.enter` on the same preview.
+	// Grown inside the People card, not full screen (that is `graph.fullscreen.enter`).
 	'graph.onPerson.enlarge': 'Enlarge map',
 	'graph.onPerson.shrink': 'Shrink map',
 	'graph.fullscreen.enter': 'Full screen',

@@ -1,8 +1,3 @@
-/*
- * The relatives Stella works out rather than being told about (docs/dev/02 §2.4.1). The engine
- * decides the term and whether it is worded male, female or neutrally; the words are here.
- */
-
 export const kinship = {
 	'kinship.term.sibling.male': 'Brother',
 	'kinship.term.sibling.female': 'Sister',
@@ -53,16 +48,7 @@ export const kinship = {
 	'kinship.term.sibling-in-law.female': 'Sister-in-law',
 	'kinship.term.sibling-in-law.neutral': 'Sibling-in-law',
 
-	/*
-	 * Why a link is being offered (docs/dev/02 §2.4.1). Both facts it follows from, in one
-	 * sentence, written whole here rather than assembled from pieces: German puts the same
-	 * three names in a different order, and every one of them is a link on screen
-	 * (`src/lib/i18n/linked.ts`).
-	 */
-	/*
-	 * A worked-out relative offered for entering (K1): the elder of a directed relation is named,
-	 * or else the relative (`to`), in the gender on record and neutrally where there is none.
-	 */
+	// Reasons are whole sentences, not pieces: German orders the names differently and each is a link (`src/lib/i18n/linked.ts`).
 	'kinship.claim.grandparent.male': (p: { from: string; to: string }) =>
 		`${p.from} is a grandfather of ${p.to}`,
 	'kinship.claim.grandparent.female': (p: { from: string; to: string }) =>

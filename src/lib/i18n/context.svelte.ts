@@ -2,11 +2,7 @@ import { getContext, setContext } from 'svelte';
 import { INTL_LOCALES, type Locale } from './locales';
 import { createTranslator, type Translate } from './translate';
 
-/*
- * How a component reaches the viewer's language (docs/dev/04 §4.4). The root layout provides it
- * from the server-resolved locale; components read it and stay unaware of where it came from.
- * The getter — rather than a captured value — keeps `t(…)` reactive to a language change.
- */
+// A getter rather than a captured value keeps `t(…)` reactive to a language change.
 
 const I18N_KEY = Symbol('stella:i18n');
 

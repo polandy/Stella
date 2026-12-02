@@ -1,7 +1,3 @@
-/*
- * A person's brief (docs/dev/02 §2.2.5): what to know before a visit, on one page that also prints.
- */
-
 export const brief = {
 	'brief.title': (p: { name: string }) => `Brief: ${p.name}`,
 	'brief.print': 'Print',

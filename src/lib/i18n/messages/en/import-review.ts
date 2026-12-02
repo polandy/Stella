@@ -1,8 +1,3 @@
-/*
- * The vCard wizard's review step (docs/dev/02 §2.16): who each incoming contact is, answered
- * before anything is written, and the skipped contacts that can be asked about again.
- */
-
 const contacts = (n: number) => (n === 1 ? '1 contact' : `${n} contacts`);
 
 export const importReview = {

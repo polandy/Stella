@@ -1,7 +1,4 @@
-/*
- * How a date reads on screen (docs/dev/02 §2.13.3): countdowns, occasions and the length of a
- * silence. The shapes are computed in `#lib/dates/labels.js`; only the wording lives here.
- */
+// The shapes are computed in `#lib/dates/labels.js`; only the wording lives here.
 
 export const dates = {
 	'dates.inDays': (p: { days: number }) => `in ${p.days} days`,

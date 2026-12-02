@@ -100,8 +100,7 @@ export const gifts = {
 	// Under the person's name: *Birthday in 12 days · 11 Nov*.
 	'gifts.list.next': (p: { occasion: string; when: string; day: string }) =>
 		`${p.occasion} ${p.when} · ${p.day}`,
-	// Ideas waiting for an age or a day are folded away until asked for (§2.25.8).
-	// The label stays put; `aria-pressed` says whether they are shown.
+	// The label stays put; `aria-pressed` says whether the waiting ideas are shown (§2.25.8).
 	'gifts.list.waitingToggle': (p: { count: number }) =>
 		p.count === 1 ? '1 idea for later' : `${p.count} ideas for later`,
 	'gifts.list.allWaiting': 'Nothing due yet. Every idea waits for later.',
