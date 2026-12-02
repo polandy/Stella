@@ -47,7 +47,7 @@ export interface ImmichAssetPage {
 	nextCursor: string | null;
 }
 
-/** UTC instants, `from` inclusive, `before` exclusive, null open; Immich filters on the instant, not the camera's clock (§2.24.9). */
+/** UTC instants, `from` inclusive, `before` exclusive, null open; Immich filters on the instant, not the camera's clock (docs/dev/02 §2.24.9). */
 export interface ImmichTakenWindow {
 	from: string | null;
 	before: string | null;
