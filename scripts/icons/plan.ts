@@ -1,7 +1,4 @@
-/*
- * Writes the icon SVGs into a scratch directory and prints the render plan that
- * `render.mjs` works through. Run by `generate.sh`; see there for why this is two steps.
- */
+// Writes the icon SVGs to a scratch directory and prints the plan `render.mjs` works through; run by `generate.sh`.
 
 import { mkdirSync } from 'node:fs';
 import { iconSvg, type IconVariant } from '../../src/lib/pwa/icon-art';

@@ -1,12 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate the installable app icons (docs/dev/02 §2.18) into `static/icons/`.
-#
-# The art and its geometry live in `src/lib/pwa/icon-art.ts`, where they are unit-tested;
-# this only turns them into PNGs. The rasterising happens inside the pinned Playwright
-# image — the same one the e2e suite uses — so the browser build is pinned regardless of host.
-#
-# The output is committed: it changes only when the mark does, and neither a build nor CI
-# should need a container to produce an icon.
+# Regenerates the app icons (docs/dev/02 §2.18) from src/lib/pwa/icon-art.ts into static/icons/, rasterised in the pinned Playwright image; the PNGs are committed so no build needs a container.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 

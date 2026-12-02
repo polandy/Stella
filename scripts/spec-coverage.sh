@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Lists the docs/dev/features subsections that no e2e header cites and that are not marked unit
-# (docs/dev/08 §8.4). Report only: it never fails a build.
-#
-#   ./scripts/spec-coverage.sh
+# Lists the docs/dev/features subsections no e2e header cites and not marked unit (docs/dev/08 §8.4); report only, it never fails a build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
