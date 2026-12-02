@@ -11,13 +11,7 @@ import {
 	type TagRow
 } from './picker';
 
-/*
- * The `#` list's state beside whatever field hosts it (docs/dev/02 §2.20.2) — the browser half of
- * `picker.ts`, which holds every decision. It only reads the text and caret it is handed and
- * gives back the text a choice makes, so a host keeps owning its text: the journal's field and
- * the moment composer both use it next to their `@` list. The two never open together — a
- * caret is in a handle or in a tag.
- */
+// Decisions in `picker.ts`; the host keeps owning its text, and it never opens with the `@` list, as a caret is in a handle or a tag.
 export class TagPicker {
 	#state = $state<TagListState>(TAG_LIST_CLOSED);
 	readonly #known: () => readonly KnownTag[];
@@ -53,10 +47,7 @@ export class TagPicker {
 		this.#state = moveHighlight(this.#state, by, this.rows.length);
 	}
 
-	/**
-	 * A key pressed in the host field. While the list is open it takes the arrows, Escape, and
-	 * Enter or Tab, which it hands to `onChoose` with the highlighted row; true when it took one.
-	 */
+	/** While open it takes the arrows, Escape, and Enter or Tab (handed to `onChoose`); true when it took the key. */
 	key(event: KeyboardEvent, onChoose: (index: number) => void): boolean {
 		const intent = this.open ? tagListKey(event.key) : null;
 		if (!intent) return false;

@@ -1,8 +1,4 @@
-/*
- * The household's list of open outing ideas, `/plans` (docs/dev/02 §2.27.9). Pure, so how the
- * ideas are grouped is tested without a database: *This month*, *Later*, *Some time*. What is more
- * than `WHEN_LEAD_DAYS` ahead waits behind *Show later ones too*, as on `/gifts`.
- */
+// More than `WHEN_LEAD_DAYS` ahead waits behind *Show later ones too*, as on `/gifts` (docs/dev/02 §2.27.9).
 
 import type { PartialDate } from '../dates/partial-date';
 import { monthEnd, whenDay } from '../when/resolve';
@@ -45,10 +41,7 @@ function placeOf(plan: ListPlan, today: string): { key: PlanGroupKey; on: string
 	return { key: 'later', on: day.on, folds: state.kind === 'waiting' && plan.bookedAt === null };
 }
 
-/**
- * The open ideas by group, an empty one left out; dated ones soonest first, *some time* newest
- * first. Unless `showLater`, the ideas still waiting are left out and `hidden` counts them.
- */
+/** Empty groups left out; dated soonest first, *some time* newest first; unless `showLater`, waiting ideas are left out and counted in `hidden`. */
 export function planListGroups<T extends ListPlan>(
 	plans: readonly T[],
 	today: string,

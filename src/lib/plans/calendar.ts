@@ -1,8 +1,4 @@
-/*
- * An outing idea in the member's subscribed calendar (docs/dev/02 §2.27.11). Not a calendar of
- * outings: one entry when the idea's time starts to draw near, so the phone says *think of the
- * zoo* while there is still time to plan — never a second entry on the day itself.
- */
+// One entry as the idea draws near, so there is time to plan, never a second on the day (docs/dev/02 §2.27.11).
 
 import { addDays } from '../dates/month';
 import type { PartialDate } from '../dates/partial-date';
@@ -10,11 +6,7 @@ import { dayOfInstant } from '../dates/today';
 import { WHEN_LEAD_DAYS, whenDay } from '../when/resolve';
 import { planState, type PlanTiming } from './card';
 
-/**
- * The day an open idea's entry stands on: `WHEN_LEAD_DAYS` before its day, or the day it was
- * noted if that came later. Fixed once set, so the entry never moves. None for *some time*, a day
- * gone by, an age reached or unknown, an estimated year, or a done idea.
- */
+/** `WHEN_LEAD_DAYS` before, or the noted day if later; fixed once set; none for *some time*, a past day, an age, an estimated year or a done idea. */
 export function planLeadDay(
 	plan: PlanTiming,
 	birth: PartialDate | null,
