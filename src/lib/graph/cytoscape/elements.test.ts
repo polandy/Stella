@@ -5,10 +5,6 @@ import { groupByRole } from '../model/role-groups';
 import type { GraphModel } from '../model/types';
 import { MIN_NODE_DIAMETER, nodeDiameter, SHELF_NODE_DIAMETER } from '../layout/legibility';
 
-/*
- * Pure GraphModel → Cytoscape element mapping (docs/dev/04 §4.11). No library, no DOM.
- */
-
 const model: GraphModel = {
 	nodes: [
 		{ id: 'mara', kind: 'person', label: 'Mara' },
@@ -63,7 +59,6 @@ describe('toCytoscapeElements', () => {
 
 		expect(data('walter')?.role).toBe('Grandfather');
 		expect(data('mara')?.role).toBe('');
-		// Without a caller asking, nobody carries a role.
 		expect(node('walter')?.data.role).toBe('');
 	});
 

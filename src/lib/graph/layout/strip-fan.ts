@@ -1,11 +1,4 @@
-/*
- * The People card's map strip on a wide card (docs/dev/05 §5.5): a short, wide picture of the
- * people entered, drawn by the server before — and instead of — the live map. The strip is
- * 7.5 rem tall, so a ring would shrink the faces past reading; the fan runs sideways instead,
- * half the people to the left of this person and half to the right, each side in two
- * staggered rows, so a first name fits over or under every face. Drawn at its own size and
- * centred in the card, a narrow card crops the far ends rather than shrinking the names.
- */
+// The People card's wide map strip, drawn by the server: too short for a ring, so a sideways fan in two staggered rows.
 
 /** The strip's height in CSS pixels: `h-30`, 7.5 rem. */
 export const STRIP_HEIGHT = 120;
@@ -23,7 +16,6 @@ const LABEL_BELOW = 25;
 export interface StripNode {
 	x: number;
 	y: number;
-	/** Where the first name's baseline sits: over the face in the upper row, under it in the lower. */
 	labelY: number;
 }
 
@@ -33,7 +25,6 @@ export interface StripFan {
 	center: { x: number; y: number };
 	/** One per person, in the order given: the first half to the left, the rest to the right. */
 	nodes: StripNode[];
-	/** The room a name has, which the drawing gives its text as a maximum length. */
 	labelWidth: number;
 }
 

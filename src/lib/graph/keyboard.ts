@@ -1,10 +1,5 @@
 import type { Point } from './layout/geometry';
 
-/*
- * Walking the map from the keyboard (docs/dev/05 §5.8). Pure: positions in, the next step out, so
- * the canvas adapter only reports where everyone stands and carries the step out.
- */
-
 /** A step on screen, as the arrow keys name them. */
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -23,17 +18,10 @@ const AXES: Record<Direction, (dx: number, dy: number) => { ahead: number; sidew
 	up: (dx, dy) => ({ ahead: -dy, sideways: dx })
 };
 
-/**
- * How much more sideways distance counts than distance ahead. Above 1, someone straight ahead
- * wins over someone nearer but off to the side, which is where the reader's eye goes.
- */
+/** Above 1, someone straight ahead beats someone nearer but off to the side, where the eye goes. */
 const SIDEWAYS_WEIGHT = 2;
 
-/**
- * Whoever stands next from `from` in `direction` on screen (y grows downwards), or null when
- * nobody does. Only people strictly ahead count; among them the nearest wins, sideways
- * distance weighing double, and a tie goes to the smaller id so a key always lands the same.
- */
+/** Whoever stands next from `from` in `direction` (y grows down); sideways weighs double, ties go to the smaller id. */
 export function nextInDirection(
 	positions: ReadonlyMap<string, Point>,
 	from: string,
@@ -74,10 +62,7 @@ export interface GraphKey {
 	start: string | null;
 }
 
-/**
- * What a key on the map asks for. The first arrow key places the cursor on `start` (or, with
- * none, on the first person by id) rather than stepping from nowhere.
- */
+/** What a key on the map asks for; the first arrow key places the cursor on `start` rather than stepping. */
 export function graphKeyAction({ key, cursor, positions, start }: GraphKey): GraphKeyAction | null {
 	if (positions.size === 0) return null;
 	const home = start !== null && positions.has(start) ? start : [...positions.keys()].sort()[0];

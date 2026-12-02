@@ -10,11 +10,6 @@ import {
 	type PhoneMapView
 } from './phone-map';
 
-/*
- * The map on a person's page, on every width (docs/dev/05 §5.5): a preview, the map enlarged inside the
- * card, or the map full screen. Leaving full screen goes back to where the reader came from.
- */
-
 describe('mapViewAfter', () => {
 	it('enlarges the preview in place and shrinks it back', () => {
 		expect(mapViewAfter('preview', 'enlarge')).toBe('enlarged');
@@ -36,19 +31,13 @@ describe('mapViewAfter', () => {
 		for (const view of views) {
 			if (view !== 'enlarged') expect(mapViewAfter(view, 'shrink')).toBe(view);
 			if (view !== 'preview') expect(mapViewAfter(view, 'enlarge')).toBe(view);
-			// openFullscreen is the preview's own link; the enlarged map and full screen itself
-			// never wire it up, so it is a no-op there (docs/dev/05 §5.5).
+			// openFullscreen is the preview's own link, a no-op elsewhere.
 			if (view !== 'preview') expect(mapViewAfter(view, 'openFullscreen')).toBe(view);
 		}
 		expect(mapViewAfter('preview', 'leftFullscreen')).toBe('preview');
 	});
 });
 
-/*
- * The way between preview and enlarged map is animated: the frame's height glides, and the
- * drawing and the live map cross-fade. Which layer shows at each moment follows two signals —
- * the height has arrived, the map has drawn itself — so neither a blank frame nor a jump.
- */
 describe('phoneMapAfter and mapLayers', () => {
 	const run = (...steps: PhoneMapStep[]) => steps.reduce(phoneMapAfter, PHONE_MAP_AT_REST);
 
@@ -76,7 +65,6 @@ describe('phoneMapAfter and mapLayers', () => {
 		expect(run('enlarge', 'drawn')).toEqual(growing);
 		const grown = mapLayers(run('enlarge', 'settled'));
 		expect(grown.explorerMounted).toBe(true);
-		// Grown but not drawn would show a blank canvas: the drawing stays until it has.
 		expect(grown.explorerShown).toBe(false);
 		expect(grown.previewShown).toBe(true);
 		const shown = mapLayers(run('enlarge', 'settled', 'drawn'));
@@ -104,7 +92,6 @@ describe('phoneMapAfter and mapLayers', () => {
 	});
 
 	it('turns back mid-shrink without waiting for the map to draw again', () => {
-		// The live map never left, so it is still drawn: only the height has to arrive.
 		const back = run('enlarge', 'settled', 'drawn', 'shrink', 'enlarge');
 		expect(mapLayers(back).explorerShown).toBe(false);
 		expect(mapLayers(phoneMapAfter(back, 'settled')).explorerShown).toBe(true);

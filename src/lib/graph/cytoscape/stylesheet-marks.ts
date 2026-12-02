@@ -9,17 +9,10 @@ import {
 import type { CyStyle, StyleContext } from './stylesheet';
 import { lineColour } from './stylesheet-edges';
 
-/*
- * The marks of the graph stylesheet that are nobody (docs/dev/05 §5.8): a missing parent's or
- * aunt's slot and the canvas caption.
- */
-
 /** A missing parent's slot and the canvas caption, drawn over the lines. */
 export function markStyles({ p }: StyleContext): CyStyle[] {
 	return [
-		// ── A missing parent's slot in the family tree (docs/dev/05 §5.8) ─────────
-		// Room for somebody not entered yet: a plus in a dashed ring, hollow so it never reads as
-		// a person, and one dashed line tying it in. Muted, yet at 3:1 like every other line.
+		// A missing parent's slot: hollow so it never reads as a person, at 3:1 like every line.
 		{
 			selector: `node.${SLOT_CLASS}`,
 			style: {
@@ -60,8 +53,7 @@ export function markStyles({ p }: StyleContext): CyStyle[] {
 				'target-arrow-shape': 'none'
 			}
 		},
-		// ── A caption the controller writes onto the canvas ───────────────────
-		// "Outside the family" over the shelf beneath the tree: quiet words, nobody to tap.
+		// "Outside the family" over the shelf: quiet words, nobody to tap.
 		{
 			selector: `node.${CAPTION_CLASS}`,
 			style: {
@@ -91,8 +83,7 @@ export function markStyles({ p }: StyleContext): CyStyle[] {
 				label: ''
 			}
 		},
-		// A bridge (`tree-bridges.ts`): a gap in the ground colour where another line crosses a
-		// bar, above every line but the crossing one (`BRIDGE_OVER_CLASS`).
+		// A bridge: a ground-coloured gap where another line crosses a bar (`tree-bridges.ts`).
 		{
 			selector: `node.${BRIDGE_CLASS}`,
 			style: {

@@ -1,8 +1,4 @@
-/*
- * How close together the explorer sets people (docs/dev/05 §5.8). The reader picks one of three
- * densities in the Filter menu, and this browser keeps it; this module only says what each one
- * means, so the canvas and the tests read the same numbers.
- */
+// What each of the reader's three densities means, so the canvas and the tests read the same numbers.
 
 /** The densities the reader can choose between, tightest first. */
 export const DENSITIES = ['compact', 'comfortable', 'spacious'] as const;
@@ -13,10 +9,7 @@ export const DEFAULT_DENSITY: Density = 'comfortable';
 
 /** What a density sets on the canvas, in model units. */
 export interface Spacing {
-	/**
-	 * The length the free arrangement aims every line at, and how far apart an expand sets its
-	 * newcomers. Always wider than a name, so two people side by side never share a label's room.
-	 */
+	/** The free arrangement's line length and an expand's spacing; always wider than a name. */
 	edgeLength: number;
 	/** How hard the free arrangement pushes people apart, which grows with the edge length. */
 	repulsion: number;

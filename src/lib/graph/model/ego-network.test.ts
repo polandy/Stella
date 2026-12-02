@@ -10,11 +10,6 @@ import { emptyModel } from './graph-model';
 import { fakeGraphSource, familyEdges, familyNodes, familySource } from './fixtures';
 import type { GraphModel } from './types';
 
-/*
- * buildEgoNetwork / expandNode (docs/dev/04 §4.11). Lazy, hop-by-hop growth over the
- * GraphDataSource port, tested against an in-memory fake — no DB, fully deterministic.
- */
-
 const ids = (m: GraphModel) => new Set(m.nodes.map((n) => n.id));
 const edgeIds = (m: GraphModel) => new Set(m.edges.map((e) => e.id));
 
@@ -22,16 +17,13 @@ describe('buildEgoNetwork', () => {
 	it('at depth 1 returns the centre, its direct neighbours, and the incident edges only', async () => {
 		const model = await buildEgoNetwork(familySource(), 'mara', 1);
 
-		// direct neighbours of Mara: partner, child, father, brother, friend, colleague,
-		// the circle (membership), and grandfather (via the derived kinship edge).
 		expect(ids(model)).toEqual(
 			new Set(['mara', 'jonas', 'lio', 'peter', 'simon', 'sarah', 'tobias', 'kegel', 'walter'])
 		);
-		// second-hop-only nodes are absent
 		expect(ids(model).has('doris')).toBe(false); // only reachable via the circle
 		expect(ids(model).has('elena')).toBe(false); // only reachable via Tobias
 
-		// only edges incident to Mara — Peter↔Walter (r4) is one hop further out
+		// Peter↔Walter (r4) is one hop further out.
 		expect(edgeIds(model)).toEqual(new Set(['r1', 'r2', 'r3', 'r5', 'r6', 'r7', 'k1', 'm1']));
 		expect(edgeIds(model).has('r4')).toBe(false);
 	});
@@ -116,14 +108,11 @@ describe('rebuildExplored', () => {
 	it('re-applies expansions in order, including one only a previous expansion revealed', async () => {
 		const model = await rebuildExplored(familySource(), 'sarah', ['kegel', 'doris']);
 
-		// Doris is two hops out: she arrives with the circle, and expanding her is only
-		// possible once it has been.
 		expect(ids(model).has('doris')).toBe(true);
 	});
 
 	it('skips an expanded node the fresh snapshot no longer reaches from the centre', async () => {
-		// Mara's link to Tobias is gone, so Elena — revealed only by expanding him — must not
-		// come back as an island.
+		// Elena, revealed only by expanding Tobias, must not come back as an island once his link is gone.
 		const source = fakeGraphSource(
 			familyNodes,
 			familyEdges.filter((e) => e.id !== 'r7')

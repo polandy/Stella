@@ -3,19 +3,7 @@ import type { Point } from '../layout/geometry';
 import { isCousinLine, looseAnchor, looseRelatives, looseVia } from './loose-relatives';
 import type { GraphEdge, GraphModel } from './types';
 
-/*
- * Where the family tree around a person offers a parent nobody entered (docs/dev/02 §2.7,
- * docs/dev/05 §5.8). Pure. A slot is not somebody: it never enters the model the filters, the
- * "+N" counts or the path read — only the tree's layout and its drawing take it in.
- *
- * Only the centre's own line asks: the centre, their parents and their grandparents. A gap is
- * a gap in what the viewer may see (`graph`), not in what the map has opened so far: a parent
- * still behind a "+N" is no gap. Nobody on record, or one parent, gives one slot; it takes no
- * room in the tree but stands just over the child, and shows only on demand.
- *
- * Cousins entered straight onto somebody stand loose at the row end; the aunt or uncle between
- * them is one gap, offered once over the group as their parent.
- */
+// Slots for parents nobody entered, up the centre's line only; a slot never enters the model, only the tree's layout and drawing (docs/dev/05 §5.8).
 
 /** How many generations up from the centre may have a gap offered: centre, parents, grandparents. */
 const LINE_DEPTH = 3;
@@ -40,7 +28,6 @@ export function isParentSlot(id: string): boolean {
 	return id.startsWith(SLOT_PREFIX) || id.startsWith(AUNT_UNCLE_PREFIX);
 }
 
-/** The parents entered for `childId` in `model`. */
 function parentsIn(model: GraphModel, childId: string): string[] {
 	return model.edges
 		.filter(
@@ -53,12 +40,7 @@ function parentsIn(model: GraphModel, childId: string): string[] {
 		.map((e) => e.source);
 }
 
-/**
- * The slots up the centre's line: `graph` is what the viewer may see, `onMap` what the map
- * shows. Somebody gets a slot only while standing on the map, and so does a parent beside one.
- * `parentsKnown` says whose parents `graph` holds at all: a person's page carries two hops, so
- * a grandparent's own parents are past its edge, and no gap can be read there.
- */
+/** Slots up the centre's line; `parentsKnown` marks whose parents `graph` holds, since a grandparent's own lie past a page's two hops. */
 export function missingParentSlots(
 	graph: GraphModel,
 	onMap: GraphModel,
@@ -87,10 +69,7 @@ export function missingParentSlots(
 	return slots;
 }
 
-/**
- * One aunt-or-uncle slot per group of loose cousins on the map with no parent on record in
- * `graph`, grouped by whose cousins they are and through whom — the parent they would hang from.
- */
+/** One aunt-or-uncle slot per group of loose cousins with no parent on record, grouped by whose cousins and through whom. */
 export function auntUncleSlots(
 	graph: GraphModel,
 	onMap: GraphModel,
@@ -133,11 +112,7 @@ export function slotLine(slot: ParentSlot): GraphEdge | undefined {
 	};
 }
 
-/**
- * Where each slot stands once the people are placed: just over its child, or the middle of its
- * group, so it takes no room in the tree. `discOf` is a person's disc diameter; a slot whose
- * child has no place has none.
- */
+/** Each slot's place: just over its child, or the middle of its group, so it takes no room in the tree. */
 export function slotPlaces(
 	slots: readonly ParentSlot[],
 	places: ReadonlyMap<string, Point>,

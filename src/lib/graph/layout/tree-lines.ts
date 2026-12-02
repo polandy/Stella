@@ -7,21 +7,8 @@ import { MAX_NODE_DIAMETER } from './legibility';
 import { dockRise, parentKindOf } from './parent-pairs';
 import { laneKey, laneOffsets, type Leg } from './tree-lanes';
 
-/*
- * The lines of the family tree (docs/dev/05 §5.8), drawn the way a family tree is drawn on paper:
- * partners joined by a short bar, one drop from the middle of it to a bar just over their
- * children, and a short drop from that bar to each child — right angles instead of diagonals. Pure: the
- * positions are worked out already, and this only says where each family line bends.
- *
- * Every horizontal piece runs in the gap between two rows, where nobody stands; every vertical
- * piece either drops into the person it ends at or down a column that is clear of everybody on
- * the rows it passes — so, as before, no line runs through a person. Where two bars would run
- * along the same stretch of one gap they are set a lane apart, so one family's bar is never read
- * as another's (`tree-lanes.ts`). Which lines there are and where each couple's drop leaves is
- * read once, in `family-structure.ts`, for the lines and their crossings alike.
- */
+// Right-angled family-tree lines (docs/dev/05 §5.8): bars run in the gaps between rows, drops down clear columns.
 
-/** Distances of the tree's lines, in model units unless said otherwise. */
 export const TREE_LINES = {
 	/** How far above the row below it a gap's lowest bar runs: clear of the biggest disc. */
 	above: MAX_NODE_DIAMETER / 2 + 22,
@@ -33,7 +20,6 @@ export const TREE_LINES = {
 	margin: 8
 } as const;
 
-/** A line whose bends wait for the lanes: `points` turns the lanes into its waypoints. */
 interface Plan {
 	edge: GraphEdge;
 	legs: Leg[];
@@ -46,18 +32,12 @@ interface Plan {
 	bar?: { leg: Leg; drop: number; dock: number; biological: boolean; upper: string };
 	/** Lines with one key share their last drop, which only the first of them names. */
 	nameKey: string;
-	/** The person the last drop comes down to. */
 	lower: string;
 	/** Set where the last drop goes without a name at all. */
 	unnamed?: boolean;
 }
 
-/**
- * Where every family line between two members of the family bends, keyed by the line's id. A
- * partner bar between two people standing side by side is left out: it is drawn straight. Lines
- * to anybody outside the family are left out too; they keep the arrangement's bows, and so does
- * a cousin's or an in-law's along the row, which over the row would read as a siblings' bar.
- */
+/** Bends of every family line inside the family, by line id; straight partner bars and lines leaving the family keep their bows. */
 export function treeRoutes(
 	edges: readonly GraphEdge[],
 	positions: ReadonlyMap<string, Point>,
@@ -78,14 +58,10 @@ export function treeRoutes(
 		parents.get(e.target)!.add(e.source);
 	}
 
-	/** The bar a child hangs from, for each of its parents on the map. */
 	const barsOf = (child: string) =>
 		new Set([...(parents.get(child) ?? [])].map((parent) => dropOf(parent, child).group));
 
-	/**
-	 * A column from the gap below `top` to the gap above `bottom` that clears everybody on the rows
-	 * in between, as close to `prefer` as there is one.
-	 */
+	/** A column between the gaps below `top` and above `bottom` clear of everybody in between, nearest `prefer`. */
 	const clearColumn = (prefer: number, alternative: number, top: number, bottom: number) => {
 		const inTheWay = [...positions]
 			.filter(([, p]) => p.y > top + SAME_ROW && p.y < bottom - SAME_ROW)
@@ -113,8 +89,7 @@ export function treeRoutes(
 			if (isPartnerLine(edge) && !standsBetween(s.y, s.x, t.x, [edge.source, edge.target])) {
 				continue;
 			}
-			// Over the top of the row, in the gap above it — along the bar the two already hang
-			// from when they are siblings, since that bar already says so.
+			// Along the bar the two already hang from when they are siblings, since that bar already says so.
 			const shared = [...barsOf(edge.source)].find((g) => barsOf(edge.target).has(g));
 			const group = shared ?? `line:${edge.id}`;
 			const leg: Leg = { channel: s.y - row, group, x1: s.x, x2: t.x, over: true };
@@ -141,7 +116,6 @@ export function treeRoutes(
 		const end = dock === l.x ? undefined : { x: dock, y: l.y - dockRise(dock - l.x) };
 		// Several pairs' drops stand too close to name; each one's stroke says its kind.
 		const unnamed = fromParent && barsOver(lower) > 1;
-		// From an outer edge the line leaves the disc sideways, then drops clear of the name.
 		const out = drop.outward ? [{ x: drop.x, y: u.y }] : [];
 
 		if (l.y - u.y < row + SAME_ROW) {
@@ -170,7 +144,6 @@ export function treeRoutes(
 			continue;
 		}
 
-		// Past a row of people in between: across to a clear column, down it, across to the person.
 		const column = clearColumn(l.x, drop.x, u.y, l.y);
 		const top = { channel: u.y, group: drop.group, x1: drop.x, x2: column };
 		const bottom = { channel: l.y - row, group: `line:${edge.id}:bottom`, x1: column, x2: dock };
@@ -228,11 +201,7 @@ export function treeRoutes(
 	return routes;
 }
 
-/**
- * A line of another kind than biological on a bar its biological siblings' lines run along
- * leaves from where it branches off them, so the stretch they share keeps the plain stroke
- * and the kind's own stroke shows on its branch alone.
- */
+/** A non-biological line sharing a bar with biological siblings leaves where it branches off, so only its branch takes its stroke. */
 function fromTheBranch(plan: Plan, plans: readonly Plan[]) {
 	const bar = plan.bar;
 	if (!bar || bar.biological) return;
@@ -250,7 +219,6 @@ function fromTheBranch(plan: Plan, plans: readonly Plan[]) {
 	];
 }
 
-/** The points with any that repeat the one before dropped: a drop straight down has no corner. */
 function withoutRepeats(points: Point[]): Point[] {
 	return points.filter((p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y);
 }

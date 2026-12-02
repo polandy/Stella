@@ -9,14 +9,7 @@ import { openingFilterKeys } from './model/view-filters';
 import type { SelectionCause } from './tree-view';
 import { DEFAULT_VIEW_SWITCHES, type ViewSwitches } from './view-switches';
 
-/*
- * What the explorer is doing (docs/dev/05 §5.8, docs/dev/02 §2.7): who is selected and why, the
- * connection path being picked, how the map is looked at, and what the canvas last heard of
- * full screen; how the map is looked at is answered in `explorer-look.ts`. Pure, so which tap
- * leads where is tested without a browser. `GraphExplorer` holds one of these, renders it, and
- * carries out the commands each event hands back — the map's growing and drawing stay with it,
- * since they await the graph and the canvas.
- */
+// What the explorer is doing; pure, so taps are tested without a browser. `GraphExplorer` carries out the commands.
 
 export interface ExplorerState {
 	selected: string | null;
@@ -40,21 +33,13 @@ export interface ExplorerState {
 	savedViews: SavedView[];
 	/** The arrangement last chosen, which the Arrange pill names; free until one is picked. */
 	arrangedBy: ArrangementKey;
-	/**
-	 * The peeked circle's roles and which of them the next expand opens. Everything starts
-	 * chosen, so a plain expand still shows the whole circle; `circleId` names the circle they
-	 * belong to, so a slow answer for a circle the reader has since left is dropped.
-	 */
+	/** The peeked circle's roles and those the next expand opens; `circleId` drops a slow answer for a circle left. */
 	circleRoles: {
 		circleId: string | null;
 		options: readonly CircleRoleOption[];
 		chosen: ReadonlySet<CircleRole>;
 	};
-	/**
-	 * Full screen as last seen (`was`) and as the canvas last heard of it (`told`). Only a full
-	 * screen that was entered can be left, and the canvas starts out told it is windowed: a map
-	 * opened straight into full screen may be built before its frame has grown.
-	 */
+	/** Full screen as last seen and as the canvas last heard; the canvas starts told windowed, as its frame may not have grown yet. */
 	screen: { was: boolean; told: boolean };
 }
 
@@ -134,12 +119,7 @@ export type LookEvent = Extract<
 
 const NO_CIRCLE: ExplorerState['circleRoles'] = { circleId: null, options: [], chosen: new Set() };
 
-/*
- * The route opens with its centre selected, because the peek panel beside a full-screen canvas
- * is where that route says who you are looking at. Embedded, the same panel would cover half a
- * map the size of a card before anybody has asked anything — the page's own header already
- * names the person, so nothing is selected until a node is tapped.
- */
+// Embedded, nothing is selected at open: the peek panel would cover half a card-sized map.
 export function explorerAtOpen(at: { centerId: string | null; compact: boolean }): ExplorerState {
 	return {
 		selected: at.compact ? null : at.centerId,
@@ -187,11 +167,7 @@ function tappedBackground(state: ExplorerState): ExplorerState {
 	return { ...state, selected: null, path: null };
 }
 
-/**
- * Whether Escape on the canvas has something to let go of (a selection, a traced chain, path
- * mode). When it has not, the key is not the canvas's: it goes on to whatever holds the map —
- * the touch full screen leaves on it.
- */
+/** Whether Escape has something to let go of; otherwise it falls through to the full-screen overlay. */
 export const escapeLetsGo = (state: ExplorerState): boolean =>
 	state.pathMode || state.selected !== null || state.path !== null;
 
@@ -213,7 +189,6 @@ export function explorerAfter(state: ExplorerState, event: ExplorerEvent): Explo
 		case 'tappedBackground':
 			return only(tappedBackground(state));
 		case 'cleared':
-			// In path mode it takes back a half-picked pair first, then leaves the mode.
 			if (state.pathMode && state.pathFrom) return only({ ...state, pathFrom: null });
 			if (state.pathMode) return only(withoutPathMode(state));
 			return only(tappedBackground(state));

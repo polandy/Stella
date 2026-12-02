@@ -8,12 +8,6 @@ import {
 	type Covered
 } from './viewport';
 
-/*
- * Bringing an expand's newcomers into view without losing the view the reader had: the frame
- * only ever widens, so everything they were looking at stays on screen, where it was relative
- * to everything else.
- */
-
 const box = (x1: number, y1: number, x2: number, y2: number): Box => ({ x1, y1, x2, y2 });
 
 const SCREEN = { width: 800, height: 600 };
@@ -23,7 +17,6 @@ const MIN_ZOOM = 0.2;
 /** A viewport showing model 0..800 × 0..600 at zoom 1. */
 const view = { extent: box(0, 0, 800, 600), zoom: 1 };
 
-/** Where a model point lands on screen under a viewport. */
 const onScreen = (x: number, y: number, v: { zoom: number; pan: { x: number; y: number } }) => ({
 	x: x * v.zoom + v.pan.x,
 	y: y * v.zoom + v.pan.y

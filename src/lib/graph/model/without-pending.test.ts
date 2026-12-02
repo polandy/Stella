@@ -41,9 +41,7 @@ describe('withoutRelationships', () => {
 	});
 
 	it('keeps somebody the household still shares a circle with', () => {
-		// Carl's links to the rest are gone, but he is still in the choir, and the choir is on
-		// this map because Anna is in it too. A person is dropped for having nothing left at
-		// all, not for having no *relationship* left.
+		// Carl is still in the choir with Anna: a person goes for having nothing left, not for having no relationship left.
 		const left = withoutRelationships(model, new Set(['r-carl', 'r-carl-2']), 'anna');
 
 		expect(left.nodes.map((n) => n.id)).toContain('carl');

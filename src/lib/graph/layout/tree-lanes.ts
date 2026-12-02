@@ -1,11 +1,7 @@
-/*
- * The lanes the family tree's bars run on (docs/dev/05 §5.8), for `tree-lines.ts`. Pure. Where two
- * bars would run along the same stretch of one gap between rows, they are set a lane apart.
- */
+// Sets bars that would share a stretch of one gap a lane apart.
 
 /** Distances between lanes, in model units. */
 export interface LaneSpacing {
-	/** Between two bars that would otherwise run along each other. */
 	lane: number;
 	/** The lanes one gap between rows has room for; more are squeezed into the same room. */
 	lanes: number;
@@ -15,7 +11,6 @@ export interface LaneSpacing {
 
 /** One horizontal piece of a line, before the lane it runs on is known. */
 export interface Leg {
-	/** The y of the row above the gap the piece runs in. */
 	channel: number;
 	/** Pieces of one group share a lane: the bar over one couple's children is one group. */
 	group: string;
@@ -30,13 +25,7 @@ export interface Leg {
 /** Pieces with one key share a lane: one group in one gap. */
 export const laneKey = (leg: Leg) => `${leg.channel}|${leg.group}`;
 
-/**
- * How far above its gap's lowest bar each group of pieces runs: on the first lane, counted up,
- * where it overlaps nobody already there — left to right, so the same map gets the same lanes.
- * A gap needing more lanes than it has room for squeezes them closer together, never two
- * groups onto one lane. Where one group's line would run down through another's bar, the two
- * trade lanes if that clears it — two pairs of parents over one child, say.
- */
+/** Each group's lane above the gap's lowest bar, first free left to right; a full gap squeezes lanes, groups trade to clear a crossing. */
 export function laneOffsets(legs: readonly Leg[], spacing: LaneSpacing): Map<string, number> {
 	const lanes = assignLanes(legs, spacing.margin);
 	const used = new Map<number, number>();
@@ -111,10 +100,7 @@ function through(below: Span, above: Span): number {
 /** Bounds the search for lane trades: a few passes settle any gap a family tree has. */
 const UNTANGLE_PASSES = 4;
 
-/**
- * The lanes with two groups of one gap traded wherever that runs fewer lines through a bar and
- * still keeps every lane's groups `margin` apart. In place.
- */
+/** Trades two groups' lanes in one gap where that runs fewer lines through a bar and keeps `margin`. In place. */
 function untangle(spans: ReadonlyMap<string, Span>, lanes: Map<string, number>, margin: number) {
 	const byChannel = new Map<number, string[]>();
 	for (const [key, span] of spans)

@@ -1,16 +1,7 @@
 import type { Point, Size, SizeOf } from './geometry';
 
-/*
- * A group by role as one block (docs/dev/02 §2.7). Pure geometry: the renderer draws the frame
- * around wherever the members stand, so standing them together is what makes a group compact.
- */
-
-/**
- * The room a group's frame takes beyond its members: its padding on every side and the name
- * drawn on top. The stylesheet's `node.role-group` draws the padding from here.
- */
+/** A frame's padding and the room for its name on top; `node.role-group` draws its padding from here. */
 export const FRAME = { padding: 16, label: 24 } as const;
-/** The least room between two members' names. */
 const GAP = 30;
 
 /** Where each member stands from the block's centre, and how far the block reaches. */
@@ -40,11 +31,7 @@ export function groupBlock(ids: readonly string[], sizeOf: SizeOf): GroupBlock {
 	return { offsets, reach: Math.hypot(outer.width, outer.height) / 2 };
 }
 
-/**
- * `positions` with each group's members gathered into a block where the group stood (the
- * centre of its members). Everybody else stays where they are — unless a block now stands on
- * them, which would hide their name and take their tap: they step out beside its frame.
- */
+/** Gathers each group's members into a block where the group stood; anybody it would cover steps out beside it. */
 export function packGroups(
 	positions: ReadonlyMap<string, Point>,
 	groups: readonly (readonly string[])[],
@@ -75,11 +62,7 @@ export function packGroups(
 	return packed;
 }
 
-/**
- * Where a node of `size` at `from` stands clear of every frame: where it is if nothing covers
- * it, else the nearest spot just past a covering frame's side. Stepping out of one frame can
- * land in its neighbour, so a spot clear of all is preferred, and the step repeats from there.
- */
+/** The nearest spot clear of every frame, repeating since stepping out of one can land in a neighbour. */
 function clearOf(frames: readonly Extent[], from: Point, size: Size): Point {
 	const covering = (at: Point) => frames.filter((frame) => overlaps(frame, at, size));
 	const distance = (at: Point) => Math.hypot(at.x - from.x, at.y - from.y);
@@ -102,7 +85,6 @@ function clearOf(frames: readonly Extent[], from: Point, size: Size): Point {
 	return at;
 }
 
-/** Whether a node of `size` at `at` reaches into `frame`. */
 function overlaps(frame: Extent, at: Point, size: Size): boolean {
 	return (
 		at.x + size.width / 2 > frame.x1 &&
@@ -122,7 +104,6 @@ export function boxAround(nodes: readonly { at: Point; size: Size }[]): Extent {
 	};
 }
 
-/** A box on the canvas, from its top-left to its bottom-right corner. */
 interface Extent {
 	x1: number;
 	y1: number;
@@ -130,10 +111,7 @@ interface Extent {
 	y2: number;
 }
 
-/**
- * The room a group's frame fills around the box its members take: framing the map on the
- * members alone would tuck the frame's name under whatever floats above the canvas.
- */
+/** The frame's room around its members, so framing never tucks its name under the toolbar. */
 export function frameAround(members: Extent): Extent {
 	return {
 		x1: members.x1 - FRAME.padding,

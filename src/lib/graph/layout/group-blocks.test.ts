@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { frameAround, groupBlock, packGroups } from './group-blocks';
 import type { Point } from './geometry';
 
-/*
- * A group by role as one block (docs/dev/02 §2.7): its members in rows as near square as they go,
- * inside a frame with its name on top — wherever the arrangement set the group down.
- */
-
 const size = () => ({ width: 110, height: 70 });
 
 describe('groupBlock', () => {
@@ -57,7 +52,6 @@ describe('packGroups', () => {
 		expect(packed.get('loner')).toEqual({ x: 1000, y: 1000 });
 	});
 
-	/** The frame around where `ids` were packed, as the renderer draws it. */
 	const frameOf = (packed: Map<string, Point>, ids: string[]) => {
 		const { width, height } = size();
 		const at = ids.map((id) => packed.get(id)!);
@@ -86,7 +80,6 @@ describe('packGroups', () => {
 		const at = packed.get('circle')!;
 
 		expect(covers(frame, at)).toBe(false);
-		// Beside the frame, not flung across the map.
 		expect(Math.hypot(at.x - 300, at.y - 300)).toBeLessThan(400);
 	});
 

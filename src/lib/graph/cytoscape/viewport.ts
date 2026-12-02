@@ -1,9 +1,4 @@
-/*
- * How the canvas makes room for what an expand brought in (docs/dev/05 §5.8). Pure arithmetic over
- * boxes, so it tests without a renderer. The frame only ever widens: what the reader was
- * looking at stays on screen, and nothing moves relative to anything else — the map is the
- * same map, seen from a little further back.
- */
+// Making room for an expand's newcomers: the frame only widens, so nothing moves relative to anything else.
 
 /** An axis-aligned box in the renderer's model coordinates. */
 export interface Box {
@@ -19,11 +14,7 @@ export interface Viewport {
 	pan: { x: number; y: number };
 }
 
-/**
- * The viewport that shows both the current `extent` and the `newcomers` box, or null when the
- * newcomers are already fully in view (so the reader's view is left exactly as it was). It
- * never zooms in past the current zoom and never out past `minZoom`.
- */
+/** The viewport showing `extent` and `newcomers`, or null when they are already in view; never zooms in. */
 export function widenToReveal(
 	current: { extent: Box; zoom: number },
 	newcomers: Box,
@@ -67,12 +58,7 @@ export interface Covered {
 	bottom?: number;
 }
 
-/**
- * The viewport that frames `box` — the whole map — in the part of the canvas nothing floats
- * over (`covered`: the toolbar at the top, a panel at the right or along the foot), with
- * `padding` all round and the map centred in what is left. The zoom stays within
- * `zoom.min`..`zoom.max`, so a lone node is not blown up and a huge map is not shrunk to dust.
- */
+/** Frames `box` in the uncovered part of the canvas with `padding`, the zoom kept within `zoom.min`..`zoom.max`. */
 export function frameBelow(
 	box: Box,
 	screen: { width: number; height: number },
@@ -109,14 +95,7 @@ export interface Focus {
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-/**
- * Like {@link frameBelow}, but for the family tree (docs/dev/05 §5.8): when the whole map fits only
- * further out than `zoom.readable`, it zooms out no further than the `focus` (else the map) needs,
- * and never past `zoom.legible`, where the canvas would stop drawing the names (`legibleZoom`).
- * Across, it centres on the focus's `point`, shifted so the focus stays whole when it fits and no
- * empty room shows beyond the map's edge; down, a map taller than the screen shows from the
- * focus's top. Whatever falls outside is left to pan to.
- */
+/** Like {@link frameBelow}, but never past `zoom.legible`, keeping the `focus` whole and centred (docs/dev/05 §5.8). */
 export function frameLegibly(
 	map: Box,
 	focus: Focus | null,

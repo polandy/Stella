@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { DEFAULT_DENSITY } from './layout/density';
 import { densityPreference, type PreferenceStorage } from './density-preference';
 
-/*
- * The graph's density is a habit of the reader's, so this browser keeps it (docs/dev/05 §5.8).
- * The storage is handed in: a map stands in for `localStorage` here.
- */
-
 function memoryStorage(): PreferenceStorage & { entries: Map<string, string> } {
 	const entries = new Map<string, string>();
 	return {

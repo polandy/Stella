@@ -1,22 +1,11 @@
-/*
- * The map on a person's page (docs/dev/05 §5.5): a preview in the People card — the phone's small
- * ring, a wider card's strip — the map enlarged inside the card — the full explorer, the reader
- * still on the page — or the map full screen. Born on the phone, hence the name; every width
- * runs it now. Pure, so which view follows which tap is tested without a browser; the
- * component only mounts what the view says.
- */
+// Which view of a person's-page map follows which tap (docs/dev/05 §5.5); named for the phone, used on every width.
 
 export type PhoneMapView = 'preview' | 'enlarged' | 'fullscreen';
 
 /** What the reader did: a button on the preview or the card, or leaving full screen. */
 export type PhoneMapEvent = 'enlarge' | 'shrink' | 'openFullscreen' | 'leftFullscreen';
 
-/**
- * The view after `event`. Full screen opened from the preview goes back to the preview when it
- * is left; full screen entered from the enlarged map (its own toolbar button) goes back to the
- * enlarged map, which is the same explorer and never stopped being shown. An event that does
- * not belong to the view it arrives in changes nothing.
- */
+/** The view after `event`; full screen goes back to where it was entered from, and an event foreign to the view changes nothing. */
 export function mapViewAfter(view: PhoneMapView, event: PhoneMapEvent): PhoneMapView {
 	switch (event) {
 		case 'enlarge':
@@ -30,14 +19,7 @@ export function mapViewAfter(view: PhoneMapView, event: PhoneMapEvent): PhoneMap
 	}
 }
 
-/*
- * Between preview and enlarged map the card animates (docs/dev/05 §5.5): the frame's height glides
- * and the drawing and the live map cross-fade over each other. Two signals say when the live
- * map may show — its frame has reached its height, and it has drawn itself. The live map is
- * mounted only once the frame is tall, so the canvas is built at its final size and never
- * resized while the frame moves, and it stays under the drawing until a shrink has finished, so
- * the card never shows a blank frame.
- */
+// The live map mounts once the frame is tall, so the canvas never resizes mid-glide, and stays under the drawing until a shrink ends.
 
 /** The view, and how far the way into it has come. */
 export interface PhoneMapState {
@@ -88,8 +70,7 @@ export function mapLayers(state: PhoneMapState): MapLayers {
 	const explorerShown = enlarged && state.settled && state.drawn;
 	return {
 		tall: enlarged,
-		// Mounted once the frame is tall — building the canvas mid-glide costs the glide its
-		// frames on a phone — and kept, drawn, under the picture until a shrink has arrived.
+		// Mounted once tall, since building the canvas mid-glide costs the glide its frames on a phone.
 		explorerMounted:
 			(enlarged && (state.settled || state.drawn)) || (!state.settled && state.drawn),
 		explorerShown,

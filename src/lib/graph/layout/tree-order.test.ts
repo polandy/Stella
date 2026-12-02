@@ -6,11 +6,6 @@ import { brunnerKeller, twoFamilies } from './family-fixtures';
 import { inRememberedOrder, orderBreaks, ordersAfterDrop } from './tree-order';
 import type { GraphModel } from '../model/types';
 
-/*
- * Dragging in the family tree (docs/dev/05 §5.8): a drop snaps the person's unit into their
- * row, the row's order is remembered, and the tree is laid out again around it.
- */
-
 const xOf = (arrangement: ReturnType<typeof familyTreeLayout>, id: string) =>
 	arrangement.positions.get(id)!.x;
 
@@ -80,7 +75,6 @@ describe('the tree with a remembered order', () => {
 		expect(xOf(tree, 'peter')).toBeLessThan(xOf(tree, 'ursula'));
 		expect(xOf(tree, 'ursula')).toBeLessThan(xOf(tree, 'hans'));
 		expect(xOf(tree, 'hans')).toBeLessThan(xOf(tree, 'rosa'));
-		// The Kellers' daughter now stands on their side, under them.
 		expect(xOf(tree, 'sandra')).toBeLessThan(xOf(tree, 'daniel'));
 		expect(crossings(brunnerKeller, tree)).toBe(0);
 	});

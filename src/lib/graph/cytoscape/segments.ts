@@ -1,12 +1,6 @@
 import type { Point, Route } from '../layout/geometry';
 
-/*
- * A routed line in the terms Cytoscape draws it in (docs/dev/05 §5.8). Pure, so it tests without
- * the library. A `segments` edge places each bend by a weight along the line between the two
- * node centres and a distance off it, towards that line's left-hand normal (-dy, dx) — with
- * `edge-distances: node-position`, which the stylesheet sets, so the centres and not the node
- * borders are what the bends are measured from.
- */
+// Cytoscape places a bend by weight along the centre line and distance toward its left normal (-dy, dx).
 
 /** What a routed edge carries for the stylesheet to read. */
 export interface Segments {
@@ -17,10 +11,7 @@ export interface Segments {
 	targetEndpoint: string;
 }
 
-/**
- * The upper end of a line stops short of the name under that person, which a line dropping
- * down would otherwise run over; the lower end meets the disc, whose name hangs below it.
- */
+/** The upper end stops short of the name under that person; the lower end meets the disc. */
 const BELOW_THE_NAME = 'outside-to-node-or-label';
 const AT_THE_DISC = 'outside-to-node';
 

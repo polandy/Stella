@@ -9,12 +9,6 @@ import {
 } from './explorer-state';
 import { DEFAULT_VIEW_SWITCHES } from './view-switches';
 
-/*
- * How the explorer is looked at (docs/dev/05 §5.8, docs/dev/02 §2.7): the arrangement, the Filter
- * menu's kinds, switches, density and saved views, and full screen. Selection and the path are
- * in `explorer-state.test.ts`; both go through `explorerAfter`, as the component does.
- */
-
 const opened = () => explorerAtOpen({ centerId: 'ann', compact: false });
 
 function run(state: ExplorerState, ...events: ExplorerEvent[]) {
@@ -50,7 +44,6 @@ describe('the arrangement', () => {
 		expect(labelsSwitchOf(inTree, true)).toBe(false);
 		const flipped = run(inTree, { type: 'switchFlipped', name: 'edgeLabels', rolesInstead: true });
 		expect(labelsSwitchOf(flipped.state, true)).toBe(true);
-		// The tree's choice is its own: nothing is kept, and the habit stands.
 		expect(flipped.commands).toEqual([]);
 		expect(flipped.state.switches.edgeLabels).toBe(true);
 		const back = run(flipped.state, { type: 'arranged', key: 'tree' }).state;

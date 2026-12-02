@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { bowsAround, familyIn, shelve, spreadCoincident, type Point, type Size } from './geometry';
 
-/*
- * The shared geometry of the arrangements (docs/dev/05 §5.8): shelving by real width, and bending
- * a line around whoever stands on it, so a label is never hidden under a node and two lines
- * never lie on top of each other.
- */
-
 const box = (width: number, height = 40): Size => ({ width, height });
 const small = () => box(40);
 
@@ -73,8 +67,7 @@ describe('bowsAround', () => {
 	});
 
 	it('bends to the side with room', () => {
-		// Travelling down the screen, the left-hand normal (-dy, dx) points to negative x; the
-		// node stands slightly to that side, so the line bends the other way.
+		// Travelling down, the left normal points to negative x; the node stands that side, so the line bends away.
 		const positions = new Map<string, Point>([
 			['s', { x: 0, y: 0 }],
 			['t', { x: 0, y: 300 }],

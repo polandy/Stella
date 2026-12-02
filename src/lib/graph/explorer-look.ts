@@ -3,11 +3,7 @@ import { removeView, saveView, viewMatching } from './model/saved-views';
 import { labelsAfterArranging, labelsOn, toggledLabels, type LabelsState } from './tree-view';
 import type { ViewSwitches } from './view-switches';
 
-/*
- * How the explorer's map is looked at (docs/dev/05 §5.8, docs/dev/02 §2.7): the arrangement, the
- * Filter menu's kinds of line, switches, density and saved views, and full screen. The part of
- * `explorer-state.ts` that never changes who is selected or what the map holds. Pure.
- */
+// How the map is looked at: the part of `explorer-state.ts` that never changes the selection or the map's people.
 
 const labelsOf = (state: ExplorerState): LabelsState => ({
 	habit: state.switches.edgeLabels,

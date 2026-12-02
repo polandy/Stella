@@ -15,11 +15,6 @@ import {
 	nodeDiameter
 } from './legibility';
 
-/*
- * What keeps a busy map readable (docs/dev/05 §5.8): how many line names it can carry at once, and
- * how big a person is drawn for how connected they are.
- */
-
 describe('edgeLabelsFit', () => {
 	it('names every line while the map is small enough to read them', () => {
 		expect(edgeLabelsFit(true, 0)).toBe(true);
@@ -67,8 +62,7 @@ describe('linesDrawn', () => {
 	});
 
 	it('leaves out the lines held back until their person is selected', () => {
-		// Left-off kinship and the lines a bundle tucks away are not drawn, so they cannot be
-		// what crowds the names; one held back twice over is still one line.
+		// Left-off and tucked lines are not drawn; one held back twice is still one.
 		expect(linesDrawn(lines, [new Set(['a']), new Set(['b', 'a'])], 0)).toBe(3);
 	});
 
@@ -106,9 +100,7 @@ describe('nodeDiameter', () => {
 });
 
 describe('labelsDrawnAt and legibleZoom', () => {
-	// Cytoscape draws a label from a texture at the next power of two of zoom × pixel ratio and
-	// drops it when the font is under the floor at that level — at a desktop's ratio of 1 that is
-	// everything below a zoom of one half.
+	// Cytoscape drops a label under the floor at the next power of two of zoom × pixel ratio: below half zoom at ratio 1.
 	it('drops the smallest names below half zoom on a desktop, and draws them above', () => {
 		expect(labelsDrawnAt(0.494, 1)).toBe(false);
 		expect(labelsDrawnAt(0.51, 1)).toBe(true);

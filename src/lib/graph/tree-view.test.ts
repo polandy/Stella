@@ -8,13 +8,6 @@ import {
 	type LabelsState
 } from './tree-view';
 
-/*
- * How the Labels switch reads in the family tree (docs/dev/05 §5.8). Elsewhere it is the reader's
- * habit, kept per device; in the tree the roles under the names already say what the line names
- * would, so the tree starts with them off — and the switch still turns them on and off there,
- * without touching the habit the other arrangements go back to.
- */
-
 const habitOn: LabelsState = { habit: true, inTree: false };
 
 describe('labelsOn', () => {
@@ -72,8 +65,7 @@ describe('selectionAsked', () => {
 	});
 
 	it('counts nobody as asked once an expand has laid the tree out again', () => {
-		// The person just expanded is still selected, but their friends' and circles' lines would
-		// fan out across the new tree; they wait for the next tap, like the opening centre's.
+		// The expanded person's friends' and circles' lines would fan across the new tree; they wait for the next tap.
 		expect(selectionAsked('treeRelaid')).toBe(false);
 		expect(selectionAsked('opened')).toBe(false);
 	});

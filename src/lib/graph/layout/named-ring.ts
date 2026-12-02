@@ -1,12 +1,4 @@
-/*
- * The People card's map preview on a phone (docs/dev/05 §5.5): a picture of the people entered,
- * drawn by the server before — and instead of — the live map. A ring of bare faces said nothing
- * the list below did not, so every face carries its first name: over it in the upper half,
- * under it in the lower. A phone card has room for a handful of names, so past
- * `NAMED_RING_FACES` the last place is a "+N" disc for everyone else. The ring is flattened
- * into an ellipse and turned half a step, so no face sits level with this person's and a
- * name never lands on a neighbour.
- */
+// The People card's phone map preview, drawn by the server: a ring of named faces, past `NAMED_RING_FACES` a "+N" disc.
 
 /** The ring's height in CSS pixels: `h-38`, 9.5 rem. */
 export const RING_HEIGHT = 152;
@@ -15,7 +7,6 @@ export const NAMED_RING_FACES = 8;
 
 const CENTER_R = 16;
 const NODE_R = 12;
-/** The ring's half-width and half-height. */
 const RX = 96;
 const RY = 46;
 /** The room one first name takes; a longer one is squeezed to fit. */
@@ -32,7 +23,6 @@ const DESCENT = 3;
 export interface RingNode {
 	x: number;
 	y: number;
-	/** Where the first name's baseline sits. */
 	labelY: number;
 }
 
@@ -42,17 +32,14 @@ export interface NamedRing {
 	center: { x: number; y: number };
 	centerR: number;
 	nodeR: number;
-	/** One per person shown, in the order given, clockwise. */
 	nodes: RingNode[];
 	/** The last place, standing for everyone not shown; null when everybody fits. */
 	more: { x: number; y: number; count: number } | null;
 	/** The room a name has, which the drawing gives its text as a maximum length. */
 	labelWidth: number;
-	/** The box a node's name takes. */
 	labelBox: (node: RingNode) => { left: number; right: number; top: number; bottom: number };
 }
 
-/** Where `count` people stand in the ring. */
 export function namedRing(count: number): NamedRing {
 	const places = Math.min(count, NAMED_RING_FACES);
 	const folded = count > NAMED_RING_FACES;

@@ -2,18 +2,7 @@ import { familiesOf, isFamilyLink } from './generations';
 import { roleBy, rolesTowards, type TreeRole } from './tree-roles';
 import type { GraphEdge, GraphModel } from './types';
 
-/*
- * What the family tree writes under the people and circles on its "Outside the family" shelf
- * (docs/dev/05 §5.8). Pure. The shelf stands without lines, so each one says who they are:
- *
- * - somebody tied to the centre has their role already (`tree-roles.ts`) and needs nothing more;
- * - anybody else says what they are to the person on the map they hang off — "Friend of
- *   Sandra" — read from the far end like the role, and "+N" for the others they hang off;
- * - a circle names the people on the map in it, two at most and "+N" for the rest.
- *
- * Who comes first is the person closest to the centre: the centre itself, then the family by
- * how many family lines away from the centre they stand, then anybody else; ties by name.
- */
+// Captions for the "Outside the family" shelf, which has no lines: a role, "Friend of Sandra" +N, or a circle's members (docs/dev/05 §5.8).
 
 /** The words a household's own type has, read from the shelf person's end. */
 export interface TieWords {
@@ -27,10 +16,7 @@ export type ShelfCaption =
 /** The most people a circle names before the rest become "+N": two names still fit a pill. */
 const MEMBERS_NAMED = 2;
 
-/**
- * The caption of everybody on the shelf of `onMap` that has one, keyed by id. Ties are read
- * from the whole `snapshot`; only people on the map are named.
- */
+/** The caption of everybody on the shelf of `onMap`; ties read from the whole `snapshot`, only people on the map named. */
 export function shelfCaptions(
 	snapshot: GraphModel,
 	onMap: GraphModel,
@@ -40,7 +26,6 @@ export function shelfCaptions(
 	const family = new Set(familiesOf(onMap).flatMap((f) => [...f.keys()]));
 	const hasRole = rolesTowards(snapshot, centerId);
 
-	// How many family lines away from the centre each of the family stands.
 	const distance = new Map<string, number>([[centerId, 0]]);
 	let frontier = [centerId];
 	while (frontier.length > 0) {
@@ -103,10 +88,7 @@ export function shelfCaptions(
 	return captions;
 }
 
-/**
- * What the shelf person is to `anchor` by this line: a built-in tie's role read from the far end,
- * or a household's own type's words where they read from the shelf person ("Godparent of").
- */
+/** What the shelf person is to `anchor` by this line: a built-in tie's far-end role, or a custom type's own words. */
 function wordsFor(
 	edge: GraphEdge,
 	anchor: string,

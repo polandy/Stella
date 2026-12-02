@@ -1,8 +1,3 @@
-/*
- * Shared geometry of the explorer's arrangements (docs/dev/05 §5.8). Pure: the layouts in this
- * folder compute positions in model units, and the Cytoscape adapter only moves nodes there.
- */
-
 /** A position on the canvas, in the renderer's model coordinates. */
 export interface Point {
 	x: number;
@@ -34,15 +29,7 @@ export interface Line {
 	target: string;
 }
 
-/**
- * What an arrangement hands the renderer: where every node goes, and which lines bend around
- * a node standing in their way — each with its bow, the sideways offset of the bend's control
- * point from the straight line, positive towards the left-hand normal (-dy, dx) of the line
- * travelled from source to target. Lines not listed are drawn straight.
- *
- * The family tree also draws its family lines at right angles (`routes`), and says where the
- * people outside the family begin (`outsideFamily`), so that shelf can be named.
- */
+/** Where every node goes and which lines bow around someone in their way; bow is positive toward the left normal (-dy, dx). */
 export interface Arrangement {
 	positions: Map<string, Point>;
 	bows: Map<string, number>;
@@ -67,28 +54,16 @@ export interface Shelf extends Point {
 	width: number;
 }
 
-/**
- * A line drawn as straight pieces through `waypoints`, in model units, travelled from its source
- * to its target. It leaves its source at `sourceEnd` when given — the middle of a partner bar
- * rather than the person — and arrives at `targetEnd` likewise; otherwise at the node itself.
- */
+/** A line drawn as straight pieces through `waypoints`, leaving at `sourceEnd` and arriving at `targetEnd` when given. */
 export interface Route {
 	waypoints: Point[];
-	/**
-	 * Which end's last drop carries the line's name — the lower person's, where the line comes
-	 * down to them — or null where another line already names that drop (a child's two parents).
-	 */
+	/** Which end's last drop carries the name, or null where another line already names it. */
 	nameEnd: 'source' | 'target' | null;
 	sourceEnd?: Point;
 	targetEnd?: Point;
 }
 
-/**
- * Rows of `ids`, left to right from `origin`, each node given its own width plus `gap`, never
- * running past `width`. As few rows as that takes, and those rows as even as they can be — the
- * narrowest width that still needs no more rows — so no last row holds one straggler. For
- * whoever an arrangement has no better place for.
- */
+/** Rows of `ids` within `width`, as few and as even as possible, so no last row holds one straggler. */
 export function shelve(
 	ids: readonly string[],
 	origin: Point,
@@ -136,12 +111,7 @@ export function shelve(
 	return positions;
 }
 
-/**
- * The lines that would pass through a node on their way, each with the bow that carries it
- * around every such node with `clearance` to spare, bending to whichever side needs the
- * smaller bend. A bezier's middle strays half its bow from the straight line, so the bow is
- * twice the room it has to make.
- */
+/** Lines that would pass through a node, each with a bow clearing them; the bow is twice the room, as a bezier's middle strays half. */
 export function bowsAround(
 	positions: ReadonlyMap<string, Point>,
 	lines: readonly Line[],
@@ -182,12 +152,7 @@ export function bowsAround(
 /** The golden angle: each next point on the spiral turns this far, so none line up. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
-/**
- * `positions` with everyone who shares a spot with somebody set apart around it, on a
- * sunflower spiral at least `spacing` between neighbours; whoever stands alone stays put.
- * Spread in the order of their ids, so the force layout, which parts two nodes on one spot in
- * a random direction, has no tie left to break (docs/dev/04 §4.11).
- */
+/** Sets apart everyone sharing a spot on a sunflower spiral, by id, so the force layout has no random tie to break. */
 export function spreadCoincident(
 	positions: ReadonlyMap<string, Point>,
 	spacing: number
@@ -212,10 +177,7 @@ export function spreadCoincident(
 	return spread;
 }
 
-/**
- * Who in `arrangement` stands in the family: everyone above the shelf of people outside it, or
- * everyone when there is no such shelf. The family is what framing keeps first (docs/dev/05 §5.8).
- */
+/** Who stands in the family: everyone above the shelf, or everyone without one. */
 export function familyIn({
 	positions,
 	outsideFamily

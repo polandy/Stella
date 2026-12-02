@@ -4,12 +4,6 @@ import type { CyElement } from './elements';
 import { HOVERED_CLASS, LIT_CLASS } from './canvas-classes';
 import { edge, group, tucked, club, core, linkedPair, controller } from './explorer-fixtures';
 
-/*
- * What the canvas lights up (`highlighting.ts`, docs/dev/05 §5.8): a neighbourhood, a traced path,
- * the node the keyboard is on and the lines under the pointer — and where everyone shown stands,
- * for the keyboard to walk.
- */
-
 describe('lighting the map up', () => {
 	it('reports where everyone shown stands, for the keyboard to walk', () => {
 		const cy = linkedPair();
@@ -130,7 +124,6 @@ describe('lighting the map up', () => {
 });
 
 describe('growing the lit names while zoomed out', () => {
-	/** Two linked people drawn with a name size, the way the stylesheet sets it. */
 	function namedPair() {
 		return cytoscape({
 			headless: true,

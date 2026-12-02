@@ -2,14 +2,7 @@ import type { Core, EdgeCollection, EventObject, NodeCollection, NodeSingular } 
 import type { Point } from '../layout/geometry';
 import { CAPTION_CLASS, DRAGGED_LINE_CLASS, SLOT_CLASS } from './canvas-classes';
 
-/*
- * Dragging in the family tree (docs/dev/05 §5.8): a person keeps to their row while dragged,
- * their own lines hidden until the drop — a routed line's bends are measured along it from end
- * to end, so they would tilt into a zigzag with every step — and the drop is reported for the
- * tree to be laid out again around it. A missing parent's slot stays where the tree put it, and
- * keeps over its child while they are dragged.
- * Elsewhere a drag stays free.
- */
+// A dragged person keeps to their row with their lines hidden until the drop, since routed bends would zigzag.
 
 export interface RowDragging {
 	/** Whether drags keep to their row and report their drop: while the tree is arranged. */

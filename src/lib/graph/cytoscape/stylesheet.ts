@@ -5,11 +5,7 @@ import { nodeStyles } from './stylesheet-nodes';
 import { parentKindStates } from './stylesheet-parent-kinds';
 import type { Palette } from './theme';
 
-/*
- * Build the Cytoscape stylesheet from a resolved Palette (docs/dev/05 §5.8). Pure: palette in,
- * style array out — so it tests without the library and re-themes by swapping the palette.
- * Every colour comes from the semantic tokens; nothing hard-codes a hex.
- */
+// Palette in, Cytoscape style array out; every colour comes from the semantic tokens.
 
 /** Loosely-typed Cytoscape style entry (keeps the library out of pure code). */
 export interface CyStyle {
@@ -19,19 +15,11 @@ export interface CyStyle {
 
 /** How the caller wants the canvas drawn, beyond the colours. */
 export interface StylesheetOptions {
-	/**
-	 * Name every line at once, not just the highlighted, hovered or traced ones. The caller
-	 * decides: the Labels switch is on by default, but past a few dozen lines the names pile
-	 * up around a hub, so it is off whenever they no longer fit (`edgeLabelsFit`, docs/dev/05 §5.8).
-	 */
+	/** Name every line at once; the caller turns it off once names no longer fit (`edgeLabelsFit`). */
 	edgeLabels?: boolean;
 	/** The reader asked for less motion: a state change (selection, fading) is then instant. */
 	reducedMotion?: boolean;
-	/**
-	 * Drawn as the family tree around a person (docs/dev/05 §5.8): each person's role towards the
-	 * centre is written under their name (the `role` the elements carry), the centre is lit
-	 * softly, and no line is named unless `edgeLabels` asks for it — the roles say it instead.
-	 */
+	/** Draw the family tree: roles under names, the centre softly lit, lines unnamed unless `edgeLabels`. */
 	familyTree?: boolean;
 }
 
@@ -63,26 +51,20 @@ export function buildStylesheet(p: Palette, options: StylesheetOptions = {}): Cy
 		...nodeStyles(context),
 		...edgeStyles(context),
 		...markStyles(context),
-		// ── Interaction states (toggled as classes by the controller) ─────────
 		{
 			selector: '.highlight',
 			style: { opacity: 1, width: 2.6, 'border-color': p.focusRing, 'z-index': 20 }
 		},
 		{ selector: `edge.${HOVERED_CLASS}`, style: { width: 2.6, 'z-index': 25 } },
-		// A former line lifts too, but stays thinner than a current one beside it, so touching
-		// the selected person does not make it read as current (its dash is kept as is).
+		// A lifted former line stays thinner than a current one, so it never reads as current.
 		{ selector: `edge.former.highlight, edge.former.${HOVERED_CLASS}`, style: { width: 1.8 } },
 		{
 			selector: `edge.highlight, edge.onpath, edge.${HOVERED_CLASS}`,
 			style: { 'text-opacity': 1 }
 		},
-		// In the tree the role under each name says what the names on the lines would — "Friend"
-		// under Nicole rather than "Friend of" on her line — so until the reader turns the Labels
-		// switch on there, no line is named, not even selected or pointed at (`tree-view.ts`).
+		// In the tree the roles under names say what line names would, so lines stay unnamed until Labels is on.
 		...(tree && !options.edgeLabels ? [{ selector: 'edge', style: { 'text-opacity': 0 } }] : []),
-		// The selection is a filled halo around a solid ring; the keyboard's cursor (below) a
-		// dashed ring held off the node. Two shapes, so they never read as one — not even for
-		// someone who cannot tell their colours apart.
+		// Selection is a filled halo, the cursor a dashed ring: two shapes, so they never read as one without colour.
 		{
 			selector: 'node.selected',
 			style: {
@@ -107,8 +89,7 @@ export function buildStylesheet(p: Palette, options: StylesheetOptions = {}): Cy
 		{ selector: '.faded', style: { opacity: 0.12 } },
 		// Stepping onto a faded node lifts it, or the ring would fade with it.
 		{ selector: `node.faded.${CURSOR_CLASS}`, style: { opacity: 1 } },
-		// A line a bundle stands for, or a link inside a group with those switched off, shows
-		// only while its node is selected or it is on a traced path.
+		// A tucked line shows only while its node is selected or it is on a traced path.
 		{ selector: `edge.${TUCKED_CLASS}`, style: { display: 'none' } },
 		{
 			selector: `edge.${TUCKED_CLASS}.highlight, edge.${TUCKED_CLASS}.onpath`,

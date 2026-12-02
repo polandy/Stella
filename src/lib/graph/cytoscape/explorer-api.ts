@@ -6,11 +6,6 @@ import type { Captions } from './tree-canvas';
 import type { CyStyle } from './stylesheet';
 import type { Outside } from './viewport';
 
-/*
- * What the explorer canvas offers its caller (`explorer.ts` builds it): the one surface through
- * which the map component drives Cytoscape.
- */
-
 export interface ExplorerHandlers {
 	onTapNode: (id: string) => void;
 	onTapBackground: () => void;
@@ -27,10 +22,7 @@ export interface ControllerOptions extends ExplorerHandlers {
 	topInset?: number;
 	/** How far apart people are set, from the start — see `setSpacing`. */
 	spacing?: Spacing;
-	/**
-	 * The screen's device pixels per CSS pixel, which decides how far out the canvas still draws
-	 * the names (`legibleZoom`); framing never goes further. 1 when not given.
-	 */
+	/** Device pixels per CSS pixel, which bounds how far out names are still drawn; default 1. */
 	pixelRatio?: number;
 }
 
@@ -41,42 +33,21 @@ export interface ExplorerOptions extends ControllerOptions {
 }
 
 export interface ExplorerController {
-	/**
-	 * Reconcile the full (expanded) element set. Nodes already on the canvas stay where they
-	 * are; only the newcomers are placed, clear of everyone, and the view is left alone
-	 * unless it has to step back to show them. With `arrangedNext` the caller lays the whole map
-	 * out again straight after (the family tree, docs/dev/05 §5.8): the newcomers are then set down
-	 * on the person they came from and travel with that arrangement, not on their own first.
-	 */
+	/** Reconcile the full element set: only newcomers are placed; with `arrangedNext` they wait for the next arrangement. */
 	setGraph(elements: CyElement[], options?: { arrangedNext?: boolean }): void;
 	/** Arrange the whole map afresh by the forces between people, and frame it. */
 	arrange(): void;
-	/**
-	 * Glide the map into an arrangement worked out elsewhere (the family tree, the groups by
-	 * circle) and frame it. A node without a place in it stays where it is; the lines it says
-	 * to bend go around whoever stands in their way, the lines it routes run at right angles,
-	 * and every other line is drawn straight. Where it says a shelf of people outside the family
-	 * begins, `captions` names it; with `rowDrags` a drag keeps to its row and reports its drop.
-	 */
+	/** Glide into an arrangement worked out elsewhere and frame it; `captions` names the shelf. */
 	arrangeAt(arrangement: Arrangement, captions?: Captions): void;
 	/** How much room a node takes, its name included, in model units; `badge: false` leaves out its "+N". */
 	sizeOf(nodeId: string, options?: { badge?: boolean }): Size;
 	/** How wide a person's disc is drawn, in model units, without the name under it; 0 for nobody. */
 	discOf(nodeId: string): number;
-	/**
-	 * How many screen pixels at the top of the canvas something floats over (the toolbar).
-	 * Framing the map, and stepping back to show newcomers, keep the map below them.
-	 */
+	/** Screen pixels the toolbar covers at the top; framing keeps the map below them. */
 	setTopInset(pixels: number): void;
-	/**
-	 * How many screen pixels a panel covers at the right or along the foot of the canvas (the
-	 * peek panel). The next framing keeps the map clear of them; nothing moves by itself.
-	 */
+	/** Screen pixels a panel covers at the right or bottom; the next framing keeps clear of them. */
 	setCovered(covered: { right: number; bottom: number }): void;
-	/**
-	 * How far apart people are set (docs/dev/05 §5.8). Moves nobody by itself: the next expand and
-	 * the next free arrangement use it.
-	 */
+	/** How far apart people are set; moves nobody until the next expand or arrangement. */
 	setSpacing(spacing: Spacing): void;
 	/** Show only these node/edge ids (filtering), without a re-layout. */
 	setVisible(nodeIds: Set<string>, edgeIds: Set<string>): void;
@@ -88,24 +59,13 @@ export interface ExplorerController {
 	focus(nodeId: string): void;
 	/** Where every node shown stands, in model units — what the keyboard walks (docs/dev/05 §5.8). */
 	positions(): Map<string, Point>;
-	/**
-	 * Ring the node the keyboard is on (null clears), and bring it into view if it stands off
-	 * screen or under the toolbar.
-	 */
+	/** Ring the keyboard's node (null clears) and bring it into view. */
 	markCursor(nodeId: string | null): void;
-	/**
-	 * Full screen was entered or left. Once the canvas has taken its new size, the map is framed
-	 * afresh for it — unless the reader has panned or zoomed since the map last framed itself,
-	 * in which case their view is kept (docs/dev/05 §5.8).
-	 */
+	/** Reframe after a full-screen change, unless the reader has panned or zoomed since. */
 	screenChanged(): void;
 	/** Pans the view one screen towards `side`, where the edge hint says people stand. */
 	stepToward(side: keyof Outside): void;
-	/**
-	 * Re-theme the canvas from a freshly-resolved palette. With `growNames`, the names of the
-	 * selected person and their neighbours grow while the map is zoomed out (`nameGrowth`,
-	 * docs/dev/05 §5.8); the family tree leaves it off.
-	 */
+	/** Re-theme the canvas; `growNames` grows the selection's names while zoomed out. */
 	setStylesheet(stylesheet: CyStyle[], options?: { growNames?: boolean }): void;
 	/** Tear the canvas down. Idempotent, and every other method no-ops afterwards. */
 	destroy(): void;

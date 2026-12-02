@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { laneKey, laneOffsets, type Leg } from './tree-lanes';
 
-/* The lanes the family tree's bars run on (docs/dev/05 §5.8). */
-
 const spacing = { lane: 18, lanes: 4, margin: 8 };
 
 describe('laneOffsets', () => {

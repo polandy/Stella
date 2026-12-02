@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { coreFamilyOf } from './core-family';
 import type { GraphEdge, GraphModel, GraphNode } from './types';
 
-/*
- * Who the family tree frames first (docs/dev/05 §5.8): the centre's parents, grandparents,
- * siblings, partners and children — not the cousins, in-laws, aunts and uncles around them.
- */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 
 const tie = (source: string, target: string, typeKey: string): GraphEdge => ({

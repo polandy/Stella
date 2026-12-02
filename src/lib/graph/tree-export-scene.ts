@@ -13,13 +13,7 @@ import { familyTreeLayout, outsideTheFamily } from './layout/family-tree';
 import type { SizeOf } from './layout/geometry';
 import { exportedModel, lifeYearsOf, lifeYearsWords, type ExportChoices } from './tree-export';
 
-/*
- * The family tree as it goes onto a picture or a page (docs/dev/02 §2.7): the tree on screen, less
- * what stays in the household, written for paper. Pure; `cytoscape/tree-image.ts` draws it.
- *
- * It is laid out afresh, so a private person left out leaves no gap, and every caption is read
- * from what goes out — "Friend of Sandra" never names somebody the export leaves behind.
- */
+// The family tree for a picture or page, less what stays home; laid out afresh so a left-out person leaves no gap (docs/dev/02 §2.7).
 
 export interface SceneInput {
 	/** The whole snapshot the roles are read from. */

@@ -4,11 +4,6 @@ import { formerOnlyNeighbours, personMap, PERSON_MAP_RINGS } from './person-map'
 import { ringsFrom } from './rings';
 import type { GraphModel } from './types';
 
-/*
- * What a person's page is handed (docs/dev/05 §5.5). The point of the slice is what it leaves
- * behind: the whole household travels to the explorer route, never to a profile.
- */
-
 const family: GraphModel = { nodes: familyNodes, edges: familyEdges };
 
 describe('personMap', () => {
@@ -42,8 +37,7 @@ describe('personMap', () => {
 	});
 
 	test('answers an empty map for somebody the viewer’s snapshot does not hold', async () => {
-		// The snapshot is already access-scoped, so an invisible person is simply not in it —
-		// and must not come back as a neighbourhood of anybody else's.
+		// The snapshot is access-scoped: an invisible person must not come back as anybody's neighbourhood.
 		const map = await personMap(family, 'not-visible-to-me');
 		expect(map.nodes).toEqual([]);
 		expect(map.edges).toEqual([]);

@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { groupByRole, isRoleGroupId, linksOfGrouped } from './role-groups';
 import type { GraphEdge, GraphModel, GraphNode } from './types';
 
-/*
- * Grouping a circle's members by role (docs/dev/02 §2.7): everyone holding the same role in a
- * circle stands in one group, joined to the circle by one line; links between two groups are
- * bundled, links to the outside stay with the person.
- */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 const circle = (id: string): GraphNode => ({ id, kind: 'circle', label: id });
 const member = (circleId: string, personId: string, role: string | null): GraphEdge => ({
@@ -24,10 +18,7 @@ const link = (
 	category: GraphEdge['category'] = 'family'
 ): GraphEdge => ({ id, source, target, kind: 'relationship', category });
 
-/**
- * A swimming club: three children, two parents, one coach, two members without a role —
- * and Andy, who is in no circle but is Lena's father.
- */
+/** A swimming club; Andy is in no circle but is Lena's father. */
 const club: GraphModel = {
 	nodes: [
 		circle('swim'),
@@ -162,7 +153,6 @@ describe('groupByRole', () => {
 		const grouping = groupByRole(model, on);
 
 		expect(grouping.groupOf.get('juri')).toBe(grouping.groups[0].id);
-		// The choir is left with one singer, who stands alone.
 		expect(grouping.groupOf.has('mia')).toBe(false);
 		expect(grouping.tucked.has('choir-juri')).toBe(false);
 	});
@@ -214,8 +204,7 @@ describe('groupByRole', () => {
 });
 
 describe('linksOfGrouped', () => {
-	// The map holds only what was opened up: a circle's members arrive without their links to
-	// each other. A group is about how its people belong together, so those come along.
+	// A circle's members arrive without their links to each other; a group brings those along.
 	const snapshot: GraphModel = {
 		nodes: [...club.nodes, person('stranger')],
 		edges: [...club.edges, link('lena-stranger', 'lena', 'stranger')]

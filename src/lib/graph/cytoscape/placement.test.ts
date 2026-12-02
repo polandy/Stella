@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { placeNewcomers, type Point } from './placement';
 
-/*
- * Where an expand puts the people it brings in. The canvas the reader has been looking at is
- * their map of it: the newcomers have to arrive next to the person they were opened from and
- * leave everyone else exactly where they stood (docs/dev/05 §5.8).
- */
-
 const SPACING = 90;
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Two people side by side, the centre of the canvas between them. */
 const placed = new Map<string, Point>([
 	['anna', { x: -100, y: 0 }],
 	['bert', { x: 100, y: 0 }]
@@ -33,7 +26,6 @@ describe('placeNewcomers', () => {
 	it('fans newcomers outward, away from the rest of the map', () => {
 		const result = placeNewcomers(placed, ['carl'], [{ source: 'bert', target: 'carl' }], SPACING);
 
-		// bert stands right of centre, so his people open further to the right.
 		expect(result.get('carl')!.at.x).toBeGreaterThan(placed.get('bert')!.x);
 	});
 
@@ -57,8 +49,6 @@ describe('placeNewcomers', () => {
 	});
 
 	it('keeps a big fan close, in rows around its person rather than one far-flung ring', () => {
-		// Twenty people on one arc no wider than a half-turn sat over six edge lengths out,
-		// with long lines crossing the map to reach them.
 		const ids = Array.from({ length: 20 }, (_, i) => `n${i}`);
 		const result = placeNewcomers(
 			placed,
@@ -69,7 +59,6 @@ describe('placeNewcomers', () => {
 
 		const reach = ids.map((id) => distance(result.get(id)!.at, placed.get('bert')!));
 		expect(Math.max(...reach)).toBeLessThanOrEqual(3 * SPACING + 1e-6);
-		// The first row is filled before the next one starts.
 		const firstRow = reach.filter((r) => Math.abs(r - SPACING) < 1e-6).length;
 		expect(firstRow).toBeGreaterThanOrEqual(4);
 	});
@@ -102,7 +91,6 @@ describe('placeNewcomers', () => {
 			SPACING
 		);
 
-		// bert's open side is to the right: nobody of his is set back over him into the map.
 		for (const id of ids) {
 			expect(result.get(id)!.at.x).toBeGreaterThanOrEqual(placed.get('bert')!.x - 1e-6);
 		}
@@ -129,8 +117,6 @@ describe('placeNewcomers', () => {
 	});
 
 	it('keeps newcomers clear of everyone already on the map, even from its crowded middle', () => {
-		// A person in the thick of the map: whoever they bring in goes out past the crowd rather
-		// than into it, so the map stays readable.
 		const crowd = new Map<string, Point>([['anna', { x: 0, y: 0 }]]);
 		for (let i = 0; i < 12; i++) {
 			const angle = (i / 12) * 2 * Math.PI;

@@ -2,13 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { hiddenInTree } from './tree-shown';
 import type { GraphEdge, GraphModel, GraphNode } from './types';
 
-/*
- * Which lines the family tree leaves off (docs/dev/05 §5.8). Its bars already say who is whose
- * grandparent, aunt, cousin or sibling, so a line saying it again only stacks lines between the
- * rows; and the people outside the family stand on their shelf without a line up to the tree,
- * until one of the two ends is selected.
- */
-
 const person = (id: string): GraphNode => ({ id, kind: 'person', label: id });
 
 const stored = (source: string, target: string, typeKey: string): GraphEdge => ({
@@ -80,7 +73,6 @@ describe('hiddenInTree', () => {
 	});
 
 	it('keeps a family line nothing on the map draws otherwise', () => {
-		// Without the grandparents between them, the aunt line is what ties Daniel to Lena.
 		const sparse: GraphModel = {
 			nodes: ['lena', 'daniel'].map(person),
 			edges: [kin('daniel', 'lena', 'aunt-uncle')]
@@ -91,7 +83,6 @@ describe('hiddenInTree', () => {
 	});
 
 	it('draws a cousin or in-law line along the row only around a selection, like a friend’s', () => {
-		// No aunt between them: a line over the row would read as a siblings' bar.
 		const sparse: GraphModel = {
 			nodes: ['lena', 'timo', 'ida', 'max', 'jo'].map(person),
 			edges: [

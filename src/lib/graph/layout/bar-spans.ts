@@ -4,11 +4,6 @@ import { familyStructure, type Outward } from './family-structure';
 import type { Point, SizeOf } from './geometry';
 import { pairRank, type Hanging } from './parent-pairs';
 
-/*
- * The stretch each bar of the family tree takes in its gap (docs/dev/05 §5.8), and how many of
- * them cross, for the tree's search for a row order (`family-rows.ts`). Pure.
- */
-
 /** The stretch one couple's bar takes in the gap below their row: from their drop to each child. */
 export interface BarSpan {
 	/** The y of the parents' row. */
@@ -67,14 +62,7 @@ export function barSpans(
 	return [...spans.values()];
 }
 
-/**
- * How many pairs of bars share a stretch of one gap. Each such pair crosses: one family's drop
- * runs down through the other's bar, and the reader can no longer tell whose children are whose.
- * Two pairs of parents over one child are the exception where their lanes keep every drop clear
- * of the other bar: their stretches have to meet over the child. A lone parent's bar running
- * back under their couple counts too: its children no longer read as that parent's alone, and
- * two drops stand under one couple.
- */
+/** How many pairs of bars share a stretch of one gap, i.e. cross; lanes over one shared child are the exception. */
 export function crossingBars(spans: readonly BarSpan[]): number {
 	let crossings = spans.filter(reachesBack).length;
 	for (let i = 0; i < spans.length; i++) {
@@ -88,10 +76,7 @@ export function crossingBars(spans: readonly BarSpan[]): number {
 	return crossings;
 }
 
-/**
- * How often a line runs through a bar with `below` on the lower lane: a drop of `below` rising
- * through `above`, or a dock of `above` falling through `below`.
- */
+/** How often a line runs through a bar with `below` on the lower lane. */
 export function throughBar(below: BarSpan, above: BarSpan): number {
 	const inside = (x: number, span: BarSpan) => x > span.left && x < span.right;
 	return (inside(below.drop, above) ? 1 : 0) + above.docks.filter((x) => inside(x, below)).length;

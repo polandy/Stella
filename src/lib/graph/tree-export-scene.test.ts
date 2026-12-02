@@ -6,11 +6,6 @@ import { DEFAULT_NODE_SIZE } from './layout/geometry';
 import { SHELF_NODE_DIAMETER } from './layout/legibility';
 import type { GraphEdge, GraphModel, GraphNode } from './model/types';
 
-/*
- * The family tree as it leaves the household (docs/dev/02 §2.7): the tree on screen, less the
- * private people unless asked, with the years under the names when asked.
- */
-
 const person = (id: string, extra: Partial<GraphNode> = {}): GraphNode => ({
 	id,
 	kind: 'person',
@@ -104,7 +99,6 @@ describe('exportScene', () => {
 	});
 
 	it('draws only the lines the tree on screen draws', () => {
-		// A derived grandparent line repeats the two parent lines it is worked out from.
 		const derived: GraphEdge = {
 			id: 'kin:hans:lena',
 			source: 'hans',

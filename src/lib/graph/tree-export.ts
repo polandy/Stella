@@ -3,10 +3,7 @@ import type { Translate } from '../i18n/translate';
 import type { Size } from './layout/geometry';
 import type { GraphModel, GraphNode } from './model/types';
 
-/*
- * The family tree as a picture or a printed page (docs/dev/02 §2.7): what goes on it, and how big it
- * comes out. Pure; drawing it is `cytoscape/tree-image.ts`, and the dialog only asks.
- */
+// The family tree as a picture or printed page, and how big it comes out (docs/dev/02 §2.7).
 
 export type ExportFormat = 'png' | 'print';
 /** Always landscape: a family tree is wider than it is tall. */
@@ -23,10 +20,7 @@ export interface ExportChoices {
 	withPrivate: boolean;
 }
 
-/**
- * The map as it leaves the household: a private person or circle only when the reader asks,
- * and never a line to one that stays behind.
- */
+/** Private people or circles only when asked, and never a line to one left behind. */
 export function exportedModel(model: GraphModel, withPrivate: boolean): GraphModel {
 	if (withPrivate) return model;
 	const nodes = model.nodes.filter((n) => !n.private);
@@ -94,10 +88,7 @@ export interface PrintedSize {
 	namePt: number;
 }
 
-/**
- * How large the tree comes out on one page: always one page, scaled to fit within the margins
- * (owner, 2026-11-02 — a tree taped together from several sheets is not one anybody hangs up).
- */
+/** Always one page, scaled to fit the margins: a tree taped from several sheets is not one anybody hangs up. */
 export function printedSize(tree: Size, paper: Paper): PrintedSize {
 	const page = PAPER_MM[paper];
 	const mmPerPx = Math.min(
@@ -115,10 +106,7 @@ export function printedSize(tree: Size, paper: Paper): PrintedSize {
 /** A picture shared on a phone: twice its size on screen, sharp on a dense display. */
 const PNG_SCALE = 2;
 const PRINT_DPI = 300;
-/**
- * The most pixels a canvas may hold: iOS Safari refuses a larger one and draws nothing, which
- * would export an empty picture.
- */
+/** iOS Safari draws nothing on a larger canvas, which would export an empty picture. */
 const MAX_CANVAS_PIXELS = 16_000_000;
 const MAX_SCALE = 8;
 

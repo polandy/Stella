@@ -19,13 +19,7 @@ import {
 	nameLinesUnderPointer
 } from './highlighting';
 
-/*
- * Imperative Cytoscape controller — the entry to `cytoscape/`, the one folder the library is
- * touched in, and it is dynamically imported so the ~400 KB engine only loads on the explorer route (docs/dev/04 §4.11). It holds no
- * domain rules: callers pass in already-built elements/visibility (from the pure model
- * operations) and it renders, lays out, highlights, and reports taps back. Swapping renderers
- * would touch only this folder.
- */
+// The only folder Cytoscape is touched in, imported dynamically so the engine loads only on the explorer route (docs/dev/04 §4.11).
 
 export type {
 	ControllerOptions,
@@ -39,16 +33,9 @@ const MIN_ZOOM = 0.2;
 /** The closest the canvas zooms, whether by the reader or when framing a small map. */
 const MAX_ZOOM = 2.5;
 
-/**
- * The controller over an existing core. Split from {@link createExplorer} so the lifecycle can
- * be exercised against a headless core: what matters here is not the drawing but that nothing
- * touches the core once it is gone. It composes the parts — whether the canvas still moves
- * (`motion.ts`), where the view stands (`framing.ts`), moving people (`arranging.ts`),
- * reconciling the elements (`graph-diff.ts`) and lighting them up (`highlighting.ts`).
- */
+/** The controller over an existing core, split from {@link createExplorer} so tests can drive a headless core. */
 export function explorerFromCore(cy: Core, opts: ControllerOptions): ExplorerController {
 	const duration = opts.reducedMotion ? 0 : 350;
-	// How far apart people are set: the reader's density (docs/dev/05 §5.8).
 	let spacing = opts.spacing ?? spacingFor(DEFAULT_DENSITY);
 
 	const motion = trackMotion(cy);
@@ -71,10 +58,7 @@ export function explorerFromCore(cy: Core, opts: ControllerOptions): ExplorerCon
 	/** Nothing reaches a torn-down core: the calls still in flight at teardown fall away here. */
 	const alive = () => !cy.destroyed();
 
-	// The first arrangement runs here rather than through the constructor's `layout` option,
-	// which lays out before there is anywhere to register `layoutstart` — and so before the
-	// running layout could be caught and stopped again. It is simply there: the map has no
-	// earlier shape for a glide to start from.
+	// Run here, not via the constructor's `layout`, so `layoutstart` is registered and the layout can be stopped.
 	arranging.glideTo(arranging.forcePositions(), false);
 
 	return {
@@ -85,10 +69,7 @@ export function explorerFromCore(cy: Core, opts: ControllerOptions): ExplorerCon
 				edgeLength: spacing.edgeLength,
 				startAtOrigin: duration !== 0 || arrangedNext
 			});
-			// Nobody is moved for a removal, nor when the component pushes the same set again on
-			// mount — a settled graph that jumps for no reason the viewer can see. An expand moves
-			// only the people it brought in (docs/dev/05 §5.8); a canvas that was empty has nothing
-			// to keep, and gets a full arrangement.
+			// Nobody moves for a removal or a re-push of the same set; an empty canvas gets a full arrangement.
 			if (newcomers === 0) return;
 			if (wasEmpty) arranging.glideTo(arranging.forcePositions(), false);
 			else if (!arrangedNext) arranging.bringIn(placements);
@@ -206,8 +187,7 @@ export function explorerFromCore(cy: Core, opts: ControllerOptions): ExplorerCon
 		destroy() {
 			if (!alive()) return;
 			motion.stopLayouts();
-			// Animations need no stopping of their own — destroying the core halts the loop
-			// that steps them and empties every queue.
+			// Destroying the core halts and empties every animation queue.
 			cy.destroy();
 		}
 	};
@@ -216,13 +196,7 @@ export function explorerFromCore(cy: Core, opts: ControllerOptions): ExplorerCon
 export async function createExplorer(opts: ExplorerOptions): Promise<ExplorerController> {
 	const cytoscape = (await import('cytoscape')).default;
 
-	// Built empty on purpose. The constructor arranges whatever it is handed, before there is
-	// anywhere to register `layoutstart`, so giving it the elements would either hide that first
-	// layout from the teardown or — when it is left out — have Cytoscape's default `grid` arrange
-	// them, and the controller's cose would then start from a grid rather than from where the
-	// constructor used to put them, moving the graph a household is used to. An empty graph has
-	// nothing for the default layout to arrange, and the elements go in below at the same
-	// starting positions the constructor gave them, for the controller's own layout to work from.
+	// Built empty so the first layout runs where teardown can see it, and Cytoscape's default `grid` never arranges.
 	const cy: Core = cytoscape({
 		container: opts.container,
 		style: opts.stylesheet as unknown as CytoscapeOptions['style'],
@@ -233,13 +207,7 @@ export async function createExplorer(opts: ExplorerOptions): Promise<ExplorerCon
 	});
 	cy.batch(() => cy.add(opts.elements as unknown as ElementDefinition[]));
 
-	/*
-	 * Cytoscape remembers where its container sits on the page and forgets it only on a scroll,
-	 * a resize or the end of a transition. Content above the map can move it without any of
-	 * those — a card unfolding, the server-drawn map giving way to this one — and every tap then
-	 * lands where the node used to be: on its neighbour, or on nothing. Asking afresh before each
-	 * pointer event costs one measurement per event and keeps a tap on what is under it.
-	 */
+	// Cytoscape caches the container's page offset; re-measure before each pointer event so content shifting above it cannot misdirect taps.
 	const renderer = (
 		cy as unknown as { renderer(): { invalidateContainerClientCoordsCache(): void } }
 	).renderer();

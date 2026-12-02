@@ -17,25 +17,13 @@ import { routeBridges } from './tree-bridges';
 import { treeRoutes } from './tree-lines';
 import type { RowOrders } from './tree-order';
 
-/*
- * The family-tree arrangement (docs/dev/02 §2.7, docs/dev/05 §5.8). Pure: positions from the model, no
- * renderer. Every generation is one row, the oldest at the top; partners stand side by side;
- * a row is ordered so children sit under their parents, which keeps family lines from crossing.
- * Separate families stand side by side, and whoever has no family link — friends, colleagues,
- * circles — is shelved in rows beneath, rather than wedged into a generation they are not in.
- * Each node gets the room its name needs. The family lines are drawn at right angles, as on a
- * paper tree (`tree-lines.ts`); any other line that would pass through somebody on its way —
- * a friend's line down to the shelf — bends around them. A row the reader ordered by dragging
- * keeps that order (`tree-order.ts`).
- */
+// Every generation one row, partners side by side, the unrelated shelved beneath (docs/dev/02 §2.7, docs/dev/05 §5.8).
 
 /** Distances of the family tree, in model units. */
 export const TREE_SPACING = {
-	/** Between two neighbours' names on a row. */
 	gap: 30,
 	/** Extra room between one couple or single and the next on a row. */
 	unit: 40,
-	/** Between one generation's row and the next. */
 	row: 230,
 	/** Between two separate families standing side by side. */
 	family: 120
@@ -49,12 +37,7 @@ export interface TreeArrangement extends Arrangement {
 	rows: string[][][];
 }
 
-/**
- * Every node of `model` arranged as a family tree, each given the room `sizeOf` says it takes,
- * every row in `orders` kept in the order the reader dragged it into. `unfiltered` are the
- * links before the reader's filters: the people are placed by those among them, so a filter
- * takes lines away but never moves anybody; only `model`'s own links are drawn.
- */
+/** The family tree of `model`; placed by `unfiltered` links so a filter never moves anybody, only `model`'s are drawn. */
 export function familyTreeLayout(
 	model: GraphModel,
 	sizeOf: SizeOf = defaultSizeOf,
@@ -108,8 +91,7 @@ export function familyTreeLayout(
 	rest.sort((a, b) => Number(b.kind === 'circle') - Number(a.kind === 'circle'));
 	// One row beneath the youngest generation: no line runs down to the shelf (docs/dev/05 §5.8).
 	const shelfTop = (deepest + 1) * TREE_SPACING.row;
-	// No wider than the family above it, so the shelf never sets how far out the map is framed;
-	// with no family at all it is laid out at a readable width of its own.
+	// No wider than the family above, so the shelf never sets how far out the map is framed.
 	const width = deepest >= 0 ? left - TREE_SPACING.family : SHELF_MIN_WIDTH;
 	const members = new Set(positions.keys());
 	shelve(

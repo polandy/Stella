@@ -1,7 +1,4 @@
-/*
- * The classes and data fields the graph controller sets on the canvas and the stylesheet
- * draws (docs/dev/05 §5.8): one name each, shared by both sides.
- */
+// Class and data-field names shared by the controller and the stylesheet.
 
 /** The class and data field a bent line carries; the controller sets them, this draws them. */
 export const BOWED_CLASS = 'bowed';
@@ -18,10 +15,7 @@ export const HOVERED_CLASS = 'hovered';
 export const HAS_MORE_CLASS = 'has-more';
 /** The class the selected person, their neighbours and a traced path carry while lit. */
 export const LIT_CLASS = 'lit';
-/**
- * The class a line drawn at right angles carries, and the data fields its bends and ends are
- * read from (`segments.ts`); the controller sets them, this draws them.
- */
+/** The class of a right-angled line, and the data fields its bends and ends are read from (`segments.ts`). */
 export const ROUTED_CLASS = 'routed';
 export const ROUTE_FIELDS = {
 	weights: 'segmentWeights',
