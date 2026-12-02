@@ -78,7 +78,17 @@ worth pinning a digest rather than following a tag.
 Open the address you put in `STELLA_URL`. The first visit lands on a setup page where you
 create the household and its first account — that is you, as administrator.
 
-From then on, `/login` asks for that email and password.
+If the address is reachable by others before you get there, set `SETUP_TOKEN=<a long random string>`
+in `.env` (for example `openssl rand -hex 16`): the setup page then asks for it, and nobody can
+create the first account without it. Leave it empty to ask for nothing; once the household exists it
+has no further effect, and you can remove it.
+
+From then on, `/login` asks for that email and password. Stella itself slows down guessing: after
+5 wrong passwords for one e-mail address, or 20 from one client address, sign-in answers
+"too many attempts" (HTTP 429, with `Retry-After`) for 15 minutes. The counters live in memory, so a
+restart clears them. Behind a reverse proxy, tell Stella where the client address comes from
+(`ADDRESS_HEADER=X-Forwarded-For` and `XFF_DEPTH=1` in `.env`); without that every visitor shares the
+proxy's address and 20 failures lock everyone out.
 
 ## 5. Bring in the family
 

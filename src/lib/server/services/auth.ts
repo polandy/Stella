@@ -1,4 +1,10 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import {
+	createLoginThrottle,
+	createSetupAttempts,
+	type AttemptLimiter,
+	type LoginThrottle
+} from '../auth/attempt-limiter';
 import type { AccountDeps, AccountRepository } from '../auth/accounts';
 import type { ApiTokenDeps } from '../auth/api-tokens';
 import type { AuthorizationRequestDeps, CompleteLoginDeps } from '../auth/oidc/login';
@@ -25,6 +31,12 @@ export interface AuthServices {
 	/** The edge's own reads: is anyone set up yet, and who is this user id. */
 	accounts: AccountRepository;
 	accountDeps: AccountDeps;
+	/** Failed sign-ins per account and per address (docs/dev/04 §4.7). */
+	loginThrottle: LoginThrottle;
+	/** Wrong setup tokens per address. */
+	setupAttempts: AttemptLimiter;
+	/** Required by /setup when not empty. */
+	setupToken: string;
 	sessionDeps: SessionDeps;
 	apiTokenDeps: ApiTokenDeps;
 	apiImportDeps: ApiImportDeps;
@@ -35,7 +47,8 @@ export interface AuthServices {
 }
 
 /** The part of the configuration the auth context reads. */
-export type AuthConfig = Pick<Config, 'url' | 'auth' | 'oidc'>;
+export type AuthConfig = Pick<Config, 'url' | 'auth' | 'oidc'> &
+	Partial<Pick<Config, 'setupToken'>>;
 
 export interface AuthWiring {
 	config: AuthConfig;
@@ -62,6 +75,9 @@ export function createAuthServices({ config, db, clock, ids }: AuthWiring): Auth
 		methods: config.auth,
 		accounts,
 		accountDeps: { accounts, ids, hashPassword, verifyPassword },
+		loginThrottle: createLoginThrottle(clock),
+		setupAttempts: createSetupAttempts(clock),
+		setupToken: config.setupToken ?? '',
 		sessionDeps: { sessions: createDrizzleSessionRepository(db), clock },
 		apiTokenDeps: { tokens: createDrizzleApiTokenRepository(db), clock, ids },
 		apiImportDeps: { imports: createDrizzleApiImportRepository(db, activityWording), clock, ids },

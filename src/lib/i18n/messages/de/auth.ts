@@ -13,6 +13,8 @@ export const auth: AuthMessages = {
 	'auth.demoHint': (p) => `Demodaten sind aktiv (SEED_DEMO). ${p.email}`,
 	'auth.invalidInput': 'Bitte gib eine gültige E-Mail-Adresse und ein Passwort ein.',
 	'auth.invalidCredentials': 'E-Mail-Adresse oder Passwort stimmt nicht.',
+	'auth.tooManyAttempts':
+		'Zu viele fehlgeschlagene Versuche. Bitte warte ein paar Minuten und versuche es erneut.',
 	'auth.sso.failed': 'Die Single-Sign-on-Anmeldung ist fehlgeschlagen. Bitte versuche es erneut.',
 	'auth.sso.notAuthorized': 'Dein Konto darf sich hier nicht anmelden.',
 	'auth.sso.removed':
@@ -35,5 +37,7 @@ export const auth: AuthMessages = {
 	'auth.setup.needPassword': 'Verwende mindestens 8 Zeichen.',
 	'auth.setup.passwordTooLong': 'Verwende höchstens 128 Zeichen.',
 	'auth.setup.invalidInput': 'Ungültige Eingabe.',
+	'auth.setup.setupToken': 'Einrichtungs-Token',
+	'auth.setup.badToken': 'Das Einrichtungs-Token fehlt oder ist falsch.',
 	'auth.setup.alreadyDone': 'Die Einrichtung ist bereits abgeschlossen.'
 };

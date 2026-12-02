@@ -46,6 +46,7 @@ function build() {
 		importDir: join(dirname(raw.DATABASE_PATH), 'import'),
 		sessionSecret: raw.SESSION_SECRET,
 		isProd,
+		setupToken: raw.SETUP_TOKEN,
 		seedDemo: raw.SEED_DEMO,
 		logFormat: raw.LOG_FORMAT,
 		debugPages: raw.DEBUG_PAGES,

@@ -46,7 +46,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies, locals }) => {
+	default: async ({ request, cookies, locals, getClientAddress, setHeaders }) => {
 		// Hiding the form is not enough: with local sign-in off, a crafted POST must not reach the passwords.
 		if (!locals.services.auth.methods.local) throw error(404, say(locals, 'errors.notFound'));
 		const t = createTranslator(locals.locale);
@@ -59,10 +59,20 @@ export const actions: Actions = {
 			return fail(400, { error: t('auth.invalidInput') });
 		}
 
+		const { loginThrottle } = locals.services.auth;
+		const address = getClientAddress();
+		const wait = loginThrottle.blockedFor(parsed.output.email, address);
+		if (wait !== null) {
+			setHeaders({ 'Retry-After': String(wait) });
+			return fail(429, { error: t('auth.tooManyAttempts') });
+		}
+
 		const user = await authenticateLocal(locals.services.auth.accountDeps, parsed.output);
 		if (!user) {
+			loginThrottle.recordFailure(parsed.output.email, address);
 			return fail(400, { error: t('auth.invalidCredentials') });
 		}
+		loginThrottle.recordSuccess(parsed.output.email);
 
 		const { token, session } = await createSession(locals.services.auth.sessionDeps, user.id);
 		setSessionCookie(cookies, token, session.expiresAt);

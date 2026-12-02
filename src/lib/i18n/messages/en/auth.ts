@@ -12,6 +12,7 @@ export const auth = {
 	'auth.demoHint': (p: { email: string }) => `Demo data is on (SEED_DEMO). ${p.email}`,
 	'auth.invalidInput': 'Please enter a valid email and password.',
 	'auth.invalidCredentials': 'Invalid email or password.',
+	'auth.tooManyAttempts': 'Too many failed attempts. Please wait a few minutes and try again.',
 	'auth.sso.failed': 'Single sign-on failed. Please try again.',
 	'auth.sso.notAuthorized': 'Your account is not permitted to sign in here.',
 	'auth.sso.removed': 'Your access to this household was removed. Ask one of its admins.',
@@ -32,6 +33,8 @@ export const auth = {
 	'auth.setup.needPassword': 'Use at least 8 characters.',
 	'auth.setup.passwordTooLong': 'Use at most 128 characters.',
 	'auth.setup.invalidInput': 'Invalid input.',
+	'auth.setup.setupToken': 'Setup token',
+	'auth.setup.badToken': 'The setup token is missing or wrong.',
 	'auth.setup.alreadyDone': 'Setup has already been completed.'
 };
 

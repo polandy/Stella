@@ -4,6 +4,7 @@ import { createTranslator, messageKey, type MessageKey } from '#lib/i18n/transla
 import { registerFirstAdmin, SetupAlreadyDoneError } from '#lib/server/auth/accounts.js';
 import { setSessionCookie } from '#lib/server/auth/cookies.js';
 import { createSession } from '#lib/server/auth/session.js';
+import { setupTokenAccepted } from '#lib/server/auth/setup-token.js';
 import type { Actions, PageServerLoad } from './$types';
 
 // Only reachable while no account exists yet (docs/dev/02 §2.1).
@@ -27,13 +28,27 @@ const SetupSchema = v.object({
 export const load: PageServerLoad = async ({ locals }) => {
 	if (locals.user) throw redirect(302, '/');
 	if ((await locals.services.auth.accounts.countUsers()) > 0) throw redirect(302, '/login');
+	return { tokenRequired: locals.services.auth.setupToken !== '' };
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies, locals }) => {
+	default: async ({ request, cookies, locals, getClientAddress, setHeaders }) => {
 		// Everything this action says back is rendered here, in the language of the request.
 		const t = createTranslator(locals.locale);
 		const form = await request.formData();
+		const address = getClientAddress();
+		const wait = locals.services.auth.setupAttempts.retryAfterSeconds(address);
+		if (wait !== null) {
+			setHeaders({ 'Retry-After': String(wait) });
+			return fail(429, { error: t('auth.tooManyAttempts') });
+		}
+		const given = form.get('setupToken');
+		if (
+			!setupTokenAccepted(locals.services.auth.setupToken, typeof given === 'string' ? given : '')
+		) {
+			locals.services.auth.setupAttempts.recordFailure(address);
+			return fail(403, { error: t('auth.setup.badToken') });
+		}
 		const parsed = v.safeParse(SetupSchema, {
 			householdName: form.get('householdName'),
 			name: form.get('name'),

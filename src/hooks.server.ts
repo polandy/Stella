@@ -9,6 +9,7 @@ import {
 	setLocaleCookie
 } from '#lib/server/auth/cookies.js';
 import { resolveRequestIdentity } from '#lib/server/auth/request-identity.js';
+import { anonymousBodyRefusal } from '#lib/server/http/anonymous-body-limit.js';
 import { accessLogLine } from '#lib/server/http/access-log.js';
 import { formActionDirective } from '#lib/server/http/csp.js';
 import { etagOf, isUnchanged, wantsEtag } from '#lib/server/http/etag.js';
@@ -73,6 +74,10 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	if (identity.staleSessionCookie) clearSessionCookie(event.cookies);
 	renewSessionCookie(event.cookies, identity.refreshedSession);
 	const viaApi = identity.viaApi;
+
+	// Whoever is not signed in gets a small body cap, not the upload-sized `BODY_SIZE_LIMIT`.
+	const refusal = anonymousBodyRefusal(identity.user !== null, event.request);
+	if (refusal) return refusal;
 
 	const cookieLocale = event.cookies.get(LOCALE_COOKIE);
 	event.locals.locale = resolveLocale({
