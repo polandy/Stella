@@ -19,14 +19,7 @@
 	import { syncModal } from '../ui/modal';
 	import { fetchGlimpse } from './immich-glimpse';
 
-	/*
-	 * Where a person's new picture comes from (docs/dev/02 §2.14, §2.24.6): a file, a group photo of
-	 * one of their circles (docs/dev/02 §2.14), or — with Immich — one of their
-	 * latest Immich photos, the same signed list the Photos card shows. A person not
-	 * linked yet gets *Find in Immich* instead, the face picker; once linked, their photos are here.
-	 * Either way *Browse the library* opens the whole Immich library (docs/dev/02 §2.24.9).
-	 * Every pick hands back to `AvatarUploader`, which opens the cropper; this only lists.
-	 */
+	// Where a new picture comes from (docs/dev/02 §2.14, §2.24.6): a file, a circle's group photo, their latest Immich photos or *Find in Immich*, and the whole library; it only lists, `AvatarUploader` opens the cropper.
 
 	interface Props {
 		contactId: string;

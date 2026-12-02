@@ -25,18 +25,11 @@
 		size?: number;
 		/** Their circles' photos; with none and no Immich, choosing a photo opens the file picker as it always did. */
 		groupPhotos?: readonly GroupPhotoChoice[];
-		/**
-		 * Immich as the page has it (docs/dev/02 §2.24.6): whether the person is linked, or null without
-		 * Immich or offline. With it, choosing a photo always offers Immich beside a file.
-		 */
+		/** Immich as the page has it (docs/dev/02 §2.24.6): linked or not, null without Immich or offline; with it, choosing always offers Immich beside a file. */
 		immich?: { linked: boolean } | null;
 		/** What *Find in Immich* searches for first: the person's first and last name. */
 		immichSearchName?: string;
-		/**
-		 * The person page's portrait (docs/dev/05 §5.5): a square with rounded corners whose size
-		 * follows the screen — beside the name on a phone, a column of its own on a wide one —
-		 * instead of a round avatar of `size`.
-		 */
+		/** The person page's portrait (docs/dev/05 §5.5): a rounded square sized by the card instead of a round avatar of `size`. */
 		portrait?: boolean;
 	}
 	let {
@@ -57,12 +50,7 @@
 	let busy = $state(false);
 	let error = $state<string | null>(null);
 
-	/*
-	 * Where the picture comes from (`#lib/people/avatar-chooser.js`): a file at once when there is
-	 * nothing else, else the chooser — a file, their group photos (docs/dev/02 §2.14), their latest
-	 * Immich photos or *Find in Immich*, and the whole library (docs/dev/02 §2.24.6). Every source opens
-	 * the same cropper; only how the square is sent differs.
-	 */
+	// A file at once when there is nothing else, else the chooser (`#lib/people/avatar-chooser.js`); every source opens the same cropper.
 	const choices = $derived(avatarChoices({ groupPhotos: groupPhotos.length, immich }));
 	let chooserOpen = $state(false);
 	let pickerOpen = $state(false);
@@ -137,8 +125,7 @@
 		const chosen = source;
 		source = null;
 		if (!chosen) return;
-		// Captured before the upload settles: replacing an existing photo keeps it in the
-		// gallery (docs/dev/02 §2.14), and only that case earns the reassurance toast.
+		// Captured before the upload settles: only replacing an existing photo, which stays in the gallery (docs/dev/02 §2.14), earns the toast.
 		const hadPreviousPhoto = avatarPhotoId !== null;
 		busy = true;
 		try {
@@ -228,10 +215,7 @@
 </div>
 
 <style>
-	/*
-	 * 88px beside the name in a narrow card, 168px in a column of its own once the identity card
-	 * is 48rem wide (docs/dev/05 §5.5): its own width, not the viewport's.
-	 */
+	// 88px beside the name, 168px in its own column once the card is 48rem wide (docs/dev/05 §5.5): the card's width, not the viewport's.
 	.portrait {
 		display: block;
 		width: 88px;

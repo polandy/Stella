@@ -14,11 +14,7 @@
 	import GiftGiversField from './GiftGiversField.svelte';
 	import type { GiverChoices } from './types';
 
-	/*
-	 * *Vergeben…* on an open gift (docs/dev/02 §2.25.12): who gives it, for which occasion, and
-	 * *Wieder frei* once somebody does. Its author, on a member's own person, keeps it from them —
-	 * ticked by default, since a gift somebody is giving is a surprise (D4).
-	 */
+	// *Vergeben…* (docs/dev/02 §2.25.12): giver, occasion, *Wieder frei*; on a member's own person its author keeps it from them, ticked by default (D4).
 	interface Props {
 		gift: {
 			id: string;

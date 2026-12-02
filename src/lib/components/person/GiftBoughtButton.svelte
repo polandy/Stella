@@ -7,11 +7,7 @@
 	import { heldAnswer } from '#lib/undo/held-answer.js';
 	import { removalKey } from '#lib/undo/keys.js';
 
-	/*
-	 * *Done* on someone else's gift, or *Not bought* / *Not done yet* (docs/dev/02 §2.25.9): held for
-	 * one undo window before it is sent, like every answer that moves a row (§2.23). The row is gone
-	 * while it is held and sent, and comes back where the answer put it once the page is read again.
-	 */
+	// *Done*, *Not bought* or *Not done yet* (docs/dev/02 §2.25.9), held for one undo window before it is sent (docs/dev/02 §2.23); the row is gone meanwhile.
 	interface Props {
 		gift: { id: string; title: string };
 		/** True: mark it bought. False: an idea again. */

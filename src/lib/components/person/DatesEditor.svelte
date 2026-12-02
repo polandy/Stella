@@ -23,12 +23,7 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * Every date of a person in one editor (docs/dev/02 §2.13), opened from any of the identity
-	 * card's date facts: the birthday — the profile's included — and the rest, each with what
-	 * sets it apart (once, kept off Home) and a way to remove it, then *Add a date*. Opened on a
-	 * person with no dates, it starts on the form.
-	 */
+	// Every date of a person in one editor (docs/dev/02 §2.13); opened on a person with no dates, it starts on the form.
 	let { data, form, onclose }: { data: PersonPageData; form: PersonForm; onclose: () => void } =
 		$props();
 
@@ -47,10 +42,7 @@
 	const visibleDates = $derived(
 		data.dates.filter((date) => !removals.isPending(removalKey('date', date.id)))
 	);
-	/*
-	 * Dates added while Stella was out of reach: kept on the device and shown as dashed chips
-	 * above the real ones until they are sent (docs/dev/02 §2.18).
-	 */
+	// Dates added offline: dashed chips above the real ones until sent (docs/dev/02 §2.18).
 	const keptDates = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'date.add'> =>
@@ -100,9 +92,9 @@
 			{
 				toCommand: (formData, id) => {
 					const kind = String(formData.get('kind') ?? '');
-					// The date field posts `--MM-DD` itself when the year was left blank (§2.13).
+					// The date field posts `--MM-DD` itself when the year was left blank (docs/dev/02 §2.13).
 					const date = String(formData.get('date') ?? '').trim();
-					// An age alone is an estimated birth year, kept on the person (§2.13.1).
+					// An age alone is an estimated birth year, kept on the person (docs/dev/02 §2.13.1).
 					const year = String(formData.get('birthYearEstimate') ?? '');
 					if (kind === 'birthday' && !date && year) {
 						return {
@@ -212,8 +204,7 @@
 	{/if}
 
 	{#if addOpen}
-		<!-- One column with one left and one right edge: the checkboxes share a line with the
-		     button that saves them. -->
+		<!-- One column with one left and one right edge: the checkboxes share a line with their save button. -->
 		<form
 			bind:this={addForm}
 			method="POST"

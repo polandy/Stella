@@ -3,11 +3,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { WORKED_OUT, type HiddenGroup } from '#lib/relationships/people-groups.js';
 
-	/*
-	 * What the relationships card's fold hides, by group: every group folded away whole with its
-	 * count, the worked-out block last — a group partly shown is counted by its own heading. Each
-	 * one unfolds the card and lands on that group.
-	 */
+	// What the relationships card's fold hides, by group with its count, the worked-out block last; each unfolds the card onto that group.
 	let {
 		groups,
 		onShow

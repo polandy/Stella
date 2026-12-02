@@ -9,10 +9,7 @@ import { valueFromForm } from '#lib/gifts/value.js';
 import { GIFT_WHEN_KINDS } from '#lib/gifts/idea-when.js';
 import { parsedWhenFromForm } from '#lib/when/form.js';
 
-/*
- * The Gifts card's add form as the `gift.add` command the outbox keeps (docs/dev/02 §2.18,
- * §2.25), read the way the form action reads it. Null when the fields are not one yet.
- */
+// The Gifts card's add form as the `gift.add` command the outbox keeps (docs/dev/02 §2.18, §2.25); null when the fields are not one yet.
 
 const text = (data: FormData, key: string): string | null => {
 	const value = String(data.get(key) ?? '').trim();
@@ -48,7 +45,7 @@ export function giftAddCommand(
 			givenOn: state === 'idea' ? null : givenOn,
 			occasion: occasionFromForm(text(formData, 'occasionChoice'), text(formData, 'occasionText')),
 			...visibilityFromForm(text(formData, 'visibility')),
-			// What was received came from its person (§2.25.12).
+			// What was received came from its person (docs/dev/02 §2.25.12).
 			...(state === 'received'
 				? { giver: null, coGivers: [] }
 				: giversFromForm(formData.getAll('giver').map(String))),

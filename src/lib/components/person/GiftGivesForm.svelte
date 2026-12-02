@@ -10,10 +10,7 @@
 	import type { GiverChoices } from './types';
 	import { INPUT } from '../ui/inputs';
 
-	/*
-	 * *+ Tomy schenkt…* on the Schenkt tab (docs/dev/02 §2.25.15): an idea this person gives, so the
-	 * form asks for the recipient. The recipient's birth is not known here, so only a day or *later*.
-	 */
+	// *+ Tomy schenkt…* (docs/dev/02 §2.25.15): an idea this person gives, so it asks for the recipient; their birth is unknown, so only a day or *later*.
 	interface Props {
 		/** The giver: the person whose card this is. */
 		giver: { id: string; name: string };

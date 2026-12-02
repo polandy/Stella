@@ -5,13 +5,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 
-	/*
-	 * *Von* (docs/dev/02 §2.25.12): a search for the people who give it, as many as give it
-	 * together, kept as chips with a × while the search stays open for the next. The household's own
-	 * suggestions — *Wir*, the person's links, the household's people — are simply the first entries
-	 * of the list, so nobody is pushed at the field before they look. Every chip posts a `giver`
-	 * of its own; the server reads the first as the giver and the rest beside them.
-	 */
+	// *Von* (docs/dev/02 §2.25.12): several givers as chips, each posting a `giver`; the server reads the first as the giver and the rest beside them.
 	interface Props {
 		/** The chosen givers: a person's id, or `HOUSEHOLD_GIVER` for *Wir*. Bind this. */
 		values?: string[];

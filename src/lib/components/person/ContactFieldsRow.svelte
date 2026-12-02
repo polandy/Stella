@@ -16,10 +16,7 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The profile's ways to reach someone (docs/dev/02 §2.2): a row of the identity card. Addresses
-	 * are not among them — the card states where someone lives as a fact, edited there.
-	 */
+	// Ways to reach someone (docs/dev/02 §2.2); addresses are a fact of the card, not among them.
 	let { data, form }: { data: PersonPageData; form: PersonForm } = $props();
 
 	const i18n = useI18n();
@@ -32,9 +29,7 @@
 		return hasMessage(key) ? t(key) : kind;
 	};
 
-	// A row on its way out (docs/dev/02 §2.23) is gone from the list while its undo window is open,
-	// and back in it the moment Undo is pressed. The counts follow, so a section never says two
-	// tags over one chip.
+	// A row on its way out (docs/dev/02 §2.23) is gone while its undo window is open, and the counts follow.
 	const removals = useRemovals();
 	const shown = <T extends { id: string }>(kind: RemovalKind, rows: T[]) =>
 		rows.filter((row) => !removals.isPending(removalKey(kind, row.id)));
@@ -46,8 +41,7 @@
 	);
 	const kinds = $derived(data.fieldKinds.filter((kind) => kind !== 'address'));
 
-	// Saving through `enhance` keeps the page — and with it any open undo window — alive, so
-	// each section closes itself here instead of on the reload a redirect used to cause.
+	// `enhance` keeps the page and any open undo window alive, so each section closes itself here.
 	let openSection = $state({ contact: false });
 	type SectionName = keyof typeof openSection;
 	const saved = (name: SectionName) =>
@@ -57,10 +51,7 @@
 		removals.notify(t('components.saved'));
 		close();
 	};
-	/*
-	 * Ways to reach someone and their dates, added while Stella was out of reach: kept on the
-	 * device and shown as dashed chips above the real ones until they are sent (docs/dev/02 §2.18).
-	 */
+	// Fields and dates added offline: dashed chips above the real ones until sent (docs/dev/02 §2.18).
 	const keptFields = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'field.add'> =>

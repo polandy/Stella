@@ -3,12 +3,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { INPUT } from '../ui/inputs';
 
-	/*
-	 * A gift's occasion (docs/dev/02 §2.25): Birthday, Christmas, Anniversary as chips, or *Other…*
-	 * with a field for the member's own wording. Two fields — the chip and the text — so the form
-	 * works without JavaScript too; `occasionFromForm` reads them the same way on both sides.
-	 * Optional: a chip pressed again lets go, and nothing chosen stores no occasion.
-	 */
+	// A gift's occasion (docs/dev/02 §2.25): chip plus text field so it works without JavaScript, read by `occasionFromForm`; a chip pressed again lets go, storing none.
 	let { occasion = null }: { occasion?: string | null } = $props();
 
 	const t = useI18n().t;
@@ -22,10 +17,7 @@
 
 	const CHOICES = [...GIFT_OCCASION_PRESETS, OTHER_OCCASION] as const;
 
-	/*
-	 * A chip pressed while chosen lets go, so an occasion can be taken back. The click comes
-	 * before the radio's own change, so `choice` still says what was chosen before this press.
-	 */
+	// The click comes before the radio's change, so `choice` still holds the earlier pick.
 	function toggle(value: string) {
 		if (choice === value) choice = null;
 	}
