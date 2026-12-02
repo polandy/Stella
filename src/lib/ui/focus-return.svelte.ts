@@ -2,7 +2,7 @@ import { tick } from 'svelte';
 import { focusDestination } from './focus-destination';
 import { focusLeftForm, owesFocusBack } from './focus-return';
 
-// Hands focus back to the opening button once the form closes (WCAG 2.4.3), tracked from the form's focus events as the field is gone by then.
+// Hands focus back to the opening button once the form closes (WCAG 2.4.3), tracked from the form's focus events as the field is gone by then; wire `<form onfocusin={back.focusin} onfocusout={back.focusout}>`, then `back.follow(open)` in an `$effect` or `back.closed()`.
 export class FocusReturn {
 	#focusInForm = false;
 	#wasOpen = false;

@@ -34,7 +34,7 @@ const NEVER_CACHED = [
 	// describe work that is not happening.
 	'/settings/import',
 	'/settings/export',
-	// Immich media and the faces strip are never kept: Immich may delete or lock them away, and the device keeps no copy (docs/dev/04 ADR-099).
+	// Immich media, the faces strip and *Find your people* (Immich's names, counts and signed faces) are never kept: Immich may delete or lock them away, and the device keeps no copy (docs/dev/04 ADR-099).
 	IMMICH_MEDIA_PATH,
 	'/settings/immich'
 ];

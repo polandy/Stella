@@ -1,4 +1,4 @@
-// One Immich person is one contact, so a held face is never linked again; if the holder is seen, their photos open instead (docs/dev/02 §2.24.2).
+// One Immich person is one contact, so a held face is never linked again; if the holder is seen, their photos open instead, as a group photo may hold this person and become their picture (docs/dev/02 §2.24.2, §2.24.6).
 
 /** Who holds a face: contact and name when the member sees them, neither when not. */
 export type FaceHolder = { contactId: string; name: string } | { contactId: null; name: null };
