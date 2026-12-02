@@ -49,6 +49,7 @@ export const kinship = {
 	'kinship.term.sibling-in-law.neutral': 'Sibling-in-law',
 
 	// Reasons are whole sentences, not pieces: German orders the names differently and each is a link (`src/lib/i18n/linked.ts`).
+	// A claim names the elder of a directed relation, else the relative (`to`), in the gender on record, neutral where none.
 	'kinship.claim.grandparent.male': (p: { from: string; to: string }) =>
 		`${p.from} is a grandfather of ${p.to}`,
 	'kinship.claim.grandparent.female': (p: { from: string; to: string }) =>

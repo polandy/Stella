@@ -23,7 +23,7 @@ export const init: ServerInit = async () => {
 	// Read now, so a half-made configuration stops the server at start rather than on the first page.
 	getConfig();
 	await Promise.all(LOCALES.map((locale) => loadCatalog(locale)));
-	// Gifts still held as Monica notes or touchpoints become gift records before anyone reads them (docs/dev/02 §2.25.4).
+	// Gifts still held as Monica notes or touchpoints become gift records before anyone reads them (docs/dev/02 §2.25.4); once none are left it finds nothing and says nothing.
 	await getServices().gifts.convertHeldGifts();
 };
 
@@ -74,7 +74,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 		cookie: cookieLocale,
 		acceptLanguage: event.request.headers.get('accept-language')
 	});
-	// Only a stored preference writes the cookie, so a visitor who chose nothing keeps following their browser.
+	// Only a stored preference writes the cookie the sign-in screen reads, so another device's language change reaches this browser and a visitor who chose nothing keeps following theirs.
 	const chosen = event.locals.user?.locale;
 	// A script has no browser to remember a language for.
 	if (chosen && chosen !== cookieLocale && !viaApi) setLocaleCookie(event.cookies, chosen);

@@ -1,3 +1,4 @@
+// Report only, for `scripts/spec-coverage.sh`: a gap is a prompt to read a section, never a failing check.
 /** One features file's Markdown, named as the report prints it. */
 export interface FeatureFile {
 	readonly file: string;
