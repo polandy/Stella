@@ -16,7 +16,7 @@ const MIME = 'application/x-tar';
 
 export const POST: RequestHandler = async ({ locals }) => {
 	const user = requireUser(locals);
-	// The archive carries every member's private records, so only the admin may take it (docs/dev/02 §2.15); the repository scopes by household.
+	// A full backup: it includes other members' private entries, so only the admin may take it (docs/dev/02 §2.10, §2.15); the repository scopes by household.
 	if (user.role !== 'admin') throw error(403, say(locals, 'errors.export.adminOnly'));
 
 	const { fileName, document, mediaPaths, exportedAt } = await exportHousehold(

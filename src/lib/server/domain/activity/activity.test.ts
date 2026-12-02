@@ -89,6 +89,23 @@ describe('activityEntry', () => {
 		});
 	});
 
+	it('names no contact in a shared merge row when the one merged away was private', () => {
+		const entry = activityEntry(
+			recorded({
+				kind: 'contact.merged',
+				keepId: 'c-keep',
+				mergedAwayId: 'c-gone',
+				keep: 'Anna Brunner',
+				mergedAway: null,
+				visibility: 'shared'
+			})
+		);
+		expect(entry).toMatchObject({
+			visibility: 'shared',
+			summary: 'merged a private contact into Anna Brunner'
+		});
+	});
+
 	it('stores a rename as facts, said at read time', () => {
 		const entry = activityEntry(
 			recorded({

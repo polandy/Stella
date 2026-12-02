@@ -172,6 +172,7 @@ export const contact = {
 		`The person you choose is folded into ${p.name} — everything of theirs comes across, and their record is gone. It cannot be undone.`,
 	'contact.merge.who': 'Who is the same person?',
 	'contact.merge.choose': 'Choose someone…',
+	'contact.merge.confirmReveal': 'This will become visible to everyone',
 	'contact.merge.submit': (p: { name: string }) => `Merge into ${p.name}`,
 
 	'contact.delete.open': 'Delete for good',

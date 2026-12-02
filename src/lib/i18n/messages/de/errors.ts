@@ -124,6 +124,8 @@ export const errors: ErrorsMessages = {
 	'errors.merge.failed': 'Diese Person konnte nicht zusammengeführt werden.',
 	'errors.merge.wouldHide': (p: { keep: string; mergedAway: string }) =>
 		`${p.keep} ist privat und ${p.mergedAway} geteilt: Zusammengeführt wäre alles, was der Haushalt über ${p.mergedAway} geschrieben hat, für alle außer dir verborgen. Teile ${p.keep} zuerst.`,
+	'errors.merge.revealsPrivate': (p: { keep: string; mergedAway: string }) =>
+		`${p.mergedAway} ist privat und ${p.keep} geteilt: Zusammengeführt wird, was vom Haushalt bei ${p.mergedAway} gesehen werden kann (Notizen, Fotos, Einträge), für alle sichtbar. Setze das Häkchen, um fortzufahren.`,
 	'errors.relationship.needPersonAndType': 'Bitte wähle eine Person und eine Beziehungsart.',
 	'errors.relationship.couldNotAdd': 'Die Beziehung konnte nicht hinzugefügt werden.',
 	'errors.relationship.couldNotSave': 'Die Beziehung konnte nicht gespeichert werden.',

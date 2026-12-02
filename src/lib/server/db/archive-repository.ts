@@ -4,7 +4,7 @@ import type { ArchiveRepository, HouseholdSnapshot, TableRows } from '../domain/
 import type * as schema from './schema';
 import { activityLog } from './schema';
 
-// Drizzle adapter for the ArchiveRepository port. The one read not through `access/`: an export takes the household's own data out, private rows included (docs/dev/04 §4.9), authorised by the admin check at the edge; raw SQL keeps the columns as stored, with the household id bound, never interpolated.
+// Drizzle adapter for the ArchiveRepository port. The one read not through `access/`: an export takes the household's data out, every member's private rows included (docs/dev/04 §4.9), authorised by the admin check at the edge; raw SQL keeps the columns as stored, with the household id bound, never interpolated.
 
 /** A table the export covers, and the SQL that narrows it to one household. */
 interface Scoped {

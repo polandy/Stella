@@ -3,7 +3,12 @@ import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { activityRecord } from '../activity/activity';
 import type { ContactRepository } from './contacts';
-import { MergeWouldHideRecordsError, mergeKeepsRecordsInView } from './merge-plan';
+import {
+	MergeRevealsPrivateError,
+	MergeWouldHideRecordsError,
+	mergeKeepsRecordsInView,
+	mergeRevealsPrivate
+} from './merge-plan';
 import { mergeProfiles } from './merge-profile';
 
 // What hangs off a contact goes by ON DELETE CASCADE; only photo bytes are unlinked here, through a port, so `contacts` knows nothing of `media` (ADR-121).
@@ -62,12 +67,13 @@ export async function deleteContact(
 	return true;
 }
 
-/** Merges one person into another, admin only; throws `MergeWouldHideRecordsError` for a shared record merged into a private survivor. */
+/** Merges one person into another, admin only; throws `MergeWouldHideRecordsError` for a shared record merged into a private survivor, and `MergeRevealsPrivateError` for a private one merged into a shared survivor until `confirmReveal`. */
 export async function mergeContacts(
 	deps: MergeContactDeps,
 	remover: Remover,
 	keepId: string,
-	mergedId: string
+	mergedId: string,
+	confirmReveal = false
 ): Promise<boolean> {
 	if (keepId === mergedId) return false;
 
@@ -77,6 +83,11 @@ export async function mergeContacts(
 	const keepVisibility = pair.keep.access.visibility;
 	if (!mergeKeepsRecordsInView(keepVisibility, pair.mergedAway.access.visibility)) {
 		throw new MergeWouldHideRecordsError(pair.keep.displayName, pair.mergedAway.displayName);
+	}
+
+	const revealsPrivate = mergeRevealsPrivate(keepVisibility, pair.mergedAway.access.visibility);
+	if (revealsPrivate && !confirmReveal) {
+		throw new MergeRevealsPrivateError(pair.keep.displayName, pair.mergedAway.displayName);
 	}
 
 	const now = deps.clock.now();
@@ -93,7 +104,8 @@ export async function mergeContacts(
 				keepId,
 				mergedAwayId: mergedId,
 				keep: pair.keep.displayName,
-				mergedAway: pair.mergedAway.displayName,
+				// A private name must not reach a shared log row.
+				mergedAway: revealsPrivate ? null : pair.mergedAway.displayName,
 				visibility: keepVisibility
 			},
 			now

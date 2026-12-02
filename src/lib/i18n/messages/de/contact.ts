@@ -170,6 +170,7 @@ export const contact: ContactMessages = {
 		`Die gewählte Person wird in ${p.name} aufgenommen – alles von ihr kommt herüber, ihr eigener Datensatz verschwindet. Das lässt sich nicht rückgängig machen.`,
 	'contact.merge.who': 'Wer ist dieselbe Person?',
 	'contact.merge.choose': 'Jemanden wählen…',
+	'contact.merge.confirmReveal': 'Das wird für alle sichtbar',
 	'contact.merge.submit': (p) => `In ${p.name} zusammenführen`,
 
 	'contact.delete.open': 'Endgültig löschen',

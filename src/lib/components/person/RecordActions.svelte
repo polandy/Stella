@@ -115,6 +115,12 @@
 					/>
 				</div>
 				<FormError message={form?.mergeError} variant="inline" size="xs" />
+				{#if form && 'mergeNeedsConfirm' in form && form.mergeNeedsConfirm}
+					<label class="flex items-center justify-between gap-3 text-sm text-fg">
+						<span>{t('contact.merge.confirmReveal')}</span>
+						<input type="checkbox" name="confirmReveal" required class="size-4 accent-primary" />
+					</label>
+				{/if}
 				<div class="flex flex-wrap gap-2">
 					<Button variant="primary" size="sm">
 						{t('contact.merge.submit', { name: c.displayName })}

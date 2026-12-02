@@ -110,6 +110,18 @@ export function mergeKeepsRecordsInView(keep: Visibility, mergedAway: Visibility
 	return !(keep === 'private' && mergedAway === 'shared');
 }
 
+/** A private record folded into a shared one: what it holds becomes visible to the whole household (docs/dev/02 §2.2). */
+export function mergeRevealsPrivate(keep: Visibility, mergedAway: Visibility): boolean {
+	return keep === 'shared' && mergedAway === 'private';
+}
+
+/** Raised until the admin confirms that the private record's shared contents will show to everyone. */
+export class MergeRevealsPrivateError extends TranslatableError {
+	constructor(keep: string, mergedAway: string) {
+		super(phrase('errors.merge.revealsPrivate', { keep, mergedAway }), 'MergeRevealsPrivateError');
+	}
+}
+
 /** The pair `mergeKeepsRecordsInView` refuses, named so the admin knows which to change. */
 export class MergeWouldHideRecordsError extends TranslatableError {
 	constructor(keep: string, mergedAway: string) {
