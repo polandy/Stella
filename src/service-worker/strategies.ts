@@ -26,6 +26,18 @@ async function offlinePage(): Promise<Response | undefined> {
 	return (await caches.open(SHELL)).match(OFFLINE_FALLBACK_PATH);
 }
 
+/** Empty the device for a refused session; the worker is kept alive while it runs, and a failure is logged, never thrown into the response. */
+export function endRefusedSession(keepAlive: (work: Promise<void>) => void): void {
+	const work = endSession().catch((error: unknown) =>
+		console.error('sign-out purge failed', error)
+	);
+	try {
+		keepAlive(work);
+	} catch {
+		// The event has finished (a late answer); the purge still runs.
+	}
+}
+
 /** Resolves with null once `ms` have passed. */
 function silence(ms: number): Promise<null> {
 	return new Promise((resolve) => setTimeout(() => resolve(null), ms));
@@ -35,13 +47,14 @@ function silence(ms: number): Promise<null> {
 export async function networkWithin(
 	request: Request,
 	hasCopy: boolean,
-	onAnswer: (response: Response) => void = () => {}
+	onAnswer: (response: Response) => void = () => {},
+	keepAlive: (work: Promise<void>) => void = () => {}
 ): Promise<Response | null> {
 	const sentAt = sendMark();
 	const network = fetch(request).then((response) => {
 		noteAnswered(sentAt);
 		// An expired session or a removed member: whatever this device kept is not theirs to read any more.
-		if (sessionRefused(response.status)) void endSession();
+		if (sessionRefused(response.status)) endRefusedSession(keepAlive);
 		onAnswer(response);
 		return response;
 	});
@@ -61,10 +74,15 @@ export async function networkFirst(event: FetchEvent, key: string): Promise<Resp
 	const cache = await caches.open(PAGES);
 	const cached = await cache.match(key);
 	const pageData = isPageData(describe(request));
-	const response = await networkWithin(request, cached !== undefined, (answer) => {
-		// Only a plain success is kept: a sign-in redirect is momentary and a cached error would outlive the error.
-		void keepCopy(cache, key, answer.clone(), pageData);
-	});
+	const response = await networkWithin(
+		request,
+		cached !== undefined,
+		(answer) => {
+			// Only a plain success is kept: a sign-in redirect is momentary and a cached error would outlive the error.
+			void keepCopy(cache, key, answer.clone(), pageData);
+		},
+		(work) => event.waitUntil(work)
+	);
 	if (response) {
 		noteServed(event, null);
 		return response;
@@ -94,7 +112,9 @@ export async function takeShare(request: Request): Promise<Response> {
 export async function networkOrStandIn(event: FetchEvent, standIn: string): Promise<Response> {
 	const cache = await caches.open(PAGES);
 	const kept = await cache.match(standIn);
-	const response = await networkWithin(event.request, kept !== undefined);
+	const response = await networkWithin(event.request, kept !== undefined, undefined, (work) =>
+		event.waitUntil(work)
+	);
 	noteServed(event, response ? null : (kept ?? null));
 	if (response) return response;
 	return kept ?? (await offlinePage()) ?? Response.error();
