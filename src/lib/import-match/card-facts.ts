@@ -1,11 +1,7 @@
 import type { IncomingCard } from './card';
 import type { Fact } from './merge-plan';
 
-/*
- * The incoming side of a review card (docs/dev/02 §2.16), as facts like the ones a merge plan
- * adds, so the review step lists both sides with one component. The picture is not a fact
- * here: the step says whether it is on the card or only a link.
- */
+// As facts like a merge plan adds, so one component lists both sides; the picture is not a fact, the step says inline or link.
 
 export function cardFacts(card: Omit<IncomingCard, 'hash'>): Fact[] {
 	const fields = (kind: 'email' | 'phone' | 'address' | 'url', list: IncomingCard['emails']) =>

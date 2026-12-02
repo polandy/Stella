@@ -3,11 +3,7 @@ import type { MatchReason } from './candidates';
 import type { ContactSource, IncomingCard } from './card';
 import type { Conflict, MergePlan } from './merge-plan';
 
-/*
- * The matching review as the wizard shows it (docs/dev/02 §2.16): the cards the server says need
- * an answer, and the member's answers while they give them. Pure, so the browser's state is
- * unit-tested here and the Svelte component only renders it.
- */
+// Pure, so the browser's state is unit-tested and the component only renders it (docs/dev/02 §2.16).
 
 /** Why a card is asked about. `linked` is a card linked before that changed since. */
 export type ReviewKind = 'linked' | 'strong' | 'weak' | 'several' | 'none';
@@ -141,10 +137,7 @@ export function skipRest(state: ReviewState, cards: readonly ReviewCard[]): Revi
 	return next;
 }
 
-/**
- * The cards nobody in Stella matches and that have no answer yet: the checklist, where the
- * member picks the ones to add instead of answering each card.
- */
+/** The checklist, where the member picks the ones to add instead of answering each card. */
 export const openNew = (state: ReviewState, cards: readonly ReviewCard[]): ReviewCard[] =>
 	cards.filter((c) => c.kind === 'none' && !state.answers[c.card.key]);
 
@@ -161,10 +154,7 @@ export function answerNew(
 	return next;
 }
 
-/**
- * The cards shown one by one: the open ones first, in the server's order, then the folded
- * ones. The checklist's cards are not among them until they have an answer.
- */
+/** Open ones first in the server's order, then the folded; checklist cards only once answered. */
 export function inShowingOrder(state: ReviewState, cards: readonly ReviewCard[]): ReviewCard[] {
 	const listed = new Set(openNew(state, cards).map((c) => c.card.key));
 	const shown = cards.filter((c) => !listed.has(c.card.key));

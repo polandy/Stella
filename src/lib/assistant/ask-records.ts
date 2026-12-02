@@ -1,9 +1,4 @@
-/*
- * What *Ask* reads (docs/dev/02 §2.28.8): the records a lookup found, each under a short ref the
- * model may cite. The model sees the record's text; the member sees a link Stella builds from the
- * record itself, so a cited ref can point only at something the member was allowed to read in
- * this very run. Pure and client-safe.
- */
+// The member sees a link Stella builds from the record, so a cited ref points only at something they could read in this run (docs/dev/02 §2.28.8).
 
 import type { ImportantDateKind } from '../dates/kinds';
 
@@ -91,10 +86,7 @@ export function recordLine(ref: string, record: AskRecord): string {
 	return fenced(`${ref} [${head}]: ${cut(record.text, TEXT_LIMIT)}`);
 }
 
-/**
- * The source links for the refs the model cited: only refs given out in this run count, each
- * once, in the order cited. A ref the model made up is dropped.
- */
+/** Only refs given out in this run, each once, in cited order; a made-up ref is dropped. */
 export function sourcesOf(cited: readonly string[], refs: RecordRefs): AskSource[] {
 	const seen = new Set<string>();
 	return cited.flatMap((ref) => {

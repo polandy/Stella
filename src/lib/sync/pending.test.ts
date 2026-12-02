@@ -115,20 +115,14 @@ describe('whilePending', () => {
 	});
 });
 
-/*
- * The shell reports a page that is still loading through the same store as a save, so a slow
- * load shows the one indicator rather than nothing at all. The rule is here rather than inline
- * in the layout's `$effect` so it can be driven the way Svelte drives it — run, clean up, run
- * again — without a browser.
- */
+// A slow load shows the one indicator; driven as Svelte runs an effect (run, clean up, run) without a browser.
 describe('reportNavigation', () => {
 	it('counts nothing while no navigation is running', () => {
 		const { calls, sink } = recorder();
 
 		expect(reportNavigation(sink, null)).toBeUndefined();
 
-		// The recorder does write things down — the emptiness above is the absence of a
-		// navigation, not a sink that never hears anything.
+		// The recorder does hear things: the emptiness above is the absence of a navigation.
 		reportNavigation(sink, {});
 		expect(calls).toEqual(['begin']);
 	});

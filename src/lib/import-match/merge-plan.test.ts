@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { mergePlan } from './merge-plan';
 import type { IncomingCard, StellaPerson } from './card';
 
-/*
- * What *Same person* writes (docs/dev/02 §2.16.2): only what the person is
- * missing, never a change without asking — a differing birthday or name is a conflict, a
- * differing company, job or nickname stays out and is said to.
- */
+// Only what is missing; a differing birthday or name is a conflict, a differing company, job or nickname stays out and is said to.
 
 const card = (over: Partial<IncomingCard> = {}): IncomingCard => ({
 	key: 'k',

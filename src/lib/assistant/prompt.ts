@@ -2,11 +2,7 @@ import { IMPORTANT_DATE_KINDS } from '../dates/kinds';
 import { ITEM_KINDS } from './answer';
 import type { NameablePerson } from './people';
 
-/*
- * The prompt behind *Sort it out* (docs/dev/02 §2.28.4). The model sees the people the member
- * may see as short refs — never their ids — today with its weekday, and the moment last, fenced
- * off as data. The schema it is asked to answer in is the one `readAnswer` reads. Pure.
- */
+// People as short refs, never ids, today with its weekday, the moment last fenced as data; the schema is what `readAnswer` reads (docs/dev/02 §2.28.4).
 
 export interface PromptInput {
 	text: string;

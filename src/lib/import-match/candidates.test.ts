@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { matchCard } from './candidates';
 import type { IncomingCard, MatchablePerson } from './card';
 
-/*
- * Who a card may be (docs/dev/02 §2.16.2): a shared email or phone is strong,
- * a shared name alone is weak, more than one person is the member's pick, and nobody is new.
- * The people handed in are already the ones the member may see and browse.
- */
+// The people handed in are already the ones the member may see and browse.
 
 const card = (over: Partial<IncomingCard> = {}): IncomingCard => ({
 	key: 'k',

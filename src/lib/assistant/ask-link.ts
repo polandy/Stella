@@ -1,7 +1,4 @@
-/*
- * The link that carries a question to Home's composer in *Ask* mode, from the command palette
- * (docs/dev/02 §2.28.8). `compose` opens the composer on a phone too. Pure.
- */
+// `compose` opens the composer on a phone too (docs/dev/02 §2.28.8).
 
 const ASK_PARAM = 'ask';
 

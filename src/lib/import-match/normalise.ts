@@ -1,18 +1,9 @@
-/*
- * The spellings two address books share (docs/dev/02 §2.16.2). Matching
- * compares these and nothing looser: a near-match taken for the same person would write one
- * person's facts onto another without anyone noticing.
- */
+// Nothing looser: a near-match taken for the same person would write one person's facts onto another unnoticed.
 
 /** An email as every address book means it: no case, no surrounding space. */
 export const normaliseEmail = (value: string): string => value.trim().toLowerCase();
 
-/**
- * A phone number reduced to what can be compared. `international` is `+` and digits when the
- * number names its country (`+41 …` or `0041 …`), else null. `tail` is its last nine digits,
- * which is how a national `079 …` is compared without knowing the household's country; null
- * when the number is shorter than that and too short to say anything.
- */
+/** `international` when the number names its country, else null; `tail` the last nine digits to compare a national number, null when shorter. */
 export interface NormalisedPhone {
 	international: string | null;
 	tail: string | null;
@@ -32,11 +23,7 @@ export function normalisePhone(value: string): NormalisedPhone {
 	return { international, tail: digits.length >= TAIL ? digits.slice(-TAIL) : null };
 }
 
-/**
- * Whether two numbers are one: `same` when both name their country and agree, `alike` when
- * one has no country and their last nine digits agree — enough to suggest a person, never to
- * be sure of them — and `different` otherwise.
- */
+/** `alike` (one without country, last nine digits agree) is enough to suggest a person, never to be sure. */
 export function samePhone(a: NormalisedPhone, b: NormalisedPhone): 'same' | 'alike' | 'different' {
 	if (a.international !== null && b.international !== null) {
 		return a.international === b.international ? 'same' : 'different';
@@ -44,10 +31,7 @@ export function samePhone(a: NormalisedPhone, b: NormalisedPhone): 'same' | 'ali
 	return a.tail !== null && a.tail === b.tail ? 'alike' : 'different';
 }
 
-/**
- * A name reduced to what two spellings of it share: no case, no accents, any word order — the
- * API import's folding for its possible duplicates (docs/dev/02 §2.16.1).
- */
+/** No case, no accents, any word order: the API import's folding (docs/dev/02 §2.16.1). */
 export function foldName(name: string): string {
 	return name
 		.normalize('NFD')

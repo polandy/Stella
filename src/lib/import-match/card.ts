@@ -1,17 +1,9 @@
 import type { PartialDate } from '../dates/partial-date';
 import type { ContactFieldKind } from '../people/contact-fields';
 
-/*
- * The two sides of a matching review (docs/dev/02 §2.16.2): a contact from
- * another address book, and a person already in Stella. Plain values, so the reader on the
- * server, the review step in the browser and the use-case all share them.
- */
+// Plain values shared by the server's reader, the browser's review step and the use-case (docs/dev/02 §2.16.2).
 
-/**
- * The address book a card came from: an exported file, read from the file itself (docs/dev/02
- * §2.16), or the household's linked Nextcloud book (§2.16.3). Here, not beside the reader,
- * because the activity log and the review step name it too.
- */
+/** Here, not beside the reader, because the activity log and the review step name it too. */
 export type ContactSource = VCardFileSource | NextcloudSource;
 
 /** An exported file, by what it says it came from. */
@@ -47,10 +39,7 @@ export interface CardField {
 	label: CardLabel | null;
 }
 
-/**
- * Whether a card's picture can come in: `inline` is on the card itself, `link` only points at
- * one somewhere else (every Google export) and is never fetched.
- */
+/** `inline` is on the card, `link` only points elsewhere (every Google export) and is never fetched. */
 export type CardPhoto = 'inline' | 'link' | null;
 
 /** A contact as another address book exported it. */

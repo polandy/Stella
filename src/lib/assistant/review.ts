@@ -4,12 +4,7 @@ import { foldName } from '../immich/match';
 import type { PersonChoice } from './people';
 import { commandOf, type CommandFrame, type Proposal, type SortedOut } from './proposals';
 
-/*
- * The member going through *Sort it out*'s proposals (docs/dev/02 §2.28.1): ticking, editing a
- * row's text, settling an open name, and what Save then files — the moment's people and one
- * command per ticked row. Everything starts ticked; the model's answer itself is never changed,
- * the member's choices lie over it. Pure and client-safe.
- */
+// Everything starts ticked; the model's answer is never changed, the member's choices lie over it (docs/dev/02 §2.28.1).
 
 export interface Review {
 	/** The text as it was sorted; once the field says something else the proposals are stale. */
@@ -101,11 +96,7 @@ export interface MomentPeopleInput {
 	allowed: (id: string) => boolean;
 }
 
-/**
- * Whom the moment is about once the proposals are taken: a moment that links nobody goes to the
- * first person the model recognised; everyone else it recognised joins the chips, unless the
- * moment's audience may not name them.
- */
+/** A moment linking nobody goes to the first person recognised; the others join the chips unless the audience may not name them. */
 export function momentPeople(
 	review: Review,
 	at: MomentPeopleInput
@@ -144,10 +135,7 @@ export function spinOffsOf(
 	);
 }
 
-/**
- * A moment that names nobody is held back only for want of a person; once the proposals give it
- * one (`momentPeople`), it may be saved.
- */
+/** Held back only for want of a person; once `momentPeople` gives one, it may be saved. */
 export function withReviewAnchor(
 	reading: ComposerReading,
 	anchorId: string | null

@@ -3,13 +3,7 @@ import { fenced } from './ask-records';
 import { weekdayOf } from './prompt';
 import type { Locale } from '../i18n/locales';
 
-/*
- * The prompt behind *Ask* (docs/dev/02 §2.28.9). The model never reads the records directly: each
- * round it either asks for lookups, which Stella runs as the member, or answers from what they
- * found. The whole run so far is folded into the one user message, the question and every
- * finding fenced off as data. The last round's schema has no lookups, so the model must answer.
- * Pure and client-safe.
- */
+// Each round the model asks for lookups (run as the member) or answers; question and findings are fenced as data, and the last round's schema has no lookups (docs/dev/02 §2.28.9).
 
 /** What the model may look up, each run by Stella through the member's own reads. */
 export const ASK_TOOLS = ['person', 'upcoming', 'search'] as const;

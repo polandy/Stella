@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { foldName, normaliseEmail, normalisePhone, samePhone } from './normalise';
 
-/*
- * The spellings two address books share (docs/dev/02 §2.16.2): an email in
- * any case, a phone in any grouping, a name in any order and with or without its accents.
- */
-
 describe('normaliseEmail', () => {
 	it('ignores case and the spaces around it', () => {
 		expect(normaliseEmail('  Anna.Example@Work.Example.COM ')).toBe(
