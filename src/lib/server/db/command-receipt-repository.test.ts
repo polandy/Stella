@@ -5,12 +5,6 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { createDrizzleCommandReceiptRepository } from './command-receipt-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the command receipt book (docs/dev/03 §3.3): a claim
- * is taken once, a second claim reads the first back, a result survives the JSON round trip,
- * and a stale claim is taken over only by the one who saw it stale.
- */
-
 const H = 'household-1';
 let db: BunSQLiteDatabase<typeof schema>;
 let repo: ReturnType<typeof createDrizzleCommandReceiptRepository>;

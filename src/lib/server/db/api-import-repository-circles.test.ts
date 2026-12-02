@@ -9,11 +9,7 @@ import type { ApiCircleDetails, ApiImportDocument } from '../domain/import/api/d
 import { createDrizzleApiImportRepository } from './api-import-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for changing circles through the import API (docs/dev/02 §2.16.1): the details
- * and the household's nesting are read with the member's scope — the nesting whole, for the
- * loop check alone — and a change is written once, scoped as the circle's edit form writes it.
- */
+// Details and nesting are read with the member's scope (the whole nesting only for the loop check); a change is written once, scoped as the circle's edit form writes it.
 
 const H = 'household-1';
 const U1 = 'user-1';

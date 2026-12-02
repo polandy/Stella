@@ -16,12 +16,7 @@ import { deleteDeletableCircle, readCircleDeletion } from './circle-deletion';
 import type * as schema from './schema';
 import { circle, circleMembership, photo } from './schema';
 
-/*
- * Drizzle adapter for the CircleRepository port (docs/dev/08 §8.3): a circle's writes and the
- * one-circle reads they rest on, scoped centrally via `circleColumnsVisibleTo` (§3.7). The lists
- * are read models of their own (`circle-directory-reads.ts`, `circle-membership-reads.ts`);
- * deleting a circle lives in `circle-deletion.ts`.
- */
+// A circle's writes and one-circle reads, scoped by `circleColumnsVisibleTo` (docs/dev/03 §3.7); the lists are `circle-directory-reads.ts` and `circle-membership-reads.ts`, deletion is `circle-deletion.ts`.
 
 export function createDrizzleCircleRepository(
 	db: BunSQLiteDatabase<typeof schema>
@@ -127,8 +122,7 @@ export function createDrizzleCircleRepository(
 				.run();
 		},
 
-		// Scoped by the visibility rule in the write itself, so nothing slips between a read and it.
-		// The Bun driver types `run()` as void, so the changed row is counted through `returning()`.
+		// Scoped by the visibility rule in the write itself; the Bun driver types `run()` as void, so the changed row is counted through `returning()`.
 		async update(viewer: Viewer, circleId: string, details: CircleDetails, updatedAt: number) {
 			const changed = db
 				.update(circle)
@@ -158,8 +152,7 @@ export function createDrizzleCircleRepository(
 			return deleteDeletableCircle(db, remover, circleId, audit);
 		},
 
-		// The photos are `photo` rows of this circle (docs/dev/03 §photo): a role lives on both
-		// tables, and one transaction keeps a role's people and its banner under one name.
+		// A role lives on memberships and on the circle's `photo` rows; one transaction keeps its people and its banner under one name.
 		async renameRole(change: RoleRename) {
 			db.transaction((tx) => {
 				if (change.contactIds.length > 0) {

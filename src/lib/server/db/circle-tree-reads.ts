@@ -8,13 +8,7 @@ import { circleColumns, toCircle } from './circle-columns';
 import type * as schema from './schema';
 import { circle, circleMembership, contact } from './schema';
 
-/*
- * Drizzle adapter for the circle nesting (docs/dev/08 §8.3): the household's circles in one query,
- * each with its direct members the reader may see counted (the contact's visibility in the JOIN,
- * as on the cards). The rows are the whole household's, because a hidden sub-circle is still
- * counted under its parent; `circleTreeVisibleTo` drops everything else of it before the rows
- * leave this adapter.
- */
+// The whole household's circles in one query, members the reader may see counted; a hidden sub-circle still counts under its parent, and `circleTreeVisibleTo` drops the rest of it before the rows leave.
 
 export function createDrizzleCircleTreeReads(
 	db: BunSQLiteDatabase<typeof schema>

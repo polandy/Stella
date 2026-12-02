@@ -33,21 +33,7 @@ import {
 	relationshipType
 } from './schema';
 
-/*
- * Drizzle adapter for the import API's port (docs/dev/02 §2.16.1).
- *
- * Reading: every row the planner is shown passes the central scoping (docs/dev/03 §3.7), so a
- * document can neither link to nor be told about somebody the member may not see. Two things are
- * read past that scope, each only ever answering yes or no and never shown: whether an id is
- * *taken*, so a new record is refused rather than colliding with a hidden one, and the
- * household's circle nesting as bare ids, so a move cannot close a loop through a hidden circle
- * (ADR-125).
- *
- * Writing: one transaction, every insert "do nothing on conflict". That makes the plan's own
- * `alreadyThere` a courtesy and this the guarantee: two sendings racing each other still add
- * everything exactly once, and a link the household stored under another id meets the
- * relationship's unique key instead of a second row.
- */
+// Reads pass the central scoping (docs/dev/02 §2.16.1, docs/dev/03 §3.7) except two yes/no checks never shown: whether an id is taken (so a new record is refused, not colliding with a hidden one), and the bare circle nesting for loops (ADR-125); writes are one transaction of do-nothing-on-conflict inserts, so racing sendings add everything once.
 
 /** SQLite takes a limited number of bound values per statement; ids are looked up in batches. */
 const ID_BATCH = 400;
@@ -59,7 +45,6 @@ function inBatches<T>(ids: readonly string[], read: (batch: string[]) => T[]): T
 	return rows;
 }
 
-/** Build the import API adapter over a Drizzle handle. */
 export function createDrizzleApiImportRepository(
 	db: BunSQLiteDatabase<typeof schema>,
 	wording: ActivityWording
@@ -147,8 +132,7 @@ export function createDrizzleApiImportRepository(
 						.all()
 				).map((p) => [p.id, p.name])
 			);
-			// Read past the scope on purpose: the whole nesting, ids only, so a move cannot close a
-			// loop through a circle the member may not see. It never reaches the caller.
+			// Read past the scope on purpose: the whole nesting, ids only, so a move cannot loop through a hidden circle; it never reaches the caller.
 			const circleParents = new Map(
 				db
 					.select({ id: circle.id, parentCircleId: circle.parentCircleId })
@@ -221,9 +205,7 @@ export function createDrizzleApiImportRepository(
 					.innerJoin(toC, eq(relationship.toContactId, toC.id))
 					.where(
 						and(
-							// Defence in depth: the planner only compares links between people the
-							// document names, all of them visible, so a hidden far end could not
-							// change an answer — but it has no business being read either.
+							// Defence in depth: a hidden far end could not change the planner's answer, but it has no business being read either.
 							relationshipVisibleTo(viewer, fromC, toC),
 							or(
 								inArray(relationship.fromContactId, batch),
@@ -322,8 +304,7 @@ export function createDrizzleApiImportRepository(
 						tx.insert(circle).values(row).onConflictDoNothing().returning({ id: circle.id }).all()
 					);
 				}
-				// After the new circles, so a circle can move inside one this sending creates; scoped
-				// as the circle's edit form writes it, so one that turned private meanwhile is skipped.
+				// After the new circles, so a circle can move into one this sending creates; scoped as the edit form writes it, so one turned private meanwhile is skipped.
 				let circlesChanged = 0;
 				for (const change of plan.circleChanges) {
 					circlesChanged += written(
@@ -337,8 +318,7 @@ export function createDrizzleApiImportRepository(
 				}
 				let memberships = 0;
 				for (const row of plan.memberships) {
-					// A membership has no unique key of its own; whether this person is in the
-					// circle already is decided here, inside the transaction, like `addMemberships`.
+					// A membership has no unique key; whether the person is in already is decided inside the transaction, like `addMemberships`.
 					const member = tx
 						.select({ id: circleMembership.id })
 						.from(circleMembership)

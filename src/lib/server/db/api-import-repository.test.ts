@@ -9,11 +9,7 @@ import { createDrizzleApiImportRepository } from './api-import-repository';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 
-/*
- * Integration spec for the import API's adapter: the household is read with the member's
- * scope, and a plan lands whole, once, however often it is sent. Driven through the use-case so
- * the real reading feeds the real planner.
- */
+// Driven through the use-case so the real reading feeds the real planner; a plan lands whole, once, however often it is sent.
 
 const H = 'household-1';
 const OTHER_H = 'household-2';

@@ -18,11 +18,7 @@ import {
 import { createDrizzleApiTokenRepository } from './api-token-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the ApiTokenRepository adapter, driven through the token use-cases:
- * the round trip from minting to signing in, the newest-first list, and that a token goes
- * with its member — and that an API token and a calendar link never open each other's door.
- */
+// Also checks that a token goes with its member, and that an API token and a calendar link never open each other's door.
 
 const DAY = 24 * 60 * 60 * 1000;
 let db: BunSQLiteDatabase<typeof schema>;

@@ -15,13 +15,7 @@ import { createDrizzleCutRepository } from './cut-repository';
 import { createDrizzleGalleryPhotoReads } from './gallery-photo-reads';
 import * as schema from './schema';
 
-/*
- * Integration spec for deleting a circle (docs/dev/02 §2.4.2, docs/dev/03 `circle`): one transaction
- * scoped by `circleDeletableBy`, which turns the cuts of the circle's photos into their wearers'
- * own photos, deletes the photos and hands back their files, deletes the circle — its
- * memberships cascade, its children lose their parent — and logs `circle.deleted`. What the
- * remover cannot see goes too, and is counted beforehand.
- */
+// One transaction scoped by `circleDeletableBy`: cuts turn into wearers' own photos, photos go and hand back their files, memberships cascade, children lose their parent, `circle.deleted` is logged.
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -134,9 +128,7 @@ beforeEach(async () => {
 		.run();
 	circles = createDrizzleCircleRepository(db);
 
-	// U1's shared class: two members U1 sees, one only U2 sees; a shared photo Anna wears a cut
-	// of, and U2's private photo Ben wears a cut of. Choir is nested in it, and so is U2's
-	// private reading group. Anna is in the choir too, with a photo of its own.
+	// U1's shared class: two members U1 sees, one only U2 sees; Anna wears a cut of a shared photo, Ben of U2's private one; the choir and U2's private reading group are nested in it, Anna is in the choir with a photo too.
 	seedContact('anna');
 	seedContact('ben');
 	seedContact('hidden', 'private', U2);

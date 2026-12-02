@@ -12,13 +12,6 @@ import { createDrizzleCircleNestingReads } from './circle-nesting-reads';
 import { createDrizzleCircleRepository } from './circle-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the Drizzle CircleRepository: creation, the one-circle reads, and the
- * membership writes — read back through the membership read model, whose own scoping is
- * specified in `circle-reads.test.ts`. Driven partly through the domain use-cases to exercise
- * the real wiring.
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -134,12 +127,7 @@ describe('memberships', () => {
 	});
 });
 
-/*
- * `addMemberships` is the atomic seam behind the multi-pick (docs/dev/02 §2.4.2): one transaction
- * decides who is already a member and inserts the rest, so a pick either lands whole or not at
- * all. The skip has to happen inside that transaction — deciding it outside would let a
- * concurrent join slip in between the check and the insert.
- */
+// The skip has to happen inside the one transaction: deciding outside would let a concurrent join slip in between check and insert.
 describe('addMemberships', () => {
 	it('inserts every new member in one go', async () => {
 		const id = await createCircle(deps, creatorU1, { name: 'Team' });

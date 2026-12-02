@@ -4,12 +4,8 @@ import type { ApiTokenRecord, ApiTokenRepository, TokenScope } from '../auth/api
 import type * as schema from './schema';
 import { apiToken } from './schema';
 
-/*
- * Drizzle adapter for the ApiTokenRepository port (docs/dev/02 §2.16.1). Every write that names a
- * token by id also names its member, so one member can never withdraw another's token.
- */
+// Every write that names a token by id also names its member, so one member can never withdraw another's token (docs/dev/02 §2.16.1).
 
-/** Build the ApiTokenRepository adapter over a Drizzle handle. */
 export function createDrizzleApiTokenRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): ApiTokenRepository {

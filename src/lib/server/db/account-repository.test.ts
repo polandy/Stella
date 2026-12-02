@@ -6,12 +6,6 @@ import type { AuthUser } from '../auth/accounts';
 import * as schema from './schema';
 import { createDrizzleAccountRepository } from './account-repository';
 
-/*
- * Integration spec for the Drizzle adapter implementing the AccountRepository port
- * (docs/dev/08 §8.3), against a real in-memory SQLite so the household/user insert and the
- * unique-email constraint are exercised for real.
- */
-
 let db: BunSQLiteDatabase<typeof schema>;
 let repo: ReturnType<typeof createDrizzleAccountRepository>;
 
@@ -119,8 +113,7 @@ describe('createDrizzleAccountRepository', () => {
 
 		await repo.updateSelfContact('user-1', 'c-me');
 
-		// Both reads carry it: the session hook goes through findById, signing in through
-		// findCredentialsByEmail, and a member is "you" on either route into the app.
+		// Both reads carry it: the session hook goes through findById, signing in through findCredentialsByEmail.
 		expect(await repo.findById('user-1')).toEqual({ ...admin, selfContactId: 'c-me' });
 		expect((await repo.findCredentialsByEmail(admin.email))?.user.selfContactId).toBe('c-me');
 	});

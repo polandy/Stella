@@ -1,10 +1,7 @@
 import type { Circle, CircleColor } from '../domain/circles/circles';
 import { circle } from './schema';
 
-/*
- * A circle's own columns and the row they read back as — shared by the repository's one-circle
- * reads and the overview's read model, so the two cannot drift apart.
- */
+// Shared by the repository's one-circle reads and the overview's read model, so the two cannot drift apart.
 
 export const circleColumns = {
 	id: circle.id,
