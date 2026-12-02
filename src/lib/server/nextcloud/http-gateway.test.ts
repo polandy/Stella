@@ -122,6 +122,29 @@ describe('the CardDAV address book', () => {
 		expect(seen[1]!.body).toContain('<d:sync-token></d:sync-token>');
 	});
 
+	it('never follows a redirect, so the Basic header stays with the address book', async () => {
+		const { fetch, seen } = fakeFetch([
+			new Response(null, { status: 302, headers: { location: 'https://evil.example.net/' } })
+		]);
+		const error = await gateway(fetch)
+			.changesSince(null)
+			.catch((err: unknown) => err);
+		expect(error).toBeInstanceOf(AddressBookUnreachableError);
+		expect((error as Error).message).toContain('redirected (302)');
+		expect((error as Error).message).not.toContain('s3cret');
+		expect(seen).toHaveLength(1);
+	});
+
+	it('asks fetch not to follow redirects', async () => {
+		let redirect: RequestRedirect | undefined;
+		const fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+			redirect = init?.redirect;
+			return multistatus('<d:sync-token>t</d:sync-token>');
+		}) as typeof globalThis.fetch;
+		await gateway(fetch).changesSince(null);
+		expect(redirect).toBe('manual');
+	});
+
 	it('fails loud, without the password, when the book cannot be read', async () => {
 		const { fetch } = fakeFetch([new Response('nope', { status: 401 })]);
 		const read = gateway(fetch).changesSince(null);

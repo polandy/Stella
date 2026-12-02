@@ -3,6 +3,7 @@ import type { AuthUser } from './accounts';
 import { issueApiToken, type ApiTokenRecord } from './api-tokens';
 import { resolveRequestIdentity, type RequestIdentityDeps } from './request-identity';
 import { createSession, type SessionRecord } from './session';
+import { SESSION_DURATION_MS } from './session-policy';
 
 // Each refusal is paired with the same credential accepted on its own side, so a case cannot pass because nothing signs in.
 
@@ -66,7 +67,7 @@ describe('resolveRequestIdentity', () => {
 				authorization: `Bearer ${token}`,
 				sessionToken: undefined
 			})
-		).toEqual({ user: ANNA, viaApi: true, staleSessionCookie: false });
+		).toEqual({ user: ANNA, viaApi: true, staleSessionCookie: false, refreshedSession: null });
 	});
 
 	it('does not let a session cookie sign an API request in', async () => {
@@ -97,7 +98,12 @@ describe('resolveRequestIdentity', () => {
 			authorization: `Bearer ${token}`,
 			sessionToken: undefined
 		});
-		expect(onPage).toEqual({ user: null, viaApi: false, staleSessionCookie: false });
+		expect(onPage).toEqual({
+			user: null,
+			viaApi: false,
+			staleSessionCookie: false,
+			refreshedSession: null
+		});
 		expect(onApi.user).toEqual(ANNA);
 	});
 
@@ -106,12 +112,14 @@ describe('resolveRequestIdentity', () => {
 		expect(await resolveRequestIdentity(deps, { pathname: '/', ...unknown })).toEqual({
 			user: null,
 			viaApi: false,
-			staleSessionCookie: true
+			staleSessionCookie: true,
+			refreshedSession: null
 		});
 		expect(await resolveRequestIdentity(deps, { pathname: '/api/v1/people', ...unknown })).toEqual({
 			user: null,
 			viaApi: true,
-			staleSessionCookie: false
+			staleSessionCookie: false,
+			refreshedSession: null
 		});
 	});
 
@@ -137,7 +145,20 @@ describe('resolveRequestIdentity', () => {
 		).toEqual({
 			user: null,
 			viaApi: false,
-			staleSessionCookie: true
+			staleSessionCookie: true,
+			refreshedSession: null
+		});
+	});
+
+	it('reports a session slid forward so the cookie can follow, and none that is still fresh', async () => {
+		const cookie = await sessionToken();
+		const page = { pathname: '/', authorization: null, sessionToken: cookie };
+		expect((await resolveRequestIdentity(deps, page)).refreshedSession).toBeNull();
+
+		const later = NOW + SESSION_DURATION_MS * 0.6;
+		deps.sessions.clock = { now: () => later };
+		expect((await resolveRequestIdentity(deps, page)).refreshedSession).toEqual({
+			expiresAt: later + SESSION_DURATION_MS
 		});
 	});
 });

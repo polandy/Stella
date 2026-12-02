@@ -28,7 +28,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	// Before the body is read, so an anonymous caller is redirected rather than answered with a 400.
 	const viewer = requireViewer(locals);
 
-	const parsed = v.safeParse(InlineCreateSchema, await request.json());
+	// A body that is no JSON is the caller's mistake, answered like one that fails the schema.
+	const body: unknown = await request.json().catch(() => null);
+	const parsed = v.safeParse(InlineCreateSchema, body);
 	if (!parsed.success) throw error(400, say(locals, 'errors.form.checkAndRetry'));
 
 	const creator = {

@@ -1,4 +1,8 @@
-// One line per request for LOG_FORMAT=json (docs/dev/07 §7.4); the query string is left out, as it can carry a search term or a calendar token.
+// One line per request for LOG_FORMAT=json (docs/dev/07 §7.4); the query string is left out, as it can carry a search term, and a calendar token in the path is masked.
+
+const CALENDAR_PATH = /^\/cal\/[^/]+\.ics$/;
+
+const loggedPath = (pathname: string) => (CALENDAR_PATH.test(pathname) ? '/cal/***.ics' : pathname);
 
 interface FinishedRequest {
 	requestId: string;
@@ -13,7 +17,7 @@ export function accessLogLine(request: FinishedRequest): string {
 		msg: 'request',
 		requestId: request.requestId,
 		method: request.method,
-		path: new URL(request.url).pathname,
+		path: loggedPath(new URL(request.url).pathname),
 		status: request.status,
 		durationMs: Math.round(request.durationMs * 10) / 10
 	});

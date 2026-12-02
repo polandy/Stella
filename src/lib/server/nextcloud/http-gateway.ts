@@ -123,8 +123,13 @@ export function createHttpAddressBookGateway({
 				method,
 				body: init.body,
 				headers: { authorization, ...init.headers },
+				// Never followed: the Basic header would travel to wherever the redirect points.
+				redirect: 'manual',
 				signal: AbortSignal.timeout(TIMEOUT_MS)
 			});
+			if (response.status >= 300 && response.status < 400) {
+				throw new Error(`redirected (${response.status}); a redirect is never followed`);
+			}
 			const text = new TextDecoder().decode(await readCapped(response, MAX_BYTES));
 			return { status: response.status, text, etag: response.headers.get('etag') };
 		} catch (err) {

@@ -92,7 +92,7 @@ AUTH_OIDC_ENABLED=true
 
 # --- Diagnostics (off by default) ---
 LOG_FORMAT=text                               # `json` writes one access-log line per request to stdout:
-                                              # {"msg":"request","requestId","method","path" (no query),"status","durationMs"}.
+                                              # {"msg":"request","requestId","method","path" (no query; a calendar feed's token shows as `/cal/***.ics`),"status","durationMs"}.
                                               # The id is the proxy's X-Request-Id or a fresh one, and is the one
                                               # an error's log line and the page's "quote this id" carry.
 DEBUG_PAGES=false                             # serves the workbench pages under /settings/debug from a build.

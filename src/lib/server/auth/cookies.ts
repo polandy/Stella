@@ -26,6 +26,15 @@ export function setSessionCookie(cookies: Cookies, token: string, expiresAt: num
 	});
 }
 
+/** Sets the cookie again, token unchanged, when the request's session slid forward; a request without the cookie is left alone. */
+export function renewSessionCookie(
+	cookies: Cookies,
+	refreshed: { expiresAt: number } | null
+): void {
+	const token = cookies.get(SESSION_COOKIE);
+	if (refreshed && token) setSessionCookie(cookies, token, refreshed.expiresAt);
+}
+
 export function clearSessionCookie(cookies: Cookies): void {
 	cookies.delete(SESSION_COOKIE, { path: '/' });
 }

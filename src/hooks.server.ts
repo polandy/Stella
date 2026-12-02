@@ -2,7 +2,12 @@ import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks'
 import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES } from '#lib/i18n/locales.js';
 import { resolveLocale } from '#lib/i18n/resolve.js';
 import { loadCatalog } from '#lib/i18n/translate.js';
-import { clearSessionCookie, SESSION_COOKIE, setLocaleCookie } from '#lib/server/auth/cookies.js';
+import {
+	clearSessionCookie,
+	renewSessionCookie,
+	SESSION_COOKIE,
+	setLocaleCookie
+} from '#lib/server/auth/cookies.js';
 import { resolveRequestIdentity } from '#lib/server/auth/request-identity.js';
 import { accessLogLine } from '#lib/server/http/access-log.js';
 import { formActionDirective } from '#lib/server/http/csp.js';
@@ -66,6 +71,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	);
 	event.locals.user = identity.user;
 	if (identity.staleSessionCookie) clearSessionCookie(event.cookies);
+	renewSessionCookie(event.cookies, identity.refreshedSession);
 	const viaApi = identity.viaApi;
 
 	const cookieLocale = event.cookies.get(LOCALE_COOKIE);

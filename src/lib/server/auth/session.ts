@@ -45,11 +45,11 @@ export async function createSession(
 	return { token, session };
 }
 
-/** Expired sessions are deleted and rejected, those past halfway slid forward, others returned as-is. */
+/** Expired sessions are deleted and rejected, those past halfway slid forward (and marked `refreshed`, so the cookie can follow), others returned as-is. */
 export async function validateSessionToken(
 	deps: SessionDeps,
 	token: string
-): Promise<SessionRecord | null> {
+): Promise<(SessionRecord & { refreshed?: true }) | null> {
 	const id = hashSessionToken(token);
 	const stored = await deps.sessions.findById(id);
 	if (!stored) return null;
@@ -61,7 +61,7 @@ export async function validateSessionToken(
 	}
 	if (decision.status === 'refresh') {
 		await deps.sessions.updateExpiry(id, decision.expiresAt);
-		return { ...stored, expiresAt: decision.expiresAt };
+		return { ...stored, expiresAt: decision.expiresAt, refreshed: true };
 	}
 	return stored;
 }
