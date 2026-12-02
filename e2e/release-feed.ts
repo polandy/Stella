@@ -1,8 +1,4 @@
-/*
- * What the suite's stand-in release feed answers. Kept apart from the server that serves it
- * (`release-feed-stub.ts`), because the specs import these constants under Node, which has
- * no `Bun.serve` to run past.
- */
+// What the stand-in feed answers, apart from its server because the specs import it under Node, which has no `Bun.serve`.
 
 /** The release the suite pretends is out. Far enough ahead to stay newer than any real one. */
 export const STUB_RELEASE_TAG = 'v9.9.9';

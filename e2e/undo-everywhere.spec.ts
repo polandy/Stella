@@ -1,18 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addTag, openPerson, profileRow, signIn } from './app';
 
-/*
- * Undo for the leaf records, and the *Saved* toast (docs/dev/02 §2.23, docs/dev/05 §5.7). Written
- * after the flows were seen in the running app (docs/dev/08 §8.4.1). `e2e/undo.spec.ts` covers a
- * story item; this covers what the second PR added — a tag, and a circle membership.
- *
- * Everything removed here is created by the test itself, on a person and a tag name the seed
- * does not use, so no other case's counts move.
- */
+// Undo for a tag and a circle membership, and the *Saved* toast (docs/dev/02 §2.23, docs/dev/05 §5.7); `e2e/undo.spec.ts` covers a story item. Everything removed is created here.
 
 const PERSON = /Nicole Frei/;
-// The seed gives nobody a tag, so each case starts from "No tags yet." and owns the one it
-// adds. Two names, so neither case can pass on what the other left behind.
+// Each case owns its own tag, so neither can pass on what the other left behind.
 const TAG_TAKEN_BACK = 'Zzz-undo-tag';
 const TAG_LET_GO = 'Zzz-sent-tag';
 
@@ -42,8 +34,7 @@ test('saving a tag says Saved and closes the form, and removing it takes the cou
 	await expect(tags).toContainText(TAG_TAKEN_BACK);
 	await expect(tags).toContainText('1');
 
-	// Removing: the chip goes at once, the count follows it, and the section says it is empty
-	// rather than showing a list with nothing in it.
+	// The section says it is empty rather than showing an empty list.
 	await page.getByRole('button', { name: `Remove tag ${TAG_TAKEN_BACK}` }).click();
 	await expect(tags).not.toContainText(TAG_TAKEN_BACK);
 	await expect(tags).toContainText('0');

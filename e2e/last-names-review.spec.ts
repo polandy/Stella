@@ -1,16 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { appReady, signIn } from './app';
 
-/*
- * The *Last names* review (docs/dev/02 §2.2.4.2): *Not …* drops one proposal and never the person,
- * and *No last name* settles someone until *Ask again*. Written after the owner tried it on a
- * preview (docs/dev/08 §8.4.1).
- *
- * Wendelin is added with a description (a first name alone is refused) and shown as *Wendelin
- * Zwahlenried* with his last name empty, so Stella's one proposal is *Zwahlenried*, read off
- * his own shown name. Declining his only proposal puts him under *No suggestion* — the section
- * that crashed the page before. Neither name is used by the demo household or any other case.
- */
+// The *Last names* review (docs/dev/02 §2.2.4.2); declining Wendelin's only proposal puts him under *No suggestion*, the section that once crashed.
 
 const FIRST = 'Wendelin';
 const SHOWN = 'Wendelin Zwahlenried';

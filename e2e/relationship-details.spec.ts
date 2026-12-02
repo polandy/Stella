@@ -1,23 +1,13 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { editPeople, fillDate, openPerson, pickPerson, signIn, unfoldPeople } from './app';
 
-/*
- * What a relationship carries beyond its type, and taking one back (docs/dev/02 §2.4). Written
- * after the flow was verified in the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one demo database and runs serially, so these cases work on Bettina Roth,
- * who has no relationships at all and whom no other spec names, each enters the link it needs
- * rather than leaning on the one before, and the Brunner family is put back as it was.
- */
+// What a relationship carries and taking one back (docs/dev/02 §2.4), on unlinked Bettina Roth; each case enters its own link and the Brunners are put back.
 
 async function openPeopleTab(page: Page, name: RegExp): Promise<void> {
 	await openPerson(page, name);
 }
 
-/**
- * One entered relationship, by the name at its other end. Scoped to the first list in the
- * panel: the derived relatives below it are rows too, and only the entered ones are editable.
- */
+/** The first list only: derived relatives below are rows too, but not editable. */
 const enteredRow = (page: Page, otherName: string) =>
 	page.getByTestId('relationship-list').locator('li').filter({ hasText: otherName });
 
@@ -64,20 +54,7 @@ test('enters a link with how they connect, since when, and whether it still hold
 	await expect(enteredRow(page, 'Heidi Lehmann')).toContainText('since 1 June 2019');
 });
 
-/*
- * The status has no unset state (docs/dev/02 §2.4): a link being entered is one that holds, so the
- * form stands on *current* and there is no "not said" to pick. This is the case that owns the
- * defect — the picker used to stand on "Not said", so the commonest way to enter a link stored
- * the one answer that means nothing.
- *
- * The option list is what carries the proof: on the build before the fix there were three of
- * them with "Not said" checked. That a link comes back reading *current* cannot tell a stored
- * `current` from a stored nothing — with the third answer gone, both would draw the same
- * screen — so the storage side is held by the unit and migration specs, and what is asserted
- * here is what a reader sees and picks.
- *
- * Corinne Keller is linked to nobody by the seed or by any other case, so this pair is its own.
- */
+// No unset status (docs/dev/02 §2.4): the picker once stood on "Not said"; storage is the unit tests', the options are asserted here. Corinne is this case's own.
 test('offers only the two answers a link can hold, and stands on current', async ({ page }) => {
 	await openPeopleTab(page, /Bettina Roth/);
 	await page.getByRole('button', { name: 'Add relationship' }).click();
@@ -110,8 +87,7 @@ test('enters a link from the other side: "child of" needs no detour via the othe
 	page
 }) => {
 	await openPeopleTab(page, /Bettina Roth/);
-	// The reverse side of an asymmetric type is on offer, so the sentence can be said the way
-	// round it is being read here (docs/dev/02 §2.4).
+	// The reverse side of an asymmetric type is offered (docs/dev/02 §2.4).
 	await addLink(page, { type: 'Child of', person: 'Kurt Lehmann' });
 	await expect(enteredRow(page, 'Kurt Lehmann')).toContainText('Father');
 
@@ -120,25 +96,19 @@ test('enters a link from the other side: "child of" needs no detour via the othe
 	await expect(enteredRow(page, 'Bettina Roth')).toContainText('Daughter');
 });
 
-/*
- * The contradiction guard (docs/dev/02 §2.4). Runs on Nicole Frei and Heidi Lehmann, who are not
- * linked to each other by the seed or by any other case, and enters the link it contradicts
- * itself rather than leaning on the case above.
- */
+// The contradiction guard (docs/dev/02 §2.4), on Nicole Frei and Heidi Lehmann, unlinked elsewhere.
 test('refuses a generation claimed in both directions, and writes nothing', async ({ page }) => {
 	await openPeopleTab(page, /Nicole Frei/);
 	await addLink(page, { type: 'Parent of', person: 'Heidi Lehmann' });
 	await expect(enteredRow(page, 'Heidi Lehmann')).toContainText('Daughter');
 
-	// The same two people, the same type, the other way round: nobody is their own parent's
-	// parent, so this is turned away with the reason rather than stored.
+	// Nobody is their own parent's parent, so this is refused with the reason.
 	await addLink(page, { type: 'Child of', person: 'Heidi Lehmann' });
 	await expect(page.locator('#section-relationships')).toContainText(
 		'already linked the other way round'
 	);
 
-	// The positive signal: exactly one row still names Heidi and it reads the way it was
-	// entered. Reloading proves the server wrote nothing, not just that the page did not move.
+	// The reload proves the server wrote nothing.
 	await page.reload();
 	await expect(enteredRow(page, 'Heidi Lehmann')).toHaveCount(1);
 	await expect(enteredRow(page, 'Heidi Lehmann')).toContainText('Daughter');
@@ -214,10 +184,7 @@ test('takes a link back with Undo, and the worked-out name returns with it', asy
 	await expect(page.getByTestId('relationship-list')).not.toContainText('Nadia Brunner-Rossi');
 });
 
-/*
- * Changing the type of a link that is already there (docs/dev/02 §2.4). Written after the flow
- * was verified in the running app (docs/dev/08 §8.4.1).
- */
+// Changing a link's type (docs/dev/02 §2.4).
 
 /** Opens one row's editor and hands back the form inside it. */
 async function openEditor(page: Page, row: Locator): Promise<Locator> {
@@ -254,13 +221,7 @@ test('changes the type from the row, keeping what the link said', async ({ page 
 	await page.reload();
 	await expect(enteredRow(page, 'Reto Hofer')).toContainText('Husband');
 
-	/*
-	 * The same row from the other end. A symmetric type is offered once, from its forward
-	 * side, while the link reads as the reverse side on the endpoint it is stored second — so
-	 * exactly one of these two pages is that endpoint, and the picker must stand on the link
-	 * on both. Preselecting nothing there would let a select fall back to its first entry and
-	 * a save of the specifics alone retype the link.
-	 */
+	// A symmetric type reads reversed on its second endpoint; the picker must stand on it there too, or a save would retype the link.
 	await openPeopleTab(page, /Reto Hofer/);
 	await expect(enteredRow(page, 'Bettina Roth')).toContainText('Wife');
 	await expect(presetType(await openEditor(page, enteredRow(page, 'Bettina Roth')))).toHaveText(
@@ -271,10 +232,7 @@ test('changes the type from the row, keeping what the link said', async ({ page 
 test('turns a generation round from the row, rather than refusing it as its own contradiction', async ({
 	page
 }) => {
-	/*
-	 * Nicole and Bettina are linked by neither the seed nor any case above, so the only
-	 * generation between them is the one entered here — the wrong way round on purpose.
-	 */
+	// Unlinked elsewhere, so the generation entered here, wrong way round, is the only one.
 	await openPeopleTab(page, /Nicole Frei/);
 	await addLink(page, { type: 'Child of', person: 'Bettina Roth' });
 
@@ -283,8 +241,7 @@ test('turns a generation round from the row, rather than refusing it as its own 
 	await editor.locator('select[name=typeChoice]').selectOption({ label: 'Parent of' });
 	await editor.getByRole('button', { name: 'Save' }).click();
 
-	// The guard that refuses a generation claimed both ways leaves the link itself out of the
-	// question, so the row turns round instead of being turned away.
+	// The two-way guard leaves the link itself out, so the row turns round.
 	await expect(page.locator('#section-relationships')).not.toContainText(
 		'already linked the other way round'
 	);
@@ -299,8 +256,7 @@ test('turns a generation round from the row, rather than refusing it as its own 
 test('refuses a type that would duplicate a link already there, and writes nothing', async ({
 	page
 }) => {
-	// Nicole and Jan are linked by neither the seed nor any case above; both links here are
-	// entered by this case.
+	// Both links are entered by this case.
 	await openPeopleTab(page, /Nicole Frei/);
 	await addLink(page, { type: 'Knows', person: 'Jan Steiner' });
 	await addLink(page, { type: 'Neighbor of', person: 'Jan Steiner', how: 'two floors up' });
@@ -314,8 +270,7 @@ test('refuses a type that would duplicate a link already there, and writes nothi
 		'That relationship already exists.'
 	);
 
-	// The positive signal: both links are still there, each reading as it was entered, and a
-	// reload proves the server wrote nothing rather than the page merely not moving.
+	// The reload proves the server wrote nothing.
 	await page.reload();
 	const rows = enteredRow(page, 'Jan Steiner');
 	await expect(rows).toHaveCount(2);

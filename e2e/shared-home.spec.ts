@@ -2,13 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, pickPerson, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * A shared home (docs/dev/02 §2.2, *A shared home*): one address for the people who live together,
- * entered with *Also lives here …* in the address's own frame, changed for everyone or for one,
- * and left with *Moved out*. Written after the owner tried it in the running app (docs/dev/08
- * §8.4.1). Each case brings its own family, whom no other spec names; the homes themselves are
- * made through the editor, since sharing is what the first case is about.
- */
+// A shared home (docs/dev/02 §2.2, *A shared home*); each case brings its own family, and homes are made through the editor as sharing is the subject.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

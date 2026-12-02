@@ -1,16 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * A quieter phone Home (docs/dev/05 §5.4, §5.5; docs/dev/02 §2.22.2): *Add person* is a secondary icon
- * button, the top bar has no search button on Home (the page's own field is the search), and the
- * stream's What/Who chip rows fold into one *Filter* pill opening a sheet. The desktop keeps the
- * rows and the labelled button. Written after the maintainer tried it on the phone (#255,
- * docs/dev/08 §8.4.1). What the pill says is `filter-pill.test.ts`'s; this asks what the screen does.
- *
- * The demo household has two members: the admin this suite signs in as ("You") and Nina Brunner.
- * Only the URL's filter changes here; nothing is written.
- */
+// A quieter phone Home (docs/dev/05 §5.4, §5.5; docs/dev/02 §2.22.2); the pill's wording is `filter-pill.test.ts`'s, and only the URL's filter changes.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const NINA = 'Nina Brunner';
@@ -44,8 +35,7 @@ test.describe('on a phone', () => {
 		// The icon carries the name; the word itself is for wider screens.
 		await expect(addPerson(page)).toBeVisible();
 		await expect(addPerson(page).getByText('Add person')).toBeHidden();
-		// The page's own field is the search on Home — and the hidden button is still there (the
-		// shell has mounted, `signIn` waited for it), only not shown.
+		// The hidden search button is still there after mount, only not shown.
 		await expect(page.getByRole('combobox', { name: 'Find a person…' })).toBeVisible();
 		await expect(
 			topBar(page).getByRole('button', { name: 'Search', includeHidden: true })

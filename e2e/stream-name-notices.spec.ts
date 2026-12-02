@@ -2,11 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 
-/*
- * The notices about names on Home's stream (docs/dev/02 §2.11): *renamed … to* for a name
- * edited on a profile, and *set the last name … on N people* for last names given to several.
- * Each case has people no other case and not the demo household uses.
- */
+// Name notices on Home's stream (docs/dev/02 §2.11); each case has people of its own.
 
 /** Leaves for Home through the nav: that flushes the batch held in the undo window first. */
 async function onHome(page: Page): Promise<void> {

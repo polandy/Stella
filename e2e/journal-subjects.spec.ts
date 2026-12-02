@@ -3,16 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, mention, pickPerson, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 
-/*
- * One moment about several people (docs/dev/02 §2.20.3): the home offered in one tap in a
- * person's journal and on Home, one row in the stream, the entry in every subject's journal, and
- * the lock chip of a private person once the moment is shared. Written after the maintainer tried
- * it in the running app (docs/dev/08 §8.4.1).
- *
- * The family is invented and in no seed or other spec. The home is made through the address
- * editor, since sharing is what makes it; each moment has its own day, because a second moment
- * for the same people that day joins the first.
- */
+// One moment about several people (docs/dev/02 §2.20.3); the family is invented, the home made through the address editor, and each moment has its own day so none join.
 
 test.describe.configure({ mode: 'serial' });
 

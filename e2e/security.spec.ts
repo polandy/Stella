@@ -1,11 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { STUB_ISSUER } from './oidc';
 
-/*
- * The security baseline a browser actually receives (docs/dev/04 §4.7): the page's
- * Content-Security-Policy, and a setup form that stays shut once a household exists.
- * Written after the owner's hand test (docs/dev/08 §8.4.1).
- */
+// The security baseline a browser receives (docs/dev/04 §4.7): the CSP, and a setup form shut once a household exists.
 
 // A visitor, not the suite's signed-in member: both checks are about what a stranger meets.
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -34,8 +30,7 @@ test('a page runs only scripts carrying its own nonce, and forms post only home'
 test('setup refuses an overlong password, and a second household outright', async ({ page }) => {
 	await page.goto('/login');
 	const origin = new URL(page.url()).origin;
-	// The form itself is gone once someone has signed up, and a re-rendered page would redirect
-	// to sign-in, so the action is asked directly and answers in its JSON form.
+	// The form is gone after sign-up and a page would redirect, so the action is asked directly and answers in JSON.
 	const setup = async (password: string) => {
 		const response = await page.request.post('/setup', {
 			form: { householdName: 'Intruders', name: 'Mallory', email: 'm@example.test', password },

@@ -1,14 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, mention, mentionNew, signIn } from './app';
 
-/*
- * The day of a moment (docs/dev/02 §2.22.1, docs/dev/05 §5.7): a Today pill offering the last week,
- * and a calendar with a year choice for anything older. Written after the flow was verified
- * in the running app (docs/dev/08 §8.4.1).
- *
- * Hortensia and Leopoldine are invented here and absent from the demo dataset. Each case
- * writes its own sentence, so it finds its moment whatever else the suite has written.
- */
+// The day of a moment (docs/dev/02 §2.22.1, docs/dev/05 §5.7); its people are invented and each case writes its own sentence.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 
@@ -113,8 +106,7 @@ test.describe('on a phone', () => {
 		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
 		await expect(page.getByTestId('compose-sheet')).toBeVisible();
 
-		// The pill sits at the foot of the sheet: below it, the menu and the calendar would leave
-		// the screen, so both open above it.
+		// The pill is at the sheet's foot, so menu and calendar open above it.
 		const bottomOf = async (box: Locator) => {
 			const { y, height } = (await box.boundingBox())!;
 			return y + height;

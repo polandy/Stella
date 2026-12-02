@@ -3,16 +3,7 @@ import { CLAIMS_PER_GROUP } from '../src/lib/suggestions/paging';
 import { appReady, fromPeopleMenu, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
 
-/*
- * Every link that means a person's Relationships card lands on it (docs/dev/05 §5.5): the card's
- * own *Check relationships*, and from Settings → Relationships the person's name and *Open
- * all*. They once spelled `#relationships`, an id nothing carries, and opened at the top of the
- * page. Written after the owner tried them on the phone (docs/dev/08 §8.4.1).
- *
- * A short window, so the card starts below the fold and only a real jump brings it into view.
- * Markus is read-only here; the Settings case seeds a family of its own (the Imboden surname is
- * used by no seeded person and no other spec), whose claims outnumber one group's fold.
- */
+// Links to the Relationships card land on it (docs/dev/05 §5.5), once a dead `#relationships`; a short window, Markus read-only, the Imboden family its own.
 
 const MARKUS = 'demo-c-markus';
 const SURNAME = 'Imboden';

@@ -4,14 +4,7 @@ import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * After an outing (docs/dev/02 §2.27.8): the done toast's *Write a moment* opens the story's
- * composer on the idea, on the day it was done, and saving links the moment to it — on the
- * *Done* tab and in the story. *Note again* notes the idea anew for some time. A private idea and
- * one kept from the member it is with stay out of that member's story. Ticking out of reach says
- * the moment waits. The page's clock is the test's, so a toast stands until the case moves on.
- * The suite shares one database, so every person is the run's own.
- */
+// After an outing (docs/dev/02 §2.27.8); the page clock is the test's so a toast stands, and every person is the run's own.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

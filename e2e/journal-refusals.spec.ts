@@ -1,14 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, signIn } from './app';
 
-/*
- * What a person's journal says when an edit or a removal cannot be done (docs/dev/02 §2.20):
- * text of nothing but spaces, in the reader's language, and an entry someone removed
- * meanwhile in another tab. Written after the maintainer checked both in the running app
- * (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every case writes on a person of its own.
- */
+// What a journal says when an edit or removal cannot be done (docs/dev/02 §2.20): blank text, and an entry removed in another tab; each case has its own person.
 
 /** Six letters no other attempt shares, so a name made from them is this attempt's alone. */
 function runLetters(): string {
@@ -90,9 +83,7 @@ test('counts an entry already removed in another tab as removed', async ({ page,
 	await page.getByRole('link', { name: 'Settings' }).first().click();
 	await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
 
-	// The second tab's removal finds nothing left: what it asked for is done, so nothing failed.
-	// The layout holds the navigation until the removal is sent and answered, so a notice
-	// would be up by the time the address changes.
+	// Finding nothing left is no failure; the layout holds navigation until the removal is answered, so a notice would be up by then.
 	await other.getByRole('button', { name: 'Delete moment' }).click();
 	await expect(other.getByTestId('toast-undo')).toBeVisible();
 	await other.getByRole('link', { name: 'Settings' }).first().click();

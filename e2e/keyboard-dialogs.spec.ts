@@ -2,14 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { addPerson, signIn } from './app';
 
-/*
- * The shell's way past itself and the two overlays that are real modal dialogs (docs/dev/05 §5.9):
- * the skip link, the photo viewer and the phone's composer sheet. Written after the owner
- * signed the change off in the running app (docs/dev/08 §8.4.1). The contrast half of that change
- * is held by `color.test.ts` and `tokens.test.ts`.
- *
- * The photo cases work on a person they invent, so no other spec's gallery moves.
- */
+// The skip link and the two real modal dialogs (docs/dev/05 §5.9); contrast is held by `color.test.ts` and `tokens.test.ts`, and the photo cases use their own person.
 
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
 const file = (name: string) => ({ name, mimeType: 'image/png', buffer: PIXEL });
@@ -21,10 +14,7 @@ test.beforeEach(async ({ page }) => {
 /** Whether keyboard focus is somewhere inside this element. */
 const holdsFocus = (scope: Locator) => scope.evaluate((el) => el.contains(document.activeElement));
 
-/**
- * Where focus is, measured against a dialog: inside it, nowhere in the page (the browser's own
- * controls, which a native modal dialog hands Tab to past its last stop), or on the page behind.
- */
+/** Inside the dialog, nowhere (the browser's own controls, where a native modal hands Tab past its last stop), or the page behind. */
 const focusIn = (scope: Locator) =>
 	scope.evaluate((el) => {
 		const active = document.activeElement;
@@ -32,12 +22,7 @@ const focusIn = (scope: Locator) =>
 		return el.contains(active) ? 'dialog' : `behind: ${active.outerHTML.slice(0, 80)}`;
 	});
 
-/**
- * Tabs forwards round the whole dialog until focus is back on the stop it started from. Every
- * stop on the way is the dialog's own — or, past its last one, the browser's, as the platform
- * does for a modal dialog — and never anything on the page behind. Arriving back at the start
- * is the positive signal that the round was walked, not cut short.
- */
+/** Tabs round the dialog back to the start, which proves the round was walked; no stop may be on the page behind. */
 async function expectFocusTrapped(page: Page, scope: Locator): Promise<void> {
 	const marker = 'data-trap-start';
 	await page.evaluate((m) => document.activeElement?.setAttribute(m, ''), marker);

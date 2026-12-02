@@ -1,20 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady, openPerson, signIn } from './app';
 
-/*
- * The household's linked Nextcloud book (docs/dev/02 §2.16.3): its new cards through the review,
- * a linked person written out, and the card coming back with a fact to add and one that
- * disagrees. Written after the owner tried it on a preview (docs/dev/08 §8.4.1).
- *
- * The e2e server runs with `NEXTCLOUD_DEMO=true`, so the book is the in-memory demo book
- * (`src/lib/server/nextcloud/demo-book.ts`): once Stella has written Markus's card, a "phone"
- * changes it a single time — a home email and a birthday a day off Stella's. The book lives as
- * long as the server, so this is the one spec that answers its review, and it links Markus alone:
- * Thomas and Petra stay out of Stella for the specs that use them as they are. Once answered the
- * review does not come back, so the case runs once per server (no `--repeat-each`). A sync on
- * opening Stella may land between two *Sync now*s, so the case reads where the syncs leave
- * Stella, not the counts of one particular run.
- */
+// The linked Nextcloud book (docs/dev/02 §2.16.3), an in-memory book living as long as the server: the only spec answering its review, once per server, reading end state not counts.
 
 const DRIFT_EMAIL = 'markus@familie-brunner.ch';
 
@@ -37,8 +24,7 @@ test('a linked card comes back: the new email is added, the other birthday waits
 	await syncNow(page);
 	await expect(page.getByTestId('nextcloud-new-cards')).toContainText(/new cards? to review/);
 
-	// The review: Markus is the same person; Thomas — a strong match, so answered already — and
-	// Petra are skipped.
+	// Markus is the same person; Thomas (already answered) and Petra are skipped.
 	await panel(page).getByRole('button', { name: 'Review' }).click();
 	const review = page.getByTestId('contact-review');
 	await expect(review).toContainText('contacts in the Nextcloud address book.');

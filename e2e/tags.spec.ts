@@ -1,23 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, addTag, openPeople, openPerson, profileRow, recordAction, signIn } from './app';
 
-/*
- * A tag lives exactly as long as someone carries it (docs/dev/02 §2.8). There is no screen to
- * delete one from — a tag is created by naming it on a person — so the only ways one ever goes
- * are the last carrier putting it down, or that carrier being deleted outright. Both halves
- * end at the same place: the household's chip row above the people list, which must not keep a
- * chip that leads to an empty page. Written after the maintainer verified the flow in the
- * running app (docs/dev/08 §8.4.1).
- *
- * Every assertion that a chip is *gone* is paired with a chip that must still be there
- * (`KEEPER_TAG`), asserted first — the settled-screen rule in docs/dev/08 §8.4. Without that pair
- * this file passes together with its own inverse, which is why an earlier attempt at the
- * second case was withdrawn (#101).
- *
- * The suite shares one demo database, so every person and tag here is invented: the Okonkwos
- * are in no seed and no other spec, and the tag names are prefixed so they cannot collide with
- * the ones `undo-everywhere.spec.ts` owns.
- */
+// A tag lives as long as someone carries it (docs/dev/02 §2.8); every absent chip is read against a `KEEPER_TAG` asserted first (docs/dev/08 §8.4), and the tag names are prefixed so they never collide with `undo-everywhere.spec.ts`'s.
 
 /** The household's tag chip row above the people list. */
 const chipRow = (page: Page): Locator => page.getByTestId('tag-chips');
@@ -26,11 +10,7 @@ const chipRow = (page: Page): Locator => page.getByTestId('tag-chips');
 const chip = (page: Page, name: string): Locator =>
 	chipRow(page).getByRole('link', { name, exact: true });
 
-/**
- * Takes a tag off the person whose page is open. The removal is deferred behind the undo
- * toast (docs/dev/02 §2.23), so it is not sent yet when this returns; `openPeople` is what commits
- * it, by navigating client-side. Never wait on the undo window instead — it would be a race.
- */
+/** Deferred behind the undo toast (docs/dev/02 §2.23); `openPeople` commits it, never waiting out the window. */
 async function removeTag(page: Page, name: string): Promise<void> {
 	const tags = await profileRow(page, 'Tags');
 	await page.getByRole('button', { name: `Remove tag ${name}` }).click();
@@ -38,11 +18,7 @@ async function removeTag(page: Page, name: string): Promise<void> {
 	await expect(page.getByTestId('toast-undo')).toBeVisible();
 }
 
-/**
- * Reopens the person and reads their Tags row from a fresh server render. This is the positive
- * signal that a deferred removal actually landed: a chip missing from the household row could
- * otherwise mean the request was never sent.
- */
+/** A fresh render's Tags row, proving a deferred removal actually landed. */
 async function reloadedTags(page: Page, who: string): Promise<Locator> {
 	await openPerson(page, new RegExp(who));
 	await page.reload();
@@ -71,14 +47,11 @@ test.beforeEach(async ({ page }) => {
 test('the chip goes with the last person carrying it when they are deleted', async ({ page }) => {
 	await addPerson(page, 'Tamsin', 'Okonkwo');
 	await addTag(page, LONE_TAG);
-	// Nobody touches him or his tag again: his chip is what the assertions below are read
-	// against, and it is also what keeps the row on the page at all — a row with no chips is
-	// not rendered, and then a missing chip would say nothing.
+	// His chip is untouched, the control the assertions read against; a row with no chips is not rendered at all.
 	await addPerson(page, 'Bram', 'Okonkwo');
 	await addTag(page, LONE_KEEPER_TAG);
 
-	// The positive control: while she carries it, the tag really is in the chip row — so the
-	// assertion after the delete is about the tag going, not about the row never showing it.
+	// The positive control: while she carries it, the tag is in the row.
 	await openPeople(page);
 	await expect(chip(page, LONE_KEEPER_TAG)).toBeVisible();
 	await expect(chip(page, LONE_TAG)).toBeVisible();
@@ -86,8 +59,7 @@ test('the chip goes with the last person carrying it when they are deleted', asy
 	await openPerson(page, new RegExp(LONE_CARRIER));
 	await deleteForGood(page, LONE_CARRIER);
 
-	// Her assignments went by cascade rather than through the use-case, so the tag is swept up
-	// after the delete — otherwise this chip would sit here forever, filtering to nobody.
+	// Her assignments went by cascade, so the tag is swept up after the delete.
 	await expect(chip(page, LONE_KEEPER_TAG)).toBeVisible();
 	await expect(chip(page, LONE_TAG)).toHaveCount(0);
 	await page.reload();
@@ -102,26 +74,21 @@ test('a tag still on someone else survives, and goes only with the last carrier'
 	await addTag(page, SHARED_TAG);
 	await addPerson(page, 'Marisol', 'Okonkwo');
 	await addTag(page, SHARED_TAG); // the same name is the same tag, not a second one
-	// Nobody ever takes this one off, so its chip is on the row in every render below. It is
-	// what the assertions about the other chip's absence are read against: a row that shows
-	// the keeper is a row that was rendered from a load, not one caught mid-navigation.
+	// Nobody takes this off; a row showing it was rendered from a load, not caught mid-navigation.
 	await addTag(page, KEEPER_TAG);
 
 	await openPeople(page);
 	await expect(chip(page, KEEPER_TAG)).toBeVisible();
 	await expect(chip(page, SHARED_TAG)).toBeVisible();
 
-	// Taken off one of the two. The removal really landed — his page says so after a reload,
-	// which is the positive signal the next assertion needs: without it, a chip still on the
-	// screen could just as well mean the removal was never sent.
+	// His reloaded page proves the removal was sent, so a chip still showing means something.
 	await openPerson(page, new RegExp(FIRST_OF_TWO));
 	await removeTag(page, SHARED_TAG);
 	const rufusTags = await reloadedTags(page, FIRST_OF_TWO);
 	await expect(rufusTags).toContainText('No tags yet.');
 	await expect(rufusTags).not.toContainText(SHARED_TAG);
 
-	// He has let it go and it is still carried by her, so the chip stays. This is what stops
-	// the delete-when-empty rule from firing on every removal.
+	// Still carried by her, so the chip stays; delete-when-empty must not fire on every removal.
 	await openPeople(page);
 	await expect(chip(page, KEEPER_TAG)).toBeVisible();
 	await expect(chip(page, SHARED_TAG)).toBeVisible();

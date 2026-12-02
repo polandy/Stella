@@ -2,20 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { addPerson, fromPeopleMenu, openPerson, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
 
-/*
- * The on-demand review on a person page (docs/dev/02 §2.4.1). Written after the flow was verified
- * in the running app (docs/dev/08 §8.4.1).
- *
- * Every other suggestion is raised by a write and is gone on the next page load; this one is
- * asked for. So each case brings its links in by archive, where no form ever raised them, and
- * then presses the control — which is the only way to tell an answer from an echo of the form
- * that was just submitted.
- *
- * The suite shares one database and the answers are stored, so each case gets a family of its
- * own: two cases working the same three people would have one of them answering a claim the
- * other had already settled. The Odermatts are invented for this file; no seeded person and no
- * other spec uses the name.
- */
+// The on-demand review on a person page (docs/dev/02 §2.4.1); links arrive by archive so no form raised them, and each case has its own family since answers are stored.
 
 interface Family {
 	parent: string;
@@ -36,22 +23,14 @@ const claimOf = (f: Family) => `${f.parent} is a parent of ${f.other}`;
 const first = (name: string) => name.split(' ')[0]!;
 const last = (name: string) => name.split(' ')[1]!;
 
-/**
- * The sentence the rule gives for its claim: both facts it rests on, and every name in it a way
- * to that person (docs/dev/02 §2.4.1). Naming only the sibling pair, as it once did, never mentioned
- * the person being offered — the one name the reader is asking about.
- */
+/** The rule's sentence names both facts and links every name, the offered person included (docs/dev/02 §2.4.1). */
 const reasonOf = (f: Family) =>
 	`${f.parent} is a parent of ${f.one}, and ${f.one} and ${f.other} are siblings.`;
 
 /** Adds a person from their full name, through the real form. */
 const add = (page: Page, name: string) => addPerson(page, first(name), last(name));
 
-/**
- * `one` and `other` are siblings and `parent` is `one`'s parent — so *parent is a parent of
- * other* follows, and nothing has stored it. The links arrive by archive rather than through
- * the form, so no write-time suggestion was ever raised: what the review finds is its own.
- */
+/** `parent` of `one`, sibling of `other`: the links arrive by archive, so what the review finds is its own. */
 const aFamilyWithOneClaimStanding = (page: Page, f: Family) =>
 	seedHousehold(
 		page,
@@ -62,11 +41,7 @@ const aFamilyWithOneClaimStanding = (page: Page, f: Family) =>
 		]
 	);
 
-/**
- * The declined drawer, open. `open` is set on the element by the browser, not by Svelte, so a
- * client-side navigation carries it over — and a blind click on the summary would *close* a
- * drawer that came back open. Asserting the state is also what makes the step deterministic.
- */
+/** `open` is set by the browser and survives a client navigation, so the state is asserted rather than the summary clicked blind. */
 async function openDeclined(page: Page) {
 	const drawer = page.getByTestId('kin-declined');
 	if ((await drawer.getAttribute('open')) === null) await drawer.locator('summary').click();
@@ -89,8 +64,7 @@ test('asks what stands around one person when told to, and survives a reload', a
 	const f = family('Heidi', 'Silvan', 'Ronja');
 	await aFamilyWithOneClaimStanding(page, f);
 
-	// Opening Ronja fresh: the write that raised the claim is two pages behind us, and there is
-	// no panel until somebody asks for one.
+	// Opened fresh: no panel until somebody asks for one.
 	await openPerson(page, new RegExp(f.other));
 	await expect(page.getByTestId('kin-review')).toHaveCount(0);
 
@@ -119,11 +93,7 @@ test('declining holds the no with who said it, and offering it again puts the cl
 		.getByRole('button', { name: 'Decline' })
 		.click();
 
-	/*
-	 * The row goes at once, but the answer is only *held*: it reaches the drawer when it is sent,
-	 * and leaving the page is what sends it (docs/dev/02 §2.23). The toast is the positive sign that
-	 * it is waiting rather than written.
-	 */
+	// The row goes at once but the answer is held until leaving sends it (docs/dev/02 §2.23); the toast says it is waiting.
 	await expect(panel.getByTestId('kin-suggestion').filter({ hasText: claimOf(f) })).toHaveCount(0);
 	await expect(page.getByTestId('toast-undo')).toBeVisible();
 
@@ -135,8 +105,7 @@ test('declining holds the no with who said it, and offering it again puts the cl
 	await expect(declined).toContainText(claimOf(f));
 	await expect(declined).toContainText(/declined on .+ by Demo Admin/);
 
-	// A *no* is never a veto: taking it back offers the claim again, worked out afresh rather
-	// than remembered — so its reason is there too.
+	// A *no* is never a veto: the claim is worked out afresh, so its reason is there too.
 	await declined.getByRole('button', { name: 'Offer again' }).click();
 	const again = page.getByTestId('kin-review');
 	await expect(again).toContainText(claimOf(f));
@@ -166,8 +135,7 @@ test('accepting stores the link and stops offering it', async ({ page }) => {
 });
 
 test('says so plainly when there is nothing to work out around someone', async ({ page }) => {
-	// The control for the three above: the same button, a person with no family links, and the
-	// panel says nothing rather than finding something to fill itself with.
+	// The control: a person with no family links, and the panel says nothing.
 	await add(page, 'Beat Odermatt');
 	await fromPeopleMenu(page, 'Check relationships');
 	const panel = page.getByTestId('kin-review');

@@ -1,11 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { appReady, fillDate, signIn } from './app';
 
-/*
- * The until day of a link and the childminder type (docs/dev/02 §2.4). Written after the flow
- * was verified in the running app (docs/dev/08 §8.4.1). Both people are named here, absent from
- * the seed and from every other spec.
- */
+// The until day of a link and the childminder type (docs/dev/02 §2.4); both people are named only here.
 
 test('a link that ended in the past is saved as former and reads as a span of years', async ({
 	page

@@ -7,31 +7,13 @@ import { createTranslator } from '../src/lib/i18n/translate';
 /** The day the server will stamp on something written now; CI pins `TZ` so both agree. */
 const today = () => new Date().toISOString().slice(0, 10);
 
-/**
- * A pattern matching any one of these literal strings, for a web-first assertion that has more
- * than one acceptable answer. The parts are escaped because a rendered date carries a `.` in
- * some languages, and an unescaped one would match a character the screen never showed.
- */
+/** Escaped, as a rendered date may carry a `.` that would match any character. */
 const anyOf = (texts: string[]) =>
 	new RegExp(texts.map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 
-/*
- * The passive side of an @-mention (docs/dev/02 §2.20.1): the list on the person who was named.
- * Written after the maintainer read it in the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one demo database, so the two people here are invented and appear in no
- * seed and in no other spec: everything the list must show is written by these cases, and the
- * counts they assert are therefore exact. One case reads the seeded household instead, because
- * the demo data has people naming each other and the tab must not be empty on a fresh install.
- *
- * What one login cannot prove: that another member never sees a private entry in their list.
- * The demo seed offers one-click login only for the admin, so the private case below asserts
- * the half that is reachable — the author does see it, marked as private. The other half is
- * covered where it is decided, in `mentioned-in-repository.test.ts`.
- */
+// The passive side of an @-mention (docs/dev/02 §2.20.1); its people are invented so counts are exact, and another member's view is in `mentioned-in-repository.test.ts`.
 
-// The list is built up case by case, so a failure early on must stop the file rather than
-// report four more failures about entries that were never written.
+// Built up case by case, so an early failure stops the file.
 test.describe.configure({ mode: 'serial' });
 
 /** The suite runs in English, so the dates it asserts are read the English way. */
@@ -124,8 +106,7 @@ test('puts a note on the page of the person it names, not of the person it is ab
 	const writtenOn = today();
 	await writeNote(page, NOTE_MARKER);
 
-	// The writer's own list stays empty: the note is *about* him, which is not a reference —
-	// and an empty list is not on the page (docs/dev/05 §5.5).
+	// A note *about* him is no reference, and an empty list is not on the page (docs/dev/05 §5.5).
 	await expect(page.locator('#section-mentions')).toHaveCount(0);
 
 	await openPerson(page, new RegExp(NAMED));
@@ -135,11 +116,7 @@ test('puts a note on the page of the person it names, not of the person it is ab
 	await expect(references(page, 'note')).toContainText('by you');
 	// The preview reads the stored token as her current name, not as `@{contact:…}`.
 	await expect(references(page, 'note')).toContainText(`${NOTE_MARKER} mit @${NAMED}`);
-	// A note is dated by the day it was written, which is today for one written just now.
-	// Both sides of the write are accepted: a run that steps over midnight is the one case
-	// where "today" has two honest answers, and pinning it to one would fail for the clock
-	// rather than for the code. Still a retrying assertion on the locator — reading the text
-	// once would trade a clock race for a rendering one.
+	// A run past midnight has two honest days, so both are accepted, still as a retrying assertion.
 	await expect(references(page, 'note')).toContainText(
 		anyOf([writtenOn, today()].map((day) => dayLabel(english, day)))
 	);
@@ -182,11 +159,7 @@ test('marks a private entry as private in the list of the person it names', asyn
 	// The positive control: the shared entry beside it carries no such mark.
 	await expect(references(page).filter({ hasText: ENTRY_MARKER })).not.toContainText('private');
 
-	/*
-	 * Measured rather than read off the markup (docs/dev/05 §5.5): the day ends the row, and the
-	 * private mark must not push it off that edge. Both boxes are laid out by the time the
-	 * assertions above have passed, so there is nothing to wait for.
-	 */
+	// Measured (docs/dev/05 §5.5): the private mark must not push the day off the row's end.
 	const day = secret.locator('span').filter({ hasText: /\d/ }).last();
 	const mark = secret.getByText('private');
 	const dayBox = await day.boundingBox();

@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, openPeople, signIn } from './app';
 
-/*
- * *Select* → *Set last name* on People (docs/dev/02 §2.2.4.3): with nobody to lose a last name,
- * *Set* writes straight away; when someone already has a different one, a confirmation names
- * them unticked, and *Replace all* ticks them together. Written after the owner tried it on a
- * preview (docs/dev/08 §8.4.1). The names are used by no other case and not by the demo household.
- */
+// *Select* → *Set last name* on People (docs/dev/02 §2.2.4.3): written at once with nobody to lose a name, else confirmed with them unticked; the names are only this spec's.
 
 async function addFirstNameOnly(page: Page, first: string): Promise<void> {
 	await page.goto('/contacts/new');
@@ -17,11 +12,7 @@ async function addFirstNameOnly(page: Page, first: string): Promise<void> {
 	await appReady(page);
 }
 
-/**
- * Leaves for Home and comes back through the nav: a client-side navigation flushes the batch
- * held in the undo window before it goes (e2e/app.ts, `openPeople`), so the list shows what was
- * written, and a repeat of the spec starts from people who already carry their names.
- */
+/** Leaves for Home and back: a client-side navigation flushes the undo window's batch (e2e/app.ts, `openPeople`), so a repeat starts from people carrying their names. */
 async function writtenOnPeople(page: Page, names: readonly string[]): Promise<void> {
 	await page.getByRole('link', { name: 'Home' }).first().click();
 	await openPeople(page);

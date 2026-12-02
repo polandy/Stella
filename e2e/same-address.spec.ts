@@ -2,16 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 
-/*
- * *Settings → Data quality → Same address* (docs/dev/02 §2.2, *Getting homes in*; §2.17): people
- * whose own address lines say the same once case, spaces and punctuation are folded, offered as
- * one home. Written after the owner tried it on a preview (docs/dev/08 §8.4.1).
- *
- * Each case brings its own family, whom no other spec names, and finds its card by a person in
- * it: the suite's household is shared, so other findings may be on the page too. An answer is
- * held for the undo window and only sent when the page is left through the app's own links
- * (`openPeople` in ./app explains why a `page.goto` would race it).
- */
+// *Settings → Data quality → Same address* (docs/dev/02 §2.2, *Getting homes in*; §2.17); each case finds its own family's card, and an answer is sent only when leaving via the app (`openPeople` in ./app).
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

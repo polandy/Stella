@@ -3,14 +3,7 @@ import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
 import { AUTH_STATE_PATH } from './auth-state';
 import { signIn } from './app';
 
-/*
- * Choosing the interface language (docs/dev/02 §2.19). Written after the maintainer saw the
- * screens in the running app (docs/dev/08 §8.4.1).
- *
- * The rest of the suite asserts English strings and shares one database with this file, so
- * every case here either runs in a throwaway signed-out context or hands the demo account
- * back in English — see the `afterEach` below.
- */
+// Choosing the interface language (docs/dev/02 §2.19); the suite asserts English, so each case runs signed out or hands the account back in English.
 
 /** Clicks one language in the picker and waits for the answer to come back rendered. */
 async function chooseLanguage(page: Page, language: string, settled: RegExp): Promise<void> {
@@ -19,8 +12,7 @@ async function chooseLanguage(page: Page, language: string, settled: RegExp): Pr
 }
 
 test.describe('signed in', () => {
-	// The choice is stored in the profile, so it outlives this case's browser context and
-	// would otherwise reach every spec that runs after this file.
+	// The choice lives in the shared profile and would otherwise reach every later spec.
 	test.afterEach(async ({ page }) => {
 		await page.goto('/settings');
 		await chooseLanguage(page, 'English', /^Settings$/);
@@ -53,8 +45,7 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('heading', { name: 'Was ist passiert?' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Menschen' }).first()).toBeVisible();
 
-		// The lasting record is the profile, not this browser: a session that has never seen
-		// the locale cookie still opens in German.
+		// The profile is the lasting record: a session that never saw the locale cookie opens in German.
 		const elsewhere = await browser.newContext({ storageState: AUTH_STATE_PATH, baseURL });
 		await elsewhere.clearCookies({ name: LOCALE_COOKIE });
 		const otherDevice = await elsewhere.newPage();
@@ -62,8 +53,7 @@ test.describe('signed in', () => {
 		await expect(otherDevice.getByRole('heading', { name: 'Was ist passiert?' })).toBeVisible();
 		await elsewhere.close();
 
-		// And it outranks a cookie that disagrees — the browser's guess never overrules a
-		// choice somebody made.
+		// A disagreeing cookie never overrules a choice somebody made.
 		await page.context().addCookies([{ name: LOCALE_COOKIE, value: 'en', url: baseURL! }]);
 		await page.goto('/');
 		await expect(page.getByRole('heading', { name: 'Was ist passiert?' })).toBeVisible();
@@ -75,8 +65,7 @@ test.describe('signed in', () => {
 	}) => {
 		await signIn(page);
 
-		// Posted straight at the route: the picker only ever offers the two it supports, so
-		// this is the guard against a hand-made form (`routes/locale/+server.ts`).
+		// Posted at the route, as the picker offers only the supported two (`routes/locale/+server.ts`).
 		const response = await page.request.post('/locale', {
 			form: { locale: 'fr', redirectTo: '/settings' },
 			headers: { origin: baseURL! }

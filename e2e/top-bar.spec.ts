@@ -2,13 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { MAX_STREAM_PAGES } from '../src/lib/stream/pages';
 import { signIn } from './app';
 
-/*
- * A phone's top bar slides away while the page scrolls down and comes back as it scrolls up
- * (docs/dev/05 §5.4); the desktop keeps it. Written after the maintainer tried it on the phone
- * (docs/dev/08 §8.4.1). The thresholds are `top-bar.test.ts`'s; this asks what the screen does.
- *
- * Read-only against the demo household, whose Home stream is long enough to scroll.
- */
+// A phone's top bar slides away on scrolling down and back on up (docs/dev/05 §5.4); thresholds are `top-bar.test.ts`'s; read-only.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 
@@ -29,12 +23,7 @@ async function scrollBy(page: Page, dy: number): Promise<void> {
 	await page.mouse.wheel(0, dy);
 }
 
-/**
- * Moves the page content to `top` (or its very end) and waits until the shell has finished
- * answering: the scroll event has fired, and the bar has no slide left running — including any
- * slide a further scroll event set off while the scroller changed size under it. The scroll is
- * set directly rather than wheeled, so it lands exactly where the case needs it in one event.
- */
+/** Sets the scroll to `top` (or the end) in one event and waits for the shell: event fired and no slide running. */
 async function scrollContentTo(page: Page, top: number | 'end'): Promise<void> {
 	await page.evaluate(async (top) => {
 		const scroller = document.getElementById('content')!;
@@ -141,8 +130,7 @@ test.describe('on a phone', () => {
 		await scrollContentTo(page, 'end');
 		await expect(topBar(page)).toHaveAttribute('data-hidden', 'true');
 
-		// A thumb working at the end of the page: a little up, back down to the end, twice. Each
-		// step is a scroll the shell has answered and settled, so whatever the bar did is recorded.
+		// A thumb working at the page's end: a little up and back, twice, each step settled.
 		const flips = await recordFlips(page);
 		for (let round = 0; round < 2; round++) {
 			const { y } = await scrollPosition(page);

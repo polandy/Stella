@@ -1,13 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openPerson, signIn } from './app';
 
-/*
- * Where a card's add-form opens, and what happens to the cursor (docs/dev/05 §5.7). The defect
- * this guards against is invisible from the source: on a person with a dozen relationships
- * the form rendered below the list, a screen and a half under the button that asked for it,
- * so pressing *Add relationship* looked like it did nothing. Written after the maintainer
- * saw the change live (docs/dev/08 §8.4.1).
- */
+// Where a card's add-form opens and where the cursor goes (docs/dev/05 §5.7): it once rendered below a dozen relationships, far from its button.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -27,8 +21,7 @@ test('opens the add-relationship form under the header and above the list, curso
 
 	const form = panel.locator(RELATIONSHIP_FORM);
 	await expect(form).toBeVisible();
-	// The measurement is the point: with both laid out, the form sits above the relationships
-	// rather than after them — which is what a person with a dozen links could not see.
+	// The form sits above the relationships rather than after them.
 	expect((await form.boundingBox())!.y).toBeLessThan((await firstRow.boundingBox())!.y);
 
 	// And it opens ready to type — the first control that can hold a cursor, not the button.

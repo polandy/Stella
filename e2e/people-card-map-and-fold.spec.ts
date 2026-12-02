@@ -1,15 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 
-/*
- * The People card's map strip and its fold (docs/dev/05 §5.5; UX review C8, C9): on a wide card
- * the map is a preview strip with first names that enlarges in place, the list takes the
- * card's whole width, and a folded card says which groups it hides — each one a way to them.
- * Written after the owner tried it on the preview (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household. Markus Brunner has seven family, three friends and five
- * worked-out relatives; Daniel Brunner five family and four worked out; Kurt Lehmann three.
- */
+// The People card's map strip and fold (docs/dev/05 §5.5), read-only: Markus has seven family, three friends and five worked out, Daniel five and four, Kurt three.
 
 const MARKUS = 'demo-c-markus';
 const DANIEL = 'demo-c-daniel';
@@ -148,9 +140,7 @@ test.describe('the fold', () => {
 	});
 });
 
-/*
- * The language is the account's, which every spec shares, so the case hands it back in English.
- */
+// The language is the shared account's, so the case hands it back in English.
 test.describe('in German', () => {
 	async function chooseLanguage(page: Page, language: string, settled: RegExp) {
 		await page.goto('/settings');

@@ -1,16 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, appReady, fillDate, signIn } from './app';
 
-/*
- * The To-dos card on the person page (docs/dev/02 §2.26): noting a to-do with or without a day,
- * ticking it by its line, rewriting and removing it, the card moving to the top once something
- * is open, *To-do for …* in the palette, and noting and ticking while Stella is out of reach;
- * a ticked one in the person's Activity (§2.23), unticked or removed from there. Written after
- * the owner tried the card and the Activity row in the app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every case works on a person of its own, named with letters
- * no other attempt shares. The days are fixed far from today, so no case reads the clock.
- */
+// The To-dos card (docs/dev/02 §2.26, §2.23); each case has its own person and fixed days far from today.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -207,8 +198,7 @@ test('a tick kept offline is taken back with the row’s Undo, and never sent', 
 	await expect(row.getByRole('checkbox', { name: `Done: ${ticked}` })).not.toBeChecked();
 	await expect(row).not.toContainText('Not sent yet');
 
-	// Something else kept meanwhile: once it is sent, the outbox has been through, so the tick
-	// would have gone with it had Undo not dropped it.
+	// Once something else is sent the outbox has been through, so the tick would have gone had Undo not dropped it.
 	const card = todoCard(page);
 	const noted = `Water the plants ${letters}`;
 	await card.getByRole('button', { name: 'Add', exact: true }).click();

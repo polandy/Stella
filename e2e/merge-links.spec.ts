@@ -2,15 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, fillDate, pickPerson, recordAction, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * What a merge does to links both records had (docs/dev/02 §2.2, docs/dev/03 §relationship). Written
- * after the owner verified the flow in the running app (docs/dev/08 §8.4.1).
- *
- * The ids follow the names (`e2e-agnes-…` < `e2e-mauro-…`, `e2e-nina-…` < `e2e-zilla-…`), so
- * the third people sort between the record merged away and the survivor — the case in which a
- * column-by-column repoint left a link that holds both ways unsorted. Every name here is
- * absent from the demo seed and from every other spec.
- */
+// A merge's links both records had (docs/dev/02 §2.2, docs/dev/03 §relationship); ids sort the third people between merged and survivor, where a symmetric link was once left unsorted.
 
 const survivor = 'Zilla Vonrufs';
 const merged = 'Agnes Vonrufs';
@@ -44,8 +36,7 @@ test('folds a link both records had into one, and refuses it again from either e
 	await seedHousehold(
 		page,
 		[survivor, merged, both, theirs],
-		// Each symmetric link is seeded in the order the app stores it in, so the setting reads the
-		// same whether or not the restore would have turned it round.
+		// Seeded in stored order, so the setting is the same whether or not a restore would turn it round.
 		[
 			{ from: both, to: survivor, type: LINK.friendOf },
 			{ from: merged, to: both, type: LINK.friendOf },
@@ -60,8 +51,7 @@ test('folds a link both records had into one, and refuses it again from either e
 	await form.getByRole('button', { name: `Merge into ${survivor}` }).click();
 	await expect(page.getByTestId('record-confirm')).toHaveCount(0);
 
-	// The link only the merged record had is there — the neighbour that says the list is the
-	// settled one — and the link both had is there once.
+	// The merged record's own link shows the list has settled, and the shared one is there once.
 	await openSeeded(page, survivor);
 	await expect(storedRow(page, theirs)).toHaveCount(1);
 	await expect(storedRow(page, both)).toHaveCount(1);

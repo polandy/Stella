@@ -2,28 +2,14 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 import { appReady, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * The last-name chip on a profile (docs/dev/02 §2.2.4.6): a tap saves at once under the shell's
- * activity indicator, the new name is on screen once the page has reloaded, the offer to pass
- * the name on appears under it, and the toast's *Undo* puts the name back as it was.
- *
- * Nothing is waited for by the clock: each save is **held open by the test** until it releases
- * it, so the indicator is seen while the request is in flight, and the name after it.
- *
- * Dora and Carl are seeded with a first name only, as Anna's children, so Stella proposes
- * Anna's last name for them; the surname is used by no other case and not by the demo household.
- */
+// The last-name chip (docs/dev/02 §2.2.4.6); each save is held open by the test, not timed, and Dora and Carl have a surname no other case uses.
 
 const SURNAME = 'Chipfeld';
 const ANNA = `Anna ${SURNAME}`;
 const DORA = 'Dora';
 const CARL = 'Carl';
 
-/**
- * A gate on the page's form posts, installed once: `hold()` keeps every post from going out
- * until the `release` it returns is called. One route for the whole case, so no handler is
- * removed while a request it holds is still on its way.
- */
+/** One route for the whole case, so no handler is removed while a request it holds is in flight. */
 async function saveGate(page: Page): Promise<{ hold: () => () => void }> {
 	let held: Promise<void> | null = null;
 	await page.route('**/contacts/**', async (route: Route) => {

@@ -1,15 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 
-/*
- * Telling namesakes apart (docs/dev/02 §2.2.3): the second line under a shared name in ⌘K and
- * the person pickers, and the nudge for a description when a last name is missing. Written
- * after the maintainer checked both on the phone (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every first name here is absent from the demo seed and
- * from every other spec, and each case adds the people it looks for. The relationship form
- * is opened on a seeded person but never submitted, so nothing is written to them.
- */
+// Telling namesakes apart (docs/dev/02 §2.2.3); first names are in no seed or other spec, and the seeded person's form is never submitted.
 
 const VRENI = 'demo-c-vreni';
 const PIXEL_9_PRO = { width: 412, height: 915 };
@@ -76,11 +68,9 @@ test('asks what to know a first-name-only person by, and lets go once there is a
 test('says which one is which in ⌘K and in a person picker, and leaves a unique name alone', async ({
 	page
 }) => {
-	// One name per run: a retry, or a local rerun against the same database, would otherwise
-	// find the namesakes an earlier attempt left behind and count them too.
+	// One name per run, so a rerun never counts an earlier attempt's namesakes.
 	const name = `Leodegar${runLetters()}`;
-	// A first name alone needs a description (§2.2.3); the "met" and "nothing yet" lines, for
-	// people imported or added before that, are `tellApart`'s unit tests.
+	// A first name alone needs a description (§2.2.3); the older-data lines are `tellApart`'s unit tests.
 	await addFirstNameOnly(page, name, { description: 'SAC hut, Aug 2026' });
 	await addFirstNameOnly(page, name, { description: 'Ferry to Spiez' });
 
@@ -134,9 +124,7 @@ test.describe('on a phone', () => {
 	test('stacks "How we met" above "Where" rather than side by side at two heights', async ({
 		page
 	}) => {
-		// The label of "How we met" wraps on a phone, which dropped its field below its
-		// neighbour's. (The fields running past the card's right edge, fixed alongside, only
-		// shows on a real Android browser — headless Chromium lets the inputs shrink either way.)
+		// The wrapping "How we met" label dropped its field below its neighbour on a phone.
 		await page.goto('/contacts/new');
 		await appReady(page);
 

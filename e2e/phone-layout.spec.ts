@@ -2,14 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { signIn } from './app';
 import { clickFrame, clickNode, settled } from './graph-canvas';
 
-/*
- * The app on a phone, tuned for a Pixel 9 Pro (docs/dev/05 §5.5, §5.8). Written after the
- * maintainer checked it on the phone itself (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household. What it asks is geometry — which things share a row,
- * what stays on the screen — so every case measures the rendered page rather than trusting
- * the classes that should produce it.
- */
+// The app on a Pixel 9 Pro (docs/dev/05 §5.5, §5.8), read-only and measured rather than read off classes.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 /** The room an open menu keeps from the edge of the map (docs/dev/05 §5.8). */
@@ -92,16 +85,14 @@ test('a selected person’s panel is a strip along the bottom, above the tab bar
 	await page.goto(`/graph?center=${LENA}`);
 	await settled(page);
 
-	// The centre is selected on arrival, so its panel is showing. Every link of hers is drawn
-	// already, so it offers no Expand and says why — on a phone too (docs/dev/02 §2.7).
+	// Every link of hers is drawn, so no Expand and it says why (docs/dev/02 §2.7).
 	const panel = page.getByRole('complementary').filter({ hasText: 'Lena Brunner' });
 	await expect(panel.getByRole('link', { name: 'Open profile' })).toBeVisible();
 	await expect(panel).toContainText('Everything linked here is already on the map.');
 	await expect(panel.getByRole('button', { name: 'Expand connections' })).toHaveCount(0);
 	await expectBottomStrip(page, panel);
 
-	// A node with more around it — her Turnverein, its members unopened — offers both, side by
-	// side, not stacked.
+	// Her Turnverein, members unopened, offers both side by side.
 	await panel.getByRole('button', { name: 'Close' }).click();
 	await clickNode(page, TURNVEREIN);
 	const circle = page.getByRole('complementary').filter({ hasText: 'Turnverein Länggasse' });
@@ -115,8 +106,7 @@ test('a tapped role group’s panel is the same strip', async ({ page }) => {
 	await page.addInitScript(() => localStorage.setItem('stella.graph.groupByRole', 'on'));
 	await page.goto(`/graph?center=${TURNVEREIN}`);
 	await settled(page);
-	// The circle, selected on arrival, has its own strip over the foot of the map; closed, the
-	// group beneath it can be tapped.
+	// The circle's strip covers the map's foot; closed, the group beneath can be tapped.
 	await page
 		.getByRole('complementary')
 		.filter({ hasText: 'Turnverein Länggasse' })

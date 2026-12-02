@@ -1,13 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { factEditor, signIn } from './app';
 
-/*
- * The Monica import wizard (docs/dev/02 §2.16, docs/user/monica-mapping.md). Written after a real
- * 300-person dump was migrated through the wizard and checked in the app (docs/dev/08 §8.4.1).
- * Runs against the demo dataset as the demo admin, with a hand-written mini dump whose
- * people (the Vogelsangs) no seeded data uses. Photos go through the same browser resize
- * pipeline as a real folder upload.
- */
+// The Monica import wizard (docs/dev/02 §2.16, docs/user/monica-mapping.md) with a mini dump whose Vogelsangs no seed uses.
 
 const DUMP = 'e2e/fixtures/monica-mini.sql';
 const PHOTO_FOLDER = 'e2e/fixtures/monica-photos';
@@ -72,8 +66,7 @@ test('previews the dump, imports it, attaches the photos and shows the people in
 	// The mirrored Monica rows became one relationship, listed under the People tab.
 	await expect(page.getByRole('link', { name: 'Kaspar Vogelsang', exact: true })).toBeVisible();
 	await expect(page.getByText('Prefers the harbour walk in Tallinn.')).toBeVisible();
-	// Monica's tasks (docs/dev/02 §2.26.8): the open one on the card, the description after its
-	// title; the completed one done in Activity on the day Monica completed it.
+	// Monica's tasks (docs/dev/02 §2.26.8): the open one on the card, the done one in Activity on its completion day.
 	await expect(todoRow(page, 'Buch zurückgeben — das rote, von Weihnachten')).toHaveCount(1);
 	await expect(doneOn(page, 'Monday, 6 May 2024', 'Rezept schicken')).toContainText('Done');
 	await expect(page.locator('img[alt="Ottilie Vogelsang"]')).toHaveAttribute(
@@ -111,8 +104,7 @@ test('rejects a file that is not a Monica dump', async ({ page }) => {
 test('leaves out a relationship from a person to themselves and previews the rest', async ({
 	page
 }) => {
-	// The mini dump plus one row linking Kaspar to himself; it used to fail the whole plan.
-	// Preview only, so this spec writes nothing the other tests count on.
+	// A self-link once failed the whole plan; preview only, so nothing is written.
 	await page.goto('/settings/import');
 	await page.locator('input[name=dump]').setInputFiles('e2e/fixtures/monica-self-link.sql');
 	await page.getByRole('button', { name: 'Preview' }).click();

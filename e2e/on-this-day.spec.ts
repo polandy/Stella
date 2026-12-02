@@ -1,27 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { mentionNew, serverToday, signIn } from './app';
 
-/*
- * *On this day* (docs/dev/02 §2.12.1): a moment written on today's date in an earlier year comes
- * back in Home's band, and opens its entry. Written after the owner verified the band and the
- * page in the running app (docs/dev/08 §8.4.1).
- *
- * Ottilie is invented here and absent from the demo dataset. The day is the app's own — the
- * page's picker stops at the server's today — so the spec never reads the runner's clock.
- *
- * Immich's photos of the day come from the e2e server's fake library (IMMICH_DEMO,
- * `src/lib/server/immich/demo-library.ts`): every face's n-th photo is taken n days before
- * 1 September 2026, so any day has some in earlier years. No year holds more than a page of them,
- * so *Show more* rests on the unit tests (`src/lib/memories/immich.test.ts`).
- */
+// *On this day* (docs/dev/02 §2.12.1); the day is the server's, and the demo Immich library dates each face's n-th photo n days before 1 September 2026; *Show more* is in `memories/immich.test.ts`.
 
 /** Where *Open in Immich* leads for a photo of a face's own, as the fake names its assets. */
 const IMMICH_PHOTO = /\/photos\/[0-9a-f]{8}-0000-4000-8000-[0-9a-f]{12}$/;
 
-/**
- * A fixed day the fake can be counted on: 31 August 2025 is 366 days (`0x16e`) before its newest
- * photo, the 366th photo of the six faces with more; 2019 has Markus's alone; 2018 has none.
- */
+/** 366 days (`0x16e`) before the newest photo: six faces have one; 2019 has Markus's alone, 2018 none. */
 const FIXED_DAY = '2026-08-31';
 const PHOTO_OF_2025 = /\/photos\/0000016e-0000-4000-8000-[0-9a-f]{12}$/;
 

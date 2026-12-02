@@ -2,16 +2,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
 import { addPerson, signIn } from './app';
 
-/*
- * Sharing into Stella from another app (docs/dev/02 §2.18.3). The phone's share sheet posts a
- * multipart form to `/share`; here a form of the same shape posts it from a page, so the
- * service worker takes it exactly as it takes the system's. Belongs to the `pwa` project, the
- * only one that lets the worker run (`playwright.config.ts`). Written after the flow was
- * verified on a phone (docs/dev/08 §8.4.1).
- *
- * Teilina Linkmann, Gabrina Drachen, Fotara Teilberg, Avara Einzeln and Stillara Funkstill are
- * invented here and in no seed.
- */
+// Sharing in from another app (docs/dev/02 §2.18.3): a same-shaped form posts to `/share` for the worker, only in the `pwa` project; its people are invented.
 
 /** A 1×1 PNG, enough for the browser to downscale and Stella to store. */
 const DOT_PNG = Buffer.from(
@@ -30,10 +21,7 @@ async function underWorker(page: Page): Promise<void> {
 	});
 }
 
-/**
- * Shares from "another app": the manifest's `share_target` form, built on the page and
- * submitted, so the navigation is the same POST the system sends.
- */
+/** The `share_target` form built and submitted, so the navigation is the system's POST. */
 async function share(
 	page: Page,
 	parts: { title?: string; text?: string; url?: string; photos?: number }
@@ -195,8 +183,7 @@ test('keeps a share for later when Stella never answers', async ({ page, context
 
 	// The save waits its full patience for an answer, then keeps the moment on the device.
 	test.setTimeout(COMMAND_PATIENCE_MS * 2 + 30_000);
-	// Its toast is gone again by the time the person's page has waited out the network too, so
-	// the kept moment there is the signal.
+	// Its toast is gone by the time the page has waited out the network, so the kept moment is the signal.
 	await saveButton(page).click();
 	const kept = page.getByTestId('kept-moments').locator('li');
 	await expect(kept.filter({ hasText: 'the bakery opens at six' })).toContainText('Not sent yet', {

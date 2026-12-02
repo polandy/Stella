@@ -1,14 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, signIn } from './app';
 
-/*
- * Choosing the square of a new profile photo (docs/dev/02 §2.14). Written after the maintainer
- * verified the cropper in the app (docs/dev/08 §8.4.1). Each case adds a person of its own, since
- * the suite shares one database.
- *
- * The picture is a test card drawn in the browser — red, green and blue thirds of a 1200×800
- * landscape — so which part was kept can be read back off the stored avatar by its colours.
- */
+// Cropping a new profile photo (docs/dev/02 §2.14) on a person of its own; a red/green/blue test card shows which part was kept.
 
 type Rgb = [number, number, number];
 const RED: Rgb = [238, 0, 0];
@@ -77,11 +70,9 @@ test('keeps exactly the square chosen in the cropper', async ({ page }) => {
 	const frame = cropper.getByRole('application', { name: 'Photo to frame' });
 	await expect(cropper.getByRole('button', { name: 'Use photo' })).toBeEnabled();
 
-	// Zoom to 1.5× (a 533px square), then drag the picture all the way right: the square stops
-	// at the picture's left edge, holding 400px of red and 133px of green.
+	// At 1.5× (a 533px square) dragged fully right: 400px of red and 133px of green.
 	await cropper.getByRole('slider', { name: 'Zoom' }).fill('1.5');
-	// Hovering waits until the window itself takes the pointer — the cross-fade from the page
-	// just added still covers the screen for a moment, and a raw mouse press would land on it.
+	// Hovering waits for the page's cross-fade to clear before the press.
 	await frame.hover();
 	const box = (await frame.boundingBox())!;
 	await page.mouse.down();
@@ -144,8 +135,7 @@ test('uploads nothing when the cropper is cancelled', async ({ page }) => {
 	await expect(cropper).toBeHidden();
 	await expect(avatar).toHaveCount(0);
 
-	// The same picture picked again reaches the upload, so the check above was not a locator
-	// that could never find an avatar — and a cancelled pick does not block the next one.
+	// The same picture reaches the upload again, so the check above could find an avatar and a cancel does not block.
 	await uploader.locator('input[type=file]').setInputFiles(card);
 	await cropper.getByRole('button', { name: 'Use photo' }).click();
 	await expect(avatar).toHaveAttribute('src', /\/media\//);

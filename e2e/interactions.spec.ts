@@ -1,11 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fillDate, openPeople, pickPerson, signIn } from './app';
 
-/*
- * Touchpoints on the story timeline and "last contacted" (docs/dev/02 §2.6, §2.23). Written after
- * the flow was verified in the running app (docs/dev/08 §8.4.1). Runs against the demo dataset,
- * signed in as the demo admin; the touchpoints logged here use a title no seeded data contains.
- */
+// Touchpoints on the story timeline and "last contacted" (docs/dev/02 §2.6, §2.23); its touchpoints use a title no seeded data contains.
 
 /** Opens a seeded person's page from the contacts list, then switches to the story tab. */
 async function openPerson(page: Page, name: RegExp): Promise<void> {
@@ -100,8 +96,7 @@ test('refuses a day that does not exist and keeps the timeline unchanged', async
 	const section = await openLogForm(page);
 	const before = await storyItems(page).count();
 
-	// The field refuses 30 February before it can be submitted, so the server's own guard is
-	// exercised past it: write the posted value directly, the way a scripted client would.
+	// The field refuses 30 February, so the server's guard is reached by writing the posted value directly, as a scripted client would.
 	await section.locator('input[name=happenedAt]').evaluate((el: HTMLInputElement) => {
 		el.value = '2026-02-30';
 	});
@@ -125,8 +120,7 @@ test('removes an own interaction and last contacted moves to the remaining one',
 	await expect(timeline).not.toContainText(TITLE);
 	await expect(timeline).toContainText('Quill lunch, the earlier one');
 
-	// The removal is held back for the undo window (docs/dev/02 §2.23). Leaving through the app's own
-	// link sends it and waits for it; the `page.goto` in `openPerson` alone would race it.
+	// Held for the undo window (docs/dev/02 §2.23); the app's own link sends it and waits, where `page.goto` alone would race it.
 	await openPeople(page);
 	await openPerson(page, /Lena Brunner/);
 	await expect(timeline).not.toContainText(TITLE);
@@ -143,8 +137,7 @@ test('pages back through both sources with "Show earlier", showing every item on
 
 	await page.getByRole('button', { name: 'Show earlier' }).click();
 
-	// The seed gives Hans fourteen items, journal, touchpoints and a gift alike: one more page, no
-	// repeats.
+	// The seed gives Hans fourteen items of all kinds: one more page, no repeats.
 	await expect(storyItems(page)).toHaveCount(14);
 	const all = await storyItems(page).allTextContents();
 	expect(all.slice(0, STORY_PAGE_SIZE)).toEqual(firstPage);

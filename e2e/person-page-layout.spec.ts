@@ -1,14 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fillDate, openPerson, signIn } from './app';
 
-/*
- * The landing view of a person's page (docs/dev/05 §5.5). The page is one column of cards in a
- * fixed order — the identity card, relationships, photos, then story and notes, gifts, then
- * mentions —
- * with no tabs to open: what a reader came for is on the page when they arrive. Written after
- * the maintainer saw the reordered page live, on the family instance itself (docs/dev/08 §8.4.1);
- * the identity card's cases were updated for its redesign.
- */
+// The person page's landing view: one column of cards in a fixed order, no tabs (docs/dev/05 §5.5).
 
 /** The cards below the identity card, in the order the page stacks them. */
 const CARDS = ['relationships', 'photos', 'story', 'notes', 'gifts', 'mentions'] as const;
@@ -20,8 +13,7 @@ test.beforeEach(async ({ page }) => {
 test('lands with every card on the page, relationships first and the map above its list', async ({
 	page
 }) => {
-	// Noah: others' stories name him, so *Mentioned in* is on the page too — at zero it is not
-	// (docs/dev/05 §5.5).
+	// Others' stories name Noah, so *Mentioned in* shows; at zero it would not (docs/dev/05 §5.5).
 	await openPerson(page, /Noah Brunner/);
 
 	// Nothing waits behind a click any more, so there is no tablist left to click.
@@ -30,8 +22,7 @@ test('lands with every card on the page, relationships first and the map above i
 		await expect(page.locator(`#section-${card}`)).toBeVisible();
 	}
 
-	// The order is what this page is about: who he is, then his people, then his photos.
-	// Story and notes may stand side by side, so the order is read off their tops, not equal.
+	// Story and notes may stand side by side, so order is read off their tops.
 	const identity = (await page.getByTestId('identity-card').boundingBox())!.y;
 	const tops = await Promise.all(
 		CARDS.map(async (card) => (await page.locator(`#section-${card}`).boundingBox())!.y)
@@ -39,8 +30,7 @@ test('lands with every card on the page, relationships first and the map above i
 	expect(identity).toBeLessThan(tops[0]);
 	expect(tops).toEqual([...tops].sort((a, b) => a - b));
 
-	// Inside the relationships card the map is a preview strip across the top, and the list
-	// takes the card's whole width beneath it (docs/dev/05 §5.5).
+	// The map is a strip across the top and the list takes the full width beneath (docs/dev/05 §5.5).
 	const map = page.getByTestId('person-map-preview');
 	await expect(map).toBeVisible();
 	const mapBox = (await map.boundingBox())!;
@@ -62,8 +52,7 @@ test('the identity card shows the rows it holds and folds the empty ones behind 
 	await expect(card.getByTestId('identity-facts')).toContainText('Klasse 5b');
 	await expect(card.getByRole('button', { name: 'Join a circle' })).toBeVisible();
 
-	// She has no tags, so that row waits behind the quiet button — and adding the first one
-	// is one press of it away.
+	// She has no tags, so that row waits behind the quiet button.
 	const addMore = card.getByTestId('identity-add-more');
 	await expect(addMore).toBeVisible();
 	await expect(card.locator('section[data-row="Tags"]')).toHaveCount(0);
@@ -87,8 +76,7 @@ test('logging a touchpoint comes back to the story card it was submitted from', 
 	await fillDate(story, 'Day', '2026-01-05');
 	await story.getByRole('button', { name: 'Log interaction' }).click();
 
-	// This form posts natively, so the page reloads: the redirect has to land back on the card
-	// it was submitted from rather than at the top of the page.
+	// A native post reloads the page, so the redirect must land back on the card.
 	await expect(page).toHaveURL(/#section-story$/);
 	await expect(entries).toHaveCount(before + 1);
 });

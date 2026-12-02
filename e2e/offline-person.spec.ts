@@ -1,17 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, factEditor, openPerson, pickPerson, profileRow, signIn } from './app';
 
-/*
- * What a person's page and *Add person* keep while Stella is out of reach (docs/dev/02 §2.18).
- * Written after the flow was verified in the running app (docs/dev/08 §8.4.1).
- *
- * As in `offline-capture.spec.ts`, service workers are blocked, so the page does not know it
- * is offline: `context.setOffline` makes the post fail, and the form keeps it instead.
- *
- * Offlina Testerin, Chipo, Onlino and Offlino Vogelsang are invented here and in no seed. The
- * notes and the call go to Lena Brunner under words no other spec uses; the tag and the circle
- * go to Chipo, because `person-page-layout.spec.ts` relies on Lena having no tags.
- */
+// What a person's page and *Add person* keep offline (docs/dev/02 §2.18); tag and circle go to Chipo, as `person-page-layout.spec.ts` needs Lena tagless.
 
 /** Stella's answer to the next sending of the outbox (see `offline-capture.spec.ts`). */
 const nextSending = (page: Page) =>
@@ -48,8 +38,7 @@ test('keeps a note offline at the top of the notes, edits it, and sends it when 
 	await page.route('**/api/commands', (route) => route.abort());
 	await context.setOffline(false);
 	await page.goto('/');
-	// The outbox shows once the app has started and read the device's copy: hydration first,
-	// so the two do not share one expect's patience on a busy runner.
+	// Hydration first, so the two do not share one expect's patience.
 	await appReady(page);
 	await expect(page.getByTestId('outbox')).toContainText('note on Lena Brunner');
 	await expect(page.getByTestId('outbox')).toContainText('a kept note about the orchard');

@@ -2,17 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { addPerson, appReady, openPerson, signIn } from './app';
 
-/*
- * What the performance pass promised to keep while reading less (docs/dev/04 §4.9, §4.4): the
- * pickers take their people from the app shell instead of a page-sized copy, a form submit
- * refreshes that shell without a second freshness check, Home resolves `?about=` on its own,
- * German arrives before the first paint, and a full-size photo is streamed. Written after the
- * maintainer checked them in the running app (docs/dev/08 §8.4.1).
- *
- * The people here (the Quarzbachs) are absent from the demo dataset, and each case adds its
- * own under this attempt's letters, so a retry against the same database finds no earlier
- * attempt's namesake.
- */
+// What the performance pass kept while reading less (docs/dev/04 §4.9, §4.4); the Quarzbachs are not in the demo, and each case adds its own under this attempt's letters.
 
 const STAMP_PATH = '/api/people/stamp';
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
@@ -106,8 +96,7 @@ test('the journal lets the viewer edit their own entry, with its text, and not a
 
 	// The editor opens on the entry as it was written, not on an empty field. Nothing is saved.
 	await mine.getByRole('button', { name: 'Edit moment' }).click();
-	// The article stops matching once its text is inside the field, so the page is asked; the
-	// composer for a new entry is closed, so this is the only field of that name.
+	// The article stops matching once its text is in the field, so the page is asked; the new-entry composer is closed.
 	await expect(page.getByRole('textbox', { name: 'Moment', exact: true })).toHaveValue(
 		/1972 flood/
 	);

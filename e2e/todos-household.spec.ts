@@ -1,17 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { addPerson, appReady, fillDate, signIn } from './app';
 
-/*
- * The household's to-dos beyond one person (docs/dev/02 §2.26.6–7): Home's *To-dos* band with its
- * box on the right, ticking there with *Undo*, *Show all* leading to `/todos` and its groups,
- * ticking on `/todos`, *All to-dos* in the palette, and full search finding open and done
- * to-dos. Written after the owner tried them in the app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database, so every case works on a person of its own, named with letters
- * no other attempt shares. Other specs leave overdue to-dos from 2020 behind; the band's case
- * dates its own in 1990, so it is among the oldest and the band — at most three — holds it.
- * Every day is fixed far from today, so no case reads the clock.
- */
+// The household's to-dos (docs/dev/02 §2.26.6–7); each case has its own person, and the band's case dates its to-do 1990 so it is among the band's oldest three; no case reads the clock.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

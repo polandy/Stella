@@ -3,14 +3,7 @@ import { readFileSync } from 'node:fs';
 import { addPerson, appReady, openPerson, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * Pinning a person's photos as favourites (docs/dev/02 §2.14). Written after the owner tried the
- * pins in the running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one database and runs serially, so every case photographs a person of its
- * own, added here under a name the demo households do not use. Each photo gets a caption,
- * because the caption is the tile's alt text and so the only thing that tells tiles apart.
- */
+// Pinning photos as favourites (docs/dev/02 §2.14); each case has its own person, and captions are the alt text that tells tiles apart.
 
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
 
@@ -141,8 +134,7 @@ test('shows the other member the same favourites first, lets them unpin, and hid
 	const nina = await signInAsNina(browser);
 	try {
 		await openPerson(nina, /Ludovico Bernasconi/);
-		// The shared favourite leads for her too; the private one is not there at all — the
-		// shared tiles beside it are what make that absence mean something.
+		// The shared tiles give the private one's absence its meaning.
 		await expect.poll(order(nina)).toEqual(['Shared pin', 'Shared plain']);
 		await expect(nina.getByTestId('photo-favourite')).toHaveCount(1);
 		await expect(
@@ -176,8 +168,7 @@ test('carries the pin into the archive on the photo that has it', async ({ page 
 	await page.getByRole('button', { name: 'Download the archive' }).click();
 	const yaml = documentOf(new Uint8Array(readFileSync(await (await waiting).path())));
 
-	// The unpinned photo is the positive control: a document that stamps every photo, or none,
-	// fails one of the two.
+	// The unpinned photo is the positive control against stamping all or none.
 	expect(photoBlock(yaml, 'Archived favourite')).toMatch(/pinned_at: \S*\d{4}-\d{2}-\d{2}T/);
 	expect(photoBlock(yaml, 'Archived ordinary')).toContain('caption: Archived ordinary');
 	expect(photoBlock(yaml, 'Archived ordinary')).not.toContain('pinned_at');

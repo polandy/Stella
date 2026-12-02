@@ -2,15 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { appReady, fillDate, recordAction, serverToday, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
-/*
- * An estimated birth year (docs/dev/02 §2.13.1): the page states it as an age that counts on by
- * itself, the brief beside the family's other ages, and a deceased person's as the year alone.
- * Behaviour the owner chose on 2026-11-15 (F1–F5): an age typed alone is the way in, and saving a
- * birthday with its year clears the estimate.
- *
- * The suite shares one database, so every case seeds people of its own, named with letters no
- * other attempt shares. The ages hang on the server's year, never on the runner's clock.
- */
+// An estimated birth year (docs/dev/02 §2.13.1); each case seeds its own people, and ages hang on the server's year, never the runner's clock.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

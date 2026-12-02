@@ -4,14 +4,7 @@ import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * The Outings card on the person page (docs/dev/02 §2.27): the empty line and its help, an idea
- * for a day, a month or some time, one far ahead folded under *Later*, booking, ticking done and
- * opening again from *Done*; noting, booking and ticking while Stella is out of reach; and an idea
- * kept from the member it is with. The page's clock is
- * the test's, so a toast stands until the case moves on; days come from the server's today.
- * The suite shares one database, so every person is the run's own.
- */
+// The Outings card (docs/dev/02 §2.27); the page clock is the test's so a toast stands, days the server's, every person the run's own.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
