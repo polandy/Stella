@@ -14,6 +14,21 @@ function sourcesOutsideCatalogues(): string {
 
 // The compiler types each German module against English; this guards that every area is merged into both barrels.
 
+const LOWER_CASE_START = /^[a-zäöüß]/;
+
+/** A message as a line: functions run with sample parameters, so a template is checked as well as a string. */
+function streamLine(value: unknown): string {
+	if (typeof value === 'string') return value;
+	const params = new Proxy(
+		{},
+		{
+			get: (_target, name) =>
+				name === 'self' || name === 'yours' ? false : name === 'count' ? 2 : 'Xy'
+		}
+	);
+	return (value as (p: object) => string)(params);
+}
+
 describe('message catalogues', () => {
 	it('speak the same keys in every language', () => {
 		expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort());
@@ -75,12 +90,20 @@ describe('message catalogues as whole sentences', () => {
 		(_language, catalogue) => {
 			const fragments = Object.entries(catalogue)
 				.filter(([key]) => key.startsWith('home.stream.'))
-				.filter(([, value]) => typeof value === 'string' && /^[a-zäöüß]/.test(value));
+				.map(([key, value]) => [key, streamLine(value)] as const)
+				.filter(([, line]) => LOWER_CASE_START.test(line));
 			expect(fragments.map(([key]) => key)).toEqual([]);
 		}
 	);
 
 	it('flags what it is meant to flag', () => {
+		expect(LOWER_CASE_START.test(streamLine('entfernte Notiz'))).toBe(true);
+		expect(
+			LOWER_CASE_START.test(streamLine((p: { actor: string }) => `entfernte ${p.actor}`))
+		).toBe(true);
+		expect(
+			LOWER_CASE_START.test(streamLine((p: { actor: string }) => `${p.actor} entfernte`))
+		).toBe(false);
 		expect(BARE_SUFFIX.test('s Tagebuch')).toBe(true);
 		expect(BARE_SUFFIX.test('’s journal')).toBe(true);
 		expect(BARE_SUFFIX.test('(p) => `s Tagebuch`')).toBe(true);

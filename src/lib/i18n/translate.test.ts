@@ -183,6 +183,87 @@ describe('the stream lines for the reader themself (docs/dev/02 §2.22.2)', () =
 		);
 	});
 
+	const p = {
+		person: 'Nina',
+		name: 'Nina',
+		owner: 'Nina',
+		names: 'Nina und Lea',
+		circle: 'Familie'
+	};
+	const others = { actor: 'Max', self: false, ...p };
+	const you = { actor: 'Du', self: true, ...p };
+
+	it.each([
+		['wroteIn', {}, 'schriebst im Tagebuch von Nina', 'schrieb im Tagebuch von Nina'],
+		['wroteAbout', {}, 'schriebst über Nina und Lea', 'schrieb über Nina und Lea'],
+		['added', {}, 'legtest Nina an', 'legte Nina an'],
+		['logged', { kind: 'Anruf' }, 'hieltest Anruf mit Nina fest', 'hielt Anruf mit Nina fest'],
+		[
+			'lastNames',
+			{ count: 2 },
+			'gabst 2 Personen den Nachnamen Nina',
+			'gab 2 Personen den Nachnamen Nina'
+		],
+		[
+			'lastNames',
+			{ count: 1 },
+			'gabst 1 Person den Nachnamen Nina',
+			'gab 1 Person den Nachnamen Nina'
+		],
+		['renamed', { from: 'A', to: 'B' }, 'benanntest A in B um', 'benannte A in B um'],
+		['nameEdited', {}, 'bearbeitetest den Namen von Nina', 'bearbeitete den Namen von Nina'],
+		['memberRemoved', {}, 'entferntest Nina aus dem Haushalt', 'entfernte Nina aus dem Haushalt'],
+		[
+			'memberRestored',
+			{},
+			'holtest Nina in den Haushalt zurück',
+			'holte Nina in den Haushalt zurück'
+		],
+		['circleDeleted', {}, 'entferntest den Kreis Nina', 'entfernte den Kreis Nina'],
+		[
+			'removedNote',
+			{ yours: false, author: 'Lea' },
+			'entferntest Leas Notiz zu Nina',
+			'entfernte Leas Notiz zu Nina'
+		],
+		[
+			'removedEntry',
+			{ yours: false, author: 'Lea' },
+			'entferntest Leas Tagebucheintrag zu Nina',
+			'entfernte Leas Tagebucheintrag zu Nina'
+		],
+		[
+			'removedTouchpoint',
+			{ yours: false, author: 'Lea' },
+			'entferntest Leas Kontakt mit Nina',
+			'entfernte Leas Kontakt mit Nina'
+		],
+		[
+			'removedPhoto',
+			{ yours: false, author: 'Lea' },
+			'entferntest Leas Foto von Nina',
+			'entfernte Leas Foto von Nina'
+		],
+		[
+			'linked',
+			{ from: 'A', relation: 'Vater von', to: 'B' },
+			'verknüpftest A → Vater von B',
+			'verknüpfte A → Vater von B'
+		],
+		[
+			'addedPhotoTo',
+			{ count: 1 },
+			'fügtest Familie ein Foto hinzu',
+			'fügte Familie ein Foto hinzu'
+		],
+		['addedPhotoTo', { count: 3 }, 'fügtest Familie 3 Fotos hinzu', 'fügte Familie 3 Fotos hinzu']
+	])('conjugates %s for you and for another member', (key, extra, forYou, forOther) => {
+		const say = (params: object) =>
+			sayDe(`home.stream.${key}` as 'home.stream.added', params as never);
+		expect(say({ ...you, ...extra })).toBe(`Du ${forYou}`);
+		expect(say({ ...others, ...extra })).toBe(`Max ${forOther}`);
+	});
+
 	it('says "you" in English with the plain verb', () => {
 		expect(
 			createTranslator('en')('home.stream.wroteIn', { actor: 'You', self: true, owner: 'Nina' })
