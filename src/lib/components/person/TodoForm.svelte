@@ -8,10 +8,7 @@
 	import type { SubmitFunction } from '$app/forms';
 	import { INPUT } from '../ui/inputs';
 
-	/*
-	 * Noting a to-do, or rewriting one (docs/dev/02 §2.26): one line, and a day only when asked for —
-	 * most things owed someone have none. Enter saves.
-	 */
+	// Noting or rewriting a to-do (docs/dev/02 §2.26): one line, a day only when asked for; Enter saves.
 	interface Props {
 		/** The to-do being rewritten; absent while noting a new one. */
 		todo?: {

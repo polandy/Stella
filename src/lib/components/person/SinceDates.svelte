@@ -4,12 +4,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { PairSince } from '#lib/relationships/multi-pick.js';
 
-	/*
-	 * The add form's since day (docs/dev/02 §2.4): one field, or — with several people picked whose
-	 * days differ, several children say — one per pair, each prefilled from the birthday rule and
-	 * clearable. *Use one date for all* folds them back into one. The two glide into each other in
-	 * place (docs/dev/05 §5.11).
-	 */
+	// The add form's since day (docs/dev/02 §2.4): one field, or one per pair when their days differ, each prefilled and clearable; *Use one date for all* folds them back.
 
 	interface Props {
 		pairs: readonly PairSince[];
@@ -56,8 +51,7 @@
 	{#snippet otherwise()}
 		<div class="flex flex-col gap-1 text-sm">
 			<span class="text-fg-muted">{t('contact.relationships.sinceLabel')}</span>
-			<!-- Keyed: the field owns its segments once it is on screen, so a new
-			 suggestion arrives as a fresh field rather than as a silent overwrite. -->
+			<!-- Keyed: the field owns its segments, so a new suggestion arrives as a fresh field, not a silent overwrite. -->
 			{#key oneSince}
 				<DateField
 					name="sinceDate"

@@ -10,15 +10,11 @@
 	import TogetherChips from './TogetherChips.svelte';
 	import type { CardEntry, PersonPageData } from './types';
 
-	/*
-	 * The Photos card's photos (docs/dev/design/screens/person.md): the tab's grid, *Show more* under
-	 * Immich's, and the one lightbox, which walks the list its tile was opened from.
-	 */
+	// The Photos card's grid, *Show more* under Immich's, and the one lightbox walking the list its tile came from.
 	interface Props {
 		data: PersonPageData;
 		card: PhotoCardState;
 		view: PhotoView;
-		/** The id the tabs name as the panel they control. */
 		panel: string;
 	}
 	let { data, card, view = $bindable(), panel }: Props = $props();
@@ -60,8 +56,7 @@
 	function close() {
 		const entry = opened ? openedList[opened.at] : undefined;
 		opened = null;
-		// After the dialog has gone: until then the card is inert and cannot take focus. The tile
-		// of the photo now showing, or — outside *All*'s first row — the tile *All* ends on.
+		// After the dialog has gone, as the card is inert until then: the tile shown, or the one *All* ends on.
 		void tick().then(() => {
 			const key = entry ? photoKey(entry) : null;
 			const tile =
@@ -71,10 +66,7 @@
 		});
 	}
 
-	/*
-	 * *All 1,769 photos* opens *All* out in place. The tile goes, so the cursor moves to the photo
-	 * that takes its place rather than falling off the page.
-	 */
+	// The tile goes, so focus moves to the photo taking its place.
 	function openAll() {
 		const tiles = () => [...(grid?.querySelectorAll<HTMLElement>('[data-photo-key]') ?? [])];
 		const before = tiles().filter((tile) => tile.offsetParent !== null).length;

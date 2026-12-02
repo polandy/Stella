@@ -1,11 +1,4 @@
-/*
- * The browser side of the Photos card's suggestion (docs/dev/02 §2.24.7): asks
- * `/contacts/{id}/immich/match` after the page has loaded — reading all of Immich's people never
- * holds the page up — and keeps the answer for the person it was asked about. When to ask and
- * what to show are decided in `#lib/immich/match-hint.js`.
- *
- * Quiet on failure: a suggestion that cannot be had is simply not offered.
- */
+// Browser side of the Photos card's suggestion (docs/dev/02 §2.24.7): asked after the page loads, quiet on failure; `#lib/immich/match-hint.js` decides.
 
 /** The face the server proposes, as `answerMatchHint` sends it. */
 export interface MatchHintFace {
@@ -35,10 +28,7 @@ export class ImmichMatchHint {
 	/** The pair whose *Ignore* was stored during this visit, as `contactId/personId`. */
 	ignoredPair = $state<string | null>(null);
 
-	/**
-	 * `input` names the person and whether to ask at all. Both are primitives, so a reload of the
-	 * page's data — after an ignore, say — asks nothing again.
-	 */
+	/** `input` names the person and whether to ask; both primitives, so a data reload asks nothing again. */
 	constructor(input: () => { contactId: string; asks: boolean }) {
 		$effect(() => {
 			const { contactId, asks } = input();

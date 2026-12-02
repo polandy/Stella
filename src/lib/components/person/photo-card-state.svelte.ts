@@ -3,12 +3,7 @@ import { stripViews, viewShown, type StripView } from '#lib/immich/together.js';
 import { ImmichPhotos } from './immich-photos.svelte';
 import type { CardEntry, PersonPageData } from './types';
 
-/*
- * What the person page's Photos card shows (docs/dev/02 §2.14, §2.24.3, §2.24.8), shared by its
- * header — the tabs and their counts — and its body. The decisions are pure in
- * `#lib/people/photo-card.js` and `#lib/immich/together.js`; this is where the page's data, the
- * reader's choices and the Immich lists that load after the page meet.
- */
+// What the Photos card shows (docs/dev/02 §2.14, §2.24.3, §2.24.8); pure decisions in `#lib/people/photo-card.js` and `#lib/immich/together.js`.
 
 /** The reader's choices on the card, kept by the page. */
 export interface PhotoView {
@@ -72,10 +67,7 @@ export class PhotoCardState {
 		});
 	}
 
-	/*
-	 * Read through getters: a field's initialiser may not name `input`, which TypeScript sees as
-	 * set after it. The `$derived`s below are lazy, so by the time they run it is there.
-	 */
+	// Getters: a field initialiser may not name `input`; the lazy `$derived`s read it once set.
 	private get now() {
 		return this.input();
 	}

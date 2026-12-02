@@ -20,13 +20,7 @@
 	import RelationshipEditForm from './RelationshipEditForm.svelte';
 	import type { ExclusionOf, PersonPageData, RelationshipChoices } from './types';
 
-	/*
-	 * The People card's list (docs/dev/05 §5.5): everybody this person is tied to, as a face, a name
-	 * and what they are to this person — grouped by the kind of tie, two abreast on a phone and
-	 * more on a wide card, folded to a handful once there are enough of them to push the photos
-	 * away. The rows are quiet: correcting or removing one is the card's *Edit* mode, which puts
-	 * both on every row at once (docs/dev/02 §2.4).
-	 */
+	// The People card's list (docs/dev/05 §5.5), grouped by tie and folded once long; correcting or removing is the card's *Edit* mode (docs/dev/02 §2.4).
 	let {
 		data,
 		visibleRelationships,
@@ -59,13 +53,7 @@
 	const t = i18n.t;
 	const c = $derived(data.contact);
 	const removals = useRemovals();
-	/*
-	 * Changing a relationship reloads the person's graph, and on a household with many links
-	 * that reload is slow enough to look like nothing happened. Every path that changes it —
-	 * the add form, a correction, a removal once its undo window has passed — is reported to
-	 * the shell, which shows one activity indicator for the whole app (docs/dev/05 §5.7). Nothing
-	 * on this page moves while it runs.
-	 */
+	// A relationship change reloads the slow graph, so every path reports to the shell's one activity indicator (docs/dev/05 §5.7).
 	const graphPending = usePending();
 
 	// The face each person wears on the map, from the graph slice the page already holds.
@@ -108,12 +96,7 @@
 		foldPeople(groups, data.derivedKin.length, expanded || editingRelationship !== null)
 	);
 
-	/*
-	 * *Together* (docs/dev/02 §2.24.8): on the row of a partner, a spouse, a parent or a child who is in
-	 * Immich too, a quiet photo button that switches the Photos card's strip to the photos of the two
-	 * of them. Icon-only, like the row's edit buttons, so a phone's two columns keep the name; its
-	 * label says whose photos. Not offline, where nothing from Immich is shown, and not in edit mode.
-	 */
+	// *Together* (docs/dev/02 §2.24.8): an icon button on a partner, spouse, parent or child also in Immich; not offline and not in edit mode.
 	const togetherWith = $derived(new Set(data.immich?.togetherWith ?? []));
 	const offersTogetherOn = (rel: (typeof rows)[number]) =>
 		!editing &&
@@ -178,8 +161,7 @@
 				>
 					{#each group.rows as rel (rel.id)}
 						<li class="flex min-w-0 items-center gap-0.5">
-							<!-- The face and the name are one link, so the target is the whole tile. -->
-							<!-- Named by the person, described by the line under it: "Lena Brunner", "Daughter". -->
+							<!-- The face and name are one link, named by the person and described by the line under it. -->
 							<a
 								href="/contacts/{rel.otherContactId}"
 								aria-label={rel.otherDisplayName}

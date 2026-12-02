@@ -5,12 +5,7 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { EDIT_FRAME } from '../ui/inputs';
 
-	/*
-	 * A fact of the identity card being edited where it is read (docs/dev/05 §5.5): its label over
-	 * the editor, across the grid's whole width, as the job's form already stands. The cursor
-	 * moves in when it opens, so a tap or Enter on the fact lands in what it opened; Escape
-	 * closes it, and the card hands focus back to the fact (WCAG 2.4.3).
-	 */
+	// A fact edited where it is read (docs/dev/05 §5.5): focus moves in on open; Escape closes and the card hands focus back (WCAG 2.4.3).
 	interface Props {
 		icon: IconName;
 		label: string;

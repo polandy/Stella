@@ -6,10 +6,6 @@
 	import JobEdit from './JobEdit.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The job on the identity card, edited where it is read like the name (docs/dev/02 §2.2); empty,
-	 * a slot opens it.
-	 */
 	let {
 		contact,
 		form,

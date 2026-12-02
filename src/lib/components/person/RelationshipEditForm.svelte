@@ -19,10 +19,7 @@
 	import ParentKindField from './ParentKindField.svelte';
 	import type { ExclusionOf, PersonPageData, RelationshipChoices } from './types';
 
-	/*
-	 * Correcting one link on the People card (docs/dev/02 §2.4): its type, both sides again, its
-	 * specifics, and — while it is a parent link — its kind.
-	 */
+	// Correcting one link on the People card (docs/dev/02 §2.4): type, both sides, specifics and a parent link's kind.
 	interface Props {
 		rel: PersonPageData['relationships'][number];
 		relationshipChoices: RelationshipChoices;
@@ -68,8 +65,7 @@
 	<input type="hidden" name="relationshipId" value={rel.id} />
 	<label class="flex flex-col gap-1">
 		<span class="text-xs text-fg-muted">{t('contact.relationships.typeLabel')}</span>
-		<!-- Both sides again, so a partner who became a spouse — or a generation
-		     entered the wrong way round — is one pick, not a re-entry (docs/dev/02 §2.4). -->
+		<!-- Both sides again, so a partner who became a spouse, or a reversed generation, is one pick (docs/dev/02 §2.4). -->
 		<select
 			name="typeChoice"
 			class={INPUT}

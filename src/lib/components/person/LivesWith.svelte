@@ -4,10 +4,7 @@
 	import { segmentsOf } from '#lib/i18n/linked.js';
 	import { livesWithSentence, type Housemate } from '#lib/people/home.js';
 
-	/*
-	 * *lives with Anna and Peter Brunner* under a shared home's line (docs/dev/02 §2.2), each name a
-	 * way to that person. Only the people the viewer may see ever reach this list.
-	 */
+	// *lives with …* under a shared home (docs/dev/02 §2.2); only the people the viewer may see reach this list.
 	let { housemates }: { housemates: readonly Housemate[] } = $props();
 
 	const i18n = useI18n();

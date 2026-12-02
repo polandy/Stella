@@ -5,11 +5,7 @@
 	import type { RecordMenuEntry } from '#lib/people/identity-card.js';
 	import { briefPath } from '#lib/people/sections.js';
 
-	/*
-	 * The identity card's ⋯ menu: everything that is not the one thing to do here (docs/dev/05
-	 * §5.5). Which entries it holds is `recordMenu`'s choice; the confirm steps it opens are
-	 * the card's.
-	 */
+	// The identity card's ⋯ menu (docs/dev/05 §5.5): entries are `recordMenu`'s choice, the confirm steps the card's.
 	let {
 		entries,
 		contactId,

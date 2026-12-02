@@ -5,12 +5,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 
-	/*
-	 * *Wer schenkt?* (docs/dev/02 §2.25.12): the person's own links, *Wir*, then the household's
-	 * people as chips, and a search for anyone else that can name someone new. The chips are one
-	 * radio group posting `giver`, so the form works without JavaScript; whoever the search finds
-	 * joins them as a chip of their own. A chip pressed again lets go, unless `required`.
-	 */
+	// *Wer schenkt?* (docs/dev/02 §2.25.12): one radio group posting `giver`, so it works without JavaScript; a pressed chip lets go unless `required`.
 	interface Props {
 		/** The posted choice: a person's id, `HOUSEHOLD_GIVER`, or empty for nobody. */
 		value?: string;

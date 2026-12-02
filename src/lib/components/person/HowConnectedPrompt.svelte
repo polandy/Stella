@@ -5,13 +5,7 @@
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import type { ComponentProps } from 'svelte';
 
-	/*
-	 * "How are we connected?" is a question the relationships card cannot answer: it holds two
-	 * hops of the household and the chain usually runs further. So it asks who, and hands both
-	 * ends to the explorer, which holds the whole graph (docs/dev/05 §5.5). The picker is on the page
-	 * rather than in the canvas, since the app's own person picker is what every other "which
-	 * person?" question on this page uses.
-	 */
+	// "How are we connected?" asks who and hands both ends to the explorer, which holds the whole graph (docs/dev/05 §5.5); the card holds only two hops.
 	let {
 		open = $bindable(),
 		contact,

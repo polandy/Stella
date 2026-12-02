@@ -14,11 +14,7 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The circles someone belongs to, edited under their chips (docs/dev/02 §2.7): each membership
-	 * with its role, changed in place, and *Leave*; then the form that joins one — or creates it.
-	 * The chips above stay links to the circle; this is where they are changed.
-	 */
+	// The circles someone belongs to, edited under their chips (docs/dev/02 §2.7): role in place, *Leave*, and joining or creating one.
 	let { data, form, onclose }: { data: PersonPageData; form: PersonForm; onclose: () => void } =
 		$props();
 
@@ -34,10 +30,7 @@
 		)
 	);
 
-	/*
-	 * Joining a circle is one free-text field, so the role suggestions follow what is typed:
-	 * the roles that very circle already uses, matched on its name regardless of capitalisation.
-	 */
+	// The role suggestions follow the typed circle name: the roles that circle already uses, matched case-insensitively.
 	let joiningCircleName = $state('');
 	const joiningCircleRoles = $derived(
 		data.circleRolesByName[circleNameKey(joiningCircleName)] ?? []

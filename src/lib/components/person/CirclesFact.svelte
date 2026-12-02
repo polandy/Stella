@@ -8,10 +8,6 @@
 	import CirclesEditor from './CirclesEditor.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The identity card's circles: a chip for each, and one dashed "+" that opens the editor
-	 * under the chips — joining, a role, leaving all happen there.
-	 */
 	let {
 		data,
 		form,
@@ -66,8 +62,7 @@
 				</li>
 			{/each}
 			<li>
-				<!-- Joining, a role, leaving: all in the editor this opens under the chips. On a touch
-				     screen the chips grow to 32 px and this one to a finger's width (docs/dev/05 §5.9). -->
+				<!-- Opens the editor under the chips; on touch the chips grow to 32 px and this to a finger's width (docs/dev/05 §5.9). -->
 				<button
 					type="button"
 					class="inline-flex min-h-6 items-center justify-center gap-1 rounded-full border border-dashed border-border px-2 py-0.5 text-sm text-fg-muted transition-colors hover:bg-card-hover pointer-coarse:min-h-8 pointer-coarse:min-w-11"

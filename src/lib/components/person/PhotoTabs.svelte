@@ -3,10 +3,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import Tabs from '#lib/components/ui/Tabs.svelte';
 
-	/*
-	 * The Photos card's segmented control (docs/dev/design/screens/person.md): *All · Stella 5 ·
-	 * Immich 1,764*: the shared tab list, small, with each source's count.
-	 */
+	// The Photos card's segmented control with each source's count (docs/dev/design/screens/person.md).
 	interface Props {
 		tabs: readonly PhotoTab[];
 		chosen: PhotoTab;
@@ -14,7 +11,6 @@
 		stellaCount: number;
 		/** How many Immich has of the person, or null when it may not count them. */
 		immichCount: number | null;
-		/** The id of the panel the tabs control. */
 		panel: string;
 		onchoose: (tab: PhotoTab) => void;
 	}

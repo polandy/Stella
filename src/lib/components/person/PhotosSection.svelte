@@ -31,7 +31,6 @@
 	import PhotoTabs from './PhotoTabs.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	// What was taken (docs/dev/02 §2.14, §2.24.3): the person page's Photos card and its lightbox.
 	let {
 		data,
 		form,
@@ -39,11 +38,7 @@
 	}: {
 		data: PersonPageData;
 		form: PersonForm;
-		/**
-		 * Which tab the card shows, whether *All* was opened out, and which pair a relationship
-		 * row asked for and the Immich tab shows (docs/dev/02 §2.24.8) — the page's, so a row's
-		 * *Together* can switch it and another person's page starts afresh.
-		 */
+		/** Tab, opened *All* and Immich pair (docs/dev/02 §2.24.8) are the page's, so a row's *Together* can switch them. */
 		view?: PhotoView;
 	} = $props();
 
@@ -59,21 +54,14 @@
 	}));
 	const PANEL = 'photo-panel';
 
-	/*
-	 * The upload (docs/dev/02 §2.14). Photos are downscaled and EXIF-stripped in the browser before
-	 * upload, so nothing leaves the device carrying a location.
-	 */
+	// Photos are downscaled and EXIF-stripped in the browser, so no location leaves the device (docs/dev/02 §2.14).
 	let picked = $state<File[]>([]);
 	/** Copied from Immich (docs/dev/02 §2.24.9), each with the token that dates it on the server. */
 	let fromImmich = $state<ImmichCopy[]>([]);
 	let uploading = $state(false);
 	let uploadError = $state<string | null>(null);
 
-	/*
-	 * An upload is saved through the outbox like every addition (docs/dev/04 ADR-076):
-	 * the photos, processed first, go with a `gallery.add` naming the person, and are
-	 * kept on the device when Stella cannot take them — shown above the grid until they are sent.
-	 */
+	// Uploads go through the outbox as `gallery.add` (docs/dev/04 ADR-076), kept on the device and shown above the grid until sent.
 	const keptGallery = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'gallery.add'> =>
@@ -120,12 +108,7 @@
 		}
 	}
 
-	/*
-	 * Immich (docs/dev/02 §2.24.2, §2.24.3): a quiet menu on the card — *Find in Immich*, or
-	 * *Unlink* once linked — and, for a linked person, their latest photos in *All* and the
-	 * Immich tab, and a line under them. None of it exists without Immich, and none offline,
-	 * where nothing from Immich is shown (docs/dev/02 §2.24.3).
-	 */
+	// Immich (docs/dev/02 §2.24.2, §2.24.3): the card's menu, the linked person's photos and line; none without Immich or offline.
 	let pickerOpen = $state(false);
 	const showImmich = $derived(card.showImmich);
 	/** The search the picker starts with: the name, without a nickname Immich would not know. */
@@ -133,12 +116,7 @@
 		[c.firstName, c.lastName].filter(Boolean).join(' ') || c.displayName
 	);
 
-	/*
-	 * The suggestion for an unlinked person (docs/dev/02 §2.24.7): the face *Find your people* would
-	 * link in one tap, asked for after the page has loaded. Nothing is reserved for it; it
-	 * arrives at the card's foot. *Ignore* is the list's lasting no, held for the undo window
-	 * like any removal (docs/dev/02 §2.23) — the row goes at once and comes back on *Undo*.
-	 */
+	// The suggestion for an unlinked person (docs/dev/02 §2.24.7), asked after load, at the card's foot; *Ignore* is held for the undo window (docs/dev/02 §2.23).
 	const hintSituation = $derived({
 		immichOn: data.immich !== null,
 		online: reachability.reachable,
@@ -172,8 +150,7 @@
 		);
 		removals.remove({
 			...removal,
-			// The store lets go of the key as the window closes, before the post: the row stays
-			// away meanwhile, and comes back only if the post fails.
+			// The key is let go as the window closes, before the post; the row comes back only if the post fails.
 			commit: async () => {
 				hint.ignoredPair = pair;
 				try {
@@ -186,12 +163,7 @@
 		});
 	}
 
-	/*
-	 * No photo, none waiting to be sent, no group photo and no Immich line under them: the card
-	 * is one line (docs/dev/05 §5.5). The Immich menu stays in that line, beside the add button.
-	 * The suggestion is not content: it arrives late, and a line turning into a card under the
-	 * reader's eyes would move its own header — so it hangs under the line instead (`footer`).
-	 */
+	// Nothing to show: the card is one line (docs/dev/05 §5.5); the late suggestion hangs under it (`footer`) so the header does not move.
 	const holdsSomething = $derived(
 		card.gallery.length > 0 ||
 			keptGallery.length > 0 ||

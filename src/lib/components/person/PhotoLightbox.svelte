@@ -15,14 +15,7 @@
 	import UseImmichPhoto from './UseImmichPhoto.svelte';
 	import type { CardEntry, PersonPageData } from './types';
 
-	/*
-	 * The person page's one lightbox (docs/dev/02 §2.14, §2.24.3), for a gallery photo and a photo
-	 * from Immich alike. It walks the list its tile was opened from — *All*, the gallery, Immich, or
-	 * the photos of two people together — with the buttons or the arrow keys, wrapping at either
-	 * end, and says where each photo lives. *Use as photo* leads for both: a gallery photo is
-	 * framed, an Immich one copied in (§2.24.6). A gallery photo keeps its pin, caption, scope and
-	 * removal; an Immich photo offers *Open in Immich* and changes nothing else.
-	 */
+	// The person page's one lightbox (docs/dev/02 §2.14, §2.24.3): walks its list, wrapping; *Use as photo* for both sources; gallery photos keep their actions, an Immich one only opens in Immich.
 	interface Props {
 		data: PersonPageData;
 		/** The list the photo was opened from. */
@@ -40,8 +33,7 @@
 	const t = i18n.t;
 	const c = $derived(data.contact);
 	const entry = $derived(photos[at]);
-	// A private photo's picture and caption stay blurred until asked for (docs/dev/02 §2.10.1); the
-	// grid's tile and this view share the veil, so a tap on either shows both.
+	// A private photo stays blurred until asked for (docs/dev/02 §2.10.1); tile and lightbox share the veil.
 	const veil = useVeil();
 	const isPrivate = $derived(entry?.source === 'stella' && entry.photo.visibility === 'private');
 	const veilId = $derived(entry?.source === 'stella' ? `photo:${entry.photo.id}` : '');

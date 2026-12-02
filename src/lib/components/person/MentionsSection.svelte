@@ -17,12 +17,7 @@
 	const shape = $derived(cardShape('mentions', data.mentionedIn.length > 0));
 </script>
 
-<!--
-	Where somebody else names this person (docs/dev/02 §2.20.1). Read-only: each item links
-	to the person whose note or journal it is, because that is where it is written and
-	edited. The list is already scoped to what this viewer may see. Nobody mentioning the
-	person leaves the card off the page (docs/dev/05 §5.5).
--->
+<!-- Where somebody else names this person (docs/dev/02 §2.20.1): read-only, already scoped to the viewer, each linking to where it is written; none leaves the card off (docs/dev/05 §5.5). -->
 {#if shape !== 'absent'}
 	<Section
 		id={sectionAnchor('mentions')}

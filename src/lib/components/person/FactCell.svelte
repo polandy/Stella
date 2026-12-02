@@ -4,11 +4,7 @@
 	import type { IconName } from '#lib/components/ui/icons.js';
 	import type { Snippet } from 'svelte';
 
-	/*
-	 * One fact of the identity card's grid: a small label over its value. An editable one is a
-	 * button the size of the whole cell (its ::after spans it), named by what it does and then by
-	 * what it says.
-	 */
+	// One fact of the identity card: an editable one is a button the size of the cell (its ::after spans it).
 	let {
 		label,
 		icon,
@@ -35,9 +31,7 @@
 	</dt>
 	<dd class="min-w-0 text-sm wrap-break-word text-fg">
 		{#if edit}
-			<!-- The pencil says where to edit, on touch too (docs/dev/05 §5.7). -->
-			<!-- Text flow, not flex: the pencil follows the value's last word on its last line and
-			     never wraps onto a line alone (docs/dev/05 §5.7, edit-pencil.ts). -->
+			<!-- Text flow, not flex: the pencil follows the value's last word and never wraps alone (docs/dev/05 §5.7, edit-pencil.ts). -->
 			<button
 				type="button"
 				class="block max-w-full text-left after:absolute after:inset-0 after:rounded-control"
@@ -53,8 +47,7 @@
 			{@render value()}
 		{/if}
 		{#if links}
-			<!-- Ways to other people: outside the button, a link in it is never reached, and
-			     positioned, so the tap lands on them rather than on the fact's overlay. -->
+			<!-- Links outside the button, which would never reach them, and positioned so a tap lands on them, not the overlay. -->
 			<div class="relative w-fit max-w-full">{@render links()}</div>
 		{/if}
 	</dd>

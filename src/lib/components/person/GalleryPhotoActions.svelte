@@ -5,12 +5,7 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonPageData } from './types';
 
-	/*
-	 * What the lightbox offers on a gallery photo besides *Use as photo* (docs/dev/02 §2.14): the pin,
-	 * which is the household's, and — only on a photo you added — its caption and its scope. Its
-	 * removal sits last so it is never the button next to the one you meant; an admin has it on a
-	 * shared photo too (docs/dev/03 §3.7), held for a few seconds so it can be undone (§2.23).
-	 */
+	// The lightbox's gallery actions (docs/dev/02 §2.14): anyone pins; only the adder captions and re-scopes; removal sits last, also for an admin on a shared photo (docs/dev/03 §3.7), undoable (docs/dev/02 §2.23).
 	interface Props {
 		photo: PersonPageData['gallery'][number];
 		/** Who is looking: only the one who added a photo captions, re-scopes or removes it. */

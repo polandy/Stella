@@ -33,11 +33,7 @@
 	import GiftRow from './GiftRow.svelte';
 	import type { GroupLink, PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The Gifts card (docs/dev/02 §2.25): ideas, given, received and what the person gives, one tab
-	 * each. *+ Idea* is the card's own button, *+ Given* sits beside it, the rest waits in the ⋯ menu;
-	 * with nothing noted the card is one line (docs/dev/05 §5.5) and *+ Given* joins the menu.
-	 */
+	// The Gifts card (docs/dev/02 §2.25), one tab per kind; with nothing noted it is one line (docs/dev/05 §5.5) and *+ Given* joins the ⋯ menu.
 	let { data, form }: { data: PersonPageData; form: PersonForm } = $props();
 
 	const i18n = useI18n();
@@ -47,8 +43,7 @@
 	// The writer's day, as the story's forms take it.
 	const today = $derived(writersDay(data.today, browser ? deviceDay() : null));
 
-	// A gift on its way out (docs/dev/02 §2.23) is gone from the card while its undo window is open,
-	// and so is an open one whose group's *Remove all open* is (§2.25.11).
+	// A gift in its undo window (docs/dev/02 §2.23) is gone, and so is an open one whose group's *Remove all open* is (docs/dev/02 §2.25.11).
 	const shown = $derived(
 		data.gifts.filter(
 			(g) =>
@@ -62,7 +57,7 @@
 	);
 	const birth = $derived(birthOf(c));
 	const estimateHref = $derived(datesEditorPath(c.id));
-	// Ideas waiting for an age or a day are folded away, and out of the count (§2.25.8).
+	// Ideas waiting for an age or a day are folded away, and out of the count (docs/dev/02 §2.25.8).
 	const ideas = $derived(
 		splitIdeas(
 			shown.filter((g) => g.state === 'idea'),
@@ -70,7 +65,7 @@
 			data.today
 		)
 	);
-	// Bought ones wait under *Ready to give*, out of the count like the waiting ones (§2.25.9).
+	// Bought ones wait under *Ready to give*, out of the count (docs/dev/02 §2.25.9).
 	const ready = $derived(shown.filter((g) => g.state === 'bought'));
 	const given = $derived(shown.filter((g) => g.state === 'given'));
 	const received = $derived(shown.filter((g) => g.state === 'received'));
@@ -83,7 +78,7 @@
 		})
 	);
 
-	// Whom *Wer schenkt?* offers: the person's living links, then the household (§2.25.12).
+	// Whom *Wer schenkt?* offers: the person's living links, then the household (docs/dev/02 §2.25.12).
 	const givers = $derived(giverChoicesOf(data, t));
 
 	// Whose gifts the household hands over itself, *besorgt* rather than *erledigt* (D17).
@@ -114,8 +109,7 @@
 		adding = kind;
 		open = true;
 	}
-	// The palette's *Gift idea for …* lands here with the idea form open (docs/dev/05 §5.4). On a
-	// navigation, not on every load: a save reloads the page, and must not open it again.
+	// The palette's *Gift idea for …* opens the idea form (docs/dev/05 §5.4), on a navigation only, so a save's reload does not reopen it.
 	afterNavigate(({ to }) => {
 		if (!to) return;
 		if (asksForGiftIdea(to.url)) startAdding('idea');
@@ -135,7 +129,7 @@
 
 	const closeAdding = () => (open = false);
 
-	// Noting a gift saves through the outbox, keeping it when Stella cannot take it (§2.18).
+	// Noting a gift saves through the outbox, keeping it when Stella cannot take it (docs/dev/02 §2.18).
 	const keepGift = $derived(
 		keepable(
 			{
@@ -153,7 +147,7 @@
 		)
 	);
 
-	// *Who has it?* for the one idea several people get that is open (§2.25.11).
+	// *Who has it?* for the one open idea several people get (docs/dev/02 §2.25.11).
 	let openGroupId = $state<string | null>(null);
 	const openGroup = $derived(data.giftGroups.find((group) => group.id === openGroupId) ?? null);
 	function groupOf(gift: PersonPageData['gifts'][number]): GroupLink | null {
@@ -165,7 +159,7 @@
 	const rowError = (giftId: string): string | null =>
 		form?.giftRowError && form.giftRowError.giftId === giftId ? form.giftRowError.message : null;
 
-	// *Record given…* (§2.25.14): open on a passed occasion's day, or on the latest.
+	// *Record given…* (docs/dev/02 §2.25.14): open on a passed occasion's day, or on the latest.
 	let recording = $state(false);
 	let recordStart = $state<string | null>(null);
 	function startRecording(on: string | null, close?: () => void) {

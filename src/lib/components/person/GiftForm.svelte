@@ -21,13 +21,7 @@
 	import type { GiverChoices } from './types';
 	import { INPUT } from '../ui/inputs';
 
-	/*
-	 * Noting a gift, or rewriting one (docs/dev/02 §2.25). An idea asks only for what it is — the note
-	 * and the link fold away until asked for; a given or received gift asks for its day and its
-	 * occasion too. Saving needs only the title, and the day where there is one. A title that
-	 * looks like a gift already given to them says so underneath — a hint, never a block. A new idea
-	 * may name who gives it under the fold, a given one whom it was *Von* (§2.25.12).
-	 */
+	// Noting or rewriting a gift (docs/dev/02 §2.25): only the title is required, plus the day where there is one; *already given* is a hint, never a block.
 	interface Props {
 		/** What kind of gift this is, which decides whether it has a day. */
 		kind: GiftState;
@@ -149,8 +143,7 @@
 				class="{INPUT} w-full"
 			/>
 		</label>
-		<!-- Polite: it may change with every keystroke, and must not cut into the typing. The
-		     region stays in place empty, so a reader hears it when it fills. -->
+		<!-- Polite, so it never cuts into typing; the region stays in place empty so a reader hears it fill. -->
 		<span id={hintId} aria-live="polite" class="text-xs text-fg-muted" data-testid="gift-twice">
 			{#if twice?.givenOn}
 				<span class="mt-1 block">

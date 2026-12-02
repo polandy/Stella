@@ -28,12 +28,7 @@
 	import PlanRow from './PlanRow.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The Outings card (docs/dev/02 §2.27): what the household wants to do with this person. *Ideas*
-	 * holds the open and booked ones, those more than three months ahead folded under *Later*;
-	 * *Done* what was done. With nothing noted the card is one line (docs/dev/05 §5.5), and says
-	 * what it is for, since a to-do and an outing are easy to confuse.
-	 */
+	// The Outings card (docs/dev/02 §2.27): *Ideas* with those over three months ahead under *Later*, and *Done*; empty, it is one line saying what it is for (docs/dev/05 §5.5).
 	let {
 		data,
 		form,
@@ -89,7 +84,7 @@
 		if (to && asksForNewPlan(to.url)) open = true;
 	});
 
-	// Noting an idea saves through the outbox, keeping it when Stella cannot take it (§2.18).
+	// Noting an idea saves through the outbox, keeping it when Stella cannot take it (docs/dev/02 §2.18).
 	const keepPlan = $derived(
 		keepable(
 			{

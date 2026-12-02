@@ -53,19 +53,7 @@
 	import { announceSavedBatch, relationshipIdsOf } from './saved-batch';
 	import type { ExclusionOf, PersonForm, PersonPageData, RelationshipChoices } from './types';
 
-	/*
-	 * The relationships card's add form (docs/dev/02 §2.4). What is being entered — the other ends,
-	 * the picked entry — is bound to the card, which outlives this form being opened and closed.
-	 *
-	 * The person field takes several people (docs/dev/02 §2.4, *Several people in one go*): the
-	 * type, status and description are shared, the since day is worked out per pair, and the type
-	 * decides how many people the field takes. One person picked saves exactly as it always has
-	 * (`relationship.add`, then *Also true?* for the pair); several save as one batch
-	 * (`relationship.addMany`), all or nothing, with one *Undo* — and then *Also true?* for the
-	 * whole batch at once (ADR-118). With one parent picked for "Child of", the likely second
-	 * parent is offered under the field (rule L3, §2.4.1): one tap makes them a chip, nothing is
-	 * preselected.
-	 */
+	// The relationships card's add form (docs/dev/02 §2.4): one person saves as `relationship.add`, several as one all-or-nothing `relationship.addMany` with one *Undo* and *Also true?* for the batch (ADR-118); one parent for "Child of" offers the likely second (rule L3, docs/dev/02 §2.4.1), nothing preselected.
 	let {
 		data,
 		form,
@@ -113,10 +101,7 @@
 	let createdIds = $state<string[]>([]);
 	/** *Lives at …* (docs/dev/02 §2.4): ticked, so a new child moves in unless told otherwise. */
 	let livesAtTaken = $state(true);
-	/**
-	 * The move-in the last submit asked for, made once its links are saved. Kept offline, it is
-	 * dropped: a share waits for a connection like *Also lives here …*, which is still there.
-	 */
+	/** The move-in the last submit asked for, made once its links are saved; kept offline, it is dropped and *Also lives here …* stays. */
 	let movingIn: { address: string; ids: string[] } | null = null;
 
 	/** Moves the new people in, answering whether that failed. */
@@ -159,8 +144,7 @@
 							relationshipIdsOf(result)
 						);
 						closeRelate();
-						// Back on the card naming every new pair, so *Also true?* is worked out for the
-						// whole batch at once rather than for whichever link came last.
+						// Back on the card naming every new pair, so *Also true?* covers the whole batch, not the last link.
 						await goto(
 							proposeHref(
 								c.id,
@@ -172,9 +156,7 @@
 						removals.notify(t('components.saved'));
 						closeRelate();
 						if (command.type === 'relationship.add') {
-							// Back on the card naming the new pair, so what it implies is offered (§2.4.1).
-							// reset: false — the closed form hands focus back to its button (Section), and a
-							// navigation's own focus reset would drop it on the page again.
+							// Back on the card naming the new pair, so what it implies is offered (docs/dev/02 §2.4.1); `reset: false` keeps the closed form's focus hand-back.
 							await goto(proposeHref(c.id, [command.payload.targetId]), { reset: false });
 						}
 					}
@@ -214,11 +196,7 @@
 		kind: ParentKind | typeof ANY_PARENT_KIND = ANY_PARENT_KIND
 	) =>
 		exclusionForEveryone(picked, (targetId) => exclusionOf(option, targetId, null, former, kind));
-	/*
-	 * The entry the form would post: the one that was picked, or — since the select is read
-	 * rather than bound — the first one that *can* be posted as the form stands, which is where
-	 * an untouched control is put.
-	 */
+	// The entry the form would post: the picked one, or the first that can be posted, where an untouched select stands.
 	const chosen = $derived(
 		relationshipChoices.find((option) => option.value === relationshipChoice) ??
 			firstPickable(relationshipChoices, (option) => forEveryone(option, parentKind)) ??
@@ -281,11 +259,7 @@
 				})
 			: null
 	);
-	/*
-	 * The likely second parent (rule L3), offered under the field while one parent is picked
-	 * for "Child of". Someone the field could take: visible here, and not ruled out by the same
-	 * exclusion rules that grey out an entry.
-	 */
+	// The likely second parent (rule L3) while one parent is picked for "Child of": visible here and not ruled out by the greying rules.
 	const coParent = $derived.by(() => {
 		const offer = secondParentOffer({
 			choice: chosen,
@@ -318,8 +292,7 @@
 	const hintsId = $props.id();
 	const hasHints = $derived(capHint !== null || overCapLine !== null || refusals.length > 0);
 
-	// Someone named in the picker for the first time is known by this link until they have more
-	// (docs/dev/02 §2.2.3): on Hans's page, "Parent of" makes them "Child of Hans Meyer".
+	// Someone first named in the picker is known by this link until they have more (docs/dev/02 §2.2.3).
 	const suggestedTargetDescription = $derived(
 		chosen ? towardsSubject(t, chosen.type, chosen.side, c.displayName) : ''
 	);
@@ -342,8 +315,7 @@
 </script>
 
 {#if otherContacts.length > 0}
-	<!-- Top-aligned, with a blank label over the button: the hints under the person field
-		 must not drag the other fields down to their baseline (the concept's desktop fix). -->
+	<!-- Top-aligned, with a blank label over the button, so the person field's hints do not drag the other fields down. -->
 	<form
 		method="POST"
 		action={several ? '?/addRelationships' : '?/addRelationship'}
@@ -445,8 +417,7 @@
 		</div>
 		<label class="flex flex-col gap-1 text-sm">
 			<span class="text-fg-muted">{t('contact.relationships.status')}</span>
-			<!-- A link being entered is one that holds, so `current` is preselected and
-			     "not said" is not on offer (docs/dev/02 §2.4). Shared by every pair. -->
+			<!-- A link being entered holds, so `current` is preselected and "not said" is not offered (docs/dev/02 §2.4). -->
 			<select name="status" class={INPUT} bind:value={status}>
 				{#each RELATIONSHIP_STATUSES as option (option)}
 					<option value={option}>

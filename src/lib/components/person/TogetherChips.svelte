@@ -2,12 +2,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { StripView } from '#lib/immich/together.js';
 
-	/*
-	 * Photos together (docs/dev/02 §2.24.8): which of the person's Immich lists the Immich tab shows —
-	 * their own, *You and Julia*, or the pair a relationship row's *Together* asked for. A second
-	 * row under the tabs rather than more tabs: whose photos is a question about Immich alone, and
-	 * five segments do not fit a phone's card.
-	 */
+	// Which Immich list the Immich tab shows (docs/dev/02 §2.24.8); a row under the tabs, as five segments do not fit a phone.
 	interface Props {
 		views: readonly StripView[];
 		shown: StripView;

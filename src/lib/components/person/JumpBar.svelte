@@ -18,23 +18,7 @@
 	import type { MessageKey } from '#lib/i18n/translate.js';
 	import type { PersonPageData } from './types';
 
-	/*
-	 * The person page's jump bar (docs/dev/05 §5.5): People, Photos, Story, Notes, Gifts, each with its
-	 * card's count, the one being read marked. It shows only once it sticks — when the identity
-	 * card has scrolled by — and fades in there; at rest it sits in a zero-height slot, so nothing
-	 * stands between the identity card and the People card. `barVisible` and `currentSection`
-	 * decide; this only measures where the cards stand.
-	 *
-	 * It sticks to the top of the shell's scroller, which starts under the top bar wherever that
-	 * bar is, so a phone's sliding bar (docs/dev/05 §5.4) takes it along by itself. The scroller is
-	 * told the bar's height as its scroll padding: a jump, an anchor in a link, or the cursor
-	 * moving down the page stops below the bar rather than behind it. That padding is the strip
-	 * the stuck bar itself sits in, so the browser counts the bar's own links as out of sight
-	 * there: the cursor arriving on one would scroll the page back to where the bar rests, and
-	 * the bar would hide under it. Each link's scroll margin moves its box down by the bar's
-	 * height, out of that strip, so the browser finds it already in view. While it is hidden it
-	 * is inert: out of the tab order and the accessibility tree, as it is out of sight.
-	 */
+	// The person page's jump bar (docs/dev/05 §5.5), shown only once stuck; the scroller's padding is the bar's height and each link's scroll margin moves it out of that strip, so focusing a link never scrolls the bar away; inert while hidden.
 	let { data }: { data: PersonPageData } = $props();
 
 	const t = useI18n().t;
@@ -73,12 +57,7 @@
 	const marked = $derived(markedSection(current, tapped));
 	const visible = $derived(barVisible({ cardBottom, barHeight }));
 
-	/*
-	 * A plain click glides to the card the way an opened form does (docs/dev/05 §5.11) instead of
-	 * the anchor's jump. The link stays a link: without JavaScript, in a new tab or copied, it is
-	 * the anchor it always was. The card takes the cursor, and the address names it, without a
-	 * second scroll.
-	 */
+	// A plain click glides to the card (docs/dev/05 §5.11); the link stays an anchor for no-script, new tabs and copies.
 	function jump(event: MouseEvent, section: JumpSection) {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
 			return;
@@ -154,15 +133,7 @@
 	});
 </script>
 
-<!--
-	A zero-height sticky slot: it takes no room in the page's flow (its negative top margin hands
-	back the page's gap) and sticks at the bar's own height, so it sticks — and the bar shows —
-	exactly when the identity card's bottom passes under the bar's foot. Until then the hidden bar
-	hangs over the card's last line, inert and letting every tap through. It hangs above the slot,
-	full bleed across the page's own padding, so content scrolling under
-	it never shows at its sides; the negative margin stays inside the page, so nothing reaches
-	past the screen's edge.
--->
+<!-- Zero-height sticky slot (its negative margin returns the page's gap): it sticks, and the bar shows, exactly when the identity card passes under the bar; hidden, it lets taps through. -->
 <div class="sticky z-10 -mt-5 h-0" style:top="{barHeight}px">
 	<nav
 		bind:this={bar}

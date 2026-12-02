@@ -21,12 +21,7 @@
 	import TodoRow from './TodoRow.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * The To-dos card (docs/dev/02 §2.26): what is still owed this person, those with a day first.
-	 * The page sets it right under the identity card while something is open and at its end, as
-	 * one line, while nothing is (docs/dev/05 §5.5) — so a to-do is the first thing read about
-	 * somebody exactly as long as there is one.
-	 */
+	// The To-dos card (docs/dev/02 §2.26), dated first; under the identity card while one is open, else one line at the end (docs/dev/05 §5.5).
 	type Todo = PersonPageData['todos'][number];
 	interface Props {
 		data: PersonPageData;
@@ -59,17 +54,13 @@
 	const line = $derived(cardShape('todos', shown.length > 0 || kept.length > 0) === 'line');
 
 	let open = $state(false);
-	// The palette's *To-do for …* lands here with the form open (docs/dev/05 §5.4). On a navigation,
-	// not on every load: a save reloads the page, and must not open it again.
+	// The palette's *To-do for …* opens the form (docs/dev/05 §5.4) on a navigation only, so a save's reload does not reopen it.
 	afterNavigate(({ to }) => {
 		if (to && asksForNewTodo(to.url)) open = true;
 	});
 
 	const closeAdding = () => (open = false);
-	/**
-	 * The first to-do moves the card from the page's end to under the identity card; the reader
-	 * is taken along, so what they just saved is in view.
-	 */
+	/** The first to-do moves the card up; the reader is taken along. */
 	async function followTheCard() {
 		closeAdding();
 		await tick();
@@ -81,7 +72,7 @@
 		return value.length > 0 ? value : null;
 	};
 
-	// Noting a to-do saves through the outbox, keeping it when Stella cannot take it (§2.18).
+	// Noting a to-do saves through the outbox, keeping it when Stella cannot take it (docs/dev/02 §2.18).
 	const keepTodo = $derived(
 		keepable(
 			{

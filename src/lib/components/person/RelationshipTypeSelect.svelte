@@ -6,16 +6,7 @@
 	import { INPUT } from '../ui/inputs';
 	import type { RelationshipChoices } from './types';
 
-	/*
-	 * The add form's type field: both directions of an asymmetric type, so "is a child of" needs
-	 * no detour via the other profile (docs/dev/02 §2.4), with the entries the records rule out for
-	 * everyone picked grouped under why, greyed out.
-	 *
-	 * Read, not bound: binding would hand the select a value of its own before anybody has
-	 * chosen, and an unmatched one deselects every option — the form would then post no type at
-	 * all. `selected` still has to follow the choice, because picking another person regroups the
-	 * entries and a rebuilt option loses the selection the DOM was holding.
-	 */
+	// Both directions of an asymmetric type (docs/dev/02 §2.4), ruled-out entries greyed under why; read, not bound, as a bound unmatched value posts no type, and `selected` survives regrouping.
 
 	interface Props {
 		choices: RelationshipChoices;

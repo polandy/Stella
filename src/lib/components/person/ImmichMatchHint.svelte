@@ -7,16 +7,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { MatchHintFace } from './immich-match-hint.svelte';
 
-	/*
-	 * The Photos card's suggestion (docs/dev/02 §2.24.7): one quiet row, the Immich face beside a
-	 * question — *Is this Lena? Immich has “Lena Brunner” with 1,764 photos.* — and the three
-	 * answers. It arrives after the page and stands at the card's foot, so nothing above it moves.
-	 *
-	 * *Link* posts the card menu's own `linkImmich` and then reloads the page's data in place: the
-	 * person is linked, the row goes, and the card loads their Immich photos. A refusal is said on
-	 * the card's Immich line, as for a pick in the picker. *Choose another* opens that picker;
-	 * *Ignore* is handed to the card, which holds it for the undo window.
-	 */
+	// The Photos card's suggestion (docs/dev/02 §2.24.7) at the card's foot: *Link* posts `linkImmich` and reloads in place, a refusal shows on the Immich line; *Ignore* is held by the card for the undo window.
 	interface Props {
 		face: MatchHintFace;
 		/** What the question asks by: *Is this Lena?* */

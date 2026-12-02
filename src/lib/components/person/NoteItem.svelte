@@ -19,7 +19,6 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonPageData } from './types';
 
-	// One note on the person page (docs/dev/02 §2.5): the text, and its editor in place.
 	let {
 		note,
 		contactId,
@@ -33,9 +32,7 @@
 		/** Whom the note can @-mention: everyone visible but this person. */
 		candidates: PersonPageData['people'];
 		editing: boolean;
-		/** The editor was asked for. */
 		onEdit: () => void;
-		/** The editor is finished, saved or not. */
 		onDone: () => void;
 	} = $props();
 
@@ -45,8 +42,7 @@
 	const veil = useVeil();
 	const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-	// A private note's title and text stay blurred until asked for (docs/dev/02 §2.10.1); while
-	// they are, the title moves under the veil with the text instead of sitting in the line.
+	// A private note's title and text stay blurred until asked for (docs/dev/02 §2.10.1), the title under the veil with the text.
 	const isPrivate = $derived(note.visibility === 'private');
 	const veilId = $derived(`note:${note.id}`);
 	const shownTitle = $derived(isPrivate && veil.isVeiled(veilId) ? null : note.title);
@@ -60,10 +56,7 @@
 	let unclear = $state(false);
 	let error = $state<string | null>(null);
 
-	// The absolute date behind the relative one, tapped open like a tooltip (docs/dev/05 §5.5).
-	// Opens above the date, over the gap between notes, rather than below where it would sit
-	// on top of the note's own text; only the rare note right at the top of the screen opens
-	// downward instead, when there truly is no room above it.
+	// The absolute date behind the relative one, opened above the date so it does not cover the note (docs/dev/05 §5.5).
 	let dateOpen = $state(false);
 	let dateBtn = $state<HTMLButtonElement>();
 	let bubble = $state<HTMLSpanElement>();
@@ -177,8 +170,7 @@
 				{createdLabel(i18n, note.createdAt, Date.now(), timeZone)}
 			</button>
 			{#if dateOpen}
-				<!-- border-fg-subtle, not border-border: on bg-sunken, border nearly vanishes in
-				     dark theme (same fix as LinkedNames' underline). -->
+				<!-- border-fg-subtle: on bg-sunken, border nearly vanishes in the dark theme. -->
 				<span
 					bind:this={bubble}
 					role="status"

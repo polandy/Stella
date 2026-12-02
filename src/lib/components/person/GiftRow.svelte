@@ -26,14 +26,7 @@
 	import GiftWhenAsk from './GiftWhenAsk.svelte';
 	import type { GiverChoices, GroupLink, PersonPageData } from './types';
 
-	/*
-	 * One gift on the Gifts card (docs/dev/02 §2.25): what it is, its note, when and why it was given,
-	 * who noted it — and what can be done with it. An idea offers *Besorgt…*, or *Erledigt* when
-	 * someone outside the household gives it (§2.25.9), and *Mark as given*, which asks only for the
-	 * day and the occasion; a bought one *Mark as given* and its undo; either one *Vergeben…* to
-	 * whoever gives it (§2.25.12). Every gift can be rewritten in place and removed with the undo
-	 * every removal has (docs/dev/02 §2.23).
-	 */
+	// One gift on the Gifts card (docs/dev/02 §2.25); every gift can be rewritten in place and removed with an undo (docs/dev/02 §2.23).
 	interface Props {
 		gift: PersonPageData['gifts'][number];
 		/** Every gift on the person, for the *already given* hint while it is rewritten. */
@@ -87,8 +80,7 @@
 	const listOf = (names: string[]) =>
 		new Intl.ListFormat(i18n.intlLocale, { type: 'conjunction' }).format(names);
 
-	// A refused save leaves its form open (`savedEnhance` closes only on success), so the
-	// reason stands in the form it is about.
+	// A refused save leaves its form open (`savedEnhance` closes only on success), so the reason stands there.
 	let mode = $state<'view' | 'edit' | 'give' | 'assign' | 'buy'>('view');
 	let row = $state<HTMLElement>();
 	// Held by its toast, or on its way after *Bought* / *Not bought yet*.

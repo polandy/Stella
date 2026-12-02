@@ -3,11 +3,6 @@ import { GiftAddSchema } from '#lib/commands/gift-todo-payloads.js';
 import * as v from 'valibot';
 import { giftAddCommand } from './gift-add-command';
 
-/*
- * The Gifts card's add form as the command the outbox keeps (docs/dev/02 §2.18): what the
- * three-way visibility posts (§2.25.10), and that a form which is not a gift yet is none.
- */
-
 const formOf = (fields: Record<string, string>) => {
 	const data = new FormData();
 	for (const [key, value] of Object.entries(fields)) data.set(key, value);

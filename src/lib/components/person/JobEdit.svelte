@@ -11,14 +11,7 @@
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import type { Snippet } from 'svelte';
 
-	/*
-	 * A person's job, edited where it is read (docs/dev/02 §2.2): the profile card's *Job* row and the
-	 * line under the name in the header both open this one editor — job title and company
-	 * together, because they are usually entered together. Enter saves both, Escape puts the
-	 * trigger back and hands it focus, an emptied field takes that part off the record. Like
-	 * `InlineEdit`, the drafts are this control's own state, seeded on each open, so cancelling
-	 * needs no undo and a page update cannot overwrite what is being typed.
-	 */
+	// A person's job title and company in one editor (docs/dev/02 §2.2); Escape hands focus back, an emptied field removes that part; drafts are local, seeded on open.
 	interface Props {
 		jobTitle: string | null;
 		company: string | null;

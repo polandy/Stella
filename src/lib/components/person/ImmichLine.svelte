@@ -4,12 +4,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { PersonPageData } from './types';
 
-	/*
-	 * The line under a linked person's gallery (docs/dev/02 §2.24.3): how many
-	 * photos Immich has of them and, for every member, the way there. It fills in after the
-	 * page — the answer is a promise — so a slow Immich never holds the page up, and a failure
-	 * is one quiet line rather than an error page. A person deleted in Immich offers the unlink.
-	 */
+	// The line under a linked person's gallery (docs/dev/02 §2.24.3): fills in after the page, a failure is one quiet line; a person deleted in Immich offers the unlink.
 	interface Props {
 		/** What Immich says about the linked person, or null when the person is not linked. */
 		person: PersonPageData['immichPerson'];

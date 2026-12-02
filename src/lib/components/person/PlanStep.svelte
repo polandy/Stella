@@ -10,12 +10,7 @@
 	import { submitAction } from '#lib/undo/submit-action.js';
 	import type { SubmitFunction } from '$app/forms';
 
-	/*
-	 * Booking an outing idea, or ticking it done (docs/dev/02 §2.27): saved at once through the
-	 * outbox, so it works on a phone out of reach too. The toast offers *Undo*, which posts the
-	 * opposite step; one still on the device is dropped there instead. A done one may offer
-	 * *Write a moment* beside it, once Stella has it.
-	 */
+	// Booking or ticking an idea (docs/dev/02 §2.27) through the outbox; *Undo* posts the opposite step, or drops one still on the device; done may offer *Write a moment*.
 	interface Props {
 		plan: { id: string; title: string };
 		contactId: string;

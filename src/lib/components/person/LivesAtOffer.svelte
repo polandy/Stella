@@ -3,13 +3,9 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * *Lives at …* (docs/dev/02 §2.4): the address offered to new children or a partner created in
-	 * the add form, ticked, with everyone they would live with.
-	 */
+	// *Lives at …* (docs/dev/02 §2.4): the address offered, ticked, to new children or a partner created in the add form.
 
 	interface Props {
-		/** The address as one line. */
 		line: string;
 		/** This person first, then the rest of the home. */
 		housemates: readonly { id: string; displayName: string }[];

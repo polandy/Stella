@@ -8,12 +8,7 @@
 	import { thumbnailUrl } from '#lib/media/urls.js';
 	import type { CardEntry } from './types';
 
-	/*
-	 * The Photos card's grid (docs/dev/design/screens/person.md): square tiles, three to a row on a
-	 * phone and seven from `sm`, never a strip that scrolls sideways. As a *glance* it is one row
-	 * on a wide card and two on a phone, its last tile *All 1,769 photos* once there are more;
-	 * otherwise it holds the whole list and grows downward.
-	 */
+	// Square tiles, three to a row on a phone and seven from `sm`, never a sideways strip; a *glance* is one row (two on a phone), ending on *All … photos*.
 	interface Props {
 		entries: readonly CardEntry[];
 		/** Which list this is, for whoever reads the page: `all`, `stella` or `immich`. */
@@ -22,10 +17,7 @@
 		name: string;
 		/** As a glance, with how many photos there are in all; omitted for the whole list. */
 		glance?: { total: number; onall: () => void } | null;
-		/**
-		 * Tiles held empty while the list is on its way, at each width, so the card does not jump
-		 * when it lands; none once it is there.
-		 */
+		/** Empty tiles held while the list loads, per width, so the card does not jump; none once it is there. */
 		placeholders?: { wide: number; narrow: number } | null;
 		/** Whether a tile says where it lives — only where both sources are mixed. */
 		badges?: boolean;
