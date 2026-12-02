@@ -43,8 +43,7 @@ export const circle = sqliteTable(
 	},
 	(t) => [
 		index('circle_household_idx').on(t.householdId),
-		// Self-reference for optional nesting (School › Class), declared at table level to
-		// avoid the circular-type issue of an inline self `.references()`.
+		// Declared at table level to avoid the circular type of an inline self `.references()`.
 		foreignKey({
 			columns: [t.parentCircleId],
 			foreignColumns: [t.id],

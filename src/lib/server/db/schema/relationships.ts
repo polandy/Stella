@@ -42,8 +42,7 @@ export const relationship = sqliteTable(
 		untilDate: text('until_date'),
 		// Set on a `parent_child` row only, never null there; a trigger holds it (docs/dev/03).
 		parentKind: text('parent_kind').$type<ParentKind>(),
-		// A link that is on record holds until someone ends it, so there is no unset status:
-		// a row that says nothing says `current` (docs/dev/03 §relationship).
+		// A link on record holds until ended, so a row that says nothing says `current` (docs/dev/03 §relationship).
 		status: text('status').notNull().default(CURRENT_RELATIONSHIP_STATUS),
 		createdBy: text('created_by')
 			.notNull()

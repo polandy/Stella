@@ -18,18 +18,7 @@ import { writeEntryTags } from './entry-tags';
 import type * as schema from './schema';
 import { activityLog } from './schema';
 
-/*
- * Drizzle adapter for the RestoreRepository port (docs/dev/02 §2.15). The counterpart of
- * `archive-repository.ts`, and like it the one write in Stella that does not go through a
- * use-case per record: an import is the household putting its own data back, private rows
- * included (docs/dev/04 §4.9). The authorisation is the admin check at the edge, the scoping is
- * the household id the plan was built with.
- *
- * Rows arrive as columns and values, the way they were read out. Nothing here comes from the
- * uploaded file: the table names are held against the export's own list, the column names
- * against what the database says the table has, and every value is bound. A name the schema
- * does not have fails the import rather than reaching SQLite.
- */
+// Drizzle adapter for the RestoreRepository port (docs/dev/02 §2.15), no use-case per record, private rows included (docs/dev/04 §4.9): authorised by the edge's admin check, scoped by the plan's household; table and column names are checked, every value bound, and an unknown name fails the import.
 
 /** The tables a plan may write — the same list the export reads, and nothing else. */
 const RESTORABLE_TABLES = new Set(EXPORTED_TABLES.map((t) => t.table));
@@ -37,7 +26,6 @@ const RESTORABLE_TABLES = new Set(EXPORTED_TABLES.map((t) => t.table));
 /** SQLite takes a limited number of bound values per statement; ids are checked in batches. */
 const ID_BATCH = 400;
 
-/** A table this adapter refuses to write. */
 class UnknownTableError extends Error {
 	constructor(table: string) {
 		super(`"${table}" is not a table an archive may write.`);
@@ -45,7 +33,6 @@ class UnknownTableError extends Error {
 	}
 }
 
-/** A column this adapter refuses to write. */
 class UnknownColumnError extends Error {
 	constructor(table: string, column: string) {
 		super(`"${table}" has no column "${column}".`);
@@ -61,12 +48,7 @@ interface SelfLink {
 	parentColumn: string;
 }
 
-/**
- * The rows of a table that points at itself, ordered so a row comes after every row of the
- * batch it points at. A row pointing outside the batch has nothing to wait for — the database
- * decides on it. Rows that only point at each other (a cycle) are kept, last and in their own
- * order: their parents are never written, so the check before the insert skips them.
- */
+/** A self-linked table's rows, each after the batch rows it points at; a row pointing outside waits for nothing, and a cycle is kept last in order, skipped by the insert check. */
 function parentsFirst(rows: Row[], selfLinks: SelfLink[]): Row[] {
 	if (selfLinks.length === 0) return rows;
 
@@ -119,10 +101,7 @@ export function createDrizzleRestoreRepository(
 			}[]
 		).map((fk) => ({ column: fk.from, parent: fk.table, parentColumn: fk.to ?? 'id' }));
 
-	/**
-	 * Ids this server already holds for a *different* household. Restoring those would leave
-	 * the archive's records hanging off another household's rows, so the import stops instead.
-	 */
+	/** Ids this server holds for a *different* household; restoring those would hang the archive off another household, so the import stops. */
 	const foreignIds = (table: string, ids: string[], householdId: string): string[] => {
 		const found: string[] = [];
 		for (let at = 0; at < ids.length; at += ID_BATCH) {
@@ -179,8 +158,7 @@ export function createDrizzleRestoreRepository(
 						if (!known.has(column)) throw new UnknownColumnError(table, column);
 					}
 
-					// A table keyed by the household itself (a declined Immich face, an answered
-					// card) has no id to clash: its rows are written into this household by key.
+					// A table keyed by the household (a declined face, an answered card) has no id to clash: written into this household by key.
 					if (known.has('household_id') && known.has('id')) {
 						const clash = foreignIds(
 							table,
@@ -190,22 +168,7 @@ export function createDrizzleRestoreRepository(
 						if (clash.length > 0) throw new ForeignHouseholdError(table, clash[0]);
 					}
 
-					/*
-					 * A row is only written once everything it points at is really there. The plan
-					 * already drops references the *archive* cannot meet; this catches the ones the
-					 * *database* cannot, and there is one that happens in practice: a journal entry
-					 * whose (person, author, day, visibility) slot is taken by an entry this
-					 * household has written since. That entry is skipped, and its mentions and
-					 * photos have to be skipped with it rather than fail the whole restore.
-					 *
-					 * One statement per foreign key per row — thousands of indexed lookups inside
-					 * one in-process transaction, which is cheaper than the alternative of hand-
-					 * maintaining a dependency map that would drift from the schema.
-					 *
-					 * The check runs row by row, just before each insert, so a table that points at
-					 * itself (a circle nested in another) sees the parents written earlier in the
-					 * same batch; `parentsFirst` puts them earlier whatever order the archive has.
-					 */
+					// A row goes in only once everything it points at is there, checked just before each insert so a taken journal slot skips its mentions and photos and a nested circle sees parents written earlier.
 					const links = linksOf(table).filter((link) => columns.includes(link.column));
 					const exists = new Map(
 						links.map((link) => [
@@ -223,8 +186,7 @@ export function createDrizzleRestoreRepository(
 						});
 
 					const before = countOf(table);
-					// "Or ignore": a row that is already here — by its id, or by a uniqueness rule
-					// such as a tag's name or a journal day slot — is left exactly as it is.
+					// "Or ignore": a row already here by id or a uniqueness rule (a tag's name, a journal day slot) is left as it is.
 					const insert = sqlite.query(
 						`INSERT OR IGNORE INTO "${table}" (${columns.map((c) => `"${c}"`).join(',')}) VALUES (${columns.map(() => '?').join(',')})`
 					);
@@ -238,14 +200,11 @@ export function createDrizzleRestoreRepository(
 						insert.run(...(columns.map((column) => row[column]) as SQLQueryBindings[]));
 					}
 					const added = countOf(table) - before;
-					// Told apart, because the report reads `skipped` as "already here" and a row
-					// with nothing to hang on is lost, not present (SV-09).
+					// Told apart: the report reads `skipped` as "already here", and a row with nothing to hang on is lost, not present (SV-09).
 					counts[table] = { added, skipped: rows.length - added - withoutParent, withoutParent };
 				}
 
-				// An entry's tags are its text's (docs/dev/02 §2.20.2), so the archive carries no tag
-				// rows: each entry is read again here, from the text it has now — one already here by
-				// its id keeps its own, and one skipped for a taken day slot is not there at all.
+				// An entry's tags are its text's (docs/dev/02 §2.20.2), so each is read again: one here by id keeps its own, one skipped for a taken slot is not there.
 				const entries = plan.tables.find((t) => t.table === 'journal_entry')?.rows ?? [];
 				const bodyOf = sqlite.query('SELECT body FROM journal_entry WHERE id = ?');
 				for (const entry of entries) {

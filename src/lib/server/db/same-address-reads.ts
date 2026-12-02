@@ -6,13 +6,7 @@ import type { SameAddressSource } from '../domain/homes/same-address';
 import type * as schema from './schema';
 import { contact, contactField, home, homeMember } from './schema';
 
-/*
- * Drizzle adapter for what *Data quality → Same address* reads (docs/dev/02 §2.17): everyone the
- * viewer may browse, their own address lines, and the homes they live in. Scoped through the
- * central `contactBrowsableBy` — archived people are out, as on every list to act on — so a
- * private person the viewer does not own is never read, and a home's members are only ever
- * the ones the viewer may see.
- */
+// Drizzle adapter for *Same address* (docs/dev/02 §2.17), scoped by `contactBrowsableBy`: archived people out, another's private person never read, a home naming only visible members.
 
 export function createDrizzleSameAddressSource(
 	db: BunSQLiteDatabase<typeof schema>

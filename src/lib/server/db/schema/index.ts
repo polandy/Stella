@@ -1,7 +1,4 @@
-/*
- * The Drizzle schema, one file per bounded context (docs/dev/03 §3.0); drizzle.config.ts reads
- * this barrel, and every `from './schema'` import resolves here.
- */
+// drizzle.config.ts reads this barrel, and every `from './schema'` import resolves here.
 
 export * from './household';
 export * from './people';
