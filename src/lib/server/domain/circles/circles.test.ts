@@ -25,11 +25,6 @@ import {
 } from './circles';
 import { groupMembersByRole, suggestRoles } from './role-groups';
 
-/*
- * Circle validation + use-cases (docs/dev/02 §2.4.2). Pure/fake-driven: colour/kind normalisation,
- * find-or-create-then-join, and idempotent membership.
- */
-
 describe('resolveCircleKind / resolveCircleColor', () => {
 	it('defaults blanks and validates known values', () => {
 		expect(resolveCircleKind(undefined)).toBe('other');
@@ -48,10 +43,7 @@ const clock = fixedClock(NOW);
 const creator = { userId: 'u1', householdId: 'h1', defaultVisibility: 'shared' as const };
 const viewer = { id: 'u1', householdId: 'h1' };
 
-/**
- * The repository's writes, recorded: what was written is what these tests assert. Whoever is in
- * the circle is the membership read model's, from `inMemoryCircleMemberships`.
- */
+/** Records the repository's writes; who is in the circle comes from `inMemoryCircleMemberships`. */
 function fakeRepo(existing: Circle | null = null) {
 	const inserted: NewCircle[] = [];
 	const memberships: NewMembership[] = [];

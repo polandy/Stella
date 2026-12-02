@@ -1,11 +1,7 @@
 import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 
-/*
- * What a circle says about itself — name, kind, colour, description, period — read and checked
- * once for both creating and editing it (docs/dev/02 §2.4.2), so the two forms never disagree on
- * what a valid circle is.
- */
+// Read and checked once for create and edit, so the two forms never disagree on a valid circle (docs/dev/02 §2.4.2).
 
 export const CIRCLE_KINDS = [
 	'friends',
@@ -99,11 +95,7 @@ const orNull = (value?: string | null): string | null => {
 	return trimmed.length > 0 ? trimmed : null;
 };
 
-/**
- * Whether `end` lies before `start`. Both are ISO dates, but an imported one may stop at the
- * month or the year (docs/dev/03 `circle`), so they are compared at the coarser of the two
- * precisions: `2025` does not end before `2025-08-18`.
- */
+/** Whether `end` lies before `start`, compared at the coarser precision: `2025` does not end before `2025-08-18`. */
 export function endsBeforeItStarts(start: string, end: string): boolean {
 	const precision = Math.min(start.length, end.length);
 	return end.slice(0, precision) < start.slice(0, precision);

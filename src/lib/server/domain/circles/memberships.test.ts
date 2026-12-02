@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { inMemoryCircleMemberships, membership } from '../testing';
 import { listCirclesForContact, listMembers, listRoleSuggestionsByCircleName } from './memberships';
 
-/*
- * Who is in which circle, as the circle page and a person's page list it (docs/dev/02 §2.4.2) —
- * over the in-memory membership read model.
- */
-
 const viewer = { id: 'u1', householdId: 'h1' };
 
 describe('listMembers / listCirclesForContact', () => {

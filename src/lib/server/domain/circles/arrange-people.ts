@@ -8,25 +8,7 @@ import type { IdGenerator } from '../../id';
 import type { NewMembership } from './circles';
 import type { CircleTreeReads } from './tree';
 
-/*
- * Arranging people between a circle and its sub-circles (docs/dev/02 §2.4.2, ADR-127): one batch of
- * persons × source circle → one target circle, moved or copied, in one transaction.
- *
- * - *Move* gives the person a membership in the target and **deletes** the one at the source (no
- *   end date). *Copy* leaves the source alone.
- * - A copy's new membership carries the role only: period and note stay empty. A move's carries
- *   the role, the period and the note, since the same stay continues in the new circle. A person
- *   picked in several source circles of one move takes everything from the first pick.
- * - A person already in the target gets no second membership; a move still takes them out of
- *   the source.
- * - Memberships stay direct (no inheritance): a sub-circle's people are not the parent's.
- *
- * Only the circle the screen is opened on and the sub-circles below it (at any depth) take part,
- * and only those the viewer sees; anything else is refused, never skipped. Every change returns
- * what it did exactly (`ArrangementChange`), and `undoArrangement` puts that back — rows deleted
- * come back with role, period and note, rows added are taken away again — re-checked like the
- * change was, since the client carries the receipt.
- */
+// Move deletes the source membership, copy keeps it; only the opened circle and its visible sub-circles take part, anything else is refused (docs/dev/02 §2.4.2, ADR-127).
 
 /** A person in one circle, as the arrange screen lists them. */
 export interface ArrangeMember {
@@ -82,7 +64,6 @@ export interface ArrangeAdd extends NewMembership {
 
 /** One planned write batch, decided by the use-case and executed whole by the adapter. */
 export interface ArrangementPlan {
-	/** One new membership per person to give the target. */
 	adds: ArrangeAdd[];
 	/** Memberships to delete (move only). */
 	removals: { circleId: string; contactId: string }[];
@@ -111,15 +92,9 @@ export interface RevertPlan extends ArrangementChange {
 
 /** The arrangement's writes: each one transaction (docs/dev/08 §8.3). */
 export interface CircleArrangementRepository {
-	/**
-	 * Delete the `removals` and insert those of the `adds` whose contact is not in that circle yet,
-	 * in **one** transaction, answering what was really deleted and inserted.
-	 */
+	/** Deletes `removals` and inserts the `adds` not yet in that circle in one transaction, answering what really changed. */
 	arrange(plan: ArrangementPlan): Promise<ArrangementOutcome>;
-	/**
-	 * Take an arrangement back in **one** transaction: delete each added membership that still
-	 * is as it was made, re-insert each deleted one whose person is not back in that circle.
-	 */
+	/** Takes an arrangement back in one transaction: removes unedited adds, re-inserts deletions whose person is not back. */
 	revert(plan: RevertPlan): Promise<RevertOutcome>;
 }
 
@@ -231,10 +206,7 @@ async function readScope(
 	};
 }
 
-/**
- * The cards of the screen opened on `circleId`: the circle itself and each sub-circle below it,
- * with the people directly in each. Null when the viewer does not see the circle.
- */
+/** The screen's cards: the circle and each sub-circle below it, with the people directly in each; null when not visible. */
 export async function readArrangement(
 	deps: Pick<ArrangePeopleDeps, 'tree' | 'arrangement'>,
 	viewer: Viewer,
@@ -256,11 +228,7 @@ export async function readArrangement(
 	}));
 }
 
-/**
- * Decide the writes of one arrangement from the members as the viewer sees them. Pure: a pick
- * from the target itself is no change, a person in two source circles gets one new membership
- * (with the data of the first pick, in request order), and one already in the target gets none.
- */
+/** Decides one arrangement's writes; a person in two source circles gets one membership, with the first pick's data. */
 export function planArrangement(
 	request: Pick<ArrangeRequest, 'mode' | 'targetId' | 'picks'>,
 	members: readonly ArrangeMember[],
@@ -315,10 +283,7 @@ export function planArrangement(
 	};
 }
 
-/**
- * Move or copy the picked people into the target, in one transaction. Every circle must be the
- * screen's own or below it, and visible to the viewer; one that is not refuses the whole batch.
- */
+/** Moves or copies the picks into the target in one transaction; a circle out of scope or unseen refuses the whole batch. */
 export async function arrangePeople(
 	deps: ArrangePeopleDeps,
 	viewer: Viewer,
@@ -353,11 +318,7 @@ export async function arrangePeople(
 	};
 }
 
-/**
- * Take an arrangement back. The receipt came from the client, so it is checked like a new
- * change: every circle in scope and visible, every person visible. Rows that changed since stay
- * as they are, and the outcome says how many.
- */
+/** Takes an arrangement back; the receipt came from the client, so it is checked like a new change. */
 export async function undoArrangement(
 	deps: Pick<ArrangePeopleDeps, 'tree' | 'arrangement' | 'circles'>,
 	viewer: Viewer,

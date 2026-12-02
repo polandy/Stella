@@ -10,19 +10,10 @@ import {
 	planCircleMove
 } from './nesting';
 
-/*
- * Where a circle sits (docs/dev/02 §2.4.2): moving it under another circle or taking it out to stand
- * for itself. Seeing the circle and its new parent is enough; the loop check walks the whole
- * household's nesting, hidden circles included, and never names one (ADR-125).
- */
-
 const NOW = 1_700_000_000_000;
 const viewer = { id: 'u1', householdId: 'h1' };
 
-/**
- * A household whose `visible` circles the viewer sees, nested as `parents` says — hidden ones
- * included, as the adapter reads them. `setParent` records each write and moves the nesting.
- */
+/** `visible` circles the viewer sees, nested as `parents` (hidden ones included); `setParent` records each write. */
 function household(visible: string[], parents: Record<string, string | null>) {
 	const writes: { circleId: string; parentId: string | null; at: number }[] = [];
 	const nesting = { ...parents };

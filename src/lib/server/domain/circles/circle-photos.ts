@@ -20,17 +20,7 @@ import { suggestRoles } from './role-groups';
 import type { CircleRepository } from './circles';
 import type { CircleMembershipReads } from './memberships';
 
-/*
- * The photos of a circle (docs/dev/02 §2.4.2). A circle photo is a
- * photo like a person's (docs/dev/02 §2.14) — processed in the browser, shared or private, captioned,
- * pinned — that belongs to one circle and to nobody's gallery, and may carry one of the
- * circle's roles.
- *
- * Who may do what differs from the person gallery on purpose (concept §4): the caption, the
- * role and the pin describe the household's view of the circle, so anyone who can see the
- * photo may change them; shared/private and removing stay with whoever added it. Reading is
- * scoped by the repository through the access layer (docs/dev/03 §3.7).
- */
+// Anyone who sees a photo may change caption, role and pin; visibility and removal stay with whoever added it (concept §4).
 
 /** A circle photo, resolved for the page. */
 export interface CirclePhoto {
@@ -96,12 +86,7 @@ export interface CirclePhotoRepository {
 	}): Promise<boolean>;
 	/** The photo of that circle, when the remover may remove it (`circlePhotoRemovableBy`); else null. */
 	findRemovable(remover: Remover, ref: PhotoRef): Promise<RemovableRecord | null>;
-	/**
-	 * Remove a photo of that circle the remover may — checked again here, at the moment of
-	 * removal — and return its files; null when it was not theirs to remove. Profile pictures cut
-	 * from it become their people's own photos first, and `audit` (if any) is written, in the same
-	 * transaction (concept §5.4) — as the cuts do when it is made private (`setOwnVisibility`).
-	 */
+	/** Removes a photo the remover may, checked again here, and returns its files; its cuts become their people's own first, with `audit`, in one transaction. */
 	deleteRemovable(
 		remover: Remover,
 		ref: PhotoRef,
@@ -161,11 +146,7 @@ export async function listCirclePhotos(
 	return deps.circlePhotos.listVisible(viewer, circleId);
 }
 
-/**
- * Check an upload before its photos follow (the `circleGallery.add` command): the circle must
- * be visible to the uploader and the role one the circle has. A role only photos still carry
- * counts too, so a phone that queued its photos before a re-role does not lose them.
- */
+/** Checks an upload before its photos follow; a role only photos still carry counts, so a phone's queued upload is not lost. */
 export async function prepareCirclePhotoUpload(
 	deps: Pick<CirclePhotoDeps, 'circles' | 'memberships' | 'circlePhotos'>,
 	viewer: Viewer,
@@ -184,11 +165,7 @@ export async function prepareCirclePhotoUpload(
 	return { circleId: input.circleId, role: match.role, visibility: input.visibility };
 }
 
-/**
- * The cap on a circle photo's full picture. It is kept up to 4096 px on its longest edge so
- * faces can be cut from it (concept §5.3) — a few megabytes as a JPEG, with room to spare for a
- * detailed one. Its view and thumbnail keep the gallery's caps.
- */
+/** The cap on a circle photo's full picture, kept up to 4096 px so faces can be cut from it (concept §5.3). */
 export const CIRCLE_IMAGE_MAX_BYTES = 20_000_000;
 
 /** A circle photo as the browser sends it: the gallery's renditions, and a view beside a large one. */
@@ -209,11 +186,7 @@ function validateCirclePhotoUpload(upload: CirclePhotoUpload): ImageMime {
 	return mime;
 }
 
-/**
- * Validate and store one circle photo. The caller has already checked the circle and the role
- * (`prepareCirclePhotoUpload`). Uses the gallery's processing, with a larger full picture and a
- * 1600 px view beside it (concept §5.3).
- */
+/** Validates and stores one circle photo; the caller has checked circle and role (`prepareCirclePhotoUpload`). */
 export async function addCirclePhoto(
 	deps: Pick<CirclePhotoDeps, 'circlePhotos' | 'media' | 'ids' | 'clock'>,
 	uploader: { userId: string; householdId: string },
@@ -274,10 +247,7 @@ export async function captionCirclePhoto(
 	return true;
 }
 
-/**
- * Give a photo one of the circle's roles, or none with a blank pick. The photo's own role stays
- * a choice after its members are gone (concept §4). Anyone who sees the photo may.
- */
+/** Gives a photo one of the circle's roles, or none; its own role stays a choice once its members are gone (concept §4). */
 export async function setCirclePhotoRole(
 	deps: Pick<CirclePhotoDeps, 'circlePhotos' | 'memberships'>,
 	viewer: Viewer,
@@ -292,10 +262,7 @@ export async function setCirclePhotoRole(
 	return true;
 }
 
-/**
- * Pin a photo as a favourite, or unpin it. A pin is the household's, as on a person's photos
- * (docs/dev/02 §2.14); pinning one that is already pinned keeps its first pin.
- */
+/** Pins or unpins a favourite; pinning one already pinned keeps its first pin (docs/dev/02 §2.14). */
 export async function pinCirclePhoto(
 	deps: Pick<CirclePhotoDeps, 'circlePhotos' | 'clock'>,
 	viewer: Viewer,
@@ -317,12 +284,7 @@ export async function setCirclePhotoVisibility(
 	return deps.circlePhotos.setOwnVisibility({ authorId: viewer.id, ...input });
 }
 
-/**
- * Remove a photo and its files: whoever added it, or an admin on a shared one. The row goes
- * first: if removing the bytes fails, the photo is already gone from every view, the harmless
- * direction of that failure. A removal by someone other than the author is told to the
- * household in the delete's own transaction.
- */
+/** Removes a photo and its files: whoever added it, or an admin on a shared one; the row goes first, so a failed file removal is the harmless direction. */
 export async function removeCirclePhoto(
 	deps: Pick<CirclePhotoDeps, 'circlePhotos' | 'media' | 'ids' | 'clock'>,
 	remover: Remover,
@@ -339,10 +301,7 @@ export async function removeCirclePhoto(
 	return true;
 }
 
-/**
- * Each visible circle's cover photo id (concept §3.1): the lead of its photos without a role.
- * A circle without one is left out. A parent circle never borrows a child's cover (§4).
- */
+/** Each visible circle's cover: the lead of its photos without a role; a parent never borrows a child's (concept §3.1, §4). */
 export async function listCircleCovers(
 	deps: Pick<CirclePhotoDeps, 'circlePhotos'>,
 	viewer: Viewer

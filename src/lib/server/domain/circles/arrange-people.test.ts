@@ -14,12 +14,6 @@ import {
 	type RevertPlan
 } from './arrange-people';
 
-/*
- * Arranging people between a circle and its sub-circles (docs/dev/02 §2.4.2, ADR-127): who may take
- * part, which writes a pick turns into, and what is refused. The writes' transaction and the
- * exact restore are the adapter's, specified against SQLite in `db/circle-arrangement.test.ts`.
- */
-
 const NOW = 1_700_000_000_000;
 const viewer = { id: 'u1', householdId: 'h1' };
 
@@ -39,10 +33,7 @@ const member = (
 	note: stay.note ?? null
 });
 
-/**
- * School › Class 1b › Football, the viewer sees all three; `Hidden` is a circle they do not see
- * and `Other` stands on its own. Members are what the read model lists for the viewer.
- */
+/** School › Class 1b › Football, all seen; `Hidden` is a circle the viewer does not see and `Other` stands on its own. */
 function household(members: ArrangeMember[], visibleContacts?: string[]) {
 	const plans: ArrangementPlan[] = [];
 	const reverts: RevertPlan[] = [];

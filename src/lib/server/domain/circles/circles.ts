@@ -16,18 +16,9 @@ import { addMember } from './members';
 import type { CircleMembershipReads } from './memberships';
 import { CircleParentGoneError } from './nesting';
 
-/*
- * Circles = shared contexts (docs/dev/02 §2.4.2): a named group contacts belong to over a period
- * (class, club, team, workplace, friend group…). A first-class shareable record — distinct
- * from tags. Two contacts in the same circle are connected "via {circle}". Pure validation +
- * use-cases over a repository port; all reads are visibility-scoped in the adapter (§3.7). What
- * the screens list are read models of their own: the overview (`directory.ts`) and who is in
- * which circle (`memberships.ts`). Adding and removing members is `members.ts`; the role rule,
- * `role-groups.ts`.
- */
+// Circles: shared contexts people belong to over a period, distinct from tags (docs/dev/02 §2.4.2).
 
-// The vocabularies and their checks live with the rest of a circle's details; re-exported here
-// because most callers think of them as the circle's.
+// Re-exported because most callers think of the vocabularies as the circle's.
 export {
 	CIRCLE_COLORS,
 	CIRCLE_KINDS,
@@ -39,20 +30,13 @@ export {
 	type CircleKind
 } from './circle-details';
 
-/**
- * Suggest a colour to pre-select when creating a circle: a random one **not yet used** by
- * existing circles, so circles stay visually distinct; if every colour is taken, any random
- * one. `rng` comes from the composition root (`locals.services.circles.random`), so the domain
- * holds no hidden randomness and a test pins the pick.
- */
+/** A random colour not yet used, or any if all are; `rng` is injected so a test pins the pick. */
 export function suggestCircleColor(usedColors: readonly string[], rng: () => number): CircleColor {
 	const used = new Set(usedColors);
 	const free = CIRCLE_COLORS.filter((c) => !used.has(c));
 	const pool = free.length > 0 ? free : CIRCLE_COLORS;
 	return pool[Math.floor(rng() * pool.length)];
 }
-
-// ── Value shapes ──────────────────────────────────────────────────────────
 
 export interface Circle extends CircleDetails {
 	id: string;
@@ -123,10 +107,7 @@ export interface CircleRoleUse {
 	role: string | null;
 }
 
-/**
- * One role of a circle renamed: these memberships and these photos of the circle take `role`.
- * The use-case has already chosen them (`rename-role.ts`); the adapter only writes.
- */
+/** One role renamed across these memberships and photos; the use-case chose them, the adapter only writes. */
 export interface RoleRename {
 	circleId: string;
 	contactIds: readonly string[];
@@ -135,71 +116,40 @@ export interface RoleRename {
 	updatedAt: number;
 }
 
-// ── Ports ─────────────────────────────────────────────────────────────────
-
 /** A circle's writes and the one-circle reads they rest on; the lists are read models. */
 export interface CircleRepository {
 	insert(circle: NewCircle): Promise<void>;
 	findByNameVisibleTo(viewer: Viewer, name: string): Promise<Circle | null>;
 	getVisibleTo(viewer: Viewer, circleId: string): Promise<Circle | null>;
-	/**
-	 * Insert those of `memberships` whose contact is not in the circle yet, in **one**
-	 * transaction. Skipping is decided inside that transaction, so a pick either lands whole or
-	 * not at all and no concurrent join can slip between check and insert. An existing member
-	 * keeps the role they joined with.
-	 */
+	/** Inserts the not-yet members in one transaction, the skip decided inside it; an existing member keeps their role. */
 	addMemberships(memberships: readonly NewMembership[]): Promise<void>;
 	removeMembership(circleId: string, contactId: string): Promise<void>;
-	/**
-	 * Give each of `contactIds` that is in the circle `role` (null clears it), in **one**
-	 * transaction, so a bulk re-role lands whole or not at all. People not in the circle are
-	 * left out rather than joined.
-	 */
+	/** Gives `role` (null clears) to those of `contactIds` in the circle, in one transaction; others are not joined. */
 	setRoles(
 		circleId: string,
 		contactIds: readonly string[],
 		role: string | null,
 		updatedAt: number
 	): Promise<void>;
-	/**
-	 * Rename a role across the circle's memberships **and** its photos in **one** transaction, so
-	 * a role never ends up half renamed — its people under the new name, its banner under the
-	 * old. Rows of other circles are never touched, whatever ids are passed.
-	 */
+	/** Renames a role across memberships and photos in one transaction, never touching other circles' rows. */
 	renameRole(change: RoleRename): Promise<void>;
-	/**
-	 * Give the circle `details`, if `viewer` sees it — the visibility rule is the write's own
-	 * condition. Answers whether a circle was changed: false means not visible, or gone.
-	 */
+	/** Gives the circle `details` if `viewer` sees it; false means not visible, or gone. */
 	update(
 		viewer: Viewer,
 		circleId: string,
 		details: CircleDetails,
 		updatedAt: number
 	): Promise<boolean>;
-	/**
-	 * Put the circle under `parentId` (null: on its own), if `viewer` sees it — the visibility
-	 * rule is the write's own condition; whether the move is allowed is `planCircleMove`'s.
-	 * Answers whether a circle was changed: false means not visible, or gone.
-	 */
+	/** Sets the parent if `viewer` sees the circle (the move's validity is `planCircleMove`'s); false means not visible, or gone. */
 	setParent(
 		viewer: Viewer,
 		circleId: string,
 		parentId: string | null,
 		updatedAt: number
 	): Promise<boolean>;
-	/**
-	 * What deleting the circle would take, if `remover` may delete it (`circleDeletableBy`), else
-	 * null. Counts what the remover cannot see too, since the deletion takes it.
-	 */
+	/** What deleting would take, if `remover` may (`circleDeletableBy`); counts what they cannot see too. */
 	readDeletion(remover: Remover, circleId: string): Promise<CircleDeletionFacts | null>;
-	/**
-	 * Delete the circle in **one** transaction, if `remover` may — the rule is the `DELETE`'s own
-	 * condition: the cuts of its photos are turned first, its photos (framings included) go, its
-	 * memberships cascade and its children lose their parent; `audit` is logged with it. Answers
-	 * the files of the deleted photos, to unlink after the commit, or null when nothing was
-	 * deleted.
-	 */
+	/** Deletes the circle in one transaction if `remover` may, logging `audit`; answers the photo files to unlink after commit, or null. */
 	deleteDeletable(
 		remover: Remover,
 		circleId: string,
@@ -238,13 +188,7 @@ export interface CreateCircleInput extends CircleDetailsInput {
 	parentId?: string | null;
 }
 
-// ── Use-cases ───────────────────────────────────────────────────────────────
-
-/**
- * Create a circle. Its details are checked as editing checks them (`readCircleDetails`);
- * visibility defaults to the creator's default. A parent must be one the creator sees — a new
- * circle has nothing inside it yet, so it cannot close a loop.
- */
+/** Creates a circle; a parent must be one the creator sees, and a new circle cannot close a loop. */
 export async function createCircle(
 	deps: CircleDeps,
 	creator: CircleCreator,
@@ -274,10 +218,7 @@ export async function createCircle(
 	return id;
 }
 
-/**
- * Join a contact to a circle by name (the contact-profile flow): reuse an existing visible
- * circle of that name, or create it on the fly. Idempotent on membership. Returns the circle id.
- */
+/** Joins a contact to a visible circle by name, creating it if needed; idempotent. Returns the circle id. */
 export async function joinCircleByName(
 	deps: CircleDeps,
 	creator: CircleCreator,
