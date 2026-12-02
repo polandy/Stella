@@ -5,12 +5,6 @@ import { readContactCards } from './contact-cards';
 import { findForReview, prepareContactReview, reviewedPhotoTarget } from './review-view';
 import type { ContactSourceRepository, RememberedAnswer } from './source-links';
 
-/*
- * What the review step reads (docs/dev/02 §2.16): the cards to answer with who each may be, a
- * search among the people the member may browse, and whose photo a reviewed card's picture
- * becomes — decided by the remembered answer, never by the browser.
- */
-
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 
 const card = (...lines: string[]) =>

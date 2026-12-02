@@ -13,14 +13,7 @@ import {
 	type ApiImportReport
 } from './plan';
 
-/*
- * The import API's use-case (docs/dev/02 §2.16.1). The member's token has already been resolved to
- * them at the edge; from here on an API import is that member adding people, so every read is
- * scoped to what they may see and every record is written as theirs.
- *
- * A dry run stops after planning: it is the same reading and the same answer, which is what
- * makes it worth asking for before the real thing.
- */
+// The token is resolved at the edge: an API import is that member adding people, read and written as theirs; a dry run stops after planning.
 
 /** What the household holds for one document — the context minus who is asking and when. */
 export type HouseholdReading = Omit<
@@ -58,12 +51,7 @@ export interface ApiImportRepository {
 		viewer: Viewer,
 		ids: { contactIds: string[]; circleIds: string[] }
 	): Promise<HouseholdReading>;
-	/**
-	 * Write the plan and the log entry in **one** transaction, leaving out any row whose id or
-	 * unique key is already taken — so two sendings racing each other still add everything once.
-	 * A circle change is written scoped to what `viewer` may see then, so a circle that turned
-	 * private to someone else meanwhile is left alone. Returns what was actually written.
-	 */
+	/** One transaction that skips rows whose id or key is taken, so racing sendings add everything once; circle changes are scoped to what `viewer` sees then. */
 	applyPlan(
 		viewer: Viewer,
 		plan: ApiImportPlan,
@@ -86,10 +74,7 @@ export interface ApiImportActor {
 
 export interface ApiImportOptions {
 	dryRun: boolean;
-	/**
-	 * The member's language: a nickname in a shown name takes its quote marks, and the log line
-	 * is written in it.
-	 */
+	/** The member's language: a nickname in a shown name takes its quote marks, and the log line is written in it. */
 	locale: Locale;
 }
 

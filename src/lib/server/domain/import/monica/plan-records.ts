@@ -8,11 +8,7 @@ import type { MonicaPlanContext, SkippedKind } from './plan';
 import { taskDone, taskLine } from './tasks';
 import { humanise, orNull } from './text';
 
-/*
- * What Monica kept about each person (docs/dev/02 §2.16, docs/user/monica-mapping.md): notes, gifts,
- * tasks and activities have a record of their own here; life events and pets, which Stella has
- * no home for, become notes, and so does a gift the conversion refuses.
- */
+// Life events and pets, which Stella has no home for, become notes, and so does a gift the conversion refuses.
 
 export interface PersonRecords {
 	notes: NewNote[];
@@ -41,9 +37,7 @@ export function planPersonRecords(exp: SourceExport, ctx: MonicaPlanContext): Pe
 	};
 	for (const n of exp.notes)
 		noteFor(`${prefix}:note:${n.id}`, n.contactId, null, n.body, n.isFavorited);
-	// A Monica gift becomes a gift record (docs/dev/02 §2.25.4) under the id its note had, so a
-	// note left from an earlier import and its gift are one record. One the conversion refuses
-	// — given without a day, a status Monica does not have — stays the note it always was.
+	// A gift keeps the id its note had, so an earlier import's note and its gift are one record; one the conversion refuses stays a note.
 	const gifts: Gift[] = [];
 	for (const g of exp.gifts) {
 		const made = giftFromMonica({
@@ -82,7 +76,6 @@ export function planPersonRecords(exp: SourceExport, ctx: MonicaPlanContext): Pe
 		].filter(Boolean);
 		noteFor(`${prefix}:gift:${g.id}`, g.contactId, wording.gift, lines.join('\n\n'), false, 'gift');
 	}
-	// ── Tasks → to-dos (docs/dev/02 §2.26.8) ───────────────────────────────────
 	const todos: Todo[] = [];
 	for (const t of exp.tasks) {
 		if (t.contactId === null) {
@@ -135,7 +128,6 @@ export function planPersonRecords(exp: SourceExport, ctx: MonicaPlanContext): Pe
 		);
 	}
 
-	// ── Activities → interactions ───────────────────────────────────────────
 	const interactions: NewInteraction[] = [];
 	for (const a of exp.activities) {
 		const people = a.contactIds.filter((id) => liveIds.has(id));

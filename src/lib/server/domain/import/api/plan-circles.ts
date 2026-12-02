@@ -22,17 +22,7 @@ import type {
 } from './plan';
 import { orNull } from './text';
 
-/*
- * The circles of an API import (docs/dev/02 §2.16.1): new ones created, existing ones given members
- * and — for a circle already in Stella — the details its entry names set. A circle this document
- * created before is left as it is now, hand edits and all.
- *
- * A parent is always a ref listed **earlier**, read before the entry's own ref is known. For a
- * new circle that alone rules out a loop; a circle already in Stella can sit above others, so a
- * move is walked up the household's whole nesting — hidden circles included, as `circleParents`
- * carries them — with every earlier move of the same document applied. The walk is the one the
- * circle page's moves use (`closesLoop`, ADR-126).
- */
+// A parent is always a ref listed earlier; a move of an existing circle is walked up the whole nesting, hidden circles included, with `closesLoop` (ADR-126); a circle this document created earlier is left as it is.
 
 type ChangedColumns = PlannedCircleChange['set'];
 
@@ -56,10 +46,7 @@ export function planCircles(
 	const report: ApiImportReport['circles'] = [];
 	let alreadyThere = 0;
 
-	/**
-	 * The circle a parent ref stands for, if it can be had: one whose own entry was refused
-	 * already says why, and is no parent to anything.
-	 */
+	/** The circle a parent ref stands for; one whose own entry was refused is no parent to anything. */
 	const parentNamed = (ref: string | null): string | null | undefined => {
 		if (ref === null) return null;
 		const id = circleIdByRef.get(ref);
@@ -104,8 +91,7 @@ export function planCircles(
 				moves ? parentCircleId : undefined,
 				nameById
 			);
-			// The period is checked whole — the half the entry keeps included — but only when the
-			// entry sends a date: a rename is no reason to refuse what is already stored.
+			// The period is checked whole only when the entry sends a date: a rename is no reason to refuse what is stored.
 			const datesSent = 'startDate' in entry.details || 'endDate' in entry.details;
 			if (datesSent) {
 				const start = 'startDate' in set ? (set.startDate ?? null) : known.startDate;
@@ -186,11 +172,7 @@ export function planCircles(
 	return { rows, circleChanges, memberships, report, alreadyThere };
 }
 
-/**
- * The columns an existing circle's entry changes, and the report of each old → new. A detail the
- * entry leaves out is no change, and neither is one sent as the circle already has it — which is
- * what keeps a re-send a no-op. `parentId` is undefined when the entry does not move the circle.
- */
+/** Only details that change, so a re-send is a no-op; `parentId` is undefined when the circle does not move. */
 function changesOf(
 	entry: ApiExistingCircle,
 	known: KnownCircle,

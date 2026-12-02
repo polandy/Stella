@@ -3,11 +3,6 @@ import type { MonicaTask } from './monica-export';
 import { planMonicaImport } from './plan';
 import { NOW, contact, emptyExport, opts } from './plan.fixture';
 
-/*
- * Monica's tasks become to-dos on the person they belong to (docs/dev/02 §2.26.8): open ones open,
- * completed ones done on their completion day, so they show in that person's Activity.
- */
-
 const task = (id: number, over: Partial<MonicaTask> = {}): MonicaTask => ({
 	id,
 	contactId: 1,

@@ -10,12 +10,7 @@ import type { ImmichHolder } from './links';
 import type { ImmichNameIgnore } from './name-ignores';
 import type { ImmichMediaSigner } from './signed-media';
 
-/*
- * The rows of *New from Immich* (docs/dev/02 §2.24.7), built from what `findImmichMatches` already
- * read: Immich's people, the links, the ignores. Each face comes with the people in Stella of a
- * similar name — the comparison step *Assign…* opens — so the member decides, face beside face,
- * before anyone is added: two people of one name are real, and nothing is decided for them.
- */
+// Each face comes with the people of a similar name, so the member decides face beside face before anyone is added: two people of one name are real.
 
 /** Someone in Stella a new face might be, as the comparison step shows them. */
 export interface SimilarPerson {
@@ -23,10 +18,7 @@ export interface SimilarPerson {
 	description: string | null;
 	/** Their circle and relationships as the viewer may see them, or null when there are none. */
 	context: PersonContext | null;
-	/**
-	 * The face they are linked to already, or null when they have none — linking them here would
-	 * replace it, so the step asks first. `faceUrl` is null when Immich no longer lists that face.
-	 */
+	/** Linking them here would replace this face, so the step asks first; `faceUrl` is null when Immich no longer lists it. */
 	linkedFace: { name: string | null; faceUrl: string | null } | null;
 }
 
@@ -85,8 +77,7 @@ export async function newcomerRows(
 		read.newcomers.map((n) => [n.personId, similarPeople(n.name, read.contacts)])
 	);
 	const similarIds = [...new Set([...similarOf.values()].flat())];
-	// Every similar person's circle and links, whatever was typed about them: the step shows
-	// both, so only the id and name go in (`contextOfPeople` skips anyone described already).
+	// Every similar person's context, described or not: the step shows both, so only id and name go in.
 	const contextById = await contextOfPeople({ contextReads: deps.contextReads }, viewer, {
 		people: read.contacts
 			.filter((c) => similarIds.includes(c.id))

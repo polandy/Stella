@@ -4,18 +4,7 @@ import type { NewHome } from '../../homes/homes';
 import { homeIdFor, type ApiImportDocument, type ApiPerson } from './document';
 import type { ApiImportContext, ApiImportProblem, ApiImportReport, PlannedResident } from './plan';
 
-/*
- * Who lives together, in an API import (docs/dev/02 §2.16.1): an entry's `home: { with: ref }`
- * moves it in with the person that ref names, as *Also lives here …* does on a person page
- * (docs/dev/02 §2.2, *A shared home*). That person — the holder — must have exactly one address to
- * share: the one home they live in, or else their one own address, which becomes a home and
- * leaves their fields. Two of either is refused rather than guessed, and so is a holder who
- * lives with somebody else in turn, so the document says plainly whose address it is.
- *
- * Someone moving in loses an own line equal to the home's after folding, as on the page; a
- * different one stays theirs. The home made of a ref's address is stored under an id of the
- * source and that ref, so a second sending finds everyone in it already and changes nothing.
- */
+// The holder must have exactly one address to share, refused rather than guessed; a home made of a ref's address is keyed by source and ref, so a second sending changes nothing.
 
 /** The home a holder's housemates move into, or why there is none. */
 type Settled = { homeId: string; value: string } | { problem: 'homeNoAddress' | 'homeAmbiguous' };

@@ -7,11 +7,6 @@ import { createImmichMediaSigner } from './signed-media';
 import { libraryOf } from './test-library';
 import { fixedClock } from '../testing';
 
-/*
- * The timeline as the picker walks it (docs/dev/02 §2.24.9): the months that hold photos, for the
- * years overview, and a month read a page at a time on the camera's clock.
- */
-
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 
 function setup(gateway: ImmichLibraryDeps['gateway']) {

@@ -17,13 +17,7 @@ import { cardsToReview, completionOf, isCompleting, type PersonCompletion } from
 import type { ContactSourceRepository, ReviewScope, SourceLink } from './source-links';
 import { readReviewExport } from './review-export';
 
-/*
- * Applying the matching review of another address book's export (docs/dev/02 §2.16). The member
- * answered each card the review asked about — *Same person* (possibly someone they picked),
- * *New person* or *Skip* — and the answers are written as one: the new people through the
- * import's own mapping, what the people already here are missing, and every answer to
- * remember, so the next run of the same export asks only about what is new or changed.
- */
+// Every answer is remembered with the write, so the next run of the same export asks only about what is new or changed.
 
 /** The member's answer for one card; the review step's own shape. */
 export type CardAnswer = ReviewAnswer;
@@ -48,10 +42,7 @@ export interface ReviewWrite {
 
 /** Port the domain owns; the adapter writes a review atomically. */
 export interface ContactReviewWriter {
-	/**
-	 * Writes the review, refusing it whole (`ContactGoneError`) when a person it names is no
-	 * longer one `viewer` may browse. Returns how many people were added and completed.
-	 */
+	/** Refuses the review whole (`ContactGoneError`) when a person it names is no longer browsable; returns how many were added and completed. */
 	applyReview(
 		viewer: Viewer,
 		write: ReviewWrite,

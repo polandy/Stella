@@ -3,18 +3,8 @@ import { phrase } from '../../../../i18n/phrase';
 import type { ImportSource } from '../source';
 import { SqlDumpError, type SqlDump, type SqlRow, type SqlValue } from './sql-dump';
 
-/**
- * How a Monica record is identified. The SQL dump keys everything by an auto-increment
- * number; the JSON export keys the same records by uuid (docs/dev/02 §2.16). Nothing in the
- * mapping cares which — an id is compared, looked up and printed, never counted with.
- */
+/** The dump keys by auto-increment number, the JSON export by uuid; an id is only compared, looked up and printed. */
 export type MonicaId = string | number;
-
-/*
- * A typed view over the Monica tables the migration reads (docs/dev/02 §2.16). Nothing is
- * interpreted here — that is the plan's job — this only names columns and narrows types so
- * the mapping reads like the documented table rather than like SQL rows.
- */
 
 export interface MonicaContact {
 	id: MonicaId;
@@ -65,11 +55,7 @@ export interface MonicaRelationshipType {
 export interface MonicaRelationship {
 	id: MonicaId;
 	typeId: MonicaId;
-	/**
-	 * Reads backwards from how the column names look: on a "parent"-typed row, `of_contact`
-	 * is the *parent* and `contact_is` is the implicit other end (the child) — confirmed
-	 * against Monica's own `migrate_offsprings` migration, which built this table.
-	 */
+	/** On a "parent" row `of_contact` is the parent and `contact_is` the child, as Monica's `migrate_offsprings` built it. */
 	contactIs: MonicaId;
 	ofContact: MonicaId;
 	createdAt: string | null;
@@ -132,16 +118,9 @@ export interface MonicaTag {
 
 export interface MonicaPhoto {
 	id: MonicaId;
-	/**
-	 * What the picture is called: a path relative to Monica's public storage from a dump
-	 * (`photos/abc.jpg`), the original filename from a JSON export. Only the last segment is
-	 * ever used — to match a file the admin picked out of that folder.
-	 */
+	/** A dump's storage path or a JSON export's original filename; only the last segment is used, to match a picked file. */
 	path: string;
-	/**
-	 * The image itself, as the `data:` URL a JSON export embeds. Null for a SQL dump, which
-	 * names the file and leaves it in Monica's storage folder for the admin to point at.
-	 */
+	/** The `data:` URL a JSON export embeds; null for a dump, whose file stays in Monica's storage. */
 	dataUrl: string | null;
 	mime: string;
 	sizeBytes: number | null;

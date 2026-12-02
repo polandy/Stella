@@ -8,11 +8,6 @@ import {
 } from './name-ignores';
 import { BERT_ID, CARL_ID } from './test-library';
 
-/*
- * Ignoring a face of *New from Immich* (docs/dev/02 §2.24.7): there is no contact to hang it on, so it
- * is the household's — kept with who said so and when, and any member may propose it again.
- */
-
 const actor = { userId: 'u-anna', householdId: 'h1' };
 const NOW = 1_700_000_000_000;
 

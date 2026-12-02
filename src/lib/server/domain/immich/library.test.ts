@@ -19,12 +19,6 @@ import {
 } from './test-library';
 import { fixedClock } from '../testing';
 
-/*
- * The whole library, for the picker beside a photo upload (docs/dev/02 §2.24.9): a day on the
- * camera's clock with its nearest neighbours, and a search by description. Every photo is
- * signed for the viewer's household, whoever is in it.
- */
-
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 
 function setup(gateway: ImmichLibraryDeps['gateway'] = createFakeImmichGateway(testLibrary())) {

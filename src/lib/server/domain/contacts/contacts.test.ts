@@ -21,12 +21,6 @@ import {
 } from './profile';
 import { contactRepositoryWith, fixedClock, sequentialIds } from '../testing';
 
-/*
- * The createContact use-case: derive the display name, apply the creator's default
- * visibility, normalise optional fields, and persist via the repository port. Pure
- * orchestration tested with fakes (docs/dev/08 §8.3).
- */
-
 const NOW = 1_700_000_000_000;
 const clock = fixedClock(NOW);
 
@@ -237,11 +231,7 @@ describe('createContact birth dates', () => {
 	});
 });
 
-/*
- * Editing a name or a description in place (docs/dev/02 §2.2): the hero's own fields, saved
- * without a form. A name may never become empty — display_name is required, and a person
- * with no name is unreachable in every list that sorts by it.
- */
+// A name may never become empty: display_name is required and lists sort by it.
 
 /** `stillVisible`: false when the person leaves the viewer's sight between read and write. */
 function editableRepo(contact: Contact | null, stillVisible = true) {
@@ -304,10 +294,7 @@ const existing: Contact = {
 };
 
 describe('editProfile', () => {
-	/*
-	 * Only the description now: the name is edited with its parts in one editor
-	 * (`editNameParts`), so there is one way to rename, not two (docs/dev/02 §2.2).
-	 */
+	// Only the description: names are edited with their parts in `editNameParts`, one way to rename.
 	it('saves a trimmed description, keeps the name as stored, and stamps the change', async () => {
 		const f = editableRepo(existing);
 
@@ -347,10 +334,6 @@ describe('editProfile', () => {
 	});
 });
 
-/*
- * Setting a gender from the profile (docs/dev/02 §2.2): one tap on one of three, and a tap on the
- * chosen one again takes it off the record.
- */
 describe('setGender', () => {
 	it('records the gender and stamps the change', async () => {
 		const f = editableRepo(existing);
@@ -392,10 +375,6 @@ describe('setGender', () => {
 	});
 });
 
-/*
- * A job title and company from the profile card (docs/dev/02 §2.2): two free-text fields saved
- * together, trimmed, a blank one taken off the record.
- */
 describe('setJob', () => {
 	it('records both parts, trimmed, and stamps the change', async () => {
 		const f = editableRepo(existing);
@@ -472,10 +451,6 @@ describe('setJob', () => {
 	});
 });
 
-/*
- * Tidying up the people known by a first name only (docs/dev/02 §2.2.3): a description written
- * straight from the list, the name left as it is.
- */
 describe('describeContact', () => {
 	const thomas: Contact = {
 		...existing,
@@ -523,10 +498,7 @@ describe('describeContact', () => {
 	});
 });
 
-/*
- * Archiving (docs/dev/02 §2.2): the household puts someone out of the way without losing them.
- * The stamp comes from the clock port, never from the adapter, so the test can name it.
- */
+// The stamp comes from the clock port, never the adapter, so the test can name it.
 describe('archiveContact / restoreContact', () => {
 	it('stamps the archive with the current time', async () => {
 		const f = editableRepo(existing);
@@ -556,10 +528,7 @@ describe('archiveContact / restoreContact', () => {
 	});
 });
 
-/*
- * The read before a write may be a moment old: the write asks visibility again (docs/dev/03 §3.7),
- * and a person made private in between is answered for as one that is not there (SV-06).
- */
+// The write asks visibility again: a person made private since the read is answered as absent (SV-06).
 describe('a person gone from sight between the read and the write', () => {
 	const uses: [string, (repo: ContactRepository) => Promise<boolean>][] = [
 		['editProfile', (r) => editProfile(deps(r), viewer, 'contact-1', { description: 'x' })],

@@ -17,12 +17,7 @@ import { planContactFields } from './plan-fields';
 import { planPersonRecords } from './plan-records';
 import { planRelationships } from './plan-relationships';
 
-/*
- * The Monica → Stella mapping (docs/dev/02 §2.16; the table is docs/user/monica-mapping.md). Pure:
- * given the typed export it decides every row the import will write and reports what it
- * approximated or left out; each table group is planned by its own `plan-*.ts` module. Ids are stable *source ids* (`monica:contact:12`), so importing
- * the same export twice cannot duplicate — the adapter inserts with "do nothing on conflict".
- */
+// Ids are stable source ids (`monica:contact:12`), so importing an export twice cannot duplicate: the adapter inserts with "do nothing on conflict".
 
 export interface ImportOptions {
 	householdId: string;
@@ -31,11 +26,7 @@ export interface ImportOptions {
 	visibility: Visibility;
 	/** Import time, stamped as createdAt/updatedAt on every row. */
 	now: number;
-	/**
-	 * The words the importer *writes into the data* — a gift note's title, the day a life
-	 * event happened. Unlike the report, this is content the household keeps, so it is
-	 * written in the language of the member running the import (docs/dev/02 §2.19).
-	 */
+	/** Words written into the data the household keeps, so in the importing member's language (docs/dev/02 §2.19), unlike the report. */
 	wording: ImportWording;
 	/** The importing member's language: a nickname in a shown name takes its quote marks. */
 	locale: Locale;
@@ -87,11 +78,7 @@ export interface ImportedPhoto {
 	sizeBytes: number | null;
 	/** Whether the contact used this photo as their avatar. */
 	isAvatar: boolean;
-	/**
-	 * The picture itself when the export carried it (JSON), so the browser can fetch it back
-	 * and downscale it there — the server has no image library (docs/dev/04 §4.9). Null for a
-	 * dump, where the admin points at Monica's storage folder instead.
-	 */
+	/** The picture when the export carried it (JSON), so the browser can downscale it (no image library on the server); null for a dump. */
 	dataUrl: string | null;
 }
 
@@ -124,7 +111,6 @@ export type SkippedKind =
 	| 'journalEntry'
 	| 'reminder';
 
-/** Why it was left out. */
 export type SkippedReason =
 	| 'deletedInMonica'
 	| 'refersToDeletedContact'
@@ -187,7 +173,7 @@ export interface MonicaPlanContext {
 	warn: (warning: ImportWarning) => void;
 }
 
-/** Plan the import of a Monica export. Pure; see the module comment. */
+/** Plan the import of a Monica export. Pure. */
 export function planMonicaImport(exp: SourceExport, opts: ImportOptions): ImportPlan {
 	const prefix = sourcePrefix(exp.source);
 	const warnings: ImportWarning[] = [];
@@ -223,7 +209,6 @@ export function planMonicaImport(exp: SourceExport, opts: ImportOptions): Import
 	const { tags, contactTags } = planTags(exp, ctx);
 	const photos = planPhotos(exp, live, ctx);
 
-	// ── What has no place in Stella ─────────────────────────────────────────
 	for (const j of exp.journalEntries) {
 		skip('journalEntry', 'notAttachedToPerson', 1, j.title ?? j.post.slice(0, 40));
 	}
@@ -237,8 +222,7 @@ export function planMonicaImport(exp: SourceExport, opts: ImportOptions): Import
 		warnings.push({ code: 'vcardPeopleOnly' });
 	}
 	if (exp.source === 'json') {
-		// Monica's export resource for a contact lists neither field, so they are not in the
-		// file at all — nothing the mapping can do but say so (docs/dev/02 §2.16).
+		// Monica's export resource for a contact lists neither field, so the mapping can only say so.
 		warnings.push({ code: 'jsonNoHowWeMet' });
 	}
 

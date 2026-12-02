@@ -20,21 +20,13 @@ import {
 import { BERT_AND_CARL_ID, BERT_ID, CARL_ID, DORA_ID, testLibrary } from './test-library';
 import { fixedClock } from '../testing';
 
-/*
- * The glimpse of a linked person's photos (docs/dev/02 §2.24.3, §2.24.4): the strip's signed
- * URLs, and what the proxy serves for one. Every refusal is checked against a gateway that
- * records its calls, so "refused" also means "Immich was never asked".
- */
+// Every refusal runs against a recording gateway, so refused also means Immich was never asked.
 
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 const PUBLIC_URL = 'https://immich.example.com';
 const NOW = 1_700_000_000_000;
 
-/**
- * The household as the viewer sees it: Bert is linked to his Immich person and visible, Carl is
- * visible and not linked, Dora is linked but private to someone else — out of the viewer's reach —
- * and Cleo, visible, is linked to the Immich person Bert shares photos with.
- */
+/** Bert linked and visible, Carl visible and unlinked, Dora linked but private to someone else, Cleo visible and linked to Bert's shared person. */
 function household() {
 	const visible = new Set(['c-bert', 'c-carl', 'c-cleo']);
 	const links = new Map<string, ImmichLink>([

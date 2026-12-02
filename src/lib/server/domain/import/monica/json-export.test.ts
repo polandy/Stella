@@ -1,13 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { MonicaJsonError, readMonicaJsonExport } from './json-export';
 
-/*
- * Reading Monica's JSON export (docs/dev/02 §2.16). The fixtures below are shaped exactly like
- * Monica's own export resources (`app/ExportResources/*`, v4.1.2): every record carries a
- * `uuid` plus a `properties` object, and a record's children arrive as `{count, type, values}`
- * entries in a `data` list — a list that *omits* empty collections rather than carrying them
- * as empty, which is why nothing here may be read by position.
- */
+// Shaped like Monica v4.1.2's export resources, which omit empty collections, so nothing may be read by position.
 
 const GENDER = { uuid: 'g-1', properties: { name: 'Man', type: 'M' } };
 const FIELD_TYPE = { uuid: 'ft-1', properties: { name: 'Email', type: 'email', protocol: null } };

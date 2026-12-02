@@ -4,18 +4,12 @@ import { setSelfContact, type SelfContactStore } from '../household/self-contact
 import { createContact } from './create-contact';
 import type { ContactDeps } from './contacts';
 
-/*
- * The `contact.add` command's use-case (docs/dev/02 §2.2): add a person, and — when the member
- * said this person is them — record that too (§2.1.3). One step, so the first-run card's
- * "Start with yourself" leaves nothing to finish in Settings, and a phone that queued it
- * while out of reach gets the same result as a form posted online.
- */
+// The `contact.add` use-case; adding yourself claims the record in the same step, so a queued offline add ends the same (docs/dev/02 §2.2).
 
 export interface AddPersonDeps extends ContactDeps {
 	accounts: SelfContactStore;
 }
 
-/** Who is adding the person. */
 export interface PersonAdder {
 	userId: string;
 	householdId: string;
@@ -35,8 +29,7 @@ export async function addPerson(
 		person
 	);
 	if (isSelf) {
-		// Through the same use-case as the Settings picker, so the rule that a member can only
-		// be a record they can see holds here too.
+		// Through the Settings picker's use-case, so a member can only be a record they can see.
 		await setSelfContact(deps, { id: adder.userId, householdId: adder.householdId }, contactId);
 	}
 	return { contactId };

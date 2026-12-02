@@ -12,14 +12,7 @@ import {
 import { BERT_AND_CARL_ID, BERT_ID, CARL_ID, DORA_ID } from './test-library';
 import { useImmichPhoto, type UseImmichPhotoDeps } from './use-as-photo';
 
-/*
- * *Use as photo* from the Immich viewer (docs/dev/02 §2.24.6): the one way
- * Immich content enters Stella. The square comes from the browser, cut from the preview the proxy
- * served; the server takes it only for a preview token it signed for this person, while the
- * viewer still sees them and they are still linked to the Immich person the photo was listed for.
- * Every refusal is checked against an avatar port that records its calls, so "refused" also means
- * "nothing was stored".
- */
+// Every refusal runs against a recording avatar port, so refused also means nothing was stored.
 
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 const NOW = 1_700_000_000_000;
@@ -141,10 +134,7 @@ describe('useImmichPhoto', () => {
 		expect([...gone.worn, ...unlinked.worn]).toEqual([]);
 	});
 
-	/*
-	 * A photo of someone else, browsed from a taken face in *Find in Immich* (docs/dev/02 §2.24.2):
-	 * Ella is visible and not linked; the photo was listed from Cleo's Immich person, for Ella.
-	 */
+	// Ella is visible and unlinked; the photo was listed from Cleo's Immich person, for Ella.
 	const fromCleoForElla = { contactId: 'c-ella', personId: CARL_ID, heldBy: 'c-cleo' };
 
 	it('takes a photo listed from another person’s Immich person as the picture of the one it was listed for', async () => {
