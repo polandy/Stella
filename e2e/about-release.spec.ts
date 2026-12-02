@@ -1,18 +1,9 @@
 import { expect, test } from '@playwright/test';
-// Node runs the specs, so the JSON import needs its attribute and has only a default
-// export; Vite compiles the app's own `src/lib/version.ts`, where neither is true.
+// Node runs the specs, so the JSON import needs its attribute and has only a default export.
 import packageJson from '../package.json' with { type: 'json' };
 import { STUB_RELEASE_TAG, STUB_RELEASE_URL } from './release-feed';
 
-/*
- * The About card, and the notice that a newer release exists (docs/dev/02 §2.17.1). Written
- * after the card was seen in the running app (docs/dev/08 §8.4.1).
- *
- * The suite's server runs with the check on, pointed at `release-feed-stub.ts` rather than
- * at GitHub — so the answer is a fixed version instead of whatever is published today, and
- * the run needs no network. `version` below is what the build reports, which is the same
- * `package.json` the app reads.
- */
+// The About card and the newer-release notice (docs/dev/02 §2.17.1); the server reads `release-feed-stub.ts`, a fixed answer with no network.
 
 /** The version the running build reports — the same `package.json` field the app reads. */
 const RUNNING_VERSION = packageJson.version;
@@ -41,9 +32,7 @@ test.describe('Settings → About', () => {
 	test('does not claim the instance is current while it is behind', async ({ page }) => {
 		await page.goto('/settings');
 
-		// The positive signal for this absence is the notice above, asserted in the same
-		// card: the two sentences are mutually exclusive branches of one `{#if}`, so a card
-		// showing neither would fail there rather than passing quietly here.
+		// The notice above is the positive signal: both sentences are branches of one `{#if}`, so a card showing neither fails there.
 		await expect(page.getByText(`${STUB_RELEASE_TAG} is available`)).toBeVisible();
 		await expect(page.getByText('This is the newest release.')).toBeHidden();
 	});
@@ -54,8 +43,7 @@ test.describe('Settings → About', () => {
 
 		await expect(page.getByRole('heading', { name: 'Über Stella' })).toBeVisible();
 		await expect(page.getByText(`${STUB_RELEASE_TAG} ist verfügbar`)).toBeVisible();
-		// Upper case in the card is `text-transform`, so the text itself is still "Neu".
-		// Scoped to the page: the closed ⌘K palette holds a *Neu* heading of its own.
+		// Upper case is `text-transform`; scoped to the page because the closed ⌘K palette holds a *Neu* heading too.
 		await expect(page.locator('#content').getByText('Neu', { exact: true })).toBeVisible();
 
 		// Every other spec starts from English, and the language is stored on the profile.

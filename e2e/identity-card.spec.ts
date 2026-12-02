@@ -1,15 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, factEditor, recordAction, signIn } from './app';
 
-/*
- * The identity card at the top of a person's page and its ⋯ menu (docs/dev/05 §5.5). Written after
- * the owner tried the redesign in the running app (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household: the confirm steps are opened and closed, never
- * pressed (archive.spec.ts and delete.spec.ts own that), and the rows are revealed, not
- * filled. Markus Brunner's record holds an address and a job but no tags; his daughter Lena's
- * holds neither — the seed's, and no other spec writes either onto them.
- */
+// The identity card and its ⋯ menu (docs/dev/05 §5.5), read-only: confirms are opened, never pressed; Markus has an address and job, Lena neither.
 
 const LENA = 'demo-c-lena';
 const MARKUS = 'demo-c-markus';
@@ -173,16 +165,7 @@ test('the story card’s own Log contact is a quiet button, and the only one on 
 	await expect(page.getByRole('button', { name: 'Log contact' })).toHaveCount(1);
 });
 
-/*
- * What the owner saw after the first round: the rows' "+" icons followed each label's length,
- * and the add-a-date form ran ragged on its right. Geometry, so it is measured on the rendered
- * page rather than read off the classes.
- *
- * The icons are read in German, where the owner saw them: "Hinzufügen" over a shorter label is
- * a gap of several characters. On a wide screen Markus's two rows stand side by side, one per
- * column, so only a phone stacks them one above the other. The language is stored in the
- * profile, which every spec shares, so each case hands the account back in English.
- */
+// Add icons aligned and the date form flush, measured in German where labels differ most; the language is shared, so each case restores English.
 test.describe('in German, the rows’ add icons', () => {
 	test.beforeEach(async ({ page }) => {
 		await chooseLanguage(page, 'Deutsch', /^Einstellungen$/);
@@ -209,10 +192,7 @@ async function chooseLanguage(page: Page, language: string, settled: RegExp): Pr
 	await expect(page.getByRole('heading', { name: settled })).toBeVisible();
 }
 
-/**
- * Markus Brunner's rows, every one revealed — contact and tags, both *Hinzufügen* — as the x of
- * each row's add icon, grouped by the column the row stands in (its left edge names it).
- */
+/** The x of each row's add icon on Markus's page, grouped by the column the row stands in. */
 async function addIconsByColumn(page: Page): Promise<number[][]> {
 	await page.goto(`/contacts/${MARKUS}`);
 	await expect(page.getByRole('heading', { name: 'Markus Brunner', exact: true })).toBeVisible();

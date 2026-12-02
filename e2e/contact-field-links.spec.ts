@@ -1,14 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, profileRow, signIn } from './app';
 
-/*
- * The links of the *Contact* row (docs/dev/02 §2.3): a phone is tap-to-call, an email tap-to-mail,
- * a website opens as written or with `https://` put in front. Written after the row was seen in
- * the running app (docs/dev/08 §8.4.1).
- *
- * A social handle is plain text, so only its listing is held here; the address's map link is in
- * identity-facts.spec.ts.
- */
+// The *Contact* row's links (docs/dev/02 §2.3); the address's map link is in identity-facts.spec.ts.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

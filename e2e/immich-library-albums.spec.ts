@@ -1,16 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * Albums in the Immich photo picker (docs/dev/02 §2.24.9): the Albums tab under the search, the
- * album list with its name filter and a cover placeholder, an album's photos, ticks that survive
- * the switch between the tabs, and each tab keeping its level. Without `album.read` only the
- * albums go: the tabs are not shown and the picker is the timeline.
- *
- * The e2e server runs with `IMMICH_DEMO=true`: the in-memory demo library holds thirteen albums
- * with photos, so the filter shows; *Garten* holds the newest photos and comes first, *Umzug*
- * names a cover that is no timeline photo. Nothing is added, so no other spec is touched.
- */
+// Albums in the Immich picker (docs/dev/02 §2.24.9), hidden without `album.read`; the demo has thirteen albums, *Garten* newest and *Umzug* with an off-timeline cover.
 
 const sheet = (page: Page) => page.getByTestId('immich-library');
 const albums = (page: Page) => sheet(page).getByTestId('immich-library-albums').getByRole('button');

@@ -1,14 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady, mention, openPerson, recordAction, signIn } from './app';
 
-/*
- * Putting someone out of the way (docs/dev/02 §2.2). Written after the flow was verified in the
- * running app (docs/dev/08 §8.4.1).
- *
- * The suite shares one demo database and runs serially, and this file runs first, so every
- * case archives and restores within itself — the next spec must find the Brunners exactly as
- * the seed left them. Franziska Widmer carries all three: no other spec names her.
- */
+// Archiving (docs/dev/02 §2.2); this file runs first, so every case restores within itself, on Franziska Widmer whom no other spec names.
 
 const WHO = 'Franziska Widmer';
 
@@ -18,10 +11,7 @@ async function openPeople(page: Page): Promise<void> {
 	await appReady(page);
 }
 
-/*
- * The way to an archived person's page: through the chip, because the directory no longer
- * holds them — which is the feature working, and the reason `openPerson` cannot be used.
- */
+// Through the chip: the directory no longer holds them, so `openPerson` cannot be used.
 async function openArchivedPerson(page: Page, name: string): Promise<void> {
 	await page.getByRole('link', { name: 'People' }).first().click();
 	await page.getByRole('link', { name: /^Archived \(\d+\)$/ }).click();
@@ -60,8 +50,7 @@ test('takes an archived person out of the directory and the search, and back in 
 	await openPeople(page);
 	await expect(page.getByTestId('people-directory')).not.toContainText(WHO);
 
-	// Search is its own read, and it has to agree with the directory. Searching the surname
-	// both ways round: her husband answers, she does not.
+	// Search is its own read and must agree with the directory.
 	await page.keyboard.press('Control+k');
 	const palette = page.getByRole('dialog', { name: 'Jump to' });
 	await expect(palette).toBeVisible();
@@ -92,10 +81,7 @@ test('keeps an archived person in the family, only out of the lists', async ({ p
 	// Their own page is untouched — it is where they are brought back from.
 	await expect(page.locator('#section-relationships')).toContainText('Thomas Widmer');
 
-	// And they are still on the other side of the link: Stella works out grandparents and
-	// cousins *through* people, so forgetting one would make it name the rest wrongly
-	// (docs/dev/04 §4.9). The map is a canvas now (docs/dev/05 §5.8), so the list is where this is
-	// read — it is drawn from the same relationships.
+	// Kinship is worked out through people, so they stay linked (docs/dev/04 §4.9); the map is a canvas (docs/dev/05 §5.8), so the list is read.
 	await openPerson(page, /Thomas Widmer/);
 	await expect(page.locator('#section-relationships')).toContainText(WHO);
 
@@ -110,8 +96,7 @@ test('keeps their name in something already written about them', async ({ page }
 	await page.getByLabel('What happened?').pressSequentially('and ');
 	await mention(page, 'Franziska', new RegExp(WHO));
 	await page.getByRole('button', { name: /^Save/ }).click();
-	// `a.mention` is the chip *inside the sentence* — the footer lists her separately, from
-	// the mention row, and would keep saying her name even if the body broke.
+	// `a.mention` is the chip inside the sentence; the footer lists her separately.
 	await expect(page.locator('article').first().locator('a.mention', { hasText: WHO })).toHaveCount(
 		1
 	);
@@ -119,8 +104,7 @@ test('keeps their name in something already written about them', async ({ page }
 	await openPerson(page, new RegExp(WHO));
 	await archiveOpenPerson(page);
 
-	// Archiving empties the lists people pick from, not the sentences that name them: the
-	// chip must still read her name and not "@unknown" (docs/dev/02 §2.2).
+	// Archiving empties pickers, not sentences: the chip still reads her name, not "@unknown" (docs/dev/02 §2.2).
 	await page.getByRole('link', { name: 'Home' }).first().click();
 	const moment = page.locator('article').filter({ hasText: 'Walked the Aare' }).first();
 	await expect(moment.locator('a.mention', { hasText: WHO })).toHaveCount(1);

@@ -2,15 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { identityRow, openPeople, openPerson, pickPerson, signIn } from './app';
 import { seedHousehold } from './seed';
 
-/*
- * A person's job title and company (docs/dev/02 §2.2, §2.9): edited where they are read — among
- * the identity card's facts, or in its dashed *Job* slot while nothing is on record — and found by in
- * the People list, the search and the person picker, with a *Job* tag when only the job
- * explains the hit. Written after the owner tried it on the phone (docs/dev/08 §8.4.1).
- *
- * Every case brings its own people, with jobs no demo person has, so no case reads another's
- * data (the restore seed adds each name once).
- */
+// Job title and company (docs/dev/02 §2.2, §2.9), edited where read and found by search; every case brings people with jobs no demo person has.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -36,8 +28,7 @@ test('sets job and company from the slot behind the quiet button, then edits the
 	await seedPeople(page, [person]);
 	await openPerson(page, new RegExp(person));
 
-	// Nothing on record: the slot waits behind the identity card's quiet button, and the facts
-	// state no job.
+	// Nothing on record: the slot waits behind the quiet button.
 	const slot = await identityRow(page, page.locator('[data-fact="job"][data-slot]'));
 	await expect(factJob(page)).toHaveCount(0);
 
@@ -98,8 +89,7 @@ test('edits the job among the facts, and clearing both leaves an empty slot in i
 	await factEditor.getByRole('button', { name: 'Save' }).click();
 	await expect(factJob(page)).toHaveText('Glasbläser');
 
-	// Both emptied: off the record, and for this visit an empty slot where the fact stood,
-	// rather than a gap under the tap that cleared it.
+	// For this visit an empty slot stays where the fact stood, rather than a gap under the tap.
 	await factJobButton(page).click();
 	await factEditor.getByLabel('Job title').fill('');
 	await factEditor.getByLabel('Company / organisation').fill('');

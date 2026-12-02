@@ -1,12 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * The top of a phone's Home finds a person (docs/dev/02 §2.22.1); the desktop keeps the composer
- * there. Written after the maintainer checked it on the phone (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household.
- */
+// A phone's Home finds a person at the top, the desktop keeps the composer there (docs/dev/02 §2.22.1); read-only.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const LENA = 'demo-c-lena';
@@ -68,8 +63,7 @@ test.describe('on a phone', () => {
 	});
 
 	test('does nothing on Enter before anything is typed', async ({ page }) => {
-		// Every search the page asks for is recorded; the tap to Lena that follows is the
-		// positive signal that anything Enter would have started has been sent by then.
+		// Every search is recorded; the tap to Lena after is the signal that anything Enter would start has been sent.
 		const searches: string[] = [];
 		page.on('request', (request) => {
 			if (new URL(request.url()).pathname === '/search') searches.push(request.url());
@@ -93,8 +87,7 @@ test.describe('on a phone', () => {
 		// Measured, not read from the classes: an inline link sat 3px above the buttons' middle.
 		const middle = async (box: { y: number; height: number } | null) => box!.y + box!.height / 2;
 		const mark = await middle(await logo.getByRole('img', { name: 'Stella' }).boundingBox());
-		// The search button is not on a phone's Home (the field is the search), so the logo is
-		// measured against *Add person*, the button beside it.
+		// No search button on a phone's Home, so the logo is measured against *Add person*.
 		const button = await middle(
 			await page.getByRole('banner').getByRole('link', { name: 'Add person' }).boundingBox()
 		);

@@ -2,18 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 import { addPerson, appReady, openPerson, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * Connecting Stella to Immich and linking a person to their Immich face (docs/dev/02 §2.24.1–
- * §2.24.3). Written after the owner tried slice 1 in the preview (docs/dev/08 §8.4.1).
- *
- * The e2e server runs with `IMMICH_DEMO=true`, so Immich is the in-memory demo library
- * (`src/lib/server/immich/demo-library.ts`): its key belongs to the demo admin, who therefore
- * sees *Open in Immich*, and the second member does not.
- *
- * One Immich face links to one person only, and the faces are shared by the whole suite. So
- * every case links people it adds itself, under names no demo face carries, and searches the
- * picker for a face no other case links.
- */
+// Connecting Immich and linking a person to a face (docs/dev/02 §2.24.1–§2.24.3); a face links to one person and is shared by the suite, so each case links its own people to its own face.
 
 /** A face of the demo library and the line its photo count makes on the person page. */
 interface DemoFace {
@@ -61,11 +50,7 @@ async function immichMenu(
 	await page.getByRole('menuitem', { name: item }).click();
 }
 
-/**
- * Opens the face picker for the person on screen and searches it for `faceName`. The picker
- * first searches the person's own name, which no demo face carries; its "nobody" answer is
- * the settled state the second search starts from.
- */
+/** The picker's first search, the person's own name, answers "nobody"; that is the settled state for the second. */
 async function searchFaces(page: Page, personName: string, faceName: string) {
 	await immichMenu(page, 'Find in Immich');
 	const picker = page.getByRole('dialog', { name: `Find ${personName} in Immich` });
@@ -120,8 +105,7 @@ test('a face linked to one person is shown taken, and cannot be picked, for anot
 	await addPerson(page, 'Philippa', 'Zwielicht');
 	const picker = await searchFaces(page, 'Philippa Zwielicht', 'Widmer');
 
-	// The free face of the same search is offered — the answer that makes the taken one's
-	// missing button mean something.
+	// The free face of the same search is offered, giving the taken one's missing button its meaning.
 	await expect(
 		picker.getByRole('button', { name: `Link ${MIA.name} to Philippa Zwielicht` })
 	).toBeVisible();
@@ -153,8 +137,7 @@ test('the other member sees the photo count and the way into Immich too, and can
 		);
 
 		await immichMenu(nina, 'Unlink from Immich');
-		// The unlink is a plain form post: the line going is the reloaded page, and its menu
-		// offering the search again is the positive answer that the link is gone.
+		// A plain form post: the reloaded menu offering the search again says the link is gone.
 		await expect(nina.getByText(HANS.countLine)).toHaveCount(0);
 		await appReady(nina);
 		await nina.getByRole('button', { name: 'Photo library options' }).click();

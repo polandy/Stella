@@ -3,20 +3,7 @@ import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/dem
 import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 import { seedHousehold } from './seed';
 
-/*
- * The calendar link (docs/dev/02 §2.13.4), end to end: a member makes it on Settings → Calendar,
- * sees it once, a calendar app fetches the household's dates, the member's open to-dos with
- * a day and the gift ideas whose day is near through it, and it stops the moment it is replaced or revoked. Written after the owner subscribed a phone to it with
- * ICSx⁵ on Android (docs/dev/08 §8.4.1).
- *
- * Every refusal is paired with the same link answering first, so no case can pass because
- * the feed answers nothing at all; a to-do left out is paired with one let in, and another
- * member's private gift idea with a shared one (docs/dev/02 §2.25.6).
- *
- * A member has one link, so its whole life is one case: two would replace each other's. The
- * suite shares one database, so the to-dos stand on a person of the case's own, on a day
- * fixed far from today — no clock is read, and Home's band never shows them.
- */
+// The calendar link (docs/dev/02 §2.13.4, §2.25.6); every refusal follows an answer, a member has one link so its life is one case, and to-dos sit on a fixed far day.
 
 const OK = 200;
 const NOT_FOUND = 404;
@@ -150,8 +137,7 @@ test('a calendar link is shown once, serves the dates and dated to-dos, and stop
 	expect((await page.request.get(second)).status()).toBe(OK);
 	expect(await feedText(page, second)).toContain(dated);
 
-	// Ticked, it leaves the calendar on the next fetch — while the dates stay, so the feed
-	// itself still answers.
+	// Ticked, it leaves the feed while the dates stay, so the feed still answers.
 	await page.goto(personPage);
 	// A tick before hydration is a plain click on a label: nothing is saved.
 	await appReady(page);

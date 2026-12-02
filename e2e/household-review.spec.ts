@@ -3,20 +3,7 @@ import { CLAIMS_PER_GROUP } from '../src/lib/suggestions/paging';
 import { openPerson, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
 
-/*
- * The household-wide relationship review (docs/dev/02 §2.4.1), folded for scale (docs/dev/04 ADR-010).
- * Written after the flow was verified in the running app (docs/dev/08 §8.4.1).
- *
- * The screen answers about *everyone*, so this file never asserts a household total: the suite
- * shares one database, and other specs add people whose claims land in the same list. Since the
- * list is paged, a case cannot even count on its own family being on the first page — so each
- * one searches for its own surname, which narrows the pager to that family and is also how a
- * member with somebody in mind reads the screen.
- *
- * One family per case, with a surname of its own, because the answers are stored: two cases
- * working the same people would have one answering what the other settled. None of these
- * surnames appears in the demo dataset.
- */
+// The household relationship review (docs/dev/02 §2.4.1, docs/dev/04 ADR-010); never a total, and each case searches its own surname, unique to it, since the list is paged and shared.
 
 const REVIEW = '/settings/relationships';
 
@@ -40,21 +27,11 @@ const reviewFor = (f: Family) => `${REVIEW}?review&q=${f.surname}`;
 /** The sentence the household screen should carry, once the links below are in place. */
 const claimOf = (f: Family) => `${f.parent} is a parent of ${f.other}`;
 
-/**
- * The sentence the rule gives for its claim: both facts it rests on, and every name in it a way
- * to that person (docs/dev/02 §2.4.1). Naming only the sibling pair, as it once did, never mentioned
- * the person being offered — the one name the reader is asking about.
- */
+/** The rule's sentence names both facts and links every name, the offered person included (docs/dev/02 §2.4.1). */
 const reasonOf = (f: Family) =>
 	`${f.parent} is a parent of ${f.one}, and ${f.one} and ${f.other} are siblings.`;
 
-/**
- * A family whose claim nobody has answered, and whose profiles nobody opens: `one` and `other`
- * are siblings, `parent` is `one`'s parent, so *parent is a parent of other* follows. It arrives
- * by archive rather than through the forms, so no write ever raised the claim on a page — that
- * is the state a household is in when it has never been through its own graph, and it is one
- * request instead of a page load per person and per link.
- */
+/** An unanswered claim nobody opened (parent of `one`, sibling of `other`), restored by archive so no page write ever raised it. */
 const aFamilyNobodyHasAnsweredFor = (page: Page, f: Family) =>
 	seedHousehold(
 		page,
@@ -75,11 +52,7 @@ async function checkEveryone(page: Page, f: Family): Promise<void> {
 	await expect(rowFor(page, f)).toContainText(claimOf(f));
 }
 
-/**
- * The declined drawer, open. `open` is set on the element by the browser rather than by Svelte,
- * so it survives a client-side navigation — and a blind click on the summary would *close* a
- * drawer that came back open. Asserting the state is what makes this step deterministic.
- */
+/** `open` is set by the browser and survives a client navigation, so the state is asserted rather than the summary clicked blind. */
 async function openDeclined(page: Page) {
 	const drawer = page.getByTestId('kin-declined');
 	if ((await drawer.getAttribute('open')) === null) await drawer.locator('summary').click();
@@ -87,14 +60,7 @@ async function openDeclined(page: Page) {
 	return drawer;
 }
 
-/**
- * Scrolls the list to its end and says how far that was.
- *
- * The app scrolls inside its own element rather than the window (`+layout.svelte`), so
- * `window.scrollY` is always 0 here — the scrolling ancestor is found at runtime so this keeps
- * working if the shell's markup moves. Scrolling to the end is what gives the list room to give
- * back when a row leaves; at the top there is none, and nothing can hold the rows below still.
- */
+/** The app scrolls its own element, not the window, so the scroller is found at runtime; the end gives a leaving row room to give back. */
 const scrollListToEnd = (page: Page) =>
 	page.evaluate(() => {
 		let node = document.querySelector('[data-testid="kin-suggestion"]')?.parentElement ?? null;
@@ -128,12 +94,7 @@ test('finds a claim from Settings that no member opened a profile for', async ({
 	await expect(rowFor(page, f)).toContainText(claimOf(f));
 	await expect(rowFor(page, f)).toContainText(reasonOf(f));
 
-	/*
-	 * Filed under the person it is about — the child, whose parents were in question — and every
-	 * way their name appears leads to their page: the card's heading, the claim, and the reason
-	 * (docs/dev/02 §2.4.1). All of them, not just the first, or a name could be text in one place and
-	 * a link in another.
-	 */
+	// Filed under the child, and every mention of their name (heading, claim, reason) is a link (docs/dev/02 §2.4.1).
 	const card = page.locator('main section').filter({ hasText: claimOf(f) });
 	const toTheChild = card.getByRole('link', { name: new RegExp(f.other) });
 	await expect(toTheChild).toHaveCount(3);
@@ -151,20 +112,17 @@ test('declining on the household screen holds the no, and offering it again brin
 
 	await rowFor(page, f).getByRole('button', { name: 'Decline' }).click();
 
-	// The row goes at once, and the answer is held rather than sent — the toast says so, and it
-	// is still the same address, because nothing navigated.
+	// The row goes at once and the answer is held: the toast says so and the URL is unchanged.
 	await expect(rowFor(page, f)).toHaveCount(0);
 	await expect(page.getByTestId('toast-undo')).toBeVisible();
 	await expect(page).toHaveURL(new RegExp(`q=${f.surname}`));
 
-	// Leaving closes the window and sends it; a client-side navigation waits for the request,
-	// which is the seam every deferred removal in this suite is tested through.
+	// A client navigation closes the window and sends it, the seam every deferred removal is tested through.
 	await openPerson(page, new RegExp(f.other));
 	await page.goto(reviewFor(f));
 	await expect(rowFor(page, f)).toHaveCount(0);
 
-	// In the drawer, with who said no and when — and still gone after the rules run again,
-	// which is the whole point of writing the answer down.
+	// Declined with who and when, and still gone after the rules run again.
 	const declined = await openDeclined(page);
 	const declinedRow = declined.getByRole('listitem').filter({ hasText: claimOf(f) });
 	await expect(declinedRow).toContainText(/declined on .+ by Demo Admin/);
@@ -197,12 +155,7 @@ test('accepting on the household screen writes the link onto the person', async 
 });
 
 test('asks about a claim once, however many ways the rules reach it', async ({ page }) => {
-	/*
-	 * Three siblings and one parent: the claim about each of the other two is reached from both
-	 * ends of the sibling group and by both rules. A member should be asked twice in all, not
-	 * four or six times — the count is over this family's rows only, since the list spans the
-	 * household.
-	 */
+	// Each claim is reached from both ends and by both rules, yet asked twice in all; counted over this family's rows.
 	const f = family('Eggli', 'Ursula', 'Lars', 'Mia');
 	const third = `Jonas ${f.surname}`;
 	await seedHousehold(
@@ -225,11 +178,7 @@ test('asks about a claim once, however many ways the rules reach it', async ({ p
 test('folds a person carrying more claims than a group renders, and names what it holds back', async ({
 	page
 }) => {
-	/*
-	 * Fold 2 (docs/dev/04 ADR-010). Seven parents on one sibling make seven claims about the other — the shape an import leaves behind. The screen renders
-	 * five, says how many it is holding back and links to the rest. Nothing is dropped: the
-	 * number in the fold is what the rules actually found, minus what is on the page.
-	 */
+	// Fold 2 (docs/dev/04 ADR-010): seven claims, five shown, the rest counted and linked, none dropped.
 	const f = family('Gerber', 'Alois', 'Fabio', 'Selina');
 	const parents = ['Alois', 'Brigitte', 'Cornelia', 'Damian', 'Edith', 'Fridolin', 'Gabriela'].map(
 		(first) => `${first} ${f.surname}`
@@ -251,8 +200,7 @@ test('folds a person carrying more claims than a group renders, and names what i
 	const card = page.locator('main section').filter({ hasText: claimOf(f) });
 	await expect(card.getByTestId('kin-suggestion')).toHaveCount(CLAIMS_PER_GROUP);
 
-	// The fold names the number it is holding back, and the way to the rest is that person's
-	// own review panel — one screen, reached two ways.
+	// The fold's link goes to that person's own review panel.
 	const folded = card.getByTestId('kin-folded');
 	await expect(folded).toContainText(`${parents.length - CLAIMS_PER_GROUP} more for ${f.other}`);
 	await expect(folded.getByRole('link', { name: `Open all ${parents.length}` })).toHaveAttribute(
@@ -262,12 +210,7 @@ test('folds a person carrying more claims than a group renders, and names what i
 });
 
 test('keeps the declined log answerable at its own address', async ({ page }) => {
-	/*
-	 * Fold 3 (docs/dev/04 ADR-010). Past ten answers the log leaves the drawer for its own page; that threshold is a unit case (`declinedFitsInline`), but the
-	 * page it moves to is a screen, and `docs/user/using-stella.md` promises a member can still offer
-	 * one again from there. Reached by its address rather than by declining eleven claims, so the
-	 * promise is checked without a minute of setup on every run.
-	 */
+	// Fold 3 (docs/dev/04 ADR-010): past ten answers the log has its own page, where a claim can still be offered again; reached by address.
 	const f = family('Zollinger', 'Ottilia', 'Fabio', 'Selina');
 	await aFamilyNobodyHasAnsweredFor(page, f);
 	await checkEveryone(page, f);
@@ -290,23 +233,14 @@ test('keeps the declined log answerable at its own address', async ({ page }) =>
 });
 
 test('answers a claim without moving the page under the reader', async ({ page }) => {
-	/*
-	 * The defect this file could not catch before: the older cases assert the URL still carries
-	 * `q=`, which proves which *page* of the list you are on and says nothing about where on it.
-	 *
-	 * An answered row now goes at once — so the promise is no longer that nothing changes, it is
-	 * that nothing moves *under the reader*: the list gives the row's height back to its own
-	 * scroll offset, and whatever stood below the row stands in the same place afterwards. The
-	 * viewport is made small on purpose, so a short list still scrolls and there is room to give.
-	 */
+	// An answered row goes at once and the list gives its height back to the scroll offset, so nothing moves under the reader; a small viewport makes room.
 	const f = family('Tanner', 'Jolanda', 'Elia', 'Nuria');
 	await aFamilyNobodyHasAnsweredFor(page, f);
 
 	await page.setViewportSize({ width: 800, height: 300 });
 	await page.goto(reviewFor(f));
 	const scrolled = await scrollListToEnd(page);
-	// The precondition is the test: with nothing to give back there is nothing to prove, and a
-	// row is 74px, so the list has to be scrolled further than that for this to mean anything.
+	// The precondition: a row is 74px, so the list must be scrolled past that for this to mean anything.
 	expect(scrolled).toBeGreaterThan(74);
 
 	// Something below the list, whose place is exactly what an answer must not disturb.
@@ -352,8 +286,7 @@ test('sends an answer left alone when the page is left', async ({ page }) => {
 	await rowFor(page, f).getByRole('button', { name: 'Accept' }).click();
 	await expect(page.getByTestId('toast-undo')).toBeVisible();
 
-	// Leaving commits it — the same seam every other deferred removal is tested through, so the
-	// suite never waits out the window.
+	// Leaving commits it, so the suite never waits out the window.
 	await openPerson(page, new RegExp(f.other));
 	await expect(page.getByTestId('toast-undo')).toHaveCount(0);
 	await expect(page.getByTestId('relationship-list')).toContainText(f.parent);
@@ -366,11 +299,7 @@ test('sends an answer left alone when the page is left', async ({ page }) => {
 test('says where in the list a page is without letting the household count shrink', async ({
 	page
 }) => {
-	/*
-	 * The counting-versus-rendering contract: the header describes the household, the range
-	 * describes the page, and a search moves the second while leaving the first alone. Asserted
-	 * as an invariant rather than against a number, since the suite shares one database.
-	 */
+	// The header counts the household, the range the page; a search moves only the range. An invariant, as the database is shared.
 	const f = family('Hürlimann', 'Verena', 'Andrin', 'Lorena');
 	await aFamilyNobodyHasAnsweredFor(page, f);
 

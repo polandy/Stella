@@ -12,25 +12,7 @@ import {
 } from './app';
 import { unlinkFace } from './photo-card';
 
-/*
- * Photos of two people together, from Immich (docs/dev/02 §2.24.8): the chips over a person's
- * strip, *Together* on a relationship row, and a together photo's signed URL. Written after the
- * owner tried #249 in the preview (docs/dev/08 §8.4.1).
- *
- * The e2e server runs with `IMMICH_DEMO=true`, whose Brunners share photos
- * (`src/lib/server/immich/demo-library.ts`). Its photo ids carry where a photo comes from: a
- * face's own photos end in that face's id (`…-4000-8000-…`), the photos a group of faces is in
- * together in the group's (`…-4000-9000-…`). The viewer's *Open in Immich* names the photo's id, so
- * that is how a case tells the photos of both from the person's own — or from everyone's photos of
- * either — without reading pixels.
- *
- * One Immich face links to one person only, and the faces are shared by the whole suite. So,
- * like `immich-matching.spec.ts`, every case unlinks whatever it linked afterwards, takes back
- * *This is me* and the language too, and links nobody to the faces another spec keeps linked
- * (Elias, Hans and Thomas, in `immich-link.spec.ts`). Thomas Widmer is linked to the face "Timo"
- * for that reason: what the case is about is that the pair has no photo together, and Timo is in
- * none of the shared photos either.
- */
+// Photos of two people together (docs/dev/02 §2.24.8); demo photo ids name their source (face `…-8000-…`, group `…-9000-…`), and faces other specs keep are never linked.
 
 const MARKUS = { id: 'demo-c-markus', name: 'Markus Brunner', face: 'Markus Brunner' };
 const SANDRA = { id: 'demo-c-sandra', name: 'Sandra Brunner-Keller', face: 'Sandra Brunner' };
@@ -74,11 +56,7 @@ async function immichMenu(
 	await page.getByRole('menuitem', { name: item }).click();
 }
 
-/**
- * Links the person on screen to the demo face `faceName`, through the picker. The picker first
- * searches the person's own name; its answer is the settled state a second search starts from,
- * and when it already offers the face, no second search is needed.
- */
+/** When the picker's first search already offers the face, no second search is needed. */
 async function linkFace(page: Page, personName: string, faceName: string): Promise<void> {
 	linkedHere.push(new URL(page.url()).pathname);
 	await immichMenu(page, 'Find in Immich');

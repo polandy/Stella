@@ -1,12 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { addPerson, appReady, factEditor, pickPerson, signIn } from './app';
 
-/*
- * The roles a circle already uses are offered to whoever joins it next (docs/dev/02 §2.4.2).
- * Written after the screens were seen in the running app (docs/dev/08 §8.4.1). Every case builds
- * its own circles out of people it invents, so none of it reads back another case's data or
- * disturbs the demo household the other specs measure.
- */
+// A circle's roles are offered to whoever joins next (docs/dev/02 §2.4.2); every case invents its own circles.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -38,11 +33,7 @@ function roleOptions(page: Page): Locator {
 	return page.locator('#circle-roles option');
 }
 
-/**
- * The circle page's own "Add people" role field: a `Combobox` (`src/lib/components/ui/Combobox.svelte`),
- * not the `<datalist>` the person page's "Join a circle" role field still is. Opening it is what
- * mounts its listbox, so callers click it before reading `addRoleOptions`.
- */
+/** A `Combobox`, not the person page's `<datalist>`; opening it mounts its listbox, so callers click first. */
 function addRoleField(page: Page): Locator {
 	return page.locator('form[action="?/addMembers"]').getByLabel('Role (optional)');
 }
@@ -101,8 +92,7 @@ test('on a person’s page the roles follow the circle name typed, in any capita
 	await expect(roleOptions(page)).toHaveCount(1);
 	await expect(roleOptions(page).nth(0)).toHaveAttribute('value', 'wing');
 
-	// A circle that does not exist suggests nothing — the two assertions above are what says
-	// this locator can find options at all.
+	// The assertions above prove this locator finds options at all.
 	await name.fill('Harbour Bridge Club');
 	await expect(roleOptions(page)).toHaveCount(0);
 });

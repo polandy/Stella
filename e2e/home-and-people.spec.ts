@@ -1,29 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 
-/*
- * Home's rail, the People directory and the ⌘K palette (docs/dev/02 §2.12, §2.2, §2.22.1;
- * docs/dev/05 §5.4). Written after the screens were merged and seen in the running app
- * (docs/dev/08 §8.4.1). Runs against the demo dataset, signed in as the demo admin; the person
- * created here (Xenia Quillford) is absent from the seed.
- */
+// Home's rail, the People directory and the ⌘K palette (docs/dev/02 §2.12, §2.2, §2.22.1; docs/dev/05 §5.4), on the demo; Xenia Quillford is absent from the seed.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
 });
 
-/**
- * Adds people whose birthday falls in the next few days, so *Coming up* is longer than the
- * phone's three-row cap and something is inside the 14-day horizon — whatever the seeded
- * calendar looks like on the day the suite runs. Each caller brings its own names, so two
- * tests never fight over the same person.
- *
- * The band itself holds only `UPCOMING_LIMIT` people, and other specs add birthdays to the same
- * database — so a test never counts on *its own* person being listed, it reads who leads.
- */
+/** Birthdays in the next days, so *Coming up* passes the phone's cap; other specs add birthdays too, so callers read who leads, never their own row. */
 async function addBirthdaysSoon(page: Page, names: string[]): Promise<void> {
-	// Counted from the server's day, not the runner's: one clock (docs/dev/08 §8.4.2). Every day is at
-	// least a day ahead, so a run that steps over midnight still finds it inside the horizon.
+	// The server's day, not the runner's (docs/dev/08 §8.4.2); a day or more ahead, so a run past midnight stays inside the horizon.
 	const today = await serverToday(page);
 	for (const [i, name] of names.entries()) {
 		const [first, last] = name.split(' ');
@@ -41,10 +27,7 @@ async function addBirthdaysSoon(page: Page, names: string[]): Promise<void> {
 }
 
 test('holds no band about who has gone quiet in the rail', async ({ page }) => {
-	// A birthday this week, so the rail is there on any day the suite runs and its headings
-	// can be read. Beside *Coming up* only the *To-dos* band may stand, while the seed's to-dos
-	// are still open — other specs tick them — and *On this day*, from the seed's memories;
-	// neither presence is asserted here.
+	// A birthday this week so the rail is there; the *To-dos* and *On this day* bands depend on other specs and are not asserted.
 	await addBirthdaysSoon(page, ['Mira Quadri']);
 	const rail = page.getByRole('complementary', { name: 'At a glance' });
 	const comingUp = rail.getByRole('heading', { name: 'Coming up' });
@@ -59,9 +42,7 @@ test('holds no band about who has gone quiet in the rail', async ({ page }) => {
 });
 
 test('sets the rail beside the stream while something is coming up', async ({ page }) => {
-	// From lg the rail's column is there only while it has rows (docs/dev/05 §5.5). The other side —
-	// the stream taking the width — needs an empty calendar, which nothing here can make
-	// deterministically: the seed's dates drift with the calendar and every spec shares them.
+	// From lg the rail shows only with rows (docs/dev/05 §5.5); the empty side needs an empty calendar, which the shared seed cannot give.
 	await addBirthdaysSoon(page, ['Nadia Quellmatt']);
 	const rail = await page.getByRole('complementary', { name: 'At a glance' }).boundingBox();
 	const stream = await page.getByTestId('stream').boundingBox();
@@ -98,8 +79,7 @@ test('finds a person by the nickname given when they were added', async ({ page 
 
 test('jumps to a person from anywhere with ⌘K, type, Enter', async ({ page }) => {
 	await page.goto('/circles');
-	// The shortcut only listens once the shell has mounted, and the trigger enables itself at
-	// the same moment — so this is the page saying it is ready, not a wait and a hope.
+	// The shortcut listens once the shell has mounted, the moment the trigger enables itself.
 	await appReady(page);
 	await page.keyboard.press('Control+k');
 	const palette = page.getByRole('dialog', { name: 'Jump to' });
@@ -122,9 +102,7 @@ test.describe('on a phone', () => {
 	test('lays the rail out as one vertical list, with nothing off the right edge', async ({
 		page
 	}) => {
-		// The band used to be a strip of cards scrolling sideways, so most of it sat off the
-		// screen with nothing to say so (docs/dev/05 §5.5). Enough people to fill the strip,
-		// because an empty band cannot overflow and would pass this without the fix.
+		// The band once scrolled sideways with most of it off screen (docs/dev/05 §5.5); an empty band could not overflow and would pass.
 		await addBirthdaysSoon(page, ['Ilona Weber', 'Jonas Xavier', 'Karin Yerly', 'Livio Zbinden']);
 		await expect(page.getByTestId('coming-up')).toBeVisible();
 
@@ -170,8 +148,7 @@ test.describe('on a phone', () => {
 		const comingUp = page.getByTestId('coming-up');
 		// A phone folds each rail section to one line; the cap is what shows once it is open.
 		await page.getByTestId('coming-up-toggle').click();
-		// `getByRole` skips what `display: none` hides, so the rows past the cap are counted
-		// through the DOM instead — the point of the test is that they are there but unseen.
+		// `getByRole` skips `display: none`, so rows past the cap are counted through the DOM.
 		const rows = comingUp.locator('li');
 		const total = await rows.count();
 		expect(total).toBeGreaterThan(3);
@@ -185,8 +162,7 @@ test.describe('on a phone', () => {
 	});
 
 	test('keeps the person search above the rail', async ({ page }) => {
-		// The rail is worth the top of a phone screen; the field it would push off is worth more.
-		// The birthdays make sure there is a rail to measure.
+		// The rail must not push the field off a phone's first screen; the birthdays make a rail to measure.
 		await addBirthdaysSoon(page, ['Mara Aebi']);
 		const bar = await page.getByRole('combobox', { name: 'Find a person…' }).boundingBox();
 		const rail = await page.getByRole('complementary', { name: 'At a glance' }).boundingBox();
@@ -194,8 +170,7 @@ test.describe('on a phone', () => {
 	});
 
 	test('puts the rail above the stream, which loads on without end', async ({ page }) => {
-		// Seeded dates drift with the calendar, so this makes its own; the rail would stand above
-		// the stream without it too (docs/dev/05 §5.5.1).
+		// Seeded dates drift, so this makes its own (docs/dev/05 §5.5.1).
 		await addBirthdaysSoon(page, ['Yannick Zwahlen']);
 		await page.getByTestId('coming-up-toggle').click();
 

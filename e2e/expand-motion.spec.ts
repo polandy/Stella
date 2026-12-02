@@ -1,19 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 
-/*
- * The one expand/collapse motion (docs/dev/05 §5.11): a row folding and unfolding in place, turned
- * round mid-way, the People card's list growing and shrinking, and a line gliding into its
- * editor and back. Written after the owner tried it in the running app (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household: Markus Brunner's page, whose rows are only folded and
- * whose name editor is only opened and escaped from (identity-card.spec.ts and
- * people-card.spec.ts read him the same way).
- *
- * Nothing here is timed (docs/dev/08 §8.4.2). The page records every step the motion primitive
- * takes — each `data-motion` a gliding box is given, each reveal that lands or leaves, each
- * pane that turns inert on its way out — and the cases wait on that record, never on 300 ms.
- */
+// The expand/collapse motion (docs/dev/05 §5.11), read-only on Markus Brunner; cases wait on the motion record, never on time (docs/dev/08 §8.4.2).
 
 const MARKUS = 'demo-c-markus';
 
@@ -45,17 +33,7 @@ interface MotionRecord {
 	motionLog: { name: string; step: string }[];
 }
 
-/**
- * Starts recording, in the page, each step the motion primitive (`src/lib/motion/`) takes on
- * the watched elements:
- * - `moving` / `settled` — every `data-motion` a gliding box is given; a MutationObserver sees
- *   each write, the same value written again included, so an instant switch shows as `settled`
- *   alone;
- * - `introend` / `outroend` — a reveal that has landed or gone, Svelte's own events, caught on
- *   the way down because they do not bubble;
- * - `inert` — a block or pane on its way out, which stops answering at once (noted when it
- *   turns, not each time it is told).
- */
+/** Records `moving`/`settled` (`data-motion` writes), `introend`/`outroend` (caught on the way down, they do not bubble) and `inert` turns. */
 async function recordMotion(page: Page): Promise<void> {
 	await page.evaluate((watched) => {
 		const log: MotionRecord['motionLog'] = [];
@@ -163,8 +141,7 @@ test('pressed again mid-way, a row turns round and lands unfolded, where it star
 	await expect.poll(() => stepsOf(page, 'contact')).toContain('inert');
 	await contactToggle(page).click();
 
-	// However far it had got, it ends unfolded: the reveal ran forward again and the body
-	// answers. Whether the fold had finished first is the runner's timing, so only the end is read.
+	// Whether the fold finished first is the runner's timing, so only the end is read.
 	await expect.poll(async () => (await stepsOf(page, 'contact')).slice(-1)).toEqual(['introend']);
 	await expect(contactBody(page)).toHaveCount(1);
 	await expect(contactBody(page)).not.toHaveAttribute('inert');
@@ -225,8 +202,6 @@ test('the name glides into its editor and back, and the cursor goes where it alw
 
 	await page.keyboard.press('Escape');
 
-	// Escape hands the cursor back to the name; the editor, faded in on opening, went inert and
-	// then went.
 	await expect(nameLine).toBeFocused();
 	await expect
 		.poll(() => stepsOf(page, 'name'))

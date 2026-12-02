@@ -2,14 +2,7 @@ import { expect, test, type Download, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { appReady, signIn } from './app';
 
-/*
- * Taking the household's data out (docs/dev/02 §2.15). Written after the archive was unpacked and
- * read in the running app (docs/dev/08 §8.4.1).
- *
- * The cases read the downloaded bytes rather than trusting the response, because the promise
- * this feature makes is about what is *inside* the file: one readable document, the images
- * beside it, and people identified by an id rather than by a name.
- */
+// Exporting the household (docs/dev/02 §2.15); the downloaded bytes are read, since the promise is about what is inside the file.
 
 const TAR_BLOCK = 512;
 
@@ -87,8 +80,7 @@ test('names people by an id, so two people with one name stay two people', async
 });
 
 test('carries the private records too, marked as private', async ({ page }) => {
-	// Something private to find: without it the case would pass against an archive that
-	// silently drops private rows, which is the failure this is here to catch.
+	// Without a private row the case would pass against an archive that silently drops them.
 	await page.getByRole('link', { name: 'People' }).first().click();
 	await page
 		.getByRole('link', { name: /Bettina Roth/ })

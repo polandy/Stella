@@ -2,16 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { appReady, openPerson, recordAction, signIn } from './app';
 
-/*
- * Reading the household's archive back in (docs/dev/02 §2.15). Written after the maintainer
- * restored a deleted person in the running app (docs/dev/08 §8.4.1).
- *
- * The shape of the suite is the shape of the promise: one archive is taken while somebody is
- * still here, that person is deleted, and the archive brings them back — with their note and
- * the bytes of their photo — while nothing else in the household moves. The suite shares one
- * database, so the person it deletes is invented here and appears in no other spec and in no
- * seed.
- */
+// Restoring the household's archive (docs/dev/02 §2.15): a deleted person comes back with note and photo bytes, nothing else moves; the person is invented here.
 
 const WHO = 'Valentina Ochsner';
 const NOTE = 'Zieht im Frühling nach Chur.';
@@ -24,17 +15,12 @@ async function takeArchive(page: Page): Promise<Buffer> {
 	const response = await page.request.post('/settings/export', { headers: { origin } });
 	expect(response.status()).toBe(200);
 	const bytes = Buffer.from(await response.body());
-	// A tar of a demo household is never this small; a 0-byte "archive" would make every
-	// case below pass for the wrong reason.
+	// A 0-byte "archive" would make every case below pass for the wrong reason.
 	expect(bytes.length).toBeGreaterThan(10_000);
 	return bytes;
 }
 
-/**
- * Uploads an archive on the restore screen and waits for the report. The first case reaches
- * the screen through the Settings card, so the way in is covered too; the rest go straight
- * there, because what they are about is what the restore does.
- */
+/** The first case goes through the Settings card, the rest straight to the screen. */
 async function restore(page: Page, buffer: Buffer, name = 'stella-household.tar'): Promise<void> {
 	await page.goto('/settings/import/archive');
 	await page
@@ -80,8 +66,7 @@ test('takes an archive while the person, their note and their photo are still he
 	await expect(page.locator('#section-photos img').first()).toBeVisible();
 
 	archive = await takeArchive(page);
-	// Read as UTF-8, not byte-for-byte: the document is UTF-8 inside the tar, and "Frühling"
-	// is two bytes that a latin1 reading would show as two characters.
+	// UTF-8 inside the tar; latin1 would show "ü" as two characters.
 	expect(archive.toString('utf8')).toContain(NOTE);
 });
 
@@ -116,8 +101,7 @@ test('puts the bytes of their photo back on disk, not just the row', async ({ pa
 	const image = page.locator('#section-photos img').first();
 	await expect(image).toBeVisible();
 
-	// Asking the server for the file itself: a restored row pointing at a file the restore
-	// forgot to write would still render an <img> tag.
+	// A row pointing at an unwritten file would still render an <img>, so the file itself is fetched.
 	const src = await image.getAttribute('src');
 	const response = await page.request.get(src!);
 	expect(response.status()).toBe(200);

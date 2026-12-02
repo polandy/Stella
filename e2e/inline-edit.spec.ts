@@ -1,13 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openPerson, signIn } from './app';
 
-/*
- * Editing the name and description where they are read (docs/dev/02 §2.2, docs/dev/05 §5.7). Written
- * after the screen was seen in the running app (docs/dev/08 §8.4.1).
- *
- * Runs on Reto Hofer, whom no other case names, and puts his name back before it finishes —
- * the suite shares one database and later files look people up by name.
- */
+// Editing name and description in place (docs/dev/02 §2.2, docs/dev/05 §5.7) on Reto Hofer, whose name is put back.
 
 const PERSON = /Reto Hofer/;
 const NAME = 'Reto Hofer';
@@ -20,8 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('renames a person from the heading itself, and says Saved', async ({ page }) => {
-	// The trigger is named by its own value, so the heading keeps its accessible name: an
-	// aria-label on the button would replace it with "Edit name".
+	// The trigger is named by its value; an aria-label would replace the heading's name.
 	await expect(page.getByRole('heading', { name: NAME })).toBeVisible();
 
 	// One editor holds every part of the name; it opens on the first name, *Shown as* below.

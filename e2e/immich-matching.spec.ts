@@ -2,24 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { appReady, signIn } from './app';
 import { unlinkFace } from './photo-card';
 
-/*
- * *Settings → Immich → Find your people* (docs/dev/02 §2.24.7): the
- * household's people next to the Immich faces their names match. Written after the owner tried
- * #246 in the preview (docs/dev/08 §8.4.1).
- *
- * The e2e server runs with `IMMICH_DEMO=true`, whose faces are named like the demo seed's people
- * (`src/lib/server/immich/demo-library.ts`): full names that agree are *likely*; Luca Widmer's two
- * same-named faces, the half-there double names of Rosa Brunner-Aebi and Sandra Brunner-Keller,
- * and the first-name-only "Timo" are *maybes*; Corinne Keller's face is hidden, so it is never
- * offered. (The demo's unnamed face is never offered either, but no name can match it, so no
- * screen could show it missing; `src/lib/immich/match.test.ts` holds that rule.)
- *
- * One Immich face links to one person only, and the faces are shared by the whole suite: the
- * other Immich specs link people of their own to every face this list proposes as likely. So
- * whatever a case here links it unlinks again afterwards, and the list is read for the rows
- * this spec names rather than for an exact count — what ran before it decides which faces are
- * still free.
- */
+// *Find your people* (docs/dev/02 §2.24.7): faces matched by name, hidden ones never offered; faces are shared, so each case unlinks again and reads named rows, not counts.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -101,8 +84,7 @@ test('Settings leads to the list: likely rows first, then the maybes, and no hid
 	expect(kinds.indexOf('maybe')).toBeGreaterThan(0);
 	expect(kinds.lastIndexOf('likely')).toBeLessThan(kinds.indexOf('maybe'));
 
-	// Corinne Keller is in Stella, but her face is hidden in Immich: the list, already in above,
-	// does not offer it.
+	// Corinne Keller's face is hidden in Immich, so it is not offered.
 	await expect(row(page, 'Corinne Keller')).toHaveCount(0);
 });
 

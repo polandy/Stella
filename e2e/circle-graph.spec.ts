@@ -1,15 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signIn } from './app';
 
-/*
- * Out of a circle's page into the household's graph, and back again (docs/dev/02 §2.7,
- * docs/dev/05 §5.5, §5.8). A circle is a node of the graph like a person is, so it can be the
- * centre: this is the way there, the way home, and the way a circle node offers back to its
- * own page. Written after the maintainer signed the change off, not before (docs/dev/08 §8.4.1).
- *
- * Read-only against the demo household — it opens pages and follows links, and leaves the
- * seed as it found it.
- */
+// From a circle's page into the graph and back (docs/dev/02 §2.7, docs/dev/05 §5.5, §5.8); read-only.
 
 /** A seeded circle with several members, so the map around it is worth drawing. */
 const CIRCLE = 'Turnverein Länggasse';
@@ -31,8 +23,7 @@ test('carries a circle into the graph and offers the way back to its page', asyn
 
 	await page.getByRole('link', { name: 'Open in the graph' }).click();
 
-	// The circle is the centre, which is what the link carried. The route opens with its
-	// centre selected, so the panel is the canvas saying which node it was handed.
+	// The route opens with its centre selected, so the panel says which node it was handed.
 	await expect(page).toHaveURL(`/graph?center=${id}`);
 	await expect(page.locator('canvas').first()).toBeVisible();
 	const peek = page.getByRole('complementary');

@@ -3,17 +3,7 @@ import { readFileSync } from 'node:fs';
 import { addPerson, appReady, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-/*
- * A taken face in *Find in Immich* opens its holder's photos (docs/dev/02 §2.24.2, §2.24.6, docs/dev/04
- * ADR-124): a group photo of someone else may hold this person, unnamed in Immich, and its
- * square becomes their picture. Written after the owner tried #377 in the preview
- * (docs/dev/08 §8.4.1).
- *
- * The e2e server runs with `IMMICH_DEMO=true`, whose library holds faces made for this spec
- * (`src/lib/server/immich/demo-library.ts`): the Bilderbogens and the Schattenwurfs, which no
- * other spec searches for or links. Every case adds the people it links, under names no face
- * carries, so the picker's first search — the person's own name — answers "nobody".
- */
+// A taken face in *Find in Immich* opens its holder's photos (docs/dev/02 §2.24.2, §2.24.6, docs/dev/04 ADR-124); its faces exist only for this spec, and each case adds its people under names no face carries.
 
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
 
@@ -54,11 +44,7 @@ const cropper = (page: Page) => page.getByRole('dialog', { name: 'Frame the phot
 const browsedPhotos = (picker: Locator) =>
 	picker.getByTestId('immich-browse-photos').getByRole('button');
 
-/**
- * Searches the open picker of `personName` for `faceName`. The picker first searches the
- * person's own name, which no demo face carries; its "nobody" answer is the settled state the
- * second search starts from.
- */
+/** The picker's first search, the person's own name, answers "nobody"; that is the settled state for the second. */
 async function searchFaces(page: Page, personName: string, faceName: string): Promise<Locator> {
 	const picker = page.getByRole('dialog', { name: `Find ${personName} in Immich` });
 	await expect(
@@ -199,8 +185,7 @@ test('a face held by someone the member cannot see stays locked beside one that 
 	await addPerson(page, 'Oda', 'Lichtung');
 	const picker = await findFromPhotosCard(page, 'Oda Lichtung', 'Schattenwurf');
 
-	// The face she may see the holder of opens their photos — the answer that makes the locked
-	// one's missing button mean something.
+	// The visible holder's face opens their photos, giving the locked one's missing button its meaning.
 	await expect(picker.getByTestId('immich-face-taken')).toHaveCount(2);
 	await expect(
 		picker.getByRole('button', { name: 'Show photos of Ludmila Lichtung' })
