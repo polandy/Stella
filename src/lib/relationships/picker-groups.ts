@@ -1,17 +1,7 @@
 import type { Exclusion } from './exclusions';
 import type { RelationshipTypeOption, SelectableType } from './type-options';
 
-/*
- * How the picker shows what it cannot offer (docs/dev/02 §2.4).
- *
- * The reason deliberately does **not** go into the entry's own label. An entry reads "X of",
- * and so does the link standing in the way, so writing both in one line — "Grandparent of —
- * already Godchild of Bert Weber" — puts two of those phrases side by side and a reader
- * takes the second as a statement about the first. Instead the entries keep their own words
- * and the run they belong to carries the reason once, above them.
- *
- * Pure: the caller says what is refused, this only decides where the lines fall.
- */
+// The reason is said once above the refused run, never in the entry's label, where two "X of" phrases would read as one claim.
 
 /** A run of picker entries sharing one answer: refused for this reason, or free to pick. */
 export interface PickerGroup<T extends SelectableType> {
@@ -33,11 +23,7 @@ function sameExclusion(a: Exclusion | null, b: Exclusion | null): boolean {
 	);
 }
 
-/**
- * The picker's entries cut into consecutive runs, each carrying the one answer that holds
- * for all of it. The order is the order the entries arrive in and every entry is kept, so
- * grouping never quietly drops or reorders what can be picked.
- */
+/** Consecutive runs sharing one answer; order and every entry kept. */
 export function groupByExclusion<T extends SelectableType>(
 	options: readonly RelationshipTypeOption<T>[],
 	exclusionOf: (option: RelationshipTypeOption<T>) => Exclusion | null
@@ -55,12 +41,7 @@ export function groupByExclusion<T extends SelectableType>(
 	return groups;
 }
 
-/**
- * The entry an untouched select stands on: the first that can be picked, not the first that
- * exists. A control skips its disabled entries when it chooses its own initial value, so
- * anything reading "what would be posted right now" has to skip them too. Null when every
- * entry is refused.
- */
+/** The entry an untouched select stands on: the first enabled one; null when all are refused. */
 export function firstPickable<T extends SelectableType>(
 	options: readonly RelationshipTypeOption<T>[],
 	exclusionOf: (option: RelationshipTypeOption<T>) => Exclusion | null

@@ -3,13 +3,7 @@ import type { Exclusion } from './exclusions';
 import { firstPickable, groupByExclusion } from './picker-groups';
 import { relationshipTypeOptions } from './type-options';
 
-/*
- * Why the reason is not written into the entry (docs/dev/02 §2.4). "Grandparent of — already
- * Godchild of Bert Weber" puts two "X of Y" phrases in one line, and a reader takes the
- * second as a statement about the first: it looks as though Stella is calling the entry a
- * godchild. The entries keep their own words and the reason is said once, above the run of
- * entries it refuses.
- */
+// The reason stays out of the entry, as two "X of Y" phrases in one line read as one statement.
 
 const type = (id: string, symmetric = true) => ({ id, symmetric });
 const options = relationshipTypeOptions([
@@ -123,11 +117,7 @@ describe('groupByExclusion', () => {
 	});
 });
 
-/*
- * A select that was never touched does not stand on its first entry — it stands on the first
- * entry that can be picked, skipping the disabled ones. Reading it as "the first entry" is
- * what greyed the Add button out while a perfectly pickable "Friend of" was on screen.
- */
+// An untouched select stands on its first enabled entry.
 describe('firstPickable', () => {
 	it('skips the refused entries the way the control does', () => {
 		const family = new Set(['parent_child', 'sibling', 'spouse']);

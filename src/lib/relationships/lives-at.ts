@@ -2,16 +2,7 @@ import { oneLine, type Housemate } from '../people/home';
 import type { CapChoice } from './multi-pick';
 import { PARENT_CHILD_TYPE_KEY, PARTNER_TYPE_KEYS } from './type-keys';
 
-/*
- * *Lives at Lindenweg 4 with Anna and Peter* (docs/dev/02 §2.4): a child or partner created right
- * in the relationship form most likely lives where the person whose page it is lives, so that
- * address is offered under the picker, ticked. Taken, the new people move into the home —
- * linked, not copied, so a move later changes one line for all of them (docs/dev/02 §2.2, *A shared
- * home*).
- *
- * Only people created here: someone already in Stella may live anywhere, and their own page
- * has *Also lives here …*. Only one address: with two, which one is meant is not ours to guess.
- */
+// *Lives at …* (docs/dev/02 §2.4): offered ticked, linked not copied; only for people created here and only with exactly one address.
 
 /** What the form knows when it asks. */
 export interface LivesAtInput {

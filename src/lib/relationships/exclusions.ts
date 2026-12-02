@@ -3,52 +3,21 @@ import { BIOLOGICAL_PARENT_KIND, maxParentsOf, type ParentKind } from './parent-
 import { PARENT_CHILD_TYPE_KEY, PARTNER_TYPE_KEYS } from './type-keys';
 import type { RelationshipSide } from './type-options';
 
-/*
- * Which ties cannot be claimed beside the ties already on record (docs/dev/02 §2.4).
- *
- * Stella's older guards ask whether *this exact row* is already there — same pair, same
- * type, same direction. That lets a household state two things that cannot both be true:
- * married to two people at once, a mother who is also a sister. These rules answer the
- * wider question, and they answer it once: the person page greys the entry out with the
- * reason, and the use-case refuses the write, both reading the function below, so the
- * picker and the domain can never disagree about what is allowed.
- *
- * Pure: the caller supplies what is on record, already scoped to what the viewer may see,
- * so a refusal can never be worded around somebody they are not allowed to know about.
- *
- * A tie that no longer holds is not on record for these purposes. The facts are built with
- * the `former` links left out (`romanticPairs`), which is the escape a household needs: a
- * marriage that has ended stops standing in the way of the next one.
- */
+// Ties that cannot stand beside those on record (docs/dev/02 §2.4); the picker and the write both read this, so they never disagree; facts are scoped to the viewer, so a refusal never names someone unseen, and exclude `former` links.
 
 /** Why a type may not be claimed between two people. */
 export type ExclusionReason = 'alreadyRomantic' | 'romanticTaken' | 'parentsComplete';
 
-/**
- * The most biological parents a child is given — and adoptive ones, counted apart. A third of
- * the same kind is more often a mistyped link than a real third parent; foster and step
- * parents have no limit (`parent-kinds.ts`).
- */
+/** Per child for biological and adoptive parents, counted apart; foster and step parents have no limit. */
 export const MAX_PARENTS = 2;
 
 /** The type picker's question, before a kind is chosen: is the parent type open in any kind? */
 export const ANY_PARENT_KIND = 'any';
 
-/**
- * The one category a pair holds only once. Everything else stacks: a colleague is often a
- * friend, and — the case that decided this — a godparent is very often the grandfather or
- * the uncle as well, so kinship a household enters twice about the same two people is
- * information, not a contradiction. Romance is different: *partner* and *spouse* are the same
- * claim in two words, and a pair carrying both says the household could not choose.
- */
+/** Only romance is held once per pair; everything else stacks, since a godparent is often a grandparent too. */
 const EXCLUSIVE_CATEGORIES: readonly RelationshipCategory[] = ['romantic'];
 
-/**
- * How a link that is in the way reads, so a refusal can name it rather than say only that
- * something is there. All three fields together: a household's own type is shown as it was
- * typed, a built-in one is translated by its key, and the side decides which of the two
- * labels applies — *Godchild of*, not *Godparent of*.
- */
+/** How the link in the way reads, so a refusal names it: own types as typed, built-ins by key, `side` picks the label. */
 export interface TieReference {
 	typeKey: string;
 	side: RelationshipSide;
@@ -112,21 +81,13 @@ export interface ExclusionQuery {
 /** Why the claim is refused, and what makes that reason concrete. */
 export interface Exclusion {
 	reason: ExclusionReason;
-	/**
-	 * Whoever the reason is *about*: the one who is already spoken for, the child who already
-	 * has two parents, the person at the other end of the link in the way. Never a bystander —
-	 * a reason that names only somebody else lands on whoever's page it is read on.
-	 */
+	/** Whoever the reason is about, never a bystander. */
 	personId: string;
 	/** Who that person is already with, for `romanticTaken`. */
 	partnerId?: string;
 	/** Which kind of parent is complete, for `parentsComplete`. */
 	parentKind?: ParentKind;
-	/**
-	 * The link standing in the way, where there is one: `alreadyRomantic` refuses *because of*
-	 * a particular row, and saying which one is the difference between "these two are already
-	 * connected" and a sentence that reads as a claim about the entry being greyed out.
-	 */
+	/** The link in the way, so the reason names it. */
 	tie?: TieReference;
 }
 
@@ -150,12 +111,7 @@ function romanticPartnerOf(
 const childOf = (query: ExclusionQuery) =>
 	query.side === 'reverse' ? query.subjectId : query.targetId;
 
-/**
- * Why this type may not be stored between these two, or null when it may. The reasons are
- * weighed in the order a household can act on them: what is wrong with *this pair* first,
- * because correcting the link that is already there is the way out, and only then what the
- * two people are committed to elsewhere.
- */
+/** Why this type may not be stored, or null; this pair's problems first, as fixing that link is the way out. */
 export function exclusionFor(facts: ExclusionFacts, query: ExclusionQuery): Exclusion | null {
 	const { subjectId, targetId, type, exceptId, former } = query;
 

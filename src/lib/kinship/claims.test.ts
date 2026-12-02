@@ -13,10 +13,7 @@ import {
 import { claimEndpoints, confirmedClaimFor, directClaimFor } from './claims';
 import type { KinTerm } from './kinship';
 
-/*
- * Every term the engine can produce, so a term added later has to be classified here
- * on purpose rather than silently defaulting to "no correction offered".
- */
+// Every term, so a new one must be classified on purpose rather than default to "no correction offered".
 const ALL_TERMS: readonly KinTerm[] = [
 	'sibling',
 	'half-sibling',

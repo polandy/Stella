@@ -2,13 +2,7 @@ import type { LinkedPhrase, PersonRef } from '#lib/i18n/linked.js';
 import type { KinVariant } from '../kinship/kinship';
 import type { Relation } from '../suggestions/types';
 
-/**
- * The claim one suggestion row makes — *Otto Meier is a parent of Lisa Meier* — with both
- * people still separable from the words around them, so each name is a way to that page.
- *
- * Built here rather than interpolated in the component: German orders the sentence its own way,
- * and a sentence with slots can be tested where a string built in markup cannot.
- */
+/** The claim a row makes with both people separable, so each name links to their page. */
 export const claimSentence = (
 	relation: Relation,
 	from: PersonRef,

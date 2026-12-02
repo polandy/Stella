@@ -11,23 +11,7 @@ import {
 } from '#lib/relationships/type-keys.js';
 import type { KinTerm } from './kinship';
 
-/*
- * Turning a worked-out relative into an entered one (docs/dev/02 §2.4.1).
- *
- * Every row of the derived block can be stored, in one of two ways:
- *
- * - A **step** term is what the engine falls back to when the link runs through a partner and
- *   no direct link is on record: a partner's child is a step-child, because as far as Stella
- *   has been told, that is all it is. Often the household means more than that — the
- *   partner's child is also their own — so a step term offers the *direct* link as a
- *   correction. Stella has no step type, so the step reading itself is not stored.
- * - Every other term is **confirmed** as it stands: a grandmother is stored as a grandparent
- *   link, a cousin as a cousin. The stored row then keeps the pair's name even if the links it
- *   was worked out from change later.
- *
- * Pure and language-free, like the rest of `kinship/`: this decides which row would be
- * written and which way round, never the wording and never the writing itself.
- */
+// Storing a worked-out relative (docs/dev/02 §2.4.1): a step term offers the direct link as a correction (no step type exists), every other term is confirmed as it stands; pure and language-free.
 
 /** Which end of a directed link the subject of the page is. */
 export type ClaimElder = 'subject' | 'relative' | null;
@@ -36,10 +20,7 @@ export type ClaimElder = 'subject' | 'relative' | null;
 export interface DirectClaim {
 	/** The relationship type to store. */
 	typeKey: string;
-	/**
-	 * Who stands at the `from` end — the parent, the grandparent, the aunt — or `null` where
-	 * the type is symmetric and has no direction.
-	 */
+	/** Who stands at the `from` end, or `null` for a symmetric type. */
 	elder: ClaimElder;
 }
 
@@ -64,18 +45,12 @@ const CONFIRMED_CLAIMS: Partial<Record<KinTerm, DirectClaim>> = {
 	'sibling-in-law': { typeKey: SIBLING_IN_LAW_TYPE_KEY, elder: null }
 };
 
-/**
- * The direct link a step term could really be, or `null` for every other term, which is
- * confirmed as it stands (`confirmedClaimFor`).
- */
+/** The direct link a step term could really be, or `null` for every other term. */
 export function directClaimFor(term: KinTerm): DirectClaim | null {
 	return DIRECT_CLAIMS[term] ?? null;
 }
 
-/**
- * The link a worked-out term is stored as when the household confirms it, or `null` for a
- * step term — that one is corrected to a direct link instead (`directClaimFor`).
- */
+/** The link a confirmed term is stored as, or `null` for a step term, which is corrected instead. */
 export function confirmedClaimFor(term: KinTerm): DirectClaim | null {
 	return CONFIRMED_CLAIMS[term] ?? null;
 }
@@ -88,10 +63,7 @@ export interface ClaimEndpoints {
 	toId: string;
 }
 
-/**
- * Which way round the confirmed row goes: the elder is the `from` end, and a symmetric type
- * is stored subject-first, since either order says the same thing.
- */
+/** The elder is `from`; a symmetric type is stored subject-first. */
 export function claimEndpoints(
 	claim: DirectClaim,
 	subjectId: string,

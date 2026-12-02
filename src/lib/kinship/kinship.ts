@@ -1,16 +1,6 @@
 import type { ParentKind } from '../relationships/parent-kinds';
 
-/*
- * Kinship inference (docs/dev/02 §2.4.1).
- *
- * Households enter the few links they actually think in — parent/child, sibling, partner —
- * and Stella names the rest: grandparents, aunts and uncles, cousins, in-laws, step-family.
- * Everything here is **derived for display only**. Nothing is written, and a pair that is
- * already linked (primary or any stored relationship) is never given a second, inferred name.
- *
- * Pure and dependency-free: the caller passes the people and links the viewer may see, so
- * visibility is settled before inference starts and can never leak through a derived label.
- */
+// Kinship inference (docs/dev/02 §2.4.1): derived for display only, never written; an already linked pair is never given an inferred name; visibility is settled by the caller, so it cannot leak through a label.
 
 import { Links } from './kin-links';
 
@@ -36,11 +26,7 @@ export interface Pair {
 	b: string;
 }
 
-/**
- * A partner link. `former` says the household has marked the partnership as over: it stays
- * on record, but nothing is derived through it any more — an ex-partner is no stepparent to
- * the children and no in-law to the family (docs/dev/02 §2.4).
- */
+/** `former`: still on record, but nothing is derived through it any more (docs/dev/02 §2.4). */
 export interface PartnerEdge extends Pair {
 	former?: boolean;
 	/** The day the partnership began, where entered; tells a step-parent apart (rule L3). */
@@ -80,11 +66,7 @@ export interface DerivedKin {
 	personId: string;
 	displayName: string;
 	term: KinTerm;
-	/**
-	 * Which wording the term takes: gendered where the gender is recorded, neutral
-	 * otherwise. The word itself lives in the message catalogue (docs/dev/02 §2.19), so the
-	 * engine stays language-free.
-	 */
+	/** Gendered where recorded, neutral otherwise; the word lives in the catalogue. */
 	variant: KinVariant;
 	/** Display names of the people the inference runs through, for "via Bettina". */
 	via: string[];
@@ -154,10 +136,7 @@ export function variantFor(person: Pick<KinPerson, 'gender'>): KinVariant {
 	return 'neutral';
 }
 
-/**
- * The adjacency and exclusions a graph implies, built once so a caller asking about every
- * person pays for them once rather than once per subject (the explorer asks about everyone).
- */
+/** Built once, so asking about every person pays the set-up once. */
 class Inference {
 	private readonly links: Links;
 	private readonly byId: Map<string, KinPerson>;
@@ -310,19 +289,12 @@ class Inference {
 	}
 }
 
-/**
- * The relatives of `subjectId` that follow from the primary links, best term per person,
- * closest first. Returns an empty list for a person with no links to reason from.
- */
+/** The relatives of `subjectId`, best term per person, closest first; empty without links. */
 export function deriveKinship(graph: KinshipGraph, subjectId: string): DerivedKin[] {
 	return new Inference(graph).relativesOf(subjectId);
 }
 
-/**
- * The same answer for everyone in the graph, sharing the one set-up. Asking person by person
- * rebuilds the adjacency each time — on a household-sized graph that is the difference between
- * a page load feeling instant and not.
- */
+/** The same for everyone, sharing one set-up. */
 export function deriveKinshipForAll(graph: KinshipGraph): Map<string, DerivedKin[]> {
 	const inference = new Inference(graph);
 	return new Map(graph.people.map((person) => [person.id, inference.relativesOf(person.id)]));

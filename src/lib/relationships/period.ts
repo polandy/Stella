@@ -1,8 +1,4 @@
-/*
- * How a link's span reads on a profile line (docs/dev/02 §2.4): "2015–2018" once it has both ends,
- * so a foster mother or a former partnership is told at a glance. A one-sided span is said in
- * words by the caller ("since …", "until …"), which need the viewer's language.
- */
+// "2015–2018" once both ends are known; a one-sided span is worded by the caller.
 
 /** `YYYY` of an ISO day, or null when the value does not start with a year. */
 const yearOf = (day: string): string | null => /^\d{4}/.exec(day)?.[0] ?? null;

@@ -1,11 +1,7 @@
 import type { ParentKind } from '../relationships/parent-kinds';
 import type { KinshipGraph } from './kinship';
 
-/*
- * The links of a kinship graph as adjacency (docs/dev/02 §2.4.1): who is whose parent, partner
- * and sibling, read by `kinship.ts`. Only biological and adoptive parents are `parents`; foster
- * and recorded step parents are kept apart, because each derives one kind of sibling only.
- */
+// Only biological and adoptive parents are `parents`; foster and recorded step parents stay apart, as each derives one kind of sibling only.
 
 /** The parent kinds the whole family derives through. */
 const FULL_PARENT_KINDS: ReadonlySet<ParentKind> = new Set<ParentKind>(['biological', 'adoptive']);
