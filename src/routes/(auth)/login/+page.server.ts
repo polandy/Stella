@@ -10,20 +10,12 @@ import type { LoginDenial } from '#lib/server/auth/oidc/types.js';
 import { DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD } from '#lib/server/db/demo-constants.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * Local email/password login (docs/dev/02 §2.1.1). SSO is offered separately when enabled.
- */
-
 const LoginSchema = v.object({
 	email: v.pipe(v.string(), v.trim(), v.email()),
 	password: v.pipe(v.string(), v.minLength(1))
 });
 
-/*
- * The provider's failure reasons, as message keys: the page renders them in the visitor's
- * language, which is settled per request rather than when this module is loaded. Keyed by
- * every denial the planner can give, so a new one cannot reach the page without its sentence.
- */
+// Message keys, rendered per request; keyed by every denial, so a new one cannot reach the page without its sentence.
 const SSO_ERRORS: Record<LoginDenial | 'sso', MessageKey> = {
 	sso: 'auth.sso.failed',
 	'not-authorized': 'auth.sso.notAuthorized',
@@ -55,8 +47,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
 	default: async ({ request, cookies, locals }) => {
-		// Hiding the form is not enough: an operator who turns local sign-in off to send every
-		// sign-in through the provider must not leave the passwords reachable by a crafted POST.
+		// Hiding the form is not enough: with local sign-in off, a crafted POST must not reach the passwords.
 		if (!locals.services.auth.methods.local) throw error(404, say(locals, 'errors.notFound'));
 		const t = createTranslator(locals.locale);
 		const form = await request.formData();

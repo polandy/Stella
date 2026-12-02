@@ -2,13 +2,7 @@ import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { say } from '#lib/server/i18n/say.js';
 
-/*
- * Authenticated media delivery (docs/dev/04 §4.6). Media is never exposed as static files; every
- * request re-checks visibility through `PhotoFileReads` (contact visible + photo shared-or-
- * owned, §3.7) so private media can't leak. `?thumb` serves the small variant, `?view`
- * a group photo's 1600 px view. Files are
- * id-addressed and immutable, so they cache aggressively but privately.
- */
+// Never static: every request re-checks visibility through `PhotoFileReads` (§3.7, docs/dev/04 §4.6) so private media cannot leak; id-addressed and immutable, so cached aggressively but privately.
 export const GET: RequestHandler = async ({ locals, params, url }) => {
 	if (!locals.user) throw error(401, say(locals, 'errors.notSignedIn'));
 	const viewer = { id: locals.user.id, householdId: locals.user.householdId };

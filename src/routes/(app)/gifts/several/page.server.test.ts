@@ -7,11 +7,7 @@ import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { actions, load } from './+page.server';
 
-/*
- * One idea for several people (docs/dev/02 §2.25.11), as the edge answers it: the form posts the
- * people it chose as one field, the command plans each, and the member lands on the first one's
- * Gifts card.
- */
+// The chosen people come as one field; the member lands on the first one's Gifts card (docs/dev/02 §2.25.11).
 
 const t = createTranslator('en');
 

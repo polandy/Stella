@@ -210,8 +210,7 @@
 			{/if}
 
 			{#if data.results.todos.length > 0}
-				<!-- A to-do leads to the card it lives on; a done one is still found, marked done
-				     (docs/dev/02 §2.9, §2.26.6). -->
+				<!-- A done to-do is still found, marked done (docs/dev/02 §2.9, §2.26.6). -->
 				<section class="flex flex-col gap-1" data-testid="search-todos">
 					<h2 class="text-sm font-medium text-fg-muted">
 						{t('search.todos')}

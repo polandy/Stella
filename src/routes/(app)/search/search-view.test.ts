@@ -3,10 +3,7 @@ import type { ContactNameDeps } from '#lib/server/domain/contacts/contact-names.
 import { NOTHING_FOUND, type MomentHit, type NoteHit } from '#lib/server/domain/search/search.js';
 import { searchForView } from './search-view';
 
-/*
- * Search results as the page shows them (docs/dev/02 §2.9): a note's or moment's snippet names the
- * people it mentions the way the chip does, only as far as the viewer may see them.
- */
+// Mentions are named only as far as the viewer may see them (docs/dev/02 §2.9).
 
 const viewer = { id: 'u1', householdId: 'h1' };
 const deps: ContactNameDeps = {

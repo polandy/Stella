@@ -11,11 +11,7 @@
 	import { removalKey } from '#lib/undo/keys.js';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * Every open outing idea of the household (docs/dev/02 §2.27.9): *This month*, *Soon*, *Some
-	 * time*. What is more than three months ahead waits behind *Ideas beyond three months*, as on `/gifts`.
-	 * A tick here is the card's tick; everything else about an idea stays on the person's card.
-	 */
+	// More than three months ahead waits behind a fold, as on `/gifts` (docs/dev/02 §2.27.9).
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const t = useI18n().t;

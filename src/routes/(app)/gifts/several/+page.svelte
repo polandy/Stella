@@ -32,11 +32,7 @@
 	import type { When } from '#lib/when/when.js';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * One gift idea for several people (docs/dev/02 §2.25.11): who it is for — picked by name or by
-	 * a shortcut — and one when, previewed per person before anything is noted. A grey row says why
-	 * it does not fit, and how to help it. Saved through the outbox, as the Gifts card is (§2.18).
-	 */
+	// A grey row says why it does not fit; saved through the outbox like the Gifts card (docs/dev/02 §2.25.11, §2.18).
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const i18n = useI18n();

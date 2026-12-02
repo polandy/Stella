@@ -5,15 +5,7 @@ import { changeLocale } from '#lib/server/auth/accounts.js';
 import { setLocaleCookie } from '#lib/server/auth/cookies.js';
 import { safeDestination } from '#lib/server/http/safe-redirect.js';
 
-/*
- * The one place the interface language is chosen (docs/dev/02 §2.19). It answers the picker in
- * Settings and the one on the login screen alike, which is why it lives outside both route
- * groups: a visitor with no account has to be able to read the sign-in page too.
- *
- * A plain form post, so the language can be changed without JavaScript; the caller says
- * where to come back to and is sent there, which also re-renders the page in the new
- * language without a client-side story of its own.
- */
+// The one place the language is chosen (docs/dev/02 §2.19), outside both groups so a visitor without an account can use it; a plain form post, so it works without JavaScript.
 
 export const POST: RequestHandler = async ({ request, cookies, locals }) => {
 	const form = await request.formData();
@@ -23,8 +15,7 @@ export const POST: RequestHandler = async ({ request, cookies, locals }) => {
 		throw error(400, createTranslator(locals.locale)('settings.language.unsupported'));
 	}
 
-	// The profile is the lasting choice; the cookie carries it to the pages seen while
-	// signed out, and to the first paint of the very next request.
+	// The profile is the lasting choice; the cookie carries it while signed out and to the next first paint.
 	if (locals.user) await changeLocale(locals.services.auth.accountDeps, locals.user.id, requested);
 	setLocaleCookie(cookies, requested);
 

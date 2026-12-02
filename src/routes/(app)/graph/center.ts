@@ -1,10 +1,5 @@
 import type { NodeKind } from '#lib/graph/model/types.js';
 
-/*
- * Which node the explorer opens on — a person or a circle (docs/dev/02 §2.7). Pure, so the order
- * of preference is stated once and tested without a graph or a database.
- */
-
 /** A node of the visible graph, as far as centring is concerned. */
 export interface CentrableNode {
 	id: string;
@@ -16,21 +11,11 @@ export interface CentrableNode {
 /** Who the explorer opens on, and whether a link asked for them. */
 export interface Center {
 	id: string | null;
-	/**
-	 * True only when the centre is the one the link named. A profile links here with its own
-	 * person (docs/dev/05 §5.5), so this is also what says a way back to that page is owed — the
-	 * member's own person, chosen because nothing was asked for, is not somewhere they came
-	 * from.
-	 */
+	/** True only when the link named the centre; only then is a way back owed (docs/dev/05 §5.5). */
 	asked: boolean;
 }
 
-/**
- * The asked-for node wins; otherwise the member's own person (docs/dev/02 §2.1.3), which is the
- * view they almost always want; otherwise the first visible person, so the page is never
- * empty for a household that has one. Anyone the viewer cannot see is skipped rather than
- * honoured — a link may name a person this member has no business seeing.
- */
+/** Asked-for node, else the member's own person (§2.1.3), else the first visible; anyone the viewer cannot see is skipped, as a link may name someone they have no business seeing. */
 export function chooseCenter(
 	nodes: readonly CentrableNode[],
 	requested: string | null,
@@ -52,12 +37,7 @@ export interface WayBack {
 /** Where each kind of centre goes back to — the one place those two routes are spelled out. */
 const WAY_BACK_ROUTES: Record<NodeKind, string> = { person: '/contacts', circle: '/circles' };
 
-/**
- * The page to offer a way back to, or `null` when none is owed. Only a centre the link itself
- * asked for: one the route fell back to is not somewhere the reader came from. A person goes
- * back to their profile and a circle to its own page — a node with no name is owed nothing
- * rather than linked under an empty label.
- */
+/** Only for a centre the link asked for; a node with no name is owed nothing rather than an empty label. */
 export function wayBackTo(nodes: readonly CentrableNode[], center: Center): WayBack | null {
 	if (!center.asked || center.id === null) return null;
 	const node = nodes.find((candidate) => candidate.id === center.id);
@@ -65,15 +45,7 @@ export function wayBackTo(nodes: readonly CentrableNode[], center: Center): WayB
 	return { kind: node.kind, href: `${WAY_BACK_ROUTES[node.kind]}/${node.id}`, name: node.label };
 }
 
-/**
- * The other end of a connection path a link asks to trace (`?path=`), or null.
- *
- * A person's page cannot answer "how are we connected?" itself: it holds two hops of the
- * household, and the answer usually runs further than that. So it hands the question here,
- * with both ends named (docs/dev/05 §5.5). Anyone the viewer cannot see is refused rather than
- * traced — the same rule the centre follows — and so is the centre itself, which would trace
- * a chain of one.
- */
+/** The `?path=` target, or null for anyone invisible or the centre itself (docs/dev/05 §5.5). */
 export function chosenPathTarget(
 	nodes: readonly CentrableNode[],
 	requested: string | null,

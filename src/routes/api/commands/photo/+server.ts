@@ -7,15 +7,7 @@ import { answerFor } from '#lib/server/commands/receive.js';
 import { translator } from '#lib/server/i18n/say.js';
 import type { RequestHandler } from './$types';
 
-/*
- * `POST /api/commands/photo` (docs/dev/04 ADR-111): one photo for a command a
- * phone already sent, as multipart — `id`, `type` (`moment.photo`, `gallery.photo` or
- * `circleGallery.photo`), `parentId`, `image`, `thumb`, `width`, `height`, a large circle
- * photo's 1600 px `view`, and `takenAt` when the picture's EXIF said when it was taken — or, for a
- * copy from Immich, `immichToken`, the signed preview it was made from. The photo is a command of its own, so a resend after a lost answer is
- * recognised, and it answers as `POST /api/commands` does for each of its commands. A multipart post from another site is refused by SvelteKit's own
- * origin check before it gets here.
- */
+// One photo for a command already sent, as multipart (docs/dev/04 ADR-111); its own command so a resend is recognised; a cross-site multipart post is refused by SvelteKit's origin check first.
 export const POST: RequestHandler = async ({ locals, request }) => {
 	const user = locals.user;
 	if (!user) return json({ error: { code: 'unauthorized' } }, { status: 401 });

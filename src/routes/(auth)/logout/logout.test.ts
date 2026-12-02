@@ -6,12 +6,7 @@ import { SIGNED_OUT_PATH } from '#lib/server/auth/oidc/logout.js';
 import { hashSessionToken } from '#lib/server/auth/tokens.js';
 import type { SessionRecord, SessionRepository } from '#lib/server/auth/session.js';
 
-/*
- * The sign-out edge (docs/dev/02 §2.1) over a test-wired `locals.services` (AR-01): the route
- * reads its collaborators off the request, so its branching is testable without a database
- * or a provider. The cookie helpers read the configuration, whose `$env` only SvelteKit
- * provides; `env-test-preload.ts` (bunfig.toml) stubs it to the defaults for every test file.
- */
+// `env-test-preload.ts` (bunfig.toml) stubs the configuration's `$env`, which only SvelteKit provides.
 const { POST } = await import('./+server');
 
 const NOW = Date.UTC(2026, 9, 7, 9);

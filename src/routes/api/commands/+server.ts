@@ -3,14 +3,7 @@ import { readBatch, receiveQueued } from '#lib/server/commands/receive.js';
 import { translator } from '#lib/server/i18n/say.js';
 import type { RequestHandler } from './$types';
 
-/*
- * `POST /api/commands` (docs/dev/04 §4.11.2, ADR-108): where a phone's outbox sends what
- * it held back while Stella was out of reach. `{ schemaVersion, commands: [...] }` in, one answer per command
- * out, in the same order. Signed in by the session cookie like any page — this is the app
- * talking to itself, not the scripting API under `/api/v1/`. Only `application/json` is read:
- * that cannot be posted cross-site without a CORS preflight, which Stella never grants, while a
- * `text/plain` form that merely looks like JSON could be.
- */
+// The outbox's endpoint (docs/dev/04 §4.11.2, ADR-108), one answer per command in order, cookie-signed; only `application/json` is read, as that needs a CORS preflight Stella never grants, while a `text/plain` form could be posted cross-site.
 export const POST: RequestHandler = async ({ locals, request }) => {
 	const user = locals.user;
 	if (!user) return json({ error: { code: 'unauthorized' } }, { status: 401 });

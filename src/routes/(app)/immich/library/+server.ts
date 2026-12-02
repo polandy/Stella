@@ -3,11 +3,7 @@ import { answerLibrary } from '#lib/server/immich/routes.js';
 import { say } from '#lib/server/i18n/say.js';
 import type { RequestHandler } from './$types';
 
-/*
- * A day of the whole Immich library (`?day=YYYY-MM-DD`), a search of it by description (`?q=`),
- * or a page of a month (`?month=YYYY-MM&cursor=`) or an album (`?album=&cursor=`), for the picker beside every photo upload (docs/dev/02 §2.24.9). What it answers is decided
- * and tested in `#lib/server/immich/routes.ts`; this only wires it.
- */
+// Decided and tested in `#lib/server/immich/routes.ts` (docs/dev/02 §2.24.9).
 export const GET: RequestHandler = async ({ locals, url }) => {
 	const viewer = locals.user ? { id: locals.user.id, householdId: locals.user.householdId } : null;
 	const answer = await answerLibrary(locals.services.immich?.immichLibraryDeps ?? null, viewer, {

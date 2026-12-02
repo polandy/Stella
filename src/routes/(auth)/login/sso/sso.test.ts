@@ -4,10 +4,7 @@ import { readOidcTransaction } from '#lib/server/auth/cookies.js';
 import type { AuthServices } from '#lib/server/services/auth.js';
 import type { AppServices } from '#lib/server/services/app-services.js';
 
-/*
- * The start of the SSO flow (docs/dev/04 §4.4) over a test-wired `locals.services`: it leaves the
- * one-time values behind in the sealed cookie the callback opens, and only while SSO is on.
- */
+// It leaves the one-time values in the sealed cookie the callback opens, and only while SSO is on (docs/dev/04 §4.4).
 const { GET } = await import('./+server');
 
 function servicesWith(oidc: boolean): AppServices {

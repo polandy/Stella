@@ -7,11 +7,7 @@ import {
 } from '#lib/server/domain/contacts/contact-names.js';
 import type { SearchResults } from '#lib/server/domain/search/search.js';
 
-/*
- * Search results as the page shows them (docs/dev/02 §2.9): a note's or moment's body cut to a
- * snippet around what was searched, its mentions named as the chip names them — so the person
- * the search found stays in the line — and only as far as the viewer may see them.
- */
+// Mentions named as the chip names them, so the person found stays in the snippet, and only as far as the viewer may see them (docs/dev/02 §2.9).
 
 export async function searchForView(
 	deps: ContactNameDeps,
