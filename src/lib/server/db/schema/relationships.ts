@@ -6,8 +6,6 @@ import { now } from './columns';
 import { household, user } from './household';
 import { contact } from './people';
 
-/* Relationships someone entered between two people (docs/dev/03 §3.3). */
-
 export const relationshipType = sqliteTable('relationship_type', {
 	id: text('id').primaryKey(),
 	householdId: text('household_id').references(() => household.id, { onDelete: 'cascade' }),

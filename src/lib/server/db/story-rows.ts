@@ -20,7 +20,7 @@ import {
 /** The read joins `contact` on the entry's person and `user` on its author. */
 export const momentColumns = {
 	id: journalEntry.id,
-	// The last change, not creation: a moment appended to the day's entry (§2.22.1) surfaces at the top.
+	// The last change, not creation: a moment appended to the day's entry (docs/dev/02 §2.22.1) surfaces at the top.
 	at: journalEntry.updatedAt,
 	actorId: user.id,
 	actorName: user.name,

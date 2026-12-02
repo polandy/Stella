@@ -13,8 +13,6 @@ import { household, user } from './household';
 import { contact } from './people';
 import { journalEntry } from './story';
 
-/* Photos: galleries, framings, cuts and journal pictures (docs/dev/03 §photo). */
-
 export const photo = sqliteTable(
 	'photo',
 	{

@@ -3,8 +3,6 @@ import { now, type Visibility } from './columns';
 import { household, user } from './household';
 import type { DatePrecision } from '../../../dates/partial-date';
 
-/* People and what is kept on each: fields, important dates, tags (docs/dev/03 §3.3). */
-
 export const contact = sqliteTable(
 	'contact',
 	{

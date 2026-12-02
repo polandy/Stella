@@ -33,7 +33,7 @@ import {
 	relationshipType
 } from './schema';
 
-// Reads pass the central scoping (docs/dev/02 §2.16.1, docs/dev/03 §3.7) except two yes/no checks never shown: whether an id is taken (so a new record is refused, not colliding with a hidden one), and the bare circle nesting for loops (ADR-125); writes are one transaction of do-nothing-on-conflict inserts, so racing sendings add everything once.
+// Drizzle adapter for the import API's port. Reads pass the central scoping (docs/dev/02 §2.16.1, docs/dev/03 §3.7) except two yes/no checks never shown: whether an id is taken (so a new record is refused, not colliding with a hidden one), and the bare circle nesting for loops (ADR-125); writes are one transaction of do-nothing-on-conflict inserts, so racing sendings add everything once.
 
 /** SQLite takes a limited number of bound values per statement; ids are looked up in batches. */
 const ID_BATCH = 400;

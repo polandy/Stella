@@ -11,8 +11,6 @@ import type { SyncConflictKind } from '../../domain/nextcloud/sync-plan';
 import { household } from './household';
 import { contact } from './people';
 
-/* The household's linked Nextcloud address book (docs/dev/02 §2.16.3, docs/dev/03 §3.3). */
-
 /** The server's sync token, so the next sync asks only for changes; lost or expired, the whole book is read again. */
 export const nextcloudSync = sqliteTable(
 	'nextcloud_sync',

@@ -4,8 +4,6 @@ import type { ContactSource, SourceLinkState } from '../../domain/import/source-
 import { household, user } from './household';
 import { contact } from './people';
 
-/* Other address books: which of their cards is which person (docs/dev/03 §3.3). */
-
 // The household's answer for one card of another book (docs/dev/02 §2.16): this person, or skipped; keyed by source and card key so a re-read finds it; deleted with its person, carried through a merge.
 export const contactSourceLink = sqliteTable(
 	'contact_source_link',

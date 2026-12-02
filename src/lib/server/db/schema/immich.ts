@@ -2,8 +2,6 @@ import { integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm
 import { household, user } from './household';
 import { contact } from './people';
 
-/* The household's Immich library: links and turned-down faces (docs/dev/03 §3.3). */
-
 // Which Immich person a contact is (docs/dev/02 §2.24.2): one each way, following the contact's visibility, deleted with it and carried through a merge.
 export const immichLink = sqliteTable(
 	'immich_link',

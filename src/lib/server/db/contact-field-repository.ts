@@ -9,7 +9,7 @@ import type {
 import type * as schema from './schema';
 import { contact, contactField } from './schema';
 
-// Fields have no visibility of their own: reads join the contact and are scoped by `contactVisibleTo`.
+// Drizzle adapter for the ContactFieldRepository port. Fields have no visibility of their own: reads join the contact and are scoped by `contactVisibleTo`.
 
 export function createDrizzleContactFieldRepository(
 	db: BunSQLiteDatabase<typeof schema>

@@ -5,7 +5,7 @@ import type { CommandReceipt, CommandReceiptRepository } from '../domain/command
 import type * as schema from './schema';
 import { commandReceipt } from './schema';
 
-// A claim is the primary key: `INSERT … ON CONFLICT DO NOTHING` takes the id or leaves the earlier claim, so two runs cannot both own it (docs/dev/03 §3.3).
+// Drizzle adapter for the CommandReceiptRepository port. A claim is the primary key: `INSERT … ON CONFLICT DO NOTHING` takes the id or leaves the earlier claim, so two runs cannot both own it (docs/dev/03 §3.3).
 
 export function createDrizzleCommandReceiptRepository(
 	db: BunSQLiteDatabase<typeof schema>

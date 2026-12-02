@@ -6,7 +6,7 @@ import type { AttentionRepository, LastTouched } from '../domain/attention/last-
 import type * as schema from './schema';
 import { contact, interaction, journalEntry, journalSubject } from './schema';
 
-// Three scoped reads, not one triple join: journal and touchpoint days are grouped under `childRecordVisibleTo`, contacts come through `contactVisibleTo` (docs/dev/02 §2.2).
+// Drizzle adapter for the AttentionRepository port. Three scoped reads, not one triple join: journal and touchpoint days are grouped under `childRecordVisibleTo`, contacts come through `contactVisibleTo` (docs/dev/02 §2.2).
 
 export function createDrizzleAttentionRepository(
 	db: BunSQLiteDatabase<typeof schema>

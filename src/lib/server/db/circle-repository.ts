@@ -16,7 +16,7 @@ import { deleteDeletableCircle, readCircleDeletion } from './circle-deletion';
 import type * as schema from './schema';
 import { circle, circleMembership, photo } from './schema';
 
-// A circle's writes and one-circle reads, scoped by `circleColumnsVisibleTo` (docs/dev/03 §3.7); the lists are `circle-directory-reads.ts` and `circle-membership-reads.ts`, deletion is `circle-deletion.ts`.
+// Drizzle adapter for the CircleRepository port. A circle's writes and one-circle reads, scoped by `circleColumnsVisibleTo` (docs/dev/03 §3.7); the lists are `circle-directory-reads.ts` and `circle-membership-reads.ts`, deletion is `circle-deletion.ts`.
 
 export function createDrizzleCircleRepository(
 	db: BunSQLiteDatabase<typeof schema>

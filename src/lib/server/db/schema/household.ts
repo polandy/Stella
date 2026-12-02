@@ -2,8 +2,6 @@ import { index, integer, sqliteTable, text, unique } from 'drizzle-orm/sqlite-co
 import type { Locale } from '../../../i18n/locales';
 import { now } from './columns';
 
-/* Identity and household: the household, its members and how they sign in (docs/dev/03 §3.3). */
-
 type Role = 'admin' | 'member';
 
 export const household = sqliteTable('household', {

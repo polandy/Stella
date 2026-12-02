@@ -6,7 +6,7 @@ import type { AccountRepository, AuthUser, StoredCredentials } from '../auth/acc
 import type * as schema from './schema';
 import { household as householdTable, user as userTable } from './schema';
 
-// A removed member (docs/dev/02 §2.1) is found on neither sign-in path: a surviving session or token signs nobody in, and their password fails like a wrong one.
+// Drizzle adapter for the auth AccountRepository port. A removed member (docs/dev/02 §2.1) is found on neither sign-in path: a surviving session or token signs nobody in, and their password fails like a wrong one.
 
 const toAuthUser = (row: {
 	id: string;
