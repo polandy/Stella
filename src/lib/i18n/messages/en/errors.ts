@@ -122,6 +122,8 @@ export const errors = {
 	'errors.merge.failed': 'That person could not be merged in.',
 	'errors.merge.wouldHide': (p: { keep: string; mergedAway: string }) =>
 		`${p.keep} is private and ${p.mergedAway} is shared: merged, everything the household wrote about ${p.mergedAway} would be hidden from everyone but you. Make ${p.keep} shared first.`,
+	'errors.merge.revealsPrivate': (p: { keep: string; mergedAway: string }) =>
+		`${p.mergedAway} is private and ${p.keep} is shared: merged, what the household can see of ${p.mergedAway}'s notes, photos and entries will become visible to everyone. Tick the box to go on.`,
 	'errors.relationship.needPersonAndType': 'Please choose a person and a relationship type.',
 	'errors.relationship.couldNotAdd': 'Could not add the relationship.',
 	'errors.relationship.couldNotSave': 'Could not save the relationship.',

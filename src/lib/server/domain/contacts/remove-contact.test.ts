@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { Visibility } from '../../access/visibility';
 import type { ActivityOf } from '../activity/activity';
 import type { Contact, ContactRepository, DeletedContactMedia, MergePair } from './contacts';
-import { MergeWouldHideRecordsError } from './merge-plan';
+import { MergeRevealsPrivateError, MergeWouldHideRecordsError } from './merge-plan';
 import { deleteContact, mergeContacts } from './remove-contact';
 import { contactRepositoryWith, fixedClock, sequentialIds } from '../testing';
 
@@ -275,6 +275,50 @@ describe('mergeContacts', () => {
 		await expect(refused).rejects.toBeInstanceOf(MergeWouldHideRecordsError);
 		await expect(refused).rejects.toThrow(/Hans Müller.*Hansueli M\./);
 		expect(f.merges).toEqual([]);
+	});
+
+	describe('a private record into a shared one', () => {
+		const privateIntoShared: MergePair = {
+			...pair,
+			mergedAway: { ...pair.mergedAway, access: access('private'), displayName: 'Geheim G.' }
+		};
+
+		it('asks for confirmation, naming both, and merges nothing before it', async () => {
+			const f = mergeableRepo(privateIntoShared);
+
+			const refused = mergeContacts(deps(f.repo), viewer, 'keep', 'dup');
+
+			await expect(refused).rejects.toBeInstanceOf(MergeRevealsPrivateError);
+			await expect(refused).rejects.toThrow(/Geheim G\..*Hans Müller|Hans Müller.*Geheim G\./);
+			expect(f.merges).toEqual([]);
+		});
+
+		it('merges once confirmed, as a shared row that does not name the private contact', async () => {
+			const f = mergeableRepo(privateIntoShared);
+
+			expect(await mergeContacts(deps(f.repo), viewer, 'keep', 'dup', true)).toBe(true);
+
+			expect(f.merges).toHaveLength(1);
+			expect(f.merges[0].audit.event).toEqual({
+				kind: 'contact.merged',
+				keepId: 'keep',
+				mergedAwayId: 'dup',
+				keep: 'Hans Müller',
+				mergedAway: null,
+				visibility: 'shared'
+			});
+			expect(JSON.stringify(f.merges[0].audit)).not.toContain('Geheim');
+		});
+
+		it('needs no confirmation for shared into shared or private into private', async () => {
+			const shared = mergeableRepo(pair);
+			expect(await mergeContacts(deps(shared.repo), viewer, 'keep', 'dup')).toBe(true);
+			const priv = mergeableRepo({
+				keep: { ...pair.keep, access: access('private') },
+				mergedAway: { ...pair.mergedAway, access: access('private') }
+			});
+			expect(await mergeContacts(deps(priv.repo), viewer, 'keep', 'dup')).toBe(true);
+		});
 	});
 
 	it('refuses a pair the viewer cannot reach, and merges nothing', async () => {

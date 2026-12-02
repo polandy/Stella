@@ -102,6 +102,13 @@
 			<!-- Merging ends a record, so it asks which duplicate to fold in; the survivor is this page. -->
 			<form method="POST" action="?/merge" class="flex flex-col gap-2">
 				<p class="text-sm text-fg">{t('contact.merge.explain', { name: c.displayName })}</p>
+				<!-- Above the picker: its open list would cover a box below it. -->
+				{#if form && 'mergeNeedsConfirm' in form && form.mergeNeedsConfirm}
+					<label class="flex items-center justify-between gap-3 text-sm text-fg">
+						<span>{t('contact.merge.confirmReveal')}</span>
+						<input type="checkbox" name="confirmReveal" required class="size-4 accent-primary" />
+					</label>
+				{/if}
 				<!-- The label names the field only: wrapped round the picker it would take in the chips' buttons (docs/dev/05 §5.7). -->
 				<div class="flex flex-col gap-1">
 					<label for="merge-target" class="text-xs text-fg-muted">{t('contact.merge.who')}</label>

@@ -7,7 +7,10 @@ import {
 	requireViewer
 } from '#lib/server/auth/guards.js';
 import { archiveContact, restoreContact } from '#lib/server/domain/contacts/contacts.js';
-import { MergeWouldHideRecordsError } from '#lib/server/domain/contacts/merge-plan.js';
+import {
+	MergeRevealsPrivateError,
+	MergeWouldHideRecordsError
+} from '#lib/server/domain/contacts/merge-plan.js';
 import { deleteContact, mergeContacts } from '#lib/server/domain/contacts/remove-contact.js';
 import { pruneOrphanTags } from '#lib/server/domain/tags/tags.js';
 import {
@@ -24,7 +27,10 @@ export const recordActions = {
 		requireAdmin(locals);
 		const remover = requireRemover(locals);
 		const parsed = v.safeParse(
-			v.object({ mergedId: v.pipe(v.string(), v.minLength(1)) }),
+			v.object({
+				mergedId: v.pipe(v.string(), v.minLength(1)),
+				confirmReveal: v.optional(v.string())
+			}),
 			Object.fromEntries(await request.formData())
 		);
 		if (!parsed.success) return fail(400, { mergeError: say(locals, 'errors.merge.choose') });
@@ -35,13 +41,20 @@ export const recordActions = {
 				locals.services.people.contactDeps,
 				remover,
 				params.id,
-				parsed.output.mergedId
+				parsed.output.mergedId,
+				parsed.output.confirmReveal !== undefined
 			);
 		} catch (err) {
-			if (!(err instanceof MergeWouldHideRecordsError)) throw err;
+			if (!(err instanceof MergeWouldHideRecordsError || err instanceof MergeRevealsPrivateError)) {
+				throw err;
+			}
 			// The pick comes back, so the step reopens with it and says why (docs/dev/05 §5.5).
 			const mergedId = parsed.output.mergedId;
-			return fail(400, { mergeError: err.phrase(translator(locals)), mergedId });
+			return fail(400, {
+				mergeError: err.phrase(translator(locals)),
+				mergedId,
+				mergeNeedsConfirm: err instanceof MergeRevealsPrivateError
+			});
 		}
 		if (!merged) {
 			const mergedId = parsed.output.mergedId;

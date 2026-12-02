@@ -3,7 +3,7 @@ import type { IdGenerator } from '../../id';
 import { activityRecord, type ActivityOf } from '../activity/activity';
 import { buildArchiveDocument, type ArchiveDocument } from './document';
 
-// Carries everything, private records included, so exporting is admin-only and logged (docs/dev/04 §4.9).
+// A full backup, other members' private records included (docs/dev/02 §2.10), so exporting is admin-only and logged (docs/dev/04 §4.9).
 
 /** The one text file in the archive; everything else beside it is an image. */
 export const DOCUMENT_ENTRY = 'household.yaml';

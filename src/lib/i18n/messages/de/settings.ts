@@ -79,7 +79,7 @@ export const settings: SettingsMessages = {
 		'Hol deine Menschen, Beziehungen, Notizen und Fotos aus einem Monica-Export herüber – oder Kontakte aus einer vCard.',
 	'settings.data.download': 'Archiv herunterladen',
 	'settings.data.downloadBlurb':
-		'Alles, was der Haushalt hat, als eine lesbare Textdatei mit den Fotos daneben – dir gehörend und mit allem lesbar.',
+		'Alles, was der Haushalt hat, als eine lesbare Textdatei mit den Fotos daneben – dir gehörend und mit allem lesbar. Sie enthält auch die privaten Einträge aller Mitglieder, bewahre die Datei sicher auf.',
 	'settings.data.restore': 'Aus einem Archiv wiederherstellen',
 	'settings.data.restoreBlurb':
 		'Ein Stella-Archiv wieder einlesen. Was dieser Haushalt schon hat, bleibt unangetastet.',

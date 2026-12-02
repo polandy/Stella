@@ -65,7 +65,8 @@ export type PlainActivityEvent =
 			keepId: string;
 			mergedAwayId: string;
 			keep: string;
-			mergedAway: string;
+			/** Null when the record merged away was private and the survivor shared: its name stays out of the shared log. */
+			mergedAway: string | null;
 			/** The survivor's: the record merged away no longer exists to be private. */
 			visibility: Visibility;
 	  }
@@ -213,7 +214,10 @@ function plainRow(event: PlainActivityEvent, householdId: string): Described {
 				// The survivor is what this is "about", and unlike a deletion they still have a page.
 				contactId: event.keepId,
 				visibility: event.visibility,
-				summary: `merged ${event.mergedAway} into ${event.keep}`
+				summary:
+					event.mergedAway === null
+						? `merged a private contact into ${event.keep}`
+						: `merged ${event.mergedAway} into ${event.keep}`
 			};
 		case 'contact.renamed':
 			return {

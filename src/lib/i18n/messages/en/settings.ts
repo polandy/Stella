@@ -78,7 +78,7 @@ export const settings = {
 		'Bring your people, relationships, notes and photos over from a Monica export, or contacts from a vCard.',
 	'settings.data.download': 'Download the archive',
 	'settings.data.downloadBlurb':
-		'Everything the household has, as one readable text file with the photos beside it — yours to keep, and to read with anything.',
+		'Everything the household has, as one readable text file with the photos beside it — yours to keep, and to read with anything. It includes every member’s private entries, so keep the file safe.',
 	'settings.data.restore': 'Restore from an archive',
 	'settings.data.restoreBlurb':
 		'Read a Stella archive back in. Anything this household already has is left as it is.',
