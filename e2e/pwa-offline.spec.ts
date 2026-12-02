@@ -1,7 +1,8 @@
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { NETWORK_PATIENCE_MS } from '../src/lib/pwa/cache-policy';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
-import { ASK_REACHABILITY, REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
+import { announceMember } from '../src/lib/pwa/member-binding';
+import { ASK_REACHABILITY, REPORT_REACHABILITY, checkMessage } from '../src/lib/pwa/reachability';
 import { addPerson, signIn } from './app';
 import { linkCardFace, photoTab, unlinkFace, uploadPhotos } from './photo-card';
 
@@ -44,6 +45,59 @@ function isKept(page: Page, path: string): Promise<boolean> {
 		}
 		return false;
 	}, path);
+}
+
+/** The member id the worker has bound the device to, or null. */
+function boundMember(page: Page): Promise<string | null> {
+	return page.evaluate(
+		() =>
+			new Promise<string | null>((resolve, reject) => {
+				const open = indexedDB.open('stella-session', 1);
+				open.onupgradeneeded = () => open.result.createObjectStore('session');
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const read = open.result.transaction('session').objectStore('session').get('member');
+					read.onerror = () => reject(read.error);
+					read.onsuccess = () => {
+						open.result.close();
+						resolve(typeof read.result === 'string' ? read.result : null);
+					};
+				};
+			})
+	);
+}
+
+/** Leaves a share waiting the way the worker does, and how many wait. */
+function waitingShares(page: Page, add = false): Promise<number> {
+	return page.evaluate(
+		(put) =>
+			new Promise<number>((resolve, reject) => {
+				const open = indexedDB.open('stella-share', 1);
+				open.onupgradeneeded = () => open.result.createObjectStore('shares', { keyPath: 'id' });
+				open.onerror = () => reject(open.error);
+				open.onsuccess = () => {
+					const tx = open.result.transaction('shares', 'readwrite');
+					const store = tx.objectStore('shares');
+					if (put)
+						store.put({
+							id: 'waiting',
+							title: 't',
+							text: '',
+							url: '',
+							photos: [],
+							photoCount: 0,
+							savedAt: 0
+						});
+					const count = store.count();
+					tx.oncomplete = () => {
+						open.result.close();
+						resolve(count.result);
+					};
+					tx.onerror = () => reject(tx.error);
+				};
+			}),
+		add
+	);
 }
 
 /** A network that takes every request and answers none — the phone in flight mode. */
@@ -280,4 +334,78 @@ test.describe('after signing out', () => {
 		await expect.poll(() => isKept(page, '/settings')).toBe(true);
 		expect(await isKept(page, '/offline')).toBe(true);
 	});
+});
+
+test('empties the kept pages when the worker is told another member signed in', async ({
+	page
+}) => {
+	await tapToLena(page);
+	const lena = new URL(page.url()).pathname;
+
+	await page.evaluate(
+		(message) => navigator.serviceWorker.controller?.postMessage(message),
+		announceMember('another-member')
+	);
+
+	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
+	// The shell is nobody's data and stays.
+	expect(await isKept(page, '/offline')).toBe(true);
+});
+
+test('tells the worker the signed-in member, and another one empties pages and waiting shares', async ({
+	page
+}) => {
+	await tapToLena(page);
+	const lena = new URL(page.url()).pathname;
+	// The page announces on its own; the binding is what a later, different member is compared with.
+	await expect.poll(() => boundMember(page)).toMatch(/\S/);
+	await waitingShares(page, true);
+	expect(await waitingShares(page)).toBe(1);
+
+	await page.evaluate(
+		(message) => navigator.serviceWorker.controller?.postMessage(message),
+		announceMember('another-member')
+	);
+
+	await expect.poll(() => waitingShares(page)).toBe(0);
+	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
+});
+
+test('empties pages and waiting shares and unbinds the device when Stella answers 401', async ({
+	page,
+	context
+}) => {
+	await tapToLena(page);
+	const lena = new URL(page.url()).pathname;
+	await expect.poll(() => boundMember(page)).toMatch(/\S/);
+	await waitingShares(page, true);
+
+	await context.route('**/__data.json*', (route) => route.fulfill({ status: 401, body: '' }));
+	await page.evaluate((path) => fetch(`${path}/__data.json?x-sveltekit-invalidated=001`), lena);
+
+	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
+	await expect.poll(() => waitingShares(page)).toBe(0);
+	await expect.poll(() => boundMember(page)).toBeNull();
+	// The shell is nobody's data and stays.
+	expect(await isKept(page, '/offline')).toBe(true);
+});
+
+test("empties pages and waiting shares when the worker's own health probe is answered 401", async ({
+	page,
+	context
+}) => {
+	await tapToLena(page);
+	const lena = new URL(page.url()).pathname;
+	await expect.poll(() => boundMember(page)).toMatch(/\S/);
+	await waitingShares(page, true);
+
+	await context.route('**/healthz', (route) => route.fulfill({ status: 401, body: '' }));
+	await page.evaluate(
+		(message) => navigator.serviceWorker.controller?.postMessage(message),
+		checkMessage(true)
+	);
+
+	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
+	await expect.poll(() => waitingShares(page)).toBe(0);
+	await expect.poll(() => boundMember(page)).toBeNull();
 });

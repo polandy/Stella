@@ -98,3 +98,10 @@ export function forgetShare(id: string): Promise<void> {
 		store.delete(id);
 	});
 }
+
+/** Let go of every waiting share: sign-out, or another member on the device. */
+export function clearShares(): Promise<void> {
+	return inTransaction<void>('readwrite', (store) => {
+		store.clear();
+	});
+}

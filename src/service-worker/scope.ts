@@ -2,6 +2,8 @@
 /// <reference lib="webworker" />
 
 import { version } from '$app/env';
+import { sessionRefused } from '#lib/pwa/member-binding.js';
+import { endRefusedSession } from './strategies';
 import {
 	NETWORK_PATIENCE_MS,
 	pagesCacheNameFor,
@@ -28,7 +30,12 @@ export function describe(request: Request): CacheableRequest {
 /** A GET the worker makes on its own behalf, bounded like every request it waits on. */
 export function fetchAhead(path: string, headers: HeadersInit = {}): Promise<Response | null> {
 	const signal = AbortSignal.timeout(NETWORK_PATIENCE_MS);
-	return fetch(path, { headers, signal, cache: 'no-store' }).catch(() => null);
+	return fetch(path, { headers, signal, cache: 'no-store' })
+		.then((response) => {
+			if (sessionRefused(response.status)) endRefusedSession(() => {});
+			return response;
+		})
+		.catch(() => null);
 }
 
 /** Whether `response` is Stella's own answer, not the sign-in page a lapsed session gets. */
