@@ -65,7 +65,7 @@ rule and pragmatism genuinely conflict, favor readability and testability.
     in `eslint.config.js` (`longFileExceptions`) and the list only shrinks.
 18. **Automated formatting & linting.** Formatting is not a code-review topic; a tool
     decides it. Prettier (`.prettierrc`, whose Tailwind plugin also orders classes) formats;
-    ESLint (`eslint.config.js`: `typescript-eslint`, `eslint-plugin-svelte`) lints. `bun run format` rewrites,
+    ESLint (`eslint.config.js`) lints. `bun run format` rewrites,
     `bun run lint` checks both and runs in CI. The lint also guards the architecture with
     `no-restricted-imports`: no `$app` / `$env` / `@sveltejs/kit` under
     `src/lib/server/{domain,access}` or a folder CLAUDE.md calls *pure*, no Svelte runtime
