@@ -171,6 +171,25 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
 - Without a connection the button says *Needs a connection*; if the model is off, Stella says
   the assistant isn't reachable right now. *Save* works either way.
 
+### Ask: a question answered from your records
+
+With the assistant on, two tabs sit over the composer: **Moment** and **Ask**. Switch to *Ask*,
+type a question — *What does Lea wish for?*, *Whose birthday is next?* — and tap **Ask** (or
+press Ctrl+Enter, ⌘+Enter on a Mac). Each tab keeps its own text, so a half-written moment waits
+while you ask.
+
+- The answer opens under the question: a few sentences, then **From your records**, links to
+  the notes, gift ideas, moments, to-dos and dates it drew on, so you can check each part with
+  one tap. Your own private entries are marked *private*.
+- The last line says what Stella looked up — *Looked up: Lea · the next 30 days* — or that it
+  answered without looking anything up.
+- From anywhere, ⌘K (Ctrl+K) and type the question: **Ask Stella: “…”** opens Home on *Ask* and
+  asks at once.
+- Asking never changes anything, and Stella keeps neither the question nor the answer. It reads
+  only what you could open yourself; other members' private entries stay out.
+- Without a connection the button says *Asking needs a connection*; if the model is off, Stella
+  says the assistant isn't reachable right now, and your question stays.
+
 ### Shared or private
 
 The switch under the field says **Shared** by default: the household sees it. Flip it and

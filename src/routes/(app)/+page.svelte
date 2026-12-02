@@ -6,6 +6,8 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import MomentComposer from '#lib/components/stream/MomentComposer.svelte';
+	import HomeComposer from '#lib/components/stream/HomeComposer.svelte';
+	import { askedIn } from '#lib/assistant/ask-link.js';
 	import PersonFinder from '#lib/components/people/PersonFinder.svelte';
 	import StreamNotice from '#lib/components/stream/StreamNotice.svelte';
 	import StreamCirclePhoto from '#lib/components/stream/StreamCirclePhoto.svelte';
@@ -112,6 +114,8 @@
 			editing !== null) &&
 			phone.current
 	);
+	/** A question the command palette sent to *Ask* (docs/dev/02 §2.28.8). */
+	const asked = $derived(askedIn(page.url.searchParams));
 	function closeSheet() {
 		if (editing) return void stopEditing();
 		if (page.state.compose) return history.back();
@@ -159,6 +163,15 @@
 	{/key}
 {/snippet}
 
+{#snippet home()}
+	<HomeComposer
+		assistant={data.assistant && editing === null}
+		{asked}
+		autofocus={data.compose || page.state.compose === true}
+		moment={composer}
+	/>
+{/snippet}
+
 <!-- From lg the rail's 17 rem column is there only while a date or a to-do is close; otherwise the stream
      takes the width (docs/dev/05 §5.5). One class either way, never a static and a toggled one. -->
 <main
@@ -177,11 +190,11 @@
 		<!-- Desktop: the composer sits at the top. Phone: a person search, and the composer as a
 	     sheet over the stream (below). -->
 		<div class="max-md:hidden">
-			{#if !phone.current}{@render composer()}{/if}
+			{#if !phone.current}{@render home()}{/if}
 		</div>
 		<div class="md:hidden">
 			{#if sheetOpen || (form?.momentError && phone.current)}
-				<ComposeSheet onclose={closeSheet}>{@render composer()}</ComposeSheet>
+				<ComposeSheet onclose={closeSheet}>{@render home()}</ComposeSheet>
 			{:else}
 				<!-- The pencil in the tab bar writes; the top of a phone's Home finds a person. -->
 				<PersonFinder people={data.people} />

@@ -92,7 +92,8 @@ Rules:
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-function weekdayOf(iso: string): string {
+/** The weekday of an ISO day, in English, for the prompt's *Today is* line. */
+export function weekdayOf(iso: string): string {
 	const [year, month, day] = iso.split('-').map(Number);
 	return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
 }

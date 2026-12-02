@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { buildAskPrompt, type Finding } from '../../assistant/ask-prompt';
 import { buildPrompt } from '../../assistant/prompt';
 import { createDemoModel } from './demo-model';
 
@@ -117,5 +118,55 @@ describe('createDemoModel', () => {
 
 	it('proposes nothing for a moment without a known name', async () => {
 		expect(await ask('Wir waren spazieren.')).toEqual({ people: [], items: [] });
+	});
+});
+
+const question = (text: string, findings: Finding[] = [], final = false) => {
+	const { system, user, schema } = buildAskPrompt({
+		question: text,
+		today: '2026-12-02',
+		findings,
+		final
+	});
+	return createDemoModel().complete({ system, user, schema });
+};
+
+describe('createDemoModel, asked a question', () => {
+	it('looks up the dates for a birthday cue, a name past the first word, else the longest word', async () => {
+		const lookups = async (text: string) =>
+			((await question(text)) as { lookups: unknown[] }).lookups;
+		expect(await lookups('Wer hat bald Geburtstag?')).toEqual([
+			{ tool: 'upcoming', argument: '30' }
+		]);
+		expect(await lookups('What does Lea wish for?')).toEqual([{ tool: 'person', argument: 'Lea' }]);
+		expect(await lookups('where is the fondue?')).toEqual([{ tool: 'search', argument: 'fondue' }]);
+	});
+
+	it('answers with the first three records found and cites them', async () => {
+		const lines = [
+			'S1 [person · Lea Brunner]: Lea Brunner',
+			'S2 [note · Lea Brunner · 2026-03-02 · private]: Moved to Bern',
+			'S3 [gift · Lea Brunner]: idea: A fondue set',
+			'S4 [todo · Lea Brunner]: Call'
+		];
+		expect(
+			await question('What about Lea?', [{ lookup: { tool: 'person', argument: 'Lea' }, lines }])
+		).toEqual({
+			lookups: [],
+			answer:
+				'Lea Brunner: Lea Brunner\nLea Brunner: Moved to Bern\nLea Brunner: idea: A fondue set',
+			sources: ['S1', 'S2', 'S3']
+		});
+	});
+
+	it('says it found nothing, in the question’s language, also on the last round', async () => {
+		const nothing = [{ lookup: { tool: 'search' as const, argument: 'x' }, lines: [] }];
+		expect(await question('Was wünscht sich Lea?', nothing)).toMatchObject({
+			answer: 'Dazu habe ich in euren Einträgen nichts gefunden.',
+			sources: []
+		});
+		expect(await question('What about Lea?', [], true)).toMatchObject({
+			answer: 'I found nothing about that in your records.'
+		});
 	});
 });

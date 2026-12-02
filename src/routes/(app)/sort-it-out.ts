@@ -1,13 +1,9 @@
-import { error, fail, type RequestEvent } from '@sveltejs/kit';
+import { error, type RequestEvent } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
-import {
-	AssistantAnswerUnreadableError,
-	AssistantUnreachableError
-} from '#lib/server/domain/assistant/ports.js';
 import { sortItOut } from '#lib/server/domain/assistant/sort-it-out.js';
-import { translator } from '#lib/server/i18n/say.js';
 import { todayFor } from '#lib/dates/today.js';
+import { assistantFailure } from './assistant-failure';
 
 /*
  * Home's *Sort it out* (docs/dev/02 §2.28): the composer's text in, proposals out. It writes
@@ -27,10 +23,6 @@ export async function sortItOutAction({ request, locals }: RequestEvent) {
 		});
 		return { sorted };
 	} catch (err) {
-		if (err instanceof AssistantUnreachableError)
-			return fail(503, { assistantError: err.phrase(translator(locals)) });
-		if (err instanceof AssistantAnswerUnreadableError)
-			return fail(502, { assistantError: err.phrase(translator(locals)) });
-		throw err;
+		return assistantFailure(err, locals);
 	}
 }

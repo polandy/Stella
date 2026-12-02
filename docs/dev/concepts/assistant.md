@@ -1,6 +1,6 @@
 # Concept: a local-model assistant in Stella
 
-Status: **slice 1 built** (docs/dev/02 §2.28); slices 2 and 3 are design only. When a slice is
+Status: **slices 1 and 2 built** (docs/dev/02 §2.28); slice 3 is design only. When a slice is
 built its rules move into §2.28 and the docs it touches, and this file shrinks to what is still
 open; once all are built it is deleted (concept retirement).
 
@@ -25,7 +25,7 @@ Three slices, each useful alone:
 |---|---|---|
 | **1 · Sort it out** | free text in the composer → proposals the member ticks → the usual commands | only what the member confirmed |
 | **2 · Ask** | a question in the composer → an answer from the records, with links | never |
-| **3 · MCP** | the slice-2 read tools as an MCP endpoint for outside clients (Open WebUI, Claude Code) | never |
+| **3 · MCP** | the slice-2 lookups as an MCP endpoint for outside clients (Open WebUI, Claude Code) | never |
 
 ## 2. Slice 1 — Sort it out
 
@@ -34,27 +34,15 @@ Built: docs/dev/02 §2.28, ADR-143. Open from it: *New person* from an open name
 
 ## 3. Slice 2 — Ask
 
-- The composer recognises a question by an explicit switch, not by guessing: a second mode in
-  the same field, **Ask** (*Fragen*), toggled beside the button, or the palette's *Ask Stella*.
-  A moment that ends in a question mark must not turn into a query.
-- Stella runs a short **tool loop** on the server: the model may call read tools, Stella runs
-  them **as the asking member through `access/`**, hands back the result, at most 5 rounds.
-  The tools: `find_people(query)`, `person_summary(id)` (fields, dates, open gifts and
-  to-dos, recent moments, capped), `upcoming(days)`, `search(query)` (the existing search,
-  §2.9).
-- **Private entries**: the member's own private entries count — the model is local (with a
-  hosted one, Ask must decide this anew); other
-  members' private entries are invisible anyway, since the tools go through `access/`. The
-  answer is shown under the field and never stored.
-- The answer names its sources as links (*from the moment of 3 May*, *Anna's gift ideas*), so
-  every claim can be checked with one tap.
-- Needs a model with dependable tool calls (Qwen3 14B or larger, gpt-oss 20B); the operator
-  docs say so.
+Built: docs/dev/02 §2.28.8–2.28.9, ADR-144. Mockup:
+<https://claude.ai/artifact/9semPZPNk8KA9dbtzoniUf>. Open from it: a history of asked questions
+(declined for now: nothing is stored), and, with a hosted provider, whether the member's own
+private entries should still be read.
 
 ## 4. Slice 3 — MCP
 
-- The slice-2 tools, unchanged, served at `/api/v1/mcp` (Streamable HTTP) for MCP clients:
-  Open WebUI, LM Studio, opencode, Claude Code.
+- The slice-2 lookups (`person`, `upcoming`, `search`, §2.28.9) as MCP tools, served at
+  `/api/v1/mcp` (Streamable HTTP) for MCP clients: Open WebUI, LM Studio, opencode, Claude Code.
 - Authenticated by the existing API tokens (`src/lib/server/auth/api-tokens.ts`), with a new
   **scope**: a token is `full` (today's) or `read`; the MCP endpoint takes `read` and `full`,
   and never writes.
@@ -72,4 +60,4 @@ only ever proposes or reads.
 
 ## 6. Open questions for the owner
 
-None yet for slices 2 and 3; they are raised when a slice starts.
+None yet for slice 3; they are raised when it starts.

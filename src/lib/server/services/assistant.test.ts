@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import { drizzle } from 'drizzle-orm/bun-sqlite';
+import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { DEMO_THIRD_MEMBER_ID } from '../db/demo-constants';
+import { seedDemoData } from '../db/demo-seed';
+import * as schema from '../db/schema';
+import { ensureSearchIndex } from '../db/search-index';
+import { seedRelationshipTypes } from '../db/seed';
+import { ask } from '../domain/assistant/ask';
 import { inMemoryContactDirectory, somebody } from '../domain/testing/contacts';
+import { fixedClock, sequentialIds } from '../domain/testing';
 import { sortItOut } from '../domain/assistant/sort-it-out';
-import { createAssistantServices } from './assistant';
+import type { AskRecord } from '../../assistant/ask-records';
+import { createAssistantServices, type AssistantWiring } from './assistant';
+import { createServices } from './app-services';
 
 /*
  * The assistant group of the composition root (docs/dev/08 §8.3): without a configured model it
@@ -10,16 +22,19 @@ import { createAssistantServices } from './assistant';
 
 const directory = inMemoryContactDirectory([somebody('t1', 'Tom Brunner', { firstName: 'Tom' })]);
 const viewer = { id: 'u', householdId: 'h' };
+/** Reads no test here calls: the unit cases only sort. */
+const reads = {} as AssistantWiring['reads'];
 
 describe('createAssistantServices', () => {
 	it('is null without a configured model', () => {
-		expect(createAssistantServices({ config: { assistant: null }, directory })).toBeNull();
+		expect(createAssistantServices({ config: { assistant: null }, directory, reads })).toBeNull();
 	});
 
 	it('sorts with the scripted stand-in in the demo', async () => {
 		const services = createAssistantServices({
 			config: { assistant: { mode: 'demo' } },
-			directory
+			directory,
+			reads
 		});
 		const sorted = await sortItOut(services!.sortItOutDeps, viewer, {
 			text: 'Tom wishes for a scarf.',
@@ -43,7 +58,8 @@ describe('createAssistantServices', () => {
 					reasoningEffort: 'none'
 				}
 			},
-			directory
+			directory,
+			reads
 		});
 		expect(services?.summary).toEqual({
 			mode: 'http',
@@ -54,5 +70,114 @@ describe('createAssistantServices', () => {
 			reasoningEffort: 'none'
 		});
 		expect(JSON.stringify(services?.summary)).not.toContain('0123456789');
+	});
+});
+
+/** The whole graph over the seeded demo household, as the server builds it. */
+function demoServices() {
+	const sqlite = new Database(':memory:');
+	sqlite.exec('PRAGMA foreign_keys = ON;');
+	const db = drizzle(sqlite, { schema });
+	migrate(db, { migrationsFolder: './drizzle' });
+	ensureSearchIndex(sqlite);
+	seedRelationshipTypes(db);
+	const clock = fixedClock(Date.UTC(2026, 11, 2, 12));
+	seedDemoData(db, { hashPassword: (password) => `stub:${password}`, clock });
+	const services = createServices({
+		config: {
+			url: 'https://stella.example.test',
+			auth: { local: true, oidc: false },
+			oidc: {
+				issuer: '',
+				clientId: '',
+				clientSecret: '',
+				redirectUri: '',
+				scopes: 'openid',
+				providerName: 'authelia',
+				allowedGroups: [],
+				adminGroups: [],
+				allowedEmails: [],
+				jitProvision: false,
+				linkByEmail: false,
+				syncRoles: false,
+				syncProfile: false,
+				rpLogout: false
+			},
+			immich: null,
+			nextcloud: null,
+			assistant: { mode: 'demo' },
+			sessionSecret: 'a-session-secret',
+			updateCheck: false,
+			giftCurrency: 'CHF',
+			updateFeedUrl: '',
+			mediaDir: '/nonexistent/stella-media'
+		},
+		db,
+		sqlite,
+		clock,
+		ids: sequentialIds(),
+		version: '1.0.0'
+	});
+	return services.assistant!;
+}
+
+const household = 'demo-household';
+const admin = { id: 'demo-user-admin', householdId: household };
+const lukas = { id: DEMO_THIRD_MEMBER_ID, householdId: household };
+const today = '2026-12-02';
+const texts = (records: AskRecord[]) => records.map((r) => r.text).join('\n');
+
+describe('Ask’s lookups over the demo household', () => {
+	it('reads a person as the member may: another member’s private note stays out', async () => {
+		const { lookups } = demoServices().askDeps;
+		const forAdmin = await lookups.person(admin, 'Noah', today);
+		expect(forAdmin[0]).toMatchObject({ kind: 'person', href: '/contacts/demo-c-noah' });
+		expect(texts(forAdmin)).toContain('Torhüter bei den Junioren E.');
+		expect(texts(forAdmin)).toContain('Noah will im Sommer mit ins Lager');
+		expect(texts(forAdmin)).not.toContain('Vulkane');
+
+		const forLukas = await lookups.person(lukas, 'Noah', today);
+		expect(forLukas.find((r) => r.text.includes('Vulkane'))).toMatchObject({
+			kind: 'note',
+			private: true,
+			href: '/contacts/demo-c-noah#section-notes'
+		});
+	});
+
+	it('searches as the member, and lists only the people a name fits several of', async () => {
+		const { lookups } = demoServices().askDeps;
+		expect(texts(await lookups.search(admin, 'Vulkane'))).not.toContain('Vulkane');
+		expect(texts(await lookups.search(lukas, 'Vulkane'))).toContain('Vulkane');
+		const brunners = await lookups.person(admin, 'Brunner', today);
+		expect(brunners.length).toBeGreaterThan(1);
+		expect(brunners.every((r) => r.kind === 'person')).toBe(true);
+		expect(await lookups.person(admin, 'Nobody Known', today)).toEqual([]);
+	});
+
+	it('lists the dates coming up within the days asked, nearest first, at most twenty', async () => {
+		const { lookups } = demoServices().askDeps;
+		const year = await lookups.upcoming(admin, 366, today);
+		expect(year).toHaveLength(20);
+		expect(year.map((r) => r.day)).toEqual(year.map((r) => r.day).sort());
+		const fortnight = await lookups.upcoming(admin, 14, today);
+		expect(fortnight.map((r) => `${r.day} ${r.person}`)).toEqual(['2026-12-15 Bettina Roth']);
+	});
+
+	it('gives a person’s own dates with their lookup, however far off', async () => {
+		const { lookups } = demoServices().askDeps;
+		const noah = await lookups.person(admin, 'Noah', today);
+		expect(noah.find((r) => r.kind === 'date' && r.text.startsWith('birthday'))).toMatchObject({
+			day: '2027-09-08',
+			text: 'birthday — turns 10 — in 280 days',
+			href: '/contacts/demo-c-noah'
+		});
+	});
+
+	it('answers a question end to end with the demo stand-in, citing what it found', async () => {
+		const { askDeps } = demoServices();
+		const answered = await ask(askDeps, lukas, { question: 'What about Noah?', today });
+		expect(answered?.lookedUp).toEqual([{ tool: 'person', argument: 'Noah' }]);
+		expect(answered?.text).toContain('Noah Brunner');
+		expect(answered?.sources[0]).toMatchObject({ kind: 'person', href: '/contacts/demo-c-noah' });
 	});
 });

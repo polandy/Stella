@@ -10,6 +10,7 @@ import { matchesQuery, startsWithQuery } from '#lib/people/directory.js';
 import type { PersonContext } from '#lib/people/context.js';
 import type { Translate } from '#lib/i18n/translate.js';
 import { tellApart, type Distinction } from '#lib/people/namesakes.js';
+import { askPath } from '#lib/assistant/ask-link.js';
 
 /*
  * The command palette (docs/dev/05 §5.4): the rows ⌘K shows for a query. The first row on an
@@ -116,10 +117,12 @@ export interface PaletteLabels {
 	addPerson: string;
 	/** The last row of a non-empty query: "Search everything for …". */
 	searchEverything: (query: string) => string;
+	/** *Ask Stella: “…”*, only where the household has an assistant (docs/dev/02 §2.28.8). */
+	askStella?: (query: string) => string;
 }
 
 /** The viewer's wording for the rows, from the translator. */
-export function paletteLabels(t: Translate): PaletteLabels {
+export function paletteLabels(t: Translate, { assistant = false } = {}): PaletteLabels {
 	return {
 		write: t('components.palette.write'),
 		giftIdea: t('components.palette.giftIdea'),
@@ -132,12 +135,13 @@ export function paletteLabels(t: Translate): PaletteLabels {
 		allPlans: t('plans.allIdeas'),
 		onThisDay: t('memories.title'),
 		addPerson: t('components.palette.addPerson'),
-		searchEverything: (q) => t('components.palette.searchEverything', { query: q })
+		searchEverything: (q) => t('components.palette.searchEverything', { query: q }),
+		askStella: assistant ? (q) => t('components.palette.askStella', { query: q }) : undefined
 	};
 }
 
 /** The label of an action row, by the field of `PaletteLabels` that words it. */
-type ActionLabel = Exclude<keyof PaletteLabels, 'searchEverything'>;
+type ActionLabel = Exclude<keyof PaletteLabels, 'searchEverything' | 'askStella'>;
 
 /** The heading an empty palette files a row under (docs/dev/05 §5.4). */
 export type PaletteGroup = 'new' | 'lists' | 'people';
@@ -233,8 +237,26 @@ export function paletteRows(
 		);
 	}
 
+	const found = personSearchRows(q, people, labels.searchEverything, contexts, {
+		listAllWhenEmpty: true
+	});
+	// A question goes to the assistant just before the full search, the other way to look.
+	const ask: PaletteRow[] =
+		q && labels.askStella
+			? [
+					{
+						kind: 'action',
+						id: 'ask',
+						label: labels.askStella(q),
+						icon: 'sparkle',
+						href: askPath(q)
+					}
+				]
+			: [];
 	rows.push(
-		...personSearchRows(q, people, labels.searchEverything, contexts, { listAllWhenEmpty: true })
+		...found.filter((r) => r.kind === 'person'),
+		...ask,
+		...found.filter((r) => r.kind === 'search')
 	);
 	return rows;
 }
