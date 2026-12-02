@@ -1,14 +1,7 @@
 import type { DateLanguage } from './labels';
 import { addDays } from './month';
 
-/*
- * The days the composer's day pill offers (docs/dev/02 §2.22.1). Almost every moment is from
- * today or the last few days, so those are one tap away and any other day is left to the
- * full date field.
- *
- * Days are ISO strings stepped and formatted in UTC: the day is already the viewer's local
- * one, and reading it back in a local zone west of Greenwich would name the day before.
- */
+// Today and the last few days one tap away (docs/dev/02 §2.22.1); stepped in UTC, as the day is already local and a western zone would name the day before.
 
 /** Today and the six days before it: one week, so every weekday is named once. */
 const RECENT_DAY_COUNT = 7;

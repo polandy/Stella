@@ -1,11 +1,4 @@
-/*
- * A month as a calendar shows it (docs/dev/05 §5.7): the grid behind the composer's
- * *Another day…*. Built here rather than taken from `<input type="date">`, whose calendar
- * speaks the browser's language instead of the app's — the reason the date field exists.
- *
- * Months are `YYYY-MM`, days `YYYY-MM-DD`, all handled in UTC so no local zone can move a
- * day across midnight. Weekdays are numbered as `Date#getUTCDay` does, Sunday = 0.
- */
+// Our own grid because the native calendar speaks the browser's language; all in UTC so no zone moves a day; Sunday = 0 as `getUTCDay`.
 
 const DAYS_IN_WEEK = 7;
 /** Enough for any month, so a calendar keeps one height and its header never moves. */
@@ -30,10 +23,7 @@ export function shiftMonth(month: string, delta: number): string {
 	return `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}`;
 }
 
-/**
- * The month's days in six weeks of seven starting on `weekStart`, with `null` filling the
- * days before the 1st and after the last.
- */
+/** Six weeks of seven from `weekStart`, `null` before the 1st and after the last. */
 export function monthGrid(month: string, weekStart: number): (string | null)[][] {
 	const [year, monthIndex] = month.split('-').map(Number);
 	const length = new Date(Date.UTC(year, monthIndex, 0)).getUTCDate();
