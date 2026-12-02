@@ -32,4 +32,16 @@ describe('accessLogLine', () => {
 		expect(line.split('\n')).toHaveLength(1);
 		expect(JSON.parse(line).path).toBe('/a%0Ab');
 	});
+
+	it('masks the calendar feed token in the path', () => {
+		const line = accessLogLine({ ...request, url: 'https://stella.example/cal/cal_s3cr3t.ics' });
+		expect(line).not.toContain('s3cr3t');
+		expect(JSON.parse(line).path).toBe('/cal/***.ics');
+	});
+
+	it('leaves other paths under /cal and lookalikes alone', () => {
+		const path = (url: string) => JSON.parse(accessLogLine({ ...request, url })).path;
+		expect(path('https://stella.example/cal/x/y.ics')).toBe('/cal/x/y.ics');
+		expect(path('https://stella.example/calendar')).toBe('/calendar');
+	});
 });

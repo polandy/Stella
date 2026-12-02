@@ -27,6 +27,8 @@ export interface RequestIdentity {
 	viaApi: boolean;
 	/** The page request carried a session cookie that signs nobody in any more. */
 	staleSessionCookie: boolean;
+	/** The session slid forward, so the cookie's own expiry must follow it. */
+	refreshedSession: { expiresAt: number } | null;
 }
 
 /** By the rules in the module comment. */
@@ -38,10 +40,16 @@ export async function resolveRequestIdentity(
 		const bearer = bearerTokenOf(credentials.authorization);
 		const userId = bearer ? await authenticateApiToken(deps.apiTokens, bearer) : null;
 		const user = userId ? await deps.findUser(userId) : null;
-		return { user, viaApi: true, staleSessionCookie: false };
+		return { user, viaApi: true, staleSessionCookie: false, refreshedSession: null };
 	}
-	if (!credentials.sessionToken) return { user: null, viaApi: false, staleSessionCookie: false };
+	if (!credentials.sessionToken)
+		return { user: null, viaApi: false, staleSessionCookie: false, refreshedSession: null };
 	const session = await validateSessionToken(deps.sessions, credentials.sessionToken);
 	const user = session ? await deps.findUser(session.userId) : null;
-	return { user, viaApi: false, staleSessionCookie: user === null };
+	return {
+		user,
+		viaApi: false,
+		staleSessionCookie: user === null,
+		refreshedSession: user && session?.refreshed ? { expiresAt: session.expiresAt } : null
+	};
 }
