@@ -1,11 +1,4 @@
-/*
- * The command vocabulary (docs/dev/04 §4.11.2): every change a member can
- * make, by name, with the payload it carries and the kind of change it is. Pure and shared, so
- * the outbox on a phone and the dispatcher on the server agree on one spelling — and on which
- * commands a device may hold back while Stella is out of reach. Not under `server/`, so the
- * browser can import it. Each payload is what its schema in `payloads.ts` reads; this module
- * imports only their types, so the browser does not load Valibot for the vocabulary.
- */
+// One vocabulary for the phone's outbox and the server's dispatcher, incl. which commands may wait offline (docs/dev/04 §4.11.2); only payload types imported, so the browser skips Valibot.
 
 import type * as v from 'valibot';
 import type { COMMAND_PAYLOAD_SCHEMAS, MomentNewPersonSchema } from './payloads';
@@ -35,15 +28,13 @@ const KINDS = {
 	'giftGroup.detach': 'change',
 	'giftGroup.removeOpen': 'remove',
 	'todo.add': 'add',
-	// A tick only ever moves a to-do towards done and a replay changes nothing, so it may wait on
-	// a phone like an addition (docs/dev/02 §2.26). Rewriting, opening again and removing may not.
+	// A tick only moves towards done and a replay changes nothing, so it may wait like an addition (docs/dev/02 §2.26); rewriting, reopening and removing may not.
 	'todo.tick': 'add',
 	'todo.edit': 'change',
 	'todo.untick': 'change',
 	'todo.remove': 'remove',
 	'plan.add': 'add',
-	// Booking and ticking only move an idea forward and a replay changes nothing, so they may wait
-	// on a phone like an addition (docs/dev/02 §2.27). Rewriting, undoing and removing may not.
+	// Booking and ticking only move forward and a replay changes nothing, so they may wait (docs/dev/02 §2.27); rewriting, undoing and removing may not.
 	'plan.book': 'add',
 	'plan.done': 'add',
 	'plan.edit': 'change',
@@ -61,8 +52,7 @@ const KINDS = {
 	'journal.write': 'add',
 	'field.add': 'add',
 	'date.add': 'add',
-	// Sets a birth year only where no day is on record and a replay changes nothing, so it may
-	// wait on a phone; removing an estimate is the dates editor's undoable removal instead.
+	// Only where no day is on record and a replay changes nothing, so it may wait; removing an estimate is the dates editor's undoable removal.
 	'contact.birthEstimate': 'add',
 	'gallery.add': 'add',
 	'gallery.photo': 'add',
@@ -84,13 +74,7 @@ export function newPersonMentionId(key: string): string {
 	return `new:${key}`;
 }
 
-/**
- * A photo following the command it belongs to, named by that command's id: a moment or a
- * journal-page entry (`moment.photo`), a gallery upload (`gallery.photo`) or a circle's photo
- * upload (`circleGallery.photo`). The only commands
- * with bytes in them, so they travel as multipart rather than in a JSON batch. Not read off its
- * schema: the wire may send null where the payload leaves a field out (`PhotoWireSchema`).
- */
+/** The only commands with bytes, so multipart rather than JSON; not read off its schema, as the wire may send null (`PhotoWireSchema`). */
 export interface PhotoPayload {
 	parentId: string;
 	image: Uint8Array;
@@ -118,10 +102,7 @@ export function isPhotoCommandType(type: CommandType): type is PhotoCommandType 
 	return (PHOTO_COMMAND_TYPES as readonly CommandType[]).includes(type);
 }
 
-/**
- * The payload each command carries: what its schema in `payloads.ts` reads, so the type and
- * the check cannot drift apart.
- */
+/** What its schema in `payloads.ts` reads, so type and check cannot drift. */
 export type CommandPayloads = {
 	[T in CommandType]: T extends PhotoCommandType
 		? PhotoPayload
@@ -162,19 +143,12 @@ export function kindOf(type: CommandType): CommandKind {
 	return KINDS[type];
 }
 
-/**
- * Whether a device may hold `type` back until Stella answers again. Only additions: nothing
- * anyone else has seen is changed offline, so a queued command never meets a conflict.
- */
+/** Only additions: nothing anyone else has seen changes offline, so a queued command never meets a conflict. */
 export function isQueueable(type: CommandType): boolean {
 	return kindOf(type) === 'add';
 }
 
-/**
- * The shape of a queued command and of the outbox item holding it (docs/dev/04 §4.11.2). A
- * device stamps it on what it keeps and on every batch it sends; raised only together with a
- * migration in `#lib/pwa/outbox-schema.ts` and a fixture of the queue it replaces.
- */
+/** Raised only together with a migration in `#lib/pwa/outbox-schema.ts` and a fixture of the queue it replaces. */
 export const COMMAND_SCHEMA_VERSION = 1;
 
 /** The most commands one request to `POST /api/commands` may carry. */
@@ -200,10 +174,7 @@ export type CommandAnswer =
 			id: string;
 			status: 'applied';
 			result: unknown;
-			/**
-			 * Stella had applied this id before and answers with that first result: the content
-			 * sent this time was not looked at. Absent on a first application.
-			 */
+			/** Applied before under this id: the first result is answered and the content sent this time was not looked at; absent on a first application. */
 			repeated?: true;
 	  }
 	| { id: string; status: 'refused'; reason: string; refusals?: RefusedTarget[] }

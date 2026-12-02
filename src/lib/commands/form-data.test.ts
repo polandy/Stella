@@ -2,19 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import * as v from 'valibot';
 import { fromFormData } from './form-data';
 
-/*
- * A form's fields as the payload a command schema reads (docs/dev/04 §4.11.2). The schema names
- * the keys and says what each one is; the form only posts strings, files and absent fields.
- * The rules, one per case below:
- * - only the schema's keys are read: a form-only field (`commandId`, `return`) never lands
- *   in the payload;
- * - a missing or empty field is left out, so the schema's default (or its refusal) decides;
- * - a repeated field is read whole only where the schema wants a list; elsewhere the first
- *   value counts, as `FormData.get` reads it;
- * - a boolean is a checkbox: posted means true, not posted means false;
- * - a number is read with `Number`, so what is not one fails the schema rather than passing;
- * - a file is not a field value, and is left out.
- */
+// Only schema keys; missing or empty left out; a list read whole only where wanted; a checkbox boolean; `Number` for numbers; files left out.
 
 const Schema = v.object({
 	contactId: v.pipe(v.string(), v.minLength(1)),

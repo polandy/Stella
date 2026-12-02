@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { COMMAND_TYPES, isCommandType, isQueueable, kindOf, photoCommandFor } from './commands';
 import { COMMAND_PAYLOAD_SCHEMAS } from './payloads';
 
-/*
- * The command vocabulary (docs/dev/04 §4.11.2): which changes exist and what
- * kind each one is. The kind is what decides whether a device may hold a command back while
- * Stella is out of reach, so the table is the whole of that rule.
- */
+// The kind decides whether a device may hold a command back while Stella is out of reach, so the table is the whole rule.
 
 describe('the command vocabulary', () => {
 	it('names capturing a moment as an addition', () => {
