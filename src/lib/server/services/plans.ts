@@ -6,11 +6,7 @@ import type * as schema from '../db/schema';
 import type { PlanDeps } from '../domain/plans/plans';
 import type { IdGenerator } from '../id';
 
-/*
- * The `plans` bounded context of the composition root (docs/dev/08 §8.3): what the household wants
- * to do with a person (docs/dev/02 §2.27). Built once per process by `createServices`; the edge
- * reads it off `locals.services.plans`.
- */
+// The `plans` context (docs/dev/08 §8.3, docs/dev/02 §2.27).
 export interface PlanServices {
 	planDeps: PlanDeps;
 }

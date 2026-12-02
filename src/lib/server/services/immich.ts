@@ -30,17 +30,7 @@ import { demoImmichLibrary } from '../immich/demo-library';
 import { createFakeImmichGateway } from '../immich/fake-gateway';
 import { createHttpImmichGateway } from '../immich/http-gateway';
 
-/*
- * The `immich` bounded context of the composition root (docs/dev/08 §8.3): the household's Immich
- * (docs/dev/02 §2.24) — how to ask it, whose it is, where links point, the signer every image URL
- * goes through, and the links, ignores and name ignores Stella keeps about it. Built once per
- * process by `createServices`; the edge reads it off `locals.services.immich`, which is null
- * when this instance has no Immich — the feature then appears nowhere (docs/dev/04 §4.3).
- *
- * What an edge reads of Immich itself sits under its own name (`gateway`, `connection`,
- * `publicUrl`, `signer`); everything else is a use-case's `deps`, named after its type
- * (`immichLinkDeps` is an `ImmichLinkDeps`).
- */
+// The `immich` context (docs/dev/08 §8.3, docs/dev/02 §2.24); null when this instance has no Immich, so the feature appears nowhere.
 export interface ImmichServices {
 	gateway: ImmichGateway;
 	/** Built once with the group, because it caches Immich's status. */
@@ -65,10 +55,7 @@ export interface ImmichServices {
 	addFromImmichDeps: AddFromImmichDeps;
 	/** Ignoring a proposal of the matching list and taking it back. */
 	immichIgnoreDeps: ImmichIgnoreDeps;
-	/**
-	 * Keeping a photo from the Immich viewer as the person's own: the proxy's checks, then the
-	 * path every new avatar takes (docs/dev/02 §2.14).
-	 */
+	/** Keeping a photo from the Immich viewer as the person's own: the proxy's checks, then the avatar path (docs/dev/02 §2.14). */
 	useImmichPhotoDeps: UseImmichPhotoDeps;
 	/** Linking a contact to an Immich person. */
 	immichLinkDeps: ImmichLinkDeps;
@@ -113,14 +100,12 @@ export function createImmichServices({
 }: ImmichWiring): ImmichServices | null {
 	const { immich } = config;
 	if (!immich) return null;
-	// The demo server gets the in-memory stand-in, so the feature can be tried without a real
-	// Immich.
+	// The demo server gets the in-memory stand-in, so the feature works without a real Immich.
 	const gateway =
 		immich.mode === 'demo'
 			? createFakeImmichGateway(demoImmichLibrary())
 			: createHttpImmichGateway({ baseUrl: immich.url, apiKey: immich.apiKey });
-	// The session secret, which production refuses to start without; the signer keeps its own
-	// use of it apart from any other.
+	// Production refuses to start without the session secret; the signer keeps its use of it apart.
 	const signer = createImmichMediaSigner({ secret: config.sessionSecret, clock });
 	const { publicUrl } = immich;
 	const links = createDrizzleImmichLinkRepository(db);

@@ -1,22 +1,18 @@
 import { isLocale, type Locale } from '../../i18n/locales';
 import type { IdGenerator } from '../id';
 
-/*
- * Account use-cases: first-run admin registration and local authentication (docs/dev/02 §2.1).
- * Pure orchestration over the AccountRepository port; password hashing and id generation
- * are injected so the logic is deterministic and fast to test (docs/dev/08 §8.3).
- */
+// Account use-cases: first-run admin registration and local authentication (docs/dev/02 §2.1), over the AccountRepository port.
 
 export type Role = 'admin' | 'member';
 
-/** The identity fields safe to carry around the app (never includes the password hash). */
+/** The identity fields safe to carry around the app, never the password hash. */
 export interface AuthUser {
 	id: string;
 	householdId: string;
 	email: string;
 	name: string;
 	role: Role;
-	/** The language this user reads Stella in, or null while they have not picked one. */
+	/** Null while they have not picked one. */
 	locale: Locale | null;
 	/** The contact this user *is*, or null while they have not said (docs/dev/02 §2.1.3). */
 	selfContactId: string | null;
@@ -34,21 +30,16 @@ export interface NewAdmin {
 	user: AuthUser & { roleLocked: number; passwordHash: string };
 }
 
-/** Persistence port for accounts; implemented by a Drizzle adapter at the edge. */
+/** Persistence port for accounts; a Drizzle adapter implements it. */
 export interface AccountRepository {
 	countUsers(): Promise<number>;
 	findCredentialsByEmail(email: string): Promise<StoredCredentials | null>;
 	findById(id: string): Promise<AuthUser | null>;
-	/**
-	 * Atomically create the household and its first admin — only while no account at all
-	 * exists. False when another setup got there first.
-	 */
+	/** Atomically create the household and its first admin, only while no account exists; false when another setup got there first. */
 	insertHouseholdWithAdmin(data: NewAdmin): Promise<boolean>;
-	/** Persist the user's interface language. */
 	updateLocale(userId: string, locale: Locale): Promise<void>;
 	/** Persist which contact the user is, or clear it with `null` (docs/dev/02 §2.1.3). */
 	updateSelfContact(userId: string, contactId: string | null): Promise<void>;
-	/** Persist *Blur my private entries* (docs/dev/02 §2.10.1). */
 	updateBlurPrivate(userId: string, on: boolean): Promise<void>;
 }
 
@@ -76,11 +67,7 @@ export class UnsupportedLocaleError extends Error {
 	}
 }
 
-/**
- * Change the language a user reads Stella in (docs/dev/02 §2.19). An unsupported language is
- * refused rather than stored: a value nothing can translate would leave the interface
- * silently English on every later request.
- */
+/** Change a user's language (docs/dev/02 §2.19); an unsupported one throws `UnsupportedLocaleError` rather than leaving the interface silently English. */
 export async function changeLocale(
 	deps: Pick<AccountDeps, 'accounts'>,
 	userId: string,
@@ -91,10 +78,7 @@ export async function changeLocale(
 	return locale;
 }
 
-/**
- * Turn *Blur my private entries* on or off (docs/dev/02 §2.10.1). A display preference of the
- * member's own, not a default visibility: nothing anyone else sees changes.
- */
+/** Turn *Blur my private entries* on or off (docs/dev/02 §2.10.1): the member's own display preference, nothing anyone else sees changes. */
 export async function changeBlurPrivate(
 	deps: Pick<AccountDeps, 'accounts'>,
 	userId: string,
@@ -112,11 +96,7 @@ export class SetupAlreadyDoneError extends Error {
 	}
 }
 
-/**
- * Create the household and its first, admin user. Only allowed while no users exist (the
- * one-time first-run setup). The admin is `roleLocked` so IdP group-sync can never demote
- * this break-glass account (docs/dev/02 §2.1.2).
- */
+/** Create the household and its first admin while no users exist; `roleLocked`, so IdP group-sync never demotes this break-glass account (docs/dev/02 §2.1.2). */
 export async function registerFirstAdmin(
 	deps: AccountDeps,
 	input: FirstAdminInput
@@ -151,10 +131,7 @@ export interface LoginInput {
 	password: string;
 }
 
-/**
- * Verify local credentials. Returns the user on success, otherwise `null` — for a wrong
- * password, an unknown email, or an SSO-only account without a local password.
- */
+/** The user, or null for a wrong password, an unknown email, or an SSO-only account without a local password. */
 export async function authenticateLocal(
 	deps: AccountDeps,
 	input: LoginInput

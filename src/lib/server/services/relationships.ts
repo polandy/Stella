@@ -21,17 +21,7 @@ import type {
 } from '../domain/relationships/suggestion-review';
 import type { IdGenerator } from '../id';
 
-/*
- * The `relationships` bounded context of the composition root (docs/dev/08 §8.3): the links
- * between people and the vocabulary they are typed in, the suggestions the kinship graph
- * offers and the ones the household declined, the family cards of the person page and the
- * map. Built once per process by `createServices`; the edge reads it off
- * `locals.services.relationships`.
- *
- * A port an edge — or another context — reads directly sits under its own name
- * (`relationshipTypes`, `kinship`); everything else is a use-case's `deps`, named after its type
- * (`relationshipDeps` is a `RelationshipDeps`).
- */
+// The `relationships` context (docs/dev/08 §8.3): links and their types, kinship suggestions and dismissals, family cards and the map.
 export interface RelationshipServices {
 	/** The relationship vocabulary (docs/dev/02 §2.4): the person page's picker, the settings list. */
 	relationshipTypes: RelationshipTypeRepository;

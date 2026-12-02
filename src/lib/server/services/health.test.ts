@@ -4,10 +4,7 @@ import { drizzle } from 'drizzle-orm/bun-sqlite';
 import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { createHealthServices } from './health';
 
-/*
- * The health group of the composition root (docs/dev/08 §8.3): `locals.services.health` answers
- * for the database the process holds, with the running version either way.
- */
+// The health group answers for the process's database, with the running version either way.
 
 describe('createHealthServices', () => {
 	it('reports a working database with its version and migrations', () => {

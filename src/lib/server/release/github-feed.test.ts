@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createGitHubReleaseFeed, STELLA_RELEASE_FEED } from './github-feed';
 
-/** A `fetch` that answers with what the test planted and records how it was called. */
+/** Answers with what the test planted and records how it was called. */
 function stubFetch(response: Response) {
 	const calls: Array<{ url: string; headers: Headers }> = [];
 	const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {

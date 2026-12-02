@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { planLogin } from './login-planner';
 import type { OidcClaims, OidcLookups, OidcPolicy } from './types';
 
-/*
- * The login planner decides how an incoming OIDC identity maps to a Stella user: reuse a
- * linked identity, link to an existing user by email, JIT-provision, or deny. Pure and
- * deterministic — the heart of "identity linking + JIT + group→role" (docs/dev/02 §2.1.2).
- */
-
 const claims: OidcClaims = {
 	issuer: 'https://auth.example.home',
 	subject: 'sub-1',

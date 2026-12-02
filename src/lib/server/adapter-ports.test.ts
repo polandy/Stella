@@ -3,22 +3,12 @@ import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 
-/*
- * AR-08's guardrail: one adapter per port. A
- * factory declared to return `A & B` is one object with two reasons to change, and every fake
- * of it has to implement both — the way `ContactRepository & NameCandidateSource &
- * NameRepository` grew. Infrastructure under `src/lib/server/` (the domain and the access layer
- * build no adapters) is parsed with the TypeScript compiler, so a signature split over lines or
- * a `Promise<A & B>` is read for what it is.
- *
- * It reads the declared return type only: a factory left to infer its type is not caught, which
- * is why adapters here state the port they implement (docs/dev/08 §8.3).
- */
+// One adapter per port (AR-08): a factory declared to return `A & B` fails; only declared return types are read, so adapters state their port (docs/dev/08 §8.3).
 
 const INFRASTRUCTURE = new Glob('src/lib/server/**/*.ts');
 const OUTSIDE = ['src/lib/server/domain/', 'src/lib/server/access/'];
 
-/** The type a function hands back, looking through `Promise<…>`. */
+/** Looking through `Promise<…>`. */
 function resolvedType(type: ts.TypeNode): ts.TypeNode {
 	if (
 		ts.isTypeReferenceNode(type) &&
@@ -35,7 +25,6 @@ const isExported = (node: ts.Node) =>
 	ts.canHaveModifiers(node) &&
 	!!ts.getModifiers(node)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 
-/** The exported functions of `code` whose declared return type is an intersection. */
 function intersectionFactories(code: string): string[] {
 	const file = ts.createSourceFile('adapter.ts', code, ts.ScriptTarget.Latest, true);
 	const found: string[] = [];

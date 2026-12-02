@@ -11,11 +11,7 @@ import type { IdGenerator } from '../id';
 import { createAuthServices, type AuthConfig } from './auth';
 import { createServices } from './app-services';
 
-/*
- * The auth group of the composition root (docs/dev/08 §8.3), built over a real in-memory SQLite:
- * what the edge gets from `locals.services.auth` must work end to end, and each repository
- * must exist once, so the raw `accounts` an edge reads is the one the use-cases write.
- */
+// The auth group over in-memory SQLite: each repository exists once, so the `accounts` an edge reads is the one the use-cases write.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 7, 9) };
 let counter = 0;

@@ -1,28 +1,20 @@
-/*
- * Session expiry policy — pure sliding-expiration rules (docs/dev/02 §2.1, docs/dev/08 §8.3).
- * `now` and durations are passed in; nothing here reads the clock or does I/O, so every
- * decision is deterministic and unit-testable.
- */
+// Sliding expiration (docs/dev/02 §2.1); `now` is passed in, nothing reads the clock.
 
-/** How long a fresh or refreshed session stays valid. */
-export const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
+/** How long a fresh or refreshed session stays valid: 30 days. */
+export const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 30;
 
-/** Expiry instant for a session created/refreshed at `now`. */
 export function newExpiry(now: number, durationMs: number = SESSION_DURATION_MS): number {
 	return now + durationMs;
 }
 
 export type SessionValidation =
 	| { status: 'expired' }
-	/** Still valid; keep the current expiry. */
+	/** Still valid; keep the expiry. */
 	| { status: 'active'; expiresAt: number }
-	/** Still valid but past halfway; extend to the returned expiry. */
+	/** Past halfway; extend to the returned expiry. */
 	| { status: 'refresh'; expiresAt: number };
 
-/**
- * Decide what to do with a stored session at `now`: expired, still active, or due for a
- * sliding refresh (once it is past the halfway point of the duration window).
- */
+/** Expired, active, or due for a sliding refresh once past the halfway point. */
 export function validateExpiry(
 	session: { expiresAt: number },
 	now: number,

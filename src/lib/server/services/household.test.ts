@@ -18,11 +18,7 @@ import { createServices } from './app-services';
 import type { AuthConfig } from './auth';
 import { createHouseholdServices, type HouseholdWiring } from './household';
 
-/*
- * The household group of the composition root (docs/dev/08 §8.3), built over a real in-memory
- * SQLite: what the edge gets from `locals.services.household` must work end to end — the
- * members, the search and the attention list all read the same household.
- */
+// The household group over in-memory SQLite: members, search and attention list read the same household.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 let counter = 0;

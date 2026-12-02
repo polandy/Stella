@@ -10,10 +10,7 @@ import {
 	IMMICH_MEDIA_CACHE_CONTROL
 } from './routes';
 
-/*
- * What the picker's library routes answer — `/immich/library`, its months and its albums
- * (docs/dev/02 §2.24.9) — decided in `routes.ts` and only wired by their `+server.ts`.
- */
+// The picker's library routes (docs/dev/02 §2.24.9), decided in `routes.ts`.
 
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 const ALBUM = 'a1b0c0d0-0000-4000-8000-000000000001';

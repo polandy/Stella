@@ -1,17 +1,10 @@
 import { createFakeAddressBook, type FakeAddressBook } from './fake-gateway';
 
-/*
- * The demo household's Nextcloud address book (`NEXTCLOUD_DEMO=true`): a few cards as a family's
- * phones would hold them, so the link has something to sync. Markus's and Thomas's cards share a
- * phone with the people the demo seed creates and say a little more, so the review offers a
- * match; Petra is nobody in Stella yet. Once Stella has written Markus's card, a phone changes it
- * a single time — a new email fills a gap, a birthday a day off Stella's disagrees — so the demo
- * and its e2e show both ways a linked card comes back.
- */
+// The demo's book (`NEXTCLOUD_DEMO=true`): Markus and Thomas match seed phones, Petra is new; after Stella writes Markus's card a phone changes it once, so both ways a card comes back show.
 
 const MARKUS = 'markus.vcf';
 
-/** What the phone changes on Markus's card; the demo seed has him born 1983-03-14. */
+/** The demo seed has him born 1983-03-14. */
 export const DEMO_DRIFT = { birthday: '1983-03-15', email: 'markus@familie-brunner.ch' } as const;
 
 const card = (uid: string, ...lines: string[]) =>
@@ -44,7 +37,7 @@ function demoCards(): Record<string, string> {
 	};
 }
 
-/** Stella's written card with the phone's change: its birthday replaced, a home email added. */
+/** Its birthday replaced, a home email added. */
 function drifted(vcard: string): string {
 	return vcard
 		.replace(/^BDAY[;:].*\r?\n/gm, '')
@@ -56,7 +49,7 @@ function drifted(vcard: string): string {
 
 export function createDemoAddressBook(): FakeAddressBook {
 	const book = createFakeAddressBook(demoCards());
-	// Stella's write of Markus's card, until the phone has changed it; after that, never again.
+	// Until the phone has changed it; after that, never again.
 	let written: string | null = null;
 	let drifts = true;
 	return {

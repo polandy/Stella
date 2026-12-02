@@ -9,19 +9,11 @@ import type {
 	ApiPerson
 } from '#lib/server/domain/import/api/document.js';
 
-/*
- * The import API's front door (docs/dev/02 §2.16.1). The body is untrusted JSON from a script, so
- * its shape is settled here, at the boundary, before the domain sees a typed document. Objects
- * are strict: a field Stella does not know is refused rather than dropped, because `birthday`
- * for `birthDate` would otherwise vanish without a word and the caller would never find out.
- *
- * A problem's `message` is Valibot's and English: it is a diagnostic for whoever writes the
- * script. The contract a program reacts to is the `path` (and the planner's codes).
- */
+// Strict objects (docs/dev/02 §2.16.1): an unknown field is refused, so `birthday` for `birthDate` never vanishes; `message` is Valibot's English diagnostic, `path` the contract.
 
 /** A ref or a source: short, and safe as part of a record id and a URL. */
 const HANDLE = /^[A-Za-z0-9_-]{1,64}$/;
-/** Enough for any real class list or family, and a stop for a runaway loop in a script. */
+/** Enough for any real class list or family, and a stop for a runaway script. */
 const MAX_PEOPLE = 5000;
 const MAX_RELATIONSHIPS = 10000;
 const MAX_CIRCLES = 200;
@@ -61,7 +53,7 @@ const hasAName = (p: NameFields) =>
 	[p.displayName, p.firstName, p.lastName, p.nickname].some((name) => (name ?? '').trim() !== '');
 
 const fields = v.optional(v.pipe(v.array(field), v.maxLength(MAX_FIELDS_PER_PERSON)), []);
-/** Whom the person lives with, by ref; left out, they live wherever their fields say. */
+/** By ref; left out, they live wherever their fields say. */
 const home = v.optional(v.strictObject({ with: handle }));
 
 const newPerson = v.pipe(
@@ -105,11 +97,7 @@ const newCircle = v.strictObject({
 	members
 });
 
-/*
- * On a circle already in Stella a detail is *set*, so a missing key and `null` mean different
- * things: left out keeps what is there, `null` clears it. Nothing here has a default, and only
- * the keys the entry names reach `details`. A name and a kind cannot be cleared.
- */
+// On an existing circle a missing key keeps a detail and `null` clears it; nothing has a default, and a name and kind cannot be cleared.
 const existingCircle = v.pipe(
 	v.strictObject({
 		ref: handle,
@@ -140,11 +128,7 @@ const existingCircle = v.pipe(
 	}))
 );
 
-/*
- * People and circles come in two shapes told apart by `existingId`. Picking the shape by that
- * key, instead of a Valibot union, keeps each problem at the field that is wrong rather than
- * reporting that the entry matched neither shape.
- */
+// Picked by `existingId` rather than a Valibot union, so a problem stays at the wrong field.
 const document = v.strictObject({
 	source: handle,
 	visibility: v.optional(v.nullable(v.picklist(['shared', 'private'])), null),
@@ -168,10 +152,9 @@ const document = v.strictObject({
 /** One problem per value: a day that is not `YYYY-MM-DD` is not also "a day that does not exist". */
 const PARSE_CONFIG = { abortPipeEarly: true } as const;
 
-/** One shape problem, at the place it is wrong. */
 export interface ApiDocumentProblem {
 	code: 'invalid';
-	/** `people[2].birthDate`; empty for the body as a whole. */
+	/** Empty for the body as a whole. */
 	path: string;
 	message: string;
 }
@@ -179,7 +162,6 @@ export interface ApiDocumentProblem {
 export type ApiDocumentReading =
 	{ ok: true; document: ApiImportDocument } | { ok: false; problems: ApiDocumentProblem[] };
 
-/** `people[2].birthDate`, from Valibot's path. */
 function pathOf(prefix: string, issue: v.BaseIssue<unknown>): string {
 	let path = prefix;
 	for (const item of issue.path ?? []) {
@@ -201,7 +183,6 @@ function problemsOf(prefix: string, issues: readonly v.BaseIssue<unknown>[]): Ap
 	});
 }
 
-/** Parse one entry against its shape, collecting problems under `prefix`. */
 function readEntry<S extends v.GenericSchema>(
 	schema: S,
 	entry: unknown,
@@ -216,11 +197,7 @@ function readEntry<S extends v.GenericSchema>(
 
 const pointsAtExisting = (entry: object) => 'existingId' in entry;
 
-/**
- * The entries of a list in the body, whatever else is wrong with it, so they are read too. An
- * entry that is not an object is left to the outer reading, which has already named it; its
- * position is kept so every path still points at the right one.
- */
+/** The list's entries whatever else is wrong; a non-object is left to the outer reading, and positions are kept so paths stay right. */
 const entriesOf = (body: object, key: string): [object, number][] => {
 	const list: unknown = (body as Record<string, unknown>)[key];
 	if (!Array.isArray(list)) return [];
@@ -229,7 +206,7 @@ const entriesOf = (body: object, key: string): [object, number][] => {
 	);
 };
 
-/** Read a request body into a document, or say everything that is wrong with its shape. */
+/** A document, or everything wrong with its shape. */
 export function readApiImportDocument(body: unknown): ApiDocumentReading {
 	if (typeof body !== 'object' || body === null || Array.isArray(body)) {
 		return {
@@ -238,8 +215,7 @@ export function readApiImportDocument(body: unknown): ApiDocumentReading {
 		};
 	}
 	const outer = v.safeParse(document, body, PARSE_CONFIG);
-	// Problems anywhere in the body are reported together, so the entries are read even when
-	// something at the top is wrong — a script fixes its output in one round.
+	// Every problem is reported together, so a script fixes its output in one round.
 	const problems: ApiDocumentProblem[] = outer.success ? [] : problemsOf('', outer.issues);
 
 	const people: ApiPerson[] = [];

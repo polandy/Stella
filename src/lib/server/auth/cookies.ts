@@ -7,18 +7,11 @@ import {
 	type OidcTransaction
 } from './oidc/transaction-cookie';
 
-/*
- * Session cookie helpers. The cookie holds the raw session token; it is httpOnly,
- * SameSite=Lax, and Secure only when served over HTTPS (docs/dev/04 §4.7).
- */
+// The cookie holds the raw session token: httpOnly, SameSite=Lax, Secure only over HTTPS (docs/dev/04 §4.7).
 
 export const SESSION_COOKIE = 'stella_session';
 
-/*
- * The Secure attribute is derived from the configured URL scheme, not NODE_ENV: browsers
- * silently drop a Secure cookie sent over plain HTTP to any non-localhost host (e.g. a LAN
- * IP), which would make login appear to fail with no error. Serving over HTTPS re-enables it.
- */
+// From the URL scheme, not NODE_ENV: browsers drop a Secure cookie over plain HTTP to a LAN IP, so login would fail silently.
 function cookieSecure(): boolean {
 	return getConfig().url.startsWith('https://');
 }
@@ -37,11 +30,7 @@ export function clearSessionCookie(cookies: Cookies): void {
 	cookies.delete(SESSION_COOKIE, { path: '/' });
 }
 
-/*
- * Short-lived cookie holding the OIDC transaction (state / nonce / PKCE verifier) between
- * the redirect to the provider and the callback. httpOnly so it is never readable by JS, and
- * sealed with `SESSION_SECRET` so it cannot be planted (`oidc/transaction-cookie.ts`).
- */
+// The OIDC transaction between redirect and callback, httpOnly and sealed with `SESSION_SECRET` (`oidc/transaction-cookie.ts`).
 
 const OIDC_COOKIE = 'stella_oidc';
 
@@ -66,11 +55,7 @@ export function clearOidcTransaction(cookies: Cookies): void {
 	cookies.delete(OIDC_COOKIE, { path: '/' });
 }
 
-/*
- * The language cookie (docs/dev/02 §2.19). A signed-in user's profile is the real preference;
- * this remembers the same choice for the pages seen before signing in — the login screen
- * above all — and for the very first byte of a request, where `<html lang>` is decided.
- */
+// The language for pages before sign-in and for `<html lang>` on the first byte; a signed-in profile is the real preference (docs/dev/02 §2.19).
 
 export function setLocaleCookie(cookies: Cookies, locale: Locale): void {
 	cookies.set(LOCALE_COOKIE, locale, {

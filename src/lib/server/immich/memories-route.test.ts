@@ -6,11 +6,7 @@ import { createFakeImmichGateway } from './fake-gateway';
 import { answerImmichMemories } from './memories-route';
 import { IMMICH_MEDIA_CACHE_CONTROL } from './routes';
 
-/*
- * What `/immich/on-this-day` answers (docs/dev/02 §2.12.1): every earlier year's photos of a day, or a
- * further page of one year. Every refusal is checked against a gateway that records its calls, so
- * "refused" also means "Immich was never asked".
- */
+// Every refusal is checked against a recording gateway, so "refused" also means "Immich was never asked" (docs/dev/02 §2.12.1).
 
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 const signer = createImmichMediaSigner({

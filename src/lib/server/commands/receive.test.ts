@@ -7,11 +7,7 @@ import { phrase } from '../../i18n/phrase';
 import { COMMAND_SCHEMA_VERSION, MAX_COMMAND_BATCH } from '../../commands/commands';
 import { readBatch, receiveQueued } from './receive';
 
-/*
- * `POST /api/commands` behind its route (docs/dev/04 §4.11.2): a phone's
- * outbox sends what it held back, in order, and gets one answer per command. A command that
- * cannot be read or may not be queued is refused on its own; the rest are still applied.
- */
+// A command that cannot be read or may not be queued is refused on its own (docs/dev/04 §4.11.2); the rest of the batch is still applied, in order.
 
 const t = createTranslator('en');
 const actor = { userId: 'u1', householdId: 'h1', locale: 'en' as const };
@@ -137,10 +133,7 @@ function fakes() {
 	return { deps, bodies };
 }
 
-/*
- * The failure cases log what broke, as they should; the spy keeps that off a green run's stderr
- * and lets each case assert it was logged.
- */
+// The spy keeps the logged failures off a green run's stderr and lets each case assert them.
 let logged: unknown[][];
 let errorSpy: ReturnType<typeof spyOn>;
 beforeEach(() => {

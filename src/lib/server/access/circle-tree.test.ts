@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { circleTreeVisibleTo, type CircleTreeRow } from './circle-tree';
 import type { Viewer } from './visibility';
 
-/*
- * The nesting as one reader may see it (docs/dev/02 §2.4.2, docs/dev/03 §3.7): a private circle of
- * someone else is left out and only counted under a parent the reader sees, and a circle whose
- * parent is hidden stands on top.
- */
+// The nesting as one reader sees it (docs/dev/02 §2.4.2, docs/dev/03 §3.7): another's private circle is left out and only counted under a visible parent; one under a hidden parent stands on top.
 
 const ME: Viewer = { id: 'me', householdId: 'h' };
 

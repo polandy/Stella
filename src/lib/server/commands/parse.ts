@@ -9,13 +9,7 @@ import {
 import { CommandIdSchema } from '../../commands/payload-fields';
 import { COMMAND_PAYLOAD_SCHEMAS, PhotoWireSchema } from '../../commands/payloads';
 
-/*
- * Reading a command off the wire (docs/dev/04 §4.11.2). The edge's half of the
- * vocabulary: what the domain may assume about a command, checked once here for the form
- * actions and for `POST /api/commands` alike, with the payload schemas `lib/commands/payloads.ts`
- * owns. Anything that is not exactly a known command is refused whole; a queued item written
- * by an older build is not guessed at.
- */
+// The edge's check of a command (docs/dev/04 §4.11.2), for form actions and `POST /api/commands` alike, with the schemas `lib/commands/payloads.ts` owns; anything not exactly a known command is refused whole.
 
 const envelope = {
 	id: CommandIdSchema,
@@ -24,7 +18,7 @@ const envelope = {
 
 type JsonCommandType = JsonCommand['type'];
 
-/** One command that travels as JSON: the envelope, its type, and the payload its schema reads. */
+/** The envelope, its type, and the payload its schema reads. */
 function jsonCommandSchema(type: JsonCommandType) {
 	return v.object({
 		...envelope,
@@ -33,11 +27,7 @@ function jsonCommandSchema(type: JsonCommandType) {
 	});
 }
 
-/*
- * Built from the payload map, so a new command is read as soon as its schema is there. The
- * output is the `JsonCommand` union by construction — each payload type is its schema's
- * output — which Valibot cannot see through a mapped list, hence the one cast in `readCommand`.
- */
+// Built from the payload map; its output is the `JsonCommand` union, which Valibot cannot see through a mapped list, hence the one cast in `readCommand`.
 const CommandSchema = v.variant(
 	'type',
 	COMMAND_TYPES.filter((type) => !isPhotoCommandType(type)).map((type) =>
@@ -45,14 +35,9 @@ const CommandSchema = v.variant(
 	)
 );
 
-/** The command of type `T`. */
 type JsonCommandOf<T extends JsonCommandType> = Extract<JsonCommand, { type: T }>;
 
-/**
- * What became of reading a command: the command, or which part did not read — its envelope
- * (id, type, time), or its payload with the first field that failed (null when the payload
- * was refused as a whole, as a person with no name is). A form action answers by that part.
- */
+/** The command, or the part that failed: its envelope, or its payload with the first failing field (null when refused whole, as a person with no name is). */
 export type CommandReading<C extends JsonCommand = JsonCommand> =
 	| { ok: true; command: C }
 	| { ok: false; part: 'envelope' }
@@ -86,10 +71,7 @@ const PhotoSchema = v.object({
 	...PhotoWireSchema.entries
 });
 
-/**
- * A photo as a command, or null. Photos carry bytes, so they arrive as multipart form fields
- * rather than in a JSON batch; the route reads the fields and hands them over here.
- */
+/** Or null; photos carry bytes, so they arrive as multipart fields the route reads, not in a JSON batch. */
 export function parsePhotoCommand(raw: {
 	id: unknown;
 	type: unknown;

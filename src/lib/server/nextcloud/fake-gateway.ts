@@ -6,14 +6,8 @@ import {
 	type RemoteCard
 } from '../domain/nextcloud/address-book';
 
-/*
- * A Nextcloud address book that lives in memory (docs/dev/02 §2.16.3): the sync's tests drive it,
- * and the demo/e2e server wires it with `NEXTCLOUD_DEMO=true`, so linking can be tried without a
- * real Nextcloud. It answers the way the HTTP adapter does — a token is a revision, a write names
- * the etag it read — and `phone` stands for the household's phones, editing the book from aside.
- */
+// In-memory address book (docs/dev/02 §2.16.3) for tests and `NEXTCLOUD_DEMO`: a token is a revision, a write names its etag, and `phone` edits from aside.
 
-/** Where every card lives, like a Nextcloud book's paths. */
 export const FAKE_BOOK_PATH = '/remote.php/dav/addressbooks/users/family/contacts/';
 
 interface Stored extends RemoteCard {
@@ -22,17 +16,17 @@ interface Stored extends RemoteCard {
 }
 
 export interface FakeAddressBook extends AddressBookGateway {
-	/** Edits from aside, as a phone's would be; each one moves the book to a new revision. */
+	/** Edits from aside; each moves the book to a new revision. */
 	phone: {
-		/** Add or replace the card at `name` (a file name in the book). Returns its path. */
+		/** A file name in the book; returns its path. */
 		save(name: string, vcard: string): string;
 		delete(name: string): void;
 	};
-	/** The cards as they stand, ordered by path. */
+	/** Ordered by path. */
 	cards(): RemoteCard[];
-	/** Make every call fail until set back to false, as an unreachable server would. */
+	/** Every call fails until set back to false. */
 	setUnreachable(unreachable: boolean): void;
-	/** The tokens the server no longer knows, as after Nextcloud cleaned up its change log. */
+	/** As after Nextcloud cleaned up its change log. */
 	forgetTokens(): void;
 }
 

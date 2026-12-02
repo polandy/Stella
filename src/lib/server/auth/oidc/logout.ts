@@ -1,16 +1,9 @@
 import { buildEndSessionUrl } from './logout-url';
 import type { OidcProvider } from './login';
 
-/*
- * RP-initiated logout (docs/dev/02 §2.1). Signing out of Stella always succeeds locally; this
- * only decides whether to also bounce the browser through the provider so the SSO session
- * ends there too. Everything that can go wrong here degrades to a local sign-out.
- */
+// Sign-out always succeeds locally (docs/dev/02 §2.1); this only decides whether to bounce through the provider too, and every failure degrades to local.
 
-/**
- * Where the browser lands once it is signed out, locally or on the way back from the
- * provider. Registered at the provider as the post-logout redirect URI (docs/dev/07).
- */
+/** Registered at the provider as the post-logout redirect URI (docs/dev/07). */
 export const SIGNED_OUT_PATH = '/login?signedOut=1';
 
 export interface RpLogoutDeps {
@@ -21,7 +14,7 @@ export interface RpLogoutDeps {
 	postLogoutRedirectUri: string;
 }
 
-/** The provider logout URL to redirect to, or null when the sign-out stays local. */
+/** Null when the sign-out stays local. */
 export async function planRpLogout(
 	deps: RpLogoutDeps,
 	idToken: string | null

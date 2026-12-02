@@ -12,7 +12,7 @@ interface Seen {
 	body: string;
 }
 
-/** A fetch that answers each request with the next canned response, recording what it saw. */
+/** Answers each request with the next canned response, recording what it saw. */
 function fakeFetch(answers: (Response | ((seen: Seen) => Response))[]) {
 	const seen: Seen[] = [];
 	const fetch = (async (input: string | URL | Request, init?: RequestInit) => {

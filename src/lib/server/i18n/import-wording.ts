@@ -5,11 +5,7 @@ import type { KnownLabel } from '#lib/import-match/card.js';
 import type { ImportWording } from '#lib/server/domain/import/monica/plan.js';
 import type { KnownLabelOf } from '#lib/server/domain/nextcloud/linked-person.js';
 
-/*
- * The words the importer writes *into* the household's data (docs/dev/02 §2.16): a gift note's
- * title, the day a life event happened. They are content rather than interface, so they are
- * written once, in the language of the member running the import, and stay as written.
- */
+// The words the importer writes into the household's data (docs/dev/02 §2.16): content, so written once in the importing member's language.
 
 /** The plan's wording, in the language of the request that started the import. */
 export function importWording(locals: App.Locals): ImportWording {
@@ -29,10 +25,7 @@ export function importWording(locals: App.Locals): ImportWording {
 
 const KNOWN_LABELS: readonly KnownLabel[] = ['home', 'work', 'mobile'];
 
-/**
- * Each shared label's word in every language, lower case, to the label it is. Built on first
- * use: the server loads every catalogue at start-up, after this module is imported.
- */
+/** Each shared label's lower-case word in every language; built on first use, since the catalogues load after this module is imported. */
 let knownWords: Map<string, KnownLabel> | null = null;
 const wordsOfKnownLabels = () =>
 	(knownWords ??= new Map(
@@ -42,10 +35,7 @@ const wordsOfKnownLabels = () =>
 		})
 	));
 
-/**
- * The shared label a label typed in Stella is, in whichever language it was typed: written to
- * the linked book the way every address book writes it (docs/dev/02 §2.16.3).
- */
+/** A typed label as the shared one in whichever language, written to the linked book the way every address book writes it (docs/dev/02 §2.16.3). */
 export const knownLabel: KnownLabelOf = (text) =>
 	wordsOfKnownLabels().get(text.trim().toLowerCase()) ?? null;
 

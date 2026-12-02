@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { generateSessionToken, hashSessionToken } from './tokens';
 
-/*
- * Session tokens: the raw token goes in the cookie; only its SHA-256 hash is stored, so a
- * database leak cannot be replayed as a valid session. `hashSessionToken` is pure and
- * deterministic; `generateSessionToken` is the (random) adapter piece.
- */
-
 describe('hashSessionToken', () => {
 	it('matches the known SHA-256 hex vector', () => {
 		// SHA-256("hello")

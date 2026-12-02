@@ -3,12 +3,6 @@ import type { Clock } from '../../clock';
 import { completeOidcLogin, type IdentityStore, type OidcProvider } from './login';
 import type { OidcClaims, OidcPolicy } from './types';
 
-/*
- * Orchestration of an OIDC callback: verify claims (via the provider port), authorize,
- * resolve/provision the account (via the identity-store port), and report the user id.
- * Tested with fakes — deterministic, no HTTP, no DB (docs/dev/08 §8.3).
- */
-
 const claims: OidcClaims = {
 	issuer: 'https://auth.example.home',
 	subject: 'sub-1',

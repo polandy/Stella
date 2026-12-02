@@ -31,18 +31,7 @@ import type { MediaStore } from '../domain/media/avatars';
 import type { CutDeps, CutRepository } from '../domain/media/cuts';
 import type { IdGenerator } from '../id';
 
-/*
- * The `circles` bounded context of the composition root (docs/dev/08 §8.3): the groups people
- * belong to and the roles they hold there, the circle's photos, and the profile pictures cut
- * from them. Built once per process by `createServices`; the edge reads it off
- * `locals.services.circles`.
- *
- * A repository an edge — or another context — reads directly sits under its plural noun
- * (`circles`); everything else is a use-case's `deps`, named after its type
- * (`circleDeps` is a `CircleDeps`). A circle's writes and its lists are separate ports with an
- * adapter each (docs/dev/08 §8.3): the overview (`circleDirectoryDeps`) and who is in which circle
- * (`circleMembershipDeps`), which re-roling, removing, renaming a role and the photos read too.
- */
+// The `circles` context (docs/dev/08 §8.3): circles, roles, circle photos and the cuts from them; writes and lists are separate ports: the overview (`circleDirectoryDeps`) and who is in which circle (`circleMembershipDeps`), which re-roling, removing, renaming a role and the photos read too.
 export interface CircleServices {
 	/** A circle's writes and one-circle reads: every use-case below, and the command handlers. */
 	circles: CircleRepository;

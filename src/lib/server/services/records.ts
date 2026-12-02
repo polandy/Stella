@@ -21,15 +21,7 @@ import type { PlanRepository } from '../domain/plans/plans';
 import type { TodoRepository } from '../domain/todos/todos';
 import type { IdGenerator } from '../id';
 
-/*
- * The `records` bounded context of the composition root (docs/dev/08 §8.3): what a person's page
- * keeps about them besides their story — contact fields, shared homes, important dates and tags. Built once
- * per process by `createServices`; the edge reads it off `locals.services.records`.
- *
- * A repository an edge reads directly sits under its noun (`importantDates`, `tags`);
- * everything else is a use-case's `deps`, named after its type (`tagDeps` is a `TagDeps`).
- * A tag's writes and its lists are separate ports with an adapter each (docs/dev/08 §8.3).
- */
+// The `records` context (docs/dev/08 §8.3): contact fields, shared homes, important dates and tags; a tag's writes and lists are separate ports.
 export interface RecordServices {
 	/** The one important date repository, also the home page's source of upcoming dates. */
 	importantDates: ImportantDateRepository;

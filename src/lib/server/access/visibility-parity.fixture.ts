@@ -19,11 +19,7 @@ import {
 } from '../db/schema';
 import type { Remover, Viewer, Visibility } from './visibility';
 
-/*
- * The rows `visibility-parity.test.ts` filters both ways: two households, two members each,
- * and every record kind a visibility rule covers — shared and private, own and someone else's.
- * Ids name what a row is (`n-priv-u1`: a note private to user 1), so a failing case reads.
- */
+// Two households, two members each, every record kind shared and private; ids name the row (`n-priv-u1`: a note private to user 1).
 
 export const H1 = 'household-1';
 export const H2 = 'household-2';
@@ -47,7 +43,6 @@ export const REMOVERS: Record<string, Remover> = {
 	u4: { ...VIEWERS.u4, isAdmin: false }
 };
 
-/** Contacts: every household × owner × visibility the rules distinguish. */
 const CONTACTS = [
 	{ id: 'c-shared', householdId: H1, createdBy: U1, visibility: 'shared' },
 	{ id: 'c-priv-u1', householdId: H1, createdBy: U1, visibility: 'private' },
@@ -56,7 +51,6 @@ const CONTACTS = [
 	{ id: 'c-foreign-priv', householdId: H2, createdBy: U3, visibility: 'private' }
 ] as const;
 
-/** Circles, the same spread. */
 const CIRCLES = [
 	{ id: 'k-shared', householdId: H1, createdBy: U1, visibility: 'shared' },
 	{ id: 'k-priv-u1', householdId: H1, createdBy: U1, visibility: 'private' },
@@ -67,11 +61,7 @@ const CIRCLES = [
 	{ id: 'k-foreign-priv', householdId: H2, createdBy: U3, visibility: 'private' }
 ] as const;
 
-/**
- * The children every parent gets, by id suffix: shared, private of each member of its
- * household. Under a private parent the shared child is the interesting one — the parent
- * alone must hide it.
- */
+/** Every parent's children: shared, and private for each member; under a private parent the shared child must be hidden by the parent alone. */
 const CHILDREN: { parent: string; suffix: string; createdBy: string; visibility: Visibility }[] = [
 	{ parent: 'shared', suffix: 'shared', createdBy: U1, visibility: 'shared' },
 	{ parent: 'shared', suffix: 'priv-u1', createdBy: U1, visibility: 'private' },
@@ -85,7 +75,6 @@ const CHILDREN: { parent: string; suffix: string; createdBy: string; visibility:
 
 const householdOfParent = (parent: string) => (parent.startsWith('foreign') ? H2 : H1);
 
-/** Activity entries: each member's shared and private action. */
 const ACTIVITY = [U1, U2, U3, U4].flatMap((actorId) =>
 	(['shared', 'private'] as const).map((visibility) => ({
 		id: `a-${actorId}-${visibility}`,
@@ -95,8 +84,7 @@ const ACTIVITY = [U1, U2, U3, U4].flatMap((actorId) =>
 	}))
 );
 
-/** A migrated in-memory database holding every row above, and the memberships, relationships
- * and activity entries built from them. */
+/** A migrated in-memory database with every row above and the memberships, relationships and activity built from them. */
 export function seedParityDb(): BunSQLiteDatabase<typeof schema> {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
@@ -206,7 +194,7 @@ export function seedParityDb(): BunSQLiteDatabase<typeof schema> {
 			}
 		])
 		.run();
-	// One surprise noted for user 2 and someone else at once: kept from user 2 on both (§2.25.11).
+	// Kept from user 2 on both (docs/dev/02 §2.25.11).
 	db.insert(giftGroup)
 		.values({
 			id: 'gg-surprise',

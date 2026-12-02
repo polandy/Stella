@@ -14,17 +14,11 @@ import {
 	IMMICH_MEDIA_CACHE_CONTROL
 } from './routes';
 
-/*
- * What the Immich routes answer — the signed proxy `/media/immich/{token}`, the strip's
- * `/contacts/{id}/immich/photos` and the picker's `/contacts/{id}/immich/faces` — decided here
- * and only wired by their `+server.ts`. Every
- * refusal is checked against a gateway that records its calls, so "refused" also means
- * "Immich was never asked".
- */
+// Every refusal is checked against a recording gateway, so "refused" also means "Immich was never asked".
 
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 
-/** No links held: the picker's marking is covered by the use-case's own tests. */
+/** The picker's marking is covered by the use-case's own tests. */
 const noLinks: ImmichLinkRepository = {
 	findForContactVisibleTo: async () => null,
 	linkedContactIdsVisibleTo: async () => new Set(),

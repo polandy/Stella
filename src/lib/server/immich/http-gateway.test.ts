@@ -10,7 +10,7 @@ const OTHER = '0c2e3a4b-5d6e-4f70-9a2b-3c4d5e6f7a81';
 /** The photos of one person alone, as the strip asks for them. */
 const only = (personId: string) => ({ personIds: [personId], match: 'any' as const });
 
-/** A `fetch` that answers with what the test planted, recording each request. */
+/** Answers with what the test planted, recording each request. */
 function stub(answer: () => Response | Promise<Response>) {
 	const calls: {
 		url: string;

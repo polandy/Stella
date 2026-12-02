@@ -23,12 +23,7 @@ import { createServices } from './app-services';
 import type { AuthConfig } from './auth';
 import { createStoryServices, type StoryWiring } from './story';
 
-/*
- * The story group of the composition root (docs/dev/08 §8.3), built over a real in-memory SQLite:
- * what the edge gets from `locals.services.story` must work end to end, and the journal and
- * interaction repositories must each exist once, so what capturing a moment or logging a
- * touchpoint writes, the story timeline reads.
- */
+// The story group over in-memory SQLite: journal and interaction repositories exist once, so the timeline reads what a moment or touchpoint wrote.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 let counter = 0;

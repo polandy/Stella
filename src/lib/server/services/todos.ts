@@ -5,11 +5,7 @@ import type * as schema from '../db/schema';
 import type { TodoDeps } from '../domain/todos/todos';
 import type { IdGenerator } from '../id';
 
-/*
- * The `todos` bounded context of the composition root (docs/dev/08 §8.3): what the household still
- * owes a person (docs/dev/02 §2.26). Built once per process by `createServices`; the edge reads it
- * off `locals.services.todos`.
- */
+// The `todos` context (docs/dev/08 §8.3, docs/dev/02 §2.26).
 export interface TodoServices {
 	todoDeps: TodoDeps;
 }

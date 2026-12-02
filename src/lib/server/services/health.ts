@@ -1,10 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { checkDatabase } from '../db/database-health';
 
-/*
- * The `health` context of the composition root (docs/dev/08 §8.3): what `/healthz` answers
- * (docs/dev/07 §7.5.1). The version rides along so an operator sees which image is running.
- */
+// What `/healthz` answers (docs/dev/07 §7.5.1); the version shows the operator which image runs.
 export type HealthReport =
 	{ ok: true; version: string; migrations: number } | { ok: false; version: string };
 

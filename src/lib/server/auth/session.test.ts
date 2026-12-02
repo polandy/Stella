@@ -10,12 +10,6 @@ import {
 	type SessionRepository
 } from './session';
 
-/*
- * Session service — orchestrates token hashing, the expiry policy, and persistence via a
- * SessionRepository port. Tested test-first with an in-memory fake repo and a controllable
- * clock (no DB, deterministic). See docs/dev/08 §8.3.
- */
-
 const DAY = 1000 * 60 * 60 * 24;
 const NOW = 1_700_000_000_000;
 const USER_ID = 'user-1';
@@ -101,7 +95,7 @@ describe('validateSessionToken', () => {
 
 		expect(result).not.toBeNull();
 		expect(result?.userId).toBe(USER_ID);
-		expect(d.store.get(session.id)?.expiresAt).toBe(session.expiresAt); // unchanged
+		expect(d.store.get(session.id)?.expiresAt).toBe(session.expiresAt);
 	});
 
 	it('returns null for an unknown token', async () => {

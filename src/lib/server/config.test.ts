@@ -2,13 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { join } from 'node:path';
 import { assertProductionSessionSecret, configKeys, getConfig } from './config';
 
-/*
- * `$app/env/private` only resolves inside a running SvelteKit server;
- * `env-test-preload.ts` (bunfig.toml) stubs it to an empty env before any test file loads, so
- * `getConfig()` falls back to the schema's defaults here regardless of which other test ran
- * first (docs/dev/08 §8.4 — no test may depend on run order). Guards against the stub moving back
- * into a per-file `mock.module`, which `bun:test` never reverts between files.
- */
+// `env-test-preload.ts` stubs `$app/env/private` before any file, so defaults apply whatever ran first (docs/dev/08 §8.4); guards against a per-file `mock.module`, never reverted.
 describe('getConfig', () => {
 	it('builds from the stubbed empty env, local sign-in on and SSO off by default', () => {
 		const config = getConfig();
@@ -40,10 +34,7 @@ describe('assertProductionSessionSecret', () => {
 	});
 });
 
-/*
- * `.env.example` and docs/dev/04 §4.5 are the installer's checklist; a key added to the schema
- * without them is a switch nobody finds (review TD-06).
- */
+// `.env.example` and docs/dev/04 §4.5 are the installer's checklist; a key missing there is a switch nobody finds.
 describe('configKeys', () => {
 	const repoRoot = join(import.meta.dir, '../../..');
 

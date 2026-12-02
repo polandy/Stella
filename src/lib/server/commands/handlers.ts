@@ -50,14 +50,8 @@ import { bookPlan, donePlan, reopenPlan, unbookPlan } from '../domain/plans/prog
 import { againPlan, linkPlanMoment } from '../domain/plans/afterwards';
 import type { AppServices } from '../services/app-services';
 
-/*
- * The command handler table (docs/dev/04 §4.11.2): which use-case applies each command, wired from
- * the grouped contexts once per process by the `offline` group (`services/offline.ts`). Adding
- * a command adds its handler here; the `CommandHandlers` type and `handlers.test.ts` catch one
- * left out.
- */
+// Which use-case applies each command (docs/dev/04 §4.11.2), wired once per process by `services/offline.ts`; the `CommandHandlers` type and `handlers.test.ts` catch one left out.
 
-/** The contexts whose use-cases the handlers call. */
 export type HandlerContexts = Pick<
 	AppServices,
 	| 'auth'
@@ -74,7 +68,7 @@ export type HandlerContexts = Pick<
 	| 'immich'
 >;
 
-/** The offline context's own repositories a photo reads to find what it follows. */
+/** The offline context's repositories a photo reads to find what it follows. */
 export interface HandlerRepositories {
 	receipts: Pick<CommandReceiptRepository, 'find'>;
 	entries: EntryOwnership;
@@ -107,8 +101,7 @@ export function createCommandHandlers(
 	const relationshipDeps = { ...relationships.relationshipDeps, contacts };
 	const immichPhotoDeps = immich?.entryImmichPhotoDeps ?? null;
 	return {
-		// A moment carries its own visibility, so it is also the author's default for anyone
-		// the moment creates inline — and what a photo sent after it inherits.
+		// A moment's visibility is also the default for anyone it creates inline and for a photo sent after it.
 		'moment.capture': async (actor, payload) => {
 			const captured = await writeReferringToImmich(
 				immichPhotoDeps,
@@ -128,7 +121,7 @@ export function createCommandHandlers(
 						)
 					)
 			);
-			// A moment written for a done outing idea (§2.27.8) links to it on its person.
+			// A moment for a done outing idea (docs/dev/02 §2.27.8) links to it on its person.
 			if (payload.planId)
 				await linkPlanMoment(plans.planDeps, actor, {
 					contactId: captured.anchorContactId,
@@ -163,7 +156,7 @@ export function createCommandHandlers(
 			addRelationshipsOrRefuse(relationshipDeps, actor, payload),
 		'interaction.log': (actor, payload) =>
 			logInteractionChecked({ ...interactionDeps, contacts, contactNames }, actor, payload),
-		// A gift (docs/dev/02 §2.25): noted on a phone or online alike; the rest wait for Stella.
+		// Noted on a phone or online alike (docs/dev/02 §2.25); the rest wait for Stella.
 		'gift.add': (actor, payload) => addGift(gifts.giftDeps, actor, payload),
 		'gift.edit': (actor, payload) => editGift(gifts.giftDeps, actor, payload),
 		'gift.markGiven': (actor, payload) => markGiftGiven(gifts.giftDeps, actor, payload),
@@ -183,7 +176,7 @@ export function createCommandHandlers(
 			detachFromGiftGroup(gifts.giftGroupDeps, actor, payload),
 		'giftGroup.removeOpen': (actor, payload) =>
 			removeOpenOfGiftGroup(gifts.giftGroupDeps, actor, payload),
-		// A to-do (docs/dev/02 §2.26): noted and ticked on a phone or online; the rest wait for Stella.
+		// Noted and ticked on a phone or online (docs/dev/02 §2.26); the rest wait for Stella.
 		'todo.add': (actor, payload) => addTodo(todos.todoDeps, actor, payload),
 		'todo.tick': (actor, payload) => tickTodo(todos.todoDeps, actor, payload),
 		'todo.edit': (actor, payload) => editTodo(todos.todoDeps, actor, payload),

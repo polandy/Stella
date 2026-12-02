@@ -1,15 +1,7 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
 import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports';
 
-/*
- * The demo household's stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): a few
- * fixed cues, English and German, read off the prompt, so the preview and the e2e suite can sort a
- * moment without a GPU. Deterministic by design; it is no model and does not try to be one. It
- * names people by first name and never by ref, so the people's own resolution is exercised; a
- * subject it does not know is passed through as said, so an open name can be settled. Asked a
- * question (*Ask*), it looks up once — a date cue, else a name, else the longest word — and
- * answers with the first records found.
- */
+// Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names people by first name only and passes an unknown subject through; *Ask* looks up once (date cue, else name, else longest word).
 
 const MONTHS: Record<string, number> = {
 	januar: 1,

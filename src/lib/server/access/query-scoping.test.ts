@@ -8,11 +8,7 @@ import { contact, note } from '../db/schema';
 import { childRecordBrowsableBy, contactBrowsableBy, contactVisibleTo } from './query-scoping';
 import type { Viewer } from './visibility';
 
-/*
- * The two conditions of the query-scoping adapter with no twin in `visibility.ts`:
- * `contactBrowsableBy` and `childRecordBrowsableBy` (docs/dev/04 §4.9). Every other condition is
- * held to its pure rule by `visibility-parity.test.ts`.
- */
+// The two conditions with no twin in `visibility.ts`, `contactBrowsableBy` and `childRecordBrowsableBy` (docs/dev/04 §4.9); the rest are held by `visibility-parity.test.ts`.
 
 const H1 = 'household-1';
 const U1 = 'user-1-owner';
@@ -57,7 +53,7 @@ beforeAll(() => {
 		.run();
 });
 
-// The fixture is built once for the whole file, so a case that archives puts it back.
+// Built once per file, so a case that archives puts it back.
 const setArchived = (id: string, at: number | null) =>
 	db.update(contact).set({ archivedAt: at }).where(eq(contact.id, id)).run();
 
@@ -86,8 +82,7 @@ describe('contactBrowsableBy (visible and not archived)', () => {
 		setArchived('c-shared', 1_700_000_000_000);
 		try {
 			expect(browsableContactIds(viewerU1)).toEqual(['c-priv-u1']);
-			// The two conditions are not the same question: visibility still says yes, which is
-			// why the graph and the kinship inference keep reading `contactVisibleTo` alone.
+			// Visibility still says yes, which is why the graph and kinship keep reading `contactVisibleTo` alone.
 			expect(scopedContactIds(viewerU1)).toEqual(['c-priv-u1', 'c-shared']);
 		} finally {
 			setArchived('c-shared', null);

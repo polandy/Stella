@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { createDemoAddressBook, DEMO_DRIFT } from './demo-book';
 import { FAKE_BOOK_PATH } from './fake-gateway';
 
-/*
- * The demo book (docs/dev/02 §2.16.3) stands for the household's phones too: once Stella has written
- * Markus's card, a phone changes it a single time, so the demo shows a card that fills a gap and
- * one that disagrees.
- */
+// A phone changes Markus's card once after Stella writes it, so the demo shows a card that fills a gap and one that disagrees (docs/dev/02 §2.16.3).
 
 const MARKUS = FAKE_BOOK_PATH + 'markus.vcf';
 

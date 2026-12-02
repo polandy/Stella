@@ -6,10 +6,7 @@ import { createFileMediaStore } from './file-store';
 import { MediaPathOutsideError } from './media-path';
 import { createFileMediaStreamSource } from './file-stream-source';
 
-/*
- * File-store integration over a real temp directory: round-trips bytes, returns null for a
- * missing path, deletes without throwing, and streams what was written.
- */
+// Over a real temp directory: null for a missing path, delete never throws.
 
 const dirs: string[] = [];
 async function freshDir() {
@@ -45,7 +42,7 @@ describe('createFileMediaStore', () => {
 		await store.put('b.jpg', new Uint8Array([9]));
 		await store.delete('b.jpg');
 		expect(await store.read('b.jpg')).toBeNull();
-		await store.delete('b.jpg'); // must not throw
+		await store.delete('b.jpg');
 	});
 
 	it('keeps a nested key inside the media directory', async () => {

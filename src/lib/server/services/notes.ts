@@ -7,15 +7,7 @@ import type { MentionedInDeps, MentionedInRepository } from '../domain/mentions/
 import type { NoteDeps, NoteRepository } from '../domain/notes/notes';
 import type { IdGenerator } from '../id';
 
-/*
- * The `notes` bounded context of the composition root (docs/dev/08 §8.3): the notes kept on a
- * person, and the passive "Mentioned in" list that reads them — with journal entries — back on
- * whom they name. Built once per process by `createServices`; the edge reads it off
- * `locals.services.notes`.
- *
- * A repository an edge reads directly sits under its noun (`notes`, `mentionedIn`); everything
- * else is a use-case's `deps`, named after its type (`noteDeps` is a `NoteDeps`).
- */
+// The `notes` context (docs/dev/08 §8.3): notes on a person and the "Mentioned in" list over notes and journal entries.
 export interface NoteServices {
 	/** The one note repository: writing, listing and linking mentions read it. */
 	notes: NoteRepository;

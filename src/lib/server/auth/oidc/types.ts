@@ -1,11 +1,7 @@
 import type { Role } from '../accounts';
 
-/*
- * OIDC domain types (docs/dev/02 §2.1.2, docs/dev/04 §4.4). Pure data shared by the relying-party
- * logic; no framework or library types leak in here.
- */
+// Pure data of the relying party (docs/dev/02 §2.1.2, docs/dev/04 §4.4), no library types.
 
-/** The claims Stella consumes from a verified ID token. */
 export interface OidcClaims {
 	issuer: string;
 	subject: string;
@@ -15,15 +11,14 @@ export interface OidcClaims {
 	groups: string[];
 }
 
-/** Authorization + provisioning policy, derived from configuration. */
+/** Derived from configuration. */
 export interface OidcPolicy {
-	/** Groups permitted to sign in; empty = any authenticated user. */
+	/** Empty: any authenticated user. */
 	allowedGroups: string[];
-	/** Groups mapped to the admin role. */
 	adminGroups: string[];
-	/** Explicit email allowlist; empty = no email restriction. */
+	/** Empty: no email restriction. */
 	allowedEmails: string[];
-	/** Create a new user on first login when no account matches. */
+	/** Create a user on first login when no account matches. */
 	jitProvision: boolean;
 	/** On first login, link to an existing local user by verified email. */
 	linkByEmail: boolean;
@@ -33,30 +28,28 @@ export interface OidcPolicy {
 	syncProfile: boolean;
 }
 
-/** A Stella user an incoming identity matched, and whether an admin removed them (§2.1). */
+/** A user an incoming identity matched, and whether an admin removed them (docs/dev/02 §2.1). */
 export interface KnownUser {
 	id: string;
 	removed: boolean;
 }
 
-/** What the login planner found in the store for the incoming identity. */
 export interface OidcLookups {
-	/** The user of an existing federated identity matching (issuer, subject). */
+	/** By (issuer, subject). */
 	existingUser: KnownUser | null;
-	/** An existing user matching the claim email (for first-login linking). */
+	/** By claim email, for first-login linking. */
 	userByEmail: KnownUser | null;
 }
 
-/** Optional profile fields to write when syncing. */
 export interface ProfilePatch {
 	name: string;
 	email: string;
 }
 
-/** Why a sign-in through the provider is turned away; the login page says it. */
+/** The login page says it. */
 export type LoginDenial = 'not-authorized' | 'no-account' | 'removed';
 
-/** The decision the planner produces; the orchestrator carries it out. */
+/** The orchestrator carries it out. */
 export type LoginPlan =
 	| { action: 'deny'; reason: LoginDenial }
 	| { action: 'use-existing'; userId: string; role: Role | null; profile: ProfilePatch | null }

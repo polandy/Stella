@@ -1,19 +1,13 @@
 import type { Role } from '../accounts';
 
-/*
- * Sign-in authorization gate and group→role mapping (docs/dev/02 §2.1.2). Pure functions —
- * the only place that decides who may enter via SSO and with what role.
- */
+// The only place that decides who may enter via SSO and with what role (docs/dev/02 §2.1.2).
 
-/** Map IdP groups to a Stella role: admin if any group is in the admin set, else member. */
+/** Admin if any group is in the admin set, else member. */
 export function mapRole(groups: string[], adminGroups: string[]): Role {
 	return groups.some((group) => adminGroups.includes(group)) ? 'admin' : 'member';
 }
 
-/**
- * Decide whether a set of claims may sign in. Each configured gate must pass; an empty
- * gate is open. With no gates configured, any authenticated user is allowed.
- */
+/** Each configured gate must pass, an empty gate is open; with none configured any authenticated user may sign in. */
 export function isAuthorized(
 	claims: { groups: string[]; email: string | null },
 	policy: { allowedGroups: string[]; allowedEmails: string[] }

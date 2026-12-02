@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { LinkSyncResult, NextcloudLink } from '../domain/nextcloud/link';
 import { syncOnOpen } from './sync-on-open';
 
-/*
- * Opening Stella syncs the linked book when it is due (docs/dev/02 §2.16.3) without making the page
- * wait, and nothing it runs into reaches the member: a book out of reach or a failing sync is
- * only logged, by what went wrong and never by what was sent.
- */
+// Without making the page wait, and nothing reaches the member: failures are only logged, never by what was sent (docs/dev/02 §2.16.3).
 
 const VIEWER = { id: 'u-ada', householdId: 'h1' };
 const request = { wording: {} as never, locale: 'en' as const };

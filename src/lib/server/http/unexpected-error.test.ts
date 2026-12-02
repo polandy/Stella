@@ -7,11 +7,7 @@ import {
 	requestIdFrom
 } from './unexpected-error';
 
-/*
- * An error nobody planned for is logged once, at the edge, with the request's id; the member
- * is shown that id instead of the error, so a report of "it said something went wrong" can be
- * found in the log (docs/dev/04 §4.4, docs/dev/08 §8.2 item 11).
- */
+// Logged once at the edge with the request's id, which the member sees instead of the error (docs/dev/04 §4.4, docs/dev/08 §8.2 item 11).
 
 describe('requestIdFrom', () => {
 	const generate = () => 'generated';

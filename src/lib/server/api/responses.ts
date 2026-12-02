@@ -1,9 +1,6 @@
 import { json } from '@sveltejs/kit';
 
-/*
- * What the API answers when it cannot get as far as the request (docs/dev/02 §2.16.1). Bodies carry
- * a `code` a program can branch on; the API has no reader to put a sentence in front of.
- */
+// What the API answers when it cannot reach the request (docs/dev/02 §2.16.1): a `code` a program can branch on, no sentence.
 
 /** No token, or one that is unknown, withdrawn or past its day. */
 export function unauthorized(): Response {
@@ -13,7 +10,7 @@ export function unauthorized(): Response {
 	);
 }
 
-/** The request itself is malformed — not JSON, or a query parameter out of range. */
+/** Not JSON, or a query parameter out of range. */
 export function badRequest(code: 'invalidJson' | 'invalidDryRun'): Response {
 	return json({ error: { code } }, { status: 400 });
 }

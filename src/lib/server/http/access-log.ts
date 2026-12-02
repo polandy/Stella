@@ -1,7 +1,4 @@
-/*
- * One line per request, for LOG_FORMAT=json (docs/dev/07 §7.4). Pure, so the hook only decides
- * when to write it. The query string is left out: it can carry a search term or a calendar token.
- */
+// One line per request for LOG_FORMAT=json (docs/dev/07 §7.4); the query string is left out, as it can carry a search term or a calendar token.
 
 interface FinishedRequest {
 	requestId: string;

@@ -15,11 +15,7 @@ import { createServices, type AppServices } from './app-services';
 import type { AuthConfig } from './auth';
 import { createOfflineServices } from './offline';
 
-/*
- * The offline group of the composition root (docs/dev/08 §8.3, docs/dev/04 §4.11.2), built over a real
- * in-memory SQLite: what the edge gets from `locals.services.offline` must apply a command end
- * to end, and once — a resend answers with what the first run did, not a second person.
- */
+// The offline group over in-memory SQLite applies a command once: a resend answers with the first run's result.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 let counter = 0;

@@ -9,10 +9,7 @@ import { createServices } from '../services/app-services';
 import type { AuthConfig } from '../services/auth';
 import { createCommandHandlers } from './handlers';
 
-/*
- * The command handler table (docs/dev/04 §4.11.2): one handler per command Stella knows, no more.
- * The type system already says so; this keeps the extension point honest on its own.
- */
+// One handler per command Stella knows, no more (docs/dev/04 §4.11.2), held apart from the type system.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 const ids: IdGenerator = { next: () => 'id' };

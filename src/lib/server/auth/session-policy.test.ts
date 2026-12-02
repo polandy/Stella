@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { SESSION_DURATION_MS, newExpiry, validateExpiry } from './session-policy';
 
-/*
- * Pure session expiry policy (sliding expiration). No I/O, no clock dependency —
- * `now` is passed in, so behavior is fully deterministic. See docs/dev/08 §8.3.
- */
-
 const DAY = 1000 * 60 * 60 * 24;
-const NOW = 1_700_000_000_000; // fixed reference instant
+const NOW = 1_700_000_000_000;
 
 describe('newExpiry', () => {
 	it('is `now` plus the session duration', () => {

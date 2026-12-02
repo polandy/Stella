@@ -6,23 +6,19 @@ import { deriveCodeChallenge, generateCodeVerifier, generateNonce, generateState
 import { planLogin } from './login-planner';
 import type { KnownUser, LoginDenial, OidcClaims, OidcPolicy, ProfilePatch } from './types';
 
-/*
- * OIDC relying-party orchestration (docs/dev/04 §4.4). Composes the pure pieces (authorization,
- * planner, PKCE) with two ports — the provider (token exchange + ID-token verification) and
- * the identity store — so the whole flow is unit-testable with fakes.
- */
+// Composes authorization, planner and PKCE with the provider and identity-store ports (docs/dev/04 §4.4).
 
-/** The result of a token exchange: the verified claims plus the ID token they came from. */
+/** The verified claims plus the ID token they came from. */
 export interface TokenExchange {
 	claims: OidcClaims;
-	/** The raw, verified ID token — kept on the session as the logout hint (docs/dev/02 §2.1). */
+	/** Kept on the session as the logout hint (docs/dev/02 §2.1). */
 	idToken: string;
 }
 
-/** Provider port: everything that requires talking to the IdP over HTTP. */
+/** Provider port: everything that talks to the IdP over HTTP. */
 export interface OidcProvider {
 	authorizationEndpoint(): Promise<string>;
-	/** Exchange the code and return the verified ID token (iss/aud/exp/nonce checked). */
+	/** The verified ID token (iss/aud/exp/nonce checked). */
 	exchangeCode(params: {
 		code: string;
 		codeVerifier: string;
@@ -32,11 +28,11 @@ export interface OidcProvider {
 	endSessionEndpoint(): Promise<string | null>;
 }
 
-/** Identity-store port: maps OIDC identities to Stella users and provisions/links them. */
+/** Identity-store port: maps OIDC identities to users and provisions or links them. */
 export interface IdentityStore {
 	findUserByIssuerSubject(issuer: string, subject: string): Promise<KnownUser | null>;
 	findUserByEmail(email: string): Promise<KnownUser | null>;
-	/** Create a user (bootstrapping the household if none exists) and its federated identity. */
+	/** Bootstraps the household if none exists. */
 	provision(data: {
 		issuer: string;
 		subject: string;
@@ -61,7 +57,7 @@ export interface OidcConfig {
 	scopes: string;
 }
 
-/** Generators are injectable so the authorization request is deterministic in tests. */
+/** Injectable so the authorization request is deterministic in tests. */
 export interface AuthorizationRequestDeps {
 	provider: Pick<OidcProvider, 'authorizationEndpoint'>;
 	config: OidcConfig;
@@ -79,7 +75,7 @@ export interface AuthorizationRequest {
 	codeVerifier: string;
 }
 
-/** Build the redirect to the provider plus the one-time values to stash for the callback. */
+/** The redirect plus the one-time values to stash for the callback. */
 export async function createAuthorizationRequest(
 	deps: AuthorizationRequestDeps
 ): Promise<AuthorizationRequest> {
@@ -115,7 +111,7 @@ export interface CompleteLoginDeps {
 export type OidcLoginResult =
 	{ ok: true; userId: string; idToken: string } | { ok: false; reason: LoginDenial };
 
-/** Handle the callback: verify, authorize, resolve/provision the account, report the user. */
+/** Verify, authorize, resolve or provision the account, report the user. */
 export async function completeOidcLogin(
 	deps: CompleteLoginDeps,
 	params: { code: string; codeVerifier: string; expectedNonce: string }
