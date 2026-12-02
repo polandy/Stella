@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page, type Route } from '@playw
 import { NETWORK_PATIENCE_MS } from '../src/lib/pwa/cache-policy';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
 import { announceMember } from '../src/lib/pwa/member-binding';
-import { ASK_REACHABILITY, REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
+import { ASK_REACHABILITY, REPORT_REACHABILITY, checkMessage } from '../src/lib/pwa/reachability';
 import { addPerson, signIn } from './app';
 import { linkCardFace, photoTab, unlinkFace, uploadPhotos } from './photo-card';
 
@@ -388,4 +388,24 @@ test('empties pages and waiting shares and unbinds the device when Stella answer
 	await expect.poll(() => boundMember(page)).toBeNull();
 	// The shell is nobody's data and stays.
 	expect(await isKept(page, '/offline')).toBe(true);
+});
+
+test("empties pages and waiting shares when the worker's own health probe is answered 401", async ({
+	page,
+	context
+}) => {
+	await tapToLena(page);
+	const lena = new URL(page.url()).pathname;
+	await expect.poll(() => boundMember(page)).toMatch(/\S/);
+	await waitingShares(page, true);
+
+	await context.route('**/healthz', (route) => route.fulfill({ status: 401, body: '' }));
+	await page.evaluate(
+		(message) => navigator.serviceWorker.controller?.postMessage(message),
+		checkMessage(true)
+	);
+
+	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
+	await expect.poll(() => waitingShares(page)).toBe(0);
+	await expect.poll(() => boundMember(page)).toBeNull();
 });
