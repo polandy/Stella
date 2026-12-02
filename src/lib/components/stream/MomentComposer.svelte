@@ -490,8 +490,10 @@
 		{#if !anchorPerson}
 			<Avatar id={me.id} name={me.name} avatarPhotoId={me.avatarPhotoId ?? null} size={40} />
 		{/if}
+		<!-- svelte-ignore a11y_autofocus -- the sheet's dialog gives focus to this, not to the mode tabs above -->
 		<textarea
 			bind:this={textarea}
+			{autofocus}
 			value={body}
 			name="body"
 			rows="2"

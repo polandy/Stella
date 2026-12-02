@@ -447,3 +447,28 @@ describe('paletteSections', () => {
 		expect(paletteSections([], 'zzz')).toEqual([]);
 	});
 });
+
+describe('asking Stella from the palette (docs/dev/02 §2.28.8)', () => {
+	const asking: PaletteLabels = { ...labels, askStella: (q) => `Ask Stella: “${q}”` };
+
+	it('offers the typed question to the assistant, before the full search', () => {
+		const rows = paletteRows(' What does Lena wish for? ', people, asking);
+		expect(rows.map((r) => r.id)).toEqual(['ask', 'search']);
+		expect(rows[0]).toEqual({
+			kind: 'action',
+			id: 'ask',
+			label: 'Ask Stella: “What does Lena wish for?”',
+			icon: 'sparkle',
+			href: '/?compose&ask=What%20does%20Lena%20wish%20for%3F'
+		});
+	});
+
+	it('comes after the people a name finds', () => {
+		expect(paletteRows('lena', people, asking).map((r) => r.id)).toEqual(['lena', 'ask', 'search']);
+	});
+
+	it('is not offered for an empty query, nor without an assistant', () => {
+		expect(paletteRows('', people, asking).some((r) => r.id === 'ask')).toBe(false);
+		expect(paletteRows('What now?', people, labels).some((r) => r.id === 'ask')).toBe(false);
+	});
+});

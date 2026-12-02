@@ -227,7 +227,8 @@ everything Stella wrote to it.
 ## An assistant
 
 *Sort it out* in the composer (the user guide, *Sort it out*) asks a language model what in a
-moment is worth keeping as a gift idea, a to-do, a date or a fact. It is optional; without
+moment is worth keeping as a gift idea, a to-do, a date or a fact; *Ask* answers a member's
+question from the records. It is optional; without
 these lines it appears nowhere — no button, no Settings section.
 
 It is set in `.env`, never in the app: Settings only shows what is configured, with the key
@@ -275,13 +276,19 @@ holds. When the assistant only ever says it isn't reachable, look at Stella's lo
 as `Assistant: gpt-4.1 at https://api.openai.com/v1 answered HTTP 400.` means the provider
 refused the request — usually one of those two values; set it to `default`.
 
-Run `./deploy.sh` again. *Sort it out* now stands beside *Save* on Home, and Settings shows an
-*Assistant* section.
+Run `./deploy.sh` again. *Sort it out* now stands beside *Save* on Home, the composer has an
+*Ask* tab, and Settings shows an *Assistant* section.
+
+*Ask* asks the model up to five times per question, each time with what Stella looked up so far,
+so it leans harder on structured output than *Sort it out*: a model that keeps the JSON schema
+reliably (`gemma4:26b-a4b`, Qwen3 14B or larger) answers best; a small one may answer *couldn't
+be read*.
 
 **What leaves Stella.** The moment's text, today's date and the names of the people the
 member may see — nothing else about them — go to that address, and nowhere else; private
-moments too, if their author sorts them. Stella logs neither the text nor the answer. With a
-hosted provider all of that leaves the house and is subject to the provider's terms: choose one
+moments too, if their author sorts them. For *Ask*, the question and what Stella looked up for
+it — the records the member may open, their own private entries included — go there too.
+Stella logs neither the text nor the answer. With a hosted provider all of that leaves the house and is subject to the provider's terms: choose one
 only if the household agrees.
 
 **When it is slow.** The first request after the model was unloaded can take a while; Stella

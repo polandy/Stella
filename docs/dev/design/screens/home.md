@@ -26,6 +26,15 @@ first to find somebody, so there the page opens on the person search.
   that unfolds its question in the row. The primary then reads *Take all* or *Save N items*.
   On a phone the suggestions are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.
+- With the assistant on, small **Moment | Ask** tabs (`Tabs`, `HomeComposer`) sit over the
+  composer, in the sheet too; without it they are not there. *Ask* mounts when first chosen, so
+  a member who only writes meets one composer; from then on both panels stay mounted and the
+  hidden one keeps its text: a half-written moment must survive a question. The moment field
+  carries `autofocus`, so the sheet's dialog focuses it rather than the tabs. *Ask* is a plain
+  field with one primary *Ask*; its answer (`AskAnswer`) opens under the field in a `--bg` box —
+  serif text, source chips with the kind's icon, a muted *Looked up* line — inside an
+  `aria-live` region, so a screen reader hears it arrive. `/?compose&ask=…` (the palette's *Ask
+  Stella*) opens on *Ask* and asks once (docs/dev/02 §2.28.8).
 - From `md` the stream carries rows of filter chips, *What* and *Who*, in the Circles chip
   style: links with `aria-current`, wrapping onto a second line, never scrolling sideways.
 - A third row, *Tags*, follows while the household has a tag: *All*, the **eight** most used

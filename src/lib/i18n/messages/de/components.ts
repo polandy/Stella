@@ -55,6 +55,7 @@ export const components: ComponentsMessages = {
 	'components.palette.briefForWhom': 'Steckbrief für wen?',
 	'components.palette.back': 'Zurück',
 	'components.palette.searchEverything': (p) => `Überall nach „${p.query}“ suchen`,
+	'components.palette.askStella': (p) => `Stella fragen: „${p.query}“`,
 	'components.palette.kindSearch': 'Suche',
 	'components.palette.kindAction': 'Aktion',
 	'components.personSearch.placeholder': 'Personen suchen…',

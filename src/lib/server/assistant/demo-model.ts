@@ -1,3 +1,4 @@
+import { ASK_MARKER } from '../../assistant/ask-prompt';
 import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports';
 
 /*
@@ -5,7 +6,9 @@ import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports
  * fixed cues, English and German, read off the prompt, so the preview and the e2e suite can sort a
  * moment without a GPU. Deterministic by design; it is no model and does not try to be one. It
  * names people by first name and never by ref, so the people's own resolution is exercised; a
- * subject it does not know is passed through as said, so an open name can be settled.
+ * subject it does not know is passed through as said, so an open name can be settled. Asked a
+ * question (*Ask*), it looks up once — a date cue, else a name, else the longest word — and
+ * answers with the first records found.
  */
 
 const MONTHS: Record<string, number> = {
@@ -80,9 +83,46 @@ function itemOf(sentence: string, name: string, today: string) {
 	return null;
 }
 
+const UPCOMING_CUE = /birthday|geburtstag|coming up|upcoming|demnächst|bald/i;
+const GERMAN = /\b(?:was|wer|wann|wie|wo|hat|ist|sich|der|die|das|und)\b/i;
+const RECORD_LINE = /^(S\d+) \[\w+ · ([^·\]]+?)(?: · [^\]]*)?\]: (.*)$/gm;
+
+/** The one lookup a question gets: a date cue, else a capitalised name past the first word. */
+function lookupFor(question: string) {
+	if (UPCOMING_CUE.test(question)) return { tool: 'upcoming', argument: '30' };
+	const words = question.match(/\p{L}+/gu) ?? [];
+	const name = words.slice(1).find((word) => /^\p{Lu}/u.test(word));
+	if (name) return { tool: 'person', argument: name };
+	const longest = [...words].sort((a, b) => b.length - a.length)[0];
+	return { tool: 'search', argument: longest ?? question };
+}
+
+function answerQuestion(user: string, mayLookUp: boolean) {
+	const question = /<question>\n([\s\S]*?)\n<\/question>/.exec(user)?.[1] ?? '';
+	if (mayLookUp && user.includes('Nothing looked up yet.'))
+		return { lookups: [lookupFor(question)], answer: '', sources: [] };
+	const found = [...user.matchAll(RECORD_LINE)].slice(0, 3);
+	const german = GERMAN.test(question);
+	if (found.length === 0)
+		return {
+			lookups: [],
+			answer: german
+				? 'Dazu habe ich in euren Einträgen nichts gefunden.'
+				: 'I found nothing about that in your records.',
+			sources: []
+		};
+	return {
+		lookups: [],
+		answer: found.map(([, , person, text]) => `${person}: ${text}`).join('\n'),
+		sources: found.map(([, ref]) => ref)
+	};
+}
+
 export function createDemoModel(): LanguageModel {
 	return {
-		async complete({ user }: CompletionRequest) {
+		async complete({ system, user, schema }: CompletionRequest) {
+			if (system.startsWith(ASK_MARKER))
+				return answerQuestion(user, JSON.stringify(schema).includes('"lookups"'));
 			const today = /Today is \w+, (\d{4}-\d{2}-\d{2})\./.exec(user)?.[1] ?? '2000-01-01';
 			const firstNames = [...user.matchAll(/^P\d+: (\S+)/gm)].map((m) => m[1]);
 			const moment = /<moment>\n([\s\S]*)\n<\/moment>$/.exec(user)?.[1] ?? '';

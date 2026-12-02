@@ -1,4 +1,4 @@
-/* The assistant: *Sort it out* in the composer (docs/dev/02 §2.28). */
+/* The assistant: *Sort it out* and *Ask* in the composer (docs/dev/02 §2.28). */
 
 export const assistant = {
 	// The model could not be asked: off, unloaded or too slow; the text stays.
@@ -39,6 +39,30 @@ export const assistant = {
 	'assistant.pickFirst': 'Pick who is meant first',
 	'assistant.findPerson': 'Find someone',
 	'assistant.noMatch': 'Nobody by that name',
+	// The composer's two modes: write a moment, or ask about the records (§2.28.8).
+	'assistant.mode.label': 'What to do',
+	'assistant.mode.moment': 'Moment',
+	'assistant.mode.ask': 'Ask',
+	'assistant.ask.label': 'Your question',
+	'assistant.ask.placeholder': 'Ask about the people you know…',
+	'assistant.ask.hint': 'Stella looks it up in your records and keeps nothing.',
+	'assistant.ask.submit': 'Ask',
+	'assistant.ask.reading': 'Looking it up…',
+	'assistant.ask.needsConnection': 'Asking needs a connection',
+	'assistant.ask.failed': 'Asking didn’t work. Try again.',
+	'assistant.ask.answer': 'Answer',
+	'assistant.ask.sources': 'From your records',
+	'assistant.ask.close': 'Close the answer',
+	// What was looked up, as one line under the answer.
+	'assistant.ask.lookedUp': (p: { what: string }) => `Looked up: ${p.what}`,
+	'assistant.ask.lookedUpNothing': 'Answered without looking anything up.',
+	'assistant.ask.lookup.upcoming': (p: { days: number }) =>
+		p.days === 1 ? 'the next day' : `the next ${p.days} days`,
+	'assistant.ask.lookup.search': (p: { words: string }) => `“${p.words}”`,
+	// A date source with no words of its own is named by its kind.
+	'assistant.ask.occasion.birthday': 'Birthday',
+	'assistant.ask.occasion.anniversary': 'Anniversary',
+	'assistant.ask.occasion.custom': 'A date',
 	// Settings: what the operator configured, the key masked (§2.28.7).
 	'assistant.settings.heading': 'Assistant',
 	'assistant.settings.demo':

@@ -61,6 +61,8 @@ export const components = {
 	'components.palette.back': 'Back',
 	'components.palette.searchEverything': (p: { query: string }) =>
 		`Search everything for “${p.query}”`,
+	// A typed question handed to the assistant's *Ask* (docs/dev/02 §2.28.8).
+	'components.palette.askStella': (p: { query: string }) => `Ask Stella: “${p.query}”`,
 	'components.palette.kindSearch': 'search',
 	'components.palette.kindAction': 'action',
 	'components.personSearch.placeholder': 'Search people…',

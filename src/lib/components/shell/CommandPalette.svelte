@@ -34,8 +34,10 @@
 	interface Props {
 		people: PalettePerson[];
 		open: boolean;
+		/** The household has an assistant: a typed question may go to *Ask* (docs/dev/02 §2.28.8). */
+		assistant?: boolean;
 	}
-	let { people, open = $bindable() }: Props = $props();
+	let { people, open = $bindable(), assistant = false }: Props = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
 	let input: HTMLInputElement | undefined = $state();
@@ -45,7 +47,9 @@
 
 	const t = useTranslate();
 	const peopleContext = usePeopleContext();
-	const rows = $derived(paletteRows(query, people, paletteLabels(t), peopleContext(), step));
+	const rows = $derived(
+		paletteRows(query, people, paletteLabels(t, { assistant }), peopleContext(), step)
+	);
 	const sections = $derived(paletteSections(rows, query, step));
 
 	// An empty palette files its rows under headings (docs/dev/05 §5.4).

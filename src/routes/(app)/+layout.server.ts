@@ -47,6 +47,7 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 		...people,
 		entryTags,
 		immichLibrary: locals.services.immich !== null,
+		assistant: locals.services.assistant !== null,
 		giftCurrency: locals.services.gifts.currency,
 		timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
 	};

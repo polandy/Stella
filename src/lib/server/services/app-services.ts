@@ -66,7 +66,7 @@ export interface AppServices {
  * (`people` reads `auth`'s accounts, the relationships context's kinship graph and `media`'s
  * store; `circles` and `story` read `people`'s contacts and `media`'s store; `gifts`, `todos`, `plans` and
  * `records` read `people`'s contacts, `story` and `records` read `gifts`', `todos`' and `plans`' repositories; `archive` restores into `media`'s
- * store and hands what it restored to `gifts`' conversion; `immich` reads `people`'s contacts and `media`'s avatar deps; `nextcloud` reads `media`'s store and avatar deps; `assistant` reads `people`'s directory; `offline`'s command
+ * store and hands what it restored to `gifts`' conversion; `immich` reads `people`'s contacts and `media`'s avatar deps; `nextcloud` reads `media`'s store and avatar deps; `assistant` reads `people`'s directory and the reads *Ask* looks things up through; `offline`'s command
  * handlers read the contexts whose use-cases they call), so each repository exists once.
  */
 export type ServicesWiring = AuthWiring &
@@ -89,7 +89,7 @@ export type ServicesWiring = AuthWiring &
 		| 'ownEntryImmichPhotos'
 	> &
 	Omit<NextcloudWiring, 'media' | 'avatarDeps'> &
-	Omit<AssistantWiring, 'directory'> &
+	Omit<AssistantWiring, 'directory' | 'reads'> &
 	ReleaseWiring &
 	HealthWiring &
 	Omit<OfflineWiring, 'contexts'> &
@@ -159,7 +159,20 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		media: media.store,
 		avatarDeps: media.avatarDeps
 	});
-	const assistant = createAssistantServices({ ...wiring, directory: people.directory });
+	const assistant = createAssistantServices({
+		...wiring,
+		directory: people.directory,
+		reads: {
+			contacts: people.contactDeps,
+			notes: notes.noteDeps,
+			gifts: gifts.giftDeps,
+			todos: todos.todoDeps,
+			plans: plans.planDeps,
+			story: story.storyDeps,
+			dates: records.importantDates,
+			search: household.searchDeps
+		}
+	});
 	const release = createReleaseServices(wiring);
 	const health = createHealthServices(wiring);
 	const offline = createOfflineServices({
