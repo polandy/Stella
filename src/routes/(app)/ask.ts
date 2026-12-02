@@ -17,7 +17,8 @@ export async function askAction({ request, locals }: RequestEvent) {
 	try {
 		const answer = await ask(assistant.askDeps, viewer, {
 			question: String(form.get('question') ?? ''),
-			today: todayFor(systemClock)
+			today: todayFor(systemClock),
+			language: locals.locale
 		});
 		return { answer };
 	} catch (err) {

@@ -165,7 +165,8 @@
 
 {#snippet home()}
 	<HomeComposer
-		assistant={data.assistant && editing === null}
+		assistant={data.assistant}
+		editing={editing !== null}
 		{asked}
 		autofocus={data.compose || page.state.compose === true}
 		moment={composer}

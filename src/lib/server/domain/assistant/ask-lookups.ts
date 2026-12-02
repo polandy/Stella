@@ -66,6 +66,7 @@ function personRecord(contact: Pick<Contact, 'id' | 'displayName'> & Partial<Con
 			contact.birthDate && `born ${contact.birthDate}`,
 			contact.isDeceased ? 'deceased' : null
 		),
+		label: contact.displayName,
 		day: null,
 		href: personPath(contact.id),
 		private: contact.visibility === 'private'
@@ -78,8 +79,9 @@ function giftText(gift: Pick<Gift, 'state' | 'title' | 'note'>): string {
 
 function dateRecord(date: UpcomingDate): AskRecord {
 	const what = date.kind === 'custom' ? (date.label ?? 'date') : date.kind;
+	const words = date.kind === 'custom' ? (date.label ?? '') : '';
 	return {
-		key: `date:${date.contactId}:${date.kind}:${date.label ?? ''}`,
+		key: `date:${date.contactId}:${date.kind}:${date.label ?? ''}:${date.date}`,
 		kind: 'date',
 		person: date.contactName,
 		text: joined(
@@ -87,6 +89,8 @@ function dateRecord(date: UpcomingDate): AskRecord {
 			date.turning === null ? null : `turns ${date.turning}`,
 			date.daysUntil === 0 ? 'today' : `in ${date.daysUntil} days`
 		),
+		label: words,
+		...(words ? {} : { occasion: date.kind }),
 		day: date.date,
 		href: personPath(date.contactId),
 		private: false
@@ -105,7 +109,7 @@ async function upcomingFor(
 	return upcomingDates(own, today, { horizonDays, limit: DATES }).map(dateRecord);
 }
 
-/** All the member may read of one person, newest first within each kind. */
+/** All the member may read of one person, the first of each kind as the person page lists them. */
 async function summaryOf(
 	deps: AskLookupDeps,
 	viewer: Viewer,
@@ -132,6 +136,7 @@ async function summaryOf(
 			kind: 'note' as const,
 			person,
 			text: nameMentions(joined(note.title, note.body), names),
+			label: nameMentions(joined(note.title, note.body), names),
 			day: null,
 			href: contactSectionPath(id, 'notes'),
 			private: isPrivate(note)
@@ -141,6 +146,7 @@ async function summaryOf(
 			kind: 'gift' as const,
 			person,
 			text: giftText(gift),
+			label: gift.title,
 			day: gift.givenOn,
 			href: contactSectionPath(id, 'gifts'),
 			private: isPrivate(gift)
@@ -150,6 +156,7 @@ async function summaryOf(
 			kind: 'todo' as const,
 			person,
 			text: todo.title,
+			label: todo.title,
 			day: todo.dueOn,
 			href: contactSectionPath(id, 'todos'),
 			private: isPrivate(todo)
@@ -159,6 +166,7 @@ async function summaryOf(
 			kind: 'plan' as const,
 			person,
 			text: joined(plan.title, plan.note),
+			label: plan.title,
 			day: null,
 			href: contactSectionPath(id, 'plans'),
 			private: isPrivate(plan)
@@ -171,6 +179,7 @@ async function summaryOf(
 							kind: 'moment' as const,
 							person,
 							text: nameMentions(joined(item.entry.title, item.entry.body), names),
+							label: nameMentions(joined(item.entry.title, item.entry.body), names),
 							day: item.entry.entryDate,
 							href: journalEntryPath(item.entry.contactId, item.entry.id),
 							private: isPrivate(item.entry)
@@ -213,6 +222,7 @@ export function createAskLookups(deps: AskLookupDeps): AskLookups {
 					kind: 'note' as const,
 					person: hit.contactName,
 					text: read(joined(hit.title, hit.body)),
+					label: read(joined(hit.title, hit.body)),
 					day: null,
 					href: contactSectionPath(hit.contactId, 'notes'),
 					private: isPrivate(hit)
@@ -222,6 +232,7 @@ export function createAskLookups(deps: AskLookupDeps): AskLookups {
 					kind: 'gift' as const,
 					person: hit.contactName,
 					text: giftText({ state: hit.state, title: hit.title, note: null }),
+					label: hit.title,
 					day: hit.givenOn,
 					href: contactSectionPath(hit.contactId, 'gifts'),
 					private: isPrivate(hit)
@@ -231,6 +242,7 @@ export function createAskLookups(deps: AskLookupDeps): AskLookups {
 					kind: 'moment' as const,
 					person: hit.contactName,
 					text: read(joined(hit.title, hit.body)),
+					label: read(joined(hit.title, hit.body)),
 					day: hit.entryDate,
 					href: journalEntryPath(hit.contactId, hit.entryId),
 					private: isPrivate(hit)
@@ -240,6 +252,7 @@ export function createAskLookups(deps: AskLookupDeps): AskLookups {
 					kind: 'todo' as const,
 					person: hit.contactName,
 					text: hit.done ? `done: ${hit.title}` : hit.title,
+					label: hit.title,
 					day: hit.doneOn,
 					href: contactSectionPath(hit.contactId, 'todos'),
 					private: isPrivate(hit)
@@ -249,6 +262,7 @@ export function createAskLookups(deps: AskLookupDeps): AskLookups {
 					kind: 'plan' as const,
 					person: hit.contactName,
 					text: hit.done ? `done: ${hit.title}` : hit.title,
+					label: hit.title,
 					day: hit.doneOn,
 					href: contactSectionPath(hit.contactId, 'plans'),
 					private: isPrivate(hit)

@@ -52,6 +52,9 @@ export const assistant: AssistantMessages = {
 	'assistant.ask.lookup.upcoming': (p) =>
 		p.days === 1 ? 'den nächsten Tag' : `die nächsten ${p.days} Tage`,
 	'assistant.ask.lookup.search': (p) => `„${p.words}“`,
+	'assistant.ask.occasion.birthday': 'Geburtstag',
+	'assistant.ask.occasion.anniversary': 'Jahrestag',
+	'assistant.ask.occasion.custom': 'Ein Datum',
 	'assistant.settings.heading': 'Assistent',
 	'assistant.settings.demo':
 		'Der vorgegebene Platzhalter der Demo: Er sortiert nach festen Regeln, ohne Sprachmodell.',

@@ -2,6 +2,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import { QUESTION_LIMIT } from '#lib/assistant/ask-link.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import { untrack } from 'svelte';
@@ -67,6 +68,7 @@
 			bind:this={field}
 			bind:value={question}
 			name="question"
+			maxlength={QUESTION_LIMIT}
 			rows="2"
 			placeholder={t('assistant.ask.placeholder')}
 			aria-label={t('assistant.ask.label')}

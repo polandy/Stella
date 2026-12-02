@@ -59,6 +59,10 @@ export const assistant = {
 	'assistant.ask.lookup.upcoming': (p: { days: number }) =>
 		p.days === 1 ? 'the next day' : `the next ${p.days} days`,
 	'assistant.ask.lookup.search': (p: { words: string }) => `“${p.words}”`,
+	// A date source with no words of its own is named by its kind.
+	'assistant.ask.occasion.birthday': 'Birthday',
+	'assistant.ask.occasion.anniversary': 'Anniversary',
+	'assistant.ask.occasion.custom': 'A date',
 	// Settings: what the operator configured, the key masked (§2.28.7).
 	'assistant.settings.heading': 'Assistant',
 	'assistant.settings.demo':

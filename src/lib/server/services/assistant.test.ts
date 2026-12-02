@@ -163,19 +163,40 @@ describe('Ask’s lookups over the demo household', () => {
 		expect(fortnight.map((r) => `${r.day} ${r.person}`)).toEqual(['2026-12-15 Bettina Roth']);
 	});
 
+	it('labels each source with the record’s own words, never the English facts the model reads', async () => {
+		const { lookups } = demoServices().askDeps;
+		const found = [
+			...(await lookups.person(admin, 'Noah', today)),
+			...(await lookups.search(admin, 'Audiobook'))
+		];
+		expect(found.find((r) => r.kind === 'gift')).toMatchObject({
+			text: 'idea: Audiobook player with big buttons',
+			label: 'Audiobook player with big buttons'
+		});
+		expect(
+			found.filter((r) => /^(idea|received|given|done): | — in \d+ days/.test(r.label))
+		).toEqual([]);
+	});
+
 	it('gives a person’s own dates with their lookup, however far off', async () => {
 		const { lookups } = demoServices().askDeps;
 		const noah = await lookups.person(admin, 'Noah', today);
 		expect(noah.find((r) => r.kind === 'date' && r.text.startsWith('birthday'))).toMatchObject({
 			day: '2027-09-08',
 			text: 'birthday — turns 10 — in 280 days',
+			label: '',
+			occasion: 'birthday',
 			href: '/contacts/demo-c-noah'
 		});
 	});
 
 	it('answers a question end to end with the demo stand-in, citing what it found', async () => {
 		const { askDeps } = demoServices();
-		const answered = await ask(askDeps, lukas, { question: 'What about Noah?', today });
+		const answered = await ask(askDeps, lukas, {
+			question: 'What about Noah?',
+			today,
+			language: 'en'
+		});
 		expect(answered?.lookedUp).toEqual([{ tool: 'person', argument: 'Noah' }]);
 		expect(answered?.text).toContain('Noah Brunner');
 		expect(answered?.sources[0]).toMatchObject({ kind: 'person', href: '/contacts/demo-c-noah' });

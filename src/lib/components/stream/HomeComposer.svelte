@@ -7,16 +7,19 @@
 	/*
 	 * Home's composer (docs/dev/02 §2.28.8): with an assistant, two modes under tabs — write a
 	 * moment, or ask about the records. Both stay mounted and only the chosen one shows, so each
-	 * keeps its own text when the member switches.
+	 * keeps its own text when the member switches. Editing a kept moment shows only the moment,
+	 * and *Ask* waits hidden with its question and answer.
 	 */
 	interface Props {
 		assistant: boolean;
 		/** A question from the command palette: opens *Ask* and asks it. */
 		asked: string | null;
 		autofocus: boolean;
+		/** A kept moment is being edited: the moment shows, the tabs wait. */
+		editing: boolean;
 		moment: Snippet;
 	}
-	let { assistant, asked, autofocus, moment }: Props = $props();
+	let { assistant, asked, autofocus, editing, moment }: Props = $props();
 
 	const t = useTranslate();
 	const MODES = ['moment', 'ask'] as const;
@@ -24,26 +27,33 @@
 	$effect(() => {
 		if (asked) chosen = 'ask';
 	});
+	const shown = $derived(editing ? 'moment' : chosen);
 </script>
 
 {#if assistant}
-	<Tabs
-		tabs={MODES}
-		{chosen}
-		onchoose={(mode) => (chosen = mode)}
-		label={t('assistant.mode.label')}
-		idPrefix="composer-mode"
-		panel="composer-panel"
-		size="small"
-		class="mb-2"
-		testid="composer-mode"
+	{#if !editing}
+		<Tabs
+			tabs={MODES}
+			{chosen}
+			onchoose={(mode) => (chosen = mode)}
+			label={t('assistant.mode.label')}
+			idPrefix="composer-mode"
+			panel="composer-panel"
+			size="small"
+			class="mb-2"
+			testid="composer-mode"
+		>
+			{#snippet content(mode)}{t(`assistant.mode.${mode}`)}{/snippet}
+		</Tabs>
+	{/if}
+	<div
+		id="composer-panel"
+		role={editing ? undefined : 'tabpanel'}
+		aria-labelledby={editing ? undefined : `composer-mode-${chosen}`}
 	>
-		{#snippet content(mode)}{t(`assistant.mode.${mode}`)}{/snippet}
-	</Tabs>
-	<div id="composer-panel" role="tabpanel" aria-labelledby="composer-mode-{chosen}">
-		<div hidden={chosen !== 'moment'}>{@render moment()}</div>
-		<div hidden={chosen !== 'ask'}>
-			<AskComposer {asked} autofocus={autofocus && chosen === 'ask'} />
+		<div hidden={shown !== 'moment'}>{@render moment()}</div>
+		<div hidden={shown !== 'ask'}>
+			<AskComposer {asked} autofocus={autofocus && shown === 'ask'} />
 		</div>
 	</div>
 {:else}

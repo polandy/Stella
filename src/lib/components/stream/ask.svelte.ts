@@ -11,12 +11,16 @@ export class Asker {
 	answer: AskAnswer | null = $state.raw(null);
 	/** Why the last try failed, in the server's words, or `''` when it said none. */
 	error: string | null = $state(null);
+	/** Counts the questions asked and closed, so an answer that comes back too late is dropped. */
+	#latest = 0;
 
 	async run(question: string): Promise<void> {
 		if (this.reading || !question.trim()) return;
+		const mine = ++this.#latest;
 		this.reading = true;
 		this.error = null;
 		const outcome = await postAsk(question);
+		if (mine !== this.#latest) return;
 		this.reading = false;
 		if (outcome.kind === 'failed') {
 			this.error = outcome.message ?? '';
@@ -26,6 +30,8 @@ export class Asker {
 	}
 
 	close(): void {
+		this.#latest++;
+		this.reading = false;
 		this.answer = null;
 		this.error = null;
 	}

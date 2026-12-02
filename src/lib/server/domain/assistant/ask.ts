@@ -8,6 +8,7 @@ import {
 	type Lookup
 } from '../../../assistant/ask-prompt';
 import type { AskAnswer } from '../../../assistant/ask-answer';
+import { askable } from '../../../assistant/ask-link';
 import {
 	RecordRefs,
 	recordLine,
@@ -15,6 +16,7 @@ import {
 	withoutRefs,
 	type AskRecord
 } from '../../../assistant/ask-records';
+import type { Locale } from '../../../i18n/locales';
 import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
 
 /*
@@ -39,6 +41,8 @@ export interface AskInput {
 	question: string;
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
+	/** The member's interface language, the one the answer is written in. */
+	language: Locale;
 }
 
 /** How far ahead *upcoming* looks when the model gives no number, and at most. */
@@ -71,21 +75,24 @@ const sameLookup = (a: Lookup, b: Lookup) =>
 export async function ask(
 	deps: AskDeps,
 	viewer: Viewer,
-	{ question, today }: AskInput
+	{ question, today, language }: AskInput
 ): Promise<AskAnswer | null> {
-	if (!question.trim()) return null;
+	const asked = askable(question);
+	if (!asked) return null;
 	const refs = new RecordRefs();
 	const findings: Finding[] = [];
 	let final = false;
 	for (let round = 1; round <= MAX_ROUNDS; round++) {
 		final ||= round === MAX_ROUNDS;
-		const prompt = buildAskPrompt({ question: question.trim(), today, findings, final });
+		const prompt = buildAskPrompt({ question: asked, today, findings, final, language });
 		const step = readAskStep(await deps.model.complete(prompt));
 		if (!step) throw new AssistantAnswerUnreadableError();
-		const fresh = step.lookups
-			.map(asRun)
-			.filter((lookup) => !findings.some((done) => sameLookup(done.lookup, lookup)))
-			.slice(0, MAX_LOOKUPS_PER_ROUND);
+		const fresh: Lookup[] = [];
+		for (const lookup of step.lookups.map(asRun)) {
+			const had = [...findings.map((done) => done.lookup), ...fresh];
+			if (!had.some((seen) => sameLookup(seen, lookup))) fresh.push(lookup);
+		}
+		fresh.splice(MAX_LOOKUPS_PER_ROUND);
 		if (!final && step.lookups.length > 0) {
 			// Asking only for what it already has would loop: the next round must answer.
 			if (fresh.length === 0) final = true;

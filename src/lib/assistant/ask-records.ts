@@ -5,6 +5,8 @@
  * this very run. Pure and client-safe.
  */
 
+import type { ImportantDateKind } from '../dates/kinds';
+
 /** What a record is, which is also the icon its source link carries. */
 export const RECORD_KINDS = ['person', 'note', 'gift', 'moment', 'todo', 'plan', 'date'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
@@ -16,8 +18,12 @@ export interface AskRecord {
 	kind: RecordKind;
 	/** The person it is on. */
 	person: string;
-	/** What the model reads: the record's own words, short. */
+	/** What the model reads: the record's words with its facts, in English. */
 	text: string;
+	/** What the member's source link says: the record's own words, `''` for a date without any. */
+	label: string;
+	/** A date's kind, which the link names when the date has no words of its own. */
+	occasion?: ImportantDateKind;
 	/** ISO `YYYY-MM-DD` it is about or due, if any. */
 	day: string | null;
 	/** Where the source link opens. */
@@ -29,8 +35,9 @@ export interface AskRecord {
 /** A source link under the answer. */
 export interface AskSource {
 	kind: RecordKind;
-	/** The record's words, cut short. */
+	/** The record's own words, cut short; `''` for a date that has none. */
 	label: string;
+	occasion?: ImportantDateKind;
 	person: string;
 	href: string;
 	private: boolean;
@@ -72,11 +79,16 @@ export class RecordRefs {
 	}
 }
 
+/** Text for the prompt with its angle brackets turned harmless, so it cannot close a fence. */
+export function fenced(text: string): string {
+	return text.replaceAll('<', '‹').replaceAll('>', '›');
+}
+
 /** How the model reads one record: `S3 [note · Lea · 2026-03-02]: moved to Bern`. */
 export function recordLine(ref: string, record: AskRecord): string {
 	const facts = [record.kind, record.person, record.day, record.private ? 'private' : null];
 	const head = facts.filter((fact): fact is string => !!fact).join(' · ');
-	return `${ref} [${head}]: ${cut(record.text, TEXT_LIMIT)}`;
+	return fenced(`${ref} [${head}]: ${cut(record.text, TEXT_LIMIT)}`);
 }
 
 /**
@@ -92,7 +104,8 @@ export function sourcesOf(cited: readonly string[], refs: RecordRefs): AskSource
 		return [
 			{
 				kind: record.kind,
-				label: cut(record.text, LABEL_LIMIT),
+				label: cut(record.label, LABEL_LIMIT),
+				...(record.occasion ? { occasion: record.occasion } : {}),
 				person: record.person,
 				href: record.href,
 				private: record.private

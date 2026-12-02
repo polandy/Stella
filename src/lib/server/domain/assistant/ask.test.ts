@@ -10,12 +10,14 @@ import {
 
 const viewer = { id: 'u', householdId: 'h' };
 const today = '2026-12-02';
+const language = 'en';
 
 const fondue: AskRecord = {
 	key: 'gift:g1',
 	kind: 'gift',
 	person: 'Lea Brunner',
 	text: 'A fondue set',
+	label: 'A fondue set',
 	day: null,
 	href: '/contacts/c1#section-gifts',
 	private: false
@@ -25,6 +27,7 @@ const bern: AskRecord = {
 	kind: 'note',
 	person: 'Lea Brunner',
 	text: 'Moved to Bern',
+	label: 'Moved to Bern',
 	day: '2026-03-02',
 	href: '/contacts/c1#section-notes',
 	private: true
@@ -78,7 +81,8 @@ describe('ask', () => {
 		const { lookups, calls } = lookupsFinding([fondue, bern]);
 		const answered = await ask({ model, lookups }, viewer, {
 			question: ' What does Lea wish for? ',
-			today
+			today,
+			language
 		});
 		expect(calls).toEqual(['person Lea 2026-12-02 u']);
 		expect(asked).toHaveLength(2);
@@ -104,14 +108,14 @@ describe('ask', () => {
 	it('asks nothing for an empty question', async () => {
 		const { model, asked } = scripted(answer('x'));
 		const { lookups } = lookupsFinding([]);
-		expect(await ask({ model, lookups }, viewer, { question: '  ', today })).toBeNull();
+		expect(await ask({ model, lookups }, viewer, { question: '  ', today, language })).toBeNull();
 		expect(asked).toHaveLength(0);
 	});
 
 	it('answers straight away when the model needs no lookup, with no sources', async () => {
 		const { model } = scripted(answer('I found nothing about that.', ['S1']));
 		const { lookups, calls } = lookupsFinding([fondue]);
-		expect(await ask({ model, lookups }, viewer, { question: 'Hi?', today })).toEqual({
+		expect(await ask({ model, lookups }, viewer, { question: 'Hi?', today, language })).toEqual({
 			text: 'I found nothing about that.',
 			sources: [],
 			lookedUp: []
@@ -133,7 +137,11 @@ describe('ask', () => {
 			answer('Nothing.')
 		);
 		const { lookups, calls } = lookupsFinding([]);
-		const answered = await ask({ model, lookups }, viewer, { question: 'Coming up?', today });
+		const answered = await ask({ model, lookups }, viewer, {
+			question: 'Coming up?',
+			today,
+			language
+		});
 		expect(answered?.lookedUp.map((l) => l.argument)).toEqual(['14', '30', '366']);
 		expect(calls).toEqual([
 			'upcoming 14 2026-12-02 u',
@@ -146,7 +154,7 @@ describe('ask', () => {
 		const many = ['a', 'b', 'c', 'd'].map((argument) => ({ tool: 'search', argument }));
 		const { model } = scripted({ lookups: many, answer: '', sources: [] }, answer('Done.'));
 		const { lookups, calls } = lookupsFinding([]);
-		const answered = await ask({ model, lookups }, viewer, { question: 'q', today });
+		const answered = await ask({ model, lookups }, viewer, { question: 'q', today, language });
 		expect(calls).toEqual(['search a u', 'search b u', 'search c u']);
 		expect(answered?.lookedUp.map((l) => l.argument)).toEqual(['a', 'b', 'c']);
 	});
@@ -160,12 +168,43 @@ describe('ask', () => {
 			{ lookups: [{ tool: 'search', argument: '5' }], answer: 'Bern.', sources: [] }
 		);
 		const { lookups, calls } = lookupsFinding([]);
-		const answered = await ask({ model, lookups }, viewer, { question: 'q', today });
+		const answered = await ask({ model, lookups }, viewer, { question: 'q', today, language });
 		expect(asked).toHaveLength(5);
 		expect(JSON.stringify(asked[3].schema)).toContain('lookups');
 		expect(JSON.stringify(asked[4].schema)).not.toContain('lookups');
 		expect(calls).toHaveLength(4);
 		expect(answered?.text).toBe('Bern.');
+	});
+
+	it('runs a lookup asked twice in one round once, and counts it once towards three', async () => {
+		const { model } = scripted(
+			{
+				lookups: [
+					{ tool: 'person', argument: 'Noah' },
+					{ tool: 'person', argument: 'noah' },
+					{ tool: 'upcoming', argument: '30' },
+					{ tool: 'upcoming', argument: 'soon' },
+					{ tool: 'search', argument: 'Lager' }
+				],
+				answer: '',
+				sources: []
+			},
+			answer('Done.')
+		);
+		const { lookups, calls } = lookupsFinding([]);
+		await ask({ model, lookups }, viewer, { question: 'q', today, language });
+		expect(calls).toEqual([
+			'person Noah 2026-12-02 u',
+			'upcoming 30 2026-12-02 u',
+			'search Lager u'
+		]);
+	});
+
+	it('cuts a long question before the model reads it', async () => {
+		const { model, asked } = scripted(answer('Fine.'));
+		const { lookups } = lookupsFinding([]);
+		await ask({ model, lookups }, viewer, { question: 'a'.repeat(600), today, language });
+		expect(asked[0].user).toContain(`<question>\n${'a'.repeat(500)}\n</question>`);
 	});
 
 	it('makes the next round the last when the model only repeats a lookup it had', async () => {
@@ -175,7 +214,7 @@ describe('ask', () => {
 			answer('Lea moved to Bern.', ['S1'])
 		);
 		const { lookups, calls } = lookupsFinding([bern]);
-		const answered = await ask({ model, lookups }, viewer, { question: 'q', today });
+		const answered = await ask({ model, lookups }, viewer, { question: 'q', today, language });
 		expect(calls).toEqual(['search Bern u']);
 		expect(asked).toHaveLength(3);
 		expect(JSON.stringify(asked[2].schema)).not.toContain('lookups');
@@ -189,7 +228,7 @@ describe('ask', () => {
 			answer('A fondue set.', ['S1'])
 		);
 		const { lookups } = lookupsFinding([fondue]);
-		await ask({ model, lookups }, viewer, { question: 'q', today });
+		await ask({ model, lookups }, viewer, { question: 'q', today, language });
 		expect(asked[2].user).toContain('2. search "fondue":\nS1 [gift · Lea Brunner]: A fondue set');
 		expect(asked[2].user).not.toContain('S2');
 	});
@@ -199,7 +238,7 @@ describe('ask', () => {
 		for (const reply of ['plain text', answer('  '), answer('[S1]')]) {
 			const { model } = scripted(reply);
 			await expect(
-				ask({ model, lookups }, viewer, { question: 'q', today })
+				ask({ model, lookups }, viewer, { question: 'q', today, language })
 			).rejects.toBeInstanceOf(AssistantAnswerUnreadableError);
 		}
 	});
@@ -211,8 +250,8 @@ describe('ask', () => {
 			}
 		};
 		const { lookups } = lookupsFinding([]);
-		await expect(ask({ model, lookups }, viewer, { question: 'q', today })).rejects.toBeInstanceOf(
-			AssistantUnreachableError
-		);
+		await expect(
+			ask({ model, lookups }, viewer, { question: 'q', today, language })
+		).rejects.toBeInstanceOf(AssistantUnreachableError);
 	});
 });

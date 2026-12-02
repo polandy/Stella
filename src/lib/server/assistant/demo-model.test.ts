@@ -126,7 +126,8 @@ const question = (text: string, findings: Finding[] = [], final = false) => {
 		question: text,
 		today: '2026-12-02',
 		findings,
-		final
+		final,
+		language: 'en'
 	});
 	return createDemoModel().complete({ system, user, schema });
 };

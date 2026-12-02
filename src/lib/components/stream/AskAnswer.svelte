@@ -55,14 +55,17 @@
 	{#if answer.sources.length}
 		<h3 class="mt-3 text-xs font-medium text-fg-muted">{t('assistant.ask.sources')}</h3>
 		<ul class="mt-1 flex flex-wrap gap-1.5" data-testid="ask-sources">
-			{#each answer.sources as source (source.href + source.label)}
+			{#each answer.sources as source, index (index)}
 				<li class="min-w-0">
 					<a
 						href={source.href}
 						class="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-sm text-fg hover:border-primary/50"
 					>
 						<Icon name={ICON[source.kind]} size={14} />
-						<span class="truncate">{source.label}</span>
+						<span class="truncate">
+							{source.label ||
+								(source.occasion ? t(`assistant.ask.occasion.${source.occasion}`) : '')}
+						</span>
 						{#if source.kind !== 'person'}
 							<span class="shrink-0 text-fg-subtle">· {source.person}</span>
 						{/if}

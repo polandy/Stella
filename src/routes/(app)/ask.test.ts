@@ -20,7 +20,8 @@ const fondue: AskRecord = {
 	key: 'gift:g1',
 	kind: 'gift',
 	person: 'Lea Brunner',
-	text: 'A fondue set',
+	text: 'idea: A fondue set',
+	label: 'A fondue set',
 	day: null,
 	href: '/contacts/c1#section-gifts',
 	private: false
@@ -76,6 +77,21 @@ describe('ask', () => {
 				}
 			}
 		});
+	});
+
+	it('has the answer written in the member’s interface language', async () => {
+		const asked: string[] = [];
+		const model: LanguageModel = {
+			complete: async (request) => {
+				asked.push(request.user);
+				return { lookups: [], answer: 'Ein Fonduesett.', sources: [] };
+			}
+		};
+		const services = { assistant: { askDeps: { model, lookups } } };
+		const form = formOf({ question: 'What does Lea wish for?' });
+		await answerOf(actions.ask!(routeEvent({ services, form, locale: 'de' })));
+		expect(asked).toHaveLength(1);
+		expect(asked[0].endsWith('Answer in German.')).toBe(true);
 	});
 
 	it('answers nothing to an empty question', async () => {

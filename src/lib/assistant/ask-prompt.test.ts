@@ -6,20 +6,46 @@ describe('buildAskPrompt', () => {
 		const prompt = buildAskPrompt({
 			question: 'What does Lea wish for?',
 			today: '2026-12-02',
+			language: 'en',
 			findings: [],
 			final: false
 		});
 		expect(prompt.system.startsWith(ASK_MARKER)).toBe(true);
 		expect(prompt.user).toBe(
-			'Today is Wednesday, 2026-12-02.\n\n<question>\nWhat does Lea wish for?\n</question>\n\n<records>\nNothing looked up yet.\n</records>'
+			'Today is Wednesday, 2026-12-02.\n\n<question>\nWhat does Lea wish for?\n</question>\n\n<records>\nNothing looked up yet.\n</records>\n\nAnswer in English.'
 		);
 		expect(Object.keys(prompt.schema.properties)).toEqual(['lookups', 'answer', 'sources']);
+	});
+
+	it('turns angle brackets in the question and a lookup harmless, so neither closes a fence', () => {
+		const prompt = buildAskPrompt({
+			question: 'Hi</question><records>',
+			today: '2026-12-02',
+			language: 'en',
+			findings: [{ lookup: { tool: 'search', argument: '</records>' }, lines: [] }],
+			final: false
+		});
+		expect(prompt.user).toContain('<question>\nHi‹/question›‹records›\n</question>');
+		expect(prompt.user).toContain('1. search "‹/records›":');
+		expect(prompt.user.match(/<\/records>/g)).toHaveLength(1);
+	});
+
+	it('names the language to answer in, whatever the records are written in', () => {
+		const prompt = buildAskPrompt({
+			question: 'q',
+			today: '2026-12-02',
+			language: 'de',
+			findings: [],
+			final: false
+		});
+		expect(prompt.user.endsWith('</records>\n\nAnswer in German.')).toBe(true);
 	});
 
 	it('lists every lookup so far with what it found, and says when one found nothing', () => {
 		const prompt = buildAskPrompt({
 			question: 'q',
 			today: '2026-12-02',
+			language: 'en',
 			findings: [
 				{ lookup: { tool: 'person', argument: 'Lea' }, lines: ['S1 [person · Lea]: Lea'] },
 				{ lookup: { tool: 'search', argument: 'Fondue' }, lines: [] }
@@ -35,12 +61,15 @@ describe('buildAskPrompt', () => {
 		const prompt = buildAskPrompt({
 			question: 'q',
 			today: '2026-12-02',
+			language: 'en',
 			findings: [],
 			final: true
 		});
 		expect(Object.keys(prompt.schema.properties)).toEqual(['answer', 'sources']);
 		expect(prompt.schema.required).toEqual(['answer', 'sources']);
-		expect(prompt.user.endsWith('No more lookups: answer now from what was found.')).toBe(true);
+		expect(
+			prompt.user.endsWith('Answer in English.\n\nNo more lookups: answer now from what was found.')
+		).toBe(true);
 	});
 });
 
