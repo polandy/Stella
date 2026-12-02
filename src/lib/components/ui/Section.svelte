@@ -211,7 +211,7 @@
 		{/if}
 	</section>
 {:else}
-	<!-- `tabindex="-1"` so the jump bar can hand it the cursor; named by its heading. -->
+	<!-- `tabindex="-1"` so the jump bar can hand it the cursor; the check cannot read that it is never 0 or above. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<section
 		{id}
