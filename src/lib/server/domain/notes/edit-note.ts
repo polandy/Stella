@@ -5,12 +5,7 @@ import type { ContactDirectoryReads } from '../contacts/directory';
 import { resolveForAudience } from '../mentions/resolve-for-audience';
 import { EmptyNoteError, orNull, setNoteMentions, type NoteRepository } from './notes';
 
-/*
- * Editing a note (docs/dev/02 §2.5, docs/dev/03 §3.7), whole: its author alone, title, body and whether
- * it is shared or private. The mentions are resolved against the audience the note has after the
- * edit — as when it was written — so an edit never widens access. Edits are not in the activity feed (docs/dev/02 §2.11); the search
- * row follows the UPDATE and the rewritten mentions by triggers.
- */
+// Mentions resolve against the audience after the edit, so an edit never widens access; edits are not in the activity feed (docs/dev/02 §2.11), and triggers keep the search row in step.
 
 export interface EditNoteDeps {
 	notes: Pick<NoteRepository, 'findOwn' | 'updateOwn' | 'replaceMentions'>;
@@ -28,10 +23,7 @@ export interface EditNoteInput {
 	visibility?: Visibility;
 }
 
-/**
- * Rewrite a note's title, body and visibility; whether it did. A note that is gone and one its author may no
- * longer edit answer alike, so a foreign id reveals nothing.
- */
+/** Rewrites a note's title, body and visibility; whether it did, gone and no-longer-editable answering alike so a foreign id reveals nothing. */
 export async function editNote(
 	deps: EditNoteDeps,
 	author: { userId: string; householdId: string },

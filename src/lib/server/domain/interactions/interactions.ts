@@ -8,14 +8,7 @@ import { removalAudit, type RemovableRecord } from '../activity/removal';
 import { INTERACTION_KINDS, type InteractionKind } from '../../../story/interaction-kinds';
 import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
 
-/*
- * Interaction use-cases (docs/dev/02 §2.6). An interaction is a touchpoint with a person — a
- * call, a visit, a gift — logged against one *subject* contact, optionally with other
- * contacts who were there. It is a child record of the subject: visibility follows the
- * central rule (private ⇒ only the author), enforced by the adapter's scoped reads. The
- * timeline it feeds is what "last contacted" is derived from; there is no separate column
- * to keep in sync.
- */
+// A touchpoint is a child record of its subject, visibility by the central rule in the adapter's scoped reads; "last contacted" is derived from it, with no column to keep in sync (docs/dev/02 §2.6).
 
 /** The kinds a touchpoint can have; shared with the UI (see `#lib/story/interaction-kinds.js`). */
 export { INTERACTION_KINDS, type InteractionKind };
@@ -62,17 +55,11 @@ export interface InteractionCursor {
 	createdAt: number;
 }
 
-/** Port the domain owns; the Drizzle adapter implements it with visibility-scoped reads. */
 export interface InteractionRepository {
 	insert(interaction: NewInteraction): Promise<void>;
 	/** Interactions on a contact the viewer may see, most recent day first. */
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<Interaction[]>;
-	/**
-	 * One keyset page of visible interactions, most recent day first. `before` excludes
-	 * everything at or after that (happenedAt, createdAt) point, so passing the previous page's
-	 * last row walks backwards through time without gaps or repeats. Same contract as the
-	 * journal's page read, because the story timeline merges the two (docs/dev/02 §2.23).
-	 */
+	/** One keyset page, most recent day first; `before` excludes everything at or after that (happenedAt, createdAt) point, the journal's contract, as the story merges the two (docs/dev/02 §2.23). */
 	listPageForContactVisibleTo(
 		viewer: Viewer,
 		contactId: string,
@@ -80,26 +67,16 @@ export interface InteractionRepository {
 	): Promise<Interaction[]>;
 	/** The latest day among the interactions on a contact the viewer may see, or null. */
 	lastHappenedOnVisibleTo(viewer: Viewer, contactId: string): Promise<string | null>;
-	/**
-	 * The author's own interaction they still see (`authoredEditableBy`), with the participants
-	 * they can see — archived ones included — or null.
-	 */
+	/** The author's own interaction they still see (`authoredEditableBy`), with the participants they can see, archived ones included, or null. */
 	findOwn(
 		author: Viewer,
 		id: string
 	): Promise<{ id: string; contactId: string; participantIds: string[] } | null>;
-	/**
-	 * Rewrite the author's own interaction — checked again here — and, in the same transaction,
-	 * set the participants they can see to `participantIds`; one hidden from them stays. Whether
-	 * it did.
-	 */
+	/** Rewrites the author's own interaction (checked again here) and sets the participants they can see to `participantIds` in the same transaction, a hidden one staying; whether it did. */
 	updateOwn(author: Viewer, edit: InteractionEdit): Promise<boolean>;
 	/** The interaction, when the remover may remove it (`authoredRemovableBy`); else null. */
 	findRemovableBy(remover: Remover, id: string): Promise<RemovableRecord | null>;
-	/**
-	 * Delete the interaction when the remover may — checked again here, at the moment of
-	 * removal — and write `audit` in the same transaction if one went. Whether it did.
-	 */
+	/** Deletes the interaction when the remover may (checked again here) and writes `audit` in the same transaction if one went; whether it did. */
 	deleteRemovableBy(
 		remover: Remover,
 		id: string,
@@ -119,7 +96,6 @@ export interface InteractionEdit {
 	updatedAt: number;
 }
 
-/** Collaborators the use-cases need, injected by the composition root. */
 export interface InteractionDeps {
 	interactions: InteractionRepository;
 	ids: IdGenerator;
@@ -149,10 +125,7 @@ export const orNull = (value?: string | null): string | null => {
 	return trimmed.length > 0 ? trimmed : null;
 };
 
-/**
- * The checks a touchpoint passes whether logged or edited: a known kind, a real day, and the
- * subject not among its own participants — who are named once each.
- */
+/** The checks for logging and editing alike: a known kind, a real day, and the subject not among its own participants, each named once. */
 export function checkedInteraction(input: {
 	contactId: string;
 	kind: InteractionKind;
@@ -178,11 +151,7 @@ export function checkedInteraction(input: {
 	return { happenedAt, participantIds };
 }
 
-/**
- * Log an interaction with a contact. The caller must have verified the subject contact is
- * visible to the author; the adapter scopes participants the same way on read, so a
- * participant the author may not see simply never renders.
- */
+/** Logs a touchpoint; the caller must have verified the subject is visible, and a participant the author may not see simply never renders. */
 export async function logInteraction(
 	deps: InteractionDeps,
 	author: InteractionAuthor,
@@ -216,11 +185,7 @@ export async function listInteractions(
 	return deps.interactions.listForContactVisibleTo(viewer, contactId);
 }
 
-/**
- * Remove a touchpoint — its author's always, an admin's when it is shared (docs/dev/03 §3.7). A
- * removal by someone other than the author is told to the household in the delete's own
- * transaction. Whether it went; one that is gone and one the remover may not touch answer alike.
- */
+/** Removes a touchpoint (its author's always, an admin's when shared, docs/dev/03 §3.7), told to the household when not the author's; whether it went, gone and untouchable answering alike. */
 export async function removeInteraction(
 	deps: Pick<InteractionDeps, 'interactions' | 'ids' | 'clock'>,
 	remover: Remover,
@@ -232,11 +197,7 @@ export async function removeInteraction(
 	return deps.interactions.deleteRemovableBy(remover, id, audit);
 }
 
-/**
- * The day of the most recent interaction the viewer may see, or null — so "last contacted"
- * never leaks a private touchpoint through the profile header. Asked of the store as one day
- * rather than worked out from the whole list, which the person page no longer reads.
- */
+/** The day of the most recent visible touchpoint, or null, so "last contacted" never leaks a private one; asked of the store as one day, as the person page no longer reads the list. */
 export async function lastContactedOn(
 	deps: Pick<InteractionDeps, 'interactions'>,
 	viewer: Viewer,

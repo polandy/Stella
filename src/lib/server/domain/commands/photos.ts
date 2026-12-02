@@ -13,16 +13,7 @@ import type {
 	CommandResults
 } from './dispatch';
 
-/*
- * A photo that follows the command it belongs to (docs/dev/04 ADR-111). A
- * phone sends a kept moment, journal-page entry or gallery upload first and its photos after,
- * each photo naming that command by id. The command's receipt says where the photo goes; it
- * lands there as it would have had it come in the same request.
- *
- * Checked on arrival like everything else: only the same member's applied command, and only
- * while where it points is still theirs to add to — a photo arriving days later may find the
- * entry deleted or the person gone.
- */
+// A photo names the command it follows by id and lands where its receipt says (docs/dev/04 ADR-111), only for the same member's applied command and while that target is still theirs to add to.
 
 /** What a photo names is not one of the member's delivered commands (any more). */
 export class PhotoParentGoneError extends TranslatableError {

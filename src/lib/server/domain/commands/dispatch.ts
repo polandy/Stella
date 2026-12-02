@@ -7,19 +7,8 @@ import type { CapturedMoment } from '../moments/moments';
 import type { SkippedRecipient } from '../gifts/gift-groups';
 import type { Visibility } from '../../access/visibility';
 
-/*
- * The command dispatcher (docs/dev/04 §4.11.2, ADR-075). Every change a
- * member makes arrives as a command and is applied here, once, however often it arrives: a
- * phone that lost its connection after Stella saved something sends it again, and the answer
- * must be "done" rather than a second copy.
- *
- * So the command's id is *claimed* before its handler runs and the result kept when it is
- * done. The tables stay the truth — a receipt is never replayed; it only remembers that an
- * id was applied, and what came of it. Access is checked where it always is, in the handler's
- * reads; the dispatcher adds no authorisation of its own.
- */
+// Every change arrives as a command applied here once, however often it arrives (docs/dev/04 §4.11.2, ADR-075): the id is claimed first and the result kept, the tables staying the truth; access is checked in the handler's reads, not here.
 
-/** Who is issuing the command. */
 export interface CommandActor {
 	userId: string;
 	householdId: string;
@@ -27,7 +16,6 @@ export interface CommandActor {
 	locale: Locale;
 }
 
-/** What each command answers with when it is applied. */
 export interface CommandResults {
 	/** What a later photo needs to find its entry, too (`photos.ts`). */
 	'moment.capture': CapturedMoment & { visibility: Visibility };
@@ -87,7 +75,6 @@ export interface CommandResults {
 	'contact.add': { contactId: string };
 }
 
-/** The use-case behind each command. */
 export type CommandHandlers = {
 	[T in CommandType]: (
 		actor: CommandActor,
@@ -116,7 +103,6 @@ export interface CommandReceiptRepository {
 	claim(receipt: Omit<CommandReceipt, 'status' | 'result'>): Promise<CommandReceipt | null>;
 	/** Take over a pending claim, only if it is still the one claimed at `claimedAt`. */
 	reclaim(id: string, claimedAt: number, at: number): Promise<boolean>;
-	/** Mark a claim applied and keep its result. */
 	complete(id: string, result: unknown, at: number): Promise<void>;
 	/** Give a claim up, so the same id can be sent again. */
 	release(id: string): Promise<void>;
@@ -136,22 +122,12 @@ export type CommandOutcome<T extends CommandType = CommandType> =
 			/** True when this was a resend of a command applied earlier. */
 			repeated: boolean;
 	  }
-	/**
-	 * The member can act on this: correct the command and send it again. `error` is the
-	 * handler's own refusal, so an edge can read what it carries — which people a batch of
-	 * links was refused for — rather than parse the sentence; absent when the dispatcher refused.
-	 */
+	/** The member can act on this: the claim is released, so the command can be resent corrected; `error` is the handler's own refusal, so an edge reads what it carries rather than parse the sentence; absent when the dispatcher refused. */
 	| { status: 'refused'; reason: Phrase; error?: TranslatableError }
 	/** Another run is applying this very command right now; ask again later. */
 	| { status: 'busy' };
 
-/**
- * A command that broke for a reason that is ours, not the member's: a bug, a constraint the
- * handler did not foresee, a full disk. Only a `TranslatableError` is a refusal; anything else
- * leaves the dispatcher as this, named by the command it broke, so the edge that logs it
- * (`hooks.server.ts`'s `handleError`, the outbox's `answerFor`) can say what the member was
- * doing. The original error is the `cause`.
- */
+/** A failure that is ours, not the member's (only a `TranslatableError` is a refusal), named by the command it broke so the logging edge says what the member was doing; the original is the `cause`. */
 export class CommandFailedError extends Error {
 	readonly commandType: CommandType;
 	readonly commandId: string;
@@ -164,17 +140,10 @@ export class CommandFailedError extends Error {
 	}
 }
 
-/**
- * How long a claim may stay pending before it is presumed abandoned — its run stopped
- * between claiming and completing. Far longer than any handler takes; a run cut short is a
- * crash, not a slow request.
- */
+/** How long a claim may stay pending before it is presumed abandoned; far longer than any handler takes, so a run cut short is a crash, not a slow request. */
 export const CLAIM_STALE_AFTER_MS = 60_000;
 
-/**
- * Apply `command` for `actor`, once. A refusal the member can act on is an answer, never a
- * throw; anything else is thrown as a `CommandFailedError`, and a caller does not catch it.
- */
+/** Applies `command` for `actor`, once: a refusal the member can act on is an answer, never a throw; anything else is thrown as a `CommandFailedError`, which a caller does not catch. */
 export async function dispatchCommand<C extends Command>(
 	deps: CommandDeps,
 	actor: CommandActor,
@@ -201,8 +170,7 @@ export async function dispatchCommand<C extends Command>(
 				repeated: true
 			};
 		}
-		// Pending: either another run is inside the handler, or one died there. A duplicate is
-		// visible and can be removed; a moment presumed saved but never written is gone.
+		// Pending: another run is inside the handler, or one died there; a visible duplicate can be removed, a lost moment cannot.
 		const abandoned = at - existing.claimedAt > CLAIM_STALE_AFTER_MS;
 		if (!abandoned || !(await deps.receipts.reclaim(command.id, existing.claimedAt, at))) {
 			return { status: 'busy' };
@@ -227,7 +195,6 @@ export async function dispatchCommand<C extends Command>(
 	return { status: 'applied', result, repeated: false };
 }
 
-/** Run the handler for `command`'s type, with its payload narrowed to that type. */
 function apply(
 	handlers: CommandHandlers,
 	actor: CommandActor,

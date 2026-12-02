@@ -14,13 +14,6 @@ import {
 	type CommandReceiptRepository
 } from './dispatch';
 
-/*
- * The command dispatcher (docs/dev/04 §4.11.2). A command is applied once,
- * however often it arrives: its id is claimed before the handler runs and the result kept, so a
- * resend answers with what happened the first time. A refusal the member can act on releases
- * the claim, so the same command can be corrected and sent again.
- */
-
 const t = createTranslator('en');
 const actor: CommandActor = { userId: 'u1', householdId: 'h1', locale: 'en' };
 

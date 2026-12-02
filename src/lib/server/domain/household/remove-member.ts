@@ -6,13 +6,7 @@ import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { activityRecord, type ActivityOf } from '../activity/activity';
 
-/*
- * The household's members as accounts, and removing and restoring one (docs/dev/02 §2.1). A
- * removed member is marked, not deleted: everything they wrote keeps its author, their private
- * records stay sealed, and they sign nobody in until an admin restores them. Who may remove or
- * restore whom is `canRemoveMember` / `canRestoreMember` and their SQL (access/), checked by the
- * write itself.
- */
+// A removed member is marked, not deleted: their work keeps its author, their private records stay sealed and they sign in no more until restored; who may is `canRemoveMember` / `canRestoreMember`, checked by the write (docs/dev/02 §2.1).
 
 /** A member as the Members page shows them. */
 export interface MemberAccount {
@@ -47,21 +41,14 @@ export interface MemberRestorePreview {
 	signIn: { password: boolean; sso: boolean };
 }
 
-/** Port: the household's accounts, as far as membership goes. */
 export interface MemberAccountRepository {
 	/** Every account of the household, current and former, by name. */
 	listAccounts(householdId: string): Promise<MemberAccount[]>;
-	/**
-	 * How many records the member marked private. A count across the privacy line on purpose:
-	 * the confirm step says what stays sealed, never what it is.
-	 */
+	/** How many records the member marked private: a count across the privacy line on purpose, as the confirm step says what stays sealed, never what it is. */
 	countPrivateRecords(memberId: string): Promise<number>;
 	/** The member, when the remover may remove them (`memberRemovableBy`). */
 	findRemovableBy(remover: Remover, memberId: string): Promise<{ id: string; name: string } | null>;
-	/**
-	 * Mark the member removed and end their sessions, API tokens and open invitations, with the
-	 * activity entry, in one transaction; whether the remover still could.
-	 */
+	/** Marks the member removed and ends their sessions, API tokens and open invitations, with the activity entry, in one transaction; whether the remover still could. */
 	removeRemovableBy(
 		remover: Remover,
 		memberId: string,
@@ -102,20 +89,14 @@ export class CannotRemoveYourselfError extends TranslatableError {
 	}
 }
 
-/**
- * The member is no longer one the remover may remove: already removed, or never in their
- * household. Answered alike, so a foreign id reveals nothing, and a second tap reads as done.
- */
+/** Already removed or never in the remover's household, answered alike so a foreign id reveals nothing and a second tap reads as done. */
 export class MemberGoneError extends TranslatableError {
 	constructor() {
 		super(phrase('errors.member.gone'), 'MemberGoneError');
 	}
 }
 
-/**
- * The member is no former member the restorer may restore: back already, never removed, or
- * never in their household. Answered alike, so a second tap on *Restore* reads as done.
- */
+/** Back already, never removed or never in the restorer's household, answered alike so a second tap on *Restore* reads as done. */
 export class MemberNotFormerError extends TranslatableError {
 	constructor() {
 		super(phrase('errors.member.notFormer'), 'MemberNotFormerError');
@@ -211,10 +192,7 @@ export async function memberRestorePreview(
 	};
 }
 
-/**
- * Restore a former member to the household, and tell the household. They sign in again at once,
- * with the password or the identity the removal kept; no session or token comes back.
- */
+/** Restores a former member and tells the household; they sign in again at once with the kept password or identity, but no session or token comes back. */
 export async function restoreMember(
 	deps: MemberAccountDeps,
 	restorer: Remover,

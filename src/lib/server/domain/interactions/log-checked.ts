@@ -9,13 +9,7 @@ import {
 	type LogInteractionInput
 } from './interactions';
 
-/*
- * Logging a call or visit (docs/dev/02 §2.6), with the checks that used to live in the person
- * page's action: the person must be one the author can see, and so must everyone named as
- * taking part — an unknown id is refused rather than stored. One use-case, so a touchpoint
- * kept on a phone (`interaction.log`, docs/dev/02 §2.18.1) is judged exactly
- * like one logged online.
- */
+// The person and every named participant must be ones the author can see, an unknown id refused, so one kept on a phone (`interaction.log`, docs/dev/02 §2.18.1) is judged like one logged online (docs/dev/02 §2.6).
 
 export interface LogCheckedDeps extends InteractionDeps {
 	contacts: ContactLookup;

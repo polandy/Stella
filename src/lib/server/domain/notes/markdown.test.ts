@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { renderMarkdown, renderMarkdownWithMentions } from './markdown';
 
-/*
- * Server-side Markdown rendering for notes (docs/dev/02 §2.5). Configured so raw HTML is
- * escaped and unsafe link protocols are dropped — no separate sanitizer dependency needed.
- */
-
 describe('renderMarkdown', () => {
 	it('renders basic Markdown', () => {
 		expect(renderMarkdown('**bold**')).toContain('<strong>bold</strong>');
@@ -27,12 +22,7 @@ describe('renderMarkdown', () => {
 	});
 });
 
-/*
- * The chip half of the same renderer (docs/dev/02 §2.20.1): a stored token becomes a link
- * labelled with the person's *current* name, and an id the viewer may not see becomes a
- * neutral marker rather than a name. `nameOf` is the visibility scope, so the marker case is
- * the one that keeps a private person's existence out of a body someone else can read.
- */
+// `nameOf` is the visibility scope: an unseen id becomes a neutral marker, keeping a private person's existence out of a shared body (docs/dev/02 §2.20.1).
 describe('renderMarkdownWithMentions', () => {
 	const names: Record<string, string> = {
 		'c-anna': 'Anna Weber',
@@ -76,12 +66,7 @@ describe('renderMarkdownWithMentions', () => {
 	});
 });
 
-/*
- * The tag half (docs/dev/02 §2.20.2): a `#word` the parser reads as a tag becomes a chip linking to
- * the journal filtered by it — the same words `hashtagsIn` stores, so what shows as a chip is
- * what the entry is filed under. Only a caller that says where a tag leads gets chips; a note
- * keeps its `#` as text.
- */
+// Chips use the words `hashtagsIn` stores, and only a caller saying where a tag leads gets them; a note keeps its `#` as text (docs/dev/02 §2.20.2).
 describe('renderMarkdownWithMentions with tags', () => {
 	const nameOf = () => null;
 	const tagHref = (key: string) => `/contacts/c-anna/journal?tag=${encodeURIComponent(key)}`;

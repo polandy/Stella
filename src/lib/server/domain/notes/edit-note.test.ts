@@ -12,11 +12,7 @@ import { fixedClock } from '../testing';
 import { editNote, type EditNoteDeps } from './edit-note';
 import { EmptyNoteError } from './notes';
 
-/*
- * Editing a note (docs/dev/02 §2.5, docs/dev/03 §3.7): its author alone, title and body. Wired to the
- * real Drizzle adapter on an in-memory database, because what an edit rebuilds — mentions and
- * the search row — lives there.
- */
+// Wired to the real adapter, because the mentions and the search row an edit rebuilds live there.
 
 const H = 'household-1';
 const AUTHOR = 'user-nina';

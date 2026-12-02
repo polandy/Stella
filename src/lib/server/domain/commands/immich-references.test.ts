@@ -7,12 +7,6 @@ import { createImmichMediaSigner, type ImmichMediaSigner } from '../immich/signe
 import { fixedClock } from '../testing';
 import { writeReferringToImmich } from './immich-references';
 
-/*
- * An entry from the composer refers to its Immich picks instead of copying them (docs/dev/04
- * ADR-132): the tokens travel in the outbox command, are read before the entry is written, and
- * the references land on whatever entry the write produced.
- */
-
 const NOW = 1_700_000_000_000;
 const anna: Viewer = { id: 'u-anna', householdId: 'h1' };
 const ASSET = '11111111-1111-4111-8111-111111111111';

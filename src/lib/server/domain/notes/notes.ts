@@ -6,10 +6,7 @@ import type { RemovableRecord } from '../activity/removal';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 
-/*
- * Note use-cases (docs/dev/02 §2.5). Notes are child records of a contact; their visibility is
- * enforced through the central access scoping in the adapter. Orchestration is pure.
- */
+// Notes are child records of a contact, their visibility enforced by the adapter's central scoping (docs/dev/02 §2.5).
 
 /** An edit that would leave the note without text; removing it is the delete's job. */
 export class EmptyNoteError extends TranslatableError {
@@ -56,20 +53,14 @@ export interface NoteRepository {
 	listMentionedContactIds(noteId: string): Promise<string[]>;
 	/** The author's note, while they may edit it (`authoredEditableBy`); else null. */
 	findOwn(author: Viewer, id: string): Promise<EditableNote | null>;
-	/**
-	 * Rewrite the title, body and visibility of a note the author may edit — checked again here,
-	 * at the moment of the write. Whether it did.
-	 */
+	/** Rewrites the title, body and visibility of a note the author may edit, checked again at the write; whether it did. */
 	updateOwn(
 		author: Viewer,
 		p: { id: string; title: string | null; body: string; visibility: Visibility; updatedAt: number }
 	): Promise<boolean>;
 	/** The note, when the remover may remove it (`authoredRemovableBy`); else null. */
 	findRemovableBy(remover: Remover, id: string): Promise<RemovableRecord | null>;
-	/**
-	 * Delete the note when the remover may — checked again here, at the moment of removal —
-	 * with its mentions, and write `audit` in the same transaction if one went. Whether it did.
-	 */
+	/** Deletes the note when the remover may (checked again here) with its mentions, writing `audit` in the same transaction if one went; whether it did. */
 	deleteRemovableBy(
 		remover: Remover,
 		id: string,
@@ -123,7 +114,6 @@ export async function createNote(
 	return id;
 }
 
-/** List the notes on a contact that the viewer may see. */
 export async function listNotesForContact(
 	deps: Pick<NoteDeps, 'notes'>,
 	viewer: Viewer,
@@ -132,11 +122,7 @@ export async function listNotesForContact(
 	return deps.notes.listForContactVisibleTo(viewer, contactId);
 }
 
-/**
- * Point a note's @-mention links at exactly the people its body names (docs/dev/02 §2.20.1). Called
- * after the note is written, with the ids the shared resolver found; duplicates in the body
- * collapse to one link.
- */
+/** Points a note's mention links at exactly the people its body names (docs/dev/02 §2.20.1), called after the write; duplicates collapse to one link. */
 export async function setNoteMentions(
 	deps: { notes: Pick<NoteRepository, 'replaceMentions'> },
 	noteId: string,

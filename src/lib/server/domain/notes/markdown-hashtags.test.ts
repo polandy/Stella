@@ -2,12 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import MarkdownIt from 'markdown-it';
 import { hashtagPlugin, type TagRenderEnv } from './markdown-hashtags';
 
-/*
- * Tags as chips in a rendered entry (docs/dev/02 §2.20.2), on a bare markdown-it so only the rule is
- * under test. Which `#word` is a tag is `hashtagAt`'s call; this pins where a chip may appear
- * and that nothing a member typed reaches the HTML unescaped.
- */
-
 const md = new MarkdownIt({ linkify: true }).use(hashtagPlugin);
 const env: TagRenderEnv = { tagHref: (key) => `/journal?tag=${key}` };
 const render = (text: string, renderEnv: TagRenderEnv = env) => md.renderInline(text, renderEnv);

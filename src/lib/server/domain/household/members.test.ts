@@ -6,12 +6,6 @@ import {
 	type MemberRepository
 } from './members';
 
-/*
- * Who wrote what (docs/dev/02 §2.23): the story names the member behind each item, so a household
- * of several people can tell "Markus wrote this" from "you wrote this". The rule that matters
- * is the boundary — only the viewer's own household is ever read.
- */
-
 function repositoryOf(
 	members: Record<string, HouseholdMember[]>,
 	former: Record<string, HouseholdMember[]> = {}

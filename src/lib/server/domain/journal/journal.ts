@@ -147,6 +147,7 @@ export async function editJournalEntry(
 	});
 }
 
+/** The journal entries on a contact the viewer may see, newest day first. */
 export async function listJournalForContact(
 	deps: Pick<JournalDeps, 'journal'>,
 	viewer: Viewer,
