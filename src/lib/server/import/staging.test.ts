@@ -4,14 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { discardStagedDump, pruneStagedDumps, readStagedDump, stageDump } from './staging';
 
-/*
- * Dump staging between wizard steps (docs/dev/02 §2.16): a token finds the dump again, a forged
- * token finds nothing and names no path, and dumps left behind by an abandoned wizard are
- * pruned by age so the data directory cannot fill up silently.
- */
+// A forged token finds nothing and names no path; abandoned dumps are pruned by age (docs/dev/02 §2.16).
 
 const DAY = 24 * 60 * 60 * 1000;
-/** The moment the pruning runs: fixtures are dated against it, never against the wall clock. */
+/** Fixtures are dated against it, never the wall clock. */
 const NOW = Date.UTC(2026, 10, 6, 12);
 let dir: string;
 

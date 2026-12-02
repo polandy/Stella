@@ -2,11 +2,7 @@ import { phrase } from '../../i18n/phrase';
 import { SqlDumpError } from '../domain/import/monica/sql-dump';
 import { BodyTooLargeError, readCapped } from '../http/read-capped';
 
-/*
- * The uploaded export as text (docs/dev/02 §2.16), whether it arrived plain or gzipped. A gzip is
- * inflated as a stream and refused once it passes the cap, so a few megabytes on the wire
- * cannot expand into gigabytes in memory before the size is known.
- */
+// Plain or gzipped (docs/dev/02 §2.16); a gzip inflates as a stream refused past the cap, so a small bomb never reaches gigabytes in memory.
 
 const GZIP_MAGIC = [0x1f, 0x8b];
 

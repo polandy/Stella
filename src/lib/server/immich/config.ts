@@ -1,17 +1,12 @@
-/*
- * The Immich settings (docs/dev/04 §4.5, docs/dev/07): pure, so the both-or-neither rule
- * is tested without an environment. `config.ts` hands the raw variables over; this decides.
- * Without `IMMICH_URL` the feature appears nowhere.
- */
+// Pure, so the both-or-neither rule is tested without an environment (docs/dev/04 §4.5); without `IMMICH_URL` the feature appears nowhere.
 
 /** Where the demo's links point; nothing answers there, and nothing needs to. */
 export const DEMO_PUBLIC_URL = 'https://immich.example.com';
 
-/** How Stella reaches Immich, once configured. */
 export type ImmichConfig =
 	| {
 			mode: 'http';
-			/** How the server reaches Immich — ideally its internal container address. */
+			/** Ideally its internal container address. */
 			url: string;
 			/** What links for the browser point at. */
 			publicUrl: string;
@@ -43,7 +38,7 @@ function webAddress(variable: string, raw: string): string {
 	return raw.replace(/\/+$/, '');
 }
 
-/** The Immich settings, null when the feature is off. Throws on a half-made configuration. */
+/** Null when the feature is off; throws on a half-made configuration. */
 export function readImmichConfig(raw: RawImmichSettings): ImmichConfig | null {
 	const url = raw.IMMICH_URL.trim();
 	const apiKey = raw.IMMICH_API_KEY.trim();

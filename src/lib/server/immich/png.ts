@@ -1,11 +1,7 @@
-/*
- * A one-colour PNG, built by hand: the stand-in Immich (`fake-gateway.ts`) needs faces to show,
- * and a fixture file per demo person would be a binary blob in the repository for a tile that
- * is only ever a colour. Bun's deflate and CRC32 do the work; nothing here is a dependency.
- */
+// Built by hand so the fake Immich needs no binary fixture per demo person; Bun's deflate and CRC32 do the work.
 
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-/** Bit depth 8, colour type 2 (truecolour RGB), default compression, filter and interlace. */
+/** Bit depth 8, truecolour RGB, default compression, filter and interlace. */
 const RGB_8_BIT = [8, 2, 0, 0, 0];
 
 function uint32(value: number): number[] {

@@ -6,21 +6,15 @@ import {
 } from '../domain/nextcloud/address-book';
 import { readCapped } from '../http/read-capped';
 
-/*
- * The Nextcloud adapter (docs/dev/04 §4.5): one CardDAV address book over WebDAV, as a client —
- * `sync-collection` (RFC 6578) for what changed, `addressbook-multiget` (RFC 6352) for the
- * cards themselves, and `PUT` with `If-Match` for a write that never overwrites a newer card.
- * The only file that knows the protocol. The app password goes in a Basic header and nowhere
- * else, never into a log line or an error.
- */
+// CardDAV adapter for the `AddressBookGateway` port (docs/dev/04 §4.5): sync-collection, multiget, `PUT` with `If-Match`; the app password goes in a Basic header, never a log or error.
 
-/** How long a sync waits for Nextcloud; it runs beside a page load, never in front of one. */
+/** It runs beside a page load, never in front of one. */
 const TIMEOUT_MS = 15_000;
 
-/** Most bytes read from one answer: a family's book with photos is a few megabytes. */
+/** A family's book with photos is a few megabytes. */
 const MAX_BYTES = 32 * 1024 * 1024;
 
-/** Cards fetched per multiget, so a first sync of a large book is a handful of requests. */
+/** So a first sync of a large book is a handful of requests. */
 const MULTIGET_BATCH = 100;
 
 export interface HttpAddressBookOptions {
@@ -36,7 +30,7 @@ export interface HttpAddressBookOptions {
 const xmlEscape = (text: string) =>
 	text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Undo XML's escapes — the five named ones and numeric references — or take a CDATA as is. */
+/** The five named escapes and numeric references, or a CDATA as is. */
 function xmlText(raw: string): string {
 	const cdata = /^\s*<!\[CDATA\[([\s\S]*)\]\]>\s*$/.exec(raw);
 	if (cdata) return cdata[1]!;
@@ -48,7 +42,7 @@ function xmlText(raw: string): string {
 	});
 }
 
-/** The elements of one local name, whatever prefix the server gave its namespace. */
+/** Whatever prefix the server gave its namespace. */
 function elements(xml: string, name: string): string[] {
 	const pattern = new RegExp(
 		`<(?:[\\w-]+:)?${name}(?:\\s[^>]*)?(?:/>|>([\\s\\S]*?)</(?:[\\w-]+:)?${name}>)`,
@@ -67,7 +61,6 @@ interface Entry {
 	vcard: string | null;
 }
 
-/** A `207 Multi-Status` body as its responses. */
 function readMultistatus(xml: string): { entries: Entry[]; token: string | null } {
 	const entries = elements(xml, 'response').map((response): Entry => {
 		const statusLine =
@@ -110,11 +103,7 @@ export function createHttpAddressBookGateway({
 	const book = new URL(url);
 	const collectionPath = book.pathname;
 
-	/*
-	 * A card's href comes from the server's answer or a stored row, and `new URL` keeps an
-	 * absolute one as it is: resolved, it must still lie inside the book, or the Basic header
-	 * would travel to wherever it points.
-	 */
+	// Resolved, a href from the server or a row must lie inside the book, or the Basic header would travel wherever it points.
 	function inBook(href: string): string {
 		const target = new URL(href, book);
 		if (target.origin !== book.origin || !target.pathname.startsWith(collectionPath)) {

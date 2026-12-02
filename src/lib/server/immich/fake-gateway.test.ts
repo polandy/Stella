@@ -9,11 +9,6 @@ import {
 import { createFakeImmichGateway, fakeAssetId } from './fake-gateway';
 import { demoImmichLibrary } from './demo-library';
 
-/*
- * The in-memory Immich behind the use-case tests and the demo (docs/dev/02 §2.24.5): what
- * it lists for one person and for people together decides what the together-view can show.
- */
-
 const ids = (
 	outcome: Awaited<ReturnType<ReturnType<typeof createFakeImmichGateway>['latestAssets']>>
 ) => (outcome.ok ? outcome.value.assets.map((asset) => asset.id) : outcome.failure);

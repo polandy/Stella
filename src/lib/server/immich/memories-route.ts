@@ -7,12 +7,9 @@ import {
 } from '../domain/memories/immich';
 import { IMMICH_MEDIA_CACHE_CONTROL, type RouteRefusal } from './routes';
 
-/*
- * What `/immich/on-this-day` answers (docs/dev/02 §2.12.1), decided here so it can be tested without a
- * server; `src/routes/(app)/immich/on-this-day/+server.ts` only wires it.
- */
+// Decided here so it is tested without a server; `src/routes/(app)/immich/on-this-day/+server.ts` only wires it (docs/dev/02 §2.12.1).
 
-/** The request's `?day=`, and for *Show more* `&year=&from=` — both or neither. */
+/** `?day=`, and for *Show more* `&year=&from=`, both or neither. */
 export interface ImmichMemoriesQuery {
 	day: string | null;
 	year: string | null;
@@ -24,11 +21,7 @@ const NOT_FOUND: RouteRefusal = { status: 404, message: 'errors.notFound' };
 
 const COUNT = /^\d{1,6}$/;
 
-/**
- * `GET /immich/on-this-day?day=`: every earlier year's photos of the day from Immich, for any
- * member, signed for their household; with `&year=&from=`, the next photos of that year. A
- * failure in Immich is said in the body — the band and the page then show nothing more.
- */
+/** `GET /immich/on-this-day?day=`: earlier years' photos of the day, or with `&year=&from=` the next of that year; an Immich failure is said in the body. */
 export async function answerImmichMemories(
 	deps: ImmichMemoryDeps | null,
 	viewer: Viewer | null,

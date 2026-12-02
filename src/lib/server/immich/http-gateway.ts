@@ -20,31 +20,19 @@ import {
 } from '../domain/immich/gateway';
 import { readCapped } from '../http/read-capped';
 
-/*
- * The Immich adapter (docs/dev/04 §4.3): Immich's REST API over `fetch`, with the
- * household's key in the `x-api-key` header. The only file that knows Immich's paths; the
- * use-cases see the port.
- *
- * Nothing here throws. A refused key, a missing scope and a missing person are answers the
- * screens have sentences for; everything else — Immich down, slow, answering 5xx or with a body
- * that is not what it should be — is "unreachable", and logged here, at the one place that knows
- * what really happened. The key is never part of a log line.
- */
+// HTTP adapter for the `ImmichGateway` port (docs/dev/04 §4.3), key in `x-api-key`; nothing throws: refusals are answers, anything else is "unreachable", logged here, never with the key.
 
-/** How long Stella waits for Immich. Short: a person page never waits on it, but a picker does. */
+/** Short: a person page never waits on it, but a picker does. */
 const TIMEOUT_MS = 5_000;
 
-/** Most bytes read from a JSON answer — a 1000-person page is well under this. */
+/** A 1000-person page is well under this. */
 const MAX_JSON_BYTES = 2 * 1024 * 1024;
 
-/**
- * Most bytes read from an image. A face or a photo's thumbnail is a few kilobytes, a preview
- * (1440 px) a few hundred; anything near this is not what was asked for.
- */
+/** A thumbnail is a few kilobytes, a 1440 px preview a few hundred; anything near this is not what was asked for. */
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 export interface HttpImmichGatewayOptions {
-	/** How the server reaches Immich (`IMMICH_URL`), without a trailing slash. */
+	/** `IMMICH_URL`, without a trailing slash. */
 	baseUrl: string;
 	apiKey: string;
 	/** Overridable for tests; defaults to the platform's `fetch`. */
@@ -53,7 +41,7 @@ export interface HttpImmichGatewayOptions {
 	log?: (message: string) => void;
 }
 
-/** What every photo search asks for: images in the timeline, never the archive or the locked folder. */
+/** Images in the timeline, never the archive or the locked folder. */
 const TIMELINE_IMAGES = { type: { eq: 'IMAGE' }, visibility: { eq: 'timeline' } } as const;
 
 const failed = (failure: ImmichFailure): { ok: false; failure: ImmichFailure } => ({
@@ -67,10 +55,7 @@ export function createHttpImmichGateway({
 	fetch = globalThis.fetch,
 	log = (message) => console.warn(message)
 }: HttpImmichGatewayOptions): ImmichGateway {
-	/**
-	 * One request, with its non-answers mapped. `byId` marks a call about one person: Immich's
-	 * access check answers an id it no longer has with 400, which means "not found" there.
-	 */
+	/** `byId` marks a call about one person, where Immich answers an id it no longer has with 400, meaning "not found". */
 	async function ask<T>(
 		path: string,
 		read: (response: Response) => Promise<T | null>,
@@ -90,8 +75,7 @@ export function createHttpImmichGateway({
 							},
 							body: JSON.stringify(jsonBody)
 						}),
-				// A redirect is never Immich's answer to an API call: it is a gateway in front of it
-				// sending Stella to a login page. Seen as such, rather than followed to that page.
+				// A redirect is a gateway in front of Immich sending Stella to a login page, never followed.
 				redirect: 'manual',
 				signal: AbortSignal.timeout(TIMEOUT_MS)
 			});
@@ -121,7 +105,6 @@ export function createHttpImmichGateway({
 		}
 	}
 
-	/** A JSON answer read through one of the domain's parsers. */
 	const json =
 		<T>(parse: (payload: unknown) => T | null) =>
 		async (response: Response): Promise<T | null> => {
@@ -142,7 +125,7 @@ export function createHttpImmichGateway({
 		return { bytes: await readCapped(response, MAX_IMAGE_BYTES), contentType };
 	}
 
-	/** A call about one person; an id that is not Immich's never leaves Stella. */
+	/** An id that is not Immich's never leaves Stella. */
 	function aboutPerson<T>(
 		id: string,
 		suffix: string,
@@ -171,10 +154,7 @@ export function createHttpImmichGateway({
 		latestAssets: ({ personIds, match }, limit, cursor) => {
 			if (personIds.length === 0 || !personIds.every(isImmichId))
 				return Promise.resolve(failed('notFound'));
-			// The v3.2 search form (docs/dev/04 ADR-103). Images in the timeline only: archived photos
-			// and the locked folder are never asked for (docs/dev/02 §2.24.3); the parser checks each answer
-			// again.
-			// A person Immich no longer has makes the search answer 400, like a call about them.
+			// The v3.2 search form (docs/dev/04 ADR-103), timeline images only (docs/dev/02 §2.24.3); a person Immich no longer has answers 400.
 			return ask('/api/search/metadata', json(readAssetPage), true, {
 				filter: {
 					personIds: { [match]: [...personIds] },
@@ -186,8 +166,7 @@ export function createHttpImmichGateway({
 			});
 		},
 		takenAssets: ({ from, before }, order, limit, cursor) =>
-			// Anyone's photos, in the timeline only, like a person's (docs/dev/02 §2.24.9). Immich's
-			// `takenAt` is the file's instant; the order is the camera's clock, so a day reads in turn.
+			// Timeline only (docs/dev/02 §2.24.9); ordered by the camera's clock, since Immich's `takenAt` is the file's instant.
 			ask('/api/search/metadata', json(readAssetPage), false, {
 				filter: {
 					...TIMELINE_IMAGES,
