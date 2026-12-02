@@ -145,6 +145,8 @@ export const archive = {
 			: `The archive held gifts as Monica notes or gift touchpoints; they are now ${p.count} gifts on the Gifts cards.`,
 	'archive.error.unusableFileName': (p: { name: string }) =>
 		`This archive contains an unusable file name: “${p.name}”.`,
+	'archive.error.notAnImage': (p: { name: string }) =>
+		`This archive contains a file that is not a JPEG, PNG or WebP image: “${p.name}”.`,
 	'archive.error.noDocument': (p: { document: string }) =>
 		`This archive has no ${p.document} in it, so it is not a Stella archive.`,
 	'archive.restoredSummary': (p: { people: string; household: string }) =>

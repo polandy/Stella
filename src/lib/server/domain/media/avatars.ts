@@ -51,6 +51,11 @@ export function sniffImageMime(bytes: Uint8Array): ImageMime | null {
 	return null;
 }
 
+/** Whether a stored type is one of the three we serve; the allowlist `sniffImageMime` writes. */
+export function isImageMime(mime: string): mime is ImageMime {
+	return Object.hasOwn(EXT, mime);
+}
+
 export class InvalidAvatarError extends TranslatableError {
 	constructor(message: Phrase) {
 		super(message, 'InvalidAvatarError');
