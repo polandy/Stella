@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { placeAfter, scrollingAncestor, type Scrollable } from './keep-place';
 
-/*
- * Keeping the reader's place when a row leaves a list (docs/dev/02 §2.4.1, docs/dev/05 §5.4).
- *
- * An answered suggestion goes at once. Everything below it would then move up by the height it
- * gave back — 74px, measured — and the next row would land under the finger that was already
- * on its way to *Decline*. So the list gives the same height back to the scroll offset, and the
- * rows below stay where the reader left them.
- *
- * The one case this cannot save is a list already at the top: there is nothing to give back,
- * and the rows below move. That is the honest limit of the approach, and it is a case as well.
- */
+// A list already at the top has nothing to give back, so the rows below do move; that limit is a case too.
 
 const scroller = (over: Partial<Scrollable> = {}): Scrollable => ({
 	scrollHeight: 1000,
@@ -42,11 +32,7 @@ describe('placeAfter', () => {
 });
 
 describe('scrollingAncestor', () => {
-	/*
-	 * The app scrolls inside its own element, not the window (`(app)/+layout.svelte`), and which
-	 * element that is has moved once already. Finding it at runtime keeps this working when the
-	 * shell's markup changes; looking it up by class would not.
-	 */
+	// The app scrolls in its own element, which has moved once; found at runtime so markup changes do not break it.
 	it('finds the first ancestor that actually scrolls', () => {
 		const page = scroller({ scrollHeight: 2000, clientHeight: 800 });
 		const inner = scroller({ scrollHeight: 300, clientHeight: 300, parentElement: page });

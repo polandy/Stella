@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { leavingStyle, LEAVE_MS, type LeavingBox } from './leaving';
 
-/*
- * The shape a leaving row has at each point of its way out (docs/dev/05 §5.4).
- *
- * The transition itself belongs to the browser, but the shape it hands the row at each point
- * does not. How much the list gives back is deliberately *not* computed from that shape — it is
- * read off the list, whose own arithmetic lives in `placeAfter` next door — because a row's
- * height and the space it takes in a list are not the same number.
- */
+// What the list gives back is read off the list, not this shape: a row's height and its space in the list differ.
 
 const row: LeavingBox = {
 	height: 74,
@@ -40,10 +33,7 @@ describe('leavingStyle', () => {
 		}
 	});
 
-	/*
-	 * The soft part: the row is invisible well before the list finishes closing over it, so the
-	 * eye reads *gone* first and *shorter* second rather than watching a shrinking sliver.
-	 */
+	// Faded well before the height closes, so the eye reads *gone* first and *shorter* second.
 	it('has finished fading while the height is still closing', () => {
 		expect(leavingStyle(row, 0.45)).toContain('opacity: 1');
 		expect(leavingStyle(row, 0.2)).toContain('opacity: 0.444');

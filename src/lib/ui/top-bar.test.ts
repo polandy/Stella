@@ -7,12 +7,6 @@ import {
 	type TopBarState
 } from './top-bar';
 
-/*
- * The phone's top bar slides away while the reader scrolls down and comes back as soon as
- * they scroll up (docs/dev/05 §5.4). Pure, so the thresholds are stated here rather than felt out
- * on a device.
- */
-
 /** Feeds a run of scroll positions through, as the scroll events would. */
 function scrollThrough(
 	positions: number[],
@@ -53,8 +47,7 @@ describe('followScroll', () => {
 	});
 
 	it('counts the travel from where the direction last changed, not from the first event', () => {
-		// Up 20, down 5, up 20: neither upward stretch is enough alone, and the downward step
-		// between them starts the count over, so the two never add up to a return.
+		// The downward step restarts the count, so two short upward stretches never add up to a return.
 		const state = scrollThrough([600, 580, 585, 565]);
 		expect(state.hidden).toBe(true);
 	});
@@ -66,8 +59,7 @@ describe('followScroll', () => {
 	});
 
 	it('does not bounce at the bottom when hiding it gives the page room and pulls the scroll back', () => {
-		// Hiding the bar makes the scroller 60 px taller, so a page scrolled to its end (1000)
-		// is clamped back to the new end (940). That pull is not the reader scrolling up.
+		// Hiding the bar makes the scroller 60px taller, so the end clamps back; that pull is not scrolling up.
 		const hiddenAtEnd = scrollThrough([900, 950, 1000], 60, SHOWN_TOP_BAR, 1000);
 		expect(hiddenAtEnd.hidden).toBe(true);
 

@@ -1,9 +1,4 @@
-/**
- * Where an address that led nowhere was meant to go, so the error screen can offer the way
- * back to its list (docs/dev/design/screens/across-screens.md): a stale link to a merged or
- * deleted person, a circle that was dissolved, or `/settings/immich` on a Stella without
- * Immich. Any failure other than *not found* is `failed` — the server's own message says why.
- */
+/** Where a dead address was meant to go, for the error screen's way back; any failure other than *not found* is `failed`. */
 export type StrandedPlace = 'person' | 'circle' | 'immich' | 'settings' | 'elsewhere' | 'failed';
 
 export function strandedPlace(status: number, pathname: string): StrandedPlace {

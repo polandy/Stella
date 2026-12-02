@@ -40,11 +40,7 @@ const UNDER_SETTINGS: Record<string, PlainKey> = {
 	'same-address': 'settings.sameAddress.title'
 };
 
-/**
- * The top bar's breadcrumb trail for a route (docs/dev/05 §5.4). A desktop shows all of it; a
- * phone shows only the step before the last as its back link, so a sub-circle's phone back
- * link leads to its direct parent.
- */
+/** The top bar's trail (docs/dev/05 §5.4); a phone shows only the step before the last, so a sub-circle's back link leads to its parent. */
 export function breadcrumbs(
 	routeId: string,
 	data: CrumbData,

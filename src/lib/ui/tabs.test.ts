@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { tabAfterKey } from './tabs';
 
-/*
- * A tab list is one Tab stop; the arrow keys move along it (WAI-ARIA tabs pattern), wrapping
- * at either end so the reader never has to turn round.
- */
+// One Tab stop; arrows move along the list, wrapping at either end (WAI-ARIA tabs).
 
 const TABS = ['all', 'stella', 'immich'] as const;
 

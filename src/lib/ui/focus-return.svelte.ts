@@ -2,15 +2,7 @@ import { tick } from 'svelte';
 import { focusDestination } from './focus-destination';
 import { focusLeftForm, owesFocusBack } from './focus-return';
 
-/*
- * The browser adapter of `focus-return.ts` for a form that opens in place of a button: it
- * remembers whether the cursor was in the form, and once the form closes hands focus back to
- * the button the form came from (WCAG 2.4.3). Tracked from the form's own focus events,
- * because by the time it has closed the field is gone and there is nothing left to ask.
- *
- * `<form onfocusin={back.focusin} onfocusout={back.focusout}>`, then `back.follow(open)` in an
- * `$effect`, or `back.closed()` from an effect that already knows the form just closed.
- */
+// Hands focus back to the opening button once the form closes (WCAG 2.4.3), tracked from the form's focus events as the field is gone by then.
 export class FocusReturn {
 	#focusInForm = false;
 	#wasOpen = false;
