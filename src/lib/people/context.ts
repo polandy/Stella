@@ -1,12 +1,7 @@
 import { RELATIONSHIP_CATEGORIES, type RelationshipCategory } from '../relationships/categories';
 import { CURRENT_RELATIONSHIP_STATUS } from '../relationships/status';
 
-/*
- * What else says who a namesake is, when nobody typed a description or where they met
- * (docs/dev/02 §2.2.3): one of their relationships, or a circle they are in. The server reads the
- * candidates the viewer may see and ranks them here; the browser picks the line from what it
- * is sent (`tellApart`), since only it knows which other names are shared on the list.
- */
+// The server ranks the ties and circles the viewer may see; the browser picks the line, as only it knows which names are shared on the list.
 
 /** One link as the namesake's own end reads it: *Sibling of Sabine Keller*. */
 export interface ContextTie {
@@ -51,11 +46,7 @@ export interface MembershipCandidate {
 	endDate: string | null;
 }
 
-/**
- * How many links are kept per person. The browser skips a link whose other end is itself a
- * namesake (*Father of Thomas*), so one is not always enough; a few cover that without
- * sending everyone's whole network.
- */
+/** A few, since the browser skips a link whose other end is a namesake too. */
 const TIES_KEPT = 3;
 
 const categoryRank = (category: RelationshipCategory) => RELATIONSHIP_CATEGORIES.indexOf(category);
@@ -64,10 +55,7 @@ const categoryRank = (category: RelationshipCategory) => RELATIONSHIP_CATEGORIES
 const hasEnded = (endDate: string | null, today: string) =>
 	endDate !== null && endDate < today.slice(0, endDate.length);
 
-/**
- * The ties and the circle a person's second line may name, or null when there is neither.
- * Only current links count: a former one says where someone was, not who they are.
- */
+/** The ties and circle a second line may name, or null; only current links count. */
 export function rankContext(
 	ties: readonly TieCandidate[],
 	memberships: readonly MembershipCandidate[],

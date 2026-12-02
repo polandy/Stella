@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { livesAtOffer, type LivesAtInput } from './lives-at';
 
-/*
- * The new child's or partner's address (docs/dev/02 §2.4, *Lives at …*): created from the
- * relationship form of someone with one address, they are offered that address — the home
- * itself, so a move later changes it once for everyone.
- */
+// The home itself is offered, so a later move changes it once for everyone.
 
 const PARENT_OF = { type: { key: 'parent_child' }, side: 'forward' as const };
 const CHILD_OF = { type: { key: 'parent_child' }, side: 'reverse' as const };

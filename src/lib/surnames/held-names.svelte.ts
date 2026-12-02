@@ -9,19 +9,7 @@ import { held, hiddenIds, sending, settle, takenBack, type Batches } from './bat
 import { useGivenNames } from './given-names.svelte';
 import { passOnOffer, type PassOnMap } from './pass-on';
 
-/*
- * Giving last names with an undo window (docs/dev/02 §2.2.4.4, §2.2.4.5, §2.23):
- * the adapter between a page's forms and the removals store. The form is not posted when it is
- * submitted; its people leave the lists at once, a toast offers *Undo* for eight seconds, and the
- * batch goes out only when that window closes or the page is left — under the shell's activity
- * indicator until the page has reloaded. The profile's chip saves at once instead
- * (`chip-give.ts`); the pass-on offer it leads to is a batch like any other.
- *
- * When the people given a name had none before and have children or siblings who still have
- * none, the same toast offers it to them — *Brunner too? [Yes]* — and *Yes* is a batch of its
- * own, whose toast offers the next generation in turn. Which rows are hidden is `batches.ts`;
- * whom the toast offers the name to is `pass-on.ts`; this holds the browser half.
- */
+// Last names with an undo window (docs/dev/02 §2.2.4.4, §2.23): people leave the lists at once, the batch is sent when the window closes or the page is left; the toast may offer the name to nameless children and siblings (`pass-on.ts`).
 
 /** What a page learns when a batch is handed to the window. */
 export interface HeldBatch {
@@ -63,10 +51,7 @@ export function useHeldNames(passOn: () => PassOnMap = () => ({})): HeldNames {
 	const listOf = (names: string[]) =>
 		new Intl.ListFormat(i18n.intlLocale, { type: 'conjunction' }).format(names);
 
-	/**
-	 * Hold one batch. `fresh` are those of `ids` who had no last name before — only they pass a
-	 * name on, since changing a name that was there offers nothing to anyone (§3.3).
-	 */
+	/** Only `fresh` people, who had no last name before, pass a name on (§3.3). */
 	function hold(
 		actionUrl: string,
 		formData: FormData,

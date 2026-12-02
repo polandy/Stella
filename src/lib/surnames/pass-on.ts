@@ -1,12 +1,6 @@
 import { foldSurname } from '#lib/suggestions/rules/surnames.js';
 
-/*
- * Passing a last name on (docs/dev/02 §2.2.4.5), on the screen's side: the page is
- * handed, for each person, their children and siblings who have no last name, and this decides
- * whom the toast offers the name to after a save. One generation at a time — the offer's own
- * *Yes* is a save, whose toast offers the next — and only ever a blank: whoever had a name
- * before the save is never in `freshIds`.
- */
+// Whom the toast offers a name to (docs/dev/02 §2.2.4.5): one generation at a time, only ever a blank.
 
 /** A relative with no last name yet, and the names the household declined for them, folded. */
 export interface NamelessKin {

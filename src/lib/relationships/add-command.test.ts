@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { addRelationshipCommand } from './add-command';
 
-/*
- * The relationships card's add form as a command (docs/dev/02 §2.4): one person picked saves as
- * `relationship.add`, several as one `relationship.addMany` batch, the since day per pair.
- */
-
 const AT = 1_800_000_000_000;
 
 function fields(entries: [string, string][]): FormData {

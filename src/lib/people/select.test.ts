@@ -47,11 +47,7 @@ describe('filterPeople', () => {
 	});
 });
 
-/*
- * The picker's `required` sits on the text box, which is empty once someone is chosen as a
- * chip — so asking the browser to keep enforcing it would block a form that is in fact filled
- * in. Multi-select forms could not be submitted at all before this.
- */
+// Kept on the emptied text box, `required` would block a filled multi-select form.
 describe('stillNeedsAPick', () => {
 	it('stops demanding a name once someone is chosen', () => {
 		expect(stillNeedsAPick(true, 1)).toBe(false);

@@ -9,11 +9,6 @@ import {
 } from './jump-bar';
 import { cardShape } from './empty-cards';
 
-/*
- * The person page's jump bar (docs/dev/05 §5.5): one link per card worth jumping to, with the
- * card's own count, and the card being read marked as current.
- */
-
 describe('jumpEntries', () => {
 	it('links People, Photos, Story, Notes and Gifts in the page’s order', () => {
 		const entries = jumpEntries({ relationships: 10, photos: 23, notes: 2 });
@@ -50,10 +45,7 @@ describe('jumpEntries', () => {
 });
 
 describe('currentSection', () => {
-	/**
-	 * Tops measured from the top of the visible page, as the layout hands them over; a card a
-	 * case leaves out stands far below, as the Gifts card does under a long story.
-	 */
+	/** Tops from the page top; an omitted card stands far below. */
 	const cards = (tops: Record<string, number>) =>
 		JUMP_SECTIONS.map((section) => ({ section, top: tops[section] ?? 5000 }));
 	const view = { line: 60, height: 800, atBottom: false };

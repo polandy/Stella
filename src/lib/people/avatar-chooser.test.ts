@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { avatarChoices } from './avatar-chooser';
 
-/*
- * What tapping a person's picture offers (docs/dev/02 §2.14, §2.24.6): a file straight away when there
- * is nothing else to choose from, else a chooser with a file, their group photos and Immich.
- */
-
 describe('avatarChoices', () => {
 	it('goes straight to a file without Immich and without group photos, as it always did', () => {
 		expect(avatarChoices({ groupPhotos: 0, immich: null })).toEqual({

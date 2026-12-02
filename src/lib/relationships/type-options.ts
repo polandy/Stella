@@ -1,13 +1,6 @@
 import type { Endpoints } from './endpoints';
 
-/*
- * Picking a relationship *direction*, not just a type (docs/dev/02 §2.4). A row is stored one
- * way round — from = the forward-label side — but somebody adding a link says it from the
- * person they are looking at: "Anna is a child of Bert" just as often as "Bert is a parent
- * of Anna". So an asymmetric type is offered from both sides and the chosen side decides
- * which endpoint is stored as `from`; a symmetric type reads the same either way and is
- * offered once.
- */
+// An asymmetric type is offered from both sides and the side decides `from`; a symmetric type is offered once.
 
 /** The two labels a type carries, in the order the picker offers them. */
 const RELATIONSHIP_SIDES = ['forward', 'reverse'] as const;
@@ -55,10 +48,7 @@ export function decodeRelationshipChoice(
 	return { typeId, side };
 }
 
-/**
- * The picker's entries, in the order the types arrive: an asymmetric type twice (forward
- * then reverse), a symmetric one once.
- */
+/** Asymmetric types twice (forward, reverse), symmetric once. */
 export function relationshipTypeOptions<T extends SelectableType>(
 	types: readonly T[]
 ): RelationshipTypeOption<T>[] {
@@ -76,10 +66,7 @@ export function relationshipTypeOptions<T extends SelectableType>(
 	});
 }
 
-/**
- * The entry a link asked the picker to stand on (`?as=`, docs/dev/02 §2.7), when the picker offers
- * it; otherwise none, and the picker stands on its first entry as usual.
- */
+/** The entry `?as=` asked for (docs/dev/02 §2.7), when offered. */
 export function offeredChoice<T extends SelectableType>(
 	options: readonly RelationshipTypeOption<T>[],
 	asked: string | null
@@ -87,13 +74,7 @@ export function offeredChoice<T extends SelectableType>(
 	return asked !== null && options.some((option) => option.value === asked) ? asked : '';
 }
 
-/**
- * Whether a picker entry is the one a stored link already reads as — what the edit form
- * preselects. A symmetric type is offered **once**, from its forward side, while a link
- * carrying it reads as `reverse` on the endpoint it is stored second: matching the side
- * literally would preselect nothing there, and a select with no match falls back to its
- * first entry, so saving the specifics alone would quietly retype the link.
- */
+/** What the edit form preselects; a symmetric link read as `reverse` still matches, or a save would retype it. */
 export function isChoiceOfLink<T extends SelectableType>(
 	option: RelationshipTypeOption<T>,
 	link: { typeId: string; side: RelationshipSide }
@@ -102,11 +83,7 @@ export function isChoiceOfLink<T extends SelectableType>(
 	return option.type.symmetric || option.side === link.side;
 }
 
-/**
- * The endpoints to store for a link entered from `selfId`'s profile. The reverse side means
- * the sentence was read the other way round ("self is a child of other"), so the other
- * person becomes the from-endpoint and the stored row still reads forward.
- */
+/** Endpoints for a link entered from `selfId`; reverse makes the other person `from`. */
 export function endpointsForSide(
 	selfId: string,
 	targetId: string,

@@ -1,9 +1,4 @@
-/*
- * The identity card at the top of a person's page (docs/dev/05 §5.5): who they are, as a few
- * labelled facts each edited where it is read, the rows that have no fact, and one quiet button
- * for what the record does not hold yet. Pure, so what the card shows is decided here rather
- * than in its markup.
- */
+// The identity card (docs/dev/05 §5.5): facts edited where read, and one quiet button for what is missing.
 
 import { compareMonthDay, dayParts } from '#lib/dates/calendar.js';
 import { estimatedAge } from '#lib/dates/partial-date.js';
@@ -15,12 +10,7 @@ export type IdentityFact = 'birthday' | 'dates' | 'address' | 'job' | 'lastConta
 /** A row below the facts: what has no fact of its own (*How we met* is the card's, not a rule's). */
 export type ProfileRow = 'contact' | 'tags';
 
-/**
- * What the record can hold nothing of. While empty, each waits behind the quiet button and,
- * once pressed, stands on the card as a dashed slot (a fact) or an empty row. The other dates
- * and the last contact are not among them: a date is added in the birthday's editor, and a
- * contact is logged on the *Activity* card.
- */
+/** What the record can hold nothing of: behind the quiet button until pressed, then a slot or empty row. */
 export type Fillable = 'birthday' | 'address' | 'job' | 'circles' | 'contact' | 'tags';
 
 /** What the quiet button names; an empty *Contact* row stands in for a phone and an email. */
@@ -36,10 +26,7 @@ const FACT_ORDER: readonly IdentityFact[] = [
 ];
 const ROW_ORDER: readonly ProfileRow[] = ['contact', 'tags'];
 const FILLABLE: readonly Fillable[] = ['birthday', 'address', 'job', 'circles', 'contact', 'tags'];
-/**
- * The order the quiet button names them in: where they live and when they were born first,
- * because that is what a household looks up; the circles last, as the rarest to add.
- */
+/** Where they live and their birthday first, circles last. */
 const MISSING_ORDER: readonly { missing: Missing; for: Fillable }[] = [
 	{ missing: 'address', for: 'address' },
 	{ missing: 'birthday', for: 'birthday' },
@@ -53,12 +40,7 @@ const MISSING_ORDER: readonly { missing: Missing; for: Fillable }[] = [
 const isFillable = (fact: IdentityFact | ProfileRow): fact is Fillable =>
 	(FILLABLE as readonly string[]).includes(fact);
 
-/**
- * What the identity card shows (docs/dev/05 §5.5): the facts the record holds, each edited where it
- * is read, and below them only the rows that have no fact — *Contact* and *Tags*. Anything empty
- * waits behind one quiet button: six invitations read as a form, one button naming them reads as
- * a person. Pressed, the empty facts appear in their places as slots and the empty rows below.
- */
+/** The facts held, rows without a fact, and one quiet button for anything empty, as six invitations read as a form. */
 export function identityLayout(
 	holds: Record<Exclude<IdentityFact, 'dates'> | ProfileRow | 'otherDates', boolean>,
 	{
@@ -68,15 +50,9 @@ export function identityLayout(
 	}: {
 		/** Whether the quiet button was pressed, so the empty facts and rows are on the card too. */
 		revealed?: boolean;
-		/**
-		 * What the card listed a moment ago. One just emptied stays where it was, as a slot — a
-		 * fact or row that vanished under the tap that cleared it would take its own Undo with it.
-		 */
+		/** One just emptied stays as a slot, or it would take its own Undo with it. */
 		kept?: readonly Fillable[];
-		/**
-		 * The dates' editor is open where the dates are read. Removing the last of them must not
-		 * take the editor away, so the birthday's place stays — for as long as it is open only.
-		 */
+		/** Keeps the birthday's place while the dates' editor is open. */
 		editingDates?: boolean;
 	} = {}
 ): {
@@ -131,20 +107,13 @@ export function ageOn(birthDate: string, today: string): number | null {
 	return age >= 0 ? age : null;
 }
 
-/**
- * The birthday the card states: a day (with an age when the year is known, or an estimated one
- * beside a day without a year), or an estimated birth year as an age. A deceased person's
- * estimate gives no age: *about 86* of somebody long gone reads as if they were alive.
- */
+/** A day (with an age when the year is known), or an estimated year as an age; a deceased person's estimate gives no age. */
 export type BirthdayFact =
 	| { kind: 'day'; date: string; age: number | null; estimatedAge: number | null }
 	| { kind: 'estimate'; year: string; age: number | null }
 	| null;
 
-/**
- * A birthday entered among the dates wins over the profile's: the load already drops the
- * profile's when one is (`derivedBirthday` is null then), and the dates are what a member keeps.
- */
+/** A birthday among the dates wins over the profile's. */
 export function birthdayFact(
 	record: {
 		derivedBirthday: string | null;
@@ -169,10 +138,7 @@ export function birthdayFact(
 	return null;
 }
 
-/**
- * Every date but the birthday, each its own fact beside it ("Wedding · 13 June · 17 years").
- * Only the first birthday is the birthday fact's (see `birthdayFact`); a second one stands here.
- */
+/** Every other date as its own fact; a second birthday stands here. */
 export function otherDateFacts<
 	Date extends { id: string; kind: string; label: string | null; date: string }
 >(
@@ -217,13 +183,7 @@ export function addressLines(
 		}));
 }
 
-/**
- * Which confirm step a look at this person's page opens on its own: the merge step when a
- * *same person?* link sent an admin here, or a merge they asked for came back refused,
- * otherwise none. Used both at mount and whenever the
- * page keeps its identity card across a client-side navigation to somebody else's page — so an
- * open step does not follow a reader from the person who opened it to the next (docs/dev/05 §5.5).
- */
+/** The confirm step a page opens on its own (merge from *same person?* or a refused merge); re-read on client navigation so an open step never follows the reader to another person. */
 export function initialPanel(
 	mergeTargetId: string | null,
 	isAdmin: boolean
@@ -244,11 +204,7 @@ export type RecordMenuEntry =
 	| 'merge'
 	| 'delete';
 
-/**
- * What the ⋯ menu offers: logging a touchpoint and the brief before a visit (§2.2.5), then the
- * actions about the record rather than the person (docs/dev/02 §2.2, §2.1.3). Merging and deleting end a record, so they are an admin's;
- * the connection question needs somebody else in the household to ask about.
- */
+/** Touchpoint and brief first, then record actions (docs/dev/02 §2.2, §2.1.3); merge and delete are an admin's, the connection question needs another member. */
 export function recordMenu(viewer: {
 	isAdmin: boolean;
 	archived: boolean;

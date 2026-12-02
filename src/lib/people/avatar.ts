@@ -1,10 +1,6 @@
 import { AVATAR_ACCENTS, type Accent } from '../design/tokens';
 
-/*
- * Avatar fallback helpers (docs/dev/05 §5.10): when a contact has no photo, show their initials on
- * a colour deterministically derived from their id, so the same person always gets the same
- * accent across the list, profile, and graph. Pure and framework-free.
- */
+// Initials on a colour derived from the id, so a person keeps one accent everywhere (docs/dev/05 §5.10).
 
 /** Up to two uppercase initials from a display name; '?' when there's nothing usable. */
 export function initials(name: string): string {

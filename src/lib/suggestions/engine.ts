@@ -5,19 +5,7 @@ import type { Confidence, Rule, RuleId, Suggestion, Trigger } from './types';
 import { claimKey } from './claims';
 import type { SuggestionView } from './view';
 
-/*
- * The suggestion engine (docs/dev/02 §2.4.1, docs/dev/04 ADR-055).
- *
- * `evaluate` selects the rules that answer the trigger, applies the universal suppressions to
- * all of their output **at once**, and orders what is left. The suppressions live here rather
- * than in the rules because a rule that filters is a rule that can forget to — and forgetting
- * means offering to store what Stella already works out, which permanently replaces a derived
- * label with an entered row.
- *
- * Pure: no repository, no clock, no `$env`. The view it reads has already been scoped to one
- * viewer by the repository, so the engine never filters for visibility — it only refuses to
- * name a person the view does not contain.
- */
+// Suppressions live here, not in the rules, as a rule that filters can forget to; pure, and the view is already scoped, so it only refuses to name a person the view lacks (docs/dev/04 ADR-055).
 
 /** Which rules answer which trigger. A new rule is a row here, not an edit to a shared switch. */
 const RULES: Record<Trigger['kind'], readonly Rule[]> = {
@@ -27,10 +15,7 @@ const RULES: Record<Trigger['kind'], readonly Rule[]> = {
 	'household-reviewed': [L1, L2, K1]
 };
 
-/**
- * Within one confidence, what follows from an entry comes before what is only worked out: a
- * missing parent is news, a grandmother Stella already names is housekeeping.
- */
+/** Within one confidence, what follows from an entry comes before what is only worked out. */
 const RULE_RANK: Record<RuleId, number> = { L1: 0, L2: 1, L3: 2, K1: 3 };
 
 /** Closeness of a claim to certainty, most certain first — the order suggestions are shown in. */
@@ -40,22 +25,13 @@ const CONFIDENCE_RANK: Record<Confidence, number> = {
 	possible: 2
 };
 
-/**
- * How a caller wants the run shaped. Only the dismissal suppression can be asked to stand
- * down, and only into a *marking*: the panel's "show dismissed" list needs the declined rows
- * to exist so a member can take a *no* back (docs/dev/02 §2.4.1).
- */
+/** Only dismissal can stand down, into a marking, so *show dismissed* can take a *no* back. */
 export interface EvaluateOptions {
 	/** List declined claims too, each carrying `dismissedAt`, instead of dropping them. */
 	includeDismissed?: boolean;
 }
 
-/**
- * Whether a suggestion must not be shown at all (docs/dev/02 §2.4.1, docs/dev/04 ADR-055).
- * Suppressions 1–5. These are hard drops in every run: there is no reading in which a
- * self-link, an invisible person, an already-stored claim — or one the write would refuse —
- * should be listed.
- */
+/** Suppressions 1–5: hard drops in every run. */
 function suppressed(suggestion: Suggestion, view: SuggestionView): boolean {
 	const { fromId, toId, relation } = suggestion;
 	return (
@@ -69,20 +45,13 @@ function suppressed(suggestion: Suggestion, view: SuggestionView): boolean {
 	);
 }
 
-/**
- * Suppression 6 — the household's answer. Dropped by default; marked with the moment it was
- * declined when the caller asked to see what was declined, so *show dismissed* has something
- * to offer an undo on.
- */
+/** Suppression 6: dropped by default, marked with its decline when the caller asked to see what was declined. */
 function answered(suggestion: Suggestion, view: SuggestionView): Suggestion {
 	const dismissed = view.answerTo(suggestion.relation, suggestion.fromId, suggestion.toId);
 	return dismissed === null ? suggestion : { ...suggestion, dismissed };
 }
 
-/**
- * Confidence first, then the rule, then the people named — so a household sees the same list
- * in the same order on every run, and a test can assert a list rather than a set.
- */
+/** Confidence, then rule, then names, so the list is the same on every run. */
 function order(x: Suggestion, y: Suggestion, view: SuggestionView): number {
 	return (
 		CONFIDENCE_RANK[x.confidence] - CONFIDENCE_RANK[y.confidence] ||
@@ -92,15 +61,7 @@ function order(x: Suggestion, y: Suggestion, view: SuggestionView): number {
 	);
 }
 
-/**
- * One row per claim, keeping the first — so the household is asked a question once however
- * many rules reached it. It answers the **claim**, not the rule that happened to surface it,
- * which is the same reason a dismissal is keyed by the claim (§6.4).
- *
- * Exported so it can be tested on the claims themselves rather than only through whichever
- * rules a trigger happens to select: a review points L1 and L2 at a whole neighbourhood, and
- * both can arrive at the same pair from different links.
- */
+/** One row per claim, keeping the first, so a question is asked once however many rules reached it. */
 export function oneRowPerClaim(suggestions: readonly Suggestion[]): Suggestion[] {
 	const claimed = new Set<string>();
 	return suggestions.filter((suggestion) => {
@@ -111,11 +72,7 @@ export function oneRowPerClaim(suggestions: readonly Suggestion[]): Suggestion[]
 	});
 }
 
-/**
- * What Stella offers in answer to `trigger`, ready for one confirmation each. Nothing here is
- * ever written: a suggestion is a question, and the use-case re-runs every guard when the
- * household answers it.
- */
+/** What Stella offers for `trigger`; nothing is written, the use-case re-runs every guard on the answer. */
 export function evaluate(
 	trigger: Trigger,
 	view: SuggestionView,
@@ -124,11 +81,7 @@ export function evaluate(
 	return evaluateAll([trigger], view, options);
 }
 
-/**
- * `evaluate` for several triggers at once — the links a batch stored together
- * (docs/dev/02 §2.4, *Several people in one go*). One list, not one per link: a claim two
- * links lead to is asked once, and the whole batch is in the engine's one order.
- */
+/** `evaluate` for a batch's links: one list, a claim two links reach asked once. */
 export function evaluateAll(
 	triggers: readonly Trigger[],
 	view: SuggestionView,

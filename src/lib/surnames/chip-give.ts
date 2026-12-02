@@ -3,15 +3,7 @@ import { whilePending } from '../sync/pending';
 import type { PendingSink } from '../sync/pending-work';
 import { ActionFailedError } from '../undo/submit-action';
 
-/*
- * The profile's last-name chip (docs/dev/02 §2.2.4.6). Unlike the bulk paths, which hold a batch
- * for the undo window, a tap here saves at once: the shell's activity indicator shows from the
- * tap until the server has answered and the page has reloaded, so the new name is on screen
- * when it goes. Then a toast says so and offers *Undo*, which takes the name back the same way —
- * unless it was changed meanwhile, which the server refuses (`takeBackLastName`).
- *
- * Plain logic over injected effects, so every step is tested in order without a browser.
- */
+// The chip saves at once under the activity indicator until the reload lands; *Undo* takes it back the same way unless changed meanwhile, which the server refuses.
 
 /** The status `?/takeBackLastName` answers when the name changed since it was given. */
 export const LAST_NAME_CHANGED_STATUS = 409;
@@ -42,10 +34,7 @@ export interface ChipGive {
 	before: { displayName: string; firstName: string | null };
 }
 
-/**
- * Give the chip's name. True once it is saved and on screen, with the toast up; false when the
- * save failed — the toast says so, and the chip belongs back where it was.
- */
+/** True once saved and on screen; false when it failed, and the chip goes back. */
 export async function giveFromChip(deps: ChipGiveDeps, give: ChipGive): Promise<boolean> {
 	const body = new FormData();
 	body.set('contactId', give.contactId);
@@ -71,10 +60,7 @@ export async function giveFromChip(deps: ChipGiveDeps, give: ChipGive): Promise<
 	return true;
 }
 
-/**
- * *Undo* on the chip's toast: the name exactly as it was before. True once that is saved and on
- * screen; false when it was refused or failed, each with its own message.
- */
+/** True once restored; false when refused or failed, each with its own message. */
 export async function takeBackChip(deps: ChipGiveDeps, give: ChipGive): Promise<boolean> {
 	const body = new FormData();
 	body.set('contactId', give.contactId);

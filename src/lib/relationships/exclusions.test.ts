@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { ANY_PARENT_KIND, exclusionFor, MAX_PARENTS, type ExclusionFacts } from './exclusions';
 
-/*
- * Which ties cannot be claimed beside the ties already on record (docs/dev/02 §2.4). The
- * facts are written out per test rather than built by a helper: a rule about what may not
- * be stored is only convincing when the starting point is readable at a glance.
- */
+// Facts are written out per test so the starting point reads at a glance.
 
 const spouse = { key: 'spouse', category: 'romantic' } as const;
 const partner = { key: 'partner', category: 'romantic' } as const;
@@ -76,11 +72,7 @@ describe('exclusionFor — one active romantic tie per person', () => {
 		).toEqual({ reason: 'romanticTaken', personId: 'anna', partnerId: 'carl' });
 	});
 
-	/*
-	 * The reason has to say *who* is spoken for. Naming only the partner — "already with
-	 * Carl", read on Anna's page, about a partnership that is Bert's — puts a stranger in
-	 * Anna's sentence and makes the refusal look like a mistake.
-	 */
+	// The reason must say who is spoken for; naming only the partner puts a stranger in Anna's sentence.
 	it('refuses it from the other end as well, and says it is the target who is taken', () => {
 		const bertIsMarried = facts({ romanticPairs: [{ a: 'bert', b: 'carl' }] });
 		expect(
@@ -166,11 +158,7 @@ describe('exclusionFor — one romantic band per pair', () => {
 		});
 	});
 
-	/*
-	 * Kinship stacks. A godparent is very often the grandfather or the uncle too, so two
-	 * family claims about the same two people are two facts, not a contradiction — which is
-	 * what a godparent link used to do when it greyed out every other kinship for that pair.
-	 */
+	// Two family claims about one pair are two facts, not a contradiction.
 	it('lets family stack — a second kinship about the same two is information', () => {
 		const mothers = facts({
 			subjectTies: [
@@ -343,11 +331,6 @@ describe('exclusionFor — which reason answers first', () => {
 	});
 });
 
-/*
- * A household's own family type — *Godparent of* — used to grey out every other family and
- * romantic entry for that pair. A godparent is very often the grandfather or the uncle as
- * well, so kinship stacks and none of it is refused.
- */
 describe('exclusionFor — a godparent blocks no kinship', () => {
 	const godchildOfTheOther: ExclusionFacts = {
 		subjectTies: [

@@ -1,32 +1,19 @@
 import type { RoleTerm } from './roles';
 
-/*
- * How a person's People card lists their ties (docs/dev/05 §5.5): grouped by the kind of tie the
- * household chose when it entered them — the type's category, nothing worked out — family
- * first, and folded to a handful once there are enough of them to push the photos a screen
- * further down.
- */
+// The People card's ties grouped by entered category, family first, folded once photos would be pushed away (docs/dev/05 §5.5).
 
 /** The card's groups, in the order it shows them. */
 const PEOPLE_GROUPS = ['family', 'social', 'professional', 'other'] as const;
 export type PeopleGroup = (typeof PEOPLE_GROUPS)[number];
 
-/**
- * Which group a tie of this category is listed under. A partner or spouse is family: the
- * categories keep romance apart for the map's colours, but a group holding one person would
- * spend a heading on them, and nobody looks for their partner anywhere but with the family.
- */
+/** A partner counts as family, so a one-person group does not spend a heading. */
 export function peopleGroupOf(category: string): PeopleGroup {
 	if (category === 'romantic' || category === 'family') return 'family';
 	if (category === 'social' || category === 'professional') return category;
 	return 'other';
 }
 
-/**
- * Within a group, the closer tie first: partner, then parents, children and siblings, then the
- * wider family. A role not ranked here — a household's own type among them — keeps the order it
- * came in, after the ranked ones.
- */
+/** Closer ties first; unranked roles keep their order after the ranked ones. */
 const ROLE_ORDER: readonly RoleTerm[] = [
 	'spouse',
 	'partner',
@@ -109,20 +96,12 @@ export interface FoldedPeople<T> {
 	hiddenGroups: HiddenGroup[];
 }
 
-/**
- * Whether a card of `entered` people and `workedOut` relatives folds. It folds only when that
- * hides two or more — a *Show more* button takes the room of the one person it would hide.
- */
+/** Folds only when that hides two or more. */
 function folds(entered: number, workedOut: number, expanded: boolean): boolean {
 	return !expanded && Math.max(0, entered - SHOWN_WHEN_FOLDED) + workedOut >= 2;
 }
 
-/**
- * The card as it shows its people (docs/dev/05 §5.5): everybody when `expanded`, else the first
- * `SHOWN_WHEN_FOLDED` entered people in group order. The worked-out relatives take no folded
- * place — the household's own entries come first, and an inference never pushes one of them
- * behind the fold — so a folding card hides them all, and says which groups it hid whole.
- */
+/** Worked-out relatives take no folded place, so an inference never pushes an entry behind the fold. */
 export function foldPeople<T>(
 	groups: readonly PeopleGroupRows<T>[],
 	workedOut: number,

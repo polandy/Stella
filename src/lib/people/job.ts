@@ -1,9 +1,4 @@
-/*
- * A person's job title and company (docs/dev/02 §2.2): two free-text fields, shown together as one
- * short form, and searched like a name (docs/dev/02 §2.9). Pure and client-safe — the profile, the
- * People list, ⌘K, the pickers and the search page all ask these functions, so the wording and
- * the "found by the job" rule cannot drift between them.
- */
+// Job title and company (docs/dev/02 §2.2, §2.9): one short form and one "found by the job" rule for every surface.
 
 /** The most characters either field holds; the domain refuses more, the inputs stop there. */
 export const JOB_FIELD_MAX_LENGTH = 200;
@@ -32,10 +27,7 @@ export function jobOf(person: JobFields): Job | null {
 	return jobTitle === null && company === null ? null : { jobTitle, company };
 }
 
-/**
- * "Teacher at Primarschule Muri", or the one part alone when the other is missing; null when
- * nothing is on record. `at` words the pair in the reader's language, so this stays language-free.
- */
+/** "Teacher at …", or one part alone, or null; `at` keeps this language-free. */
 export function jobShortForm(
 	person: JobFields,
 	at: (parts: { job: string; company: string }) => string
@@ -57,11 +49,7 @@ interface Searchable extends JobFields {
 	description?: string | null;
 }
 
-/**
- * Whether some word of the query is found in the job title or company and in none of the names
- * or the description — then a search row says *Job*, because a hit that nothing on the row
- * explains is a puzzle (the same rule as `foundByFormerName`).
- */
+/** Whether a query word is only in the job, so the row says *Job* (as `foundByFormerName`). */
 export function foundByJob(person: Searchable, query: string): boolean {
 	const job = jobOf(person);
 	if (job === null) return false;
@@ -86,10 +74,7 @@ export function foundByJob(person: Searchable, query: string): boolean {
 export const JOB_EDITOR_PLACES = ['header', 'profile'] as const;
 export type JobEditorPlace = (typeof JOB_EDITOR_PLACES)[number];
 
-/**
- * The error of the last job save for the editor at `place`, or null. Both editors post to the
- * same action, so the result names the one that posted, and only that one reopens with it.
- */
+/** The last job save's error for the editor that posted it, or null. */
 export function jobErrorFor(
 	place: JobEditorPlace,
 	/** The page's last form result, whichever action produced it. */

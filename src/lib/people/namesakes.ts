@@ -1,9 +1,4 @@
-/*
- * Telling namesakes apart (docs/dev/02 §2.2.3). A household ends up with several people called
- * just "Thomas" — met once, first name only — and a list of five identical names is no help
- * choosing one. Every person whose name another person on the list shares gets a second line
- * saying which one they are. Pure and client-safe: the pickers work it out as they render.
- */
+// Everyone whose name another on the list shares gets a second line saying which one (docs/dev/02 §2.2.3).
 
 import { hasMessage, type Translate } from '../i18n/translate';
 import { relationshipRowLabel } from '../relationships/labels';
@@ -59,20 +54,13 @@ function sharedNamesOn(people: readonly Distinguishable[]): (displayName: string
 	return (displayName) => (counts.get(sameNameKey(displayName)) ?? 0) > 1;
 }
 
-/**
- * The people on `people` who share their name with another on it: the only ones a second line
- * is ever drawn for, and so the only ones whose relationships and circles are worth sending.
- */
+/** Those sharing a name on `people`, the only ones whose ties are worth sending. */
 export function namesakesOn<P extends Distinguishable>(people: readonly P[]): P[] {
 	const isShared = sharedNamesOn(people);
 	return people.filter((p) => isShared(p.displayName));
 }
 
-/**
- * The line a person's relationships or circles give, or null when they give none: the first
- * link whose other end is not a namesake too (*Father of Thomas* tells no Thomas apart), else
- * the circle.
- */
+/** The first link whose other end is no namesake, else the circle, else null. */
 export function contextLineOf(
 	context: PersonContext | undefined,
 	isSharedName: (displayName: string) => boolean
@@ -84,12 +72,7 @@ export function contextLineOf(
 	return null;
 }
 
-/**
- * The second line for every person on `people` who shares their name with another one on it,
- * by id. Pass the whole list a picker offers, not just what the query left: the name is just
- * as ambiguous when the other Thomas is filtered out of sight. `contexts` holds what the
- * server found the viewer may see of their relationships and circles, by person.
- */
+/** Pass the whole list a picker offers, as a filtered-out namesake still makes the name ambiguous; `contexts` is only what the viewer may see. */
 export function tellApart(
 	people: readonly Distinguishable[],
 	contexts: ReadonlyMap<string, PersonContext> = new Map()
@@ -122,11 +105,7 @@ export function hasNothingTyped(person: Distinguishable): boolean {
 	return distinctionOf(person).kind === 'nothing';
 }
 
-/**
- * Whether someone is known by a first name alone (docs/dev/02 §2.2.3): no last name, neither in its
- * field nor in the name they are shown by, and nothing for the namesake line to say either. The
- * people the clean-up list gathers, by the same rule that would give them *Nothing yet*.
- */
+/** No last name anywhere and no namesake line: the clean-up list's rule (docs/dev/02 §2.2.3). */
 export function isKnownByAFirstNameOnly(person: Distinguishable): boolean {
 	if (filled(person.lastName)) return false;
 	if (person.displayName.trim().split(/\s+/).length > 1) return false;

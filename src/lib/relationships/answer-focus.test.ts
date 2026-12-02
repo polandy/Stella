@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { focusAfterAnswer, owesFocus, type ListedRow } from './answer-focus';
 
-/*
- * Where keyboard focus goes once an answered row has left its list (docs/dev/05 §5.5, issue #127).
- * The focused button leaves with the row, so without a decision the browser drops focus on the
- * page itself and the next Tab starts again at the top — row forty becomes forty Tabs away.
- */
+// Without a decision the browser drops focus on the page and the next Tab starts at the top (issue #127).
 
 const row = (key: string, leaving = false): ListedRow => ({ key, leaving });
 
@@ -22,10 +18,7 @@ describe('focusAfterAnswer', () => {
 		});
 	});
 
-	/*
-	 * On the review page every person is a block of their own, and the rows are read in page
-	 * order: when a person's last row goes, the next person's first row is what moved up.
-	 */
+	// When a person's last row goes, the next person's first row is what moved up.
 	it('carries on into the next block when the answered row was the last of its own', () => {
 		const rows = [row('ann-1'), row('ann-2', true), row('bob-1'), row('bob-2')];
 		expect(focusAfterAnswer(rows, 'ann-2', 'accept', 'nowhere')).toEqual({
@@ -72,10 +65,7 @@ describe('focusAfterAnswer', () => {
 		});
 	});
 
-	/*
-	 * The reader moved on during the row's way out — tabbed ahead, clicked into a field, pressed
-	 * Undo in the toast. Pulling focus back would take their place away a second time.
-	 */
+	// The reader moved on meanwhile (Tab, a field, Undo in the toast); pulling focus back would take their place away again.
 	it('leaves focus alone once the reader has put it somewhere else', () => {
 		const rows = [row('a', true), row('b')];
 		expect(focusAfterAnswer(rows, 'a', 'accept', 'elsewhere')).toBeNull();
@@ -87,12 +77,7 @@ describe('owesFocus', () => {
 		expect(owesFocus({ inAnswer: true, visible: true })).toBe(true);
 	});
 
-	/*
-	 * A click focuses the button too, in most browsers — but without a visible ring, and a
-	 * pointer reader never asked for a place in the tab order. Moving focus for them could
-	 * scroll the page (the heading may be far above), undoing the hold that keeps the list still
-	 * under their hand.
-	 */
+	// A click focuses without a ring; moving focus for a pointer reader could scroll the list from under their hand.
 	it('is not owed for an answer given with a pointer', () => {
 		expect(owesFocus({ inAnswer: true, visible: false })).toBe(false);
 	});

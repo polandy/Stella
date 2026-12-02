@@ -2,12 +2,6 @@ import type { LinkedPhrase } from '#lib/i18n/linked.js';
 import { foldSurname, type SurnameOption, type SurnameProposal } from './rules/surnames';
 import type { Confidence } from './types';
 
-/*
- * The *Last names* list (docs/dev/02 §2.2.4.2): the people without one, grouped by
- * the name Stella proposes, so a family is given its name in one step. Pure: what is proposed
- * was settled by the rules, this only arranges it.
- */
-
 /** One person in a group, ticked when the rule behind it is sure enough to be a default. */
 export interface GroupRow {
 	personId: string;
@@ -37,11 +31,7 @@ export interface SurnameList {
 	none: string[];
 }
 
-/**
- * The spelling the household uses most for each name, keyed by the folded name — so a group
- * reads *Müller* even when one proposal came from a record typed *Muller*. Ties go to the
- * spelling that sorts first, which keeps the result the same on every run.
- */
+/** The most used spelling per folded name; ties go to the one sorting first, so every run agrees. */
 export function householdSpellings(lastNames: Iterable<string | null>): Map<string, string> {
 	const counts = new Map<string, Map<string, number>>();
 	for (const raw of lastNames) {

@@ -1,8 +1,4 @@
-/*
- * When two address lines are one address (docs/dev/02 §2.2, *A shared home*): equal after folding
- * case, spaces and punctuation, and nothing looser — an accent or an abbreviation is a
- * different line, because a near-match merged by mistake moves someone without being asked.
- */
+// Equal after folding case, spaces and punctuation, nothing looser, as a near-match would move someone unasked.
 
 /** The words of an address, lower-cased, in order, one space between them. */
 export function foldAddress(line: string): string {

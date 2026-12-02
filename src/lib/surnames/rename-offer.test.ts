@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { renameOffer, type NamedKin } from './rename-offer';
 
-/*
- * Correcting a last name (docs/dev/02 §2.2.4.7): after a person's last name is changed, their
- * family who still carry the old one are offered the new one — never anyone with another name,
- * nor a name the household declined for them.
- */
+// Offered to family still carrying the old name, never another name or a declined one.
 
 const family: NamedKin[] = [
 	{ id: 'peter', name: 'Peter Bruner', lastName: 'Bruner', declined: [] },

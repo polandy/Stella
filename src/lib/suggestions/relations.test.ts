@@ -3,11 +3,7 @@ import { BUILT_IN_RELATIONSHIP_TYPES } from '#lib/server/domain/relationships/bu
 import { RELATION_FOR_TYPE_KEY, TYPE_KEY_FOR_RELATION } from '#lib/relationships/type-keys.js';
 import { RELATIONS } from './types';
 
-/*
- * Every relation a suggestion can name is stored as one built-in type, and back again
- * (docs/dev/02 §2.4.1): *Accept* posts the type, a declined claim
- * is logged by the relation, and the two must never drift apart.
- */
+// *Accept* posts the type and a decline logs the relation, so the two must never drift apart.
 
 describe('relations and the types they are stored as', () => {
 	it('stores every relation as a built-in type', () => {

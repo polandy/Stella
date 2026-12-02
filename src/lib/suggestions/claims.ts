@@ -1,25 +1,6 @@
 import type { Relation } from './types';
 
-/*
- * What a suggestion is *about*, and the log of the ones the household has declined
- * (docs/dev/04 ADR-117).
- *
- * A claim is a relation over an unordered pair. Every question Stella asks about a suggestion
- * without caring which rule raised it — has this been answered, has it already been offered in
- * this run — is a question about the claim, so the key is built in exactly one place.
- *
- * A suggestion is recomputed from the graph every time it is asked for, so a *no* that is not
- * written down is a *no* that gets asked again tomorrow. With the on-demand review — a control
- * a member can press as often as they like — that stops being a nuisance and starts making the
- * panel unusable, which is why the log is a prerequisite of §6.5 rather than a nicety.
- *
- * It is keyed by the **claim**, never by the rule: declining "Wing Kam is Steve's parent" is an
- * answer about those two people and that relation, and it must stay answered however another
- * rule reaches the same pair later.
- *
- * A dismissal constrains only what Stella *offers*. It never touches what the kinship engine
- * derives or what a profile displays.
- */
+// Claims and the dismissal log (docs/dev/04 ADR-117): keyed by the claim, never the rule, so a *no* stays answered; a dismissal constrains only what is offered, never what is derived.
 
 /** Separates the relation from the pair, so one claim has exactly one key. */
 const CLAIM_SEPARATOR = '|';

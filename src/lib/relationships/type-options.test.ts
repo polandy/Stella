@@ -8,11 +8,6 @@ import {
 	relationshipTypeOptions
 } from './type-options';
 
-/*
- * Both directions of an asymmetric type are pickable (docs/dev/02 §2.4): saying "Anna is a
- * child of Bert" must not mean opening Bert's profile to say he is her parent.
- */
-
 const parentChild = { id: 'parent_child', symmetric: false };
 const sibling = { id: 'sibling', symmetric: true };
 const custom = { id: '01JA', symmetric: false };
@@ -64,11 +59,7 @@ describe('decodeRelationshipChoice', () => {
 	});
 });
 
-/*
- * What the edit form preselects (docs/dev/02 §2.4). A select with no matching option falls back
- * to its first entry, so a link that points at no entry would be retyped by a save that only
- * meant to correct the specifics — the symmetric case below is exactly that trap.
- */
+// A select with no match falls back to its first entry, so a save could retype the link.
 describe('isChoiceOfLink', () => {
 	const optionsOf = (type: { id: string; symmetric: boolean }) => relationshipTypeOptions([type]);
 

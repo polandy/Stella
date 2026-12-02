@@ -2,18 +2,7 @@ import type { KinshipGraph } from '#lib/kinship/kinship.js';
 import { indexDismissals, pairKey, type AnswerTo, type Dismissal } from './claims';
 import type { PrimaryLink } from './types';
 
-/*
- * The read model a suggestion evaluation works over (docs/dev/04 ADR-055).
- *
- * The graph arrives as edge lists — the shape a repository can read cheaply — but rules ask
- * about people: who are this child's parents, are these two already linked. Walking the lists
- * per rule would answer the same question a different way in each one, and the suppressions
- * that keep Stella from offering what is already known would each need their own scan. So the
- * lists are indexed once, here, and every rule asks the view.
- *
- * Pure, and built from a graph the read model has already scoped to one viewer: a rule cannot
- * reach a person the view was not given, so a suggestion can never name someone hidden.
- */
+// Indexed once so every rule asks the same question the same way; scoped to one viewer, so a suggestion can never name someone hidden (docs/dev/04 ADR-055).
 
 /** The graph as the rules read it: the edges as given, plus the questions they ask of them. */
 export interface SuggestionView extends KinshipGraph {
@@ -21,33 +10,17 @@ export interface SuggestionView extends KinshipGraph {
 	parentsOf(personId: string): ReadonlySet<string>;
 	/** The people this person is recorded as a parent of. */
 	childrenOf(personId: string): ReadonlySet<string>;
-	/**
-	 * This person's siblings — entered as such, or implied by a shared parent, which makes
-	 * siblings just as surely.
-	 */
+	/** Siblings entered as such or implied by a shared parent. */
 	siblingsOf(personId: string): ReadonlySet<string>;
-	/**
-	 * Whether the household has already linked these two in any way. A pair that carries a
-	 * stored relationship keeps the name the household gave it and is never suggested again.
-	 */
+	/** Whether linked in any way; a stored pair is never suggested again. */
 	isLinked(x: string, y: string): boolean;
 	/** This person's display name, falling back to the id so a sentence is never empty. */
 	nameOf(personId: string): string;
 	/** Whether this person is in the view at all — and so may be named in a suggestion. */
 	has(personId: string): boolean;
-	/**
-	 * The primary links a review of this person has to read: the ones they stand in, plus the
-	 * ones their siblings stand in. A link-scoped evaluation is handed its one link; a review
-	 * (docs/dev/02 §2.4.1) is handed the sibling group, because
-	 * that is the group the link rules move a parent across — read from the other side, "my
-	 * sister's father is my father" is a claim about *me* that no link of mine mentions.
-	 */
+	/** The subject's links plus their siblings', since "my sister's father is my father" is a claim no link of mine mentions. */
 	primaryLinksAround(personId: string): PrimaryLink[];
-	/**
-	 * Every primary link in the view, for a household-wide pass (§6.6), in the same fixed order
-	 * as `primaryLinksAround`. The view is already scoped to one viewer, so "every" means every
-	 * link this viewer may see and never more.
-	 */
+	/** Every primary link this viewer may see, in `primaryLinksAround`'s order. */
 	allPrimaryLinks(): PrimaryLink[];
 	/** The household's answer to this claim, or null while it stands unanswered (§6.4). */
 	answerTo: AnswerTo;
@@ -63,11 +36,7 @@ function link(map: Map<string, Set<string>>, key: string, value: string): void {
 	else map.set(key, new Set([value]));
 }
 
-/**
- * The primary links standing between anyone in `people` and anyone at all, in a fixed order —
- * parents before siblings before partners — so a review lists the same claims in the same
- * order on every run. `people` of `null` means *everyone*, which is the household-wide pass.
- */
+/** Links touching `people` (null means everyone), parents before siblings before partners, so every run agrees. */
 function primaryLinksTouching(
 	graph: KinshipGraph,
 	people: ReadonlySet<string> | null

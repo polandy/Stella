@@ -4,16 +4,7 @@ import { deriveKinship } from '#lib/kinship/kinship.js';
 import { isDerivable, isRefusedByRules } from './suppressions';
 import { buildView } from './view';
 
-/*
- * The universal suppressions (docs/dev/02 §2.4.1, docs/dev/04 ADR-055), tested apart
- * from the rules on purpose: a rule that fires correctly and is then wrongly dropped is
- * invisible in a rule test (-implementation.md §8, §10).
- *
- * `isDerivable` is the load-bearing one. If it over-fires, Stella stops offering links it
- * should offer; if it under-fires, Stella offers to *store* what the kinship engine already
- * works out, and every accepted one permanently replaces a derived label with an entered row.
- * There is no undo for that beyond deleting the link.
- */
+// Tested apart from the rules: over-firing `isDerivable` hides offers, under-firing stores what is derived, with no undo but deleting the link.
 
 const p = (id: string, displayName = id) => ({ id, displayName, gender: null });
 
@@ -68,11 +59,7 @@ describe('isDerivable', () => {
 		expect(isDerivable(view, 'sibling', 'lio', 'hans')).toBe(true);
 	});
 
-	/*
-	 * The case that decides the whole design: derivation calls a partner the *step-parent* of
-	 * their partner's child — precisely the pair a rule wants to offer as **parent**. Comparing
-	 * pairs would silence that offer forever; comparing relations keeps it.
-	 */
+	// Comparing pairs would silence a parent offer on a step-parent pair forever; comparing relations keeps it.
 	it('is false for a parent offer on a pair derivation only calls step-parent', () => {
 		const g = graph({
 			parentEdges: [{ parentId: 'bettina', childId: 'hans' }],
@@ -108,23 +95,14 @@ describe('isDerivable', () => {
 		expect(isDerivable(view, 'sibling', 'kurt', 'lisa')).toBe(false);
 	});
 
-	/*
-	 * Derivation has no term meaning "parent" — a parent is always entered, never worked out.
-	 * Stated as a test so that adding one later cannot quietly start silencing parent offers.
-	 */
+	// Holds that no derived term means parent, so adding one cannot silence parent offers.
 	it('is false for a parent offer on a pair that is already an entered parent link', () => {
 		const view = buildView(graph({ parentEdges: [{ parentId: 'bettina', childId: 'hans' }] }));
 		expect(isDerivable(view, 'parent', 'bettina', 'hans')).toBe(false);
 	});
 });
 
-/*
- * Suppression 5 — what the write would refuse. A claim Stella offers and then rejects on
- * Accept is worse than one it never made: the household is told a link follows, presses the
- * one button there is, and is answered with an error about a rule nobody broke. The parent
- * cap (docs/dev/02 §2.4) is the one such rule an implication can run into, because both rules
- * offer parent links and a child already has whatever parents it has.
- */
+// Suppression 5: a claim the write would refuse (the parent cap) is worse than one never made.
 describe('isRefusedByRules', () => {
 	const twoParents = () =>
 		buildView(

@@ -6,14 +6,7 @@ import { L1, L2, L3, likelyCoParent, type CoParentGraph } from './links';
 import type { Trigger } from '../types';
 import { buildView } from '../view';
 
-/*
- * The link rules on their own (docs/dev/02 §2.4.1, L1 and L2).
- *
- * A rule says what *follows* from a trigger and nothing else: it does not decide whether the
- * claim is already known, already derived, or fit to show. That is the engine's job, and the
- * suppressions have their own suite — so a case here that looks like it should be filtered is
- * expected to come back unfiltered.
- */
+// A rule does no filtering, so cases that look filterable come back unfiltered here.
 
 const p = (id: string, displayName = id) => ({ id, displayName, gender: null });
 
@@ -124,11 +117,6 @@ describe('L2 — new siblings share the parents each side already has', () => {
 	});
 });
 
-/*
- * The review trigger (docs/dev/02 §2.4.1). The rules are the same
- * ones; what changes is how many links they are pointed at — one, or every link the subject
- * stands in. This is the whole reason a suggestion outlives the instant it was written.
- */
 describe('a person-scoped review runs the same rules over the links already there', () => {
 	const family = () =>
 		view({
@@ -149,10 +137,7 @@ describe('a person-scoped review runs the same rules over the links already ther
 		]);
 	});
 
-	/*
-	 * The case a scope of "the subject's own links" would miss entirely, and the reason the
-	 * sibling group is the unit: nothing Nina stands in mentions Bettina at all.
-	 */
+	// Why the sibling group is the unit: nothing Nina stands in mentions Bettina.
 	it('reaches a parent the subject has no link of their own to', () => {
 		// Bettina/Lisa comes along because Lisa is a sibling of Nina's sibling; it is already
 		// stored, so the engine's suppressions drop it before anyone sees it.
@@ -172,11 +157,6 @@ describe('a person-scoped review runs the same rules over the links already ther
 	});
 });
 
-/*
- * The household pass (docs/dev/02 §2.4.1). Same rules again —
- * what changes is the scope: every primary link in the graph rather than the ones around one
- * person. It is the only scope that reaches a family nobody has thought to open.
- */
 describe('a household-wide pass runs the same rules over every link there is', () => {
 	/** Two families that share nobody: the Meiers, and the Freis two profiles away. */
 	const twoFamilies = () =>
@@ -199,10 +179,6 @@ describe('a household-wide pass runs the same rules over every link there is', (
 			]
 		});
 
-	/*
-	 * Neither family mentions anyone in the other, so no person-scoped review reaches both: a
-	 * member would have to open a profile in each, which is exactly what nobody does.
-	 */
 	it('reaches claims in families that share no one', () => {
 		expect(shape(L1(household(), twoFamilies()))).toEqual([
 			['L1', 'parent', 'bettina', 'lisa'],
@@ -220,12 +196,7 @@ describe('a household-wide pass runs the same rules over every link there is', (
 	});
 });
 
-/*
- * L3 — the likely second parent (docs/dev/02 §2.4.1). Not a
- * logical consequence, so it is a pure question of its own before it is a rule: the form asks
- * it while a parent is picked but not stored yet (docs/dev/02 §2.4), and the engine
- * asks it once the link is stored.
- */
+// L3 is a pure question first: the form asks it before the save, the engine after.
 describe('likelyCoParent — the chosen parent’s one current partner', () => {
 	const graph = (over: Partial<CoParentGraph> = {}): CoParentGraph => ({
 		people: [

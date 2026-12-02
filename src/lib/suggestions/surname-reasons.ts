@@ -1,10 +1,6 @@
 import type { LinkedPhrase, PersonRef } from '#lib/i18n/linked.js';
 
-/*
- * Why a last name is proposed (docs/dev/02 §2.2.4.1), as sentences that are said only
- * once the reader's language is known — and whose names still lead to those people. One
- * builder per rule; the rules name a builder, never a message key.
- */
+// Said only once the reader's language is known; rules name a builder, never a message key.
 
 /** F1: a parent carries the name. */
 export const childOf =

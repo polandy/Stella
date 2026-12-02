@@ -3,13 +3,6 @@ import type { KinshipGraph } from '#lib/kinship/kinship.js';
 import { pairKey } from './claims';
 import { buildView } from './view';
 
-/*
- * The read model the rules and suppressions work over (docs/dev/02 §2.4.1, *The suggestion
- * rules*). It is built once per evaluation: every rule asks it
- * questions rather than walking the edge lists itself, so "who are Hans's siblings" is
- * answered the same way wherever it is asked.
- */
-
 const p = (id: string, displayName = id) => ({ id, displayName, gender: null });
 
 function graph(over: Partial<KinshipGraph> = {}): KinshipGraph {
@@ -96,10 +89,7 @@ describe('buildView', () => {
 		expect(view.has('nobody')).toBe(false);
 	});
 
-	/*
-	 * What a person-scoped review works from: the links the subject stands in and the links
-	 * their siblings stand in — and nothing running between two people outside that group.
-	 */
+	// The subject's links and their siblings', nothing between two people outside that group.
 	it('collects the primary links standing around one person and their siblings', () => {
 		const view = buildView(
 			graph({

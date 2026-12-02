@@ -7,12 +7,7 @@ import {
 import type { ParentKind } from '../relationships/parent-kinds';
 import type { KinPerson, KinshipGraph, Pair, ParentEdge, PartnerEdge } from './kinship';
 
-/*
- * Stored links, as the kinship engine reads them (docs/dev/02 §2.4.1). Pure, so the read that
- * feeds the person page and the explorer (`server/db/kinship-graph-read.ts`) and a batch of
- * links still being checked before it is written (`domain/relationships/add-many.ts`) build
- * the graph by the one rule.
- */
+// Pure, so the kinship read and a batch checked before it is written build the graph by one rule.
 
 /** A visible link as the kinship engine reads it: its two ends, its type and whether it holds. */
 export interface KinshipLinkRow {
@@ -26,11 +21,7 @@ export interface KinshipLinkRow {
 	parentKind?: ParentKind | null;
 }
 
-/**
- * The engine's input from rows already scoped to the viewer. Shared with the graph repository,
- * which reads the same people and links for the explorer and builds both from the one read,
- * and with a batch of new links checked against each other before any is stored.
- */
+/** The engine's input from rows already scoped to the viewer. */
 export function kinshipGraphOf(people: KinPerson[], rows: readonly KinshipLinkRow[]): KinshipGraph {
 	const parentEdges: ParentEdge[] = [];
 	const siblingEdges: Pair[] = [];

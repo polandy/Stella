@@ -1,8 +1,4 @@
-/*
- * After last names are given (docs/dev/02 §2.2.4.4): who now shares first and last name
- * with someone else the viewer can see, so the confirmation can ask *the same person?* and lead
- * to the merge. Pure, over the people the shell already holds; nothing merges on its own.
- */
+// Who now shares first and last name with someone visible, for *the same person?*; nothing merges on its own.
 
 interface Named {
 	id: string;
@@ -23,11 +19,7 @@ export interface NamesakeAfterNaming {
 const fold = (value: string) =>
 	value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
-/**
- * The first name, or — as the write itself does (`withNameParts`) — the shown name when it is
- * a single word. A multi-word shown name with no parts is left blank here too: the write never
- * guesses a first name out of it, so neither does the namesake check.
- */
+/** As `withNameParts`: the first name, or a single-word shown name; never guessed from several words. */
 const firstOf = (person: Named) => {
 	const first = (person.firstName ?? '').trim();
 	if (first) return first;

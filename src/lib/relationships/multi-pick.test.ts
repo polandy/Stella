@@ -234,10 +234,7 @@ describe('oneDateForAll', () => {
 	});
 });
 
-/*
- * With one parent picked for "Child of", the form offers the likely second parent under the
- * field — one tap, never preselected (docs/dev/02 §2.4, *Several people in one go*; ADR-118).
- */
+// The likely second parent is offered, never preselected (ADR-118).
 describe('secondParentOffer', () => {
 	const facts = {
 		parentEdges: [] as { parentId: string; childId: string }[],

@@ -3,16 +3,7 @@ import { comparePartialDates } from '../dates/partial-date';
 import type { RelationshipCategory } from './categories';
 import type { RelationshipSide } from './type-options';
 
-/*
- * The since day a new link starts out with (docs/dev/02 §2.4). A family tie begins the day the
- * younger of the two was born — a child gains a parent, a grandparent and a godparent at
- * birth, and a sibling the day the second of them arrives — and that day is already on file,
- * so the form offers it rather than asking for it a second time. Outside the family a link
- * begins at a meeting, a wedding or a first day at work, which no birthday knows.
- *
- * It is a suggestion in an editable field, never a stored value: whoever enters the link can
- * clear or change it.
- */
+// A family tie begins at the younger one's birth, so the form prefills it, editable and never stored as is; other links have no such day.
 
 /** What this needs to know about either endpoint; `null` while nobody is picked. */
 export interface BirthDated {
@@ -33,14 +24,7 @@ function wholeDay(value: string | null | undefined): string | null {
 	return isWholeDay(value) ? value : null;
 }
 
-/**
- * Whichever of the two was born later, given how the sentence is read from `self`'s page.
- *
- * An asymmetric family type names the elder role forward and the younger one in reverse —
- * "Parent of", "Grandparent of", the household's own "Godparent of" — so the side alone says
- * who the younger is, and the elder's own birthday need not be on file. A symmetric one
- * (sibling) says nothing about age, so it takes the later of the two days and needs both.
- */
+/** The later-born, by the side for directed family types; symmetric ones need both dates. */
 function youngerOf(
 	choice: KinChoice,
 	self: BirthDated | null,
@@ -59,10 +43,7 @@ function youngerOf(
 	return order !== null && order > 0 ? ours : theirs;
 }
 
-/**
- * The since day to prefill for a link about to be entered from `self`'s page, or `''` when
- * there is nothing to suggest.
- */
+/** The since day to prefill, or `''`. */
 export function sinceDateFromBirth(
 	choice: KinChoice,
 	self: BirthDated | null,

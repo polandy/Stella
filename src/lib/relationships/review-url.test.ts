@@ -8,14 +8,7 @@ import {
 	reviewQuery
 } from './review-url';
 
-/*
- * The review's query string (docs/dev/04 ADR-010).
- *
- * Every fold is a link, so this *is* the interface between the pager, the search and the log.
- * Two things break quietly if it is wrong: a link that drops `review` closes the pass and shows
- * the idle screen, and a redirect that keeps SvelteKit's `/action` parameter sends the member
- * somewhere that is not a page of the review at all.
- */
+// Dropping `review` closes the pass, and keeping `/action` redirects off the review.
 
 describe('reviewHref', () => {
 	it('keeps the pass open with no other place to be', () => {
@@ -46,11 +39,7 @@ describe('reviewLocationFrom', () => {
 		expect(at).toEqual({ query: 'Roth', after: 'k', before: null, declined: false });
 	});
 
-	/*
-	 * A form posts to the current URL with SvelteKit's action name attached as an empty
-	 * parameter. Round-tripping through here is what keeps `?/dismissSuggestion` out of the
-	 * redirect the member follows afterwards.
-	 */
+	// Keeps `?/dismissSuggestion` out of the redirect.
 	it('drops the form action a POST arrives with', () => {
 		const posted = new URL('http://x/settings/relationships?review&after=k&/dismissSuggestion');
 		expect(reviewHref(reviewLocationFrom(posted.searchParams))).toBe(
@@ -65,11 +54,7 @@ describe('reviewLocationFrom', () => {
 });
 
 describe('the place an answer returns to', () => {
-	/*
-	 * The round trip that keeps a member's place. A form action resolves against the current
-	 * URL, so the search and the cursor cannot ride along on it — they travel in the body and
-	 * come back through here.
-	 */
+	// The search and cursor travel in the body, as a form action drops the query string.
 	it('carries a page and a search through a form and back', () => {
 		const at = { query: 'Ammann', after: 'Nadja Ammann|01J' };
 		expect(returnedTo(reviewQuery(at))).toBe(reviewHref(at));
@@ -81,11 +66,7 @@ describe('the place an answer returns to', () => {
 		expect(returnedTo('')).toBe('/settings/relationships?review');
 	});
 
-	/*
-	 * The field is a hidden input, so it is whatever the browser sends. The redirect is built
-	 * from `reviewHref`, which writes the path itself — so a tampered value can move the reader
-	 * around inside the review and nowhere else.
-	 */
+	// A tampered hidden field can move the reader only inside the review.
 	it('cannot be steered off this screen', () => {
 		expect(returnedTo('q=x&after=y&evil=https://elsewhere.example')).toBe(
 			'/settings/relationships?review&q=x&after=y'
@@ -95,11 +76,7 @@ describe('the place an answer returns to', () => {
 });
 
 describe('placeOf', () => {
-	/*
-	 * The log pages the household's answers and never filters them, so a `q` on its address
-	 * would describe a filter nothing applies — and would come back onto the list as if the
-	 * reader had searched for it.
-	 */
+	// The log never filters, so a `q` there would describe a filter nothing applies.
 	it('drops a search the declined log does not apply', () => {
 		expect(reviewHref(placeOf({ declined: true, query: 'Gerber' }))).toBe(
 			'/settings/relationships?review&declined'

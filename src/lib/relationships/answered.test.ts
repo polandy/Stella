@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { allSent, answeredCount, wasTakenBack, type AnsweredClaims } from './answered';
 
-/*
- * Held versus sent (docs/dev/02 §2.4.1). The distinction exists because of one defect: a screen
- * that treats "answered and no longer held" as sent hides a row the moment it is taken back,
- * since an undone answer is also no longer held.
- */
+// An undone answer is also no longer held, so "not held" must not read as sent.
 
 const held = (answer: 'accept' | 'decline') => ({ answer, state: 'held' }) as const;
 const sending = (answer: 'accept' | 'decline') => ({ answer, state: 'sending' }) as const;
@@ -51,12 +47,7 @@ describe('wasTakenBack', () => {
 		expect(wasTakenBack(held('accept'), true)).toBe(false);
 	});
 
-	/*
-	 * The defect this exists for: the store drops a removal from pending *before* the request it
-	 * triggers comes back, so between those two moments an answer on its way to the server looks
-	 * exactly like one that was taken back. Reading it as an undo put the answered row back on
-	 * screen, count and all, while the write was in flight — and it stayed wrong until a reload.
-	 */
+	// Pending drops before the request returns; read as an undo, the row came back while the write was in flight.
 	it('is false for an answer already on its way to the server', () => {
 		expect(wasTakenBack(sending('accept'), false)).toBe(false);
 	});

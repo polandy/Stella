@@ -10,11 +10,7 @@ import {
 	towardsSubject
 } from './labels';
 
-/*
- * Which words follow the reader and which do not (docs/dev/02 §2.19): the vocabulary Stella
- * ships with is translated by its key; a type the household typed itself is shown exactly
- * as they wrote it, in either language.
- */
+// Built-in types follow the reader's language; a household's own type shows as typed.
 
 const en = createTranslator('en');
 const de = createTranslator('de');
@@ -80,22 +76,14 @@ describe('exclusionLabel', () => {
 
 	const named = (id: string) => ({ bert: 'Bert Weber', dora: 'Dora', c: 'Carl' })[id] ?? id;
 
-	/*
-	 * Both people are named. "already with Dora" on Nora's page reads as though Nora were
-	 * the one spoken for, when it is Bert — the entry has to say whose partnership is in the
-	 * way, exactly as the parent rule names the child who already has two.
-	 */
+	// Both people are named, so the entry says whose partnership is in the way.
 	it('says who is spoken for, and with whom', () => {
 		const taken = { reason: 'romanticTaken', personId: 'bert', partnerId: 'dora' } as const;
 		expect(exclusionLabel(en, taken, named)).toBe('Bert Weber is already with Dora');
 		expect(exclusionLabel(de, taken, named)).toBe('Bert Weber ist schon mit Dora zusammen');
 	});
 
-	/*
-	 * The link in the way is named, and named from the subject's side. Without it every
-	 * family and romantic entry read "already linked to Bert Weber", which a reader takes
-	 * as a claim about the entry that is greyed out rather than about the link that blocks it.
-	 */
+	// The blocking link is named, from the subject's side, so the reason is not read as about the greyed entry.
 	it('names the link that is in the way, translated where Stella owns the type', () => {
 		const godchild = {
 			reason: 'alreadyRomantic',

@@ -1,8 +1,4 @@
-/*
- * The kind of a parent link (docs/dev/02 §2.4): one `parent_child` type, told apart by kind, so
- * the tree, the kinship engine and the exclusion rules keep reading one parent type. A client-safe
- * module, like `status.ts`, because the person page offers the choice.
- */
+// One `parent_child` type told apart by kind; client-safe, as the person page offers the choice.
 
 import { PARENT_CHILD_TYPE_KEY } from './type-keys';
 

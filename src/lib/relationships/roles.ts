@@ -3,13 +3,7 @@ import { hasMessage, type Translate } from '../i18n/translate';
 import type { KinTerm, KinVariant } from '../kinship/kinship';
 import type { ParentKind } from './parent-kinds';
 
-/*
- * Who somebody on a person's People card is *to that person* (docs/dev/05 §5.5). A row is read
- * from the page's side — "Parent of" Lena on her father's page — and the card names Lena by
- * what she is to him: his daughter. That is the type's other side, said as a noun, and
- * gendered where the other person's gender is on record, as the worked-out relatives are
- * (docs/dev/02 §2.4.1).
- */
+// What somebody is to the page's person: the type's other side as a noun, gendered where on record (docs/dev/05 §5.5).
 
 /** The roles a stored tie names that the worked-out relatives do not. */
 type TieRole =
@@ -35,11 +29,7 @@ type TieRole =
 /** A role the card can say: one of the kinship engine's terms, or a tie's own. */
 export type RoleTerm = KinTerm | TieRole;
 
-/**
- * Each built-in type's two ends, as roles: `forward` is who stands at the type's forward end —
- * the parent of `parent_child`. Only the built-in types are here; a household's own type is
- * text somebody typed and has no role to look up.
- */
+/** Built-in types' two ends as roles; a household's own type has none. */
 const ROLES: Readonly<Record<string, { forward: RoleTerm; reverse: RoleTerm }>> = {
 	parent_child: { forward: 'parent', reverse: 'child' },
 	grandparent_grandchild: { forward: 'grandparent', reverse: 'grandchild' },
@@ -80,22 +70,14 @@ const KINDED_ROLES: Readonly<
 	step: { parent: 'step-parent', child: 'step-child' }
 };
 
-/**
- * What the person at the row's other end is to the page's person, or null for a household's
- * own type. The page's person reads `side`, so the other end holds the opposite one.
- */
+/** The other end's role, or null for a household's own type. */
 export function otherEndRole(row: RoleRow): RoleTerm | null {
 	const ends = Object.hasOwn(ROLES, row.typeKey) ? ROLES[row.typeKey] : null;
 	if (!ends) return null;
 	return (row.side ?? 'forward') === 'forward' ? ends.reverse : ends.forward;
 }
 
-/**
- * The role in the viewer's language. A term the kinship engine also uses is said in its words,
- * so a cousin entered and a cousin worked out read alike; the rest are the ties' own. A
- * household's type has no noun: it reads as the far side's stored label when the caller has it
- * ("Godchild of"), else as the row's own label, which is still true from the page's side.
- */
+/** Kinship words where shared; a household's type reads as the far side's label, else the row's own. */
 export function relationshipRoleLabel(
 	t: Translate,
 	row: RoleRow & { label: string },
@@ -112,10 +94,7 @@ function kindedRole(role: RoleTerm, kind: ParentKind | null | undefined): RoleTe
 	return KINDED_ROLES[kind][role];
 }
 
-/**
- * A role on its own in the viewer's language — the kinship engine's word where it has one, the
- * tie's otherwise — or null when the catalogue has none, so a caller can fall back to its own.
- */
+/** A role in the viewer's language, or null so the caller can fall back. */
 export function roleTermLabel(t: Translate, role: RoleTerm, variant: KinVariant): string | null {
 	const kinKey = `kinship.term.${role}.${variant}`;
 	if (hasMessage(kinKey)) return t(kinKey);

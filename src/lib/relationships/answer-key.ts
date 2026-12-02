@@ -2,23 +2,11 @@ import { claimKey, pairKey } from '../suggestions/claims';
 import type { Relation } from '../suggestions/types';
 import { removalKey } from '../undo/keys';
 
-/**
- * The key an answered suggestion is held under while its undo window is open.
- *
- * Built from the claim's own identity — `(relation, pair)`, from either end — rather than from
- * the rule that raised it, so the household screen cannot offer one claim two ways and end up
- * holding two answers to it (docs/dev/04 ADR-117).
- */
+/** The undo-window key, from `(relation, pair)` rather than the rule, so one claim is never held twice (ADR-117). */
 export const answerKey = (relation: Relation, fromId: string, toId: string): string =>
 	removalKey('suggestion', claimKey(relation, fromId, toId));
 
-/**
- * The fragment a no-JavaScript answer comes back to.
- *
- * Without the undo window the answer still posts and the page still reloads, so the least it
- * can do is land beside the row that was answered rather than at the top. Built from the same
- * pair, so it names the claim; only characters a fragment may carry.
- */
+/** The fragment a no-JavaScript answer lands on, beside the answered row; only fragment-safe characters. */
 export const answerAnchor = (relation: Relation, fromId: string, toId: string): string =>
 	`claim-${relation}-${pairKey(fromId, toId).replace(' ', '-')}`;
 

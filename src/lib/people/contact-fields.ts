@@ -1,7 +1,4 @@
-/*
- * Contact field kinds (docs/dev/02 §2.3). Pure and framework-free so the domain, the command
- * vocabulary on a phone and the form all check against one list.
- */
+// One list the domain, the phone command vocabulary and the form all check against (docs/dev/02 §2.3).
 
 /** Every kind a contact field can have. */
 export const CONTACT_FIELD_KINDS = [

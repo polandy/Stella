@@ -1,9 +1,4 @@
-/*
- * A person's brief (docs/dev/02 §2.2.5): one compact view for "we're going over in ten minutes" —
- * everything worth knowing at a glance, nothing to fill in. Pure, so who counts as their family,
- * which blocks stand and in what order is decided and tested here, not in markup. Every row is
- * handed in already read through the access layer; nothing here widens what a reader may see.
- */
+// A person's brief (docs/dev/02 §2.2.5); rows arrive already read through the access layer, nothing here widens what a reader may see.
 
 import type { KinTerm, KinVariant } from '../kinship/kinship';
 import { otherEndRole, type RoleTerm } from '../relationships/roles';
@@ -67,11 +62,7 @@ export interface FamilyMember {
 	deceased: boolean;
 }
 
-/**
- * The partner and the children, with their ages (docs/dev/02 §2.2.5). Stored ties name them; the
- * kinship engine adds a stepchild nobody entered. An ended partnership is not the family one
- * visits, and somebody tied twice — partner and spouse — is named once, by the closer word.
- */
+/** Partner and children with ages, a kinship stepchild included; an ended partnership is left out, a double tie named once by the closer word. */
 export function closeFamily(
 	input: {
 		ties: readonly BriefTie[];
@@ -170,11 +161,7 @@ export type BriefBlock<R extends BriefRows> =
 	| { kind: 'gifts'; ideas: R['idea'][] }
 	| { kind: 'met'; line: string };
 
-/**
- * The blocks in the order one reads them on the doorstep: what is coming up, who they live
- * with, what not to forget, what happened lately, what is still to do or bring, and last how
- * we met. A block with nothing in it is left out, never shown as an empty heading.
- */
+/** The blocks in doorstep order; an empty block is left out, never shown as an empty heading. */
 export function briefBlocks<R extends BriefRows>(parts: BriefParts<R>): BriefBlock<R>[] {
 	const notes = parts.notes.filter((note) => note.isPinned);
 	const lately = parts.story

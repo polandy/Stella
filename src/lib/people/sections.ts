@@ -2,25 +2,9 @@ import { journalTagHref } from '../hashtags/hashtags';
 import { PARENT_CHILD_TYPE_KEY } from '../relationships/type-keys';
 import { encodeRelationshipChoice } from '../relationships/type-options';
 
-/*
- * The cards a person's page can be pointed at (docs/dev/05 §5.5). Here rather than in the page
- * component because the ids are a shared vocabulary: a form action redirects back to the card
- * it acted on, the passive "Mentioned in" list builds such a link per reference (docs/dev/02
- * §2.20.1), and the card itself carries the id as its anchor. Three spellings of "notes" in
- * three files would drift on the first rename.
- *
- * These were tabs until the person's page put its content in one column (docs/dev/05 §5.5). Links
- * with the old `?tab=` are still answered — see `sectionForLegacyTab`.
- */
+// Card ids are shared by redirects, *Mentioned in* links and anchors (docs/dev/05 §5.5); old `?tab=` links still resolve.
 
-/**
- * Every addressable card, in the order the page shows them under the identity card: who they
- * belong with, what was taken, then the story and the notes (side by side on a wide screen),
- * the gifts (docs/dev/02 §2.25), the outings (§2.27), and last where somebody else named them. The To-dos card (docs/dev/02
- * §2.26) moves: right under the identity card while something is open, here at the end, before
- * *Mentioned in*, while nothing is. The identity card itself is the page's top and needs no
- * anchor.
- */
+/** Cards in page order; the To-dos card sits under the identity card while something is open, else before *Mentioned in*. */
 export const CONTACT_SECTIONS = [
 	'relationships',
 	'photos',
@@ -39,11 +23,7 @@ export function sectionAnchor(section: ContactSection): string {
 	return `section-${section}`;
 }
 
-/**
- * A link to one card of a person's page — the one place this URL is spelled. `query` (without
- * its `?`) is what the page should open there — `review`, `propose=…`, `relate=…` — and is
- * spelled as given, so the propose pairs keep their `:` and `,` readable.
- */
+/** The one place this URL is spelled; `query` is kept as given so propose pairs stay readable. */
 export function contactSectionPath(
 	contactId: string,
 	section: ContactSection,
@@ -81,11 +61,7 @@ export const SECTION_FOR_REFERENCE = {
 	journal: 'story'
 } as const satisfies Record<string, ContactSection>;
 
-/**
- * What the tabs were called while the page had them. A bookmark or a browser-history entry
- * still carries `?tab=people`, and dropping it on the floor would land the reader at the top
- * of the page with no hint that their link meant something.
- */
+/** Old tab names, so a bookmarked `?tab=` still lands on its card. */
 export const SECTION_FOR_LEGACY_TAB = {
 	people: 'relationships',
 	story: 'story',
@@ -102,11 +78,7 @@ export function sectionForLegacyTab(value: string | null): ContactSection | null
 		: null;
 }
 
-/**
- * A person's page with the relationship form already open and nobody chosen (docs/dev/02 §2.4) —
- * where every "link them to somebody" invitation leads. `?relate=<id>` names the other end;
- * left empty, it only opens the form.
- */
+/** The relationship form open, nobody chosen; `?relate=<id>` names the other end. */
 export function addRelationshipPath(contactId: string): string {
 	return contactSectionPath(contactId, 'relationships', 'relate=');
 }
@@ -114,11 +86,7 @@ export function addRelationshipPath(contactId: string): string {
 /** The query that presets the relationship form's type (`?as=`, a `encodeRelationshipChoice`). */
 export const RELATE_AS_PARAM = 'as';
 
-/**
- * The relationship form on a person's page with the type preset to *Child of*, so whoever is
- * picked or created becomes their parent — where the family tree's slot for a missing parent
- * leads (docs/dev/02 §2.7).
- */
+/** The relationship form preset to *Child of*, where the tree's missing-parent slot leads (docs/dev/02 §2.7). */
 export function addParentPath(contactId: string): string {
 	const childOf = encodeRelationshipChoice(PARENT_CHILD_TYPE_KEY, 'reverse');
 	return contactSectionPath(contactId, 'relationships', `relate=&${RELATE_AS_PARAM}=${childOf}`);

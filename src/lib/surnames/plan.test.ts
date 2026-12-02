@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { planLastName, replaceAll } from './plan';
 
-/*
- * The confirmation of *Set last name* (docs/dev/02 §2.2.4.3): a bulk action never
- * overwrites silently, and whoever already carries the name is left alone and not counted.
- * The confirmation is asked only when someone would lose a last name.
- */
+// A bulk action never overwrites silently; asks only when someone would lose a last name.
 
 const anna = { id: 'anna', displayName: 'Anna Meier', lastName: 'Meier' };
 const lea = { id: 'lea', displayName: 'Lea', lastName: null };
