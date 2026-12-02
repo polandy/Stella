@@ -16,12 +16,6 @@ import {
 } from '../testing/removal-db';
 import { removeCirclePhoto } from './circle-photos';
 
-/*
- * Removing a circle's photo (docs/dev/02 §2.4.2, docs/dev/03 §3.7): whoever added it always, an admin
- * on a shared one in a circle they may see. Wired to the real adapter, where the activity entry
- * shares the delete's transaction.
- */
-
 const NOW = 1_760_000_000_000;
 
 let t: RemovalDb;

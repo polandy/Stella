@@ -12,14 +12,6 @@ import {
 	type DeletedCirclePhotoFiles
 } from './delete-circle';
 
-/*
- * Deleting a circle (docs/dev/02 §2.4.2): its creator always, an admin when it is shared. The
- * preview counts what goes — members the remover sees, every photo, every wearer — and names
- * the children that stay; the deletion logs `circle.deleted` with the write and unlinks the
- * photo files only once the write has committed. Who may is the repository's SQL condition
- * (`circleDeletableBy`); the fakes here answer as that condition would.
- */
-
 const NOW = 1_700_000_000_000;
 const remover: Remover = { id: 'u1', householdId: 'h1', isAdmin: false };
 

@@ -11,12 +11,6 @@ import { readKinship } from './kinship';
 import { reviewPerson, type ProposedLink } from './suggestion-review';
 import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing';
 
-/*
- * The family cards of the person page, read once (docs/dev/04 §4.11). What is pinned here is that
- * nothing changed for the reader — every answer is the one the separate use-cases give over the
- * same records — and that the store is asked once per thing rather than once per card.
- */
-
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 
 /** Wing Kam is the mother of Andy and Linda; Steve is Andy's sibling; Andy and Mia are married. */

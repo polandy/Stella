@@ -11,12 +11,7 @@ import {
 	type GiftDeps
 } from './gifts';
 
-/*
- * A gift bought and waiting to be handed over (docs/dev/02 §2.25.9). It is still the idea's row, in
- * the state *bought*: off the household's list and its counts, still on the person's card and in
- * Home's *Coming up* as ready, until *Mark as given* gives it its day. Its when stays, so taking
- * it back to an idea — *Not bought yet* — finds it as it was.
- */
+// Still the idea's row, state *bought*; its when stays, so *Not bought yet* finds it as it was (docs/dev/02 §2.25.9).
 
 export interface MarkGiftBoughtInput {
 	contactId: string;
@@ -64,11 +59,7 @@ export async function markGiftBought(
 export const giftPlaces = (deps: Pick<GiftDeps, 'gifts'>, viewer: Viewer): Promise<string[]> =>
 	deps.gifts.listStoredPlacesVisibleTo(viewer);
 
-/**
- * The bought gifts the viewer may see on each of these people, by title; one with none is left out.
- * Only the ones the household hands over itself (D17): a gift somebody else gives is *Done*, not
- * *Ready*, and never stands on Home's *Coming up* (docs/dev/02 §2.25.9).
- */
+/** The bought gifts the viewer may see per person, by title, a person with none left out; only those the household hands over itself (D17), never someone else's. */
 export async function readyGifts(
 	deps: Pick<GiftDeps, 'gifts' | 'ownPeople'>,
 	viewer: Viewer,

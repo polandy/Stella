@@ -10,14 +10,7 @@ import {
 	type RelationshipView
 } from './relationships';
 
-/*
- * Links held back while a batch is checked (docs/dev/02 §2.4, ADR-118). It stands in front of the
- * store and reads as though the
- * links staged so far were already on record, so `createRelationship` judges each new link
- * against the household *and* the earlier links of the same batch — a third parent, a second
- * partner, the same person picked twice — without a guardrail of its own. `insert` only
- * stages; the batch writes `staged()` in one transaction once every link has passed.
- */
+// Reads as though staged links were on record, so `createRelationship` judges each against the batch too; `insert` only stages (ADR-118).
 
 /** The store and the two read models a link is judged against — all three see the staging. */
 type Stageable = Pick<CreateRelationshipDeps, 'relationships' | 'kinship' | 'ties'>;
@@ -36,8 +29,7 @@ export function stageRelationships(
 	types: Pick<RelationshipTypeRepository, 'getType'>
 ): StagedRelationships {
 	const staged: NewRelationship[] = [];
-	// Nothing is written while the batch is checked, so the household is read once rather than
-	// once per picked person.
+	// Nothing is written while the batch is checked, so the household is read once, not once per picked person.
 	let household: Promise<KinshipGraph> | null = null;
 	const tiesOf = new Map<string, Promise<RelationshipView[]>>();
 	const typeById = new Map<string, Promise<RelationshipType | null>>();

@@ -1,16 +1,6 @@
 import { roleKey } from '../../../circles/role-key';
 
-/*
- * The roles people hold in circles (docs/dev/02 §2.4.2), folded into one rule for which roles are
- * "the same": what to offer when someone joins, and how a circle's members are grouped.
- */
-
-/**
- * The one rule for which roles are "the same": trimmed, case-folded, blank means none. Each
- * role comes back under the spelling the household writes most often (alphabetical on a tie),
- * with the items that carry it, most common role first and ties broken alphabetically. Items
- * without a role are left out.
- */
+/** The one rule for "the same" role: trimmed, case-folded, blank is none (such items are left out); a group is labelled by its most common spelling and groups run most common first, ties alphabetical in both. */
 function foldByRole<T>(
 	items: readonly T[],
 	roleOf: (item: T) => string | null | undefined
@@ -35,11 +25,7 @@ function foldByRole<T>(
 		.sort((a, b) => b.items.length - a.items.length || a.label.localeCompare(b.label));
 }
 
-/**
- * The roles already in use, most common first and ties broken alphabetically — what to offer
- * when someone is added to a circle. Blank roles drop out; spellings that differ only in case
- * fold into the most common one (`Teacher` and `teacher` are one role, not two).
- */
+/** Roles in use, most common first, ties alphabetical; blank roles drop out and `Teacher` and `teacher` fold into one. */
 export function suggestRoles(usedRoles: readonly (string | null | undefined)[]): string[] {
 	return foldByRole(usedRoles, (role) => role).map((group) => group.label);
 }
@@ -50,10 +36,7 @@ export interface RoleGroup<T> {
 	members: T[];
 }
 
-/**
- * A circle's members grouped by role, in the order `suggestRoles` offers the roles, with the
- * people who have no role last. The members' own order is kept inside each group.
- */
+/** Members grouped by role in `suggestRoles` order, those without one last, the members' order kept. */
 export function groupMembersByRole<T extends { role: string | null }>(
 	members: readonly T[]
 ): RoleGroup<T>[] {

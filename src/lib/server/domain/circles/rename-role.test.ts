@@ -5,11 +5,6 @@ import type { CirclePhoto } from './circle-photos';
 import type { RoleRename } from './circles';
 import { BlankRoleNameError, renameCircleRole, type RenameRoleDeps } from './rename-role';
 
-/*
- * Renaming one role of a circle (docs/dev/02 §2.4.2): every visible member and every visible photo of
- * this circle that carries the role — folded by case — gets the new name, in one write.
- */
-
 const NOW = 1_700_000_000_000;
 const clock = fixedClock(NOW);
 const viewer = { id: 'u1', householdId: 'h1' };

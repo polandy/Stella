@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { RestoreContext, RestoreWarning } from './restore-context';
 import { planRowsOf } from './restore-plans';
 
-/*
- * A person's outing ideas out of an archive (docs/dev/02 §2.27, §2.15): what does not read is
- * dropped with a warning, or only the part that does not read is.
- */
-
 function context(): { ctx: RestoreContext; warnings: RestoreWarning[] } {
 	const warnings: RestoreWarning[] = [];
 	let n = 0;

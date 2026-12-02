@@ -9,18 +9,7 @@ import { DOCUMENT_ENTRY, MEDIA_PREFIX, isSafeMediaPath } from './archive';
 import { ArchiveFormatError, planRestore, type RestorePlan, type RestoreTarget } from './restore';
 import type { RestoreWarning } from './restore-context';
 
-/*
- * Reading an archive back into the household (docs/dev/02 §2.15) — the other half of the export.
- *
- * What it is: a way to get a household's own data back after a mishap, and the way to move a
- * household from one Stella to another. What it is not: a merge tool. It **adds what is
- * missing and never overwrites what is here**, which makes importing the same archive twice a
- * no-op and means no import can quietly rewrite a note somebody has since edited (docs/dev/04
- * §4.9).
- *
- * Admin-only, like the export, because an archive carries every member's private records; and
- * like the export it writes itself into the activity log, so the household sees it happened.
- */
+// Admin-only, as the export, and logged; adds what is missing and never overwrites, so importing the same archive twice is a no-op (docs/dev/04 §4.9).
 
 /** An archive taken apart: the one document, and the image files that came with it. */
 export interface ArchiveFile {
@@ -40,18 +29,11 @@ export interface TableOutcome {
 
 export type RestoreCounts = Record<string, TableOutcome>;
 
-/**
- * Restoring, from the repository's side. `applyRestore` is one transaction: either the whole
- * plan lands or none of it does, so a failure halfway leaves the household as it was.
- */
+/** `applyRestore` is one transaction: the whole plan lands or none of it does. */
 export interface RestoreRepository {
 	/** What the installation already has, so the plan can be fitted into it. */
 	readTarget(householdId: string): Promise<Omit<RestoreTarget, 'householdId' | 'actorId'>>;
-	/**
-	 * Writes the plan and, in the same transaction, the log line `trail` builds from what was
-	 * written — so the household sees every restore that changed anything (ADR-048). The line
-	 * needs the counts, hence a function rather than the entry itself.
-	 */
+	/** Writes the plan and, in the same transaction, the log line `trail` builds from the counts (ADR-048). */
 	applyRestore(
 		plan: RestorePlan,
 		trail: (counts: RestoreCounts) => ActivityOf<'archive.restored'>
@@ -63,10 +45,7 @@ export interface ImportArchiveDeps {
 	media: Pick<MediaStore, 'read' | 'put'>;
 	clock: Clock;
 	ids: IdGenerator;
-	/**
-	 * Makes gift records of the gift notes and gift touchpoints an older archive brings back
-	 * (docs/dev/02 §2.25.4) — the same conversion every start runs, so a restore and a start agree.
-	 */
+	/** Makes gift records of the gift notes and touchpoints an older archive brings, as every start does (docs/dev/02 §2.25.4). */
 	convertHeldGifts: () => Promise<HeldGiftsReport>;
 }
 
@@ -88,12 +67,7 @@ interface ArchiveEntry {
 	bytes: Uint8Array;
 }
 
-/**
- * The document and the images, out of the entries of an unpacked archive. Anything else in the
- * file is ignored — a household may well have added a README next to the export — but a media
- * path that does not stay inside the media directory is refused outright rather than cleaned
- * up, because it is the one thing in an uploaded archive that could reach the rest of the disk.
- */
+/** The document and images of an unpacked archive, other files ignored; an unsafe media path is refused, never cleaned up. */
 export function splitArchive(entries: readonly ArchiveEntry[]): ArchiveFile {
 	let documentText: string | null = null;
 	const media = new Map<string, Uint8Array>();
@@ -117,10 +91,7 @@ export function splitArchive(entries: readonly ArchiveEntry[]): ArchiveFile {
 	return { documentText, media };
 }
 
-/**
- * Read an archive into the household: plan it against what is already here, write it in one
- * transaction, put the images that are missing beside it, and leave a trail.
- */
+/** Plans against what is here, writes it in one transaction, adds the missing images and leaves a trail. */
 export async function importArchive(
 	deps: ImportArchiveDeps,
 	actor: { userId: string; householdId: string },
@@ -147,10 +118,7 @@ export async function importArchive(
 			}
 		)
 	);
-	// From here on the rows and their log line are in. What follows can only add to them, so a
-	// failure is reported rather than thrown — a throw would tell the admin the restore failed.
-	// The gift conversion is the exception: it runs at every start, so a failure here is retried
-	// there, and it is loud because it is a bug, not a full disk.
+	// The rows and log line are in: later failures are reported, not thrown, except the gift conversion, which throws loudly (a bug, not a full disk) and is retried at every start.
 	const converted = await deps.convertHeldGifts();
 	const added: Record<string, number> = {};
 	const skipped: Record<string, number> = {};
@@ -163,9 +131,7 @@ export async function importArchive(
 		}
 	}
 
-	// Only after the rows are in: files without rows pointing at them are litter, rows without
-	// their file are a broken gallery. An image that is already here is left alone — the same
-	// rule the rows follow.
+	// Images only after the rows: files without rows are litter; an image already here is left alone.
 	const media = { stored: 0, alreadyThere: 0, missing: 0, notStored: 0 };
 	for (const path of plan.mediaPaths) {
 		const bytes = file.media.get(path);
@@ -181,8 +147,7 @@ export async function importArchive(
 			await deps.media.put(path, bytes);
 			media.stored++;
 		} catch {
-			// A full disk or an unwritable directory: the photo row is in and shows as missing,
-			// and importing the same archive again once there is room puts the file beside it.
+			// Disk full or unwritable: the row shows as missing, and importing again once there is room adds the file.
 			media.notStored++;
 		}
 	}

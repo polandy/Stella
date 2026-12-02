@@ -2,21 +2,13 @@ import type { IdGenerator } from '../../id';
 import type { AnswerWarning } from './restore-answers';
 import type { Row } from './restore-fields';
 
-/*
- * What every part of `planRestore` shares (docs/dev/02 §2.15): the warnings it can raise, and the
- * household the rows go into with its rules for authorship and stamps. Each `restore-*.ts`
- * planner takes one table group's records and this context, and hands back rows.
- */
+// Shared by every `restore-*.ts` planner: the warnings, and the target household's rules for authorship and stamps.
 
 /** The kinds of pointer a restore can find dangling. */
 export type MentionKind =
 	'noteMentions' | 'journalMentions' | 'journalSubjects' | 'touchpointParticipants';
 
-/**
- * Something the restore left out, as a code the page words (docs/dev/02 §2.19). The plan is a
- * domain module and has no language of its own; the report says *what* happened and the
- * wizard says it in the reader's.
- */
+/** Something the restore left out, as a code the wizard words in the reader's language (docs/dev/02 §2.19). */
 export type RestoreWarning =
 	| { code: 'personWithoutName' }
 	| { code: 'photoWithoutFile' }

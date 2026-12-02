@@ -11,12 +11,6 @@ import {
 	type RestoreTarget
 } from './restore';
 
-/*
- * Reading an archive back into rows (docs/dev/02 §2.15). The case this file exists for is the
- * round trip: what the export writes, the import must read back column for column, because
- * anything the pair loses is lost for good.
- */
-
 const NOW = Date.UTC(2026, 9, 1, 8, 0);
 const EXPORTED = Date.UTC(2026, 8, 7, 9, 30);
 const IMMICH_ASSET = '11111111-1111-4111-8111-111111111111';
@@ -552,11 +546,7 @@ describe('the file is checked before anything is read', () => {
 });
 
 describe('the round trip', () => {
-	/*
-	 * The heart of the pair: for every table, each column the database held is back with the
-	 * same value. Written as a loop over the original row so a column added to the schema and
-	 * forgotten in either direction shows up here rather than in a household's restore.
-	 */
+	// A loop over the original row, so a column forgotten in either direction fails here.
 	const carried: Record<string, string[]> = {
 		contact: [
 			'id',
@@ -754,8 +744,7 @@ describe('the round trip', () => {
 			const after = rowsOf(plan, table);
 			expect(after).toHaveLength(before.length);
 
-			// Matched by id where there is one: a photo hanging on a journal entry is written
-			// before the gallery ones, and the order between tables is not what this checks.
+			// Matched by id: the order between tables is not what this checks.
 			const byId = new Map(after.map((row) => [row.id, row]));
 			for (const [index, original] of before.entries()) {
 				const restored = columns.includes('id') ? byId.get(original.id)! : after[index];
@@ -838,8 +827,7 @@ describe('fitting into the installation it lands in', () => {
 	});
 
 	it('reuses a tag the household already has, by its name', () => {
-		// Tags are unique by name per household: a second "Bern" would be refused, and every
-		// link pointing at the archive's id would then point at nothing.
+		// Tags are unique by name: a second "Bern" would be refused and its links would point at nothing.
 		const plan = planned({ tags: [{ id: 'tg-here', name: 'Bern' }] });
 		expect(rowsOf(plan, 'tag')).toEqual([]);
 		expect(rowsOf(plan, 'contact_tag')).toEqual([{ contact_id: 'c-hans', tag_id: 'tg-here' }]);
@@ -894,8 +882,7 @@ describe('an archive that does not add up', () => {
 		expect(rowsOf(plan, 'relationship')).toHaveLength(2);
 	});
 
-	// An archive written before the status column meant anything carries no status at all, and
-	// the column no longer takes one: a link that is on record holds (docs/dev/02 §2.4).
+	// Old archives carry no status and the column takes none: a link on record holds (docs/dev/02 §2.4).
 	it('reads a link with no status as current', () => {
 		const plan = planRestore(
 			deps(),
@@ -989,8 +976,7 @@ describe('an archive that does not add up', () => {
 			archived(bent((s) => (s.tables.circle[0].name = ''))),
 			target()
 		);
-		// Positive control: the other photos still come through. The profile picture cut from the
-		// team photo goes with it; a photo that was cut from it before stays, and forgets it.
+		// Positive control: the other photos come through; the cut-out goes with it, an earlier cut stays and forgets it.
 		expect(
 			rowsOf(plan, 'photo')
 				.map((p) => p.id)

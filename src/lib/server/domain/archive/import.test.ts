@@ -14,12 +14,6 @@ import {
 } from './import';
 import { ArchiveFormatError, type RestorePlan } from './restore';
 
-/*
- * Restoring an archive (docs/dev/02 §2.15). Orchestration over fakes: what the admin is told
- * afterwards, that the images follow the rows rather than the other way round, and that an
- * import leaves the same kind of trail an export does.
- */
-
 const NOW = Date.UTC(2026, 9, 1, 8, 0);
 const clock: Clock = { now: () => NOW };
 const ids: IdGenerator = { next: () => 'activity-1' };
@@ -47,7 +41,6 @@ const snapshot: HouseholdSnapshot = {
 
 const documentText = () => serialiseDocument(buildArchiveDocument(snapshot, Date.UTC(2026, 8, 7)));
 
-/** A media store that starts with whatever is handed to it and remembers every write. */
 function fakeMedia(present: Record<string, Uint8Array> = {}) {
 	const files = new Map(Object.entries(present));
 	const store: MediaStore = {

@@ -7,11 +7,7 @@ import {
 	type PhotoUploader
 } from './journal-photos';
 
-/*
- * Photos added to or taken off a journal entry while it is edited (docs/dev/02 §2.20). Only the
- * entry's author edits it, so only they add or remove its photos; a photo added inherits the
- * entry's anchor and audience, as one written with the entry does.
- */
+// Only an entry's author edits it, so only they add or remove its photos; an added photo inherits the entry's anchor and audience.
 
 /** Where an entry's photos belong: its anchor and its audience. */
 export interface OwnEntry {
@@ -23,10 +19,7 @@ export interface OwnEntry {
 export interface OwnEntries {
 	/** The entry when `authorId` wrote it; null when it is gone or someone else's. */
 	findOwnEntry(authorId: string, entryId: string): Promise<OwnEntry | null>;
-	/**
-	 * Delete a photo of the entry when `authorId` wrote the entry, returning its files; null
-	 * when the photo is not on that entry or the entry is not theirs.
-	 */
+	/** Deletes a photo of the author's entry, returning its files; null when it is not on that entry or the entry is not theirs. */
 	deleteOwnEntryPhoto(
 		authorId: string,
 		entryId: string,
@@ -55,10 +48,7 @@ export async function addPhotoToOwnEntry(
 	});
 }
 
-/**
- * Take a photo off the author's own entry and delete its files. The row goes first: should
- * unlinking fail, the photo is already gone from every view.
- */
+/** Takes a photo off the author's entry, row first: if unlinking fails, it is already gone from every view. */
 export async function removePhotoFromOwnEntry(
 	deps: Pick<EntryPhotoDeps, 'entries' | 'media'>,
 	authorId: string,

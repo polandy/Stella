@@ -8,12 +8,6 @@ import {
 } from './entry-photos';
 import { InvalidImageError, type ImageUpload } from './journal-photos';
 
-/*
- * Adding and removing photos while editing a journal entry (docs/dev/02 §2.20): only the entry's
- * author may, a new photo inherits the entry's anchor and audience, and removing deletes the row
- * before the bytes. Tested over fake ports.
- */
-
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0x11, 0x22]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 

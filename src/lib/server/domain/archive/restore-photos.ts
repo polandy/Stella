@@ -2,21 +2,14 @@ import { isSafeMediaPath } from './archive';
 import type { RestoreContext } from './restore-context';
 import { int, ms, real, record, str, visibilityOf, type Row } from './restore-fields';
 
-/*
- * The photos an archive brings (docs/dev/02 §2.14, §2.15), wherever they hang: a person's gallery,
- * a journal entry, or a circle. The person and circle planners add them as they meet them; the
- * plan takes the survivors once every photo is in, since a framing needs its photo restored too.
- */
+// Photos are added as planners meet them and finished once all are in, since a framing needs its photo restored too.
 
 export type PhotoOwner =
 	{ contactId: string; journalEntryId: string | null } | { circleId: string };
 
 export interface PhotoPlan {
 	add: (row: Row, owner: PhotoOwner) => void;
-	/**
-	 * Once every photo is in: the photos to insert, each framing with its photo and each cut-out
-	 * without a lost source, and the media files they need as relative keys.
-	 */
+	/** Once every photo is in: the photos (each framing with its photo, each cut-out without a lost source) and the media keys they need. */
 	finish: () => { photos: Row[]; mediaPaths: string[] };
 }
 
@@ -38,8 +31,7 @@ export function photoPlan(ctx: RestoreContext): PhotoPlan {
 			!isSafeMediaPath(thumb) ||
 			(view !== null && !isSafeMediaPath(view))
 		) {
-			// A path out of the media directory is the one thing in an archive that could reach
-			// the rest of the disk. It is refused, not cleaned up.
+			// A path out of the media directory could reach the rest of the disk: refused, not cleaned up.
 			warn({ code: 'photoBadPath', file });
 			return;
 		}
@@ -75,10 +67,7 @@ export function photoPlan(ctx: RestoreContext): PhotoPlan {
 		});
 	};
 
-	// A framing whose photo was refused above would be worn by nobody's gallery and could never
-	// be removed from the interface; it goes with its photo, files included (docs/dev/02 §2.14).
-	// A profile picture cut from a group photo is such a framing too (concept §6). A photo that
-	// was cut from one before only remembers it, so it stays and forgets a group photo refused.
+	// A framing or cut-out goes with its refused photo; a photo once cut from one stays and forgets it (docs/dev/02 §2.14).
 	const finish = () => {
 		const photoIds = new Set(photos.filter((p) => p.framing_of === null).map((p) => p.id));
 		const kept = photos

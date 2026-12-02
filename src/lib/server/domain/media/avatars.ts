@@ -8,13 +8,7 @@ import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { isPlausibleTakenAt, isTakenAt } from '../../../media/taken-at';
 
-/*
- * Avatar media domain (docs/dev/02 §2.14, M1). Images are cropped/resized/EXIF-stripped in the
- * browser (a deliberate choice — no server-side native image dep, runs identically in dev and
- * prod); the server's job here is to *validate* the uploaded bytes and store them behind the
- * visibility model. Pure validation plus the setContactAvatar use-case over storage/repository
- * ports (docs/dev/08 §8.3), tested with fakes — no filesystem or DB.
- */
+// Images are processed in the browser, so the server needs no native image dependency; it only validates and stores the bytes (docs/dev/02 §2.14).
 
 export type ImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
 
@@ -72,11 +66,7 @@ export interface AvatarUpload {
 	takenAt?: string | null;
 }
 
-/**
- * An upload's capture date as it is stored (docs/dev/02 §2.14): null when the picture carried none,
- * which is normal; refused through `refuse` when it does not read or cannot be real — the phone
- * drops a date like that before sending, so one arriving was not sent by Stella's own pages.
- */
+/** The stored capture date, null when none; one that does not read or cannot be real is refused, as the phone drops it before sending, so it was not sent by Stella's pages. */
 export function storedTakenAt(
 	takenAt: string | null | undefined,
 	nowMs: number,
@@ -113,8 +103,6 @@ export function validateAvatarUpload(upload: AvatarUpload): ImageMime {
 	return mime;
 }
 
-// ── Ports ─────────────────────────────────────────────────────────────────
-
 export interface StoredPhoto {
 	id: string;
 	householdId: string;
@@ -134,11 +122,7 @@ export interface StoredPhoto {
 	createdAt: number;
 }
 
-/**
- * Which size of a photo to serve: the full picture, the 1600 px view a circle photo keeps beside
- * its larger full picture (docs/dev/02 §2.4.2), or the thumbnail. A photo without a view serves its
- * full picture for it.
- */
+/** The full picture, a circle photo's 1600 px view (the full picture when it has none), or the thumbnail (docs/dev/02 §2.4.2). */
 export type PhotoVariant = 'full' | 'view' | 'thumb';
 
 /** A stored file resolved for serving. */
@@ -165,10 +149,7 @@ export interface GalleryPhoto {
 	framing: CropRect | null;
 	/** When the household pinned it as a favourite (epoch ms); null when it is not one. */
 	pinnedAt: number | null;
-	/**
-	 * The group photo this one was cut from, once a profile picture of its own
-	 * (docs/dev/02 §2.14); null when it was not, or the viewer cannot see it.
-	 */
+	/** The group photo this was cut from (docs/dev/02 §2.14); null when it was not, or the viewer cannot see it. */
 	cutFrom: { photoId: string; circleId: string; circleName: string } | null;
 }
 
@@ -178,20 +159,13 @@ export interface DeletedPhotoFiles {
 	thumbPath: string;
 }
 
-/**
- * The photo record's writes (docs/dev/08 §8.3). What a screen reads of photos are read models of
- * their own: `PhotoFileReads` below, `GalleryPhotoReads` (`./gallery`) and `JournalPhotoReads`
- * (`./journal-photos`).
- */
+/** The photo record's writes; screens read photos through read models of their own (docs/dev/08 §8.3). */
 export interface PhotoRepository {
 	insert(photo: StoredPhoto): Promise<void>;
 	/** Whether a photo with this id is already stored (imports use stable ids). */
 	exists(id: string): Promise<boolean>;
 	setContactAvatar(contactId: string, photoId: string): Promise<void>;
-	/**
-	 * Pin a gallery photo as a favourite at `pinnedAt`, or unpin it with null. Unscoped: the
-	 * use-case has already found the photo visible to whoever asked (`./gallery`).
-	 */
+	/** Pins a gallery photo, or unpins it with null; unscoped, as the use-case has already found it visible. */
 	setGalleryPhotoPin(photoId: string, pinnedAt: number | null): Promise<void>;
 	/** Change the caption and/or visibility of a photo the author uploaded; false if not theirs. */
 	updateOwnGalleryPhoto(input: {
@@ -202,13 +176,7 @@ export interface PhotoRepository {
 	}): Promise<boolean>;
 	/** The gallery photo, when the remover may remove it (`authoredRemovableBy`); else null. */
 	findRemovableGalleryPhoto(remover: Remover, photoId: string): Promise<RemovableRecord | null>;
-	/**
-	 * Remove a gallery photo the remover may — checked again here, at the moment of removal —
-	 * with its framing, and return their files; null when it was not theirs to remove. Clearing
-	 * the avatar that pointed at either, and writing `audit` if there is one, happen in the same
-	 * transaction, so a deleted photo can never leave a contact wearing a face that no longer
-	 * exists.
-	 */
+	/** Removes a gallery photo the remover may, checked again here, with its framing, and returns the files, null when it was not theirs; clearing the avatar and `audit` share the transaction, so nobody wears a deleted face. */
 	deleteRemovableGalleryPhoto(
 		remover: Remover,
 		photoId: string,
@@ -251,13 +219,7 @@ export interface AvatarUploader {
 	householdId: string;
 }
 
-// ── Use-case ────────────────────────────────────────────────────────────────
-
-/**
- * Store a new avatar for a contact and make it the contact's avatar. The caller must have
- * already confirmed the contact is visible to the uploader. Avatars are shared (a shared
- * contact's face should be recognizable to the household). Returns the new photo id.
- */
+/** Stores and wears a new avatar, the contact already checked visible; avatars are shared so the household recognises the face. Returns the photo id. */
 export async function setContactAvatar(
 	deps: AvatarDeps,
 	uploader: AvatarUploader,

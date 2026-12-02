@@ -12,18 +12,7 @@ import {
 } from './avatars';
 import { assertCropInside, type StoredFraming } from './framing';
 
-/*
- * Profile pictures cut from a group photo (docs/dev/02 §2.14). A class photo
- * already holds everybody's face, so a person's profile picture can be a square of it: a
- * *framing* of the circle photo (docs/dev/03 §photo) that belongs to that person, one per person and
- * photo, rendered once at 1024 px so it can later stand on its own. Nothing is copied into the
- * person's gallery and the group photo stays one photo.
- *
- * A cut never just disappears. When the person changes their picture, the cut they wore becomes
- * a photo of their own; when its group photo is removed or made private, every cut of it does,
- * still worn. The rules for which cuts turn, and how such a photo reads, are pure and below;
- * the turning itself is the repository's, in the same transaction as what caused it.
- */
+// A cut never just disappears: once unworn, or its group photo removed or made private, it becomes its person's own photo in the same transaction (docs/dev/02 §2.14).
 
 /** A framing of a circle photo that one person wears. */
 export interface Cut {
@@ -40,10 +29,7 @@ export interface CutsToTurn {
 	people: number;
 }
 
-/**
- * The cuts removing (or making private) `groupPhotoIds` must turn into photos of their own —
- * one photo, or all of a circle's at once with one combined question (concept §5.4).
- */
+/** The cuts removing or privatising `groupPhotoIds` must turn into own photos, one photo or a whole circle's at once (concept §5.4). */
 export function cutsToTurn(cuts: readonly Cut[], groupPhotoIds: readonly string[]): CutsToTurn {
 	const going = new Set(groupPhotoIds);
 	const turned = cuts.filter((cut) => going.has(cut.groupPhotoId));
@@ -62,11 +48,7 @@ export interface WornPicture {
 	isCut: boolean;
 }
 
-/**
- * The cut a person stops wearing when their picture changes to `next`, which must then become
- * a photo of their own (concept §5.2) — or null. Cutting the same group photo again for them
- * replaces their cut rather than keeping the old square beside it.
- */
+/** The cut a person stops wearing on switching to `next`, to become their own photo (concept §5.2), else null; a re-cut of the same photo replaces it. */
 export function cutLeftBehind(
 	worn: WornPicture | null,
 	next: { framingOf: string | null }
@@ -87,11 +69,7 @@ export interface OwnPhotoFromCut {
 	visibility: Visibility;
 }
 
-/**
- * A cut as a photo of its own: dated like its group photo, so it sits in the gallery where that
- * moment was. It remembers the group photo while there is one. A group photo turning private
- * leaves its cuts shared, so nobody's face disappears from the household with it (§5.4).
- */
+/** A cut as an own photo, dated like its group photo and remembering it (`cutFrom`) while there is one; a group photo turning private leaves its cuts shared, so no face disappears (concept §5.4). */
 export function ownPhotoFromCut(
 	cut: { visibility: Visibility },
 	group: { id: string; createdAt: number; takenAt: string | null },
@@ -104,8 +82,6 @@ export function ownPhotoFromCut(
 		visibility: reason === 'groupPhotoPrivate' ? 'shared' : cut.visibility
 	};
 }
-
-// ── Ports ─────────────────────────────────────────────────────────────────
 
 /** A circle photo as a cut is made from it. */
 export interface GroupPhoto {
@@ -146,11 +122,7 @@ export interface GroupPhotoToCut extends GroupPhotoOfPerson {
 export interface CutRepository {
 	/** One circle photo, by id alone, only if the viewer may see it. */
 	findVisibleGroupPhoto(viewer: Viewer, photoId: string): Promise<GroupPhoto | null>;
-	/**
-	 * In one transaction: drop this person's earlier cut of the same photo, keep the cut they
-	 * wore before (of another photo) as their own photo, store this one and wear it. Returns the
-	 * files of the cut it replaced, so the bytes can go too.
-	 */
+	/** In one transaction: replaces this person's cut of the photo, keeps their earlier cut of another as their own, and wears the new one; returns the replaced files. */
 	replaceCut(cut: StoredFraming): Promise<DeletedPhotoFiles[]>;
 	/** Every cut of the circle's photos the viewer may see. */
 	listCutsOfCircle(viewer: Viewer, circleId: string): Promise<CircleCutRow[]>;
@@ -185,13 +157,7 @@ const EXT: Record<ImageMime, string> = {
 	'image/webp': 'webp'
 };
 
-// ── Use-cases ─────────────────────────────────────────────────────────────
-
-/**
- * Cut `contactId`'s profile picture out of a circle photo and make them wear it. Anyone who can
- * see both the photo and the person may. False when either is not visible to them — the same
- * answer whether or not it exists. Throws InvalidAvatarError for a bad square or bytes.
- */
+/** Cuts and wears a profile picture for whoever sees both photo and person; false otherwise, the same answer whether it exists or not; throws InvalidAvatarError for a bad square or bytes. */
 export async function cutProfilePicture(
 	deps: CutDeps,
 	viewer: Viewer,

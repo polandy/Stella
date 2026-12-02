@@ -16,13 +16,6 @@ import {
 } from './relationship-types';
 import type { RelationshipType } from './relationships';
 
-/*
- * A household names its own kind of link (docs/dev/02 §2.4). The rules that matter: a machine
- * key is derived rather than typed, it may never be one the kinship engine reasons about,
- * the built-in set is read-only, and a type still in use is not deleted out from under the
- * relationships that point at it.
- */
-
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 
 describe('parseRelationshipTypeFields', () => {
@@ -100,8 +93,7 @@ describe('claimTypeKey', () => {
 	});
 
 	it('rejects a label already on offer, even where the derived keys differ', () => {
-		// The built-in `friend` is labelled "Friend of", which slugs to `friend_of`: checking
-		// only the key would put a second, indistinguishable "Friend of" in the picker.
+		// The built-in `friend` is labelled "Friend of" (key `friend_of` when slugged): checking only the key would allow a second one in the picker.
 		expect(() => claimTypeKey('Friend of', [named('friend', 'friend', 'Friend of')])).toThrow(
 			InvalidRelationshipTypeError
 		);
@@ -117,15 +109,12 @@ describe('claimTypeKey', () => {
 	});
 
 	it('rejects a key the kinship engine reasons about', () => {
-		// `kinship-graph-read` switches on these keys; a custom type carrying one would be
-		// read as a parent, sibling or partner link and silently feed derived kinship.
+		// `kinship-graph-read` switches on these keys; a custom type carrying one would silently feed derived kinship.
 		for (const label of ['Parent child', 'Sibling', 'Partner', 'Spouse']) {
 			expect(() => claimTypeKey(label, [])).toThrow(InvalidRelationshipTypeError);
 		}
 	});
 });
-
-// ── Use-cases over a fake repository ──────────────────────────────────────
 
 interface Recorded {
 	inserted: unknown[];
@@ -276,8 +265,7 @@ describe('editRelationshipType', () => {
 	});
 
 	it('will not flip symmetry while relationships are stored under the type', async () => {
-		// Symmetric decides the canonical storage direction; flipping it would strand the
-		// rows written the other way round and defeat the duplicate guard.
+		// Symmetry decides the stored direction; flipping it would strand rows written the other way and defeat the duplicate guard.
 		const f = fakeRepo({ types: [custom], usageCount: 3 });
 		await expect(
 			editRelationshipType(f.deps, viewer, 'type-own', {
@@ -390,8 +378,7 @@ describe('mergeRelationshipType', () => {
 	});
 
 	it('refuses to fold a one-way type into a symmetric one, and the other way round', async () => {
-		// Symmetry decides which end is stored first, and a one-way type says which end is which:
-		// folding across would either invent a direction or throw one away.
+		// Symmetry decides which end is stored first and a one-way type which end is which: folding across would invent or lose a direction.
 		const f = fakeRepo({ types: [importedCousin, godparent, cousin] });
 		await expect(mergeRelationshipType(f.deps, viewer, godparent.id, 'cousin')).rejects.toThrow(
 			InvalidRelationshipTypeError

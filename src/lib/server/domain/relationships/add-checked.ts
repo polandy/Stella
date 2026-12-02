@@ -5,13 +5,7 @@ import type { ContactLookup } from '../contacts/contacts';
 import { requireVisibleContact } from '../contacts/require-visible';
 import { createRelationship, type CreateRelationshipDeps } from './relationships';
 
-/*
- * Linking two people from one of their pages (docs/dev/02 §2.4), with the checks that used to live
- * in the person page's action: both people must be visible, the chosen type and side must be
- * one Stella offers, and `createRelationship` then applies every guardrail. One use-case, so a
- * link kept on a phone (`relationship.add`, docs/dev/02 §2.18.1) is refused
- * for the same reasons — each one a sentence, never an error the phone would retry for ever.
- */
+// One use-case so a link kept on a phone is refused for the same reasons (both people visible, type and side known, then every guardrail), each a sentence, never an error retried for ever (docs/dev/02 §2.18.1).
 
 /** The type named is not one Stella knows (any more) — a custom type deleted meanwhile, say. */
 export class UnknownRelationshipTypeError extends TranslatableError {

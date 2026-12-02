@@ -21,11 +21,6 @@ import {
 	type StoredCirclePhoto
 } from './circle-photos';
 
-/*
- * The photos of a circle (docs/dev/02 §2.4.2): who may do what
- * to them, and which roles they may carry. Use-cases over the ports, tested with fakes.
- */
-
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 const other: Viewer = { id: 'u2', householdId: 'h1' };
 const NOW = 9_000;
@@ -241,8 +236,7 @@ describe('addCirclePhoto', () => {
 		expect(inserted).toEqual([]);
 	});
 
-	// Concept §5.3: a group photo is kept up to 4096 px so faces can be cut from it; the grid
-	// and the lightbox load a 1600 px view instead, so only the cropper pays for the full one.
+	// A group photo is kept up to 4096 px for cutting faces; grid and lightbox load the 1600 px view (concept §5.3).
 	it('keeps a large picture whole beside its 1600 px view', async () => {
 		const { deps: d, inserted, files } = deps();
 		const large = { ...upload, width: 4096, height: 2304, view: JPEG };

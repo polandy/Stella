@@ -7,12 +7,7 @@ import type { CirclePhotoRepository } from './circle-photos';
 import type { CircleRepository } from './circles';
 import type { CircleMembershipReads } from './memberships';
 
-/*
- * Renaming one role of a circle (docs/dev/02 §2.4.2). A role is free text on each membership and on
- * each circle photo, so a rename is a rewrite of every one that carries it — folded by case, the
- * rule the members list groups by. The rename stays inside the one circle: a "Teacher" elsewhere
- * is another circle's word. Like re-roling, it touches only what the viewer can see (§3.7).
- */
+// A role is free text, so a rename rewrites every visible membership and photo of this one circle carrying it, folded by case.
 
 /** A role cannot be renamed to nothing; taking roles away is the selection bar's job. */
 export class BlankRoleNameError extends TranslatableError {
@@ -28,12 +23,7 @@ export interface RenameRoleDeps {
 	clock: Clock;
 }
 
-/**
- * Give every visible member and photo of `circleId` whose role folds to `from` the trimmed `to`.
- * Those already carrying `to` in another spelling take it as typed too, so renaming onto an
- * existing role merges the two groups under exactly the name entered. `from` blank (*No role*)
- * renames nothing.
- */
+/** Renames a role on visible members and photos; other spellings of `to` take it as typed, merging the groups. Blank `from` renames nothing. */
 export async function renameCircleRole(
 	deps: RenameRoleDeps,
 	viewer: Viewer,

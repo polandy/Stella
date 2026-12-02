@@ -1,7 +1,7 @@
 import type { GiftState } from '../../../gifts/gifts';
 import { bool, records, str, type Row } from './restore-fields';
 
-/** Who gives a restored gift (§2.25.12): someone the archive brought along, never its own person. */
+/** Who gives a restored gift (docs/dev/02 §2.25.12): someone the archive brought along, never its own person. */
 export function giverOfRestored(
 	row: Row,
 	state: GiftState,
@@ -21,11 +21,7 @@ export function giverOfRestored(
 	};
 }
 
-/**
- * The givers beside a restored gift's first (§2.25.12), in the order they were named: people the
- * archive brought along, each once, never the gift's own person nor its first giver; a deleted
- * giver by the name they left. A gift received names nobody.
- */
+/** The givers beside a restored gift's first (docs/dev/02 §2.25.12), in the order named: known people, each once, never its own person nor its first giver; a deleted giver by the name they left; none for a received gift. */
 export function coGiversOfRestored(
 	row: Row,
 	state: GiftState,

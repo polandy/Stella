@@ -10,18 +10,10 @@ import type { CircleDetails } from './circles';
 import { CircleLoopError, CircleParentGoneError } from './nesting';
 import { updateCircle } from './update-circle';
 
-/*
- * Editing a circle's details (docs/dev/02 §2.4.2): name, kind, colour, description and period, for
- * anyone who sees the circle. The validation is the one `createCircle` uses.
- */
-
 const NOW = 1_700_000_000_000;
 const viewer = { id: 'u1', householdId: 'h1' };
 
-/**
- * A repository whose writes record what they were asked and find `visible` circles only, over a
- * household nested as `parents` (hidden circles included).
- */
+/** Records writes and finds only `visible` circles, nested as `parents` (hidden ones included). */
 function recordingRepo(visible: string[] = ['k1'], parents: Record<string, string | null> = {}) {
 	const writes: { viewer: unknown; circleId: string; details: CircleDetails; at: number }[] = [];
 	const moves: { circleId: string; parentId: string | null }[] = [];

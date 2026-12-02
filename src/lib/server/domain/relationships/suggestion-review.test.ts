@@ -13,14 +13,6 @@ import {
 	type SuggestionReviewDeps
 } from './suggestion-review';
 
-/*
- * The review and the dismissal log as use-cases (docs/dev/02 §2.4.1, docs/dev/04 ADR-117). The rules
- * and suppressions have their own suites; what is asserted here is the
- * seam — that the graph is asked for *this viewer*, that a claim about someone the viewer
- * cannot see is refused, and that a declined claim stops being offered and comes back when
- * the *no* is withdrawn.
- */
-
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 const other: Viewer = { id: 'u2', householdId: 'h2' };
 
@@ -93,11 +85,7 @@ function deps(graph: KinshipGraph = family(), log: Dismissal[] = []) {
 	return it;
 }
 
-/**
- * The claims that *follow* (L1, L2) as `[from, to, when-declined]`, ignoring the sentence. The
- * worked-out relatives a review also offers (K1) have their own cases, so these stay about the
- * claims they were written for.
- */
+/** The claims that follow (L1, L2) as `[from, to, when-declined]`; worked-out relatives (K1) have their own cases. */
 const shape = (
 	found: { ruleId: string; fromId: string; toId: string; dismissed: { at: number } | null }[]
 ) => found.filter((s) => s.ruleId !== 'K1').map((s) => [s.fromId, s.toId, s.dismissed?.at ?? null]);
@@ -107,10 +95,7 @@ const workedOut = (found: { ruleId: string; relation: string; fromId: string; to
 	found.filter((s) => s.ruleId === 'K1').map((s) => [s.relation, s.fromId, s.toId]);
 
 describe('reviewPerson', () => {
-	/*
-	 * The case the review exists for: all three links were entered long ago, no write is
-	 * happening, and the claim is still true. Nothing but a deliberate ask can surface it.
-	 */
+	// The case the review exists for: links entered long ago, no write happening, and the claim still true.
 	it('answers a claim that follows from links stored long before, for the viewer’s graph', async () => {
 		const d = deps();
 		const found = await reviewPerson(d, viewer, 'steve');
@@ -124,8 +109,7 @@ describe('reviewPerson', () => {
 	});
 
 	it('offers the relatives Stella works out for entering too, after what follows', async () => {
-		// Andy and Linda share Wing Kam: siblings nobody entered. Steve's entered sibling link
-		// to Andy is what makes Wing Kam's claim follow — and that one comes first.
+		// Andy and Linda share Wing Kam; Steve's entered sibling link to Andy makes Wing Kam's claim follow, and it comes first.
 		const found = await reviewPerson(deps(), viewer, 'linda');
 		expect(workedOut(found)).toEqual([['sibling', 'linda', 'andy']]);
 		expect(found.at(-1)).toMatchObject({ ruleId: 'K1', fromName: 'Linda', toName: 'Andy' });
@@ -156,11 +140,7 @@ describe('reviewPerson', () => {
 	});
 });
 
-/*
- * The household-wide pass (docs/dev/02 §2.4.1). It asks the same
- * question `reviewPerson` asks, about everyone at once — the only scope that reaches a family
- * nobody has thought to open, which is every family in a household that imported its links.
- */
+// The household-wide pass (docs/dev/02 §2.4.1): the only scope reaching a family nobody has thought to open.
 describe('reviewHousehold', () => {
 	/** Two families that share nobody: Wing Kam's, and the Freis, entered as siblings only. */
 	function twoFamilies(): KinshipGraph {
@@ -178,8 +158,7 @@ describe('reviewHousehold', () => {
 
 	it('answers about families no member has opened, each claim once', async () => {
 		const d = deps(twoFamilies());
-		// Wing Kam/Steve is reached from Andy's sibling group, Walter/Nora from Jan's — two
-		// separate families, in one pass, and neither claim is offered twice.
+		// Two separate families reached from two sibling groups in one pass, neither claim offered twice.
 		expect(shape(await reviewHousehold(d, viewer))).toEqual([
 			['walter', 'nora', null],
 			['wingkam', 'steve', null]
@@ -210,10 +189,7 @@ describe('reviewHousehold', () => {
 		).toEqual([['wingkam', 'steve', 42]]);
 	});
 
-	/*
-	 * The graph arrives scoped to the viewer, so a household with nothing visible has nothing
-	 * to answer — the same property that keeps a private person out of every other list.
-	 */
+	// The graph arrives scoped to the viewer, so nothing visible means nothing to answer.
 	it('says nothing when the viewer’s graph is empty', async () => {
 		const empty: KinshipGraph = {
 			people: [],
@@ -252,11 +228,7 @@ describe('dismissSuggestion', () => {
 		expect(await reviewPerson(d, viewer, 'steve')).toEqual([]);
 	});
 
-	/*
-	 * A negative asserted against a positive signal: the write log, not an empty list. A
-	 * dismissal names two people, and a form that names someone the viewer cannot see must
-	 * not be able to write a row about them.
-	 */
+	// Asserted against the write log, not an empty list: a form naming someone the viewer cannot see must not write a row about them.
 	it('refuses a claim about someone outside the viewer’s graph, and writes nothing', async () => {
 		const d = deps();
 		expect(

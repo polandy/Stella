@@ -2,13 +2,7 @@ import { canRemoveCirclePhoto, type Remover } from '../../access/visibility';
 import { roleKey } from '../../../circles/role-key';
 import { orderGallery, type Orderable } from '../media/gallery-order';
 
-/*
- * How a circle's photos are laid out on its page (docs/dev/02 §2.4.2): the cover, a banner over each
- * role group, the grid and its role chips, and the roles a photo may be given. One rule decides
- * which photo leads a group — the favourite pinned most recently, otherwise the newest — and it is
- * the gallery's own order (`gallery-order.ts`), so the strip and the grid can never disagree about
- * which photo comes first. Pure.
- */
+// A group's lead photo follows the gallery's own order (`gallery-order.ts`), so the strip and the grid never disagree.
 
 /** What the layout reads from a photo. */
 export interface RoledPhoto extends Orderable {
@@ -36,10 +30,7 @@ export interface CirclePhotoView<T> {
 	photos: PlacedPhoto<T>[];
 	/** The circle's cover: the lead photo of those without a role. */
 	cover: PlacedPhoto<T> | null;
-	/**
-	 * The lead photo of each role that has members, by role key. A role whose members are all
-	 * gone keeps its photos but has no group to stand above (concept §4).
-	 */
+	/** The lead photo of each role with members; a role whose members are all gone keeps its photos but no banner (concept §4). */
 	banners: Record<string, PlacedPhoto<T>>;
 	/** The groups present among the photos, with counts — empty when there are no photos. */
 	chips: RoleChip[];
@@ -53,11 +44,7 @@ export function leadPhoto<T extends RoledPhoto>(
 	return orderGallery(photos.filter((p) => roleKey(p.role) === key))[0] ?? null;
 }
 
-/**
- * Lay out a circle's photos against its members' roles, given in the order the members list
- * shows them (`suggestRoles`). Chips read *No role* first, then the members' roles in that
- * order, then roles only photos still carry, alphabetically.
- */
+/** Chips read *No role*, then the members' roles in `suggestRoles` order, then roles only photos carry, alphabetically. */
 export function circlePhotoView<T extends RoledPhoto>(
 	photos: readonly T[],
 	memberRoles: readonly string[]
@@ -102,11 +89,7 @@ export function circlePhotoView<T extends RoledPhoto>(
 	return { photos: placed, cover: leadPhoto(placed, null), banners, chips };
 }
 
-/**
- * The roles a photo can be given (concept §2, §4): the circle's current roles, plus the photo's
- * own when nobody has it any more, so opening the picker never loses it. *No role* is always a
- * choice besides these. Roles that differ only in case are one.
- */
+/** The circle's current roles plus the photo's own when nobody has it any more, so the picker never loses it; case-folded; *No role* is offered besides these. */
 export function photoRoleOptions(memberRoles: readonly string[], ownRole: string | null): string[] {
 	const options = [...memberRoles];
 	const ownKey = roleKey(ownRole);
@@ -116,10 +99,7 @@ export function photoRoleOptions(memberRoles: readonly string[], ownRole: string
 	return options;
 }
 
-/**
- * The role to store for `picked`: the offered spelling it folds to, `{ role: null }` for a
- * blank pick, or null when it is none of `options` — a role is chosen, never typed (concept §2).
- */
+/** The offered spelling `picked` folds to, `{ role: null }` for a blank pick, or null when none matches (concept §2). */
 export function matchRoleOption(
 	picked: string | null | undefined,
 	options: readonly string[]
@@ -130,10 +110,7 @@ export function matchRoleOption(
 	return match === undefined ? null : { role: match };
 }
 
-/**
- * Whether the page offers Remove on a circle photo (docs/dev/03 §3.7): its uploader, or an admin
- * on a shared one — the same rule the action checks again when the held removal goes through.
- */
+/** Whether the page offers Remove (docs/dev/03 §3.7): its uploader, or an admin on a shared one, as the action checks again. */
 export function circlePhotoRemovable(
 	remover: Remover,
 	circle: { householdId: string; createdBy: string; visibility: 'shared' | 'private' },

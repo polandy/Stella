@@ -3,15 +3,7 @@ import type { Viewer } from '../../access/visibility';
 import { suggestRoles } from './role-groups';
 import type { CircleRoleUse, ContactCircleView, MemberView } from './circles';
 
-/*
- * Who is in which circle, and under which role (docs/dev/02 §2.4.2): a circle's members, a person's
- * circles, and the roles the household already uses. A read model, apart from the
- * `CircleRepository` that writes the memberships (docs/dev/08 §8.3) — re-roling and renaming a role
- * read it to learn whom they may touch.
- *
- * A membership is visible only when its circle AND its contact are; the adapter scopes every
- * read through the access layer (docs/dev/03 §3.7).
- */
+// A membership is visible only when both its circle and its contact are (docs/dev/03 §3.7).
 
 /** The memberships, read through the access layer. */
 export interface CircleMembershipReads {
@@ -43,11 +35,7 @@ export async function listCirclesForContact(
 	return deps.memberships.listForContactVisibleTo(viewer, contactId);
 }
 
-/**
- * The roles already used, per circle, for the join-a-circle-by-name flow where the circle is
- * only known by what was typed. Keyed by {@link circleNameKey}, the same rule the field that
- * offers them looks its suggestions up with.
- */
+/** Roles used per circle for the join-by-name flow, keyed by {@link circleNameKey} as the field looks them up. */
 export async function listRoleSuggestionsByCircleName(
 	deps: CircleMembershipDeps,
 	viewer: Viewer

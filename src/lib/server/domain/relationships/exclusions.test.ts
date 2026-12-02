@@ -5,12 +5,6 @@ import type { Viewer } from '../../access/visibility';
 import { guardExclusions, RelationshipExcludedError, type ExclusionSource } from './exclusions';
 import type { RelationshipType } from './relationships';
 
-/*
- * The guard a new link passes before it is written (docs/dev/02 §2.4): the household's own
- * records, read for the viewer, refuse a tie that cannot hold beside them, and a read that
- * fails is never taken for "nothing stands in the way".
- */
-
 const t = createTranslator('en');
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 

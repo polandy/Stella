@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { inMemoryKinshipGraph } from '../testing/relationships';
 import { readGroupShortcuts, type GroupShortcutDeps } from './group-shortcuts';
 
-/*
- * The sets one tap ticks on the form for several people (docs/dev/02 §2.25.11), read about the
- * person the form was opened from, over in-memory ports that already keep what the viewer sees.
- */
-
 const VIEWER = { id: 'andy', householdId: 'h1' };
 const person = (id: string) => ({ id, displayName: id.toUpperCase() });
 

@@ -2,13 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { HouseholdSnapshot } from './archive';
 import { buildArchiveDocument } from './document';
 
-/*
- * What the household has already answered (docs/dev/02 §2.15): the Immich faces it set aside, the
- * address-book cards it linked or skipped, the suggestions it declined and the commands it has
- * applied. None of it is a record anybody reads, but each one left out of the archive is a
- * question a restore would ask again, or a phone's resend it would apply twice.
- */
-
 const NOW = Date.UTC(2026, 8, 7, 9, 30);
 const iso = (at: number) => new Date(at).toISOString();
 const FACE = '0c2e3a4b-5d6e-4f70-9a2b-3c4d5e6f7a81';

@@ -6,10 +6,7 @@ import { foldedLinkDetails } from '../../../relationships/fold';
 import type { RestoreContext } from './restore-context';
 import { bool, int, records, str, type Row } from './restore-fields';
 
-/*
- * The relationship types and the relationships an archive brings (docs/dev/03 §relationship,
- * docs/dev/02 §2.15). A link only survives when both its people and its type are here.
- */
+// A link survives only when both its people and its type are here.
 
 export interface RelationshipTypesHere {
 	/** Relationship types that already exist: the built-ins, plus the household's own. */
@@ -52,14 +49,7 @@ export function planRelationships(
 	});
 
 	const relationships: Row[] = [];
-	/*
-	 * Each link takes its ends from `relationshipPair`, like every other writer's (docs/dev/03
-	 * §relationship): an archive from before migration 0025, or one edited by hand, can hold a
-	 * symmetric link the wrong way round, and the unique index and the duplicate check would miss
-	 * it from the other end. The same link from both ends is restored once, as 0025 folded it:
-	 * the copy stored sorted keeps its row and takes only the blanks the other can fill. One the
-	 * household already has is left to the adapter, which keeps the household's row whole.
-	 */
+	// Old or hand-edited archives can hold reversed or doubled symmetric links: `relationshipPair` orders them and a double is restored once, as 0025 folded it (the sorted copy keeps its row and takes only the other's blanks); one the household already has is left to the adapter.
 	const symmetricLinks = new Map<string, { row: Row; givenSorted: boolean }>();
 	const fold = (kept: Row, copy: Row) => {
 		const filled = foldedLinkDetails(
@@ -101,8 +91,7 @@ export function planRelationships(
 			since_date: str(link, 'since'),
 			until_date: str(link, 'until'),
 			parent_kind: parentKindOf(link, type),
-			// An archive from before the status meant anything carries none; a link that is on
-			// record holds until someone ends it (docs/dev/02 §2.4).
+			// Old archives carry no status; a link on record holds until someone ends it (docs/dev/02 §2.4).
 			status: str(link, 'status') ?? CURRENT_RELATIONSHIP_STATUS,
 			created_by: ctx.author(link),
 			...ctx.stamps(link)

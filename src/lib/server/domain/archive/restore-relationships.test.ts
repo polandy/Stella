@@ -4,14 +4,6 @@ import type { IdGenerator } from '../../id';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from './document';
 import { planRestore, type RestoreTarget } from './restore';
 
-/*
- * The relationships an archive brings, in the stored order every other writer gives them
- * (docs/dev/03 §relationship, docs/dev/02 §2.15). An archive from before migration 0025, or one edited
- * by hand, can hold a symmetric link the wrong way round, the same link from both ends, or a
- * person linked to themselves; the plan puts each right before the adapter writes a row.
- * Directed links are never turned round: their order is their meaning.
- */
-
 const clock: Clock = { now: () => Date.UTC(2026, 9, 1, 8, 0) };
 
 function counter(): IdGenerator {
@@ -184,8 +176,7 @@ describe('a symmetric link is stored with its ends sorted', () => {
 		]);
 	});
 
-	// A type that is already here keeps its row (the restore only adds), so its links are stored
-	// the way *that* row says, whatever the archive's copy of the type claims.
+	// A type already here keeps its row, so its links follow that row, not the archive's copy of the type.
 	it('goes by the household’s own type where the archive’s copy of it says otherwise', () => {
 		const types = [
 			{ id: 'rt-here-sym', key: 'bandmate', forward_label: 'Bandmate of' },

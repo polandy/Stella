@@ -3,11 +3,6 @@ import type { StoredPhoto } from './avatars';
 import { addGalleryPhoto, type GalleryUploadDeps } from './gallery-upload';
 import { InvalidImageError } from './journal-photos';
 
-/*
- * Adding a photo to a person's gallery (docs/dev/02 §2.14). Same browser-processed bytes as a
- * journal photo, but the photo stands on its own: no entry, and its own visibility.
- */
-
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0x11, 0x22]);
 const upload = { image: JPEG, thumb: JPEG, width: 1600, height: 1200 };
 

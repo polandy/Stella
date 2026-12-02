@@ -10,12 +10,6 @@ import {
 	type StoredFraming
 } from './framing';
 
-/*
- * Wearing a gallery photo as the avatar through a chosen square (docs/dev/02 §2.14). The photo stays
- * one photo: the square is remembered on a framing of it, and choosing again replaces that
- * framing rather than piling up copies. Tested over the ports with fakes.
- */
-
 const viewer: Viewer = { id: 'u2', householdId: 'h1' };
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);

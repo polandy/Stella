@@ -29,11 +29,6 @@ import { readKinship } from './kinship';
 import type { KinshipGraphReads } from './suggestion-review';
 import { inMemoryKinshipGraph, someTie } from '../testing';
 
-/*
- * Pure relationship logic (docs/dev/02 §2.4): canonical storage direction (symmetric links are
- * order-independent; self-links are rejected) and perspective-aware label resolution.
- */
-
 const parentChild: RelationshipType = {
 	id: 'parent_child',
 	householdId: null,
@@ -286,12 +281,7 @@ describe('createRelationship', () => {
 		).rejects.toBeInstanceOf(DuplicateRelationshipError);
 	});
 
-	/*
-	 * The contradiction guard (docs/dev/02 §2.4). A generation runs one way: nobody is their own
-	 * parent's parent. The picker offers both sides of a type from one screen, so the flipped
-	 * pair is one wrong click away and has to be refused rather than stored as nonsense the
-	 * kinship engine then reads.
-	 */
+	// A generation runs one way, and the picker offers both sides from one screen, so the flipped pair must be refused.
 	describe('the flipped pair of a generation type', () => {
 		/** Answers `exists` for one stored direction only, so the guard cannot pass by accident. */
 		const withStoredPair = (type: RelationshipType, from: string, to: string) =>
@@ -347,10 +337,7 @@ describe('createRelationship', () => {
 			expect(f.inserted).toMatchObject({ id: 'rel-9', fromContactId: 'c', toContactId: 'a' });
 		});
 
-		/*
-		 * A household's own asymmetric type is not a generation and is left permissive: two
-		 * people can each be the other's landlord, and Stella does not know they cannot.
-		 */
+		// A household's own asymmetric type is no generation: two people can each be the other's landlord.
 		it("does not touch a household's own asymmetric type", async () => {
 			const f = withStoredPair(landlord, 'a', 'b');
 			await createRelationship(
@@ -397,11 +384,7 @@ describe('BUILT_IN_RELATIONSHIP_TYPES', () => {
 });
 
 describe('readKinship', () => {
-	/*
-	 * The use-case is a seam, not a rule: it asks the port for the graph *this viewer* may
-	 * see and hands it to the pure engine. The fake records the viewer so the scoping is
-	 * asserted rather than assumed (the ranking itself is covered in kinship.test.ts).
-	 */
+	// The fake records the viewer, so the scoping is asserted; the ranking is covered in kinship.test.ts.
 	const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 
 	function kinRepo(
@@ -488,10 +471,7 @@ describe('readKinship', () => {
 		expect(found.proposals).toEqual([]);
 	});
 
-	/*
-	 * A batch stored together (docs/dev/02 §2.4, *Several people in one go*): one list for all
-	 * of its links, each claim once — not the list of whichever link happened to come last.
-	 */
+	// A batch stored together gets one list for all its links, each claim once (docs/dev/02 §2.4).
 	it('proposes across every pair of a batch at once, each claim once', async () => {
 		const { repo } = kinRepo({
 			siblingEdges: [
@@ -513,10 +493,7 @@ describe('readKinship', () => {
 		]);
 	});
 
-	/*
-	 * L3 after a write (docs/dev/02 §2.4.1). The page the link was
-	 * entered on decides: the child's page offered the partner in the form already.
-	 */
+	// L3 after a write (docs/dev/02 §2.4.1): the child's page already offered the partner in the form.
 	describe('the likely second parent', () => {
 		const withPartner = () =>
 			kinRepo({
@@ -542,10 +519,6 @@ describe('readKinship', () => {
 	});
 });
 
-/*
- * The specifics a relationship carries (docs/dev/02 §2.4): free text for how these two connect,
- * an optional since-day and whether the link still holds. Pure — no deps, no clock.
- */
 describe('parseRelationshipDetails', () => {
 	const TODAY = '2026-11-21';
 	const parse = (input: Parameters<typeof parseRelationshipDetails>[0]) =>
@@ -592,8 +565,7 @@ describe('parseRelationshipDetails', () => {
 		});
 	});
 
-	// A link that exists holds until someone ends it, so there is no third answer to store
-	// (docs/dev/02 §2.4): a form that says nothing about the status says `current`.
+	// A link holds until someone ends it, so a form silent about status says `current` (docs/dev/02 §2.4).
 	it('reads a status left unsaid as current, never as unset', () => {
 		expect(parse({}).status).toBe('current');
 		expect(parse({ status: null }).status).toBe('current');
@@ -840,11 +812,7 @@ describe('editRelationship', () => {
 			});
 		});
 
-		/*
-		 * The link is measured against every other row but itself: asking `exists` without
-		 * leaving it out would make each retype read as its own duplicate, and each flipped
-		 * generation as its own contradiction.
-		 */
+		// Without leaving the link out, each retype would read as its own duplicate and each flipped generation as its own contradiction.
 		it('leaves the link itself out of both guards', async () => {
 			const asked: { from: string; to: string; exceptId?: string }[] = [];
 			const f = fakeRepo({
@@ -1021,12 +989,7 @@ describe('removeRelationships', () => {
 	});
 });
 
-/*
- * The exclusion rules at the write (docs/dev/02 §2.4). The picker greys the entry out, but the
- * picker is a suggestion — a hand-written POST reaches the same use-case, so the refusal has
- * to live here as well. The rules themselves are tested in `exclusions.test.ts`; what these
- * tests hold is that the use-case reads what is on record and refuses on it.
- */
+// The picker only greys out; a hand-written POST reaches the same use-case, so the refusal lives here too (rules in `exclusions.test.ts`).
 const spouse: RelationshipType = {
 	id: 'spouse',
 	householdId: null,
@@ -1225,11 +1188,7 @@ describe('createRelationship — what is already on record', () => {
 		expect(foster.inserted).toMatchObject({ parentKind: 'foster' });
 	});
 
-	/*
-	 * A refusal carrying nothing but the other person's name reads as a claim about the entry
-	 * it refuses rather than about the link in the way. It names the link, from the side the
-	 * subject reads it on.
-	 */
+	// A refusal with only the other's name reads as about the refused entry, so it names the link from the subject's side.
 	it('names the link that is in the way, not just the person', async () => {
 		const f = fakeRepo({
 			type: spouse,
@@ -1411,13 +1370,7 @@ describe('editRelationship — what is already on record', () => {
 	});
 });
 
-/*
- * A symmetric type is stored with its endpoints sorted by id, so the stored `from` end is
- * regularly *not* the person whose profile the link was entered on. Reading the rules from
- * that end names the blocking link backwards — "Suitor of Nora" on Nora's own page, where
- * what he is is the one being courted — so the profile the entry was made on is what the
- * wording follows.
- */
+// A symmetric type is stored sorted by id, so the stored `from` is often not the entry's profile; the wording follows the profile.
 describe('createRelationship — the profile a refusal is read from', () => {
 	/** Ids chosen so the symmetric canonical order puts `bert` first, ahead of `nora`. */
 	const courtshipTies = (subject: string, other: string, label: string) =>

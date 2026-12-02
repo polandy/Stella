@@ -13,24 +13,7 @@ import { photoPlan } from './restore-photos';
 import { planPersonRecords } from './restore-records';
 import { planRelationships } from './restore-relationships';
 
-/*
- * Reading an archive back (docs/dev/02 §2.15): the document turned into rows this installation can
- * hold. The inverse of `document.ts`, and pure in the same way — a parsed document in, a plan
- * out, nothing written.
- *
- * Three rules shape everything here:
- *
- * - **The id is the key.** Every record keeps the id it was exported with, so a record that is
- *   already here is recognised as the same one and left alone rather than duplicated. That is
- *   what makes importing the same archive twice a no-op.
- * - **Nothing is overwritten.** The plan only ever adds; deciding that a file on disk is more
- *   right than the household's live data is not a call an importer gets to make.
- * - **A reference that cannot be met is dropped, loudly.** An archive is a file a user hands
- *   us: a mention of a person who is not in it, a relationship of a type this installation has
- *   never heard of, a media path climbing out of the media directory. Each one is left out and
- *   named in the report, because a failed import of 2000 people over one bad row is worse, and
- *   a silent one is worse still.
- */
+// Ids are kept so a second import is a no-op; nothing is overwritten; an unmet reference is dropped and reported, never fatal.
 
 /** A file that is not a Stella archive, or one this reader cannot make sense of. */
 export class ArchiveFormatError extends TranslatableError {
@@ -39,10 +22,7 @@ export class ArchiveFormatError extends TranslatableError {
 	}
 }
 
-/**
- * An id in the archive that this server already holds for another household. Restoring it
- * would hang the archive's records off somebody else's rows, so the import stops instead.
- */
+/** An archive id this server holds for another household; restoring it would hang records off that household's rows, so the import stops. */
 export class ForeignHouseholdError extends TranslatableError {
 	constructor(table: string, id: string) {
 		super(phrase('archive.error.foreignHousehold', { table, id }), 'ForeignHouseholdError');
@@ -99,10 +79,7 @@ export interface RestorePlanDeps {
 	clock: Clock;
 }
 
-/**
- * The document as it came out of the YAML parser, checked far enough to be worth reading.
- * A file that is not ours, or is from a newer Stella, is refused here and never half-imported.
- */
+/** The parsed document, checked enough to read; a foreign or newer file is refused, never half-imported. */
 export function readArchiveDocument(parsed: unknown): Row {
 	const document = record(parsed);
 	if (!document) throw new ArchiveFormatError(phrase('archive.error.notAnArchive'));
@@ -117,11 +94,7 @@ export function readArchiveDocument(parsed: unknown): Row {
 	return document;
 }
 
-/**
- * Turn a parsed archive document into the rows to insert. Nothing here touches the database:
- * what the installation already has arrives in `target`, and what comes out is a plan. Each
- * table group is planned by its own `restore-*.ts` module, in the order their warnings read.
- */
+/** Turns a parsed document into rows to insert without touching the database; each table group has its own `restore-*.ts`, planned in the order their warnings read. */
 export function planRestore(
 	deps: RestorePlanDeps,
 	parsed: unknown,

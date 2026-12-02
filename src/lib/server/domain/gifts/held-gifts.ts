@@ -3,18 +3,7 @@ import type { Locale } from '../../../i18n/locales';
 import type { Visibility } from '../../access/visibility';
 import { NO_GIVER, type Gift } from './gifts';
 
-/*
- * The gifts Stella already held in other shapes, made gift records once (docs/dev/02 §2.25.4): the
- * notes the Monica import wrote before gifts existed (id `<source>:gift:<monica id>`), and the
- * touchpoints of the dropped kind *gift*. Runs at every start and after every restore; once
- * nothing is left to convert it writes nothing, and names only the notes it keeps leaving alone.
- *
- * Nothing is lost: each original is removed only together with the gifts made from it, and a
- * note somebody wrote in since the import — or one that no longer reads as the import wrote it —
- * is left as it is and named in the log. The gifts take their original's id (a touchpoint's
- * participants get `<id>:<person>`), so an original that comes back, from an older archive say,
- * finds its gift already there and is only removed.
- */
+// Runs at every start and restore and writes nothing once nothing is left; an original goes only with its gifts, which take its id, so one that comes back is only removed; a note edited since the import is left alone and logged (docs/dev/02 §2.25.4).
 
 /** A note the Monica import wrote for a gift. */
 export interface HeldGiftNote {
@@ -47,10 +36,7 @@ export interface HeldGiftTouchpoint {
 export interface HeldGiftsPort {
 	giftNotes(): Promise<HeldGiftNote[]>;
 	giftTouchpoints(): Promise<HeldGiftTouchpoint[]>;
-	/**
-	 * Writes the gift unless its id is already there, and removes the note — together. Answers
-	 * how many gifts it wrote: 0 when the gift was already there.
-	 */
+	/** Writes the gift unless its id is already there and removes the note, together; answers how many gifts it wrote, 0 when the gift was already there. */
 	replaceNote(noteId: string, gift: Gift): Promise<number>;
 	/** Writes the gifts whose ids are not there yet, and removes the touchpoint — together. */
 	replaceTouchpoint(interactionId: string, gifts: readonly Gift[]): Promise<number>;

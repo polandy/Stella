@@ -17,12 +17,6 @@ import {
 } from '../testing/removal-db';
 import { removeGalleryPhoto } from './gallery';
 
-/*
- * Removing a person's photo (docs/dev/02 §2.14, docs/dev/03 §3.7): whoever added it always, an admin on
- * a shared one. Wired to the real adapter: its framing, the avatar that wore it and the
- * activity entry in the same transaction live there.
- */
-
 const NOW = 1_760_000_000_000;
 
 let t: RemovalDb;

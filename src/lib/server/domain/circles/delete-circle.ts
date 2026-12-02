@@ -7,14 +7,7 @@ import { cutsToTurn, type Cut } from '../media/cuts';
 import { CircleGoneError } from './circle-details';
 import type { Circle, CircleRepository } from './circles';
 
-/*
- * Deleting a circle (docs/dev/02 §2.4.2): its creator always, an admin when it is shared — the
- * authored-record rule with the circle as the record (`canDeleteCircle`, docs/dev/03 §3.7). It takes
- * everything in the circle, what the remover cannot see included: every photo, the memberships
- * of people private to someone else. Profile pictures cut from its photos become their wearer's
- * own, and the circles nested in it stay, without a parent. Confirmed, logged, never undone: the
- * files are unlinked once the write has committed.
- */
+// Its creator always, an admin when shared (`canDeleteCircle`, docs/dev/03 §3.7); takes everything in the circle, unseen parts included; cuts become their wearers' own photos and children stay without a parent (docs/dev/02 §2.4.2).
 
 /** What deleting a circle would take, as the repository reads it for one remover. */
 export interface CircleDeletionFacts {
@@ -58,10 +51,7 @@ export interface DeleteCircleDeps {
 	clock: Clock;
 }
 
-/**
- * Whether the circle page offers *Delete circle…* (docs/dev/02 §2.4.2) — the same rule the write
- * checks again in its own condition (`circleDeletableBy`).
- */
+/** Whether the page offers *Delete circle…*; the write checks it again (`circleDeletableBy`). */
 export function circleDeletable(
 	remover: Remover,
 	circle: Pick<Circle, 'householdId' | 'createdBy' | 'visibility'>
@@ -73,10 +63,7 @@ export function circleDeletable(
 	});
 }
 
-/**
- * What deleting `circleId` would take, for the confirm step. A circle the remover may not delete
- * — not theirs, not visible, or gone — answers `CircleGoneError`.
- */
+/** What deleting would take, for the confirm step; a circle the remover may not delete answers `CircleGoneError`. */
 export async function circleDeletionPreview(
 	deps: CircleDeletionPreviewDeps,
 	remover: Remover,
@@ -104,12 +91,7 @@ export async function circleDeletionPreview(
 	};
 }
 
-/**
- * Delete `circleId` with everything in it, in one transaction with its log row, then unlink the
- * photos' files — a file left behind is the harmless direction of that failure, a deletion with
- * no trace is not. A circle the remover may not delete, cannot see, or that is gone answers
- * `CircleGoneError`, which the edge reads as done (docs/dev/02 §2.23).
- */
+/** Deletes with its log row in one transaction, then unlinks files: a leftover file is harmless, an untraced deletion is not; a circle not deletable, unseen or gone answers `CircleGoneError`, which the edge reads as done (docs/dev/02 §2.23). */
 export async function deleteCircle(
 	deps: DeleteCircleDeps,
 	remover: Remover,

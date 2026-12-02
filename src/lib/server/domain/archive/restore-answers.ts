@@ -3,12 +3,7 @@ import { RELATIONS } from '../../../suggestions/types';
 import { isImmichId } from '../immich/gateway';
 import { ms, records, str, type Row } from './restore-fields';
 
-/*
- * Reading back what the household has already answered (docs/dev/02 §2.15): the Immich faces it
- * set aside, the address-book cards it linked or skipped, the suggestions it declined and the
- * commands it applied. Part of `planRestore`, and pure like it — the document in, rows out.
- * Left out, each is a question a restore would ask again, or a resend it would apply twice.
- */
+// Part of `planRestore`: left out, each answer is a question asked again or a resend applied twice.
 
 /** What these lists can find wrong with a row, as `RestoreWarning` codes. */
 export type AnswerWarning =
@@ -106,8 +101,7 @@ export function planAnswers(document: Row, ctx: AnswersContext): AnswerRows {
 		});
 	}
 
-	// The pair names people by id, but it is a key, not a reference: a declined claim about
-	// someone the archive does not hold is never asked again either way, so it stays.
+	// The pair is a key, not a reference: a declined claim about someone not in the archive stays declined.
 	const dismissals: Row[] = [];
 	for (const declined of records(document, 'declined_suggestions')) {
 		const id = str(declined, 'id');
@@ -127,12 +121,7 @@ export function planAnswers(document: Row, ctx: AnswersContext): AnswerRows {
 		});
 	}
 
-	/*
-	 * Only an applied command: its receipt answers a resend with the result it had. One still
-	 * pending at the export was inside its handler, and is left out without a warning, so a
-	 * resend applies it here. A receipt whose member is not here goes to the admin; a resend
-	 * from another member is then refused as a reused id, never applied a second time.
-	 */
+	// Only applied commands: a pending one is left out so a resend applies it here; an absent member's receipt goes to the admin, and a resend from another member is refused as a reused id, never applied twice.
 	const receipts: Row[] = [];
 	for (const receipt of records(document, 'command_receipts')) {
 		if (str(receipt, 'status') === 'pending') continue;

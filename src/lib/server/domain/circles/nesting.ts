@@ -5,22 +5,9 @@ import type { Clock } from '../../clock';
 import { CircleGoneError } from './circle-details';
 import type { CircleRepository } from './circles';
 
-/*
- * Where a circle sits (docs/dev/02 §2.4.2): under another circle, or standing for itself. The edit
- * form's *Belongs to*, the sub-circles card's *Add existing* and *Detach*, and every *Undo* of
- * them move a circle through `moveCircle`, and the API import refuses a loop with the same
- * `closesLoop` (ADR-125, ADR-126).
- *
- * Seeing the circle and its new parent is enough, as seeing it is enough to edit it; the circle's
- * own visibility never changes. The loop check walks the household's whole nesting, hidden
- * circles included — a hidden circle can sit between two the viewer sees — and answers only yes
- * or no: the refusal names the moved circle, never the one it ran into.
- */
+// The loop check walks the whole nesting, hidden circles included, and names only the moved circle (ADR-125, ADR-126).
 
-/**
- * The household's nesting as stored: every circle with its parent, hidden ones included. Only the
- * loop check reads it, and nothing of it leaves the domain.
- */
+/** The stored nesting, hidden circles included; only the loop check reads it, and nothing of it leaves the domain. */
 export interface CircleNestingReads {
 	parentsInHouseholdOf(viewer: Viewer): Promise<ReadonlyMap<string, string | null>>;
 }
@@ -45,10 +32,7 @@ export class CircleParentGoneError extends TranslatableError {
 	}
 }
 
-/**
- * A checked move: the circle, the parent it has as the viewer sees it (`from`; a parent hidden
- * from them reads as none) and the one it is to have (`to`). `from === to` moves nothing.
- */
+/** A checked move: `from` as the viewer sees it (a hidden parent reads as none) and `to`; `from === to` moves nothing. */
 export interface CircleMove {
 	circleId: string;
 	name: string;
@@ -72,11 +56,7 @@ export function closesLoop(
 	return false;
 }
 
-/**
- * Check that `viewer` may put `circleId` under `parentId` (null: on its own), without writing.
- * Asking for the parent the viewer already sees is no move — which is what keeps a shared circle
- * under a private parent where it is when someone else saves its edit form.
- */
+/** Checks the move under `parentId` (null: on its own) without writing: throws CircleGoneError, CircleParentGoneError or CircleLoopError; the parent the viewer already sees is no move, which keeps a shared circle under a private parent. */
 export async function planCircleMove(
 	deps: Omit<CircleNestingDeps, 'clock'>,
 	viewer: Viewer,
@@ -107,10 +87,7 @@ export async function applyCircleMove(
 	if (!moved) throw new CircleGoneError();
 }
 
-/**
- * Put `circleId` under `parentId`, or on its own with null. Only the circle's parent changes: its
- * members, photos and period stay, and its own sub-circles move along with it.
- */
+/** Puts `circleId` under `parentId` (null: on its own); its sub-circles move along with it. */
 export async function moveCircle(
 	deps: CircleNestingDeps,
 	viewer: Viewer,
