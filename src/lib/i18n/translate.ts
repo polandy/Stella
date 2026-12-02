@@ -1,11 +1,7 @@
 import { en } from './messages/en';
 import { DEFAULT_LOCALE, type Locale } from './locales';
 
-/*
- * The translator (docs/dev/02 §2.19). Messages live in typed catalogues keyed by dotted names;
- * a message that needs values is a function, so its parameters are checked by the compiler
- * instead of being interpolated by hand at every call site.
- */
+// A message that needs values is a function, so the compiler checks its parameters.
 
 /** The shape every catalogue has: English is the source of truth for the key set. */
 export type Messages = typeof en;
@@ -28,21 +24,11 @@ type CatalogLoader = () => Promise<Messages>;
 interface Catalogs {
 	/** Makes a language translatable; resolves at once for one already here. */
 	loadCatalog(locale: Locale): Promise<void>;
-	/**
-	 * The translator for one language. A message missing from a translation falls back to
-	 * English rather than showing a raw key; a key missing everywhere is a programming error
-	 * and throws. So does a language whose catalogue has not been loaded yet: answering in
-	 * English instead would be a flash of the wrong language and, in the browser, a
-	 * hydration mismatch against the page the server rendered.
-	 */
+	/** Falls back to English for a missing message; throws for a key missing everywhere or a language not loaded yet (that would be a hydration mismatch). */
 	createTranslator(locale: Locale): Translate;
 }
 
-/**
- * A shelf of catalogues: the fallback is always on it, every other language is fetched by
- * its loader the first time it is asked for. Exported for its tests; the app uses the one
- * instance below.
- */
+/** The fallback is always loaded; other languages load on first ask. Exported for its tests. */
 export function createCatalogs(
 	fallback: Messages,
 	loaders: Partial<Record<Locale, CatalogLoader>>
@@ -99,13 +85,7 @@ export function createCatalogs(
 	return { loadCatalog, createTranslator };
 }
 
-/*
- * English is imported statically: it is the fallback and the type every other catalogue is
- * checked against, so every page carries it. German is a dynamic import, which the bundler
- * turns into a chunk of its own — downloaded only by a browser that reads German, and before
- * the page hydrates, because the root `+layout.ts` awaits it. The server loads every
- * catalogue once at start-up (`init` in `hooks.server.ts`).
- */
+// English is static as the fallback and the type; German is its own chunk, awaited by the root `+layout.ts` before hydration.
 const catalogs = createCatalogs(en, {
 	de: () => import('./messages/de').then((module) => module.de)
 });
@@ -121,10 +101,7 @@ export function hasMessage(name: string): name is MessageKey {
 	return Object.hasOwn(en, name);
 }
 
-/**
- * Identity on a message key, so a validation message that carries a key (a Valibot schema's
- * message, translated at the edge) is checked by the compiler: a typo does not build.
- */
+/** Identity on a key, so a Valibot message key is checked by the compiler. */
 export function messageKey(name: MessageKey): MessageKey {
 	return name;
 }

@@ -1,8 +1,4 @@
-/*
- * Which `docs/dev/features` subsections no e2e header drives, for `scripts/spec-coverage.sh`
- * (docs/dev/08 §8.4). Report only: a gap is a prompt to read a section, never a failing check.
- */
-
+// Report only, for `scripts/spec-coverage.sh`: a gap is a prompt to read a section, never a failing check.
 /** One features file's Markdown, named as the report prints it. */
 export interface FeatureFile {
 	readonly file: string;
@@ -61,10 +57,7 @@ export function featureSubsections(file: string, markdown: string): FeatureSubse
 	return out;
 }
 
-/**
- * The `§` ids an e2e spec's header cites. A range (`§2.26.6–7`, `§2.2.1–2.2.3`, `§2.9.1–§2.9.3`)
- * counts every section between its ends; a short end replaces the start's last parts.
- */
+/** A range (`§2.26.6–7`, `§2.2.1–2.2.3`) counts every section between its ends; a short end replaces the start's last parts. */
 export function headerCitations(source: string): Set<string> {
 	const at = source.search(FIRST_TEST);
 	const header = (at === -1 ? source : source.slice(0, at))
@@ -83,10 +76,7 @@ export function markedUnit(subsection: FeatureSubsection): boolean {
 	return UNIT_MARK.test(`${subsection.heading}\n${subsection.body}`);
 }
 
-/**
- * Every subsection no e2e header cites and that is not marked unit, in document order: feature
- * number, then section. A header citing a numbered part counts for the section that holds it.
- */
+/** Uncited, non-unit subsections in document order; a cited numbered part counts for the section that holds it. */
 export function coverageGaps(
 	features: readonly FeatureFile[],
 	specs: readonly SpecFile[]

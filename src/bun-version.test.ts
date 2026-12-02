@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { join } from 'node:path';
 
-/*
- * One Bun everywhere (review TD-15): `packageManager` in package.json is the pin, CI reads it
- * through setup-bun's `bun-version-file`, and the Dockerfile and `@types/bun` repeat it here.
- * A split hides runtime differences (`bun:sqlite`, the test runner) until the image runs.
- */
+// One Bun everywhere: package.json's `packageManager` is the pin; a split hides runtime differences until the image runs.
 const repoRoot = join(import.meta.dir, '..');
 
 async function pinned(): Promise<{ bun: string; types: string }> {

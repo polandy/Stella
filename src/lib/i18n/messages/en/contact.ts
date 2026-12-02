@@ -32,8 +32,7 @@ export const contact = {
 	'contact.section.notes': 'Notes',
 	'contact.section.photos': 'Photos',
 	'contact.section.mentions': 'Mentioned in',
-	// The identity card at the top of the page (docs/dev/05 §5.5): its facts, its quiet button, its ⋯ menu.
-	// The quiet button names what is behind it: "Add address, phone, email …".
+	// The identity card's quiet button names what is behind it: "Add address, phone, email …".
 	'contact.identity.addThings': (p: { things: string }) => `Add ${p.things}`,
 	'contact.identity.missing.address': 'address',
 	'contact.identity.missing.birthday': 'birthday',
@@ -197,10 +196,6 @@ export const contact = {
 		'Add family, a partner, friends or colleagues — the map of who they know draws itself from these.',
 	'contact.relationships.remove': (p: { name: string }) => `Remove the link to ${p.name}`,
 	'contact.relationships.removed': 'Relationship removed',
-	/*
-	 * The People card as a compact list (docs/dev/05 §5.5): grouped by the kind of tie, folded to a
-	 * handful, its corrections behind one *Edit* for the whole card.
-	 */
 	'contact.relationships.group.family': 'Family',
 	'contact.relationships.group.social': 'Friends',
 	'contact.relationships.group.professional': 'Work',
@@ -231,10 +226,6 @@ export const contact = {
 	'contact.relationships.typeLabel': 'Relationship',
 	'contact.relationships.person': 'Person',
 	'contact.relationships.addSomeoneFirst': 'Add another person first, then link them here.',
-	/*
-	 * Several people picked in the relationship form (docs/dev/02 §2.4, *Several people in one
-	 * go*): how many the type takes, who is refused.
-	 */
 	'contact.relationships.parentsRoom': (p: { count: number }): string =>
 		p.count >= 2
 			? 'Up to two parents of this kind.'
@@ -265,10 +256,6 @@ export const contact = {
 	'contact.relationships.linksSaved': (p: { count: number }) => `${p.count} links saved`,
 	'contact.relationships.undoLinksFailed':
 		'Could not take the links back. They are still on the page.',
-	/*
-	 * The likely second parent, offered under the person field for "Child of" (docs/dev/02 §2.4,
-	 * *Several people in one go*; rule L3, §2.4.1): one tap makes them a chip.
-	 */
 	'contact.relationships.secondParentAlso': 'Also',
 	'contact.relationships.secondParentAdd': (p: { name: string }) =>
 		`Add ${p.name} as the other parent`,
@@ -278,10 +265,7 @@ export const contact = {
 	'contact.relationships.livesAtWith': (p: { names: string }) => `with ${p.names}`,
 	'contact.relationships.livesAtFailed':
 		'The link is saved, but the address could not be shared — use “Also lives here …” on the address.',
-	/*
-	 * *Add all* on the *Also true?* block: the claims one batch can store, said as the link
-	 * they become, and stored in one step with one *Undo*.
-	 */
+	// Said as the links they become, stored in one step with one *Undo*.
 	'contact.relationships.addAllParentsOf': (p: { parents: string; child: string }) =>
 		`${p.parents} as parents of ${p.child}`,
 	'contact.relationships.addAllChildrenOf': (p: { parent: string; children: string }) =>
@@ -293,11 +277,7 @@ export const contact = {
 	'contact.relationships.siblingProposal': (p: { one: string; other: string }) =>
 		`${p.one} and ${p.other} are siblings`,
 	'contact.relationships.addThisToo': 'Add this too',
-	/*
-	 * The undo window's wording (docs/dev/02 §2.23). The toast says what was done rather than that
-	 * something was done — several answers can be in flight at once, and "Saved" four times over
-	 * tells a member nothing about which one they are about to take back.
-	 */
+	// The toast says what was done: several answers can be in flight, and "Saved" four times tells nothing.
 	'contact.relationships.acceptedParent': (p: { parent: string; child: string }) =>
 		`Added ${p.parent} as a parent of ${p.child}`,
 	'contact.relationships.acceptedSibling': (p: { one: string; other: string }) =>
@@ -306,11 +286,6 @@ export const contact = {
 	'contact.relationships.declinedNotice': 'Declined — it will not be offered again',
 	'contact.relationships.accept': 'Accept',
 	'contact.relationships.decline': 'Decline',
-	/*
-	 * The on-demand review (docs/dev/02 §2.4.1) — the one place a
-	 * member can ask what follows from links entered long ago, rather than being told in the
-	 * instant after a write.
-	 */
 	'contact.relationships.review': 'Check relationships',
 	'contact.relationships.reviewAgain': 'Check again',
 	'contact.relationships.reviewHeading': 'Suggestions',

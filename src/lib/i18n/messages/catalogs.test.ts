@@ -4,10 +4,7 @@ import { readFileSync } from 'node:fs';
 import { de } from './de';
 import { en } from './en';
 
-/**
- * Every source and spec file outside the catalogues, as one text. A key is in use when it
- * stands there quoted, or when a template builds it from a prefix (`pwa.install.byHand.${…}`).
- */
+/** A key is in use when it stands quoted, or when a template builds it from a prefix (`pwa.install.byHand.${…}`). */
 function sourcesOutsideCatalogues(): string {
 	return [...new Glob('{src,e2e}/**/*.{ts,svelte}').scanSync()]
 		.filter((path) => !path.includes('i18n/messages/'))
@@ -15,11 +12,7 @@ function sourcesOutsideCatalogues(): string {
 		.join('\n');
 }
 
-/*
- * The compiler already types each German area module against its English counterpart. This
- * guards the other half: that every area is actually merged into both barrels, so a new
- * module cannot reach production translated but unreachable (or English-only).
- */
+// The compiler types each German module against English; this guards that every area is merged into both barrels.
 
 describe('message catalogues', () => {
 	it('speak the same keys in every language', () => {
@@ -27,8 +20,7 @@ describe('message catalogues', () => {
 	});
 
 	it('leave a message empty only where English leaves it empty too', () => {
-		// A few messages are the words *around* a link in a sentence, and a language may not
-		// need one of them ("linked A → B" has no tail in English).
+		// Words around a link may be empty in one language ("linked A → B" has no tail in English).
 		const empty = Object.entries(de)
 			.filter(([, value]) => value === '')
 			.filter(([key]) => en[key as keyof typeof en] !== '');
@@ -36,8 +28,7 @@ describe('message catalogues', () => {
 	});
 
 	it('translate every message rather than copying the English one', () => {
-		// Proper nouns and shared abbreviations are allowed to be identical; a wholesale copy
-		// of an area would show up here as a run of untranslated sentences.
+		// Proper nouns may match; a wholesale copied area would show up as a run of untranslated sentences.
 		const copied = Object.entries(en).filter(
 			([key, value]) =>
 				typeof value === 'string' &&

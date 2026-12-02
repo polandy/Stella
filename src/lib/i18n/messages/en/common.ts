@@ -1,9 +1,3 @@
-/*
- * Copy that belongs to no single screen: the words on buttons, the shape of a list, the
- * things the interface says while it waits. English is the source of truth for the keys —
- * `messages/de/common.ts` is typed against this module and cannot drift from it.
- */
-
 export const common = {
 	'common.save': 'Save',
 	'common.saving': 'Saving…',

@@ -87,10 +87,7 @@ export const settings = {
 		'Name the kinds of link your household records, beyond the ones Stella ships with.',
 	'settings.data.adminOnly':
 		'Importing, backups and the relationship types are for the household admin.',
-	/*
-	 * The household-wide relationship review (docs/dev/02 §2.4.1) — for every member, not only the admin:
-	 * the dismissal log belongs to the household and any member may answer or take one back.
-	 */
+	// For every member, not only the admin: the dismissal log belongs to the household.
 	'settings.quality.heading': 'Data quality',
 	'settings.firstNameOnly.pageTitle': 'First name only · Stella',
 	'settings.firstNameOnly.title': 'People known by a first name only',
@@ -137,11 +134,7 @@ export const settings = {
 	'settings.relationships.checkAgain': 'Check again',
 	'settings.relationships.nothing':
 		'Nothing open. Stella finds nothing across your household that is not on record already.',
-	/*
-	 * The folds (docs/dev/04 ADR-010). Each one names the number it
-	 * is holding back — "22 more for Bettina Meier", not "show more" — because a number the
-	 * reader can check is the difference between folding a list and quietly truncating it.
-	 */
+	// Each fold names the number it holds back, so folding a list never reads as quietly truncating it.
 	'settings.relationships.openAcross': (p: { claims: number; people: number }) =>
 		`${p.claims} open across ${p.people === 1 ? '1 person' : `${p.people} people`}`,
 	'settings.relationships.peopleRange': (p: { from: number; to: number; total: number }) =>

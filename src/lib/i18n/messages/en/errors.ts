@@ -1,8 +1,3 @@
-/*
- * What the interface says when something cannot be saved. Domain errors carry these as a
- * `Phrase` and the edge renders them in the reader's language (docs/dev/08 §8.3).
- */
-
 export const errors = {
 	'errors.contact.birthDateFormat':
 		'A birth date must be YYYY-MM-DD, or --MM-DD when the year is unknown.',

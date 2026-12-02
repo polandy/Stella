@@ -16,27 +16,14 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import { getConfig } from '#lib/server/config.js';
 import { getServices } from '#lib/server/services/index.js';
 
-/*
- * Request entry point (docs/dev/04 §4.4). Resolves the session cookie to `locals.user`, settles
- * the language the answer is written in, and sets baseline security headers. Route
- * protection lives in the (app) group's load guard, not here.
- *
- * The API (`/api/v1/`) is the one exception: there the member is who the bearer token says,
- * and the cookie is not read at all (`resolveRequestIdentity`).
- */
+// Route protection lives in the (app) group's load guard; under `/api/v1/` the bearer token decides and the cookie is not read.
 
-/*
- * Every message catalogue, loaded once before the first request. Only the browser fetches a
- * language on demand (docs/dev/04 §4.4); the server speaks them all, and its routes, actions and
- * `say()` translate synchronously from here on.
- */
+// Every catalogue loads once before the first request, so the server's `say()` translates synchronously.
 export const init: ServerInit = async () => {
-	// Read the configuration now, so a half-made one (Immich's URL without its key, say) stops
-	// the server at start rather than on the first page somebody opens.
+	// Read now, so a half-made configuration stops the server at start rather than on the first page.
 	getConfig();
 	await Promise.all(LOCALES.map((locale) => loadCatalog(locale)));
-	// Gifts still held as Monica notes or gift touchpoints become gift records (docs/dev/02
-	// §2.25.4) before anyone reads them; once nothing is left, this finds nothing and says nothing.
+	// Gifts still held as Monica notes or touchpoints become gift records before anyone reads them (docs/dev/02 §2.25.4); once none are left it finds nothing and says nothing.
 	await getServices().gifts.convertHeldGifts();
 };
 
@@ -87,10 +74,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 		cookie: cookieLocale,
 		acceptLanguage: event.request.headers.get('accept-language')
 	});
-	// The cookie carries a *choice*, so only a stored preference writes it: it is what the
-	// sign-in screen reads, and a language changed on another device would otherwise greet
-	// this browser in the old one. A visitor who has chosen nothing keeps following their
-	// browser, which is free to change its mind.
+	// Only a stored preference writes the cookie the sign-in screen reads, so another device's language change reaches this browser and a visitor who chose nothing keeps following theirs.
 	const chosen = event.locals.user?.locale;
 	// A script has no browser to remember a language for.
 	if (chosen && chosen !== cookieLocale && !viaApi) setLocaleCookie(event.cookies, chosen);
@@ -109,12 +93,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	return answer;
 };
 
-/**
- * Every error nobody planned for ends here: a bug, a constraint violation, a full disk — and a
- * command that broke, named by its type (`CommandFailedError`). Refusals the member can act on
- * never get this far; their edge answers them (docs/dev/04 §4.4). It is logged once, under the
- * request's id, and the member is told only that it was ours, with the id to quote.
- */
+/** Unplanned errors only (refusals are answered at their edge): logged once under the request id, the member sees only that id. */
 export const handleError: HandleServerError = (caught) => {
 	const status = caught.kind === 'framework' ? caught.error.status : 500;
 	if (!isUnplanned(caught.kind, status)) return;
@@ -141,11 +120,7 @@ function signOutFormAction(): string {
 	return formActionDirective(auth.oidc && oidc.rpLogout ? oidc.issuer : null);
 }
 
-/**
- * A page's data, tagged with its content — or, when the device already holds exactly that, a
- * bodiless 304 (docs/dev/04 ADR-074). The page is still worked out in full;
- * what is saved is the phone's data, not the server's time.
- */
+/** A bodiless 304 when the device already holds exactly this data (docs/dev/04 ADR-074); it saves the phone's data, not server time. */
 async function withEtag(request: Request, response: Response): Promise<Response> {
 	const answer = {
 		method: request.method,

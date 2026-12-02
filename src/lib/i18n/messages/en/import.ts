@@ -1,10 +1,4 @@
-/*
- * Bringing another address book in (docs/dev/02 §2.16): the wizard, what the plan leaves out,
- * and the words the importer writes into the notes it creates.
- *
- * The plan itself stays language-free — it reports codes — so these are read twice: once by
- * the wizard, and once by the route that hands the plan its wording.
- */
+// The plan reports codes, so these are read by the wizard and by the route that words the plan.
 
 export const importer = {
 	'import.title': 'Import people',

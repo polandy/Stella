@@ -1,9 +1,4 @@
-/*
- * Relationships: the categories, the built-in vocabulary and whether a tie still holds
- * (docs/dev/02 §2.4). A household's own types are stored text and read as they were typed; the
- * built-in ones have stable keys, so they are translated here and shown in the viewer's
- * language wherever they appear.
- */
+// Built-in types have stable keys and are translated here; a household's own types are shown as typed.
 
 export const relationships = {
 	'relationshipTypes.title': 'Relationship types',
@@ -40,12 +35,7 @@ export const relationships = {
 	'relationships.category.professional': 'Work',
 	'relationships.category.other': 'Other',
 
-	/*
-	 * Why an entry of the picker is greyed out (docs/dev/02 §2.4) — a few words beside the label,
-	 * where the refusal at the write is a whole sentence saying what to do about it
-	 * (`errors.relationship.*`).
-	 */
-	/** The heading over a run of entries that cannot be picked, carrying the reason once. */
+	// Why a picker entry is greyed out, in a few words; the refusal at the write is a whole sentence (`errors.relationship.*`).
 	'relationships.blocked.group': (p: { reason: string }) => `Not possible — ${p.reason}`,
 	'relationships.blocked.alreadyTied': (p: { tie: string; name: string }) =>
 		`already ${p.tie} ${p.name}`,
@@ -61,11 +51,7 @@ export const relationships = {
 	'relationships.status.current': 'current',
 	'relationships.status.former': 'former',
 
-	/*
-	 * Who somebody is to the person whose page lists them (docs/dev/05 §5.5): the far end of a tie as
-	 * a noun, gendered where their gender is on record. Family terms the kinship engine also
-	 * uses are said in its words (`kinship.term.*`); these are the rest.
-	 */
+	// The far end of a tie as a gendered noun; family terms the kinship engine shares are in `kinship.term.*`.
 
 	'relationships.role.parent.male': 'Father',
 	'relationships.role.parent.female': 'Mother',

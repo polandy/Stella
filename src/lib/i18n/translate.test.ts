@@ -11,12 +11,6 @@ import {
 	type Messages
 } from './translate';
 
-/*
- * The translator's own rules (docs/dev/02 §2.19): a message missing from a translation falls
- * back to English rather than showing a raw key, and a key missing everywhere is a
- * programming error that must be loud rather than silent.
- */
-
 describe('createTranslator', () => {
 	it('says a message in the language asked for', () => {
 		expect(createTranslator('de')('nav.people')).toBe('Menschen');
@@ -28,8 +22,7 @@ describe('createTranslator', () => {
 	});
 
 	it('falls back to English for a message a translation is missing', () => {
-		// The compiler forbids a hole in the German catalogue, so one is punched at runtime:
-		// this is the safety net for a message that goes missing some other way.
+		// The compiler forbids a hole in the German catalogue, so one is punched at runtime.
 		const catalogue = de as unknown as Record<string, unknown>;
 		const held = catalogue['nav.home'];
 		delete catalogue['nav.home'];
@@ -63,11 +56,7 @@ describe('hasMessage', () => {
 	});
 });
 
-/*
- * Only English ships with every page; another language is fetched on demand (docs/dev/04 §4.4),
- * so the browser of someone who reads English never downloads German. The shelf is built
- * here over a hand-made German so each case controls exactly when the "download" lands.
- */
+// The shelf is built over a hand-made German so each case controls when the "download" lands.
 describe('createCatalogs — a language loaded on demand', () => {
 	const german = { ...en, 'nav.people': 'Menschen' } as Messages;
 
@@ -88,8 +77,7 @@ describe('createCatalogs — a language loaded on demand', () => {
 
 	it('refuses to translate a language before its catalogue has arrived', () => {
 		const shelf = createCatalogs(en, { de: deferredGerman().loader });
-		// Loud rather than English: silently answering in English is exactly the flash of the
-		// wrong language — and the hydration mismatch — this ordering exists to rule out.
+		// Loud rather than English: that would be a flash of the wrong language and a hydration mismatch.
 		expect(() => shelf.createTranslator('de')).toThrow(/not loaded/);
 	});
 

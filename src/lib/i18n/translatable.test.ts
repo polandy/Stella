@@ -3,12 +3,6 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import { phrase } from '#lib/i18n/phrase.js';
 import { TranslatableError } from './translatable';
 
-/*
- * A domain refusal travels without a language (docs/dev/02 §2.19): it carries the message and
- * its values, the edge says them. `Error.message` stays English so a log reads the same
- * everywhere, whoever hit the error.
- */
-
 class DateRefused extends TranslatableError {
 	constructor(day: string) {
 		super(phrase('errors.date.noSuchDay', { day }), 'DateRefused');

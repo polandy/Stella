@@ -112,9 +112,7 @@ export const immich = {
 	'immich.new.photoFailed': 'The person was added, but the face could not be kept as their photo.',
 	'immich.new.done': 'Every named face is in Stella.',
 	'immich.new.showMore': (p: { count: number }) => `Show ${p.count} more`,
-	// The person page's Photos card (§2.24.2, §2.24.3).
-	// Without the person's name: the page heading already names them, and a second control
-	// carrying it would make "the button called Anna" ambiguous.
+	// Without the person's name: the heading names them, and a second control carrying it would be ambiguous.
 	'immich.menu.label': 'Photo library options',
 	'immich.menu.trigger': 'Photo library',
 	'immich.menu.find': 'Find in Immich',

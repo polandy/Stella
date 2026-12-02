@@ -1,7 +1,4 @@
-/*
- * The German message catalogue: every area merged into one flat, dotted key space.
- * Adding an area means adding its module here and in the other language's barrel.
- */
+// Adding an area means adding its module here and in the English barrel.
 
 import { archive } from './archive';
 import { assistant } from './assistant';

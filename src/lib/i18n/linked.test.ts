@@ -1,16 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { segmentsOf, textOf, type LinkedSentence } from './linked';
 
-/*
- * A sentence that names people the reader can follow (docs/dev/02 §2.4.1, §2.19).
- *
- * The sentence is written whole in each language and handed its names, never assembled from
- * pieces: English says "Otto is a parent of Fabio" where German says "Otto ist ein Elternteil
- * von Fabio", and a reason puts the same three people in a different order in each. So the
- * split cannot look for names in the text — it marks the slots, lets the language place them,
- * and reads back where they landed.
- */
-
 const otto = { id: 'p-otto', name: 'Otto Meier' };
 const fabio = { id: 'p-fabio', name: 'Fabio Meier' };
 const lisa = { id: 'p-lisa', name: 'Lisa Meier' };
@@ -55,11 +45,7 @@ describe('segmentsOf', () => {
 		]);
 	});
 
-	/*
-	 * The slot is marked, never searched for. A household may hold a person whose name is a
-	 * digit or a punctuation mark, and a split that looked for names would cut the sentence to
-	 * pieces around them.
-	 */
+	// A household may hold a person named with a digit or punctuation, so slots are marked, never searched for.
 	it('does not go looking for names in the text', () => {
 		const odd = { id: 'p-1', name: '1' };
 		const segments = segmentsOf({

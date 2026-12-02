@@ -1,8 +1,3 @@
-/*
- * *On this day* (docs/dev/02 §2.12.1): Home's band and `/on-this-day`, what the household wrote on
- * a day's date in earlier years.
- */
-
 export const memories = {
 	'memories.title': 'On this day',
 	'memories.yearsAgo': (p: { count: number }) =>
