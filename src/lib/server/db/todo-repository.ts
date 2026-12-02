@@ -6,12 +6,7 @@ import type { DoneTodo, Todo, TodoRepository } from '../domain/todos/todos';
 import type * as schema from './schema';
 import { contact, todo } from './schema';
 
-/*
- * Drizzle adapter for the TodoRepository port (docs/dev/08 §8.3). Every read joins the person the
- * to-do is about and is scoped through the central `childRecordVisibleTo`, so a private to-do —
- * or any to-do on a private person — reaches only those allowed to see it (docs/dev/03 §3.7).
- * Writes act on a to-do the use-case has already found through such a read.
- */
+// Drizzle adapter for the TodoRepository port: every read joins the person and is scoped by `childRecordVisibleTo` (docs/dev/03 §3.7); writes act on a to-do the use-case already found that way.
 
 const columns = {
 	id: todo.id,
@@ -69,7 +64,7 @@ export function createDrizzleTodoRepository(db: BunSQLiteDatabase<typeof schema>
 		},
 
 		async listOpenForContactVisibleTo(viewer, contactId) {
-			// The card orders them (`orderOpenTodos`): the rule is pure and tested there.
+			// Ordered by the pure, tested `orderOpenTodos`.
 			return db
 				.select(columns)
 				.from(todo)
@@ -79,7 +74,7 @@ export function createDrizzleTodoRepository(db: BunSQLiteDatabase<typeof schema>
 		},
 
 		async listOpenVisibleTo(viewer) {
-			// The band and the list order them (`src/lib/todos/`): the rules are pure and tested there.
+			// Ordered by the pure, tested rules in `src/lib/todos/`.
 			return db
 				.select({
 					...columns,
@@ -118,7 +113,7 @@ export function createDrizzleTodoRepository(db: BunSQLiteDatabase<typeof schema>
 				.orderBy(desc(todo.doneOn), desc(todo.doneAt))
 				.limit(opts.limit)
 				.all();
-			// A tick sets both (`domain/todos`); the filter says so to the type.
+			// A tick sets both (`domain/todos`); the filter tells the type.
 			return rows.filter((row): row is DoneTodo => row.doneOn !== null && row.doneAt !== null);
 		}
 	};

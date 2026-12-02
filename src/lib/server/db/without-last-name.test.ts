@@ -12,11 +12,7 @@ import * as schema from './schema';
 import { createDrizzleContactRepository } from './contact-repository';
 import { createDrizzleSurnameFacts } from './surname-facts';
 
-/*
- * Integration spec for *no last name* (docs/dev/02 §2.2.4.2) on the real schema: the mark is
- * written on the person, read back by the list, taken back by *Ask again*, and ended by any
- * write that gives a last name — the list's batch as much as the profile's name editor.
- */
+// *No last name* (docs/dev/02 §2.2.4.2): written on the person, read by the list, taken back by *Ask again*, ended by any write giving a last name, the list's batch or the profile's editor.
 
 const H = 'household-1';
 const U1 = 'user-1';

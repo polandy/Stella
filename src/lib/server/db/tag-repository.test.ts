@@ -9,11 +9,7 @@ import * as schema from './schema';
 import { createDrizzleTagListReads } from './tag-list-reads';
 import { createDrizzleTagRepository } from './tag-repository';
 
-/*
- * Integration spec for the Drizzle TagRepository: case-insensitive lookup, idempotent
- * assignment, and the household-wide count and deletes behind pruning. The lists are the read
- * model's, specified in `tag-list-reads.test.ts`.
- */
+// Case-insensitive lookup, idempotent assignment, and the household-wide count and deletes behind pruning; the lists are specified in `tag-list-reads.test.ts`.
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -87,12 +83,7 @@ describe('assignments across the household', () => {
 		await repo.assign('c-priv', 't-fam');
 	});
 
-	/*
-	 * The safety net for deleting a tag nobody carries: "nobody" has to mean the whole
-	 * household, not the people this member happens to see. Counting through the viewer's
-	 * eyes would let U2 delete a tag that is still on U1's private contact — taking it off
-	 * that contact behind their back.
-	 */
+	// "Nobody carries it" must mean the whole household, or U2 could delete a tag still on U1's private contact.
 	it('counts assignments across the household, including contacts the viewer cannot see', async () => {
 		expect(await repo.countAssignments('t-fam')).toBe(2);
 		await repo.unassign('c-shared', 't-fam');
@@ -110,10 +101,7 @@ describe('assignments across the household', () => {
 		expect(await lists.listForContactVisibleTo(viewerU1, 'c-shared')).toHaveLength(1);
 	});
 
-	/*
-	 * A deleted contact takes its assignments with it by cascade, never through `unassign` —
-	 * so the tags it was the last carrier of have to be swept up separately.
-	 */
+	// A deleted contact's assignments go by cascade, never through `unassign`, so its last tags are swept separately.
 	it('sweeps up the tags a deleted contact left behind, and only those', async () => {
 		await repo.insert(tag({ id: 't-solo', name: 'Solo' }));
 		await repo.assign('c-priv', 't-solo');
@@ -123,11 +111,7 @@ describe('assignments across the household', () => {
 		expect((await lists.listByHousehold(H)).map((t) => t.id)).toEqual(['t-fam']);
 	});
 
-	/*
-	 * `removeTag` validates the contact but takes `tagId` straight from the form, so a forged
-	 * id reaches the delete. Scoping it to the household is what keeps a member of one
-	 * household from deleting another household's tag through their own contact's chip row.
-	 */
+	// `removeTag` takes `tagId` straight from the form, so the household scope is what stops a forged id deleting another household's tag.
 	it('refuses to delete a tag belonging to another household', async () => {
 		db.insert(schema.household).values({ id: 'household-3', name: 'Theirs' }).run();
 		await repo.insert(tag({ id: 't-theirs', householdId: 'household-3', name: 'Theirs' }));
@@ -135,8 +119,7 @@ describe('assignments across the household', () => {
 		await repo.deleteTag(H, 't-theirs');
 
 		expect((await lists.listByHousehold('household-3')).map((t) => t.id)).toEqual(['t-theirs']);
-		// …and the same call still deletes the household's own tag, so the scoping is not
-		// simply making `deleteTag` a no-op.
+		// …and the same call still deletes the household's own tag, so the scoping is no no-op.
 		await repo.deleteTag(H, 't-fam');
 		expect(await repo.findByName(H, 'Family')).toBeNull();
 	});
