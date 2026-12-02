@@ -86,7 +86,7 @@ export interface CirclePhotoRepository {
 	}): Promise<boolean>;
 	/** The photo of that circle, when the remover may remove it (`circlePhotoRemovableBy`); else null. */
 	findRemovable(remover: Remover, ref: PhotoRef): Promise<RemovableRecord | null>;
-	/** Removes a photo the remover may, checked again here, and returns its files; its cuts become their people's own first, with `audit`, in one transaction. */
+	/** Removes a photo the remover may, checked again here, and returns its files, null when it was not theirs; its cuts become their people's own first, with `audit`, in one transaction. */
 	deleteRemovable(
 		remover: Remover,
 		ref: PhotoRef,

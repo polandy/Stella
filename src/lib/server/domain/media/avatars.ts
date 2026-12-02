@@ -176,7 +176,7 @@ export interface PhotoRepository {
 	}): Promise<boolean>;
 	/** The gallery photo, when the remover may remove it (`authoredRemovableBy`); else null. */
 	findRemovableGalleryPhoto(remover: Remover, photoId: string): Promise<RemovableRecord | null>;
-	/** Removes a gallery photo the remover may, checked again here, with its framing; clearing the avatar and `audit` share the transaction, so nobody wears a deleted face. */
+	/** Removes a gallery photo the remover may, checked again here, with its framing, and returns the files, null when it was not theirs; clearing the avatar and `audit` share the transaction, so nobody wears a deleted face. */
 	deleteRemovableGalleryPhoto(
 		remover: Remover,
 		photoId: string,
