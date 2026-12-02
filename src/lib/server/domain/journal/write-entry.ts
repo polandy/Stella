@@ -6,13 +6,7 @@ import { requireVisibleContact } from '../contacts/require-visible';
 import { resolveForAudience } from '../mentions/resolve-for-audience';
 import { addToJournalDay, type JournalDayDeps } from './journal';
 
-/*
- * Adding to a person's journal (docs/dev/02 §2.20). Whether it comes from the journal page or the
- * moment composer (§2.22.1), what is written is an *addition*: a day slot that already holds an
- * entry gets the new text appended rather than replaced. That is what lets an entry kept on a
- * phone (docs/dev/02 §2.18.1) arrive days later without overwriting anything
- * written meanwhile. Changing what is already there is `editJournalEntry`'s job.
- */
+// Writing is an addition, appended to a day that already holds an entry, so an entry kept on a phone (docs/dev/02 §2.18.1) arriving days later overwrites nothing; changing it is `editJournalEntry`'s job.
 
 export interface WriteJournalEntryDeps extends JournalDayDeps {
 	contacts: ContactLookup;
@@ -29,11 +23,7 @@ export interface WriteJournalEntryInput {
 	visibility: Visibility;
 }
 
-/**
- * Write on the journal page of a person the author can see. Mentions resolve against the
- * entry's audience only, so a mention never widens access, and the person the journal is about
- * is not their own mention.
- */
+/** Writes on the journal of a person the author can see; mentions resolve against the entry's audience only, so one never widens access, and the person the journal is about is not their own mention. */
 export async function writeJournalEntry(
 	deps: WriteJournalEntryDeps,
 	author: { userId: string; householdId: string },

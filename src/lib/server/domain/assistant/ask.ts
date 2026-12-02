@@ -19,11 +19,7 @@ import {
 import type { Locale } from '../../../i18n/locales';
 import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
 
-/*
- * *Ask* (docs/dev/02 §2.28.8): a question in, an answer from the records out. The model only asks
- * for lookups; Stella runs each as the member through the access layer, so it reads nothing the
- * member could not open. Nothing is written, stored or logged — the answer goes back once.
- */
+// *Ask* (docs/dev/02 §2.28.8): the model only asks for lookups, run as the member through the access layer; nothing is written, stored or logged.
 
 /** The lookups the model may ask for, each read as `viewer`. */
 export interface AskLookups {

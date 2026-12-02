@@ -10,11 +10,7 @@ import type { CircleNestingReads } from '../circles/nesting';
 import type { CircleTreeReads } from '../circles/tree';
 import type { TreeCircle } from '../../../circles/tree';
 
-/*
- * In-memory read models of the household's circles. Like the people fakes (`contacts.ts`), the
- * rows a fake is built over are the ones the viewer may see: scoping is the access layer's job,
- * covered against SQLite in `db/circle-reads.test.ts`.
- */
+// A fake holds only what the viewer may see: scoping is the access layer's, covered against SQLite in `db/circle-reads.test.ts`.
 
 /** A circle with every optional field empty and nobody in it, plus whatever the test is about. */
 export function someCircle(
@@ -73,11 +69,7 @@ export function inMemoryCircleTree(circles: readonly TreeCircle[]): CircleTreeRe
 	return { treeVisibleTo: async () => [...circles].sort(byName) };
 }
 
-/**
- * `CircleNestingReads` over `parents` — the household's whole nesting, hidden circles included,
- * as the adapter reads it. Read at each call, so a test that moves a circle in its own fake sees
- * the move.
- */
+/** `CircleNestingReads` over the household's whole nesting, hidden circles included, read at each call so a test that moves a circle sees the move. */
 export function inMemoryCircleNesting(
 	parents: Readonly<Record<string, string | null>>
 ): CircleNestingReads {
@@ -179,10 +171,7 @@ const CIRCLE_REPOSITORY_METHODS: Record<keyof CircleRepository, true> = {
 	deleteDeletable: true
 };
 
-/**
- * A `CircleRepository` that does what the test hands it and fails loud on anything else (as
- * `contactRepositoryWith`). The writes a test records are its own: that is what it asserts.
- */
+/** A `CircleRepository` that does what the test hands it and fails loud on anything else; the writes a test records are its own. */
 export function circleRepositoryWith(methods: Partial<CircleRepository>): CircleRepository {
 	const unexpected = (name: string) => async () => {
 		throw new Error(`CircleRepository.${name} was not expected in this test`);

@@ -15,11 +15,7 @@ import { listStoryPage, type StoryDeps } from '../story/story';
 import { listOpenTodosForContact, type TodoDeps } from '../todos/todos';
 import type { AskLookups } from './ask';
 
-/*
- * The lookups *Ask* runs (docs/dev/02 §2.28.9), each one of the reads a page already makes for the
- * member — the person page's, Home's *Coming up* and the search — so the access layer decides
- * what the model may read, exactly as it decides what the member may open.
- */
+// Each lookup *Ask* runs (docs/dev/02 §2.28.9) is a read a page already makes for the member, so the access layer decides what the model may read.
 
 export interface AskLookupDeps {
 	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;

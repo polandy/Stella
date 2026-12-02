@@ -5,12 +5,6 @@ import { ContactGoneError } from '../contacts/require-visible';
 import { InvalidBirthEstimateError } from '../contacts/birth-year';
 import { BirthDayOnRecordError, setBirthEstimate, type BirthEstimateDeps } from './birth-estimate';
 
-/*
- * An estimated birth year (docs/dev/02 §2.13.1): kept, replaced and removed on the contact,
- * never over a birthday that names a day, and refused when no age from 0 to 150 gives it.
- */
-
-// 2026-11-15T12:00Z
 const NOW = Date.UTC(2026, 10, 15, 12);
 const clock: Clock = { now: () => NOW };
 const viewer = { id: 'u1', householdId: 'h1' };

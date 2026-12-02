@@ -10,13 +10,7 @@ import {
 	type Property
 } from '../import/vcard-lines';
 
-/*
- * A linked person written onto their Nextcloud card (docs/dev/02 §2.16.3). Only the kept-in-step
- * facts are Stella's to write — name, phones, emails, addresses, birthday, photo — so the card
- * is rebuilt from the text the book last gave: every other line stays exactly as it was, and a
- * line that already says what Stella holds is kept too, with its label and whatever a phone
- * tied to it. Pure: the person comes in as plain values, the card goes out as text.
- */
+// Only the kept-in-step facts are Stella's to write, so the card is rebuilt from the book's last text: every other line stays, and a line already saying what Stella holds keeps its label and what a phone tied to it (docs/dev/02 §2.16.3).
 
 /** A picture as a card carries it. */
 export interface CardPicture {
@@ -33,17 +27,11 @@ export interface PersonOnCard {
 	phones: CardField[];
 	emails: CardField[];
 	addresses: CardField[];
-	/**
-	 * The avatar's photo id: a new avatar is a new id, so the hash moves without the file being
-	 * read. Null while Stella has none, which leaves the card's picture as it is.
-	 */
+	/** The avatar's photo id: a new avatar is a new id, so the hash moves without the file being read; null while Stella has none, which leaves the card's picture as it is. */
 	photoId: string | null;
 }
 
-/**
- * What the card holds of the person, changed by any kept-in-step fact and nothing else: a
- * different hash than the one stored with the card is a change in Stella to write out.
- */
+/** What the card holds of the person, changed by any kept-in-step fact and nothing else: a hash other than the stored one is a change to write out. */
 export function stellaHash(person: PersonOnCard): string {
 	return fingerprint(
 		JSON.stringify([
@@ -119,10 +107,7 @@ function photoLine({ mime, base64 }: CardPicture, v4: boolean): string {
 	return `PHOTO;ENCODING=b;TYPE=${type}:${base64}`;
 }
 
-/**
- * Rebuild `base` — the card as the book last gave it — to hold `person`, with `photo` (their
- * avatar's file) as its picture, or the card's own left in place when null.
- */
+/** Rebuilds `base` (the card as the book last gave it) to hold `person`, with `photo` as its picture, or the card's own left in place when null. */
 export function writeCard(base: string, person: PersonOnCard, photo: CardPicture | null): string {
 	const lines: Line[] = unfold(base).flatMap((text) => {
 		const property = parseLine(text);
@@ -139,8 +124,7 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 	if (bday !== null) written.add('BDAY');
 	if (photo) written.add('PHOTO');
 
-	// A phone ties a label (and Apple an address's country) to its value by a group; those lines
-	// belong to the value, and go or stay with it.
+	// A phone ties a label (and Apple an address's country) to its value by a group; those lines go or stay with the value.
 	const writtenGroups = new Set(
 		props.filter((p) => written.has(p.name) && p.group !== null).map((p) => p.group!)
 	);

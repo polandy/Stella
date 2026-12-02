@@ -16,11 +16,7 @@ import {
 } from '../testing/removal-db';
 import { removeInteraction } from './interactions';
 
-/*
- * Removing a touchpoint (docs/dev/02 §2.6, docs/dev/03 §3.7): its author always, an admin on a shared
- * one. Wired to the real adapter: its participants and the activity entry in the same
- * transaction live there.
- */
+// Wired to the real adapter: the participants and the activity entry in the same transaction live there.
 
 const NOW = 1_760_000_000_000;
 

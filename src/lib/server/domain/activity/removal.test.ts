@@ -3,11 +3,6 @@ import type { Remover } from '../../access/visibility';
 import { fixedClock, sequentialIds } from '../testing';
 import { removalAudit, type RemovableRecord } from './removal';
 
-/*
- * The household is told when someone removes another member's record (docs/dev/03 §3.7): the kind,
- * the place and both members, never the text. An author tidying up their own record tells nobody.
- */
-
 const deps = () => ({ ids: sequentialIds('act-1'), clock: fixedClock(5000) });
 const remover: Remover = { id: 'u-admin', householdId: 'h1', isAdmin: true };
 

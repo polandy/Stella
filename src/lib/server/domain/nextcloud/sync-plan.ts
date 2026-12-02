@@ -3,14 +3,7 @@ import { mergePlan, type Conflict } from '../../../import-match/merge-plan';
 import { foldName } from '../../../import-match/normalise';
 import { fingerprint } from '../import/vcard-lines';
 
-/*
- * What a changed linked card brings in (docs/dev/02 §2.16.3), worked out three ways: the card now,
- * the card as Stella last saw it (the base), and the person. Only what changed *on the card*
- * since the base counts — so a value Stella dropped is not brought back because the card still
- * has it, and a name Stella changed is not a conflict because the card still says the old one.
- * What does count goes through stage 1's `mergePlan`: missing facts are added, a different name,
- * birthday or picture is asked about. Pure.
- */
+// Only what changed on the card since the base counts, so a value Stella dropped is not brought back and a name Stella changed is no conflict; the rest goes through `mergePlan`: missing facts added, a different name, birthday or picture asked about (docs/dev/02 §2.16.3).
 
 /** A fact a sync asks about: stage 1's conflicts, and a picture the card changed. */
 export type SyncConflict = Conflict | { kind: 'photo' };
@@ -53,10 +46,7 @@ const sameName = (a: string | null, b: string | null) =>
 const sameDay = (a: IncomingCard['birthday'], b: IncomingCard['birthday']) =>
 	a?.value === b?.value && a?.precision === b?.precision;
 
-/**
- * The card narrowed to what changed on it since `base` — the whole card when Stella has not
- * seen it — and to the facts kept in step: what is not kept in step never comes in this way.
- */
+/** The card narrowed to what changed on it since `base` (the whole card when Stella has not seen it) and to the kept-in-step facts; nothing else comes in this way. */
 export function changedOnCard(
 	base: IncomingCard | null,
 	card: IncomingCard,

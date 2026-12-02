@@ -4,12 +4,6 @@ import { fixedClock, sequentialIds } from '../testing';
 import { answerConflict, conflictsToShow, type ConflictAnswer } from './conflicts';
 import { anna, b64, cardOf, JPEG, linkedAnna, wording } from '../testing/nextcloud-book';
 
-/*
- * Answering what a linked card said otherwise (docs/dev/02 §2.16.3): Stella's side stays, or the
- * card's is taken; either way the conflict is gone and the person is in step with the card at
- * the next sync.
- */
-
 const BERT: Viewer = { id: 'u-bert', householdId: 'h1' };
 
 async function waitingOn(

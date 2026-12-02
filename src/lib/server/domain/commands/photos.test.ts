@@ -14,14 +14,6 @@ import {
 	type MomentPhotoDeps
 } from './photos';
 
-/*
- * A photo sent after the command it belongs to (docs/dev/04 ADR-111): it
- * names that command by id, and lands where the command's receipt says — on the journal entry
- * a moment or a journal-page entry went into, or in the gallery of the person a gallery upload
- * was for. Only if that command is the same member's, was applied, and where it points is
- * still there for them.
- */
-
 const t = createTranslator('en');
 const actor = { userId: 'u1', householdId: 'h1', locale: 'en' as const };
 // A 1×1 JPEG's magic bytes are enough for the upload check.

@@ -10,11 +10,6 @@ import {
 	type TagRepository
 } from './tags';
 
-/*
- * Tags (docs/dev/02 §2.8): household-global labels with a Catppuccin accent colour. Pure colour
- * validation and the find-or-create-then-assign use-case, tested with fakes.
- */
-
 describe('resolveTagColor', () => {
 	it('accepts a Catppuccin accent name', () => {
 		expect(resolveTagColor('mauve')).toBe('mauve');
@@ -125,10 +120,7 @@ describe('unassignTag', () => {
 		expect(f.calls).toEqual(['unassign:contact-1:tag-1']);
 	});
 
-	/*
-	 * The actor's own household is what the delete is scoped to, never a household read off
-	 * the tag — a forged `tagId` in the form must not be able to nominate its own scope.
-	 */
+	// The actor's household scopes the delete, never one read off the tag: a forged `tagId` must not pick its own scope.
 	it("scopes the delete to the actor's household", async () => {
 		const f = fakeRepo(null, 0);
 		await unassignTag(deps(f.repo), 'household-1', 'contact-1', 'tag-elsewhere');

@@ -2,21 +2,13 @@ import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 import type { Viewer } from '../../access/visibility';
 
-/*
- * "Which of these people am I?" (docs/dev/02 §2.1.3). Every household member may point their
- * account at one contact — the record that is them. Stella then knows whose story the graph
- * opens on and which row to mark as you.
- *
- * The link is per member, not per household: two people sharing a Stella are two different
- * contacts.
- */
+// Each member may point their account at the contact that is them, so the graph opens on their story; per member, not per household, as two people sharing a Stella are two contacts (docs/dev/02 §2.1.3).
 
 /** Port: just enough of the contact store to prove the chosen record is one the member may see. */
 export interface SelfContactLookup {
 	findByIdVisibleTo(viewer: Viewer, id: string): Promise<{ id: string } | null>;
 }
 
-/** Port: the account field that holds the link. */
 export interface SelfContactStore {
 	/** Point the member at that contact, or clear the link with `null`. */
 	updateSelfContact(userId: string, contactId: string | null): Promise<void>;
@@ -34,13 +26,7 @@ export class UnknownSelfContactError extends TranslatableError {
 	}
 }
 
-/**
- * Record which contact a member is, or clear the link when `contactId` is null or blank.
- *
- * A contact the viewer cannot see is refused rather than stored: it would be a link they
- * could never verify or undo from the interface, and on a shared household it would leak the
- * existence of another member's private record.
- */
+/** Records which contact a member is, or clears the link when `contactId` is null or blank; an unseen contact is refused, as the link could not be undone in the UI and would leak a private record. */
 export async function setSelfContact(
 	deps: SelfContactDeps,
 	viewer: Viewer,

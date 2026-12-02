@@ -9,21 +9,11 @@ import type { ContactLookup } from '../contacts/contacts';
 import { requireVisibleContact } from '../contacts/require-visible';
 import { requiredTitle, viewerOf, type IdeaActor } from '../shared/idea-on-person';
 
-/*
- * To-do use-cases (docs/dev/02 §2.26). A to-do belongs to the one person it is about: a short
- * line, maybe a day it is due by, open until somebody ticks it.
- *
- * A to-do is a child record of its person, so visibility follows the central rule (docs/dev/03
- * §3.7): shared with the household unless its author made it private. Whoever may see one may
- * tick it, rewrite it or remove it — *I gave the book back* is said by whoever did. Only its
- * author makes it private or shared again, as for gifts. Every read goes through the adapter's
- * scoped queries.
- */
+// To-dos (docs/dev/02 §2.26): visibility follows the central rule (docs/dev/03 §3.7); whoever may see one may tick, rewrite or remove it, only its author makes it private or shared.
 
 /** A to-do as stored and as read back. */
 export interface Todo {
 	id: string;
-	/** The person it is about. */
 	contactId: string;
 	/** Who noted it; shown as *noted by*. Who is to do it is not recorded (docs/dev/02 §2.26). */
 	createdBy: string;
@@ -82,7 +72,6 @@ export interface TodoDeps {
 	clock: Clock;
 }
 
-/** The member doing it. */
 export type TodoActor = IdeaActor;
 
 /** What a to-do says, as a form or a command hands it over. */
@@ -187,10 +176,7 @@ export async function editTodo(
 	return { todoId: todo.id };
 }
 
-/**
- * Tick a to-do off. One already done stays as it was — who ticked it first keeps the credit —
- * so a tick held on a phone and sent twice is harmless (docs/dev/04 §4.11.2).
- */
+/** Tick a to-do off; one already done stays as it was, so who ticked first keeps the credit and a resent tick is harmless (docs/dev/04 §4.11.2). */
 export async function tickTodo(
 	deps: TodoDeps,
 	actor: TodoActor,

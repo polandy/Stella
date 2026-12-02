@@ -9,11 +9,7 @@ import { ensureSearchIndex } from '../../db/search-index';
 import { fixedClock, sequentialIds } from '../testing';
 import { removeNote } from './remove-note';
 
-/*
- * Removing a note (docs/dev/02 §2.5, docs/dev/03 §3.7): its author always, an admin on a shared one.
- * Wired to the real Drizzle adapter on an in-memory database, because what the removal takes
- * with it — mentions, the search row, the activity entry in the same transaction — lives there.
- */
+// Wired to the real adapter, because the mentions, search row and activity entry the removal takes live there.
 
 const H = 'household-1';
 const H2 = 'household-2';

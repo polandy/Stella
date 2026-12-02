@@ -13,12 +13,6 @@ import { NO_GIVER, type DatedGift } from '../gifts/gifts';
 import type { DoneTodo } from '../todos/todos';
 import type { DonePlan } from '../plans/plans';
 
-/*
- * The story timeline (docs/dev/02 §2.23): one chronological read over five sources that are
- * paginated separately. The merge is pure, so every ordering and cursor rule is checked here
- * rather than through a route.
- */
-
 function entry(day: string, recordedAt: number, id = `j-${day}-${recordedAt}`): JournalEntry {
 	return {
 		id,
@@ -267,8 +261,7 @@ describe('mergeStory paging', () => {
 		});
 
 		expect(ids(page)).toEqual(['j-2026-03-10-10', 'j-2026-03-09-9']);
-		// Nothing from the interactions was shown, so the next page must read them again from
-		// exactly where this one did — not from the top, which would repeat what came before.
+		// Nothing from the interactions was shown, so the next page reads them again from exactly here, not from the top.
 		expect(page.nextCursor?.interactions).toEqual(readFrom);
 	});
 
@@ -346,7 +339,6 @@ describe('mergeStory paging', () => {
 	});
 
 	it('walks the whole story without repeating or dropping anything', () => {
-		// Four interleaved sources, read two at a time the way the page reads them.
 		const allJournal = ['2026-03-09', '2026-03-07', '2026-03-05'].map((d, i) => entry(d, 100 - i));
 		const allInteractions = ['2026-03-10', '2026-03-08', '2026-03-06'].map((d, i) =>
 			touchpoint(d, 200 - i)

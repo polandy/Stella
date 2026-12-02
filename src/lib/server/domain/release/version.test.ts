@@ -33,8 +33,7 @@ describe('isNewerRelease', () => {
 	});
 
 	it('never claims an update when either side cannot be read', () => {
-		// A build nobody stamped, and a tag nobody can parse, both stay quiet rather than
-		// guessing: a wrong "you are behind" costs more than a missed notice.
+		// Unstamped builds and unparsable tags stay quiet: a wrong "you are behind" costs more than a missed notice.
 		expect(isNewerRelease('dev', '1.2.3')).toBe(false);
 		expect(isNewerRelease('1.2.3', 'nightly')).toBe(false);
 	});

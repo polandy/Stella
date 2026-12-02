@@ -9,11 +9,6 @@ import {
 	type NoteRepository
 } from './notes';
 
-/*
- * The createNote use-case: require a body, apply the creator's default visibility,
- * normalise the title, and persist via the port. Pure orchestration with fakes.
- */
-
 const NOW = 1_700_000_000_000;
 const clock: Clock = { now: () => NOW };
 const idGen = (v: string): IdGenerator => ({ next: () => v });

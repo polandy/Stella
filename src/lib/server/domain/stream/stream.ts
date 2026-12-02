@@ -8,20 +8,7 @@ import {
 	type StreamKind
 } from '../../../stream/filter';
 
-/*
- * Household stream (docs/dev/02 §2.22.2): what the family did, newest first. It is a *query* over
- * the existing tables — moments (journal entries), new people, new relationships, logged
- * interactions (docs/dev/02 §2.6) and photos added to circles (§2.4.2) — merged here; nothing is
- * logged twice.
- *
- * The viewer can narrow it by kind and by member (`StreamFilter`). Both narrow the *reads*, not
- * the merged result: cutting to the limit first and filtering after would leave one member's
- * items pushed out by everyone else's.
- *
- * The one exception is a **removal**, which no table can report once its row is gone; that
- * one comes from `activity_log` (docs/dev/04 §4.9). The adapter owns the visibility-scoped reads;
- * this module only merges, orders and limits, so it stays pure.
- */
+// Household stream (docs/dev/02 §2.22.2): a pure merge over the adapter's scoped reads, nothing logged twice; filters narrow the reads, not the merged result, so one member's items are not pushed out; removals come from `activity_log` (docs/dev/04 §4.9).
 
 /** Number of items Home shows per page of its stream. */
 export const STREAM_LIMIT = 40;
@@ -78,7 +65,6 @@ export interface InteractionRow {
 	id: string;
 	at: number;
 	actor: StreamActor;
-	/** The person the interaction is about. */
 	subject: StreamPerson;
 	/** Named `interactionKind` so it cannot be confused with the stream item's own `kind`. */
 	interactionKind: InteractionKind;
@@ -88,25 +74,15 @@ export interface InteractionRow {
 	participants: StreamPerson[];
 }
 
-/**
- * Something only the activity log can report: a name that stopped existing — deleted outright
- * or merged into someone else (docs/dev/02 §2.2) — or an archive of the household being taken
- * (§2.15). In every case the tables cannot say it, either because the row is gone or because
- * there never was one.
- */
+/** What only the activity log can report: a person deleted or merged (docs/dev/02 §2.2), or an archive taken (§2.15), where there is no row to read. */
 export interface NoticeRow {
 	id: string;
 	at: number;
 	actor: StreamActor;
-	/**
-	 * What the line says: the prose written when a record went (deleted, merged) or the archive
-	 * was taken or brought in, or the facts of last names given or a name edited, which Home says
-	 * in the reader's language (`noticeContentOf`).
-	 */
+	/** The prose written when a record went or the archive was taken or brought in, or the facts of last names given or a name edited, said in the reader's language (`noticeContentOf`). */
 	content: NoticeContent;
 }
 
-/** A circle a photo was added to, as the stream names it. */
 export interface StreamCircle {
 	id: string;
 	name: string;
@@ -130,18 +106,10 @@ export interface CirclePhotoRow extends CirclePhotoUploadRow {
 	photoIds: string[];
 }
 
-/**
- * How far apart two photos may have arrived and still be one upload. Several files picked at
- * once arrive one request after the other, and a queued upload drains photo by photo, so the
- * gap covers a slow phone; a second visit to the same circle later the same day stays its own.
- */
+/** Several files arrive one request after another and a queued upload drains photo by photo, so the gap covers a slow phone; a later visit the same day stays its own. */
 export const CIRCLE_UPLOAD_GAP_MS = 10 * 60 * 1000;
 
-/**
- * Fold photos (newest first) into uploads: a photo joins the one before it when the same
- * member added it to the same circle, with the same visibility, within `CIRCLE_UPLOAD_GAP_MS`.
- * Without it, a class trip's twenty photos would be twenty items and push everything else out.
- */
+/** Fold photos (newest first) into uploads: same member, circle and visibility within `CIRCLE_UPLOAD_GAP_MS`, so a class trip's twenty photos don't push everything else out. */
 function groupCirclePhotos(photos: readonly CirclePhotoUploadRow[]): CirclePhotoRow[] {
 	const uploads: CirclePhotoRow[] = [];
 	let lastAt = 0;
@@ -164,10 +132,7 @@ function groupCirclePhotos(photos: readonly CirclePhotoUploadRow[]): CirclePhoto
 	return uploads;
 }
 
-/**
- * One read of one source: at most `limit` rows, newest first, and only what `memberId` did when
- * it is set. Visibility scoping is the adapter's either way — the member narrows, never widens.
- */
+/** One read of one source: at most `limit` rows, newest first, only `memberId`'s when set; the member narrows the adapter's scoping, never widens it. */
 export interface StreamQuery {
 	limit: number;
 	memberId: string | null;
@@ -202,11 +167,7 @@ export interface StreamDeps {
 	stream: StreamRepository;
 }
 
-/**
- * Merge the six (already scoped, newest-first) sources into one stream, newest first, cut
- * to `limit`; a circle's photos are folded into uploads first. Ties on time keep a stable kind order so a person created together with their
- * first moment reads "added … / wrote …" consistently. Pure and deterministic.
- */
+/** Merge the six scoped, newest-first sources, circle photos folded into uploads first, cut to `limit`; ties keep a stable kind order so "added … / wrote …" reads consistently. */
 export function assembleStream(
 	sources: {
 		moments: MomentRow[];
@@ -245,10 +206,7 @@ export function assembleStream(
 	return items.slice(0, Math.max(0, limit));
 }
 
-/**
- * Fetch the scoped sources and build the viewer's stream, narrowed to `filter`. A source whose
- * kind the filter leaves out is not read at all; tags leave out everything but moments.
- */
+/** The viewer's stream narrowed to `filter`; a kind the filter leaves out is not read, and tags leave out everything but moments. */
 export async function buildStream(
 	deps: StreamDeps,
 	viewer: Viewer,
@@ -281,10 +239,7 @@ export interface StreamPage {
 	more: boolean;
 }
 
-/**
- * The viewer's stream up to `limit` items, read one past it so the page knows whether *more* is
- * left (docs/dev/02 §2.22.2).
- */
+/** The viewer's stream up to `limit`, read one past it to know whether more is left (docs/dev/02 §2.22.2). */
 export async function buildStreamUpTo(
 	deps: StreamDeps,
 	viewer: Viewer,

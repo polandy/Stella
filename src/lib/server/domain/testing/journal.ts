@@ -1,10 +1,6 @@
 import type { JournalEntry, JournalRepository } from '../journal/journal';
 
-/*
- * Fakes of the journal's port (`journal/journal.ts`). As with the other fakes, an entry a test
- * hands in is one the viewer may see: scoping is the access layer's job, covered against SQLite
- * in `db/journal-repository.test.ts`.
- */
+// An entry a test hands in is one the viewer may see: scoping is covered against SQLite in `db/journal-repository.test.ts`.
 
 /** A shared entry on Anna by `u1` on 9 October 2026, plus whatever the test is about. */
 export function someJournalEntry(
@@ -42,10 +38,7 @@ const JOURNAL_REPOSITORY_METHODS: Record<keyof JournalRepository, true> = {
 	setSubjectsOwn: true
 };
 
-/**
- * A `JournalRepository` that does what the test hands it and fails loud on anything else (as
- * `contactRepositoryWith`). The writes a test records are its own: that is what it asserts.
- */
+/** A `JournalRepository` that does what the test hands it and fails loud on anything else; the writes a test records are its own. */
 export function journalRepositoryWith(methods: Partial<JournalRepository>): JournalRepository {
 	const unexpected = (name: string) => async () => {
 		throw new Error(`JournalRepository.${name} was not expected in this test`);

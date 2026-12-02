@@ -1,7 +1,4 @@
-/*
- * Whether a member has written anything private (docs/dev/02 §2.10.1): the one fact the
- * device-unlock hint on Home waits for, since there is nothing to unlock before it.
- */
+// Whether a member has written anything private: the device-unlock hint on Home waits for it, as there is nothing to unlock before (docs/dev/02 §2.10.1).
 
 /** Port: the member's own private entries, counted by kind only as far as "any". */
 export interface PrivateEntryReads {

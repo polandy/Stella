@@ -5,8 +5,6 @@ import { sequentialIds } from './ids';
 import { syncNextcloud, type NextcloudSyncDeps } from '../nextcloud/sync';
 import { BOOK, person, SYSTEM, testHousehold } from './nextcloud-household';
 
-/* A book in memory beside a household in memory, for the sync's and the conflicts' tests. */
-
 export const WORDS: Record<KnownLabel, string> = { home: 'Home', work: 'Work', mobile: 'Mobile' };
 export const wording = {
 	fieldLabel: (label: KnownLabel) => WORDS[label],

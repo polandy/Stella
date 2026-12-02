@@ -1,11 +1,7 @@
 import type { Viewer } from '../../access/visibility';
 import type { DonePlan, Plan, PlanRepository } from './plans';
 
-/*
- * An in-memory PlanRepository for the use-case tests. It keeps the adapter's rule — a private
- * idea reaches only its author, a surprise never the member whose own person it is with — so the
- * use-cases can be seen relying on it; the Drizzle adapter proves the rule itself.
- */
+// Keeps the adapter's rule (a private idea only its author's, a surprise never the person's own member) so the use-cases can be seen relying on it; the Drizzle adapter proves the rule.
 
 /** `ownPeople`: a person's id, to the member whose own person it is. */
 export function fakePlans(

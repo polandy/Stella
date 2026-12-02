@@ -17,11 +17,7 @@ import {
 	type TodoRepository
 } from './todos';
 
-/*
- * The to-do use-cases (docs/dev/02 §2.26), over an in-memory port. What the database scopes — a
- * private to-do reaching only its author, one on a person the viewer cannot see — is the
- * Drizzle adapter's to prove (`db/todo-repository.test.ts`); the fake keeps the same rule.
- */
+// Scoping (private to its author, a person the viewer cannot see) is the Drizzle adapter's to prove (`db/todo-repository.test.ts`); the fake keeps the same rule.
 
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };

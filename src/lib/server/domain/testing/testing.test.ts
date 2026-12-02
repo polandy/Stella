@@ -146,9 +146,7 @@ describe('contactRepositoryWith', () => {
 });
 
 describe('the testing folders', () => {
-	// They stay out of the build because nothing the app runs imports them: Vite bundles only
-	// what is reached from a route. A test is the only caller they may have — the domain's fakes
-	// here, and the edge's fake request event in `lib/server/testing/`.
+	// Vite bundles only what a route reaches, so these stay out of the build as long as only tests import them.
 	const FOLDERS = ['src/lib/server/domain/testing/', 'src/lib/server/testing/'];
 	const IMPORT = /\b(?:import|export)\s+(?:type\s+)?(?:[^;'"]*?\s+from\s+)?['"]([^'"]+)['"]/g;
 	const target = (importer: string, specifier: string) =>

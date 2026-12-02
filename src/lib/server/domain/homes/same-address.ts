@@ -14,16 +14,7 @@ import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { HomeGoneError, type HomeChange, type HomeRepository } from './homes';
 
-/*
- * *Settings → Data quality → Same address* (docs/dev/02 §2.17; docs/dev/02 §2.2, *A shared home*):
- * people whose own address lines are one address become one home, or join the home that
- * already has the line — only on a tap, and only ever people the viewer may see, so a private
- * person changes by their owner alone (docs/dev/03 §3.7). *Not the same* is the household's answer,
- * kept beside the relationship checks' (docs/dev/03 §3.9).
- *
- * Every write runs the check again on fresh data and acts only on what it still finds, so a
- * screen gone stale can never move someone who no longer has the line.
- */
+// Only on a tap and only people the viewer may see, so a private person changes by their owner alone (docs/dev/02 §2.17, docs/dev/03 §3.7); *Not the same* is kept beside the relationship checks' (docs/dev/03 §3.9); every write re-checks fresh data, so a stale screen never moves someone who lost the line.
 
 /** An own address line as the write needs it: what a new home is made from. */
 export interface OwnLineFact extends OwnLine {
@@ -95,10 +86,7 @@ async function standing(deps: SameAddressDeps, viewer: Viewer, folded: string) {
 	return { facts, finding };
 }
 
-/**
- * *Make one home* — or *Join the home* when one has the line. The people shown who still have
- * the line lose it as an own address and live in the home; one transaction. Answers the home.
- */
+/** *Make one home*, or *Join the home* when one has the line: the people shown who still have it live in the home instead, in one transaction; answers the home. */
 export async function makeOneHome(
 	deps: SameAddressDeps,
 	viewer: Viewer,
@@ -174,10 +162,7 @@ export async function declineSameAddress(
 	});
 }
 
-/**
- * *Ask again*: takes a *Not the same* back. Only an answer that holds back a finding the viewer
- * can see now — the key names people, and nobody learns of one they may not see.
- */
+/** *Ask again*: takes a *Not the same* back, only one holding back a finding the viewer can see now, as the key names people. */
 export async function askAgainSameAddress(
 	deps: SameAddressDeps,
 	viewer: Viewer,

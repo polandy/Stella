@@ -9,13 +9,7 @@ import {
 	type InteractionRepository
 } from './interactions';
 
-/*
- * Correcting a touchpoint (docs/dev/02 §2.6, docs/dev/03 §3.7): its author alone — an admin removes
- * another member's shared one but never rewrites it — for the day, the kind, the text and who
- * took part. Who sees it stays out of the editor, as with a journal entry. Not a command:
- * editing waits for a connection, like removing, so the right is checked when the edit lands.
- * Edits are not in the activity feed (docs/dev/02 §2.11).
- */
+// Its author alone corrects day, kind, text and participants, never its visibility (docs/dev/02 §2.6, docs/dev/03 §3.7); not a command (editing waits for a connection, like removing), so the right is checked when the edit lands; edits are not in the activity feed (docs/dev/02 §2.11).
 
 export interface EditInteractionDeps {
 	interactions: Pick<InteractionRepository, 'findOwn' | 'updateOwn'>;
@@ -33,11 +27,7 @@ export interface EditInteractionInput {
 	participantIds: string[];
 }
 
-/**
- * Rewrite a touchpoint; whether it did. One that is gone and one the editor may not touch
- * answer alike, so a foreign id reveals nothing. A participant already on it may stay though
- * they have since been archived; one newly named must be someone the picker offers.
- */
+/** Rewrites a touchpoint; whether it did, gone and untouchable answering alike; a participant already on it may stay though archived, a newly named one must be someone the picker offers. */
 export async function editInteraction(
 	deps: EditInteractionDeps,
 	author: { userId: string; householdId: string },

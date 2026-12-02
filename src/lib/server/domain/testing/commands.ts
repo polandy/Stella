@@ -31,10 +31,7 @@ export function inMemoryReceipts(): CommandReceiptRepository {
 	};
 }
 
-/**
- * What `dispatchCommand` takes, with only the handlers a test names: a command of any other
- * type fails loud rather than answering something the test never said.
- */
+/** What `dispatchCommand` takes, with only the handlers a test names: any other command type fails loud. */
 export function commandDepsWith(
 	handlers: Partial<CommandHandlers>,
 	receipts: CommandReceiptRepository = inMemoryReceipts()

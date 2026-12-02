@@ -13,12 +13,7 @@ import type { ImmichAsset, ImmichGateway } from '../immich/gateway';
 import { LIBRARY_DAY_LIMIT, signLibraryPhotos } from '../immich/library';
 import type { ImmichMediaSigner } from '../immich/signed-media';
 
-/*
- * *On this day* from Immich (docs/dev/02 §2.12.1): any photo of the timeline taken on the day's day
- * and month in an earlier year, whoever is in it — the library is open to the household, as the
- * picker beside an upload has it (§2.24.9), so each photo is signed for the viewer's household.
- * Read apart from `memoriesOn`, after the page is drawn, so Home never waits on Immich.
- */
+// *On this day* from Immich (docs/dev/02 §2.12.1): every photo on the day's date in earlier years, whoever is in it, signed for the viewer's household (§2.24.9); read apart from `memoriesOn` so Home never waits on Immich.
 
 export interface ImmichMemoryDeps {
 	gateway: Pick<ImmichGateway, 'takenAssets'>;
@@ -26,19 +21,12 @@ export interface ImmichMemoryDeps {
 	publicUrl: string;
 }
 
-/**
- * The oldest year *On this day* asks Immich about. A camera that lost its clock dates its photos
- * to 1970 or even year 1, and the look-back would then ask once for every year since.
- */
+/** A camera that lost its clock dates photos to 1970 or year 1; without this floor the look-back would ask once per year since. */
 const IMMICH_MEMORY_FIRST_YEAR = 1990;
 
 type YearRead = { ok: true; assets: ImmichAsset[] } | { ok: false };
 
-/**
- * Every earlier year with a photo taken on `day`'s day and month (`YYYY-MM-DD`, the household's
- * today or a picked one), newest year first, back to the oldest photo of the timeline but never
- * before `IMMICH_MEMORY_FIRST_YEAR`: one call for that photo, then one for each year, all at once.
- */
+/** Every earlier year with a photo on `day`'s date, newest first, back to the oldest photo but never before `IMMICH_MEMORY_FIRST_YEAR`; one call for that photo, then one per year, all at once. */
 export async function immichMemoriesOn(
 	deps: ImmichMemoryDeps,
 	viewer: Viewer,
@@ -88,10 +76,7 @@ export async function immichMemoryPage(
 
 const yearOf = (day: string): number => Number(day.slice(0, 4));
 
-/**
- * The photos `year` took on the days `day` remembers, the latest first. 28 February of a common
- * year also remembers the 29th (`memoryDaysFor`), which only a leap year has to ask about.
- */
+/** The photos `year` took on the days `day` remembers, latest first; 28 February also remembers the 29th (`memoryDaysFor`), asked only in a leap year. */
 async function readYear(deps: ImmichMemoryDeps, day: string, year: number): Promise<YearRead> {
 	const days = memoryDaysFor(day)
 		.map((monthDay) => `${year}-${monthDay}`)

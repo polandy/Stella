@@ -4,11 +4,7 @@ import type { IdGenerator } from '../../id';
 import type { RemovedRecordKind } from '../../../stream/notices';
 import { activityRecord, type ActivityOf } from './activity';
 
-/*
- * Removing an authored record (docs/dev/03 §3.7) is the same story for every kind: the repository
- * finds what the remover may remove, and when that is someone else's work the household is told
- * in the delete's own transaction. This is the telling, so each kind says it once and alike.
- */
+// The repository finds what the remover may remove; when it is someone else's work the household is told in the delete's own transaction, worded here once for every kind (docs/dev/03 §3.7).
 
 /** What a removal needs to know of a record it may remove. */
 export interface RemovableRecord {
@@ -23,10 +19,7 @@ export interface RemovableRecord {
 	authorName: string;
 }
 
-/**
- * The activity entry a removal writes: none for an author tidying up their own record, one
- * for anyone else — naming the kind, the place and both members, never the text.
- */
+/** The activity entry a removal writes: none for an author tidying up their own record, one for anyone else, naming the kind, the place and both members, never the text. */
 export function removalAudit(
 	deps: { ids: IdGenerator; clock: Clock },
 	remover: Remover,

@@ -5,8 +5,6 @@ import type { ActivityOf } from '../activity/activity';
 import type { RemovableRecord } from '../activity/removal';
 import type { DeletedPhotoFiles, MediaStore } from '../media/avatars';
 
-/* The journal's shapes and its port (docs/dev/02 §2.20, docs/dev/08 §8.3); the use-cases are `journal.ts`. */
-
 export interface JournalAuthor {
 	userId: string;
 	householdId: string;
@@ -48,10 +46,7 @@ export interface JournalRepository {
 		body: string;
 		updatedAt: number;
 	}): Promise<void>;
-	/**
-	 * Edit the title/body of an entry the author owns; the day and visibility are part of an
-	 * entry's identity (docs/dev/02 §2.20) and stay put here. Returns whether such an entry existed.
-	 */
+	/** Edits the title/body of an entry the author owns; its day and visibility are its identity and stay put (docs/dev/02 §2.20); returns whether such an entry existed. */
 	updateOwn(params: {
 		authorId: string;
 		id: string;
@@ -59,11 +54,7 @@ export interface JournalRepository {
 		body: string;
 		updatedAt: number;
 	}): Promise<boolean>;
-	/**
-	 * Give an entry the author owns exactly these subjects, the first its anchor; joined into the
-	 * author's entry about the same people that day when there is one. Returns the id holding it
-	 * afterwards, or null when the author owns no such entry.
-	 */
+	/** Gives an owned entry exactly these subjects, the first its anchor, joining the author's entry about the same people that day if any; returns the id holding it, or null when the author owns no such entry. */
 	setSubjectsOwn(params: {
 		authorId: string;
 		id: string;
@@ -72,11 +63,7 @@ export interface JournalRepository {
 	}): Promise<string | null>;
 	/** Entries about a contact (anchor or subject) the viewer may see, newest day first. */
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<JournalEntry[]>;
-	/**
-	 * One keyset page of visible entries, newest day first. `before` excludes everything at or
-	 * after that (entryDate, createdAt) point, so passing the previous page's last entry walks
-	 * backwards through time without gaps or repeats.
-	 */
+	/** One keyset page, newest day first; `before` excludes everything at or after that (entryDate, createdAt) point, so the previous page's last entry walks back without gaps or repeats. */
 	listPageForContactVisibleTo(
 		viewer: Viewer,
 		contactId: string,
@@ -84,11 +71,7 @@ export interface JournalRepository {
 	): Promise<JournalEntry[]>;
 	/** The entry, when the remover may remove it (`authoredRemovableBy`); else null. */
 	findRemovableBy(remover: Remover, id: string): Promise<RemovableRecord | null>;
-	/**
-	 * Delete the entry when the remover may — checked again here, at the moment of removal —
-	 * with the photos it carries, and write `audit` in the same transaction if one went.
-	 * Returns their files to unlink, or null when there was no such entry to remove.
-	 */
+	/** Deletes the entry, when the remover may (checked again here), with its photos, writing `audit` in the same transaction if one went; returns their files to unlink, or null when there was no such entry. */
 	deleteRemovableBy(
 		remover: Remover,
 		id: string,
@@ -98,10 +81,7 @@ export interface JournalRepository {
 	replaceMentions(journalEntryId: string, contactIds: string[]): Promise<void>;
 	/** Contact ids an entry mentions. */
 	listMentionedContactIds(journalEntryId: string): Promise<string[]>;
-	/**
-	 * Give an entry exactly these tags (docs/dev/02 §2.20.2): each found in the household's set by
-	 * its key, or added to it in this spelling; a tag no entry carries any more is swept.
-	 */
+	/** Gives an entry exactly these tags (docs/dev/02 §2.20.2), each found by key in the household's set or added in this spelling; a tag no entry carries any more is swept. */
 	replaceTags(journalEntryId: string, names: string[]): Promise<void>;
 }
 

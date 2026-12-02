@@ -2,13 +2,7 @@ import type { CardPicture } from './card-out';
 import { sniffImageMime, THUMB_MAX_BYTES, type ImageMime } from '../media/avatars';
 import { readPhoto, splitCards } from '../import/vcard-lines';
 
-/*
- * A card's picture as Stella can store it (docs/dev/02 §2.16.3). Every other picture reaches the
- * server already downscaled by the browser (docs/dev/04: no image library on the server); a sync has
- * no browser, so it takes a card's picture as it is — which a phone keeps small — and only when
- * its size reads from its header and it fits as its own thumbnail. Anything else stays on the
- * card. Pure.
- */
+// A sync has no browser to downscale, so a card's picture is taken as it is only when its size reads from its header and it fits as its own thumbnail; anything else stays on the card (docs/dev/02 §2.16.3).
 
 /** A card's picture, decoded and checked: what `setContactAvatar` takes, image and thumb in one. */
 export interface StorablePicture {

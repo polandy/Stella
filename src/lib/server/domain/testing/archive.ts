@@ -1,10 +1,7 @@
 import type { ActivityOf } from '../activity/activity';
 import type { RestoreCounts } from '../archive/import';
 
-/**
- * The log line a restore writes with its rows (docs/dev/02 §2.15), for adapter tests that are about
- * the rows. Each call gets its own id, so the same archive can be restored twice in one test.
- */
+/** The log line a restore writes with its rows (docs/dev/02 §2.15), with its own id per call, so one archive can be restored twice in a test. */
 export function restoreTrail(
 	householdId: string,
 	actorId: string

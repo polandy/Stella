@@ -16,11 +16,6 @@ import {
 } from './stream';
 import { NO_FILTER } from '../../../stream/filter';
 
-/*
- * Household stream assembly (docs/dev/02 §2.22.2): merge scoped sources newest-first, stable on
- * ties, mark the viewer's own items, respect the limit.
- */
-
 const me = { id: 'u1', name: 'Andy' };
 const lena = { id: 'u2', name: 'Lena' };
 const p = (id: string) => ({ id, name: id, avatarPhotoId: null });

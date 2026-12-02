@@ -2,12 +2,7 @@ import type { MarkdownIt } from 'markdown-it';
 import { hashtagAt, tagAccent, tagKey } from '../../../hashtags/hashtags';
 import { accentChipStyle } from '../../../design/tokens';
 
-/*
- * Tags as chips in a rendered entry (docs/dev/02 §2.20.2). An inline rule rather than a pass over
- * the HTML, so markdown-it has already set aside code, escapes (`\#`) and entities, and a `#`
- * inside a link's text stays text. Which `#word` is a tag is `hashtagAt`'s call, the same one
- * that files the entry under it.
- */
+// An inline rule rather than an HTML pass, so code, escapes (`\#`) and a link's text are already set aside; `hashtagAt` decides which `#word` is a tag, as when filing the entry (docs/dev/02 §2.20.2).
 
 /** What a render needs to make chips: where a tag leads. Absent, a `#` stays text. */
 export type TagRenderEnv = {

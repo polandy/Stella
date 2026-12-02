@@ -8,8 +8,6 @@ import { checkBirthEstimate } from '../contacts/birth-year';
 import { ContactGoneError } from '../contacts/require-visible';
 import type { ImportantDateRepository } from './important-dates';
 
-/* Setting or removing the estimated birth year on its own (docs/dev/02 §2.13.1). */
-
 /** Thrown when the profile already holds a birthday that names a day: an estimate never replaces it. */
 export class BirthDayOnRecordError extends TranslatableError {
 	constructor() {
@@ -23,10 +21,7 @@ export interface BirthEstimateDeps {
 	clock: Clock;
 }
 
-/**
- * Keep `year` as the person's estimated birth year, replacing an earlier estimate, or remove
- * the year alone with `null`. A profile birthday that names a day is never overwritten.
- */
+/** Keeps `year` as the estimated birth year, replacing an earlier estimate, or removes the year alone with `null`; a profile birthday that names a day is never overwritten. */
 export async function setBirthEstimate(
 	deps: BirthEstimateDeps,
 	viewer: Viewer,

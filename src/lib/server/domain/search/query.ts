@@ -1,10 +1,6 @@
 import { hashtagAt, tagKey } from '../../../hashtags/hashtags';
 
-/*
- * Turn free user input into a safe FTS5 MATCH expression (docs/dev/02 §2.9). Each word becomes
- * a prefix match; non-alphanumeric characters are dropped and everything is lowercased, so
- * FTS syntax and the uppercase operator keywords (AND/OR/NOT) can never leak through.
- */
+// Each word becomes a prefix match; non-alphanumerics are dropped and all is lowercased, so FTS syntax and AND/OR/NOT never leak through (docs/dev/02 §2.9).
 
 export function toFtsQuery(input: string): string {
 	const tokens = input.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];

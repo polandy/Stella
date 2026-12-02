@@ -1,13 +1,5 @@
-/*
- * Reading and comparing release numbers (docs/dev/02 §2.17.1). Pure — no clock, no network.
- *
- * Stella's releases are cut by release-please and are always `X.Y.Z`, so that is the whole
- * grammar here. Anything else — a development build, a pre-release tag, a hand-made tag —
- * is deliberately unreadable rather than guessed at, and an unreadable version on either
- * side never produces an "update available".
- */
+// Releases are always `X.Y.Z` (release-please), so anything else is deliberately unreadable and never produces an "update available" (docs/dev/02 §2.17.1).
 
-/** A release number, once it has been read. */
 export interface ReleaseVersion {
 	major: number;
 	minor: number;

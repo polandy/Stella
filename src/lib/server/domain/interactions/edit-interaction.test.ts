@@ -17,11 +17,7 @@ import {
 import { editInteraction, type EditInteractionInput } from './edit-interaction';
 import { InvalidInteractionError } from './interactions';
 
-/*
- * Editing a touchpoint (docs/dev/02 §2.6, docs/dev/03 §3.7): its author alone — an admin removes another
- * member's, never rewrites it. Wired to the real adapter: the rule, and which participants an
- * edit may touch, live in its SQL.
- */
+// Wired to the real adapter: the rule and which participants an edit may touch live in its SQL.
 
 const NOW = 1_760_000_000_000;
 const EARLIER = 1_700_000_000_000;

@@ -7,14 +7,8 @@ import type { Visibility, Viewer } from '../../access/visibility';
 import type { ContactLookup } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
 
-/*
- * The checks a record noted on one person shares — a gift idea (docs/dev/02 §2.25), an outing
- * (§2.27), a to-do (§2.26): its line and, for a gift or an outing, its link, its when, and
- * whether it may be kept from its person. Each context keeps its own entity, state machine and phrases; a check takes the error it
- * throws, so `errors.gift.*` and `errors.plan.*` stay apart.
- */
+// Checks shared by a gift idea (docs/dev/02 §2.25), an outing (§2.27) and a to-do (§2.26); each takes the error it throws, so `errors.gift.*` and `errors.plan.*` stay apart.
 
-/** The member doing it. */
 export interface IdeaActor {
 	userId: string;
 	householdId: string;
@@ -76,10 +70,7 @@ export async function birthOfVisible(
 	return birthOf(contact);
 }
 
-/**
- * Whether a record is kept from its person: only a shared one can be, and never by the member
- * whose own person that is — nobody keeps a surprise from themselves.
- */
+/** Whether a record is kept from its person: only a shared one can be, never by the member whose own person that is. */
 export async function keptFromPerson(
 	ownPeople: OwnPersonReads,
 	author: IdeaActor,
@@ -94,10 +85,7 @@ export async function keptFromPerson(
 	return true;
 }
 
-/**
- * Whether the viewer's form may offer *Everyone but …* for this person: only a member can be kept
- * from anything — a person who is nobody's own never opens Stella — and never by themselves.
- */
+/** Whether the form may offer *Everyone but …* for this person: only a member can be kept from anything, and never by themselves. */
 export async function mayKeepFrom(
 	ownPeople: OwnPersonReads,
 	viewer: Viewer,

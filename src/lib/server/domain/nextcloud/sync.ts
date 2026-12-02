@@ -17,15 +17,7 @@ import { asStellaPerson, cardAvatar, onCard, type KnownLabelOf } from './linked-
 import { changedOnCard, syncConflicts, type PhotoPrints } from './sync-plan';
 import type { LinkedPerson, MirroredCard, NextcloudStore } from './store';
 
-/*
- * One sync of the household's Nextcloud address book (docs/dev/02 §2.16.3). In first: what changed
- * in the book since the last sync, against the card as Stella last saw it — a linked card adds
- * what its person is missing and asks about what it says otherwise; a new card waits for the
- * matching review; a deleted one only unlinks. Then out: each linked, shared person Stella
- * changed since is written onto their card, unless a conflict about them is still waiting —
- * Stella's side stands until it is answered, and is written then. The sync token is saved last,
- * so a sync cut short simply runs again.
- */
+// In: a linked card adds what its person misses and asks about the rest, a new card waits for review, a deleted one only unlinks; out: each changed linked shared person is written unless a conflict waits, Stella's side then written once it is answered; the token is saved last, so a cut sync reruns (docs/dev/02 §2.16.3).
 
 export interface NextcloudSyncDeps {
 	book: AddressBookGateway;
@@ -89,7 +81,6 @@ export async function syncNextcloud(
 		: changes.deleted.filter((href) => held.has(href));
 	for (const href of gone) await drop(href);
 
-	// ── In ──
 	const linked = await deps.store.linkedPeople(system, source);
 	const completions: PersonCompletion[] = [];
 	const pictures: { contactId: string; picture: CardPicture }[] = [];
@@ -162,7 +153,6 @@ export async function syncNextcloud(
 		await deps.setAvatar(system, contactId, { image: bytes, thumb: bytes, width, height });
 	}
 
-	// ── Out ──
 	const people = await deps.store.linkedPeople(system, source);
 	const waiting = new Set((await deps.store.conflicts(system)).map((c) => c.contactId));
 	for (const card of held.values()) {

@@ -2,12 +2,7 @@ import type { ContactNameReads } from '../contacts/contact-names';
 import type { ContactRepository, ContactSummary } from '../contacts/contacts';
 import type { ContactDirectoryReads } from '../contacts/directory';
 
-/*
- * In-memory read models of the household's people. The people a fake is built over are the
- * ones the viewer may see: deciding *that* is the access layer's job, covered against SQLite in
- * `db/*-reads.test.ts`, so a fake does not re-implement it. What it does keep is the one rule
- * every list depends on — archived people are out of the browsing scope (docs/dev/03 §3.3).
- */
+// A fake holds only the people the viewer may see (scoping is covered against SQLite in `db/*-reads.test.ts`), keeping just the rule that archived people are out of the browsing scope (docs/dev/03 §3.3).
 
 /** One person a fake holds: their list row, and whether they are archived. */
 export interface FakePerson extends ContactSummary {
@@ -98,11 +93,7 @@ const CONTACT_REPOSITORY_METHODS: Record<keyof ContactRepository, true> = {
 	mergeMergeableBy: true
 };
 
-/**
- * A `ContactRepository` that does what the test hands it and fails loud on anything else, so
- * a test spells out only the methods its use-case calls — and learns when that changes. The
- * methods a test records calls on are its own: that is the behaviour it asserts.
- */
+/** A `ContactRepository` that does what the test hands it and fails loud on anything else, so a test names only what its use-case calls and learns when that changes. */
 export function contactRepositoryWith(methods: Partial<ContactRepository>): ContactRepository {
 	const unexpected = (name: string) => async () => {
 		throw new Error(`ContactRepository.${name} was not expected in this test`);
