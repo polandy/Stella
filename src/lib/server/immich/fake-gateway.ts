@@ -10,7 +10,7 @@ import type {
 } from '../domain/immich/gateway';
 import { solidPng } from './png';
 
-// In-memory `ImmichGateway` (docs/dev/02 §2.24.5) for tests and `IMMICH_DEMO`, hidden people never listed, any call can fail; photos are numbered, not stored (`fakeAssetId`); group photos list only for `match: 'all'`; smart search matches name words alone.
+// In-memory `ImmichGateway` (docs/dev/02 §2.24.5) for tests and `IMMICH_DEMO`, hidden people never listed though the whole library (`takenAssets`, `timelineMonths`) keeps their photos, any call can fail; photos are numbered, not stored (`fakeAssetId`); group photos list only for `match: 'all'`, so one person's strip stays exactly their own count; smart search matches name words alone.
 
 /** With the photo count their statistics report. */
 export interface FakeImmichPerson extends ImmichPerson {

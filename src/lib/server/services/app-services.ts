@@ -27,7 +27,7 @@ import { createStoryServices, type StoryServices, type StoryWiring } from './sto
 import { createTodoServices, type TodoServices, type TodoWiring } from './todos';
 import { createPlanServices, type PlanServices, type PlanWiring } from './plans';
 
-// The application's object graph by bounded context (docs/dev/04 §4.3, docs/dev/08 §8.3), handed to every request as `locals.services` by `hooks.server.ts`.
+// The application's object graph by bounded context (docs/dev/04 §4.3, docs/dev/08 §8.3), handed to every request as `locals.services` by `hooks.server.ts`; in each group a repository an edge reads sits under its noun, the rest are use-case `deps` named after their type.
 export interface AppServices {
 	auth: AuthServices;
 	people: PeopleServices;
@@ -53,7 +53,7 @@ export interface AppServices {
 	plans: PlanServices;
 }
 
-/** What the graph is built from; a context reading another context's repository gets it from here, so each repository exists once. */
+/** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory and *Ask*'s reads; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
 export type ServicesWiring = AuthWiring &
 	RelationshipWiring &
 	MediaWiring &

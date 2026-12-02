@@ -21,7 +21,7 @@ const NOT_FOUND: RouteRefusal = { status: 404, message: 'errors.notFound' };
 
 const COUNT = /^\d{1,6}$/;
 
-/** `GET /immich/on-this-day?day=`: earlier years' photos of the day, or with `&year=&from=` the next of that year; an Immich failure is said in the body. */
+/** `GET /immich/on-this-day?day=` for any member, signed for their household: earlier years' photos of the day, or with `&year=&from=` the next of that year; an Immich failure is said in the body. */
 export async function answerImmichMemories(
 	deps: ImmichMemoryDeps | null,
 	viewer: Viewer | null,
