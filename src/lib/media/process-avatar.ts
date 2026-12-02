@@ -3,20 +3,10 @@ import { encodeJpeg } from './encode-jpeg';
 import { readCaptureDate } from './process-image';
 import { turnPlan, type QuarterTurns } from './turn';
 
-/*
- * Client-side avatar processing (docs/dev/02 §2.14). The browser applies EXIF orientation, cuts the
- * square the person chose in the cropper (`./crop`), and renders a full (512px) and a thumbnail
- * (128px) JPEG. Re-encoding via canvas drops all EXIF/GPS metadata (a privacy win) and keeps the
- * upload small — so the server needs no native image library. Only the capture date is read out
- * first, since a new picture also lands in the dated gallery. Browser-only (uses
- * createImageBitmap + canvas).
- */
+// Canvas re-encoding drops all EXIF/GPS (privacy) and keeps uploads small with no server image library; only the capture date is read first.
 
 const AVATAR_SIZE = 512;
-/**
- * A profile picture cut from a group photo is rendered larger, so it stays sharp once it stands
- * on its own as a photo in the person's gallery (docs/dev/02 §2.14).
- */
+/** Larger, so a cut stays sharp as a photo in the person's gallery. */
 export const CUT_SIZE = 1024;
 const THUMB_SIZE = 128;
 const QUALITY = 0.85;
@@ -62,10 +52,7 @@ function toSquareJpeg(
 	return encodeJpeg(canvas, QUALITY);
 }
 
-/**
- * `crop` is in the picture's pixels *after* EXIF orientation and the cropper's `turns` — the same
- * space the cropper measures, since browsers orient an image element from its EXIF too.
- */
+/** `crop` is in pixels after EXIF orientation and the cropper's `turns`, the space the cropper measures. */
 export async function processAvatar(
 	file: Blob,
 	crop: CropRect,

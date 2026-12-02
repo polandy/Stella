@@ -1,8 +1,4 @@
-/*
- * The pointer Home gives a moment just saved from its composer (docs/dev/02 §2.22.1): the sheet
- * closes over a stream the moment may have landed anywhere in, so a short toast says it was
- * saved and *Show* jumps to it — a plain `#` link, its row flashing once as the target.
- */
+// The sheet closes over a stream the moment may be anywhere in, so a toast's *Show* jumps to it via `#`, its row flashing once.
 
 /** How long *Moment saved · Show* stands: a pointer, not an undo, so shorter than one window. */
 export const SAVED_NOTICE_MS = 5000;

@@ -1,8 +1,4 @@
-/*
- * A page of a linked person's latest photos from Immich (docs/dev/02 §2.24.3), as the
- * browser receives it from `/contacts/{id}/immich/photos`. Shared by the server, which builds it,
- * and the Photos card, which shows it; pure, so the one decision in it is tested without either.
- */
+// A page of a linked person's latest photos, as `/contacts/{id}/immich/photos` sends it (docs/dev/02 §2.24.3).
 
 /** One photo in the strip. */
 export interface GlimpsePhoto {
@@ -18,11 +14,7 @@ export interface GlimpsePhoto {
 	openUrl: string;
 }
 
-/**
- * Whose photos a page of the strip lists, besides the person's own: those they are in together
- * with someone else (`with`, docs/dev/02 §2.24.8), or someone else's own, browsed from a face that
- * person holds in *Find in Immich* (`of`, §2.24.2). Null for the person's own photos.
- */
+/** `with`: photos together with someone (§2.24.8); `of`: someone else's, from a face they hold (§2.24.2); null for the person's own. */
 export type GlimpseScope = { with: string } | { of: string } | null;
 
 /** A page of the strip, or why there is none. */
@@ -31,10 +23,7 @@ export type ImmichGlimpse =
 	| { state: 'personGone' }
 	| { state: 'unreachable' };
 
-/**
- * The strip once *Show more* brought the next page. A photo added in Immich between the two pages
- * pushes the last one of the first page onto the second; it is shown once, where it already is.
- */
+/** A photo added between pages shows once, where it already is. */
 export function withPage(
 	shown: readonly GlimpsePhoto[],
 	page: readonly GlimpsePhoto[]

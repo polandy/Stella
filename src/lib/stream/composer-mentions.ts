@@ -20,12 +20,6 @@ import type {
 	PickerRow
 } from './composer-state';
 
-/*
- * The composer's @-mentions (docs/dev/02 §2.22.1): the text carrying its picks across an edit, the
- * list under the caret, a row chosen, and a person created inline. `composerAfter` in
- * `composer-state.ts` routes the events here.
- */
-
 export const only = (state: ComposerState, commands: ComposerCommand[] = []): ComposerStep => ({
 	state,
 	commands

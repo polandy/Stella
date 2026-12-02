@@ -1,11 +1,6 @@
 import type { LibraryAlbum } from './library';
 import type { LibraryLevel } from './library-nav';
 
-/*
- * How the photo picker offers the Immich albums beside the timeline (docs/dev/02 §2.24.9). Pure:
- * the sheet renders these decisions.
- */
-
 /** From how many albums on the list offers a filter by name. */
 export const ALBUM_FILTER_FROM = 12;
 

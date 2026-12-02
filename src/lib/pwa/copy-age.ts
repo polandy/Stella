@@ -1,10 +1,6 @@
 import type { DateLanguage } from '#lib/dates/labels.js';
 
-/*
- * How old the page on screen is, as the offline line says it (docs/dev/02 §2.18,
- * *Saying so*): "yesterday 18:04". An old copy is normal offline; what must not happen is that it
- * looks current. Pure: the moment, "now" and the viewer's time zone are handed in.
- */
+// How old the page on screen is (docs/dev/02 §2.18): an old copy is normal offline, but must not look current.
 
 const DAY_MS = 86_400_000;
 

@@ -4,11 +4,7 @@ import { INTL_LOCALES } from '#lib/i18n/locales.js';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { copyAge } from './copy-age';
 
-/*
- * How old the page on screen is, in the offline line (docs/dev/02 §2.18, *Saying so*).
- * "Now" is Tuesday, 29 September 2026, 21:30 in Zurich throughout; the zone is handed in, so
- * nothing here depends on where the tests run.
- */
+// "Now" is Tuesday, 29 September 2026, 21:30 in Zurich; the zone is handed in, so the test host does not matter.
 const en: DateLanguage = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
 const de: DateLanguage = { t: createTranslator('de'), intlLocale: INTL_LOCALES.de };
 const ZONE = 'Europe/Zurich';

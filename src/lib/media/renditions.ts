@@ -1,10 +1,4 @@
-/*
- * The sizes a picture is stored at (docs/dev/02 §2.14). Pure
- * geometry, so the browser's canvas code (`./process-image`) only draws what is decided here.
- * A person's or a journal photo is kept at 1600 px. A group photo is kept up to 4096 px, so a
- * face in a class photo can be cut from it, and gets a 1600 px view beside that for the grid and
- * the lightbox — only the cropper loads the full picture. Nothing is ever enlarged.
- */
+// A group photo is kept up to 4096 px so a face can be cut, with a 1600 px view for grid and lightbox; nothing is ever enlarged.
 
 export interface PixelSize {
 	width: number;

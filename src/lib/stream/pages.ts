@@ -1,8 +1,4 @@
-/*
- * How far down the household stream Home has read (docs/dev/02 §2.22.2), carried in the URL as a
- * page count, so a reload or the back button draws the same rows and the browser can put the
- * reader back where they were.
- */
+// A page count in the URL, so reload or back draws the same rows and the browser restores the position.
 
 /** Query parameter carrying how many pages Home shows: `?pages=3`. */
 export const STREAM_PAGES_PARAM = 'pages';

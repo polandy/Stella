@@ -6,18 +6,9 @@ import { cleared } from './composer-reading';
 import type { ComposerCommand, ComposerState, ComposerStep } from './composer-state';
 import { linkHintHref } from './link-hint';
 
-/*
- * Saving a moment (docs/dev/02 §2.18.1, docs/dev/04 ADR-076): the part of `composer-state.ts` from Save
- * to Stella's answer. With JavaScript a moment always goes through the outbox, named once per
- * draft: in reach it waits for the answer, out of reach it is kept on the device. A moment whose
- * answer was lost on the way is recognised by its name when it arrives a second time, so the
- * name only changes once the draft is done with — saved, kept, or refused. Pure.
- */
+// With JavaScript a moment always goes through the outbox under one name per draft, so a lost answer is recognised on resend; the name changes only once saved, kept or refused.
 
-/**
- * What *Sort it out*'s proposals add to a save (docs/dev/02 §2.28.1): the moment's people, the
- * composer's own included, and the ticked rows' commands, filed once the moment is.
- */
+/** *Sort it out*'s additions (docs/dev/02 §2.28.1): the moment's people and the ticked rows' commands, filed once the moment is. */
 export interface SaveExtras {
 	anchorId: string | null;
 	subjectIds: readonly string[];

@@ -1,20 +1,11 @@
 import type { OutboxItem, OutboxState } from './outbox';
 
-/*
- * A command Stella keeps failing on (docs/dev/02 §2.18.1): a failure is a fault on Stella's side,
- * not a reason the member can act on, and the same command fails the same way next time. So the
- * device counts the rounds it failed in and, after a few, leaves it *stuck*: not sent again, and
- * no longer holding up the items behind it, until the member edits or discards it. Pure, like
- * `outbox.ts`.
- */
+// A command Stella keeps failing on (docs/dev/02 §2.18.1) gets *stuck* after a few rounds: not resent and no longer blocking, until the member edits or discards it.
 
 /** Failed rounds after which an item stops being sent on its own. */
 export const STUCK_AFTER_FAILURES = 5;
 
-/**
- * Failures closer together than this count once: rounds start on every save and every return
- * to the tab, and a short outage on Stella's side must not use up an item's tries.
- */
+/** Failures closer than this count once, so a short outage does not use up an item's tries. */
 export const FAILURE_SPACING_MS = 60_000;
 
 /** `item` after Stella failed on it at `now`: counted, and stuck once it has failed often enough. */

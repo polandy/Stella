@@ -1,14 +1,4 @@
-/*
- * A photo's capture date (docs/dev/02 §2.14, docs/dev/03 §photo). Pure, so the phone that reads it out
- * of a picture and the server that stores it judge it by the same rules.
- *
- * It is kept as the camera wrote it: the wall-clock time, `YYYY-MM-DDTHH:MM:SS`, followed by the
- * camera's UTC offset when it recorded one (`+02:00`, `Z`). Most cameras record none, and turning
- * the time into an instant would mean guessing a zone; kept as written, the day a photo shows is
- * the day on the photographer's calendar wherever it is looked at. Ordering needs an instant, and
- * there a time without an offset is read as UTC — off by a few hours at most, the same answer on
- * every device, and nothing next to the years a gallery spans.
- */
+// Kept as the camera wrote it, offset if any, so the day is the photographer's; for ordering, no offset reads as UTC, off by hours at most.
 
 const TAKEN_AT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(Z|([+-])(\d{2}):(\d{2}))?$/;
 
@@ -18,10 +8,7 @@ const MAX_OFFSET_HOURS = 14;
 /** Niépce's first photograph; anything earlier is a clock that was never set. */
 const EARLIEST_PHOTOGRAPH_MS = Date.UTC(1826, 0, 1);
 
-/**
- * How far past the server's clock a capture date may lie: the phone's clock may run ahead, and a
- * time without offset read as UTC may be up to 14 hours early or late.
- */
+/** The phone's clock may run ahead, and an offset-less time read as UTC can be 14 hours off. */
 const CLOCK_SLACK_MS = 86_400_000;
 
 /** Whether `value` is a capture date in the stored shape, naming a moment that exists. */
@@ -75,10 +62,7 @@ export function datedAt(photo: Dated): number {
 	return photo.takenAt === null ? photo.createdAt : takenAtMs(photo.takenAt);
 }
 
-/**
- * The date a photo shows, for `dayLabel`: the camera's calendar day when the capture date is
- * known, else the moment it was added.
- */
+/** The camera's calendar day when known, else the moment it was added. */
 export function photoDay(photo: Dated): string {
 	return photo.takenAt === null
 		? new Date(photo.createdAt).toISOString()

@@ -1,23 +1,12 @@
 import { cubicOut } from 'svelte/easing';
 import { placeAfter, scrollingAncestor } from './keep-place';
 
-/*
- * How an answered row leaves a list (docs/dev/02 §2.4.1, docs/dev/05 §5.4,
- * docs/dev/04 ADR-012).
- *
- * It goes at once rather than standing there answered: fading as it closes, over a fifth of a
- * second. Frame by frame, the list gives back to its own scroll offset exactly the height it
- * just lost, so the rows below hold still while the page grows shorter above them — not one
- * correction at the end, which would slide them up and then snap them back down.
- */
+// An answered row fades as it closes, and each frame gives the lost height back to the scroll offset so the rows below hold still (docs/dev/04 ADR-012).
 
 /** How long the row takes to go. Measured against the alternatives, not chosen by feel. */
 export const LEAVE_MS = 200;
 
-/**
- * The share of that time the row spends fading. It finishes well before the height does, so the
- * eye reads *gone* first and *shorter list* second, which is the soft part of the effect.
- */
+/** Fading finishes well before the height does, so the eye reads *gone* first. */
 const FADE_SHARE = 0.45;
 
 /** What the transition needs from a row, so its arithmetic can be checked without a browser. */
@@ -56,20 +45,13 @@ function boxOf(node: HTMLElement): LeavingBox {
 	};
 }
 
-/**
- * `transition:leaving` — the row closes and fades while the list keeps the reader's place.
- *
- * `duration: 0` (under `prefers-reduced-motion`) means the row simply goes, and the scroll
- * offset is corrected in one step, because there is no movement to stay in step with.
- */
+/** `transition:leaving`; `duration: 0` (reduced motion) removes the row and corrects the offset in one step. */
 export function leaving(node: HTMLElement, { duration = LEAVE_MS }: { duration?: number } = {}) {
 	const box = boxOf(node);
 	const scroller = scrollingAncestor(node as unknown as Parameters<typeof scrollingAncestor>[0]);
 	const element = scroller as unknown as HTMLElement | null;
 	let lastHeight = element?.scrollHeight ?? 0;
-	// The offset this transition is aiming for, carried rather than read back: at the end of a
-	// list the browser shortens `scrollTop` by itself as the content shrinks, and reading that
-	// adjusted value and subtracting again gave the same pixels back twice.
+	// Carried, not read back: at the list's end the browser shortens `scrollTop` itself, and subtracting again gave the pixels back twice.
 	let aim = element?.scrollTop ?? 0;
 
 	return {
@@ -78,16 +60,10 @@ export function leaving(node: HTMLElement, { duration = LEAVE_MS }: { duration?:
 		css: (t: number) => leavingStyle(box, t),
 		tick: () => {
 			if (!element) return;
-			/*
-			 * Give back exactly what the list just lost, read from the list itself rather than
-			 * worked out from the row's box. Measured: a row's own height and the space it takes
-			 * in the list are not the same number — the last row in a group takes no gap with it —
-			 * and computing it handed back 8px too many, which moved the rows below the other way.
-			 */
+			// Read from the list, not the row's box: the last row of a group takes no gap with it, and computing it gave back 8px too many.
 			const height = element.scrollHeight;
 			const lost = lastHeight - height;
-			// Always follow the list, even when it did not shrink this frame: holding on to a
-			// stale height would count the same pixels again on the next one.
+			// Follow the list every frame, or a stale height counts the same pixels twice.
 			lastHeight = height;
 			if (lost <= 0) return;
 			aim -= lost;

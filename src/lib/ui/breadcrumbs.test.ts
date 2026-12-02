@@ -2,10 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { breadcrumbs } from './breadcrumbs';
 
-/*
- * The top bar's trail (docs/dev/05 §5.4): from the route and the page's data. A phone shows only
- * the crumb before the last, so whatever stands there is where its back link goes.
- */
+// A phone shows only the crumb before the last, so that crumb is where its back link goes.
 
 const t = createTranslator('en');
 const CIRCLE = '/(app)/circles/[id]';

@@ -1,17 +1,6 @@
 import { dayHeading, type DateLanguage } from '#lib/dates/labels.js';
 
-/*
- * Home's stream by day (docs/dev/02 §2.22.2): newest first under a heading per calendar day —
- * *Today*, *Yesterday*, then the weekday and date — and, beside each item, what that heading
- * does not already say. Under *Today* and *Yesterday* that is the time of day it was written;
- * under an older date it is nothing, since the heading is as precise as anything a row could
- * add. The full date and time stay in the tooltip.
- *
- * Pure: the clock is handed in as `now`, the words and formats come from `DateLanguage`. Days
- * are the household's calendar days, in the `timeZone` the server hands down: the page drawn on
- * the server and the same page come alive in the browser must agree on what *Today* is, and
- * only the server's zone is known to both.
- */
+// Under *Today* and *Yesterday* a row shows its time, under older dates nothing; days use the server's `timeZone` so server and browser agree on *Today*.
 
 /** One day of the stream: its heading and its items, in the order they came. */
 export interface StreamDay<T> {

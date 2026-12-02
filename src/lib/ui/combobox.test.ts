@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { filterSuggestions } from './combobox';
 
-/*
- * A free-text field that offers a short list of existing values (a circle's roles, a household's
- * circle names, …) without forcing a pick — typing something new is always allowed.
- */
+// Suggests existing values without forcing a pick: typing something new is always allowed.
 
 describe('filterSuggestions', () => {
 	it('offers everything on an empty query, so opening the field shows what already exists', () => {

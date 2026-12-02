@@ -2,11 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { DataUrlError } from './data-url';
 import { jpegFromDataUrl } from './encode-jpeg';
 
-/*
- * What a canvas's `toDataURL('image/jpeg')` hands back, as the Blob an upload sends. A browser
- * that cannot write JPEG answers PNG instead, and an empty canvas answers `data:,` — both must
- * fail loud rather than upload something that is not the JPEG the server expects.
- */
+// A browser without JPEG answers PNG and an empty canvas `data:,`; both must fail loud rather than upload a non-JPEG.
 
 describe('jpegFromDataUrl', () => {
 	test('turns a JPEG data URL into a JPEG Blob with its bytes', async () => {

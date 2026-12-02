@@ -1,16 +1,6 @@
 import { DataUrlError, decodeDataUrl } from './data-url';
 
-/*
- * Encoding a drawn canvas as JPEG, for every picture the browser prepares for upload
- * (`./process-image`, `./process-avatar`).
- *
- * Synchronously, through `toDataURL`, on purpose: Chromium runs `toBlob` (and OffscreenCanvas's
- * `convertToBlob`) as an idle task. It starts only once the page is idle or after a full second,
- * and if idle time then runs out it is forced to finish only after several more — so on a busy
- * page every save waited a second, and now and then more than five, which is what made the
- * *Use as photo* e2e flaky. The data URL costs a base64 round trip on a picture of at most
- * a few megabytes, and never waits on anything.
- */
+// Synchronous `toDataURL` on purpose: Chromium runs `toBlob` as an idle task that delayed saves by seconds on a busy page and made e2e flaky.
 
 const JPEG = 'image/jpeg';
 

@@ -1,11 +1,5 @@
 import type { StreamFilter, StreamKind } from './filter';
 
-/*
- * What Home's *Filter* pill says on a phone (docs/dev/02 §2.22.2, docs/dev/05 §5.5), where the What, Who
- * and Tags chip rows fold into one pill and a sheet. Pure, so the count and the highlight are decided
- * once and tested without a browser; the component only translates what it is handed.
- */
-
 /** One axis the stream is narrowed on, in the order the sheet lists the groups. */
 export type NarrowedAxis =
 	| { axis: 'kind'; kind: StreamKind }

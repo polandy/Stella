@@ -1,11 +1,6 @@
 /// <reference types="@sveltejs/kit" />
 /// <reference lib="webworker" />
 
-/*
- * What every part of the worker shares: the global scope, the two caches of this build, and
- * the small helpers each of them asks a request through.
- */
-
 import { version } from '$app/env';
 import {
 	NETWORK_PATIENCE_MS,

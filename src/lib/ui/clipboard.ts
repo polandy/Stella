@@ -1,8 +1,4 @@
-/*
- * Copying a secret Settings shows once (the calendar link, an API token). The Clipboard API
- * exists only in a secure context, so on a plain-http address on the LAN it is missing; the
- * older copy-the-selection route still works there.
- */
+// The Clipboard API exists only in a secure context, so on plain http on the LAN the copy-the-selection fallback is used.
 
 /** As much of the browser as copying needs. */
 export interface ClipboardHost {

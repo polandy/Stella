@@ -26,8 +26,7 @@ describe('decodeDataUrl', () => {
 	});
 
 	test('refuses a long header that never says base64, rather than working through it', () => {
-		// The shape that would make a backtracking regular expression hang; it is a plain
-		// rejection here, which is the point of parsing this by hand.
+		// The shape that would hang a backtracking regex is a plain rejection here.
 		expect(() => decodeDataUrl(`data:${';a'.repeat(5000)},payload`)).toThrow(DataUrlError);
 	});
 

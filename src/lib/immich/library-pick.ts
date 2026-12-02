@@ -1,8 +1,4 @@
-/*
- * Picking from the whole Immich library (docs/dev/02 §2.24.9): which photos are ticked, numbered in
- * the order they were tapped, and what the picker asks Stella for. Pure; the sheet is
- * `#lib/components/immich/ImmichLibraryPicker.svelte`.
- */
+// Ticked photos are numbered in tap order (docs/dev/02 §2.24.9); the sheet is `ImmichLibraryPicker.svelte`.
 
 import type { LibraryPhoto } from './library';
 import { immichMediaToken } from './media-url';
@@ -13,10 +9,7 @@ export const LIBRARY_PICK_LIMIT = 20;
 /** The most Immich photos a new entry refers to from the composer: bounds what one command carries. */
 export const SENT_IMMICH_LIMIT = 60;
 
-/**
- * The tokens a composer sends for its Immich picks (docs/dev/04 ADR-132): each pick's thumbnail
- * token after the ones before, once, up to `SENT_IMMICH_LIMIT`.
- */
+/** Each pick's thumbnail token once, in order, up to `SENT_IMMICH_LIMIT` (docs/dev/04 ADR-132). */
 export function pickedTokens(
 	tokens: readonly string[],
 	picks: readonly LibraryPhoto[]
@@ -49,10 +42,7 @@ export function tickTray(
 	});
 }
 
-/**
- * A day of the library, a search across it, or a page of a month or an album from `cursor` (null for the
- * first) — the route is `src/routes/(app)/immich/library`.
- */
+/** A day, a search, or a page of a month or album from `cursor` (null for the first). */
 export type LibraryQuery =
 	| { day: string }
 	| { query: string }

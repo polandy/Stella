@@ -1,17 +1,7 @@
 import { foldName, type MatchableContact } from './match';
 import { isInitial, isKinWord } from './newcomers';
 
-/*
- * Who in Stella a face of *New from Immich* might already be (docs/dev/02 §2.24.7). Before a person
- * is added from an Immich name, the member is shown the people of the same or a similar name, so
- * nobody is added twice — and nothing is decided for them, because two people of one name are
- * real. Pure: the use-case hands over the contacts the member sees.
- *
- * Similar means a given name agrees: a word of Immich's name is somebody's first name or
- * nickname (*Opa Manfred* ~ Manfred Pollari, *Jonas B.* ~ Jonas Bauer). A shared last name alone
- * is not enough — Tom Weber is not his brother Max — but it ranks a match higher (*Lena Köhler*
- * puts Lena Köhler-Brandt before Lena Müller). Kin words and initials say nothing about who it is.
- */
+// People with a similar name, shown before adding from Immich so nobody is added twice; similar means a given name agrees, a shared last name only ranks higher.
 
 /** The most people the comparison step shows: past a handful, the face is the better guide. */
 export const MAX_SIMILAR = 5;

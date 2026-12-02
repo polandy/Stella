@@ -2,12 +2,7 @@ import { COMMAND_SCHEMA_VERSION, type CommandAnswer, type JsonCommand } from '..
 import { COMMAND_PATIENCE_MS } from './outbox';
 import { PHOTO_PATIENCE_MS, photoAnswer, type PhotoUpload } from './outbox-photos';
 
-/*
- * The two requests the outbox sends (docs/dev/02 §2.18.1, docs/dev/04 §4.11.2): a batch of commands
- * to `POST /api/commands`, and one photo to `POST /api/commands/photo`. An adapter, like
- * `outbox-store.ts`; what an answer does to the list is `outbox.ts`'s and `outbox-photos.ts`'s.
- * Null always means "no answer from Stella": out of reach, too slow, or someone else answering.
- */
+// Null always means no answer from Stella: out of reach, too slow, or someone else answering.
 
 /** The answers in a response, or null when it is not an answer from Stella at all. */
 async function answersFrom(response: Response): Promise<CommandAnswer[] | null> {
@@ -21,10 +16,7 @@ async function answersFrom(response: Response): Promise<CommandAnswer[] | null> 
 	}
 }
 
-/**
- * Send `batch`, and Stella's answer for each command in it. A server older than this build
- * refuses the whole batch (409), which is no answer: everything waits for it to catch up.
- */
+/** Send `batch`; a server older than this build refuses it whole (409), which counts as no answer. */
 export async function postCommands(batch: readonly JsonCommand[]): Promise<CommandAnswer[] | null> {
 	try {
 		const response = await fetch('/api/commands', {

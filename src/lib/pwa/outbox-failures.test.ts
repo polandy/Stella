@@ -13,11 +13,6 @@ import {
 } from './outbox';
 import { FAILURE_SPACING_MS, STUCK_AFTER_FAILURES } from './outbox-failures';
 
-/*
- * An item Stella keeps failing on (docs/dev/02 §2.18.1): counted once per round, it gets stuck
- * after a few rounds and waits for the member instead of holding up what comes after it.
- */
-
 const moment = (id: string): JsonCommand => ({
 	id,
 	type: 'moment.capture',

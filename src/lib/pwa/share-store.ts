@@ -1,14 +1,7 @@
 import { MAX_SHARED_PHOTOS } from '#lib/share/shared.js';
 import { stalePendingShares } from '#lib/share/pending.js';
 
-/*
- * Keeps a share from another app on the device (docs/dev/02 §2.18.3), from the moment the service
- * worker takes it to the moment the share sheet has saved it. An adapter like `outbox-store`:
- * IndexedDB, and nothing decided here. The worker writes, the sheet reads and lets go.
- *
- * IndexedDB because the photos are stored as they came, as blobs, and because the worker has
- * no `localStorage` to write to.
- */
+// Holds a share from the worker's take until the sheet saves it (docs/dev/02 §2.18.3); IndexedDB for blobs and because the worker has no `localStorage`.
 
 /** One photo of a share, as the other app handed it over. */
 export interface SharedPhoto {

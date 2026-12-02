@@ -1,10 +1,5 @@
 import type { LibraryMonth, LibraryPhoto } from './library';
 
-/*
- * How the photo picker walks the Immich timeline — all years, one year, one month, one day — and
- * its albums (docs/dev/02 §2.24.9). Pure: the sheet renders these decisions, the server pages the photos.
- */
-
 /** Where in the timeline, or among the albums, the picker is. */
 export type LibraryLevel =
 	| { level: 'years' }
@@ -41,11 +36,7 @@ export function lastDayOf(month: string): string {
 	return `${month}-${String(days).padStart(2, '0')}`;
 }
 
-/**
- * The trail from all years down to `at`, the last crumb being `at` itself. Without the overview
- * (the key lacks `timeline.read`) there are no years to go back to: the trail starts at the month.
- * An album's trail starts at all albums.
- */
+/** The trail down to `at`; without `timeline.read` it starts at the month, an album's at all albums. */
 export function crumbsOf(at: LibraryLevel, overview: boolean): LibraryLevel[] {
 	if (at.level === 'albums') return [at];
 	if (at.level === 'album') return [{ level: 'albums' }, at];
@@ -81,10 +72,7 @@ export function monthsOfYear(months: readonly LibraryMonth[], year: string): Lib
 	});
 }
 
-/**
- * Photos in the camera clock's order, grouped by the day they were taken on. A later page that
- * continues the last day joins its group; a photo without a date belongs to no day.
- */
+/** Photos grouped by day taken; a later page continuing the last day joins it, an undated photo belongs to no day. */
 export function groupByDay(photos: readonly LibraryPhoto[]): LibraryDayGroup[] {
 	const groups: LibraryDayGroup[] = [];
 	for (const photo of photos) {
@@ -129,10 +117,7 @@ export function weeksOfMonth(month: string): LibraryWeek[] {
 	return weeks;
 }
 
-/**
- * Where a week's photos start among the days read so far. `settled` once that is known for good:
- * a day of the week was read, or a later one — the order is oldest first, so none can follow.
- */
+/** Where a week starts among the days read; `settled` once a day of it or a later one was read, as the order is oldest first. */
 export function weekLookup(
 	days: readonly LibraryDayGroup[],
 	{ from, to }: LibraryWeek

@@ -4,12 +4,7 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import type { DateLanguage } from '#lib/dates/labels.js';
 import { streamDays, streamTime } from './days';
 
-/*
- * Home's stream, grouped by the day a thing was written, and the time an item shows under its
- * day (docs/dev/02 §2.22.2). Days are the household's, in the zone handed in; every instant is
- * written in UTC against Zurich's summer time (UTC+2), so the cases hold in any zone the
- * runner happens to be in.
- */
+// Instants are UTC against Zurich summer time (UTC+2), so the cases hold in any runner zone.
 
 const en: DateLanguage = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
 const de: DateLanguage = { t: createTranslator('de'), intlLocale: INTL_LOCALES.de };

@@ -4,13 +4,7 @@ import type { CropRect } from './crop';
 import { processAvatar } from './process-avatar';
 import type { QuarterTurns } from './turn';
 
-/*
- * Sending the square cut from a photo in Immich (docs/dev/02 §2.24.6): rendered and re-encoded in the
- * browser as any new picture is, so nothing but the pixels leaves it, and posted with the signed
- * token of the preview it was cut from. Shared by the Immich viewer and the picture's chooser.
- * The capture date the browser might read out of the preview is left behind: the server dates the
- * copy by what Immich said, signed into the token. It goes now or fails — never kept for later.
- */
+// Re-encoded so only pixels leave the browser; the server dates it by the signed token, not the preview's EXIF; it goes now or fails, never kept.
 
 /** Render `crop` of `picture` and keep it as the person's photo; throws when it was not stored. */
 export async function sendImmichPhoto(

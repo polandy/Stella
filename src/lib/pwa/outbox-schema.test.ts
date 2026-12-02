@@ -4,10 +4,7 @@ import { OUTBOX_FIXTURES } from './fixtures/outbox-fixtures';
 import { MIGRATIONS, migrateOutbox } from './outbox-schema';
 import { takeBatch, type OutboxItem } from './outbox';
 
-/*
- * An outbox kept by an older build (docs/dev/04 §4.11.2): the queue is the only copy of what a
- * member wrote, so a release reads whatever the release before it left on the device.
- */
+// The queue is the only copy of what a member wrote, so a release reads what the one before left (docs/dev/04 §4.11.2).
 
 describe('migrateOutbox', () => {
 	it('has one migration for every version before the current one', () => {
@@ -29,8 +26,7 @@ describe('migrateOutbox', () => {
 			for (const [i, item] of read.entries()) {
 				const kept = fixture.items[i] as OutboxItem;
 				expect(item.schemaVersion).toBe(COMMAND_SCHEMA_VERSION);
-				// Whose it is and where it stands survive every migration; the payload's reading is
-				// held by the server's own fixture test (`server/commands/parse.test.ts`).
+				// Owner and status survive every migration; the payload is covered by `server/commands/parse.test.ts`.
 				expect(item).toMatchObject({
 					command: { id: kept.command.id, type: kept.command.type },
 					memberId: kept.memberId,

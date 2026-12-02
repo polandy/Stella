@@ -1,8 +1,4 @@
-/*
- * Walking the gallery from the open photo (docs/dev/02 §2.14). The arrow keys wrap at either end
- * and are left alone while a text field has focus, so typing a caption moves its caret rather
- * than the photo (docs/dev/05 §5.9).
- */
+// Arrows wrap and are left alone while a text field has focus, so typing a caption moves its caret (docs/dev/05 §5.9).
 
 /** What the decision reads from a key press in the open photo. */
 export interface PhotoKey {

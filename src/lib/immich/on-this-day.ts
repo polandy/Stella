@@ -1,8 +1,4 @@
-/*
- * *On this day* from Immich (docs/dev/02 §2.12.1): every photo of the timeline taken on the day's day
- * and month in an earlier year, as the browser receives it from `/immich/on-this-day`. Shared by
- * the server, which builds it, and Home's band and the page, which show it.
- */
+// Timeline photos taken on this day and month in earlier years (docs/dev/02 §2.12.1), as `/immich/on-this-day` sends them.
 
 /** How many photos a year shows at first, and how many more each *Show more* adds. */
 export const IMMICH_MEMORY_PAGE = 12;

@@ -6,11 +6,7 @@ import {
 	type ListedRow
 } from './focus-return';
 
-/*
- * Where keyboard focus goes when the control holding it disappears (WCAG 2.4.3): a form that
- * closes after Save or Cancel, a row that leaves its list on Remove. Without a decision the
- * browser drops focus on the page itself and the next Tab starts again at the top.
- */
+// Without a decision the browser drops focus on the page and the next Tab starts at the top (WCAG 2.4.3).
 
 const row = (key: string, leaving = false): ListedRow => ({ key, leaving });
 
@@ -51,11 +47,7 @@ describe('owesFocusBack', () => {
 	});
 });
 
-/*
- * Saving through `applyAction` or a navigation hands focus to `<body>` before the form closes
- * (SvelteKit resets it there), so focus "going to the page" is the form being torn down, not
- * the reader leaving it — the save must still hand focus back to the section's button.
- */
+// SvelteKit resets focus to `<body>` on save before the form closes, so that is teardown, not leaving; focus must still return to the button.
 describe('focusLeftForm', () => {
 	it('is true when focus moved on to another control outside the form', () => {
 		expect(focusLeftForm('elsewhere')).toBe(true);

@@ -8,25 +8,12 @@ import {
 } from './renditions';
 import { isPlausibleTakenAt } from './taken-at';
 
-/*
- * Client-side photo processing (docs/dev/02 §2.20 / §2.14 / §2.4.2). Unlike avatars this does not
- * crop: it fits the image within the sizes `./renditions` decides, preserving aspect ratio, and
- * produces a full, a thumbnail and — for a large group photo — a 1600 px view JPEG.
- * Re-encoding via canvas drops all EXIF/GPS metadata (privacy) and keeps uploads small, so the
- * server needs no native image library. Only the capture date is read out first and sent beside
- * the picture (`./exif-date`). Browser-only (createImageBitmap + canvas).
- */
+// No crop: fits the sizes `./renditions` decides; canvas re-encoding drops all EXIF/GPS (privacy), and only the capture date is read first.
 
-/**
- * How much of a file is read for its EXIF: the APP1 segment sits at the start and is at most
- * 64 KiB, behind at most a JFIF segment or two.
- */
+/** The APP1 segment is at the start, at most 64 KiB, behind a JFIF segment or two. */
 const EXIF_HEAD_BYTES = 256 * 1024;
 
-/**
- * When the picture was taken, out of its EXIF; null when it does not say, or says something
- * that cannot be true (a camera whose clock was never set), so an upload never fails over it.
- */
+/** From EXIF; null when absent or impossible (an unset camera clock), so an upload never fails over it. */
 export async function readCaptureDate(file: Blob): Promise<string | null> {
 	const head = new Uint8Array(await file.slice(0, EXIF_HEAD_BYTES).arrayBuffer());
 	const takenAt = readExifCaptureDate(head);
@@ -81,10 +68,7 @@ async function render(
 	}
 }
 
-/**
- * Downscale one picture into a full-size and a thumbnail JPEG. Takes any `Blob`, not only a
- * picked `File`: a Monica JSON import fetches its pictures back from the server (docs/dev/02 §2.16).
- */
+/** Takes any `Blob`: a Monica import fetches its pictures back from the server (docs/dev/02 §2.16). */
 export function processImage(file: Blob): Promise<ProcessedImage> {
 	return render(file, photoRenditions);
 }

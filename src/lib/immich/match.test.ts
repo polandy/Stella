@@ -7,11 +7,7 @@ import {
 	type MatchableImmichPerson
 } from './match';
 
-/*
- * Matching Stella's people to Immich's by name (docs/dev/02 §2.24.7): a full name that
- * agrees once case and accents are folded is a likely match, a nickname or a first name alone a
- * maybe. The face, not the name, settles who is who — so a doubt is shown, never decided.
- */
+// A full name that agrees once folded is likely, a nickname or first name a maybe; the face settles it, so doubt is shown, never decided.
 
 const contact = (
 	id: string,

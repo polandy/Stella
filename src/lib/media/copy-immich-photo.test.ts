@@ -2,10 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { immichMediaUrl } from '../immich/media-url';
 import { copyImmichPhoto } from './copy-immich-photo';
 
-/*
- * A photo from the Immich library, copied through the signed proxy (docs/dev/02 §2.24.9): the file
- * goes on to the image pipeline, and its token to the server, which dates the copy by it.
- */
+// The file goes to the image pipeline and its token to the server, which dates the copy by it.
 
 /** A proxy that gives `response` and records what it was asked for. */
 const answering =

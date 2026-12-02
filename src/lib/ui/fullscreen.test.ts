@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { dismissesFullscreenOnDrag, leavesOverlayOn } from './fullscreen';
 
-/*
- * Which devices get the graph's app-level full screen instead of the browser's (docs/dev/05 §5.8,
- * docs/dev/04 §4.9): only iPadOS/iOS, where Safari reads a downward drag on a Fullscreen-API
- * element as "swipe to dismiss". Any other touch device keeps the native Fullscreen API.
- */
+// Only iPadOS/iOS gets the app-level full screen; other touch devices keep the native Fullscreen API.
 
 const IPHONE =
 	'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';

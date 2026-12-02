@@ -11,11 +11,7 @@ import { unclearHandles, type UnclearHandle } from '#lib/mentions/unclear.js';
 import type { PersonContext } from '#lib/people/context.js';
 import type { ComposerCandidate, ComposerState, PickerRow } from './composer-state';
 
-/*
- * What the composer's state reads as (docs/dev/02 §2.22.1): whom the @-list may offer, its rows,
- * the people the text references — the way the server will read it — and whether it can be
- * saved. Pure; `MomentComposer` derives each of these from its state.
- */
+// The people the text references, read the way the server will read it.
 
 export interface ComposerPeople {
 	/** Whom the moment's audience may see, without the person whose page it is. */
@@ -52,10 +48,7 @@ export function pickerRows(
 	];
 }
 
-/**
- * Why Save is off, in the order the writer meets it: a moment on its way, no words yet, a
- * namesake left open, nobody to file it under — the page's own person or an @mention.
- */
+/** Why Save is off, in the order the writer meets it. */
 export type SaveBlock = 'sending' | 'noText' | 'unclear' | 'unfitSubject' | 'noPerson';
 
 /** The line beside a disabled Save; a namesake and a moment on its way have their own words. */

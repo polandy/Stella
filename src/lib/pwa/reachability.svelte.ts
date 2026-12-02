@@ -1,15 +1,7 @@
 import { browser } from '$app/env';
 import { ASK_REACHABILITY, checkMessage, isReachabilityReport } from './reachability';
 
-/*
- * Whether Stella answers, as one rune the whole page reads (docs/dev/02 §2.18). The offline line,
- * the composer's *Save for later* and the outbox all follow the same report, so they never
- * disagree about where things stand. An adapter: the protocol is `reachability.ts`.
- *
- * Listened for at module load, like the install prompt, so the report is not missed by
- * whichever component happens to mount first. It starts reachable, so the server render says
- * nothing about being offline; the worker settles it once asked.
- */
+// One rune so the offline line, *Save for later* and the outbox never disagree; listened for at module load, and starts reachable so the server render says nothing.
 
 let reachable = $state(true);
 let keptAt = $state<number | null>(null);
@@ -24,8 +16,7 @@ if (browser && 'serviceWorker' in navigator) {
 	// The report this page needed was likely sent while it was still loading, so it asks.
 	void worker.ready.then(() => worker.controller?.postMessage(ASK_REACHABILITY));
 
-	// The worker only notices on a request, and a page left open makes none: these are the
-	// moments the answer may have changed under it. Events, not a timer (docs/dev/04 §4.9).
+	// The worker only notices on a request; these events are when the answer may change under an idle page, not a timer (docs/dev/04 §4.9).
 	const check = () => worker.controller?.postMessage(checkMessage(navigator.onLine));
 	window.addEventListener('offline', check);
 	window.addEventListener('online', check);

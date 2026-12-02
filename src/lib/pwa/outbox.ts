@@ -6,30 +6,12 @@ import {
 } from '../commands/commands';
 import { failedAt, restingState } from './outbox-failures';
 
-/*
- * The outbox (docs/dev/02 §2.18.1): what a phone holds back while Stella is
- * out of reach, and what becomes of it. Pure; `outbox-store.ts` keeps it on the device,
- * `outbox.svelte.ts` sends it, and `outbox-photos.ts` sends the photos that follow an item. Every function returns a new list and leaves its input alone.
- *
- * The rule: **the outbox is the only copy of what the member wrote.** Nothing leaves it until
- * Stella has confirmed it (`applied`) or the member discards it. An item being edited is *held*
- * and never sent from under the editor, and one on its way (*sending*) cannot be edited or
- * discarded, because nobody can know whether Stella already has it.
- */
+// The outbox (docs/dev/02 §2.18.1) is the only copy of what the member wrote: nothing leaves until applied or discarded, *held* is never sent, *sending* cannot be edited or discarded.
 
-/**
- * How long a sending waits for Stella's answer before the round ends and what it carried waits
- * again. A phone that has lost its network does not always say so, and a request nobody
- * answers would otherwise hold every later save behind it. Giving up is safe: every command
- * carries its id, so one Stella took after all is recognised when it comes again.
- */
+/** How long a send waits before the round ends and its items wait again; a lost network may never answer, and the command id makes a resend safe. */
 export const COMMAND_PATIENCE_MS = 10_000;
 
-/**
- * Where an item stands. `pending` waits to be sent; `held` is open in the composer; `sending`
- * is in a request with no answer yet; `refused` came back with a reason the member can act on;
- * `stuck` failed on Stella's side too often to be sent again on its own (`outbox-failures.ts`).
- */
+/** `held` is open in the composer, `refused` has a reason the member can act on, `stuck` failed on Stella's side too often (`outbox-failures.ts`). */
 export type OutboxState = 'pending' | 'held' | 'sending' | 'refused' | 'stuck';
 
 /** A photo kept with an entry or a gallery upload, already processed (downscaled, location stripped). */
@@ -42,24 +24,15 @@ export interface KeptPhoto {
 	view?: Blob;
 	width: number;
 	height: number;
-	/**
-	 * When it was taken, read from its EXIF before the re-encode dropped it (docs/dev/02 §2.14), so a
-	 * photo kept for later still sorts where it belongs. Absent on photos kept by an older build.
-	 */
+	/** Read from EXIF before the re-encode drops it (docs/dev/02 §2.14); absent on photos kept by an older build. */
 	takenAt?: string | null;
-	/**
-	 * For a copy of a photo from Immich (docs/dev/02 §2.24.9): the signed token of the preview it was
-	 * made from, by which the server dates it as Immich did — `takenAt` is then not read.
-	 */
+	/** For a copy of an Immich photo (docs/dev/02 §2.24.9): the preview's signed token, by which the server dates it; `takenAt` is then not read. */
 	immichToken?: string;
 }
 
 /** One thing a member added while Stella could not be reached. */
 export interface OutboxItem {
-	/**
-	 * The `COMMAND_SCHEMA_VERSION` it was written in; an older one is migrated as it is read
-	 * (`outbox-schema.ts`), a newer one is kept but never sent by this build.
-	 */
+	/** The schema version it was written in; an older one is migrated on read, a newer one kept but never sent by this build. */
 	schemaVersion: number;
 	command: JsonCommand;
 	/** Whose it is: a different member signing in on the device never sees or sends it. */
@@ -71,26 +44,13 @@ export interface OutboxItem {
 	savedAt: number;
 	/** Photos still to be sent, after the item itself. */
 	photos: KeptPhoto[];
-	/**
-	 * Who it is about, as the page named them when it was kept — for showing it anywhere but
-	 * that person's own page, where no name can be looked up offline. Null for a moment, whose
-	 * people are in its text.
-	 */
+	/** Who it is about, as named when kept, for showing it off that person's page offline; null for a moment, whose people are in its text. */
 	about: string | null;
-	/**
-	 * Stella has the item; only its photos wait. It is never sent again, and — being
-	 * household data now — no longer edited here.
-	 */
+	/** Stella has the item and only its photos wait; never sent again, and no longer edited here. */
 	delivered: boolean;
-	/**
-	 * It went out and no answer settled it, so Stella may have it. Absent on an item never sent,
-	 * and on items kept by an older build.
-	 */
+	/** Sent without a settling answer, so Stella may have it; absent if never sent or kept by an older build. */
 	unanswered?: true;
-	/**
-	 * The member changed it after it went out unanswered, and it kept its id: if Stella answers
-	 * that it already had that id, what it has is the earlier version (`refuseLostEdits`).
-	 */
+	/** Changed after an unanswered send, keeping its id: an "already had it" answer means the earlier version (`refuseLostEdits`). */
 	changedAfterSending?: true;
 	/** Rounds in which Stella failed on it (`outbox-failures.ts`); absent until the first. */
 	attempts?: number;
@@ -136,11 +96,7 @@ export function isKept<T extends JsonCommand['type']>(
 	return item.command.type === type;
 }
 
-/**
- * Take up to `max` of `memberId`'s pending items, oldest first, marking them *sending*.
- * Oldest first because a later item may name something an earlier one created. An item a
- * newer build wrote waits: this build's server half would drop the fields it does not know.
- */
+/** Take up to `max` pending items, oldest first as a later one may name an earlier one's creation; a newer build's item waits, as this server would drop its fields. */
 export function takeBatch(
 	items: readonly OutboxItem[],
 	memberId: string,
@@ -163,11 +119,7 @@ export function takeBatch(
 	return { items: next, batch };
 }
 
-/**
- * Apply Stella's answers to what was in flight. *Applied* leaves — or, with photos still to
- * send, stays as delivered; *refused* stays with its reason; *failed* is counted at `now` and
- * waits again until it is stuck; *busy* and anything left unanswered go back to waiting.
- */
+/** Apply Stella's answers: *applied* leaves (or stays delivered with photos), *refused* keeps its reason, *failed* is counted until stuck, *busy* and unanswered wait again. */
 export function settle(
 	items: readonly OutboxItem[],
 	answers: readonly CommandAnswer[],
@@ -193,13 +145,7 @@ export function settle(
 	return next;
 }
 
-/**
- * Stella's answers, with one change: an item edited after an unanswered send (`changedAfterSending`)
- * that Stella says it *already* applied is refused with `earlier`. Stella answered with the
- * result of the version it got first and never read the edit, so letting the item go would
- * drop the member's change without a word. Refused, it stays: edited again it goes out as a
- * new command, discarded it leaves the earlier version as Stella has it.
- */
+/** An item edited after an unanswered send that Stella says it already applied is refused with `earlier`, so the edit is not dropped silently. */
 export function refuseLostEdits(
 	items: readonly OutboxItem[],
 	answers: readonly CommandAnswer[],
@@ -224,10 +170,7 @@ export function unsend(items: readonly OutboxItem[]): OutboxItem[] {
 	);
 }
 
-/**
- * Open an item for editing, so it is not sent meanwhile. Null when it is on its way, or
- * not there any more.
- */
+/** Open an item for editing so it is not sent; null when on its way or gone. */
 export function hold(items: readonly OutboxItem[], id: string): OutboxItem[] | null {
 	const item = items.find((i) => i.command.id === id);
 	if (!item || item.state === 'sending' || item.delivered) return null;
@@ -241,14 +184,7 @@ export function release(items: readonly OutboxItem[], id: string): OutboxItem[] 
 	);
 }
 
-/**
- * Save an edit into a held item, which then waits to be sent again. A refused item becomes
- * a new command under `freshId`: Stella has already answered the old id, and the corrected
- * one is a different request. A pending item keeps its id, so a copy that did reach Stella
- * earlier is still recognised — and if it may have (`unanswered`), the edit is marked, so
- * that recognition refuses it rather than drop it (`refuseLostEdits`). A stuck item keeps its
- * id too and starts its count of failures afresh. Null when the item is not held.
- */
+/** Save an edit into a held item; a refused one becomes a new command under `freshId`, others keep their id (marked if maybe received), a stuck one restarts its failure count; null when not held. */
 export function revise<T extends JsonCommand['type']>(
 	items: readonly OutboxItem[],
 	id: string,
@@ -290,19 +226,12 @@ export function discard(items: readonly OutboxItem[], id: string): OutboxItem[] 
 	return items.filter((i) => i !== item);
 }
 
-/**
- * Everything of `memberId`'s that can still be recalled, thrown away — they chose to at
- * sign-out. What is already on its way cannot be.
- */
+/** Discard all of `memberId`'s recallable items at sign-out; what is on its way cannot be. */
 export function discardAllOf(items: readonly OutboxItem[], memberId: string): OutboxItem[] {
 	return items.filter((i) => i.memberId !== memberId || i.state === 'sending');
 }
 
-/**
- * The outbox as a freshly opened app finds it. An app closed mid-request left items
- * *sending* with no answer coming, and one closed mid-edit left them *held* with no editor.
- * Both go back to where they would be; a resend is safe, because Stella knows every id.
- */
+/** After a restart, *sending* and *held* items go back to waiting; a resend is safe as Stella knows every id. */
 export function recover(items: readonly OutboxItem[]): OutboxItem[] {
 	return unsend(items).map((i) => (i.state === 'held' ? { ...i, state: restingState(i) } : i));
 }

@@ -1,19 +1,6 @@
-/*
- * The square a person's photo is cut to (docs/dev/02 §2.14). Pure geometry, no DOM: the cropper
- * dialog draws the picture with `imagePlacement` and the canvas cuts with `cropRect`, both from
- * the same `Crop`, so what the dialog shows is exactly what gets uploaded.
- *
- * A crop is kept as the centre of the square in picture pixels plus a zoom, where zoom 1 is the
- * largest square the picture holds (its short side). Every operation clamps, so the square never
- * leaves the picture and there is no blank border to upload.
- */
+// Dialog and canvas use the same `Crop`, so what is shown is what is uploaded; zoom 1 is the short side, and every step clamps so no blank border is uploaded.
 
-/**
- * The smallest square, in picture pixels, the cropper zooms down to. Below it the square holds
- * less detail than the avatar is drawn with, so zooming further only shows the camera's noise
- * (docs/dev/02 §2.14). A limit in pixels rather than a fixed factor is what
- * lets a face in a 4096 px class photo fill the frame while a small picture barely zooms.
- */
+/** Below this the square holds less detail than the avatar is drawn with; pixels, not a factor, so a large photo zooms far and a small one barely. */
 const SMALLEST_SQUARE_PX = 256;
 
 export interface ImageSize {
@@ -92,10 +79,7 @@ export function cropRect(image: ImageSize, crop: Crop): CropRect {
 	return { x: crop.centerX - size / 2, y: crop.centerY - size / 2, size };
 }
 
-/**
- * Drag the picture by a distance in window pixels. The picture follows the finger, so the
- * square moves the other way across it.
- */
+/** The picture follows the finger, so the square moves the other way. */
 export function panBy(
 	image: ImageSize,
 	crop: Crop,
@@ -110,10 +94,7 @@ export function panBy(
 	});
 }
 
-/**
- * Zoom to `zoom`, keeping the part of the picture under `focus` (the fingers, the mouse, or
- * the window's centre) where it is on screen.
- */
+/** Zoom keeping the point under `focus` (fingers, mouse or window centre) in place on screen. */
 export function zoomTo(
 	image: ImageSize,
 	crop: Crop,
@@ -155,10 +136,7 @@ export interface FingerPair {
 	b: WindowPixel;
 }
 
-/**
- * Follow a two-finger gesture from `before` to `after`: zoom by how far the fingers spread,
- * around the point between them, and move with that point when it travels.
- */
+/** Zoom by finger spread around their midpoint, moving with it when it travels. */
 export function pinch(
 	image: ImageSize,
 	crop: Crop,
@@ -196,10 +174,7 @@ const ARROW_MOVES = new Map<string, { dx: number; dy: number }>([
 	['ArrowDown', { dx: 0, dy: KEY_STEP_PX }]
 ]);
 
-/**
- * What a key does to the crop: the arrows move the picture as a drag would, + (or =, the same
- * key unshifted) and − zoom. Null for any other key, which the browser keeps.
- */
+/** Arrows pan as a drag would, + (or =) and − zoom; null for any other key, which the browser keeps. */
 export function keyStep(image: ImageSize, crop: Crop, key: string, windowPx: number): Crop | null {
 	const move = ARROW_MOVES.get(key);
 	if (move) return panBy(image, crop, move, windowPx);

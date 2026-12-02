@@ -1,10 +1,4 @@
-/*
- * Which menu path installs Stella by hand on this browser (docs/dev/02 §2.18).
- *
- * Only asked when the browser handed us no install prompt. Sniffing the user agent is a guess,
- * and that is fine here: a wrong guess shows a hint for another browser, never a broken button,
- * and the fallback still sends the reader to their own browser menu.
- */
+// Which menu path installs Stella by hand, only without an install prompt; a wrong user-agent guess shows another browser's hint, never a broken button.
 
 /** The by-hand install path a hint can name. */
 export type InstallRoute =

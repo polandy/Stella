@@ -10,11 +10,7 @@ import {
 	renameFacts
 } from './notices';
 
-/*
- * What a stream notice says (docs/dev/02 §2.11). A line about something that still exists is stored
- * as facts and said at read time in the reader's language; a removal keeps the prose written
- * when the record went, since nothing is left to say it from.
- */
+// Existing things are stored as facts and said in the reader's language; a removal keeps its prose, as nothing is left to say it from.
 
 describe('noticeContentOf', () => {
 	it('reads a last-names batch from its facts', () => {

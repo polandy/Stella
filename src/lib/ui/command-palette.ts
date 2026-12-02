@@ -12,29 +12,12 @@ import type { Translate } from '#lib/i18n/translate.js';
 import { tellApart, type Distinction } from '#lib/people/namesakes.js';
 import { askPath } from '#lib/assistant/ask-link.js';
 
-/*
- * The command palette (docs/dev/05 §5.4): the rows ⌘K shows for a query. The first row on an
- * empty query is always "Write a moment", which keeps the shortcut's original promise —
- * ⌘K then Enter lands in the capture field — while letting the same keys reach a person or
- * an action. Notes are not searched here; a typed query always ends in the full search.
- *
- * Most rows go somewhere. *Gift idea for …*, *To-do for …*, *Outing with …* and *Brief for …* ask
- * something first: each turns the palette into a second step, `giftIdea`, `giftForSeveral`,
- * `todo`, `plan` or `brief`, which lists only people, each leading to their idea form (or the
- * form for several, starting with them, §2.25.11), their To-dos card's form
- * (docs/dev/02 §2.26), their Outings card's form (§2.27) or their brief (docs/dev/02 §2.2.5).
- *
- * The wording arrives as `PaletteLabels` rather than being written here: this module is
- * pure and language-free, and the component hands it the viewer's language (docs/dev/02 §2.19).
- */
+// The first row on an empty query is always "Write a moment", so ⌘K then Enter lands in the capture field; notes are not searched; wording comes in as `PaletteLabels`.
 
 /** An action's label as typed: *to do*, *to-do* and *todo* all find *To-do for …*. */
 const foldAction = (text: string): string => text.toLowerCase().replace(/[\s-]+/g, '');
 
-/**
- * A person as the palette needs them: names to match on, an avatar to draw, and what tells
- * them apart from a namesake (docs/dev/02 §2.2.3).
- */
+/** A person with names to match, an avatar, and what tells them apart from a namesake (docs/dev/02 §2.2.3). */
 export interface PalettePerson {
 	id: string;
 	displayName: string;
@@ -182,10 +165,7 @@ export interface PaletteSection {
 	rows: PaletteRow[];
 }
 
-/**
- * `rows` under their headings: only an empty palette at its start is grouped — a typed query is
- * one ranked list, and a second step lists people alone.
- */
+/** Only an empty palette at its start is grouped; a typed query is one ranked list, a second step lists people alone. */
 export function paletteSections(
 	rows: PaletteRow[],
 	query: string,
@@ -261,10 +241,7 @@ export function paletteRows(
 	return rows;
 }
 
-/**
- * The rows of the home screen's search field: the household's lists while it is empty
- * (docs/dev/02 §2.22.1), the people search once something is typed.
- */
+/** The home search field's rows: the household's lists while empty (docs/dev/02 §2.22.1), people once something is typed. */
 export function personFinderRows(
 	query: string,
 	people: PalettePerson[],
@@ -279,11 +256,7 @@ export function personFinderRows(
 	);
 }
 
-/**
- * The rows of a search for people alone — the home screen's search field (docs/dev/02 §2.22.1):
- * the people whose name matches, then a way into full search. The palette adds its actions
- * on top; the home field has none (see `personFinderRows`).
- */
+/** People whose name matches, then a way into full search; the home field has no actions (see `personFinderRows`). */
 export function personSearchRows(
 	query: string,
 	people: PalettePerson[],

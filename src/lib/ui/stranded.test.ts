@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { strandedPlace } from './stranded';
 
-/*
- * An address that leads nowhere still lands inside Stella (docs/dev/design/screens/across-screens.md):
- * the error screen names what was asked for and offers the way to its list. Pure, so which
- * address gets which way back is stated here.
- */
+// A dead address still lands inside Stella, naming what was asked for with a way back to its list.
 
 describe('strandedPlace', () => {
 	it('sends a missing person, their journal or brief back to the people', () => {

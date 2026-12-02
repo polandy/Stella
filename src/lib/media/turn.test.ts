@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { cropRect, initialCrop, type ImageSize } from './crop';
 import { turnCrop, turned, turnedSize, turnPlan, turnStyle } from './turn';
 
-/*
- * Turning a picture a quarter at a time before its square is cut (docs/dev/02 §2.14): the cropper
- * shows the turn, the canvas draws it, and the crop lives in the turned picture's pixels, so what
- * the dialog shows is what gets uploaded.
- */
+// The crop lives in the turned picture's pixels, so what the dialog shows is uploaded.
 
 const landscape: ImageSize = { width: 4000, height: 3000 };
 

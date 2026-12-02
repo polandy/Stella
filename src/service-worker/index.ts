@@ -1,23 +1,7 @@
 /// <reference types="@sveltejs/kit" />
 /// <reference lib="webworker" />
 
-/*
- * The offline shell (docs/dev/02 §2.18).
- *
- * A thin adapter: every question of *what* may be kept is answered by the pure
- * `#lib/pwa/cache-policy.js`, which is unit-tested; this folder only asks those questions of real
- * requests and does what it is told. Nothing that decides anything belongs here, because a
- * service worker can only be observed by driving a browser.
- *
- * Shape: the build's own assets are precached and served cache-first (they are immutable and
- * versioned). Everything else worth keeping is network-first — Stella is on the household's
- * own network, so the network is usually both available and authoritative — falling back to
- * the copy on the device, and finally to the offline page.
- *
- * This file wires the worker's events; `reachability.ts` tracks whether Stella answers,
- * `people-ahead.ts` keeps pages before they are read, `strategies.ts` answers requests, and
- * `keep.ts` is the one write to the pages cache.
- */
+// The offline shell (docs/dev/02 §2.18): a thin adapter, every decision is `#lib/pwa/cache-policy.js`; assets cache-first, the rest network-first, then the copy, then the offline page.
 
 import { assets, immutable } from '$app/manifest';
 import {
@@ -53,8 +37,7 @@ worker.addEventListener('install', (event) => {
 		(async () => {
 			const cache = await caches.open(SHELL);
 			await cache.addAll(PRECACHED);
-			// The fallback is fetched now, while there is a connection — it is the one page
-			// that is useless unless it was cached before it was needed.
+			// Fetched now while connected: the one page useless unless cached beforehand.
 			await cache.add(OFFLINE_FALLBACK_PATH);
 			await worker.skipWaiting();
 		})()
@@ -64,8 +47,7 @@ worker.addEventListener('install', (event) => {
 worker.addEventListener('activate', (event) => {
 	event.waitUntil(
 		(async () => {
-			// A new build starts from empty caches rather than mixing its shell with pages the
-			// previous one rendered.
+			// A new build starts from empty caches, never mixing its shell with old pages.
 			const stale = (await caches.keys()).filter(
 				(name) => isStellaCache(name) && name !== SHELL && name !== PAGES
 			);
@@ -78,8 +60,7 @@ worker.addEventListener('activate', (event) => {
 });
 
 worker.addEventListener('message', (event) => {
-	// A page that has just opened asks rather than waiting to be told: the report it needs was
-	// very likely sent while it was still loading, and there is nothing to poll.
+	// A fresh page asks, as the report was likely sent while it loaded.
 	if (event.data === ASK_REACHABILITY) {
 		const source = event.source;
 		if (source && 'id' in source) source.postMessage(reportFor(source.id));
@@ -95,8 +76,7 @@ worker.addEventListener('fetch', (event) => {
 	const described = describe(request);
 
 	if (endsTheSession(described)) {
-		// Sign-out empties the device. The purge is awaited alongside the request rather than
-		// after it, so the pages are gone even if the browser is closed on the way back.
+		// Awaited alongside the request, so the pages are gone even if the browser closes on the way back.
 		event.waitUntil(purgeCaches());
 		return;
 	}

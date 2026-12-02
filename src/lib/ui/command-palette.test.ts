@@ -9,11 +9,7 @@ import {
 	type PalettePerson
 } from './command-palette';
 
-/*
- * The command palette (docs/dev/05 §5.4, docs/dev/02 §2.22.1): what ⌘K offers for a given query.
- * Pure, so the order of rows — and the promise that an empty palette still leads to the
- * capture field — is stated here rather than in a component.
- */
+// Pure, so the row order and that an empty palette still leads to the capture field are stated here.
 
 function person(
 	id: string,

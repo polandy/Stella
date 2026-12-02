@@ -1,10 +1,5 @@
 /// <reference lib="webworker" />
 
-/*
- * Keeping pages before they are read: the `KEPT_AHEAD` pages and every person the member can
- * see (docs/dev/02 §2.18, docs/dev/04 ADR-114). `#lib/pwa/people-ahead.js` decides; this runs the plan.
- */
-
 import { KEPT_AHEAD, NETWORK_PATIENCE_MS, cacheKeyFor } from '#lib/pwa/cache-policy.js';
 import {
 	VISIBLE_PEOPLE_PATH,
@@ -38,11 +33,7 @@ let lastPeopleRefresh: number | null = null;
 /** The refresh under way, so a second page opening joins it rather than starting another. */
 let peopleRefresh: Promise<void> | null = null;
 
-/**
- * Keep every person the member can see readable offline (docs/dev/02 §2.18, docs/dev/04 ADR-114):
- * drop the pages of anyone no longer visible, then revalidate each person's pages and fetch
- * the avatars not yet kept. One request at a time, in the background, while Stella answers.
- */
+/** Prune the no-longer-visible, then revalidate each person's pages and fetch missing avatars, one request at a time while Stella answers. */
 export function refreshPeople(): Promise<void> {
 	if (peopleRefresh) return peopleRefresh;
 	if (!isReachable() || !refreshDue(lastPeopleRefresh, Date.now())) return Promise.resolve();
@@ -81,10 +72,7 @@ async function keepPeopleAhead(): Promise<void> {
 	lastPeopleRefresh = Date.now();
 }
 
-/**
- * Bring one page's kept data up to date: asked with the tag of the copy held, so an unchanged
- * page costs a bodiless 304. False when Stella did not answer as itself.
- */
+/** Revalidate one page's data with the held copy's tag, so an unchanged page is a 304; false when Stella did not answer as itself. */
 async function revalidate(cache: Cache, path: string): Promise<boolean> {
 	const url = new URL(path, worker.location.origin).href;
 	const key = cacheKeyFor({
@@ -99,8 +87,7 @@ async function revalidate(cache: Cache, path: string): Promise<boolean> {
 	if (!isOwnAnswer(response)) return false;
 
 	if (response.status === 304 && held) {
-		// Confirmed current just now: the copy takes the answer's date, so the offline line
-		// says how old the *knowledge* is, not when the bytes first arrived.
+		// The copy takes the answer's date, so the offline line says how old the knowledge is.
 		const headers = new Headers(held.headers);
 		const date = response.headers.get('date');
 		if (date) headers.set('date', date);

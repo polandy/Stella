@@ -13,14 +13,7 @@ import { sendingAfter, type SendEvent } from './composer-send';
 import { addCreated, chosen, only, withPicker, withText } from './composer-mentions';
 import { subjectsAdded } from './composer-subjects';
 
-/*
- * What the moment composer is doing (docs/dev/02 §2.22.1): the text and whom its picked handles
- * stand for, the @-list under the caret, a person being created inline, the photos, and a save
- * on its way; saving is answered in `composer-send.ts`. Pure, so which keystroke or answer
- * leads where is tested without a browser. `MomentComposer` holds one of these, renders it, and
- * carries out the commands each event hands back — focus, photo processing, the outbox and
- * `goto` stay with it, since they touch the page or wait on the network.
- */
+// Pure composer state; `MomentComposer` carries out the commands each event returns, as focus, photos, the outbox and `goto` touch the page or network.
 
 /** Somebody the author may mention, with what tells namesakes apart. */
 export interface ComposerCandidate extends MentionCandidate, Distinguishable {
@@ -30,10 +23,7 @@ export interface ComposerCandidate extends MentionCandidate, Distinguishable {
 	avatarPhotoId: string | null;
 }
 
-/**
- * Somebody being created from the picker: their name, what to know them by, and where in the
- * text the `@` they came from sits. Open, it stands in for the list.
- */
+/** Somebody being created from the picker; open, it stands in for the list. */
 export interface Creating {
 	firstName: string;
 	lastName: string;
@@ -65,10 +55,7 @@ export interface ComposerState {
 	startDay: string | null;
 	/** The command this draft will be saved as; a new one after every save. */
 	commandId: string;
-	/**
-	 * Bumped after a save to start the day and photo fields afresh. `form.reset()` cannot: it
-	 * empties the date field's parts instead of returning them to the default day.
-	 */
+	/** Bumped after a save to reset day and photos, as `form.reset()` empties the date parts instead of restoring the default day. */
 	fresh: number;
 	/** Picked on the device; a new pick there replaces them. */
 	photos: readonly File[];

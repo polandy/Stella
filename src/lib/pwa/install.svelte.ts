@@ -1,15 +1,7 @@
 import { browser } from '$app/env';
 import { installStateFrom, type InstallState } from './install-state';
 
-/*
- * Whether this device can be offered an install, and doing it (docs/dev/02 §2.18).
- *
- * Chromium fires `beforeinstallprompt` once, early, and only when it considers the app
- * installable — long before anyone opens Settings. So the event is caught at module load and
- * held; the Settings card reads what is here rather than listening for something that has
- * already happened. Safari fires nothing and has no API: there the card says how to do it by
- * hand instead of pretending a button would work.
- */
+// Chromium fires `beforeinstallprompt` once, early, so it is held from module load; Safari has no API, so the card explains the manual way.
 
 /** The Chromium-only event. Not in lib.dom, so its shape is named here. */
 interface BeforeInstallPromptEvent extends Event {
@@ -22,8 +14,7 @@ let installed = $state(false);
 
 if (browser) {
 	window.addEventListener('beforeinstallprompt', (event) => {
-		// Keeping the event is what lets the offer live in Settings rather than as a bar the
-		// browser drops over the page.
+		// Keeping the event lets the offer live in Settings instead of a browser bar.
 		event.preventDefault();
 		deferred = event as BeforeInstallPromptEvent;
 	});
