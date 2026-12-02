@@ -13,7 +13,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 
-	// The whole name in one editor (docs/dev/02 §2.2), gender included for kinship terms; *Shown as* follows the parts until typed, as `withNameEdit` does on the server; finger-sized (docs/dev/05 §5.9).
+	// The whole name in one editor (docs/dev/02 §2.2), gender included for kinship terms; *Shown as* follows the parts until typed, as `withNameEdit` does on the server; finger-sized (docs/dev/05 §5.9); Enter saves, Escape puts everything back, focus returns to the name.
 	let {
 		name,
 		gender,

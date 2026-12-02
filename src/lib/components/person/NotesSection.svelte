@@ -35,7 +35,7 @@
 	const t = i18n.t;
 	const removals = useRemovals();
 
-	// `enhance` keeps the page and any open undo window alive, so each section closes itself here.
+	// `enhance` keeps the page and any open undo window alive, so each section closes itself here; the story timeline, keyed on the page's story, gets a new touchpoint as a fresh first page.
 	let openSection = $state({ note: false });
 	type SectionName = keyof typeof openSection;
 	// The note's audience narrows whom the @-picker offers (docs/dev/02 §2.20.1).

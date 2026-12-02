@@ -18,7 +18,7 @@
 	import { submitAction } from '#lib/undo/submit-action.js';
 	import { ImmichPhotos } from './immich-photos.svelte';
 
-	// *Find in Immich* (docs/dev/02 §2.24.2): faces via the signed proxy (docs/dev/04 ADR-097); with `onlinked` a pick links in place, else a form post; a face linked elsewhere stays but cannot be linked (docs/dev/04 ADR-096); a face of someone the member sees opens their photos to cut this person's picture.
+	// *Find in Immich* (docs/dev/02 §2.24.2): faces via the signed proxy (docs/dev/04 ADR-097); with `onlinked` a pick links in place, else a form post; a face linked elsewhere stays but cannot be linked, and says whose it is when the member may see that person (docs/dev/04 ADR-096); a face of someone the member sees opens their photos to cut this person's picture.
 	interface Props {
 		contactId: string;
 		/** The person's name as the page shows it, for the title. */
