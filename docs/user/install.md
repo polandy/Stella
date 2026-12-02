@@ -28,12 +28,13 @@ cd stella
 cp .env.example .env
 ```
 
-Open `.env` and set:
+Open `.env` and set (`TZ` too, unless you live in Zurich):
 
 | Setting | What to put there |
 |---|---|
 | `SESSION_SECRET` | A long random string, at least 32 characters. Generate one with `openssl rand -hex 32`. Stella refuses to start in production with a short one or the example value. |
 | `GIFT_CURRENCY` | Optional. The currency a gift's value is shown in, e.g. `CHF` (the default) or `EUR`. Values are whole numbers; changing this only renames them, it never converts. |
+| `TZ` | The household's time zone, e.g. `Europe/Zurich` (the default in `docker-compose.yml`). "Today", birthdays and reminders turn over at midnight in this zone; Stella warns at start when it runs in UTC. |
 | `STELLA_URL` | **Exactly** the address you will type into the browser, including `http://` or `https://` and the port. |
 
 `STELLA_URL` matters more than it looks. Stella checks that form submissions come from the

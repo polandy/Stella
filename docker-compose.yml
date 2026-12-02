@@ -10,6 +10,8 @@ services:
     environment:
       # adapter-node checks every POST's Origin against this; a mismatch 403s every form.
       - ORIGIN=${STELLA_URL:-http://localhost:3000}
+      # The household's zone: a day turns over by it; the image itself runs in UTC.
+      - TZ=${TZ:-Europe/Zurich}
     volumes:
       # A named volume, so `docker compose down -v` wipes the DB and media for a clean slate.
       - stella-data:/data

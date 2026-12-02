@@ -16,7 +16,13 @@ import { createContact } from '../contacts/create-contact';
 import type { ContactRepository } from '../contacts/contacts';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { requireVisibleContact } from '../contacts/require-visible';
-import { addToJournalDay, type JournalAuthor, type JournalRepository } from '../journal/journal';
+import { isWholeDay } from '../../../dates/calendar';
+import {
+	addToJournalDay,
+	InvalidJournalDayError,
+	type JournalAuthor,
+	type JournalRepository
+} from '../journal/journal';
 import { subjectsForAudience } from '../journal/subjects';
 
 // A moment is a journal entry (docs/dev/02 §2.22.1, §2.20.3): it lands on the anchor (the page's person, else the first mention) and each chip subject; other `@`s are mentions, naming an anchor or subject is none.
@@ -70,6 +76,7 @@ export async function captureMoment(
 ): Promise<CapturedMoment> {
 	const body = input.body.trim();
 	if (body.length === 0) throw new MomentNeedsPersonError();
+	if (!isWholeDay(input.entryDate)) throw new InvalidJournalDayError();
 	const viewer: Viewer = { id: author.userId, householdId: author.householdId };
 	// Checked before anyone is created, so a refused moment leaves the household as it was.
 	if (input.anchorId) await requireVisibleContact(deps.contacts, author, input.anchorId);
