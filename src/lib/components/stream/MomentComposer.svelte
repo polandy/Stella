@@ -55,34 +55,7 @@
 	import { tick, untrack } from 'svelte';
 	import { ulid } from 'ulid';
 
-	/*
-	 * The "What happened?" field (docs/dev/02 §2.22.1). A plain textarea that posts natively; the
-	 * @-picker, inline "Create …" queue and browser-side photo processing are enhancements.
-	 *
-	 * With JavaScript it saves as a named command through the outbox, in reach or not
-	 * (docs/dev/02 §2.18.1, docs/dev/04 ADR-076): in reach it waits for Stella's answer, and
-	 * when there is none it keeps the moment on the device. The name is what makes that safe: a
-	 * moment whose answer was lost on the way is recognised when it arrives a second time.
-	 * `editing` opens a kept moment that has not been sent yet.
-	 *
-	 * A person picked in the list is remembered against the `@Handle` it wrote and saved as their
-	 * id token, so two people called Thomas stay two people (docs/dev/02 §2.2.3, `picks.ts`).
-	 * Creating somebody opens a small panel for their name and what to know them by; the text
-	 * then mentions them by a placeholder the server swaps for their id once it has them.
-	 *
-	 * With an `anchor` it is written on that person's own page (docs/dev/02 §2.20): the moment
-	 * belongs to them without an `@`, shown as a chip above the field, and `@` offers everyone
-	 * else. There it saves in place (`onSaved`), can be cancelled (`onCancel`) and reports what
-	 * is typed (`onDraft`), so the page can keep a draft while the spot holds another form.
-	 *
-	 * `#` offers the household's tags (docs/dev/02 §2.20.2) from a list of its own beside the state
-	 * below: a chosen tag comes back as typed text, so the transitions never learn about tags.
-	 *
-	 * With `assistant` on, *Sort it out* asks the household's model what in the text is worth
-	 * keeping on its own (docs/dev/02 §2.28.1). Its proposals lie under the field — on a phone
-	 * (`stepped`) they are the sheet's second step — and Save files the ticked ones once the moment
-	 * itself is saved or kept, so nothing rides along with a moment Stella refused.
-	 */
+	// "What happened?" (docs/dev/02 §2.22.1): posts natively; with script a named outbox command, kept on the device out of reach, and a lost answer's resend is recognised (ADR-076); picks save as id tokens; with an `anchor` it saves in place on that person's page; *Sort it out*'s ticked proposals are filed only once the moment is saved or kept.
 
 	interface Props {
 		/** People the author may see; the picker narrows to the moment's audience itself. */
@@ -158,12 +131,7 @@
 	const tagOptionId = (i: number) => `${uid}-tag-${i}`;
 	const tagPicker = new TagPicker(() => tags);
 
-	/*
-	 * What the composer is doing — the text and its picks, the @-list, a person being created,
-	 * the photos and a save on its way: the transitions are `composer-state.ts`, and
-	 * `composer.svelte.ts` carries out the commands they hand back, asking this component for
-	 * whatever touches the page.
-	 */
+	// The transitions are `composer-state.ts`; `composer.svelte.ts` carries out their commands.
 	// svelte-ignore state_referenced_locally -- the kept moment is only a starting value on purpose
 	const kept = editing?.command.payload ?? null;
 	const controller = new ComposerController(
@@ -215,9 +183,7 @@
 	const subjectIds = $derived(ui.subjectIds);
 	const fresh = $derived(ui.fresh);
 	const photoCount = $derived(ui.photos.length + ui.immichTokens.length);
-	/*
-	 * *From Immich* opens on the moment's day as the day field says it now (docs/dev/02 §2.24.9).
-	 */
+	// *From Immich* opens on the day the day field says now (docs/dev/02 §2.24.9).
 	let libraryOpen = $state(false);
 	let libraryDay = $state('');
 	function openLibrary() {
@@ -307,9 +273,7 @@
 		return error.kind === 'refused' ? error.reason : t(ERRORS[error.kind]);
 	}
 
-	// Leaving the field closes the picker a moment later, so a click on a suggestion still
-	// lands. Coming back must cancel that: a navigation that returns focus to the page after a
-	// save would otherwise close the picker under whoever is already typing the next moment.
+	// Coming back cancels the pending close, or a post-save focus return would shut the picker under the next moment's typing.
 	let closingPicker: ReturnType<typeof setTimeout> | undefined;
 	function closePickerSoon() {
 		closingPicker = setTimeout(() => {
@@ -533,8 +497,7 @@
 	{/if}
 
 	{#if creating}
-		<!-- It takes its place in the card rather than floating over it, so on a phone, where the
-		     composer is a sheet at the bottom of the screen, it grows the sheet instead of leaving it. -->
+		<!-- In the card, not floating, so on a phone it grows the sheet. -->
 		<CreatePersonPanel
 			bind:firstName={() => creating?.firstName ?? '', (v) => editCreating('firstName', v)}
 			bind:lastName={() => creating?.lastName ?? '', (v) => editCreating('lastName', v)}

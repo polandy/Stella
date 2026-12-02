@@ -9,10 +9,6 @@
 	/** The stream item as Home's `load` hands it over. */
 	type Item = Extract<PageData['stream'][number], { kind: 'relationship' }>;
 
-	/*
-	 * A relationship recorded between two people, as the stream shows it (docs/dev/02 §2.22.2):
-	 * *Anna linked Ben → father of → Carl*. The row's cells; Home draws the row.
-	 */
 	let {
 		item,
 		who,

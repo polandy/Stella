@@ -14,11 +14,7 @@
 	} from '#lib/stream/composer-subjects.js';
 	import { tick } from 'svelte';
 
-	/*
-	 * Whom the moment is about (docs/dev/02 §2.20.3): the anchor's chip, the chips added beside it,
-	 * *＋ Person*, and under them the anchor's homes offered in one tap — never preselected.
-	 * Each chip posts as `subjectIds`, so the form reads the same with or without JavaScript.
-	 */
+	// Whom the moment is about (docs/dev/02 §2.20.3); homes offered never preselected; each chip posts `subjectIds`, so it reads the same without script.
 
 	interface Props {
 		anchor: Pick<ComposerCandidate, 'id' | 'displayName' | 'firstName' | 'avatarPhotoId'>;

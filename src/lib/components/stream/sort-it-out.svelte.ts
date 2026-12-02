@@ -1,11 +1,7 @@
 import { reviewOf, type Review } from '#lib/assistant/review.js';
 import { postSortItOut } from './sort-it-out-post';
 
-/*
- * *Sort it out* in the composer (docs/dev/02 §2.28.1): asking, the review that came back, and on
- * a phone which of the sheet's two steps shows. The review stays the member's until the moment
- * is saved; a newer question replaces it only once answered, so a failed retry keeps the old one.
- */
+// The review stays the member's until the moment is saved; a newer one replaces it only once answered (docs/dev/02 §2.28.1).
 export class Sorter {
 	reading = $state(false);
 	review: Review | null = $state.raw(null);

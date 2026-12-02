@@ -14,11 +14,7 @@
 	/** The moment as the stream's `load` hands it over (`streamForView`). */
 	type MomentItem = Extract<PageData['stream'][number], { kind: 'moment' }>;
 
-	/*
-	 * A moment in a stream (docs/dev/02 §2.22.2): who wrote it in whose journal, its words and photos,
-	 * a private one veiled (§2.10.1). The row's cells, for Home and a tag's page alike; the page
-	 * draws the row around them.
-	 */
+	// A moment's row cells (docs/dev/02 §2.22.2), a private one veiled (§2.10.1); the page draws the row.
 	interface Props {
 		item: MomentItem;
 		members: readonly unknown[];
@@ -48,8 +44,7 @@
 	);
 </script>
 
-<!-- The whole row opens the moment: this link spans it, and what is interactive inside
-     (names, photos, chips, the veil) sits above it. -->
+<!-- The link spans the row; anything interactive inside sits above it. -->
 <a href={entryHref} class="moment-open" aria-label={t('home.stream.openMoment')}></a>
 <StreamFace person={item.anchor} others={item.others} row={item} {members} />
 <div class="moment-cell min-w-0">
@@ -130,6 +125,5 @@
 			</div>
 		</Veil>
 	{/if}
-	<!-- The people a moment mentions are chips in its body already; only an
-	     interaction, whose participants the text does not name, lists them. -->
+	<!-- Only an interaction lists its people; a moment's are chips in its body. -->
 </div>

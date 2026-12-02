@@ -11,10 +11,7 @@
 	import type { JustDoneTodos } from '#lib/todos/just-done.svelte.js';
 	import type { PageData } from '../../../routes/(app)/$types';
 
-	/*
-	 * Home's rail (docs/dev/05 §5.5): what is to do, what is coming up, and what happened on this day
-	 * in earlier years. Home mounts it only while one of them has something, and places it.
-	 */
+	// Home's rail (docs/dev/05 §5.5); Home mounts it only while a section has something, and places it.
 	interface Props {
 		band: Band<HouseholdTodoView>;
 		today: string;

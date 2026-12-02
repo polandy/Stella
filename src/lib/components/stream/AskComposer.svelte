@@ -9,11 +9,7 @@
 	import AskAnswer from './AskAnswer.svelte';
 	import { Asker } from './ask.svelte.js';
 
-	/*
-	 * The composer's *Ask* mode (docs/dev/02 §2.28.8): a question about the records, answered by the
-	 * household's model from what the member may read. It reads only and keeps nothing; out of
-	 * reach it waits, as there is nothing to keep for later.
-	 */
+	// *Ask* (docs/dev/02 §2.28.8): answered from what the member may read; reads only, keeps nothing, and out of reach it waits.
 	interface Props {
 		/** A question handed over from the command palette, asked at once. */
 		asked?: string | null;

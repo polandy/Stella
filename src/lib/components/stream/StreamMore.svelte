@@ -5,12 +5,7 @@
 	import { nearEnd } from '#lib/components/ui/near-end.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * The foot of Home's stream (docs/dev/02 §2.22.2): the next page loads by itself once the foot
-	 * scrolls into view, and *Show older* does the same by hand — by keyboard, or with JavaScript
-	 * off, as a plain link. The page count lives in the URL, replaced rather than pushed, so the
-	 * back button returns to the same rows; Home's page snapshot puts the scroll back.
-	 */
+	// Loads by itself in view, or by *Show older*, a plain link without script; the count is replaced in the URL so back returns to the same rows (docs/dev/02 §2.22.2).
 	let {
 		href,
 		more,
@@ -28,9 +23,7 @@
 
 	let loading = $state(false);
 
-	// A load of its own is a navigation too, and the newest one wins: one started by the foot
-	// coming into view must not overtake the reader's, nor take the turn of one the shell holds
-	// back while it sends pending removals (docs/dev/04 §4.9).
+	// The newest navigation wins: a foot load must not overtake the reader's, nor one the shell holds back (docs/dev/04 §4.9).
 	let leaving = false;
 	beforeNavigate(() => {
 		if (!loading) leaving = true;

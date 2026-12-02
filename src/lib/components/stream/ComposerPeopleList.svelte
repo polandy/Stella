@@ -6,11 +6,7 @@
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { PickerRow } from '#lib/stream/composer-state.js';
 
-	/*
-	 * The moment composer's @-list: the people a handle could mean, and the offer to create one.
-	 * The textarea keeps focus and points here with aria-activedescendant, so a press lands on
-	 * `mousedown`, before the blur that would close the list.
-	 */
+	// The textarea keeps focus via aria-activedescendant, so a press lands on `mousedown`, before the blur that closes the list.
 
 	interface Props {
 		id: string;
@@ -45,8 +41,7 @@
 	const LIST_OFFSET = 64;
 	const EDGE_GAP = 8;
 
-	// The list stays on screen: in the phone's sheet the composer sits at the bottom, with the
-	// keyboard shrinking the visible part further, so it opens upwards when there is more room.
+	// Opens upwards when there is more room, as the phone sheet's composer sits at the bottom above the keyboard.
 	$effect(() => {
 		if (!list) return;
 		void rows.length;

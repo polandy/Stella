@@ -15,10 +15,7 @@
 	import { WHEN_FIELDS } from '#lib/when/form.js';
 	import type { PageData } from '../../../routes/(app)/$types';
 
-	/*
-	 * An outing idea in Home's *Coming up* (docs/dev/02 §2.27.7): what, with whom, when. One whose
-	 * day went by asks *Done? Still on?* for a week: done, next year, keep without a date, or delete.
-	 */
+	// A dated outing idea in *Coming up* (docs/dev/02 §2.27.7); one whose day went by asks *Done? Still on?* for a week.
 	interface Props {
 		row: PageData['plans']['coming'][number];
 		asks: boolean;

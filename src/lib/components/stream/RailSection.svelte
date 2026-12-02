@@ -4,12 +4,7 @@
 	import type { IconName } from '#lib/components/ui/icons.js';
 	import { glide } from '#lib/motion/motion.svelte.js';
 
-	/*
-	 * One section of Home's rail (docs/dev/05 §5.5.1). From `lg` it stands open beside the stream
-	 * under its heading. Below, the rail sits in the stream's way, so each section folds to one
-	 * line — icon, title, *how many · the first*, chevron — and a tap opens it in place. Folded by
-	 * default and per tab only: the stream is what a phone's Home is for.
-	 */
+	// Open beside the stream from `lg`; below, folded to one line per tab by default, as a phone's Home is for the stream (docs/dev/05 §5.5.1).
 	interface Props {
 		icon: IconName;
 		title: string;

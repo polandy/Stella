@@ -17,11 +17,7 @@
 	import { monthLabel } from '#lib/when/labels.js';
 	import ProposalPerson from './ProposalPerson.svelte';
 
-	/*
-	 * *Sort it out*'s proposals (docs/dev/02 §2.28.1): the moment first, always saved, then one row
-	 * per proposal — what it becomes, its text to correct in place, whom it is about, and its box
-	 * at the row's right end. Every change is handed back as a new review; Save files what is ticked.
-	 */
+	// *Sort it out*'s proposals (docs/dev/02 §2.28.1): the moment always saved first; every change is a new review; Save files what is ticked.
 
 	interface Props {
 		review: Review;

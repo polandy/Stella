@@ -12,11 +12,7 @@
 	/** The stream item as Home's `load` hands it over. */
 	type CirclePhotoItem = Extract<PageData['stream'][number], { kind: 'circlePhoto' }>;
 
-	/*
-	 * Photos added to a circle, as the household stream shows them (docs/dev/02 §2.11, §2.4.2):
-	 * *Anna added 3 photos to Class 1B*, with their thumbnails, linking to the circle. Only the
-	 * addition is listed, never a later change; a private photo reaches its uploader's stream only.
-	 */
+	// Photos added to a circle (docs/dev/02 §2.11, §2.4.2): only the addition, never a later change; a private photo reaches its uploader's stream only.
 	let {
 		item,
 		who,

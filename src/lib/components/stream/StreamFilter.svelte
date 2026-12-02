@@ -21,12 +21,7 @@
 	} from '#lib/stream/filter.js';
 	import { filterPill } from '#lib/stream/filter-pill.js';
 
-	/*
-	 * Home's stream filter (docs/dev/02 §2.22.2, docs/dev/design/screens/home.md): What, Who and Tags as
-	 * chip rows, folded into one pill and a sheet on a phone, and the line that says what the tags
-	 * narrowed the stream to. Tag chips toggle: a moment must carry every chosen tag. The chips are plain links, so a filter survives a reload, the back
-	 * button undoes it, and it works before the page has hydrated.
-	 */
+	// What, Who and Tags (docs/dev/02 §2.22.2); a moment must carry every chosen tag; plain links, so a filter survives reload and works before hydration.
 	interface Props {
 		filter: StreamFilter;
 		members: readonly { id: string; name: string }[];
@@ -67,8 +62,7 @@
 			.join(' · ')
 	);
 	const FILTER_SHEET = 'stream-filter-sheet';
-	// Colour, border and weight come whole from one of the two looks, never a static utility
-	// beside a conditional one on the same property — stylesheet order would pick the winner.
+	// Whole looks only: a static utility beside a conditional one on the same property loses to stylesheet order.
 	const PILL =
 		'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors';
 	const PILL_OFF = 'border-border bg-card font-medium text-fg-muted hover:text-fg';
@@ -76,17 +70,11 @@
 	const CHIP_ROW = 'flex flex-wrap items-center gap-1';
 	const CHIP =
 		'rounded-full px-3 py-1 text-sm font-medium text-fg-muted transition-colors hover:text-fg aria-[current=true]:bg-primary-soft aria-[current=true]:font-semibold aria-[current=true]:text-fg';
-	// Words on a tint, and labels that carry content, are written in --fg / --fg-muted: in Latte
-	// --primary on its own tint and --fg-subtle on the page ground both fall below AA (docs/dev/05 §5.6).
-	// The row's label is quiet sentence case, part of the control: the uppercase label is kept
-	// for dividers inside a list (docs/dev/05 §5.3).
+	// --fg / --fg-muted, as --primary on its tint and --fg-subtle on the ground fall below AA in Latte (docs/dev/05 §5.6).
 	const CHIP_ROW_LABEL = 'mr-1 min-w-10 text-sm font-medium text-fg-muted';
 </script>
 
-<!-- Below md the rows would wrap to several lines and push the stream past the fold, so they
-     fold into one pill and a sheet (docs/dev/05 §5.5). The sheet is a native popover: the pill opens
-     it, a tap outside, Escape or *Done* closes it, all without JavaScript, and the chips inside
-     stay the same links. -->
+<!-- Below md the rows fold into a pill and a native popover sheet, working without script (docs/dev/05 §5.5). -->
 <div class="flex min-w-0 items-center gap-2.5 md:hidden" data-testid="stream-filter-pill">
 	<button
 		type="button"
@@ -189,8 +177,7 @@
 		</div>
 	{/if}
 	{#if tagChips.length}
-		<!-- Choosing a tag narrows to moments, the only kind that carries one; each further tag
-		     narrows again, to the moments carrying them all (docs/dev/02 §2.20.2). -->
+		<!-- A tag narrows to moments, the only kind that carries one (docs/dev/02 §2.20.2). -->
 		<div class="{CHIP_ROW} gap-y-1.5" data-testid="stream-filter-tags">
 			<span class={CHIP_ROW_LABEL}>{t('home.filter.tag')}</span>
 			{@render chip(t('journal.tags.all'), withoutTags(filter), filter.tags.length === 0)}

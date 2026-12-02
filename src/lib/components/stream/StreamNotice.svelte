@@ -5,12 +5,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { NoticeContent, RemovedRecordKind } from '#lib/stream/notices.js';
 
-	/*
-	 * A line of Home's stream that the activity log holds (docs/dev/02 §2.11). A removal is shown as
-	 * written — nobody is left to link to. Last names given, a name edited, a note someone else
-	 * removed, a member removed from or restored to the household and a circle deleted are stored
-	 * as facts and said here, in the reader's language; a person the reader can see is a link.
-	 */
+	// An activity-log line (docs/dev/02 §2.11): a removal as written, facts said in the reader's language; a visible person is a link.
 	let {
 		content,
 		who,

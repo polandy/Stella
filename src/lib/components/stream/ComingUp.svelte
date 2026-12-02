@@ -15,11 +15,7 @@
 	import ComingUpPlan from './ComingUpPlan.svelte';
 	import RailSection from './RailSection.svelte';
 
-	/*
-	 * Home's *Coming up* (docs/dev/02 §2.13): the birthdays and anniversaries close ahead, each with
-	 * *Write a moment*, the gift ideas noted for it and what is bought and ready (§2.25.9), in the
-	 * rail beside or above the stream; the dated outing ideas sorted in among them (§2.27.7).
-	 */
+	// Home's *Coming up* (docs/dev/02 §2.13): close birthdays and anniversaries with their gift ideas (§2.25.9), dated outings among them (§2.27.7).
 	interface Props {
 		upcoming: PageData['upcoming'];
 		plans: PageData['plans'];
@@ -42,22 +38,18 @@
 		)
 	);
 
-	// One vertical list at every width — beside the stream from lg, above or below it on a
-	// phone. Nothing scrolls sideways, so nothing hides off the right edge.
+	// One vertical list at every width, so nothing hides off the right edge.
 	const LIST = 'flex flex-col';
 	const ROW =
 		'grid grid-cols-[28px_1fr] gap-2.5 rounded-app px-1.5 py-1.5 transition-colors hover:bg-card';
-	// A row that asks is tall; its avatar stays by the title rather than float to its middle.
-	// A phone shows the first few rows and keeps the rest one tap away; from lg the whole list
-	// is there (docs/dev/05 §5.5).
+	// A phone shows the first rows and keeps the rest one tap away; from lg the whole list (docs/dev/05 §5.5).
 	const CAP = 3;
 	const OVERFLOW = 'max-lg:hidden';
 	let showAll = $state(false);
 	// A passed idea asks for a week only, so it is never folded away; the cap counts the rest.
 	const asking = $derived(rows.filter((row) => row.kind === 'ask').length);
 
-	/** The folded line on a phone: *3 · Mia turns 7 · on Saturday* (docs/dev/05 §5.5.1). */
-	// It never names a private idea nor a surprise, as a phone's folded line is read in passing.
+	/** The phone's folded line (docs/dev/05 §5.5.1); it never names a private idea nor a surprise. */
 	const summary = $derived.by(() => {
 		const first = comingUpFirst(rows);
 		if (!first) return railSummary(rows.length, null);
@@ -112,8 +104,7 @@
 						<span class="block text-xs text-fg-subtle">
 							{whenLabel(i18n, item.daysUntil, item.date)}
 							<span aria-hidden="true">·</span>
-							<!-- A line of its own height on a touch screen, so the name above stays
-							     its own target (docs/dev/05 §5.9). -->
+							<!-- Its own line height on a touch screen, so the name above stays its own target (docs/dev/05 §5.9). -->
 							<a
 								href="/?about={item.contactId}"
 								class="text-link hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-6 pointer-coarse:items-center"
