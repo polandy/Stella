@@ -9,7 +9,7 @@ const item = (id: string, day: string): StoryItemView => ({
 	id,
 	day,
 	recordedAt: 1,
-	author: 'you',
+	author: { self: true },
 	visibility: 'shared',
 	mine: true,
 	removable: true,

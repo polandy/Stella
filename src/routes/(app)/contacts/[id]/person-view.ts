@@ -27,7 +27,7 @@ import {
 	type Remover
 } from '#lib/server/access/visibility.js';
 import type { ProposedLink } from '#lib/server/domain/relationships/suggestion-review.js';
-import { authorLabel } from '#lib/story/author.js';
+import { authorLabel, firstName } from '#lib/story/author.js';
 import type { LinkSuggestion } from '#lib/suggestions/types.js';
 
 // Presentation kept out of `load` so each piece is tested on its own (docs/dev/02 §2.2).
@@ -102,7 +102,7 @@ export function giftView(gift: Gift, ctx: PersonViewContext) {
 		hiddenFromRecipient: gift.hiddenFromRecipient,
 		visibility: gift.visibility,
 		mine,
-		notedBy: mine ? null : authorLabel(false, ctx.nameOfAuthor(gift.createdBy)),
+		notedBy: mine ? null : firstName(ctx.nameOfAuthor(gift.createdBy)),
 		/** Who gives it (§2.25.12); an unseen giver comes without their id. */
 		giver: giverViewOf(gift),
 		/** Where a bought gift waits (§2.25.9); kept, but not shown, once it is given. */
@@ -157,7 +157,7 @@ export function planView(plan: Plan, ctx: PersonViewContext) {
 		hiddenFromPerson: plan.hiddenFromPerson,
 		visibility: plan.visibility,
 		mine,
-		notedBy: mine ? null : authorLabel(false, ctx.nameOfAuthor(plan.createdBy)),
+		notedBy: mine ? null : firstName(ctx.nameOfAuthor(plan.createdBy)),
 		createdAt: plan.createdAt
 	};
 }
@@ -171,7 +171,7 @@ export function todoView(todo: Todo, ctx: PersonViewContext) {
 		dueOn: todo.dueOn,
 		visibility: todo.visibility,
 		mine,
-		notedBy: mine ? null : authorLabel(false, ctx.nameOfAuthor(todo.createdBy)),
+		notedBy: mine ? null : firstName(ctx.nameOfAuthor(todo.createdBy)),
 		createdAt: todo.createdAt
 	};
 }
@@ -202,7 +202,7 @@ export function noteView(
 		id: note.id,
 		title: note.title,
 		bodyHtml: renderMarkdownWithMentions(note.body, ctx.nameOf),
-		author: mine ? null : authorLabel(false, ctx.nameOfAuthor(note.createdBy)),
+		author: mine ? null : firstName(ctx.nameOfAuthor(note.createdBy)),
 		removable: canRemoveAuthored(remover, access),
 		editable,
 		// The stored source, tokens and all, for the editor; only an author edits (docs/dev/03 §3.7).

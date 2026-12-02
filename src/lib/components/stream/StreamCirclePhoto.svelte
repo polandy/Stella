@@ -5,6 +5,7 @@
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 	import StreamWhen from '#lib/components/stream/StreamWhen.svelte';
 	import type { StreamTime } from '#lib/stream/days.js';
+	import Sentence from '#lib/components/ui/Sentence.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { thumbnailUrl } from '#lib/media/urls.js';
 	import type { PageData } from '../../../routes/(app)/$types';
@@ -16,11 +17,14 @@
 	let {
 		item,
 		who,
+		self,
 		time
 	}: {
 		item: CirclePhotoItem;
 		/** The actor's name, or *You*. */
 		who: string;
+		/** Whether the actor is the reader: the sentence says *you* in the second person. */
+		self: boolean;
 		/** When it happened, as the stream says it. */
 		time: StreamTime;
 	} = $props();
@@ -57,12 +61,22 @@
 </a>
 <div class="min-w-0">
 	<div class="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-fg-muted">
-		<b class="font-semibold text-fg">{who}</b>
-		<span>{t('home.stream.addedPhotoTo', { count })}</span>
-		<a {href} class="font-medium text-fg hover:underline">{item.circle.name}</a>
-		{#if t('home.stream.addedPhotoToAfter', { count })}<span>
-				{t('home.stream.addedPhotoToAfter', { count })}
-			</span>{/if}
+		<span>
+			<Sentence
+				slots={['actor', 'circle']}
+				say={(m) =>
+					t('home.stream.addedPhotoTo', { actor: m.actor, self, circle: m.circle, count })}
+			>
+				{#snippet part(slot)}
+					{#if slot === 'actor'}<b class="font-semibold text-fg">{who}</b>{:else}<a
+							{href}
+							class="font-medium text-fg hover:underline"
+						>
+							{item.circle.name}
+						</a>{/if}
+				{/snippet}
+			</Sentence>
+		</span>
 		{#if isPrivate}<PrivateMark {veilId} class="text-[11px]" />{/if}
 		<StreamWhen {time} />
 	</div>

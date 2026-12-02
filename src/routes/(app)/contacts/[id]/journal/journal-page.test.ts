@@ -209,7 +209,7 @@ describe('load', () => {
 		expect(data.entries).toEqual([
 			expect.objectContaining({
 				id: 'e1',
-				author: 'you',
+				author: null,
 				mine: true,
 				mentionNames: { ben: 'Ben Brunner' },
 				photos: []

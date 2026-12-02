@@ -1,4 +1,4 @@
-import { authorLabel } from '#lib/story/author.js';
+import { firstName } from '#lib/story/author.js';
 import { hasGiftDay } from '#lib/gifts/gifts.js';
 import { sameWhen } from '#lib/when/when.js';
 import type { VisibleGiftGroup } from '#lib/server/domain/gifts/gift-groups.js';
@@ -17,7 +17,7 @@ export function giftGroupView({ group, gifts }: VisibleGiftGroup, ctx: PersonVie
 		visibility: group.visibility,
 		hiddenFromRecipients: group.hiddenFromRecipients,
 		mine,
-		notedBy: mine ? null : authorLabel(false, ctx.nameOfAuthor(group.createdBy)),
+		notedBy: mine ? null : firstName(ctx.nameOfAuthor(group.createdBy)),
 		members: gifts.map((gift) => ({
 			giftId: gift.id,
 			contactId: gift.contactId,

@@ -392,7 +392,13 @@ A change is done when:
 2. Add the same key to `messages/de/` — the compiler insists.
 3. A new area needs its module in both barrels (`messages/{en,de}/index.ts`); the parity
    spec in `messages/catalogs.test.ts` catches a barrel that forgot one.
-4. Use it. The same spec fails on a key no source or spec file names, quoted or built from a
+4. Write a message as one whole sentence with parameters, never a fragment a component glues
+   to a name (`'s Tagebuch`, a lower-case verb): word order, case and the second person
+   (*Du schriebst*, not *Du schrieb*) differ by language. A part a component styles or links
+   — a name, an icon — goes in as a slot (`Sentence.svelte`, `lib/i18n/slots.ts`) and comes
+   back through a snippet; a German name that takes an `s` goes through `genitive()` or reads
+   *Tagebuch von …*. `catalogs.test.ts` flags a bare suffix and a lower-case stream line.
+5. Use it. The same spec fails on a key no source or spec file names, quoted or built from a
    template prefix (`pwa.install.byHand.${…}`), so copy leaves the catalogue with its caller.
 
 ## 8.8 Dependency policy

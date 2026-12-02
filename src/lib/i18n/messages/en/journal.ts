@@ -18,6 +18,7 @@ export const journal = {
 	'journal.oneEntryPerDay':
 		'Moments on the same day are kept together — writing again adds to that day. Private and shared are separate.',
 	'journal.by': (p: { author: string }) => `by ${p.author}`,
+	'journal.byYou': 'by you',
 	'journal.editEntry': 'Edit moment',
 	'journal.saveChanges': 'Save changes',
 	'journal.editSaveFailed': 'Could not save the changes. Try again.',

@@ -125,6 +125,7 @@ export const contact: ContactMessages = {
 	'contact.dateRemoved': 'Datum entfernt',
 	'contact.day': 'Tag',
 	'contact.dateNameForCustom': 'Name (für Eigenes)',
+	'contact.dateNamePlaceholder': 'Name …',
 	'contact.everyYear': 'Jedes Jahr',
 	'contact.showOnHome': 'Auf der Startseite zeigen',
 	'contact.dateKind.birthday': 'Geburtstag',
@@ -340,8 +341,8 @@ export const contact: ContactMessages = {
 	'contact.photos.next': 'Nächstes Foto',
 	'contact.photos.position': (p) => `${p.at} von ${p.count}`,
 
-	'contact.mentions.in': 'in',
-	'contact.mentions.notes': 'Notizen',
-	'contact.mentions.journal': 'Tagebuch',
-	'contact.mentions.by': (p) => `von ${p.author}`
+	'contact.mentions.inNotes': (p) => `in den Notizen von ${p.name}`,
+	'contact.mentions.inJournal': (p) => `im Tagebuch von ${p.name}`,
+	'contact.mentions.by': (p) => `von ${p.author}`,
+	'contact.mentions.byYou': 'von dir'
 };

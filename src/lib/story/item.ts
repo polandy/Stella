@@ -1,3 +1,4 @@
+import type { Author } from '#lib/story/author.js';
 import type { InteractionKind } from '#lib/story/interaction-kinds.js';
 import type { EntryImmichPhoto } from '#lib/immich/library.js';
 import type { SubjectFace } from '#lib/story/subjects.js';
@@ -16,7 +17,7 @@ interface StoryItemBase {
 	/** Whether *Remove* is offered: the author, or an admin on a shared item (docs/dev/03 §3.7). */
 	removable: boolean;
 	/** Who wrote it: "you", a member's first name, or null when nobody can be named. */
-	author: string | null;
+	author: Author | null;
 }
 
 /** A journal entry: someone wrote about this person on that day. */

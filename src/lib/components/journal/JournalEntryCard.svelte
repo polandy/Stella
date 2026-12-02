@@ -72,7 +72,9 @@
 			<h3 class="font-medium text-fg">{entry.title}</h3>
 		{/if}
 		<!-- No kind chip here to hang the name off, so it says "by" and reads on its own. -->
-		{#if entry.author}
+		{#if entry.mine}
+			<span class="text-xs text-fg-subtle">{t('journal.byYou')}</span>
+		{:else if entry.author}
 			<span class="text-xs text-fg-subtle">
 				{t('journal.by', { author: entry.author })}
 			</span>

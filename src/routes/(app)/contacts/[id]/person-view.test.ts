@@ -360,9 +360,11 @@ function reference(overrides: Partial<MentionedIn> = {}): MentionedIn {
 }
 
 describe('mentionedInView', () => {
-	it('names the author by first name, or as "you"', () => {
-		expect(mentionedInView(reference(), context()).author).toBe('Hans');
-		expect(mentionedInView(reference({ authorId: VIEWER }), context()).author).toBe('you');
+	it('names the author by first name, or as self', () => {
+		expect(mentionedInView(reference(), context()).author).toEqual({ self: false, name: 'Hans' });
+		expect(mentionedInView(reference({ authorId: VIEWER }), context()).author).toEqual({
+			self: true
+		});
 	});
 
 	it('links to where the entry is read on its own person: a note on Notes, an entry in the story', () => {

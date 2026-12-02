@@ -128,32 +128,174 @@ describe('messageKey', () => {
 	});
 });
 
-describe('the line for a note someone else removed (docs/dev/02 §2.11)', () => {
+describe('the stream lines for a removed record (docs/dev/02 §2.11)', () => {
+	const sayDe = createTranslator('de');
+	const base = { actor: 'Max', self: false, yours: false, person: 'Lea' };
+
 	it('puts the author in the German genitive, with an apostrophe after s, ß, x or z', () => {
-		const sayDe = createTranslator('de');
-		expect(sayDe('home.stream.removedNoteOf', { author: 'Nina' })).toBe('entfernte Ninas Notiz zu');
-		expect(sayDe('home.stream.removedNoteOf', { author: 'Klaus' })).toBe(
-			'entfernte Klaus’ Notiz zu'
+		expect(sayDe('home.stream.removedNote', { ...base, author: 'Nina' })).toBe(
+			'Max entfernte Ninas Notiz zu Lea'
 		);
-		expect(sayDe('home.stream.removedNoteOf', { author: 'Max' })).toBe('entfernte Max’ Notiz zu');
+		expect(sayDe('home.stream.removedNote', { ...base, author: 'Klaus' })).toBe(
+			'Max entfernte Klaus’ Notiz zu Lea'
+		);
+		expect(sayDe('home.stream.removedNote', { ...base, author: 'Max' })).toBe(
+			'Max entfernte Max’ Notiz zu Lea'
+		);
 	});
 
 	it('has a line for each other kind, with the same genitive', () => {
-		const sayDe = createTranslator('de');
-		expect(sayDe('home.stream.removedPhotoOf', { author: 'Klaus' })).toBe(
-			'entfernte Klaus’ Foto von'
+		expect(sayDe('home.stream.removedPhoto', { ...base, author: 'Klaus' })).toBe(
+			'Max entfernte Klaus’ Foto von Lea'
 		);
-		expect(sayDe('home.stream.removedEntryOf', { author: 'Nina' })).toBe(
-			'entfernte Ninas Tagebucheintrag zu'
+		expect(sayDe('home.stream.removedEntry', { ...base, author: 'Nina' })).toBe(
+			'Max entfernte Ninas Tagebucheintrag zu Lea'
 		);
-		expect(createTranslator('en')('home.stream.removedTouchpointOf', { author: 'Nina' })).toBe(
-			'removed Nina’s touchpoint with'
+		expect(
+			createTranslator('en')('home.stream.removedTouchpoint', { ...base, author: 'Nina' })
+		).toBe('Max removed Nina’s touchpoint with Lea');
+	});
+
+	it('says "your" for the reader’s own record, in the right case', () => {
+		const yours = { ...base, yours: true, author: 'Nina' };
+		expect(sayDe('home.stream.removedEntry', yours)).toBe(
+			'Max entfernte deinen Tagebucheintrag zu Lea'
+		);
+		expect(sayDe('home.stream.removedPhoto', yours)).toBe('Max entfernte dein Foto von Lea');
+	});
+});
+
+describe('the stream lines for the reader themself (docs/dev/02 §2.22.2)', () => {
+	const sayDe = createTranslator('de');
+
+	it('conjugates in the second person, never "Du schrieb"', () => {
+		expect(sayDe('home.stream.wroteIn', { actor: 'Du', self: true, owner: 'Nina' })).toBe(
+			'Du schriebst im Tagebuch von Nina'
+		);
+		expect(sayDe('home.stream.wroteIn', { actor: 'Max', self: false, owner: 'Nina' })).toBe(
+			'Max schrieb im Tagebuch von Nina'
+		);
+		expect(
+			sayDe('home.stream.wroteAbout', { actor: 'Du', self: true, names: 'Nina und Lea' })
+		).toBe('Du schriebst über Nina und Lea');
+		expect(sayDe('home.stream.added', { actor: 'Du', self: true, person: 'Nina' })).toBe(
+			'Du legtest Nina an'
 		);
 	});
 
-	it('says it in English with the possessive', () => {
-		expect(createTranslator('en')('home.stream.removedNoteOf', { author: 'Nina' })).toBe(
-			'removed Nina’s note on'
-		);
+	const p = {
+		person: 'Nina',
+		name: 'Nina',
+		owner: 'Nina',
+		names: 'Nina und Lea',
+		circle: 'Familie'
+	};
+	const others = { actor: 'Max', self: false, ...p };
+	const you = { actor: 'Du', self: true, ...p };
+
+	it.each([
+		['wroteIn', {}, 'schriebst im Tagebuch von Nina', 'schrieb im Tagebuch von Nina'],
+		['wroteAbout', {}, 'schriebst über Nina und Lea', 'schrieb über Nina und Lea'],
+		['added', {}, 'legtest Nina an', 'legte Nina an'],
+		['logged', { kind: 'Anruf' }, 'hieltest Anruf mit Nina fest', 'hielt Anruf mit Nina fest'],
+		[
+			'lastNames',
+			{ count: 2 },
+			'gabst 2 Personen den Nachnamen Nina',
+			'gab 2 Personen den Nachnamen Nina'
+		],
+		[
+			'lastNames',
+			{ count: 1 },
+			'gabst 1 Person den Nachnamen Nina',
+			'gab 1 Person den Nachnamen Nina'
+		],
+		['renamed', { from: 'A', to: 'B' }, 'benanntest A in B um', 'benannte A in B um'],
+		['nameEdited', {}, 'bearbeitetest den Namen von Nina', 'bearbeitete den Namen von Nina'],
+		['memberRemoved', {}, 'entferntest Nina aus dem Haushalt', 'entfernte Nina aus dem Haushalt'],
+		[
+			'memberRestored',
+			{},
+			'holtest Nina in den Haushalt zurück',
+			'holte Nina in den Haushalt zurück'
+		],
+		['circleDeleted', {}, 'entferntest den Kreis Nina', 'entfernte den Kreis Nina'],
+		[
+			'removedNote',
+			{ yours: false, author: 'Lea' },
+			'entferntest Leas Notiz zu Nina',
+			'entfernte Leas Notiz zu Nina'
+		],
+		[
+			'removedEntry',
+			{ yours: false, author: 'Lea' },
+			'entferntest Leas Tagebucheintrag zu Nina',
+			'entfernte Leas Tagebucheintrag zu Nina'
+		],
+		[
+			'removedTouchpoint',
+			{ yours: false, author: 'Lea' },
+			'entferntest Leas Kontakt mit Nina',
+			'entfernte Leas Kontakt mit Nina'
+		],
+		[
+			'removedPhoto',
+			{ yours: false, author: 'Lea' },
+			'entferntest Leas Foto von Nina',
+			'entfernte Leas Foto von Nina'
+		],
+		[
+			'linked',
+			{ from: 'A', relation: 'Vater von', to: 'B' },
+			'verknüpftest A → Vater von B',
+			'verknüpfte A → Vater von B'
+		],
+		[
+			'addedPhotoTo',
+			{ count: 1 },
+			'fügtest Familie ein Foto hinzu',
+			'fügte Familie ein Foto hinzu'
+		],
+		['addedPhotoTo', { count: 3 }, 'fügtest Familie 3 Fotos hinzu', 'fügte Familie 3 Fotos hinzu']
+	])('conjugates %s for you and for another member', (key, extra, forYou, forOther) => {
+		const say = (params: object) =>
+			sayDe(`home.stream.${key}` as 'home.stream.added', params as never);
+		expect(say({ ...you, ...extra })).toBe(`Du ${forYou}`);
+		expect(say({ ...others, ...extra })).toBe(`Max ${forOther}`);
+	});
+
+	it('says "you" in English with the plain verb', () => {
+		expect(
+			createTranslator('en')('home.stream.wroteIn', { actor: 'You', self: true, owner: 'Nina' })
+		).toBe('You wrote in Nina’s journal');
+	});
+
+	it('says "by you" instead of the name for the reader’s own entry', () => {
+		expect(sayDe('journal.byYou')).toBe('von dir');
+		expect(sayDe('journal.by', { author: 'Nina' })).toBe('von Nina');
+	});
+});
+
+describe('the German mention lines on a person', () => {
+	const sayDe = createTranslator('de');
+
+	it('names whose notes or journal mention them, and who wrote it', () => {
+		expect(sayDe('contact.mentions.inNotes', { name: 'Nina' })).toBe('in den Notizen von Nina');
+		expect(sayDe('contact.mentions.inJournal', { name: 'Nina' })).toBe('im Tagebuch von Nina');
+		expect(sayDe('contact.mentions.by', { author: 'Nina' })).toBe('von Nina');
+		expect(sayDe('contact.mentions.byYou')).toBe('von dir');
+	});
+});
+
+describe('names with a genitive in the German journal copy', () => {
+	const sayDe = createTranslator('de');
+
+	it.each([
+		['Thomas', 'Thomas’ Tagebuch · Stella'],
+		['Max', 'Max’ Tagebuch · Stella'],
+		['Hans', 'Hans’ Tagebuch · Stella'],
+		['Nina', 'Ninas Tagebuch · Stella']
+	])('writes %s’s journal title', (name, title) => {
+		expect(sayDe('journal.title', { name })).toBe(title);
 	});
 });

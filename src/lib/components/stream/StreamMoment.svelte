@@ -8,7 +8,7 @@
 	import { journalTagHref } from '#lib/hashtags/hashtags.js';
 	import { journalEntryHref } from '#lib/people/sections.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
-	import { listSentence, segmentsOf } from '#lib/i18n/linked.js';
+	import Sentence from '#lib/components/ui/Sentence.svelte';
 	import type { PageData } from '../../../routes/(app)/$types';
 
 	/** The moment as the stream's `load` hands it over (`streamForView`). */
@@ -32,16 +32,19 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 
-	// A moment about several people names them all: *You wrote about Markus, Sandra and Lea*.
-	const aboutAll = $derived(
-		segmentsOf(
-			listSentence(
-				[item.anchor, ...item.others].map((p) => ({ id: p.id, displayName: p.name })),
-				(names) => new Intl.ListFormat(i18n.intlLocale, { type: 'conjunction' }).format(names),
-				(names) => names
-			)
-		)
-	);
+	const actor = $derived(item.mine ? t('home.you') : item.actor.name);
+	const everyone = $derived([item.anchor, ...item.others]);
+	const slots = $derived(['actor', ...everyone.map((_, index) => `p${index}`)]);
+	const listed = (names: string[]) =>
+		new Intl.ListFormat(i18n.intlLocale, { type: 'conjunction' }).format(names);
+	const say = (marks: Record<string, string>) =>
+		item.others.length
+			? t('home.stream.wroteAbout', {
+					actor: marks.actor!,
+					self: item.mine,
+					names: listed(everyone.map((_, index) => marks[`p${index}`]!))
+				})
+			: t('home.stream.wroteIn', { actor: marks.actor!, self: item.mine, owner: marks.p0! });
 </script>
 
 <!-- The link spans the row; anything interactive inside sits above it. -->
@@ -49,27 +52,19 @@
 <StreamFace person={item.anchor} others={item.others} row={item} {members} />
 <div class="moment-cell min-w-0">
 	<div class="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-fg-muted">
-		<b class="font-semibold text-fg">{item.mine ? t('home.you') : item.actor.name}</b>
-		{#if item.others.length}
-			<span>{t('home.stream.wroteAbout')}</span>
-			<span>
-				{#each aboutAll as segment}{#if 'person' in segment}<a
-							href={segment.person.id === item.anchor.id
-								? journalHref
-								: `/contacts/${segment.person.id}/journal`}
+		<span>
+			<Sentence {slots} {say}>
+				{#snippet part(slot)}
+					{#if slot === 'actor'}<b class="font-semibold text-fg">{actor}</b>{:else}{@const person =
+							everyone[Number(slot.slice(1))]!}<a
+							href={person.id === item.anchor.id ? journalHref : `/contacts/${person.id}/journal`}
 							class="font-medium text-fg hover:underline"
 						>
-							{segment.person.name}
-						</a>{:else}{segment.text}{/if}{/each}
-			</span>
-		{:else}
-			<span>{t('home.stream.wroteIn')}</span>
-			<span>
-				<a href={journalHref} class="font-medium text-fg hover:underline">{item.anchor.name}</a>{t(
-					'home.stream.wroteInJournal'
-				)}
-			</span>
-		{/if}
+							{person.name}
+						</a>{/if}
+				{/snippet}
+			</Sentence>
+		</span>
 		{#if item.visibility === 'private'}<PrivateMark
 				veilId="journal:{item.id}"
 				class="text-[11px]"

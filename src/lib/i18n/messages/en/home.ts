@@ -99,44 +99,73 @@ export const home = {
 	'home.stream.more': 'Show older',
 	'home.stream.loading': 'Loading older entries…',
 	'home.stream.end': 'That is everything',
-	'home.stream.wroteIn': 'wrote in',
 	'home.stream.openMoment': 'Open this moment',
-	'home.stream.wroteInJournal': '’s journal',
-	'home.stream.wroteAbout': 'wrote about',
-	'home.stream.added': 'added',
-	'home.stream.addedAfter': '',
+	'home.stream.wroteIn': (p: { actor: string; self: boolean; owner: string }) =>
+		`${p.actor} wrote in ${p.owner}’s journal`,
+	'home.stream.wroteAbout': (p: { actor: string; self: boolean; names: string }) =>
+		`${p.actor} wrote about ${p.names}`,
+	'home.stream.added': (p: { actor: string; self: boolean; person: string }) =>
+		`${p.actor} added ${p.person}`,
 	'home.stream.newPerson': 'New person',
-	'home.stream.logged': 'logged',
-	'home.stream.loggedWith': 'with',
-	'home.stream.loggedAfter': '',
+	'home.stream.logged': (p: { actor: string; self: boolean; kind: string; person: string }) =>
+		`${p.actor} logged ${p.kind} with ${p.person}`,
 	// The activity log's lines about people still here, said in the reader's language (docs/dev/02 §2.11).
-	'home.stream.lastNames': (p: { name: string; count: number }) =>
-		p.count === 1
-			? `set the last name ${p.name} on 1 person`
-			: `set the last name ${p.name} on ${p.count} people`,
-	'home.stream.renamed': (p: { from: string }) => `renamed ${p.from} to`,
-	'home.stream.renamedAfter': '',
-	'home.stream.nameEdited': 'edited the name of',
-	// A note someone else removed: the author reads "your note"; nothing of its text (§2.11).
-	'home.stream.memberRemoved': (p: { name: string }) => `removed ${p.name} from the household`,
-	'home.stream.memberRestored': (p: { name: string }) => `restored ${p.name} to the household`,
-	// Followed by the circle's name; the circle is gone, so it links nowhere.
-	'home.stream.circleDeleted': 'removed the circle',
-	'home.stream.removedYourNote': 'removed your note on',
-	'home.stream.removedYourEntry': 'removed your journal entry on',
-	'home.stream.removedEntryOf': (p: { author: string }) => `removed ${p.author}’s journal entry on`,
-	'home.stream.removedYourTouchpoint': 'removed your touchpoint with',
-	'home.stream.removedTouchpointOf': (p: { author: string }) =>
-		`removed ${p.author}’s touchpoint with`,
-	'home.stream.removedYourPhoto': 'removed your photo of',
-	'home.stream.removedPhotoOf': (p: { author: string }) => `removed ${p.author}’s photo of`,
-	'home.stream.removedNoteOf': (p: { author: string }) => `removed ${p.author}’s note on`,
-	'home.stream.linked': 'linked',
-	'home.stream.linkedAfter': '',
+	'home.stream.lastNames': (p: { actor: string; self: boolean; name: string; count: number }) =>
+		`${p.actor} set the last name ${p.name} on ${p.count === 1 ? '1 person' : `${p.count} people`}`,
+	'home.stream.renamed': (p: { actor: string; self: boolean; from: string; to: string }) =>
+		`${p.actor} renamed ${p.from} to ${p.to}`,
+	'home.stream.nameEdited': (p: { actor: string; self: boolean; person: string }) =>
+		`${p.actor} edited the name of ${p.person}`,
+	'home.stream.memberRemoved': (p: { actor: string; self: boolean; name: string }) =>
+		`${p.actor} removed ${p.name} from the household`,
+	'home.stream.memberRestored': (p: { actor: string; self: boolean; name: string }) =>
+		`${p.actor} restored ${p.name} to the household`,
+	// The circle is gone, so its name links nowhere.
+	'home.stream.circleDeleted': (p: { actor: string; self: boolean; name: string }) =>
+		`${p.actor} removed the circle ${p.name}`,
+	// A record someone else removed: its author reads "your note"; nothing of its text (§2.11).
+	'home.stream.removedNote': (p: {
+		actor: string;
+		self: boolean;
+		yours: boolean;
+		author: string;
+		person: string;
+	}) => `${p.actor} removed ${p.yours ? 'your' : `${p.author}’s`} note on ${p.person}`,
+	'home.stream.removedEntry': (p: {
+		actor: string;
+		self: boolean;
+		yours: boolean;
+		author: string;
+		person: string;
+	}) => `${p.actor} removed ${p.yours ? 'your' : `${p.author}’s`} journal entry on ${p.person}`,
+	'home.stream.removedTouchpoint': (p: {
+		actor: string;
+		self: boolean;
+		yours: boolean;
+		author: string;
+		person: string;
+	}) => `${p.actor} removed ${p.yours ? 'your' : `${p.author}’s`} touchpoint with ${p.person}`,
+	'home.stream.removedPhoto': (p: {
+		actor: string;
+		self: boolean;
+		yours: boolean;
+		author: string;
+		person: string;
+	}) => `${p.actor} removed ${p.yours ? 'your' : `${p.author}’s`} photo of ${p.person}`,
+	'home.stream.linked': (p: {
+		actor: string;
+		self: boolean;
+		from: string;
+		relation: string;
+		to: string;
+	}) => `${p.actor} linked ${p.from} → ${p.relation} ${p.to}`,
 	'home.stream.relationship': 'Relationship',
-	'home.stream.addedPhotoTo': (p: { count: number }) =>
-		p.count === 1 ? 'added a photo to' : `added ${p.count} photos to`,
-	'home.stream.addedPhotoToAfter': (_p: { count: number }) => '',
+	'home.stream.addedPhotoTo': (p: {
+		actor: string;
+		self: boolean;
+		circle: string;
+		count: number;
+	}) => `${p.actor} added ${p.count === 1 ? 'a photo' : `${p.count} photos`} to ${p.circle}`,
 	'home.filter.label': 'Filter the stream',
 	'home.filter.kind': 'What',
 	'home.filter.member': 'Who',
@@ -200,9 +229,9 @@ export const home = {
 	'composer.dayYesterday': 'Yesterday',
 	'composer.dayOther': 'Another day…',
 	'composer.dayOf': (p: { day: string }) => `Day: ${p.day}`,
-	'composer.goesTo': 'Goes to',
-	'composer.goesToJournal': '’s journal',
-	'composer.alsoMentions': (p: { count: number }) => `, mentions ${p.count}`,
+	'composer.goesToJournal': (p: { name: string }) => `Goes to ${p.name}’s journal`,
+	'composer.goesToJournalAlso': (p: { name: string; count: number }) =>
+		`Goes to ${p.name}’s journal, also mentions ${p.count}`,
 	'composer.needText': 'Write what happened first',
 	'composer.needMention': 'Mention at least one person with @',
 	'composer.saveFailed': 'Could not save. Try standard JPEG or PNG images.',

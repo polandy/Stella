@@ -252,6 +252,7 @@
 									<StreamPersonAdded
 										{item}
 										who={who(item)}
+										self={item.mine}
 										time={stream.when(item.at)}
 										members={data.members}
 									/>
@@ -259,15 +260,22 @@
 									<StreamInteraction
 										{item}
 										who={who(item)}
+										self={item.mine}
 										time={stream.when(item.at)}
 										members={data.members}
 									/>
 								{:else if item.kind === 'circlePhoto'}
-									<StreamCirclePhoto {item} who={who(item)} time={stream.when(item.at)} />
+									<StreamCirclePhoto
+										{item}
+										who={who(item)}
+										self={item.mine}
+										time={stream.when(item.at)}
+									/>
 								{:else if item.kind === 'notice'}
 									<StreamNotice
 										content={item.content}
 										who={who(item)}
+										self={item.mine}
 										time={stream.when(item.at)}
 										readerId={data.user.id}
 										canOpen={(id) => peopleIds.has(id)}
@@ -276,6 +284,7 @@
 									<StreamRelationship
 										{item}
 										who={who(item)}
+										self={item.mine}
 										time={stream.when(item.at)}
 										members={data.members}
 									/>

@@ -241,7 +241,9 @@
 										<Icon name="journal" size={13} />{t('story.journal')}
 									</span>
 								{/if}
-								{#if item.author}<span class="text-fg-subtle">· {item.author}</span>{/if}
+								{#if item.author}<span class="text-fg-subtle">
+										· {item.author.self ? t('common.you') : item.author.name}
+									</span>{/if}
 								{#if item.visibility === 'private'}
 									<PrivateMark
 										veilId={item.kind === 'journal' || item.kind === 'interaction'

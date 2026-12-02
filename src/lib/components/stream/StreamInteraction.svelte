@@ -7,6 +7,7 @@
 	import StreamWhen from '#lib/components/stream/StreamWhen.svelte';
 	import { KIND_PRESENTATION } from '#lib/story/interaction-kinds.js';
 	import type { StreamTime } from '#lib/stream/days.js';
+	import Sentence from '#lib/components/ui/Sentence.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { PageData } from '../../../routes/(app)/$types';
 
@@ -17,12 +18,15 @@
 	let {
 		item,
 		who,
+		self,
 		time,
 		members
 	}: {
 		item: Item;
 		/** The actor's name, or *You*. */
 		who: string;
+		/** Whether the actor is the reader: the sentence says *you* in the second person. */
+		self: boolean;
 		/** When it happened, as the stream says it. */
 		time: StreamTime;
 		/** The household's members, for the face's badge. */
@@ -36,16 +40,30 @@
 <StreamFace person={item.subject} row={item} {members} />
 <div class="min-w-0">
 	<div class="flex flex-wrap items-baseline gap-x-1.5 text-[13px] text-fg-muted">
-		<b class="font-semibold text-fg">{who}</b>
-		<span>{t('home.stream.logged')}</span>
-		<span class="inline-flex items-center gap-1 font-semibold text-fg">
-			<span style="color:{kind.accent}"><Icon name={kind.icon} size={12} /></span>{t(kind.label)}
+		<span>
+			<Sentence
+				slots={['actor', 'kind', 'person']}
+				say={(m) =>
+					t('home.stream.logged', { actor: m.actor, self, kind: m.kind, person: m.person })}
+			>
+				{#snippet part(slot)}
+					{#if slot === 'actor'}<b class="font-semibold text-fg">
+							{who}
+						</b>{:else if slot === 'kind'}<span
+							class="inline-flex items-center gap-1 font-semibold text-fg"
+						>
+							<span style="color:{kind.accent}"><Icon name={kind.icon} size={12} /></span>{t(
+								kind.label
+							)}
+						</span>{:else}<a
+							href="/contacts/{item.subject.id}"
+							class="font-medium text-fg hover:underline"
+						>
+							{item.subject.name}
+						</a>{/if}
+				{/snippet}
+			</Sentence>
 		</span>
-		<span>{t('home.stream.loggedWith')}</span>
-		<a href="/contacts/{item.subject.id}" class="font-medium text-fg hover:underline">
-			{item.subject.name}
-		</a>
-		{#if t('home.stream.loggedAfter')}<span>{t('home.stream.loggedAfter')}</span>{/if}
 		{#if item.visibility === 'private'}<PrivateMark
 				veilId="interaction:{item.id}"
 				class="text-[11px]"

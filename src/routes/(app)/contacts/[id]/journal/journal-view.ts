@@ -10,7 +10,7 @@ import type { JournalEntry } from '#lib/server/domain/journal/journal.js';
 import type { JournalPhotoRef } from '#lib/server/domain/media/journal-photos.js';
 import type { EntryImmichPhoto } from '#lib/immich/library.js';
 import { renderMarkdownWithMentions } from '#lib/server/domain/notes/markdown.js';
-import { authorLabel } from '#lib/story/author.js';
+import { firstName } from '#lib/story/author.js';
 import { faceLookup, subjectFacesOf, type SubjectFace } from '#lib/story/subjects.js';
 
 // Plain data so it is tested without a request (docs/dev/08 §8.5).
@@ -100,7 +100,7 @@ export function journalEntriesFor({
 			contact: person
 		}),
 		// Who wrote each entry, named the same way the story names it (docs/dev/02 §2.23).
-		author: authorLabel(e.createdBy === viewerId, nameOfAuthor(e.createdBy)),
+		author: e.createdBy === viewerId ? null : firstName(nameOfAuthor(e.createdBy)),
 		photos: photosByEntry.get(e.id) ?? [],
 		immichPhotos: immichPhotos.get(e.id) ?? [],
 		subjects: subjectFacesOf(e.subjectIds, faceOf),

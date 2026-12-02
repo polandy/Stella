@@ -154,7 +154,7 @@ test('shows why Stella refused a date, keeps what was typed, and saves it once n
 	// A refusal is not kept for later.
 	await expect(page.getByTestId('kept-dates')).toHaveCount(0);
 
-	await dates.getByPlaceholder('Name (for custom)').fill('First climb');
+	await dates.getByLabel('Name (for custom)').fill('First climb');
 	await dates.getByRole('button', { name: 'Add', exact: true }).last().click();
 	await expect(dates.getByText('First climb')).toBeVisible();
 	await expect(dates).not.toContainText('Give the date a name');
