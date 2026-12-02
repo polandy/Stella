@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import type { Cookies } from '@sveltejs/kit';
-import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from './cookies';
+import {
+	clearSessionCookie,
+	renewSessionCookie,
+	SESSION_COOKIE,
+	setSessionCookie
+} from './cookies';
 
 interface Call {
 	name: string;
@@ -8,9 +13,10 @@ interface Call {
 	options: Record<string, unknown>;
 }
 
-function recorder() {
+function recorder(jar: Record<string, string> = {}) {
 	const calls: Call[] = [];
 	const cookies = {
+		get: (name: string) => jar[name],
 		set: (name: string, value: string, options: Record<string, unknown>) =>
 			void calls.push({ name, value, options }),
 		delete: (name: string, options: Record<string, unknown>) => void calls.push({ name, options })
@@ -51,5 +57,30 @@ describe('clearSessionCookie', () => {
 		const { cookies, calls } = recorder();
 		clearSessionCookie(cookies);
 		expect(calls).toEqual([{ name: SESSION_COOKIE, options: { path: '/' } }]);
+	});
+});
+
+describe('renewSessionCookie', () => {
+	it('sets the same token again with the new expiry when the session slid forward', () => {
+		const { cookies, calls } = recorder({ [SESSION_COOKIE]: 'tok' });
+		renewSessionCookie(cookies, { expiresAt: 9_000 });
+		expect(calls).toHaveLength(1);
+		expect(calls[0]).toMatchObject({
+			name: SESSION_COOKIE,
+			value: 'tok',
+			options: { expires: new Date(9_000) }
+		});
+	});
+
+	it('leaves the cookie alone when the session did not slide', () => {
+		const { cookies, calls } = recorder({ [SESSION_COOKIE]: 'tok' });
+		renewSessionCookie(cookies, null);
+		expect(calls).toEqual([]);
+	});
+
+	it('sets nothing when the request carried no cookie', () => {
+		const { cookies, calls } = recorder();
+		renewSessionCookie(cookies, { expiresAt: 9_000 });
+		expect(calls).toEqual([]);
 	});
 });

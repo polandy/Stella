@@ -4,9 +4,9 @@ import { resolveLocale } from '#lib/i18n/resolve.js';
 import { loadCatalog } from '#lib/i18n/translate.js';
 import {
 	clearSessionCookie,
+	renewSessionCookie,
 	SESSION_COOKIE,
-	setLocaleCookie,
-	setSessionCookie
+	setLocaleCookie
 } from '#lib/server/auth/cookies.js';
 import { resolveRequestIdentity } from '#lib/server/auth/request-identity.js';
 import { accessLogLine } from '#lib/server/http/access-log.js';
@@ -71,13 +71,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	);
 	event.locals.user = identity.user;
 	if (identity.staleSessionCookie) clearSessionCookie(event.cookies);
-	if (identity.refreshedSession && event.cookies.get(SESSION_COOKIE)) {
-		setSessionCookie(
-			event.cookies,
-			event.cookies.get(SESSION_COOKIE)!,
-			identity.refreshedSession.expiresAt
-		);
-	}
+	renewSessionCookie(event.cookies, identity.refreshedSession);
 	const viaApi = identity.viaApi;
 
 	const cookieLocale = event.cookies.get(LOCALE_COOKIE);
