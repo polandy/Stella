@@ -1,14 +1,8 @@
-# Dependency policy: exact, pinned versions only (no ^ / ~ ranges).
-# `bun add` writes exact versions; the committed bun.lock carries integrity hashes.
-# CI/Docker installs use `bun install --frozen-lockfile` for reproducibility.
+# Exact pins only (docs/dev/08 §8.8).
 [install]
 exact = true
 
-# Every message catalogue is loaded before the first test file, as the server does at start-up
-# (catalogues other than English are fetched on demand — src/lib/i18n/translate.ts).
-#
-# env-test-preload.ts stubs `$env/dynamic/private` once, before any file: a per-file
-# `mock.module` for it would leak into every later file's imports (bun:test never reverts a
-# module mock), making the outcome depend on test run order.
+# Catalogues load before the first test, as at server start-up. The env stub is preloaded once:
+# bun:test never reverts a per-file `mock.module`, so it would leak into later files' imports.
 [test]
 preload = ["./src/lib/i18n/test-preload.ts", "./src/lib/server/env-test-preload.ts"]

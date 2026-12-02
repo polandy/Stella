@@ -15,10 +15,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # Workflow-wide, so the e2e server and the browser driving it cannot end up in different
-  # days: the suite compares dates it builds itself against dates the server works out from
-  # its own clock. The runner happens to be UTC already; saying so keeps a changed runner
-  # image from silently moving every date by a day.
+  # The e2e suite compares its own dates with the server's, so both share one zone; stated so a
+  # changed runner image cannot move every date by a day.
   TZ: UTC
 
 jobs:
@@ -58,19 +56,11 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    # The slowest shard runs about three minutes; a shard still going at fifteen is stuck
-    # (a server that never came up, a browser that never answered), not slow.
+    # The slowest shard runs about three minutes; one still going at fifteen is stuck, not slow.
     timeout-minutes: 15
     strategy:
-      # The suite is serial within a shard (one server, one database), so the only way to
-      # spend less wall-clock time on it is to give each slice its own server. Each shard pays
-      # about forty seconds of fixed cost (runner, install, the 25 s `vite build`) before its
-      # first test, and the run ends when the slowest shard does. Playwright splits by test
-      # count, not by duration, so the slow specs (`immich-together`, `pwa-offline`) land where
-      # they land; more shards shrink that imbalance too. Measured on 709 s of total test time:
-      # five shards leave the slowest at ~3:50, eight at ~2:30. Beyond that the overhead grows
-      # faster than the slowest shard shrinks. The repository is public, so the extra runner
-      # minutes are free.
+      # Serial within a shard, ~40 s fixed cost each. Measured: five shards leave the slowest at
+      # ~3:50, eight at ~2:30; beyond that the overhead grows faster than the slowest shrinks.
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
@@ -87,8 +77,6 @@ jobs:
           path: ~/.cache/ms-playwright
           # The lockfile pins @playwright/test, and its version decides the browser build.
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-      # No `--with-deps`: the runner image ships Chrome, so Chromium's system libraries are
-      # already there, and the apt run that installed them again cost 15–30 s on every shard.
-      # A cache hit makes this a no-op.
+      # No `--with-deps`: the runner image already ships Chromium's system libraries.
       - run: bunx playwright install chromium
       - run: bunx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}

@@ -25,43 +25,18 @@ const SETUP_SPEC = /auth\.setup\.ts$/;
 const PWA_SPECS = /pwa-[^/]*\.spec\.ts$/;
 
 /*
- * No service worker, for a suite that never tests one.
- *
- * Shard 1 has been dying with a Chromium `SIGSEGV` in the **browser** process — always the
- * same faulting address, always in its glib main loop — which takes whichever test is running
- * with it, so the victim moves between runs and no assertion ever fails: the error is always
- * the next `newContext` finding the browser gone. It reproduces on a re-run of an untouched
- * green commit, so it is the environment rather than any one change.
- *
- * The browser process is also where Chromium keeps the service worker registry, and since the
- * PWA landed every page registers one (`OfflineBanner` waits on `serviceWorker.ready`) while
- * the suite creates and destroys a context per test. Blocking registration takes that out of
- * the crashing process. The install and offline rules are unit-tested as pure policy in
- * `src/lib/pwa/`; what only a running worker shows lives in `e2e/pwa-*.spec.ts`, the one
- * project that allows it — a handful of contexts rather than the whole suite's. The offline specs go
- * offline with `context.setOffline` and need no worker for it (`e2e/offline-capture.spec.ts`).
- *
- * Measured rather than guessed: shard 1 of `63c4e2a` was run eight times in one matrix, four
- * times with this setting and four times without. Two of the four unblocked runs crashed, with
- * the same five stack offsets as every crash before the fix; all four blocked runs passed.
- * Both arms ran the same graph specs, so whatever the canvas contributes, the service worker
- * is what decides whether the browser survives. One of the two crashes carried no `notify`
- * error at all, which is how we know that error — a Cytoscape animation frame outliving
- * `destroy()`, fixed since in #109 — was never this crash's cause.
- *
- * `--disable-gpu` was the previous suspect and was wrong: the crash survived it unchanged,
- * down to the address. If this ever returns — the `pwa` project below is where the worker
- * runs now — re-run an untouched commit as a control before blaming the diff under test.
+ * No service worker outside the `pwa` project: with one registered in every per-test context,
+ * Chromium's browser process died with a SIGSEGV (measured: two of four runs without the block,
+ * none of four with it). The pwa rules are unit-tested in `src/lib/pwa/`, and the offline specs use
+ * `context.setOffline`, so only `e2e/pwa-*.spec.ts` needs a running worker. If the crash returns,
+ * re-run an untouched commit before blaming the diff.
  */
 const NO_SERVICE_WORKER = 'block' as const;
 
 /*
- * The suite reads the app the way a reader who asked for less motion sees it: what opens and
- * closes in place switches at once (docs/dev/05 §5.11), exactly as it did before it glided. A spec
- * waits on end states either way (docs/dev/08 §8.4.2), but a disclosure caught mid-crossfade holds
- * both alternatives for a fifth of a second, and a locator that finds two of something fails
- * instead of retrying. A spec that is *about* the motion opts back in with
- * `test.use({ contextOptions: { reducedMotion: 'no-preference' } })` — `e2e/phone-map.spec.ts` does.
+ * A disclosure caught mid-crossfade holds both alternatives, and a locator that finds two fails
+ * instead of retrying. A spec about the motion opts back in with
+ * `test.use({ contextOptions: { reducedMotion: 'no-preference' } })`.
  */
 const LESS_MOTION = 'reduce' as const;
 
@@ -81,8 +56,7 @@ export default defineConfig({
 		contextOptions: { reducedMotion: LESS_MOTION }
 	},
 	projects: [
-		// Signs in once; every spec below starts from the session it stores, which is a page
-		// load and a form post saved per test.
+		// Signs in once; the other projects start from the session it stores.
 		{ name: 'setup', testMatch: SETUP_SPEC, use: { ...devices['Desktop Chrome'] } },
 		{
 			name: 'chromium',
@@ -90,9 +64,7 @@ export default defineConfig({
 			dependencies: ['setup'],
 			use: { ...devices['Desktop Chrome'], storageState: AUTH_STATE_PATH }
 		},
-		// The offline behaviour is the phone's, so it is driven at a phone's size. Full Chromium
-		// rather than the headless shell: the shell segfaulted twice closing a context of these
-		// specs (worker running, offline toggled), the browser itself, not the app.
+		// Phone-sized, and full Chromium: the headless shell segfaulted closing these specs' contexts.
 		{
 			name: 'pwa',
 			testMatch: PWA_SPECS,

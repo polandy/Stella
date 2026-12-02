@@ -1,12 +1,7 @@
 name: rebuild
 
-# Rebuilds the latest release every week, so its image picks up the base image's security
-# fixes without waiting for the next release. The version tag then points at a new digest;
-# deployments that pin the digest see that as an ordinary digest update.
-#
-# A rebuild that still carries a fixable CRITICAL vulnerability (one only a dependency bump or a
-# newer Bun removes) fails the scan in publish.yml and pushes nothing — the failed run is the
-# signal to act.
+# Weekly, so the latest release picks up the base image's security fixes. A fixable CRITICAL
+# vulnerability fails the scan in publish.yml and pushes nothing: the failed run is the signal.
 on:
   schedule:
     # Sunday night, ahead of the Monday-morning digest updates downstream.

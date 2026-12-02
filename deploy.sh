@@ -25,7 +25,6 @@ compose build
 echo "▶ Starting container…"
 compose up -d
 
-# Read the published URL straight from .env so the message always matches config.
 url="$(grep -E '^STELLA_URL=' .env | cut -d= -f2- || true)"
 url="${url:-http://localhost:3000}"
 

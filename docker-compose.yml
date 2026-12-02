@@ -8,12 +8,10 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
-      # adapter-node checks the browser Origin header against this on every POST.
-      # Must equal the URL you open in the browser or all form submissions 403.
+      # adapter-node checks every POST's Origin against this; a mismatch 403s every form.
       - ORIGIN=${STELLA_URL:-http://localhost:3000}
     volumes:
-      # Named volume (not a host folder) so state is easy to wipe:
-      #   docker compose down -v   →   removes the DB + media for a clean slate.
+      # A named volume, so `docker compose down -v` wipes the DB and media for a clean slate.
       - stella-data:/data
     read_only: true
     cap_drop:
@@ -22,8 +20,7 @@ services:
       - no-new-privileges:true
     tmpfs:
       - /tmp
-    # Loopback only by default; STELLA_BIND=0.0.0.0 in .env opens it to the LAN (docs/user/install.md).
-    # STELLA_URL/ORIGIN in .env must match the address browsed to.
+    # Loopback by default; STELLA_BIND=0.0.0.0 in .env opens it to the LAN (docs/user/install.md).
     ports:
       - '${STELLA_BIND:-127.0.0.1}:3000:3000'
     healthcheck:
