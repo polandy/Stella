@@ -8,11 +8,7 @@ import {
 	type MemoryRepository
 } from './memories';
 
-/*
- * *On this day* over an in-memory port (docs/dev/02 §2.12.1): what is asked of the reads, and how
- * moments, touchpoints and photos come back under their years. The scoping itself — private,
- * archived, another household — is the Drizzle adapter's to prove (`db/memory-repository.test.ts`).
- */
+// Scoping (private, archived, another household) is the Drizzle adapter's to prove (`db/memory-repository.test.ts`).
 
 const VIEWER = { id: 'andy', householdId: 'h1' };
 const person = (id: string) => ({ id, name: id, avatarPhotoId: null });

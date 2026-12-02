@@ -3,11 +3,6 @@ import type { DonePlan } from '../plans/plans';
 import type { StorySource } from './story';
 import { mergeStory } from './story';
 
-/*
- * Done outing ideas in a person's story (docs/dev/02 §2.23, §2.27.8): each stands on the day it
- * was ticked, recorded at the tick, and pages like the other sources.
- */
-
 function outing(day: string, doneAt: number, momentId: string | null = null): DonePlan {
 	return {
 		id: `p-${day}-${doneAt}`,

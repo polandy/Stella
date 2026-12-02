@@ -2,16 +2,8 @@ import type { Viewer } from '../../access/visibility';
 import type { ContactSummary } from '../contacts/contacts';
 import type { Tag } from './tags';
 
-/*
- * The tags as the screens list them (docs/dev/02 §2.8): the household's chip row, a person's tags,
- * and the people a chip filters to. A read model, apart from the `TagRepository` that writes a
- * tag and its assignments (docs/dev/08 §8.3).
- *
- * A person's tags and the people with a tag are scoped to the viewer by the adapter, through the
- * access layer (docs/dev/03 §3.7): a tag on a private contact, and that contact, stay private.
- */
+// Tag lists (docs/dev/02 §2.8), a read model apart from `TagRepository`; the adapter scopes them through `access/` (docs/dev/03 §3.7), so a private contact's tag stays private.
 
-/** The tag lists. */
 export interface TagListReads {
 	/** Every tag of the household, by name — tags are household-global. */
 	listByHousehold(householdId: string): Promise<Tag[]>;

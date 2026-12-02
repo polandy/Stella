@@ -9,13 +9,6 @@ import { MomentNeedsPersonError, captureMoment, type CaptureMomentDeps } from '.
 import { JournalSubjectNotAllowedError } from '../journal/subjects';
 import { contactRepositoryWith } from '../testing';
 
-/*
- * Moment capture (docs/dev/02 §2.22.1). A moment is a journal entry anchored on the first person
- * mentioned; other mentions become journal_mention links; queued names are created inline
- * before resolution. Fakes are in-memory ports; visibility scoping of reads is faked by the
- * same rule the adapters implement (household + shared-or-own).
- */
-
 const author: JournalAuthor & { locale: 'en' } = {
 	userId: 'u1',
 	householdId: 'h1',
@@ -346,10 +339,6 @@ describe('captureMoment', () => {
 	});
 });
 
-/*
- * A moment written on a person's own page (docs/dev/02 §2.22.1): it belongs to that person without
- * an `@`, and anyone it does name is a mention beside them.
- */
 describe('captureMoment with an anchor', () => {
 	const people = [
 		{ id: 'markus', displayName: 'Markus Brunner', firstName: 'Markus', lastName: 'Brunner' },
@@ -414,8 +403,7 @@ describe('captureMoment with an anchor', () => {
 	});
 
 	it('lets a shared moment land on an anchor only its author can see, as the journal page does', async () => {
-		// The audience rule (§2.20.1) is for mentions; the anchor's own visibility already bounds
-		// who can read an entry in their journal (docs/dev/03 §3.7).
+		// The audience rule (§2.20.1) is for mentions; the anchor's own visibility bounds who reads their journal (docs/dev/03 §3.7).
 		const f = fakes([
 			...people,
 			{ id: 'mine', displayName: 'Mine Only', visibility: 'private', createdBy: author.userId }
@@ -442,10 +430,6 @@ describe('captureMoment with an anchor', () => {
 	});
 });
 
-/*
- * A moment about several people (docs/dev/02 §2.20.3): the composer's chips are its further
- * subjects, beside the anchor; an `@` stays a mention.
- */
 describe('captureMoment with further subjects', () => {
 	const home = [
 		{ id: 'markus', displayName: 'Markus Brunner', firstName: 'Markus', lastName: 'Brunner' },

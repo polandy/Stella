@@ -2,12 +2,6 @@ import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { TAG_COLORS, type TagColor } from '../../../design/tag-colors';
 
-/*
- * Tag use-cases (docs/dev/02 §2.8). Tags are household-global labels; assignments to contacts
- * are visibility-scoped in the adapter. Colour validation and orchestration are pure. What the
- * screens list is a read model of its own (`tag-lists.ts`).
- */
-
 const DEFAULT_COLOR: TagColor = 'blue';
 
 /** Validate/normalise a tag colour: blank → default, unknown → error. */
@@ -83,18 +77,7 @@ export async function assignTagByName(
 	return tag.id;
 }
 
-/**
- * Take a tag off a contact, and delete the tag itself once nobody carries it any more.
- *
- * Tags come into being by being named on a person, so there is no other way to be rid of one:
- * an orphan would sit in the household's chip row forever, filtering to an empty page. The
- * count deliberately spans the whole household rather than what the actor may see — a tag
- * still on someone else's private contact is still in use, and deleting it there would take
- * it off that contact behind their back (docs/dev/02 §2.8).
- *
- * `householdId` is the actor's, and scopes the delete: the caller takes `tagId` from a form,
- * where a forged id would otherwise reach a tag of an entirely different household.
- */
+/** Take a tag off a contact and delete the tag once nobody in the whole household carries it, not only whom the actor sees (docs/dev/02 §2.8); the actor's `householdId` scopes the delete so a forged `tagId` cannot reach another household. */
 export async function unassignTag(
 	deps: Pick<TagDeps, 'tags'>,
 	householdId: string,
@@ -107,12 +90,7 @@ export async function unassignTag(
 	}
 }
 
-/**
- * Sweep up the tags nobody carries any more. A deleted contact takes its assignments with it
- * by cascade rather than through `unassignTag`, so the tags it was the last carrier of have to
- * be collected afterwards (docs/dev/02 §2.8). Answers how many went, and is safe to call when
- * nothing is orphaned.
- */
+/** Deletes the tags nobody carries, left behind when a deleted contact's assignments go by cascade (docs/dev/02 §2.8); answers how many went, safe when none are orphaned. */
 export async function pruneOrphanTags(
 	deps: Pick<TagDeps, 'tags'>,
 	householdId: string

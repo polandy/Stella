@@ -19,20 +19,7 @@ import { requireVisibleContact } from '../contacts/require-visible';
 import { addToJournalDay, type JournalAuthor, type JournalRepository } from '../journal/journal';
 import { subjectsForAudience } from '../journal/subjects';
 
-/*
- * Moments (docs/dev/02 §2.22.1): the one-sentence capture. A moment *is* a journal entry — the
- * first person mentioned is the entry's contact (the anchor whose journal it lands in), every
- * other mention is stored as a journal_mention. People the composer queued for inline creation
- * are created first, so their handle resolves like anyone else's. Pure orchestration over the
- * contact + journal ports; the visibility-scoped reads live in the adapters.
- *
- * Written on a person's own page, a moment carries that person as its `anchorId`: it lands in
- * their journal without an `@`, everyone else it names is a mention beside them, and naming the
- * anchor too adds no self-mention — as on the journal page (`writeJournalEntry`).
- *
- * The composer's chips are further subjects beside the anchor (§2.20.3): the entry lands in
- * each one's journal, its day slot is the set of them, and naming one with `@` is no mention.
- */
+// A moment is a journal entry (docs/dev/02 §2.22.1, §2.20.3): it lands on the anchor (the page's person, else the first mention) and each chip subject; other `@`s are mentions, naming an anchor or subject is none.
 
 export interface CaptureMomentInput {
 	/** Markdown body with typed `@Handle`s and/or canonical mention tokens. */
@@ -40,11 +27,7 @@ export interface CaptureMomentInput {
 	/** ISO `YYYY-MM-DD` day the moment is about. */
 	entryDate: string;
 	visibility: Visibility;
-	/**
-	 * People the composer created with the moment, each created only if the body mentions them:
-	 * by the placeholder `@{contact:new:<key>}`, or — queued by an older build as a bare display
-	 * name — by their `@Handle`.
-	 */
+	/** Created only if the body mentions them: by `@{contact:new:<key>}`, or by `@Handle` when an older build queued a bare name. */
 	newPeople: (string | MomentNewPerson)[];
 	/** The person whose page it was written on; absent, the first person mentioned. */
 	anchorId?: string | null;
@@ -63,11 +46,9 @@ export interface CaptureMomentDeps {
 
 export interface CapturedMoment {
 	entryId: string;
-	/** The contact whose journal the moment landed in (first mention). */
 	anchorContactId: string;
 	/** The other people referenced, in first-seen order. */
 	mentionedContactIds: string[];
-	/** People created inline for this moment. */
 	createdContactIds: string[];
 	/** The first two people in the moment, offered for linking afterwards (§2.22.1), or null. */
 	linkSuggestion: [string, string] | null;
@@ -80,12 +61,7 @@ export class MomentNeedsPersonError extends TranslatableError {
 	}
 }
 
-/**
- * Capture a moment: create the queued people the body actually mentions, resolve every
- * handle against the moment's audience, save the entry on the first person mentioned and link
- * the rest. A person created inline takes the moment's visibility, so a shared moment can
- * always reference the people it just introduced.
- */
+/** Creates the queued people the body mentions, resolves handles against the audience, saves on the anchor and links the rest; a person created inline takes the moment's visibility. */
 export async function captureMoment(
 	deps: CaptureMomentDeps,
 	author: JournalAuthor & { locale: Locale },
@@ -98,8 +74,7 @@ export async function captureMoment(
 	if (input.anchorId) await requireVisibleContact(deps.contacts, author, input.anchorId);
 
 	const visible = await deps.directory.listVisibleTo(viewer);
-	// A handle that is two people is asked about before anyone is created: a refused moment
-	// must leave the household as it found it.
+	// A handle that is two people is asked about before anyone is created.
 	resolveForAudience(visible, input.visibility, body);
 	// The anchor is bounded by its own visibility, as on its journal page; a chip by the audience.
 	const furtherSubjectIds = input.subjectIds?.length
@@ -118,8 +93,7 @@ export async function captureMoment(
 	};
 	const contactDeps = { contacts: deps.contacts, ids: deps.ids, clock: deps.clock };
 
-	// A person named with what tells them apart is created by their placeholder, never by name:
-	// a second Thomas is as welcome as the first (docs/dev/02 §2.2.3).
+	// A person created with what tells them apart is matched by placeholder, never by name: a second Thomas is welcome (docs/dev/02 §2.2.3).
 	let written = body;
 	for (const person of input.newPeople) {
 		if (typeof person === 'string') continue;

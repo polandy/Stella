@@ -2,12 +2,7 @@ import type { Viewer, Visibility } from '../../access/visibility';
 import { memoryDaysFor, memoryYears, type MemoryYear } from '../../../memories/memories';
 import type { InteractionRow, MomentRow, StreamPerson } from '../stream/stream';
 
-/*
- * *On this day* (docs/dev/02 §2.12.1): the moments, touchpoints and gallery photos the viewer may
- * see that fall on a day's day and month in earlier years. A query over the existing tables,
- * like the stream (§2.22.2), whose row shapes it shares; the adapter owns the scoped reads, the
- * year grouping is the pure `#lib/memories`.
- */
+// *On this day* (docs/dev/02 §2.12.1): the adapter owns the scoped reads, the year grouping is the pure `#lib/memories`; row shapes are the stream's (§2.22.2).
 
 /** A moment written on the day in an earlier year, as the stream reads one. */
 export type MomentMemory = MomentRow & { kind: 'moment' };
@@ -28,10 +23,7 @@ export interface MemoryPhoto {
 	visibility: Visibility;
 }
 
-/**
- * One read of one kind: the rows on any of `days` (`MM-DD`), dated before `before`, newest day
- * first, at most `limit`. Scoped to the viewer and to people the household still browses.
- */
+/** One read of one kind: rows on any of `days` (`MM-DD`), before `before`, newest day first, at most `limit`, scoped to the viewer and to people the household still browses. */
 export interface MemoryQuery {
 	days: readonly string[];
 	before: string;

@@ -5,18 +5,7 @@ import type { JournalEntry, JournalRepository } from '../journal/journal';
 import type { DonePlan, PlanRepository } from '../plans/plans';
 import type { DoneTodo, TodoRepository } from '../todos/todos';
 
-/*
- * The story of a person (docs/dev/02 §2.23): the journal someone wrote about them, the
- * touchpoints someone had with them, the gifts given to them or received from them (docs/dev/02
- * §2.25), the to-dos ticked off for them (§2.26) and the outings done with them (§2.27), read as
- * one thing in one order — because that is how it happened. Lists side by side made the reader do
- * the merging.
- *
- * The sources are stored and paginated separately, so `mergeStory` is a pure merge over one
- * page of each and `listStoryPage` is the thin part that fetches them. Keeping the merge pure is
- * what makes the cursor rules — the ones that decide whether paging repeats or drops an item —
- * testable without a database.
- */
+// A person's story (docs/dev/02 §2.23): journal, touchpoints, gifts (§2.25), done to-dos (§2.26) and outings (§2.27) in one order; `mergeStory` is pure so the cursor rules are testable without a database.
 
 /** When something happened, and when it was written down. Both sources order by this pair. */
 export interface StoryPoint {
@@ -25,7 +14,6 @@ export interface StoryPoint {
 	recordedAt: number;
 }
 
-/** One thing that happened with a person. */
 export type StoryItem =
 	| ({ kind: 'journal'; entry: JournalEntry } & StoryPoint)
 	| ({ kind: 'interaction'; interaction: Interaction } & StoryPoint)
@@ -36,15 +24,9 @@ export type StoryItem =
 	/** Read from the idea itself, so opening it again takes it out of the story. */
 	| ({ kind: 'plan'; plan: DonePlan } & StoryPoint);
 
-/**
- * Where one source picks up: at the top, strictly older than a point, or nowhere because it
- * has nothing left. Three states, not two — a source can contribute nothing to a page and
- * still have rows waiting, and collapsing that onto the same value as "finished" silently
- * drops the rest of it.
- */
+/** Three states, not two: a source can add nothing to a page yet still have rows waiting, and treating that as finished drops them. */
 export type StoryResume = StoryPoint | 'top' | 'finished';
 
-/** One page of one source, as the repository handed it back. */
 export interface StorySource<T> {
 	items: T[];
 	/** True when the repository had nothing left after these — it returned short. */
@@ -88,8 +70,7 @@ function newestFirst(a: StoryItem, b: StoryItem): number {
 function resume<T>(source: StorySource<T>, shown: StoryItem[]): StoryResume {
 	const last = shown.at(-1);
 	if (last === undefined) {
-		// Nothing from this source made the page. It is finished only if it also had nothing to
-		// give; otherwise the next page has to read it again from exactly the same place.
+		// Nothing from this source made the page: finished only if it also had nothing to give, else the next page reads it again from the same place.
 		return source.exhausted && source.items.length === 0 ? 'finished' : source.resumeFrom;
 	}
 	const allShown = shown.length === source.items.length;
@@ -134,7 +115,7 @@ export function mergeStory(input: {
 		recordedAt: todo.doneAt
 	}));
 
-	// An outing too, on the day it was ticked off.
+	// An outing too stands on the day it was ticked off.
 	const planItems: StoryItem[] = input.plans.items.map((plan) => ({
 		kind: 'plan',
 		plan,
@@ -175,13 +156,7 @@ export function mergeStory(input: {
 	return { items, nextCursor: finished ? null : cursor };
 }
 
-/**
- * One page of a person's story, newest first. Pass the previous page's `nextCursor` to read
- * further back; a source marked `'finished'` is not queried again.
- *
- * Each source is asked for a whole page of its own, because one of them may fill the page
- * alone, plus one row over that to learn whether anything is left behind it.
- */
+/** One page of a person's story, newest first; pass `nextCursor` to read further back, a `'finished'` source is not queried again; each source reads a whole page plus one row to learn whether more is left. */
 export async function listStoryPage(
 	deps: StoryDeps,
 	viewer: Viewer,
@@ -196,7 +171,6 @@ export async function listStoryPage(
 	const todosFrom: StoryResume = opts.cursor?.todos ?? 'top';
 	const plansFrom: StoryResume = opts.cursor?.plans ?? 'top';
 
-	// A finished source is never read again.
 	const wantJournal = journalFrom !== 'finished';
 	const wantInteractions = interactionsFrom !== 'finished';
 	const wantGifts = giftsFrom !== 'finished';
