@@ -13,11 +13,7 @@
 	import ParentKindLegend from './ParentKindLegend.svelte';
 	import { MENU_ITEM } from './menu-item';
 
-	/*
-	 * The Filter menu: the kinds of line and their names live in one menu. It is the legend
-	 * too, each kind drawn in its colour and line style, the family's parent kinds by stroke
-	 * (docs/dev/05 §5.8).
-	 */
+	// The Filter menu is the legend too, each kind in its colour and line style (docs/dev/05 §5.8).
 	interface Props {
 		/** The kinds of line switched on. */
 		active: ReadonlySet<string>;
@@ -63,10 +59,7 @@
 	const uid = $props.id();
 	const hint = $derived(labelsHint(switches.edgeLabels, labelsFit, rolesInstead));
 
-	// The filterable connection kinds, each tied to its category colour (docs/dev/05 §5.6).
-	// Each filter carries the same token the canvas draws that edge kind with (docs/dev/05 §5.6),
-	// so a chip and the line it toggles can never drift apart.
-	// Each chip also draws its line style, so the chips are the legend (docs/dev/05 §5.8).
+	// Each chip carries the token the canvas draws its edge with, so chip and line cannot drift apart (docs/dev/05 §5.6).
 	const FILTERS = [
 		{
 			key: 'family',
@@ -125,9 +118,7 @@
 	</span>
 {/snippet}
 
-<!-- The line kinds and their names live in one menu: it is the legend too, each kind
-     drawn in its colour and line style, and the pill counts what is shown so a narrowed
-     map is never mistaken for a sparse one (docs/dev/05 §5.8). -->
+<!-- The pill counts what is shown, so a narrowed map is not mistaken for a sparse one (docs/dev/05 §5.8). -->
 <MenuButton
 	label={t('graph.filter.summary', filters)}
 	highlighted={filters.narrowed}
@@ -140,8 +131,7 @@
 		</span>
 	{/snippet}
 	{#snippet children({ close })}
-		<!-- First, so a saved way of looking is the nearest tap on a phone. Showing one ends the
-		     choice, so the menu closes on the map it now shows. -->
+		<!-- First, the nearest tap on a phone; showing one closes the menu. -->
 		<GraphSavedViews
 			views={savedViews}
 			current={currentView}
@@ -153,9 +143,7 @@
 			onDelete={onDeleteView}
 		/>
 		<div role="separator" class="mx-1 my-1 border-t border-border"></div>
-		<!-- Two to a row: a phone's thumb needs a 44px target, and six full-width rows that tall
-		     pushed the rest of the menu off the screen. On is told by border, tint and weight,
-		     not by colour alone. -->
+		<!-- Two to a row for 44px targets; on is told by border, tint and weight, not colour alone. -->
 		<div class="grid w-max min-w-full grid-cols-2 gap-1 px-0.5 py-0.5">
 			{#each FILTERS as f (f.key)}
 				<button

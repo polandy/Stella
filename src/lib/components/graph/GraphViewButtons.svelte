@@ -4,10 +4,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { FrameFullscreen } from './frame-fullscreen.svelte';
 
-	/*
-	 * The toolbar's right end: shrinking the map, exporting the tree, full screen and the
-	 * connection path. The first of them present pushes them all to the right.
-	 */
+	// The first one present pushes them all to the right.
 	let {
 		compact,
 		onShrink,
@@ -29,10 +26,7 @@
 	const t = useTranslate();
 </script>
 
-<!--
-	A ghost icon button that turns a round pill on a phone, matching Filter, Arrange and the
-	connection path there. A plain button: Button's scoped styles would outrank the phone utilities.
--->
+<!-- A plain button: Button's scoped styles would outrank the phone utilities. -->
 {#snippet viewButton(
 	icon: IconName,
 	label: string,

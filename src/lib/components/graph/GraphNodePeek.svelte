@@ -40,11 +40,7 @@
 	const t = useTranslate();
 </script>
 
-<!-- Full height beside a full-screen canvas; embedded it is only as tall as what it
-     says, so it does not sit as an empty panel over half a card-sized map. Below `lg` (a phone,
-     a tablet) a panel beside the map covers the people just tapped: there it is one row along
-     the bottom — avatar, name, the actions, close — so the map keeps the screen; the circle's
-     roles and the edge of the map go below. -->
+<!-- Embedded it is only as tall as its content; below `lg` it is one row along the bottom so the map keeps the screen. -->
 <aside
 	class="absolute top-3 right-3 overflow-auto rounded-app border border-border bg-card/95 p-4 shadow-pop backdrop-blur max-lg:inset-x-3 max-lg:top-auto max-lg:bottom-3 max-lg:flex max-lg:max-h-[60%] max-lg:w-auto max-lg:flex-wrap max-lg:items-center max-lg:gap-2 max-lg:p-2.5"
 	class:bottom-3={!compact}
@@ -145,8 +141,7 @@
 			</Button>
 		{/if}
 	</div>
-	<!-- The general tip and "all shown" are left out of the strip; that the map ends here is
-	     not. -->
+	<!-- The strip leaves out the tip and "all shown", not that the map ends here. -->
 	<p
 		class="mt-4 text-xs text-fg-subtle max-lg:order-2 max-lg:mt-0 max-lg:basis-full {withinReach
 			? 'max-lg:hidden'

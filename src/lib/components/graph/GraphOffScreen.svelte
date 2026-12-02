@@ -3,10 +3,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { Outside } from '#lib/graph/cytoscape/viewport.js';
 
-	/*
-	 * The family tree's edge hint (docs/dev/05 §5.8): framed on the core family, the tree says how
-	 * many stand off screen to either side, and a tap pans the view one screen that way.
-	 */
+	// The tree's edge hint (docs/dev/05 §5.8): how many stand off screen, and a tap pans one screen that way.
 	interface Props {
 		outside: Outside;
 		/** Screen pixels from the canvas's top, clear of the toolbar. */

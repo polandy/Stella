@@ -4,11 +4,7 @@
 	import type { Point } from '#lib/graph/layout/geometry.js';
 	import type { RoleGroup, RoleGrouping } from '#lib/graph/model/role-groups.js';
 
-	/*
-	 * The element the canvas is drawn into, and the keyboard's way around it (docs/dev/05 §5.8):
-	 * the focus frame, the hint, and the line that announces who the keyboard is on. What is
-	 * drawn, and how, stays with the explorer; this only hosts it.
-	 */
+	// Hosts the canvas and its keyboard way around it (docs/dev/05 §5.8); what is drawn stays with the explorer.
 	interface Props {
 		/** The element the renderer draws into, handed back to the explorer. */
 		container?: HTMLDivElement;
@@ -52,11 +48,7 @@
 	const uid = $props.id();
 	const hintId = `${uid}-keyboard-hint`;
 
-	/*
-	 * Walking the map from the keyboard (docs/dev/05 §5.8). The cursor is where the keyboard is,
-	 * apart from the selection: stepping past people must not select each one in turn, which
-	 * would re-highlight the map on every key. Enter on it does what a click does.
-	 */
+	// The keyboard cursor is apart from the selection, so stepping past people does not select each; Enter does what a click does (docs/dev/05 §5.8).
 	let cursor = $state<string | null>(null);
 	/** The canvas holds keyboard focus; its drawn children cover an outline, so a frame shows it. */
 	let keyboardOnCanvas = $state(false);

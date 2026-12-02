@@ -140,8 +140,7 @@
 			link.href = URL.createObjectURL(picture.blob);
 			link.download = fileNameFor(shownTitle);
 			link.click();
-			// Safari still reads the file after `click()` returns; it is let go once the save is
-			// well under way rather than straight away.
+			// Safari still reads the file after `click()` returns, so the URL is revoked only after a grace.
 			setTimeout(() => URL.revokeObjectURL(link.href), DOWNLOAD_GRACE_MS);
 		} catch {
 			failed = true;
