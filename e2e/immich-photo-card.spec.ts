@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, signIn } from './app';
 import { CARD_FACE, linkCardFace, photoTab, unlinkFace, uploadPhotos } from './photo-card';
 

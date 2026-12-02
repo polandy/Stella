@@ -1,8 +1,7 @@
 import { activityWording } from '../i18n/activity-wording';
 import { describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { serialiseDocument } from '../domain/archive/archive';
 import { buildArchiveDocument } from '../domain/archive/document';
 import { planRestore } from '../domain/archive/restore';
@@ -12,6 +11,7 @@ import { createDrizzleRestoreRepository } from './restore-repository';
 import { ensureSearchIndex } from './search-index';
 import { seedRelationshipTypes } from './seed';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Arrives with the same people and slot (docs/dev/02 §2.20.3); an archive from before ADR-131 has no `subjects` and restores as it did.
 
@@ -22,10 +22,7 @@ const ADMIN = 'u-admin';
 const AT = Date.UTC(2026, 8, 7, 9, 30);
 
 function freshDb(): { db: BunSQLiteDatabase<typeof schema>; sqlite: Database } {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	const db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { sqlite, db } = testDb();
 	seedRelationshipTypes(db);
 	ensureSearchIndex(sqlite);
 	return { db, sqlite };

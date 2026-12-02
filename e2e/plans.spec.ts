@@ -1,8 +1,10 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Browser, type Page } from './test';
 import { addPerson, appReady, pickPerson, releaseSelfClaim, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
+
+test.use({ shiftedDate: false });
 
 // The Outings card (docs/dev/02 §2.27); the page clock is the test's so a toast stands, days the server's, every person the run's own.
 
@@ -51,7 +53,7 @@ async function addIdea(
 test('an idea is noted, folded when far, booked, done and opened again', async ({
 	page
 }, testInfo) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const today = await serverToday(page);
 	const letters = runLetters();

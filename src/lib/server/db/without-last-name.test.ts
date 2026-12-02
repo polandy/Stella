@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Remover, Viewer } from '../access/visibility';
 import { setLastNames } from '../domain/contacts/last-names';
 import { editNameParts } from '../domain/contacts/name-parts';
@@ -11,6 +9,7 @@ import { askAgainForLastName, settleWithoutLastName } from '../domain/contacts/w
 import * as schema from './schema';
 import { createDrizzleContactRepository } from './contact-repository';
 import { createDrizzleSurnameFacts } from './surname-facts';
+import { testDb } from '../testing/test-db';
 
 // *No last name* (docs/dev/02 §2.2.4.2): written on the person, read by the list, taken back by *Ask again*, ended by any write giving a last name, the list's batch or the profile's editor.
 
@@ -43,10 +42,8 @@ const markOf = (id: string) =>
 		.get()?.at;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

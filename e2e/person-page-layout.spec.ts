@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { fillDate, openPerson, signIn } from './app';
 
 // The person page's landing view: one column of cards in a fixed order, no tabs (docs/dev/05 §5.5).

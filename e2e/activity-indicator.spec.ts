@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Page, type Route } from './test';
 import { editPeople, enlargeMap, openPeople, openPerson, pickPerson, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
 import { stateOf } from './graph-canvas';

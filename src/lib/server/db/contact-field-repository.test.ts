@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { NewContactField } from '../domain/contact-fields/contact-fields';
 import * as schema from './schema';
 import { createDrizzleContactFieldRepository } from './contact-field-repository';
+import { testDb } from '../testing/test-db';
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -32,10 +31,8 @@ function field(over: Partial<NewContactField>): NewContactField {
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

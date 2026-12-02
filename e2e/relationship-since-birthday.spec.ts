@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, openPerson, pickPerson, signIn } from './app';
 
 // A new family link's suggested since day (docs/dev/02 §2.4); reading cases never submit, the saving one uses its own people.

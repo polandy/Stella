@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { tarEntry, tarTrailer } from '../src/lib/archive/tar';
 import { appReady, signIn } from './app';
 
@@ -80,8 +80,6 @@ async function openGiven(page: Page, contactId: string) {
 	await card.getByRole('tab', { name: 'Given' }).click();
 	return card.getByRole('tabpanel');
 }
-
-test.describe.configure({ mode: 'serial' });
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

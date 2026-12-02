@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { createDrizzleAttentionRepository } from './attention-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Only the journal entries and touchpoints the viewer may see count: a private entry someone else wrote must not date a person from that viewer's chair.
 
@@ -21,10 +20,8 @@ const ms = (day: string) => Date.parse(`${day}T00:00:00Z`);
 let db: BunSQLiteDatabase<typeof schema>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

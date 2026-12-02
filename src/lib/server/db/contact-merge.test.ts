@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Remover } from '../access/visibility';
 import type { ActivityOf } from '../domain/activity/activity';
 import type { MergeableProfile } from '../domain/contacts/merge-profile';
@@ -12,6 +10,7 @@ import { mergeContacts } from './contact-merge';
 import { createDrizzleRelationshipRepository } from './relationship-repository';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
+import { testDb } from '../testing/test-db';
 
 // Everything of the record merged away has to arrive at the survivor, and every "survivor already has that" constraint settles without losing what somebody wrote.
 
@@ -77,10 +76,8 @@ const merge = (v: Remover = viewer, keepId = 'keep', mergedId = 'dup') =>
 	mergeContacts(db, v, { keepId, mergedId, profile: PROFILE, audit, updatedAt: 999 });
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)

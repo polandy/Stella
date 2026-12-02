@@ -187,8 +187,9 @@ calls (`Pick<ContactDirectoryReads, 'listVisibleTo'>`), as its own field of `dep
 
 - **Unit tests** (the majority): pure domain logic in `src/lib/server/{domain,access}`,
   run with `bun test`, no I/O, dependencies faked.
-- **Integration tests**: domain against a real in-memory SQLite (`new Database(':memory:')`
-  + migrations) to verify queries and constraints.
+- **Integration tests**: domain against a real in-memory SQLite to verify queries and
+  constraints: `testDb()` (migrated, foreign keys on) and, where a use-case wants the whole
+  configuration, `testConfig(overrides)`, both in `src/lib/server/testing/`; a new test uses them rather than building either by hand.
 - **End-to-end** (Playwright): browser flows for user-facing features, in `e2e/*.spec.ts`,
   run with `bun run test:e2e` against the production build under Bun (not the dev server).
 
@@ -221,8 +222,11 @@ A `setup` project signs in through the one-click demo button once and stores the
 other spec starts from it, which is a page load and a form post saved per test (`signIn()` in
 `e2e/app.ts` falls back to the button when `--grep` filtered the setup project out). All specs
 in one run share one database, so they run serially and **must not depend on each other's
-data** — CI enforces this by splitting the suite across several runners
+data or order** — a case brings the people it needs (`seedHousehold`, `addPerson`) and a file that
+cannot be run alone is a bug. CI splits the suite across several runners
 (`bunx playwright test --shard`; the shard count lives in `.github/workflows/ci.yml`), each with its own freshly seeded server.
+`test.describe.configure({ mode: 'serial' })` stays only where a case reads what the one before it
+wrote *by design* (an import after its export, a rename after its add), with the reason in the header.
 
 **Seed the setting, drive the step.** A case that needs a household's worth of people and
 links before its first assertion brings them in through the archive restore (`seedHousehold`
@@ -321,16 +325,19 @@ disclosure switches at once. A spec about the motion itself opts back in
 (`test.use({ contextOptions: { reducedMotion: 'no-preference' } })`) and waits on the end state — the box's
 `data-motion="settled"`, the cursor where it lands, the element there or gone — never on 300 ms.
 
-**The wall clock is a dependency like any other.** Two clocks are in play whenever a test
-builds a date: the test's and the server's. They agree only because `TZ` is pinned — for the
-CI jobs and for the container `e2e/run.sh` starts — so do not unpin it. And a run that steps
-over midnight is a real case: where a test compares against "today", both sides of the write
-are correct answers, and the assertion accepts either. `e2e/mentioned-in.spec.ts` is the
-worked example. Where a spec has to *build* a day, it counts from the server's (`serverToday`
-in `e2e/app.ts`), not the runner's, and picks one that survives the step: a birthday that must
-stay coming up is set for tomorrow, which midnight turns into today, never for today, which
-midnight turns into next year. Widening it that far is not a weaker assertion; on any run that does not
-cross midnight the two collapse into the one day it always checked.
+**The wall clock is a dependency like any other.** The suite fixes both clocks at one instant,
+`FIXED_NOW` in `e2e/test.ts` (2050-06-15 12:00 UTC, mid-month, no leap day near). The server
+starts at it through `STELLA_FIXED_NOW` in the `e2e:server` script (`clockFrom` in
+`src/lib/server/clock.ts`, which `systemClock` is built with; the value only sets where the clock
+starts, it keeps running so two writes never share a timestamp); the browser starts at it through
+the `test` every spec imports from `e2e/test.ts` instead of `@playwright/test`
+(`context.clock.install`). So "today" is a known day on both sides, a spec may name it (`FIXED_NOW.slice(0, 10)`)
+and needs no `test.skip` for a leap day or the 1st, and nothing depends on when CI runs or whether
+the run crosses midnight (it would take twelve hours). A spec that makes its own context
+(`browser.newContext`) installs the clock there too, with `{ time: new Date(FIXED_NOW) }`; one that
+has to freeze time calls `page.clock.pauseAt` and `runFor` on the page as before, and never
+installs a second clock. A spec that must *build* a day still counts from the server's
+(`serverToday` in `e2e/app.ts`) so the one clock in play is the app's.
 
 ## 8.5 What is and isn't unit-tested
 

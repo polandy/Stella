@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { signIn } from './app';
 
 // The small body cap for a request without a session, and its exemption for a token (docs/dev/07 §7.4).

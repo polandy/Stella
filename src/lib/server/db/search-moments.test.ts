@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { toFtsQuery } from '../domain/search/query';
 import { writeEntryTags } from './entry-tags';
 import * as schema from './schema';
 import { ensureSearchIndex } from './search-index';
 import { createDrizzleSearchRepository } from './search-repository';
+import { testDb } from '../testing/test-db';
 
 // Moments in full search (docs/dev/02 §2.9, §2.20.2): a tag found as a word and as `#tag`, and another member's private moment never appears.
 
@@ -46,10 +46,7 @@ function entry(
 const words = (q: string) => toFtsQuery(q);
 
 beforeEach(() => {
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	ensureSearchIndex(sqlite);
 
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();

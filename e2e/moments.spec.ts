@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, mention, mentionNew, openPerson, signIn } from './app';
 
 // Moments and the household stream (docs/dev/02 §2.22); its people are absent from the demo, so "Create …" never meets a seeded contact.

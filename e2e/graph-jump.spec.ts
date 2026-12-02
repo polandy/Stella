@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { fromPeopleMenu, openPerson, signIn } from './app';
 
 // From a person's page into the graph and back (docs/dev/02 §2.7, docs/dev/05 §5.5).

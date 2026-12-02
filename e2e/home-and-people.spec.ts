@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 
 // Home's rail, the People directory and the ⌘K palette (docs/dev/02 §2.12, §2.2, §2.22.1; docs/dev/05 §5.4), on the demo; Xenia Quillford is absent from the seed.

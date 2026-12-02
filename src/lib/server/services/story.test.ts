@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
 import { hashPassword, verifyPassword } from '../auth/password';
 import type { Clock } from '../clock';
@@ -21,8 +20,9 @@ import { captureMoment } from '../domain/moments/moments';
 import { listStoryPage } from '../domain/story/story';
 import type { IdGenerator } from '../id';
 import { createServices } from './app-services';
-import type { AuthConfig } from './auth';
 import { createStoryServices, type StoryWiring } from './story';
+import { testDb } from '../testing/test-db';
+import { testConfig } from '../testing/test-config';
 
 // The story group over in-memory SQLite: journal and interaction repositories exist once, so the timeline reads what a moment or touchpoint wrote.
 
@@ -42,10 +42,7 @@ let admin: AuthUser;
 
 beforeEach(async () => {
 	counter = 0;
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	admin = await registerFirstAdmin(
 		{ accounts: createDrizzleAccountRepository(db), ids, hashPassword, verifyPassword },
 		{
@@ -151,26 +148,7 @@ describe('createStoryServices', () => {
 
 describe('createServices', () => {
 	it("groups the story context under `story`, over people's contacts and media's store", () => {
-		const config: AuthConfig = {
-			url: 'https://stella.example.test',
-			auth: { local: true, oidc: false },
-			oidc: {
-				issuer: '',
-				clientId: '',
-				clientSecret: '',
-				redirectUri: '',
-				scopes: 'openid',
-				providerName: 'authelia',
-				allowedGroups: [],
-				adminGroups: [],
-				allowedEmails: [],
-				jitProvision: false,
-				linkByEmail: false,
-				syncRoles: false,
-				syncProfile: false,
-				rpLogout: false
-			}
-		};
+		const config = testConfig();
 		const services = createServices({
 			// Nothing here touches a file: the media store is lazy on disk.
 			config: {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { STUB_ISSUER } from './oidc';
 
 // The security baseline a browser receives (docs/dev/04 §4.7): the CSP, and a setup form shut once a household exists.

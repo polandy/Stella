@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { asc, eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { ActivityWording } from '../domain/activity/activity';
 import { importViaApi, type ApiImportDeps } from '../domain/import/api/api-import';
 import type { ApiImportDocument, ApiNewPerson } from '../domain/import/api/document';
 import { createDrizzleApiImportRepository } from './api-import-repository';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
+import { testDb } from '../testing/test-db';
 
 // A home made of somebody's address, its residents and the own lines that give way land in the same transaction as the rest, once however often it is sent.
 
@@ -26,10 +25,8 @@ let db: BunSQLiteDatabase<typeof schema>;
 let deps: ApiImportDeps;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user).values({ id: U1, householdId: H, email: 'u1@x.test', name: 'One' }).run();

@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
 import { hashPassword, verifyPassword } from '../auth/password';
 import type { Clock } from '../clock';
@@ -15,6 +13,7 @@ import { photoRepositoryWith } from '../domain/testing';
 import { knownLabel } from '../i18n/import-wording';
 import type { IdGenerator } from '../id';
 import { createNextcloudServices, type NextcloudWiring } from './nextcloud';
+import { testDb } from '../testing/test-db';
 
 // The nextcloud group over in-memory SQLite and the demo book: it syncs as the Nextcloud actor, new cards reach the review; without a book the group is null.
 
@@ -35,10 +34,8 @@ let admin: AuthUser;
 
 beforeEach(async () => {
 	counter = 0;
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	admin = await registerFirstAdmin(
 		{ accounts: createDrizzleAccountRepository(db), ids, hashPassword, verifyPassword },
 		{

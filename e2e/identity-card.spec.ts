@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, factEditor, recordAction, signIn } from './app';
 
 // The identity card and its ⋯ menu (docs/dev/05 §5.5), read-only: confirms are opened, never pressed; Markus has an address and job, Lena neither.

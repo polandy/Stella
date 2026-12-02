@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { addMember } from '../domain/circles/members';
 import { createCircle, type CircleDeps } from '../domain/circles/circles';
@@ -13,6 +11,7 @@ import { createDrizzleCircleRepository } from './circle-repository';
 import { createDrizzleCircleTreeReads } from './circle-tree-reads';
 import * as schema from './schema';
 import { eq } from 'drizzle-orm';
+import { testDb } from '../testing/test-db';
 
 // A membership is visible only when its circle and its contact are (docs/dev/03 §3.7); written through the use-cases, so the rows are the app's.
 
@@ -35,10 +34,8 @@ function seedContact(id: string, visibility: 'shared' | 'private' = 'shared', cr
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

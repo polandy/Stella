@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 
 // Hints before an occasion (docs/dev/02 §2.25.2, §2.25.5), each case on its own person.

@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { withoutDerivedLinks } from '../../graph/model/graph-model';
 import { inMemoryGraphSource } from '../../graph/model/in-memory-source';
 import { buildEgoNetwork } from '../../graph/model/ego-network';
@@ -12,6 +11,7 @@ import { createDrizzleGraphRepository } from './graph-repository';
 import { loadKinshipGraph } from './kinship-graph-read';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
+import { testDb } from '../testing/test-db';
 
 // The same scoping as the rest of the app (docs/dev/04 §4.11): an edge only when both ends are visible.
 
@@ -49,10 +49,7 @@ function rel(id: string, from: string, to: string, typeId: string) {
 }
 
 beforeEach(() => {
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, pickPerson, signIn } from './app';
 import { arrangeBy, settled } from './graph-canvas';
 

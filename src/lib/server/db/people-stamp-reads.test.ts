@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import type { Viewer } from '../access/visibility';
 import { peopleStampOf } from '../domain/contacts/people-stamp';
 import { createDrizzleCircleRepository } from './circle-repository';
@@ -11,6 +10,7 @@ import { createDrizzlePhotoRepository } from './photo-repository';
 import { createDrizzleRelationshipRepository } from './relationship-repository';
 import { createDrizzleRelationshipTypeRepository } from './relationship-type-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // The shell reloads its people only when the stamp differs (docs/dev/04 §4.9), so every write behind that list must move it.
 
@@ -44,10 +44,7 @@ const stampFor = (viewer: Viewer, selfContactId: string | null = null, today = D
 	peopleStampOf({ stamps: createDrizzlePeopleStampReads(db) }, viewer, { selfContactId, today });
 
 beforeEach(() => {
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

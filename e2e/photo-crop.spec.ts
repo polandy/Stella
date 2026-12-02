@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, signIn } from './app';
 
 // Cropping a new profile photo (docs/dev/02 §2.14) on a person of its own; a red/green/blue test card shows which part was kept.

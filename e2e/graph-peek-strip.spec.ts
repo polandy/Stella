@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // The peek panel is a bottom strip below `lg` (1024px), tablets included, and beside the map above it (docs/dev/05 §5.8). Read-only.

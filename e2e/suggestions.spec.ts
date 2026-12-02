@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { signIn } from './app';
 
 // Duplicate and relative suggestions in quick-add (docs/dev/02 §2.2.1); added people carry the first name Quill, which no seeded person uses.

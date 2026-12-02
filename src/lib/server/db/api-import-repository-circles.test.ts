@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { ActivityWording } from '../domain/activity/activity';
 import { importViaApi, type ApiImportDeps } from '../domain/import/api/api-import';
 import type { ApiCircleDetails, ApiImportDocument } from '../domain/import/api/document';
 import { createDrizzleApiImportRepository } from './api-import-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Details and nesting are read with the member's scope (the whole nesting only for the loop check); a change is written once, scoped as the circle's edit form writes it.
 
@@ -33,10 +32,8 @@ function seedCircle(id: string, over: Partial<typeof schema.circle.$inferInsert>
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

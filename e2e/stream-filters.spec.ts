@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mention, signIn } from './app';
 
 // Filtering the household stream by what and who (docs/dev/02 §2.22.2); Nina Brunner's entry is stable, as every other spec writes as the admin.

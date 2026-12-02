@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import {
 	authenticateApiToken,
 	issueApiToken,
@@ -17,6 +15,7 @@ import {
 } from '../auth/calendar-link';
 import { createDrizzleApiTokenRepository } from './api-token-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Also checks that a token goes with its member, and that an API token and a calendar link never open each other's door.
 
@@ -26,10 +25,8 @@ let now: number;
 let deps: ApiTokenDeps;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: 'h', name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

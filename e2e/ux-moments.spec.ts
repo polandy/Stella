@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, mention, mentionNew, openPerson, signIn } from './app';
 
 // A moment's polish (review 2026-11, UX-03, UX-10, UX-12; docs/dev/02 §2.23, §2.22.1, §2.9); each case writes its own moment under this run's letters.

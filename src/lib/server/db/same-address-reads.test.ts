@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import * as schema from './schema';
 import { createDrizzleSameAddressSource } from './same-address-reads';
+import { testDb } from '../testing/test-db';
 
 // Only browsable people, their own lines and homes naming only them; another member's private person, an archived one and another household never appear (docs/dev/02 §2.17).
 
@@ -16,10 +15,8 @@ const u2: Viewer = { id: U2, householdId: H };
 let db: BunSQLiteDatabase<typeof schema>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household)
 		.values([
 			{ id: H, name: 'H' },

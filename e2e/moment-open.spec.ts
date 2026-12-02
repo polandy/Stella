@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { mention, signIn } from './app';
 
 // A moment row opens its entry on tap (docs/dev/05 §5.5); each case writes its own sentence.

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, addTag, openPeople, openPerson, profileRow, recordAction, signIn } from './app';
 
 // A tag lives as long as someone carries it (docs/dev/02 §2.8); every absent chip is read against a `KEEPER_TAG` asserted first (docs/dev/08 §8.4), and the tag names are prefixed so they never collide with `undo-everywhere.spec.ts`'s.

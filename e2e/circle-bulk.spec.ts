@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // Filling a circle from one search and bulk role changes (docs/dev/02 §2.4.2); every case invents its own people and circle.

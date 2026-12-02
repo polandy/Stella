@@ -1,6 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Page } from './test';
 import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
+
+test.use({ shiftedDate: false });
 
 // The household's open gift ideas (docs/dev/02 §2.25.6); every case adds people under first names no other spec uses.
 
@@ -15,6 +17,7 @@ function runLetters(): string {
 async function addPersonBornTomorrow(page: Page, first: string, last: string): Promise<void> {
 	const tomorrow = isoDaysAfter(await serverToday(page), 1).slice(5);
 	await page.goto('/contacts/new');
+	await appReady(page);
 	await page.getByLabel('First name').fill(first);
 	await page.getByLabel('Last name').fill(last);
 	await page.getByText('More — nickname, birthday').click();
@@ -74,7 +77,7 @@ test('Mark as given hides the row, Undo brings it back, and after the window it 
 	page
 }) => {
 	// The page's clock is under the test's hand: only `runFor` ends the undo window.
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const letters = runLetters();
 	const name = `Ottilie Brandmoser${letters}`;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, factEditor, fillDate, profileRow, signIn } from './app';
 
 // A person's additions kept while Stella is out of reach (docs/dev/02 §2.18.1, §2.20; docs/dev/04 ADR-076); service workers are blocked, so `setOffline` fails the save, and each case has its own person.

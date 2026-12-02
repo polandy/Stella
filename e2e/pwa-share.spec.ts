@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from './test';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
 import { addPerson, signIn } from './app';
 

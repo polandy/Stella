@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, signIn } from './app';
 
 // A journal entry's Immich photo is a reference (docs/dev/02 §2.20, docs/dev/04 ADR-132): proxied, a placeholder when gone, × drops only the reference.

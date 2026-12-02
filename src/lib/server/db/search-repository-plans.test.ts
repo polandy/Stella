@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { toFtsQuery } from '../domain/search/query';
 import * as schema from './schema';
 import { ensureSearchIndex } from './search-index';
 import { createDrizzleSearchRepository } from './search-repository';
+import { testDb } from '../testing/test-db';
 
 // Outing ideas by title, note and link, done ones marked (docs/dev/02 §2.27.10): a private one only for its author, a surprise never for its member (docs/dev/03 §3.7).
 
@@ -24,10 +23,8 @@ const ids = async (viewer: Viewer, query: string) =>
 	(await repo.searchPlans(viewer, toFtsQuery(query), 20)).map((h) => h.planId).sort();
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { sqlite: sqlite, db: freshDb } = testDb();
+	db = freshDb;
 	ensureSearchIndex(sqlite);
 
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { fillDate, openPeople, pickPerson, signIn } from './app';
 
 // Touchpoints on the story timeline and "last contacted" (docs/dev/02 §2.6, §2.23); its touchpoints use a title no seeded data contains.

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // Empty cards on the person page (docs/dev/05 §5.5.2); empty cases use a person this attempt adds, the full case only reads Noah Brunner.

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { fromPeopleMenu, openPerson, pickPerson, signIn } from './app';
 
 // "How are we connected?" from a person's card (docs/dev/02 §2.7, docs/dev/05 §5.5): the card asks who and the explorer traces it.

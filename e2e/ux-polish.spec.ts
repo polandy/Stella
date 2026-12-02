@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, mention, pickPerson, signIn } from './app';
 
 // UX polish of #290 (docs/dev/05 §5.4, §5.5, §5.7; docs/dev/02 §2.22.2); only the cases' own items change, and *Yesterday* is left to `days.test.ts`, as a midnight run moves the seed's day.

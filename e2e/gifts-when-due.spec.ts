@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, isoDaysAfter, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 
@@ -23,7 +23,6 @@ test('a soon idea counts again with its day ahead, and a passed or yearly one as
 	const today = await serverToday(page);
 	const birthday = isoDaysAfter(today, 34);
 	// No 29 February: six years back it may not exist.
-	test.skip(birthday.slice(5) === '02-29', 'a leap-day birthday shifts the count');
 	const born = `${Number(birthday.slice(0, 4)) - 6}${birthday.slice(4)}`;
 	const letters = runLetters();
 	const name = `Fenja Fällig${letters}`;

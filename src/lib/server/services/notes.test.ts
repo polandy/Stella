@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
 import { hashPassword, verifyPassword } from '../auth/password';
 import type { Clock } from '../clock';
@@ -14,8 +13,9 @@ import { listMentionedIn } from '../domain/mentions/mentioned-in';
 import { createNote, listNotesForContact, setNoteMentions } from '../domain/notes/notes';
 import type { IdGenerator } from '../id';
 import { createServices } from './app-services';
-import type { AuthConfig } from './auth';
 import { createNoteServices, type NoteWiring } from './notes';
+import { testDb } from '../testing/test-db';
+import { testConfig } from '../testing/test-config';
 
 // The notes group over in-memory SQLite: a note shows on its person, and a person it names finds it under "Mentioned in".
 
@@ -30,10 +30,7 @@ let admin: AuthUser;
 
 beforeEach(async () => {
 	counter = 0;
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	admin = await registerFirstAdmin(
 		{ accounts: createDrizzleAccountRepository(db), ids, hashPassword, verifyPassword },
 		{
@@ -98,26 +95,7 @@ describe('createNoteServices', () => {
 
 describe('createServices', () => {
 	it('groups the notes context under `notes`', () => {
-		const config: AuthConfig = {
-			url: 'https://stella.example.test',
-			auth: { local: true, oidc: false },
-			oidc: {
-				issuer: '',
-				clientId: '',
-				clientSecret: '',
-				redirectUri: '',
-				scopes: 'openid',
-				providerName: 'authelia',
-				allowedGroups: [],
-				adminGroups: [],
-				allowedEmails: [],
-				jitProvision: false,
-				linkByEmail: false,
-				syncRoles: false,
-				syncProfile: false,
-				rpLogout: false
-			}
-		};
+		const config = testConfig();
 		const services = createServices({
 			// Nothing here touches a file: the media store is lazy on disk.
 			config: {

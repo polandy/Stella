@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 
 // The split sign-in shell (docs/dev/05 §5.5).
 

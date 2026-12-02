@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Remover } from '../access/visibility';
 import { activityRecord } from '../domain/activity/activity';
 import type { StoredCirclePhoto } from '../domain/circles/circle-photos';
@@ -14,6 +12,7 @@ import { createDrizzleCircleRepository } from './circle-repository';
 import { createDrizzleCutRepository } from './cut-repository';
 import { createDrizzleGalleryPhotoReads } from './gallery-photo-reads';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // One transaction scoped by `circleDeletableBy`: cuts turn into wearers' own photos, photos go and hand back their files, memberships cascade, children lose their parent, `circle.deleted` is logged.
 
@@ -115,10 +114,8 @@ const avatarOf = (contactId: string) =>
 const logRows = () => db.select().from(schema.activityLog).all();
 
 beforeEach(async () => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady } from './app';
 
 // *Ask* on Home's composer (docs/dev/02 §2.28.8) against the scripted stand-in (`STELLA_ASSISTANT_DEMO`); it writes nothing.

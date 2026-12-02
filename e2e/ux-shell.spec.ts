@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // An address that leads nowhere lands on Stella's own screen with the way back (docs/dev/design/screens/across-screens.md), and small controls answer a fingertip (docs/dev/05 §5.9); Immich's case is in `stranded.test.ts`.

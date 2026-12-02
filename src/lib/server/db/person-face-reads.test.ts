@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { createDrizzlePersonFaceReads } from './person-face-reads';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // A person's faces: square pictures, framings and cuts, dated, only what the reader may see (§2.4.2).
 
@@ -47,10 +46,8 @@ const TAKEN = '2018-10-05T10:00:00Z';
 const TAKEN_MS = Date.parse(TAKEN);
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

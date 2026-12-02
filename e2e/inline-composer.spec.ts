@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // *Write a moment* on a person's page (docs/dev/02 §2.20, §2.22.1, docs/dev/05 §5.5); cases that write add their own person.

@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { createTranslator } from '../../i18n/translate';
 import { calendarFeed } from '../domain/dates/calendar-feed';
 import { NO_GIVER, type Gift } from '../domain/gifts/gifts';
 import { createDrizzleGiftRepository } from './gift-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Every read keeps a surprise from the member whose own person it is for, and shows it to everyone else (docs/dev/02 §2.25.10).
 
@@ -48,10 +47,8 @@ function gift(over: Partial<Gift>): Gift {
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

@@ -5,8 +5,8 @@ import type { Clock } from '../clock';
 import * as schema from '../db/schema';
 import type { IdGenerator } from '../id';
 import { createServices } from './app-services';
-import type { AuthConfig } from './auth';
 import { createReleaseServices, type ReleaseWiring } from './release';
+import { testConfig } from '../testing/test-config';
 
 // The release group answers over a `data:` feed instead of GitHub; an instance that makes no check gets none.
 
@@ -51,26 +51,7 @@ describe('createReleaseServices', () => {
 
 describe('createServices', () => {
 	it('groups the release context under `release`, one check for the process', () => {
-		const config: AuthConfig = {
-			url: 'https://stella.example.test',
-			auth: { local: true, oidc: false },
-			oidc: {
-				issuer: '',
-				clientId: '',
-				clientSecret: '',
-				redirectUri: '',
-				scopes: 'openid',
-				providerName: 'authelia',
-				allowedGroups: [],
-				adminGroups: [],
-				allowedEmails: [],
-				jitProvision: false,
-				linkByEmail: false,
-				syncRoles: false,
-				syncProfile: false,
-				rpLogout: false
-			}
-		};
+		const config = testConfig();
 		const sqlite = new Database(':memory:');
 		const ids: IdGenerator = { next: () => 'id' };
 		const services = createServices({

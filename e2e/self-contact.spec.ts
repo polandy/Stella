@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { openPerson, pickPerson, recordAction, releaseSelfClaim, signIn } from './app';
 
 // Saying which person you are (docs/dev/02 §2.1.3); every case takes the link back, and Sandra not Markus, since a map centred on the first person would pass anyway.

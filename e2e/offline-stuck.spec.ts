@@ -1,6 +1,8 @@
-import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { expect, FIXED_NOW, test, type BrowserContext, type Page, type Route } from './test';
 import { FAILURE_SPACING_MS, STUCK_AFTER_FAILURES } from '../src/lib/pwa/outbox-failures';
 import { mention, signIn } from './app';
+
+test.use({ shiftedDate: false });
 
 // A kept moment that keeps failing gets stuck (docs/dev/02 §2.18.2); the route fails only its batch, and the page clock jumps a spacing between rounds.
 
@@ -48,7 +50,7 @@ test('a moment Stella keeps failing on gets stuck, lets later saves through, and
 	page,
 	context
 }) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	await page.route('**/api/commands', failDoomed);
 
@@ -81,7 +83,7 @@ test('a moment Stella keeps failing on gets stuck, lets later saves through, and
 });
 
 test('a stuck moment is discarded when asked twice', async ({ page, context }) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	await page.route('**/api/commands', failDoomed);
 	await writeMoment(page, DOOMED);

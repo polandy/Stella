@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, openPerson, signIn } from './app';
 
 // Naming a person in a note (docs/dev/02 §2.5, §2.20.1); the note lives on Heidi Lehmann and Kurt Lehmann is renamed, both unread by other cases.

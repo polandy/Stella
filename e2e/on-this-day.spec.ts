@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { mentionNew, serverToday, signIn } from './app';
 
 // *On this day* (docs/dev/02 §2.12.1); the day is the server's, and the demo Immich library dates each face's n-th photo n days before 1 September 2026; *Show more* is in `memories/immich.test.ts`.

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addTag, openPerson, profileRow, signIn } from './app';
 
 // Undo for a tag and a circle membership, and the *Saved* toast (docs/dev/02 §2.23, docs/dev/05 §5.7); `e2e/undo.spec.ts` covers a story item. Everything removed is created here.

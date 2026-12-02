@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
 import type { Clock } from '../clock';
 import { createDrizzleAccountRepository } from '../db/account-repository';
@@ -12,9 +11,10 @@ import { deleteContact } from '../domain/contacts/remove-contact';
 import { setSelfContact } from '../domain/household/self-contact';
 import type { IdGenerator } from '../id';
 import { hashPassword, verifyPassword } from '../auth/password';
-import type { AuthConfig } from './auth';
 import { createServices } from './app-services';
 import { createPeopleServices, type PeopleWiring } from './people';
+import { testDb } from '../testing/test-db';
+import { testConfig } from '../testing/test-config';
 
 // The people group over in-memory SQLite: the contact repository exists once, so what one use-case writes the next reads.
 
@@ -36,10 +36,7 @@ let admin: AuthUser;
 beforeEach(async () => {
 	counter = 0;
 	deleted.length = 0;
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	const accounts = createDrizzleAccountRepository(db);
 	admin = await registerFirstAdmin(
 		{ accounts, ids, hashPassword, verifyPassword },
@@ -147,26 +144,7 @@ describe('createPeopleServices', () => {
 
 describe('createServices', () => {
 	it('groups the people context under `people`, over the auth context’s accounts', () => {
-		const config: AuthConfig = {
-			url: 'https://stella.example.test',
-			auth: { local: true, oidc: false },
-			oidc: {
-				issuer: '',
-				clientId: '',
-				clientSecret: '',
-				redirectUri: '',
-				scopes: 'openid',
-				providerName: 'authelia',
-				allowedGroups: [],
-				adminGroups: [],
-				allowedEmails: [],
-				jitProvision: false,
-				linkByEmail: false,
-				syncRoles: false,
-				syncProfile: false,
-				rpLogout: false
-			}
-		};
+		const config = testConfig();
 		const services = createServices({
 			// Nothing here touches a file: the media store is lazy on disk.
 			config: {

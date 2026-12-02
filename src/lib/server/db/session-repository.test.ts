@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from './schema';
 import { createDrizzleSessionRepository } from './session-repository';
+import { testDb } from '../testing/test-db';
 
 const HOUSEHOLD = 'household-1';
 const USER = 'user-1';
@@ -12,10 +11,8 @@ let db: BunSQLiteDatabase<typeof schema>;
 let repo: ReturnType<typeof createDrizzleSessionRepository>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: HOUSEHOLD, name: 'H' }).run();
 	db.insert(schema.user)
 		.values({ id: USER, householdId: HOUSEHOLD, email: 'u@example.test', name: 'U' })

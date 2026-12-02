@@ -1,13 +1,12 @@
 import type { ActivityWording } from '../domain/activity/activity';
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { importViaApi, type ApiImportDeps } from '../domain/import/api/api-import';
 import type { ApiImportDocument } from '../domain/import/api/document';
 import { createDrizzleApiImportRepository } from './api-import-repository';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
+import { testDb } from '../testing/test-db';
 
 // Driven through the use-case so the real reading feeds the real planner; a plan lands whole, once, however often it is sent.
 
@@ -35,10 +34,8 @@ function seedContact(id: string, over: Partial<typeof schema.contact.$inferInser
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	seedRelationshipTypes(db);
 	db.insert(schema.household)
 		.values([

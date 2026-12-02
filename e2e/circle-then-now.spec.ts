@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { appReady, signIn } from './app';
 import { circleIdOf, personIdOf, seedHousehold } from './seed';

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
 import { AUTH_STATE_PATH } from './auth-state';
 import { signIn } from './app';

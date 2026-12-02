@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { openPerson, pickPerson, signIn } from './app';
 
 // The picker's accessible name (docs/dev/05 §5.7, §5.9): a `<label>` names its first labelable descendant, a chip's remove button once picked, so callers use `for`.

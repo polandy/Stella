@@ -1,4 +1,4 @@
-import { devices, expect, test } from '@playwright/test';
+import { devices, expect, test } from './test';
 import { enlargeMap, signIn } from './app';
 import { settled } from './graph-canvas';
 

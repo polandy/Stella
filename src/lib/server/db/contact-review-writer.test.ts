@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { asc, eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { ContactGoneError } from '../domain/contacts/require-visible';
 import { applyContactReview, type CardAnswer } from '../domain/import/contact-review';
@@ -11,6 +9,7 @@ import { activityWording } from '../i18n/activity-wording';
 import { createDrizzleContactReviewWriter } from './contact-review-writer';
 import { createDrizzleContactSourceRepository } from './contact-source-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // One transaction writes the new people, the gains, the answers and one activity row, or nothing; a second run of the same export writes nothing (docs/dev/02 §2.16).
 
@@ -70,10 +69,8 @@ function review(answered: ReadonlyMap<string, CardAnswer>, viewer = asAnna) {
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

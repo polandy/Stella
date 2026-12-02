@@ -1,6 +1,8 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
 import { appReady, signIn } from './app';
 import { circleIdOf, seedHousehold } from './seed';
+
+test.use({ shiftedDate: false });
 
 // Arranging people between a circle and its sub-circles (docs/dev/02 §2.4.2, ADR-127); each case seeds a school of its own.
 
@@ -121,7 +123,7 @@ test('copies with the keyboard alone and keeps the person where they were', asyn
 
 test("with an older toast still open, focus goes to the new toast's Undo", async ({ page }) => {
 	// The page's clock is under the test's hand: the older toast stays until `runFor` ends it.
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	const s = await seedSchool(page, 'Two');
 	await openArrange(page, s.parent);
 	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, pickPerson, recordAction, signIn } from './app';
 
 // A shared person is never merged into a private one, and an archived person's notes leave search (docs/dev/02 §2.2, §2.12).

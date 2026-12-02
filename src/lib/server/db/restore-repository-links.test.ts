@@ -1,8 +1,6 @@
 import { activityWording } from '../i18n/activity-wording';
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import type { IdGenerator } from '../id';
 import { relationshipPair } from '../../relationships/endpoints';
@@ -13,6 +11,7 @@ import { restoreTrail } from '../domain/testing';
 import { createDrizzleRestoreRepository } from './restore-repository';
 import { seedRelationshipTypes } from './seed';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // A restored link lands in the stored order every writer gives it (docs/dev/02 §2.15), and one the household has stays untouched, since the restore only adds.
 
@@ -41,10 +40,8 @@ let db: BunSQLiteDatabase<typeof schema>;
 let repo: ReturnType<typeof createDrizzleRestoreRepository>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { sqlite: sqlite, db: freshDb } = testDb();
+	db = freshDb;
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: HERE, name: 'Hier' }).run();
 	db.insert(schema.user)

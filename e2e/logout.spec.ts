@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 
 // Signing out (docs/dev/02 §2.1), on its own session; Authelia has no end-session endpoint and a browser cannot tell a revoked session, so `session.test.ts` holds that.
 

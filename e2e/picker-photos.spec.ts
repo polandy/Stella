@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, pickPerson, signIn } from './app';
 
 // A person's photo wherever they are picked or found (docs/dev/05 §5.10, docs/dev/02 §2.9), exactly the thumbnail of their own page.

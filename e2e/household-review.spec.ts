@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { CLAIMS_PER_GROUP } from '../src/lib/suggestions/paging';
 import { openPerson, signIn } from './app';
 import { LINK, seedHousehold } from './seed';

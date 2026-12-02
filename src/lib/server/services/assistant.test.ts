@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { DEMO_THIRD_MEMBER_ID } from '../db/demo-constants';
 import { seedDemoData } from '../db/demo-seed';
-import * as schema from '../db/schema';
+
 import { ensureSearchIndex } from '../db/search-index';
 import { seedRelationshipTypes } from '../db/seed';
 import { ask } from '../domain/assistant/ask';
@@ -14,6 +12,7 @@ import { sortItOut } from '../domain/assistant/sort-it-out';
 import type { AskRecord } from '../../assistant/ask-records';
 import { createAssistantServices, type AssistantWiring } from './assistant';
 import { createServices } from './app-services';
+import { testDb } from '../testing/test-db';
 
 // The assistant group: null without a configured model, the scripted stand-in in the demo.
 
@@ -72,10 +71,7 @@ describe('createAssistantServices', () => {
 
 /** The whole graph over the seeded demo household, as the server builds it; `adjust` runs after the seed. */
 function demoServices(adjust?: (sqlite: Database) => void) {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	const db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { sqlite, db } = testDb();
 	ensureSearchIndex(sqlite);
 	seedRelationshipTypes(db);
 	const clock = fixedClock(Date.UTC(2026, 11, 2, 12));

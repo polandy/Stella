@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { WELCOME_EXIT } from '../src/lib/motion/welcome';
 
 // The welcome on start (docs/dev/05 §5.11.4); an init script holds its animations paused so each test moves the timeline itself; read-only.

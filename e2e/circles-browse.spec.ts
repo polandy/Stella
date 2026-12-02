@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { appReady, signIn } from './app';
 
 // Finding a circle among many (docs/dev/02 §2.4.2, docs/dev/05 §5.5); read-only.

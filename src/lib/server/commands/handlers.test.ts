@@ -6,34 +6,15 @@ import type { Clock } from '../clock';
 import * as schema from '../db/schema';
 import type { IdGenerator } from '../id';
 import { createServices } from '../services/app-services';
-import type { AuthConfig } from '../services/auth';
 import { createCommandHandlers } from './handlers';
+import { testConfig } from '../testing/test-config';
 
 // One handler per command Stella knows, no more (docs/dev/04 §4.11.2), held apart from the type system.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 const ids: IdGenerator = { next: () => 'id' };
 
-const config: AuthConfig = {
-	url: 'https://stella.example.test',
-	auth: { local: true, oidc: false },
-	oidc: {
-		issuer: '',
-		clientId: '',
-		clientSecret: '',
-		redirectUri: '',
-		scopes: 'openid',
-		providerName: 'authelia',
-		allowedGroups: [],
-		adminGroups: [],
-		allowedEmails: [],
-		jitProvision: false,
-		linkByEmail: false,
-		syncRoles: false,
-		syncProfile: false,
-		rpLogout: false
-	}
-};
+const config = testConfig();
 
 describe('createCommandHandlers', () => {
 	it('has exactly one handler per command type', () => {

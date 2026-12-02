@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, signIn } from './app';
 
 // Namesakes in the @-picker and on first naming (docs/dev/02 §2.2.3, §2.20.1, §2.22.1); each case makes its own people.

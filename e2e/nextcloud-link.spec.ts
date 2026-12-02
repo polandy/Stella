@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, openPerson, signIn } from './app';
 
 // The linked Nextcloud book (docs/dev/02 §2.16.3), an in-memory book living as long as the server: the only spec answering its review, once per server, reading end state not counts.

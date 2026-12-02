@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // Monica's JSON export (docs/dev/02 §2.16, docs/user/monica-mapping.md): recognised from the file, pictures inside, the format's loss stated; the Hauensteins are in no other fixture.

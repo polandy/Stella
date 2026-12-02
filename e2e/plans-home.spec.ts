@@ -1,8 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Page } from './test';
 import { appReady, isoDaysAfter, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
+
+test.use({ shiftedDate: false });
 
 // Outing ideas on Home (docs/dev/02 §2.27.7); the page clock is the test's, days the server's, every person the run's own and their ideas the soonest.
 
@@ -76,10 +78,9 @@ async function seedMia(page: Page) {
 test('the dated ideas join Coming up, and a passed one asks until answered', async ({
 	page
 }, testInfo) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const { today, name, titles } = await seedMia(page);
-	test.skip(today.slice(5) === '02-29', 'a leap-day birthday falls on 1 March');
 	await page.goto('/');
 	await appReady(page);
 
@@ -97,7 +98,6 @@ test('the dated ideas join Coming up, and a passed one asks until answered', asy
 	// Then by day: this month's idea, Mia's birthday, tomorrow's concert, the cinema in three days.
 	const birthday = order.findIndex((item) => item.includes(name) && item.includes('turns 7'));
 	expect(at(titles.walk)).toBeLessThan(at(titles.secret));
-	// On the 1st the month's idea shares Mia's birthday, and a date goes first.
 	if (today.endsWith('-01')) expect(birthday).toBeLessThan(at(titles.secret));
 	else expect(at(titles.secret)).toBeLessThan(birthday);
 	expect(at(titles.walk)).toBeLessThan(birthday);
@@ -141,7 +141,7 @@ test('the dated ideas join Coming up, and a passed one asks until answered', asy
 });
 
 test('a passed idea deleted from Home is gone once the undo window closes', async ({ page }) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const { titles } = await seedMia(page);
 	await page.goto('/');
@@ -169,7 +169,7 @@ test('the other member sees the shared ideas on Home, never a private one', asyn
 	const { titles } = await seedMia(page);
 	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
 	const nina = await context.newPage();
-	await nina.clock.install();
+	await nina.clock.install({ time: new Date(FIXED_NOW) });
 	await nina.goto('/login');
 	await nina.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
 	await nina.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
@@ -190,11 +190,9 @@ test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
 
 	test('the folded line never names a private idea', async ({ page }, testInfo) => {
-		await page.clock.install();
+		await page.clock.install({ time: new Date(FIXED_NOW) });
 		await signIn(page);
-		const { today, titles } = await seedMia(page);
-		// On the 1st the month's idea shares the day of today's birthdays, which go first.
-		test.skip(today.endsWith('-01'), 'a private idea is the first row on any day but the 1st');
+		const { titles } = await seedMia(page);
 		await page.goto('/');
 		await appReady(page);
 		const toggle = page.getByTestId('coming-up-toggle');

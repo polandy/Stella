@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { AUTH_STATE_PATH } from './auth-state';
 import { addPerson, mention, openPerson, recordAction, signIn } from './app';
 

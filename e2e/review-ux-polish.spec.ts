@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { isoDaysAfter, serverToday, signIn } from './app';
 
 // Review 2026-11's UX polish, first half (UX-02, UX-09, UX-11, UX-18, UX-24); nothing is saved, the pure parts have unit tests.

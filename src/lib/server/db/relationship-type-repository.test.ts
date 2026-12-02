@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { and, eq } from 'drizzle-orm';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
@@ -17,6 +15,7 @@ import { createDrizzleRelationshipTypeRepository } from './relationship-type-rep
 import { createDrizzleRelationshipRepository } from './relationship-repository';
 import type { RelationshipRepository } from '../domain/relationships/relationships';
 import { createDrizzleRelationshipTypeUsageReads } from './relationship-type-usage-reads';
+import { testDb } from '../testing/test-db';
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -59,10 +58,8 @@ function seedContact(
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)

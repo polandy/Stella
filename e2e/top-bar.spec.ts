@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { MAX_STREAM_PAGES } from '../src/lib/stream/pages';
 import { signIn } from './app';
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // Home's stream loads older pages on scroll (docs/dev/02 §2.22.2); the demo alone holds more than one page of 40 rows.

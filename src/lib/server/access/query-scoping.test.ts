@@ -1,12 +1,11 @@
 import { beforeAll, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema';
 import { contact, note } from '../db/schema';
 import { childRecordBrowsableBy, contactBrowsableBy, contactVisibleTo } from './query-scoping';
 import type { Viewer } from './visibility';
+import { testDb } from '../testing/test-db';
 
 // The two conditions with no twin in `visibility.ts`, `contactBrowsableBy` and `childRecordBrowsableBy` (docs/dev/04 §4.9); the rest are held by `visibility-parity.test.ts`.
 
@@ -20,10 +19,8 @@ const viewerU2: Viewer = { id: U2, householdId: H1 };
 let db: BunSQLiteDatabase<typeof schema>;
 
 beforeAll(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 
 	db.insert(schema.household).values({ id: H1, name: 'Household One' }).run();
 	db.insert(schema.user)

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { addPerson, editPeople, fillDate, signIn } from './app';
 
 // A parent link's kind (docs/dev/02 §2.4), on people of its own.

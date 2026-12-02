@@ -1,8 +1,6 @@
 import { activityWording } from '../i18n/activity-wording';
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import type { IdGenerator } from '../id';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from '../domain/archive/document';
@@ -11,6 +9,7 @@ import { restoreTrail } from '../domain/testing';
 import { createDrizzleRestoreRepository } from './restore-repository';
 import { seedRelationshipTypes } from './seed';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // A parent in the same batch counts as present and rows go in parents-first, whatever the archive's order (docs/dev/02 §2.15, issue #373); a parent nowhere still skips the child.
 
@@ -22,10 +21,8 @@ let db: BunSQLiteDatabase<typeof schema>;
 let repo: ReturnType<typeof createDrizzleRestoreRepository>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { sqlite: sqlite, db: freshDb } = testDb();
+	db = freshDb;
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: HERE, name: 'Hier' }).run();
 	db.insert(schema.user)

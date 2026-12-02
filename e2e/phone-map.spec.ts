@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, signIn, unfoldPeople } from './app';
 
 // The People card's map on a phone (docs/dev/05 §5.5), read-only on Markus; every wait is on an end state, never the glide's length.
