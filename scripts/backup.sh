@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-# Online backup of a running Stella: a consistent database snapshot plus the photos, as one
-# archive laid out like the /data volume. The container keeps serving throughout.
-#
-#   scripts/backup.sh [--container stella] [--keep 14] <out-dir>
-#
-# Keeps the newest <keep> archives in <out-dir>; scripts/restore.sh reads one back in
-# (docs/user/install.md, Backups).
+# Online backup of a running Stella (docs/user/install.md, Backups): a consistent database snapshot plus the photos as one archive laid out like /data; keeps the newest <keep>.
 set -euo pipefail
 
 container=stella
@@ -27,8 +21,7 @@ done
 readonly out="$1"
 mkdir -p "$out"
 
-# VACUUM INTO reads one transaction, so the copy is consistent while the app keeps writing to
-# the WAL; a byte copy of stella.db would not be.
+# VACUUM INTO reads one transaction, so the copy is consistent while the app writes to the WAL; a byte copy of stella.db would not be.
 readonly SNAPSHOT_JS='
 const { Database } = require("bun:sqlite");
 const { mkdirSync, rmSync } = require("node:fs");

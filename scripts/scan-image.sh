@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
-# Fails when a built image carries a vulnerability at the gate's severity that already has a
-# fix — one a rebuild or a dependency bump would remove. Unfixed findings are reported by
-# upstream too and would only block every build until they ship, so they do not count.
-# A fixable HIGH one does not fail the build; it is printed and raised as a CI warning.
-#
-# Usage: scripts/scan-image.sh <image-ref>   (the image must be in the local Docker daemon)
-#
-# CI and the publish workflow run this before an image may be pushed; run it locally the same
-# way after `docker build -t stella:local .`.
+# Fails on a fixable CRITICAL vulnerability in a locally built image (unfixed ones would block every build until upstream ships); a fixable HIGH only warns. CI runs it before any push.
 set -euo pipefail
 
 # Pinned by digest: a scanner that can be swapped under its tag is no gate.

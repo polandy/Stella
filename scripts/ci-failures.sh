@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Prints only the failures of a PR's latest CI run: each failed job's annotations (file, line,
-# message) instead of `gh run view --log-failed`, whose full log is mostly passing output.
-# Usage: scripts/ci-failures.sh <pr-number-or-branch>
+# Prints only the failures of a PR's latest CI run as annotations, not `gh run view --log-failed`'s mostly passing log.
 set -euo pipefail
 
 target="${1:?usage: scripts/ci-failures.sh <pr-number-or-branch>}"
@@ -23,8 +21,7 @@ while IFS=$'\t' read -r run_id run_name; do
 	if [[ -n "$annotations" ]]; then
 		echo "$annotations"
 	else
-		# Only the runner's generic "exit code 1" annotation (a step that failed before any
-		# test ran: install, build, type check). The log tail is then the shortest useful view.
+		# Only the runner's generic exit-code annotation (failed before any test ran), so the log tail is the shortest useful view.
 		gh run view --job "$run_id" --log-failed | cut -f3- | sed -E 's/^[0-9T:.-]+Z //' | tail -n 40
 	fi
 done <<<"$failed_runs"

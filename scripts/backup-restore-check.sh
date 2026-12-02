@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# Proves a backup restores: backs up a running, demo-seeded container with scripts/backup.sh,
-# restores the archive with scripts/restore.sh into a fresh volume, starts a fresh container on
-# it and checks /healthz and that every table and the photos came back unchanged.
-#
-#   scripts/backup-restore-check.sh <image-ref>   (CI runs it on the image it just built)
+# Proves a backup restores: backup.sh on a demo-seeded container, restore.sh into a fresh volume, then /healthz, every table's rows and the photos compared. CI runs it on the image it built.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

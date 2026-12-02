@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
-# Puts an archive from scripts/backup.sh back into Stella's data volume, replacing the
-# database and the photos there. Stop Stella first; start it again afterwards.
-#
-#   scripts/restore.sh <archive> <volume-name-or-host-dir>
+# Puts a scripts/backup.sh archive back into Stella's data volume, replacing the database and the photos; stop Stella first.
 set -euo pipefail
 
 # Pinned by digest, like the scanner in scan-image.sh: this one gets write access to the data.

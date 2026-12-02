@@ -1,7 +1,4 @@
-/*
- * Prints the docs/dev/features subsections that no e2e header cites and that are not marked
- * unit (docs/dev/08 §8.4). Report only: it never fails a build. Run by spec-coverage.sh.
- */
+// Prints the docs/dev/features subsections no e2e header cites and not marked unit (docs/dev/08 §8.4); report only, run by spec-coverage.sh.
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
