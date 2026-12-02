@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { namesakesAfterNaming } from './namesakes';
 
-/*
- * *The household might already have them* (docs/dev/02 §2.2.4.4): after a last name is
- * given, someone who now shares first and last name with another person the viewer can see is
- * pointed at the merge. Nothing merges on its own.
- */
+// A new full-name namesake is pointed at the merge; nothing merges on its own.
 
 const p = (id: string, displayName: string, firstName: string | null, lastName: string | null) => ({
 	id,

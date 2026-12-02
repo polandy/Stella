@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { draftWorthUndo, withLogAsked, withMomentAsked } from './story-forms';
 
-/*
- * The Activity card's one inline spot (docs/dev/05 §5.5): the moment composer and the log form
- * share it, one at a time.
- */
-
 describe('withMomentAsked', () => {
 	it('opens the composer on a closed card', () => {
 		expect(withMomentAsked(null)).toEqual({ open: 'moment', opened: true });

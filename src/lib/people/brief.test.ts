@@ -9,11 +9,6 @@ import {
 	type BirthdaySource
 } from './brief';
 
-/*
- * A person's brief (docs/dev/02 §2.2.5): who belongs to them and how old they are, which blocks
- * stand on it and in what order, and that an empty one is left out rather than shown bare.
- */
-
 const TODAY = '2026-11-02';
 
 const tie = (over: Partial<BriefTie> & Pick<BriefTie, 'otherContactId' | 'typeKey'>): BriefTie => ({

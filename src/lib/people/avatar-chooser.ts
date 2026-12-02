@@ -1,10 +1,4 @@
-/*
- * What tapping a person's picture offers (docs/dev/02 §2.14, §2.24.6). With nothing to choose from
- * but a file, the tap opens the file picker at once, as it always did. With their group photos
- * (docs/dev/02 §2.14) or with Immich on this instance, it opens a chooser: a
- * file, the group photos, and — with Immich — the person's latest Immich photos, or *Find in
- * Immich* while they are not linked yet. Pure, so the one decision is tested without a page.
- */
+// Tapping a picture (docs/dev/02 §2.14, §2.24.6): only a file opens the picker at once; group photos or Immich open a chooser.
 
 export interface AvatarChoiceInput {
 	/** How many group photos their picture can be cut from. */

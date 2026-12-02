@@ -1,10 +1,6 @@
 import { fieldInView, panelPlacement, type PanelPlacement } from './panel-placement';
 
-/**
- * Browser adapter: calls `apply` with where the list belongs now, and again whenever the page
- * scrolls, resizes or the on-screen keyboard moves the visual viewport. `null` means the field
- * left the screen. Returns the stop function.
- */
+/** Re-applies on scroll, resize and keyboard viewport changes; `null` when the field left the screen; returns the stop function. */
 export function watchPlacement(
 	field: HTMLElement,
 	apply: (placement: PanelPlacement | null) => void

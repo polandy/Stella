@@ -14,11 +14,7 @@ export interface PanelPlacement {
 	maxHeight: number;
 }
 
-/**
- * Where a picker's result list opens: under the field, or above it when the room below is
- * tight (a phone with the keyboard up) and the room above is larger. `view` is the visible
- * area, so a keyboard-shrunk visual viewport counts.
- */
+/** Above the field when the room below is tight and above is larger; `view` is the visual viewport, so the keyboard counts. */
 export function panelPlacement({ field, view }: { field: Span; view: Span }): PanelPlacement {
 	const below = view.bottom - field.bottom - GAP_PX;
 	const above = field.top - view.top - GAP_PX;

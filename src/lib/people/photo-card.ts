@@ -1,11 +1,6 @@
 import { datedAt, type Dated } from '../media/taken-at';
 
-/*
- * The person page's Photos card (docs/dev/02 §2.14, §2.24.3, docs/dev/design/screens/person.md): what
- * *All* shows — the gallery and the person's latest photos from Immich in one list — and how
- * much of it the card's first row holds. Pure, so the order and the cap are decided and tested
- * without a page.
- */
+// The Photos card's *All* and its first row (docs/dev/design/screens/person.md).
 
 /** Which photos the card shows: both sources mixed, the gallery alone, or Immich alone. */
 export type PhotoTab = 'all' | 'stella' | 'immich';
@@ -37,16 +32,7 @@ export function photoKey(entry: { source: 'stella' | 'immich'; photo: { id: stri
 	return `${entry.source}:${entry.photo.id}`;
 }
 
-/**
- * *All*: the household's favourites first, as the gallery orders them, then every other gallery
- * photo and the Immich photos loaded so far, newest first. A Stella photo goes before an Immich
- * one of the same day (its day is known to the minute); an undated Immich photo stays where
- * Immich listed it, after the one before it.
- *
- * While Immich has more pages, a gallery photo older than every Immich photo loaded waits: it
- * belongs among photos not fetched yet, and shown now it would be pushed down past them by the
- * next *Show more*. So the list only ever grows at its end.
- */
+/** Favourites first, then newest first, Stella before Immich on a tie; while Immich has more pages an older gallery photo waits, so the list only grows at its end. */
 export function mixPhotos<S extends StellaDated, I extends ImmichDated>(input: {
 	stella: readonly S[];
 	immich: readonly I[];
@@ -91,10 +77,7 @@ function immichDates<I extends ImmichDated>(photos: readonly I[]): { photo: I; a
 /** The glance's tiles: one row of seven on a wide card, two rows of three on a phone. */
 export const GLANCE_TILES = { wide: 7, narrow: 6 } as const;
 
-/**
- * How many photo tiles the card's glance holds at each width, and whether its last tile is
- * *All 1,769 photos* instead. The tile is only given up when there is more than fits.
- */
+/** Tiles per width; the last becomes *All N photos* only when more than fits. */
 export function glanceTiles(total: number): {
 	wide: number;
 	narrow: number;

@@ -1,8 +1,4 @@
-/*
- * The People directory (docs/dev/02 §2.2): who goes under which letter, and who a typed query
- * finds. Pure and client-safe — the page filters as you type without a round trip, so the
- * rule has to live where both the server render and the browser can run it.
- */
+// Client-safe, as the page filters as you type and the server render runs the same rule (docs/dev/02 §2.2).
 
 /** What the directory files and finds a person by. */
 export interface DirectoryPerson {

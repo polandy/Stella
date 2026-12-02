@@ -1,8 +1,4 @@
-/*
- * Turning what someone typed into a person picker into the start of a new person (docs/dev/02
- * §2.2.2): when the search finds no one, the query itself is already the name. Pure and
- * client-safe — the picker pre-fills its create form without a round trip.
- */
+// A picker's unmatched query becomes the new person's name, client-side (docs/dev/02 §2.2.2).
 
 /** First and last name as read out of a search query; either may be empty. */
 export interface TypedName {
@@ -13,10 +9,7 @@ export interface TypedName {
 /** Below this, the query is still mid-typing and offering to create from it would be noise. */
 const MIN_CREATABLE_LENGTH = 2;
 
-/**
- * Split a typed query into a first and last name: the first word names the person, everything
- * after it is the surname, so `van der Berg` stays one surname rather than three names.
- */
+/** The first word is the first name, the rest the surname, so `van der Berg` stays one. */
 export function splitTypedName(query: string): TypedName {
 	const words = query.trim().split(/\s+/).filter(Boolean);
 	return { firstName: words[0] ?? '', lastName: words.slice(1).join(' ') };
@@ -27,20 +20,12 @@ export function isNameWorthCreating(query: string): boolean {
 	return query.trim().length >= MIN_CREATABLE_LENGTH;
 }
 
-/**
- * Whether to ask for a line to know the new person by (docs/dev/02 §2.2.3): a first name alone
- * will not tell them apart from the next person of that name. Only a nudge — saving without
- * one stays allowed, a name is all a person needs.
- */
+/** A first name alone asks for a line to know them by; only a nudge, saving without one stays allowed. */
 export function wantsSomethingToKnowThemBy(name: TypedName): boolean {
 	return name.firstName.trim() !== '' && name.lastName.trim() === '';
 }
 
-/**
- * A name typed all in lowercase with its first letter capitalised — `@thomas` is how a handle
- * is typed on a phone, not how the person is called. Any capital already in it is the writer's
- * own choice and is kept as it is.
- */
+/** An all-lowercase name gets its first letter capitalised; any capital is kept. */
 export function capitalisedIfTypedLowercase(name: string): string {
 	if (name !== name.toLowerCase()) return name;
 	return name.charAt(0).toUpperCase() + name.slice(1);
@@ -54,12 +39,7 @@ export interface PersonBeingAdded {
 	description?: string | null;
 }
 
-/**
- * Whether a person being added by hand can be told from the next one of that name (docs/dev/02
- * §2.2.3): a last name, or a description to know them by. A name given whole — `Thomas Widmer`
- * as the display name — carries its last name in it. The one rule the forms and `createContact`
- * both read, so a form never offers what the server refuses.
- */
+/** A last name or a description; the one rule the forms and `createContact` share, so a form never offers what the server refuses. */
 export function isKnownByMoreThanAFirstName(person: PersonBeingAdded): boolean {
 	if (person.description?.trim()) return true;
 	if (person.firstName?.trim() || person.lastName?.trim()) return Boolean(person.lastName?.trim());

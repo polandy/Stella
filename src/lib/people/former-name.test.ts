@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { foundByFormerName } from './former-name';
 
-/*
- * Whether a person was found by their former name rather than by the name they are shown by
- * (docs/dev/02 §2.9): then a result says *Franziska Abab (formerly Widmer)*, so finding someone
- * under a name they no longer carry is not a puzzle. Shared by every place that finds people.
- */
-
 const franziska = { displayName: 'Franziska Abab', formerName: 'Widmer' };
 
 describe('foundByFormerName', () => {

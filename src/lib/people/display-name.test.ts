@@ -6,10 +6,7 @@ import {
 	withNameParts
 } from './display-name';
 
-/*
- * Pure derivation of a contact's required, never-empty display name (docs/dev/03 §contact).
- * Priority: explicit name → first+last → first → last → nickname → error.
- */
+// Priority: explicit name, first+last, first, last, nickname, error.
 
 describe('deriveDisplayName', () => {
 	it('uses an explicit display name when given', () => {
@@ -41,10 +38,7 @@ describe('deriveDisplayName', () => {
 	});
 });
 
-/*
- * The shown name following a changed name part (docs/dev/02 §2.2, ADR-106): made again when
- * the parts made it, kept when a member chose it, and never left empty.
- */
+// Made again when the parts made it, kept when chosen, never empty (ADR-106).
 describe('withNameParts', () => {
 	const thomas = { displayName: 'Thomas', firstName: 'Thomas', lastName: null, nickname: null };
 
@@ -167,11 +161,7 @@ describe('shownNameIsChosen', () => {
 	});
 });
 
-/*
- * The nickname in the name it shapes (docs/dev/02 §2.2): *Thomas „Tom“ Brunner*, in the quote marks
- * of the language the name is written in — the stored name is data, so the pair is chosen once,
- * when it is written.
- */
+// The quote marks follow the name's language, chosen once when it is written.
 describe('the nickname in the shown name', () => {
 	it('sits between first and last name, in the language’s quote marks', () => {
 		const tom = { firstName: 'Thomas', lastName: 'Brunner', nickname: 'Tom' };

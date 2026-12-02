@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { groupByLetter, matchesQuery, startsWithQuery, type DirectoryPerson } from './directory';
 
-/*
- * The People directory (docs/dev/02 §2.2): letter groups and the find-as-you-type filter. Pure
- * and client-safe, so what a letter heading means and what a query matches are stated here
- * rather than left to whatever the template happened to do.
- */
-
 function person(overrides: Partial<DirectoryPerson> = {}): DirectoryPerson {
 	return {
 		id: 'c1',

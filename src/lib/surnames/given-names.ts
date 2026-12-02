@@ -1,14 +1,7 @@
 import type { Locale } from '../i18n/locales';
 import { withNameParts, type StoredName } from '../people/display-name';
 
-/*
- * Last names given but not written yet (docs/dev/02 §2.2.4.4). A batch waits out its undo window
- * before it is sent, and the page reloads only after that; until then every list and search
- * would still read the old name, so *Brunner* typed into a search right after giving it found
- * nobody. The shell keeps one `Given` for the whole app, and a list reads its people through
- * `withGivenNames` — by the same rule the server applies on save, so the name does not change
- * a second time when the reload lands.
- */
+// Names given but unsent, read by every list through `withGivenNames` by the server's own rule, so nothing changes again on reload (docs/dev/02 §2.2.4.4).
 
 interface GivenBatch {
 	ids: readonly string[];
@@ -38,11 +31,7 @@ export function namesGiven(given: Given): ReadonlyMap<string, string> {
 	);
 }
 
-/**
- * `people` as they read with the names given: the last name, and the shown name made again
- * where the parts made it. The very list comes back when nothing is given, since the shell
- * tells a reloaded list from a kept one by identity (`#lib/sync/people-freshness.js`).
- */
+/** The same list object comes back when nothing is given, as the shell tells reloaded from kept lists by identity. */
 export function withGivenNames<T extends StoredName & { id: string }>(
 	people: T[],
 	names: ReadonlyMap<string, string>,

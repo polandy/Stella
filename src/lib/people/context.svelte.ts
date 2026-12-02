@@ -1,12 +1,7 @@
 import { getContext, setContext } from 'svelte';
 import type { PersonContext } from './context';
 
-/*
- * The app shell loads, once per navigation, what the viewer may see of the relationships and
- * circles of people with nothing typed to tell them apart (docs/dev/02 §2.2.3), and hands it down
- * through context: every picker that tells namesakes apart reads the same map, whichever page's
- * list of people it was given.
- */
+// The shell loads what the viewer may see of namesakes' ties and circles once per navigation, so every picker reads one map (docs/dev/02 §2.2.3).
 
 const CONTEXT_KEY = Symbol('people-context');
 

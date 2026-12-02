@@ -1,11 +1,6 @@
 import { foldAddress } from './same-address';
 
-/*
- * *Settings → Data quality → Same address* (docs/dev/02 §2.17, §2.2 *A shared home*): people whose
- * own address lines are one address after folding, offered as one home. Exact only (Q3): the
- * fold is `foldAddress`, nothing looser. A home that already has the line is offered to join
- * instead of a new one. Nothing here writes; the caller passes only people the viewer may see.
- */
+// *Same address* (docs/dev/02 §2.17): exact `foldAddress` matches only; an existing home is offered to join; nothing writes, and the caller passes only visible people.
 
 export interface SameAddressPerson {
 	id: string;
@@ -52,10 +47,7 @@ export interface SameAddressCheck {
 	declined: (SameAddressFinding & { dismissedAs: string })[];
 }
 
-/**
- * The stored answer: the people's ids, sorted and comma-joined, a space, the folded line. A ULID
- * holds neither a comma nor a space, so the first space splits the two.
- */
+/** Sorted ids, a space, the folded line; a ULID holds neither comma nor space. */
 export const sameAddressKey = (folded: string, contactIds: readonly string[]): string =>
 	`${[...contactIds].sort().join(',')} ${folded}`;
 
@@ -65,10 +57,7 @@ export function parseSameAddressKey(key: string): { folded: string; contactIds: 
 	return { folded: key.slice(at + 1), contactIds: key.slice(0, at).split(',') };
 }
 
-/**
- * Who *Join the home* moves in: those shown who do not live there yet. Empty when everyone shown
- * already does and only their own copy of the line goes; empty too without a home.
- */
+/** Those shown not yet living there; empty when all do or without a home. */
 export const movingIn = (finding: SameAddressFinding): SameAddressPerson[] =>
 	finding.home
 		? finding.people.filter((p) => !finding.home!.livesHere.some((h) => h.id === p.id))

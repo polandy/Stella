@@ -1,9 +1,4 @@
-/*
- * What *Set last name* will do for the people chosen (docs/dev/02 §2.2.4.3), worked
- * out before anything is sent: the blanks are named, a different last name is replaced only
- * when ticked by hand, and the same name — folded, so *Brünner* is *Brunner* — is left alone.
- * With nobody to ask about there is nothing to confirm, so the panel writes straight away.
- */
+// *Set last name* (docs/dev/02 §2.2.4.3): blanks named, another name replaced only when ticked, the same folded name left alone; nobody to ask means no confirm.
 import { foldSurname } from '#lib/suggestions/rules/surnames.js';
 
 interface Chosen {

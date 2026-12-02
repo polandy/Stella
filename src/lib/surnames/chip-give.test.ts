@@ -9,12 +9,7 @@ import {
 	type ChipGiveDeps
 } from './chip-give';
 
-/*
- * The profile's last-name chip (docs/dev/02 §2.2.4.6): a tap saves at once under the shell's
- * activity indicator, the page reloads, and a toast offers *Undo*, which takes the name back
- * the same way. Every step is recorded in order by the fakes, so the spinner's span — from the
- * tap until the reload has landed — is asserted directly rather than waited for.
- */
+// The fakes record every step, so the spinner's span is asserted, not waited for.
 
 const t = createTranslator('en');
 
@@ -57,10 +52,7 @@ function fakes(answers: { give?: Error; takeBack?: Error } = {}) {
 	return { deps, steps, sent, notices };
 }
 
-/*
- * The failure cases log what broke, as they should; the spy keeps that off a green run's stderr
- * and lets each case assert it was logged.
- */
+// The spy keeps logged failures off stderr and lets each case assert them.
 let logged: unknown[][];
 let errorSpy: ReturnType<typeof spyOn>;
 beforeEach(() => {

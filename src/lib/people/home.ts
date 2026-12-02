@@ -3,21 +3,13 @@ import type { RelationshipCategory } from '#lib/relationships/categories.js';
 import type { RelationshipStatus } from '#lib/relationships/status.js';
 import { removalKey } from '#lib/undo/keys.js';
 
-/*
- * A shared home as the person page shows and edits it (docs/dev/02 §2.2, *A shared home*): whom
- * someone lives with, who is moving out right now, and whom *Also lives here …* offers first.
- */
-
 /** One of the people someone lives with, as the page reads them. */
 export interface Housemate {
 	id: string;
 	displayName: string;
 }
 
-/**
- * *lives with Anna and Peter Brunner*, every name a way to that person. However many there
- * are, the language joins them (`list`) and places the joined names in its sentence (`say`).
- */
+/** *lives with Anna and Peter Brunner*, every name a link; the language joins and places them. */
 export function livesWithSentence(
 	housemates: readonly Housemate[],
 	list: (names: string[]) => string,
@@ -30,10 +22,7 @@ export function livesWithSentence(
 export const movingOutKey = (homeId: string, contactId: string): string =>
 	removalKey('home-member', `${homeId}/${contactId}`);
 
-/**
- * The homes as they read right now: one this person is moving out of is gone, and so is a
- * housemate moving out, while the undo window is open (docs/dev/02 §2.23).
- */
+/** Homes as they read now: one being moved out of, or a leaving housemate, is gone while the undo window is open. */
 export function homesShown<H extends { id: string; livesWith: readonly Housemate[] }>(
 	homes: readonly H[],
 	contactId: string,
@@ -59,10 +48,7 @@ export function oneLine(value: string): string {
 /** The categories of tie whose people most often live together: family and partners. */
 const LIVES_TOGETHER: readonly RelationshipCategory[] = ['family', 'romantic'];
 
-/**
- * Whom *Also lives here …* offers, the person's current family and partners first and everyone
- * else after, never the person themselves or anyone who already lives there.
- */
+/** Family and partners first, never the person or anyone already living there. */
 export function sharingCandidates<P extends { id: string }>(
 	people: readonly P[],
 	ties: readonly {

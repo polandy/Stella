@@ -1,13 +1,6 @@
 import { LOCALES, type Locale } from '../i18n/locales';
 
-/*
- * Derive a contact's display name — pure (docs/dev/03 §contact: display_name is required and
- * never empty). Priority: explicit name → what the parts make → error. The parts make
- * *Thomas „Tom“ Brunner*: first name, the nickname in quotes, last name (docs/dev/02 §2.2).
- *
- * Shared by the server and the profile's name editor, which shows *Shown as* following the
- * parts while they are typed by the very rule the server applies on save (docs/dev/02 §2.2).
- */
+// Never empty (docs/dev/03 §contact): explicit name, else what the parts make, else an error; shared with the profile's live *Shown as*.
 
 export interface NameParts {
 	displayName?: string | null;
@@ -18,10 +11,7 @@ export interface NameParts {
 
 const clean = (value?: string | null): string => (value ?? '').trim();
 
-/**
- * The quote marks a nickname is set in, by the language the name is written in. The stored name
- * is data, not interface copy: the pair is chosen once, when the name is written, and stays.
- */
+/** Chosen once when the name is written, as the stored name is data, not interface copy. */
 const NICKNAME_QUOTES: Readonly<Record<Locale, readonly [open: string, close: string]>> = {
 	en: ['“', '”'],
 	de: ['„', '“']
@@ -29,11 +19,7 @@ const NICKNAME_QUOTES: Readonly<Record<Locale, readonly [open: string, close: st
 
 const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/**
- * What the parts make: *Thomas „Tom“ Brunner*. A nickname that is the first name again (ignoring
- * case and accents) is left out; with no first name it stands in for one, unquoted (*Tom
- * Brunner*); alone, it is the name. Null when there are no parts.
- */
+/** *Thomas „Tom“ Brunner*; a nickname equal to the first name is left out, without a first name it stands unquoted; null without parts. */
 function nameFromParts(parts: NameParts, locale: Locale): string | null {
 	const first = clean(parts.firstName);
 	const last = clean(parts.lastName);
@@ -52,11 +38,7 @@ function nameFromPartsBefore(parts: NameParts): string | null {
 	return fullName || clean(parts.nickname) || null;
 }
 
-/**
- * Whether the shown name is one the parts make — by today's rule in either language's quote
- * marks, or by the rule before the nickname joined it — so older rows and archives still count
- * as following their parts rather than as names somebody chose.
- */
+/** Made by today's rule in either language or by the pre-nickname rule, so older rows still count as following their parts. */
 function followsParts(name: NameParts): boolean {
 	const shown = clean(name.displayName);
 	const made = [nameFromPartsBefore(name), ...LOCALES.map((locale) => nameFromParts(name, locale))];
@@ -73,12 +55,7 @@ export function deriveDisplayName(parts: NameParts, locale: Locale): string {
 	throw new Error('A contact needs at least a name or nickname.');
 }
 
-/**
- * The one-off update of the names stored before the nickname joined them (docs/dev/03 §contact):
- * the new name for a row whose shown name the old rule made and whose nickname now shows, or
- * null for a row to leave alone — a chosen name (*Opa Kurt*), no nickname, or a nickname that
- * is the first name again. The migration applies this rule; its test holds the two together.
- */
+/** The one-off migration rule: the new name for a row the old rule made whose nickname now shows, else null; its test holds the migration to it. */
 export function nameWithNickname(row: StoredName, locale: Locale): string | null {
 	if (!clean(row.nickname) || clean(row.displayName) !== nameFromPartsBefore(row)) return null;
 	const next = nameFromParts(row, locale);
@@ -98,19 +75,7 @@ export type NamePartsChange = Partial<Pick<StoredName, 'firstName' | 'lastName' 
 
 const orNull = (value: string | null): string | null => clean(value) || null;
 
-/**
- * The name after its parts change (docs/dev/02 §2.2, ADR-106), the one rule every path that
- * changes a part goes through — the profile and the bulk paths alike, so a shown name follows
- * its parts the same way wherever they change.
- *
- * A shown name the old parts made is made again from the new ones; one a member chose (*Opa
- * Hans*) is kept, because it was chosen. A person given a last name without ever having had a
- * first name — typical of a single-word import (*Thomas*) — gets that one word as their first
- * name in the same write, so there are parts to work from. A shown name of **several** words
- * with no parts at all is ambiguous (*Opa Hans* is as plausible as an untouched import), so the
- * first word is never guessed into the first name there — the person keeps no first name until
- * one is typed. Emptying every part leaves the shown name standing: it is never empty.
- */
+/** The one rule every part change goes through (ADR-106): a made name is remade, a chosen one kept; a lone last name promotes a single-word name to first name, never a multi-word one; never empty. */
 export function withNameParts(
 	current: StoredName,
 	change: NamePartsChange,
@@ -136,22 +101,12 @@ export function withNameParts(
 	return { displayName, firstName, lastName, nickname };
 }
 
-/**
- * Whether a member chose the shown name rather than letting the parts make it — so a changed
- * part will not reach it, and the editor says so instead of leaving anyone wondering (§6).
- */
+/** Whether a member chose the shown name, so changed parts will not reach it and the editor says so. */
 export function shownNameIsChosen(name: StoredName): boolean {
 	return nameFromPartsBefore(name) !== null && !followsParts(name);
 }
 
-/**
- * The whole name as the profile's one editor sends it (docs/dev/02 §2.2): the parts and *Shown as*.
- * A shown name that comes back as it was stored, while it was following the parts, is made
- * again from the new parts (`withNameParts`) — so a form without the live update, or one left
- * open while the parts were typed, still follows them. A shown name typed by the member is
- * stored as typed; a blank one means *follow the parts*. Null when nothing names the person at
- * all — the caller refuses that, since the shown name is never empty.
- */
+/** The profile editor's whole name: an unchanged following name is remade, a typed one stored, a blank one follows the parts; null when nothing names the person, which the caller refuses. */
 export function withNameEdit(
 	current: StoredName,
 	change: NamePartsChange,
