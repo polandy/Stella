@@ -18,12 +18,6 @@ import { createDrizzleRelationshipRepository } from './relationship-repository';
 import type { RelationshipRepository } from '../domain/relationships/relationships';
 import { createDrizzleRelationshipTypeUsageReads } from './relationship-type-usage-reads';
 
-/*
- * Integration spec for the Drizzle RelationshipTypeRepository: the built-in vocabulary and a
- * household's own types, which no other household can resolve (docs/dev/03 §3.6), the guards on
- * changing a type in use, and folding one type into another.
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';

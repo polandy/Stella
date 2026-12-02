@@ -12,14 +12,7 @@ import { whenColumns, whenOfColumns } from '../../when/when';
 import type * as schema from './schema';
 import { activityIdea, contact } from './schema';
 
-/*
- * Drizzle adapter for the PlanRepository port (docs/dev/08 §8.3). Every read joins the person the
- * idea is to be done with and is scoped through the central `surpriseVisibleTo`, so a private idea
- * — or any idea on a private person — reaches only those allowed to see it, and a surprise never
- * the member it is with (docs/dev/03 §3.7). Writes act on an idea already found through such a read.
- * The lists name an idea's moment only to a viewer who may see it; `findVisibleTo` keeps it, so a
- * write by somebody else does not drop the link.
- */
+// Drizzle adapter for the PlanRepository port, scoped by `surpriseVisibleTo` (docs/dev/03 §3.7); lists name a moment only to who may see it, `findVisibleTo` keeps it so another's write does not drop the link.
 
 const columns = {
 	id: activityIdea.id,
@@ -43,7 +36,7 @@ const columns = {
 	updatedAt: activityIdea.updatedAt
 };
 
-/** A row as the domain reads it: its when as one, its surprise flag a boolean. */
+/** Its when as one, its surprise flag a boolean. */
 function planOf(row: typeof activityIdea.$inferSelect): Plan {
 	const { whenKind, whenOn, whenAge, hiddenFromPerson, ...rest } = row;
 	return {
@@ -53,7 +46,6 @@ function planOf(row: typeof activityIdea.$inferSelect): Plan {
 	};
 }
 
-/** An idea as its row stores it. */
 export function planRow(p: Plan): typeof activityIdea.$inferInsert {
 	const { when, hiddenFromPerson, ...rest } = p;
 	return { ...rest, hiddenFromPerson: hiddenFromPerson ? 1 : 0, ...whenColumns(when) };

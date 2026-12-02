@@ -6,11 +6,7 @@ import type { Viewer } from '../access/visibility';
 import { createDrizzlePersonContextReads } from './person-context-reads';
 import * as schema from './schema';
 
-/*
- * Integration spec for the reads behind a namesake's context line (docs/dev/02 §2.2.3), against
- * real in-memory SQLite: a link is read from the listed person's end and only when the viewer
- * may see both ends; a membership only in a visible, unarchived circle (§3.7).
- */
+// A link is read from the listed person's end, only when both ends are visible; a membership only in a visible, unarchived circle (docs/dev/02 §2.2.3).
 
 const H = 'household-1';
 const ANDY = 'user-andy';

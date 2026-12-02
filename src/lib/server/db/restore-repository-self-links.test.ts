@@ -12,13 +12,7 @@ import { createDrizzleRestoreRepository } from './restore-repository';
 import { seedRelationshipTypes } from './seed';
 import * as schema from './schema';
 
-/*
- * A table that points at itself, against real SQLite (docs/dev/02 §2.15, issue #373). The circle is
- * the one Stella has (a class nested in its school): a child's parent arrives in the same batch,
- * so it counts as present when it is written there too, and the rows go in parents-first
- * whatever order the archive lists them in. A parent that is nowhere — not in the database,
- * not in the batch — still skips the child, as any other missing reference does.
- */
+// A parent in the same batch counts as present and rows go in parents-first, whatever the archive's order (docs/dev/02 §2.15, issue #373); a parent nowhere still skips the child.
 
 const HERE = 'h-here';
 const ADMIN = 'u-admin';
@@ -42,7 +36,7 @@ beforeEach(() => {
 	});
 });
 
-/** A circle row as the plan hands it over; `parent` null makes it top-level. */
+/** `parent` null makes it top-level. */
 const circle = (id: string, parent: string | null) => ({
 	id,
 	household_id: HERE,

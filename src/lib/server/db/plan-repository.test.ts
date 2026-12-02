@@ -8,12 +8,7 @@ import type { Plan } from '../domain/plans/plans';
 import { createDrizzlePlanRepository } from './plan-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the Drizzle PlanRepository (docs/dev/02 §2.27): an idea reads back as it
- * was stored, when and all; it reaches only those allowed to see it — a private one its author, one
- * on a private person that person's creator, a surprise never the member it is with (docs/dev/03
- * §3.7) — and the card's list holds open and done ones alike.
- */
+// Reaches only those allowed: a private idea its author, one on a private person its creator, a surprise never its member (docs/dev/03 §3.7); the card lists open and done alike.
 
 const H = 'household-1';
 const U1 = 'user-1';

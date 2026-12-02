@@ -3,11 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } fr
 import { join } from 'node:path';
 import { backupName, backupsToPrune, migrationState, type MigrationState } from './migration-state';
 
-/*
- * The step before `migrate()` (docs/dev/07 §7.10): a database about to be migrated is first copied
- * with `VACUUM INTO`, which is consistent while the file is open, and one a newer image already
- * migrated stops the start instead of running under code that does not know its schema.
- */
+// Copied first with `VACUUM INTO`, consistent while open; a database a newer image migrated stops the start (docs/dev/07 §7.10).
 
 const KEEP = 3;
 

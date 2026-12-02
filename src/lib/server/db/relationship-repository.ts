@@ -13,19 +13,9 @@ import { GENERATION_TYPE_KEYS } from '../../relationships/type-keys';
 import type * as schema from './schema';
 import { contact, relationship, relationshipType } from './schema';
 
-/*
- * Drizzle adapter for the RelationshipRepository port (docs/dev/08 §8.3): the links between people
- * as they are written. Every write to a stored link asks `relationshipVisibleTo` first (both
- * endpoints must be visible, docs/dev/03 §3.7). What the pages list are read models of their own:
- * `relationship-tie-reads.ts`, `kinship-graph-read.ts`, and the vocabulary with its usage,
- * `relationship-type-repository.ts` and `relationship-type-usage-reads.ts`.
- */
+// Drizzle adapter for the RelationshipRepository port: every write asks `relationshipVisibleTo` first (docs/dev/03 §3.7); the lists are read models of their own (tie reads, kinship graph, types and usage).
 
-/**
- * Whether this viewer may see the relationship at all — both endpoints visible, per §3.7.
- * Every write below asks first, so a relationship reached through a private person cannot be
- * changed or deleted, and the answer is the same as for one that is not there.
- */
+/** Both endpoints visible (docs/dev/03 §3.7); every write asks first, so a link through a private person is unchangeable and answers as one not there. */
 function visibleToViewer(
 	db: Pick<BunSQLiteDatabase<typeof schema>, 'select'>,
 	viewer: Viewer,
@@ -45,12 +35,7 @@ function visibleToViewer(
 
 type Tx = Pick<BunSQLiteDatabase<typeof schema>, 'select'>;
 
-/**
- * Refuse a generation link whose flipped pair is stored (docs/dev/02 §2.4). The use-case asks the
- * same before it writes; asked here, inside the write's transaction, it is the database's
- * answer too — two members adding *parent of* in opposite directions at once cannot both land,
- * the way the `relationship_unique` index holds a duplicate.
- */
+/** Refuse a generation link whose flipped pair is stored (docs/dev/02 §2.4), asked inside the write's transaction so two opposite *parent of* links at once cannot both land. */
 function refuseFlippedGeneration(
 	tx: Tx,
 	link: { fromContactId: string; toContactId: string; typeId: string },
@@ -119,8 +104,7 @@ export function createDrizzleRelationshipRepository(
 
 		async insertAll(rels: readonly NewRelationship[]) {
 			if (rels.length === 0) return;
-			// One transaction, row by row so each is measured against the ones before it: a row
-			// refused takes the others with it.
+			// Row by row so each is measured against those before; a refused row takes the others with it.
 			db.transaction((tx) => {
 				for (const rel of rels) {
 					refuseFlippedGeneration(tx, rel);

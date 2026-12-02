@@ -15,12 +15,7 @@ import { ensureSearchIndex } from './search-index';
 import { seedRelationshipTypes } from './seed';
 import * as schema from './schema';
 
-/*
- * The round trip for what the household has already answered (docs/dev/02 §2.15), against real
- * SQLite: one installation exports its declined faces, answered cards, declined suggestions
- * and applied commands; another imports them, and each table holds them again — once, however
- * often the same archive is imported.
- */
+// Declined faces, answered cards, declined suggestions and applied commands land again once, however often the archive is imported (docs/dev/02 §2.15).
 
 const NOW = Date.UTC(2026, 9, 1, 8, 0);
 const EXPORTED = Date.UTC(2026, 8, 7, 9, 30);

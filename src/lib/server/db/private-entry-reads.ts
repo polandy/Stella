@@ -4,11 +4,7 @@ import type { PrivateEntryReads } from '../domain/household/private-entries';
 import type * as schema from './schema';
 import { interaction, journalEntry, note } from './schema';
 
-/*
- * Drizzle adapter for the PrivateEntryReads port: the author's own rows only, so nothing of
- * anyone else's is touched and no viewer scoping is needed. Three `LIMIT 1` probes, each on
- * the author's rows.
- */
+// Drizzle adapter for the PrivateEntryReads port: three `LIMIT 1` probes on the author's own rows, so no viewer scoping is needed.
 export function createDrizzlePrivateEntryReads(
 	db: BunSQLiteDatabase<typeof schema>
 ): PrivateEntryReads {

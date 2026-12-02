@@ -13,11 +13,7 @@ import { ensureSearchIndex } from './search-index';
 import { seedRelationshipTypes } from './seed';
 import * as schema from './schema';
 
-/*
- * A moment about several people through an archive and back (docs/dev/02 §2.15, §2.20.3): the
- * entry sits under its anchor with the others as `subjects`, and arrives with the same people
- * and the same slot. An archive from before ADR-131 has no `subjects` and restores as it did.
- */
+// Arrives with the same people and slot (docs/dev/02 §2.20.3); an archive from before ADR-131 has no `subjects` and restores as it did.
 
 const SOURCE = 'h-source';
 const AUTHOR = 'u-source';
@@ -97,7 +93,6 @@ async function restored(document: unknown) {
 	return here.db;
 }
 
-/** Every journal entry in the archive, wherever it sits. */
 function journalOf(document: Record<string, unknown>): Record<string, unknown>[] {
 	const people = document.people as { journal?: Record<string, unknown>[] }[];
 	return people.flatMap((person) => person.journal ?? []);

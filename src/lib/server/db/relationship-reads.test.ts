@@ -20,12 +20,6 @@ import type {
 import { createDrizzleKinshipGraphReads } from './kinship-graph-read';
 import type { KinshipGraphReads } from '../domain/relationships/suggestion-review';
 
-/*
- * Integration spec for the relationships' read models: a person's ties, labelled from their
- * side, and the kinship graph the engine infers from (docs/dev/02 §2.4.1). Both show a link only
- * when both endpoints are visible (docs/dev/03 §3.7).
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -135,8 +129,7 @@ describe('listForContactVisibleTo', () => {
 	});
 
 	it('reads a status the domain does not know as current', async () => {
-		// The column is plain text; an older row or an import can hold anything. A link that
-		// is on record holds until someone ends it, so anything but `former` reads as current.
+		// An older row or import can hold anything; a link on record holds until ended, so anything but `former` reads as current.
 		db.update(schema.relationship)
 			.set({ status: 'complicated' })
 			.where(eq(schema.relationship.id, 'rel-pc'))
@@ -153,7 +146,7 @@ describe('listForContactVisibleTo', () => {
 	});
 
 	it('hides a relationship whose other endpoint the viewer cannot see', async () => {
-		seedContact('secret', 'Secret', 'private', U1); // owned by U1, private
+		seedContact('secret', 'Secret', 'private', U1);
 		await repo.insert({
 			id: 'rel-secret',
 			householdId: H,
@@ -172,7 +165,6 @@ describe('listForContactVisibleTo', () => {
 		// U2 sees only the parent relationship, not the one touching the private contact.
 		const forHansU2 = await ties.listForContactVisibleTo(viewerU2, 'hans');
 		expect(forHansU2.map((r) => r.id)).toEqual(['rel-pc']);
-		// U1 (owner) sees both.
 		const forHansU1 = await ties.listForContactVisibleTo(viewerU1, 'hans');
 		expect(forHansU1.map((r) => r.id).sort()).toEqual(['rel-pc', 'rel-secret']);
 	});
@@ -229,8 +221,7 @@ describe('loadKinshipGraphVisibleTo (docs/dev/02 §2.4.1)', () => {
 	});
 
 	it('marks a former partnership, so nothing is derived through it', async () => {
-		// docs/dev/02 §2.4: the link stays on record — it is the derivation that stops, so the
-		// ex-partner is never offered as a stepparent to the children again.
+		// The link stays on record and only the derivation stops (docs/dev/02 §2.4), so the ex-partner is never offered as a stepparent again.
 		db.update(schema.relationship)
 			.set({ status: FORMER_RELATIONSHIP_STATUS })
 			.where(eq(schema.relationship.id, 'r-3'))
@@ -282,8 +273,4 @@ describe('loadKinshipGraphVisibleTo (docs/dev/02 §2.4.1)', () => {
 	});
 });
 
-/*
- * Correcting and taking back a link (docs/dev/02 §2.4). Both are scoped through
- * `relationshipVisibleTo`, so a relationship touching someone the viewer cannot see is
- * indistinguishable from one that is not there — and neither writes anything in that case.
- */
+// Scoped by `relationshipVisibleTo`: a link touching someone unseen is indistinguishable from none, and neither writes (docs/dev/02 §2.4).

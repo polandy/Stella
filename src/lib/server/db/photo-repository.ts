@@ -9,12 +9,7 @@ import { isGalleryPhoto } from './gallery-photo-scope';
 import type * as schema from './schema';
 import { activityLog, contact, photo, user } from './schema';
 
-/*
- * Drizzle adapter for the PhotoRepository port (docs/dev/08 §8.3): the photo record's writes. A
- * write to a gallery photo touches only a gallery photo (`isGalleryPhoto`) and only the
- * author's own; the reads are read models of their own (`gallery-photo-reads.ts`,
- * `journal-photo-reads.ts`, `photo-file-reads.ts`) and framings are `framing-repository.ts`.
- */
+// Drizzle adapter for the PhotoRepository port's writes: only a gallery photo (`isGalleryPhoto`) and only the author's own; reads and framings have their own adapters.
 export function createDrizzlePhotoRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): PhotoRepository {
@@ -49,7 +44,7 @@ export function createDrizzlePhotoRepository(
 
 		async setContactAvatar(contactId: string, photoId: string) {
 			db.transaction((tx) => {
-				// A profile picture cut from a group photo stays theirs as a photo (concept §5.2).
+				// A profile picture cut from a group photo stays theirs as a photo (docs/dev/02 §2.14).
 				keepCutLeftBehind(tx, contactId, { framingOf: null });
 				tx.update(contact).set({ avatarPhotoId: photoId }).where(eq(contact.id, contactId)).run();
 			});
@@ -134,8 +129,7 @@ export function createDrizzlePhotoRepository(
 					.where(eq(photo.framingOf, photoId))
 					.returning({ id: photo.id, filePath: photo.filePath, thumbPath: photo.thumbPath })
 					.all();
-				// The avatar column carries no foreign key, so a contact would otherwise keep
-				// pointing at bytes that no longer exist — the photo's own, or its framing's.
+				// The avatar column has no foreign key, so a contact would keep pointing at bytes now gone, the photo's own or its framing's.
 				const worn = [photoId, ...framings.map((f) => f.id)];
 				for (const id of worn) {
 					tx.update(contact)

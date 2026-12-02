@@ -12,10 +12,7 @@ import type { RelationshipType } from '../domain/relationships/relationships';
 import type * as schema from './schema';
 import { contact, relationship, relationshipType } from './schema';
 
-/*
- * Drizzle adapter for the RelationshipTypeRepository port (docs/dev/08 §8.3): the household's
- * relationship vocabulary — the built-in types every household shares, and its own.
- */
+// Drizzle adapter for the RelationshipTypeRepository port: the shared built-in types and the household's own.
 
 type TypeRow = {
 	id: string;
@@ -39,11 +36,7 @@ const toType = (row: TypeRow): RelationshipType => ({
 	sortOrder: row.sortOrder
 });
 
-/**
- * The types a household may use: the built-in set (`household_id` null, seeded globally) plus
- * the ones this household defined. Another household's custom type is not merely hidden from
- * the picker — it cannot be resolved by id either, so it can never be stored (docs/dev/03 §3.6).
- */
+/** The built-in set (`household_id` null) plus this household's own; another household's type cannot even be resolved by id, so never stored (docs/dev/03 §3.6). */
 const typeUsableBy = (viewer: Viewer) =>
 	or(isNull(relationshipType.householdId), eq(relationshipType.householdId, viewer.householdId));
 
@@ -92,8 +85,7 @@ export function createDrizzleRelationshipTypeRepository(
 		},
 
 		async updateTypeVisibleTo(viewer: Viewer, typeId: string, fields: RelationshipTypeFields) {
-			// `householdId` in the predicate is what keeps the built-in set (household_id null)
-			// read-only here as well, not only in the use-case.
+			// `householdId` in the predicate keeps the built-in set read-only here too, not only in the use-case.
 			const changed = db
 				.update(relationshipType)
 				.set({ ...fields, symmetric: fields.symmetric ? 1 : 0 })
@@ -125,10 +117,7 @@ export function createDrizzleRelationshipTypeRepository(
 					.where(and(eq(relationshipType.id, intoId), typeUsableBy(viewer)))
 					.get();
 				if (!from || !into) return false;
-				// Deliberately not scoped by visibility: the type is household vocabulary, and a row
-				// left on it would keep it from being deleted. `or ignore` leaves a pair the target
-				// already links where it was, so the delete below takes that duplicate with it —
-				// the same rule as merging two people (contact-merge.ts).
+				// Not scoped by visibility: a row left on the type would block its delete; `or ignore` leaves a pair the target already links to go with the delete, as in `contact-merge.ts`.
 				tx.run(
 					sql`update or ignore relationship set type_id = ${intoId} where type_id = ${fromId} and household_id = ${viewer.householdId}`
 				);

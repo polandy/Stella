@@ -13,12 +13,6 @@ import { createDrizzlePhotoFileReads } from './photo-file-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the photo writes over SQLite: the PhotoRepository (avatar, pins,
- * captions, visibility, deletes) and the FramingRepository, read back through the read models
- * (`photo-reads.test.ts` covers those on their own).
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -90,10 +84,7 @@ describe('setContactAvatar', () => {
 });
 
 describe('the gallery (docs/dev/02 §2.14)', () => {
-	/*
-	 * A gallery photo is one with no journal entry. U1 owns a shared and a private one on
-	 * Mara; U2 owns one of their own. Journal photos must stay out of every gallery read.
-	 */
+	// U1 owns a shared and a private gallery photo on Mara, U2 one of their own; journal photos stay out of every gallery read.
 	beforeEach(async () => {
 		seedContact('mara');
 		await repo.insert(photo({ id: 'g-shared', createdAt: 100 }));
@@ -215,10 +206,7 @@ describe('the gallery (docs/dev/02 §2.14)', () => {
 });
 
 describe('framings (docs/dev/02 §2.14)', () => {
-	/*
-	 * A framing is the square someone chose to wear a gallery photo as the avatar: a photo row of
-	 * its own, pointing at the gallery photo. U1 owns a shared and a private photo on Mara.
-	 */
+	// A framing is a photo row of its own pointing at the gallery photo worn as the avatar.
 	const framing = (over: Partial<StoredFraming> = {}): StoredFraming => ({
 		...photo({ id: 'f1', filePath: 'f1.jpg', thumbPath: 'f1_thumb.jpg', createdAt: 900 }),
 		framingOf: 'g-shared',
