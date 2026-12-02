@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { isRedirect, type Cookies } from '@sveltejs/kit';
-import { LOGIN_LIMITS } from '#lib/server/auth/attempt-limiter.js';
+import { createSetupAttempts, LOGIN_LIMITS } from '#lib/server/auth/attempt-limiter.js';
 import type { AppServices } from '#lib/server/services/app-services.js';
 
 const token = 's3cret-token';
@@ -9,8 +9,10 @@ let headers: Record<string, string>;
 
 const { actions } = await import('./+page.server');
 
+let nowMs = 0;
 const services = {
 	auth: {
+		setupAttempts: createSetupAttempts({ now: () => nowMs }),
 		setupToken: token,
 		accountDeps: {
 			accounts: {
@@ -77,6 +79,14 @@ describe('POST /setup with a setup token configured', () => {
 		expect(Number(headers['Retry-After'])).toBeGreaterThan(0);
 		expect(Number(headers['Retry-After'])).toBeLessThanOrEqual(LOGIN_LIMITS.windowMs / 1000);
 		expect(registered).toBe(0);
+	});
+
+	it('lets the address try again once the window has passed', async () => {
+		for (let i = 0; i < LOGIN_LIMITS.address; i++) await postSetup('wrong', '10.0.0.8');
+		expect((await postSetup(token, '10.0.0.8')).status).toBe(429);
+		nowMs += LOGIN_LIMITS.windowMs;
+		expect((await postSetup(token, '10.0.0.8')).status).toBe(303);
+		expect(registered).toBe(1);
 	});
 });
 

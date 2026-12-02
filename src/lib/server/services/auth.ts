@@ -1,5 +1,10 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { createLoginThrottle, type LoginThrottle } from '../auth/attempt-limiter';
+import {
+	createLoginThrottle,
+	createSetupAttempts,
+	type AttemptLimiter,
+	type LoginThrottle
+} from '../auth/attempt-limiter';
 import type { AccountDeps, AccountRepository } from '../auth/accounts';
 import type { ApiTokenDeps } from '../auth/api-tokens';
 import type { AuthorizationRequestDeps, CompleteLoginDeps } from '../auth/oidc/login';
@@ -28,6 +33,8 @@ export interface AuthServices {
 	accountDeps: AccountDeps;
 	/** Failed sign-ins per account and per address (docs/dev/04 §4.7). */
 	loginThrottle: LoginThrottle;
+	/** Wrong setup tokens per address. */
+	setupAttempts: AttemptLimiter;
 	/** Required by /setup when not empty. */
 	setupToken: string;
 	sessionDeps: SessionDeps;
@@ -69,6 +76,7 @@ export function createAuthServices({ config, db, clock, ids }: AuthWiring): Auth
 		accounts,
 		accountDeps: { accounts, ids, hashPassword, verifyPassword },
 		loginThrottle: createLoginThrottle(clock),
+		setupAttempts: createSetupAttempts(clock),
 		setupToken: config.setupToken ?? '',
 		sessionDeps: { sessions: createDrizzleSessionRepository(db), clock },
 		apiTokenDeps: { tokens: createDrizzleApiTokenRepository(db), clock, ids },

@@ -106,3 +106,13 @@ export function createLoginThrottle(clock: Clock): LoginThrottle {
 		}
 	};
 }
+
+/** Wrong setup tokens per client address, so the token cannot be guessed at leisure. */
+export function createSetupAttempts(clock: Clock): AttemptLimiter {
+	return createAttemptLimiter({
+		clock,
+		maxFailures: LOGIN_LIMITS.address,
+		windowMs: LOGIN_LIMITS.windowMs,
+		maxKeys: MAX_KEYS
+	});
+}
