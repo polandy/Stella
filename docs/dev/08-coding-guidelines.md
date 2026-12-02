@@ -467,7 +467,9 @@ magic literals, no timing-based tests) apply on top of this.
   `docs/` page and `using-stella.md` when a user can see it. Never "UI in a follow-up", never
   "docs later".
 - **Run `/pr-review` on your own PR before asking for the go-ahead** — every PR that touches
-  code, and its verdict comment is the evidence it happened. A missing verdict is a blocker,
+  code, and its verdict comment is the evidence it happened. The skill forks a fresh agent
+  (`context: fork`) that never saw the author's conversation: the author calls it, never
+  reviews inline. A missing verdict is a blocker,
   not a formality. Its depth follows the PR's risk (the skill's *Depth* section): a full review
   for schema, access, offline-command or new-screen changes, a light one otherwise. A PR that
   touches only `docs/`, `.claude/` or `*.md` files needs no review — the owner reads it.

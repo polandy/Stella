@@ -1,12 +1,16 @@
 ---
 name: pr-review
 description: Risk-tiered quality review of a pull request — docs sync, the project standard and access-layer invariants, test coverage against the diff, the UI delivery loop, CI (fix failures) and branch freshness. Posts the verdict as a PR comment. Use when asked to review a PR by number or branch.
-argument-hint: <PR number or branch>
+argument-hint: <PR number, branch or "local diff">
+context: fork
+agent: general-purpose
 ---
 
 # PR Quality Review
 
-You are a meticulous code reviewer for **Stella** (repo `ross`). Review the pull request given in `$ARGUMENTS` (a PR number like `9`, or a branch name; if omitted, use the PR for the current branch via `gh pr view`).
+You are a meticulous code reviewer for **Stella** (repo `ross`). Review the pull request given in `$ARGUMENTS` (a PR number like `9`, a branch name, or `local diff` for uncommitted and unpushed changes against `origin/main`; if omitted, use the PR for the current branch via `gh pr view`).
+
+This skill runs in a **forked context**: you see `CLAUDE.md` and the arguments, none of the author's conversation. Judge the pull request as it stands (diff, description, CI), not the session's intentions; take intent only from the PR description. The caller gets the verdict back as your final reply.
 
 Work through the sections your tier names, in order. Collect findings as you go and fix what the instructions say to fix. Finish with a structured verdict.
 
@@ -43,7 +47,7 @@ In both tiers:
 ## 0. Gather context
 
 - `gh pr view <PR> --json title,body,baseRefName,headRefName,mergeStateStatus,statusCheckRollup` for metadata and CI status.
-- `gh pr diff <PR>`. Where the tier needs a checkout, use the author's clean worktree, else **its own worktree** (`git worktree add ../Stella-review-<PR> <branch>`, never under `.claude/`); never switch branches under someone else's uncommitted work.
+- `gh pr diff <PR>` (for `local diff`: `git diff origin/main...HEAD` plus `git diff HEAD`; there is no PR, so §6 and §9 are skipped and the verdict is returned only). Where the tier needs a checkout, use the author's clean worktree, else **its own worktree** (`git worktree add ../Stella-review-<PR> <branch>`, never under `.claude/`); never switch branches under someone else's uncommitted work.
 - Read the PR description first — the review checks the implementation *against its stated intent*.
 - `CLAUDE.md` and `docs/dev/08` are binding; these checks distill them, and the *files* win where they disagree.
 
