@@ -32,8 +32,6 @@
 
 	const t = useTranslate();
 
-	// Primary destinations. `match` decides the active state from the pathname; the label is
-	// a message key so the sidebar follows the viewer's language.
 	const nav: { href: string; label: MessageKey; icon: IconName; match: (p: string) => boolean }[] =
 		[
 			{ href: '/', label: 'nav.home', icon: 'home', match: (p) => p === '/' },
@@ -58,8 +56,7 @@
 			}
 		];
 	const isActive = (item: (typeof nav)[number]) => item.match(page.url.pathname);
-	// The phone's tab bar has five places and the pencil takes the middle one; Settings is
-	// rarely opened and moves to the top bar there.
+	// Settings moves to the phone's top bar: the pencil takes the tab bar's middle place.
 	const tabBar = nav.filter((item) => item.href !== '/settings');
 
 	/** Home itself, where a phone's search is the field on the page rather than the top bar's. */
@@ -67,22 +64,17 @@
 	// The trail from the route id + merged page data (contact/circle names, a circle's ancestors).
 	const crumbs = $derived(breadcrumbs(page.route.id ?? '', page.data as CrumbData, page.params, t));
 
-	// ⌘K / Ctrl+K opens the palette from anywhere (docs/dev/05 §5.4); its first row is the
-	// capture field, so the old "jump to What happened?" is still two keystrokes away.
+	// ⌘K / Ctrl+K opens the palette anywhere (docs/dev/05 §5.4); its first row is the capture field.
 	let paletteOpen = $state(false);
-	// The palette is the one control here that does nothing at all without JavaScript, and the
-	// shortcut only listens once this layout has mounted. Until then the trigger says so by
-	// being disabled, rather than swallowing a click in the first moments after a load.
+	// Disabled until mounted: the palette does nothing without JavaScript, and a click in the first moments must not be swallowed.
 	let paletteReady = $state(false);
 	onMount(() => (paletteReady = true));
 
-	// A phone's top bar slides away while the page scrolls down and back as it scrolls up
-	// (docs/dev/05 §5.4); `followScroll` decides, this only feeds it and slides the bar.
+	// The phone's top bar slides away on scroll down and back on scroll up (docs/dev/05 §5.4); `followScroll` decides.
 	let topBar = $state(SHOWN_TOP_BAR);
 	let topBarHeight = $state(0);
 	let scroller: HTMLDivElement | undefined = $state();
-	// Every page opens with its bar, from wherever the shared scroller stands; the same page
-	// reloaded in place — the stream's next page, a filter — keeps the bar as it was.
+	// A new page opens with its bar; the same page reloaded in place keeps the bar as it was.
 	afterNavigate(({ from, to }) => {
 		if (from && from.url.pathname === to?.url.pathname) return;
 		topBar = { ...SHOWN_TOP_BAR, y: scroller?.scrollTop ?? 0 };
@@ -93,8 +85,7 @@
 		paletteOpen = !paletteOpen;
 	}
 
-	// A cross-fade between screens (docs/dev/05 §5.5), so a list and the person it opens read as
-	// one place. Browsers without the API and people who asked for less motion get a cut.
+	// A cross-fade between screens (docs/dev/05 §5.5); without the API or with reduced motion, a cut.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
 		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -106,15 +97,9 @@
 		});
 	});
 
-	/*
-	 * Everything the app is waiting for, in one place (docs/dev/05 §5.7): a page still loading, and
-	 * any change a page reported — a relationship save reloads the person's graph, and on a
-	 * large household that takes long enough to read as nothing having happened.
-	 */
+	// One place for everything pending (docs/dev/05 §5.7), so a slow graph reload after a save does not read as nothing happening.
 	const pending = providePending();
-	// A navigation is work like any other, and reported the same way, so a short one stays
-	// under the store's own delay instead of flashing the indicator for a frame. The rule
-	// itself is in `#lib/sync/pending.js`, where a unit test can drive it.
+	// A navigation is reported like any work, so a short one stays under the store's delay; the rule is tested in `#lib/sync/pending.js`.
 	$effect(() => {
 		// The teardown ends the navigation it began.
 		return reportNavigation(pending, navigating.to);
@@ -127,8 +112,7 @@
 	const palettePeople = $derived(withGivenNames(data.people, given.names, i18n.locale));
 	providePeopleContext(() => data.peopleContext);
 	provideGiftCurrency(() => data.giftCurrency);
-	// The member's private entries stay blurred until asked for (docs/dev/02 §2.10.1). A tap shows
-	// one until the page is left; a new page starts blurred again, the five-minute window aside.
+	// Private entries stay blurred until asked for (docs/dev/02 §2.10.1): a tap shows one until the page is left, the five-minute window aside.
 	const veil = provideVeil({
 		enabled: () => data.user.blurPrivate,
 		device: createDeviceUnlock(untrack(() => data.user)),
@@ -146,16 +130,14 @@
 		}
 	});
 
-	// On Home the pencil opens the sheet as shallow state, which needs no round trip and so
-	// works while Stella is out of reach; from anywhere else it is a plain link to Home.
+	// On Home the pencil opens the sheet as shallow state, so it works while Stella is out of reach.
 	function openComposer(event: MouseEvent) {
 		if (page.url.pathname !== '/') return;
 		event.preventDefault();
 		pushState('/?compose', { compose: true });
 	}
 
-	// The phone's tabs. The current one is not told by its colour alone (WCAG 1.4.1): it is
-	// also set in semibold, under a bar along the tab bar's top edge.
+	// The current tab is not told by colour alone (WCAG 1.4.1): semibold, under a bar along the top edge.
 	const TAB =
 		'relative flex flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-fg-subtle aria-[current=page]:font-semibold aria-[current=page]:text-primary';
 	const TAB_MARK = 'absolute inset-x-1/4 top-0 h-0.5 rounded-b-full bg-primary';
@@ -163,11 +145,7 @@
 
 <svelte:window onkeydown={onGlobalKeydown} />
 
-<!--
-	One indicator for the whole app (docs/dev/05 §5.7): a page still loading, and any change a page
-	reported through the pending-work store — a relationship save and the graph reload behind
-	it. It is fixed to the top of the window, so it never moves the page it reports on.
--->
+<!-- Fixed to the top of the window, so it never moves the page it reports on (docs/dev/05 §5.7). -->
 <ActivityIndicator busy={pending.busy} label={pending.label ?? t('common.updating')} />
 <CommandPalette people={palettePeople} bind:open={paletteOpen} assistant={data.assistant} />
 <Toast />
@@ -227,15 +205,13 @@
 			data-testid="top-bar"
 			data-hidden={topBar.hidden}
 		>
-			<!-- On Home the trail would be "Home" alone, which the tab bar and sidebar already say;
-			     a phone, which has no sidebar, shows the logo there instead. -->
+			<!-- On Home a phone shows the logo instead of a trail that would only say "Home". -->
 			{#if crumbs.length <= 1}
 				<a href="/" class="flex items-center md:hidden" aria-label={t('nav.stellaHome')}>
 					<Logo size={26} wordmark welcomeTarget />
 				</a>
 			{:else}
-				<!-- A phone shows only the way back: the page's own name is its card's headline, and the
-				     whole trail would wrap a long one onto a second line (docs/dev/05 §5.4). -->
+				<!-- A phone shows only the way back, so a long name never wraps (docs/dev/05 §5.4). -->
 				{@const parent = crumbs[crumbs.length - 2]}
 				<nav aria-label={t('nav.breadcrumb')} class="min-w-0 text-sm md:hidden">
 					<a
@@ -263,9 +239,7 @@
 
 			<div class="ml-auto flex items-center gap-2">
 				<VeilLock />
-				<!-- On a phone's Home the *Find a person* field under the bar is the search, so a second
-				     door to the same list would only have to be learned as the same (docs/dev/05 §5.4).
-				     ⌘K still opens the palette there. -->
+				<!-- On a phone's Home the *Find a person* field is the search, so no second door (docs/dev/05 §5.4); ⌘K still opens the palette. -->
 				<button
 					type="button"
 					onclick={() => (paletteOpen = true)}
@@ -277,15 +251,13 @@
 					aria-keyshortcuts="Meta+K Control+K"
 				>
 					<Icon name="search" size={15} />
-					<!-- The same words as the button's name, so a voice command can say what it reads
-					     (WCAG 2.5.3); the name stays for widths where the words are hidden. -->
+					<!-- The same words as the button's name, so a voice command can say what it reads (WCAG 2.5.3). -->
 					<span class="hidden lg:inline">{t('nav.search')}</span>
 					<kbd class="hidden rounded border border-border px-1 text-[10px] font-medium lg:inline">
 						⌘K
 					</kbd>
 				</button>
-				<!-- Secondary, not primary: the one filled action on a screen is the page's own — the
-				     pencil on Home, *Write a moment* on a person (docs/dev/05 §5.1, §5.4). -->
+				<!-- Secondary: the one filled action on a screen is the page's own (docs/dev/05 §5.1, §5.4). -->
 				{#if offersAddPerson(page.route.id)}
 					<Button
 						variant="secondary"
@@ -303,8 +275,7 @@
 			</div>
 		</header>
 
-		<!-- Sits above the content rather than over the shell: it is what you are reading that
-		     may be out of date, not the navigation around it. -->
+		<!-- Above the content, not the shell: what is read may be stale, not the navigation. -->
 		<OfflineBanner />
 
 		<!-- Page content -->

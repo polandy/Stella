@@ -12,10 +12,7 @@ import { todayFor } from '#lib/dates/today.js';
 import type { Actions, PageServerLoad } from './$types';
 import { createCircleFromForm } from './create-circle-form';
 
-/*
- * Circles overview (docs/dev/02 §2.4.2, docs/dev/05 §5.5): all visible circles with member counts and
- * cover photos, plus a create form whose colour palette pre-selects a still-unused Catppuccin accent.
- */
+// The create form's palette pre-selects a still-unused accent (docs/dev/02 §2.4.2).
 export const load: PageServerLoad = async ({ locals }) => {
 	const viewer = requireViewer(locals);
 

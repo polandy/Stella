@@ -5,10 +5,7 @@ import { ask } from '#lib/server/domain/assistant/ask.js';
 import { todayFor } from '#lib/dates/today.js';
 import { assistantFailure } from './assistant-failure';
 
-/*
- * Home's *Ask* (docs/dev/02 §2.28.8): a question in, an answer from the records out. It reads
- * only, as the member, and keeps nothing — no history, no log of the question or the answer.
- */
+// Home's *Ask* (docs/dev/02 §2.28.8): reads only, as the member, and keeps nothing — no history, no log of question or answer.
 export async function askAction({ request, locals }: RequestEvent) {
 	const viewer = requireViewer(locals);
 	const assistant = locals.services.assistant;

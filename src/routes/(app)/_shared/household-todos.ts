@@ -9,12 +9,7 @@ import { orderOpenTodos } from '#lib/todos/todos.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { applyTodoCommand, type TodoCommand, type TodoErrorKey } from './todo-commands';
 
-/*
- * The household's to-dos beyond one person (docs/dev/02 §2.26.6): Home's *To-dos* band and `/todos`
- * read the same rows and tick them the same way. Neither has a person in its URL, so the form
- * names them and the access layer checks it, as on the gift list (§2.25.6). Rewriting and
- * removing a to-do stay on the person's card.
- */
+// Shared by Home's band and `/todos` (docs/dev/02 §2.26.6): the form names the person and the access layer checks it; rewriting and removing stay on the person's card.
 
 /** An open to-do in the card's words, with the person it is about. */
 export function householdTodoView(

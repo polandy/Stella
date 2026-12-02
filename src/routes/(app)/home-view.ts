@@ -1,11 +1,7 @@
 import { mentionToken } from '#lib/mentions/mentions.js';
 import { LINK_PARAM } from '#lib/stream/link-hint.js';
 
-/*
- * What Home reads off its address and its capture form (docs/dev/02 §2.22), as plain data so it is
- * tested without a request (docs/dev/08 §8.5): `+page.server.ts` asks the household for the people
- * named here and hands the answer back.
- */
+// Plain data so it is tested without a request (docs/dev/08 §8.5); `+page.server.ts` asks the household for the people named.
 
 /** Query param that opens the composer pre-filled with one person's handle: `?about=<id>`. */
 const ABOUT_PARAM = 'about';
@@ -42,10 +38,7 @@ export function linkSuggestionAmong(named: NamedPeople, onList: readonly OnList[
 /** `?compose=tag`: the Tags page's empty state, whose moment starts with a tag. */
 export const COMPOSE_TAG_HREF = '/?compose=tag';
 
-/**
- * "Write a moment" on an upcoming date opens the composer with that person already in it; on
- * the empty Tags page, with a `#` already typed.
- */
+/** "Write a moment" on a date opens the composer with that person in it; on the empty Tags page, with a `#` typed. */
 export function composerFor(
 	params: URLSearchParams,
 	named: NamedPeople,
@@ -69,11 +62,7 @@ export interface PostedPhoto {
 	photoId: string | null;
 }
 
-/**
- * The photos of a capture form: `image`, `thumb`, `width`, `height` and `photoId` repeated in
- * step. A pair that is not two files is skipped; a size that does not read is left for the
- * photo command to refuse.
- */
+/** `image`, `thumb`, `width`, `height` and `photoId` repeat in step; a pair that is not two files is skipped, a size that does not read is left for the command to refuse. */
 export function photosPosted(form: FormData): PostedPhoto[] {
 	const images = form.getAll('image');
 	const thumbs = form.getAll('thumb');

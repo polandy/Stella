@@ -6,11 +6,7 @@ import { circleDeletionPreview } from '#lib/server/domain/circles/delete-circle.
 import { translator } from '#lib/server/i18n/say.js';
 import type { RequestHandler } from './$types';
 
-/*
- * What deleting a circle would take (docs/dev/02 §2.4.2), for its confirm step. The step asks for it
- * only when it opens, so the circle page's `load` does not count photos for a step most visits
- * never open. A circle the viewer may not delete, cannot see, or that is gone answers 404.
- */
+// Asked for only when the confirm step opens, so `load` does not count photos on every visit; 404 for a circle the viewer may not delete, cannot see, or that is gone.
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const remover = requireRemover(locals);
 	try {

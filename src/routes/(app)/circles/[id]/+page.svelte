@@ -54,12 +54,7 @@
 	// Where the circle sits among the others (docs/dev/02 §2.4.2).
 	const nesting = $derived(data.nesting);
 
-	/*
-	 * The circle's photos (docs/dev/02 §2.4.2): the cover, a banner over each role group and the
-	 * Photos section all open one lightbox, which walks only the photos it was opened among —
-	 * one role's, or the grid as filtered. It follows the photo by id, so a save that reloads
-	 * the page keeps it open, and a photo that went away closes it.
-	 */
+	// One lightbox walks only the photos it was opened among, following the photo by id so a reload keeps it open and a vanished photo closes it.
 	const photos = $derived(data.photos);
 	const ofRole = (key: string | null) =>
 		photos.photos.filter((p) => p.roleKey === key).map((p) => p.id);
@@ -76,8 +71,7 @@
 	const thenChoice = useThenChoice();
 	const then = $derived(data.then.shown && showsThen(thenChoice.choice, data.then.startsOnThen));
 
-	// A member on their way out of the circle is off the grid while the undo window is open;
-	// a role whose last member is leaving goes with them.
+	// A leaving member is off the grid during the undo window; a role whose last member leaves goes with them.
 	const removals = useRemovals();
 	const visibleGroups = $derived(
 		data.memberGroups
@@ -105,11 +99,7 @@
 		newRole = '';
 	});
 
-	/*
-	 * Selecting several members to re-role or remove them together. The selection is kept as
-	 * ids and read back through the visible members, so someone leaving the circle drops out of
-	 * it instead of being sent to the server as a ghost.
-	 */
+	// Kept as ids and read back through the visible members, so someone leaving drops out instead of being sent as a ghost.
 	let selecting = $state(false);
 	let selectedIds = $state<string[]>([]);
 	let bulkRole = $state('');
@@ -128,11 +118,7 @@
 		selectedIds = [];
 		bulkRole = '';
 	});
-	/*
-	 * *Set last name* for the chosen members (docs/dev/02 §2.2.4.3): *Family Brunner*
-	 * is the natural place to give the family its name. The last names come from the shell's
-	 * people, which carry them for every picker already.
-	 */
+	// *Set last name* for the chosen members (docs/dev/02 §2.2.4.3), with last names from the shell's people.
 	const heldNames = useHeldNames(() => data.passOn);
 	const lastNameOf = $derived(new Map(people.map((p) => [p.id, p.lastName])));
 	const lastNames = $derived({
@@ -173,8 +159,7 @@
 		selectedIds = [];
 	}
 
-	// Whether a search stays after picking someone: a surname then lists the whole family. It is
-	// a habit rather than a setting, so it lives in this browser only.
+	// A habit rather than a setting, so it lives in this browser only.
 	const KEEP_SEARCH_KEY = 'stella.circles.keepSearch';
 	let keepSearch = $state(true);
 	onMount(() => {
@@ -193,8 +178,7 @@
 	}
 	// A role heading's look; the rename field it opens keeps body type to be legible while typing.
 	const ROLE_HEADING = 'text-xs font-medium uppercase tracking-wide text-fg-subtle';
-	// A failed rename belongs to the heading it was typed into, not to every role on the page.
-	// (The photo actions live in their own module, so `form` is a loose union: read it by `in`.)
+	// A failed rename belongs to its own heading; `form` is a loose union with the photo actions, so read it by `in`.
 	function renameErrorFor(role: string): string | null {
 		if (!form || !('renameFrom' in form) || !('renameError' in form)) return null;
 		return form.renameFrom === role && typeof form.renameError === 'string'
@@ -261,8 +245,7 @@
 		</nav>
 	{/if}
 
-	<!-- Keyed: *New sub-circle* lands on the new circle's page, which must not open with the
-	     form still unfolded from the parent's. -->
+	<!-- Keyed: *New sub-circle* lands on the new circle's page, which must not open with the parent's form unfolded. -->
 	{#key circle.id}
 		<SubCircles
 			parent={circle}

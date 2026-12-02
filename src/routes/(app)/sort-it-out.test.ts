@@ -8,12 +8,7 @@ import { inMemoryContactDirectory, somebody } from '#lib/server/domain/testing/c
 import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
 
-/*
- * *Sort it out* on Home (docs/dev/02 §2.28) as the edge answers it: the text and the people
- * already linked read off the form, the proposals handed back to the composer, and a model that
- * is off or babbling said in the reader's language with nothing saved. The use-case has its own
- * suite; the model here only answers.
- */
+// A model that is off or babbling is said in the reader's language with nothing saved (docs/dev/02 §2.28).
 
 const t = createTranslator('en');
 const directory = inMemoryContactDirectory([

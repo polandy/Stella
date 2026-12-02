@@ -14,11 +14,7 @@ import {
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { actions, load } from './+page.server';
 
-/*
- * The arrange screen's edge (docs/dev/02 §2.4.2, ADR-127): what it loads, and how a post is read and
- * answered. The rules are `arrange-people.test.ts`'s; here a refusal must come back as the
- * reader's words with nothing written, which the recorded plans and reverts prove.
- */
+// A refusal must come back in the reader's words with nothing written, which the recorded plans and reverts prove (ADR-127).
 
 const t = createTranslator('en');
 const member = (

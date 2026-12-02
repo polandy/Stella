@@ -4,12 +4,7 @@ import { CIRCLE_COLORS, CIRCLE_KINDS, createCircle } from '#lib/server/domain/ci
 import { CircleParentGoneError } from '#lib/server/domain/circles/nesting.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 
-/*
- * The one way a new circle is made from a screen (docs/dev/02 §2.4.2): the circles list's *New
- * circle* and the sub-circles card's *New sub-circle* post the same fields — name, kind, colour,
- * description, and *Belongs to* (a circle's id, empty for none). Each action wraps the refusal
- * under its own key, so the card's never lands in the circle page's member section.
- */
+// The list's *New circle* and the card's *New sub-circle* post the same fields (docs/dev/02 §2.4.2); each action wraps the refusal under its own key, so the card's never lands in the member section.
 
 const CreateSchema = v.object({
 	name: v.pipe(v.string(), v.trim(), v.minLength(1)),

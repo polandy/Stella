@@ -12,11 +12,7 @@ import {
 import { renderMarkdownWithMentions } from '#lib/server/domain/notes/markdown.js';
 import type { StreamItem } from '#lib/server/domain/stream/stream.js';
 
-/*
- * Stream items as a page shows them (docs/dev/02 §2.22.2): a moment's Markdown rendered here, its
- * mentions named as the viewer may see them, its tags leading to the tag's own page (§2.20.2), and
- * the Immich photos it refers to signed for the viewer (docs/dev/04 ADR-132). Shared by Home and a tag's page, so a moment reads the same on both.
- */
+// Shared by Home and a tag's page (docs/dev/02 §2.22.2): mentions named as the viewer may see them, Immich photos signed for the viewer (docs/dev/04 ADR-132).
 
 /** Render the moments among `items`; every other kind passes through as it is. */
 export async function streamForView(

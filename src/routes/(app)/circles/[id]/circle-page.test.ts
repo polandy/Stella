@@ -29,14 +29,6 @@ import {
 import { actions, load } from './+page.server';
 import type { PageServerData } from './$types';
 
-/*
- * The circle page (docs/dev/02 §2.4.2) as the edge answers it: the circle the address names, its
- * members grouped by role, the people picked to add or re-role, a role renamed, a member taken
- * out — each refusal said in the reader's language, each success back to the page. The photo
- * actions (`actions/photos.test.ts`), the last-name ones (`_shared/last-names-actions.test.ts`)
- * and the use-cases have their own suites; the ports here only answer the way the case needs.
- */
-
 const en = createTranslator('en');
 const de = createTranslator('de');
 const PAGE = { id: 'k1' };
@@ -81,10 +73,7 @@ const listed = (id: string, lastName: string | null): SurnameListPerson => ({
 	withoutLastNameAt: null
 });
 
-/**
- * The choir as the viewer sees it: Anna and Ben sing alto, Cleo tenor, Dora has no role; the
- * household also knows Emil, who is not in it. Markus Brunner's son Ben has no last name yet.
- */
+/** Anna and Ben sing alto, Cleo tenor, Dora has no role; Emil is not in it; Ben has no last name yet. */
 const ANNA_2019 = Date.parse('2019-05-01T12:00:00Z');
 
 const MEMBERS = [

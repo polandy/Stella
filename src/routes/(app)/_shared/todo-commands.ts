@@ -8,17 +8,11 @@ import {
 	type CommandFormTarget
 } from './command-form';
 
-/*
- * A to-do changed from a form (docs/dev/02 §2.26). The person's To-dos card and the household's
- * list of every open to-do post these commands (docs/dev/04 §4.11.2) and answer the same way.
- */
+// Shared by the To-dos card and the household list (docs/dev/02 §2.26, docs/dev/04 §4.11.2).
 
 export type TodoCommand = Extract<CommandType, `todo.${string}`>;
 
-/**
- * Where a refusal is shown: the add form's, a row's (which says which to-do), or the card's own
- * line for a tick, which has no form to keep open.
- */
+/** The add form's, a row's, or the card's own line for a tick, which has no form to keep open. */
 export type TodoErrorKey = 'todoError' | 'todoRowError' | 'todoTickError';
 
 /** Which field names which mistake. */
@@ -34,10 +28,7 @@ const TODO_FORM: CommandFormEdge = {
 /** Whose to-do it is, and where the member lands once it worked. */
 export type TodoTarget = CommandFormTarget;
 
-/**
- * Apply one to-do command for the member and answer as the form expects: back to `target.back`
- * when it worked, its reason under `errorKey` when it was refused.
- */
+/** Back to `target.back` on success, the reason under `errorKey` when refused. */
 export async function applyTodoCommand(
 	locals: RequestEvent['locals'],
 	form: FormData,

@@ -15,25 +15,9 @@ import {
 } from '#lib/server/domain/relationships/suggestion-review.js';
 import { RELATIONS } from '#lib/suggestions/types.js';
 
-/*
- * Answering a suggestion, wherever it was offered (docs/dev/02 §2.4.1, docs/dev/04 ADR-117).
- *
- * The same three answers now reach a household from two screens — the person page's review
- * panel and the household-wide pass in Settings — and they must mean exactly the same thing on
- * both. One claim written into two routes is one claim that drifts: a guard tightened on one
- * screen and not the other is how a suggestion gets stored that manual entry would refuse.
- *
- * So the routes keep what differs — which page to go back to — and the answer itself lives
- * here. Each function returns `null` when it wrote what was asked, or a `RefusedAnswer`;
- * neither redirects, because where "back" is belongs to the screen. They take the slices of
- * `locals.services` they reach and the request's translator as arguments, so a route hands
- * them in and a test hands in fakes (docs/dev/08 §8.3).
- */
+// One home for the answers on every screen, so they cannot drift (docs/dev/02 §2.4.1, ADR-117); each returns `null` on success or a `RefusedAnswer`, and never redirects.
 
-/**
- * The part of `AppServices` the answers reach — its shape, narrowed to what they call, so a
- * route passes `locals.services` as it is.
- */
+/** `AppServices` narrowed to what the answers call, so a route passes `locals.services` as it is. */
 export interface ClaimAnswerServices {
 	people: { contactDeps: ContactLookupDeps };
 	relationships: {
@@ -42,11 +26,7 @@ export interface ClaimAnswerServices {
 	};
 }
 
-/**
- * Why an answer was refused, and what to say about it. The `status` travels with the reason
- * rather than being recovered from the sentence: a route that matched the message text to pick
- * a code would silently start answering 400 the day someone rewords a translation.
- */
+/** The `status` travels with the reason, so no route matches translated text to pick a code. */
 export interface RefusedAnswer {
 	status: 400 | 409;
 	message: string;
@@ -74,11 +54,7 @@ export type AnswerForm = Pick<FormData, 'get'>;
 const read = (form: AnswerForm, ...names: string[]) =>
 	Object.fromEntries(names.map((name) => [name, form.get(name)]));
 
-/**
- * Store the link a claim offers, through the same checked use-case a manual entry goes
- * through — a suggestion that would contradict the graph is refused exactly like anything a
- * member types.
- */
+/** Through the same checked use-case as manual entry, so a contradicting suggestion is refused alike. */
 export async function acceptClaim(
 	services: ClaimAnswerServices,
 	viewer: Viewer,
@@ -102,8 +78,7 @@ export async function acceptClaim(
 			description: null
 		});
 	} catch (err) {
-		// A suggestion the household already contradicted says why; a duplicate is silent,
-		// since the link it offered is there either way.
+		// A contradiction says why; a duplicate is silent, since the link is there either way.
 		if (err instanceof ContradictoryRelationshipError) {
 			return refused(t('errors.relationship.contradiction'), 409);
 		}
@@ -114,10 +89,7 @@ export async function acceptClaim(
 	return null;
 }
 
-/**
- * Decline a claim, so it stops being offered however a rule reaches it later (§6.4). The
- * household decided, so the *no* holds for every member.
- */
+/** The household decided, so the *no* holds for every member however a rule reaches it later (§6.4). */
 export async function declineClaim(
 	services: ClaimAnswerServices,
 	viewer: Viewer,

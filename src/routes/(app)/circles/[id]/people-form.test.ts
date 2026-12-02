@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { formOf } from '#lib/server/testing/index.js';
 import { readPeopleAndRole } from './people-form';
 
-/*
- * The pick the circle page posts to add people or re-role them (docs/dev/02 §2.4.2): who was
- * chosen, and the role they are to take. A blank role reaches the use-case, which reads it as
- * none; nobody chosen is no pick at all.
- */
+// A blank role reaches the use-case, which reads it as none; nobody chosen is no pick at all.
 
 describe('readPeopleAndRole', () => {
 	it('reads everyone chosen, in order, and the role trimmed', () => {

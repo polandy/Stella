@@ -41,8 +41,7 @@
 	/** Whom a stream notice may link to: the people this reader can see. */
 	const peopleIds = $derived(new Set(data.people.map((p) => p.id)));
 
-	// The page scrolls in the shell's `#content`, which SvelteKit does not put back on *Back*; the
-	// rows are back by then, as the page count is in the URL (docs/dev/02 §2.22.2).
+	// SvelteKit does not restore `#content`'s scroll on *Back*; the rows are back by then, as the page count is in the URL (docs/dev/02 §2.22.2).
 	const scroller = () => document.getElementById('content');
 	export const snapshot: Snapshot<number> = {
 		capture: () => scroller()?.scrollTop ?? 0,
@@ -69,13 +68,11 @@
 
 	const filtered = $derived(isNarrowed(data.filter));
 
-	// The *To-dos* band (docs/dev/02 §2.26.6): a row just ticked stays, struck through, while its
-	// toast stands, as on the person's card.
+	// A ticked row stays, struck through, while its toast stands (docs/dev/02 §2.26.6).
 	const justDone = new JustDoneTodos<PageData['todos'][number]>(useRemovals());
 	const band = $derived(todoBand(justDone.rows(data.todos), data.today));
 	const ticksKept = $derived(keptTicks());
-	// *On this day* from Immich (docs/dev/02 §2.12.1), asked for once Home is drawn; without Immich it
-	// stays idle and empty.
+	// Asked for once Home is drawn; without Immich it stays idle and empty (docs/dev/02 §2.12.1).
 	const immichMemories = new ImmichMemories();
 	// Read through deriveds, so loading another page of the stream does not ask Immich again.
 	const library = $derived(data.immichLibrary);
@@ -95,17 +92,10 @@
 			hasMemories
 	);
 
-	// On a phone the composer is a sheet over the stream, opened by the pencil in the tab bar
-	// (`/?compose`) and closed by handing the URL back — so the open state lives in the URL
-	// and survives a reload, and there is nothing to keep in sync with the tab bar.
-	// Below `md` the composer lives in the sheet and the top of Home is the person search;
-	// above it, the composer sits at the top of the stream. One of them is mounted at a time,
-	// so there is exactly one "What happened?" field on the page.
-	// The kept moment open in the composer, if any (see below).
+	// On a phone the composer is a sheet opened via `/?compose`, so the open state survives a reload; only one composer is mounted at a time.
 	let editing = $state<KeptOf<'moment.capture'> | null>(null);
 
-	// The sheet also opens as shallow state (`page.state.compose`): that needs no server round
-	// trip, so the pencil still works while Stella is out of reach.
+	// Shallow state needs no round trip, so the pencil still works while Stella is out of reach.
 	const phone = new MediaQuery('(width < 48rem)');
 	const sheetOpen = $derived(
 		(data.compose ||
@@ -122,12 +112,7 @@
 		void goto('/', { replace: true, reset: false });
 	}
 
-	/*
-	 * Moments kept on this device while Stella was out of reach (docs/dev/02 §2.18.1), shown where they
-	 * will land: under the capture field, marked as not sent yet. One can
-	 * be opened in the composer until it is on its way; discarding asks twice, because the
-	 * device holds the only copy.
-	 */
+	// Moments kept on this device (docs/dev/02 §2.18.1) show under the capture field as not sent; editable until on their way, and discarding asks twice, as the device holds the only copy.
 	async function edit(item: KeptOf<'moment.capture'>) {
 		if (!(await outbox.hold(item.command.id))) return;
 		const held = outbox.mine.find((i) => i.command.id === item.command.id);
@@ -173,23 +158,19 @@
 	/>
 {/snippet}
 
-<!-- From lg the rail's 17 rem column is there only while a date or a to-do is close; otherwise the stream
-     takes the width (docs/dev/05 §5.5). One class either way, never a static and a toggled one. -->
+<!-- The rail's column exists only while a date or to-do is close (docs/dev/05 §5.5); one class either way, never a static and a toggled one. -->
 <main
 	class="mx-auto grid w-full max-w-6xl gap-x-10 gap-y-6 px-4 py-6 md:px-6 md:py-10 lg:grid-rows-[auto_auto_1fr] {hasRail
 		? 'lg:grid-cols-[minmax(0,1fr)_17rem]'
 		: 'lg:grid-cols-[minmax(0,1fr)]'}"
 >
-	<!-- The heading speaks to the composer; a phone's Home opens on the person search instead, so
-     there it is left to screen readers and the search takes the top. -->
+	<!-- A phone's Home opens on the person search, so the heading is for screen readers there. -->
 	<header class="max-md:sr-only lg:col-start-1 lg:row-start-1">
 		<h1 class="text-2xl font-semibold text-fg">{t('home.heading')}</h1>
 		<p class="text-sm text-fg-muted">{t('home.intro')}</p>
 	</header>
 
 	<div class="flex min-w-0 flex-col max-lg:order-1 lg:col-start-1 lg:row-start-2">
-		<!-- Desktop: the composer sits at the top. Phone: a person search, and the composer as a
-	     sheet over the stream (below). -->
 		<div class="max-md:hidden">
 			{#if !phone.current}{@render home()}{/if}
 		</div>
@@ -324,9 +305,7 @@
 		{/if}
 	</div>
 
-	<!-- The rail: what is to do, what is coming up, and what happened on this day in earlier years. It is absent when nothing is, because a box
-     that is permanently empty teaches people to stop looking at it; from lg its column goes with
-     it, and the stream takes the width rather than leave a quarter of the screen blank. -->
+	<!-- Absent when empty, as a permanently empty box teaches people to stop looking; from lg the stream takes its column. -->
 	{#if hasRail}
 		<!-- Below `lg` the folded rail stands above the stream, which loads on without end (docs/dev/05 §5.5.1). -->
 		<HomeRail

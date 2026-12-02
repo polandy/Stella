@@ -6,10 +6,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { PageData } from './$types';
 
-	/*
-	 * Arrange people (docs/dev/02 §2.4.2): its own view, reached from the circle's members section,
-	 * so the circle's page stays about the circle. The board does the arranging.
-	 */
+	// Its own view, so the circle's page stays about the circle (docs/dev/02 §2.4.2).
 	let { data }: { data: PageData } = $props();
 	const { t } = useI18n();
 

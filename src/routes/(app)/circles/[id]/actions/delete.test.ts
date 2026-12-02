@@ -14,12 +14,7 @@ import {
 } from '#lib/server/testing/index.js';
 import { deleteActions as actions } from './delete';
 
-/*
- * Deleting a circle from its header (docs/dev/02 §2.4.2) as the edge answers it: a deletion lands
- * on the circles list, and so does one whose circle is already gone — a gone item is never a
- * failure (§2.23). Who may is `deleteCircle`'s and the repository's; the port here answers as
- * that condition would.
- */
+// A deletion lands on the circles list, and so does one whose circle is already gone — a gone item is never a failure (§2.23).
 
 const mine: Circle = {
 	id: 'k1',
