@@ -1,8 +1,4 @@
-/*
- * The colours a tag may have (docs/dev/02 §2.8), one per Catppuccin accent. Pure and client-safe,
- * so the command schema a phone's outbox is read with checks against the same list the
- * domain stores.
- */
+// Pure and client-safe, so the outbox's command schema checks the same list the domain stores (docs/dev/02 §2.8).
 
 export const TAG_COLORS = [
 	'rosewater',

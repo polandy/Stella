@@ -3,12 +3,7 @@ import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import { FIELD, FIELD_FRAME, FIELD_ON_BG } from '../components/ui/field';
 
-/*
- * Every text field shares one look and one focus ring (docs/dev/05 §5.7, §5.9), set in
- * `ui/field.ts`. A form that rebuilds the frame by hand drifts — three focus looks grew that way —
- * so this reads the markup and fails on the field's edge spelled out anywhere else. A round
- * element may keep that edge: an empty colour swatch or a toggle pill is not a field.
- */
+// Every text field takes its frame and focus ring from `ui/field.ts` (docs/dev/05 §5.7); a round element (swatch, toggle) is not a field.
 
 const CLASS_STRING = /(['"`])([^'"`]*\bborder-border-input\b[^'"`]*)\1/g;
 const HAND_ROLLED_FOCUS = /\{FIELD(?:_ON_BG|_FRAME)?\}[^"'`]*?\b(?:focus|focus-within):/g;

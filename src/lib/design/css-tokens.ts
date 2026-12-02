@@ -1,14 +1,4 @@
-/*
- * Read the token layers back out of `app.css`.
- *
- * The design system is written twice: as CSS custom properties in `app.css`, and as the names
- * `tokens.ts` builds for inline styles. Nothing in the type system ties those two together — a
- * renamed custom property leaves every helper compiling and every colour silently unset. This
- * module parses the stylesheet so a test can assert the halves still agree, and so the
- * documented contrast ratios (docs/dev/05 §5.9) are checked rather than claimed.
- *
- * Test-only: it is not imported by the app, which reads these values through the cascade.
- */
+// Test-only parse of `app.css`, so tests hold it to `tokens.ts` and check the contrast ratios of docs/dev/05 §5.9.
 
 /** The three states a viewer can be in (docs/dev/05 §5.2.2). */
 export type Theme = 'light' | 'dark' | 'system-dark';
@@ -25,10 +15,7 @@ const SEMANTIC_BLOCK = ':root';
 
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;]+);/g;
 
-/**
- * Every `--name: value` pair inside the block that starts at `selector`.
- * Naive brace matching is enough here: the token blocks contain no nested rules.
- */
+/** Naive brace matching is enough: the token blocks contain no nested rules. */
 function declarationsIn(css: string, selector: string): Map<string, string> {
 	const start = css.indexOf(`${selector} {`);
 	if (start === -1) throw new Error(`No block for selector ${selector} in app.css`);
@@ -52,11 +39,7 @@ export function tokensFor(css: string, theme: Theme): Map<string, string> {
 /** Guards a `var()` chain that never bottoms out in a literal. */
 const MAX_INDIRECTION = 10;
 
-/**
- * Follow `var(--a)` → `var(--b)` → `#hex` for one token. Returns `null` for a value that is not
- * a plain reference or hex colour (a shadow, a `color-mix`, a font stack), which the caller is
- * expected to treat as "not a resolvable colour" rather than as a failure.
- */
+/** Follows `var()` references to a hex; null for any other value (shadow, `color-mix`, font stack), which is not a failure. */
 export function resolveColor(tokens: Map<string, string>, name: string): string | null {
 	let value = tokens.get(name);
 	for (let hop = 0; hop < MAX_INDIRECTION && value !== undefined; hop++) {
