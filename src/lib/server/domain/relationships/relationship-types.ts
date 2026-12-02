@@ -223,7 +223,7 @@ export async function removeRelationshipType(
 	return deps.types.deleteTypeVisibleTo(viewer, typeId);
 }
 
-/** Symmetry decides the stored direction and a one-way type which end is which, so folding across would invent or lose a direction. */
+/** Whether `into` can take over `from`'s links: symmetry decides the stored direction and a one-way type which end is which, so folding across would invent or lose a direction. */
 export const canMergeInto = (
 	from: Pick<RelationshipType, 'id' | 'symmetric'>,
 	into: Pick<RelationshipType, 'id' | 'symmetric'>
