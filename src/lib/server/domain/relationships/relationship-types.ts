@@ -13,12 +13,7 @@ import {
 } from '../../../relationships/type-keys';
 import type { RelationshipType } from './relationships';
 
-/*
- * Custom relationship types (docs/dev/02 §2.4): a household names a kind of link the built-in
- * set does not cover — godparent, choir mate, landlord. The built-in types stay read-only
- * for everyone, so a deployment's vocabulary can grow without anyone being able to redefine
- * what "Parent of" means.
- */
+// Built-in types stay read-only for everyone, so the vocabulary can grow without anyone redefining what "Parent of" means.
 
 /** Labels are shown inline on a relationship row; past this they stop being labels. */
 const MAX_LABEL_LENGTH = 80;
@@ -26,12 +21,7 @@ const MAX_LABEL_LENGTH = 80;
 /** Where custom types sort: after every built-in one (which occupy 0…18). */
 export const CUSTOM_TYPE_SORT_ORDER = 100;
 
-/**
- * Keys `kinship-graph-read` switches on to feed the inference engine. A custom type
- * carrying one would be read as a parent, sibling or partner link and would silently invent
- * derived relatives, so the household cannot mint one — even though the built-in types
- * already occupy these keys today.
- */
+/** Keys `kinship-graph-read` feeds the inference engine on; a custom type with one would invent relatives, so none may be minted. */
 const RESERVED_TYPE_KEYS: readonly string[] = [
 	PARENT_CHILD_TYPE_KEY,
 	SIBLING_TYPE_KEY,
@@ -78,10 +68,7 @@ export class RelationshipTypeInUseError extends TranslatableError {
 const isCategory = (value: string): value is RelationshipCategory =>
 	(RELATIONSHIP_CATEGORIES as readonly string[]).includes(value);
 
-/**
- * Check and normalise what was entered. A symmetric type reads the same from both ends, so
- * it carries one label on both sides rather than letting the two disagree.
- */
+/** Checks and normalises the input; a symmetric type carries one label on both sides, so the two cannot disagree. */
 export function parseRelationshipTypeFields(input: RelationshipTypeInput): RelationshipTypeFields {
 	const forwardLabel = input.forwardLabel.trim();
 	const reverseLabel = input.symmetric ? forwardLabel : input.reverseLabel.trim();
@@ -115,15 +102,7 @@ const slugOf = (label: string): string =>
 		.replace(/[^a-z0-9]+/g, '_')
 		.replace(/^_+|_+$/g, '');
 
-/**
- * Claims a name for a type and returns the machine key derived from it — accents folded,
- * everything else that is not a letter or digit collapsed to `_` — so nobody has to invent a
- * key. Refuses a name the household can already use, by its label as well as by its key: a
- * built-in type's key need not match its label (`friend` is labelled "Friend of"), so
- * checking only the key would let a second, indistinguishable "Friend of" into the picker.
- * Refuses the four keys the kinship engine owns, too. `exceptId` is the type being renamed,
- * which does not collide with itself.
- */
+/** Claims a name and derives its key; refuses a name in use by label or key (`friend` reads "Friend of") and the kinship keys; `exceptId` is the type renamed. */
 export function claimTypeKey(
 	forwardLabel: string,
 	existing: readonly ExistingTypeName[],
@@ -173,11 +152,7 @@ export interface RelationshipTypeRepository {
 	deleteTypeVisibleTo(viewer: Viewer, typeId: string): Promise<boolean>;
 	/** How many relationships the viewer may see are stored under this type. */
 	countRelationshipsOfType(viewer: Viewer, typeId: string): Promise<number>;
-	/**
-	 * Atomically moves every relationship of the custom type `fromId` onto `intoId` and
-	 * deletes `fromId`; a pair already linked by `intoId` keeps that link and the duplicate
-	 * goes. False when `fromId` is not a custom type of the viewer's household.
-	 */
+	/** Moves every link of custom type `fromId` onto `intoId` and deletes it, atomically; a pair already linked by `intoId` keeps that link. */
 	mergeTypeInto(viewer: Viewer, fromId: string, intoId: string): Promise<boolean>;
 }
 
@@ -211,10 +186,7 @@ export async function createRelationshipType(
 	return id;
 }
 
-/**
- * Rename or recategorise a custom type. The key stays as it was — it is the machine name,
- * and rewriting it would orphan nothing but would make the row a different thing.
- */
+/** Renames or recategorises a custom type; the key stays, as rewriting it would make the row a different thing. */
 export async function editRelationshipType(
 	deps: RelationshipTypeDeps,
 	viewer: Viewer,
@@ -226,12 +198,10 @@ export async function editRelationshipType(
 	if (existing.householdId === null) throw new BuiltInRelationshipTypeError();
 
 	const fields = parseRelationshipTypeFields(input);
-	// A rename has to claim its new name too — the key stays as it was, but the label is what
-	// the household reads in the picker, and two of the same would be indistinguishable.
+	// The key stays, but the label is what the picker shows, so a rename must claim its new name too.
 	claimTypeKey(fields.forwardLabel, await deps.types.listTypes(viewer), typeId);
 	if (fields.symmetric !== existing.symmetric) {
-		// Symmetry decides the canonical storage direction (`relationshipPair`), so flipping
-		// it would strand the rows already written the other way round.
+		// Symmetry decides the stored direction (`relationshipPair`), so flipping it would strand rows written the other way.
 		const count = await deps.types.countRelationshipsOfType(viewer, typeId);
 		if (count > 0) throw new RelationshipTypeInUseError(count);
 	}
@@ -253,22 +223,13 @@ export async function removeRelationshipType(
 	return deps.types.deleteTypeVisibleTo(viewer, typeId);
 }
 
-/**
- * Whether `into` can take over `from`'s relationships. Symmetry decides the canonical storage
- * direction (`relationshipPair`), and a one-way type says which end is which: folding across
- * would invent a direction or lose one.
- */
+/** Symmetry decides the stored direction and a one-way type which end is which, so folding across would invent or lose a direction. */
 export const canMergeInto = (
 	from: Pick<RelationshipType, 'id' | 'symmetric'>,
 	into: Pick<RelationshipType, 'id' | 'symmetric'>
 ): boolean => from.id !== into.id && from.symmetric === into.symmetric;
 
-/**
- * Fold a custom type into another one — typically a built-in that now says the same thing, as
- * *Cousin of* does for the one an older Monica import created. Every relationship stored under
- * it moves across, including links between people this viewer cannot see: the type is the
- * household's vocabulary, and one row left behind would keep it from going.
- */
+/** Folds a custom type into another, links the viewer cannot see included: the type is the household's, and one row left would keep it. */
 export async function mergeRelationshipType(
 	deps: Pick<RelationshipTypeDeps, 'types'>,
 	viewer: Viewer,

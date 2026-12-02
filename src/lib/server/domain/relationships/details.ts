@@ -14,11 +14,6 @@ import {
 	type RelationshipStatus
 } from '../../../relationships/status';
 
-/*
- * What a relationship carries beyond its type (docs/dev/02 §2.4), and the one check every writer
- * of it — creating, editing, importing — runs before anything is stored.
- */
-
 /** The specifics a relationship carries beyond its type (docs/dev/02 §2.4). */
 export interface RelationshipDetails {
 	/** Free text: how these two connect, e.g. "met through Peter at the ski course". */
@@ -33,11 +28,7 @@ export interface RelationshipDetails {
 	parentKind: ParentKind | null;
 }
 
-/**
- * The same four as they arrive from a form. For the two free fields, absent, blank and null
- * all mean "not said"; for the status they mean `current`, the only state a link that exists
- * can be in until it is explicitly ended (docs/dev/02 §2.4).
- */
+/** The same four as a form sends them: absent, blank and null mean "not said"; for the status that is `current` (docs/dev/02 §2.4). */
 export interface RelationshipDetailsInput {
 	description?: string | null;
 	sinceDate?: string | null;
@@ -64,11 +55,7 @@ function wholeDayOrNull(value: string | null | undefined): string | null {
 	return day;
 }
 
-/**
- * Normalise and check the details, so nothing unreal is ever stored. A since or until day must
- * be a whole day that exists: `--06-01` is legal for a birthday but says nothing about *when* a
- * relationship began, and `2019-02-30` would silently roll into March downstream.
- */
+/** Since and until must be whole real days: `--06-01` says nothing about when a tie began, and `2019-02-30` would roll into March. */
 export function parseRelationshipDetails(
 	input: RelationshipDetailsInput,
 	typeKey: string,
@@ -98,10 +85,7 @@ export function parseRelationshipDetails(
 	};
 }
 
-/**
- * A parent link's kind, biological when unsaid; any other type carries none, and naming one
- * there is refused rather than dropped, so a caller that sends it learns it is wrong.
- */
+/** A parent link's kind, biological when unsaid; one named on another type is refused rather than dropped, so its caller learns. */
 export function parentKindFor(
 	typeKey: string,
 	value: string | null | undefined

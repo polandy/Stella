@@ -11,14 +11,7 @@ import { buildView } from '../../../suggestions/view';
 import type { Viewer } from '../../access/visibility';
 import { nameProposals, type ProposedLink, type SuggestionReviewSource } from './suggestion-review';
 
-/**
- * Everything the person page shows about inferred kinship (docs/dev/02 §2.4.1): the relatives
- * derived for `subjectId`, and — when primary links have just been stored between the pairs of
- * `proposeFor`, one or a whole batch — the links that follow from them and are not stored yet.
- *
- * One port call serves both, because both read the same graph. Visibility is settled by the
- * read model, so neither a derived label nor a proposal can name someone the viewer may not see.
- */
+/** Derived relatives of `subjectId` and the links following from those just stored (docs/dev/02 §2.4.1); visibility is settled by the read model. */
 export interface KinshipRead {
 	derived: DerivedKin[];
 	proposals: ProposedLink[];
@@ -37,13 +30,7 @@ export async function readKinship(
 	return kinshipFrom(graph, dismissals, subjectId, proposeFor);
 }
 
-/**
- * `readKinship` over a graph and a dismissal log already read. The dismissals are only
- * consulted when `proposeFor` names a stored link, so a caller that has none may pass `[]`.
- *
- * Every pair is read as entered on `subjectId`'s page — the only page that names pairs after a
- * write — which is what lets L3 stay quiet where the form already offered the second parent.
- */
+/** `readKinship` over a graph and dismissals already read (`[]` when `proposeFor` names no link); pairs read as entered on `subjectId`'s page, so L3 stays quiet. */
 export function kinshipFrom(
 	graph: KinshipGraph,
 	dismissals: readonly Dismissal[],
@@ -57,18 +44,13 @@ export function kinshipFrom(
 	});
 	if (triggers.length === 0) return { derived, proposals: [] };
 
-	// A claim declined once is not offered again, however it is reached (§6.4) — including
-	// here, in the instant after the write, where it would otherwise slip past the log.
+	// A claim declined once is not offered again (§6.4), not even in the instant after the write.
 	const view = buildView(graph, dismissals);
 	const proposals = nameProposals(evaluateAll(triggers, view), view.nameOf);
 	return { derived, proposals };
 }
 
-/**
- * The primary link stored between two people, if any. Reading it back from the graph rather
- * than trusting the caller means a hand-written URL can only ever name a link that exists
- * and that the viewer may see.
- */
+/** Read back from the graph rather than trusted, so a hand-written URL can only name a link that exists and is visible. */
 function primaryLinkBetween(graph: KinshipGraph, a: string, b: string): PrimaryLink | null {
 	const joins = (x: string, y: string) => (x === a && y === b) || (x === b && y === a);
 	for (const edge of graph.parentEdges) {

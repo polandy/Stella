@@ -21,12 +21,7 @@ import { todayFor } from '../../../dates/today';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 
-/*
- * Relationship domain (docs/dev/02 §2.4). Pure helpers for canonical storage direction and
- * perspective-aware labels, the repository port, and creating and removing a link. Beside it:
- * `details.ts` checks what a link carries, `exclusions.ts` what the records rule out,
- * `edit.ts` corrects a link, and `kinship.ts` reads the kin that follow from the links.
- */
+// Beside it: `details.ts` checks a link's content, `exclusions.ts` what records rule out, `edit.ts` corrects, `kinship.ts` reads derived kin.
 
 export interface RelationshipType {
 	id: string;
@@ -80,8 +75,6 @@ export function describeRelationshipFor(
 	throw new Error('The viewed contact is not an endpoint of this relationship.');
 }
 
-// ── Use-case ────────────────────────────────────────────────────────────────
-
 export interface NewRelationship extends RelationshipDetails {
 	id: string;
 	householdId: string;
@@ -129,16 +122,9 @@ export interface RelationshipUpdate extends RelationshipDetails {
 	retype: Retype | null;
 }
 
-/**
- * The links between people, as the store writes them, plus the one-record reads those writes
- * rest on (docs/dev/08 §8.3). What a screen lists is a read model: a person's ties
- * (`RelationshipTieReads`), the kinship graph (`KinshipGraphReads`).
- */
+/** The link writes and the one-record reads they rest on (docs/dev/08 §8.3); lists are read models (`RelationshipTieReads`, `KinshipGraphReads`). */
 export interface RelationshipRepository {
-	/**
-	 * Whether this exact direction of this type is stored between the two. `exceptId` leaves
-	 * one row out of the answer, so a link being retyped is not measured against itself.
-	 */
+	/** Whether this exact direction of this type is stored; `exceptId` leaves out the link being retyped. */
 	exists(
 		fromContactId: string,
 		toContactId: string,
@@ -159,10 +145,7 @@ export interface RelationshipRepository {
 	): Promise<boolean>;
 	/** Deletes the link; false when the viewer may not see it. Nothing is written in that case. */
 	removeVisibleTo(viewer: Viewer, id: string): Promise<boolean>;
-	/**
-	 * Deletes all of them in one transaction — the undo of a batch added together. False, and
-	 * nothing deleted, when any one is not there or not visible to the viewer.
-	 */
+	/** Deletes them all in one transaction, the undo of a batch; false and nothing deleted when any is gone or not visible. */
 	removeAllVisibleTo(viewer: Viewer, ids: readonly string[]): Promise<boolean>;
 }
 
@@ -184,11 +167,7 @@ export interface RelationshipDeps {
 	clock: Clock;
 }
 
-/**
- * What creating one link reads and writes — narrower than `RelationshipDeps`, so a batch can
- * put its own staging in front of the store and have every link judged against the links
- * picked before it (`add-many.ts`).
- */
+/** Narrower than `RelationshipDeps`, so a batch can stage in front of the store and judge each link against those before it (`add-many.ts`). */
 export interface CreateRelationshipDeps extends ExclusionSource {
 	relationships: Pick<RelationshipRepository, 'exists' | 'insert'>;
 	types: Pick<RelationshipTypeRepository, 'getType'>;
@@ -200,11 +179,7 @@ export interface CreateRelationshipInput extends RelationshipDetailsInput {
 	fromContactId: string;
 	toContactId: string;
 	typeId: string;
-	/**
-	 * Whose profile the link was entered from. Only the wording of a refusal reads it — which
-	 * of the two people a blocking link is described from — so it may be left out, and the
-	 * stored `from` end stands in.
-	 */
+	/** Whose profile it was entered from; only a refusal's wording reads it, so it may be left out for the stored `from` end. */
 	perspectiveContactId?: string;
 }
 
@@ -221,12 +196,7 @@ export class ContradictoryRelationshipError extends TranslatableError {
 	}
 }
 
-/**
- * Create a relationship between two contacts. Validates the type, rejects self links,
- * stores in canonical direction, prevents duplicates and refuses a generation claimed in
- * both directions. Endpoint visibility must be checked by the caller (the route loads both
- * contacts through the visibility scope).
- */
+/** Creates a link: checks the type, refuses self links, duplicates and a flipped generation, stores canonically; the caller checks endpoint visibility. */
 export async function createRelationship(
 	deps: CreateRelationshipDeps,
 	viewer: Viewer,
@@ -246,8 +216,7 @@ export async function createRelationship(
 		throw new DuplicateRelationshipError();
 	}
 
-	// A generation runs one way, and the picker offers both of its sides from one screen, so
-	// the flipped pair is one wrong click away (docs/dev/02 §2.4).
+	// The picker offers both sides of a generation type from one screen, so the flipped pair is one wrong click away (docs/dev/02 §2.4).
 	if (
 		GENERATION_TYPE_KEYS.includes(type.key) &&
 		(await deps.relationships.exists(toContactId, fromContactId, input.typeId))
@@ -260,8 +229,7 @@ export async function createRelationship(
 		viewer,
 		{ fromContactId, toContactId },
 		type,
-		// Whose profile this was entered from, where the caller said; the stored `from` end
-		// otherwise, which is the same person for every asymmetric type.
+		// The entry's profile where the caller said; else the stored `from` end, the same person for every asymmetric type.
 		input.perspectiveContactId ?? fromContactId,
 		{
 			former: details.status === FORMER_RELATIONSHIP_STATUS,
@@ -285,10 +253,7 @@ export async function createRelationship(
 	return id;
 }
 
-/**
- * Take back several links at once — the undo of a batch added together (docs/dev/02 §2.4), so one
- * *Undo* removes them all or, when any is gone or out of sight, none.
- */
+/** Takes back a batch added together (docs/dev/02 §2.4): one *Undo* removes all or, when any is gone or out of sight, none. */
 export async function removeRelationships(
 	deps: { relationships: Pick<RelationshipRepository, 'removeAllVisibleTo'> },
 	viewer: Viewer,

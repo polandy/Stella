@@ -5,14 +5,7 @@ import { addRelationshipChecked, type AddCheckedDeps } from './add-checked';
 import type { RelationshipRepository } from './relationships';
 import { stageRelationships } from './staged-relationships';
 
-/*
- * Linking several people in one go (docs/dev/02 §2.4, ADR-118): one type, one status, one
- * description, a since day per pair. Each link passes
- * through `addRelationshipChecked` — the very checks a single link meets — against a staging
- * that already holds the links picked before it, so the batch is judged as a whole. Every
- * refused person is named with the reason; then nothing is written. Only when all pass are
- * the links stored, in one transaction.
- */
+// Each link passes `addRelationshipChecked` against a staging of those picked before it, so the batch is judged whole and stored in one transaction (ADR-118).
 
 export type AddRelationshipsInput = RelationshipAddManyPayload;
 
@@ -105,11 +98,7 @@ export class RelationshipsRefusedError extends TranslatableError {
 	}
 }
 
-/**
- * `addRelationships` as a command answers (`relationship.addMany`): the stored ids, or a
- * refusal the dispatcher hands back to the member — so a batch kept on a phone is never
- * retried for ever, and its *Could not send* names everyone who stood in the way.
- */
+/** `addRelationships` as a command answers (`relationship.addMany`): a refusal is handed back, so a batch kept on a phone is never retried for ever. */
 export async function addRelationshipsOrRefuse(
 	deps: AddRelationshipsDeps,
 	author: { userId: string; householdId: string },

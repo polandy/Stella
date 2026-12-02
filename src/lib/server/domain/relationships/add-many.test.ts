@@ -22,14 +22,6 @@ import {
 	type AddRelationshipsInput
 } from './add-many';
 
-/*
- * Linking several people in one go (docs/dev/02 §2.4, ADR-118). Each pair is judged by the very
- * guardrails a single link passes — and against the
- * other links of the same batch, so two new parents for a child who already has one are refused
- * even though each would pass alone. Any refusal writes nothing, and every refused person is
- * named with the reason, so the form can mark exactly that chip.
- */
-
 const t = createTranslator('en');
 const author = { userId: 'u1', householdId: 'h1' };
 const typeById = new Map(BUILT_IN_RELATIONSHIP_TYPES.map((type) => [type.id, type]));
@@ -50,11 +42,7 @@ interface StoredRow {
 	status?: string;
 }
 
-/**
- * A household held in memory: the rows on record, every person visible unless `hidden`.
- * `insertAll` is the only way the batch may write, and it is counted, so "nothing was written"
- * is read off a positive record — the calls — rather than off an empty table alone.
- */
+/** A household in memory, everyone visible unless `hidden`; `insertAll` is counted, so "nothing written" is read off a positive record. */
 function household(rows: StoredRow[] = [], hidden: string[] = []) {
 	const stored = [...rows];
 	const writes: NewRelationship[][] = [];
@@ -261,8 +249,7 @@ describe('addRelationships', () => {
 
 	it('names every refused person with their own reason, never only the first', async () => {
 		const h = household([
-			// Lio is Anna's child already, and Otto is Anna's father: from Anna's page, "Parent of"
-			// Lio repeats a link and "Parent of" Otto flips a generation.
+			// Lio is Anna's child and Otto her father: from Anna's page, "Parent of" Lio repeats a link and "Parent of" Otto flips a generation.
 			{ id: 'r1', from: 'anna', to: 'lio', typeId: 'parent_child' },
 			{ id: 'r2', from: 'otto', to: 'anna', typeId: 'parent_child' }
 		]);

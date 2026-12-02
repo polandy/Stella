@@ -22,11 +22,6 @@ import {
 	type StoredRelationship
 } from './relationships';
 
-/*
- * Correcting a link that is already there (docs/dev/02 §2.4): its specifics, and its type. A
- * retype can move the stored direction, so it passes the same guards creating a link does.
- */
-
 /** What an edit reads and writes: the link itself, and what a retype is judged against. */
 export interface EditRelationshipDeps extends ExclusionSource {
 	relationships: Pick<RelationshipRepository, 'exists' | 'findVisibleTo' | 'updateVisibleTo'>;
@@ -50,17 +45,7 @@ function otherEndpointOf(link: StoredRelationship, contactId: string): string | 
 	return null;
 }
 
-/**
- * Where a link lands once it carries another type (docs/dev/02 §2.4): the chosen side is read
- * from the profile the edit was made on, and the type decides whether the pair is stored
- * order-independently — so a partner becoming a spouse, and a generation entered the wrong
- * way round, both come out canonical. Null when the viewer is editing from a profile that is
- * not an endpoint of the link.
- *
- * The guards are the ones creating a link passes, with the link itself left out of both:
- * measured against itself, every retype would read as its own duplicate and every flipped
- * generation as its own contradiction.
- */
+/** Where a retyped link lands, read from the editing profile (null when not an endpoint); both guards leave the link itself out, or it would refuse itself. */
 async function planRetype(
 	deps: EditRelationshipDeps,
 	viewer: Viewer,
@@ -106,15 +91,7 @@ async function planRetype(
 	return { endpoints, typeId: type.id };
 }
 
-/**
- * Correct a link that is already there (docs/dev/02 §2.4): its specifics, and its type where a
- * tie was named wrongly or has moved on — a partner who became a spouse. Changing the type
- * can flip the stored direction, so the same duplicate and contradiction guards that creating
- * a link passes are re-run here.
- *
- * Returns false when the viewer may not see the relationship — the same answer as for one
- * that does not exist, so no one learns of a link through a private person by editing it.
- */
+/** Corrects a link's specifics and type, re-running the creation guards; false when not visible, as for a missing one, so no private person is learnt of. */
 export async function editRelationship(
 	deps: EditRelationshipDeps,
 	viewer: Viewer,
@@ -145,8 +122,7 @@ export async function editRelationship(
 		if (!retype) return false;
 	} else if (
 		type &&
-		// A former partnership made current again is a new claim against the one-partner rule,
-		// and a parent link given another kind is one more parent of that kind.
+		// A former partnership made current, or a parent link given another kind, is a new claim against the one-partner and parent rules.
 		(details.status !== FORMER_RELATIONSHIP_STATUS || parentKind) &&
 		otherEndpointOf(current, input.perspectiveContactId) !== null
 	) {

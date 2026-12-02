@@ -10,12 +10,6 @@ import { BUILT_IN_RELATIONSHIP_TYPES } from './built-in-types';
 import type { NewRelationship } from './relationships';
 import { stageRelationships } from './staged-relationships';
 
-/*
- * The staging a batch of links is checked through (docs/dev/02 §2.4, ADR-118): nothing reaches the
- * store, and every read sees the links staged so far as though they were on record. The batch's
- * guardrails are `add-many.test.ts`'s; these pin the staging itself.
- */
-
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
 const typeById = new Map(BUILT_IN_RELATIONSHIP_TYPES.map((type) => [type.id, type]));
 

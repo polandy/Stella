@@ -15,19 +15,9 @@ import type { Viewer } from '../../access/visibility';
 import type { RelationshipTieReads, RelationshipType, RelationshipView } from './relationships';
 import type { KinshipGraphReads } from './suggestion-review';
 
-/*
- * What is already on record, and what that rules out (docs/dev/02 §2.4). The rules themselves
- * are pure and live in `#lib/relationships/exclusions.js`; here they are handed the household's
- * links. The person page is given the very same reading, so the picker greys out exactly
- * what this use-case would refuse.
- */
+// The pure rules live in `#lib/relationships/exclusions.js`; the person page gets the same reading, so the picker greys out exactly what is refused.
 
-/**
- * The sentence each refusal is read as, given what it is about. `alreadyRomantic` refuses
- * because of a particular link and says which one — from the subject's side, and translated
- * where Stella owns the type — since the person's name alone reads as a claim about the tie
- * that was just refused rather than about the one standing in the way.
- */
+/** `alreadyRomantic` names the link in the way, from the subject's side: the person's name alone reads as a claim about the refused tie. */
 type NameOf = (contactId: string) => string;
 
 const PHRASE_FOR_REASON: Record<ExclusionReason, (e: Exclusion, nameOf: NameOf) => Phrase> = {
@@ -37,8 +27,7 @@ const PHRASE_FOR_REASON: Record<ExclusionReason, (e: Exclusion, nameOf: NameOf) 
 		if (!tie) return phrase('errors.relationship.alreadyRomantic', { name });
 		return (t) => t('errors.relationship.alreadyTied', { tie: relationshipRowLabel(t, tie), name });
 	},
-	// Both people: which of the two is spoken for is the whole answer, and naming only the
-	// partner leaves the sentence to be read as being about whoever's page it arrives on.
+	// Both people: naming only the partner reads as being about whoever's page the sentence arrives on.
 	romanticTaken: (exclusion, nameOf) =>
 		phrase('errors.relationship.romanticTaken', {
 			name: nameOf(exclusion.personId),
@@ -76,10 +65,7 @@ export interface ExclusionSource {
 	ties: RelationshipTieReads;
 }
 
-/**
- * What the exclusion rules need to judge a claim made from `subjectId`'s profile, read from
- * the two read models, both already scoped to the viewer.
- */
+/** What the rules need to judge a claim from `subjectId`'s profile, from the two read models, both scoped to the viewer. */
 async function loadExclusionCheck(
 	deps: ExclusionSource,
 	viewer: Viewer,
@@ -96,12 +82,7 @@ async function loadExclusionCheck(
 	};
 }
 
-/**
- * The exclusion facts out of a graph and the subject's own ties that were already read — the
- * person page reads both for other cards, and asking the store again would only repeat them.
- * Only partnerships that still hold are passed on — that is the escape a household needs,
- * because a marriage marked former stops standing in the way of the next one.
- */
+/** The facts out of an already-read graph and ties; only partnerships still holding count, so a marriage marked former stops blocking the next. */
 export function exclusionFactsFrom(
 	graph: KinshipGraph,
 	ties: readonly RelationshipView[]
@@ -111,8 +92,7 @@ export function exclusionFactsFrom(
 			relationshipId: tie.id,
 			otherContactId: tie.otherContactId,
 			category: tie.category,
-			// Carried so a refusal can name the link it is refusing for, in the words that row
-			// reads in on this profile.
+			// Carried so a refusal can name its link in the words that row reads in on this profile.
 			typeKey: tie.typeKey,
 			side: tie.side,
 			label: tie.label
@@ -137,14 +117,7 @@ export async function readExclusionFacts(
 	return (await loadExclusionCheck(deps, viewer, subjectId)).facts;
 }
 
-/**
- * Refuse a claim the household's own records already rule out.
- *
- * Read from `perspectiveContactId` — the profile the entry was made on — rather than from the
- * stored `from` endpoint. A symmetric type is canonicalised by id, so the two are often not
- * the same person, and a refusal read from the wrong end names the link backwards: *Godparent
- * of Giulio* on Giulio's own page, where what he is is the godchild.
- */
+/** Read from the entry's profile, not the stored `from`: a symmetric type is sorted by id, and the wrong end names the link backwards. */
 export async function guardExclusions(
 	deps: ExclusionSource,
 	viewer: Viewer,

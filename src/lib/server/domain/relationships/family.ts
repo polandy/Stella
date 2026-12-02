@@ -16,13 +16,7 @@ import {
 	type SuggestionDismissalRepository
 } from './suggestion-review';
 
-/*
- * The family cards of the person page in one read (docs/dev/04 §4.11). Each card has its own
- * use-case — derived kin and proposals, the review, what the picker greys out, the map — and
- * each of those reads the whole visible kinship graph for itself. Asked one after the other
- * they read it four times in a request; here it is read once, together with the drawing the
- * map is cut from, and handed to the same pure functions those use-cases are made of.
- */
+// The person page's family cards read the visible kinship graph once, not once per card, through the same pure functions (docs/dev/04 §4.11).
 
 /** The visible graph as the explorer draws it, and the kinship engine's input — one read. */
 export interface VisibleFamily {
@@ -51,11 +45,7 @@ export interface FamilyRead {
 	graph: GraphModel;
 	/** The person's own links, from their side. */
 	ties: RelationshipView[];
-	/**
-	 * How each person at the far end of a tie is worded — gendered where their gender is on
-	 * record — so the People card can say *his wife* rather than *Spouse of* (docs/dev/05 §5.5).
-	 * Keyed by contact id; read from the kinship graph already loaded, so it costs no query.
-	 */
+	/** Far ends of ties keyed by contact id, gendered where on record, so the People card says *his wife* (docs/dev/05 §5.5); no extra query. */
 	tieWording: Record<string, KinVariant>;
 	kinship: KinshipRead;
 	reviewed: ProposedLink[];

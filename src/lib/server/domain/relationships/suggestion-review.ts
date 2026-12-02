@@ -7,29 +7,9 @@ import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 
-/*
- * The on-demand review and the dismissal log (docs/dev/02 §2.4.1,
- * docs/dev/04 ADR-117).
- *
- * Every other suggestion in Stella is a consequence of a write: something was stored, so the
- * page says what follows, and reloading loses it. That makes the whole rule set unreachable
- * for a household whose links were entered before the rules existed — the claim was raised in
- * an instant nobody was watching and never comes back. A review is the deliberate entry point:
- * a member asks what stands around one person, and the same rules answer against the graph as
- * it is now.
- *
- * A control that can be pressed as often as one likes needs somewhere to put a *no*, or it
- * re-offers a declined claim forever. Hence the log, and hence both living in one file: the
- * review is unusable without it.
- *
- * Seams, not rules. Each use-case asks the port for the graph *this viewer* may see, hands it
- * to the pure engine and writes nothing the household did not ask for.
- */
+// A review asks the rules on demand, so claims from links entered before them are reachable; the log keeps a *no*, or it re-offers forever (ADR-117).
 
-/**
- * The read model the kinship engine runs on: the primary links this viewer may see, with the
- * people at their ends (docs/dev/02 §2.4.1, docs/dev/03 §3.7). A review needs nothing else.
- */
+/** The primary links this viewer may see, with their ends (docs/dev/02 §2.4.1, docs/dev/03 §3.7); a review needs nothing else. */
 export interface KinshipGraphReads {
 	loadKinshipGraphVisibleTo(viewer: Viewer): Promise<KinshipGraph>;
 }
@@ -51,11 +31,7 @@ export interface SuggestionDismissalRepository {
 	restore(viewer: Viewer, relation: Relation, pair: string): Promise<boolean>;
 }
 
-/**
- * What it takes to *ask* for suggestions: the graph, and the answers the household has already
- * given. Narrower than `SuggestionReviewDeps` on purpose — a read has no business holding a port it
- * could write a dismissal through.
- */
+/** Narrower than `SuggestionReviewDeps` on purpose: a read has no business holding a port it could write a dismissal through. */
 export interface SuggestionReviewSource {
 	kinship: KinshipGraphReads;
 	dismissals: Pick<SuggestionDismissalRepository, 'listForHousehold'>;
@@ -92,11 +68,7 @@ export function nameProposals(
 	}));
 }
 
-/**
- * What stands around `subjectId` right now (§6.5) — asked for, not raised by a write. Nothing
- * is stored: each row is a question the household answers one at a time, and leaving one alone
- * stays free of consequence, or members would decline things merely to clear the list.
- */
+/** What stands around `subjectId` now (§6.5), asked for; nothing is stored, so leaving a row alone is free of consequence. */
 export async function reviewPerson(
 	deps: SuggestionReviewSource,
 	viewer: Viewer,
@@ -123,16 +95,7 @@ export function reviewPersonIn(
 	return nameProposals(found, view.nameOf);
 }
 
-/**
- * What stands across the whole household right now (§6.6) — the same question `reviewPerson`
- * asks, about everyone the viewer may see.
- *
- * It exists because a per-person review only ever reaches the people somebody thought to open,
- * and a household that entered or imported its links years ago has opened none of them. One
- * graph read and one evaluation answer for every family at once; the engine's
- * `oneRowPerClaim` is what keeps a claim reached from both ends of a sibling group a single
- * question.
- */
+/** The same across everyone the viewer sees (§6.6), reaching families nobody opened; `oneRowPerClaim` keeps a claim from both ends one question. */
 export async function reviewHousehold(
 	deps: SuggestionReviewSource,
 	viewer: Viewer,
@@ -146,13 +109,7 @@ export async function reviewHousehold(
 	return nameProposals(evaluate({ kind: 'household-reviewed' }, view, options), view.nameOf);
 }
 
-/**
- * Decline a claim, so it stops being offered however a rule reaches it later (§6.4).
- *
- * Both people are checked against the graph this viewer may see: a hand-written form can only
- * ever answer a claim about people the viewer can already name. False means exactly that —
- * nothing was written.
- */
+/** Declines a claim for good (§6.4); both people must be in the viewer's graph, so a hand-written form cannot answer about others. False: nothing written. */
 export async function dismissSuggestion(
 	deps: SuggestionReviewDeps,
 	viewer: Viewer,
@@ -172,10 +129,7 @@ export async function dismissSuggestion(
 	return true;
 }
 
-/**
- * Take a *no* back, so the claim is offered again on the next review (§6.5). A dismissal is
- * never a silent permanent veto — that is the whole reason *show dismissed* exists.
- */
+/** Takes a *no* back, offered again on the next review (§6.5): a dismissal is never a silent permanent veto. */
 export async function restoreSuggestion(
 	deps: Pick<SuggestionReviewDeps, 'dismissals'>,
 	viewer: Viewer,
