@@ -50,7 +50,7 @@ export function kinshipFrom(
 	return { derived, proposals };
 }
 
-/** Read back from the graph rather than trusted, so a hand-written URL can only name a link that exists and is visible. */
+/** The primary link between two people, or null; read back from the graph rather than trusted, so a hand-written URL can only name a link that exists and is visible. */
 function primaryLinkBetween(graph: KinshipGraph, a: string, b: string): PrimaryLink | null {
 	const joins = (x: string, y: string) => (x === a && y === b) || (x === b && y === a);
 	for (const edge of graph.parentEdges) {

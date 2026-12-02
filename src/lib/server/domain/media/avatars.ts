@@ -66,7 +66,7 @@ export interface AvatarUpload {
 	takenAt?: string | null;
 }
 
-/** The stored capture date, null when none; one that cannot be real is refused, as the phone drops it before sending, so it was not sent by Stella's pages. */
+/** The stored capture date, null when none; one that does not read or cannot be real is refused, as the phone drops it before sending, so it was not sent by Stella's pages. */
 export function storedTakenAt(
 	takenAt: string | null | undefined,
 	nowMs: number,

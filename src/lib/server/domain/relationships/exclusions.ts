@@ -117,7 +117,7 @@ export async function readExclusionFacts(
 	return (await loadExclusionCheck(deps, viewer, subjectId)).facts;
 }
 
-/** Read from the entry's profile, not the stored `from`: a symmetric type is sorted by id, and the wrong end names the link backwards. */
+/** Refuses a claim the records already rule out, read from the entry's profile, not the stored `from`: a symmetric type is sorted by id, and the wrong end names the link backwards. */
 export async function guardExclusions(
 	deps: ExclusionSource,
 	viewer: Viewer,

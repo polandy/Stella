@@ -1,6 +1,6 @@
 import { roleKey } from '../../../circles/role-key';
 
-/** The one rule for "the same" role: trimmed, case-folded, blank is none; the most common spelling wins, ties alphabetical. */
+/** The one rule for "the same" role: trimmed, case-folded, blank is none (such items are left out); the most common spelling wins, ties alphabetical. */
 function foldByRole<T>(
 	items: readonly T[],
 	roleOf: (item: T) => string | null | undefined
