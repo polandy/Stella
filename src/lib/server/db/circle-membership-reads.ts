@@ -12,10 +12,7 @@ import type { CircleMembershipReads } from '../domain/circles/memberships';
 import type * as schema from './schema';
 import { circle, circleMembership, contact } from './schema';
 
-/*
- * Drizzle adapter for who is in which circle (docs/dev/08 §8.3). Every read is scoped by
- * `membershipVisibleTo`: a membership is visible only when its circle AND its contact are (§3.7).
- */
+// Every read is scoped by `membershipVisibleTo`: visible only when its circle and its contact are (docs/dev/03 §3.7).
 
 export function createDrizzleCircleMembershipReads(
 	db: BunSQLiteDatabase<typeof schema>

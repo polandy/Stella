@@ -9,14 +9,7 @@ import { foldedLinkDetails } from '../../relationships/fold';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 
-/*
- * Before a merge put moved links into stored order, it repointed one column at a time and could
- * leave a symmetric link unsorted — next to a sorted twin the survivor already had (docs/dev/03
- * §relationship). The migration puts what such merges left right once: a twin keeps its row
- * and takes the blanks the unsorted copy can fill (the merge's own rule, `foldedLinkDetails`),
- * the copy goes, and every other unsorted symmetric link is turned round. Directed links are
- * never touched: their order is their meaning.
- */
+// The migration fixes links older merges left unsorted (docs/dev/03 §relationship): a sorted twin keeps its row and takes the copy's blanks, others are turned round; directed links never change.
 
 const MIGRATIONS = './drizzle';
 const TAG = '0025_sort_symmetric_links';
@@ -97,7 +90,6 @@ beforeEach(() => {
 	migrate(db, { migrationsFolder: migrationsBefore(TAG) });
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
-	// Plain SQL: the schema as it is today names columns a later migration adds.
 	sqlite
 		.query(`INSERT INTO user (id, household_id, email, name) VALUES (?, ?, 'u@x.test', 'U')`)
 		.run(U, H);

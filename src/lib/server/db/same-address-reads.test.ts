@@ -6,11 +6,7 @@ import type { Viewer } from '../access/visibility';
 import * as schema from './schema';
 import { createDrizzleSameAddressSource } from './same-address-reads';
 
-/*
- * Integration spec for what *Same address* reads (docs/dev/02 §2.17): only people the viewer may
- * browse, their own lines, and the homes they live in naming only them — a private person of
- * another member, an archived person and another household never appear.
- */
+// Only browsable people, their own lines and homes naming only them; another member's private person, an archived one and another household never appear (docs/dev/02 §2.17).
 
 const H = 'household-1';
 const U1 = 'user-1';

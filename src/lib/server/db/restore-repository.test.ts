@@ -15,14 +15,7 @@ import { ensureSearchIndex } from './search-index';
 import { seedRelationshipTypes } from './seed';
 import * as schema from './schema';
 
-/*
- * Integration spec for the restore write (docs/dev/02 §2.15), against real SQLite.
- *
- * The shape of it is the shape of the feature: one installation exports, another imports, and
- * what arrives is what left. The rest of the cases are the promises around that — importing
- * twice changes nothing, an edit made since is not overwritten, and an archive that belongs to
- * another household on this server is refused rather than half-written.
- */
+// What arrives is what left; importing twice changes nothing, a later edit is not overwritten, and another household's archive is refused rather than half-written (docs/dev/02 §2.15).
 
 const NOW = Date.UTC(2026, 9, 1, 8, 0);
 const EXPORTED = Date.UTC(2026, 8, 7, 9, 30);
@@ -133,7 +126,6 @@ function fillSource(db: BunSQLiteDatabase<typeof schema>): void {
 
 let here: ReturnType<typeof freshDb>;
 let repo: ReturnType<typeof createDrizzleRestoreRepository>;
-/** The archive, as it comes off the other installation. */
 let document: unknown;
 
 beforeEach(async () => {
@@ -302,12 +294,7 @@ describe('applyRestore', () => {
 	});
 
 	it('skips a journal entry whose day is taken here, and keeps the rest of the archive', async () => {
-		/*
-		 * A journal entry is unique on (person, author, day, visibility). If this household has
-		 * since written its own entry for that slot, the archive's entry cannot be inserted —
-		 * and its mentions and photos must go with it rather than take the whole import down
-		 * with a foreign-key error.
-		 */
+		// The household wrote its own entry for that slot since, so the archive's cannot go in; its mentions and photos go with it instead of failing the import.
 		here.db
 			.insert(schema.contact)
 			.values({ id: 'c-hans', householdId: HERE, createdBy: ADMIN, displayName: 'Hans Brunner' })
@@ -384,8 +371,7 @@ describe('applyRestore', () => {
 
 	it('writes all of the plan or none of it', async () => {
 		const broken = await plan();
-		// A column the schema does not have, on a table written after the people: the failure
-		// comes halfway through, and the people written before it must go with it.
+		// An unknown column on a table written after the people: the failure comes halfway, and the people before it must go with it.
 		broken.tables.find((t) => t.table === 'note')!.rows[0].nickname = 'not a note column';
 
 		await expect(repo.applyRestore(broken, trail)).rejects.toThrow('has no column');

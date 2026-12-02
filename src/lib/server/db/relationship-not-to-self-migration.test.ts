@@ -8,12 +8,7 @@ import { join } from 'node:path';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 
-/*
- * The relationship table refuses a link from a person to themselves (docs/dev/03 §relationship).
- * SQLite adds a CHECK only by rebuilding the table, and a self link already stored would stop
- * the copy; so the rebuild leaves such a link behind and carries every other row across as it
- * was, with the indexes that guard against duplicates.
- */
+// SQLite adds a CHECK only by a rebuild, which a stored self link would stop (docs/dev/03 §relationship); the rebuild leaves it behind and carries every other row and index across.
 
 const MIGRATIONS = './drizzle';
 const TAG = '0027_relationship_not_to_self';

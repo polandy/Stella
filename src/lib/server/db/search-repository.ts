@@ -22,17 +22,12 @@ import {
 import type * as schema from './schema';
 import { contactFts, giftFts, journalFts, noteFts, planFts, todoFts } from './search-schema';
 
-/*
- * Drizzle adapter for the SearchRepository port (docs/dev/08 §8.3). Matches via the FTS5 tables,
- * joins the base rows, and applies the central visibility scoping so private records never
- * appear in another member's results; a record of an archived person is left out with them
- * (`childRecordBrowsableBy`, docs/dev/02 §2.2). Ranked by bm25 (best first).
- */
+// Drizzle adapter for the SearchRepository port: FTS5 matches joined to their rows, scoped so private records never reach another member and an archived person's records are left out (`childRecordBrowsableBy`); bm25, best first.
 
 export function createDrizzleSearchRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): SearchRepository {
-	/** The names of the further people each moment is about that the viewer sees, in order. */
+	/** The further people each moment is about that the viewer sees, in order. */
 	const othersOf = (viewer: Viewer, entryIds: string[]) => {
 		const rows = db
 			.select({ entryId: journalSubject.journalEntryId, name: contact.displayName })
@@ -47,7 +42,7 @@ export function createDrizzleSearchRepository(
 		return byEntry;
 	};
 
-	/** The moments matching `ftsQuery`, narrowed by `where`, best first, with all their people. */
+	/** Best first, with all their people. */
 	const moments = (viewer: Viewer, ftsQuery: string, where: SQL | undefined, limit: number) => {
 		const hits = momentHits(viewer, ftsQuery, where, limit);
 		const others = othersOf(
@@ -216,8 +211,7 @@ export function createDrizzleSearchRepository(
 			return moments(viewer, ftsQuery, undefined, limit);
 		},
 
-		// Matched by the tag itself; the tag's word as a phrase is matched too only so the snippet
-		// is cut around it — every entry carrying the tag has that word in its body.
+		// The tag's word is matched as a phrase only so the snippet is cut around it; every entry with the tag has it in its body.
 		async searchMomentsByTag(viewer: Viewer, tagKey: string, limit: number) {
 			const carriesTag = inArray(
 				journalEntry.id,

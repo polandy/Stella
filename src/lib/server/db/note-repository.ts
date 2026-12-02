@@ -11,11 +11,7 @@ import type { NewNote, NoteRepository } from '../domain/notes/notes';
 import type * as schema from './schema';
 import { activityLog, contact, note, noteMention, user } from './schema';
 
-/*
- * Drizzle adapter for the NoteRepository port (docs/dev/08 §8.3). Reads join the parent contact
- * and are scoped through the central `childRecordVisibleTo` so a private note — or any note
- * on a private contact — is only returned to those allowed to see it.
- */
+// Drizzle adapter for the NoteRepository port, scoped by `childRecordVisibleTo`: a private note or one on a private contact reaches only those allowed.
 
 export function createDrizzleNoteRepository(db: BunSQLiteDatabase<typeof schema>): NoteRepository {
 	const removableBy = (remover: Remover) =>

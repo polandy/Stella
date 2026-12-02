@@ -1,27 +1,12 @@
 import type { Database } from 'bun:sqlite';
 import { MENTION_TOKEN_PREFIX } from '../../mentions/mentions';
 
-/*
- * Full-text search index (docs/dev/03 §3.5). Creates the FTS5 virtual tables and the triggers that
- * keep them in sync with `contact`, `note`, `gift`, `journal_entry`, `todo` and `activity_idea`, and builds the rows for everything already
- * stored. Runs on every startup and does nothing when the index on disk was built from the
- * same definitions — see `fingerprint`. Kept as raw SQL because FTS5 virtual tables are
- * outside Drizzle's schema management.
- */
+// Full-text search index (docs/dev/03 §3.5): FTS5 tables and their sync triggers, built on every startup, a no-op when the fingerprint matches; raw SQL since FTS5 is outside Drizzle.
 
 const contactContent = (t: string) =>
 	`coalesce(${t}.display_name,'')||' '||coalesce(${t}.first_name,'')||' '||coalesce(${t}.last_name,'')||' '||coalesce(${t}.nickname,'')||' '||coalesce(${t}.former_name,'')||' '||coalesce(${t}.description,'')||' '||coalesce(${t}.how_we_met,'')||' '||coalesce(${t}.met_place,'')||' '||coalesce(${t}.job_title,'')||' '||coalesce(${t}.company,'')`;
 
-/*
- * A body with its @-mention tokens cut out, as one SQL expression. The tokens are the wrong
- * thing to index: the name the author typed is gone, and what is left is the contact id — the
- * literal word "contact" in every note that names anyone, plus, for an imported contact whose
- * id is a source id (`monica:contact:9`, docs/dev/02 §2.16), the words "monica" and "contact"
- * again, which are words someone really does type into the search box. SQLite has no regex, so
- * the cut is a recursive strip of one token at a time: find the opening, find the `}` that
- * closes it, keep what is on either side. It stops on a body with no token left and on a
- * malformed one whose opening is never closed, so it cannot spin.
- */
+// A body with its @-mention tokens cut out: the token holds only ids and the word "contact"; SQLite has no regex, so one token at a time, stopping at none left or an unclosed one.
 const strippedBody = (t: string) => `(WITH RECURSIVE strip(s) AS (
 			SELECT coalesce(${t}.body,'')
 			UNION ALL
@@ -29,42 +14,29 @@ const strippedBody = (t: string) => `(WITH RECURSIVE strip(s) AS (
 			FROM strip WHERE instr(s,'${MENTION_TOKEN_PREFIX}')>0 AND instr(substr(s,instr(s,'${MENTION_TOKEN_PREFIX}')),'}')>0
 		) SELECT s FROM strip WHERE instr(s,'${MENTION_TOKEN_PREFIX}')=0 OR instr(substr(s,instr(s,'${MENTION_TOKEN_PREFIX}')),'}')=0 LIMIT 1)`;
 
-/*
- * What of a note is searchable: its title, its body without the mention tokens, and the
- * mentioned people's *current* display names in their place — so a note is findable by the
- * name it reads as, and a rename follows (the `note_fts_contact_au` trigger).
- */
+// A note's title, body without mention tokens, and the mentioned people's *current* names, so a rename follows (`note_fts_contact_au`).
 const noteContent = (t: string) =>
 	`coalesce(${t}.title,'')||' '||${strippedBody(t)}||' '||coalesce((SELECT group_concat(c.display_name,' ') FROM note_mention m JOIN contact c ON c.id = m.contact_id WHERE m.note_id = ${t}.id),'')`;
 
-/*
- * What of a gift is searchable: its title and its note. Not the link — a shop's address, whose
- * words nobody means — and not the occasion, a preset key that reads differently per language
- * (docs/dev/02 §2.25.5).
- */
+// A gift's title and note; not the link (a shop's address) nor the occasion, a preset key that reads differently per language (docs/dev/02 §2.25.5).
 const giftContent = (t: string) => `coalesce(${t}.title,'')||' '||coalesce(${t}.note,'')`;
 
-/*
- * What of a moment is searchable: the same as a note — its title, its body without the mention
- * tokens, and the mentioned people's current names. Its `#tags` are words of the body, so a tag
- * is found by its plain word too (docs/dev/02 §2.20.2).
- */
+// A moment's as a note's; its `#tags` are body words, so a tag is found by its plain word too (docs/dev/02 §2.20.2).
 const journalContent = (t: string) =>
 	`coalesce(${t}.title,'')||' '||${strippedBody(t)}||' '||coalesce((SELECT group_concat(c.display_name,' ') FROM journal_mention m JOIN contact c ON c.id = m.contact_id WHERE m.journal_entry_id = ${t}.id),'')`;
 
-/** Rebuild the index rows for the moments selected by `where`, evaluated against `journal_entry j`. */
+/** `where` is evaluated against `journal_entry j`. */
 const reindexMoments = (where: string) => `
 			DELETE FROM journal_fts WHERE entry_id IN (SELECT j.id FROM journal_entry j WHERE ${where});
 			INSERT INTO journal_fts(entry_id, contact_id, content)
 				SELECT j.id, j.contact_id, ${journalContent('j')} FROM journal_entry j WHERE ${where};`;
 
-/** Rebuild the index rows for the notes selected by `where`, evaluated against `note n`. */
+/** `where` is evaluated against `note n`. */
 const reindexNotes = (where: string) => `
 			DELETE FROM note_fts WHERE note_id IN (SELECT n.id FROM note n WHERE ${where});
 			INSERT INTO note_fts(note_id, contact_id, content)
 				SELECT n.id, n.contact_id, ${noteContent('n')} FROM note n WHERE ${where};`;
 
-/** The triggers that keep the index in step with `contact`, `note`, `note_mention` and the journal. */
 const TRIGGERS: Record<string, string> = {
 	contact_fts_ai: `AFTER INSERT ON contact BEGIN
 			INSERT INTO contact_fts(contact_id, content) VALUES (new.id, ${contactContent('new')});
@@ -86,14 +58,12 @@ const TRIGGERS: Record<string, string> = {
 			DELETE FROM note_fts WHERE note_id = old.id;
 			INSERT INTO note_fts(note_id, contact_id, content) VALUES (new.id, new.contact_id, ${noteContent('new')});
 		END`,
-	// A note's mentions are written after the note itself, and rewritten whenever its body
-	// changes, so the index has to follow them rather than the note row alone.
+	// Mentions are written after the note and rewritten when its body changes, so the index follows them.
 	note_fts_mention_ai: `AFTER INSERT ON note_mention BEGIN${reindexNotes('n.id = new.note_id')}
 		END`,
 	note_fts_mention_ad: `AFTER DELETE ON note_mention BEGIN${reindexNotes('n.id = old.note_id')}
 		END`,
-	// Renaming someone renames them in every note that mentions them, because only the id
-	// is stored (docs/dev/02 §2.20.1) and the chip already reads the current name.
+	// Only the id is stored (docs/dev/02 §2.20.1), so a rename reaches every note mentioning them.
 	note_fts_contact_au: `AFTER UPDATE OF display_name ON contact BEGIN${reindexNotes(
 		'n.id IN (SELECT note_id FROM note_mention WHERE contact_id = new.id)'
 	)}
@@ -119,21 +89,14 @@ const TRIGGERS: Record<string, string> = {
 		END`
 };
 
-/*
- * What of a to-do is searchable: its title, the only words it has (docs/dev/02 §2.26). Done ones
- * stay in the index; the search marks them done.
- */
+// Only the title (docs/dev/02 §2.26); done ones stay in the index, the search marks them.
 const todoContent = (t: string) => `coalesce(${t}.title,'')`;
 
-/* What of an outing idea is searchable: its title, note and link (docs/dev/02 §2.27.10). */
+// Title, note and link (docs/dev/02 §2.27.10).
 const planContent = (t: string) =>
 	`coalesce(${t}.title,'') || ' ' || coalesce(${t}.note,'') || ' ' || coalesce(${t}.url,'')`;
 
-/*
- * A part of the index over a table a database migrated only part of the way may not have yet
- * — which only a migration test builds, since startup runs every migration first. Such a part
- * is left out there, and the fingerprint says so, so the start that has the table builds it.
- */
+// Over a table only a part-migrated database (a migration test) may lack; left out and fingerprinted so, built at the start that has it.
 interface OptionalPart {
 	table: string;
 	triggers: Record<string, string>;
@@ -141,12 +104,7 @@ interface OptionalPart {
 	backfill: string;
 }
 
-/*
- * A gift is added, edited, marked given and removed through `gift` alone — and restored,
- * merged and converted from a Monica note the same way — so its three triggers cover every
- * path. A to-do is written, ticked, reopened and removed through `todo` alone, likewise, and an
- * outing idea through `activity_idea`.
- */
+// Every path (add, edit, give, remove, restore, merge, Monica import) writes through the one table, so its three triggers cover all.
 const OPTIONAL_PARTS: readonly OptionalPart[] = [
 	{
 		table: 'gift',
@@ -201,7 +159,7 @@ const OPTIONAL_PARTS: readonly OptionalPart[] = [
 	}
 ];
 
-/** The FTS5 virtual tables. Outside Drizzle's schema management, hence the raw DDL. */
+/** Outside Drizzle's schema management, hence the raw DDL. */
 const TABLES = `
 		CREATE VIRTUAL TABLE IF NOT EXISTS contact_fts USING fts5(
 			contact_id UNINDEXED, content, tokenize='unicode61 remove_diacritics 2'
@@ -222,7 +180,6 @@ const TABLES = `
 			plan_id UNINDEXED, content, tokenize='unicode61 remove_diacritics 2'
 		);`;
 
-/** The optional parts whose table this database has. */
 function presentParts(sqlite: Database): OptionalPart[] {
 	const has = sqlite.query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?");
 	return OPTIONAL_PARTS.filter((part) => has.get(part.table) !== null);
@@ -231,7 +188,6 @@ function presentParts(sqlite: Database): OptionalPart[] {
 const triggersFor = (parts: readonly OptionalPart[]): Record<string, string> =>
 	Object.assign({}, TRIGGERS, ...parts.map((part) => part.triggers));
 
-/** Everything the index is made of, as one string — the input to the fingerprint. */
 const definition = (parts: readonly OptionalPart[]): string =>
 	TABLES +
 	Object.entries(triggersFor(parts))
@@ -242,18 +198,12 @@ const definition = (parts: readonly OptionalPart[]): string =>
 	journalContent('journal_entry') +
 	parts.map((part) => part.content).join('');
 
-/**
- * A content-addressed stamp of the definitions above. Stored beside the index so a startup can
- * tell "already built" from "built by a Stella that indexed something else": what a trigger
- * writes is baked into the trigger at creation time, so a changed definition is invisible until
- * the triggers are replaced and the rows rebuilt. Any edit to the SQL above moves the stamp and
- * upgrades every existing database on its next start — there is no version number to remember.
- */
+/** A content-addressed stamp of the definitions: triggers bake their SQL in at creation, so any edit above moves it and upgrades every database on its next start. */
 function fingerprint(parts: readonly OptionalPart[]): string {
 	return new Bun.CryptoHasher('sha256').update(definition(parts)).digest('hex');
 }
 
-/** Where that stamp lives. Its own tiny table, like the FTS tables outside Drizzle. */
+/** Its own table, like the FTS tables outside Drizzle. */
 const META_TABLE = 'search_index_meta';
 
 function storedFingerprint(sqlite: Database): string | null {
@@ -263,7 +213,6 @@ function storedFingerprint(sqlite: Database): string | null {
 	return row?.f ?? null;
 }
 
-/** Drop and re-create every trigger, so they carry the current definition. */
 function recreateTriggers(sqlite: Database, parts: readonly OptionalPart[]): void {
 	sqlite.exec(
 		Object.entries(triggersFor(parts))
@@ -272,7 +221,6 @@ function recreateTriggers(sqlite: Database, parts: readonly OptionalPart[]): voi
 	);
 }
 
-/** Throw away the index and build it from the tables of record. */
 function rebuild(sqlite: Database, parts: readonly OptionalPart[]): void {
 	sqlite.exec(`
 		DELETE FROM contact_fts;
@@ -287,11 +235,7 @@ function rebuild(sqlite: Database, parts: readonly OptionalPart[]): void {
 	for (const part of parts) sqlite.exec(part.backfill);
 }
 
-/**
- * Create the search index if it is missing and bring it up to date if this Stella indexes
- * something other than the one on disk. Idempotent: a restart on an unchanged definition
- * touches nothing.
- */
+/** Creates the search index or rebuilds it when the definitions changed; a restart on an unchanged definition touches nothing. */
 export function ensureSearchIndex(sqlite: Database): void {
 	sqlite.exec(TABLES);
 	sqlite.exec(`CREATE TABLE IF NOT EXISTS ${META_TABLE} (fingerprint TEXT NOT NULL);`);

@@ -5,10 +5,7 @@ import type { OwnPersonReads } from '../domain/shared/idea-on-person';
 import type * as schema from './schema';
 import { user } from './schema';
 
-/*
- * Drizzle adapter for the OwnPersonReads port: which current member's own person a person is
- * (docs/dev/03 §3.7), the one fact a gift idea and an outing ask to keep a surprise.
- */
+// Drizzle adapter for the OwnPersonReads port: whose current member's own person this is, which keeps a surprise (docs/dev/03 §3.7).
 
 export function createDrizzleOwnPersonReads(db: BunSQLiteDatabase<typeof schema>): OwnPersonReads {
 	return {

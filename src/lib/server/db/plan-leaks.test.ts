@@ -28,13 +28,7 @@ import { createDrizzleSearchRepository } from './search-repository';
 import { createPlanServices } from '../services/plans';
 import * as schema from './schema';
 
-/*
- * Every way an outing idea kept from someone could still reach them (docs/dev/02 §2.27): the
- * card's list, its counter, Home's *Coming up* and its folded line, the household's list, full search,
- * the calendar link, and each command a phone may send (the plan.* handlers pass
- * the payload straight to these), each against the real adapter.
- * An idea kept from a member, or private to another, answers as one that is not there.
- */
+// Every way an outing idea kept from someone could still reach them (docs/dev/02 §2.27), including each phone command; a kept or private idea answers as one not there.
 
 const H = 'household-1';
 const ANDY = { userId: 'andy', householdId: H };

@@ -3,8 +3,6 @@ import { now, type Visibility } from './columns';
 import { household, user } from './household';
 import { contact } from './people';
 
-/* Circles and their members (docs/dev/03 §3.3). */
-
 export const circle = sqliteTable(
 	'circle',
 	{
@@ -43,8 +41,7 @@ export const circle = sqliteTable(
 	},
 	(t) => [
 		index('circle_household_idx').on(t.householdId),
-		// Self-reference for optional nesting (School › Class), declared at table level to
-		// avoid the circular-type issue of an inline self `.references()`.
+		// Declared at table level to avoid the circular type of an inline self `.references()`.
 		foreignKey({
 			columns: [t.parentCircleId],
 			foreignColumns: [t.id],

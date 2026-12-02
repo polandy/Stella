@@ -27,13 +27,7 @@ import {
 	user as userTable
 } from './schema';
 
-/*
- * Drizzle adapter for the ContactRepository port (docs/dev/08 §8.3): the record's writes and the
- * one-record reads they rest on. Reads and writes are scoped through the central
- * `contactVisibleTo` condition so access control is enforced in one place. The lists are read
- * models of their own (`contact-directory-reads.ts`, `contact-name-reads.ts`,
- * `name-candidate-reads.ts`).
- */
+// Drizzle adapter for the ContactRepository port; reads and writes are scoped by `contactVisibleTo`; the lists are `contact-directory-reads.ts`, `contact-name-reads.ts` and `name-candidate-reads.ts`.
 
 /** The profile columns a merge combines (docs/dev/02 §2.2) — every one that can be empty. */
 const mergeableColumns = {
@@ -88,11 +82,7 @@ const contactColumns = {
 export function createDrizzleContactRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): ContactRepository {
-	/**
-	 * Write `values` to the contact when the viewer sees them, and say whether it did. The rule
-	 * is in the statement itself, not left to a read before it: a person made private since that
-	 * read is not written (docs/dev/03 §3.7).
-	 */
+	/** Write `values` when the viewer sees the contact and say whether it did; the rule is in the statement, so a person made private since the read is not written (docs/dev/03 §3.7). */
 	function writeVisible(
 		viewer: Viewer,
 		id: string,
@@ -119,8 +109,7 @@ export function createDrizzleContactRepository(
 				.from(contactTable)
 				.where(and(eq(contactTable.id, id), contactVisibleTo(viewer)))
 				.get();
-			// SQLite has no boolean, and the column predates the three genders; the domain
-			// works with a boolean and with one of the three or nothing.
+			// SQLite has no boolean and the column predates the three genders; the domain works with a boolean and one of the three or nothing.
 			return row
 				? { ...row, isDeceased: row.isDeceased === 1, gender: readGender(row.gender) }
 				: null;
@@ -137,10 +126,7 @@ export function createDrizzleContactRepository(
 
 				// A moment about others too stays theirs; only one about this person alone goes.
 				replaceSubjectEverywhere(tx, id, null, audit.createdAt);
-				// Every photo the contact carries — their own and those inside their journal
-				// entries — goes first and explicitly. The entries cascade with the contact, but
-				// `photo.journal_entry_id` carries no cascade in the database (docs/dev/03 §photo),
-				// so the delete below would be refused; and their bytes have to be unlinked.
+				// Every photo of the contact and their entries goes first: `photo.journal_entry_id` has no cascade (docs/dev/03 §photo), so the delete would be refused, and the bytes must be unlinked.
 				const journalPhotoIds = tx
 					.select({ id: photo.id })
 					.from(photo)
@@ -159,8 +145,7 @@ export function createDrizzleContactRepository(
 					.returning({ filePath: photo.filePath, thumbPath: photo.thumbPath })
 					.all();
 
-				// `user.self_contact_id` carries no cascade (docs/dev/03 §user), so a member who said
-				// they are this person has to be let go of explicitly.
+				// `user.self_contact_id` has no cascade (docs/dev/03 §user), so a member who said they are this person is let go explicitly.
 				tx.update(userTable)
 					.set({ selfContactId: null })
 					.where(eq(userTable.selfContactId, id))
@@ -178,8 +163,7 @@ export function createDrizzleContactRepository(
 					.run();
 
 				tx.delete(contactTable).where(eq(contactTable.id, id)).run();
-				// Same transaction as the delete: a removal with no trace is the thing the log
-				// exists to prevent (docs/dev/04 §4.9).
+				// Same transaction as the delete: a removal with no trace is what the log exists to prevent (docs/dev/04 §4.9).
 				tx.insert(activityLog).values(activityEntry(audit)).run();
 				return files;
 			});
@@ -274,9 +258,7 @@ export function createDrizzleContactRepository(
 			writes: readonly NameWrite[],
 			audit: ActivityOf<'contact.renamed' | 'lastNames.given'> | null
 		) {
-			// One transaction: a batch of last names lands whole, with the line that tells the
-			// household about it, or not at all (docs/dev/02 §2.2.4.4) — also when one person has
-			// gone out of the writer's sight since the read.
+			// One transaction: a batch of last names lands whole with its household line, or not at all, also when one person left the writer's sight (docs/dev/02 §2.2.4.4).
 			try {
 				db.transaction((tx) => {
 					for (const { id, ...name } of writes) {

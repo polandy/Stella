@@ -1,7 +1,6 @@
 import { dayOfInstant } from '../../dates/today';
 import { extractMentionIds, mentionToken, mentionsOtherThan } from '../../mentions/mentions';
 
-// A few contact fields for the core adults, so contact detail pages aren't bare.
 export interface Field {
 	person: string;
 	kind: 'phone' | 'email' | 'address';
@@ -30,7 +29,6 @@ export const FIELDS: readonly Field[] = [
 	{ person: 'daniel', kind: 'address', label: 'Zuhause', value: 'Hofackerstrasse 7, 8032 Zürich' }
 ];
 
-// A couple of notes for flavour on the graph/contact pages.
 export interface Note {
 	person: string;
 	title: string;
@@ -62,11 +60,10 @@ export interface ImportantDateSeed {
 	kind: 'anniversary' | 'custom';
 	label?: string;
 	date: string;
-	/** One-off rather than yearly. */
 	once?: boolean;
 }
 
-/* Only what a birth date cannot express — birthdays come from `contact.birth_date`. */
+// Only what a birth date cannot express; birthdays come from `contact.birth_date`.
 export const IMPORTANT_DATES: readonly ImportantDateSeed[] = [
 	{ person: 'markus', kind: 'anniversary', label: 'Hochzeitstag', date: '2009-06-13' },
 	{ person: 'sandra', kind: 'anniversary', label: 'Hochzeitstag', date: '2009-06-13' },
@@ -76,23 +73,14 @@ export const IMPORTANT_DATES: readonly ImportantDateSeed[] = [
 	{ person: 'vreni', kind: 'custom', label: 'Letzter Schultag der 5b', date: '2027-07-02' }
 ];
 
-/*
- * The story so far (docs/dev/02 §2.23): journal entries and touchpoints, dated relative to the
- * day the seed runs so "last written about" always has something to say.
- * Lena is deliberately left out — the e2e suite writes her story itself and counts it.
- * Opa Hans carries enough for the timeline to need a second page.
- */
+// Dated relative to the seed's day (docs/dev/02 §2.23); Lena is left out because the e2e suite writes her story itself and counts it, and Opa Hans needs a second timeline page.
 export interface StorySeed {
 	person: string;
 	daysAgo: number;
-	/**
-	 * A touchpoint's kind, or `gift` for a gift given that day — once the touchpoint kind the
-	 * gift record replaced (docs/dev/02 §2.25.4). It keeps its place in this list so every seeded
-	 * id stays what it was, and an older demo database converted at start is not seeded twice.
-	 */
+	/** `gift` is the touchpoint kind the gift record replaced (docs/dev/02 §2.25.4); it keeps its place so every seeded id stays and an older demo database is not seeded twice. */
 	kind?: 'met' | 'call' | 'video' | 'message' | 'letter' | 'gift';
 	text: string;
-	/** Written by the household's second member, so the story shows two names (docs/dev/02 §2.23). */
+	/** Written by the household's second member, so the story shows two names. */
 	byMember?: true;
 }
 
@@ -166,10 +154,7 @@ export const STORY: readonly StorySeed[] = [
 
 export const DAY_MS = 86_400_000;
 
-/**
- * How long ago the household "added" its people and relationships. Dated back so the stream
- * opens on the story rather than on forty "You linked …" rows from the moment the seed ran.
- */
+/** Dated back so the stream opens on the story rather than on forty "You linked …" rows from the seed run. */
 export const SEED_AGE_DAYS = 400;
 export const dayBefore = (now: number, days: number) =>
 	new Date(now - days * DAY_MS).toISOString().slice(0, 10);
@@ -187,11 +172,7 @@ export const SYMMETRIC_TYPES = new Set([
 	'knows'
 ]);
 
-/*
- * *On this day* (docs/dev/02 §2.12.1): what the household wrote on today's date in earlier years,
- * so Home's band has a photo-less day to show — two moments and two touchpoints, one more than
- * the band holds, so *More* leads to the page. Dated by whole years from the day the seed runs.
- */
+// *On this day* (docs/dev/02 §2.12.1): one more than Home's band holds, so *More* leads to the page; dated by whole years from the seed's day.
 export const MEMORIES: readonly {
 	key: string;
 	person: string;
@@ -221,10 +202,7 @@ export const MEMORIES: readonly {
 	}
 ];
 
-/**
- * The same day and month `years` back, on the server's own day as Home reads it (`dayOfInstant`),
- * 28 February standing in for a 29th that year lacks.
- */
+/** The same day and month `years` back on the server's day (`dayOfInstant`), 28 February standing in for a missing 29th. */
 export function sameDayYearsBack(now: number, years: number): string {
 	const today = dayOfInstant(now);
 	const year = Number(today.slice(0, 4)) - years;
@@ -232,23 +210,14 @@ export function sameDayYearsBack(now: number, years: number): string {
 	return today.endsWith('-02-29') && !leapDay ? `${year}-02-28` : `${year}${today.slice(4)}`;
 }
 
-/*
- * Seed texts name people by their key (`@{person:lena}`); the stored form is the id-based
- * token the app itself writes (docs/dev/02 §2.20.1), so the demo data goes through the same
- * grammar the parser, the chip and the "Mentioned in" list read.
- */
+// Seed texts name people by key; stored as the id-based token the app writes (docs/dev/02 §2.20.1), so the demo goes through the real grammar.
 export const withMentions = (text: string) =>
 	text.replace(/@\{person:([a-z]+)\}/g, (_match, key: string) => mentionToken(cid(key)));
 
-/**
- * What is still owed Peter, Grosi’s husband (docs/dev/02 §2.26): one overdue, one due this week, one with no
- * day, one private and one already done, so the To-dos card stands at the top of his page and
- * shows every standing. `dueIn` counts days from today, negative for past ones. Two more, on
- * Lena and Beat, give Home's *To-dos* band three faces and *Show all* (docs/dev/02 §2.26.6).
- */
+/** Peter's to-dos cover every standing (docs/dev/02 §2.26); `dueIn` counts days from today, negative for past ones; two more give Home's band three faces (§2.26.6). */
 export const TODOS: readonly {
 	key: string;
-	/** Whom it is about, Peter unless said. */
+	/** Peter unless said. */
 	person?: string;
 	title: string;
 	dueIn: number | null;
@@ -265,16 +234,10 @@ export const TODOS: readonly {
 	{ key: 'stove', person: 'beat', title: 'Return the camping stove', dueIn: 12 }
 ];
 
-/** The people a seeded body names, minus the person it is already about. */
 export const mentionedBy = (row: { contactId: string; body: string }) =>
 	mentionsOtherThan(extractMentionIds(row.body), [row.contactId]);
 
-/**
- * Gifts for Grosi Ursula (docs/dev/02 §2.25): two open ideas, what was given over two years and one
- * present back, so every tab of the Gifts card has something in it. On a grandparent nobody
- * else's demo story reads, so the story's given and received gifts show without shifting a
- * timeline another case counts. `daysAgo` dates the given and received ones.
- */
+/** Gifts on a grandparent no other demo case counts (docs/dev/02 §2.25), so every Gifts tab is filled without shifting another timeline; `daysAgo` dates the given and received ones. */
 export const GIFTS: readonly {
 	key: string;
 	state: 'idea' | 'given' | 'received';

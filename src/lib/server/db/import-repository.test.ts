@@ -12,11 +12,7 @@ import { BUILT_IN_RELATIONSHIP_TYPES } from '../domain/relationships/built-in-ty
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 
-/*
- * Integration spec for the import adapter (docs/dev/02 §2.16): a plan lands in one transaction,
- * re-applying the same plan writes nothing new, a tag that already exists by name is reused
- * rather than duplicated, and a plan that cannot be written leaves no partial rows behind.
- */
+// A plan lands in one transaction, re-applying writes nothing, a tag is reused by name and a failed plan leaves no rows (docs/dev/02 §2.16).
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -270,6 +266,6 @@ describe('import repository', () => {
 		});
 		await expect(repo.applyPlan(broken)).rejects.toThrow();
 		expect(rows(schema.contact)).toBe(0);
-		expect(rows(schema.relationshipType)).toBe(BUILT_IN_RELATIONSHIP_TYPES.length); // only the built-ins
+		expect(rows(schema.relationshipType)).toBe(BUILT_IN_RELATIONSHIP_TYPES.length);
 	});
 });

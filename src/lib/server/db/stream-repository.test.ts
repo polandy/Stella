@@ -10,19 +10,13 @@ import * as schema from './schema';
 import { createDrizzleStreamRepository } from './stream-repository';
 import { writeEntryTags } from './entry-tags';
 
-/*
- * Integration spec for the Drizzle StreamRepository (docs/dev/02 §2.22.2): each source is
- * newest-first and visibility-scoped — another member's private moment, person or
- * half-private relationship never reaches the viewer's stream, and mention chips only name
- * people the viewer may see.
- */
+// The stream (docs/dev/02 §2.22.2): each source newest first; another's private moment, person or half-private link never reaches the viewer, and chips name only visible people.
 
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
 const asU2: Viewer = { id: U2, householdId: H };
 const asU1: Viewer = { id: U1, householdId: H };
-/** A read narrowed to nobody in particular. */
 const EVERYONE: StreamQuery = { limit: 10, memberId: null };
 
 let db: BunSQLiteDatabase<typeof schema>;
@@ -35,7 +29,7 @@ function seedContact(id: string, at: number, visibility: Vis = 'shared', created
 		.run();
 }
 let day = 0;
-/** Each seeded entry gets its own day: the journal allows one entry per (contact, author, day, visibility). */
+/** One day each: the journal allows one entry per (contact, author, day, visibility). */
 function seedEntry(
 	id: string,
 	contactId: string,
@@ -255,13 +249,13 @@ describe('recentPeople', () => {
 			.run();
 
 		const rows = await repo.recentPeople(asU2, EVERYONE);
-		// positive control: the one still in the household is there, so this is no empty pass.
+		// Positive control: the one still in the household is there.
 		expect(rows.map((r) => r.id)).toEqual(['a']);
 	});
 });
 
 describe('recentNotices', () => {
-	/** A logged deletion, the only stream source whose subject no longer exists. */
+	/** The only stream source whose subject no longer exists. */
 	function logRemoval(
 		id: string,
 		at: number,
@@ -304,8 +298,7 @@ describe('recentNotices', () => {
 	});
 
 	it('reports an export, so the household sees that its archive was taken', async () => {
-		// The archive carries every member's private records (docs/dev/02 §2.15). Admin-only is
-		// half of what makes that acceptable; the household being able to see it is the other.
+		// The archive carries every member's private records (docs/dev/02 §2.15); admin-only and visible to the household together make that acceptable.
 		db.insert(schema.activityLog)
 			.values({
 				id: 'exported',
@@ -360,7 +353,7 @@ describe('recentNotices', () => {
 	});
 
 	it('reports last names set for several people at once (docs/dev/02 §2.2.4.4)', async () => {
-		// An update, but the one the household is told about: a batch changes how people read.
+		// An update the household is told about: a batch changes how people read.
 		db.insert(schema.activityLog)
 			.values({
 				id: 'named',

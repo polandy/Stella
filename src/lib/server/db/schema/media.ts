@@ -13,8 +13,6 @@ import { household, user } from './household';
 import { contact } from './people';
 import { journalEntry } from './story';
 
-/* Photos: galleries, framings, cuts and journal pictures (docs/dev/03 §photo). */
-
 export const photo = sqliteTable(
 	'photo',
 	{
@@ -23,26 +21,15 @@ export const photo = sqliteTable(
 			.notNull()
 			.references(() => household.id, { onDelete: 'cascade' }),
 		contactId: text('contact_id').references(() => contact.id, { onDelete: 'cascade' }),
-		// When set, this photo belongs to a journal entry (docs/dev/02 §2.20) rather than the
-		// gallery; it is removed with the entry — by the repository, not by the database.
-		// The migration that added this column (`0002`) could not carry a cascade, and
-		// rebuilding the table to add one would have to drop `photo` while `contact` still
-		// points at it. The declaration says what the database enforces (docs/dev/03 §photo).
+		// A journal entry's photo (docs/dev/02 §2.20), removed with it by the repository: migration `0002` could not add a cascade (docs/dev/03 §photo).
 		journalEntryId: text('journal_entry_id').references(() => journalEntry.id),
-		// When set, this row is the avatar framing of that gallery photo (docs/dev/02 §2.14): the
-		// square someone chose, rendered once, never shown in the gallery itself. No foreign
-		// key, like `avatar_photo_id`: the repository removes a framing with its photo.
+		// The avatar framing of that gallery photo (docs/dev/02 §2.14), never in the gallery; no foreign key, the repository removes it with its photo.
 		framingOf: text('framing_of'),
-		// When set, this photo belongs to that circle's gallery (docs/dev/02 §2.4.2) and to nobody's
-		// person gallery. No foreign key, like `framing_of`: SQLite cannot add one with a cascade
-		// to an existing table, so the repository removes a circle's photos with the circle.
+		// A photo of that circle's gallery (docs/dev/02 §2.4.2); no foreign key since SQLite cannot add one with a cascade, so the repository removes it with the circle.
 		circleId: text('circle_id'),
-		// The circle role the photo shows, as it was picked (one of the circle's roles, folded
-		// by case when matched); null = the circle as a whole, a candidate for its cover.
+		// The role shown as picked, folded by case when matched; null = the circle as a whole, a cover candidate.
 		circleRole: text('circle_role'),
-		// When set, this photo is a profile picture that was cut from that circle photo and is now
-		// a photo of its own (docs/dev/02 §2.14): a reference, never a copy. No
-		// foreign key, like `framing_of`; the repository clears it when the group photo goes.
+		// A profile picture cut from that circle photo, now its own (docs/dev/02 §2.14), a reference not a copy; cleared by the repository when the group photo goes.
 		cutFrom: text('cut_from'),
 		// The chosen square, in the full-size picture's pixels, so choosing again starts there.
 		cropX: real('crop_x'),
@@ -54,8 +41,7 @@ export const photo = sqliteTable(
 		visibility: text('visibility').$type<Visibility>().notNull().default('shared'),
 		filePath: text('file_path').notNull(),
 		thumbPath: text('thumb_path').notNull(),
-		// A 1600 px rendition beside a larger full picture, which the grid and the lightbox load
-		// instead of it; null when the full picture is already that small (docs/dev/02 §2.4.2).
+		// A 1600 px rendition the grid and lightbox load; null when the full picture is already that small (docs/dev/02 §2.4.2).
 		viewPath: text('view_path'),
 		mime: text('mime').notNull(),
 		width: integer('width'),
@@ -64,9 +50,7 @@ export const photo = sqliteTable(
 		caption: text('caption'),
 		takenAt: text('taken_at'),
 		takenMonthDay: monthDayOf('taken_month_day', 'taken_at'),
-		// When the household pinned this gallery photo as one of the person's favourites
-		// (docs/dev/02 §2.14); null when it is not one. A moment rather than a flag, because the
-		// pins are shown most recently pinned first (domain/media/gallery-order.ts).
+		// When the household pinned it (docs/dev/02 §2.14), null if not; a moment, since pins show most recently pinned first.
 		pinnedAt: integer('pinned_at'),
 		createdAt: integer('created_at').notNull().default(now)
 	},

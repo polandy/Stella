@@ -21,13 +21,7 @@ import { photoDatedAt } from './photo-dated-at';
 import type * as schema from './schema';
 import { circle, circleMembership, contact, photo } from './schema';
 
-/*
- * Drizzle adapter for profile pictures cut from a group photo (docs/dev/02 §2.14, docs/dev/08 §8.3). A cut
- * is a `photo` row with `framing_of` on a circle photo and `contact_id` on the person who wears it.
- * Group photos are read through the central `circlePhotoVisibleTo` and people through
- * `contactVisibleTo` (docs/dev/03 §3.7): a cut is counted on its photo for everyone who sees the photo,
- * but only named for whoever may see the person.
- */
+// A cut is a `photo` with `framing_of` on a circle photo and `contact_id` on its wearer; counted for whoever sees the photo, named only for whoever sees the person (docs/dev/03 §3.7).
 export function createDrizzleCutRepository(db: BunSQLiteDatabase<typeof schema>): CutRepository {
 	const visibleGroupPhoto = (viewer: Viewer) =>
 		circlePhotoVisibleTo(viewer, { visibility: photo.visibility, createdBy: photo.createdBy });

@@ -7,12 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as schema from './schema';
 
-/*
- * The rules a row must keep, held by the database itself (docs/dev/03 §3.1): a visibility is
- * shared or private, only a shared idea is kept from its person, a gift's state and a when are
- * known values, and a done day goes with its tick. A database that already holds a row breaking
- * one stops the migration and keeps every row as it was.
- */
+// The database holds the row rules (docs/dev/03 §3.1): visibility, a kept-from idea, gift state, a when, a done day with its tick; one existing row breaking one stops the migration and keeps every row as it was.
 
 const MIGRATIONS = './drizzle';
 const TAG = '0046_row_rules';

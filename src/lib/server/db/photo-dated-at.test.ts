@@ -6,11 +6,7 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { datedAt, isTakenAt, type Dated } from '../../media/taken-at';
 import { photoDatedAt } from './photo-dated-at';
 
-/*
- * Parity of the two statements of when a photo is dated (docs/dev/03 §photo): `datedAt` orders a
- * page in TS, `photoDatedAt` orders a read in SQL, and nothing but this test keeps them alike.
- * A table of just the two columns, so the rule is all that is exercised.
- */
+// `datedAt` in TS and `photoDatedAt` in SQL state one rule (docs/dev/03 §photo), and nothing but this test keeps them alike.
 
 const dated = sqliteTable('dated', {
 	id: integer('id').primaryKey(),
@@ -20,7 +16,6 @@ const dated = sqliteTable('dated', {
 
 const ADDED = Date.UTC(2026, 9, 9, 12, 0, 0);
 
-/** Every shape `isTakenAt` lets through, and the photo without one. */
 const PHOTOS: Dated[] = [
 	{ takenAt: '2024-06-01T18:30:05', createdAt: ADDED },
 	{ takenAt: '2024-06-01T18:30:05Z', createdAt: ADDED },

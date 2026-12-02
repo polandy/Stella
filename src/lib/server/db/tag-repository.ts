@@ -5,11 +5,7 @@ import { tagColumns, toTag } from './tag-columns';
 import { contactTag, tag } from './schema';
 import type * as schema from './schema';
 
-/*
- * Drizzle adapter for the TagRepository port (docs/dev/08 §8.3): a tag's writes and the lookups they
- * rest on. Tags are household-global, and so is the count behind deleting one nobody carries.
- * The lists are a read model of their own (`tag-list-reads.ts`).
- */
+// Drizzle adapter for the TagRepository port: tags are household-wide, and so is the count behind deleting one nobody carries; the lists are `tag-list-reads.ts`.
 
 export function createDrizzleTagRepository(db: BunSQLiteDatabase<typeof schema>): TagRepository {
 	return {

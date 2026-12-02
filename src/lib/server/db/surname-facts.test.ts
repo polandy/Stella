@@ -6,10 +6,7 @@ import type { Viewer } from '../access/visibility';
 import * as schema from './schema';
 import { createDrizzleSurnameFacts } from './surname-facts';
 
-/*
- * Integration spec for what the last-name rules read (docs/dev/02 §2.2.4.1): only what
- * the viewer may see, archived people included, and only circles of the family kind.
- */
+// What the last-name rules read (docs/dev/02 §2.2.4.1): only what the viewer may see, archived people included, and only family-kind circles.
 
 const H = 'household-1';
 const U1 = 'user-1';

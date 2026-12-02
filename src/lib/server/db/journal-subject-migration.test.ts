@@ -6,11 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/*
- * The day slot moved from the anchor to the set of people (docs/dev/02 §2.20.3, ADR-131): a stored
- * entry must come through with `subject_key` = its `contact_id`, or the household's journals
- * would not start. Driven on Drizzle's own migrator over rows, as `db/index.ts` runs it.
- */
+// A stored entry must come through with `subject_key` = its `contact_id` (ADR-131), or the journals would not start; run on Drizzle's migrator as `db/index.ts` does.
 
 const MIGRATIONS = './drizzle';
 const TAG = '0039_household_moment';

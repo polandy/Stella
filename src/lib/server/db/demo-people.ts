@@ -12,13 +12,7 @@ export interface Person {
 	description?: string;
 }
 
-/*
- * The cast. Adults born in the early-to-mid 80s, three Brunner kids in school / kindergarten,
- * four grandparents, an uncle's family, two befriended families whose children share the
- * Brunner kids' classes and football team, plus teachers, coaches and neighbours.
- */
 export const PEOPLE: readonly Person[] = [
-	// ── Core household: the Brunners ──
 	{
 		key: 'markus',
 		first: 'Markus',
@@ -64,7 +58,6 @@ export const PEOPLE: readonly Person[] = [
 		description: 'Kindergarten Spitalacker.'
 	},
 
-	// ── Grandparents ──
 	{
 		key: 'hans',
 		first: 'Hans',
@@ -100,7 +93,6 @@ export const PEOPLE: readonly Person[] = [
 		job: 'pensioniert'
 	},
 
-	// ── Uncle's family (Brunner side) ──
 	{
 		key: 'daniel',
 		first: 'Daniel',
@@ -128,7 +120,6 @@ export const PEOPLE: readonly Person[] = [
 		description: 'Cousin von Lena und Noah.'
 	},
 
-	// ── Aunt (Keller side) ──
 	{
 		key: 'corinne',
 		first: 'Corinne',
@@ -139,7 +130,6 @@ export const PEOPLE: readonly Person[] = [
 		description: 'Sandras Schwester, Gotti von Elias.'
 	},
 
-	// ── Befriended family: the Widmers ──
 	{
 		key: 'thomas',
 		first: 'Thomas',
@@ -174,7 +164,6 @@ export const PEOPLE: readonly Person[] = [
 		description: 'Spielt mit Noah in den Junioren E.'
 	},
 
-	// ── Befriended family: the Steiners ──
 	{
 		key: 'beat',
 		first: 'Beat',
@@ -193,7 +182,6 @@ export const PEOPLE: readonly Person[] = [
 		description: 'Teamkollege von Noah.'
 	},
 
-	// ── Friends ──
 	{
 		key: 'nicole',
 		first: 'Nicole',
@@ -204,7 +192,6 @@ export const PEOPLE: readonly Person[] = [
 		description: 'Freundin von Sandra aus dem Frauenchor.'
 	},
 
-	// ── Teachers & coaches ──
 	{
 		key: 'vreni',
 		first: 'Vreni',
@@ -233,7 +220,6 @@ export const PEOPLE: readonly Person[] = [
 		company: 'Kindergarten Spitalacker'
 	},
 
-	// ── Neighbours ──
 	{
 		key: 'kurt',
 		first: 'Kurt',
@@ -262,25 +248,21 @@ export interface Rel {
 
 // Asymmetric links read "from = forward-label side" (e.g. parent_child: from = parent).
 export const RELATIONSHIPS: readonly Rel[] = [
-	// Parents ↔ children
 	{ from: 'markus', to: 'lena', type: 'parent_child' },
 	{ from: 'markus', to: 'noah', type: 'parent_child' },
 	{ from: 'markus', to: 'elias', type: 'parent_child' },
 	{ from: 'sandra', to: 'lena', type: 'parent_child' },
 	{ from: 'sandra', to: 'noah', type: 'parent_child' },
 	{ from: 'sandra', to: 'elias', type: 'parent_child' },
-	// Spouses / partners
 	{ from: 'markus', to: 'sandra', type: 'spouse', symmetric: true },
 	{ from: 'hans', to: 'rosa', type: 'spouse', symmetric: true },
 	{ from: 'peter', to: 'ursula', type: 'spouse', symmetric: true },
 	{ from: 'daniel', to: 'nadia', type: 'spouse', symmetric: true },
 	{ from: 'thomas', to: 'franziska', type: 'spouse', symmetric: true },
 	{ from: 'kurt', to: 'heidi', type: 'spouse', symmetric: true },
-	// Siblings among the Brunner kids
 	{ from: 'lena', to: 'noah', type: 'sibling', symmetric: true },
 	{ from: 'lena', to: 'elias', type: 'sibling', symmetric: true },
 	{ from: 'noah', to: 'elias', type: 'sibling', symmetric: true },
-	// Grandparents
 	{ from: 'hans', to: 'markus', type: 'parent_child' },
 	{ from: 'hans', to: 'daniel', type: 'parent_child' },
 	{ from: 'rosa', to: 'markus', type: 'parent_child' },
@@ -298,33 +280,27 @@ export const RELATIONSHIPS: readonly Rel[] = [
 	{ from: 'peter', to: 'lena', type: 'grandparent_grandchild' },
 	{ from: 'peter', to: 'noah', type: 'grandparent_grandchild' },
 	{ from: 'ursula', to: 'elias', type: 'grandparent_grandchild' },
-	// Uncle / aunt / cousin
 	{ from: 'markus', to: 'daniel', type: 'sibling', symmetric: true },
 	{ from: 'sandra', to: 'corinne', type: 'sibling', symmetric: true },
 	{ from: 'daniel', to: 'timo', type: 'parent_child' },
 	{ from: 'nadia', to: 'timo', type: 'parent_child' },
 	{ from: 'hans', to: 'timo', type: 'grandparent_grandchild' },
 	{ from: 'rosa', to: 'timo', type: 'grandparent_grandchild' },
-	// Friendships between the adults
 	{ from: 'markus', to: 'thomas', type: 'friend', symmetric: true },
 	{ from: 'markus', to: 'beat', type: 'friend', symmetric: true },
 	{ from: 'sandra', to: 'franziska', type: 'friend', symmetric: true },
 	{ from: 'sandra', to: 'nicole', type: 'friend', symmetric: true },
-	// The Widmer kids
 	{ from: 'thomas', to: 'mia', type: 'parent_child' },
 	{ from: 'thomas', to: 'luca', type: 'parent_child' },
 	{ from: 'franziska', to: 'mia', type: 'parent_child' },
 	{ from: 'franziska', to: 'luca', type: 'parent_child' },
 	{ from: 'mia', to: 'luca', type: 'sibling', symmetric: true },
 	{ from: 'beat', to: 'jan', type: 'parent_child' },
-	// Friendships between the children
 	{ from: 'lena', to: 'mia', type: 'friend', symmetric: true },
 	{ from: 'noah', to: 'luca', type: 'friend', symmetric: true },
 	{ from: 'noah', to: 'jan', type: 'friend', symmetric: true },
-	// Professional
 	{ from: 'sandra', to: 'vreni', type: 'colleague', symmetric: true },
 	{ from: 'sandra', to: 'reto', type: 'colleague', symmetric: true },
-	// Neighbours
 	{ from: 'markus', to: 'kurt', type: 'neighbor', symmetric: true },
 	{ from: 'sandra', to: 'heidi', type: 'neighbor', symmetric: true },
 	{ from: 'beat', to: 'kurt', type: 'neighbor', symmetric: true }
@@ -431,7 +407,6 @@ export interface Membership {
 }
 
 export const MEMBERSHIPS: readonly Membership[] = [
-	// Schule / Klassen
 	{ circle: 'schule', person: 'sandra', role: 'Lehrerin' },
 	{ circle: 'klasse5b', person: 'lena', role: 'Schülerin', start: '2024-08-19' },
 	{ circle: 'klasse5b', person: 'mia', role: 'Schülerin', start: '2024-08-19' },
@@ -442,32 +417,26 @@ export const MEMBERSHIPS: readonly Membership[] = [
 	{ circle: 'klasse3a', person: 'reto', role: 'Klassenlehrer' },
 	{ circle: 'kindergarten', person: 'elias', role: 'Kind', start: '2025-08-18' },
 	{ circle: 'kindergarten', person: 'bettina', role: 'Kindergärtnerin' },
-	// FC Länggasse
 	{ circle: 'fc', person: 'markus', role: 'Vorstand' },
 	{ circle: 'fc', person: 'thomas', role: 'Juniorentrainer' },
 	{ circle: 'fcJunioren', person: 'noah', role: 'Torhüter', start: '2025-08-01' },
 	{ circle: 'fcJunioren', person: 'luca', role: 'Stürmer', start: '2025-08-01' },
 	{ circle: 'fcJunioren', person: 'jan', role: 'Verteidiger', start: '2025-08-01' },
 	{ circle: 'fcJunioren', person: 'thomas', role: 'Trainer' },
-	// Turnverein
 	{ circle: 'turnverein', person: 'lena', role: 'Kinderriege' },
 	{ circle: 'turnverein', person: 'sandra', role: 'Aktive' },
 	{ circle: 'turnverein', person: 'franziska', role: 'Aktive' },
 	{ circle: 'turnverein', person: 'beat', role: 'Leiter' },
-	// Musikschule
 	{ circle: 'musikschule', person: 'lena', role: 'Klavierschülerin', start: '2023-09-01' },
-	// Chor
 	{ circle: 'chor', person: 'sandra' },
 	{ circle: 'chor', person: 'nicole' },
 	{ circle: 'chor', person: 'franziska' },
-	// Freunde
 	{ circle: 'freunde', person: 'thomas' },
 	{ circle: 'freunde', person: 'franziska' },
 	{ circle: 'freunde', person: 'beat' },
 	{ circle: 'freunde', person: 'nicole' },
 	{ circle: 'freunde', person: 'markus' },
 	{ circle: 'freunde', person: 'sandra' },
-	// Nachbarn
 	{ circle: 'nachbarn', person: 'kurt' },
 	{ circle: 'nachbarn', person: 'heidi' },
 	{ circle: 'nachbarn', person: 'markus' },

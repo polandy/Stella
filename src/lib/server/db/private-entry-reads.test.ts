@@ -5,8 +5,6 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { createDrizzlePrivateEntryReads } from './private-entry-reads';
 import * as schema from './schema';
 
-/* Whether the member has any private note, moment or touchpoint of their own. */
-
 function setup() {
 	const db = drizzle(new Database(':memory:'), { schema });
 	migrate(db, { migrationsFolder: './drizzle' });

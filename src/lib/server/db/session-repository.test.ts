@@ -5,12 +5,6 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import * as schema from './schema';
 import { createDrizzleSessionRepository } from './session-repository';
 
-/*
- * Integration spec for the Drizzle adapter implementing the SessionRepository port
- * (docs/dev/08 §8.3). Runs against a real in-memory SQLite so the mapping and the FK to `user`
- * are exercised for real.
- */
-
 const HOUSEHOLD = 'household-1';
 const USER = 'user-1';
 

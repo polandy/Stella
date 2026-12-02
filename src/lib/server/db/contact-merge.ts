@@ -28,33 +28,17 @@ import {
 	relationshipType
 } from './schema';
 
-/*
- * Merging one contact into another (docs/dev/02 §2.2), kept out of the repository file because
- * it is the one operation that has to touch every table pointing at `contact`.
- *
- * Which tables, in which order, and what happens where the survivor already has the row are
- * the domain's decisions (`domain/contacts/merge-plan.ts`); this runs that plan inside a single
- * transaction and owns the SQL. `survivor-keeps` is `UPDATE OR IGNORE`: the colliding row is
- * simply left pointing at the record being merged away, and goes with it when that row is
- * deleted at the end. So the survivor keeps the one it already had, and no duplicate survives.
- */
+// Runs the domain's merge plan (`domain/contacts/merge-plan.ts`) in one transaction (docs/dev/02 §2.2); `survivor-keeps` is `UPDATE OR IGNORE`, so a colliding row stays on the merged record and goes with it.
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
-/** What a settlement needs to know about the merge it runs in. */
 interface Merging {
 	keepId: string;
 	mergedId: string;
 	updatedAt: number;
 }
 
-/**
- * Every link the merged record has with a third person gets its new ends from
- * `linkAfterMerge`, so a symmetric one lands sorted rather than wherever a column-by-column
- * repoint would leave it. Where the survivor already has that link, it stays theirs and only
- * its blanks are filled from the merged copy, which then goes. The links between the two are
- * gone by then (`dropLinksBetweenTheTwo`).
- */
+/** Each link with a third person takes its ends from `linkAfterMerge`, so a symmetric one lands sorted; where the survivor has it already, only its blanks are filled and the merged copy goes. */
 function moveLinksInStoredOrder(tx: Db, { keepId, mergedId, updatedAt }: Merging): void {
 	const links = tx
 		.select({
@@ -109,10 +93,7 @@ function moveLinksInStoredOrder(tx: Db, { keepId, mergedId, updatedAt }: Merging
 	}
 }
 
-/**
- * A link that runs between the two records would point at one person once either end moved, and
- * the table refuses a link from someone to themselves; so it goes before anything is repointed.
- */
+/** A link between the two would point at one person once an end moved, which the table refuses, so it goes before anything is repointed. */
 function dropLinksBetweenTheTwo(tx: Db, { keepId, mergedId }: Merging): void {
 	tx.delete(relationship)
 		.where(
@@ -181,7 +162,6 @@ function dropSurvivorFromOwnInteractions(tx: Db, { keepId }: Merging): void {
 		.run();
 }
 
-/** The steps the plan names rather than describes, each implemented here. */
 const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> = {
 	'move-journal-subjects': (tx, { keepId, mergedId, updatedAt }) =>
 		replaceSubjectEverywhere(tx, mergedId, keepId, updatedAt),
@@ -210,7 +190,6 @@ const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> =
 	'turn-merged-cuts': (tx, { mergedId }) => keepUnwornCuts(tx, mergedId, { evenWorn: true })
 };
 
-/** Run one step of the plan. */
 function runStep(tx: Db, step: MergeStep, merging: Merging): void {
 	if (step.kind === 'settle') return SETTLEMENTS[step.settle](tx, merging);
 	const table = sql.identifier(step.table);
@@ -221,13 +200,7 @@ function runStep(tx: Db, step: MergeStep, merging: Merging): void {
 	);
 }
 
-/**
- * Merge `mergedId` into `keepId`, writing `audit` in the same transaction. Returns false when
- * the remover may not merge them (`contactMergeableBy` on both rows: an admin who sees both),
- * or when the two are the same record; throws
- * `MergeWouldHideRecordsError` for a shared record merged into a private survivor — asked
- * again here, inside the write, since either may have changed visibility since the read.
- */
+/** Merge `mergedId` into `keepId`, writing `audit` in the same transaction; false when the remover may not (`contactMergeableBy` on both) or they are the same record; throws `MergeWouldHideRecordsError` for a shared record into a private survivor, asked again inside the write. */
 export function mergeContacts(
 	db: Db,
 	remover: Remover,

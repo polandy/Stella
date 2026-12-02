@@ -1,11 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { appliedMigrations } from './pre-migration-backup';
 
-/*
- * The database half of `/healthz` (docs/dev/07 §7.5.1). A read alone passes on a file that lost its
- * write permission, and so does `BEGIN IMMEDIATE`; rewriting `user_version` with its own value
- * inside a rolled-back transaction is the cheapest statement that has to write.
- */
+// A read and `BEGIN IMMEDIATE` both pass on a file that lost write permission; rewriting `user_version` in a rolled-back transaction is the cheapest real write (docs/dev/07 §7.5.1).
 
 export type DatabaseHealth = { ok: true; migrations: number } | { ok: false };
 

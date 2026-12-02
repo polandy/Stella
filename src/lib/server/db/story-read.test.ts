@@ -14,13 +14,7 @@ import { createDrizzleTodoRepository } from './todo-repository';
 import * as schema from './schema';
 import { NO_GIVER } from '../domain/gifts/gifts';
 
-/*
- * Integration spec for the story read (docs/dev/02 §2.23) over its adapters. `mergeStory` is
- * unit-tested on its own; what needs a database is the half in between — translating one story
- * cursor into two keyset cursors of different shapes, and keeping the merged page scoped to
- * what the viewer may see. Getting that wrong repeats or swallows entries, which is invisible
- * until someone scrolls back through a year of their own writing.
- */
+// The story read (docs/dev/02 §2.23): one story cursor as two keyset cursors, the merged page scoped to what the viewer may see; a mistake repeats or swallows entries.
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -37,7 +31,7 @@ const viewerU2: Viewer = { id: U2, householdId: H };
 let db: BunSQLiteDatabase<typeof schema>;
 let sequence = 0;
 
-/** Distinct ids and a clock that ticks once per write, so ordering is exact, not raced. */
+/** A clock that ticks once per write, so ordering is exact, not raced. */
 const nextId = () => `id-${++sequence}`;
 const tick = () => ({ now: () => 1_000 + sequence });
 
@@ -51,7 +45,7 @@ function storyDeps() {
 	};
 }
 
-/** A gift for Oma, written straight to the table: the use-case is not what is under test. */
+/** Written straight to the table: the use-case is not under test. */
 async function giftForOma(id: string, state: 'idea' | 'given' | 'received', day: string | null) {
 	await createDrizzleGiftRepository(db).insert({
 		id,
@@ -76,7 +70,7 @@ async function giftForOma(id: string, state: 'idea' | 'given' | 'received', day:
 	});
 }
 
-/** A to-do for Oma, ticked on `day` (or open with null), straight to the table. */
+/** Ticked on `day`, or open with null, straight to the table. */
 async function todoForOma(
 	id: string,
 	day: string | null,
@@ -332,8 +326,7 @@ describe('story read', () => {
 			body: 'shared note'
 		});
 
-		// The author sees all three — the positive control, without which the next assertion
-		// would pass just as happily against a read that returned nothing at all.
+		// The author sees all three, the positive control for the next assertion.
 		const asAuthor = await listStoryPage(storyDeps(), viewerU1, 'oma', { limit: 10 });
 		expect(shape(asAuthor)).toEqual([
 			'interaction:2026-08-03',

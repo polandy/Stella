@@ -20,13 +20,7 @@ import type {
 import type * as schema from './schema';
 import { activityLog, contact, interaction, interactionParticipant, user } from './schema';
 
-/*
- * Drizzle adapter for the InteractionRepository port (docs/dev/08 §8.3). Reads join the subject
- * contact and are scoped through the central `childRecordVisibleTo`, so a private interaction
- * — or any interaction on a private contact — is only returned to those allowed to see it.
- * Participants are resolved in a second query scoped through `contactColumnsVisibleTo`: a
- * participant the viewer may not see is left out rather than leaking a name.
- */
+// Drizzle adapter for the InteractionRepository port, scoped by `childRecordVisibleTo` (a private one or one on a private contact reaches only those allowed); participants come from a second read through `contactColumnsVisibleTo`, an unseen one left out rather than leaking a name.
 
 const columns = {
 	id: interaction.id,
@@ -41,7 +35,6 @@ const columns = {
 	updatedAt: interaction.updatedAt
 };
 
-/** Build the InteractionRepository adapter over a Drizzle handle. */
 export function createDrizzleInteractionRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): InteractionRepository {
@@ -96,7 +89,7 @@ export function createDrizzleInteractionRepository(
 			createdBy: interaction.createdBy
 		});
 
-	/** Attach the participants the viewer is allowed to see to each row. */
+	/** Only the participants the viewer may see. */
 	function withParticipants(
 		viewer: Viewer,
 		rows: Omit<Interaction, 'participants'>[]

@@ -3,11 +3,7 @@ import type { SystemActors } from '../domain/nextcloud/system-actor';
 import type * as schema from './schema';
 import { user } from './schema';
 
-/*
- * The household's Nextcloud actor (docs/dev/02 §2.16.3, docs/dev/03 `user.kind`). Its id follows from
- * the household, so asking twice — or two syncs at once — makes one. No password and an email
- * under `.invalid`: no sign-in path can reach it, and every one also skips `kind = 'system'`.
- */
+// The household's Nextcloud actor (docs/dev/02 §2.16.3): its id follows from the household, so two syncs make one; no password and an `.invalid` email, and every sign-in skips `kind = 'system'`.
 
 export function createDrizzleSystemActors(db: BunSQLiteDatabase<typeof schema>): SystemActors {
 	return {

@@ -8,11 +8,7 @@ import { join } from 'node:path';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 
-/*
- * A parent link says its kind (docs/dev/03 §relationship): every one stored before reads as
- * biological, and afterwards the database holds the rule itself — a kind on a parent link and
- * only there, and only one of the four.
- */
+// Every parent link stored before reads as biological; afterwards the database holds the rule: a kind on a parent link only, one of the four (docs/dev/03 §relationship).
 
 const MIGRATIONS = './drizzle';
 const TAG = '0048_relationship_parent_kind';

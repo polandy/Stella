@@ -11,12 +11,7 @@ import type { SyncConflictKind } from '../../domain/nextcloud/sync-plan';
 import { household } from './household';
 import { contact } from './people';
 
-/* The household's linked Nextcloud address book (docs/dev/02 §2.16.3, docs/dev/03 §3.3). */
-
-/**
- * Where the last sync of a book stopped: the server's sync token, so the next one asks only for
- * what changed since. Lost or expired, the next sync reads the whole book again.
- */
+/** The server's sync token, so the next sync asks only for changes; lost or expired, the whole book is read again. */
 export const nextcloudSync = sqliteTable(
 	'nextcloud_sync',
 	{
@@ -30,11 +25,7 @@ export const nextcloudSync = sqliteTable(
 	(t) => [primaryKey({ columns: [t.householdId, t.source] })]
 );
 
-/**
- * Every card of the book as Stella last saw it: the base a changed card is compared with, so
- * only what changed on the phone comes in, and the text a write-out starts from, so what Stella
- * does not keep stays on the card. Whether a card is linked lives in `contact_source_link`.
- */
+/** Each card as last seen: the base a change is compared with, and the text a write-out starts from so what Stella does not keep stays; linking lives in `contact_source_link`. */
 export const nextcloudCard = sqliteTable(
 	'nextcloud_card',
 	{
@@ -48,11 +39,7 @@ export const nextcloudCard = sqliteTable(
 		uid: text('uid').notNull(),
 		etag: text('etag').notNull(),
 		vcard: text('vcard').notNull(),
-		/**
-		 * The linked person's kept-in-step facts when they were last in step with this card
-		 * (`stellaHash`); a different one is a change in Stella to write out. Null writes it out
-		 * at the next sync — a fresh link, or a conflict just answered.
-		 */
+		/** The linked person's facts when last in step with this card; a different hash is a Stella change to write out, null writes at the next sync. */
 		stellaHash: text('stella_hash')
 	},
 	(t) => [
@@ -61,11 +48,7 @@ export const nextcloudCard = sqliteTable(
 	]
 );
 
-/**
- * A fact a linked card changed to something else than Stella holds (docs/dev/02 §2.16.3), waiting
- * under *Data quality*. Stella's value stays, and the person is not written out, until someone
- * answers. One per person and fact; a newer change replaces it. Follows the person it names.
- */
+/** A card fact differing from Stella's (docs/dev/02 §2.16.3), under *Data quality*; Stella's stays and nothing is written out until answered; one per person and fact, the newer replacing it; follows its person. */
 export const nextcloudConflict = sqliteTable(
 	'nextcloud_conflict',
 	{

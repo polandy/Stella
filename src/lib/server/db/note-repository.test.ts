@@ -8,12 +8,6 @@ import type { NewNote } from '../domain/notes/notes';
 import * as schema from './schema';
 import { createDrizzleNoteRepository } from './note-repository';
 
-/*
- * Integration spec for the Drizzle NoteRepository: child-record visibility scoping
- * (private notes and notes on private contacts), pinned-first ordering (docs/dev/03 §3.7), and the
- * @-mention links a note carries (docs/dev/02 §2.5, §2.20.1).
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';

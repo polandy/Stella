@@ -15,12 +15,6 @@ import {
 	type RelationshipTieReads
 } from '../domain/relationships/relationships';
 
-/*
- * Integration spec for the Drizzle RelationshipRepository: duplicate checks, the batch and its
- * undo in one transaction, and writes scoped by visibility — a relationship needs both
- * endpoints visible (docs/dev/03 §3.7), and one out of sight cannot be changed or removed.
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -100,11 +94,7 @@ describe('exists / insert', () => {
 		expect(await repo.exists('bettina', 'hans', 'parent_child')).toBe(true);
 	});
 
-	/*
-	 * The contradiction guard asks the same question with the endpoints swapped (docs/dev/02 §2.4),
-	 * so the query must answer per direction rather than per pair — a normalising `where` would
-	 * make the guard fire on every second link instead of on a real contradiction.
-	 */
+	// The contradiction guard asks with the ends swapped (docs/dev/02 §2.4), so the query answers per direction; a normalising `where` would fire on every second link.
 	it('answers per direction: the stored way round is found, the flipped one is not', async () => {
 		seedContact('hans', 'Hans', 'shared');
 		seedContact('bettina', 'Bettina', 'shared');
@@ -127,10 +117,7 @@ describe('exists / insert', () => {
 		expect(await repo.exists('hans', 'bettina', 'parent_child', 'rel-2')).toBe(true);
 	});
 
-	/*
-	 * The domain refuses a self link before it writes (`relationshipPair`); the table refuses it
-	 * too, so a writer that skips the constructor cannot store one (docs/dev/03 §relationship).
-	 */
+	// The table refuses a self link too, so a writer skipping `relationshipPair` cannot store one (docs/dev/03 §relationship).
 	it('refuses a link from a person to themselves, and stores one between two people', async () => {
 		seedContact('hans', 'Hans', 'shared');
 		seedContact('bettina', 'Bettina', 'shared');
@@ -399,11 +386,7 @@ describe('findVisibleTo / updateVisibleTo / removeVisibleTo', () => {
 	});
 });
 
-/*
- * A generation runs one way (docs/dev/02 §2.4). The use-case asks before it writes; the write asks
- * again inside its own transaction, so two members adding *parent of* in opposite directions
- * at the same moment cannot both land (SV-07).
- */
+// The write asks again inside its own transaction (docs/dev/02 §2.4), so two opposite *parent of* links at once cannot both land (SV-07).
 describe('a generation claimed both ways', () => {
 	beforeEach(async () => {
 		seedContact('hans', 'Hans', 'shared');

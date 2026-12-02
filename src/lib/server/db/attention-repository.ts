@@ -6,15 +6,8 @@ import type { AttentionRepository, LastTouched } from '../domain/attention/last-
 import type * as schema from './schema';
 import { contact, interaction, journalEntry, journalSubject } from './schema';
 
-/*
- * Drizzle adapter for the AttentionRepository port (docs/dev/02 §2.2). Three scoped reads rather
- * than one triple join: the latest journal day and the latest touchpoint day are each grouped
- * per contact under `childRecordVisibleTo`, so a private entry the viewer may not see cannot
- * count as attention from their chair. The contact rows themselves come through
- * `contactVisibleTo`, the only authz path.
- */
+// Drizzle adapter for the AttentionRepository port. Three scoped reads, not one triple join: journal and touchpoint days are grouped under `childRecordVisibleTo`, contacts come through `contactVisibleTo` (docs/dev/02 §2.2).
 
-/** Build the AttentionRepository adapter over a Drizzle handle. */
 export function createDrizzleAttentionRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): AttentionRepository {

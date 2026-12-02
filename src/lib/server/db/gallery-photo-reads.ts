@@ -10,10 +10,7 @@ import { photoDatedAt } from './photo-dated-at';
 import type * as schema from './schema';
 import { circle, contact, photo } from './schema';
 
-/*
- * Drizzle adapter for the gallery's read model (docs/dev/08 §8.3). Reads are scoped through the
- * central `childRecordVisibleTo`, so a private photo reaches only its author (docs/dev/03 §3.7).
- */
+// Drizzle adapter for the gallery's read model, scoped by `childRecordVisibleTo`, so a private photo reaches only its author (docs/dev/03 §3.7).
 export function createDrizzleGalleryPhotoReads(
 	db: BunSQLiteDatabase<typeof schema>
 ): GalleryPhotoReads {
@@ -57,7 +54,7 @@ export function createDrizzleGalleryPhotoReads(
 	};
 }
 
-/** A gallery photo the viewer may see: a private one only by its author. */
+/** A private one only by its author. */
 function isGalleryPhotoVisibleTo(viewer: Viewer) {
 	return and(
 		isGalleryPhoto(),
@@ -65,14 +62,14 @@ function isGalleryPhotoVisibleTo(viewer: Viewer) {
 	);
 }
 
-/** A photo's framing, joined beside it; each photo has at most one. */
+/** Each photo has at most one framing. */
 const framing = alias(photo, 'framing');
 
-/** The group photo a gallery photo was cut from (concept §5.2), and its circle. */
+/** The group photo a gallery photo was cut from (docs/dev/02 §2.14), and its circle. */
 const cutGroup = alias(photo, 'cut_group');
 const cutCircle = alias(circle, 'cut_circle');
 
-/** The group photo's circle, joined only when the viewer may see that group photo. */
+/** Joined only when the viewer may see that group photo. */
 function cutCircleVisible(viewer: Viewer) {
 	return and(
 		eq(cutCircle.id, cutGroup.circleId),
@@ -123,7 +120,7 @@ type GalleryRow = {
 	cutCircleName: string | null;
 };
 
-/** SQLite has no booleans; the avatar flag arrives as 0/1 and is mapped here, at the boundary. */
+/** SQLite has no booleans; the avatar flag arrives as 0/1. */
 const toGalleryPhoto = (row: GalleryRow): GalleryPhoto => ({
 	id: row.id,
 	contactId: row.contactId ?? '',

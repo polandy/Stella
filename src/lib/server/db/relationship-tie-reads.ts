@@ -16,17 +16,9 @@ import {
 import type * as schema from './schema';
 import { contact, relationship, relationshipType } from './schema';
 
-/*
- * Drizzle adapter for a person's links as their page lists them (docs/dev/08 §8.3). Scoped through
- * the central `relationshipVisibleTo` (both endpoints must be visible, docs/dev/03 §3.7); each row is
- * labelled from the person's side by the pure `describeRelationshipFor`.
- */
+// Drizzle adapter for a person's links, scoped by `relationshipVisibleTo` (docs/dev/03 §3.7), labelled from their side by `describeRelationshipFor`.
 
-/**
- * The column is plain text, so an import — or a hand-written archive — can put anything in it.
- * A link that is on record holds until someone ends it, so anything the domain does not know
- * reads as `current` rather than as a state of its own.
- */
+/** Plain text an import can fill with anything; a link on record holds until ended, so anything unknown reads as `current`. */
 const toStatus = (value: string): RelationshipStatus =>
 	RELATIONSHIP_STATUSES.includes(value as RelationshipStatus)
 		? (value as RelationshipStatus)

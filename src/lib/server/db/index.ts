@@ -12,21 +12,7 @@ import { ulidGenerator } from '../id';
 import { seedRelationshipTypes } from './seed';
 import { guardMigrations } from './pre-migration-backup';
 
-/*
- * Lazy, memoized database handle.
- *
- * `bun:sqlite` and Drizzle's Bun driver only exist in the Bun runtime, but the SvelteKit
- * build runs a Node-based route-analysis step that would try to *link* those modules and
- * fail. We therefore import them lazily inside `getDb`, so the static build graph never
- * references them; at runtime (always Bun) they resolve normally. Only type-only imports
- * remain static — those are erased at build time.
- *
- * The `require` has to be *made*, not assumed: this is an ES module, and the one runtime
- * that does not hand one out anyway is the dev server — Vite's SSR transform leaves a bare
- * `require` standing and every page then dies on `require is not defined`. `createRequire`
- * gives the same lazy, synchronous resolution in all three runtimes (dev, the built server,
- * `bun test`), and `getDb` stays synchronous, which its several hundred callers rely on.
- */
+// Lazy: `bun:sqlite` exists only under Bun and would fail SvelteKit's Node build analysis; `createRequire` because Vite's SSR leaves a bare `require` undefined, and `getDb` stays synchronous for its callers.
 const requireAtRuntime = createRequire(import.meta.url);
 
 let instance: BunSQLiteDatabase<typeof schema> | null = null;
@@ -44,11 +30,10 @@ export function getDb(): BunSQLiteDatabase<typeof schema> {
 	) as typeof import('drizzle-orm/bun-sqlite/migrator');
 
 	const config = getConfig();
-	// Ensure the data directory exists before opening the file.
 	mkdirSync(dirname(config.databasePath), { recursive: true });
 
 	const sqlite = new Database(config.databasePath, { create: true });
-	// Pragmas: WAL for concurrent reads, enforced FKs, a patient busy timeout.
+	// WAL for concurrent reads, enforced FKs, a patient busy timeout.
 	sqlite.exec('PRAGMA journal_mode = WAL;');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	sqlite.exec('PRAGMA busy_timeout = 5000;');
@@ -69,14 +54,12 @@ export function getDb(): BunSQLiteDatabase<typeof schema> {
 	sqliteInstance = sqlite;
 	instance = drizzle(sqlite, { schema });
 
-	// Apply pending migrations on startup (forward-only). The `drizzle/` folder ships with
-	// the app and is resolved relative to the working directory.
+	// Forward-only; `drizzle/` ships with the app and resolves against the working directory.
 	migrate(instance, { migrationsFolder });
 	seedRelationshipTypes(instance);
-	// Gives the planner table statistics to choose indexes by; `0x10002` is SQLite's advice for
-	// a long-lived connection: analyse what has none yet, and keep each run short.
+	// `0x10002` is SQLite's advice for a long-lived connection: analyse what has no statistics yet, and keep each run short.
 	sqlite.exec('PRAGMA optimize = 0x10002;');
-	// Create the FTS tables + triggers before demo seeding so seeded contacts/notes index.
+	// Before the demo seed, so seeded contacts and notes are indexed.
 	ensureSearchIndex(sqlite);
 	if (config.seedDemo) {
 		seedDemoData(instance);
@@ -87,11 +70,7 @@ export function getDb(): BunSQLiteDatabase<typeof schema> {
 	return instance;
 }
 
-/**
- * The raw `bun:sqlite` handle behind the Drizzle one. Needed where a statement is assembled
- * from a table list rather than written against the typed schema — the export archive reads
- * every table that way (`archive-repository.ts`). Prefer `getDb()` everywhere else.
- */
+/** The raw `bun:sqlite` handle, for statements built from a table list such as the export archive; prefer `getDb()` everywhere else. */
 export function getSqlite(): import('bun:sqlite').Database {
 	getDb();
 	return sqliteInstance!;

@@ -5,12 +5,7 @@ import { giftRow } from './gift-repository';
 import type * as schema from './schema';
 import { gift, interaction, interactionParticipant, note, user } from './schema';
 
-/*
- * Drizzle adapter for the HeldGiftsPort (docs/dev/02 §2.25.4): the gift notes the Monica import
- * wrote and the touchpoints of the dropped kind *gift*, across every household — the conversion
- * is the installation's own upkeep, not a member's read, so it is not scoped to a viewer. Each
- * replacement is one transaction: the gifts are in before the original goes, or neither.
- */
+// Drizzle adapter for the HeldGiftsPort (docs/dev/02 §2.25.4), unscoped because the conversion is the installation's upkeep; each replacement is one transaction, the gifts in before the original goes.
 
 /** The ids the import gave its gift notes: `<source>:gift:<monica id>`. */
 const GIFT_NOTE_ID = '%:gift:%';

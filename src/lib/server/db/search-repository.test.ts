@@ -9,10 +9,7 @@ import * as schema from './schema';
 import { ensureSearchIndex } from './search-index';
 import { createDrizzleSearchRepository } from './search-repository';
 
-/*
- * Integration spec for FTS search: matching via the triggers-maintained index plus the
- * central visibility scoping (private contacts/notes must not leak, docs/dev/02 §2.9, §3.7).
- */
+// FTS matching via the trigger-kept index plus the central scoping: private contacts and notes must not leak (docs/dev/02 §2.9, docs/dev/03 §3.7).
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -148,11 +145,7 @@ describe('searchNotes', () => {
 	});
 });
 
-/*
- * A mention is stored as `@{contact:<id>}` (docs/dev/02 §2.20.1), so the raw body is the wrong
- * thing to index: the person's name is gone from it and the word "contact" is in every note
- * that names anyone. The index carries the mentioned names instead of the token.
- */
+// A mention is stored as `@{contact:<id>}` (docs/dev/02 §2.20.1), so the index carries the mentioned names instead of the token.
 describe('searching a note that mentions someone', () => {
 	beforeEach(() => {
 		db.insert(schema.note)
@@ -198,10 +191,7 @@ describe('searching a note that mentions someone', () => {
 	});
 });
 
-/*
- * Gifts are found by their title and their note — not by the link, which is a shop's address,
- * nor by the occasion, which is a preset key in one language (docs/dev/02 §2.9, §2.25.5).
- */
+// By title and note, not the link nor the occasion key (docs/dev/02 §2.9, §2.25.5).
 describe('searchGifts', () => {
 	beforeEach(() => {
 		db.insert(schema.gift)

@@ -9,8 +9,6 @@ import { NO_GIVER, type Gift } from '../domain/gifts/gifts';
 import { createDrizzleGiftGroupRepository } from './gift-group-repository';
 import * as schema from './schema';
 
-// The Drizzle GiftGroupRepository (docs/dev/02 §2.25.11): stored together, read scoped by visibility.
-
 const H = 'h1';
 const ANDY = 'u-andy';
 const JULIA = 'u-julia';

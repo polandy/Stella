@@ -14,12 +14,7 @@ import { createDrizzleCircleTreeReads } from './circle-tree-reads';
 import * as schema from './schema';
 import { eq } from 'drizzle-orm';
 
-/*
- * Integration spec for the circles' read models: the overview with its member counts and
- * faces, and the memberships the circle page and a person's page list. A membership is visible
- * only when its circle AND its contact are (docs/dev/03 §3.7). Written through the repository's
- * use-cases, so the rows are the ones the app writes.
- */
+// A membership is visible only when its circle and its contact are (docs/dev/03 §3.7); written through the use-cases, so the rows are the app's.
 
 const H = 'household-1';
 const U1 = 'user-1';

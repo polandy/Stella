@@ -11,13 +11,7 @@ import type { FamilyCircle } from '../../suggestions/rules/surnames';
 import type * as schema from './schema';
 import { circle, circleMembership, contact } from './schema';
 
-/*
- * Drizzle adapter for what the last-name rules read beyond the kinship graph
- * (docs/dev/02 §2.2.4.1): every person the viewer may see — archived ones too,
- * since a grandmother's name is still a source — and the family-kind circles with their visible
- * members. Scoped through the central conditions (docs/dev/03 §3.7); a circle's name is carried for
- * the reason only and never read as a name.
- */
+// Drizzle adapter for the last-name facts beyond the kinship graph (docs/dev/02 §2.2.4.1): visible people, archived too, and family circles with visible members; a circle's name is the reason only, never a name.
 export function createDrizzleSurnameFacts(
 	db: BunSQLiteDatabase<typeof schema>
 ): SurnameFactsSource {

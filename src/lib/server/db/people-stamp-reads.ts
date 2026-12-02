@@ -12,11 +12,7 @@ import type { PeopleStampReads } from '../domain/contacts/people-stamp';
 import type * as schema from './schema';
 import { circle, circleMembership, contact, relationship, relationshipType } from './schema';
 
-/*
- * Drizzle adapter for the people stamp's markers (docs/dev/04 §4.9). One statement of aggregates,
- * one value per table whatever the size of the household. `total()` beside `max()` catches a
- * change to a row that is not the latest one; `count()` catches an insert or a delete.
- */
+// One statement of aggregates (docs/dev/04 §4.9): `total()` beside `max()` catches a change to a row not the latest, `count()` an insert or delete.
 
 /** How many rows, and the latest and the sum of their change times, as one value. */
 const changesOf = (updatedAt: SQLWrapper) =>
@@ -27,8 +23,7 @@ export function createDrizzlePeopleStampReads(
 ): PeopleStampReads {
 	return {
 		async markersVisibleTo(viewer: Viewer): Promise<string> {
-			// The people the shell lists. Setting an avatar does not stamp `updated_at`, so the
-			// avatars are carried as they are.
+			// Setting an avatar does not stamp `updated_at`, so the avatars are carried as they are.
 			const people = db
 				.select({
 					marker: sql<string>`count(*) || ':' || coalesce(max(${contact.updatedAt}), '') || ':' || total(${contact.updatedAt}) || ':' || coalesce(group_concat(${contact.avatarPhotoId}), '')`

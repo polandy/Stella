@@ -6,11 +6,7 @@ import type { Viewer } from '../access/visibility';
 import * as schema from './schema';
 import { createDrizzleImmichNameIgnoreRepository } from './immich-name-ignore-repository';
 
-/*
- * Integration spec for the Drizzle ImmichNameIgnoreRepository: an Immich name the household said
- * is nobody to add is the household's record — every member reads it and may take it back, no
- * other household ever does — and the first record of it stands.
- */
+// The household's record: every member reads it and may take it back, no other household does, and the first record stands.
 
 const H = 'household-1';
 const OTHER_H = 'household-2';

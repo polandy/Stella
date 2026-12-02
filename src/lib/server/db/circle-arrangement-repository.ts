@@ -9,11 +9,7 @@ import type {
 import type * as schema from './schema';
 import { circle, circleMembership, user } from './schema';
 
-/*
- * Drizzle adapter for the arrangement's writes (docs/dev/08 §8.3, ADR-127): each of `arrange` and
- * `revert` is one transaction, so a batch lands whole or not at all. What is deleted is read
- * back first, in the same transaction, so the receipt holds the rows as they really were.
- */
+// `arrange` and `revert` are each one transaction (ADR-127); what is deleted is read back first in it, so the receipt holds the rows as they were.
 
 export function createDrizzleCircleArrangementRepository(
 	db: BunSQLiteDatabase<typeof schema>

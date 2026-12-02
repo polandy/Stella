@@ -10,12 +10,6 @@ import { createDrizzleContactNameReads } from './contact-name-reads';
 import { createDrizzleContactRepository } from './contact-repository';
 import { createDrizzleNameCandidateReads } from './name-candidate-reads';
 
-/*
- * Integration spec for the read models of the people — the directory, the names a page
- * resolves and quick-add's name candidates: each scoped through the central query-scoping
- * (docs/dev/03 §3.7, docs/dev/08 §8.3). The contact repository only seeds them.
- */
-
 const H1 = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -93,8 +87,7 @@ describe('createDrizzleContactDirectoryReads', () => {
 	});
 
 	it('carries the birth date in the list summary, which is what a family link is dated from', async () => {
-		// The relationship form offers the younger one's birthday as the since day (docs/dev/02
-		// §2.4), and it reads it off this list rather than fetching each person in it.
+		// The relationship form offers the younger one's birthday as the since day (docs/dev/02 §2.4), read off this list.
 		await repo.insert(contactInput({ id: 'c-born', displayName: 'Lena', birthDate: '2015-05-20' }));
 
 		expect(
@@ -130,8 +123,7 @@ describe('createDrizzleContactDirectoryReads', () => {
 
 			const archived = (await directory.listArchivedVisibleTo(viewerU1)).map((c) => c.id);
 			expect(archived).toEqual(['c-old']);
-			// positive control: it is the same visibility scope, so a private contact of another
-			// member stays out of it even once archived.
+			// positive control: the same visibility scope, so another member's private contact stays out even once archived.
 			await repo.insert(
 				contactInput({
 					id: 'c-theirs',

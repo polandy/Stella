@@ -13,12 +13,6 @@ import { createDrizzlePhotoFileReads } from './photo-file-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the photo read models over SQLite: which file `/media` serves, the
- * gallery and the journal photos, each only where the viewer may see the photo (contact visible
- * + photo shared-or-owned, §3.7). The photos are stored through the PhotoRepository.
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -88,7 +82,7 @@ describe('getVisiblePhotoFile', () => {
 	});
 
 	it('hides a photo whose contact the viewer cannot see', async () => {
-		seedContact('mara', 'private', U1); // private contact owned by U1
+		seedContact('mara', 'private', U1);
 		await repo.insert(photo());
 		expect(await files.getVisiblePhotoFile(viewerU2, 'p1', 'full')).toBeNull();
 		expect(await files.getVisiblePhotoFile(viewerU1, 'p1', 'full')).not.toBeNull();
@@ -107,10 +101,7 @@ describe('getVisiblePhotoFile', () => {
 });
 
 describe('the gallery (docs/dev/02 §2.14)', () => {
-	/*
-	 * A gallery photo is one with no journal entry. U1 owns a shared and a private one on
-	 * Mara; U2 owns one of their own. Journal photos must stay out of every gallery read.
-	 */
+	// U1 owns a shared and a private gallery photo on Mara, U2 one of their own; journal photos stay out of every gallery read.
 	beforeEach(async () => {
 		seedContact('mara');
 		await repo.insert(photo({ id: 'g-shared', createdAt: 100 }));
@@ -160,8 +151,7 @@ describe('the gallery (docs/dev/02 §2.14)', () => {
 				.where(eq(schema.photo.id, id))
 				.run();
 		}
-		// Both added after everything else, but taken at 150 s and at 250 s. The second says
-		// 01:04:10 at +01:00, which is 250 s; read without its offset it would lead the list.
+		// Added last but taken at 150 s and 250 s; the second says 01:04:10 at +01:00, read without its offset it would lead.
 		await repo.insert(
 			photo({ id: 'taken-150s', createdAt: 900_000, takenAt: '1970-01-01T00:02:30' })
 		);

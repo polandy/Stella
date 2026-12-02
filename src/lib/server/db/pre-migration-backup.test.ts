@@ -17,11 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { guardMigrations } from './pre-migration-backup';
 
-/*
- * Before `migrate()` a database that is about to change is copied to `backups/pre-<version>.db`,
- * the newest three such copies are kept, and a database a newer image migrated stops the start
- * (docs/dev/07 §7.10).
- */
+// Copied to `backups/pre-<version>.db`, the newest three kept, and a newer image's database stops the start (docs/dev/07 §7.10).
 
 const MIGRATIONS = './drizzle';
 

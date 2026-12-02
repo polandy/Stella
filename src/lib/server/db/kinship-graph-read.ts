@@ -9,14 +9,7 @@ import type { KinshipGraphReads } from '../domain/relationships/suggestion-revie
 import type * as schema from './schema';
 import { contact, relationship, relationshipType } from './schema';
 
-/*
- * The one read that feeds the pure kinship engine (docs/dev/02 §2.4.1). Both the person page
- * (through `KinshipGraphReads` below) and the explorer (through the graph repository) infer
- * from exactly this snapshot, so the two can never disagree about who is related to whom.
- *
- * Scoping happens here, before inference: only contacts the viewer may see and only
- * relationships whose endpoints are both visible (docs/dev/03 §3.7).
- */
+// The one read behind the kinship engine (docs/dev/02 §2.4.1), so the person page and the explorer never disagree; scoped before inference to visible contacts and links with both ends visible.
 export function loadKinshipGraph(
 	db: BunSQLiteDatabase<typeof schema>,
 	viewer: Viewer
@@ -53,7 +46,7 @@ export function loadKinshipGraph(
 	return kinshipGraphOf(people, rows);
 }
 
-/** Drizzle adapter for the `KinshipGraphReads` port (docs/dev/08 §8.3): `loadKinshipGraph` itself. */
+/** Drizzle adapter for the `KinshipGraphReads` port: `loadKinshipGraph` itself. */
 export function createDrizzleKinshipGraphReads(
 	db: BunSQLiteDatabase<typeof schema>
 ): KinshipGraphReads {

@@ -7,12 +7,7 @@ import type { Todo } from '../domain/todos/todos';
 import { createDrizzleTodoRepository } from './todo-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the Drizzle TodoRepository (docs/dev/02 §2.26): child-record visibility (a
- * private to-do reaches only its author, one on a private person only that person's creator —
- * docs/dev/03 §3.7), that the card's list holds only what is open, and that the story's page holds
- * only what is done, in story order, resuming strictly after its cursor.
- */
+// Child-record visibility (docs/dev/03 §3.7), the card's list holding only open to-dos, and the story's page only done ones in story order, strictly after its cursor (docs/dev/02 §2.26).
 
 const H = 'household-1';
 const U1 = 'user-1';

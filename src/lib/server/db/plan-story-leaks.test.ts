@@ -12,11 +12,7 @@ import { createDrizzleContactRepository } from './contact-repository';
 import { createPlanServices } from '../services/plans';
 import * as schema from './schema';
 
-/*
- * A done outing idea in a person's story and the moment written about it (docs/dev/02 §2.27.8),
- * against the real adapter: an idea kept from someone never reaches their story, and the link to
- * a moment only reaches whoever may see that moment too.
- */
+// An idea kept from someone never reaches their story, and the moment link only whoever may see that moment (docs/dev/02 §2.27.8).
 
 const H = 'household-1';
 const ANDY = { userId: 'andy', householdId: H };

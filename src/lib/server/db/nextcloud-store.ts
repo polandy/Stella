@@ -16,18 +16,13 @@ import {
 	nextcloudSync
 } from './schema';
 
-/*
- * What the Nextcloud sync keeps (docs/dev/02 §2.16.3, docs/dev/03 §3.3): the sync token, the mirror of
- * the book, and the waiting conflicts. Whom a link or a conflict may name follows the person,
- * through `contactInBookFor`: a private or archived person is never read for the book.
- */
+// The sync token, the book's mirror and the waiting conflicts (docs/dev/02 §2.16.3); a link or conflict names only people `contactInBookFor` allows, never a private or archived one.
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
 const ofBook = (householdId: string, source: NextcloudSource) =>
 	and(eq(nextcloudCard.householdId, householdId), eq(nextcloudCard.source, source));
 
-/** The links of `source` that name a person. */
 const linkedTo = (householdId: string, source: NextcloudSource) =>
 	and(
 		eq(contactSourceLink.householdId, householdId),
@@ -56,8 +51,7 @@ const sidesOf = (conflict: SyncConflict) =>
 		: { stellaValue: JSON.stringify(conflict.stella), cardValue: JSON.stringify(conflict.card) };
 
 export function createDrizzleNextcloudStore(db: Db): NextcloudStore {
-	/** Forget the conflicts of the people named, in this book. */
-	/** Drops the conflicts of people no longer linked — inside the transaction that unlinked them. */
+	/** Forget the conflicts of the people named in this book, inside the transaction that unlinked them. */
 	const dropConflicts = (
 		tx: Pick<typeof db, 'delete'>,
 		source: NextcloudSource,
@@ -71,7 +65,6 @@ export function createDrizzleNextcloudStore(db: Db): NextcloudStore {
 			.run();
 	};
 
-	/** The ids of the people the book may hold for `viewer`, as a subquery. */
 	const inBookIds = (viewer: Viewer) =>
 		db.select({ id: contact.id }).from(contact).where(contactInBookFor(viewer));
 
@@ -162,8 +155,7 @@ export function createDrizzleNextcloudStore(db: Db): NextcloudStore {
 		},
 
 		async unlinkPrivate(householdId, source) {
-			// One transaction, as `dropCard`: a link gone without its conflicts would leave a
-			// conflict nobody can resolve, since the sync no longer reaches that person.
+			// One transaction, as `dropCard`: a link gone without its conflicts would leave one nobody can resolve.
 			return db.transaction((tx) => {
 				const privateIds = tx
 					.select({ id: contact.id })

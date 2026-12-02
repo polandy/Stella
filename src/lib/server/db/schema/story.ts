@@ -4,16 +4,7 @@ import { household, user } from './household';
 import { contact } from './people';
 import type { WhenKind } from '../../../when/when';
 
-/* What makes up a person's story: journal entries, touchpoints, gifts, to-dos and outings (docs/dev/03 §3.0). */
-
-/*
- * A per-person diary (docs/dev/02 §2.20). Each entry belongs to a contact, is authored by a
- * household member, and is *about* a specific day (`entry_date`, an ISO YYYY-MM-DD string,
- * distinct from the created_at timestamp). Body is Markdown. Visibility follows the child-record
- * rule (private ⇒ only the author). `contact_id` is the anchor; further people it is about sit in
- * `journal_subject` (docs/dev/02 §2.20.3). One entry per (people, author, day, visibility) slot, the
- * people being `subject_key` — the sorted subject ids, kept by the repository.
- */
+// Visibility by the child-record rule (docs/dev/02 §2.20); `contact_id` is the anchor, others in `journal_subject`; one entry per (people, author, day, visibility), the people as sorted `subject_key`.
 export const journalEntry = sqliteTable(
 	'journal_entry',
 	{
@@ -60,13 +51,7 @@ export const journalSubject = sqliteTable(
 	]
 );
 
-/*
- * A tag written into journal entries as `#word` (docs/dev/02 §2.20.2) — the household's own set,
- * apart from the people tags. `key` is the name with case and composition folded, so `#Lake`
- * and `#lake` are one tag; `name` keeps the spelling it was first written in. No colour is
- * stored: it is derived from the key. Read from the entry bodies, never edited on its own; a
- * tag no entry carries any more is swept with the write that dropped it.
- */
+// The household's `#word` tags (docs/dev/02 §2.20.2): `key` folds case and composition, `name` keeps the first spelling; colour comes from the key; swept once no entry carries it.
 export const entryTag = sqliteTable(
 	'entry_tag',
 	{
@@ -98,12 +83,7 @@ export const journalEntryTag = sqliteTable(
 	]
 );
 
-/*
- * A person referenced from a journal entry via an @-mention (docs/dev/02 §2.20.1). Denormalises the
- * mention for the reverse "Mentioned in" lookup on the referenced contact; the source person and
- * author are read from the parent entry. Rebuilt from the entry body on each save; cascades away
- * with the entry or the contact. Self-references are not stored.
- */
+// Denormalised for the reverse "Mentioned in" lookup (docs/dev/02 §2.20.1); rebuilt on each save, cascading with entry or contact; self-references are not stored.
 export const journalMention = sqliteTable(
 	'journal_mention',
 	{
@@ -188,12 +168,7 @@ export const giftGroup = sqliteTable('gift_group', {
 	updatedAt: integer('updated_at').notNull().default(now)
 });
 
-/*
- * A present for one person (docs/dev/02 §2.25): an idea, one bought and waiting to be handed over,
- * a gift the household gave, or one it received. An idea and the gift it became are one row —
- * *Mark as given* sets `state` and the day. Visibility follows the child-record rule (private ⇒
- * only the author); `hidden_from_recipient` also keeps a shared one from the member it is for.
- */
+// An idea and the gift it became are one row (docs/dev/02 §2.25); private ⇒ only the author, and `hidden_from_recipient` keeps a shared one from its member.
 export const gift = sqliteTable(
 	'gift',
 	{
@@ -223,8 +198,7 @@ export const gift = sqliteTable(
 		whenCheckedOn: text('when_checked_on'),
 		// The idea it was noted with for several people (ADR-134); null for one noted alone.
 		groupId: text('group_id').references(() => giftGroup.id),
-		// Who gives it (ADR-140): a person, or the household itself; neither means *us*, as before.
-		// No cascade: deleting the giver keeps their name in `giver_left_name` and lets go here.
+		// Who gives it (ADR-140): a person, the household, or neither for *us*; no cascade, a deleted giver leaves `giver_left_name`.
 		giverContactId: text('giver_contact_id').references(() => contact.id),
 		giverIsHousehold: integer('giver_is_household').notNull().default(0),
 		// The giver's name, kept when their record is deleted; written by that delete alone.
@@ -245,11 +219,7 @@ export const gift = sqliteTable(
 	]
 );
 
-/*
- * The givers of a gift beside the first (docs/dev/02 §2.25.12): several people giving together, in
- * the order they were named. A deleted giver lets go of `contact_id` and keeps their name in
- * `left_name`, as `gift.giver_left_name` does for the first.
- */
+// The givers beside the first (docs/dev/02 §2.25.12), in the order named; a deleted giver lets go and keeps `left_name`.
 export const giftCoGiver = sqliteTable(
 	'gift_co_giver',
 	{
@@ -267,11 +237,7 @@ export const giftCoGiver = sqliteTable(
 	]
 );
 
-/*
- * Something the household still owes one person (docs/dev/02 §2.26): a line, maybe a day it is due
- * by, open until somebody ticks it — then `done_at`, `done_on` and `done_by` say when, on which
- * day and who. Visibility follows the child-record rule (private ⇒ only the author).
- */
+// Open until ticked, then `done_at`, `done_on` and `done_by` (docs/dev/02 §2.26); private ⇒ only the author.
 export const todo = sqliteTable(
 	'todo',
 	{
@@ -302,12 +268,7 @@ export const todo = sqliteTable(
 	]
 );
 
-/*
- * Something the household wants to do with one person (docs/dev/02 §2.27): an outing idea, maybe
- * a when, *booked* once a date is fixed, then done — `done_at`, `done_on` and `done_by` say when,
- * on which day and who. Visibility as a gift's: private ⇒ only the author, and shared may keep it
- * from the member whose own person it is for.
- */
+// An outing idea (docs/dev/02 §2.27), *booked* once dated, then done; visibility as a gift's, a shared one may be kept from its member.
 export const activityIdea = sqliteTable(
 	'activity_idea',
 	{

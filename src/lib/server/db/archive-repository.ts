@@ -4,19 +4,7 @@ import type { ArchiveRepository, HouseholdSnapshot, TableRows } from '../domain/
 import type * as schema from './schema';
 import { activityLog } from './schema';
 
-/*
- * Drizzle adapter for the ArchiveRepository port (docs/dev/08 §8.3).
- *
- * This is the one read in Stella that does **not** go through `access/`. An export is not a
- * viewer looking at records — it is the household taking its own data out, private rows
- * included, which is exactly what makes it a backup (docs/dev/04 §4.9). The scoping here is by
- * household, and the authorisation is the admin check at the edge.
- *
- * Rows are read as raw SQL rather than through the typed schema so the archive carries the
- * columns as the database has them, without a mapping layer to drift from the real shape. The
- * household id is bound, never interpolated: the statements are built from the table list
- * below, and the one value that comes from outside stays a parameter.
- */
+// Drizzle adapter for the ArchiveRepository port. The one read not through `access/`: an export takes the household's own data out, private rows included (docs/dev/04 §4.9), authorised by the admin check at the edge; raw SQL keeps the columns as stored, with the household id bound, never interpolated.
 
 /** A table the export covers, and the SQL that narrows it to one household. */
 interface Scoped {
@@ -29,12 +17,7 @@ interface Scoped {
 const viaContact = (column = 'contact_id') =>
 	`t.${column} IN (SELECT id FROM contact WHERE household_id = ?)`;
 
-/**
- * Every table an export carries, in an order a restore can replay: parents before the rows
- * that point at them. `archive-repository.test.ts` holds this list against the schema, so a
- * new table cannot quietly stay out of the backup, and `restore-repository-answers.test.ts`
- * holds it against the restore plan, so none is read only to be dropped.
- */
+/** Every exported table, parents before the rows that point at them so a restore can replay; held against the schema and the restore plan by their tests. */
 export const EXPORTED_TABLES: readonly Scoped[] = [
 	{ table: 'household', where: 't.id = ?' },
 	{ table: 'user', where: 't.household_id = ?' },
@@ -89,11 +72,9 @@ export const EXPORTED_TABLES: readonly Scoped[] = [
 	{ table: 'immich_link', where: viaContact() },
 	// The Immich faces a member said a contact is not; left out, a restore would propose them again.
 	{ table: 'immich_ignore', where: viaContact() },
-	// The Immich faces the household ignored under *New from Immich*; left out, a restore would
-	// offer them again.
+	// The Immich faces ignored under *New from Immich*; left out, a restore would offer them again.
 	{ table: 'immich_name_ignore', where: 't.household_id = ?' },
-	// Which card of another address book is whom, and which were skipped (docs/dev/02 §2.16); left
-	// out, the next import of that book would ask about every card again.
+	// Which card of another book is whom, and which were skipped (docs/dev/02 §2.16); left out, the next import would ask about every card again.
 	{ table: 'contact_source_link', where: 't.household_id = ?' },
 	{ table: 'circle', where: 't.household_id = ?' },
 	{
@@ -101,18 +82,13 @@ export const EXPORTED_TABLES: readonly Scoped[] = [
 		where: `t.circle_id IN (SELECT id FROM circle WHERE household_id = ?)`
 	},
 	{ table: 'activity_log', where: 't.household_id = ?' },
-	// The claims the household declined. Left out, a restore would re-offer every suggestion
-	// they have already said no to (docs/dev/04 ADR-117).
+	// The declined claims; left out, a restore would re-offer every suggestion already said no to (docs/dev/04 ADR-117).
 	{ table: 'suggestion_dismissal', where: 't.household_id = ?' },
-	// Which commands were applied. Left out, a phone still holding unsent items could send
-	// them twice to a household restored onto a new server (docs/dev/03 §3.3).
+	// Applied commands; left out, a phone holding unsent items could send them twice to a restored household (docs/dev/03 §3.3).
 	{ table: 'command_receipt', where: 't.household_id = ?' }
 ];
 
-/**
- * Tables an export deliberately leaves out, and why. Kept as data so the completeness test can
- * name them rather than a reviewer having to remember them.
- */
+/** Tables an export deliberately leaves out, and why, as data so the completeness test can name them. */
 export const EXCLUDED_TABLES: Readonly<Record<string, string>> = {
 	session: 'live logins; a restored archive should not resurrect somebody’s browser session',
 	invitation:
@@ -137,7 +113,6 @@ const SECRET_COLUMNS: Readonly<Record<string, readonly string[]>> = {
 	user: ['password_hash', 'totp_secret']
 };
 
-/** Removes the columns that never leave the server. */
 function stripSecrets(table: string, rows: TableRows): TableRows {
 	const secrets = SECRET_COLUMNS[table];
 	if (!secrets) return rows;
@@ -164,8 +139,7 @@ export function createDrizzleArchiveRepository(
 
 			const householdName = (tables.household[0]?.name as string | undefined) ?? 'household';
 
-			// Every rendition of every photo: the archive is only a backup if the thumbnails (and
-			// a group photo's view) come back too, and re-deriving them would need the image pipeline.
+			// Every rendition of every photo: a backup must bring thumbnails and group views back without the image pipeline.
 			const paths = new Set<string>();
 			for (const row of tables.photo) {
 				for (const key of ['file_path', 'thumb_path', 'view_path']) {

@@ -18,16 +18,7 @@ import type { ParentKind } from '../../relationships/parent-kinds';
 import type * as schema from './schema';
 import { circle, circleMembership, contact, relationship, relationshipType } from './schema';
 
-/*
- * Loads the whole *visible* graph for a viewer in one slim, access-scoped snapshot (docs/dev/04
- * §4.11). The browser wraps this in an in-memory source and runs all exploration (ego build,
- * expand, path) client-side with no further requests — the server does one bulk read instead
- * of a round-trip per node. Only the projection the graph needs is sent (id/label/kind + typed
- * edges), never full contact records. Scoping matches the app: a contact is visible per §3.7,
- * and a relationship edge appears only when both endpoints are visible. Circle memberships and
- * derived kinship ride along as their own edge kinds — kinship is inferred from this same
- * scoped snapshot, so an inferred line can never name a person the viewer may not see.
- */
+// The whole visible graph in one slim snapshot (docs/dev/04 §4.11), explored client-side and never carrying full records; an edge only when both ends are visible, so inferred kinship never names a person the viewer may not see.
 
 const LEADING_YEAR = /^(\d{4})/;
 
@@ -44,10 +35,7 @@ export interface GraphRepository extends VisibleFamilySource {
 export function createDrizzleGraphRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): GraphRepository {
-	/*
-	 * One read of the people and their links serves both the drawing and the kinship engine,
-	 * which used to read them again on its own: the person page needs both in one request.
-	 */
+	// One read serves both the drawing and the kinship engine: the person page needs both in one request.
 	async function loadVisibleGraphWithKinship(viewer: Viewer): Promise<VisibleFamily> {
 		const contactRows = db
 			.select({
@@ -76,8 +64,7 @@ export function createDrizzleGraphRepository(
 			wording: variantFor(r),
 			shortName: r.firstName?.trim() || r.label,
 			...(r.visibility === 'private' ? { private: true as const } : {}),
-			// The years a printed family tree may write under the name (docs/dev/02 §2.7); a year
-			// worked out from an age is a guess, and a print would state it as fact.
+			// A printed tree's years (docs/dev/02 §2.7); a year worked out from an age is a guess, and a print would state it as fact.
 			...yearField('born', r.birthDatePrecision === 'age' ? null : r.birthDate),
 			...yearField('died', r.deathDate)
 		}));
@@ -117,8 +104,7 @@ export function createDrizzleGraphRepository(
 			...kindOtherThanBiological(r.parentKind)
 		}));
 
-		// Circles (shared contexts) become their own node kind; memberships become edges
-		// connecting a contact to its circle (docs/dev/02 §2.4.2). Both are visibility-scoped.
+		// Circles become their own node kind and memberships edges (docs/dev/02 §2.4.2), both visibility-scoped.
 		const circleRows = db
 			.select({ id: circle.id, name: circle.name, visibility: circle.visibility })
 			.from(circle)
@@ -171,8 +157,7 @@ export function createDrizzleGraphRepository(
 				parentKind: r.parentKind
 			}))
 		);
-		// Derived kinship (docs/dev/02 §2.4.1) as its own edge kind: what the primary links imply
-		// but nobody entered — grandparents, aunts, cousins, in-laws — drawn once per pair.
+		// Derived kinship (docs/dev/02 §2.4.1), drawn once per pair.
 		edges.push(...deriveKinshipEdges(kinship));
 
 		return { graph: { nodes, edges }, kinship };

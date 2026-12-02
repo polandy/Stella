@@ -10,17 +10,7 @@ import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 import { fixedClock } from '../domain/testing';
 
-/*
- * Spec for the Brunner demo seed: it must produce a self-consistent dataset (foreign keys
- * satisfied), create a known break-glass admin on a fresh database, attach to an existing
- * household when present, and be safe to run repeatedly (idempotent — the test phase reseeds
- * on every boot).
- *
- * Hashing is injected. Argon2id costs real CPU by design, and paying for it in every case
- * that only looks at contacts or circles made this file the slowest in the suite — slow
- * enough that under a full parallel run it tripped the 5 s per-test budget. `seed` passes a
- * stub; the one case below that cares about the algorithm asks for the real adapter.
- */
+// Hashing is injected: Argon2id in every case tripped the 5 s per-test budget under a full run, so `seed` passes a stub and one case asks for the real adapter.
 
 /** A hash nobody has to compute: recognisable, and tied to the password it was made from. */
 const stubHash = (password: string) => `stub-hash:${password}`;
@@ -54,8 +44,7 @@ describe('seedDemoData', () => {
 		const users = db.select().from(schema.user).all();
 		const admin = users.find((u) => u.role === 'admin');
 		expect(admin).toBeDefined();
-		// The break-glass admin is login-capable: the seed hashed the demo password itself
-		// and stored what came back.
+		// The break-glass admin is login-capable: the seed hashed the demo password itself.
 		expect(admin!.passwordHash).toBe(stubHash(DEMO_ADMIN_PASSWORD));
 	});
 
@@ -131,8 +120,7 @@ describe('seedDemoData', () => {
 			expect(klass.parentCircleId).toBe('demo-circle-schule');
 		}
 		expect(db.select().from(schema.circleMembership).all().length).toBeGreaterThan(30);
-		// Birthdays come from `contact.birth_date`, never from an important_date row
-		// (docs/dev/02 §2.13.2) — only anniversaries and named dates are seeded.
+		// Birthdays come from `contact.birth_date`, never an important_date row; only anniversaries and named dates are seeded (docs/dev/02 §2.13.2).
 		const dates = db.select().from(schema.importantDate).all();
 		expect(dates.length).toBeGreaterThan(0);
 		expect(dates.some((d) => d.kind === 'birthday')).toBe(false);

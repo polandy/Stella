@@ -6,11 +6,7 @@ import { sequentialIds } from '../domain/testing';
 import { createDrizzleIdentityStore } from './identity-store';
 import * as schema from './schema';
 
-/*
- * The lookups an SSO sign-in starts from (docs/dev/02 §2.1.2): the user behind an identity, or
- * behind an email — each saying whether an admin removed them, so the planner can turn the
- * member away instead of provisioning a fresh account (§2.1).
- */
+// Each lookup says whether an admin removed the user, so the planner turns them away instead of provisioning a fresh account (docs/dev/02 §2.1.2).
 
 let db: BunSQLiteDatabase<typeof schema>;
 let store: ReturnType<typeof createDrizzleIdentityStore>;

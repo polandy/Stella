@@ -4,10 +4,7 @@ import type { OwnEntries } from '../domain/media/entry-photos';
 import type * as schema from './schema';
 import { journalEntry, photo } from './schema';
 
-/*
- * Drizzle adapter for the OwnEntries port: an entry's photos as its author edits them
- * (docs/dev/02 §2.20). Ownership rather than visibility, because only its author edits an entry.
- */
+// Drizzle adapter for the OwnEntries port: ownership rather than visibility, because only its author edits an entry (docs/dev/02 §2.20).
 export function createDrizzleOwnEntries(db: BunSQLiteDatabase<typeof schema>): OwnEntries {
 	const ownedBy = (authorId: string, entryId: string) =>
 		and(eq(journalEntry.id, entryId), eq(journalEntry.createdBy, authorId));

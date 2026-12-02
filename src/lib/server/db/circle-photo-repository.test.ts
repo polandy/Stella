@@ -9,11 +9,7 @@ import { createDrizzlePhotoFileReads } from './photo-file-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the circle photo adapter (docs/dev/02 §2.4.2): reads are scoped by the
- * circle's visibility and the photo's own (docs/dev/03 §3.7), re-scoping and removing are the
- * uploader's, and a circle photo never turns up as anyone's gallery photo.
- */
+// Reads are scoped by circle and photo visibility (docs/dev/03 §3.7), re-scoping and removing are the uploader's, and a circle photo never turns up as a gallery photo.
 
 const H = 'household-1';
 const U1 = 'user-1';

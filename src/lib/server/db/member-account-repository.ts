@@ -21,12 +21,7 @@ import {
 	user
 } from './schema';
 
-/*
- * Drizzle adapter for the MemberAccountRepository port (docs/dev/02 §2.1, docs/dev/08 §8.3). A removal
- * stamps `removed_at` and keeps the row: every `created_by` still names a real author, the
- * identity lets the next SSO sign-in be turned away, and the password hash waits, unchecked,
- * for a restore, which clears the stamp again.
- */
+// Drizzle adapter for the MemberAccountRepository port (docs/dev/02 §2.1): a removal stamps `removed_at` and keeps the row, so authors stay real and SSO can turn them away; a restore clears it.
 
 /** Every table a member's private records live in. */
 const PRIVATE_CAPABLE: { table: SQLiteTable; createdBy: SQLiteColumn; visibility: SQLiteColumn }[] =
@@ -100,8 +95,7 @@ export function createDrizzleMemberAccountRepository(
 				if (removed.length === 0) return false;
 				tx.delete(session).where(eq(session.userId, memberId)).run();
 				tx.delete(apiToken).where(eq(apiToken.userId, memberId)).run();
-				// An open invitation speaks for the household in its author's name; an accepted
-				// one is the record of how someone came in.
+				// An open invitation speaks for the household in its author's name; an accepted one records how someone came in.
 				tx.delete(invitation)
 					.where(and(eq(invitation.createdBy, memberId), isNull(invitation.acceptedAt)))
 					.run();

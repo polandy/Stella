@@ -7,11 +7,6 @@ import type { NewContactField } from '../domain/contact-fields/contact-fields';
 import * as schema from './schema';
 import { createDrizzleContactFieldRepository } from './contact-field-repository';
 
-/*
- * Integration spec for the Drizzle ContactFieldRepository: fields inherit the contact's
- * visibility (docs/dev/02 §2.3), ordering, and scoped removal.
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';

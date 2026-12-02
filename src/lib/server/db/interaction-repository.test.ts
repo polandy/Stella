@@ -15,13 +15,6 @@ import { systemClock } from '../clock';
 import { createDrizzleInteractionRepository } from './interaction-repository';
 import * as schema from './schema';
 
-/*
- * Integration spec for the interaction Drizzle adapter: child-record scoping (§3.7) — a
- * private interaction, or any interaction on a private contact, is only returned to those
- * allowed to see it; participants are stored in their own table and only the ones the viewer
- * may see come back; the timeline is most-recent-day first.
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -163,8 +156,7 @@ describe('interaction repository', () => {
 		});
 		const repo = createDrizzleInteractionRepository(db);
 
-		// The author sees both; another member's first page skips the private one entirely
-		// rather than returning a short page with a hole in it.
+		// Another member's first page skips the private one rather than returning a short page with a hole.
 		expect(
 			(await repo.listPageForContactVisibleTo(viewerU1, 'oma', { limit: 10 })).map((i) => i.title)
 		).toEqual(['private', 'shared']);
@@ -279,11 +271,7 @@ describe('interaction repository', () => {
 	});
 });
 
-/*
- * The edit rule is checked again when the write lands, not only by the use-case's `findOwn`:
- * a touchpoint whose person turned private between the two, or a caller that skips the read,
- * still cannot be rewritten (docs/dev/03 §3.7).
- */
+// The edit rule is asked again when the write lands (docs/dev/03 §3.7): a person turned private since `findOwn`, or a caller skipping the read, still cannot rewrite.
 describe('updateOwn (the author only, while they see it)', () => {
 	const edit = {
 		id: 'i-1',

@@ -6,18 +6,14 @@ import { keepCutLeftBehind } from './cut-turning';
 import type * as schema from './schema';
 import { contact, photo } from './schema';
 
-/*
- * Drizzle adapter for the FramingRepository port (docs/dev/08 §8.3): a framing is a photo row of its
- * own that points at the gallery photo it frames (docs/dev/02 §2.14). Unscoped: `frameAsAvatar` has
- * already found the photo visible to whoever chose the square.
- */
+// Drizzle adapter for the FramingRepository port (docs/dev/02 §2.14); unscoped, because `frameAsAvatar` already found the photo visible to the chooser.
 export function createDrizzleFramingRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): FramingRepository {
 	return {
 		async replaceFraming(f: StoredFraming): Promise<DeletedPhotoFiles[]> {
 			return db.transaction((tx) => {
-				// A profile picture cut from a group photo stays theirs as a photo (concept §5.2).
+				// A profile picture cut from a group photo stays theirs as a photo (docs/dev/02 §2.14).
 				keepCutLeftBehind(tx, f.contactId, { framingOf: f.framingOf });
 				const replaced = tx
 					.delete(photo)

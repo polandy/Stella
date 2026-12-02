@@ -18,18 +18,11 @@ import {
 	tag
 } from './schema';
 
-/*
- * The remembered answers of the matching review (docs/dev/02 §2.16, docs/dev/03 `contact_source_link`)
- * and the people a card is matched against. Answers belong to the household; what one may
- * say follows the person it names, through `contactBrowsableBy`.
- */
+// Answers belong to the household (docs/dev/02 §2.16); what one may say follows the person it names, through `contactBrowsableBy`.
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
-/**
- * Write answers, the latest one for a card replacing the one before. Takes the handle it is
- * given, so the review's apply writes them in the transaction that writes the people.
- */
+/** Write answers, a card's latest replacing the one before; takes the handle it is given, so the review writes them in its own transaction. */
 export function writeSourceLinks(db: Db, householdId: string, links: readonly SourceLink[]): void {
 	for (const link of links) {
 		const row = { householdId, ...link };

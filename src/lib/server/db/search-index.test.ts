@@ -6,12 +6,7 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import * as schema from './schema';
 import { ensureSearchIndex } from './search-index';
 
-/*
- * The one-off backfill in `ensureSearchIndex` (docs/dev/03 §3.5). Every other search test creates
- * the index *before* it writes anything, so the triggers do the work and this branch never
- * runs — yet it is the branch that decides what an existing database looks like after an
- * upgrade, and it has to build the same content the triggers do, mentions included.
- */
+// The backfill in `ensureSearchIndex` (docs/dev/03 §3.5), which other tests never reach: it must build what the triggers build, mentions included.
 
 const H = 'household-1';
 const U = 'user-1';
@@ -19,7 +14,6 @@ const U = 'user-1';
 let sqlite: Database;
 let db: BunSQLiteDatabase<typeof schema>;
 
-/** Rows the index holds for a note, so a test can read the content the SQL assembled. */
 function indexed(noteId: string): string {
 	const row = sqlite.query('SELECT content FROM note_fts WHERE note_id = ?').get(noteId) as {
 		content: string;
@@ -33,8 +27,7 @@ beforeEach(() => {
 	db = drizzle(sqlite, { schema });
 	migrate(db, { migrationsFolder: './drizzle' });
 
-	// Deliberately written before the index exists: this is the shape of a database that
-	// predates the FTS tables, which is what the backfill is for.
+	// Written before the index exists, as a database from before the FTS tables.
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user).values({ id: U, householdId: H, email: 'u@x.test', name: 'One' }).run();
 	db.insert(schema.contact)
@@ -94,8 +87,7 @@ describe('ensureSearchIndex backfill', () => {
 	});
 
 	it("keeps an imported contact's source id out of the index, tokens and all", () => {
-		// An imported contact keeps its source id, whose ':' separators the FTS tokenizer would
-		// otherwise read as the searchable words "monica", "contact" and "9" (docs/dev/02 §2.16).
+		// An imported contact's source id would otherwise tokenize into "monica", "contact" and "9" (docs/dev/02 §2.16).
 		db.insert(schema.contact)
 			.values({
 				id: 'monica:contact:9',
@@ -222,12 +214,7 @@ describe('ensureSearchIndex backfill', () => {
 	});
 });
 
-/*
- * The upgrade path. `IF NOT EXISTS` makes a first run cheap but a *changed* definition
- * invisible: an existing database keeps the triggers and the index content an older Stella
- * wrote, so a fix to what gets indexed would never reach the databases that have the problem.
- * `ensureSearchIndex` therefore fingerprints its own definitions and rebuilds when they move.
- */
+// `IF NOT EXISTS` hides a changed definition, so `ensureSearchIndex` fingerprints its definitions and rebuilds when they move.
 describe('ensureSearchIndex upgrade', () => {
 	/** What an older Stella left behind: its triggers, its index rows, and no fingerprint. */
 	function pretendOlderVersionBuiltTheIndex(): void {

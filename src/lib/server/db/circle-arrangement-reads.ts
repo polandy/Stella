@@ -6,11 +6,7 @@ import type { CircleArrangementReads } from '../domain/circles/arrange-people';
 import type * as schema from './schema';
 import { circle, circleMembership, contact } from './schema';
 
-/*
- * Drizzle adapter for what the arrange screen reads (docs/dev/08 §8.3): the people directly in a set
- * of circles, scoped by `membershipVisibleTo` — a membership shows only when its circle AND its
- * contact are visible (§3.7).
- */
+// The people directly in a set of circles, scoped by `membershipVisibleTo`: a membership shows only when its circle and its contact are visible (docs/dev/03 §3.7).
 
 export function createDrizzleCircleArrangementReads(
 	db: BunSQLiteDatabase<typeof schema>

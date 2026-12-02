@@ -5,11 +5,7 @@ import type { MemberRepository } from '../domain/household/members';
 import { user } from './schema';
 import type * as schema from './schema';
 
-/*
- * Drizzle adapter for the MemberRepository port (docs/dev/08 §8.3). It reads the `user` table by
- * household and hands out nothing but id and name — the story needs a name for an author, not
- * an account.
- */
+// Drizzle adapter for the MemberRepository port: one household's members as id and name only, an author's name not an account.
 export function createDrizzleMemberRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): MemberRepository {

@@ -6,19 +6,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/*
- * The status column lost its unset state (docs/dev/02 §2.4): every link that is on record holds
- * unless it says `former`. The column is now NOT NULL, which makes this the first migration in
- * Stella that rebuilds a table rather than adding to one — the rows are copied into a new table
- * and the old one is dropped. A null left behind, or a copy that the foreign keys refuse, would
- * stop the app from starting against the household's real database, so this is driven rather
- * than trusted (docs/dev/08 §8.4.2).
- *
- * It runs the way `db/index.ts` does: Drizzle's own migrator, foreign keys on, over a database
- * that already holds rows. Applying the statements by hand would prove far less — the pragma
- * the migration opens with is a no-op inside a transaction, so whether the copy passes the
- * foreign keys can only be answered on the real path.
- */
+// The first table rebuild (docs/dev/02 §2.4): a null left or a copy the foreign keys refuse would stop the start, so it runs on Drizzle's migrator as `db/index.ts` does, where the pragma is not a no-op.
 
 const MIGRATIONS = './drizzle';
 const STATUS_MIGRATION_TAG = '0008_tough_venom';
@@ -29,7 +17,7 @@ interface Journal {
 	entries: { tag: string }[];
 }
 
-/** The migrations folder as it stood before this one — what a running installation has applied. */
+/** What a running installation has applied. */
 function migrationsBefore(tag: string): string {
 	const folder = mkdtempSync(join(tmpdir(), 'stella-migrations-'));
 	cpSync(MIGRATIONS, folder, { recursive: true });
@@ -43,10 +31,7 @@ function migrationsBefore(tag: string): string {
 	return folder;
 }
 
-/**
- * A household as it stood before the migration: four links, one per case the column can hold.
- * Their people and type are real rows, so the copy has to satisfy the foreign keys.
- */
+/** Four links, one per case the column can hold, on real people and type rows so the copy meets the foreign keys. */
 function householdBeforeTheMigration(): Database {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');

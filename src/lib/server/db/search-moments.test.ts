@@ -10,11 +10,7 @@ import * as schema from './schema';
 import { ensureSearchIndex } from './search-index';
 import { createDrizzleSearchRepository } from './search-repository';
 
-/*
- * Moments in full search (docs/dev/02 §2.9, §2.20.2): the journal index the triggers keep, a tag
- * found as a plain word and as `#tag`, and the same visibility scoping as notes — another
- * member's private moment never appears.
- */
+// Moments in full search (docs/dev/02 §2.9, §2.20.2): a tag found as a word and as `#tag`, and another member's private moment never appears.
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -160,7 +156,7 @@ describe('searchMomentsByTag', () => {
 describe('the journal index on an existing database', () => {
 	it('builds the rows for moments written before it existed', () => {
 		entry('j-old', 'an old lake walk');
-		// What a database from before the journal index looks like: the moment, no row for it.
+		// A database from before the journal index: the moment, no row for it.
 		sqlite.exec('DELETE FROM journal_fts; DELETE FROM search_index_meta;');
 
 		ensureSearchIndex(sqlite);

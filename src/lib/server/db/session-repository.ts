@@ -4,10 +4,7 @@ import type { SessionRecord, SessionRepository } from '../auth/session';
 import type * as schema from './schema';
 import { session as sessionTable } from './schema';
 
-/*
- * Drizzle adapter implementing the auth SessionRepository port over the `session` table
- * (docs/dev/08 §8.3). This is the concrete infrastructure; the domain depends only on the port.
- */
+// Drizzle adapter for the auth SessionRepository port over `session`.
 
 export function createDrizzleSessionRepository(
 	db: BunSQLiteDatabase<typeof schema>

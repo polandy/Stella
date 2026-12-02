@@ -49,42 +49,18 @@ import {
 	user
 } from './schema';
 
-/*
- * Demo/test seed (docs/dev/06 roadmap — test phase). Populates the database with a realistic
- * Swiss family — the Brunners of Bern — their extended family, friends, and their children's
- * clubs and school classes, so every surface (contacts, relationships, the graph explorer,
- * circles, search) has meaningful data to exercise.
- *
- * Idempotent: every row uses a stable `demo-…` id and is inserted with `onConflictDoNothing`,
- * so it is safe to run on every startup (gated by SEED_DEMO). Reseeding never duplicates.
- *
- * Demo contacts and circles are attached to the existing household when one is present
- * (e.g. after the setup wizard); on a fresh database a demo household and a break-glass admin
- * are created so there is a known login. Credentials are logged once on creation.
- */
+// Idempotent through stable `demo-…` ids and `onConflictDoNothing`, so it runs on every start under SEED_DEMO; on a fresh database it creates a demo household and a break-glass admin.
 
-/** How the seed turns the demo password into what it stores. */
 export type HashPassword = (password: string) => string;
 
-/** What the seed needs from the outside world. */
 export interface DemoSeedDeps {
-	/**
-	 * Defaults to the real Argon2id adapter. Tests inject a cheap stub: Argon2id is
-	 * deliberately expensive, and paying for it in every case that only looks at contacts
-	 * or circles made the suite slow enough to trip its own timeout.
-	 */
+	/** Defaults to the real Argon2id adapter; tests inject a cheap stub, or the suite trips its own timeout. */
 	hashPassword?: HashPassword;
-	/**
-	 * Defaults to the system clock. Every "today", "recent" and "years back" date in the
-	 * dataset is counted from it, so a test passes a fixed one and asserts exact days.
-	 */
+	/** Defaults to the system clock; every date in the dataset counts from it, so a test passes a fixed one. */
 	clock?: Clock;
 }
 
-/**
- * Populate the database with the Brunner demo dataset. Idempotent via stable ids +
- * `onConflictDoNothing`. Returns a short summary for logging.
- */
+/** Populate the database with the Brunner demo dataset, idempotently; returns a short summary for logging. */
 export function seedDemoData(
 	db: BunSQLiteDatabase<typeof schema>,
 	deps: DemoSeedDeps = {}
@@ -187,13 +163,10 @@ export function seedDemoData(
 		.onConflictDoNothing()
 		.run();
 
-	// An earlier version of this seed wrote a birthday row per person, which now shadows the
-	// derived birthday and silences it (docs/dev/02 §2.13.2). Drop those; they are demo rows.
+	// An earlier seed wrote a birthday row per person, which shadows the derived birthday (docs/dev/02 §2.13.2); drop those demo rows.
 	db.delete(importantDate).where(like(importantDate.id, 'demo-date-bday-%')).run();
 
-	// No birthday rows: a birthday is derived from `contact.birth_date` and duplicating it
-	// here would shadow the derived one (docs/dev/02 §2.13.2). Only the dates a birth date
-	// cannot express are seeded.
+	// No birthday rows, which would shadow the one derived from `contact.birth_date` (docs/dev/02 §2.13.2).
 	db.insert(importantDate)
 		.values(
 			IMPORTANT_DATES.map((d, i) => ({
@@ -377,18 +350,14 @@ export function seedDemoData(
 	return { created, householdId, contacts: PEOPLE.length };
 }
 
-/**
- * Attach the demo data to the existing household (using its first admin as author) when one
- * exists; otherwise create a demo household and a break-glass admin with a known login.
- * `created` is true only when this call created the demo household (a fresh database).
- */
+/** Attach to the existing household with its first admin as author, or create a demo household and a break-glass admin; `created` is true only when this call created the household. */
 function resolveHouseholdAndAuthor(
 	db: BunSQLiteDatabase<typeof schema>,
 	hashPassword: HashPassword
 ): {
 	householdId: string;
 	authorId: string;
-	/** Whoever the second member is; the first one again when the household has only one. */
+	/** The second member, or the first again when the household has only one. */
 	memberId: string;
 	created: boolean;
 } {

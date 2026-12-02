@@ -5,10 +5,6 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import * as schema from './schema';
 import { createDrizzleMemberRepository } from './member-repository';
 
-/*
- * Integration spec for the Drizzle MemberRepository: one household's members, never another's.
- */
-
 const H = 'household-1';
 const OTHER = 'household-2';
 

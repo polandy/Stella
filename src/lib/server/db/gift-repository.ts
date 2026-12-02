@@ -10,12 +10,7 @@ import type * as schema from './schema';
 import { withCoGivers, storeCoGivers } from './gift-co-givers';
 import { contact, gift, giftCoGiver } from './schema';
 
-/*
- * Drizzle adapter for the GiftRepository port (docs/dev/08 §8.3). Every read joins the person the
- * gift is for and is scoped through the central `giftVisibleTo`, so a private gift — or any gift
- * on a private person — reaches only those allowed to see it, and a surprise never the member it is
- * for (docs/dev/03 §3.7). Writes act on a gift the use-case has already found through such a read.
- */
+// Drizzle adapter for the GiftRepository port, scoped by `giftVisibleTo` (a surprise never reaches its member, docs/dev/03 §3.7); writes act on a gift a scoped read already found.
 
 /** A whole gift as the domain reads it; the query joins its person. */
 export const columns = {
@@ -44,7 +39,7 @@ export const columns = {
 	updatedAt: gift.updatedAt
 };
 
-/** A whole gift as this viewer reads it: with its giver's name, where they may see that person. */
+/** With its giver's name, where the viewer may see that person. */
 export const columnsFor = (viewer: Viewer) => ({
 	...columns,
 	giverName: giverNameVisibleTo(viewer, gift.giverContactId)
@@ -60,7 +55,6 @@ const birthColumns = {
 	birthDatePrecision: contact.birthDatePrecision
 };
 
-/** A row as the domain reads it: its three when columns as one when. */
 function fromRow<R extends WhenColumns>(
 	row: R
 ): Omit<R, keyof WhenColumns> & { when: When | null } {
@@ -68,7 +62,6 @@ function fromRow<R extends WhenColumns>(
 	return { ...rest, when: whenOfColumns({ whenKind, whenOn, whenAge }) };
 }
 
-/** A stored 0/1 flag as the domain reads it. */
 const flagOf = (stored: number): boolean => stored !== 0;
 
 /** A whole gift row as the domain reads it: its when as one, its two flags booleans. */
@@ -83,7 +76,6 @@ export function giftOf<
 	};
 }
 
-/** A row read with its person's birth date, as the domain reads that. */
 function withBirth<R extends WhenColumns & BirthColumns>(row: R) {
 	const { birthDate, birthDatePrecision, ...rest } = row;
 	return { ...fromRow(rest), birth: birthOf({ birthDate, birthDatePrecision }) };
@@ -109,7 +101,7 @@ export function giftRow(g: Gift) {
 
 const DATED_STATES = ['given', 'received'] as const;
 
-/** How many places *Bought…* offers as chips; a household keeps its presents in a few. */
+/** A household keeps its presents in a few places. */
 const PLACES_OFFERED = 8;
 
 export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>): GiftRepository {

@@ -11,10 +11,7 @@ import {
 	createDrizzleSurnameDismissalRepository
 } from './suggestion-dismissal-repository';
 
-/*
- * Integration spec for the Drizzle SuggestionDismissalRepository: one row per claim however
- * often it is declined, and a log that never crosses a household (ADR-117, docs/dev/03 §3.9).
- */
+// One row per claim however often declined, and a log that never crosses a household (ADR-117, docs/dev/03 §3.9).
 
 const H = 'household-1';
 const OTHER_H = 'household-2';
@@ -87,10 +84,7 @@ describe('the dismissal log', () => {
 		expect(await repo.restore(viewer, 'parent', 'steve wingkam')).toBe(false);
 	});
 
-	/*
-	 * Asserted against the other household's own log rather than an empty read, so a repository
-	 * that simply wrote nothing could not pass either half of this.
-	 */
+	// Asserted against the other household's own log, so a repository writing nothing fails too.
 	it('keeps one household’s answers out of another’s', async () => {
 		await repo.dismiss(dismissal());
 		await repo.dismiss(dismissal({ id: 'd-2', householdId: OTHER_H, dismissedBy: 'user-2' }));
@@ -101,10 +95,7 @@ describe('the dismissal log', () => {
 	});
 });
 
-/*
- * The household's *not this name* (docs/dev/02 §2.2.4.2) lives in the same log, under
- * the relation `last_name`, keyed by the person and the folded name.
- */
+// *Not this name* (docs/dev/02 §2.2.4.2): the same log under `last_name`, keyed by person and folded name.
 describe('the last-name dismissals', () => {
 	const surnames = () => createDrizzleSurnameDismissalRepository(db);
 	const entry = {
@@ -144,7 +135,7 @@ describe('the last-name dismissals', () => {
 	});
 });
 
-/* *Not the same* (docs/dev/02 §2.17, *Same address*): the same log, under `same_address`. */
+// *Not the same* (docs/dev/02 §2.17): the same log, under `same_address`.
 describe('the same-address dismissals', () => {
 	const sameAddress = () => createDrizzleSameAddressDismissalRepository(db);
 	const entry = {

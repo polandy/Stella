@@ -6,12 +6,7 @@ import type { ImmichIgnore, ImmichIgnoreRepository } from '../domain/immich/igno
 import type * as schema from './schema';
 import { contact, immichIgnore } from './schema';
 
-/*
- * Drizzle adapter for the ImmichIgnoreRepository port (docs/dev/08 §8.3). An ignored pair has no
- * visibility of its own: reads and removals join the contact and are scoped through the central
- * `contactVisibleTo`, like a link (docs/dev/02 §2.24.2). A pair ignored twice keeps its
- * first record — who said so first, and when.
- */
+// Drizzle adapter for the ImmichIgnoreRepository port: scoped through the contact's `contactVisibleTo` (docs/dev/02 §2.24.2); a pair ignored twice keeps its first record.
 export function createDrizzleImmichIgnoreRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): ImmichIgnoreRepository {

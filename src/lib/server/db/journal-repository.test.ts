@@ -13,12 +13,6 @@ import { createDrizzleJournalRepository } from './journal-repository';
 import { systemClock } from '../clock';
 import * as schema from './schema';
 
-/*
- * Integration spec for the journal Drizzle adapter: it must apply the same child-record
- * scoping as notes (§3.7) — a private entry, or any entry on a private contact, is only
- * returned to those allowed to see it — and the domain upsert must reuse the per-day slot.
- */
-
 const H = 'household-1';
 const U1 = 'user-1';
 const U2 = 'user-2';
@@ -169,7 +163,7 @@ describe('journal repository + upsert', () => {
 			before: page2.nextCursor!
 		});
 		expect(page3.entries.map((e) => e.entryDate)).toEqual(['2026-06-20']);
-		expect(page3.nextCursor).toBeNull(); // reached the beginning
+		expect(page3.nextCursor).toBeNull();
 	});
 
 	it('pagination applies the same visibility scoping', async () => {
@@ -210,7 +204,7 @@ describe('journal repository + upsert', () => {
 		await repo.replaceMentions(id, ['ada']); // wholesale replace, not append
 		expect(await repo.listMentionedContactIds(id)).toEqual(['ada']);
 
-		await repo.replaceMentions(id, []); // clear
+		await repo.replaceMentions(id, []);
 		expect(await repo.listMentionedContactIds(id)).toEqual([]);
 	});
 

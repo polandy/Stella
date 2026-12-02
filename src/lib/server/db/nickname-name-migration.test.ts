@@ -8,17 +8,7 @@ import { join } from 'node:path';
 import { nameWithNickname } from '../../people/display-name';
 import { ensureSearchIndex } from './search-index';
 
-/*
- * The nickname joins the shown name it shapes (docs/dev/02 §2.2, docs/dev/03 §contact): *Thomas „Tom“
- * Brunner*. Names stored before that are updated once, where the old rule made them (first and
- * last name) and a nickname is set; a name somebody chose (*Opa Kurt*) is left alone. The quote
- * marks are those of the language the member who added the person picked, else of any member
- * of the household who picked one, else English — the migration has no member acting.
- *
- * Driven the way `db/index.ts` runs it — Drizzle's migrator over a database that already holds
- * people and, as a running installation does, the search index with its triggers — and held
- * against the pure rule (`nameWithNickname`), so the SQL and the TypeScript cannot drift apart.
- */
+// Names the old rule made get the nickname once, a chosen name stays; quotes follow the adder's language, else any member's, else English; held against `nameWithNickname` so SQL and TypeScript cannot drift.
 
 const MIGRATIONS = './drizzle';
 const TAG = '0020_nickname_in_shown_name';

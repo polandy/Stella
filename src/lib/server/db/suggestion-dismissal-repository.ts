@@ -16,20 +16,11 @@ import type { SameAddressDismissalRepository } from '../domain/homes/same-addres
 import type * as schema from './schema';
 import { suggestionDismissal } from './schema';
 
-/*
- * Drizzle adapter for the SuggestionDismissalRepository port (docs/dev/08 §8.3) — the claims a
- * household has declined (docs/dev/04 ADR-117).
- *
- * Scoping is the household and nothing finer: the household decided, so any member sees the
- * same answers and any member may take one back. There is no per-contact visibility question
- * to ask here — a row names a pair, and the use-case has already refused a claim naming
- * someone the viewer cannot see before it ever reaches this port.
- */
+// Drizzle adapter for the SuggestionDismissalRepository port (docs/dev/04 ADR-117), scoped to the household only: any member sees and may take back an answer; the use-case has already refused a claim naming someone the viewer cannot see.
 
 export function createDrizzleSuggestionDismissalRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): SuggestionDismissalRepository {
-	/** The one row a claim can occupy: this household, this relation, this pair. */
 	const theClaim = (viewer: Viewer, relation: Relation, pair: string) =>
 		and(
 			eq(suggestionDismissal.householdId, viewer.householdId),
@@ -58,12 +49,12 @@ export function createDrizzleSuggestionDismissalRepository(
 		},
 
 		async dismiss(entry: NewDismissal): Promise<void> {
-			// A second *no* is the same *no*: the claim keeps the moment it was first answered.
+			// A second *no* keeps the moment the claim was first answered.
 			db.insert(suggestionDismissal).values(entry).onConflictDoNothing().run();
 		},
 
 		async restore(viewer: Viewer, relation: Relation, pair: string): Promise<boolean> {
-			// `returning()` rather than a row count: the driver's run() reports none.
+			// `returning()`, since the driver's run() reports no row count.
 			const gone = db
 				.delete(suggestionDismissal)
 				.where(theClaim(viewer, relation, pair))
@@ -74,17 +65,13 @@ export function createDrizzleSuggestionDismissalRepository(
 	};
 }
 
-/** The relation a declined last name is stored under (docs/dev/03 §3.9). */
+/** Under the relation of a declined last name (docs/dev/03 §3.9). */
 const LAST_NAME = 'last_name';
 
-/** Person and folded name in one key; an id holds no space, so the first one splits them. */
+/** An id holds no space, so the first one splits person and folded name. */
 const surnameKey = (contactId: string, folded: string) => `${contactId} ${folded}`;
 
-/*
- * Drizzle adapter for the household's *not this name* (docs/dev/02 §2.2.4.2): the same
- * log as the relationship claims, under `last_name`, keyed by the person and the folded name.
- * Scoped to the household; the use-case has checked the person is visible before writing.
- */
+// Drizzle adapter for *not this name* (docs/dev/02 §2.2.4.2): the same log under `last_name`, scoped to the household; the use-case checked the person is visible.
 export function createDrizzleSurnameDismissalRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): SurnameDismissalRepository {
@@ -141,11 +128,7 @@ export function createDrizzleSurnameDismissalRepository(
 /** The relation a *Not the same* is stored under (docs/dev/03 §3.9). */
 const SAME_ADDRESS = 'same_address';
 
-/*
- * Drizzle adapter for the household's *Not the same* (docs/dev/02 §2.17, *Same address*): the same
- * log again, under `same_address`, keyed by `sameAddressKey`. Scoped to the household; the
- * use-case has checked every person in a key is visible before writing or taking one back.
- */
+// Drizzle adapter for *Not the same* (docs/dev/02 §2.17): the same log under `same_address`, keyed by `sameAddressKey`; the use-case checked every person in a key is visible.
 export function createDrizzleSameAddressDismissalRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): SameAddressDismissalRepository {

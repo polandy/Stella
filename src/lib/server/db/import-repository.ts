@@ -18,17 +18,10 @@ import {
 	todo
 } from './schema';
 
-/*
- * Drizzle adapter for the ImportRepository port (docs/dev/02 §2.16). One transaction writes the
- * whole plan; every insert is "do nothing on conflict" over the plan's stable source ids, so
- * re-applying a dump is a no-op that the returned counts make visible. Tags are the one
- * exception to id-based idempotence: they are unique by name per household, so a tag the
- * household already has is reused and the plan's links are re-pointed at it.
- */
+// Drizzle adapter for the ImportRepository port (docs/dev/02 §2.16): one transaction, idempotent on stable source ids; tags, unique by name, are reused and the plan's links re-pointed.
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
-/** Build the ImportRepository adapter over a Drizzle handle. */
 export function createDrizzleImportRepository(db: Db): ImportRepository {
 	return {
 		async applyPlan(plan: ImportPlan): Promise<ImportOutcome> {
@@ -37,10 +30,7 @@ export function createDrizzleImportRepository(db: Db): ImportRepository {
 	};
 }
 
-/**
- * Write a plan inside the handle it is given — the import's own transaction, or the matching
- * review's, which writes its new people the same way (docs/dev/02 §2.16).
- */
+/** Write a plan inside the handle it is given: the import's own transaction or the matching review's (docs/dev/02 §2.16). */
 export function writeImportPlan(tx: Db, plan: ImportPlan): ImportCounts {
 	// The Bun driver types `run()` as void, so rows are counted through `returning()`.
 	const inserted = (rows: { id: string }[]) => rows.length;
@@ -115,8 +105,7 @@ export function writeImportPlan(tx: Db, plan: ImportPlan): ImportCounts {
 		);
 	}
 
-	// A gift whose note an earlier import wrote, and that was left a note because someone
-	// wrote in it (docs/dev/02 §2.25.4), shares its id: it is already here, as that note.
+	// A gift whose note an earlier import wrote and kept (docs/dev/02 §2.25.4) shares its id: it is already here, as that note.
 	let gifts = 0;
 	for (const g of plan.gifts) {
 		const keptAsNote = tx.select({ id: note.id }).from(note).where(eq(note.id, g.id)).get();
@@ -190,7 +179,7 @@ export function writeImportPlan(tx: Db, plan: ImportPlan): ImportCounts {
 		todos,
 		interactions,
 		tags,
-		// Photos are copied in a second step by the wizard (browser-side resize).
+		// The wizard copies photos in a second step (browser-side resize).
 		photos: 0
 	};
 }

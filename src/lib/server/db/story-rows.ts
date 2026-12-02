@@ -15,19 +15,12 @@ import {
 	user
 } from './schema';
 
-/*
- * A moment and a touchpoint as a list of them reads one — the household stream
- * (docs/dev/02 §2.22.2) and *On this day* (§2.12.1) alike: the columns to select, joined with the
- * author and the person, and what comes after the scoped read — the mention chips, the photos,
- * the further people a moment is about, the participants. Those last are limited to people the
- * viewer may see, so they never widen the read they hang off.
- */
+// A moment and a touchpoint as a list reads them (docs/dev/02 §2.22.2, §2.12.1); the chips, photos, further people and participants added after are limited to people the viewer may see.
 
-/** A moment's columns; the read joins `contact` on the entry's person and `user` on its author. */
+/** The read joins `contact` on the entry's person and `user` on its author. */
 export const momentColumns = {
 	id: journalEntry.id,
-	// The last change, not creation: a moment appended to the day's entry (§2.22.1) has to
-	// surface where its author expects it, at the top.
+	// The last change, not creation: a moment appended to the day's entry (docs/dev/02 §2.22.1) surfaces at the top.
 	at: journalEntry.updatedAt,
 	actorId: user.id,
 	actorName: user.name,
@@ -39,7 +32,7 @@ export const momentColumns = {
 	body: journalEntry.body
 };
 
-/** A touchpoint's columns; the read joins `contact` on its subject and `user` on its author. */
+/** The read joins `contact` on its subject and `user` on its author. */
 export const touchpointColumns = {
 	id: interaction.id,
 	at: interaction.createdAt,
@@ -55,7 +48,6 @@ export const touchpointColumns = {
 };
 
 type Db = BunSQLiteDatabase<typeof schema>;
-/** What a select of `columns` returns: each column's value, `null` where the column allows it. */
 type Selected<C extends Record<string, { _: { data: unknown; notNull: boolean } }>> = {
 	[K in keyof C]: C[K]['_']['notNull'] extends true ? C[K]['_']['data'] : C[K]['_']['data'] | null;
 };
@@ -78,7 +70,7 @@ const personOf = (p: StreamPerson): StreamPerson => ({
 	avatarPhotoId: p.avatarPhotoId
 });
 
-/** The scoped moment rows with the further people, mentions and photos the viewer may see. */
+/** With the further people, mentions and photos the viewer may see. */
 export function momentRowsOf(db: Db, viewer: Viewer, rows: MomentSelection[]): MomentRow[] {
 	if (rows.length === 0) return [];
 	const ids = rows.map((r) => r.id);
@@ -134,7 +126,7 @@ export function momentRowsOf(db: Db, viewer: Viewer, rows: MomentSelection[]): M
 	}));
 }
 
-/** The scoped touchpoint rows, with the participants the viewer may see, by name. */
+/** With the participants the viewer may see, by name. */
 export function touchpointRowsOf(
 	db: Db,
 	viewer: Viewer,

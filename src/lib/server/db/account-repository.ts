@@ -6,12 +6,7 @@ import type { AccountRepository, AuthUser, StoredCredentials } from '../auth/acc
 import type * as schema from './schema';
 import { household as householdTable, user as userTable } from './schema';
 
-/*
- * Drizzle adapter implementing the auth AccountRepository port over the `user` and
- * `household` tables (docs/dev/08 §8.3). Infrastructure only; the domain depends on the port.
- * A removed member (docs/dev/02 §2.1) is found on neither sign-in path: whatever session or token
- * of theirs survived signs nobody in, and their password fails like a wrong one.
- */
+// Drizzle adapter for the auth AccountRepository port. A removed member (docs/dev/02 §2.1) is found on neither sign-in path: a surviving session or token signs nobody in, and their password fails like a wrong one.
 
 const toAuthUser = (row: {
 	id: string;
@@ -81,8 +76,7 @@ export function createDrizzleAccountRepository(
 		},
 
 		async insertHouseholdWithAdmin(data) {
-			// The check and the insert share one transaction: bun:sqlite runs it synchronously,
-			// so a second setup that passed the route's own check finds the first one here.
+			// Check and insert share one synchronous bun:sqlite transaction, so a second setup that passed the route's check finds the first here.
 			return db.transaction((tx) => {
 				const existing = tx
 					.select({ id: userTable.id })

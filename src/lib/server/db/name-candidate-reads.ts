@@ -7,18 +7,14 @@ import type { NameCandidate, NameCandidateSource } from '../domain/contacts/sugg
 import type * as schema from './schema';
 import { contact as contactTable, relationship } from './schema';
 
-/*
- * Drizzle adapter for quick-add's name candidates (docs/dev/02 §2.2.1, docs/dev/08 §8.3): the browsable
- * people with how well connected each is, counted over links the viewer may see.
- */
+// Drizzle adapter for quick-add's name candidates (docs/dev/02 §2.2.1): browsable people, connectedness counted over visible links.
 
 export function createDrizzleNameCandidateReads(
 	db: BunSQLiteDatabase<typeof schema>
 ): NameCandidateSource {
 	return {
 		async listNameCandidatesVisibleTo(viewer: Viewer): Promise<NameCandidate[]> {
-			// Count only relationships whose other end the viewer may see, so a private
-			// person never shows up as "well connected" through someone else's link.
+			// Only links whose other end the viewer sees, so a private person never shows as well connected.
 			const other = alias(contactTable, 'other');
 			const visibleLinks = db
 				.select({ n: sql<number>`count(*)` })
