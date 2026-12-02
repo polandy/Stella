@@ -69,7 +69,7 @@ export interface OwnPhotoFromCut {
 	visibility: Visibility;
 }
 
-/** A cut as an own photo, dated like its group photo; a group photo turning private leaves its cuts shared, so no face disappears (concept §5.4). */
+/** A cut as an own photo, dated like its group photo and remembering it (`cutFrom`) while there is one; a group photo turning private leaves its cuts shared, so no face disappears (concept §5.4). */
 export function ownPhotoFromCut(
 	cut: { visibility: Visibility },
 	group: { id: string; createdAt: number; takenAt: string | null },
