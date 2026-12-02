@@ -5,7 +5,7 @@ import { DOCUMENT_ENTRY } from '../src/lib/server/domain/archive/archive';
 import { tarEntry, tarTrailer } from '../src/lib/archive/tar';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from '../src/lib/server/domain/archive/document';
 
-// Seeds people and links through the archive restore (docs/dev/02 §2.15), one request instead of a form post each; for a case's setting, never the step under test. The tar uses the app's writer and JSON is YAML.
+// Seeds people and links through the archive restore (docs/dev/02 §2.15), one request instead of a form post each; for a case's setting, never the step under test. The tar uses the app's writer (alias-free for that reason), and JSON is YAML.
 
 /** The built-in relationship types the seed can write, by their stable id. */
 export const LINK = {
