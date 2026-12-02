@@ -1,4 +1,5 @@
 import type { Viewer } from '../../access/visibility';
+import { todayFor } from '../../../dates/today';
 import type { Clock } from '../../clock';
 import { contextOfPeople, type PersonContextDeps } from '../contacts/person-context';
 import { AmbiguousMentionError } from './resolve-for-audience';
@@ -25,7 +26,7 @@ export async function withNamesakeContext<T>(
 			people: err.people,
 			selfContactId: await deps.selfContactOf(viewer.id),
 			// The server's day, as the pickers' lines use (`(app)/+layout.server.ts`).
-			today: new Date(deps.clock.now()).toLocaleDateString('en-CA')
+			today: todayFor(deps.clock)
 		});
 		throw err.withContext(new Map(Object.entries(contexts)));
 	}

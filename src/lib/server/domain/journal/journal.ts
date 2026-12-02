@@ -3,6 +3,7 @@ import { phrase } from '../../../i18n/phrase';
 import { hashtagsIn } from '../../../hashtags/hashtags';
 import type { Remover, Visibility, Viewer } from '../../access/visibility';
 import { removalAudit } from '../activity/removal';
+import { isWholeDay } from '../../../dates/calendar';
 import { mentionsOtherThan } from '../../../mentions/mentions';
 import { distinctSubjects, NoJournalSubjectError } from './subjects';
 import type {
@@ -52,8 +53,6 @@ export interface SaveJournalEntryInput {
 	visibility?: Visibility;
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 const orNull = (value?: string | null): string | null => {
 	const trimmed = (value ?? '').trim();
 	return trimmed.length > 0 ? trimmed : null;
@@ -67,7 +66,7 @@ export async function saveJournalEntry(
 ): Promise<string> {
 	const body = input.body.trim();
 	if (body.length === 0) throw new EmptyJournalEntryError();
-	if (!ISO_DATE.test(input.entryDate)) throw new InvalidJournalDayError();
+	if (!isWholeDay(input.entryDate)) throw new InvalidJournalDayError();
 
 	const visibility = input.visibility ?? author.defaultVisibility;
 	const title = orNull(input.title);

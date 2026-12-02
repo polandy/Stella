@@ -211,6 +211,21 @@ describe('saveJournalEntry', () => {
 			saveJournalEntry(d, author, { contactId: 'c1', entryDate: '11.07.2026', body: 'x' })
 		).rejects.toBeInstanceOf(InvalidJournalDayError);
 	});
+
+	it.each(['2026-02-31', '2026-13-99', '2026-00-10', '--06-01'])(
+		'refuses %s',
+		async (entryDate) => {
+			const d = deps();
+			await expect(
+				saveJournalEntry(d, author, { contactId: 'c1', entryDate, body: 'x' })
+			).rejects.toBeInstanceOf(InvalidJournalDayError);
+		}
+	);
+
+	it('accepts 29 February of a leap year', async () => {
+		const d = deps();
+		await saveJournalEntry(d, author, { contactId: 'c1', entryDate: '2028-02-29', body: 'x' });
+	});
 });
 
 describe('tags from the text', () => {

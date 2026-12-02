@@ -20,6 +20,7 @@ import {
 } from '#lib/server/http/unexpected-error.js';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { getConfig } from '#lib/server/config.js';
+import { utcZoneWarning } from '#lib/server/zone.js';
 import { getServices } from '#lib/server/services/index.js';
 
 // Route protection lives in the (app) group's load guard; under `/api/v1/` the bearer token decides and the cookie is not read.
@@ -28,6 +29,8 @@ import { getServices } from '#lib/server/services/index.js';
 export const init: ServerInit = async () => {
 	// Read now, so a half-made configuration stops the server at start rather than on the first page.
 	getConfig();
+	const zoneWarning = utcZoneWarning(Intl.DateTimeFormat().resolvedOptions().timeZone);
+	if (zoneWarning) console.warn(zoneWarning);
 	await Promise.all(LOCALES.map((locale) => loadCatalog(locale)));
 	// Gifts still held as Monica notes or touchpoints become gift records before anyone reads them (docs/dev/02 §2.25.4); once none are left it finds nothing and says nothing.
 	await getServices().gifts.convertHeldGifts();

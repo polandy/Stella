@@ -6,6 +6,7 @@ import { NeedsSomethingToKnowThemByError } from '../contacts/create-contact';
 import { AmbiguousMentionError } from '../mentions/resolve-for-audience';
 import { ContactGoneError } from '../contacts/require-visible';
 import { MomentNeedsPersonError, captureMoment, type CaptureMomentDeps } from './moments';
+import { InvalidJournalDayError } from '../journal/journal';
 import { JournalSubjectNotAllowedError } from '../journal/subjects';
 import { contactRepositoryWith } from '../testing';
 
@@ -137,6 +138,23 @@ function fakes(seedContacts: Partial<NewContact>[] = []) {
 const base = { entryDate: '2026-09-03', visibility: 'shared' as const, newPeople: [] as string[] };
 
 describe('captureMoment', () => {
+	it.each(['2026-02-31', '2026-13-99'])(
+		'refuses the day %s and creates nobody',
+		async (entryDate) => {
+			const f = fakes([{ id: 'marco', displayName: 'Marco' }]);
+			await expect(
+				captureMoment(f.deps, author, {
+					...base,
+					entryDate,
+					body: 'Lunch with @Marco and @Julia',
+					newPeople: ['Julia']
+				})
+			).rejects.toBeInstanceOf(InvalidJournalDayError);
+			expect(f.contacts).toHaveLength(1);
+			expect(f.entries).toHaveLength(0);
+		}
+	);
+
 	it('anchors the entry on the first person mentioned and links the others', async () => {
 		const f = fakes([
 			{ id: 'julia', displayName: 'Julia Meier', firstName: 'Julia', lastName: 'Meier' },
