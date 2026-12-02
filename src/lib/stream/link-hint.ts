@@ -1,8 +1,4 @@
-/*
- * The post-save "link these two?" hint (docs/dev/02 §2.22.1): the composer hands the first two
- * people of a moment to Home in the URL, so the offer survives the navigation back and a
- * reload. Home's load decides whether to show it — only for people the viewer may see.
- */
+// The pair travels in the URL so the offer survives navigation and reload; Home's load shows it only for people the viewer may see.
 
 /** Query param carrying the hint: `?link=<a>,<b>`. */
 export const LINK_PARAM = 'link';

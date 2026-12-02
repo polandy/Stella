@@ -1,10 +1,6 @@
 import { newPersonHref } from '../people/new-person';
 
-/*
- * The first-run card on Home (docs/dev/02 §2.22.3). A household fresh out of setup lands on an
- * empty stream with nothing to act on; the card names the three ways in instead. Pure, so the
- * rule for when it shows and what counts as done is tested here rather than read off markup.
- */
+// The first-run card names the three ways in for an empty household (docs/dev/02 §2.22.3).
 
 /** The steps the card can offer, in the order it offers them. */
 export type WelcomeStepId = 'self' | 'import' | 'add';
@@ -17,22 +13,14 @@ export interface WelcomeStep {
 
 /** What the card is decided from: who the member can see, who they are, and whether they run it. */
 export interface HouseholdSoFar {
-	/**
-	 * The people the member can see, archived ones left out — or any two of them: two ids are
-	 * enough to tell whether anybody besides the member's own record is there.
-	 */
+	/** Visible people without the archived, or any two: two ids tell whether anyone besides the member exists. */
 	peopleIds: readonly string[];
 	selfContactId: string | null;
 	/** The Monica import is admin-only (docs/dev/02 §2.16), so only an admin is offered it. */
 	isAdmin: boolean;
 }
 
-/**
- * The card's steps, or null when there is no card. It shows while the household holds nobody
- * but the member: adding yourself first is the suggested start, and the card must not vanish
- * at the very moment its first step is done. Anybody else — added by hand or imported — means
- * the household has begun, and Home is the stream from then on.
- */
+/** The steps, or null: shown while the household holds only the member, so it does not vanish when its first step is done. */
 export function welcomeSteps(household: HouseholdSoFar): WelcomeStep[] | null {
 	const { peopleIds, selfContactId, isAdmin } = household;
 	const hasAddedThemselves = selfContactId !== null && peopleIds.includes(selfContactId);

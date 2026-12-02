@@ -1,11 +1,6 @@
 import { allowedForAudience, type MentionAudience } from '#lib/mentions/audience.js';
 
-/*
- * Whom a moment is about beside its anchor, as the composer offers them (docs/dev/02 §2.20.3,
- * ADR-131): the anchor's homes in one tap each, never preselected, and anyone else by
- * *＋ Person*. A shared moment is about household-visible people only, so a private housemate
- * is offered only in a private moment. Pure; `MomentComposer` renders it.
- */
+// A shared moment is about household-visible people only, so a private housemate is offered only in a private moment (ADR-131).
 
 /** Somebody the composer can offer, with what decides whether the audience may name them. */
 export interface OfferPerson {

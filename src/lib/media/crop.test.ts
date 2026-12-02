@@ -12,11 +12,7 @@ import {
 	type ImageSize
 } from './crop';
 
-/*
- * The square a person's photo is cut to (docs/dev/02 §2.14). The cropper shows the picture behind a
- * square window; these rules decide which part of the picture the window holds, so what the
- * dialog shows and what the canvas cuts can never disagree.
- */
+// These rules decide what the window holds, so the dialog and the canvas cut can never disagree.
 
 const landscape: ImageSize = { width: 4000, height: 3000 };
 const portrait: ImageSize = { width: 1200, height: 1600 };
@@ -78,8 +74,7 @@ describe('zooming in', () => {
 });
 
 describe('how far the picture lets you zoom', () => {
-	// docs/dev/02 §2.14: the square may shrink to about 256 px of the original, so a
-	// face in a class photo can fill the frame without being blown up past its detail.
+	// The square may shrink to about 256 px (docs/dev/02 §2.14), so a class-photo face fills the frame without being blown up.
 	it('lets the square shrink to 256 px of the picture', () => {
 		const classPhoto: ImageSize = { width: 4096, height: 2731 };
 		const tightest = cropRect(classPhoto, zoomTo(classPhoto, initialCrop(classPhoto), 99));

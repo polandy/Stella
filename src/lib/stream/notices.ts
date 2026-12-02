@@ -1,12 +1,6 @@
 import * as v from 'valibot';
 
-/*
- * What a stream notice says (docs/dev/02 §2.11, docs/dev/03 §activity_log). A removal is stored as the
- * prose written when the record went — nothing is left to say it from later. A line about
- * people who are still there (last names given, a rename) is stored as **facts** instead, in
- * `summary` as JSON, and said at read time in the reader's language, so a German member's
- * batch never reads half in German on an English Home.
- */
+// A removal is stored as prose; lines about people still there are stored as facts in `summary` JSON and said in the reader's language.
 
 /** The batch of last names (docs/dev/02 §2.2.4.4). */
 export const LAST_NAMES_ENTITY = 'last_name';
@@ -17,10 +11,7 @@ export const MEMBER_ENTITY = 'member';
 /** A circle deleted, with everything in it (docs/dev/03 §activity_log). */
 export const CIRCLE_ENTITY = 'circle';
 
-/**
- * The authored records a member other than the author may remove (docs/dev/03 §3.7). A removal of
- * one is logged under its kind as entity type, with facts — never its text (docs/dev/02 §2.11).
- */
+/** Records a non-author may remove (docs/dev/03 §3.7); their removal is logged with facts, never their text. */
 const REMOVED_RECORD_KINDS = [
 	'note',
 	'journal_entry',

@@ -12,12 +12,6 @@ import {
 	type ComposerState
 } from './composer-state';
 
-/*
- * The moment composer's browser half (docs/dev/02 §2.22.1): it holds the state `composer-state.ts`
- * moves on, and carries out the commands each step hands back — the outbox, photo processing
- * and fresh command names here, everything that touches the page through its `host`.
- */
-
 /** What the composer on the page does when a step asks for it. */
 export interface ComposerHost {
 	focusText(caret: number | null): Promise<void>;
@@ -33,8 +27,7 @@ export interface ComposerHost {
 }
 
 export class ComposerController {
-	// Raw, and read through one derived per field on the page, so an event that changes one of
-	// them re-runs only what reads that one.
+	// Raw, read through one derived per field, so an event re-runs only what reads the changed field.
 	state: ComposerState;
 	readonly #host: ComposerHost;
 
@@ -45,8 +38,7 @@ export class ComposerController {
 
 	/** Moves the state on, then carries out what it asks for; settles once all of it has. */
 	dispatch = async (event: ComposerEvent): Promise<void> => {
-		// Untracked: an effect that dispatches must not come to depend on the state it writes, nor
-		// on whatever a command reads on its way.
+		// Untracked: the effect must not depend on the state it writes or what a command reads.
 		const step = composerAfter(
 			untrack(() => this.state),
 			event
@@ -125,11 +117,7 @@ export class ComposerController {
 	}
 }
 
-/**
- * The picked photos, processed in the browser (downscaled, location stripped) and each named
- * as a command of its own — once per save, so a save that ends up kept for later sends the
- * very same photos under the very same names.
- */
+/** Processed in the browser (downscaled, location stripped), named once per save so a kept save resends the same photos under the same names. */
 async function preparePhotos(files: readonly File[]): Promise<KeptPhoto[]> {
 	const prepared: KeptPhoto[] = [];
 	for (const file of files) {

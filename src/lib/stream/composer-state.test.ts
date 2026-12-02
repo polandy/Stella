@@ -12,12 +12,6 @@ import {
 	type ComposerState
 } from './composer-state';
 
-/*
- * The moment composer's field (docs/dev/02 §2.22.1): what typing an `@` offers, how a pick or an
- * unclear namesake reads, a person created inline, photos, the day and the share switch. Saving
- * is in `composer-send.test.ts`.
- */
-
 const person = (id: string, displayName: string, more: Partial<ComposerCandidate> = {}) =>
 	({
 		id,
@@ -303,10 +297,7 @@ describe('cancelling', () => {
 	});
 });
 
-/*
- * The people a moment is about beside its anchor (docs/dev/02 §2.20.3): chips the offer or
- * *＋ Person* adds, each removable, carried by the draft and the save.
- */
+// Chips beside the anchor (docs/dev/02 §2.20.3), each removable, carried by the draft and the save.
 describe('the moment’s further subjects', () => {
 	it('starts with none: offered, never preselected', () => {
 		expect(opened({ anchorId: 'anna' }).subjectIds).toEqual([]);

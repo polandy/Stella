@@ -2,13 +2,7 @@ import { submitAction } from '../undo/submit-action';
 import type { CropRect } from './crop';
 import { CUT_SIZE, processAvatar } from './process-avatar';
 
-/*
- * Sending a profile picture cut from a group photo (docs/dev/02 §2.14): the
- * square is rendered in the browser at 1024 px, as any avatar is rendered, and posted with the
- * square itself to the form action that stores it. The circle page's lightbox and the person
- * page share this; each names its own action. A cut is a change, not an addition, so it is
- * never kept for later on the device (concept §6) — it goes now, or it fails.
- */
+// A cut is a change, not an addition, so it is never kept on the device for later: it goes now or fails.
 
 /** The full picture a cut is made from: only the cropper loads it (concept §5.3). */
 export async function loadFullPicture(url: string): Promise<Blob> {

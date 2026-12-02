@@ -1,8 +1,4 @@
-/*
- * What a key does in the moment composer (docs/dev/05 §5.7). The open @-list takes the arrows,
- * Enter, Tab and Escape first; with it closed, Escape cancels where the page offers a Cancel and
- * ⌘⏎ saves. Pure; `MomentComposer` calls `preventDefault` when the key is `consumed`.
- */
+// The open @-list takes arrows, Enter, Tab and Escape first; closed, Escape cancels where offered and ⌘⏎ saves.
 
 export type TextKeyIntent = 'next' | 'previous' | 'choose' | 'closePicker' | 'cancel' | 'save';
 
@@ -30,11 +26,7 @@ export function textKey(
 	return null;
 }
 
-/*
- * A caret moved by the arrow keys may have entered or left an @-handle, so the list is asked
- * again — except for Up and Down while the list is open: those moved its highlight on keydown,
- * and asking again would put it straight back on the first row.
- */
+// Arrows may enter or leave a handle, so the list is asked again, except Up/Down while open, which would reset the highlight.
 export function keyupAsksPicker(key: string, listOpen: boolean): boolean {
 	if (!key.startsWith('Arrow')) return false;
 	return !((key === 'ArrowUp' || key === 'ArrowDown') && listOpen);

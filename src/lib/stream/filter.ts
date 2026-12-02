@@ -1,10 +1,6 @@
 import { tagKey } from '../hashtags/hashtags';
 
-/*
- * The household stream's filter (docs/dev/02 §2.22.2) and how the URL carries it. Pure and
- * framework-free, so the domain narrows its reads by the same kinds Home offers as chips, and
- * Home's chips and its `load` agree on one spelling of the query string.
- */
+// Pure, so the domain and Home's chips and `load` share one set of kinds and one query spelling.
 
 /** Every kind of item the stream carries, in the order a tie on time reads them. */
 export const STREAM_KINDS = [
@@ -24,10 +20,7 @@ export interface StreamFilter {
 	kind: StreamKind | null;
 	/** The household member who did it — the item's actor. */
 	memberId: string | null;
-	/**
-	 * The keys of the tags a moment must all carry (docs/dev/02 §2.20.2), in the order chosen; only
-	 * ever non-empty with `kind: 'moment'`.
-	 */
+	/** Tags a moment must all carry, in order chosen; only ever non-empty with `kind: 'moment'`. */
 	tags: readonly string[];
 }
 
@@ -50,12 +43,7 @@ function isStreamKind(value: string | null): value is StreamKind {
 	return (STREAM_KINDS as readonly (string | null)[]).includes(value);
 }
 
-/**
- * Read the filter from Home's query string. A kind the stream does not have, or a member who is
- * not in `memberIds`, is dropped — so a hand-edited link cannot ask the stream for someone
- * outside the household, and a stale one shows everything rather than nothing. Only moments
- * carry tags, so a tag narrows to moments, and beside another kind the tags are dropped.
- */
+/** Unknown kinds and members outside `memberIds` are dropped, so a link cannot reach outside the household; tags narrow to moments and drop beside another kind. */
 export function parseStreamFilter(
 	params: URLSearchParams,
 	memberIds: readonly string[]
@@ -91,11 +79,7 @@ export function isNarrowed(filter: StreamFilter): boolean {
 	return filter.kind !== null || filter.memberId !== null || filter.tags.length > 0;
 }
 
-/**
- * A tag chip's target: an unchosen `tag` joins the chosen ones — a moment must then carry them
- * all — and narrows to moments; a chosen one is taken off, and the moments stay. The member it
- * is already narrowed to is kept.
- */
+/** An unchosen tag joins the others and narrows to moments; a chosen one is removed and moments stay; the member filter is kept. */
 export function toggleTag(filter: StreamFilter, tag: string): StreamFilter {
 	return filter.tags.includes(tag)
 		? { ...filter, tags: filter.tags.filter((chosen) => chosen !== tag) }

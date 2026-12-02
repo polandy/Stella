@@ -1,13 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readCaptureDate } from './process-image';
 
-/*
- * `readCaptureDate` is the glue between the pure EXIF reader (`./exif-date`, tested against real
- * camera files) and the plausibility check (`./taken-at`, tested on its own): it reads only the
- * file's head and drops a date `isPlausibleTakenAt` would refuse, so an upload never fails over
- * it. The reader and the threshold each have their own exhaustive tests; this only checks the
- * wiring between them, against the same fixtures `exif-date.test.ts` uses.
- */
+// Only the wiring: reads the file head and drops a date `isPlausibleTakenAt` refuses, so an upload never fails over it.
 
 const fixture = async (name: string) =>
 	new Blob([await Bun.file(new URL(`./fixtures/${name}`, import.meta.url)).arrayBuffer()]);

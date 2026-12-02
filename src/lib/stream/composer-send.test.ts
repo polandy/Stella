@@ -10,10 +10,7 @@ import {
 } from './composer-state';
 import { linkHintHref } from './link-hint';
 
-/*
- * Saving a moment (docs/dev/02 §2.18.1, §2.22.1): online it waits for Stella's answer, out of reach
- * it is kept in the outbox, a refusal keeps the draft, and a save starts the field afresh.
- */
+// Online it waits for Stella, out of reach it is kept, a refusal keeps the draft, a save starts afresh.
 
 const anna = {
 	id: 'anna',
@@ -336,10 +333,7 @@ describe('saving a moment about several people (§2.20.3)', () => {
 	});
 });
 
-/*
- * A moment written for an outing idea just done (docs/dev/02 §2.27.8): the draft names the idea
- * and the day it was done; the save carries the idea, and a cancelled draft keeps both.
- */
+// The draft names the done idea and its day; the save carries the idea, a cancelled draft keeps both (docs/dev/02 §2.27.8).
 describe('a moment for a done idea', () => {
 	const forIdea = () =>
 		composerAtOpen({

@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readExifCaptureDate } from './exif-date';
 
-/*
- * The capture date read out of a picture before the browser re-encodes it (docs/dev/02 §2.14).
- * Three files were written by real tools (ImageMagick + exiftool): a camera-like JPEG in
- * Motorola byte order with a JFIF segment ahead of its EXIF, one in Intel order carrying only
- * the digitised date, and one with no EXIF at all. The edge cases are built byte by byte.
- */
+// Three fixtures from real tools (Motorola order with JFIF, Intel order with only the digitised date, no EXIF); edge cases are built byte by byte.
 
 const fixture = async (name: string) =>
 	new Uint8Array(await Bun.file(new URL(`./fixtures/${name}`, import.meta.url)).arrayBuffer());

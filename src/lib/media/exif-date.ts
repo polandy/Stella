@@ -1,21 +1,6 @@
 import { isTakenAt } from './taken-at';
 
-/*
- * The capture date out of a JPEG's EXIF (docs/dev/02 §2.14), read before the browser re-encodes the
- * picture and so drops every tag. Only the date is taken: GPS and everything else are never read,
- * and are gone with the re-encode as before.
- *
- * A small reader instead of a library: a capture date is two tags in one IFD. It walks the JPEG's
- * segments to the APP1 `Exif` one, follows IFD0's pointer to the Exif IFD and reads
- * DateTimeOriginal (0x9003) with its OffsetTimeOriginal (0x9011). When the original is missing
- * or blank it takes DateTimeDigitized (0x9004, with 0x9012) — the same moment on a camera, and the
- * scan's on a scanned print, which still says more than the upload day. IFD0's DateTime (0x0132)
- * is not used: it is when the file was last changed, which an editor rewrites.
- *
- * Pure and total: a picture is whatever the member picked, so a file that is not a JPEG, has no
- * EXIF, is cut short or points outside itself has no date rather than throwing. HEIC and PNG carry
- * their metadata elsewhere and simply have none here.
- */
+// Only DateTimeOriginal (else DateTimeDigitized) with its offset is read, never GPS; IFD0's DateTime is an edit time; total: a broken or non-JPEG file has no date rather than throwing.
 
 const TAG_EXIF_IFD = 0x8769;
 const TAG_DATE_TIME_ORIGINAL = 0x9003;

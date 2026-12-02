@@ -1,7 +1,4 @@
-/*
- * Reading a `data:` URL back into bytes. Monica's JSON export embeds every picture that way
- * (docs/dev/02 §2.16), so the importer needs the inverse of what a browser does when it renders one.
- */
+// Monica's JSON export embeds pictures as `data:` URLs (docs/dev/02 §2.16).
 
 /** A string that is not a base64 `data:` URL this can decode. */
 export class DataUrlError extends Error {
@@ -19,14 +16,7 @@ const BASE64_MARKER = ';base64';
 
 const PREFIX = 'data:';
 
-/**
- * Read a base64 `data:` URL into bytes and its media type.
- *
- * Parsed by hand rather than with one regular expression on purpose: the string comes
- * straight out of an uploaded file and can be hundreds of megabytes, and the obvious pattern
- * for a data-URL header (`([^;,]*)(;[^,]*)*`) can be made to backtrack exponentially, so a
- * crafted export would hang the request. Two index lookups cannot.
- */
+/** Parsed by hand: the obvious header regex can backtrack exponentially on a huge crafted export and hang the request; index lookups cannot. */
 export function decodeDataUrl(value: string): { bytes: Uint8Array<ArrayBuffer>; mime: string } {
 	const comma = value.indexOf(',');
 	if (!value.startsWith(PREFIX) || comma === -1) {

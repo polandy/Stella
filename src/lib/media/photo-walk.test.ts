@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { photoAfterKey } from './photo-walk';
 
-/*
- * Walking the gallery from the open photo with the arrow keys (docs/dev/02 §2.14). The arrows wrap
- * at either end, and they belong to a text field when one has focus: a caption being typed moves
- * its caret, never the photo out from under it (docs/dev/05 §5.9).
- */
+// Arrows wrap at either end and belong to a focused text field, so a caption's caret moves, never the photo.
 
 describe('photoAfterKey', () => {
 	it('steps right and left through the gallery', () => {

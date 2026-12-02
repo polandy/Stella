@@ -1,10 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { datedAt, isPlausibleTakenAt, isTakenAt, photoDay, takenAtMs } from './taken-at';
 
-/*
- * A photo's capture date (docs/dev/02 §2.14, docs/dev/03 §photo): the wall-clock time the camera wrote,
- * with its offset when the camera wrote one. The same rules on the phone and on the server.
- */
+// The camera's wall-clock time with its offset when written; the same rules on phone and server.
 
 const NOW = Date.UTC(2026, 9, 4, 12, 0, 0);
 const HOUR = 3_600_000;
