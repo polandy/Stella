@@ -1,4 +1,5 @@
 import { afterNavigate, beforeNavigate, goto, invalidate, invalidateAll } from '$app/navigation';
+import { announceMember } from '#lib/pwa/member-binding.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
 import { refreshPeopleIfChanged, shellReloads } from '#lib/sync/people-freshness.js';
@@ -63,6 +64,16 @@ export function keepShellCurrent({ data, removals, outboxPhrases }: ShellLifecyc
 	});
 
 	// Kept moments (docs/dev/02 §2.18.1) are sent on open, reconnect, tab return and network join — never on a timer; a page-data reload reads back what Stella took.
+	// The worker keeps pages for one member: another id empties them, so it is told before any is read.
+	onMount(() => {
+		if (!('serviceWorker' in navigator)) return;
+		const worker = navigator.serviceWorker;
+		const tell = () => worker.controller?.postMessage(announceMember(data().userId));
+		tell();
+		void worker.ready.then(tell);
+		worker.addEventListener('controllerchange', tell);
+		return () => worker.removeEventListener('controllerchange', tell);
+	});
 	onMount(() => {
 		void outbox
 			.start(data().userId, () => void invalidateAll(), outboxPhrases)

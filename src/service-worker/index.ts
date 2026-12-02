@@ -14,17 +14,13 @@ import {
 	standInFor,
 	verdictFor
 } from '#lib/pwa/cache-policy.js';
+import { readAnnouncedMember } from '#lib/pwa/member-binding.js';
 import { ASK_REACHABILITY, readCheck } from '#lib/pwa/reachability.js';
+import { bindMember, endSession } from './device';
 import { keepAhead, refreshPeople } from './people-ahead';
 import { checkReachability, reportFor } from './reachability';
 import { PAGES, SHELL, describe, worker } from './scope';
-import {
-	networkFirst,
-	networkOrStandIn,
-	networkWithin,
-	purgeCaches,
-	takeShare
-} from './strategies';
+import { networkFirst, networkOrStandIn, networkWithin, takeShare } from './strategies';
 
 /** The build's own output plus `static/` — immutable, and enough to paint a shell. */
 const PRECACHED = [...immutable, ...assets].map(({ path }) => `/${path}`);
@@ -67,6 +63,8 @@ worker.addEventListener('message', (event) => {
 		// A page opening is also the moment to keep what should be there before it is read.
 		event.waitUntil(keepAhead().then(refreshPeople));
 	}
+	const member = readAnnouncedMember(event.data);
+	if (member) event.waitUntil(bindMember(member));
 	const check = readCheck(event.data);
 	if (check) event.waitUntil(checkReachability(check.deviceOnline ?? worker.navigator.onLine));
 });
@@ -77,7 +75,7 @@ worker.addEventListener('fetch', (event) => {
 
 	if (endsTheSession(described)) {
 		// Awaited alongside the request, so the pages are gone even if the browser closes on the way back.
-		event.waitUntil(purgeCaches());
+		event.waitUntil(endSession());
 		return;
 	}
 

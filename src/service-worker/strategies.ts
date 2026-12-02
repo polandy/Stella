@@ -8,7 +8,9 @@ import {
 	patienceFor,
 	purgedAtSignOut
 } from '#lib/pwa/cache-policy.js';
+import { sessionRefused } from '#lib/pwa/member-binding.js';
 import { keepShare, shareFrom } from '#lib/pwa/share-store.js';
+import { endSession } from './device';
 import { keepCopy } from './keep';
 import { isReachable, noteAnswered, noteReachability, noteServed, sendMark } from './reachability';
 import { PAGES, SHELL, describe, worker } from './scope';
@@ -38,6 +40,8 @@ export async function networkWithin(
 	const sentAt = sendMark();
 	const network = fetch(request).then((response) => {
 		noteAnswered(sentAt);
+		// An expired session or a removed member: whatever this device kept is not theirs to read any more.
+		if (sessionRefused(response.status)) void endSession();
 		onAnswer(response);
 		return response;
 	});
