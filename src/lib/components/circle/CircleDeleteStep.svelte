@@ -8,13 +8,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
 
-	/*
-	 * Deleting a circle (docs/dev/02 §2.4.2): the inline confirm step under the header, the person
-	 * page's sunken box rather than a modal. It says what goes and what stays, from counts it asks
-	 * for only now that it is open. The cursor starts on *Keep it*, so a second Enter never deletes
-	 * anything. No Undo: the files go, and so does the page the reader is on — they land on the
-	 * circles list, told *Class 1B deleted*.
-	 */
+	// Inline delete confirm (docs/dev/02 §2.4.2), counts asked only once open; the cursor starts on *Keep it* so a second Enter never deletes; no Undo: the reader lands on the circles list with a *deleted* toast.
 	interface Props {
 		circle: { id: string; name: string };
 		/** Closes the step unchanged. */
@@ -27,8 +21,7 @@
 	const t = i18n.t;
 	const removals = useRemovals();
 
-	// `null` while counting; `'unknown'` when the counts could not be read — the step still says
-	// what a deletion takes, only without the numbers, and the deletion itself still works.
+	// `null` while counting; `'unknown'` when unreadable, and the deletion still works without numbers.
 	let counts = $state<CircleDeletionCounts | 'unknown' | null>(null);
 	let box = $state<HTMLFormElement>();
 

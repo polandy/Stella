@@ -20,16 +20,7 @@
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tick, untrack } from 'svelte';
 
-	/*
-	 * ⌘K (docs/dev/05 §5.4). A native <dialog> so focus trapping, Escape and the backdrop come
-	 * from the platform; the rows come from the pure `paletteRows`, this only draws and
-	 * navigates. Arrow keys move, Enter follows, and the list resets on every open so a stale
-	 * query from last time never greets the next keystroke.
-	 *
-	 * *Gift idea for …* asks a second question in the same dialog: the field empties and the
-	 * list becomes the people the idea could be for. Backspace in the empty field, or the back
-	 * arrow in front of it, returns to the start.
-	 */
+	// A native <dialog> for focus trap, Escape and backdrop (docs/dev/05 §5.4); arrows move, Enter follows; resets on every open so a stale query never greets the next keystroke; *Gift idea for …* empties the field to list people, and Backspace in the empty field or the back arrow returns.
 
 	interface Props {
 		people: PalettePerson[];
@@ -77,8 +68,7 @@
 		});
 	});
 
-	// Keep the highlight on a real row when the query shrinks the list under it. Only the rows
-	// are watched: every other write to `selected` already lands on a row.
+	// Keeps the highlight on a real row as the list shrinks; only the rows are watched: every other write to `selected` already lands on a row.
 	$effect(() => {
 		const last = Math.max(0, rows.length - 1);
 		untrack(() => {

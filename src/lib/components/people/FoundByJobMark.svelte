@@ -1,10 +1,7 @@
 <script lang="ts">
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * A small *Job* tag after a name, when a search found the person by their job title or
-	 * company and by nothing else on the row (`foundByJob`, docs/dev/02 §2.9). Nothing otherwise.
-	 */
+	// A *Job* tag when only the job matched (docs/dev/02 §2.9); nothing otherwise.
 	let { found }: { found: boolean } = $props();
 	const t = useTranslate();
 </script>

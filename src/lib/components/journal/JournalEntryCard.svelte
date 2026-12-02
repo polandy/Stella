@@ -15,10 +15,7 @@
 
 	type EditorProps = ComponentProps<typeof JournalEntryEditor>;
 
-	/*
-	 * One entry on the journal's timeline (docs/dev/02 §2.20): its title, author and text, its photos,
-	 * and the author's pencil and the ×. Editing turns the card into the editor in place.
-	 */
+	// Only the author gets the pencil and the ×; editing turns the card into the editor in place (docs/dev/02 §2.20).
 	let {
 		entry,
 		contact,
@@ -83,8 +80,7 @@
 		{#if entry.visibility === 'private'}
 			<PrivateMark {veilId} tone="pill" />
 		{/if}
-		<!-- 24 px drawn, a finger's square on a touch screen; the gap keeps the pencil
-		     and the × from sharing one there (docs/dev/05 §5.9). -->
+		<!-- The gap keeps the 24 px pencil and × from sharing one finger's square on touch (docs/dev/05 §5.9). -->
 		<div class="ml-auto flex items-center gap-2 pointer-coarse:gap-5">
 			{#if entry.mine}
 				<button

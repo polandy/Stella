@@ -2,11 +2,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { NamesakeAfterNaming } from '#lib/surnames/namesakes.js';
 
-	/*
-	 * *The household might already have them* (docs/dev/02 §2.2.4.4): after a name is
-	 * given, someone who now shares first and last name with another person is pointed at the
-	 * merge on that person's page. Nothing merges on its own.
-	 */
+	// Points at the merge on the namesake's page; nothing merges on its own (docs/dev/02 §2.2.4.4).
 	let { hints }: { hints: readonly NamesakeAfterNaming[] } = $props();
 	const t = useTranslate();
 </script>

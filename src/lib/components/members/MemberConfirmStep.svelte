@@ -20,12 +20,7 @@
 	import { scrollBehavior } from '#lib/motion/motion.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 
-	/*
-	 * The confirm step under a member's row (docs/dev/02 §2.1): the person page's sunken box, not a
-	 * modal, for removing a member and for restoring one. It says what the step ends and what it
-	 * keeps, and its focus starts on the way out, so a second Enter changes nobody. A member the
-	 * step no longer applies to (404: gone already, back already) reads as done.
-	 */
+	// Not a modal (docs/dev/02 §2.1); focus starts on the way out so a second Enter changes nobody, and a 404 (already gone or back) reads as done.
 	let {
 		memberId,
 		heading,

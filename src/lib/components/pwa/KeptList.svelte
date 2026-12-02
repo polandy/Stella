@@ -9,11 +9,7 @@
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
 	import { KIND_PRESENTATION } from '#lib/story/interaction-kinds.js';
 
-	/*
-	 * Everything this member kept on this device while Stella was out of reach (docs/dev/02 §2.18.1),
-	 * under Home's capture field, each looking like what it will become. A moment opens in Home's
-	 * composer (`onedit`); the rest are edited on the page they belong to.
-	 */
+	// A moment opens in Home's composer (`onedit`); the rest are edited on their own pages (docs/dev/02 §2.18.1).
 	let {
 		people,
 		onedit

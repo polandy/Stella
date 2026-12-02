@@ -10,11 +10,7 @@
 	import type { SelectablePerson } from '#lib/people/select.js';
 	import { untrack } from 'svelte';
 
-	/*
-	 * The person picker's create panel (docs/dev/02 §2.2.2): the typed name split into first and last,
-	 * a little more on request, and a save that posts to the quick-add endpoint and hands the
-	 * picker the person it answers with.
-	 */
+	// The picker's create panel (docs/dev/02 §2.2.2), posting to the quick-add endpoint.
 
 	/** Where the panel posts; the endpoint answers with the created person. */
 	const QUICK_ADD_ENDPOINT = '/contacts/quick-add';
@@ -53,8 +49,7 @@
 		firstNameInput?.focus();
 	});
 
-	// The suggestion follows the form while nobody has made the description their own: another
-	// type chosen with the panel open is a new suggestion, a typed description stays.
+	// Follows the form until a description is typed.
 	let offered = untrack(() => suggestedDescription);
 	$effect(() => {
 		const next = suggestedDescription;

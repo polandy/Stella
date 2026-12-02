@@ -5,12 +5,7 @@ import type {
 } from '#lib/immich/on-this-day.js';
 import { withNextPage } from '#lib/memories/immich.js';
 
-/*
- * *On this day* from Immich (docs/dev/02 §2.12.1), as Home's band and `/on-this-day` load it: asked
- * for after the page is drawn, so a slow Immich never holds Home up, and nothing of it kept on the
- * device. Quiet on failure — an instance without Immich, or an Immich that did not answer, simply
- * adds nothing; the server log and Settings say why.
- */
+// *On this day* from Immich (docs/dev/02 §2.12.1): asked for after the page is drawn so a slow Immich never holds Home up, never kept on the device, and quiet on failure.
 export class ImmichMemories {
 	years = $state<ImmichMemoryYear[]>([]);
 	/** `loading` until Immich answers, or does not. */
@@ -19,10 +14,7 @@ export class ImmichMemories {
 	loadingMore = $state<number | null>(null);
 	#day: string | null = null;
 
-	/**
-	 * Asks for every earlier year's photos of `day`. Returns the cleanup for an `$effect`: an answer
-	 * for a day no longer shown is dropped.
-	 */
+	/** Returns the `$effect` cleanup, which drops an answer for a day no longer shown. */
 	load(day: string): () => void {
 		this.#day = day;
 		this.phase = 'loading';

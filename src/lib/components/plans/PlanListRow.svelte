@@ -8,10 +8,7 @@
 	import { planState } from '#lib/plans/card.js';
 	import type { ListPlanView } from '#lib/plans/list.js';
 
-	/*
-	 * One idea on `/plans` (docs/dev/02 §2.27.9): the person's face, the line linking to their
-	 * Outings card, with whom and when, and the done box on the right (docs/dev/05 §5.1).
-	 */
+	// One idea on `/plans` (docs/dev/02 §2.27.9), the done box on the right (docs/dev/05 §5.1).
 	interface Props {
 		plan: ListPlanView;
 		today: string;

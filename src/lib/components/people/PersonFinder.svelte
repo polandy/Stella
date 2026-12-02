@@ -12,16 +12,7 @@
 	import { BLUR_CLOSE_MS } from '#lib/components/ui/blur-close.js';
 	import { nextMenuIndex } from '#lib/ui/menu.js';
 
-	/*
-	 * The home screen's search field (docs/dev/02 §2.22.1, docs/dev/05 §5.4): people matching the
-	 * typed name, straight under the field, then a way into full search. It matches against the
-	 * people the shell already carries, so it answers as you type and keeps working while
-	 * Stella is out of reach. Empty and focused, it lists the household's lists instead (Gifts,
-	 * To-dos, Outings …), which have no tab. The rows come from the pure `personFinderRows`; this only draws
-	 * them and follows one.
-	 *
-	 * Without JavaScript it is a plain GET form into /search.
-	 */
+	// Home's search (docs/dev/02 §2.22.1): matches people the shell carries, so it works out of reach; empty and focused it lists the household's lists; without script a GET form into /search.
 
 	interface Props {
 		people: PalettePerson[];
@@ -180,8 +171,7 @@
 </form>
 
 <style>
-	/* The card around the field shows the focus ring; the global :focus-visible outline is
-	   unlayered, so a utility cannot take it off the input — a scoped rule can. */
+	/* The global :focus-visible outline is unlayered, so only a scoped rule can take it off the input. */
 	input:focus-visible {
 		outline: none;
 	}

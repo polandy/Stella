@@ -5,12 +5,7 @@
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
 	import Button from '../ui/Button.svelte';
 
-	/*
-	 * Signing out (docs/dev/02 §2.18.1). A plain form post, as
-	 * before — but when moments written out of reach are still waiting on this device, it asks
-	 * first: keep them for the next sign-in, or throw them away. Signing out empties the page
-	 * cache; it must never take the only copy of what somebody wrote along with it unasked.
-	 */
+	// Signing out empties the page cache, so with kept moments waiting it asks first: never take the only copy unasked (docs/dev/02 §2.18.1).
 
 	interface Props {
 		class?: string;

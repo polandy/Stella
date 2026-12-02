@@ -19,16 +19,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { BLUR_CLOSE_MS } from '#lib/components/ui/blur-close.js';
 
-	/*
-	 * A person picker that filters by name as you type, for any form field where someone chooses
-	 * one or more people from a list too long to scan (docs/dev/02 — search wherever a person is
-	 * selected). Posts the same hidden `name` field(s) a plain `<select>` would, so it drops into
-	 * an existing form action without changing what the server reads.
-	 *
-	 * With `allowCreate`, a search that finds no one is not a dead end: the typed name becomes a
-	 * create option, and the person is named right here rather than on the quick-add page
-	 * (docs/dev/02 §2.2.2, `PersonQuickAdd`).
-	 */
+	// A filtering person picker posting the hidden fields a `<select>` would; with `allowCreate` an unknown name becomes a create option (docs/dev/02 §2.2.2).
 
 	interface Props {
 		people: SelectablePerson[];
@@ -37,26 +28,17 @@
 		selectedIds?: string[];
 		/** Multiple people, kept as removable chips, vs. one that replaces the current pick. */
 		multiple?: boolean;
-		/**
-		 * With `multiple`: leave the typed search in place after a pick, so a surname keeps
-		 * listing the rest of the family. Off, each pick empties the box.
-		 */
+		/** With `multiple`: keep the search after a pick, so a surname keeps listing the family. */
 		keepSearch?: boolean;
 		/** Offer creating a person from the typed name, for pickers where a stranger belongs. */
 		allowCreate?: boolean;
-		/**
-		 * What to fill the new person's description with, from what the form around the picker
-		 * already says about them — "Child of Hans Meyer" in a relationship form (docs/dev/02 §2.2.3).
-		 */
+		/** From what the form already says, e.g. "Child of Hans Meyer" (docs/dev/02 §2.2.3). */
 		suggestedDescription?: string;
 		/** Called with the person a pick lands on, for a form that reads more off them than the id. */
 		onPick?: (person: SelectablePerson) => void;
 		/** Called with someone the create panel just made, before the pick lands on them. */
 		onCreate?: (person: SelectablePerson) => void;
-		/**
-		 * With `multiple`: the most people the field takes, or null for no limit. At the limit the
-		 * search closes and says `fullPlaceholder`; chips beyond it stay, for the form to explain.
-		 */
+		/** With `multiple`: null for no limit; at the limit the search closes and says `fullPlaceholder`; chips beyond it stay, for the form to explain. */
 		max?: number | null;
 		/** With `multiple`: the fewest chips the field keeps; that many have no ×. */
 		min?: number;
@@ -136,11 +118,7 @@
 			(max === null || selectedIds.length + matches.length <= max)
 	);
 
-	/*
-	 * The search list closes when the input loses focus, but the create panel has to survive
-	 * that — the caret moves into it. So a pointer landing anywhere outside this picker is
-	 * what closes it, below.
-	 */
+	// The create panel survives the input's blur, so a pointer outside the picker closes it.
 
 	let placement = $state<PanelPlacement>({ side: 'below', maxHeight: 224 });
 
@@ -214,12 +192,7 @@
 		removals.notify(t('components.personSearch.created', { name: person.displayName }));
 	}
 
-	/*
-	 * Closing on blur has to survive the focus coming straight back. Cancelling the create panel
-	 * does exactly that — the click blurs the input, then hands it the caret again — and a timer
-	 * that only asked "are we still creating?" would shut the list a moment later, under someone
-	 * who had just returned to it.
-	 */
+	// Survives focus coming straight back, as when cancelling the create panel.
 	function closeIfFocusLeft() {
 		if (creating) return;
 		if (root?.contains(document.activeElement)) return;
@@ -243,9 +216,7 @@
 			if (showCreate && highlighted === createIndex) startCreate();
 			else choose(matches[highlighted]);
 		} else if (event.key === 'Escape') {
-			// Consumed, so the form around the picker keeps its own Escape for itself: the
-			// section's disclosure closes on Escape (docs/dev/05 §5.7), and dismissing a suggestion
-			// list must not throw away the half-filled form behind it.
+			// Consumed so the section's Escape does not throw away the half-filled form (docs/dev/05 §5.7).
 			event.preventDefault();
 			open = false;
 		}

@@ -4,11 +4,7 @@
 	import type { KnownTag } from '#lib/hashtags/picker.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * The journal filtered by tags (docs/dev/02 §2.20.2, docs/dev/design/screens/person.md). Each chip is
-	 * a link that adds its tag to `?tag=` or takes it off — an entry must carry every chosen tag — so the filter is an address: it survives a reload, can be shared within
-	 * the household, and Back undoes it. No row while nothing on this journal is tagged.
-	 */
+	// The filter is the address (`?tag=`, every chosen tag must match), so it survives a reload, can be shared, and Back undoes it; no row while nothing is tagged (docs/dev/02 §2.20.2).
 	interface Props {
 		tags: readonly KnownTag[];
 		/** The chosen tags, in the order chosen; empty for every entry. */

@@ -3,10 +3,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { Conflict } from '#lib/import-match/merge-plan.js';
 
-	/*
-	 * One fact Stella and the card disagree on (docs/dev/02 §2.16): two chips side by side, Stella's
-	 * value picked at the start. A slim row rather than a box, so three conflicts stay readable.
-	 */
+	// Stella's value is picked at the start; a slim row so three conflicts stay readable (docs/dev/02 §2.16).
 	interface Props {
 		/** Unique per card and conflict, so the radios of two cards never share a group. */
 		name: string;

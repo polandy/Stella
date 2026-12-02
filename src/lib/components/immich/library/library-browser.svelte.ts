@@ -13,12 +13,7 @@ import {
 } from '#lib/immich/library-nav.js';
 import { libraryQueryUrl, type LibraryQuery } from '#lib/immich/library-pick.js';
 
-/*
- * Where the photo picker is in the Immich timeline or its albums, and what it has read there
- * (docs/dev/02 §2.24.9): the browser adapter of `#lib/immich/library-nav.js`, asking
- * `/immich/library`, `/immich/library/months` and `/immich/library/albums`. Only the latest
- * question may fill the body: a slower answer to an earlier one arrives last and is dropped.
- */
+// The picker's place in the Immich library (docs/dev/02 §2.24.9); only the latest question may fill the body, a slower earlier answer is dropped.
 
 /** What is read a page at a time: a month of the timeline, or an album. */
 export type PagedSource = { month: string } | { album: string };
@@ -148,10 +143,7 @@ export class LibraryBrowser {
 		return this.#paging;
 	}
 
-	/**
-	 * Reads on until the month shows where `week` starts: its first day with photos, or null for a
-	 * week without any, or when the month cannot be read that far.
-	 */
+	/** Reads on until the month shows `week`'s first day with photos; null for a week without any, or when the month cannot be read that far. */
 	async reach(week: LibraryWeek): Promise<string | null> {
 		const read = this.paged;
 		for (;;) {

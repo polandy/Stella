@@ -7,11 +7,7 @@
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 
-	/*
-	 * The card on Home that offers device unlock (docs/dev/02 §2.10.1, docs/dev/design/screens/home.md).
-	 * Whether it shows is `unlockHint` in `#lib/privacy/unlock-hint.js`; this only draws it and
-	 * runs the same set-up call as Settings.
-	 */
+	// Whether it shows is `unlockHint`; this only draws it and runs Settings' set-up call (docs/dev/02 §2.10.1).
 	let { userId, hasPrivateEntry }: { userId: string; hasPrivateEntry: boolean } = $props();
 
 	const t = useTranslate();

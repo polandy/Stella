@@ -26,11 +26,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import GiftRecordRow from './GiftRecordRow.svelte';
 
-	/*
-	 * *Record given…* (docs/dev/02 §2.25.14, D9–D12): one passed occasion, what was planned for it
-	 * ticked off, and what else was given written down — from a person's card, or for everyone
-	 * from `/gifts`. One form, one command per gift on the server.
-	 */
+	// *Record given…* (docs/dev/02 §2.25.14, D9–D12): one form, one command per gift on the server.
 	interface Props {
 		open: boolean;
 		/** The person the card is theirs; null on `/gifts`, where each row names its own. */

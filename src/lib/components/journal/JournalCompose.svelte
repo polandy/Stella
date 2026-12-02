@@ -17,10 +17,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { ComponentProps } from 'svelte';
 
-	/*
-	 * Writing a new journal entry (docs/dev/02 §2.20). Mounted for the page's whole visit and shown
-	 * while `open`, so the photos picked and the audience chosen outlive closing the form.
-	 */
+	// Mounted for the page's whole visit and shown while `open`, so picked photos and the audience outlive closing the form (docs/dev/02 §2.20).
 	let {
 		open,
 		contact,
@@ -63,11 +60,7 @@
 		picked = Array.from((event.currentTarget as HTMLInputElement).files ?? []);
 	}
 
-	/*
-	 * Photos picked from Immich (docs/dev/02 §2.24.9) travel as references, their signed tokens in the
-	 * command (ADR-132); each pick adds to them, and a new pick on the device keeps them. The picker
-	 * opens on the day the entry's field says.
-	 */
+	// Immich picks travel as references with signed tokens in the command (ADR-132); a device pick keeps them.
 	let immichTokens = $state<readonly string[]>([]);
 	let libraryOpen = $state(false);
 	let libraryDay = $state('');
@@ -77,12 +70,7 @@
 		libraryOpen = true;
 	}
 
-	/*
-	 * An entry is saved as a command through the outbox, in reach or not (docs/dev/02 §2.18.1, docs/dev/04
-	 * ADR-076): its photos are processed first (downscaled, location
-	 * stripped) and follow it. Kept on the device when Stella cannot take it, it shows above the
-	 * timeline until it is sent. Without JavaScript the form posts to its action as before.
-	 */
+	// Saved as a command through the outbox, in reach or not (docs/dev/02 §2.18.1, ADR-076), photos processed first (downscaled, location stripped); kept on the device when Stella cannot take it, shown above the timeline until sent; without JavaScript the form posts to its action.
 	function doneComposing() {
 		composeForm?.reset();
 		picked = [];
@@ -180,8 +168,7 @@
 					{#snippet trigger()}<Icon name="photo" size={15} />{t('journal.addPhotos')}{/snippet}
 				</PhotoSourceMenu>
 			{:else}
-				<!-- `sr-only`, not `hidden`: a hidden input is out of the tab order, and the button
-				     with it (WCAG 2.1.1). The label shows where focus is instead. -->
+				<!-- `sr-only`, not `hidden`: a hidden input leaves the tab order with its button (WCAG 2.1.1). -->
 				<label
 					class="inline-flex cursor-pointer items-center gap-2 rounded-app border border-border px-3 py-2 text-sm text-fg-muted hover:text-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus-ring"
 				>

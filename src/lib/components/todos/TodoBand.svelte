@@ -6,11 +6,7 @@
 	import type { JustDoneTodos } from '#lib/todos/just-done.svelte.js';
 	import HouseholdTodoRow from './HouseholdTodoRow.svelte';
 
-	/*
-	 * Home's *To-dos* band (docs/dev/02 §2.26.6): what is overdue or due within the week, across
-	 * everyone the reader may see, at most three, above *Coming up* in the rail. *Show all*
-	 * leads to `/todos`, which holds the rest; the band is absent while nothing is that close.
-	 */
+	// Overdue or due within the week, across everyone the reader may see, at most three; absent while nothing is that close (docs/dev/02 §2.26.6).
 	interface Props {
 		band: TodoBand<HouseholdTodoView>;
 		today: string;

@@ -2,11 +2,7 @@ import { deserialize } from '$app/forms';
 import type { ArrangeMode, ArrangePickRef } from '#lib/circles/arrange.js';
 import { ACTION_HEADER } from '#lib/undo/submit-action.js';
 
-/*
- * The arrange screen's two posts, without the navigation a form would make (docs/dev/02 §2.4.2,
- * ADR-127). An adapter: it holds the fetch and reads the answer, nothing to decide. What the
- * server answered is trusted only as far as the shapes below; the server checks every post again.
- */
+// An adapter for the arrange posts (ADR-127); the answer is trusted only as far as these shapes, as the server checks every post again.
 
 /** What an arrangement did, as the toast needs it, with the receipt for *Undo*. */
 export interface ArrangedAnswer {

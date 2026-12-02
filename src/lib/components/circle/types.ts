@@ -1,10 +1,6 @@
 import type { ActionData, PageData } from '../../../routes/(app)/circles/[id]/$types';
 
-/*
- * The circle page's parts read the page's own data and form result rather than restating every
- * shape (as the person page's do, `../person/types.ts`): what `load` produces stays the one
- * definition, and a part reading something `load` no longer sends fails `bun run check`.
- */
+// Parts read the page's own `load` types, so a field `load` stops sending fails `bun run check`.
 
 /** What the circle page's `load` hands its parts. */
 export type CirclePageData = PageData;

@@ -3,11 +3,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { jobShortForm } from '#lib/people/job.js';
 
-	/*
-	 * A person's job on its own line under their name in a list (docs/dev/02 §2.2, §2.9): a
-	 * briefcase and "Teacher at Primarschule Muri", cut short with … rather than wrapped, so a
-	 * row keeps its height. Nothing when no job is on record.
-	 */
+	// Cut short rather than wrapped, so a row keeps its height; nothing without a job (docs/dev/02 §2.9).
 	let {
 		job,
 		small = false

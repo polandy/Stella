@@ -16,14 +16,7 @@
 	import { loadFullPicture, sendCut } from '#lib/media/send-cut.js';
 	import { mediaUrl } from '#lib/media/urls.js';
 
-	/*
-	 * Cutting profile pictures out of a group photo, one person after another
-	 * (docs/dev/02 §2.4.2). The lightbox's *Use as profile picture for …* opens a
-	 * person picker — the circle's members first, those in the photo's role ahead, a search over
-	 * everyone else — and a pick opens the cropper on the full picture, loaded once for the
-	 * sitting. After a cut the dialog says so and offers the next person; people already wearing
-	 * a cut of this photo are marked. A cut is sent now or not at all: it is never queued.
-	 */
+	// Cutting profile pictures from a group photo, person after person (docs/dev/02 §2.4.2); a cut is sent now or not at all, never queued.
 
 	interface Props {
 		photoId: string;

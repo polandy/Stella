@@ -51,21 +51,7 @@
 	import { wantsSomethingToKnowThemBy } from '#lib/people/new-person.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 
-	/*
-	 * One face of *New from Immich* (docs/dev/02 §2.24.7) and the steps *Assign…* opens in place.
-	 *
-	 * **Compare** comes first whenever Stella has people of a similar name: the new face beside
-	 * each one's own photo — their avatar, or the face they are linked to already — with their
-	 * circle and a relationship as the lines under the name. Two people of one name are real, so
-	 * nothing is decided for the member: *This is the person* links the face to them (asking
-	 * first if that replaces a face they have), *No, add a new person* goes on to the form.
-	 *
-	 * **Create** is the form, prefilled from Immich's name (a kin word becomes the nickname, a
-	 * trailing initial is dropped). Without a similar name it is where *Assign…* lands, and a
-	 * quiet *Already in Stella? Find person* opens **Find**, a person search whose pick is linked.
-	 *
-	 * What happens after a link or an add — the row leaving, the toast, the photo — is the list's.
-	 */
+	// One face of *New from Immich* (docs/dev/02 §2.24.7): Compare first when a similar name exists and nothing is decided for the member; replacing a linked face asks first; Create is prefilled from Immich's name (a kin word becomes the nickname, a trailing initial dropped) and *Find person* links a picked person.
 	interface Props {
 		row: NewcomerView;
 		/** The people the member may pick in *Find person*: the shell's. */

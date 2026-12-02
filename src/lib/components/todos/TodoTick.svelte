@@ -14,13 +14,7 @@
 	import { submitAction } from '#lib/undo/submit-action.js';
 	import type { SubmitFunction } from '$app/forms';
 
-	/*
-	 * A to-do's tick box, wherever a to-do is listed (docs/dev/02 §2.26): on the right of its row,
-	 * where a right thumb finds it (docs/dev/05 §5.1). Ticking saves at once through the outbox, so it
-	 * works on a phone out of reach too; the toast offers *Undo*, which opens it again, and the
-	 * row stays, struck through, while the toast does (`justDone`). The page posts to its own
-	 * `tickTodo` and `untickTodo`, which take the person from the form.
-	 */
+	// Ticking saves at once through the outbox, so it works out of reach; the row stays struck through while the toast, whose *Undo* opens it again, does (`justDone`) (docs/dev/02 §2.26).
 	interface Props {
 		todo: T;
 		/** Whose to-do it is. */
@@ -104,8 +98,7 @@
 <form method="POST" action="?/tickTodo" use:enhance={submitTick} class="flex shrink-0 pt-0.5">
 	<input type="hidden" name="todoId" value={todo.id} />
 	<input type="hidden" name="contactId" value={contactId} />
-	<!-- The row's right end is the box: on a touch screen a finger's square around it ticks,
-	     its drawn size stays (docs/dev/05 §5.9). -->
+	<!-- On a touch screen a finger's square around the box ticks; its drawn size stays (docs/dev/05 §5.9). -->
 	<label class="tap-target flex cursor-pointer">
 		<input
 			{id}

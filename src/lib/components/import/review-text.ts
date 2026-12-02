@@ -4,10 +4,7 @@ import type { I18n } from '#lib/i18n/context.svelte.js';
 import type { CardLabel } from '#lib/import-match/card.js';
 import type { Fact } from '#lib/import-match/merge-plan.js';
 
-/*
- * How the review step words a card's facts (docs/dev/02 §2.16): one place, so both sides of a
- * card and the conflicts read alike.
- */
+// One place for the review's wording, so both sides of a card and the conflicts read alike (docs/dev/02 §2.16).
 
 /** A date known in part: a day as the calendar says it, a year as it is. */
 export function dateText(i18n: I18n, date: PartialDate): string {

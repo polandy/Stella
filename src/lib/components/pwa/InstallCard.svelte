@@ -5,14 +5,7 @@
 	import Button from '../ui/Button.svelte';
 	import Icon from '../ui/Icon.svelte';
 
-	/*
-	 * The standing offer to install Stella on this device (docs/dev/02 §2.18).
-	 *
-	 * Deliberately in Settings rather than as a prompt over the app: an install banner on a
-	 * page somebody opened to read about their aunt is an interruption, and the browser
-	 * already suppresses its own after it is dismissed once. Here it waits to be found, and
-	 * says so in every one of the three states a device can be in.
-	 */
+	// In Settings rather than a prompt over the app, as a banner interrupts and the browser suppresses its own once dismissed (docs/dev/02 §2.18).
 	const t = useTranslate();
 
 	/* Which menu path to name when there is no button; the server cannot know, the browser corrects it. */

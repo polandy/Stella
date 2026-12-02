@@ -4,10 +4,7 @@
 	} from '#lib/components/members/MemberConfirmStep.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * Removing a member (docs/dev/02 §2.1): what the removal ends and what it keeps. Focus starts on
-	 * *Keep*, so a second Enter removes nobody.
-	 */
+	// Focus starts on *Keep*, so a second Enter removes nobody (docs/dev/02 §2.1).
 	interface Preview {
 		memberId: string;
 		name: string;

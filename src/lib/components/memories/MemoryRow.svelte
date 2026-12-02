@@ -6,11 +6,7 @@
 	import { KIND_PRESENTATION } from '#lib/story/interaction-kinds.js';
 	import { MEMORY_FACES, type MemoryRowView } from '#lib/memories/view.js';
 
-	/*
-	 * One memory of *On this day* (docs/dev/02 §2.12.1): the faces, the first line, who wrote it.
-	 * The whole row opens the entry; a private one stays veiled, and its veil passive, since the
-	 * row is already the link.
-	 */
+	// A private row stays veiled with a passive veil, as the row is already the link (docs/dev/02 §2.12.1).
 	let { row }: { row: MemoryRowView } = $props();
 
 	const t = useI18n().t;

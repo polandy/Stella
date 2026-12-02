@@ -6,12 +6,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
-	/*
-	 * Naming somebody new without leaving the field that found no one (docs/dev/02 §2.2.2): the
-	 * moment composer and the person picker both open it. Plain inputs, never a nested `<form>` —
-	 * both callers sit inside one. What each adds below the names (more fields, its buttons) is
-	 * `children`; Enter and Escape are the caller's, through `onkeydown`.
-	 */
+	// Plain inputs, never a nested `<form>`, as both callers sit inside one; Enter and Escape are the caller's (docs/dev/02 §2.2.2).
 
 	interface Props extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
 		firstName: string;

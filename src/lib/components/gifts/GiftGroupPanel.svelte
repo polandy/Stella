@@ -21,10 +21,7 @@
 	import GiftGroupMember from './GiftGroupMember.svelte';
 	import type { SelectablePerson } from '#lib/people/select.js';
 
-	/*
-	 * *Who has it?* (docs/dev/02 §2.25.11): one idea several people get, followed up from any of them —
-	 * a sheet on a phone, a dialog on a desktop (D7). Each row says what it came to for that person.
-	 */
+	// *Who has it?* (docs/dev/02 §2.25.11): a sheet on a phone, a dialog on a desktop (D7).
 	interface Props {
 		group: GiftGroupView;
 		/** The person whose card it opened on. */

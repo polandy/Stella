@@ -7,11 +7,7 @@
 	import type { MessageKey } from '#lib/i18n/translate.js';
 	import { strandedPlace, type StrandedPlace } from '#lib/ui/stranded.js';
 
-	/*
-	 * Where an address that leads nowhere lands (docs/dev/design/screens/across-screens.md): an
-	 * empty state naming what was asked for and the way to its list, never the bare status.
-	 * Inside the app it sits in the shell, so the tab bar and the parent crumb stay in reach.
-	 */
+	// An empty state naming what was asked for, never the bare status; inside the shell the tab bar stays in reach.
 	const t = useI18n().t;
 
 	type Way = { icon: IconName; title: MessageKey; hint?: MessageKey; href: string; to: MessageKey };

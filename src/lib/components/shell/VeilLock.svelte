@@ -4,12 +4,7 @@
 	import { revealPath, timeLeftLabel } from '#lib/privacy/veil.js';
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 
-	/*
-	 * The page header's lock (docs/dev/02 §2.10.1, docs/dev/05 §5.4): *3 private* while the page holds
-	 * blurred entries, a tap shows them all for five minutes — after the device's check where it
-	 * is set up — and *Private shown · 4:59* meanwhile, a tap blurring them again. Absent on a
-	 * page with nothing private, and for a member who does not blur.
-	 */
+	// A tap shows private entries for five minutes, after the device check where set up (docs/dev/02 §2.10.1); absent with nothing private or for a member who does not blur.
 	const t = useTranslate();
 	const veil = useVeil();
 	const time = $derived(timeLeftLabel(veil.secondsLeft));

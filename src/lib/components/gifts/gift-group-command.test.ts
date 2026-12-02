@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { giftGroupAddCommand, giftGroupPayload, groupNotedOf } from './gift-group-command';
 
-/*
- * The form for several people as the `giftGroup.add` command the outbox keeps (docs/dev/02
- * §2.25.11), read the way the form action reads it. Null when the fields are not one yet.
- */
-
 const formOf = (fields: Record<string, string>) => {
 	const data = new FormData();
 	for (const [key, value] of Object.entries(fields)) data.set(key, value);

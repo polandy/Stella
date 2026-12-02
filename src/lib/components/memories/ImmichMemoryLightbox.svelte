@@ -7,12 +7,7 @@
 	import type { ImmichMemoryPhoto } from '#lib/immich/on-this-day.js';
 	import { photoAfterKey } from '#lib/media/photo-walk.js';
 
-	/*
-	 * An Immich photo of *On this day* (docs/dev/02 §2.12.1), opened from the band or a year card: when
-	 * it was taken, where it is in its row, and *Open in Immich*. It walks the Immich photos of the
-	 * row it was opened from, wrapping at either end. Any photo of the day counts, so there is no
-	 * person it belongs to — nor a *Use as photo*.
-	 */
+	// Walks the row it opened from, wrapping at either end; no person owns a day's photo, so no *Use as photo* (docs/dev/02 §2.12.1).
 	interface Props {
 		photos: readonly ImmichMemoryPhoto[];
 		at: number;

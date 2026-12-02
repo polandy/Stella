@@ -5,11 +5,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { processImage } from '#lib/media/process-image.js';
 
-	/*
-	 * The wizard's last step (docs/dev/02 §2.16), in the browser: the pictures come either from the
-	 * file itself or from Monica's `photos` folder, and each is downscaled here (no native image
-	 * library on the server) and sent one at a time. The server decides whose photo each is.
-	 */
+	// Each picture is downscaled here, as the server has no native image library, and sent one at a time; the server decides whose it is (docs/dev/02 §2.16).
 	interface Props {
 		token: string;
 		photos: { id: string; file: string }[];
@@ -50,11 +46,7 @@
 		return ((await res.json()) as { status: 'stored' | 'already' }).status;
 	}
 
-	/**
-	 * Walk the planned photos, asking `pictureFor` where each one's bytes come from — a file
-	 * the admin picked out of Monica's folder, or the export itself. Returning null means the
-	 * picture is not there, which is counted rather than failed.
-	 */
+	/** A null from `pictureFor` means the picture is not there, which is counted rather than failed. */
 	async function storeAll(
 		pictureFor: (photo: { id: string; file: string }) => Promise<Blob | null>
 	) {

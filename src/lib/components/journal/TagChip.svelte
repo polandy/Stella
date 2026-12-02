@@ -5,11 +5,7 @@
 	import type { KnownTag } from '#lib/hashtags/picker.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * A tag the viewer can see, as a link (docs/dev/02 §2.20.2): its colour, its count, and a lock
-	 * when it is only on their private moments. One chip for a journal's filter, Home's Tags row
-	 * and the list of all tags, so a tag looks the same wherever it is chosen.
-	 */
+	// A lock when the tag is only on the viewer's private moments; one chip everywhere so a tag looks the same (docs/dev/02 §2.20.2).
 	interface Props {
 		tag: KnownTag;
 		href: string;

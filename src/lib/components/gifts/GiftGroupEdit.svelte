@@ -12,11 +12,7 @@
 	import { sameWhen, type When } from '#lib/when/when.js';
 	import type { GiftGroupView } from '../../../routes/(app)/contacts/[id]/gift-group-view';
 
-	/*
-	 * *Change* in *Who has it?* (docs/dev/02 §2.25.11): for every open gift of it, or only for the
-	 * person whose card it opened on. A new when is previewed per idea; one it no longer fits keeps
-	 * its own (D6), and a given gift stays as it was given.
-	 */
+	// *Change* in *Who has it?* (docs/dev/02 §2.25.11): for every open gift or one person's; an idea the new when no longer fits keeps its own (D6), a given gift stays as given.
 	interface Props {
 		group: GiftGroupView;
 		contactId: string;
