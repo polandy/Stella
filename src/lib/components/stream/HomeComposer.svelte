@@ -6,8 +6,8 @@
 
 	/*
 	 * Home's composer (docs/dev/02 §2.28.8): with an assistant, two modes under tabs — write a
-	 * moment, or ask about the records. Both stay mounted and only the chosen one shows, so each
-	 * keeps its own text when the member switches. Editing a kept moment shows only the moment,
+	 * moment, or ask about the records. Once opened both stay mounted and only the chosen one shows,
+	 * so each keeps its own text when the member switches. Editing a kept moment shows only the moment,
 	 * and *Ask* waits hidden with its question and answer.
 	 */
 	interface Props {
@@ -28,6 +28,11 @@
 		if (asked) chosen = 'ask';
 	});
 	const shown = $derived(editing ? 'moment' : chosen);
+	// *Ask* mounts when first chosen, so a member who only writes meets one composer, not two.
+	let opened = $state(false);
+	$effect(() => {
+		if (shown === 'ask') opened = true;
+	});
 </script>
 
 {#if assistant}
@@ -52,9 +57,11 @@
 		aria-labelledby={editing ? undefined : `composer-mode-${chosen}`}
 	>
 		<div hidden={shown !== 'moment'}>{@render moment()}</div>
-		<div hidden={shown !== 'ask'}>
-			<AskComposer {asked} autofocus={autofocus && shown === 'ask'} />
-		</div>
+		{#if opened || shown === 'ask'}
+			<div hidden={shown !== 'ask'}>
+				<AskComposer {asked} autofocus={autofocus && shown === 'ask'} />
+			</div>
+		{/if}
 	</div>
 {:else}
 	{@render moment()}

@@ -27,8 +27,10 @@ first to find somebody, so there the page opens on the person search.
   On a phone the suggestions are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.
 - With the assistant on, small **Moment | Ask** tabs (`Tabs`, `HomeComposer`) sit over the
-  composer, in the sheet too; without it they are not there. Both panels stay mounted and the
-  hidden one keeps its text: a half-written moment must survive a question. *Ask* is a plain
+  composer, in the sheet too; without it they are not there. *Ask* mounts when first chosen, so
+  a member who only writes meets one composer; from then on both panels stay mounted and the
+  hidden one keeps its text: a half-written moment must survive a question. The moment field
+  carries `autofocus`, so the sheet's dialog focuses it rather than the tabs. *Ask* is a plain
   field with one primary *Ask*; its answer (`AskAnswer`) opens under the field in a `--bg` box —
   serif text, source chips with the kind's icon, a muted *Looked up* line — inside an
   `aria-live` region, so a screen reader hears it arrive. `/?compose&ask=…` (the palette's *Ask
