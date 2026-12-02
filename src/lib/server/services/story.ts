@@ -9,6 +9,7 @@ import type { JournalDeps, JournalRepository } from '../domain/journal/journal';
 import type { EntryTagReads } from '../domain/journal/tags';
 import type { CaptureMomentDeps } from '../domain/moments/moments';
 import type { StoryDeps } from '../domain/story/story';
+import type { UnitOfWork } from '../domain/unit-of-work';
 import type { IdGenerator } from '../id';
 
 // The `story` context (docs/dev/08 §8.3): journal entries, moments, touchpoints and the timeline beside other contexts' gifts, to-dos and outing ideas.
@@ -31,6 +32,8 @@ export interface StoryWiring {
 	db: BunSQLiteDatabase<typeof schema>;
 	clock: Clock;
 	ids: IdGenerator;
+	/** Runs a use case in one transaction. */
+	uow: UnitOfWork;
 	/** Whom a moment names, and whom it creates; the people context owns the repository. */
 	contacts: CaptureMomentDeps['contacts'];
 	/** Whom a moment's handles can name; the people context owns the read model. */
@@ -49,6 +52,7 @@ export function createStoryServices({
 	db,
 	clock,
 	ids,
+	uow,
 	contacts,
 	directory,
 	media,
@@ -63,9 +67,9 @@ export function createStoryServices({
 		journal,
 		interactions,
 		entryTags: createDrizzleEntryTagReads(db),
-		journalDeps: { journal, media, ids, clock },
+		journalDeps: { journal, uow, media, ids, clock },
 		interactionDeps: { interactions, ids, clock },
-		captureMomentDeps: { contacts, directory, journal, ids, clock },
+		captureMomentDeps: { contacts, directory, journal, uow, ids, clock },
 		storyDeps: { journal, interactions, gifts, todos, plans }
 	};
 }

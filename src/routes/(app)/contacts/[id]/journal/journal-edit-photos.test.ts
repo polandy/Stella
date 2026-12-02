@@ -7,6 +7,7 @@ import {
 	fixedClock,
 	inMemoryContactDirectory,
 	journalRepositoryWith,
+	passThroughUnitOfWork,
 	sequentialIds,
 	somebody,
 	someJournalEntry
@@ -136,6 +137,7 @@ describe('edit, taking photos off', () => {
 		return {
 			story: {
 				journalDeps: {
+					uow: passThroughUnitOfWork,
 					journal: journalRepositoryWith({
 						listForContactVisibleTo: async () => entries,
 						updateOwn: async () => true,

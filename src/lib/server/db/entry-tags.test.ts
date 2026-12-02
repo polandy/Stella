@@ -14,6 +14,8 @@ import { createDrizzleEntryTagReads } from './entry-tag-reads';
 import { readEntryTagsOnce } from './entry-tags';
 import { createDrizzleJournalRepository } from './journal-repository';
 import * as schema from './schema';
+import { createSqliteUnitOfWork } from './unit-of-work';
+import type { UnitOfWork } from '../domain/unit-of-work';
 
 const H = 'household-1';
 const OTHER = 'household-2';
@@ -25,11 +27,13 @@ const viewerOne: Viewer = { id: U1, householdId: H };
 const viewerTwo: Viewer = { id: U2, householdId: H };
 
 let db: BunSQLiteDatabase<typeof schema>;
+let uow: UnitOfWork;
 let n = 0;
 const ids = { next: () => `id-${++n}` };
 
 const deps = () => ({
 	journal: createDrizzleJournalRepository(db, ids),
+	uow,
 	media: { delete: async () => {} },
 	ids,
 	clock: fixedClock(1000)
@@ -49,6 +53,7 @@ beforeEach(() => {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
+	uow = createSqliteUnitOfWork(db, sqlite);
 	migrate(db, { migrationsFolder: './drizzle' });
 	db.insert(schema.household)
 		.values([

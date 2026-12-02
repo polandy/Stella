@@ -155,9 +155,10 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 			return row ? withCoGivers(db, viewer, [giftOf(row)])[0]! : null;
 		},
 
-		async update(g: Gift) {
+		async update(householdId: string, g: Gift) {
 			db.transaction((tx) => {
-				tx.update(gift)
+				const changed = tx
+					.update(gift)
 					.set({
 						visibility: g.visibility,
 						hiddenFromRecipient: g.hiddenFromRecipient ? 1 : 0,
@@ -176,14 +177,17 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 						value: g.value,
 						updatedAt: g.updatedAt
 					})
-					.where(eq(gift.id, g.id))
-					.run();
-				storeCoGivers(tx, g);
+					.where(and(eq(gift.id, g.id), inHousehold(tx, householdId)))
+					.returning({ id: gift.id })
+					.all();
+				if (changed.length > 0) storeCoGivers(tx, g);
 			});
 		},
 
-		async remove(giftId) {
-			db.delete(gift).where(eq(gift.id, giftId)).run();
+		async remove(householdId, giftId) {
+			db.delete(gift)
+				.where(and(eq(gift.id, giftId), inHousehold(db, householdId)))
+				.run();
 		},
 
 		async listForContactVisibleTo(viewer, contactId) {
@@ -335,4 +339,12 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 				.flatMap((row) => (row.place === null ? [] : [row.place]));
 		}
 	};
+}
+
+// A gift belongs to its person's household; SQLite's UPDATE and DELETE take no join, so the person's id is looked up in a subquery.
+function inHousehold(db: Pick<BunSQLiteDatabase<typeof schema>, 'select'>, householdId: string) {
+	return inArray(
+		gift.contactId,
+		db.select({ id: contact.id }).from(contact).where(eq(contact.householdId, householdId))
+	);
 }

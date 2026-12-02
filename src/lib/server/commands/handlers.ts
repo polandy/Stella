@@ -13,6 +13,7 @@ import {
 	type EntryOwnership
 } from '../domain/commands/photos';
 import { writeReferringToImmich } from '../domain/commands/immich-references';
+import { afterCommit } from '../domain/commands/partially-applied';
 import { addContactField } from '../domain/contact-fields/contact-fields';
 import { addPerson } from '../domain/contacts/add-person';
 import { onVisibleContact } from '../domain/contacts/require-visible';
@@ -122,12 +123,16 @@ export function createCommandHandlers(
 					)
 			);
 			// A moment for a done outing idea (docs/dev/02 §2.27.8) links to it on its person.
-			if (payload.planId)
-				await linkPlanMoment(plans.planDeps, actor, {
-					contactId: captured.anchorContactId,
-					planId: payload.planId,
-					momentId: captured.entryId
-				});
+			if (payload.planId) {
+				const planId = payload.planId;
+				await afterCommit(() =>
+					linkPlanMoment(plans.planDeps, actor, {
+						contactId: captured.anchorContactId,
+						planId,
+						momentId: captured.entryId
+					})
+				);
+			}
 			return { ...captured, visibility: payload.visibility };
 		},
 		'tag.assign': onVisibleContact(contacts, async (actor, payload) => ({

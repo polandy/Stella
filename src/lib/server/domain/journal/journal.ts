@@ -59,7 +59,15 @@ const orNull = (value?: string | null): string | null => {
 };
 
 /** Creates the author's entry for that slot, or edits the one already there in place; returns the entry id. The caller must have verified the contact is visible to the author. */
-export async function saveJournalEntry(
+export function saveJournalEntry(
+	deps: JournalDayDeps,
+	author: JournalAuthor,
+	input: SaveJournalEntryInput
+): Promise<string> {
+	return deps.uow.run(() => saveInSlot(deps, author, input));
+}
+
+async function saveInSlot(
 	deps: JournalDayDeps,
 	author: JournalAuthor,
 	input: SaveJournalEntryInput
@@ -80,8 +88,14 @@ export async function saveJournalEntry(
 		visibility
 	});
 	if (existing) {
-		await deps.journal.updateBody({ id: existing.id, title, body, updatedAt: now });
-		await deps.journal.replaceTags(existing.id, hashtagsIn(body));
+		await deps.journal.updateBody({
+			householdId: author.householdId,
+			id: existing.id,
+			title,
+			body,
+			updatedAt: now
+		});
+		await deps.journal.replaceTags(author.householdId, existing.id, hashtagsIn(body));
 		return existing.id;
 	}
 
@@ -98,7 +112,7 @@ export async function saveJournalEntry(
 		createdAt: now,
 		updatedAt: now
 	});
-	await deps.journal.replaceTags(id, hashtagsIn(body));
+	await deps.journal.replaceTags(author.householdId, id, hashtagsIn(body));
 	return id;
 }
 
@@ -113,14 +127,22 @@ export interface EditJournalEntryInput {
 }
 
 /** Edits the text and people of an owned entry in place (day and visibility are its identity, docs/dev/02 §2.20); people made equal to another of the author's entries that day join it; returns the id holding it, or null when no such owned entry existed. */
-export async function editJournalEntry(
-	deps: Pick<JournalDeps, 'clock'> & {
+export function editJournalEntry(
+	deps: Pick<JournalDeps, 'clock' | 'uow'> & {
 		journal: Pick<
 			JournalRepository,
 			'updateOwn' | 'replaceTags' | 'replaceMentions' | 'setSubjectsOwn'
 		>;
 	},
-	author: Pick<JournalAuthor, 'userId'>,
+	author: Pick<JournalAuthor, 'userId' | 'householdId'>,
+	input: EditJournalEntryInput
+): Promise<string | null> {
+	return deps.uow.run(() => editInPlace(deps, author, input));
+}
+
+async function editInPlace(
+	deps: Parameters<typeof editJournalEntry>[0],
+	author: Pick<JournalAuthor, 'userId' | 'householdId'>,
 	input: EditJournalEntryInput
 ): Promise<string | null> {
 	const body = input.body.trim();
@@ -129,6 +151,7 @@ export async function editJournalEntry(
 	if (subjectIds.length === 0) throw new NoJournalSubjectError();
 	const updatedAt = deps.clock.now();
 	const own = await deps.journal.updateOwn({
+		householdId: author.householdId,
 		authorId: author.userId,
 		id: input.id,
 		title: orNull(input.title),
@@ -136,9 +159,15 @@ export async function editJournalEntry(
 		updatedAt
 	});
 	if (!own) return null;
-	await deps.journal.replaceTags(input.id, hashtagsIn(body));
-	await setJournalMentions(deps, input.id, mentionsOtherThan(input.mentionIds, subjectIds));
+	await deps.journal.replaceTags(author.householdId, input.id, hashtagsIn(body));
+	await setJournalMentions(
+		deps,
+		author.householdId,
+		input.id,
+		mentionsOtherThan(input.mentionIds, subjectIds)
+	);
 	return deps.journal.setSubjectsOwn({
+		householdId: author.householdId,
 		authorId: author.userId,
 		id: input.id,
 		subjectIds,
@@ -179,10 +208,11 @@ export async function listJournalPage(
 /** Rebuilds an entry's mention links wholesale (docs/dev/02 §2.20.1); the caller resolves them against the entry's audience and drops any self-reference first. */
 export async function setJournalMentions(
 	deps: { journal: Pick<JournalRepository, 'replaceMentions'> },
+	householdId: string,
 	journalEntryId: string,
 	contactIds: string[]
 ): Promise<void> {
-	await deps.journal.replaceMentions(journalEntryId, [...new Set(contactIds)]);
+	await deps.journal.replaceMentions(householdId, journalEntryId, [...new Set(contactIds)]);
 }
 
 /** Removes an entry (its author's always, an admin's when shared, docs/dev/03 §3.7) and its photos' bytes, rows first so a failure leaves only a harmless file; a removal by someone else is told to the household in the same transaction. */
@@ -218,7 +248,15 @@ export interface JournalDayAddition {
 }
 
 /** What the journal page and a moment both write (docs/dev/02 §2.20, §2.22.1): a new entry in its day slot, or appended to the one there, an existing title kept and an untitled day taking the new one; returns the entry's id. */
-export async function addToJournalDay(
+export function addToJournalDay(
+	deps: JournalDayDeps,
+	author: JournalAuthor,
+	addition: JournalDayAddition
+): Promise<string> {
+	return deps.uow.run(() => addInSlot(deps, author, addition));
+}
+
+async function addInSlot(
 	deps: JournalDayDeps,
 	author: JournalAuthor,
 	addition: JournalDayAddition
@@ -235,18 +273,19 @@ export async function addToJournalDay(
 	});
 	if (!sameDay) {
 		const entryId = await saveJournalEntry(deps, author, addition);
-		await setJournalMentions(deps, entryId, mentionIds);
+		await setJournalMentions(deps, author.householdId, entryId, mentionIds);
 		return entryId;
 	}
 	const day = `${sameDay.body}\n\n${body}`;
 	await deps.journal.updateBody({
+		householdId: author.householdId,
 		id: sameDay.id,
 		title: sameDay.title ?? addition.title,
 		body: day,
 		updatedAt: deps.clock.now()
 	});
-	await deps.journal.replaceTags(sameDay.id, hashtagsIn(day));
-	await setJournalMentions(deps, sameDay.id, [
+	await deps.journal.replaceTags(author.householdId, sameDay.id, hashtagsIn(day));
+	await setJournalMentions(deps, author.householdId, sameDay.id, [
 		...(await deps.journal.listMentionedContactIds(sameDay.id)),
 		...mentionIds
 	]);

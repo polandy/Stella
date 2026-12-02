@@ -180,7 +180,7 @@ describe('the people stamp', () => {
 		],
 		[
 			'an avatar set, which does not touch updated_at',
-			() => createDrizzlePhotoRepository(db).setContactAvatar('anna', 'p-anna')
+			() => createDrizzlePhotoRepository(db).setContactAvatar(H, 'anna', 'p-anna')
 		],
 		[
 			'a link added',

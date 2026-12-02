@@ -360,7 +360,8 @@ describe('setAvatar', () => {
 				avatarDeps: {
 					photos: {
 						insert: async (photo) => void inserted.push(photo),
-						setContactAvatar: async (contactId, photoId) => void worn.push([contactId, photoId])
+						setContactAvatar: async (_household, contactId, photoId) =>
+							void worn.push([contactId, photoId])
 					},
 					media: { put },
 					ids: sequentialIds('p1'),

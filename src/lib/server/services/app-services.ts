@@ -13,6 +13,7 @@ import { createHouseholdServices, type HouseholdServices, type HouseholdWiring }
 import { createImmichServices, type ImmichServices, type ImmichWiring } from './immich';
 import { createMediaServices, type MediaServices, type MediaWiring } from './media';
 import { createNextcloudServices, type NextcloudServices, type NextcloudWiring } from './nextcloud';
+import { createSqliteUnitOfWork } from '../db/unit-of-work';
 import { createNoteServices, type NoteServices, type NoteWiring } from './notes';
 import { createOfflineServices, type OfflineServices, type OfflineWiring } from './offline';
 import { createPeopleServices, type PeopleServices, type PeopleWiring } from './people';
@@ -59,8 +60,8 @@ export type ServicesWiring = AuthWiring &
 	MediaWiring &
 	Omit<PeopleWiring, 'accounts' | 'kinship' | 'media'> &
 	Omit<CircleWiring, 'contacts' | 'media'> &
-	Omit<StoryWiring, 'contacts' | 'directory' | 'media' | 'gifts' | 'todos' | 'plans'> &
-	NoteWiring &
+	Omit<StoryWiring, 'contacts' | 'directory' | 'media' | 'gifts' | 'todos' | 'plans' | 'uow'> &
+	Omit<NoteWiring, 'uow'> &
 	Omit<RecordWiring, 'contacts' | 'todos' | 'gifts' | 'plans'> &
 	HouseholdWiring &
 	Omit<ArchiveWiring, 'media' | 'convertHeldGifts'> &
@@ -107,8 +108,10 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	});
 	const todos = createTodoServices({ ...wiring, contacts: people.contacts });
 	const plans = createPlanServices({ ...wiring, contacts: people.contacts });
+	const uow = createSqliteUnitOfWork(wiring.db, wiring.sqlite);
 	const story = createStoryServices({
 		...wiring,
+		uow,
 		contacts: people.contacts,
 		directory: people.directory,
 		media: media.store,
@@ -116,7 +119,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		todos: todos.todoDeps.todos,
 		plans: plans.planDeps.plans
 	});
-	const notes = createNoteServices(wiring);
+	const notes = createNoteServices({ ...wiring, uow });
 	const records = createRecordServices({
 		...wiring,
 		contacts: people.contacts,

@@ -169,11 +169,13 @@ export interface PhotoRepository {
 	insert(photo: StoredPhoto): Promise<void>;
 	/** Whether a photo with this id is already stored (imports use stable ids). */
 	exists(id: string): Promise<boolean>;
-	setContactAvatar(contactId: string, photoId: string): Promise<void>;
-	/** Pins a gallery photo, or unpins it with null; unscoped, as the use-case has already found it visible. */
-	setGalleryPhotoPin(photoId: string, pinnedAt: number | null): Promise<void>;
+	/** Wears a photo of the household on one of its people; any other pair is left alone. */
+	setContactAvatar(householdId: string, contactId: string, photoId: string): Promise<void>;
+	/** Pins a gallery photo of the household, or unpins it with null. */
+	setGalleryPhotoPin(householdId: string, photoId: string, pinnedAt: number | null): Promise<void>;
 	/** Change the caption and/or visibility of a photo the author uploaded; false if not theirs. */
 	updateOwnGalleryPhoto(input: {
+		householdId: string;
 		authorId: string;
 		photoId: string;
 		caption?: string | null;
@@ -255,6 +257,6 @@ export async function setContactAvatar(
 		takenAt,
 		createdAt: deps.clock.now()
 	});
-	await deps.photos.setContactAvatar(contactId, id);
+	await deps.photos.setContactAvatar(uploader.householdId, contactId, id);
 	return id;
 }

@@ -4,6 +4,7 @@ import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 import { createTranslator } from '../../../i18n/translate';
 import type { CapturedMoment } from '../moments/moments';
+import { PartiallyAppliedError } from './partially-applied';
 import {
 	CLAIM_STALE_AFTER_MS,
 	CommandFailedError,
@@ -214,6 +215,20 @@ describe('dispatchCommand', () => {
 		expect(thrown).toMatchObject({ commandType: 'moment.capture', commandId: 'cmd1' });
 		expect((thrown as CommandFailedError).cause).toBe(diskFull);
 		expect(f.receipts.has('cmd1')).toBe(false);
+	});
+
+	it('keeps the claim when the handler fails after part of it committed, so a resend creates nothing twice', async () => {
+		const linkFailed = new Error('plan link failed');
+		const f = fakes(async () => {
+			throw new PartiallyAppliedError(linkFailed);
+		});
+		const thrown = await dispatchCommand(f.deps, actor, moment()).catch((err: unknown) => err);
+
+		expect(thrown).toBeInstanceOf(CommandFailedError);
+		expect((thrown as CommandFailedError).cause).toBe(linkFailed);
+		expect(f.receipts.get('cmd1')?.status).toBe('pending');
+		expect(await dispatchCommand(f.deps, actor, moment())).toEqual({ status: 'busy' });
+		expect(f.applied()).toBe(1);
 	});
 
 	it('refuses an id another member already used, without applying anything', async () => {

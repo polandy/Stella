@@ -170,13 +170,18 @@ describe('beside the person photos', () => {
 	it('never lets the person gallery’s writes reach a circle photo', async () => {
 		const photos = createDrizzlePhotoRepository(db);
 		await repo.insert(stored());
-		expect(await photos.updateOwnGalleryPhoto({ authorId: U1, photoId: 'p1', caption: 'x' })).toBe(
-			false
-		);
+		expect(
+			await photos.updateOwnGalleryPhoto({
+				householdId: H,
+				authorId: U1,
+				photoId: 'p1',
+				caption: 'x'
+			})
+		).toBe(false);
 		expect(
 			await photos.deleteRemovableGalleryPhoto({ ...u1, isAdmin: true }, 'p1', null)
 		).toBeNull();
-		await photos.setGalleryPhotoPin('p1', 5);
+		await photos.setGalleryPhotoPin(H, 'p1', 5);
 		const photo = await repo.findVisible(u1, 'class', 'p1');
 		expect([photo?.caption, photo?.pinnedAt]).toEqual([null, null]);
 	});

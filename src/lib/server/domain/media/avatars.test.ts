@@ -74,7 +74,7 @@ function fakeDeps() {
 		insert: async (p) => {
 			inserted = p;
 		},
-		setContactAvatar: async (contactId, photoId) => {
+		setContactAvatar: async (_household, contactId, photoId) => {
 			avatarSet = { contactId, photoId };
 		}
 	};

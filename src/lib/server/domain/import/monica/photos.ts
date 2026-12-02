@@ -56,6 +56,7 @@ export async function attachImportedPhoto(
 		takenAt,
 		createdAt: deps.clock.now()
 	});
-	if (input.isAvatar) await deps.photos.setContactAvatar(input.contactId, input.photoId);
+	if (input.isAvatar)
+		await deps.photos.setContactAvatar(input.householdId, input.contactId, input.photoId);
 	return 'stored';
 }

@@ -3,7 +3,7 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import type { Remover } from '#lib/server/access/visibility.js';
 import type { Contact } from '#lib/server/domain/contacts/contacts.js';
 import type { NoteRepository } from '#lib/server/domain/notes/notes.js';
-import { contactRepositoryWith } from '#lib/server/domain/testing/index.js';
+import { contactRepositoryWith, passThroughUnitOfWork } from '#lib/server/domain/testing/index.js';
 import {
 	answerOf,
 	formOf,
@@ -101,7 +101,12 @@ function editable(written: { id: string; title: string | null; body: string }[])
 			namesakeContextDeps: {}
 		} as never,
 		notes: {
-			noteDeps: { notes: repo, ids: { next: () => 'a1' }, clock: { now: () => 1 } }
+			noteDeps: {
+				notes: repo,
+				ids: { next: () => 'a1' },
+				clock: { now: () => 1 },
+				uow: passThroughUnitOfWork
+			}
 		} as never
 	};
 }

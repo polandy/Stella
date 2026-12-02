@@ -57,7 +57,7 @@ describe('photoRepositoryWith', () => {
 
 	it('fails loud on a method the test did not expect to be called', async () => {
 		const repo = photoRepositoryWith({});
-		await expect(repo.setContactAvatar('c1', 'p1')).rejects.toThrow(
+		await expect(repo.setContactAvatar('h1', 'c1', 'p1')).rejects.toThrow(
 			'PhotoRepository.setContactAvatar was not expected in this test'
 		);
 	});

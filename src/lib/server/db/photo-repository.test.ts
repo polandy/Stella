@@ -73,7 +73,7 @@ describe('setContactAvatar', () => {
 	it('points the contact at the photo', async () => {
 		seedContact('mara');
 		await repo.insert(photo());
-		await repo.setContactAvatar('mara', 'p1');
+		await repo.setContactAvatar(H, 'mara', 'p1');
 		const row = db
 			.select({ a: schema.contact.avatarPhotoId })
 			.from(schema.contact)
@@ -102,26 +102,31 @@ describe('the gallery (docs/dev/02 §2.14)', () => {
 			.run();
 		await repo.insert(photo({ id: 'in-journal', journalEntryId: 'j1', createdAt: 400 }));
 		// A caption is written after the upload, the way the interface does it.
-		await repo.updateOwnGalleryPhoto({ authorId: U1, photoId: 'g-shared', caption: 'At the lake' });
+		await repo.updateOwnGalleryPhoto({
+			householdId: H,
+			authorId: U1,
+			photoId: 'g-shared',
+			caption: 'At the lake'
+		});
 	});
 
 	it('pins and unpins a gallery photo for everyone who sees it', async () => {
-		await repo.setGalleryPhotoPin('g-shared', 1_000);
+		await repo.setGalleryPhotoPin(H, 'g-shared', 1_000);
 		expect(
 			(await gallery.listGalleryPhotos(viewerU2, 'mara')).find((p) => p.id === 'g-shared')?.pinnedAt
 		).toBe(1_000);
 		expect((await gallery.findVisibleGalleryPhoto(viewerU1, 'mara', 'g-shared'))?.pinnedAt).toBe(
 			1_000
 		);
-		await repo.setGalleryPhotoPin('g-shared', null);
+		await repo.setGalleryPhotoPin(H, 'g-shared', null);
 		expect(
 			(await gallery.findVisibleGalleryPhoto(viewerU2, 'mara', 'g-shared'))?.pinnedAt
 		).toBeNull();
 	});
 
 	it('pins nothing but a gallery photo', async () => {
-		await repo.setGalleryPhotoPin('in-journal', 1_000);
-		await repo.setGalleryPhotoPin('g-shared', 1_000);
+		await repo.setGalleryPhotoPin(H, 'in-journal', 1_000);
+		await repo.setGalleryPhotoPin(H, 'g-shared', 1_000);
 		const pinOf = (id: string) =>
 			db.select().from(schema.photo).where(eq(schema.photo.id, id)).get()?.pinnedAt;
 		expect(pinOf('in-journal')).toBeNull();
@@ -175,13 +180,28 @@ describe('the gallery (docs/dev/02 §2.14)', () => {
 
 	it('updates caption and visibility only on the author’s own photo', async () => {
 		expect(
-			await repo.updateOwnGalleryPhoto({ authorId: U2, photoId: 'g-shared', caption: 'Mine' })
+			await repo.updateOwnGalleryPhoto({
+				householdId: H,
+				authorId: U2,
+				photoId: 'g-shared',
+				caption: 'Mine'
+			})
 		).toBe(false);
 		expect(
-			await repo.updateOwnGalleryPhoto({ authorId: U1, photoId: 'g-shared', caption: 'Ours' })
+			await repo.updateOwnGalleryPhoto({
+				householdId: H,
+				authorId: U1,
+				photoId: 'g-shared',
+				caption: 'Ours'
+			})
 		).toBe(true);
 		expect(
-			await repo.updateOwnGalleryPhoto({ authorId: U1, photoId: 'g-shared', visibility: 'private' })
+			await repo.updateOwnGalleryPhoto({
+				householdId: H,
+				authorId: U1,
+				photoId: 'g-shared',
+				visibility: 'private'
+			})
 		).toBe(true);
 		const row = db.select().from(schema.photo).where(eq(schema.photo.id, 'g-shared')).get();
 		expect(row).toMatchObject({ caption: 'Ours', visibility: 'private' });
@@ -198,7 +218,7 @@ describe('the gallery (docs/dev/02 §2.14)', () => {
 	});
 
 	it('takes the avatar off the contact when the photo it points at is deleted', async () => {
-		await repo.setContactAvatar('mara', 'g-shared');
+		await repo.setContactAvatar(H, 'mara', 'g-shared');
 		await repo.deleteRemovableGalleryPhoto(removerU1, 'g-shared', null);
 		const row = db.select().from(schema.contact).where(eq(schema.contact.id, 'mara')).get();
 		expect(row?.avatarPhotoId).toBeNull();
@@ -269,7 +289,7 @@ describe('framings (docs/dev/02 §2.14)', () => {
 
 	it('keeps the framing of a photo no longer worn, so choosing it again starts there', async () => {
 		await framings.replaceFraming(framing());
-		await repo.setContactAvatar('mara', 'g-private');
+		await repo.setContactAvatar(H, 'mara', 'g-private');
 		const listed = await gallery.listGalleryPhotos(viewerU1, 'mara');
 		expect(listed.find((p) => p.id === 'g-shared')).toMatchObject({
 			isAvatar: false,
@@ -281,9 +301,14 @@ describe('framings (docs/dev/02 §2.14)', () => {
 	it('cannot be found, re-scoped or deleted as a gallery photo of its own', async () => {
 		await framings.replaceFraming(framing());
 		expect(await gallery.findVisibleGalleryPhoto(viewerU1, 'mara', 'f1')).toBeNull();
-		expect(await repo.updateOwnGalleryPhoto({ authorId: U1, photoId: 'f1', caption: 'x' })).toBe(
-			false
-		);
+		expect(
+			await repo.updateOwnGalleryPhoto({
+				householdId: H,
+				authorId: U1,
+				photoId: 'f1',
+				caption: 'x'
+			})
+		).toBe(false);
 		expect(await repo.deleteRemovableGalleryPhoto(removerU1, 'f1', null)).toBeNull();
 		// Positive control: the photo it frames is all of those things.
 		expect(await gallery.findVisibleGalleryPhoto(viewerU1, 'mara', 'g-shared')).toMatchObject({
@@ -293,7 +318,12 @@ describe('framings (docs/dev/02 §2.14)', () => {
 
 	it('follows its photo when the photo is made private', async () => {
 		await framings.replaceFraming(framing());
-		await repo.updateOwnGalleryPhoto({ authorId: U1, photoId: 'g-shared', visibility: 'private' });
+		await repo.updateOwnGalleryPhoto({
+			householdId: H,
+			authorId: U1,
+			photoId: 'g-shared',
+			visibility: 'private'
+		});
 		expect(await files.getVisiblePhotoFile(viewerU2, 'f1', 'thumb')).toBeNull();
 		expect(await files.getVisiblePhotoFile(viewerU1, 'f1', 'thumb')).not.toBeNull();
 	});
@@ -307,5 +337,87 @@ describe('framings (docs/dev/02 §2.14)', () => {
 		expect(db.select().from(schema.photo).where(eq(schema.photo.id, 'f1')).get()).toBeUndefined();
 		const row = db.select().from(schema.contact).where(eq(schema.contact.id, 'mara')).get();
 		expect(row?.avatarPhotoId).toBeNull();
+	});
+});
+
+describe('photo writes are scoped to the household', () => {
+	const OTHER = 'household-2';
+	const OUT = 'user-out';
+
+	async function photoOfAnotherHousehold() {
+		db.insert(schema.household).values({ id: OTHER, name: 'Other' }).run();
+		db.insert(schema.user)
+			.values({ id: OUT, householdId: OTHER, email: 'out@x.test', name: 'Out' })
+			.run();
+		db.insert(schema.contact)
+			.values({
+				id: 'out-kid',
+				householdId: OTHER,
+				createdBy: OUT,
+				visibility: 'shared',
+				displayName: 'Out'
+			})
+			.run();
+		await repo.insert(
+			photo({ id: 'out-p', householdId: OTHER, contactId: 'out-kid', createdBy: OUT })
+		);
+	}
+
+	const row = (id: string) => db.select().from(schema.photo).where(eq(schema.photo.id, id)).get()!;
+	const avatarOf = (id: string) =>
+		db.select().from(schema.contact).where(eq(schema.contact.id, id)).get()!.avatarPhotoId;
+
+	it('setGalleryPhotoPin does not pin another household’s photo', async () => {
+		await photoOfAnotherHousehold();
+		await repo.setGalleryPhotoPin(H, 'out-p', 5);
+		expect(row('out-p').pinnedAt).toBeNull();
+	});
+
+	it('updateOwnGalleryPhoto does not caption or hide another household’s photo, whoever claims it', async () => {
+		await photoOfAnotherHousehold();
+		const changed = await repo.updateOwnGalleryPhoto({
+			householdId: H,
+			authorId: OUT,
+			photoId: 'out-p',
+			caption: 'mine now',
+			visibility: 'private'
+		});
+		expect(changed).toBe(false);
+		expect(row('out-p')).toMatchObject({ caption: null, visibility: 'shared' });
+	});
+
+	it('setContactAvatar does not give another household’s person a photo', async () => {
+		await photoOfAnotherHousehold();
+		seedContact('mara');
+		await repo.insert(photo());
+		await repo.setContactAvatar(H, 'out-kid', 'p1');
+		await repo.setContactAvatar(H, 'mara', 'out-p');
+		expect(avatarOf('out-kid')).toBeNull();
+		expect(avatarOf('mara')).toBeNull();
+	});
+
+	it('replaceFraming writes nothing for another household’s photo or person', async () => {
+		await photoOfAnotherHousehold();
+		seedContact('mara');
+		await repo.insert(photo());
+		const framing = (over: Partial<StoredFraming>): StoredFraming => ({
+			...photo({ id: 'f1', filePath: 'f1.jpg', thumbPath: 'f1_thumb.jpg' }),
+			framingOf: 'out-p',
+			crop: { x: 0, y: 0, size: 100 },
+			...over
+		});
+		expect(await framings.replaceFraming(framing({}))).toEqual([]);
+		expect(
+			await framings.replaceFraming(framing({ contactId: 'out-kid', framingOf: 'p1' }))
+		).toEqual([]);
+		expect(
+			db
+				.select()
+				.from(schema.photo)
+				.all()
+				.map((p) => p.id)
+				.sort()
+		).toEqual(['out-p', 'p1']);
+		expect(avatarOf('out-kid')).toBeNull();
 	});
 });

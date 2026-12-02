@@ -80,7 +80,7 @@ describe('a surprise, in every read', () => {
 		expect((await repo.findVisibleTo(andy, JULIA_PERSON, 'surprise'))?.hiddenFromRecipient).toBe(
 			true
 		);
-		await repo.update(gift({ id: 'surprise', hiddenFromRecipient: false }));
+		await repo.update(H, gift({ id: 'surprise', hiddenFromRecipient: false }));
 		expect((await repo.findVisibleTo(julia, JULIA_PERSON, 'surprise'))?.hiddenFromRecipient).toBe(
 			false
 		);
@@ -117,7 +117,10 @@ describe('a surprise, in every read', () => {
 	});
 
 	it('keeps it off their story once given', async () => {
-		await repo.update(gift({ id: 'surprise', state: 'given', givenOn: '2026-12-24', when: null }));
+		await repo.update(
+			H,
+			gift({ id: 'surprise', state: 'given', givenOn: '2026-12-24', when: null })
+		);
 		expect(await repo.listStoryPageForContactVisibleTo(julia, JULIA_PERSON, { limit: 10 })).toEqual(
 			[]
 		);

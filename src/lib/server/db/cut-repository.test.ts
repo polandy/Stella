@@ -207,7 +207,7 @@ describe('switching away from a cut', () => {
 			takenAt: null,
 			createdAt: 20_000
 		});
-		await photos.setContactAvatar('anna', 'upload');
+		await photos.setContactAvatar(H, 'anna', 'upload');
 
 		expect(avatarOf('anna')).toBe('upload');
 		expect(row('cut-anna')).toMatchObject(asOwnPhoto);
@@ -313,7 +313,7 @@ describe('a group photo that people wear going away', () => {
 			takenAt: null,
 			createdAt: 20_000
 		});
-		await photos.setContactAvatar('anna', 'upload');
+		await photos.setContactAvatar(H, 'anna', 'upload');
 		await circlePhotos.deleteRemovable(
 			removerU1,
 			{ circleId: 'class', photoId: 'class-photo' },

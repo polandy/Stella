@@ -15,6 +15,7 @@ import {
 	inMemoryContactNames,
 	inMemoryReceipts,
 	journalRepositoryWith,
+	passThroughUnitOfWork,
 	sequentialIds,
 	somebody,
 	someJournalEntry
@@ -116,7 +117,7 @@ function journalOver(
 			if (own) edited.push({ id, title, body, updatedAt });
 			return own;
 		},
-		replaceMentions: async (id, ids) => void mentioned.push([id, ids]),
+		replaceMentions: async (_household, id, ids) => void mentioned.push([id, ids]),
 		setSubjectsOwn: async ({ authorId, id, subjectIds }) => {
 			const own = entries.some((e) => e.id === id && e.createdBy === authorId);
 			if (own) subjects.push([id, subjectIds]);
@@ -142,6 +143,7 @@ function journalOver(
 	});
 	const journalDeps = {
 		journal,
+		uow: passThroughUnitOfWork,
 		media: { delete: async (path: string) => void unlinked.push(path) },
 		ids: sequentialIds(),
 		clock: fixedClock(NOW)

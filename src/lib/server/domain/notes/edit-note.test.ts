@@ -6,6 +6,7 @@ import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
 import { createDrizzleNoteRepository } from '../../db/note-repository';
 import * as schema from '../../db/schema';
 import { ensureSearchIndex } from '../../db/search-index';
+import { createSqliteUnitOfWork } from '../../db/unit-of-work';
 import type { ContactSummary } from '../contacts/contacts';
 import { AmbiguousMentionError } from '../mentions/resolve-for-audience';
 import { fixedClock } from '../testing';
@@ -106,6 +107,7 @@ beforeEach(() => {
 	deps = {
 		notes: createDrizzleNoteRepository(db),
 		clock: fixedClock(NOW),
+		uow: createSqliteUnitOfWork(db, sqlite),
 		directory: { listVisibleTo: async () => PEOPLE.map(summary) }
 	};
 });

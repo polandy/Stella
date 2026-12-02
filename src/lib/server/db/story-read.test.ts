@@ -12,6 +12,8 @@ import { createDrizzleJournalRepository } from './journal-repository';
 import { createDrizzlePlanRepository } from './plan-repository';
 import { createDrizzleTodoRepository } from './todo-repository';
 import * as schema from './schema';
+import { createSqliteUnitOfWork } from './unit-of-work';
+import type { UnitOfWork } from '../domain/unit-of-work';
 import { NO_GIVER } from '../domain/gifts/gifts';
 
 // The story read (docs/dev/02 §2.23): one story cursor as two keyset cursors, the merged page scoped to what the viewer may see; a mistake repeats or swallows entries.
@@ -29,6 +31,7 @@ const viewerU1: Viewer = { id: U1, householdId: H };
 const viewerU2: Viewer = { id: U2, householdId: H };
 
 let db: BunSQLiteDatabase<typeof schema>;
+let uow: UnitOfWork;
 let sequence = 0;
 
 /** A clock that ticks once per write, so ordering is exact, not raced. */
@@ -95,6 +98,7 @@ async function todoForOma(
 function writeDeps() {
 	return {
 		journal: createDrizzleJournalRepository(db, { next: nextId }),
+		uow,
 		interactions: createDrizzleInteractionRepository(db),
 		ids: { next: nextId },
 		clock: tick()
@@ -105,6 +109,7 @@ beforeEach(() => {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
+	uow = createSqliteUnitOfWork(db, sqlite);
 	migrate(db, { migrationsFolder: './drizzle' });
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)

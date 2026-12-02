@@ -111,34 +111,47 @@ export function createDrizzleJournalRepository(
 			});
 		},
 
-		async updateBody(p: { id: string; title: string | null; body: string; updatedAt: number }) {
+		async updateBody(p: {
+			householdId: string;
+			id: string;
+			title: string | null;
+			body: string;
+			updatedAt: number;
+		}) {
 			db.update(journalEntry)
 				.set({ title: p.title, body: p.body, updatedAt: p.updatedAt })
-				.where(eq(journalEntry.id, p.id))
+				.where(
+					and(eq(journalEntry.id, p.id), inArray(journalEntry.id, inHousehold(db, p.householdId)))
+				)
 				.run();
 		},
 
 		async updateOwn(p: {
+			householdId: string;
 			authorId: string;
 			id: string;
 			title: string | null;
 			body: string;
 			updatedAt: number;
 		}): Promise<boolean> {
-			const own = db
-				.select({ id: journalEntry.id })
-				.from(journalEntry)
-				.where(and(eq(journalEntry.id, p.id), eq(journalEntry.createdBy, p.authorId)))
-				.get();
-			if (!own) return false;
-			db.update(journalEntry)
-				.set({ title: p.title, body: p.body, updatedAt: p.updatedAt })
-				.where(eq(journalEntry.id, p.id))
-				.run();
-			return true;
+			return (
+				db
+					.update(journalEntry)
+					.set({ title: p.title, body: p.body, updatedAt: p.updatedAt })
+					.where(
+						and(
+							eq(journalEntry.id, p.id),
+							eq(journalEntry.createdBy, p.authorId),
+							inArray(journalEntry.id, inHousehold(db, p.householdId))
+						)
+					)
+					.returning({ id: journalEntry.id })
+					.all().length > 0
+			);
 		},
 
 		async setSubjectsOwn(p: {
+			householdId: string;
 			authorId: string;
 			id: string;
 			subjectIds: readonly string[];
@@ -148,7 +161,13 @@ export function createDrizzleJournalRepository(
 				const own = tx
 					.select({ id: journalEntry.id })
 					.from(journalEntry)
-					.where(and(eq(journalEntry.id, p.id), eq(journalEntry.createdBy, p.authorId)))
+					.where(
+						and(
+							eq(journalEntry.id, p.id),
+							eq(journalEntry.createdBy, p.authorId),
+							inArray(journalEntry.id, inHousehold(tx, p.householdId))
+						)
+					)
 					.get();
 				return own ? setEntrySubjects(tx, p.id, p.subjectIds, p.updatedAt) : null;
 			});
@@ -254,8 +273,13 @@ export function createDrizzleJournalRepository(
 			});
 		},
 
-		async replaceMentions(journalEntryId: string, contactIds: string[]): Promise<void> {
+		async replaceMentions(
+			householdId: string,
+			journalEntryId: string,
+			contactIds: string[]
+		): Promise<void> {
 			db.transaction((tx) => {
+				if (!isInHousehold(tx, householdId, journalEntryId)) return;
 				tx.delete(journalMention).where(eq(journalMention.journalEntryId, journalEntryId)).run();
 				if (contactIds.length > 0) {
 					tx.insert(journalMention)
@@ -274,8 +298,34 @@ export function createDrizzleJournalRepository(
 				.map((r) => r.contactId);
 		},
 
-		async replaceTags(journalEntryId: string, names: string[]): Promise<void> {
-			db.transaction((tx) => writeEntryTags(tx, ids, journalEntryId, names));
+		async replaceTags(householdId: string, journalEntryId: string, names: string[]): Promise<void> {
+			db.transaction((tx) => {
+				if (isInHousehold(tx, householdId, journalEntryId)) {
+					writeEntryTags(tx, ids, journalEntryId, names);
+				}
+			});
 		}
 	};
+}
+
+type Db = BunSQLiteDatabase<typeof schema>;
+
+// SQLite's UPDATE takes no join, so a write reaches its household through the entry ids its people belong to.
+function inHousehold(db: Db, householdId: string) {
+	return db
+		.select({ id: journalEntry.id })
+		.from(journalEntry)
+		.innerJoin(contact, eq(journalEntry.contactId, contact.id))
+		.where(eq(contact.householdId, householdId));
+}
+
+function isInHousehold(db: Db, householdId: string, entryId: string): boolean {
+	return (
+		db
+			.select({ id: journalEntry.id })
+			.from(journalEntry)
+			.innerJoin(contact, eq(journalEntry.contactId, contact.id))
+			.where(and(eq(journalEntry.id, entryId), eq(contact.householdId, householdId)))
+			.get() !== undefined
+	);
 }

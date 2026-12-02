@@ -26,10 +26,10 @@ export function fakeGifts(
 			const gift = rows.get(giftId);
 			return gift && gift.contactId === contactId && visible(viewer, gift) ? { ...gift } : null;
 		},
-		async update(gift) {
+		async update(_household, gift) {
 			rows.set(gift.id, { ...gift });
 		},
-		async remove(giftId) {
+		async remove(_household, giftId) {
 			rows.delete(giftId);
 		},
 		async listForContactVisibleTo(viewer, contactId) {

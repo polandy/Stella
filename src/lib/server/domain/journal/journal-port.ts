@@ -4,6 +4,7 @@ import type { IdGenerator } from '../../id';
 import type { ActivityOf } from '../activity/activity';
 import type { RemovableRecord } from '../activity/removal';
 import type { DeletedPhotoFiles, MediaStore } from '../media/avatars';
+import type { UnitOfWork } from '../unit-of-work';
 
 export interface JournalAuthor {
 	userId: string;
@@ -40,7 +41,9 @@ export interface JournalRepository {
 		visibility: Visibility;
 	}): Promise<JournalEntry | null>;
 	insert(entry: NewJournalEntry): Promise<void>;
+	/** Every write below touches only an entry about the household's people. */
 	updateBody(params: {
+		householdId: string;
 		id: string;
 		title: string | null;
 		body: string;
@@ -48,6 +51,7 @@ export interface JournalRepository {
 	}): Promise<void>;
 	/** Edits the title/body of an entry the author owns; its day and visibility are its identity and stay put (docs/dev/02 §2.20); returns whether such an entry existed. */
 	updateOwn(params: {
+		householdId: string;
 		authorId: string;
 		id: string;
 		title: string | null;
@@ -56,6 +60,7 @@ export interface JournalRepository {
 	}): Promise<boolean>;
 	/** Gives an owned entry exactly these subjects, the first its anchor, joining the author's entry about the same people that day if any; returns the id holding it, or null when the author owns no such entry. */
 	setSubjectsOwn(params: {
+		householdId: string;
 		authorId: string;
 		id: string;
 		subjectIds: readonly string[];
@@ -78,11 +83,11 @@ export interface JournalRepository {
 		audit: ActivityOf<'record.removed'> | null
 	): Promise<DeletedPhotoFiles[] | null>;
 	/** Replace an entry's @-mention links with exactly these contact ids (docs/dev/02 §2.20.1). */
-	replaceMentions(journalEntryId: string, contactIds: string[]): Promise<void>;
+	replaceMentions(householdId: string, journalEntryId: string, contactIds: string[]): Promise<void>;
 	/** Contact ids an entry mentions. */
 	listMentionedContactIds(journalEntryId: string): Promise<string[]>;
 	/** Gives an entry exactly these tags (docs/dev/02 §2.20.2), each found by key in the household's set or added in this spelling; a tag no entry carries any more is swept. */
-	replaceTags(journalEntryId: string, names: string[]): Promise<void>;
+	replaceTags(householdId: string, journalEntryId: string, names: string[]): Promise<void>;
 }
 
 /** Opaque-ish cursor: the (entryDate, createdAt) of the last entry a client has seen. */
@@ -99,6 +104,7 @@ export interface JournalPage {
 
 export interface JournalDeps {
 	journal: JournalRepository;
+	uow: UnitOfWork;
 	/** Deleting an entry takes the bytes of the photos inside it. */
 	media: Pick<MediaStore, 'delete'>;
 	ids: IdGenerator;
@@ -116,6 +122,7 @@ export interface JournalDayDeps {
 		| 'listMentionedContactIds'
 		| 'replaceTags'
 	>;
+	uow: UnitOfWork;
 	ids: IdGenerator;
 	clock: Clock;
 }

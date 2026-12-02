@@ -6,6 +6,7 @@ import type { Clock } from '../../clock';
 import type { CapturedMoment } from '../moments/moments';
 import type { SkippedRecipient } from '../gifts/gift-groups';
 import type { Visibility } from '../../access/visibility';
+import { PartiallyAppliedError } from './partially-applied';
 
 // Every change arrives as a command applied here once, however often it arrives (docs/dev/04 §4.11.2, ADR-075): the id is claimed first and the result kept, the tables staying the truth (a receipt is never replayed); access is checked in the handler's reads, not here.
 
@@ -181,6 +182,8 @@ export async function dispatchCommand<C extends Command>(
 	try {
 		result = (await apply(deps.handlers, actor, command)) as CommandResults[C['type']];
 	} catch (err) {
+		// Part of it is in the tables, so the id stays claimed: a release would let a resend do it twice.
+		if (err instanceof PartiallyAppliedError) throw new CommandFailedError(command, err.cause);
 		await deps.receipts.release(command.id);
 		if (err instanceof TranslatableError)
 			return { status: 'refused', reason: err.phrase, error: err };

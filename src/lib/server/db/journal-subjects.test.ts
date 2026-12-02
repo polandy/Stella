@@ -14,6 +14,8 @@ import { createDrizzleJournalPhotoReads } from './journal-photo-reads';
 import { createDrizzleJournalRepository } from './journal-repository';
 import { replaceSubjectEverywhere } from './journal-subjects';
 import * as schema from './schema';
+import { createSqliteUnitOfWork } from './unit-of-work';
+import type { UnitOfWork } from '../domain/unit-of-work';
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -22,17 +24,19 @@ const viewer: Viewer = { id: U1, householdId: H };
 const DAY = '2026-07-11';
 
 let db: BunSQLiteDatabase<typeof schema>;
+let uow: UnitOfWork;
 let n = 0;
 
 function deps() {
 	const ids = { next: () => `j-${++n}` };
-	return { journal: createDrizzleJournalRepository(db, ids), ids, clock: { now: () => 5 } };
+	return { journal: createDrizzleJournalRepository(db, ids), uow, ids, clock: { now: () => 5 } };
 }
 
 beforeEach(() => {
 	const sqlite = new Database(':memory:');
 	sqlite.exec('PRAGMA foreign_keys = ON;');
 	db = drizzle(sqlite, { schema });
+	uow = createSqliteUnitOfWork(db, sqlite);
 	migrate(db, { migrationsFolder: './drizzle' });
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user).values({ id: U1, householdId: H, email: 'u1@x.test', name: 'One' }).run();

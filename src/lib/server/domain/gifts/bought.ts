@@ -45,7 +45,7 @@ export async function markGiftBought(
 		asksHidden === gift.hiddenFromRecipient
 			? gift.hiddenFromRecipient
 			: await hiddenOf(deps, actor, gift.contactId, gift.visibility, asksHidden);
-	await deps.gifts.update({
+	await deps.gifts.update(actor.householdId, {
 		...gift,
 		state: to,
 		storedAt,
