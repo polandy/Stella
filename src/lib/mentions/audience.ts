@@ -1,13 +1,4 @@
-/*
- * Who a piece of writing is allowed to name (docs/dev/02 §2.20.1). A shared note, entry or moment
- * may reference only people the whole household can see — otherwise the mention would leak a
- * private person's existence; a private one may reference anyone its author can see.
- *
- * Pure and framework-agnostic, and deliberately not under `server/`: the picker in the browser
- * and the resolver on the server narrow by this one function instead of each keeping a copy.
- * The union is spelled out rather than imported so a component can use it without reaching
- * into `#lib/server`; the server's `Visibility` is assignable to it.
- */
+// A shared text names only people the whole household sees, or it leaks a private person; a private one anyone its author sees. Not under `server/` so picker and resolver share it.
 
 /** Audience of the text being written. */
 export type MentionAudience = 'shared' | 'private';

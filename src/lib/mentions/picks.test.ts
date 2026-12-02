@@ -8,11 +8,7 @@ import {
 	type MentionPick
 } from './picks';
 
-/*
- * Remembering which person a picked `@Handle` stands for (docs/dev/02 §2.20.1). The field shows
- * `@Thomas`; the pick carries the id, so two people called Thomas stay two people. A pick lives
- * on a range of the text and must follow it through edits — or let go once the name changes.
- */
+// A pick carries the id, so two people called Thomas stay two, and follows its range through edits or lets go once the name changes.
 
 const thomasHut: MentionPick = { start: 5, end: 12, id: 'thomas-hut' };
 

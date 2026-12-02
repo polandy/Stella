@@ -10,14 +10,6 @@ import {
 	type MentionCandidate
 } from './mentions';
 
-/*
- * The shared mention parser/resolver (docs/dev/02 §2.20.1). Pure and framework-agnostic: it turns
- * typed `@FirstnameLastname` handles into a stable, id-based canonical token, extracts the
- * referenced contact ids for persistence, and segments a body for chip rendering. Resolution is
- * caller-supplied (the edge builds it from the contacts visible to the entry's audience), so a
- * mention can never resolve to someone the author can't reference.
- */
-
 const CONTACTS: MentionCandidate[] = [
 	{ id: 'anna', firstName: 'Anna', lastName: 'Weber', displayName: 'Anna Weber' },
 	{ id: 'sandra', firstName: 'Sandra', lastName: 'Brunner', displayName: 'Sandra Brunner' },

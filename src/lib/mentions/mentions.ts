@@ -1,25 +1,9 @@
-/*
- * Shared @-mention parser/resolver for notes and journal (docs/dev/02 §2.20.1).
- *
- * Pure and framework-agnostic — no DB, no SvelteKit. The stored form of a mention is a stable,
- * id-based token `@{contact:<id>}`, so it survives a rename and never resolves to the wrong
- * person when two people share a name. Typed `@FirstnameLastname` handles are only a lookup key,
- * resolved to that token at save time via a caller-supplied resolver (the edge builds it from
- * the contacts visible to the entry's audience, keeping the visibility rule out of here).
- */
+// Stored as `@{contact:<id>}` so a mention survives a rename and two namesakes never mix; the edge's resolver keeps the visibility rule out of here (docs/dev/02 §2.20.1).
 
-/**
- * A token's fixed opening, up to the id; the next `}` closes it. Exported because the search
- * index has to find and cut these tokens in SQL, where this grammar cannot be reused
- * (`search-index.ts`) — the two must not drift.
- */
+/** Exported because the search index cuts these tokens in SQL (`search-index.ts`); the two must not drift. */
 export const MENTION_TOKEN_PREFIX = '@{contact:';
 
-/**
- * The character set a contact id can use inside a token. Colons are part of it because an
- * imported contact keeps its source id (`monica:contact:9`, docs/dev/02 §2.16) — without them a
- * mention of an imported person would be written but never read back as a token.
- */
+/** Colons too: an imported contact keeps its source id (`monica:contact:9`), else its mention would never read back as a token. */
 const ID_CHARS = '[A-Za-z0-9_:-]+';
 
 /** Canonical, id-based mention token as stored in an entry/note body. */
@@ -30,11 +14,7 @@ export function mentionToken(id: string): string {
 	return `${MENTION_TOKEN_PREFIX}${id}}`;
 }
 
-/**
- * Matches, in one pass: an escaped `\@` (kept literal), a canonical token, or a typed handle.
- * The handle's `@` must sit at a boundary — the negative lookbehind rejects a letter/number
- * (so `anna@example.com` is not a mention), another `@`, and a backslash (the escape case).
- */
+/** The handle's `@` must sit at a boundary: no letter or digit (so `anna@example.com` is not one), no `@`, no backslash (the escape). */
 const TOKEN_OR_HANDLE = new RegExp(
 	`(\\\\@)|@\\{contact:(${ID_CHARS})\\}|(?<![\\p{L}\\p{N}@\\\\])@(\\p{L}[\\p{L}\\p{N}]*)`,
 	'gu'
@@ -60,11 +40,7 @@ export interface MentionCandidate {
 /** Everyone a typed handle could mean: nobody, exactly one person, or several namesakes. */
 export type HandleResolver = (handle: string) => readonly string[];
 
-/**
- * Build a resolver from the contacts a mention is allowed to reference. A handle matches every
- * contact whose first+last (falling back to display name) key it is; more than one is a
- * collision the caller must not settle by guessing.
- */
+/** More than one match is a collision the caller must not settle by guessing. */
 export function createHandleResolver(contacts: MentionCandidate[]): HandleResolver {
 	const byKey = new Map<string, string[]>();
 	const add = (raw: string, id: string) => {
@@ -74,8 +50,7 @@ export function createHandleResolver(contacts: MentionCandidate[]): HandleResolv
 		if (!ids.includes(id)) byKey.set(key, [...ids, id]);
 	};
 	for (const c of contacts) {
-		// Index both `@FirstnameLastname` and the display name, so a handle matches whether the
-		// display name is a nickname or a hyphenated/married form that differs from first+last.
+		// Display name too, so a nickname or a married name different from first+last still matches.
 		if (c.firstName || c.lastName) add(`${c.firstName ?? ''}${c.lastName ?? ''}`, c.id);
 		add(c.displayName, c.id);
 	}
@@ -89,13 +64,7 @@ export interface AmbiguousHandle {
 	ids: readonly string[];
 }
 
-/**
- * Normalise a body's mentions for storage: resolve typed handles to canonical tokens where the
- * resolver finds exactly one person, leave unknown and ambiguous handles and escaped `\@` as
- * literal text, and pass existing canonical tokens through. Returns the rewritten body, the
- * unique referenced contact ids (in first-seen order) for persisting the mention links, and the
- * ambiguous handles — which a caller refuses rather than silently dropping (docs/dev/02 §2.2.3).
- */
+/** Unknown and ambiguous handles stay literal; ambiguous ones are returned for the caller to refuse rather than drop (docs/dev/02 §2.2.3). */
 export function resolveMentions(
 	body: string,
 	resolve: HandleResolver
@@ -124,11 +93,7 @@ export function resolveMentions(
 	return { body: out, ids, ambiguous };
 }
 
-/**
- * The typed, still-unresolved `@Handle`s in a body (unique, in order), ignoring canonical tokens
- * and escaped `\@`. Lets a caller know which names the author is *trying* to reference before
- * resolution — e.g. to create only the queued people that actually appear in the text.
- */
+/** What the author is *trying* to name, e.g. to create only the queued people that appear in the text. */
 export function extractHandles(body: string): string[] {
 	const handles: string[] = [];
 	for (const m of body.matchAll(TOKEN_OR_HANDLE)) {
@@ -149,10 +114,7 @@ export function extractMentionIds(body: string): string[] {
 
 export type MentionSegment = { type: 'text'; value: string } | { type: 'mention'; id: string };
 
-/**
- * Split a body into alternating text and mention segments so a renderer can build chips without
- * re-implementing the token grammar. Operates on canonical tokens only.
- */
+/** So a renderer builds chips without re-implementing the token grammar; canonical tokens only. */
 export function segmentMentions(body: string): MentionSegment[] {
 	const segments: MentionSegment[] = [];
 	let last = 0;
@@ -166,11 +128,7 @@ export function segmentMentions(body: string): MentionSegment[] {
 	return segments;
 }
 
-/**
- * The people a body references other than the ones it is about (docs/dev/02 §2.20.1, §2.20.3).
- * Naming a person whose note or journal entry this is says nothing new — they are its subject,
- * not a passive reference — so that id never becomes a link.
- */
+/** A note's own subject is not a passive reference, so that id never becomes a link (docs/dev/02 §2.20.1, §2.20.3). */
 export function mentionsOtherThan(ids: readonly string[], subjectIds: readonly string[]): string[] {
 	return ids.filter((id) => !subjectIds.includes(id));
 }

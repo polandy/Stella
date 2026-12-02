@@ -2,13 +2,7 @@ import { MENTION_TOKEN_RE, mentionToken, type MentionCandidate } from './mention
 import { handleFor } from './picker';
 import { newPersonMentionId, type MomentNewPerson } from '../commands/commands';
 
-/*
- * Remembering whom a picked `@Handle` stands for (docs/dev/02 §2.20.1). The field shows the
- * readable `@Thomas`, and a handle alone cannot say which of two people called Thomas was
- * meant — so the picker remembers the pick against the range of text it wrote, and on saving
- * that range becomes the person's id token. Pure and client-safe: the pickers carry picks
- * through every edit and write the stored form themselves.
- */
+// A handle cannot say which Thomas was meant, so the pick is remembered against its text range and stored as the id token (docs/dev/02 §2.20.1).
 
 /** The person picked for the handle at `text[start, end)`. */
 export interface MentionPick {
@@ -20,12 +14,7 @@ export interface MentionPick {
 const NAME_CHAR = /[\p{L}\p{N}]/u;
 const WHOLE_HANDLE = /^@\p{L}[\p{L}\p{N}]*$/u;
 
-/**
- * Carry picks across one edit from `before` to `after`. The edit is the span between the two
- * texts' common prefix and suffix: a pick before it stays, a pick after it moves by the change
- * in length, and a pick it touches is let go — its name is no longer the one that was picked.
- * A name character typed straight onto the end of a handle changes the name too.
- */
+/** A pick before the edit stays, after it moves, and one the edit touches (a name character typed onto its end too) is let go. */
 export function shiftPicks(
 	before: string,
 	after: string,
@@ -54,10 +43,7 @@ export function shiftPicks(
 	});
 }
 
-/**
- * The text as it is stored: every range that still holds a whole handle becomes the id token of
- * the person picked there. Handles nobody picked stay as typed, for the server to look up by name.
- */
+/** Handles nobody picked stay as typed, for the server to look up by name. */
 export function toStored(text: string, picks: readonly MentionPick[]): string {
 	let out = text;
 	for (const pick of [...picks].sort((a, b) => b.start - a.start)) {
@@ -70,11 +56,7 @@ export function toStored(text: string, picks: readonly MentionPick[]): string {
 	return out;
 }
 
-/**
- * A stored body made editable: each id token shown as the person's handle, with a pick so saving
- * writes the same person back. A token whose person `handleOf` cannot name stays a token, so
- * editing the text around it does not lose them.
- */
+/** A token `handleOf` cannot name stays a token, so editing around it does not lose the person. */
 export function toEditable(
 	body: string,
 	handleOf: (id: string) => string | null
@@ -113,10 +95,7 @@ export function isQueuedName(id: string): boolean {
 	return id.startsWith(QUEUED_NAME_PREFIX);
 }
 
-/**
- * The people a moment creates, as the picker lists them: under the placeholder id their mention
- * carries until Stella has them, so picking one writes that placeholder.
- */
+/** Under the placeholder id their mention carries until Stella has them. */
 export function newPeopleAsCandidates(
 	newPeople: readonly (string | MomentNewPerson)[]
 ): MentionCandidate[] {
