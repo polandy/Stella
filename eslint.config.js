@@ -24,11 +24,8 @@ const pureImports = [
 	}
 ];
 
-// `services/` wires concretes to use-cases; only the SvelteKit edge may reach for it, or a
-// use-case would end up depending on a concrete DB again (docs/dev/08 §8.3). Any module inside the
-// folder counts, not just its index — `../services/app-services` hands out the same wiring —
-// while `import type` stays open: a slice's type is how a helper asks for narrow deps.
-// `boundary.test.ts` says the same under `bun test`, resolving relative paths exactly.
+// Only the edge may import `services/` (docs/dev/08 §8.3), any module inside it; `import type`
+// stays open for narrow deps. `boundary.test.ts` checks the same with exact relative paths.
 const servicesImports = [
 	{
 		regex: '^(#lib/server/|(\\.{1,2}/)+([\\w-]+/)*)services(/.*)?$',
@@ -74,8 +71,8 @@ const frameworkFreeFolders = [
 	'src/lib/graph/view-follow.ts'
 ];
 
-// Files under a guarded folder that need one framework import by design; the comment above
-// each group says which and why. Anything new belongs in a browser adapter, not on this list.
+// Files under a guarded folder that need one framework import by design; new ones belong in a
+// browser adapter, not on this list.
 const frameworkExceptions = [
 	// Type-only `SubmitFunction` imports: the enhance callbacks these modules build.
 	'src/lib/sync/pending.ts',
@@ -200,8 +197,7 @@ export default ts.config(
 			// it in a form, so every button says which it is.
 			'svelte/button-has-type': 'error',
 
-			// Rules that would ask for a sweep of non-mechanical changes. Each is a decision to
-			// revisit on its own, not part of wiring the tools.
+			// Off below: each would ask for a non-mechanical sweep, a decision of its own.
 			// Links are plain hrefs; `resolve()` everywhere is a migration, not a lint fix.
 			'svelte/no-navigation-without-resolve': 'off',
 			// svelte-check is the authority on which compiler warnings a `svelte-ignore` silences.
