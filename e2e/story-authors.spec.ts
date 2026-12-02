@@ -11,14 +11,14 @@ test.beforeEach(async ({ page }) => {
 	await openPerson(page, /Hans Brunner/);
 });
 
-test('names the member who wrote each item, and calls the viewer you', async ({ page }) => {
+test('names the member who wrote each item, and calls the viewer You', async ({ page }) => {
 	const mine = page.locator('[data-story-item]', { hasText: MY_ENTRY });
 	const hers = page.locator('[data-story-item]', { hasText: NINA_ENTRY });
 
 	// Both halves in one case: "Nina" only means something next to an item that says "you".
 	await expect(hers).toContainText('Nina');
-	await expect(hers).not.toContainText('you');
-	await expect(mine).toContainText('you');
+	await expect(hers).not.toContainText('You');
+	await expect(mine).toContainText('You');
 	await expect(mine).not.toContainText('Nina');
 });
 
