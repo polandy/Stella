@@ -5,12 +5,7 @@ import type { PendingSink } from '#lib/sync/pending-work.js';
 import type { Removals } from '#lib/undo/context.svelte.js';
 import { submitAction } from '#lib/undo/submit-action.js';
 
-/*
- * A batch of links stored together (`relationship.addMany`, docs/dev/02 §2.4) gets one toast and
- * one *Undo*, wherever it was saved from: the relationship form, or *Add all* on the *Also
- * true?* block (docs/dev/02 §2.4, *Several people in one go*; ADR-118). An adapter — it holds the
- * fetch and the reload, nothing to decide.
- */
+// A batch stored by `relationship.addMany` (docs/dev/02 §2.4, ADR-118) gets one toast and one *Undo*, from the form or *Add all*.
 
 /** The ids a batch answered with; anything else is not ours and says so. */
 export function relationshipIdsOf(result: unknown): string[] {

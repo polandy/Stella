@@ -42,11 +42,7 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * What has happened with someone (docs/dev/02 §2.23): the person page's story card, with the
-	 * moment composer and the log form sharing the spot at its top, one at a time (docs/dev/05 §5.5).
-	 * The identity card opens either through `writeMoment` and `logContact`.
-	 */
+	// The story card (docs/dev/02 §2.23): composer and log form share its top, one at a time (docs/dev/05 §5.5).
 	let {
 		data,
 		form,
@@ -79,11 +75,7 @@
 		if (openForm === which) openForm = null;
 	}
 
-	/*
-	 * The moment composer, anchored on this person (docs/dev/02 §2.20). Its draft lives here, so it
-	 * survives the composer folding away for the log form; `composerRun` starts a fresh composer
-	 * from it, which an *Undo* needs while the old one may still be folding away.
-	 */
+	// The composer's draft lives here (docs/dev/02 §2.20), surviving the log form; `composerRun` restarts it, which *Undo* needs.
 	let momentDraft = $state<MomentDraft | null>(null);
 	let composerRun = $state(0);
 	let editingMoment = $state<KeptOf<'moment.capture'> | null>(null);
@@ -106,8 +98,7 @@
 		if (next.opened) await tick();
 		const card = document.getElementById(sectionAnchor('story'));
 		const field = card?.querySelector<HTMLTextAreaElement>('[data-moment-body]');
-		// The way every card form opens (docs/dev/05 §5.11): a card low in the view or off screen
-		// glides to just under the top bar, so on a phone the field sits above the keyboard.
+		// A card low in the view glides under the top bar (docs/dev/05 §5.11), so on a phone the field sits above the keyboard.
 		if (card) composerGlide.opened(showOpenedForm(card, field));
 		field?.setSelectionRange(field.value.length, field.value.length);
 	}
@@ -123,11 +114,7 @@
 		openForm = withLogAsked(openForm, true);
 	}
 
-	/*
-	 * The composer folds away with the cursor in it; the browser would drop focus on the page
-	 * and the next Tab start at the top. It goes to the card's *Log contact* instead, as a
-	 * closing log form hands it back (WCAG 2.4.3).
-	 */
+	// Focus goes to *Log contact* as the composer folds away, not to the page's top (WCAG 2.4.3).
 	function closeMoment() {
 		const active = document.activeElement;
 		const focusInComposer =
@@ -165,10 +152,7 @@
 		closeMoment();
 	}
 
-	/*
-	 * Moments written here while Stella was out of reach, kept on the device beside the kept
-	 * logs until they are sent. Editing one opens it in the composer, which saves into the copy.
-	 */
+	// Moments kept on the device until sent; editing one saves into the kept copy.
 	const keptMoments = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'moment.capture'> =>
@@ -185,9 +169,7 @@
 	function stopEditingMoment() {
 		closeMoment();
 	}
-	// However the edit ends — saved, cancelled, or the log form taking the spot — the kept
-	// moment is let go, to be sent with the rest.
-	// It clears the `editingMoment` it guards on, so its own rerun returns at once.
+	// However the edit ends, the kept moment is let go; clearing `editingMoment` ends its own rerun.
 	$effect(() => {
 		if (openForm === 'moment' || !editingMoment) return;
 		const item = editingMoment;
@@ -196,11 +178,7 @@
 		void outbox.release(item.command.id);
 	});
 
-	/*
-	 * Calls and visits logged here while Stella was out of reach (docs/dev/02 §2.18): kept on the
-	 * device and shown at the top of this person's story until they are sent. Editing one
-	 * reopens the log form on it, which then saves into the kept copy.
-	 */
+	// Logs kept on the device until sent (docs/dev/02 §2.18), shown first; editing one saves into the kept copy.
 	const keptLogs = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'interaction.log'> =>
@@ -391,9 +369,7 @@
 			{/each}
 		</ul>
 	{/if}
-	<!-- Keyed on the story itself: the timeline owns its paged list, so a new touchpoint
-		     reaches it as a fresh first page when the page's data is reloaded. -->
-	<!-- A person with nothing yet: the empty state steps aside while the composer is open. -->
+	<!-- Keyed on the story, so a new touchpoint reaches the timeline as a fresh first page; the empty state steps aside for the composer. -->
 	{#if !(openForm === 'moment' && data.story.items.length === 0)}
 		{#key data.story}
 			<StoryTimeline

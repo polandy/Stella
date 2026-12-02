@@ -16,16 +16,13 @@
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
 
-	// Someone's tags (docs/dev/02 §2.8): a row of the person page's profile card.
 	let { data, form }: { data: PersonPageData; form: PersonForm } = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
 	const c = $derived(data.contact);
 
-	// A row on its way out (docs/dev/02 §2.23) is gone from the list while its undo window is open,
-	// and back in it the moment Undo is pressed. The counts follow, so a section never says two
-	// tags over one chip.
+	// A row in its undo window (docs/dev/02 §2.23) is gone from the list and back on *Undo*; the counts follow.
 	const removals = useRemovals();
 	const shown = <T extends { id: string }>(kind: RemovalKind, rows: T[]) =>
 		rows.filter((row) => !removals.isPending(removalKey(kind, row.id)));
@@ -34,8 +31,7 @@
 	/** What a folded profile row is worth reading for: the values themselves, not just a count. */
 	const tagSummary = $derived(visibleTags.map((tag) => tag.name).join(', '));
 
-	// Saving through `enhance` keeps the page — and with it any open undo window — alive, so
-	// each section closes itself here instead of on the reload a redirect used to cause.
+	// `enhance` keeps the page and any open undo window alive, so each section closes itself here.
 	let openSection = $state({ tags: false });
 	type SectionName = keyof typeof openSection;
 	const saved = (name: SectionName) =>
@@ -45,10 +41,7 @@
 		removals.notify(t('components.saved'));
 		close();
 	};
-	/*
-	 * Tags and circles added here while Stella was out of reach: kept on the device and shown as
-	 * dashed chips beside the real ones until they are sent (docs/dev/02 §2.18).
-	 */
+	// Tags and circles kept on the device: dashed chips until sent (docs/dev/02 §2.18).
 	const keptTags = $derived(
 		outbox.mine.filter(
 			(item): item is KeptOf<'tag.assign'> =>

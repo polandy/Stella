@@ -8,12 +8,7 @@ import type { ParentKind } from '#lib/relationships/parent-kinds.js';
 import type { RelationshipTypeOption } from '#lib/relationships/type-options.js';
 import type { ActionData, PageData } from '../../../routes/(app)/contacts/[id]/$types';
 
-/*
- * The person page's sections (docs/dev/05 §5.5) are that one page cut at its seams, so they read
- * the page's own data and form result rather than restating every shape: what its `load` and
- * actions produce stays the single definition, and a section reading something `load` no
- * longer sends fails `bun run check` instead of rendering nothing.
- */
+// Sections read the page's own `load` and action types, so a field `load` stops sending fails `bun run check`.
 
 /** What the person page's `load` hands its sections. */
 export type PersonPageData = PageData;

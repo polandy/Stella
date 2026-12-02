@@ -5,10 +5,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { REVIEW_PARAM } from '#lib/relationships/review-url.js';
 
-	/*
-	 * The relationships card's ⋯ (docs/dev/05 §5.5): what is asked less often — how two people are
-	 * connected, the on-demand review, the whole graph.
-	 */
+	// The relationships card's ⋯ (docs/dev/05 §5.5): how two people are connected, the on-demand review, the whole graph.
 	let {
 		contactId,
 		reviewOpen,
@@ -42,10 +39,7 @@
 				<Icon name="connectionPath" size={14} />{t('contact.relationships.howConnected')}
 			</button>
 		{/if}
-		<!--
-			The on-demand review (docs/dev/02 §2.4.1): nothing runs until it is chosen, and asking what
-			else might be true is never what this card is for — so it waits in the menu.
-		-->
+		<!-- The on-demand review (docs/dev/02 §2.4.1) runs nothing until chosen, so it waits in the menu. -->
 		<a
 			role="menuitem"
 			class={MENU_ITEM}

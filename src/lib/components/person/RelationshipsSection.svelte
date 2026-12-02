@@ -32,15 +32,7 @@
 	import RelationshipsMenu from './RelationshipsMenu.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	/*
-	 * Who someone is connected to (docs/dev/02 §2.4): the person page's first card. It holds the
-	 * add form's state, so what was being entered outlives closing the form, as it did when the
-	 * page held it; the map and list, the worked-out kin and the form itself are its children.
-	 *
-	 * Its header is three quiet controls (docs/dev/05 §5.5): *Edit*, which puts the corrections on
-	 * every row at once, `+` for a new link, and a ⋯ for what is asked less often — how two
-	 * people are connected, the on-demand review, the whole graph.
-	 */
+	// Who someone is connected to (docs/dev/02 §2.4): holds the add form's state so it outlives closing the form; header *Edit*, `+` and ⋯ (docs/dev/05 §5.5).
 	let {
 		data,
 		form,
@@ -68,8 +60,7 @@
 	/** The list and the worked-out relatives unfolded, by the card's one *Show more*. */
 	let expanded = $state(false);
 
-	// A link to someone else's page is the same route; their card opens quiet, like any other.
-	// A primitive, so a reload of this same person's data (a save) is not read as a new person.
+	// A primitive, so a reload of this person's data is not read as a new person; someone else's card opens quiet.
 	const contactId = $derived(c.id);
 	$effect(() => {
 		void contactId;
@@ -77,18 +68,12 @@
 		expanded = false;
 	});
 
-	// A row on its way out (docs/dev/02 §2.23) is gone from the list while its undo window is open,
-	// and back in it the moment Undo is pressed. The counts follow, so a section never says two
-	// tags over one chip.
+	// A row in its undo window (docs/dev/02 §2.23) is gone from the list and back on *Undo*; the counts follow.
 	const removals = useRemovals();
 	const shown = <T extends { id: string }>(kind: RemovalKind, rows: T[]) =>
 		rows.filter((row) => !removals.isPending(removalKey(kind, row.id)));
 	const visibleRelationships = $derived(shown('relationship', data.relationships));
-	/*
-	 * A link added during the visit unfolds the card: somebody just entered must not land behind
-	 * *Show more*, where adding them would look like it did nothing. Counted per person, so
-	 * opening someone with more links is not mistaken for an addition.
-	 */
+	// A link added during the visit unfolds the card, so the new person is not hidden; counted per person.
 	let seenLinks = { contactId: '', count: 0 };
 	$effect(() => {
 		const id = contactId;
@@ -96,11 +81,7 @@
 		if (seenLinks.contactId === id && count > seenLinks.count) expanded = true;
 		seenLinks = { contactId: id, count };
 	});
-	/*
-	 * What the fold leaves out, entered or worked out, and the groups it hides whole — the same
-	 * pure fold the list cuts its rows by (docs/dev/05 §5.5). Edit mode unfolds it: a row that cannot
-	 * be seen cannot be corrected.
-	 */
+	// What the fold leaves out (docs/dev/05 §5.5); edit mode unfolds it, as a hidden row cannot be corrected.
 	const unfolded = $derived(expanded || editing);
 	const fold = $derived(
 		foldPeople(
@@ -110,13 +91,7 @@
 		)
 	);
 
-	// Relationships keep their own open state: the quick-add flow opens that section by URL.
-	/*
-	 * The other end of a new relationship. Empty unless the page was *asked* to relate somebody
-	 * (`?relate=`, the stream's link hint — §2.22.1). Nothing else stands in the field: a name
-	 * already sitting there is read as an answer, not as an offer, and the one it used to
-	 * offer — your own person — is wrong at least as often as it is right.
-	 */
+	// Empty unless the page was asked to relate somebody (`?relate=`, docs/dev/02 §2.22.1): a prefilled name would read as an answer.
 	let relationshipTargetId = $state<string[]>(
 		untrack(() => (data.relateTo ? [data.relateTo] : []))
 	);
@@ -124,10 +99,7 @@
 		relateOpen = false;
 		relationshipTargetId = [];
 	}
-	/*
-	 * The specifics of the link being entered, watched so the form can fill in what it already
-	 * knows: a family link began on the younger one's birthday (docs/dev/02 §2.4).
-	 */
+	// Watched so the form can fill in what it knows: a family link began on the younger one's birthday (docs/dev/02 §2.4).
 	const relationshipChoices = $derived(relationshipTypeOptions(data.relationshipTypes));
 	/** "Child of Anna Brunner and Bert Brunner", for a kept link or batch. */
 	function keptLinkLabel(typeChoice: string, targetIds: readonly string[]): string {
@@ -139,16 +111,9 @@
 		);
 		return option ? `${relationshipTypeLabel(t, option.type, option.side)} ${names}` : names;
 	}
-	/**
-	 * Empty until the picker is touched, which means it stands on its first entry — unless the
-	 * page was asked for a type (`?as=`, the family tree's slot for a missing parent, §2.7).
-	 */
+	/** Empty until the picker is touched, unless the page was asked for a type (`?as=`, docs/dev/02 §2.7). */
 	let relationshipChoice = $state(untrack(() => offeredChoice(relationshipChoices, data.relateAs)));
-	/*
-	 * Asked again while the page is already open — the map on this page offering this person's
-	 * missing parent — the form opens as on arrival. Only a new ask does: the same one, as the
-	 * page reloads its data after a save, must not open the form the save just closed.
-	 */
+	// A new ask while open opens the form again; the same ask on a save's reload must not reopen it.
 	let lastAsk = untrack(() => `${data.relateTo}|${data.relateAs}`);
 	$effect(() => {
 		const ask = `${data.relateTo}|${data.relateAs}`;
@@ -164,19 +129,11 @@
 	});
 	/** People named through the picker itself are not in `otherContacts` yet (docs/dev/02 §2.2.2). */
 	let pickedTargets = $state<SelectablePerson[]>([]);
-	/*
-	 * A refused batch names each refused person; the open form marks them on their chips and
-	 * says why under the field, so the section's own error line would only repeat it. A batch
-	 * refused from *Add all* has no form open to mark it, so the line says it there.
-	 */
+	// A refused batch is marked on the open form's chips; one refused from *Add all* has no form, so the section's line says it.
 	const refusedPeople = $derived(
 		form && 'refusals' in form && Array.isArray(form.refusals) ? form.refusals.length : 0
 	);
-	/*
-	 * What the household's own records rule out (docs/dev/02 §2.4). The same pure rules the
-	 * use-case is guarded by, run over the facts the load sent: an entry that would be refused
-	 * is greyed out with its reason rather than offered and then rejected.
-	 */
+	// The use-case's own pure rules over the loaded facts (docs/dev/02 §2.4): an entry that would be refused is greyed out with its reason.
 	const exclusionOf = (
 		option: { type: { key: string; category: RelationshipCategory }; side: 'forward' | 'reverse' },
 		targetId: string | null | undefined,
@@ -208,23 +165,14 @@
 		if (card) showOpenedForm(card, document.getElementById('path-target'));
 	}
 
-	/*
-	 * *Show fewer* sits under the list it folds, so folding pulls it up the page; once the list
-	 * has glided shut the page follows it if it went past the top (docs/dev/05 §5.11). Only when it
-	 * was the button pressed: *Done* in the header folds the list too, and must not move the page.
-	 */
+	// *Show fewer* sits under its list, so the page follows it once shut (docs/dev/05 §5.11); only that button, not *Done*, moves the page.
 	let peopleColumn = $state<HTMLElement>();
 	let foldedFromToggle = false;
 	function toggleShowMore() {
 		foldedFromToggle = expanded;
 		expanded = !expanded;
 	}
-	/*
-	 * A group on the fold's collapsed line unfolds the whole card — the one *Show more* state,
-	 * no fold per group — and once the glide has settled the page brings that group into view
-	 * (only the shell scrolls, docs/dev/05 §5.11), with a brief tint to say where it landed and the
-	 * cursor on its heading, since the button that was pressed is gone with the fold.
-	 */
+	// A group on the fold's line unfolds the whole card, then scrolls to it with a tint and focus on its heading (docs/dev/05 §5.11).
 	let landOnGroup: HiddenGroup['group'] | null = null;
 	function showGroup(group: HiddenGroup['group']) {
 		landOnGroup = group;
@@ -302,18 +250,13 @@
 	<KeptLinks contactId={c.id} labelOf={keptLinkLabel} />
 	<HowConnectedPrompt bind:open={tracingPath} contact={c} people={otherContacts} />
 
-	<!--
-			The map and the list (docs/dev/05 §5.5). The map is a preview across the card's top on
-			every width — a strip with first names on a wide card, a small ring on a phone — that
-			enlarges in place; the list takes the card's whole width beneath it.
-		-->
+	<!-- The map as a preview across the card's top, the list beneath (docs/dev/05 §5.5). -->
 	<div class="flex flex-col gap-4">
 		{#if visibleRelationships.length > 0}
 			<PeopleMap {data} />
 		{/if}
 		<div class="min-w-0" bind:this={peopleColumn}>
-			<!-- Unfolding and edit mode change the rows; the box glides between the two heights
-				     and *Show more* rides on its lower edge (docs/dev/05 §5.11). -->
+			<!-- The box glides between heights as rows change; *Show more* rides its lower edge (docs/dev/05 §5.11). -->
 			<div
 				use:glide={{ key: `${unfolded}:${editing}`, onsettled: settled }}
 				data-testid="people-rows"

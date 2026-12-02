@@ -16,15 +16,9 @@
 	import TodoForm from './TodoForm.svelte';
 	import type { PersonPageData } from './types';
 
-	/*
-	 * One open to-do on the To-dos card (docs/dev/02 §2.26): the line, its day, who noted it, and the
-	 * tick box on the right (`TodoTick`). A tick kept on the device offers *Undo* on the row
-	 * itself until it is on its way. The pencil rewrites it in place; removing it has the undo
-	 * every removal has (docs/dev/02 §2.23).
-	 */
+	// One open to-do (docs/dev/02 §2.26), tick on the right; a kept tick offers *Undo* until on its way; rewritten in place, removed with undo (docs/dev/02 §2.23).
 	interface Props {
 		todo: PersonPageData['todos'][number];
-		/** Whose to-do it is. */
 		contactId: string;
 		/** The household's day, which *overdue* is read against. */
 		today: string;

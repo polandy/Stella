@@ -3,10 +3,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * The likely second parent (rule L3, docs/dev/02 §2.4.1), offered under the person field while
-	 * one parent is picked for "Child of": one tap makes them a chip, nothing is preselected.
-	 */
+	// The likely second parent (rule L3, docs/dev/02 §2.4.1) under the person field; one tap makes them a chip, nothing preselected.
 
 	interface Props {
 		partner: { id: string; displayName: string; avatarPhotoId: string | null };
