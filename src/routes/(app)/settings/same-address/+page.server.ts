@@ -11,11 +11,7 @@ import {
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * *Settings → Data quality → Same address* (docs/dev/02 §2.17): people whose own address lines say
- * the same, offered as one home. The check runs only when asked (`?check`), like the
- * relationship check; every answer is the use-case's, which runs the check again on fresh data.
- */
+// *Same address* (docs/dev/02 §2.17): runs only when asked (`?check`); every answer is the use-case's, which re-checks on fresh data.
 
 /** The address parameter that opens the check; without it the page reads nothing. */
 const CHECK_PARAM = 'check';

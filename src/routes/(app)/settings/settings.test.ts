@@ -3,11 +3,7 @@ import type { AccountRepository } from '#lib/server/auth/accounts.js';
 import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
 
-/*
- * The Settings landing's *Blur my private entries* (docs/dev/02 §2.10.1) as the edge answers it: the
- * switch posts `on` or nothing, the member's own row is written, and the layout re-running in
- * the same request sees the new choice. The use-case has its own suite (`accounts.test.ts`).
- */
+// *Blur my private entries* (docs/dev/02 §2.10.1): the switch posts `on` or nothing, and the layout re-running in the same request sees the new choice.
 
 function setBlur(form: FormData) {
 	const writes: { userId: string; on: boolean }[] = [];

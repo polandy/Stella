@@ -7,12 +7,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import type { PageData } from './$types';
 
-	/*
-	 * The household's members (docs/dev/02 §2.1): who signs in, and how. An admin removes any other
-	 * member from their row, after the confirm step; the member then moves to *Former members*,
-	 * and the toast has no Undo — a removal is confirmed, not held back (docs/dev/05 §5.7). There,
-	 * *Restore…* brings a former member back, after a confirm step of its own.
-	 */
+	// A removal is confirmed, not held back, so its toast has no Undo (docs/dev/05 §5.7); *Restore…* has a confirm step of its own (docs/dev/02 §2.1).
 	let { data }: { data: PageData } = $props();
 	const i18n = useI18n();
 	const t = i18n.t;

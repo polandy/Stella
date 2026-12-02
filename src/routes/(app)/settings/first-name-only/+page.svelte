@@ -8,11 +8,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * People known by a first name only (docs/dev/02 §2.2.3). Each row takes a description in place
-	 * and leaves the list once it has one; the name opens their page, where merging and
-	 * archiving already live.
-	 */
+	// People known by a first name only (docs/dev/02 §2.2.3): a row leaves the list once it has a description.
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const i18n = useI18n();

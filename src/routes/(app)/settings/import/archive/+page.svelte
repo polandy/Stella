@@ -7,10 +7,6 @@
 	import type { RestoreWarning } from '#lib/server/domain/archive/restore-context.js';
 	import type { ActionData } from './$types';
 
-	/*
-	 * Restoring from an archive (docs/dev/02 §2.15). One form and one report: what arrived, what
-	 * was already here, and anything the archive could not give back.
-	 */
 	let { form }: { form: ActionData } = $props();
 
 	const i18n = useI18n();

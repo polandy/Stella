@@ -10,13 +10,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { systemClock } from '#lib/server/clock.js';
 import { todayFor } from '#lib/dates/today.js';
 
-/*
- * Tidying up the people known by a first name only (docs/dev/02 §2.2.3): everyone the viewer may
- * see with nothing yet to tell them apart, to be given a description where they are listed.
- * Archived people are left out — they are out of the way already. Where a link or a circle
- * says who someone is, the field starts out filled with it, in words fit to be stored for
- * everyone: *Sibling of Andy Brunner*, never *Your sibling*.
- */
+// People known by a first name only (docs/dev/02 §2.2.3), archived left out; a prefilled description is worded for everyone (*Sibling of Andy Brunner*, never *Your sibling*).
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const user = requireUser(locals);
@@ -27,8 +21,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	]);
 	const today = todayFor(systemClock);
 	const firstNameOnly = everyone.filter(isKnownByAFirstNameOnly);
-	// Read here rather than taken from the shell, which holds it for namesakes only: a Thomas
-	// nobody else shares a name with still deserves a suggestion from his links.
+	// Read here, not from the shell, which holds it for namesakes only: someone with no namesake still deserves a suggestion from their links.
 	const peopleContext = await contextOfPeople(locals.services.people.personContextDeps, viewer, {
 		people: firstNameOnly,
 		selfContactId: user.selfContactId,

@@ -14,11 +14,7 @@
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * The household's relationship vocabulary (docs/dev/02 §2.4). The built-in types are listed
-	 * as what they are — part of the app — so it is visible that the twelve are not missing
-	 * from the editable list by accident.
-	 */
+	// The built-in types are listed as part of the app, so the twelve are visibly not missing from the editable list (docs/dev/02 §2.4).
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const t = useTranslate();

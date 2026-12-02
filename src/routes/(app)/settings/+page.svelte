@@ -34,10 +34,7 @@
 		'album.read': 'immich.settings.scope.album.read'
 	} as const;
 
-	/*
-	 * Who the member says they are (docs/dev/02 §2.1.3). The picker holds an unsaved pick; whenever
-	 * what is stored changes, it follows that again.
-	 */
+	// The picker holds an unsaved pick and follows what is stored whenever that changes (docs/dev/02 §2.1.3).
 	let selfIds = $derived(data.user.selfContactId ? [data.user.selfContactId] : []);
 </script>
 
@@ -116,11 +113,7 @@
 
 	<PrivacySettings blurPrivate={data.user.blurPrivate} />
 
-	<!--
-		Every member's: who signs in is no secret in a household; removing is an admin's (§2.1).
-		The relationship vocabulary is the household's too, so it stands here rather than among
-		the data tools — still the admin's to change.
-	-->
+	<!-- Every member's: who signs in is no secret; removing members and changing the vocabulary stay the admin's (§2.1). -->
 	<section class="flex flex-col gap-3">
 		<h2 class="text-sm font-medium text-fg-muted">{t('settings.household.heading')}</h2>
 		<SettingsLink
@@ -139,12 +132,7 @@
 		{/if}
 	</section>
 
-	<!--
-		Checks over what the household has entered: the relationship review (docs/dev/02 §2.4.1) and
-		the people known by a first name only (§2.2.3). Their own section rather than part of Data,
-		because they are for every member: the answers belong to the household, not to the admin
-		who happened to click.
-	-->
+	<!-- Data checks are every member's, not under Data: the answers belong to the household, not the admin (docs/dev/02 §2.4.1, §2.2.3). -->
 	<section class="flex flex-col gap-3">
 		<h2 class="text-sm font-medium text-fg-muted">{t('settings.quality.heading')}</h2>
 		<SettingsLink

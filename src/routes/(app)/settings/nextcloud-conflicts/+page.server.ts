@@ -6,11 +6,7 @@ import { nextcloudWording } from '#lib/server/i18n/import-wording.js';
 import { say } from '#lib/server/i18n/say.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * The differences a sync of the linked Nextcloud book found (docs/dev/02 §2.16.3), under Data
- * quality: until a member answers one, Stella keeps its side and the person's card is left as it
- * is. Without a linked book the page does not exist.
- */
+// Nextcloud sync differences (docs/dev/02 §2.16.3): until answered, Stella keeps its side and the card is left as is; no page without a linked book.
 
 function nextcloudOf(locals: App.Locals) {
 	const nextcloud = locals.services.nextcloud;

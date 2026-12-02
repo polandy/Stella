@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { parseAnswers } from './answers';
 
-/*
- * The review's answers arrive as one JSON field (docs/dev/02 §2.16). Anything that is not a set
- * of well-formed answers is refused whole, never half applied.
- */
+// Anything that is not a set of well-formed answers is refused whole, never half applied (docs/dev/02 §2.16).
 
 describe('parseAnswers', () => {
 	it('reads every answer by card key', () => {

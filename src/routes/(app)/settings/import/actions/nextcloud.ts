@@ -5,11 +5,7 @@ import { say } from '#lib/server/i18n/say.js';
 import { reviewStep } from './review';
 import { bookStep } from './staged';
 
-/*
- * The linked Nextcloud book on the import page (docs/dev/02 §2.16.3): when it last synced, *Sync
- * now*, and its new cards in the matching review. Without a linked book none of it exists, and
- * an action posted anyway is refused as not found.
- */
+// The linked Nextcloud book on the import page (docs/dev/02 §2.16.3); without a linked book an action posted anyway is refused as not found.
 
 const viewerOf = (locals: App.Locals) => {
 	const user = requireAdmin(locals);

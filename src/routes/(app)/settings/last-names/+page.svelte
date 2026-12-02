@@ -13,12 +13,7 @@
 	import { namesakesAfterNaming, type NamesakeAfterNaming } from '#lib/surnames/namesakes.js';
 	import type { PageData } from './$types';
 
-	/*
-	 * *Settings → Data quality → Last names* (docs/dev/02 §2.2.4.2).
-	 * Groups by proposed name first, then *Choose one*, then a field for everyone else. Every
-	 * save is held for the undo window; nothing is written without a tap. *Not this name* and
-	 * *No last name* are saved at once with Undo, and each has its drawer at the foot.
-	 */
+	// *Last names* (docs/dev/02 §2.2.4.2): every save is held for the undo window and nothing is written without a tap.
 	let { data }: { data: PageData } = $props();
 	const t = useTranslate();
 	const names = useHeldNames(() => data.passOn);

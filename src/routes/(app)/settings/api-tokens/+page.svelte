@@ -9,10 +9,7 @@
 	import { browserClipboard, copyText, selectText } from '#lib/ui/clipboard.js';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * A member's API tokens (docs/dev/02 §2.16.1). A new token is shown once, on the answer to the
-	 * form that made it, and never again: the server keeps only its hash.
-	 */
+	// A new token is shown once, on the answer to the form that made it: the server keeps only its hash (docs/dev/02 §2.16.1).
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const i18n = useI18n();
 	const t = i18n.t;

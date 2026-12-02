@@ -37,25 +37,7 @@ import { translator } from '#lib/server/i18n/say.js';
 import type { Translate } from '#lib/i18n/translate.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * The household-wide relationship review (docs/dev/02 §2.4.1), folded for scale (docs/dev/04 ADR-010).
- *
- * The person page asks what stands around *one* person, which only ever reaches the people
- * somebody thought to open. This asks about everyone the viewer can see, in one pass, because
- * a household that entered or imported its links years ago has opened none of them.
- *
- * The engine computes all of it — there is no cap (docs/dev/04 §4.9) — so what this route does is
- * fold: a page of people, a few claims per person, and the declined log behind its own address
- * once it outgrows a drawer. Every total handed to the screen is taken *before* the slice and
- * describes the household; only the range and `matched` follow the search. Mixing those two is
- * the one way this screen lies, which is why the totals come out of `reviewPage` rather than
- * being counted off whatever ended up on the page.
- *
- * Not admin-only: the dismissal log belongs to the household, any member sees the same answers
- * and any member may take one back (docs/dev/03 §3.9). What it lists is scoped to the viewer's
- * graph like everything else, so two members can see different families and neither can be
- * told about a person they may not see.
- */
+// The household-wide review (docs/dev/02 §2.4.1, docs/dev/04 ADR-010), not admin-only: totals come from `reviewPage` before the slice and describe the household, only range and `matched` follow the search; scoped to the viewer's graph, so nobody hears of a person they may not see.
 
 /** A suggestion whose reason has stopped waiting for a language and become a said sentence. */
 type SaidSuggestion = Omit<ProposedLink, 'reason'> & { reason: Segment[] };
@@ -132,9 +114,7 @@ export const load: PageServerLoad = async ({ locals, url }): Promise<ReviewData>
 		}),
 		authorNames(locals.services.household.memberDeps, viewer.householdId)
 	]);
-	// The reason arrives unsaid; here is where it becomes a sentence in the language this request
-	// is being read in — cut into words and people, because a closure cannot cross into `data`
-	// and the screen has to know where each name landed to make it a link.
+	// Said in the request's language here, cut into words and people, because a closure cannot cross into `data` and every name must become a link.
 	const said: SaidSuggestion[] = found.map((s) => ({
 		...s,
 		reason: segmentsOf(s.reason(translator(locals)))
@@ -172,16 +152,7 @@ export const load: PageServerLoad = async ({ locals, url }): Promise<ReviewData>
 	};
 };
 
-/*
- * The three answers, all of them the shared ones (`suggestion-answers.ts`): the same claim
- * answered here and on a person page must mean the same thing, so only the way back differs.
- *
- * Each returns to the place the member answered from — same page, same search. That place
- * arrives in the body rather than on the URL: a form action resolves against the current
- * address, so `?/dismissSuggestion` replaces the query string and the cursor never reaches the
- * server. Sending a member back to the top of a ninety-person list on every answer is how a
- * list stops being finishable.
- */
+// The shared answers (`suggestion-answers.ts`); the place to return to comes in the body, as a form action would drop the query string and the cursor with it.
 type Answer = (
 	services: ClaimAnswerServices,
 	viewer: { id: string; householdId: string },
@@ -197,8 +168,7 @@ const answering =
 		const form = await request.formData();
 		const refusal = await answer(locals.services, viewer, form, translator(locals));
 		if (refusal) return fail(refusal.status, { error: refusal.message });
-		// Only the degraded path reaches this: with JavaScript the answer never navigated.
-		// The anchor puts the reload back beside the row rather than at the top of the list.
+		// Only the no-JavaScript path reaches this; the anchor puts the reload beside the row.
 		throw redirect(
 			303,
 			withAnchor(returnedTo(form.get(RETURN_TO_FIELD)), form.get(ANSWER_ANCHOR_FIELD))

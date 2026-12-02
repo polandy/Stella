@@ -14,13 +14,7 @@ import {
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions, PageServerLoad } from './$types';
 
-/*
- * A member's API tokens (docs/dev/02 §2.16.1). Every member manages their own: a token acts as the
- * member who made it, so nobody — an admin included — mints or withdraws one for someone else.
- *
- * Revoking is immediate, without the undo other removals offer: a token is withdrawn because
- * it may be in the wrong hands, and a grace period would be a window for exactly those hands.
- */
+// A member's own API tokens (docs/dev/02 §2.16.1): a token acts as its maker, so nobody — an admin included — mints or withdraws one for someone else; revoking has no undo, since a grace period would be a window for whoever holds a leaked token.
 
 const CreateSchema = v.object({
 	name: v.pipe(v.string(), v.maxLength(API_TOKEN_NAME_MAX)),

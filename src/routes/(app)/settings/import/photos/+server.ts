@@ -14,20 +14,7 @@ import { importWording } from '#lib/server/i18n/import-wording.js';
 import { takenAtField } from '#lib/server/http/taken-at-field.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 
-/*
- * One imported photo per request (docs/dev/02 §2.16). The plan is re-derived from the staged
- * export on every request, so the photo id decides which contact it belongs to and whether it
- * becomes the avatar — the browser cannot choose that. A vCard was reviewed first, so its
- * picture goes where the remembered answer says: to the new person, or as the photo of the
- * person the card was linked to.
- *
- * POST takes the finished renditions: the browser found the picture (in Monica's storage
- * folder for a dump, or from GET below for a JSON export) and downscaled it, because the
- * server has no image library.
- *
- * GET hands the original back out for exactly that: a JSON export carries its pictures inside
- * the file, so there is no folder for the admin to point at.
- */
+// One imported photo per request (docs/dev/02 §2.16): the plan is re-derived from the staged export, so the browser cannot choose whose photo it is; POST takes renditions downscaled in the browser (no server image library), GET hands back a JSON export's embedded original.
 
 /** The plan behind a staging token with its export, or the HTTP error that says why there is none. */
 async function planFor(
@@ -54,8 +41,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	const photoId = url.searchParams.get('photoId');
 	if (!token || !photoId) throw error(400, say(locals, 'import.error.missingToken'));
 
-	// Nothing about a picture depends on the visibility the admin chose, so reading one asks
-	// for the household default rather than carrying a setting through the URL.
+	// Nothing about a picture depends on the chosen visibility, so this asks for the household default.
 	const planned = (await planFor(token, user, 'shared', locals)).plan.photos.find(
 		(p) => p.id === photoId
 	);

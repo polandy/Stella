@@ -15,22 +15,7 @@
 	import type { Relation } from '#lib/suggestions/types.js';
 	import type { ActionData, PageData } from './$types';
 
-	/*
-	 * The household-wide relationship review (docs/dev/02 §2.4.1; folded for scale,
-	 * docs/dev/04 ADR-010).
-	 *
-	 * The rows are the person page's rows — one component for every place a suggestion is
-	 * answered, so a household does not have to learn the same question twice. What this screen
-	 * adds is the grouping and the folds: a page of people, five claims per person with the rest
-	 * one link away on their profile, and the declined log behind its own address once it has
-	 * outgrown a drawer.
-	 *
-	 * The counts in the header describe the household and the range describes the page. They sit
-	 * next to each other on purpose — the reader should be able to see both how much work is
-	 * left and where in it they are — and the route is what keeps them apart.
-	 *
-	 * Every control is a form or a link, so the whole screen works with no JavaScript at all.
-	 */
+	// The household review (docs/dev/02 §2.4.1, docs/dev/04 ADR-010): header counts describe the household, the range the page; every control is a form or link, so it works without JavaScript.
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
 	const t = useTranslate();
@@ -39,14 +24,7 @@
 	const foldedAway = (group: { suggestions: unknown[]; totalSuggestions: number }) =>
 		group.totalSuggestions - group.suggestions.length;
 
-	/*
-	 * Claims answered during this visit, shared with every block on the page.
-	 *
-	 * The header counts the household, and an answer held in its undo window has already left
-	 * the list as far as the reader is concerned — so the count follows it down immediately and
-	 * comes back up if it is taken back. Waiting for the window to close would leave the screen
-	 * stating a number nobody can see any more.
-	 */
+	// Claims answered this visit: the count drops while an answer is in its undo window and comes back if it is undone.
 	let answered = $state<AnsweredClaims>({});
 	const keyOf = (s: { relation: Relation; fromId: string; toId: string }) =>
 		answerKey(s.relation, s.fromId, s.toId);
@@ -54,11 +32,7 @@
 	const answeredHere = $derived(answeredCount(answered));
 	const openNow = $derived(Math.max(0, data.openCount - answeredHere));
 
-	/**
-	 * A person leaves the page once every claim of theirs on it has been answered *and sent* —
-	 * never merely answered, or an undo would take the whole card away with the row it restored.
-	 * A folded group keeps claims this page never showed, so it is never finished here.
-	 */
+	/** A person leaves once every claim of theirs here is answered *and sent*, or an undo would take the card away with the restored row; a folded group is never finished here. */
 	const finished = (group: {
 		suggestions: { relation: Relation; fromId: string; toId: string }[];
 		totalSuggestions: number;
@@ -71,12 +45,7 @@
 	);
 </script>
 
-<!--
-	The whole screen is one focus scope for the answer rows (KinSuggestions): a person's last
-	answer carries focus on into the next person's card, and once no row is left anywhere it
-	lands on the page heading — not on the person's own name, whose card leaves the page as
-	soon as its answers are sent, and would drop focus a second time.
--->
+<!-- One focus scope (KinSuggestions): the last answer moves focus to the next card, and when no row is left to the page heading, not the person's name, whose card leaves once sent. -->
 
 <svelte:head>
 	<title>{t('common.pageTitle', { page: t('settings.relationships.title') })}</title>
@@ -106,10 +75,7 @@
 			</Button>
 		</EmptyState>
 	{:else if data.log}
-		<!--
-			Fold 3: the declined log on its own page. It is history rather than work, so it leaves
-			the list as soon as it stops fitting in a drawer (§6.4 keeps the way back on every row).
-		-->
+		<!-- Fold 3: the declined log moves to its own page once it outgrows a drawer (§6.4 keeps the way back on every row). -->
 		<div class="flex flex-col gap-1">
 			<h2 class="text-lg font-semibold text-fg">{t('settings.relationships.declinedHeading')}</h2>
 			<p class="text-sm text-fg-muted">{t('settings.relationships.declinedBlurb')}</p>
@@ -148,10 +114,7 @@
 			<Icon name="back" size={12} />{t('settings.relationships.backToList')}
 		</a>
 	{:else}
-		<!--
-			The household's totals, never the page's: what is open, and across how many people.
-			The range below the list says where in it the reader is.
-		-->
+		<!-- The household's totals, never the page's; the range below says where the reader is. -->
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<p class="text-sm text-fg-muted tabular-nums">
 				{t('settings.relationships.openAcross', {
@@ -164,10 +127,7 @@
 			</Button>
 		</div>
 
-		<!--
-			Filtering happens over the computed groups, so arriving with a name in mind never costs
-			a second rule pass. A GET form: the search ends up in the URL like every other fold.
-		-->
+		<!-- Filters the computed groups, so a search costs no second rule pass; a GET form keeps it in the URL. -->
 		<form method="GET" action="/settings/relationships" class="flex flex-wrap items-center gap-2">
 			<input type="hidden" name={REVIEW_PARAM} value="" />
 			<label class="sr-only" for="review-search">{t('settings.relationships.findPerson')}</label>
@@ -205,11 +165,7 @@
 					</a>
 					<KinSuggestions suggestions={group.suggestions} returnTo={data.returnTo} bind:answered />
 
-					<!--
-						Fold 2: one imported family can leave dozens of claims about a single person.
-						The number is named rather than hidden behind a bare *more*, and the way
-						through is their own review panel — one screen, reached two ways.
-					-->
+					<!-- Fold 2: the hidden claims are counted, with their review panel as the way through. -->
 					{#if foldedAway(group) > 0}
 						<div
 							class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border bg-bg-sunken px-3 py-2 text-sm text-fg-muted"
@@ -235,10 +191,7 @@
 			{/each}
 		{/if}
 
-		<!--
-			Fold 1: the pager. Its cursor is a person rather than an offset, because the list
-			shrinks while it is answered and an offset would step over whatever slid up into the gap.
-		-->
+		<!-- Fold 1: the cursor is a person, not an offset, as the list shrinks while answered. -->
 		{#if data.matched > 0}
 			<nav
 				class="flex flex-wrap items-center gap-3 border-t border-border-subtle pt-4"
@@ -264,10 +217,7 @@
 			</nav>
 		{/if}
 
-		<!--
-			What the household has already turned down: one disclosure away while it is small, and
-			its own page once it is not — a *no* is never a silent permanent veto (§6.4).
-		-->
+		<!-- Declined claims: a drawer while few, their own page once not — a *no* is never a silent permanent veto (§6.4). -->
 		{#if data.declinedCount > 0}
 			{#if data.declinedInline}
 				<KinSuggestions

@@ -8,14 +8,7 @@ import { unansweredCards } from '#lib/server/domain/nextcloud/review.js';
 import { readStagedDump } from '#lib/server/import/staging.js';
 import { say } from '#lib/server/i18n/say.js';
 
-/*
- * What the wizard's steps share (docs/dev/02 §2.16): the staging token every step after the upload
- * posts, the export it names, and the photo list the last step walks.
- *
- * The linked Nextcloud book's review (docs/dev/02 §2.16.3) runs through the same steps under one
- * fixed token instead of a staged file's: its cards are read from what the sync holds at every
- * step, its people are always shared, and as a staged token is a ULID, no upload can pose as it.
- */
+// The Nextcloud review (docs/dev/02 §2.16.3) runs under one fixed token; as a staged token is a ULID, no upload can pose as it, and its people are always shared.
 
 /** The token the linked book's review posts; never a ULID, so never a staged file. */
 export const BOOK_TOKEN = 'nextcloud';

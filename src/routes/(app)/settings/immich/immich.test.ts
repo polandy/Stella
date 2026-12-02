@@ -21,12 +21,7 @@ import {
 } from '#lib/server/testing/index.js';
 import { actions, load } from './+page.server';
 
-/*
- * *Settings → Immich → Find your people* (docs/dev/02 §2.24.7) as the edge answers it: the page
- * exists only with Immich, a post that is not from the page is refused, a refusal is said on the
- * row it was made on, and anything else is ours. The use-cases have their own suites; the
- * household here is just enough Immich for each case.
- */
+// The page exists only with Immich; a post not from the page is refused, a refusal is said on its row (docs/dev/02 §2.24.7).
 
 const t = createTranslator('en');
 const ANNA_FACE = '00000000-0000-4000-8000-00000000000a';
