@@ -3,7 +3,6 @@ import type { LatestRelease, ReleaseFeed } from './feed';
 import { CHECK_INTERVAL_MS, createUpdateCheck, RETRY_INTERVAL_MS } from './update-check';
 import { fixedClock, type FixedClock } from '../testing';
 
-/** A clock the test moves by hand — nothing here waits on wall time. */
 /** A request the test holds open, so two callers are provably in flight at once. */
 function gate() {
 	let open!: () => void;
@@ -11,11 +10,7 @@ function gate() {
 	return { opened, open: () => open() };
 }
 
-/**
- * A feed that counts how often it was asked and can be made to fail or stall. Answering
- * takes it a moment on the given clock, the way a real request does — so a status that
- * confuses "time passed" with "the check failed" is caught here rather than on the screen.
- */
+/** A feed that counts its calls and can fail or stall; answering takes a moment on the clock, so a status confusing "time passed" with "failed" is caught here. */
 function fakeFeed(
 	release: LatestRelease | null = { tag: 'v0.0.11', url: null },
 	clock?: FixedClock
@@ -102,8 +97,7 @@ describe('createUpdateCheck', () => {
 		const check = createUpdateCheck({ feed, clock, currentVersion: '0.0.10' });
 		await check.status();
 
-		// The interval runs from when the feed was asked, not from when it gave up, so the
-		// time the failed request itself took counts towards it.
+		// The interval runs from when the feed was asked, so the failed request's own time counts.
 		clock.advance(RETRY_INTERVAL_MS - 121);
 		await check.status();
 		expect(state.calls).toBe(1);
@@ -140,8 +134,7 @@ describe('createUpdateCheck', () => {
 		clock.advance(CHECK_INTERVAL_MS);
 		const status = await check.status();
 
-		// A known newer release outranks a failed later check: the notice is still true, and
-		// saying "I cannot reach GitHub" instead would lose it for a day.
+		// A known newer release outranks a failed later check; saying "unreachable" would lose a true notice for a day.
 		expect(status.state).toBe('available');
 		expect(status.latest).toBe('v0.0.11');
 		expect(status.checkedAt).toBe(firstCheckedAt);
@@ -158,8 +151,7 @@ describe('createUpdateCheck', () => {
 		clock.advance(CHECK_INTERVAL_MS);
 		const status = await check.status();
 
-		// Still "you are on the newest release" — but from yesterday's answer, and the line
-		// says so rather than presenting it as today's.
+		// Still "newest release", but from yesterday's answer, and the line says so.
 		expect(status.state).toBe('current');
 		expect(status.stale).toBe(true);
 		expect(status.checkedAt).toBe(1_120);

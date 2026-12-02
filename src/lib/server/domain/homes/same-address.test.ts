@@ -12,12 +12,6 @@ import {
 	type SameAddressDeps
 } from './same-address';
 
-/*
- * *Data quality → Same address* (docs/dev/02 §2.17): making one home of the people found, joining
- * the home that has the line, and *Not the same* — never for anyone the viewer may not see,
- * and never from a screen gone stale.
- */
-
 const viewer: Viewer = { id: 'u-1', householdId: 'h-1' };
 const NOW = 1_000;
 const names: Record<string, string> = {

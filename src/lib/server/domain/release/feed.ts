@@ -1,10 +1,5 @@
-/*
- * What "the latest release" is, and how it is read out of an answer nobody here wrote
- * (docs/dev/02 §2.17.1, docs/dev/04 §4.9). The reading is pure so the untrusted-payload rules can
- * be tested without a network.
- */
+// The reading of an answer nobody here wrote is pure, so the untrusted-payload rules are tested without a network (docs/dev/02 §2.17.1, docs/dev/04 §4.9).
 
-/** The release a feed reports as the newest one. */
 export interface LatestRelease {
 	/** The release tag exactly as published, e.g. `v0.0.11`. */
 	tag: string;
@@ -18,11 +13,7 @@ export interface ReleaseFeed {
 	latest(): Promise<LatestRelease | null>;
 }
 
-/**
- * A link only if it is an ordinary web page. The feed's answer travels into an `href`, and
- * a `javascript:` URL there is executable — so anything but `https:` is dropped and the
- * line renders without a link rather than with a dangerous one.
- */
+/** A link only if it is an `https:` page: it travels into an `href`, where a `javascript:` URL would run, so the line renders without a link instead. */
 export function webUrlOrNull(raw: unknown): string | null {
 	if (typeof raw !== 'string' || raw === '') return null;
 	try {

@@ -1,11 +1,7 @@
 import { todayFor } from '../../../dates/today';
 import { requireVisiblePlan, type PlanActor, type PlanDeps, type PlanRef } from './plans';
 
-/*
- * An outing idea's way to done (docs/dev/02 §2.27): booked once a date is fixed, ticked off once
- * done, each undoable. Booking and ticking are idempotent — who did it first keeps the credit —
- * so one held on a phone and sent twice is harmless (docs/dev/04 §4.11.2).
- */
+// Booking and ticking are idempotent, the first keeping the credit, so one held on a phone and sent twice is harmless (docs/dev/02 §2.27, docs/dev/04 §4.11.2).
 
 type Deps = Pick<PlanDeps, 'plans' | 'clock'>;
 

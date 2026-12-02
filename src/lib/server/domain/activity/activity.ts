@@ -16,22 +16,12 @@ import {
 	type RemovedRecordKind
 } from '../../../stream/notices';
 
-/*
- * The household's activity log (docs/dev/03 §activity_log). The stream is otherwise a query over
- * the tables that still exist (docs/dev/02 §2.11) — which is why only what leaves nothing else to
- * query is logged: a deletion, a merge, an export or import, a name changed in passing.
- *
- * The other contexts report what happened as an `ActivityEvent` — data, no wording — and hand
- * it to the write it belongs to, so the adapter puts the row in the same transaction as the
- * change (docs/dev/04 ADR-048). How an event becomes a row, and what its line says, is decided
- * here and nowhere else.
- */
+// Only what leaves nothing else to query is logged (a deletion, a merge, an export or import, a name changed in passing); contexts hand an `ActivityEvent` to their write, so the row shares its transaction (docs/dev/02 §2.11, docs/dev/04 ADR-048).
 
 /** What happened to the entity, as the log row stores it. */
 export type ActivityAction =
 	'create' | 'update' | 'delete' | 'archive' | 'merge' | 'export' | 'import';
 
-/** A log row as it is written. */
 export interface NewActivityEntry {
 	id: string;
 	householdId: string;
@@ -130,10 +120,7 @@ export type PlainActivityEvent =
 			visibility: Visibility;
 	  };
 
-/**
- * An event whose line is written in the language of the member who caused it, because the
- * household keeps it as data (docs/dev/02 §2.19).
- */
+/** An event whose line is written in the language of the member who caused it, as the household keeps it as data (docs/dev/02 §2.19). */
 export type LocalizedActivityEvent =
 	| { kind: 'archive.restored'; people: number; household: string; locale: Locale }
 	| {
@@ -173,10 +160,7 @@ export type ActivityOf<K extends ActivityEvent['kind']> = ActivityRecord<
 	Extract<ActivityEvent, { kind: K }>
 >;
 
-/**
- * The lines of the localized events — a port the composition root fills from the catalogues
- * (docs/dev/02 §2.19), so the wording is decided here without the domain loading a translator.
- */
+/** The localized events' lines, filled by the composition root from the catalogues (docs/dev/02 §2.19), so the domain loads no translator. */
 export interface ActivityWording {
 	/** "restored 12 people from an archive of Pollari". */
 	restored(locale: Locale, people: number, household: string): string;
@@ -253,8 +237,7 @@ function plainRow(event: PlainActivityEvent, householdId: string): Described {
 		case 'immich.linked':
 		case 'immich.unlinked':
 			return {
-				// An update to the person, not a record of its own: the stream shows deletions, and
-				// a link removed is not a person removed (docs/dev/02 §2.11).
+				// An update to the person, not a removal: the stream shows deletions, and a link removed is not a person removed (docs/dev/02 §2.11).
 				action: 'update',
 				entityType: IMMICH_LINK_ENTITY,
 				entityId: event.contactId,

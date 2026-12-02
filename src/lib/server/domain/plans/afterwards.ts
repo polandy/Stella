@@ -1,16 +1,9 @@
 import { viewerOf } from '../shared/idea-on-person';
 import { addPlan, requireVisiblePlan, type PlanActor, type PlanDeps, type PlanRef } from './plans';
 
-/*
- * What follows a done outing idea (docs/dev/02 §2.27.8): the moment written about it, linked to
- * it, and the idea noted again. Both go through `requireVisiblePlan`, so a private idea or a
- * surprise stays out of reach of whoever may not see it.
- */
+// The moment about a done idea and the idea noted again both go through `requireVisiblePlan`, so a private idea or a surprise stays out of reach (docs/dev/02 §2.27.8).
 
-/**
- * Link the moment just written about a done idea. The moment is saved by then, so an idea gone,
- * out of the writer's sight or opened again in the meantime is quietly left as it is.
- */
+/** Links the moment just written about a done idea; the moment is saved by then, so an idea gone, unseen or reopened meanwhile is quietly left as it is. */
 export async function linkPlanMoment(
 	deps: Pick<PlanDeps, 'plans' | 'clock'>,
 	actor: PlanActor,

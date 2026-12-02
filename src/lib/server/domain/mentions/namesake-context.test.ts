@@ -10,12 +10,6 @@ import type {
 import { withNamesakeContext, type NamesakeContextDeps } from './namesake-context';
 import { AmbiguousMentionError, resolveForAudience } from './resolve-for-audience';
 
-/*
- * A refused `@Thomas` names a namesake with nothing typed by a relationship or a circle, as the
- * pickers do (docs/dev/02 §2.2.3) — read only once a text is refused. Tested with recording fakes
- * (docs/dev/08 §8.3).
- */
-
 const viewer: Viewer = { id: 'u-andy', householdId: 'h1' };
 // Noon on 2026-09-29, the server's day.
 const NOW = new Date(2026, 8, 29, 12).getTime();

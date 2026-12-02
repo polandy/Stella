@@ -19,17 +19,8 @@ import {
 	type OwnPersonReads
 } from '../shared/idea-on-person';
 
-/*
- * Outing use-cases (docs/dev/02 §2.27). An outing idea belongs to the one person it is to be
- * done with: a line, maybe a note, a link and a when; *booked* once a date is fixed, then done.
- *
- * Visibility is a gift's (docs/dev/03 §3.7): shared unless its author made it private, and a
- * shared one may be kept from the member whose own person it is with — a surprise. Whoever may
- * see one may change it, book it, tick it or remove it; only its author changes who sees it.
- * Every read goes through the adapter's scoped queries.
- */
+// Visibility is a gift's (docs/dev/03 §3.7): shared unless private, a shared one keepable from the member whose own person it is with; whoever sees one may change, book, tick or remove it, only its author changes who sees it (docs/dev/02 §2.27).
 
-/** An outing idea as stored and as read back. */
 export interface Plan {
 	id: string;
 	/** The person it is to be done with. */
@@ -58,10 +49,7 @@ export interface Plan {
 	updatedAt: number;
 }
 
-/**
- * A done idea, as the person's story reads it (docs/dev/02 §2.23). Its `momentId` is null unless
- * the viewer may see that moment too.
- */
+/** A done idea as the person's story reads it (docs/dev/02 §2.23); `momentId` is null unless the viewer may see that moment too. */
 export type DonePlan = Plan & { doneAt: number; doneOn: string };
 
 /** An open idea with the person it is with, as Home lists it. */
@@ -71,7 +59,6 @@ export interface OpenPlan extends Plan {
 	birth: PartialDate | null;
 }
 
-/** Port the domain owns; the Drizzle adapter implements it with visibility-scoped reads. */
 export interface PlanRepository {
 	insert(plan: Plan): Promise<void>;
 	/** The idea on `contactId` the viewer may see, open or done, or null. */
@@ -92,7 +79,6 @@ export interface PlanRepository {
 	): Promise<DonePlan[]>;
 }
 
-/** Collaborators the use-cases need, injected by the composition root. */
 export interface PlanDeps {
 	plans: PlanRepository;
 	/** Who may be kept from a surprise. */
@@ -102,7 +88,6 @@ export interface PlanDeps {
 	clock: Clock;
 }
 
-/** The member doing it. */
 export type PlanActor = IdeaActor;
 
 /** What an idea says, as a form or a command hands it over. */
@@ -269,10 +254,7 @@ export async function editPlan(
 	return { planId: plan.id };
 }
 
-/**
- * Answer a passed idea on Home: *next year* or *some time*. The booking was for the day gone by,
- * so it goes; one already done stays as it is, so a second phone's answer is harmless.
- */
+/** Answers a passed idea on Home, *next year* or *some time*: the booking for the day gone by goes, and one already done stays, so a second phone's answer is harmless. */
 export async function answerPlanWhen(
 	deps: PlanDeps,
 	actor: PlanActor,

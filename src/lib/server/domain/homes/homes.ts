@@ -8,15 +8,7 @@ import type { NewContactField } from '../contact-fields/contact-fields';
 import type { ContactLookup } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
 
-/*
- * A shared home (docs/dev/02 §2.2, *A shared home*; docs/dev/03 §3.3): one address and the people who
- * live there, so a family's address is typed once. A home has no visibility of its own — it is
- * only ever reached through a member the viewer may see — and the database deletes it with its
- * last member.
- *
- * The decisions are here: who joins, which of their own addresses go, who is split off. The
- * adapter applies the result as one `HomeChange` in one transaction.
- */
+// A home has no visibility of its own, reached only through a member the viewer may see, and the database deletes it with its last member; the decisions are here, applied as one `HomeChange` in one transaction (docs/dev/02 §2.2, docs/dev/03 §3.3).
 
 /** A home as it reads under a person: its line and whom else the viewer may see living there. */
 export interface HomeOf {
@@ -148,11 +140,7 @@ export interface ShareInput {
 	address: SharedAddress;
 	/** Who moves in with them. */
 	withIds: readonly string[];
-	/**
-	 * Unset on the first try: then a different address someone picked already has is asked
-	 * about rather than kept or replaced. Set, it is the ids (fields and homes) to replace;
-	 * every other different address stays theirs.
-	 */
+	/** Unset on the first try, so a different address someone already has is asked about; set, it is the ids (fields and homes) to replace, every other different address staying theirs. */
 	replace: readonly string[] | null;
 }
 
@@ -167,11 +155,7 @@ export type ShareOutcome =
 	| { status: 'shared'; homeId: string; joined: number }
 	| { status: 'decide'; addresses: AddressToDecide[] };
 
-/**
- * Share someone's address with the people picked. A same line someone already has — after
- * folding — gives way silently; a different one is asked about first, and then kept unless it
- * was ticked to be replaced. An own field shared becomes a home and leaves their fields.
- */
+/** Shares an address with the people picked: the same line after folding gives way silently, a different one is asked about, then kept unless ticked to replace; an own field shared becomes a home and leaves their fields. */
 export async function shareAddress(
 	deps: HomeDeps,
 	viewer: Viewer,
@@ -262,12 +246,7 @@ export interface ChangeLineInput {
 	scope: 'everyone' | 'only';
 }
 
-/**
- * Rewrite a home's address. For everyone, the members the viewer may not see are split off
- * first and keep the old line as their own — their records change only by their owner
- * (docs/dev/03 §3.7). Only for this person moves them out with the new line as their own, unless
- * nobody else lives there. Answers how many people's address changed, for the toast.
- */
+/** Rewrites a home's line: for everyone, members the viewer may not see are split off first with the old line (docs/dev/03 §3.7); only for this person moves them out with it unless nobody else lives there; answers how many people's address changed. */
 export async function changeHomeLine(
 	deps: HomeDeps,
 	viewer: Viewer,
@@ -322,11 +301,7 @@ function ownField(
 	};
 }
 
-/**
- * Someone moved out: they leave the home, everyone else stays. A home they were the last to
- * leave goes with them. Leaving a home they are no longer in is not an error, so a second tap
- * — or another member's — changes nothing.
- */
+/** Someone moved out: they leave and everyone else stays, a home they were last in going with them; leaving one they are no longer in is no error, so a second tap changes nothing. */
 export async function leaveHome(
 	deps: HomeDeps,
 	viewer: Viewer,
@@ -343,7 +318,6 @@ export async function listHomeMembers(deps: HomeListDeps, viewer: Viewer): Promi
 	return deps.homeReads.listMembersVisibleTo(viewer);
 }
 
-/** The homes someone lives in, as the viewer may see them. */
 export async function listHomesOf(
 	deps: HomeListDeps,
 	viewer: Viewer,

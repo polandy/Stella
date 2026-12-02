@@ -16,12 +16,6 @@ import {
 } from './plans';
 import { bookPlan, donePlan, reopenPlan, unbookPlan } from './progress';
 
-/*
- * The outing use-cases (docs/dev/02 §2.27), over an in-memory port. What the database scopes —
- * a private idea, a surprise kept from its person — is the Drizzle adapter's to prove
- * (`db/plan-repository.test.ts`); the fake keeps the same rule.
- */
-
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };
 const MIA = 'mia';
@@ -35,7 +29,6 @@ let counter: number;
 
 beforeEach(() => {
 	plans = fakePlans(new Map([[JULIA_SELF, 'julia']]));
-	// 2026-11-17, a Tuesday, in the morning.
 	now = Date.UTC(2026, 10, 17, 9);
 	counter = 0;
 	deps = {

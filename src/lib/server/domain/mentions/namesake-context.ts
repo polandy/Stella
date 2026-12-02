@@ -3,11 +3,7 @@ import type { Clock } from '../../clock';
 import { contextOfPeople, type PersonContextDeps } from '../contacts/person-context';
 import { AmbiguousMentionError } from './resolve-for-audience';
 
-/*
- * A refused `@Thomas` names each Thomas the way the pickers do (docs/dev/02 §2.2.3), a namesake
- * with nothing typed included: by a relationship or a circle the author may see. Those are
- * read only once a text is refused, so a text that names nobody twice costs no extra query.
- */
+// A refused `@Thomas` names each Thomas as the pickers do, by a relationship or circle the author may see (docs/dev/02 §2.2.3), read only once a text is refused so a plain text costs no extra query.
 
 export interface NamesakeContextDeps extends PersonContextDeps {
 	/** The contact a member is, so a link to them reads *Your sibling*; null while unsaid. */
@@ -15,10 +11,7 @@ export interface NamesakeContextDeps extends PersonContextDeps {
 	clock: Clock;
 }
 
-/**
- * Run `write`; when it refuses a handle several people answer to, refuse again with what
- * `viewer` may see of those people's relationships and circles. Anything else passes through.
- */
+/** Runs `write`; when it refuses a handle several people answer to, refuses again with what `viewer` may see of their relationships and circles; anything else passes through. */
 export async function withNamesakeContext<T>(
 	deps: NamesakeContextDeps,
 	viewer: Viewer,

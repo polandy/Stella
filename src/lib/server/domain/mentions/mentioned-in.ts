@@ -1,15 +1,6 @@
 import type { Viewer, Visibility } from '../../access/visibility';
 
-/*
- * The passive side of an @-mention (docs/dev/02 §2.20.1): not the chip that points forward, but
- * the list on the person who was named — every note and journal entry elsewhere that refers
- * to them, newest first.
- *
- * Notes and journal entries are stored and read separately, so the merge is a pure function
- * over the two lists and the use-case is only the part that fetches them — the same cut the
- * story timeline uses (docs/dev/08 §8.3). Whether a viewer may see a reference at all is decided
- * in the adapter, through the central scoping in `access/`.
- */
+// Every note and journal entry naming this person, newest first (docs/dev/02 §2.20.1); the merge is pure over the two lists, and what a viewer may see is decided by the adapter through `access/`.
 
 /** Which kind of writing named the person. */
 export type MentionSourceKind = 'note' | 'journal';
@@ -50,11 +41,7 @@ function newestFirst(a: MentionedIn, b: MentionedIn): number {
 	return a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0;
 }
 
-/**
- * The references to one person as a single list. An entry that is already *about* them is
- * dropped: being named in your own journal says nothing new, and the spec calls that no
- * passive item at all. The rule lives here rather than in each query so both sources obey it.
- */
+/** The references to one person as a single list, dropping entries already *about* them (no passive item, per the spec), so both sources obey it. */
 export function collectMentions(
 	sources: readonly (readonly MentionedIn[])[],
 	subjectContactId: string

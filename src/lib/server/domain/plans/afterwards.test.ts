@@ -5,11 +5,6 @@ import { addPlan, PlanGoneError, type PlanDeps } from './plans';
 import { donePlan } from './progress';
 import { againPlan, linkPlanMoment } from './afterwards';
 
-/*
- * What follows a done outing idea (docs/dev/02 §2.27.8): the moment written about it, and the
- * idea noted again for some time. Each reaches only whoever may see the idea.
- */
-
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };
 const MIA = 'mia';
