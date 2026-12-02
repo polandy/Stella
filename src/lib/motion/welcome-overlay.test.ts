@@ -9,13 +9,7 @@ import {
 	type Box
 } from './welcome';
 
-/*
- * `src/app.html` carries the welcome as its own inline copy — it has to play before the app's
- * JavaScript arrives, so it cannot import `welcome.ts` or `Logo.svelte`. These tests read that
- * copy as text and hold it to them: the same mark, the same timings, the same two decisions.
- * The inline scripts are run against a stand-in document, so it is their behaviour that is
- * compared, not their spelling.
- */
+// `app.html` holds an inline copy that cannot import; its scripts run against a stand-in document so behaviour, not spelling, is compared.
 
 const read = (path: string) => Bun.file(new URL(path, import.meta.url)).text();
 const appHtml = await read('../../app.html');

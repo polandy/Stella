@@ -1,24 +1,8 @@
-/*
- * How something opens and closes in place (docs/dev/05 §5.11): one glide for a height, one fade for
- * what appears or goes, one easing for both. Pure, so the timing is tested without a browser;
- * `motion.svelte.ts` is the adapter that moves the DOM by it, and `Reveal.svelte` the component
- * most places use.
- *
- * Two shapes cover every place:
- * - a *reveal*: one block appears or goes — its height grows from nothing while it fades in, and
- *   shrinks back while it fades out (`revealFrame`);
- * - a *glide*: a box whose content changes under it — two alternatives crossfading, or a list
- *   unfolding — glides from the height on screen to the height of what is there now
- *   (`glidePlan`), so the reader never sees a jump.
- */
+// One glide for a height, one fade, one easing (docs/dev/05 §5.11); pure, so timing is tested without a browser.
 
 import { MOTION } from '../design/tokens';
 
-/**
- * The easing function for a CSS `cubic-bezier(x1, y1, x2, y2)`, for motion that is computed in
- * script (Svelte transitions sample it per frame) rather than handed to the browser. Solved by
- * Newton's method on the curve's x, with bisection as the fallback where the slope is flat.
- */
+/** For motion computed in script (Svelte samples it per frame); Newton's method on x, bisection where the slope is flat. */
 export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number {
 	const ax = 3 * x1 - 3 * x2 + 1;
 	const bx = 3 * x2 - 6 * x1;
@@ -75,13 +59,7 @@ export interface RevealFrame {
 	opacity: number;
 }
 
-/**
- * The frame at `position` — the eased share of the way open, 0 closed … 1 open. The transition
- * eases time with `standardEasing` before it gets here, so opening and closing both start quick
- * and land gently, and a reversal mid-way starts from the height on screen. The height follows
- * the position; the content has faded in by the time `MOTION.fadeMs` has passed, so it reads
- * well before the box has finished growing, and on the way out it fades as the box shrinks.
- */
+/** `position` is the eased share open (0 closed … 1 open); the content has faded in by `MOTION.fadeMs`, well before the box is fully grown. */
 export function revealFrame(position: number): RevealFrame {
 	return { height: position, opacity: Math.min(1, position / FADED_IN_AT) };
 }
@@ -100,11 +78,7 @@ export interface GlidePlan {
 /** Less than a pixel is not a change anybody sees, only a shimmer. */
 const SMALLEST_GLIDE_PX = 1;
 
-/**
- * How a box gets from the height on screen (`from` — mid-glide, if a glide was under way) to the
- * height its content takes now (`to`). `null` when there is nothing to glide: no change worth
- * drawing, or a reader who asked for less motion, who gets the new height at once.
- */
+/** `null` when there is nothing to glide or the reader asked for less motion, who gets the new height at once. */
 export function glidePlan(input: {
 	from: number;
 	to: number;
@@ -129,12 +103,7 @@ export function scrollBehavior(reducedMotion: boolean): ScrollBehavior {
 	return reducedMotion ? 'auto' : 'smooth';
 }
 
-/**
- * A block that appears in a flex column or a grid also brings the gap beside it, and the gap
- * cannot be animated — it would arrive whole on the first frame and leave whole on the last, a
- * jump on either end. So the closed block wears a negative margin that cancels it: on the side
- * where the gap is, which is above it unless it is the first of its siblings.
- */
+/** A flex or grid gap cannot be animated, so the closed block wears a negative margin cancelling it, above unless it is the first sibling. */
 export function gapToTakeUp(input: {
 	gap: number;
 	siblingBefore: boolean;
@@ -146,13 +115,7 @@ export function gapToTakeUp(input: {
 	return { top: 0, bottom: 0 };
 }
 
-/**
- * Whether opening a form glides its card to the top of the view (docs/dev/05 §5.11). A form opens
- * under its card's header and grows downwards, so the card holds still while its top is in the
- * upper half of the view — there is room for the form, and a jump would only unsettle the
- * reader. A top lower than that, under the bar, or off screen would leave the form below the
- * fold or out of sight, so the page glides the card's top to just under the bar.
- */
+/** A card whose top is in the upper half of the view holds still; lower, under the bar or off screen, it glides to just under the bar (docs/dev/05 §5.11). */
 export function glideToOpenedForm(input: {
 	cardTop: number;
 	viewTop: number;
@@ -162,12 +125,7 @@ export function glideToOpenedForm(input: {
 	return input.cardTop < input.viewTop || input.cardTop > middle;
 }
 
-/**
- * What an opened form owes its card once it has grown (`settleOpenedForm`, docs/dev/05 §5.11): the
- * glide its opening made, if any. The two land in either order — with reduced motion the reveal
- * ends at once, before the opener has measured the card — so each opening starts owing nothing,
- * and a settle uses up what is owed.
- */
+/** The glide an opening made, owed to `settleOpenedForm`; the two land in either order (reduced motion ends the reveal first), so each opening starts owing nothing. */
 export function openedFormGlide(): {
 	opening: () => void;
 	opened: (glided: boolean) => void;
@@ -189,14 +147,7 @@ export function openedFormGlide(): {
 	};
 }
 
-/**
- * Where the shell's scroller goes to show an element (docs/dev/05 §5.11) — computed rather than
- * left to `scrollIntoView`, which scrolls every scrollable ancestor, the document included, and
- * on a phone drags the sticky bars off the top of the screen. Positions are on screen: the band
- * the reader sees (under the scroller's scroll padding, above a keyboard) and the element's
- * edges. `start` puts the element's top at the band's top, less its own scroll margin;
- * `nearest` moves only as far as it takes, the top winning when it does not fit.
- */
+/** Not `scrollIntoView`, which scrolls every ancestor and drags a phone's sticky bars off screen; `nearest` lets the top win when it does not fit. */
 export function scrollTopToShow(input: {
 	scrollTop: number;
 	maxScrollTop: number;

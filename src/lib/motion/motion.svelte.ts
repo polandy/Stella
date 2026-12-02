@@ -3,29 +3,12 @@ import { prefersReducedMotion } from 'svelte/motion';
 import type { TransitionConfig } from 'svelte/transition';
 import { expandMs, fadeMs, gapToTakeUp, glidePlan, revealFrame, standardEasing } from './motion';
 
-/*
- * The adapter between the motion rules (`motion.ts`, docs/dev/05 §5.11) and the DOM. It holds the
- * browser APIs — computed styles, the Web Animations API, a ResizeObserver — and decides
- * nothing: every duration and every frame comes from the pure module.
- *
- * - `reveal`, a Svelte transition: one block appears or goes in place (`transition:reveal`).
- * - `glide`, an action: a box whose content changes under it glides between the two heights.
- * - `crossfade`, a Svelte transition: the two alternatives inside a gliding box fade over each
- *   other (`Swap.svelte` pairs the two).
- * - Scrolling a card or an opened form into view lives beside it, in `scroll.svelte.ts`.
- */
+// The DOM adapter for `motion.ts` (docs/dev/05 §5.11): it holds the browser APIs and decides nothing; scrolling lives in `scroll.svelte.ts`.
 
 // Svelte passes the direction to a deferred transition; its types leave the argument out.
 type DeferredTransition = (options?: { direction?: 'in' | 'out' | 'both' }) => TransitionConfig;
 
-/*
- * A block on its way out stops answering to the cursor at once, the way removing it used to:
- * marking it `inert` drops it from the tab order and from clicks and pointer events, so a reader
- * cannot tab into, or tap, a control that is already fading away. An element focused inside it
- * keeps focus for a frame even once its ancestor turns inert, so it is blurred explicitly in the
- * same instant — code that asks "did the cursor fall to the page?" right after the change —
- * Section's hand-back to its button — would otherwise read the wrong answer.
- */
+// A leaving block turns `inert` at once so nothing fading can be tabbed or tapped; focus inside is blurred too, or Section's hand-back would read the wrong answer.
 function leave(node: HTMLElement) {
 	node.inert = true;
 	const active = document.activeElement;
@@ -77,12 +60,7 @@ function measure(node: HTMLElement): Box {
 	};
 }
 
-/**
- * One block appearing or going in place: its height grows from nothing while it fades in, and
- * shrinks back while it fades out, so what is below it glides instead of jumping. Reverses from
- * wherever it is when toggled mid-way. `overflow: clip` rather than `hidden` while it moves:
- * a field focused inside the growing block must not scroll the block itself.
- */
+/** Height and fade together so what is below glides; reverses mid-way; `overflow: clip`, not `hidden`, so a field focused inside cannot scroll the block. */
 export function reveal(node: HTMLElement): DeferredTransition {
 	const reduced = prefersReducedMotion.current;
 	// Measured now, at rest: once it moves, the computed height is the animated one.
@@ -131,20 +109,12 @@ export interface GlideOptions {
 	onsettled?: (grew: boolean) => void;
 }
 
-/**
- * A box whose content changes under it glides from the height on screen to the new one. Only a
- * change of `key` glides: a window resized or a photo loading moves the box the way it always
- * did. The box says where it is in `data-motion` — `moving` or `settled` — which is what a test
- * waits on instead of a duration (docs/dev/08 §8.4.2).
- */
+/** Only a change of `key` glides; `data-motion` (`moving`/`settled`) is what a test waits on instead of a duration (docs/dev/08 §8.4.2). */
 export function glide(node: HTMLElement, options: GlideOptions): ActionReturn<GlideOptions> {
 	let key = options.key;
 	let current = options;
 	let running: Animation | null = null;
-	/*
-	 * The height last drawn. Kept by a ResizeObserver, which reports after layout and before the
-	 * next frame, so when the key changes it still holds the height the reader is looking at.
-	 */
+	// Kept by a ResizeObserver (after layout, before the next frame), so on a key change it still holds the height on screen.
 	let drawn = node.getBoundingClientRect().height;
 	const observer = new ResizeObserver(() => {
 		drawn = node.getBoundingClientRect().height;
@@ -187,8 +157,7 @@ export function glide(node: HTMLElement, options: GlideOptions): ActionReturn<Gl
 			current = next;
 			if (Object.is(next.key, key)) return;
 			key = next.key;
-			// After the content has changed — the update may run before the blocks inside the box
-			// have — and before the frame is drawn.
+			// After the content changed (the update may run before the blocks inside) and before the frame is drawn.
 			queueMicrotask(start);
 		},
 		destroy() {
@@ -198,10 +167,7 @@ export function glide(node: HTMLElement, options: GlideOptions): ActionReturn<Gl
 	};
 }
 
-/**
- * A veiled private entry shown (docs/dev/02 §2.10.1): its blur clears rather than the text popping
- * in over the stand-in. With reduced motion it is simply there.
- */
+/** A veiled private entry's blur clears rather than the text popping in (docs/dev/02 §2.10.1); with reduced motion it is simply there. */
 export function unveil(_node: Element): TransitionConfig {
 	return {
 		duration: fadeMs(prefersReducedMotion.current),

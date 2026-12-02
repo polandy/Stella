@@ -58,8 +58,7 @@ describe('cubicBezier', () => {
 });
 
 describe('revealFrame', () => {
-	/* Svelte hands the frame the eased position (`easing: standardEasing`), not the time, so a
-	   close runs the same decelerating curve forwards and a reversal starts where the block is. */
+	// Svelte hands the frame the eased position, not the time, so a close runs the same curve and a reversal starts where the block is.
 	const atTime = (share: number) => revealFrame(standardEasing(share));
 
 	it('is closed and invisible at the start, whole and opaque at the end', () => {
@@ -186,8 +185,7 @@ describe('glideToOpenedForm', () => {
 });
 
 describe('scrollTopToShow', () => {
-	// The scroller shows 100 px to 900 px of the screen (the band under the jump bar), it is
-	// scrolled to 1000 and can go up to 3000.
+	// The scroller shows 100 to 900 px (under the jump bar), is scrolled to 1000 and can go to 3000.
 	const scroller = { scrollTop: 1000, maxScrollTop: 3000, viewTop: 100, viewBottom: 900 };
 
 	it('puts an element’s top just under the band’s top, less its own scroll margin', () => {
