@@ -49,7 +49,7 @@ export function planRelationships(
 	});
 
 	const relationships: Row[] = [];
-	// Old or hand-edited archives can hold reversed or doubled symmetric links: `relationshipPair` orders them and a double is restored once, as 0025 folded it.
+	// Old or hand-edited archives can hold reversed or doubled symmetric links: `relationshipPair` orders them and a double is restored once, as 0025 folded it (the sorted copy keeps its row and takes only the other's blanks); one the household already has is left to the adapter.
 	const symmetricLinks = new Map<string, { row: Row; givenSorted: boolean }>();
 	const fold = (kept: Row, copy: Row) => {
 		const filled = foldedLinkDetails(

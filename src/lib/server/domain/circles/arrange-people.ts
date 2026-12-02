@@ -228,7 +228,7 @@ export async function readArrangement(
 	}));
 }
 
-/** Decides one arrangement's writes; a person in two source circles gets one membership, with the first pick's data. */
+/** Decides one arrangement's writes: a copy carries the role only, a move role, period and note; a person already in the target gets none (a move still removes the source), and one in two source circles gets one membership with the first pick's data. */
 export function planArrangement(
 	request: Pick<ArrangeRequest, 'mode' | 'targetId' | 'picks'>,
 	members: readonly ArrangeMember[],
@@ -318,7 +318,7 @@ export async function arrangePeople(
 	};
 }
 
-/** Takes an arrangement back; the receipt came from the client, so it is checked like a new change. */
+/** Takes an arrangement back; the receipt came from the client, so it is checked like a new change; rows changed since stay, and the outcome counts them. */
 export async function undoArrangement(
 	deps: Pick<ArrangePeopleDeps, 'tree' | 'arrangement' | 'circles'>,
 	viewer: Viewer,

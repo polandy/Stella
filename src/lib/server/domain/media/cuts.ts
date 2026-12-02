@@ -48,7 +48,7 @@ export interface WornPicture {
 	isCut: boolean;
 }
 
-/** The cut a person stops wearing on switching to `next`, to become their own photo (concept §5.2); a re-cut of the same photo replaces it. */
+/** The cut a person stops wearing on switching to `next`, to become their own photo (concept §5.2), else null; a re-cut of the same photo replaces it. */
 export function cutLeftBehind(
 	worn: WornPicture | null,
 	next: { framingOf: string | null }

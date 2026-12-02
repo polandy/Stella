@@ -425,7 +425,7 @@ export async function markGiftGiven(
 	return { giftId: gift.id };
 }
 
-/** *Still current?* answered (docs/dev/02 §2.25.8): kept as a plain idea, or given a new when checked against today. */
+/** *Still current?* answered (docs/dev/02 §2.25.8): kept as a plain idea, or given a new when checked against today; removing it is `removeGift`. */
 export async function answerIdeaWhen(
 	deps: GiftDeps,
 	actor: GiftActor,

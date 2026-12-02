@@ -5,7 +5,7 @@ import { addRelationshipChecked, type AddCheckedDeps } from './add-checked';
 import type { RelationshipRepository } from './relationships';
 import { stageRelationships } from './staged-relationships';
 
-// Each link passes `addRelationshipChecked` against a staging of those picked before it, so the batch is judged whole and stored in one transaction (ADR-118).
+// Each link passes `addRelationshipChecked` against a staging of those picked before it; any refusal writes nothing and names every refused person, else all are stored in one transaction (ADR-118).
 
 export type AddRelationshipsInput = RelationshipAddManyPayload;
 
@@ -98,7 +98,7 @@ export class RelationshipsRefusedError extends TranslatableError {
 	}
 }
 
-/** `addRelationships` as a command answers (`relationship.addMany`): a refusal is handed back, so a batch kept on a phone is never retried for ever. */
+/** `addRelationships` as a command answers (`relationship.addMany`): a refusal is handed back, naming every refused person, so a batch kept on a phone is never retried for ever. */
 export async function addRelationshipsOrRefuse(
 	deps: AddRelationshipsDeps,
 	author: { userId: string; householdId: string },

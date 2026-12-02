@@ -121,7 +121,7 @@ export function planAnswers(document: Row, ctx: AnswersContext): AnswerRows {
 		});
 	}
 
-	// Only applied commands: a pending one is left out so a resend applies it here; an absent member's receipt goes to the admin.
+	// Only applied commands: a pending one is left out so a resend applies it here; an absent member's receipt goes to the admin, and a resend from another member is refused as a reused id, never applied twice.
 	const receipts: Row[] = [];
 	for (const receipt of records(document, 'command_receipts')) {
 		if (str(receipt, 'status') === 'pending') continue;

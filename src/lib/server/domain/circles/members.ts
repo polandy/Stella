@@ -17,7 +17,7 @@ export async function addMember(
 	await addMembers(deps, creator, circleId, [contactId], role);
 }
 
-/** Adds several contacts in one transaction; someone already in keeps their role, so this never re-roles. */
+/** Adds several contacts in one transaction; someone already in keeps their role, so this never re-roles; a given role applies to every one, and someone named twice joins once. */
 export async function addMembers(
 	deps: CircleDeps,
 	creator: Pick<CircleCreator, 'userId'>,

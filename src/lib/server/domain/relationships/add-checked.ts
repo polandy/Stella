@@ -5,7 +5,7 @@ import type { ContactLookup } from '../contacts/contacts';
 import { requireVisibleContact } from '../contacts/require-visible';
 import { createRelationship, type CreateRelationshipDeps } from './relationships';
 
-// One use-case so a link kept on a phone is refused for the same reasons, each a sentence, never an error retried for ever (docs/dev/02 §2.18.1).
+// One use-case so a link kept on a phone is refused for the same reasons (both people visible, type and side known, then every guardrail), each a sentence, never an error retried for ever (docs/dev/02 §2.18.1).
 
 /** The type named is not one Stella knows (any more) — a custom type deleted meanwhile, say. */
 export class UnknownRelationshipTypeError extends TranslatableError {

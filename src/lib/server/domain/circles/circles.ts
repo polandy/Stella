@@ -188,7 +188,7 @@ export interface CreateCircleInput extends CircleDetailsInput {
 	parentId?: string | null;
 }
 
-/** Creates a circle; a parent must be one the creator sees, and a new circle cannot close a loop. */
+/** Creates a circle; a parent must be one the creator sees, and a new circle cannot close a loop; details are checked as editing checks them (`readCircleDetails`), and visibility defaults to the creator's default. */
 export async function createCircle(
 	deps: CircleDeps,
 	creator: CircleCreator,

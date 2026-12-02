@@ -146,7 +146,7 @@ export async function listCirclePhotos(
 	return deps.circlePhotos.listVisible(viewer, circleId);
 }
 
-/** Checks an upload before its photos follow; a role only photos still carry counts, so a phone's queued upload is not lost. */
+/** Checks an upload before its photos follow: the circle must be visible to the uploader and the role one the circle has, and a role only photos still carry counts, so a phone's queued upload is not lost. */
 export async function prepareCirclePhotoUpload(
 	deps: Pick<CirclePhotoDeps, 'circles' | 'memberships' | 'circlePhotos'>,
 	viewer: Viewer,
@@ -301,7 +301,7 @@ export async function removeCirclePhoto(
 	return true;
 }
 
-/** Each visible circle's cover: the lead of its photos without a role; a parent never borrows a child's (concept §3.1, §4). */
+/** Each visible circle's cover: the lead of its photos without a role; a circle without one is left out, and a parent never borrows a child's (concept §3.1, §4). */
 export async function listCircleCovers(
 	deps: Pick<CirclePhotoDeps, 'circlePhotos'>,
 	viewer: Viewer

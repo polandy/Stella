@@ -36,7 +36,7 @@ export interface HeldGiftTouchpoint {
 export interface HeldGiftsPort {
 	giftNotes(): Promise<HeldGiftNote[]>;
 	giftTouchpoints(): Promise<HeldGiftTouchpoint[]>;
-	/** Writes the gift unless its id is already there and removes the note, together; answers how many gifts it wrote. */
+	/** Writes the gift unless its id is already there and removes the note, together; answers how many gifts it wrote, 0 when the gift was already there. */
 	replaceNote(noteId: string, gift: Gift): Promise<number>;
 	/** Writes the gifts whose ids are not there yet, and removes the touchpoint — together. */
 	replaceTouchpoint(interactionId: string, gifts: readonly Gift[]): Promise<number>;
