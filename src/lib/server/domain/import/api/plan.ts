@@ -20,24 +20,7 @@ import { planHomes } from './plan-homes';
 import { planPeople, possibleDuplicates } from './plan-people';
 import { planRelationships } from './plan-relationships';
 
-/*
- * Planning an API import (docs/dev/02 §2.16.1). Pure: the document, plus what the household already
- * holds as the member may see it, in; every row to write and what to tell the caller, out.
- *
- * All or nothing. A document is either planned whole or refused with **every** problem named at
- * its path, so a caller fixes its input in one round instead of discovering the next mistake
- * after the last one is fixed. A refused document writes nothing, not even the good half.
- *
- * Re-sending is a no-op by construction: what a document creates is stored under ids made of its
- * `source` and its refs, and whatever of those is already there is reported and left alone. What
- * this never does is decide that a new person *is* somebody already in the household — a name is
- * not an identity (two people can share one). It points out the look-alikes and leaves the call
- * to whoever sent the document.
- *
- * Links pass the same guardrails as a link entered by hand (`exclusionFor`, docs/dev/02 §2.4), read
- * against the household's record *and* the links earlier in the same document, so a document
- * cannot slip in, three lines apart, what the person page would refuse.
- */
+// All or nothing, every problem named at its path; re-sending is a no-op by id; a name is never taken as an identity; links meet the hand guardrails, earlier lines included.
 
 /** Someone the member may see, as the planner needs them. */
 export interface KnownPerson {
@@ -105,10 +88,7 @@ export interface ApiImportContext {
 	hiddenIds: ReadonlySet<string>;
 	/** Of the circle ids the document names or would create, those the member may see. */
 	circles: ReadonlyMap<string, KnownCircle>;
-	/**
-	 * The parent of **every** circle in the household, those the member may not see included, so
-	 * a move cannot close a loop through a hidden one. Only ever answers whether it would.
-	 */
+	/** Every circle's parent, hidden ones included, so a move cannot close a loop through one; only ever answers whether it would. */
 	circleParents: ReadonlyMap<string, string | null>;
 	/** Every relationship type the member may use: the built-ins and the household's own. */
 	types: readonly RelationshipType[];
@@ -140,10 +120,7 @@ export type ApiImportProblem =
 	| { code: 'homeNoAddress'; path: string; ref: string }
 	| { code: 'homeAmbiguous'; path: string; ref: string };
 
-/**
- * Whether an entry is created by this document, was created by an earlier sending of it, or
- * points at a record the household already had.
- */
+/** Created by this document, by an earlier sending of it, or a record the household already had. */
 export type ApiImportStatus = 'new' | 'imported' | 'existing';
 
 /** What the caller is told about the plan — the same shape whether or not it was written. */
@@ -261,7 +238,7 @@ export function idsNamedBy(document: ApiImportDocument): {
 	};
 }
 
-/** Plan a document against the household. See the module comment. */
+/** Plan a document against the household; all or nothing. */
 export function planApiImport(
 	document: ApiImportDocument,
 	context: ApiImportContext

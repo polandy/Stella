@@ -38,11 +38,7 @@ const VISIBLE_NAMES: Record<string, string> = {
 	'c-carl': 'Carl Example'
 };
 
-/**
- * Links held in memory, with every activity entry written beside them. Like the table, one
- * Immich person belongs to one contact; `raceWinner` plants a link that lands between the
- * use-case's check and its write, the way a second member's request would.
- */
+/** Links in memory, one Immich person per contact; `raceWinner` plants a link between the check and the write, as a second member would. */
 function memoryLinks() {
 	const rows = new Map<string, ImmichLink>();
 	const audit: ActivityOf<'immich.linked' | 'immich.unlinked'>[] = [];

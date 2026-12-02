@@ -1,20 +1,11 @@
 import type { RelationshipCategory } from '../../../../relationships/categories';
 
-/*
- * How Monica's relationship type names land in Stella (docs/dev/02 §2.16; the full table is in
- * docs/user/monica-mapping.md). Monica stores every link twice, once per direction, each with its
- * own type name ("parent" on one row, "child" on the mirrored one). Stella stores one row
- * whose type carries both labels, so each Monica name resolves to a Stella type *and* which
- * side of it the `contact_is` person is on.
- */
+// Monica stores every link twice, each direction with its own name; Stella stores one row whose type carries both labels, so a name maps to a type and a side.
 
 export interface MappedRelationshipType {
 	/** A built-in id from `built-in-types.ts`, or a custom key the import creates. */
 	key: string;
-	/**
-	 * Whether `of_contact` (the person the type name is naming a role for) is the
-	 * forward-label side of the Stella type. `contact_is` is always the implicit other end.
-	 */
+	/** Whether `of_contact`, whose role the name names, is the forward-label side; `contact_is` is the other end. */
 	forward: boolean;
 	/** Present only for types Stella does not have built in. */
 	custom?: {
@@ -80,10 +71,7 @@ export const MONICA_RELATIONSHIP_TYPES: Readonly<Record<string, MappedRelationsh
 	protege: builtIn('mentor_mentee', false)
 };
 
-/**
- * Resolve a Monica type name. A name Monica does not ship (a user-defined type) becomes a
- * symmetric custom type carrying the name as its label, so nothing is dropped.
- */
+/** Resolve a Monica type name; one Monica does not ship becomes a symmetric custom type under its name, so nothing is dropped. */
 export function mapRelationshipType(name: string): MappedRelationshipType {
 	const known = MONICA_RELATIONSHIP_TYPES[name];
 	if (known) return known;
@@ -96,10 +84,7 @@ export function mapRelationshipType(name: string): MappedRelationshipType {
 	return sym(key, label, 'other');
 }
 
-/**
- * Types an older import created before Stella had them built in, by the id it gave them, and
- * the built-in each now folds into (docs/dev/02 §2.4). New imports land on the built-in directly.
- */
+/** Types an older import created before Stella had them built in, and the built-in each now folds into (docs/dev/02 §2.4). */
 const REPLACED_BY_BUILT_IN: Readonly<Record<string, string>> = {
 	'monica:reltype:cousin': 'cousin',
 	'monica:reltype:uncle_nephew': 'aunt_uncle_niece_nephew'

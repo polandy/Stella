@@ -1,15 +1,6 @@
 import type { ImmichAsset, ImmichTakenWindow } from './gateway';
 
-/*
- * Days on the camera's clock (docs/dev/02 §2.24.9). Immich filters on the instant a photo was taken,
- * not on the clock it was taken by, so a day on that clock is asked for wider and each photo's
- * `takenAt` read back.
- */
-
-/**
- * How far an instant may lie from the camera's clock: the widest offsets (UTC−12, UTC+14). Immich
- * filters on the instant, so a day on the clock is asked for this much wider on each side.
- */
+/** The widest offsets (UTC−12, UTC+14): Immich filters on the instant, so a camera-clock day is asked for this much wider. */
 export const MAX_OFFSET_MS = 14 * 60 * 60 * 1000;
 export const DAY_MS = 24 * 60 * 60 * 1000;
 

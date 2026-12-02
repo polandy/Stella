@@ -1,7 +1,4 @@
-/*
- * How Immich's answers are read (ADR-101). Every answer is untrusted — another program wrote it —
- * so each is read by a pure parser here and anything that is not what it claims is refused.
- */
+// Every Immich answer is untrusted: a pure parser reads it and refuses what is not what it claims (ADR-101).
 
 import { isWholeDay } from '../../../dates/calendar';
 import { isTakenAt } from '../../../media/taken-at';
@@ -83,11 +80,7 @@ function secondsOf(value: unknown): string | null {
 	return isTakenAt(seconds) ? seconds : null;
 }
 
-/**
- * When a photo was taken. `localDateTime` is the camera's wall clock, though Immich writes it with
- * a `Z`: kept without one, so the day is the one the photo was taken on where it was taken, as
- * Stella keeps an EXIF date (docs/dev/02 §2.14). `fileCreatedAt` is a true instant, kept as UTC.
- */
+/** `localDateTime` is the camera's clock despite its `Z`, so it is kept without one; `fileCreatedAt` is an instant, kept as UTC. */
 function takenAtOf(body: Payload): string | null {
 	const local = secondsOf(body.localDateTime);
 	if (local !== null) return local;
@@ -95,11 +88,7 @@ function takenAtOf(body: Payload): string | null {
 	return instant === null ? null : `${instant}Z`;
 }
 
-/**
- * One photo of a search page, or null when it is not one Stella may show. The search already
- * asks for images in the timeline only; this reads each answer as if it had not, so a photo
- * archived, locked away, hidden or trashed in Immich is never passed on (docs/dev/02 §2.24.3).
- */
+/** Read as if the search had not filtered, so an archived, locked, hidden or trashed photo is never passed on. */
 function readAsset(payload: unknown): ImmichAsset | null {
 	const body = objectOf(payload);
 	if (!body || !isImmichId(body.id)) return null;
@@ -121,10 +110,7 @@ export function readAssetPage(payload: unknown): ImmichAssetPage | null {
 /** `YYYY-MM` of a bucket's `YYYY-MM-DD…` start. */
 const BUCKET_START = /^(\d{4}-(?:0[1-9]|1[0-2]))-\d{2}(?:T.*)?$/;
 
-/**
- * The months of `GET /api/timeline/buckets` (measured against Immich v3.3.1), or null when any
- * bucket is not one: a changed shape is refused whole rather than read as a smaller library.
- */
+/** Measured against Immich v3.3.1; a changed shape is refused whole rather than read as a smaller library. */
 export function readTimelineMonths(payload: unknown): ImmichTimelineMonth[] | null {
 	if (!Array.isArray(payload)) return null;
 	const months: ImmichTimelineMonth[] = [];
@@ -146,11 +132,7 @@ function albumDayOf(value: unknown): string | null | undefined {
 	return isWholeDay(day) ? day : undefined;
 }
 
-/**
- * The albums of `GET /api/albums` (measured against Immich v3.3.1, which lists the albums shared
- * with the key's owner beside their own), or null when any is not one: a changed shape is refused
- * whole rather than read as fewer albums.
- */
+/** Measured against Immich v3.3.1, shared albums included; a changed shape is refused whole rather than read as fewer albums. */
 export function readAlbums(payload: unknown): ImmichAlbum[] | null {
 	if (!Array.isArray(payload)) return null;
 	const albums: ImmichAlbum[] = [];

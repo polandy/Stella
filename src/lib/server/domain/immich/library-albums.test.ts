@@ -8,11 +8,6 @@ import { libraryOf } from './test-library';
 import { fixedClock } from '../testing';
 import { immichMediaToken } from '../../../immich/media-url';
 
-/*
- * The albums as the picker walks them (docs/dev/02 §2.24.9): the list, last photo first, with a
- * cover only when it is a timeline photo, and an album read a page at a time, oldest first.
- */
-
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 const signer = createImmichMediaSigner({
 	secret: 'test-secret',

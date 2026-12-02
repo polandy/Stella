@@ -13,11 +13,6 @@ import type {
 import { checkedGender, orNull } from './profile';
 import { checkBirthEstimate } from './birth-year';
 
-/*
- * Adding a person by hand (docs/dev/02 §2.2): the shown name derived, the birth date parsed, and
- * someone known by a first name alone refused (docs/dev/02 §2.2.3).
- */
-
 /** Thrown when a birth date is not a shape we can compute a birthday from. */
 export class InvalidBirthDateError extends TranslatableError {
 	constructor() {
@@ -25,7 +20,6 @@ export class InvalidBirthDateError extends TranslatableError {
 	}
 }
 
-/** Parse an optional birth date into its stored value and precision. */
 function parseBirthDate(value?: string | null): {
 	birthDate: string | null;
 	birthDatePrecision: BirthDatePrecision;
@@ -47,20 +41,14 @@ function birthOf(input: CreateContactInput, now: number): ReturnType<typeof pars
 	return { birthDate: estimate, birthDatePrecision: 'age' };
 }
 
-/**
- * Thrown when a person is being added by a first name alone: with no last name and no line to
- * know them by, they cannot be told from the next person of that name (docs/dev/02 §2.2.3).
- */
+/** Thrown for a first name alone: with no last name or description they cannot be told apart (docs/dev/02 §2.2.3). */
 export class NeedsSomethingToKnowThemByError extends TranslatableError {
 	constructor() {
 		super(phrase('errors.contact.needsSomethingToKnowThemBy'), 'NeedsSomethingToKnowThemByError');
 	}
 }
 
-/**
- * Create a contact, deriving its display name and defaulting its visibility. Everyone added by
- * hand comes through here; imports write through their own adapters and keep what they carry.
- */
+/** Everyone added by hand comes through here; imports write through their own adapters. */
 export async function createContact(
 	deps: ContactDeps,
 	creator: ContactCreator,

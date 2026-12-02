@@ -14,12 +14,6 @@ import type { ImmichNameIgnore } from './name-ignores';
 import type { ImmichMediaSigner } from './signed-media';
 import { BERT_ID, CARL_ID, DORA_ID, testLibrary } from './test-library';
 
-/*
- * *Find your people* (docs/dev/02 §2.24.7): the household's people the
- * viewer sees, next to the faces Immich has named, with what the face and the count need — and,
- * from the same reading of Immich, the named faces that are nobody in Stella yet.
- */
-
 const viewer: Viewer = { id: 'u-anna', householdId: 'h1' };
 const day = { selfContactId: null, today: '2026-10-05' };
 const PUBLIC_URL = 'https://photos.example.test';
@@ -40,7 +34,6 @@ const contact = (id: string, firstName: string, lastName: string | null): Matchi
 	avatarPhotoId: null
 });
 
-/** A signer that writes what it was asked to sign, so a test can read it back off the URL. */
 /** Bert's and Carl's faces taken by somebody, so they are nobody's newcomers either. */
 const heldBertAndCarl: Record<string, ImmichHolder> = {
 	[BERT_ID]: { contactId: 'c-x', name: null },

@@ -5,10 +5,7 @@ import { isGender, type Gender } from '../../../people/gender';
 import { JOB_FIELD_MAX_LENGTH, type Job } from '../../../people/job';
 import type { ContactDeps } from './contacts';
 
-/*
- * Edits to a contact's profile in place (docs/dev/02 §2.2): description, gender and job. Each one
- * reads the contact through the viewer first, so a hidden one answers like a missing one.
- */
+// Profile edits in place; each reads the contact through the viewer first, so a hidden one answers like a missing one.
 
 /** A field as typed, trimmed, or null when nothing is left. */
 export const orNull = (value?: string | null): string | null => {
@@ -42,12 +39,7 @@ export interface ProfileEdit {
 	description: string | null;
 }
 
-/**
- * Reword a contact's description, in place; the name is kept as stored — renaming goes through
- * `editNameParts`, so there is one way to do it. Returns false when the contact is not visible
- * to the viewer, so a route answers 404 the same way it does for a missing one — the visibility
- * check is the read, exactly as everywhere else (docs/dev/03 §3.7).
- */
+/** Rewords the description; the name has its own editor. False when not visible, so the route answers 404 as for a missing one. */
 export async function editProfile(
 	deps: Pick<ContactDeps, 'contacts' | 'clock'>,
 	viewer: Viewer,
@@ -64,10 +56,7 @@ export async function editProfile(
 	});
 }
 
-/**
- * Record a person's gender, or take it off the record with null (docs/dev/02 §2.2). Returns false
- * when the contact is not visible to the viewer, like `editProfile`.
- */
+/** Records a gender, or clears it with null; false when not visible. */
 export async function setGender(
 	deps: Pick<ContactDeps, 'contacts' | 'clock'>,
 	viewer: Viewer,
@@ -98,11 +87,7 @@ function checkedJobField(value: string | null): string | null {
 	return trimmed;
 }
 
-/**
- * Record what a person does and where, from the profile card's one editor (docs/dev/02 §2.2): both
- * fields at once, each trimmed, an emptied one taken off the record. Returns false when the
- * contact is not visible to the viewer, like `editProfile`.
- */
+/** Both job fields at once, each trimmed, an emptied one cleared; false when not visible. */
 export async function setJob(
 	deps: Pick<ContactDeps, 'contacts' | 'clock'>,
 	viewer: Viewer,
@@ -125,11 +110,7 @@ export class EmptyDescriptionError extends TranslatableError {
 	}
 }
 
-/**
- * Give someone a description and nothing else — the clean-up list's one field, for people
- * known by a first name only (docs/dev/02 §2.2.3). Their name stays as it is. Returns false when
- * the contact is not visible to the viewer, like `editProfile`.
- */
+/** A description for someone known by a first name only, the name untouched (docs/dev/02 §2.2.3); false when not visible. */
 export async function describeContact(
 	deps: Pick<ContactDeps, 'contacts' | 'clock'>,
 	viewer: Viewer,

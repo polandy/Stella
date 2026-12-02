@@ -6,12 +6,6 @@ import {
 	type MergeStep
 } from './merge-plan';
 
-/*
- * The order a merge walks the tables that point at a person, and what it does where the
- * survivor already has the row (docs/dev/02 §2.2). The adapter only runs this list; the rules
- * that make it safe to run are the ones below.
- */
-
 const position = (match: (step: MergeStep) => boolean): number => {
 	const at = MERGE_PLAN.findIndex(match);
 	if (at === -1) throw new Error('no such step in the merge plan');
@@ -93,10 +87,7 @@ describe('the merge plan', () => {
 	});
 });
 
-/*
- * Everything written about the merged record follows the survivor, and a record about a private
- * person is seen by its owner alone — so the survivor decides who can still read it.
- */
+// A private survivor would hide what was written about a shared record from everyone else.
 describe('which pairs a merge keeps in view', () => {
 	it('refuses a shared record merged into a private one: the household would lose sight of it', () => {
 		expect(mergeKeepsRecordsInView('private', 'shared')).toBe(false);

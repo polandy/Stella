@@ -3,11 +3,7 @@ import type { CircleKind } from '../../circles/circles';
 import type { CircleDirectoryReads } from '../../circles/directory';
 import { search, type SearchDeps } from '../../search/search';
 
-/*
- * The API's lookups (docs/dev/02 §2.16.1): how a script finds the ids it then names as
- * `existingId`. Both go through the household's own reads, so a script finds exactly what its
- * member would find in the app — no more.
- */
+// Both go through the household's own reads, so a script finds exactly what its member would in the app.
 
 /** A person as the API lists them (docs/dev/02 §2.16.1). */
 export interface PersonMatch {

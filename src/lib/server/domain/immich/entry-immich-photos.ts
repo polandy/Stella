@@ -4,13 +4,7 @@ import { immichMediaUrl } from '../../../immich/media-url';
 import type { Viewer } from '../../access/visibility';
 import type { ImmichMediaSigner } from './signed-media';
 
-/*
- * Immich photos on a journal entry, kept as references to the asset rather than copied (docs/dev/02
- * §2.20, docs/dev/04 ADR-132). A pick names its photos by the tokens the library picker handed out
- * (§2.24.9), so an entry only ever refers to a photo Stella listed for the member's household.
- * Nothing here asks Immich anything, and taking a reference off deletes only Stella's row: the
- * photo stays in Immich.
- */
+// References to Immich assets, never copies (ADR-132): a signed token proves Stella listed the photo, and taking one off never reaches Immich.
 
 /** One reference on an entry. */
 export interface EntryImmichPhotoRef {
@@ -28,10 +22,7 @@ export interface OwnEntryImmichPhotos {
 
 /** The references a reader may see. */
 export interface EntryImmichPhotoReads {
-	/**
-	 * The references on the entries among `entryIds` about the person (about anyone when null, for a
-	 * stream), visible to the viewer, oldest first.
-	 */
+	/** The references on `entryIds` about the person (anyone when null), visible to the viewer, oldest first. */
 	listOfEntries(
 		viewer: Viewer,
 		contactId: string | null,
@@ -52,11 +43,7 @@ export interface EntryImmichPhotoDeps {
 
 export type LinkOutcome = 'linked' | 'notConfigured' | 'invalid' | 'gone';
 
-/**
- * Refer to the photos the picker's `tokens` name from the author's own entry. Every token must be
- * one Stella signed for the viewer's household and still valid; one that is not refuses the pick.
- * `deps` is null when this instance has no Immich.
- */
+/** Every token must be one Stella signed for the household and still valid; `deps` is null without Immich. */
 export async function linkImmichPhotosToOwnEntry(
 	deps: EntryImmichPhotoDeps | null,
 	viewer: Viewer,
@@ -75,11 +62,7 @@ export async function linkImmichPhotosToOwnEntry(
 	return (await deps.entries.linkOwn(viewer.id, input.entryId, assetIds)) ? 'linked' : 'gone';
 }
 
-/**
- * The assets the composer's `tokens` name, read before its entry is written (ADR-132): each must be
- * a `library` token Stella signed for the viewer's household. One past its lifetime still counts,
- * since the outbox may send a day later; the signature is what proves Stella listed the photo.
- */
+/** Each token must be a `library` token for the household; an expired one counts, as the outbox may send a day later (ADR-132). */
 export async function sentImmichAssets(
 	signer: ImmichMediaSigner | null,
 	viewer: Viewer,
@@ -106,10 +89,7 @@ export function unlinkImmichPhotoFromOwnEntry(
 	return deps.entries.unlinkOwn(authorId, input.entryId, input.assetId);
 }
 
-/**
- * The references grouped by entry, each with URLs signed for the viewer's household as the
- * library picker signs them; without Immich on the instance the references stay, unsigned.
- */
+/** The references by entry, signed for the household; without Immich they stay unsigned. */
 export async function signEntryImmichPhotos(
 	signer: ImmichMediaSigner | null,
 	viewer: Viewer,
@@ -141,10 +121,7 @@ async function signedPhoto(
 	};
 }
 
-/**
- * The person's entries among `entryIds` (anyone's when `contactId` is null) with the Immich photos
- * the viewer may see on them, signed.
- */
+/** The person's entries among `entryIds` (anyone's when null) with their visible Immich photos, signed. */
 export async function immichPhotosOfEntries(
 	deps: EntryImmichPhotoReadDeps,
 	viewer: Viewer,

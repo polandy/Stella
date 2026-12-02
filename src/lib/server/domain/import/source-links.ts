@@ -1,15 +1,7 @@
 import type { ContactSource, StellaPerson } from '../../../import-match/card';
 import type { Viewer } from '../../access/visibility';
 
-/*
- * The answers the household gave for the cards of another address book (docs/dev/02 §2.16, the
- * matching review): this card is that person, or it was skipped. Kept per source and card key,
- * so a re-run of the same export asks only about what is new or changed, and a skip holds.
- *
- * Like a declined suggestion, an answer belongs to the household, not to the member who gave
- * it. What it may *say* follows the person it names: a card linked to someone the member may
- * not see, or someone archived, is only said to be taken care of — never who it is.
- */
+// Answers belong to the household; one naming someone the member may not see, or someone archived, only says it is taken care of.
 
 export type { ContactSource };
 
@@ -34,10 +26,7 @@ export interface SourceLink {
 /** A remembered answer as the member may learn it. */
 export type RememberedAnswer =
 	| { state: 'linked'; personId: string; cardHash: string }
-	/**
-	 * Linked to a person the member may not browse — someone else's private person, or someone
-	 * archived. The card is left alone; who it is stays unsaid.
-	 */
+	/** Linked to someone the member may not browse (another's private person, or archived); who it is stays unsaid. */
 	| { state: 'out-of-reach' }
 	| { state: 'skipped' };
 
@@ -56,10 +45,7 @@ export interface MatchOptions {
 	sharedOnly?: boolean;
 }
 
-/**
- * How a review reads its cards when they are not an uploaded file's: the source they are
- * remembered under, instead of the one read from the file, and whom they may be matched with.
- */
+/** For cards that are not an uploaded file's: the source they are remembered under, and whom they may be matched with. */
 export interface ReviewScope extends MatchOptions {
 	source?: ContactSource;
 }
@@ -68,11 +54,7 @@ export interface ReviewScope extends MatchOptions {
 export interface ContactSourceRepository {
 	/** Every answer the household gave for this source, by card key. */
 	answersFor(viewer: Viewer, source: ContactSource): Promise<Map<string, RememberedAnswer>>;
-	/**
-	 * The people a card may be matched against: those the member may browse — never a private
-	 * person of someone else, never one archived — with what the merge plan compares. With
-	 * `sharedOnly`, no private person at all: the linked address book's cards are matched so.
-	 */
+	/** Those the member may browse, never another's private person or someone archived; with `sharedOnly`, no private person at all. */
 	matchablePeople(viewer: Viewer, options?: MatchOptions): Promise<StellaPerson[]>;
 	/** The household's skipped cards, newest answer first. */
 	skippedFor(viewer: Viewer): Promise<SkippedCard[]>;

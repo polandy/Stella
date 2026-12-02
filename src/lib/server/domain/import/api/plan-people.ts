@@ -19,11 +19,7 @@ import type {
 } from './plan';
 import { orNull } from './text';
 
-/*
- * The people half of an API import plan (docs/dev/02 §2.16.1): each entry either names someone
- * already in Stella, whose missing fields it completes, or is a new person, created once under
- * an id derived from the sender's ref. A new name that matches someone here is only reported.
- */
+// An entry names someone in Stella, whose missing fields it completes, or a new person under an id from the ref; a name match is only reported.
 
 export function planPeople(
 	document: ApiImportDocument,
@@ -147,11 +143,7 @@ export function planPeople(
 const fieldKey = (kind: ContactFieldKind, value: string) =>
 	`${kind}:${value.trim().replace(/\s+/g, ' ').toLowerCase()}`;
 
-/**
- * The fields a document hands someone already in Stella that they do not have yet, each with
- * its position in the entry (its id). A field this document added before is there under its
- * id even if the value was corrected by hand since, so re-sending never brings the old one back.
- */
+/** The fields someone lacks, keyed by entry position; one added before keeps its id even if corrected by hand, so a re-send never brings the old value back. */
 function missingFields(
 	sent: readonly ApiContactField[],
 	held: readonly KnownField[],
@@ -188,8 +180,7 @@ export function possibleDuplicates(
 		const key = nameKey(known.displayName);
 		byName.set(key, [...(byName.get(key) ?? []), known]);
 	}
-	// Only people this sending creates are looked at: someone sent before is in the directory
-	// under their own id and would otherwise be pointed at themselves.
+	// Only people this sending creates: someone sent before is in the directory and would be pointed at themselves.
 	return created.flatMap(({ ref, contact }) => {
 		const candidates = byName.get(nameKey(contact.displayName)) ?? [];
 		return candidates.length > 0 ? [{ ref, candidates }] : [];

@@ -12,12 +12,6 @@ import {
 	type OwnEntryImmichPhotos
 } from './entry-immich-photos';
 
-/*
- * Immich photos on a journal entry as references (docs/dev/02 §2.20, docs/dev/04 ADR-132): a pick names
- * its photos by the picker's signed tokens, a reference is shown through the signed proxy, and
- * taking one off never reaches Immich.
- */
-
 const NOW = 1_700_000_000_000;
 const anna: Viewer = { id: 'u-anna', householdId: 'h1' };
 const ASSET = '11111111-1111-4111-8111-111111111111';

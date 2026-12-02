@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { Contact } from './contacts';
 import { ContactGoneError, onVisibleContact, requireVisibleContact } from './require-visible';
 
-/*
- * Every addition on a person — a note, a call, a tag, a circle — first needs that person to be
- * one the author can see (docs/dev/03 §3.7). Arriving from a phone days later, they may not be.
- */
-
 const contacts = {
 	findByIdVisibleTo: async (_v: unknown, id: string) =>
 		id === 'julia' ? ({ id } as Contact) : null

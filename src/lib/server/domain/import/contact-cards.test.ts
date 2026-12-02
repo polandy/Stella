@@ -3,11 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readContactCards } from './contact-cards';
 
-/*
- * The cards the matching review compares (docs/dev/02 §2.16.2), read
- * from real-shaped exports: Google's two and Nextcloud's, each with its own quirks.
- */
-
 const fixture = (name: string) => readFileSync(join(import.meta.dir, 'fixtures', name), 'utf8');
 
 const card = (...lines: string[]) =>

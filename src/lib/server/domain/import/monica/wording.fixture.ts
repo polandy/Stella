@@ -1,9 +1,6 @@
 import type { ImportWording } from './plan';
 
-/*
- * The wording an English session hands the import plan. Tests share it so a change to the
- * `ImportWording` port shows up in one place rather than in every import spec.
- */
+// Shared, so a change to the `ImportWording` port shows up in one place.
 export const englishWording: ImportWording = {
 	gift: 'Gift',
 	lifeEvent: 'Life event',

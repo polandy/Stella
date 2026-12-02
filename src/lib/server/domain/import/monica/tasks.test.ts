@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { MonicaTask } from './monica-export';
 import { taskDone, taskLine } from './tasks';
 
-/*
- * A Monica task as a Stella to-do (docs/dev/02 §2.26.8): one line from its title and description,
- * and — once completed — the moment and the day it was done, so it lands in Activity.
- */
-
 const NOW = Date.UTC(2026, 9, 31, 12, 0, 0);
 
 const task = (over: Partial<MonicaTask> = {}): MonicaTask => ({

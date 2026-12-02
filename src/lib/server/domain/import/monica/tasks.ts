@@ -1,10 +1,6 @@
 import type { MonicaTask } from './monica-export';
 
-/*
- * A Monica task, read as a Stella to-do (docs/dev/02 §2.26.8). Pure. A to-do is one short line, so
- * a task's description goes after its title on that line rather than being lost; a completed
- * task is done on the day Monica completed it, so it takes its place in the person's Activity.
- */
+// A to-do is one short line, so a task's description follows its title; a completed task is done on Monica's completion day, so it lands in Activity.
 
 /** One line of text: every run of whitespace, line breaks included, a single space. */
 const oneLine = (text: string | null): string => (text ?? '').replace(/\s+/g, ' ').trim();
@@ -17,10 +13,7 @@ export function taskLine(task: MonicaTask): string | null {
 	return line.length > 0 ? line : null;
 }
 
-/**
- * A Monica timestamp as epoch ms. A dump writes `2024-05-06 22:30:00`, a JSON export
- * `2024-05-06T22:30:00.000000Z`; both are UTC, Laravel's default. Null when it does not read.
- */
+/** A Monica timestamp as epoch ms; a dump and a JSON export write it differently, both in UTC (Laravel's default). */
 function momentOf(stamp: string | null): number | null {
 	const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?)?/.exec(
 		stamp ?? ''
@@ -31,11 +24,7 @@ function momentOf(stamp: string | null): number | null {
 	return Number.isNaN(at) ? null : at;
 }
 
-/**
- * When a completed task was done, as the to-do keeps it; null while open. A completed task
- * without a completion stamp (Monica's column is nullable) takes its last change instead, then
- * its creation, then the import itself.
- */
+/** When a completed task was done; null while open. Without a completion stamp (nullable in Monica) it takes the last change, then creation, then the import. */
 export function taskDone(task: MonicaTask, now: number): { doneAt: number; doneOn: string } | null {
 	if (!task.completed) return null;
 	const doneAt =

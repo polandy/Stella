@@ -2,11 +2,7 @@ import type { FakeImmichLibrary } from '../../immich/fake-gateway';
 import type { ImmichAsset } from './gateway';
 import type { ImmichLibraryDeps } from './library';
 
-/*
- * The library the Immich use-case tests start from: the key belongs to Anna, and her Immich
- * knows Bert, Carl and Dora — Dora hidden — and fifteen photos of Bert and Carl together. Each
- * test gets a fresh copy to change.
- */
+// Anna's key; her Immich knows Bert, Carl and Dora (hidden) and fifteen photos of Bert and Carl together. Each test gets a fresh copy.
 
 export const BERT_ID = '0b1e2a3c-4d5e-4f60-8a1b-2c3d4e5f6a70';
 export const CARL_ID = '0c2e3a4b-5d6e-4f70-9a2b-3c4d5e6f7a81';

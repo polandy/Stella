@@ -21,21 +21,7 @@ import type {
 	MonicaTask
 } from './monica-export';
 
-/*
- * Monica's JSON export, read into the same `SourceExport` the SQL dump produces (docs/dev/02
- * §2.16), so the mapping downstream never learns which file it came from.
- *
- * The shape follows Monica's own export resources (`app/ExportResources/*`): a record is
- * `{uuid, created_at, updated_at, properties: {...}, data: [...]}`, and its children arrive as
- * `{count, type, values}` buckets inside `data`. Two details of that format decide how this
- * reads: an **empty collection is omitted**, not sent as count 0 — so a bucket is found by its
- * `type` and never by position — and everything is keyed by **uuid**, which is why a Monica id
- * is a string here where the dump had a number.
- *
- * Where the dump has side tables, the JSON nests: a birthday is a special-date object inside
- * the person. Those are lifted back out, keeping the uuid Monica gave them, so the mapping
- * keeps looking records up the one way it always has.
- */
+// Read into the same `SourceExport` as the SQL dump; buckets are found by `type` since empty ones are omitted, and ids are uuids.
 
 /** A file that is not a Monica JSON export, or is one this reader cannot take apart. */
 export class MonicaJsonError extends TranslatableError {
@@ -69,11 +55,7 @@ function uuidOf(record: unknown, what: string): MonicaId {
 	return id;
 }
 
-/**
- * The records of one collection inside a `data` list. Looked up by `type` because Monica
- * leaves an empty collection out of the list rather than sending it empty — reading by
- * position would silently shift every collection after the first empty one.
- */
+/** By `type`: Monica omits an empty collection, so reading by position would shift every later one. */
 function bucket(container: unknown, type: string): unknown[] {
 	const found = list(obj(container).data).find((entry) => obj(entry).type === type);
 	return found === undefined ? [] : list(obj(found).values);
@@ -181,8 +163,7 @@ export function readMonicaJsonExport(parsed: unknown): SourceExport {
 			birthdaySpecialDateId: dates.birthdaySpecialDateId?.id ?? null,
 			firstMetSpecialDateId: dates.firstMetSpecialDateId?.id ?? null,
 			firstMetThroughContactId: str(p.first_met_through),
-			// Monica's export resource carries neither of these, so they are gone from a JSON
-			// export the way they were never written. `plan.ts` reports the loss.
+			// Monica's export carries neither of these; `plan.ts` reports the loss.
 			firstMetWhere: null,
 			firstMetAdditionalInfo: null,
 			job: str(p.job),
@@ -282,8 +263,7 @@ export function readMonicaJsonExport(parsed: unknown): SourceExport {
 			});
 		}
 
-		// These two buckets carry bare uuids rather than records: the record itself sits at
-		// account level, and only the link lives here.
+		// These buckets carry bare uuids: the record sits at account level, only the link lives here.
 		for (const activity of bucket(record, 'activity')) {
 			const key = str(activity);
 			if (key === null) continue;
@@ -324,8 +304,7 @@ export function readMonicaJsonExport(parsed: unknown): SourceExport {
 		};
 	});
 
-	// The export has no relationship-type table: a link names its type in words. One type per
-	// distinct name, keyed by the name, which is also what the mapping matches against.
+	// The export has no type table: one type per distinct name, keyed by it, which the mapping matches on.
 	const relationshipTypes: MonicaRelationshipType[] = [];
 	const seenTypes = new Set<string>();
 	const relationships: MonicaRelationship[] = [];
@@ -334,8 +313,7 @@ export function readMonicaJsonExport(parsed: unknown): SourceExport {
 		const name = str(p.type) ?? '';
 		if (!seenTypes.has(name)) {
 			seenTypes.add(name);
-			// Monica knows the reverse wording, but does not export it; the mapping only reads
-			// the forward name, and a reverse it never sees is better than one invented here.
+			// Monica does not export the reverse wording, and one never seen beats one invented here.
 			relationshipTypes.push({ id: name, name, nameReverse: name });
 		}
 		relationships.push({
@@ -379,8 +357,7 @@ export function readMonicaJsonExport(parsed: unknown): SourceExport {
 		pets,
 		journalEntries,
 		userCount: bucketCount(account, 'user'),
-		// Monica derives birthday and first-met reminders itself; the JSON export lists them
-		// per person, and Stella derives its own, so they are counted and never imported.
+		// Stella derives its own birthday and first-met reminders, so Monica's are counted, never imported.
 		derivedReminderCount: bucket(account, 'contact').reduce(
 			(total: number, record) => total + bucketCount(record, 'reminder'),
 			0

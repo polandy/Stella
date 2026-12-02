@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { readVCard, VCardError } from './vcard';
 
-/*
- * Reading a vCard into the importer's typed view (docs/dev/02 §2.16). A vCard is contacts only,
- * and it is the one accepted format Monica did not write — so the tests here are about the
- * format's own quirks: folded lines, escaped text, structured values and inline pictures.
- */
-
 const card = (...lines: string[]) =>
 	['BEGIN:VCARD', 'VERSION:4.0', ...lines, 'END:VCARD'].join('\r\n');
 
@@ -166,8 +160,7 @@ describe('readVCard', () => {
 	});
 
 	it('keys a tag by its name, so two address books cannot swap each other’s tags', () => {
-		// The id is positional no more: with `tag-1` per file, importing a second book gave its
-		// people the first book's tag, because the adapter reuses whatever row holds that id.
+		// With a per-file tag id, importing a second book gave its people the first book's tag.
 		const jass = readVCard(card('UID:u1', 'FN:Severin', 'CATEGORIES:Jassrunde')).tags[0]!;
 		const other = readVCard(card('UID:u2', 'FN:Marlis', 'CATEGORIES:Wanderclub')).tags[0]!;
 		expect(other.id).not.toBe(jass.id);

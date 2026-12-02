@@ -9,17 +9,11 @@ import { activityRecord, type ActivityOf } from '../activity/activity';
 import { ContactGoneError } from '../contacts/require-visible';
 import { isImmichId, type ImmichFailure, type ImmichGateway, type ImmichPerson } from './gateway';
 
-/*
- * Which Immich person a contact is (docs/dev/02 §2.24.2). A link is household
- * data like a relationship: any member who can see the contact may set or remove it, and
- * it has no visibility of its own — whoever sees the contact sees the link. The repository
- * checks that through the access layer; this file decides what a link may point at.
- */
+// A link is household data with no visibility of its own: whoever sees the contact sees it (docs/dev/02 §2.24.2).
 
 /** The most faces the picker shows at once; a search narrows a longer list. */
 export const FACE_LIMIT = 60;
 
-/** A contact's link to a person in the key owner's Immich library. */
 export interface ImmichLink {
 	contactId: string;
 	immichPersonId: string;
@@ -34,15 +28,9 @@ export interface ImmichLinkRepository {
 	findForContactVisibleTo(viewer: Viewer, contactId: string): Promise<ImmichLink | null>;
 	/** The contacts the viewer sees that are linked already — *Find your people* skips them. */
 	linkedContactIdsVisibleTo(viewer: Viewer): Promise<Set<string>>;
-	/**
-	 * Who holds each of these Immich people, if anyone. `name` is the holder's shown name when
-	 * the viewer may see them, null when not — the holder's existence is all that may be said.
-	 */
+	/** Who holds each Immich person; `name` is null when the viewer may not see the holder, whose existence is all that may be said. */
 	holdersOf(viewer: Viewer, immichPersonIds: readonly string[]): Promise<Map<string, ImmichHolder>>;
-	/**
-	 * Sets the contact's link, replacing one it had, and writes `audit` with it. `taken` when
-	 * the Immich person is already another contact's — then nothing is written at all.
-	 */
+	/** Sets the link and writes `audit`; `taken`, with nothing written, when the person is another contact's already. */
 	save(link: ImmichLink, audit: ActivityOf<'immich.linked'>): Promise<'saved' | 'taken'>;
 	/** Removes the contact's link and writes `audit`; false (and nothing written) when there was none. */
 	remove(contactId: string, audit: ActivityOf<'immich.unlinked'>): Promise<boolean>;
@@ -113,16 +101,7 @@ const linkedPerson = (
 	visibility: contact.visibility
 });
 
-/**
- * Link a contact to an Immich person. One Immich person is one contact (docs/dev/04 ADR-096): a
- * person already linked elsewhere is refused, before Immich is asked anything. The person is
- * then looked up, so a stale picker cannot link someone deleted in Immich since, and a hidden
- * person — whom the picker never offers — cannot be linked by a hand-made request either
- * (docs/dev/02 §2.24.2).
- *
- * Two members linking the same face at once both pass the first check; the table's unique
- * index lets one write through, and the other gets the same refusal rather than an error.
- */
+/** One Immich person is one contact (ADR-096); the person is looked up so a stale or hand-made request cannot link a deleted or hidden one, and a race loses to the unique index. */
 export async function linkToImmich(
 	deps: ImmichLinkDeps,
 	actor: Actor,
@@ -169,13 +148,7 @@ export interface LinkMatchesResult {
 	refused: { contactId: string; error: ImmichLinkRefusedError | ContactGoneError }[];
 }
 
-/**
- * Link pairs confirmed on *Find your people* (docs/dev/02 §2.24.7) — one row's Link, or *Link all
- * likely*. Each goes through `linkToImmich`, so every check of the picker holds. Unlike the
- * picker, the list only ever adds: a contact linked since the list was shown — by another member,
- * in another tab — keeps that link, because the member confirmed a proposal made for an unlinked
- * person, not a change of someone's face. A refusal does not stop the rest; anything else does.
- */
+/** Each goes through `linkToImmich`; a contact linked since the list was shown keeps its link, and a refusal does not stop the rest. */
 export async function linkMatches(
 	deps: ImmichLinkDeps,
 	actor: Actor,
@@ -234,11 +207,7 @@ export type LinkedPersonView =
 			name: string;
 			/** How many photos they are in, or null when the key may not count them. */
 			photoCount: number | null;
-			/**
-			 * Into Immich's web app, for every member who sees the contact (docs/dev/02 §2.24.3). It
-			 * opens Immich as it is; someone not signed into the key owner's account lands on
-			 * Immich's sign-in or an empty page, which the owner accepted.
-			 */
+			/** Opens Immich as it is; someone not signed into the key owner's account lands on its sign-in, which the owner accepted. */
 			openUrl: string;
 	  }
 	| { state: 'personGone' }
@@ -250,11 +219,7 @@ export interface LinkedPersonDeps {
 	publicUrl: string;
 }
 
-/**
- * Ask Immich about a linked person, for the line under the gallery. A revoked key reads as
- * "Immich didn't answer" here: what the member can do about it is the same — nothing — and
- * Settings names the real cause for whoever can fix it.
- */
+/** A revoked key reads as "Immich didn't answer" here; Settings names the real cause for whoever can fix it. */
 export async function readLinkedPerson(
 	deps: LinkedPersonDeps,
 	immichPersonId: string
@@ -277,23 +242,14 @@ export async function readLinkedPerson(
 export interface ImmichFace {
 	id: string;
 	name: string;
-	/**
-	 * Already another contact's: the picker shows it, but it cannot be linked. Which contact, and
-	 * their name, only when the viewer sees them — the picker then offers their photos.
-	 */
+	/** Already another contact's: shown but not linkable; who, only when the viewer sees them. */
 	linkedTo: FaceHolder | null;
 }
 
 export type FacesOutcome =
 	{ ok: true; faces: ImmichFace[] } | { ok: false; failure: ImmichFailure };
 
-/**
- * The faces the picker shows: those whose name matches what is typed, or the library's named
- * people when nothing is. When a full name finds nobody, the first name is tried — Stella and
- * Immich often spell the rest differently ("Bert Example-Smith" and "Bert Example"), and the
- * face, not the name, settles who is who (docs/dev/02 §2.24.7). Unnamed and hidden people are never
- * offered (docs/dev/02 §2.24.2).
- */
+/** Faces whose name matches, or the named people when nothing is typed; a full name finding nobody retries the first name, as Stella and Immich often spell the rest differently. */
 export async function findImmichFaces(
 	deps: Pick<ImmichLinkDeps, 'gateway' | 'links'>,
 	viewer: Viewer,

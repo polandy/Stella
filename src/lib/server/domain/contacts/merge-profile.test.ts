@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { mergeProfiles, type MergeableProfile } from './merge-profile';
 
-/*
- * Combining two profiles into one (docs/dev/02 §2.2). The survivor keeps everything it says; the
- * record being merged away only ever fills blanks — except for the two pairs of fields that
- * would lie if they were filled one at a time.
- */
-
 const empty: MergeableProfile = {
 	firstName: null,
 	lastName: null,

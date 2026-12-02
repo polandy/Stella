@@ -7,11 +7,6 @@ import type { SourceExport } from './monica-export';
 import type { ImportedRelationshipType, MonicaPlanContext } from './plan';
 import { mapRelationshipType } from './relationship-types';
 
-/*
- * Monica's relationships, each mapped onto a built-in type where Stella has one and onto a
- * custom type created for it otherwise (docs/dev/02 §2.16, docs/user/monica-mapping.md).
- */
-
 export function planRelationships(
 	exp: SourceExport,
 	ctx: MonicaPlanContext
@@ -27,8 +22,7 @@ export function planRelationships(
 			skip('relationship', 'refersToDeletedContact');
 			continue;
 		}
-		// Monica lets a row name one contact at both ends; Stella refuses such a link
-		// (`relationshipPair`), so the row is left out rather than failing the whole import.
+		// Stella refuses a link with one person at both ends (`relationshipPair`), so the row is left out rather than failing the import.
 		if (r.contactIs === r.ofContact) {
 			skip('relationship', 'linksPersonToThemselves');
 			continue;
@@ -49,12 +43,7 @@ export function planRelationships(
 			}
 		}
 		const symmetric = mapped.custom?.symmetric ?? isBuiltInSymmetric(mapped.key);
-		// Monica's own migration that built this table (`migrate_offsprings`, 2018) proves the
-		// row reads backwards from how it looks: "contact_is <type> of_contact" really means
-		// of_contact holds the named role and contact_is is the implicit other end — a "child"
-		// row has contact_is as the *parent* and of_contact as the child. `mapped.forward` says
-		// whether Monica's type name is Stella's forward-label side, and that role belongs to
-		// of_contact, not contact_is.
+		// The row reads backwards (Monica's `migrate_offsprings`): the named role belongs to `of_contact`, not `contact_is`.
 		const [a, b] = mapped.forward ? [r.ofContact, r.contactIs] : [r.contactIs, r.ofContact];
 		const ends = relationshipPair(contactId(a), contactId(b), symmetric);
 		const dedupeKey = `${typeId}|${ends.fromContactId}|${ends.toContactId}`;
@@ -66,8 +55,7 @@ export function planRelationships(
 			...ends,
 			typeId,
 			description: null,
-			// Monica records neither of these, so there is nothing to carry over. A link it did
-			// record is one that holds, which is what `current` says (docs/dev/02 §2.4).
+			// Monica records neither; a link it recorded is one that holds (docs/dev/02 §2.4).
 			sinceDate: null,
 			untilDate: null,
 			parentKind: defaultParentKindFor(mapped.key),

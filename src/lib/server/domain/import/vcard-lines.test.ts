@@ -19,11 +19,7 @@ import {
 	type Property
 } from './vcard-lines';
 
-/*
- * The vCard format itself (docs/dev/02 §2.16): content lines, folding, escapes, parameters and
- * cards. Both readers stand on it, and an export from another app is the one input Stella does
- * not control, so malformed lines are tested as hard as well-formed ones.
- */
+// An export from another app is the one input Stella does not control, so malformed lines are tested as hard as well-formed ones.
 
 /** A content line that must parse; a test that hands one in never expects null. */
 const line = (text: string): Property => {

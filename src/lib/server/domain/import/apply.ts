@@ -9,14 +9,7 @@ import {
 } from './monica/plan';
 import { readImportFile } from './read';
 
-/*
- * Import use-cases (docs/dev/02 §2.16): preview an export, then apply its plan. Either of
- * Monica's formats arrives here as text and is recognised by `readImportFile`. The plan is pure;
- * writing it is the repository's job and happens in one transaction, so a failure half-way
- * leaves nothing behind. Because every row carries a stable source id, applying the same
- * dump again inserts only what is new — the outcome reports what was actually written so a
- * re-run is visibly a no-op rather than a silent one.
- */
+// The plan is written in one transaction; stable source ids make a re-run insert only what is new, and the outcome shows that.
 
 /** What the repository actually inserted; equals the plan's counts on a first run. */
 export interface ImportOutcome {
@@ -43,10 +36,7 @@ export interface ImportRequest {
 	locale: Locale;
 }
 
-/**
- * Parse and plan a Monica export without writing anything. Throws `SqlDumpError` or
- * `MonicaJsonError` when the file is not one Monica wrote.
- */
+/** Plans without writing; throws `SqlDumpError` or `MonicaJsonError` for a file Monica did not write. */
 export function previewImport(
 	deps: Pick<ImportDeps, 'clock'>,
 	fileText: string,

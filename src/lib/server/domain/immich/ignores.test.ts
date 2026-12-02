@@ -9,12 +9,6 @@ import {
 import { ImmichLinkRefusedError, type LinkVisibleContacts } from './links';
 import { BERT_ID, CARL_ID } from './test-library';
 
-/*
- * Ignoring a proposal of *Find your people* (docs/dev/02 §2.24.7): the
- * pair is kept with who said so and when, never proposed again, and anyone who sees the contact
- * may take it back.
- */
-
 const actor = { userId: 'u-anna', householdId: 'h1' };
 const viewer = { id: 'u-anna', householdId: 'h1' };
 const NOW = 1_700_000_000_000;

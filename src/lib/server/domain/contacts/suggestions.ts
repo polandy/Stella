@@ -1,11 +1,6 @@
 import type { Viewer } from '../../access/visibility';
 
-/*
- * Duplicate & relative suggestions (docs/dev/02 §2.2.1). Pure ranking over names: no
- * persistence, no visibility — the caller passes only the people the viewer may see.
- * Deliberately simple matching (normalised equality plus one edit of tolerance) rather
- * than a phonetic scheme: the household is small and false positives cost attention.
- */
+// Normalised equality plus one edit, not a phonetic scheme: the household is small and false positives cost attention.
 
 /** A person the ranker may propose; `relationshipCount` breaks ties toward well-connected people. */
 export interface NameCandidate {
@@ -93,10 +88,7 @@ function surnameMatch(typed: string, candidateParts: string[]): 'same' | 'simila
 	return similar ? 'similar' : null;
 }
 
-/**
- * The people worth showing next to a name being typed, best first: an exact full-name
- * match (a likely duplicate), then the same surname, then a surname one typo away.
- */
+/** Best first: an exact full name, then the same surname, then a surname one typo away. */
 export function rankNameCandidates(
 	input: NameInput,
 	candidates: readonly NameCandidate[],

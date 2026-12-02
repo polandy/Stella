@@ -1,10 +1,7 @@
 import { TranslatableError } from '../../../i18n/translatable';
 import { phrase } from '../../../i18n/phrase';
 
-/*
- * A birth year estimated from an age (docs/dev/02 §2.13.1): kept on the contact as
- * `birth_date = 'YYYY'`, `precision = 'age'` (docs/dev/03 §3.4), one value with no history.
- */
+// A birth year estimated from an age, stored as `birth_date = 'YYYY'`, `precision = 'age'` (docs/dev/03 §3.4).
 
 /** The oldest age an estimate may stand for, as the date field takes it. */
 const MAX_AGE = 150;
