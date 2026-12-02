@@ -184,7 +184,8 @@ while you ask.
 - The last line says what Stella looked up — *Looked up: Lea · the next 30 days* — or that it
   answered without looking anything up.
 - From anywhere, ⌘K (Ctrl+K) and type the question: **Ask Stella: “…”** opens Home on *Ask* and
-  asks at once.
+  asks at once. That page's address holds the question, so your browser's history keeps it the
+  way it keeps any address you visit.
 - Asking never changes anything, and Stella keeps neither the question nor the answer. It reads
   only what you could open yourself; other members' private entries stay out.
 - Without a connection the button says *Asking needs a connection*; if the model is off, Stella
