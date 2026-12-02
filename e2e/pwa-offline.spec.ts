@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { NETWORK_PATIENCE_MS } from '../src/lib/pwa/cache-policy';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
+import { announceMember } from '../src/lib/pwa/member-binding';
 import { ASK_REACHABILITY, REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import { addPerson, signIn } from './app';
 import { linkCardFace, photoTab, unlinkFace, uploadPhotos } from './photo-card';
@@ -280,4 +281,20 @@ test.describe('after signing out', () => {
 		await expect.poll(() => isKept(page, '/settings')).toBe(true);
 		expect(await isKept(page, '/offline')).toBe(true);
 	});
+});
+
+test('empties the kept pages when the worker is told another member signed in', async ({
+	page
+}) => {
+	await tapToLena(page);
+	const lena = new URL(page.url()).pathname;
+
+	await page.evaluate(
+		(message) => navigator.serviceWorker.controller?.postMessage(message),
+		announceMember('another-member')
+	);
+
+	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
+	// The shell is nobody's data and stays.
+	expect(await isKept(page, '/offline')).toBe(true);
 });
