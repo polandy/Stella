@@ -27,6 +27,9 @@ export const RawSchema = v.object({
 	AUTH_LOCAL_ENABLED: boolFrom(true),
 	AUTH_OIDC_ENABLED: boolFrom(false),
 
+	// When set, /setup asks for it before it creates the first admin (docs/user/install.md); empty means no token.
+	SETUP_TOKEN: v.optional(v.string(), ''),
+
 	// `json` writes one access-log line per request to stdout (docs/dev/07 §7.4).
 	LOG_FORMAT: v.optional(v.picklist(['text', 'json']), 'text'),
 

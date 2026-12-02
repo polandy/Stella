@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it } from 'bun:test';
 import { isHttpError, isRedirect, type Cookies } from '@sveltejs/kit';
+import { createLoginThrottle, LOGIN_LIMITS } from '#lib/server/auth/attempt-limiter.js';
 import type { AuthServices } from '#lib/server/services/auth.js';
 import type { AppServices } from '#lib/server/services/app-services.js';
 
@@ -7,10 +8,13 @@ import type { AppServices } from '#lib/server/services/app-services.js';
 const { actions } = await import('./+page.server');
 
 let verified: string[];
+let throttle = createLoginThrottle({ now: () => 0 });
+let headers: Record<string, string>;
 
 function servicesWith(local: boolean): AppServices {
-	const auth: Pick<AuthServices, 'methods' | 'accountDeps'> = {
+	const auth: Pick<AuthServices, 'methods' | 'accountDeps' | 'loginThrottle'> = {
 		methods: { local, oidc: true },
+		loginThrottle: throttle,
 		accountDeps: {
 			accounts: {
 				findCredentialsByEmail: async (email: string) => {
@@ -18,6 +22,7 @@ function servicesWith(local: boolean): AppServices {
 					return null;
 				}
 			},
+			hashPassword: async () => 'decoy-hash',
 			verifyPassword: async () => false
 		} as unknown as AuthServices['accountDeps']
 	};
@@ -31,6 +36,8 @@ async function postLogin(services: AppServices): Promise<unknown> {
 	const event = {
 		request: new Request('http://localhost/login', { method: 'POST', body: form }),
 		cookies: {} as Cookies,
+		getClientAddress: () => '10.0.0.1',
+		setHeaders: (h: Record<string, string>) => Object.assign(headers, h),
 		locals: { services, locale: 'en' }
 	};
 	try {
@@ -42,6 +49,11 @@ async function postLogin(services: AppServices): Promise<unknown> {
 }
 
 describe('POST /login', () => {
+	beforeEach(() => {
+		throttle = createLoginThrottle({ now: () => 0 });
+		headers = {};
+	});
+
 	it('refuses with 404 and never checks a password when local sign-in is off', async () => {
 		verified = [];
 		const answer = await postLogin(servicesWith(false));
@@ -54,5 +66,17 @@ describe('POST /login', () => {
 		const answer = (await postLogin(servicesWith(true))) as { status: number };
 		expect(answer.status).toBe(400);
 		expect(verified).toEqual(['ada@example.test']);
+	});
+
+	it('answers 429 with Retry-After once the account has failed too often, without checking the password', async () => {
+		verified = [];
+		const services = servicesWith(true);
+		for (let i = 0; i < LOGIN_LIMITS.account; i++) await postLogin(services);
+		expect(verified).toHaveLength(LOGIN_LIMITS.account);
+
+		const answer = (await postLogin(services)) as { status: number };
+		expect(answer.status).toBe(429);
+		expect(headers['Retry-After']).toBe(String(LOGIN_LIMITS.windowMs / 1000));
+		expect(verified).toHaveLength(LOGIN_LIMITS.account);
 	});
 });

@@ -3,9 +3,9 @@
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
-	import type { ActionData } from './$types';
+	import type { ActionData, PageData } from './$types';
 
-	let { form }: { form: ActionData } = $props();
+	let { form, data }: { form: ActionData; data: PageData } = $props();
 	const t = useTranslate();
 	const INPUT = `${FIELD} px-3 py-2`;
 </script>
@@ -19,6 +19,13 @@
 
 <form method="POST" class="flex flex-col gap-4 rounded-app bg-card p-6 shadow-card">
 	<FormError message={form?.error} />
+
+	{#if data.tokenRequired}
+		<label class="flex flex-col gap-1 text-sm">
+			<span class="text-fg-muted">{t('auth.setup.setupToken')}</span>
+			<input name="setupToken" type="password" required autocomplete="off" class={INPUT} />
+		</label>
+	{/if}
 
 	<label class="flex flex-col gap-1 text-sm">
 		<span class="text-fg-muted">{t('auth.setup.householdName')}</span>

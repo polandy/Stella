@@ -84,7 +84,10 @@ DATABASE_PATH=/data/stella.db
 MEDIA_DIR=/data/media
 SESSION_SECRET=<64 hex chars>                # `openssl rand -hex 32`; production refuses < 32 chars and `change-me` values
 TZ=Europe/Zurich
-BODY_SIZE_LIMIT=250M                          # request cap (uploads: restored archive, Monica dump, photos); the image sets it
+BODY_SIZE_LIMIT=250M                          # request cap (uploads: restored archive, Monica dump, photos); the image sets it; a request without a session is held to 64 KiB by Stella itself
+SETUP_TOKEN=                                  # optional: when set, /setup asks for it before creating the first admin
+# ADDRESS_HEADER=X-Forwarded-For              # behind a proxy: where adapter-node reads the client address (login throttle keys on it)
+# XFF_DEPTH=1                                 # how many proxies append to that header
 
 # --- Auth toggles ---
 AUTH_LOCAL_ENABLED=true                       # keep true for a break-glass admin
@@ -311,11 +314,17 @@ If you use Traefik, add labels instead of a separate proxy config:
   from `STELLA_URL`, so that must match the public URL exactly (scheme + host).
 - adapter-node validates the browser `Origin` on POSTs against `ORIGIN` (compose sets it to
   `STELLA_URL`). A mismatch yields 403 on every form submit — keep the two in lockstep.
-- **The proxy throttles sign-in and sends HSTS** — Stella does neither (docs/dev/04 §4.7). Limit
-  `POST /login` per client address (e.g. Traefik's `ratelimit` middleware, nginx's
-  `limit_req`, Caddy's `rate_limit`), so an exposed instance cannot be guessed at, nor kept
-  busy hashing passwords; with SSO only, Authelia's own regulation covers it. Add
-  `Strict-Transport-Security` once the domain is HTTPS-only.
+- **Stella throttles sign-in; the proxy sends HSTS** (docs/dev/04 §4.7). In memory, 5 failures per
+  e-mail address and 20 per client address per 15 minutes, then 429 with `Retry-After`; an unknown
+  address still costs an Argon2 check, so timing names no account. The address comes from
+  adapter-node's `getClientAddress()`: behind a proxy set `ADDRESS_HEADER=X-Forwarded-For` and
+  `XFF_DEPTH` (number of proxies), or all visitors share the proxy's address. A proxy limit
+  (Traefik `ratelimit`, nginx `limit_req`, Caddy `rate_limit`) on `POST /login` still adds a floor
+  before the app. Add `Strict-Transport-Security` once the domain is HTTPS-only.
+- **Body caps:** adapter-node has one `BODY_SIZE_LIMIT` for all routes, so the app holds requests
+  without a session (login, setup) to 64 KiB by `Content-Length` and answers 413 (411 for a chunked
+  body); signed-in requests get the large limit. If the proxy can cap per path, give `/login` and
+  `/setup` a few KiB there too.
 - Ensure both `stella.example.home` and `auth.example.home` are reachable from the user's
   browser (OIDC redirects happen in the browser).
 - **Installing Stella on a phone needs TLS.** A browser registers a service worker only in a

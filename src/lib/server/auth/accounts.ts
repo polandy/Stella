@@ -131,6 +131,17 @@ export interface LoginInput {
 	password: string;
 }
 
+// A real hash to verify against when there is none to check, so an unknown email costs the same time as a wrong password.
+const decoyHashes = new WeakMap<AccountDeps, Promise<string>>();
+function decoyHash(deps: AccountDeps): Promise<string> {
+	let hash = decoyHashes.get(deps);
+	if (!hash) {
+		hash = deps.hashPassword(crypto.randomUUID());
+		decoyHashes.set(deps, hash);
+	}
+	return hash;
+}
+
 /** The user, or null for a wrong password, an unknown email, or an SSO-only account without a local password. */
 export async function authenticateLocal(
 	deps: AccountDeps,
@@ -138,6 +149,7 @@ export async function authenticateLocal(
 ): Promise<AuthUser | null> {
 	const credentials = await deps.accounts.findCredentialsByEmail(input.email);
 	if (!credentials || credentials.passwordHash === null) {
+		await deps.verifyPassword(await decoyHash(deps), input.password);
 		return null;
 	}
 	const ok = await deps.verifyPassword(credentials.passwordHash, input.password);

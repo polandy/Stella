@@ -159,6 +159,22 @@ describe('authenticateLocal', () => {
 		).toBeNull();
 	});
 
+	it('still verifies a hash for an unknown email and for an SSO-only user, so timing shows no account', async () => {
+		const checked: string[] = [];
+		const timed = (repo: AccountRepository) => ({
+			...deps(repo),
+			verifyPassword: async (hash: string) => {
+				checked.push(hash);
+				return false;
+			}
+		});
+		const unknown = fakeRepo([{ user, passwordHash: null }]);
+		await authenticateLocal(timed(unknown.repo), { email: 'nobody@x.test', password: 'x' });
+		await authenticateLocal(timed(unknown.repo), { email: user.email, password: 'x' });
+		expect(checked).toHaveLength(2);
+		expect(checked.every((hash) => hash.startsWith('hashed:'))).toBe(true);
+	});
+
 	it('returns null for an SSO-only user with no password', async () => {
 		const f = fakeRepo([{ user, passwordHash: null }]);
 		expect(
