@@ -4,12 +4,7 @@ import type { IdGenerator } from '../../id';
 import type { ImageMime, MediaStore, PhotoRepository } from './avatars';
 import { validateImageUpload, validateTakenAt, type ImageUpload } from './journal-photos';
 
-/*
- * Adding a photo to a person's gallery (docs/dev/02 §2.14). The bytes are downscaled and
- * EXIF-stripped in the browser, exactly as for journal photos (§2.20), so the same
- * validation applies here; what differs is that a gallery photo belongs to no entry and
- * carries its own visibility rather than inheriting one.
- */
+// Validated like a journal photo, but it belongs to no entry and carries its own visibility (docs/dev/02 §2.14).
 
 const EXT: Record<ImageMime, string> = {
 	'image/jpeg': 'jpg',
@@ -35,10 +30,7 @@ export interface AddGalleryPhotoInput {
 	upload: ImageUpload;
 }
 
-/**
- * Validate and store one gallery photo. The caller must have already confirmed the contact is
- * visible to the uploader. Returns the new photo id.
- */
+/** Validates and stores one gallery photo; the caller has checked the contact is visible. Returns the photo id. */
 export async function addGalleryPhoto(
 	deps: GalleryUploadDeps,
 	uploader: GalleryUploader,

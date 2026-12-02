@@ -11,13 +11,7 @@ import {
 	type PhotoRepository
 } from './avatars';
 
-/*
- * Journal photo domain (docs/dev/02 §2.20). Like avatars (§2.14), images are downscaled and
- * EXIF/GPS-stripped in the browser, so the server needs no native image library; its job is to
- * validate the bytes (magic-byte sniff + size cap) and store them behind the visibility model.
- * A journal photo inherits its entry's visibility, so a private entry's photos stay private.
- * Pure validation + the attachJournalPhoto use-case over the storage/repository ports.
- */
+// A journal photo inherits its entry's visibility, so a private entry's photos stay private (docs/dev/02 §2.20).
 
 // Journal photos are full-frame (not tiny avatars), so the caps are more generous.
 export const JOURNAL_IMAGE_MAX_BYTES = 6_000_000;
@@ -52,10 +46,7 @@ export function validateTakenAt(
 	return storedTakenAt(upload.takenAt, nowMs, (message) => new InvalidImageError(message));
 }
 
-/**
- * Validate a journal image upload and return its true (sniffed) mime; throws InvalidImageError.
- * A circle photo's full picture is larger and passes its own cap (`../circles/circle-photos`).
- */
+/** Validates a journal image and returns its sniffed mime; a circle photo's full picture has its own cap (`../circles/circle-photos`). */
 export function validateImageUpload(
 	upload: ImageUpload,
 	imageMaxBytes = JOURNAL_IMAGE_MAX_BYTES
@@ -120,11 +111,7 @@ export interface AttachJournalPhotoInput {
 	upload: ImageUpload;
 }
 
-/**
- * Store a photo and attach it to a journal entry. The caller must have already confirmed the
- * entry (and its contact) is visible and owned by the uploader. The photo inherits the entry's
- * visibility. Returns the new photo id.
- */
+/** Stores a photo on a journal entry, inheriting its visibility; the caller has checked entry and ownership. Returns the photo id. */
 export async function attachJournalPhoto(
 	deps: JournalPhotoDeps,
 	uploader: PhotoUploader,

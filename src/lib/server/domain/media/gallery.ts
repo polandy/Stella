@@ -7,13 +7,7 @@ import { removalAudit } from '../activity/removal';
 import type { GalleryPhoto, MediaStore, PhotoRepository } from './avatars';
 import { orderGallery } from './gallery-order';
 
-/*
- * The photo gallery on a person (docs/dev/02 §2.14).
- *
- * Reading is scoped by the repository through the central visibility rules; writing is
- * editing is the uploader's alone, removing is the uploader's or an admin's on a shared photo
- * (§2.14, docs/dev/03 §3.7). Use-cases over the ports, so every rule is testable without a route.
- */
+// Editing is the uploader's alone; removing is the uploader's or an admin's on a shared photo (docs/dev/03 §3.7).
 
 /** Longest caption accepted; a caption is a line under a photo, not a note. */
 export const CAPTION_MAX_LENGTH = 280;
@@ -59,13 +53,7 @@ export async function listGallery(
 	return orderGallery(await deps.gallery.listGalleryPhotos(viewer, contactId));
 }
 
-/**
- * Pin a photo as one of a person's favourites, or unpin it (docs/dev/02 §2.14). A pin belongs to
- * the household, like the photo itself (docs/dev/04 §4.9): anyone who can see the photo may pin
- * it, and everyone who sees it sees it pinned. Pinning a photo that is already pinned keeps
- * its first pin, so sending the same pin twice changes nothing. False when the viewer cannot
- * see the photo — the same answer whether or not it exists.
- */
+/** Pins or unpins a favourite; a pin is the household's and re-pinning keeps the first; false when the viewer cannot see the photo. */
 export async function pinGalleryPhoto(
 	deps: Pick<GalleryDeps, 'gallery' | 'photos' | 'clock'>,
 	viewer: Viewer,
@@ -78,10 +66,7 @@ export async function pinGalleryPhoto(
 	return true;
 }
 
-/**
- * Caption a photo. Blank clears it. Returns false when the photo is not the caller's —
- * a caption belongs to whoever put the photo there.
- */
+/** Captions a photo, blank clears it; false when not the caller's, as a caption belongs to whoever added the photo. */
 export async function captionGalleryPhoto(
 	deps: Pick<GalleryDeps, 'photos'>,
 	viewer: Viewer,
@@ -107,12 +92,7 @@ export async function setGalleryPhotoVisibility(
 	return deps.photos.updateOwnGalleryPhoto({ authorId: viewer.id, photoId, visibility });
 }
 
-/**
- * Delete a photo and its files — the one who added it, or an admin on a shared one. The row
- * goes first: if removing the bytes fails, the photo is already gone from every view, which is
- * the harmless direction of that failure. A removal by someone other than the author is told
- * to the household in the delete's own transaction.
- */
+/** Deletes a photo and its files (uploader, or admin on a shared one), row first, the harmless direction of a failure; another's removal is told to the household. */
 export async function removeGalleryPhoto(
 	deps: Pick<GalleryDeps, 'photos' | 'media' | 'ids' | 'clock'>,
 	remover: Remover,

@@ -15,12 +15,6 @@ import {
 } from './cuts';
 import type { StoredFraming } from './framing';
 
-/*
- * Profile pictures cut from a group photo (docs/dev/02 §2.14). A cut is a
- * framing of a circle photo that one person wears. These rules decide which cuts must become
- * photos of their own before something takes their group photo away, and how such a photo reads.
- */
-
 const cut = (id: string, contactId: string, groupPhotoId: string): Cut => ({
 	id,
 	contactId,
@@ -99,8 +93,6 @@ describe('a cut turned into a photo of its own', () => {
 		});
 	});
 });
-
-// ── Cutting a picture for someone ────────────────────────────────────────
 
 const viewer: Viewer = { id: 'u2', householdId: 'h1' };
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);

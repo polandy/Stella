@@ -1,16 +1,6 @@
 import { datedAt } from '../../../media/taken-at';
 
-/*
- * The order a person's photos are shown in (docs/dev/02 §2.14) — one rule, so the gallery and
- * anything else that lists a person's photos can never disagree about it.
- *
- * Favourites come first, the one pinned most recently leading: pinning a photo visibly puts it
- * at the front, and unpinning and pinning again is how a favourite is moved there until real
- * reordering exists. Everything unpinned follows, newest first — dated by when it was taken when
- * the picture's EXIF said so, else by when it was added, so a photo of 2019 uploaded today sits
- * among 2019's. Ties fall back to the date and then the id, so the order is a property of the
- * photos, never of the order they arrived in.
- */
+// One rule for every list: pinned first, latest pin leading, then newest by taken-or-added date, ties by date and id (docs/dev/02 §2.14).
 
 /** What the order is decided on. */
 export interface Orderable {

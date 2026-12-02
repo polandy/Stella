@@ -11,12 +11,6 @@ import {
 } from './avatars';
 import { fixedClock, sequentialIds } from '../testing';
 
-/*
- * Avatar validation + the setContactAvatar use-case (docs/dev/02 §2.14). Pure and fake-driven —
- * no filesystem, no DB. Proves magic-byte sniffing, the size/format guards, and that a valid
- * upload is stored and wired up as the contact's avatar.
- */
-
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const upload = (over: Partial<AvatarUpload> = {}): AvatarUpload => ({

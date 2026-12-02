@@ -14,14 +14,7 @@ import {
 } from './avatars';
 import type { GalleryPhotoReads } from './gallery';
 
-/*
- * Wearing a gallery photo as the avatar through a chosen square (docs/dev/02 §2.14). The photo stays
- * one photo in the gallery; the square is remembered on a *framing* of it — its own row and id,
- * rendered once in the browser like any avatar. Its own id is what lets media stay cached as
- * immutable: choosing a new square makes a new framing with a new address, never new bytes
- * behind an old one. Each photo has at most one framing, so choosing again starts where the
- * last choice left off and replaces it.
- */
+// The square lives on a framing with its own id, so a new square gets a new address and media can stay cached as immutable.
 
 const EXT: Record<ImageMime, string> = {
 	'image/jpeg': 'jpg',
@@ -30,8 +23,7 @@ const EXT: Record<ImageMime, string> = {
 };
 
 /** A framing as stored: a photo row that belongs to another photo and carries its square. */
-// A framing carries no capture date: it is never listed, and a cut that becomes a photo of its
-// own takes its group photo's (`./cuts`).
+// A framing carries no capture date: it is never listed, and a cut turned own photo takes its group photo's.
 export interface StoredFraming extends Omit<StoredPhoto, 'takenAt'> {
 	framingOf: string;
 	crop: CropRect;
@@ -39,10 +31,7 @@ export interface StoredFraming extends Omit<StoredPhoto, 'takenAt'> {
 
 /** A photo's framing as it is written; the photo it frames is read through `GalleryPhotoReads`. */
 export interface FramingRepository {
-	/**
-	 * In one transaction: drop the photo's previous framing, store this one and make it the
-	 * contact's avatar. Returns the files of the framing it replaced, so the bytes can go too.
-	 */
+	/** In one transaction: replaces the photo's framing and wears it; returns the replaced files. */
 	replaceFraming(framing: StoredFraming): Promise<DeletedPhotoFiles[]>;
 }
 
@@ -82,11 +71,7 @@ export function assertCropInside(
 	if (!inside) throw new InvalidAvatarError(phrase('errors.image.cropOutside'));
 }
 
-/**
- * Frame one of the contact's gallery photos and wear the framing. False when the viewer cannot
- * see that photo on that contact — so a guessed id can neither borrow someone else's face nor
- * confirm that a private photo exists. Throws InvalidAvatarError for a bad square or bytes.
- */
+/** Frames and wears a gallery photo; false when the viewer cannot see it, so a guessed id neither borrows a face nor confirms a private photo. */
 export async function frameAsAvatar(
 	deps: FramingDeps,
 	viewer: Viewer,
