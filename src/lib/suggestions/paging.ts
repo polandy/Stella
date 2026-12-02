@@ -1,24 +1,8 @@
 import { groupBySubject, type NamedClaim, type SubjectGroup } from './grouping';
 
-/*
- * Paging and folding a review (docs/dev/04 ADR-010).
- *
- * The engine computes everything a household's graph implies — there is no cap, deliberately.
- * What has to stay finite is the *screen*, and the rule the whole module follows is: nothing is
- * dropped, everything is folded. A cap removes claims and lies about the total; a fold renders
- * fewer rows and keeps the number honest, with one link to the rest.
- *
- * Two folds live here — the page of people, and the claims inside one person's group — and both
- * are pure functions over an already-computed result. Paging deliberately does not reach into
- * the engine: the rule set stays the one place that decides what a relationship is, and this
- * stays testable without a graph, a viewer or a browser.
- */
+// Nothing is dropped, everything is folded: the engine has no cap, the screen stays finite (docs/dev/04 ADR-010).
 
-/**
- * People per page. Measured rather than guessed: at 25 the prototype came to 44 rows and
- * 6,115px — 9.3 phone screens, the wall the fold exists to remove — while 10 is 17 rows and
- * 2,401px, a list somebody finishes (concept, *Open questions*).
- */
+/** Measured: 25 came to 9.3 phone screens, 10 is a list somebody finishes. */
 export const PEOPLE_PER_PAGE = 10;
 
 /** Claims rendered per person before the rest is folded behind a link to their page. */
@@ -30,30 +14,13 @@ export const DECLINED_PER_PAGE = 20;
 /** Above this many, the declined log stops being a drawer in the list and becomes its own page. */
 export const DECLINED_INLINE_MAX = 10;
 
-/**
- * Whether the declined log still fits inside the list. Past the threshold it is not a drawer
- * any more but a second list competing with the one the member came to work through, so it
- * moves to its own address — it is history rather than work.
- */
+/** Past the threshold the declined log moves to its own address. */
 export const declinedFitsInline = (count: number): boolean => count <= DECLINED_INLINE_MAX;
 
-/**
- * Separator inside a composite sort key, and the reason a cursor survives a URL.
- *
- * Ids are ULIDs (docs/dev/03 §3.1) — Crockford base32, so an id can never contain this
- * character. That is what keeps two keys unambiguous even when a *name* contains one, and it
- * lets the cursor travel in a query string as itself rather than as an encoded control byte.
- */
+/** Ids are ULIDs and never contain this, so keys stay unambiguous and the cursor travels unencoded. */
 const KEY_SEPARATOR = '|';
 
-/**
- * Where a page starts. One of the two at most: `after` is the key of the last row of the
- * previous page, `before` the key of the first row of the next one.
- *
- * A key rather than an offset, because the list shrinks while it is being answered: between
- * rendering a page and following its *next* link, the rows the reader just settled are gone,
- * and an offset would step over exactly as many rows as they answered.
- */
+/** Where a page starts: `after` the last key of the previous page, `before` the first of the next; a key, not an offset, as answered rows leave the list. */
 export interface Cursor {
 	after?: string | null;
 	before?: string | null;
@@ -74,15 +41,7 @@ export interface Page<T> {
 	previousCursor: string | null;
 }
 
-/**
- * One page out of `items`, which must already be ordered by `keyOf` ascending under the same
- * `<` comparison used here — a locale-aware sort with a code-unit cursor comparison pages
- * correctly on one machine and skips rows on another.
- *
- * A cursor that has outlived the list (everything left sorts before it) lands on the last page
- * rather than on an empty one: the rows it pointed at were answered away, and an empty screen
- * would read as "nothing left" when there is plenty.
- */
+/** One page of `items`, pre-sorted by `keyOf` with the same `<`; a stale cursor lands on the last page, never an empty one. */
 export function pageOf<T>(
 	items: readonly T[],
 	keyOf: (item: T) => string,
@@ -119,11 +78,7 @@ export interface FoldedGroup<T extends NamedClaim> extends SubjectGroup<T> {
 	totalSuggestions: number;
 }
 
-/**
- * Folds a group to `limit` rendered claims. One imported family or a sibling group of twelve
- * can leave dozens of claims about a single person; five of them are enough to recognise what
- * the rules are proposing, and the count is what makes the fold honest.
- */
+/** Folds a group to `limit` rendered claims, keeping the count. */
 export function foldGroup<T extends NamedClaim>(
 	group: SubjectGroup<T>,
 	limit: number = CLAIMS_PER_GROUP
@@ -139,11 +94,7 @@ export function foldGroup<T extends NamedClaim>(
 export const subjectKey = (group: SubjectGroup<NamedClaim>): string =>
 	`${group.subjectName}${KEY_SEPARATOR}${group.subjectId}`;
 
-/**
- * Groups claims by subject and puts them in the total order paging depends on. The engine's own
- * order is by confidence and rule, which is right inside a group and useless between two of
- * them — a cursor needs an order that is the same on the next request.
- */
+/** Groups claims by subject in the total order paging depends on. */
 export function orderedGroups<T extends NamedClaim>(claims: readonly T[]): SubjectGroup<T>[] {
 	return groupBySubject(claims).sort((a, b) => {
 		const left = subjectKey(a);
@@ -166,13 +117,7 @@ export interface ReviewPage<T extends NamedClaim> extends Omit<
 	matched: number;
 }
 
-/**
- * The household review, cut to one page.
- *
- * The totals are taken before the slice and describe the household; only `matched` and the
- * range follow the search. Keeping those two apart is the one way this design goes wrong, so
- * it is a property of this function rather than a habit of a component.
- */
+/** The household review cut to one page; totals are taken before the slice, only `matched` and the range follow the search. */
 export function reviewPage<T extends NamedClaim>(
 	claims: readonly T[],
 	cursor: Cursor = {},
@@ -202,19 +147,10 @@ export interface DeclinedClaim extends NamedClaim {
 	dismissed: { at: number; by: string } | null;
 }
 
-/**
- * How old an answer can be and still sort. Wide enough for any timestamp a clock produces, and
- * fixed so every key is the same width — a shorter number must not sort before a longer one.
- */
+/** Fixed width so a shorter number never sorts before a longer one. */
 const TIMESTAMP_WIDTH = 16;
 
-/**
- * The key the declined log is ordered and paged by.
- *
- * The log reads newest first, but a cursor compares with `<`, so the timestamp is inverted:
- * the most recent answer gets the smallest key. The pair follows, to break a tie between two
- * claims declined in the same millisecond.
- */
+/** The declined log's key: inverted timestamp (newest first under `<`), then the pair as a tie-break. */
 export function declinedKey(claim: DeclinedClaim): string {
 	const at = claim.dismissed?.at ?? 0;
 	const newestFirst = String(Number.MAX_SAFE_INTEGER - at).padStart(TIMESTAMP_WIDTH, '0');

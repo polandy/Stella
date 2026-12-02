@@ -15,15 +15,7 @@ import {
 import type { NamedClaim } from './grouping';
 import type { Relation } from './types';
 
-/*
- * Paging and folding a household-wide review
- * (docs/dev/04 ADR-010).
- *
- * The engine computes everything — that is the no-cap decision — so the screen is what has to
- * stay finite. Nothing here drops a claim: the page limits what is *rendered*, and every total
- * is taken before the slice. These are pure functions precisely so that property can be
- * asserted without a database, a viewer or a browser.
- */
+// Nothing here drops a claim: the page limits what is rendered, every total is taken before the slice.
 
 const claim = (
 	relation: Relation,
@@ -85,12 +77,7 @@ describe('pageOf', () => {
 		expect(last.previousCursor).toBe('007');
 	});
 
-	/*
-	 * The reason the cursor is a key and not an offset. Between rendering a page and following
-	 * its *next* link, the household answers the claims about items 2 and 3, so they leave the
-	 * list. An offset of 3 would now start at 6 and silently skip 4 and 5. Anchored to the key
-	 * of the last row that *was* shown, the next page still begins at 4.
-	 */
+	// Why the cursor is a key: rows answered between two pages would make an offset skip the next ones.
 	it('skips nothing when rows vanish between two pages', () => {
 		const shown = pageOf(items, keyOf, 3);
 		const answeredAway = items.filter((n) => n !== 2 && n !== 3);
@@ -112,11 +99,7 @@ describe('pageOf', () => {
 		expect(page.previousCursor).toBeNull();
 	});
 
-	/*
-	 * The property that makes the pager trustworthy: walking it from the first page to the last
-	 * visits every item exactly once, in order. This is the guard against the whole class of
-	 * off-by-one cursor bugs, where an item is shown twice or never.
-	 */
+	// Walking first to last visits every item exactly once, in order.
 	it('walks every item exactly once, whatever the page size', () => {
 		for (const size of [1, 2, 3, 5, 7, 8]) {
 			const seen: number[] = [];
@@ -159,11 +142,7 @@ describe('foldGroup', () => {
 });
 
 describe('orderedGroups', () => {
-	/*
-	 * Paging needs a total order that does not move between two requests, and the comparison
-	 * that sorts must be the same one the cursor is compared with — a locale-aware sort with a
-	 * code-unit cursor comparison would page correctly on one machine and skip rows on another.
-	 */
+	// The sort and the cursor must use the same comparison, or paging skips rows on another locale.
 	it('orders by name and breaks every tie with the id', () => {
 		const groups = orderedGroups([
 			...claimsAbout('b', 'Bea Roth', 1),
@@ -174,11 +153,7 @@ describe('orderedGroups', () => {
 		expect(groups.map(subjectKey)).toEqual([...groups.map(subjectKey)].sort());
 	});
 
-	/*
-	 * The key separator is a character an id cannot contain, so two people keep distinct keys
-	 * even when one of them has it in their name — which is what lets the cursor travel in a
-	 * query string unencoded.
-	 */
+	// The separator cannot occur in an id, so keys stay distinct when a name contains it.
 	it('keeps keys distinct when a name contains the separator', () => {
 		const groups = orderedGroups([
 			...claimsAbout('01J', 'Ada|Roth', 1),
@@ -203,11 +178,7 @@ describe('reviewPage', () => {
 		expect(page.to).toBe(PEOPLE_PER_PAGE);
 	});
 
-	/*
-	 * The one way this design fails: a count that describes the page rather than the household.
-	 * Deleting the slice-before-count order here reddens this case, which is why the totals are
-	 * asserted against a household deliberately larger than a page.
-	 */
+	// A count must describe the household, never the page; the household is larger than a page on purpose.
 	it('never lets a page shrink a total', () => {
 		const page = reviewPage(household(PEOPLE_PER_PAGE * 3));
 		expect(page.groups.length).toBeLessThan(page.people);
@@ -223,11 +194,7 @@ describe('reviewPage', () => {
 		expect(page.openClaims).toBe(39);
 	});
 
-	/*
-	 * A search narrows the pager, not the household. The header says how much work there is in
-	 * total; the pager says where the reader is inside what they asked for. Both numbers appear
-	 * on the same screen, so a case that pins them apart is the only thing keeping them apart.
-	 */
+	// A search narrows the pager, never the household totals.
 	it('narrows the pager with a search and leaves the household totals alone', () => {
 		const claims = [...household(30), ...claimsAbout('nadja', 'Nadja Ammann', 3)];
 		const page = reviewPage(claims, {}, { query: 'ammann' });
@@ -271,11 +238,7 @@ describe('the declined log', () => {
 		dismissed: { at, by: 'andy' }
 	});
 
-	/*
-	 * The log reads newest first, while a cursor compares with `<` — so the key inverts the
-	 * timestamp. Sorting by the key and reading the answers newest-first have to be the same
-	 * thing, or the log pages in one order and displays in another.
-	 */
+	// Newest first while the cursor compares with `<`, so the key inverts the timestamp.
 	it('orders the most recent answer first', () => {
 		const rows = orderedDeclined([declined('a', 100), declined('c', 300), declined('b', 200)]);
 		expect(rows.map((r) => r.fromId)).toEqual(['c', 'b', 'a']);

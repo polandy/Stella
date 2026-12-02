@@ -6,12 +6,6 @@ import type { LinkSuggestion } from '../types';
 import { buildView } from '../view';
 import { K1 } from './kin';
 
-/*
- * K1 — a worked-out relative, offered for entering (docs/dev/02 §2.4.1, rule K1).
- * The review asks about what Stella works
- * out as well as about what follows, so the household can enter it from the same list.
- */
-
 const en = createTranslator('en');
 
 /** Otto → Rita → Nils, with Rita's partner Vera, who is Nils's step-parent only. */

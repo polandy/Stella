@@ -2,15 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { groupBySubject } from './grouping';
 import type { Relation } from './types';
 
-/*
- * Grouping a household-wide list by the person each claim is about
- * (docs/dev/02 §2.4.1).
- *
- * The household pass answers about everyone at once, so the list only reads as help if the
- * claims about one person arrive together. Which person that is, is a property of the claim
- * rather than of the screen — hence a pure function with its own suite.
- */
-
 const claim = (
 	relation: Relation,
 	fromId: string,
@@ -35,10 +26,6 @@ describe('groupBySubject', () => {
 		).toEqual(['nils']);
 	});
 
-	/*
-	 * A parent claim is about the child: "Bettina is a parent of Lisa" answers a question
-	 * about Lisa's parents, and the household reads it on Lisa's row.
-	 */
 	it('files a parent claim under the child', () => {
 		expect(
 			groupBySubject([claim('parent', 'bettina', 'lisa', 'Bettina Meier', 'Lisa Meier')])

@@ -4,16 +4,7 @@ import { childOf, inCircle, parentOf, partnerOf, shownAs, siblingOf } from '../s
 import type { Confidence } from '../types';
 import { buildView } from '../view';
 
-/*
- * Where a last name can come from (docs/dev/02 §2.2.4.1). Each rule reads only what
- * one viewer may see and yields a name, a confidence and a reason; `proposeSurname` combines
- * them for one person. The ids continue the F series of docs/dev/02 §2.4.1
- * (*The suggestion rules*).
- *
- * Never a source: anything the viewer cannot see (the facts were scoped before they got here),
- * a description's free text, anyone's former name, a former partnership, a circle's *name*,
- * and email addresses.
- */
+// Surname rules (docs/dev/02 §2.2.4.1); never a source: anything unseen, free text, former names or partnerships, a circle's name, email addresses.
 
 /** What a rule reads of a person. */
 export interface SurnamePerson {
@@ -53,10 +44,7 @@ export interface SurnameOption {
 	reasons: readonly LinkedPhrase[];
 }
 
-/**
- * What Stella proposes for one person: one name (with lower-ranked others as alternatives),
- * a choice between names that are equally sure, or nothing.
- */
+/** One name with alternatives, a choice between equally sure names, or nothing. */
 export type SurnameProposal =
 	| ({ kind: 'one'; alternatives: readonly string[] } & SurnameOption)
 	| { kind: 'choose'; options: readonly SurnameOption[] }
@@ -74,10 +62,7 @@ export interface SurnameView {
 	isDismissed(id: string, folded: string): boolean;
 }
 
-/**
- * A surname as compared: case, diacritics and stray spaces ignored, the §2.2.1 rule — so
- * *Müller* and *muller* are one name, while the spelling shown stays as typed.
- */
+/** Compared ignoring case, diacritics and stray spaces (§2.2.1); the shown spelling stays as typed. */
 export function foldSurname(name: string): string {
 	return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
@@ -203,12 +188,7 @@ const RULES = [
 	fromChildren
 ];
 
-/**
- * What Stella proposes as `id`'s last name (§4). Findings for the same name (folded) merge, the
- * surest confidence winning and every reason kept; a name declined for this person is dropped
- * first. One name at the top is the proposal and the rest are alternatives; several names
- * equally sure at the top are a choice, and no winner is picked for them.
- */
+/** Same-name findings merge, the surest winning; a declined name is dropped first; equally sure top names are a choice, with no winner. */
 export function proposeSurname(view: SurnameView, id: string): SurnameProposal {
 	const person = view.person(id);
 	if (!person || clean(person.lastName) !== '') return { kind: 'none' };

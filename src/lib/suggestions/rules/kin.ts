@@ -10,17 +10,7 @@ import { workedOutThrough } from '../reasons';
 import { isDirected, type LinkSuggestion, type Rule, type Trigger } from '../types';
 import type { SuggestionView } from '../view';
 
-/*
- * K1 — a worked-out relative, offered for entering (docs/dev/02 §2.4.1, rule K1).
- *
- * The derived block on a profile already carries *Confirm*; this puts the same question into
- * the review, so a household working through what Stella knows meets it in one list. It is
- * the one rule suppression 2 does not apply to (engine.ts): offering what is derived is its
- * whole point, and nothing is stored before the household says so.
- *
- * Reviews only. A write raises what *follows* from it (L1, L2); what is merely worked out has
- * stood there all along, and is asked about when somebody asks.
- */
+// K1 (docs/dev/02 §2.4.1): the one rule suppression 2 does not apply to; reviews only, never after a write.
 
 /** The relatives worked out for whoever the trigger is about, each paired with its subject. */
 function relativesInScope(trigger: Trigger, view: SuggestionView): [string, DerivedKin][] {

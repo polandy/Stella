@@ -7,15 +7,6 @@ import { evaluate, evaluateAll, oneRowPerClaim } from './engine';
 import type { Suggestion, Trigger } from './types';
 import { buildView } from './view';
 
-/*
- * The engine (docs/dev/02 §2.4.1, docs/dev/04 ADR-055): it selects the rules that answer
- * the trigger, applies the universal suppressions to all of their output at once, and orders
- * what is left deterministically.
- *
- * The suppressions have their own suite; what is asserted here is that they are applied at
- * all, and that two rules naming one claim produce one row rather than two.
- */
-
 const p = (id: string, displayName = id) => ({ id, displayName, gender: null });
 
 function view(over: Partial<KinshipGraph> = {}, dismissals: Dismissal[] = []) {
@@ -62,12 +53,7 @@ describe('evaluate', () => {
 		);
 	});
 
-	/*
-	 * A partner link implies nothing storable — the tie to existing children is a step
-	 * relationship the profile already names. Asserted against the full result for a trigger
-	 * that *does* produce suggestions from the same graph, so an engine that silently returned
-	 * nothing at all could not pass this (-implementation.md §8).
-	 */
+	// Asserted beside a trigger that does produce suggestions, so an engine returning nothing cannot pass.
 	it('offers nothing for a stored partner link, while the same graph still answers a parent link', () => {
 		const v = view({
 			parentEdges: [{ parentId: 'bettina', childId: 'hans' }],
@@ -115,10 +101,7 @@ describe('evaluate', () => {
 			expect(shape(stored('parent', 'bettina', 'hans'), v)).toEqual([]);
 		});
 
-		/*
-		 * A claim the write would refuse is not offered: the household would press Accept, the
-		 * only button there is, and be answered with an error about the parent cap.
-		 */
+		// A claim the write would refuse (parent cap) is not offered.
 		it('drops a parent claim for a child who already has two parents', () => {
 			const v = view({
 				parentEdges: [
@@ -154,10 +137,7 @@ describe('evaluate', () => {
 		});
 	});
 
-	/*
-	 * The dismissal log (docs/dev/04 ADR-117). A *no* that is not
-	 * remembered is re-asked on the next run, which the on-demand review would make unbearable.
-	 */
+	// The dismissal log (docs/dev/04 ADR-117): an unremembered *no* is re-asked on the next run.
 	describe('dismissal', () => {
 		const declined = () =>
 			view(
@@ -231,10 +211,6 @@ describe('evaluate', () => {
 		});
 	});
 
-	/*
-	 * The on-demand review (docs/dev/02 §2.4.1): the same rules,
-	 * pointed at a person instead of at a write, so a claim outlives the moment it was raised.
-	 */
 	describe('a person-scoped review', () => {
 		const family = () =>
 			view({
@@ -275,12 +251,7 @@ describe('evaluate', () => {
 		});
 	});
 
-	/*
-	 * Also tested on its own, not only through the review above: a case built through
-	 * `evaluate` alone leans on which rules happen to be registered for a trigger, and would
-	 * go quietly green again the day that changes. Here the two rules naming one claim are
-	 * handed in directly, so deleting the de-duplication turns this red on its own.
-	 */
+	// Tested directly, so deleting the de-duplication turns this red whatever rules a trigger selects.
 	describe('oneRowPerClaim', () => {
 		const claim = (ruleId: 'L1' | 'L2', fromId: string, toId: string): Suggestion => ({
 			kind: 'link',
@@ -320,12 +291,7 @@ describe('evaluate', () => {
 	});
 });
 
-/*
- * The household pass (docs/dev/02 §2.4.1). The suppressions and
- * the one-row-per-claim rule matter more here than anywhere else: a household run reaches the
- * same claim from both ends of every sibling group, so without them the list would carry each
- * question two or three times.
- */
+// A household run reaches each claim from both ends of a sibling group, so suppressions and one-row-per-claim matter most here.
 describe('evaluate, over the whole household', () => {
 	const household: Trigger = { kind: 'household-reviewed' };
 
@@ -367,12 +333,7 @@ describe('evaluate, over the whole household', () => {
 		]);
 	});
 
-	/*
-	 * Suppression 4 (§6.2), and the property a household-wide list depends on: the view is
-	 * scoped to one viewer, and a claim that would name somebody outside it is dropped. Asserted
-	 * with a claim that *does* stand beside it — without that control the case would pass on a
-	 * build that answers nothing at all.
-	 */
+	// Suppression 4: a claim naming someone outside the view is dropped; the visible control proves the run answered at all.
 	it('never names someone outside the view, while still answering the rest', () => {
 		const v = view({
 			// `hidden` is a parent the viewer may not see: the edge is in the graph, the person
@@ -453,10 +414,7 @@ describe('evaluate — worked-out relatives (K1)', () => {
 	});
 });
 
-/*
- * L3 runs after a write and nowhere else (docs/dev/02 §2.4.1): it is
- * a guess, and over a whole household it would offer every undated step-parent.
- */
+// L3 runs after a write only: over a household it would offer every undated step-parent.
 describe('evaluate — the likely second parent (L3)', () => {
 	const family = () =>
 		view({
@@ -481,10 +439,7 @@ describe('evaluate — the likely second parent (L3)', () => {
 	});
 });
 
-/*
- * Several links stored together (docs/dev/02 §2.4, *Several people in one go*): one list for
- * the whole batch, each claim once, in the engine's one order — not one list per link.
- */
+// One list for a whole batch, each claim once, in the engine's one order.
 describe('evaluateAll', () => {
 	it('answers every trigger at once, one row per claim, in one order', () => {
 		const v = view({

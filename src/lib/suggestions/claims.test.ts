@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { claimKey, indexDismissals, pairKey, type Dismissal } from './claims';
 
-/*
- * The dismissal log as the engine reads it (docs/dev/04 ADR-117).
- * Keyed by the claim — the relation and the unordered pair — because the household declines
- * a claim, not the rule that happened to surface it.
- */
-
 describe('pairKey', () => {
 	it('names a pair the same way from either end', () => {
 		expect(pairKey('hans', 'lisa')).toBe(pairKey('lisa', 'hans'));

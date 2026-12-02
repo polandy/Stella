@@ -1,22 +1,8 @@
 import type { LinkedPhrase, PersonRef } from '#lib/i18n/linked.js';
 
-/*
- * The sentence a suggestion carries (docs/dev/04 ADR-014). A rule knows *why* it fires long
- * before anything knows who will read it, so the reason
- * leaves the domain unsaid — the sentence's slots and the people in them — and the edge renders
- * it in the reader's language, with every name still a way to that person's page.
- *
- * One builder per reason shape. Rules name a builder; they never name a message key.
- */
+// Reasons stay unsaid until the edge knows the reader's language; rules name a builder, never a message key (docs/dev/04 ADR-014).
 
-/**
- * Why a parent link is offered: the parent is on record for one child, and that child and this
- * one are siblings.
- *
- * Both facts, because either alone leaves the question open — the sibling pair never mentions
- * the person being offered, and the parent link never mentions the child it is offered for.
- * `via` is the sibling the claim travels through, whom the sentence names twice.
- */
+/** Why a parent link is offered: the parent of one child, who is a sibling of this one; `via` is named twice. */
 export const parentThroughSibling = (
 	parent: PersonRef,
 	via: PersonRef,
@@ -28,11 +14,7 @@ export const parentThroughSibling = (
 	});
 };
 
-/**
- * Why a likely second parent is offered (L3): they are the parent's partner, and the parent is
- * on record for the child. Both facts, for the same reason as above — and because the claim is
- * only *likely*, the reader needs to see what it rests on to judge it.
- */
+/** Why L3 offers a likely second parent: the parent's partner, and the parent of the child. */
 export const partnerOfParent = (
 	partner: PersonRef,
 	parent: PersonRef,
@@ -44,10 +26,7 @@ export const partnerOfParent = (
 	});
 };
 
-/**
- * Why a worked-out relative is offered: Stella reached them through these people, and nobody
- * has entered the tie. Each person the inference ran through is named and followable.
- */
+/** Why a worked-out relative is offered, naming everyone the inference ran through. */
 export const workedOutThrough = (via: readonly PersonRef[]): LinkedPhrase => {
 	return (t) => {
 		const people = Object.fromEntries(via.map((person, index) => [`via${index}`, person]));

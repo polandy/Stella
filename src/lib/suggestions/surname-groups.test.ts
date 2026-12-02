@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { SurnameProposal } from './rules/surnames';
 import { groupBySurname, householdSpellings } from './surname-groups';
 
-/*
- * The *Last names* list (docs/dev/02 §2.2.4.2): everyone without one, grouped by the
- * name proposed — the largest group first — then those who must choose, then the rest.
- */
-
 const one = (
 	name: string,
 	confidence: 'certain' | 'likely' | 'possible' = 'likely'

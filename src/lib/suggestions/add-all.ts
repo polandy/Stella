@@ -2,18 +2,7 @@ import { MAX_PARENTS } from '#lib/relationships/exclusions.js';
 import type { RelationshipSide } from '#lib/relationships/type-options.js';
 import type { Relation } from './types';
 
-/*
- * *Add all* on the *Also true?* block (docs/dev/02 §2.4, *Several people in one go*).
- *
- * Every claim is still shown and answerable on its own row; this only finds the claims that can
- * also be stored together, as one `relationship.addMany` — one person, one type, several people
- * at the other end — so a household that has read them all takes them in one step, with one
- * toast and one *Undo*. The one *Undo* is what answers the old worry about bulk accept: a sweep
- * of *yes* that turns out wrong is taken back in the same single step.
- *
- * Only parent claims: they are what a write implies (L1–L3). A worked-out relative is answered
- * on the review, one at a time.
- */
+// *Add all* (docs/dev/02 §2.4): claims storable as one `relationship.addMany` with one *Undo*; only parent claims, as worked-out relatives are answered one at a time.
 
 /** A claim as far as batching cares. */
 export interface BatchableClaim {
@@ -22,10 +11,7 @@ export interface BatchableClaim {
 	toId: string;
 }
 
-/**
- * Claims stored as one batch from `subjectId`'s page: `reverse` reads "child of" (the subject is
- * the child, the targets their parents), `forward` reads "parent of".
- */
+/** Claims stored as one batch: `reverse` reads "child of" (subject is the child), `forward` reads "parent of". */
 export interface AddAllBatch {
 	subjectId: string;
 	side: RelationshipSide;
@@ -42,13 +28,7 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string): Map<string
 	return groups;
 }
 
-/**
- * The batches among `claims` — the standing ones, in the engine's order. A child's offered
- * parents come first, as the mockup's per-person rows read ("Mia ← Anna and Bert"); what is left
- * is gathered by parent ("Bert → Lio, Mia, Tom"). Every claim goes to one batch at most, a claim
- * on its own makes none (its row's *Accept* is already one step), and a batch the parent cap
- * would refuse is not offered — the save is all or nothing, so offering it would only fail.
- */
+/** The batches among `claims`, child-first then by parent; each claim in one batch at most, lone claims and batches the parent cap would refuse are not offered. */
 export function addAllBatches(
 	claims: readonly BatchableClaim[],
 	parentsOnRecord: (childId: string) => number

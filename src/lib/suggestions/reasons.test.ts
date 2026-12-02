@@ -3,14 +3,7 @@ import { segmentsOf, textOf } from '#lib/i18n/linked.js';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { parentThroughSibling } from './reasons';
 
-/*
- * The sentence a suggestion carries (docs/dev/02 §2.19, docs/dev/04 ADR-014).
- *
- * A parent claim follows from *two* facts — the parent is on record for one child, and that
- * child and this one are siblings — and the reason has to carry both. Naming only the sibling
- * pair, as it did, states a true thing that never mentions the person being offered, which is
- * the one name the reader is asking about.
- */
+// A parent claim's reason names both facts, so the person offered appears in the sentence.
 
 const en = createTranslator('en');
 const de = createTranslator('de');
@@ -32,10 +25,6 @@ describe('parentThroughSibling', () => {
 		);
 	});
 
-	/*
-	 * Every name in the sentence is a way to that person — including the sibling in the middle,
-	 * who is named twice and is the same person both times.
-	 */
 	it('keeps every name followable, in both languages', () => {
 		for (const t of [en, de]) {
 			const people = segmentsOf(parentThroughSibling(otto, fabio, lisa)(t)).flatMap((segment) =>

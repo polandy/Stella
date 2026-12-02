@@ -4,32 +4,9 @@ import { parentThroughSibling, partnerOfParent } from '../reasons';
 import type { LinkSuggestion, PrimaryLink, Rule, RuleId, Trigger } from '../types';
 import type { SuggestionView } from '../view';
 
-/*
- * The link rules (docs/dev/02 §2.4.1, L1, L2 and L3).
- *
- * Adding one primary link usually implies others: a mother added to one child is the mother
- * of that child's siblings too. Stella works those out and **offers** them — one confirmation
- * each, never a silent write (docs/dev/02 §2.4.1, "suggestions are always opt-in").
- *
- * A rule says only what follows. It does not ask whether the claim is already stored, already
- * derived, or fit to show: the engine applies those suppressions to every rule's output at
- * once, because a rule that filters is a rule that can forget to.
- *
- * Both rules offer a **parent** link — the one relation an implication can be written to. A
- * partner's tie to existing children is a step relationship: it has no stored type and needs
- * none, because the kinship engine already names it on the profile.
- *
- * Neither rule knows which trigger pointed it at a link. A write names one link; a review names
- * the whole neighbourhood of one person (§6.5) — and that difference belongs in `linksInScope`,
- * not spread through every rule that would otherwise grow a second branch.
- */
+// The link rules (docs/dev/02 §2.4.1): offered, never silently written; they only say what follows, the engine filters; only parent links, as step ties are named, not stored.
 
-/**
- * The primary links a trigger puts in front of the rules: the one that was just stored, the
- * links standing around one subject and their siblings, or — for a household pass (§6.6) —
- * every link there is. A review therefore reaches claims that were raised and lost long before
- * anyone thought to look at them, and a household pass reaches the families nobody opened.
- */
+/** The links a trigger puts in front of the rules: the one stored, those around a subject and their siblings, or every link for a household pass. */
 function linksInScope(trigger: Trigger, view: SuggestionView): readonly PrimaryLink[] {
 	switch (trigger.kind) {
 		case 'link-stored':
@@ -41,10 +18,7 @@ function linksInScope(trigger: Trigger, view: SuggestionView): readonly PrimaryL
 	}
 }
 
-/**
- * A parent claim. L1 and L2 are `certain` — a logical consequence of what the household
- * entered; L3 is only `likely`, because a partner may be a step-parent.
- */
+/** L1 and L2 are `certain`; L3 only `likely`, as a partner may be a step-parent. */
 function parentLink(
 	ruleId: Exclude<RuleId, 'K1'>,
 	parentId: string,
@@ -101,10 +75,7 @@ export const L2: Rule = (trigger: Trigger, view: SuggestionView): LinkSuggestion
 	return found;
 };
 
-/**
- * What `likelyCoParent` reads: the people's birth dates and the parent and partner links. A
- * `KinshipGraph` is one; the relationship form builds one from the facts its page already holds.
- */
+/** What `likelyCoParent` reads; a `KinshipGraph` is one. */
 export interface CoParentGraph {
 	people: readonly Pick<KinPerson, 'id' | 'birthDate'>[];
 	parentEdges: readonly ParentEdge[];
@@ -114,10 +85,7 @@ export interface CoParentGraph {
 /** A date as far as it goes: `2015`, `2015-05` or `2015-05-20`. A year-less day says nothing. */
 const DATED = /^\d{4}(-\d{2}(-\d{2})?)?$/;
 
-/**
- * Whether `since` lies after `birth`, compared only as far as both dates go: a later year is
- * later whatever the day, but the same year cannot say which came first. Unknown is not after.
- */
+/** Compared only as far as both dates go; the same year cannot say which came first, and unknown is not after. */
 function beganAfter(since: string | null | undefined, birth: string | null | undefined): boolean {
 	if (!since || !birth || !DATED.test(since) || !DATED.test(birth)) return false;
 	const length = Math.min(since.length, birth.length);
@@ -125,22 +93,7 @@ function beganAfter(since: string | null | undefined, birth: string | null | und
 	return since.slice(0, length) > birth.slice(0, length);
 }
 
-/**
- * Rule L3 as a question: who is likely the child's other parent, given that `parentId` is
- * (or is about to be) one of them? The parent's one current partner — or nobody.
- *
- * Nobody when the parent has no current partner or several (the concept's L3b: no basis to pick
- * one); when the partnership began after the child was born, which makes the partner a
- * step-parent, a tie Stella names rather than stores (docs/dev/02 §2.4.1); when the child would end
- * up with more than two parents (the exclusion rules' cap) or the partner already is one; and
- * when the generation guard would refuse the link anyway. The form also asks the page's own
- * `exclusionFor` before it offers anyone, so a rule added there later is honoured too. Missing dates do not rule it out: the
- * claim stays `likely`, and the household answers it.
- *
- * Pure. The engine asks it once a parent link is stored; the relationship form asks it while a
- * parent is only picked (docs/dev/02 §2.4, *Several people in one go*), which is why the
- * chosen parent counts whether or not their link is on record yet.
- */
+/** L3 as a question: the parent's one current partner, or null when none or several, the partnership began after the birth, the parent cap or the generation guard would refuse; missing dates keep it `likely`. */
 export function likelyCoParent(
 	graph: CoParentGraph,
 	parentId: string,
@@ -178,12 +131,7 @@ export function likelyCoParent(
 	return partnerId;
 }
 
-/**
- * L3 — a parent stored for a child offers the parent's one current partner as the other parent
- * (`likely`). Only after a write, never on a review: run over the whole household it would
- * offer every step-parent whose partnership has no date, which is most of them. And not when the
- * link was entered on the child's page, where the form offered the partner before the save.
- */
+/** L3: only after a write, never on a review, and not when entered on the child's page, where the form already offered the partner. */
 export const L3: Rule = (trigger: Trigger, view: SuggestionView): LinkSuggestion[] => {
 	if (trigger.kind !== 'link-stored' || trigger.link.kind !== 'parent') return [];
 	const { fromId: parentId, toId: childId } = trigger.link;
