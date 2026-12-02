@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.14](https://github.com/polandy/Stella/compare/v0.1.13...v0.1.14) (2026-12-02)
+
+
+### Features
+
+* **assistant:** ask a question answered from the records with a local model ([#598](https://github.com/polandy/Stella/issues/598)) ([146d158](https://github.com/polandy/Stella/commit/146d158b8950dbcfeceac551ae2852390b685d62))
+* **assistant:** sort a moment into notes, gift ideas, to-dos, dates and outing ideas with a local model ([#594](https://github.com/polandy/Stella/issues/594)) ([0caa8cb](https://github.com/polandy/Stella/commit/0caa8cb196601bd56fa9426fde6293581ef01807))
+* **auth:** throttle sign-in per account and address, check a decoy hash for unknown e-mails, guard /setup with an optional token, cap anonymous request bodies ([#623](https://github.com/polandy/Stella/issues/623)) ([f73c1a7](https://github.com/polandy/Stella/commit/f73c1a7d91d938f95b22b93854ff7f80f9d01b6a))
+* **privacy:** confirm merging a private person into a shared one, keep its name out of the log, and say the export is a full backup ([#621](https://github.com/polandy/Stella/issues/621)) ([1966e54](https://github.com/polandy/Stella/commit/1966e544b33ca52149531f7ad0d2e210ac52d7f0))
+* **pwa:** bind the offline cache to the member, emptying pages and shares on another member's sign-in and on any 401 ([#625](https://github.com/polandy/Stella/issues/625)) ([bfae4ae](https://github.com/polandy/Stella/commit/bfae4aead0fa0f8a435964861cb8ac511214f7c5))
+
+
+### Bug Fixes
+
+* **auth:** re-set the session cookie when the session slides forward, answer 400 for malformed quick-add JSON, refuse Nextcloud redirects, mask the calendar token in the access log ([#622](https://github.com/polandy/Stella/issues/622)) ([ca729a3](https://github.com/polandy/Stella/commit/ca729a37efc680f20775203e034bcba7978f06df))
+* **dates:** refuse impossible journal and moment days, pin the household time zone in compose and warn when the server runs in UTC ([#624](https://github.com/polandy/Stella/issues/624)) ([f8b28b3](https://github.com/polandy/Stella/commit/f8b28b3de3e7f1242933b323a69f0910760b4d4f))
+* **e2e:** keep the plans-home spec green on the first of a month ([#592](https://github.com/polandy/Stella/issues/592)) ([f33a657](https://github.com/polandy/Stella/commit/f33a6577c056a7c8b2e5fea35c33ce62de7f8828))
+* **i18n:** say the home stream and author lines as whole German sentences, with a genitive helper ([#619](https://github.com/polandy/Stella/issues/619)) ([8fca357](https://github.com/polandy/Stella/commit/8fca3575fd59907872c91743f8d3b59434d5dde5))
+* **media:** accept only jpeg/png/webp in archive restore and when serving /media/[id] ([#620](https://github.com/polandy/Stella/issues/620)) ([735418b](https://github.com/polandy/Stella/commit/735418b7890532d02bed282853c29b501204816c))
+
 ## [0.1.13](https://github.com/polandy/Stella/compare/v0.1.12...v0.1.13) (2026-11-25)
 
 
