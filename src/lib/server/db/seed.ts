@@ -4,12 +4,7 @@ import { BUILT_IN_RELATIONSHIP_TYPES } from '../domain/relationships/built-in-ty
 import type * as schema from './schema';
 import { relationshipType as relationshipTypeTable } from './schema';
 
-/*
- * Idempotent seeding of the built-in, global relationship types (docs/dev/03 §3.6). Runs on
- * startup after migrations, keyed on the stable ids: a type added in a release arrives on the
- * next boot, and the sort order is brought up to date so a new type lands in its group rather
- * than after the ones an older install already had. Nothing else is overwritten.
- */
+// Idempotent seed of the built-in relationship types (docs/dev/03 §3.6) by stable id after migrations; only the sort order is updated, so a new type lands in its group.
 
 export function seedRelationshipTypes(db: BunSQLiteDatabase<typeof schema>): void {
 	const rows = BUILT_IN_RELATIONSHIP_TYPES.map((type) => ({

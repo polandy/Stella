@@ -9,11 +9,7 @@ import * as schema from './schema';
 import { ensureSearchIndex } from './search-index';
 import { createDrizzleSearchRepository } from './search-repository';
 
-/*
- * Full search finds outing ideas by their title, note and link, done ones too and marked so
- * (docs/dev/02 §2.27.10), within the central visibility scoping (docs/dev/03 §3.7): a private one
- * only for its author, a surprise never for the member it is with.
- */
+// Outing ideas by title, note and link, done ones marked (docs/dev/02 §2.27.10): a private one only for its author, a surprise never for its member (docs/dev/03 §3.7).
 
 const H = 'household-1';
 const U1 = 'user-1';

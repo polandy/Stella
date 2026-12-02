@@ -42,20 +42,9 @@ import {
 	user
 } from './schema';
 
-/*
- * Drizzle adapter for the StreamRepository port (docs/dev/02 §2.22.2). Every read is scoped by the
- * central conditions (docs/dev/03 §3.7): moments via `childRecordVisibleTo` (anchor contact visible
- * + shared-or-own entry), people via `contactVisibleTo`, relationships via
- * `relationshipVisibleTo` (both ends visible), interactions via `childRecordVisibleTo` on the
- * subject, circle photos via `circlePhotoVisibleTo` (circle visible + shared-or-own photo). A
- * moment's mention chips and an interaction's participants are limited to people
- * the viewer may see, so neither ever widens access. A read narrowed to one member adds that
- * member as the author on top of the scope; moments narrowed to tags add each tag the same way.
- */
-/**
- * The member narrowing (docs/dev/02 §2.22.2): only rows `memberId` wrote, or no condition at all.
- * Always `and`-ed onto the visibility scope, never in place of it, so it can only narrow.
- */
+// Drizzle adapter for the StreamRepository port (docs/dev/02 §2.22.2): every read scoped by the central conditions (docs/dev/03 §3.7), chips and participants limited to visible people.
+
+/** Only rows `memberId` wrote, or no condition (docs/dev/02 §2.22.2); always `and`-ed onto the visibility scope, so it can only narrow. */
 function byMember(authorColumn: SQLiteColumn, memberId: string | null) {
 	return memberId === null ? undefined : eq(authorColumn, memberId);
 }
@@ -68,8 +57,7 @@ export function createDrizzleStreamRepository(
 			viewer: Viewer,
 			{ limit, memberId, tags = [] }: MomentQuery
 		): Promise<MomentRow[]> {
-			// One condition per tag, so a moment must carry them all; each the household's tag of
-			// this key, never another household's of the same spelling.
+			// One condition per tag, so a moment carries them all, each this household's tag of the key.
 			const carryingTags = tags.map((key) =>
 				inArray(
 					journalEntry.id,
@@ -102,11 +90,7 @@ export function createDrizzleStreamRepository(
 		},
 
 		async recentNotices(viewer: Viewer, { limit, memberId }: StreamQuery): Promise<NoticeRow[]> {
-			// The only source that is not a table of things that still exist. Once a contact is
-			// deleted — outright, or by being merged into someone else — the log entry is all
-			// that is left of that name (docs/dev/04 §4.9); an export never had a row at all
-			// (docs/dev/02 §2.15), and the household is meant to see that one was taken. Scoped by
-			// the entry itself, through `activityVisibleTo` — there is no contact to scope through.
+			// Once a contact is deleted or merged the log entry is all that is left of it (docs/dev/04 §4.9), an export never had a row (§2.15); scoped by `activityVisibleTo` since there is no contact.
 			const rows = db
 				.select({
 					id: activityLog.id,
@@ -125,9 +109,7 @@ export function createDrizzleStreamRepository(
 						activityVisibleTo(viewer),
 						or(
 							inArray(activityLog.action, ['delete', 'merge', 'export', 'import']),
-							// The updates the household is told about: a batch of last names changes
-							// how several people read at once (docs/dev/02 §2.2.4.4), a rename, and a
-							// member restored (docs/dev/02 §2.1).
+							// The updates the household is told about: a batch of last names (docs/dev/02 §2.2.4.4), a rename, a member restored (§2.1).
 							and(
 								eq(activityLog.action, 'update'),
 								inArray(activityLog.entityType, [LAST_NAMES_ENTITY, RENAME_ENTITY, MEMBER_ENTITY])
@@ -236,9 +218,7 @@ export function createDrizzleStreamRepository(
 					label: relationshipType.forwardLabel,
 					typeKey: relationshipType.key
 				})
-				// Newest first and only a handful: walking `relationship_created_idx` from the top
-				// stops at the limit, where joining from the people would sort every link. SQLite
-				// keeps the order of a CROSS JOIN, so the joins are spelled as conditions.
+				// Walking `relationship_created_idx` stops at the limit, where joining from the people sorts every link; SQLite keeps a CROSS JOIN's order, so joins are spelled as conditions.
 				.from(relationship)
 				.crossJoin(relationshipType)
 				.crossJoin(fromC)
@@ -274,7 +254,7 @@ export function createDrizzleStreamRepository(
 		): Promise<InteractionRow[]> {
 			const rows = db
 				.select(touchpointColumns)
-				// Walked from `interaction_created_idx`, newest first, for the same reason as the links.
+				// Walked from `interaction_created_idx`, newest first, as the links are.
 				.from(interaction)
 				.crossJoin(contact)
 				.crossJoin(user)

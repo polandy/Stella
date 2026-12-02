@@ -7,11 +7,7 @@ import { tagColumns, toTag } from './tag-columns';
 import { contact, contactTag, tag } from './schema';
 import type * as schema from './schema';
 
-/*
- * Drizzle adapter for the tag lists (docs/dev/08 §8.3). Tags are household-global; assignments are
- * read through the central `contactVisibleTo` so tags on a private contact (and that contact)
- * never surface to others.
- */
+// Drizzle adapter for the tag lists: tags are household-wide, assignments read through `contactVisibleTo` so a private contact's tags never surface to others.
 
 export function createDrizzleTagListReads(db: BunSQLiteDatabase<typeof schema>): TagListReads {
 	return {
