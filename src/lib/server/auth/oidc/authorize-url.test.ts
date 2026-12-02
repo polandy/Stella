@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { buildAuthorizationUrl } from './authorize-url';
 
-/* Building the provider authorization redirect (auth-code + PKCE). Pure. */
-
 describe('buildAuthorizationUrl', () => {
 	it('includes the required OIDC + PKCE parameters', () => {
 		const url = new URL(

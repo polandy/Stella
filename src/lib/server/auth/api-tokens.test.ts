@@ -12,11 +12,7 @@ import {
 } from './api-tokens';
 import { hashSessionToken } from './tokens';
 
-/*
- * API tokens (docs/dev/02 §2.16.1): a member mints one for a script, it is shown once and stored
- * only as a hash, it lapses on the day it was given, and it can be withdrawn at any time. The
- * repository is an in-memory fake, so every outcome is read back from what it holds.
- */
+// Shown once, stored as a hash, lapsing on its day, withdrawable any time (docs/dev/02 §2.16.1); the repository is an in-memory fake.
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_700_000_000_000;

@@ -1,15 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
-/*
- * The OIDC transaction (state / nonce / PKCE verifier) travels between the redirect to the
- * provider and the callback in a cookie; the callback trusts it to bind the answer to the
- * browser that started the sign-in. httpOnly keeps scripts from reading it, but anything able
- * to *set* a cookie for the host (a sibling subdomain — cookie tossing) could plant its own
- * values and log the visitor into the planter's account. So the value is sealed:
- * `payload.mac`, the payload the transaction as JSON in base64url, the MAC an HMAC-SHA256 over
- * it with `SESSION_SECRET`, bound to this one purpose so no other signed value of Stella's
- * can stand in for it (docs/dev/04 §4.4).
- */
+// Sealed `payload.mac` (HMAC-SHA256 with `SESSION_SECRET`, bound to this purpose), so a sibling subdomain cannot plant values and log the visitor into its account (docs/dev/04 §4.4).
 
 export interface OidcTransaction {
 	state: string;

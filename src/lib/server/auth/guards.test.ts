@@ -5,10 +5,7 @@ import { createTranslator } from '../../i18n/translate';
 import { requireAdmin, requireUser, requireViewer } from './guards';
 import type { AuthUser } from './accounts';
 
-/*
- * Admin-only surfaces (docs/dev/02 §2.16 import, §2.17 "Data") — the guard every such route calls.
- * Both failure paths are asserted, and the admin path proves the guard can pass at all.
- */
+// Both failure paths of the admin guard (docs/dev/02 §2.16, §2.17), and the admin path proving it can pass at all.
 
 const user = (role: AuthUser['role']): AuthUser => ({
 	id: 'u1',
@@ -21,7 +18,7 @@ const user = (role: AuthUser['role']): AuthUser => ({
 	blurPrivate: true
 });
 
-/** The guards read only `user` off a request's locals, and the language to refuse in. */
+/** Only `user` and the language to refuse in. */
 type GuardLocals = Pick<App.Locals, 'user' | 'locale'>;
 const locals = (user: AuthUser | null, locale: Locale = 'en'): GuardLocals => ({ user, locale });
 

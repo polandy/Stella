@@ -4,15 +4,7 @@ import type { Clock } from '../clock';
 import type { IdGenerator } from '../id';
 import { generateSessionToken, hashSessionToken } from './tokens';
 
-/*
- * API tokens (docs/dev/02 §2.16.1) — how a script or an agent acts as a household member without
- * a browser. A token *is* its member: whatever it may reach, the member may, and nothing more.
- * It only ever signs in to the API (`/api/v1/`), never to the app's pages.
- *
- * Like a session, it is stored as the SHA-256 of the secret, so a copy of the database cannot
- * be replayed; unlike a session, it is shown exactly once, carries a name so the member can tell
- * their tokens apart, and has a fixed last day instead of sliding forward on use.
- */
+// A token is its member, and signs in to `/api/v1/` only (docs/dev/02 §2.16.1); stored as SHA-256 like a session, but shown once, named, with a fixed last day.
 
 /** Where the API lives; the only paths a token signs in to. */
 export const API_PATH_PREFIX = '/api/v1/';
@@ -22,7 +14,6 @@ const TOKEN_PREFIX = 'stella_';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The lifetimes a member can choose from, in days. */
 export const API_TOKEN_LIFETIMES_DAYS = [30, 90, 365] as const;
 export type ApiTokenLifetime = (typeof API_TOKEN_LIFETIMES_DAYS)[number];
 
@@ -32,10 +23,7 @@ export const API_TOKEN_DEFAULT_LIFETIME_DAYS: ApiTokenLifetime = 90;
 /** The longest name a token may carry; it labels a row, it is not a note. */
 export const API_TOKEN_NAME_MAX = 80;
 
-/**
- * What a token opens: the API, or only its member's calendar feed (docs/dev/02 §2.13.4). Neither
- * opens the other's door.
- */
+/** The API, or only its member's calendar feed (docs/dev/02 §2.13.4); neither opens the other's door. */
 export type TokenScope = 'api' | 'calendar';
 
 /** A stored token. `tokenHash` is the SHA-256 of the secret, never the secret. */
@@ -51,7 +39,6 @@ export interface ApiTokenRecord {
 	lastUsedAt: number | null;
 }
 
-/** A token as its member's list shows it. */
 export interface ApiTokenSummary {
 	id: string;
 	name: string;
@@ -60,7 +47,7 @@ export interface ApiTokenSummary {
 	lastUsedAt: number | null;
 }
 
-/** Persistence port for tokens; the edge wires a Drizzle adapter. */
+/** Persistence port for tokens; a Drizzle adapter implements it. */
 export interface ApiTokenRepository {
 	insert(record: ApiTokenRecord): Promise<void>;
 	findByHash(tokenHash: string): Promise<ApiTokenRecord | null>;
@@ -90,7 +77,7 @@ export class EmptyApiTokenNameError extends TranslatableError {
 	}
 }
 
-/** Mint a token for a member. The returned `token` is the only time the secret is seen. */
+/** The returned `token` is the only time the secret is seen. */
 export async function issueApiToken(
 	deps: ApiTokenDeps,
 	userId: string,
@@ -128,7 +115,7 @@ export async function authenticateApiToken(
 	return record.userId;
 }
 
-/** A member's own tokens, without anything that could be used to sign in. */
+/** A member's own tokens, without anything that signs in. */
 export async function listApiTokens(
 	deps: ApiTokenDeps,
 	userId: string
@@ -139,7 +126,7 @@ export async function listApiTokens(
 	);
 }
 
-/** Withdraw one of the member's tokens. False when they have no such token. */
+/** False when they have no such token. */
 export function revokeApiToken(deps: ApiTokenDeps, userId: string, id: string): Promise<boolean> {
 	return deps.tokens.deleteForUser(userId, 'api', id);
 }

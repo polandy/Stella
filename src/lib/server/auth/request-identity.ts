@@ -7,13 +7,7 @@ import {
 } from './api-tokens';
 import { validateSessionToken, type SessionDeps } from './session';
 
-/*
- * Who a request is (docs/dev/04 §4.4). Two credentials, each with its own territory: the session
- * cookie signs in to the app's pages, an API token to `/api/v1/` (docs/dev/02 §2.16.1) — and
- * neither is read on the other's side. On the API the cookie is ignored, so a signed-in
- * browser cannot be steered into it by another site; on a page a token is ignored, so a token
- * handed to a script opens nothing but the API.
- */
+// The cookie signs in to pages, a token to `/api/v1/` (docs/dev/04 §4.4, docs/dev/02 §2.16.1), neither on the other side, so no site steers a browser into the API and a token opens only the API.
 
 export interface RequestIdentityDeps {
 	apiTokens: ApiTokenDeps;
@@ -21,24 +15,21 @@ export interface RequestIdentityDeps {
 	findUser(id: string): Promise<AuthUser | null>;
 }
 
-/** What a request carries that could say who it is. */
 export interface RequestCredentials {
 	pathname: string;
-	/** The `Authorization` header, as sent. */
 	authorization: string | null;
-	/** The session cookie's value, as sent. */
 	sessionToken: string | undefined;
 }
 
 export interface RequestIdentity {
 	user: AuthUser | null;
-	/** Whether the request is to the API, where only a token counts. */
+	/** Where only a token counts. */
 	viaApi: boolean;
 	/** The page request carried a session cookie that signs nobody in any more. */
 	staleSessionCookie: boolean;
 }
 
-/** Resolve a request's credentials to its member, by the rules in the module comment. */
+/** By the rules in the module comment. */
 export async function resolveRequestIdentity(
 	deps: RequestIdentityDeps,
 	credentials: RequestCredentials

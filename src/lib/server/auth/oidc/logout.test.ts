@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import { planRpLogout, type RpLogoutDeps } from './logout';
 
-/*
- * RP-initiated logout orchestration (docs/dev/02 §2.1): ask the provider where to send the
- * browser, or decide there is nowhere to send it. Tested with a fake provider — no HTTP.
- */
-
 const ID_TOKEN = 'header.payload.signature';
 
 function deps(
@@ -29,10 +24,7 @@ function deps(
 	};
 }
 
-/*
- * The failure cases log what broke, as they should; the spy keeps that off a green run's stderr
- * and lets each case assert it was logged.
- */
+// The spy keeps the logged failures off a green run's stderr and lets each case assert them.
 let logged: unknown[][];
 let errorSpy: ReturnType<typeof spyOn>;
 beforeEach(() => {

@@ -2,11 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { fixedClock } from '../../domain/testing';
 import { createOidcProvider, DISCOVERY_TTL_MS } from './provider';
 
-/*
- * The provider's discovery document (docs/dev/04 §4.4): parsed, not cast, and kept for a while
- * rather than for the life of the process — an IdP that rotates its endpoints is followed
- * without a restart. The token exchange and ID-token checks are covered end to end.
- */
+// The discovery document is parsed, not cast, and re-read after a while so rotated endpoints are followed (docs/dev/04 §4.4); the exchange is covered end to end.
 
 const ISSUER = 'https://auth.example.test';
 

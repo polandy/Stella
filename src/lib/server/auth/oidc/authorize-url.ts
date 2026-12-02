@@ -1,7 +1,4 @@
-/*
- * Build the provider authorization redirect URL for the Authorization Code + PKCE flow
- * (docs/dev/04 §4.4). Pure — given the endpoint and parameters, returns the URL string.
- */
+// The Authorization Code + PKCE redirect URL (docs/dev/04 §4.4).
 
 export interface AuthorizationUrlParams {
 	authorizationEndpoint: string;
