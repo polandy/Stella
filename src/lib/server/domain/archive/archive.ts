@@ -92,7 +92,7 @@ export interface ExportedArchive {
 	exportedAt: number;
 }
 
-/** Reads the household and describes the archive; the caller streams the bytes. */
+/** Reads the household and describes the archive, names the file and leaves the trail; the caller streams the bytes. */
 export async function exportHousehold(
 	deps: ArchiveDeps,
 	actor: { userId: string; householdId: string }
