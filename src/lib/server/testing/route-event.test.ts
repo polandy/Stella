@@ -2,11 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { answerOf, formOf, MEMBER, routeEvent } from '.';
 
-/*
- * The fake request event route tests hand a load or an action (docs/dev/08 §8.5), and the one
- * reading of what the edge answered — data, a `fail`, a redirect or an `error`.
- */
-
 describe('routeEvent', () => {
 	it('signs a member in, in English, unless the test says otherwise', () => {
 		const event = routeEvent<RequestEvent>({ services: {} });

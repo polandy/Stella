@@ -16,15 +16,7 @@ import type { MediaStore } from '../domain/media/avatars';
 import { activityWording } from '../i18n/activity-wording';
 import type { IdGenerator } from '../id';
 
-/*
- * The `archive` bounded context of the composition root (docs/dev/08 §8.3): moving a household in
- * or out — the archive export, the archive restore, the Monica import and the matching
- * review of another address book (docs/dev/02 §2.15, §2.16). Built once per process by `createServices`; the edge reads it off
- * `locals.services.archive`.
- *
- * No edge reads a repository of it directly, so it holds only use-cases' `deps`, each named
- * after its type (`archiveDeps` is an `ArchiveDeps`).
- */
+// The `archive` context (docs/dev/08 §8.3): archive export and restore, the Monica import and the address-book review (docs/dev/02 §2.15, §2.16); only use-case `deps`, no repository.
 export interface ArchiveServices {
 	/** Exporting the household as one archive (docs/dev/02 §2.15). */
 	archiveDeps: ArchiveDeps;
@@ -40,10 +32,7 @@ export interface ArchiveServices {
 
 export interface ArchiveWiring {
 	db: BunSQLiteDatabase<typeof schema>;
-	/**
-	 * The raw handle behind `db`: the export and the restore assemble their statements from a
-	 * table list rather than the typed schema (`archive-repository.ts`).
-	 */
+	/** The raw handle: export and restore build statements from a table list, not the typed schema. */
 	sqlite: Database;
 	clock: Clock;
 	ids: IdGenerator;

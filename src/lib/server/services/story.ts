@@ -11,16 +11,7 @@ import type { CaptureMomentDeps } from '../domain/moments/moments';
 import type { StoryDeps } from '../domain/story/story';
 import type { IdGenerator } from '../id';
 
-/*
- * The `story` bounded context of the composition root (docs/dev/08 §8.3): what happened with a
- * person — journal entries and the moments that write them, logged touchpoints, and the story
- * timeline that shows them beside the gifts, done to-dos and done outing ideas other contexts own. Built once per process by `createServices`; the edge reads it off
- * `locals.services.story`.
- *
- * A repository an edge — or the command handler table — reads directly sits under its noun
- * (`journal`, `interactions`); everything else is a use-case's `deps`, named after its type
- * (`journalDeps` is a `JournalDeps`).
- */
+// The `story` context (docs/dev/08 §8.3): journal entries, moments, touchpoints and the timeline beside other contexts' gifts, to-dos and outing ideas.
 export interface StoryServices {
 	/** The one journal repository: every journal use-case, capturing and the timeline read it. */
 	journal: JournalRepository;

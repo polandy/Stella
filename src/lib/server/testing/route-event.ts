@@ -15,10 +15,7 @@ export const MEMBER: AuthUser = {
 	blurPrivate: true
 };
 
-/**
- * The slices of `AppServices` a route test wires: a group holds only what the edge reads, and
- * `immich` may be null as on an instance without it.
- */
+/** The `AppServices` slices a route test wires; `immich` may be null as on an instance without it. */
 export type FakeServices = {
 	[K in keyof AppServices]?: null extends AppServices[K]
 		? Partial<NonNullable<AppServices[K]>> | null
@@ -49,11 +46,7 @@ function wiredOnly<T extends object>(given: T, path: string): T {
 	});
 }
 
-/**
- * The event SvelteKit hands a load or an action, with only what Stella's edges read: the
- * request, the address, the params and `locals`. The caller names the event type it needs
- * (`Parameters<typeof actions.x>[0]`), which is inferred where the event is passed straight in.
- */
+/** The event SvelteKit hands a load or action, with only request, url, params and `locals`; the caller names the event type. */
 export function routeEvent<E>(init: RouteEventInit): E {
 	const url = new URL(init.url ?? '/', ORIGIN);
 	const groups = Object.fromEntries(
@@ -91,10 +84,7 @@ export type EdgeAnswer =
 	| { kind: 'redirect'; status: number; location: string }
 	| { kind: 'error'; status: number; message: string };
 
-/**
- * The answer of a load or an action, called and handed in as it is (SvelteKit types it as a value
- * or a promise); anything else it throws is the edge's crash, and passes.
- */
+/** A load's or action's answer; anything else it throws is the edge's crash and passes through. */
 export async function answerOf(run: unknown): Promise<EdgeAnswer> {
 	try {
 		const data = await run;

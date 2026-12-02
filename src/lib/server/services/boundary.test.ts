@@ -3,14 +3,7 @@ import { Glob } from 'bun';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
 
-/*
- * AR-01's guardrail: the composition root is
- * handed to the edge as `locals.services`, not pulled from a registry. The `eslint` rule in
- * `eslint.config.js` says the same for imports; this one runs under `bun test` and also pins
- * what each slice of AR-01 has already moved. Since AR-02 there is no exception left: the
- * actions several pages share live under `routes/(app)/_shared/` and take their deps as
- * arguments. A type-only import stays open — a slice's type is how a helper asks for narrow deps.
- */
+// Guardrail: the composition root reaches the edge as `locals.services`, never imported by value (also an eslint rule); a type-only import stays allowed.
 
 const SOURCE = new Glob('src/**/*.{ts,svelte}');
 const files = [...SOURCE.scanSync('.')].filter((path) => !path.endsWith('.test.ts')).sort();
@@ -29,11 +22,7 @@ function valueImports(code: string): string[] {
 	return [...specifiers, ...[...code.matchAll(DYNAMIC_IMPORT)].map(([, specifier]) => specifier!)];
 }
 
-/**
- * Where a specifier lands, as a path from the repo root — so `../services/app-services`, which
- * no pattern over the text alone can tell from any other folder called `services`, is caught
- * for what it is.
- */
+/** Where a specifier lands, from the repo root, so a relative `../services/app-services` is caught too. */
 function target(importer: string, specifier: string): string | null {
 	if (specifier.startsWith('#lib/')) return `src/lib/${specifier.slice('#lib/'.length)}`;
 	if (!specifier.startsWith('.')) return null;
@@ -87,7 +76,7 @@ describe('the composition root', () => {
 
 	it('has no factory left for a context already in AppServices', () => {
 		const factories = [
-			// The auth context (AR-01, first slice): read `locals.services.auth` instead.
+			// Read `locals.services.auth` instead.
 			'Accounts',
 			'Sessions',
 			'SessionDeps',
@@ -100,7 +89,7 @@ describe('the composition root', () => {
 			'AuthorizationRequestDeps',
 			'RpLogoutDeps',
 			'CompleteLoginDeps',
-			// The people context (AR-01, second slice): read `locals.services.people` instead.
+			// Read `locals.services.people` instead.
 			'Contacts',
 			'ContactDeps',
 			'DeleteContactDeps',
@@ -113,7 +102,7 @@ describe('the composition root', () => {
 			'PeopleStampDeps',
 			'SelfContactDeps',
 			'SuggestionDeps',
-			// The relationships context (AR-01, third slice): read `locals.services.relationships`.
+			// Read `locals.services.relationships` instead.
 			'Relationships',
 			'RelationshipTypes',
 			'RelationshipRepository',
@@ -123,11 +112,11 @@ describe('the composition root', () => {
 			'SuggestionReviewDeps',
 			'FamilyReadDeps',
 			'GraphRepository',
-			// The circles context (AR-01, fourth slice): read `locals.services.circles`.
+			// Read `locals.services.circles` instead.
 			'CircleDeps',
 			'CirclePhotoDeps',
 			'CutDeps',
-			// The media context (AR-01, fifth slice): read `locals.services.media`.
+			// Read `locals.services.media` instead.
 			'Photos',
 			'MediaStore',
 			'AvatarDeps',
@@ -137,36 +126,36 @@ describe('the composition root', () => {
 			'GalleryUploadDeps',
 			'JournalPhotoDeps',
 			'StreamDeps',
-			// The story context (AR-01, sixth slice): read `locals.services.story`.
+			// Read `locals.services.story` instead.
 			'Journal',
 			'Interactions',
 			'JournalDeps',
 			'InteractionDeps',
 			'StoryDeps',
 			'CaptureMomentDeps',
-			// The notes context (AR-01, seventh slice): read `locals.services.notes`.
+			// Read `locals.services.notes` instead.
 			'Notes',
 			'NoteDeps',
 			'MentionedIn',
 			'MentionedInDeps',
-			// The records context (AR-01, eighth slice): read `locals.services.records`.
+			// Read `locals.services.records` instead.
 			'ContactFields',
 			'ContactFieldDeps',
 			'ImportantDates',
 			'ImportantDateDeps',
 			'Tags',
 			'TagDeps',
-			// The household context (AR-01, ninth slice): read `locals.services.household`.
+			// Read `locals.services.household` instead.
 			'Members',
 			'MemberDeps',
 			'Search',
 			'SearchDeps',
 			'Attention',
-			// The archive context (AR-01, tenth slice): read `locals.services.archive`.
+			// Read `locals.services.archive` instead.
 			'ArchiveDeps',
 			'ImportArchiveDeps',
 			'ImportDeps',
-			// The immich context (AR-01, eleventh slice): read `locals.services.immich`.
+			// Read `locals.services.immich` instead.
 			'Immich',
 			'ImmichLinks',
 			'ImmichIgnores',
@@ -179,9 +168,9 @@ describe('the composition root', () => {
 			'ImmichIgnoreDeps',
 			'UseImmichPhotoDeps',
 			'ImmichLinkDeps',
-			// The release context (AR-01, twelfth slice): read `locals.services.release`.
+			// Read `locals.services.release` instead.
 			'UpdateCheck',
-			// The offline context (AR-01, last slice): read `locals.services.offline` instead.
+			// Read `locals.services.offline` instead.
 			'CommandDeps'
 		];
 		const retired = new RegExp(`\\bget(?:${factories.join('|')})\\b`);

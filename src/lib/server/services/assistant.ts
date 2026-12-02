@@ -8,12 +8,7 @@ import { createAskLookups, type AskLookupDeps } from '../domain/assistant/ask-lo
 import type { SortItOutDeps } from '../domain/assistant/sort-it-out';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
 
-/*
- * The `assistant` bounded context of the composition root (docs/dev/08 §8.3): *Sort it out* in
- * the composer and *Ask* on Home (docs/dev/02 §2.28). Built once per process by `createServices`; the edge reads it
- * off `locals.services.assistant`, which is null when this instance has no assistant — the
- * button then appears nowhere.
- */
+// The `assistant` context (docs/dev/08 §8.3): *Sort it out* and *Ask* (docs/dev/02 §2.28); null when this instance has no assistant, so the button appears nowhere.
 export interface AssistantServices {
 	sortItOutDeps: SortItOutDeps;
 	askDeps: AskDeps;

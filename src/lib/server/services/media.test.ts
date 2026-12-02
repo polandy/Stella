@@ -19,12 +19,7 @@ import { createServices } from './app-services';
 import type { AuthConfig } from './auth';
 import { createMediaServices, type MediaWiring } from './media';
 
-/*
- * The media group of the composition root (docs/dev/08 §8.3), built over a real in-memory SQLite
- * and a throw-away media directory: what the edge gets from `locals.services.media` must work
- * end to end, and the photo repository and the store must each exist once, so what one
- * use-case writes the next one reads.
- */
+// The media group over in-memory SQLite and a throw-away directory: the photo repository and the store each exist once.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 let counter = 0;

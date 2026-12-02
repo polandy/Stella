@@ -5,14 +5,9 @@ import {
 	type LanguageModel
 } from '../domain/assistant/ports';
 
-/*
- * The `LanguageModel` port over an OpenAI-compatible chat endpoint — Ollama's `/v1`, llama.cpp's
- * server, LM Studio, or a hosted one such as OpenRouter or OpenAI (docs/dev/04 §4.4). One `fetch`, no SDK. The answer is asked for as structured
- * output against the prompt's schema; what comes back is still only parsed, never trusted.
- * Neither the prompt nor the answer is logged: both are the household's words.
- */
+// `LanguageModel` port over an OpenAI-compatible chat endpoint (docs/dev/04 §4.4); the answer is only parsed, never trusted, and neither prompt nor answer is logged.
 
-/** Long enough for a first request that loads the model into the GPU (§2.28.4). */
+/** Long enough for a first request that loads the model into the GPU (docs/dev/02 §2.28.4). */
 const TIMEOUT_MS = 30_000;
 
 export interface OpenAiCompatibleOptions {
@@ -70,8 +65,7 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 						},
 						// 0 by default: the same moment should sort the same way twice.
 						...(options.temperature === null ? {} : { temperature: options.temperature }),
-						// `none` by default: thinking models (qwen3, gemma4) otherwise reason ten times longer
-						// than they answer, past the timeout, for a task that needs none.
+						// `none` by default: thinking models otherwise reason past the timeout for a task that needs none.
 						...(options.reasoningEffort === null
 							? {}
 							: { reasoning_effort: options.reasoningEffort }),
@@ -84,8 +78,7 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 					late ? 'timed out' : error instanceof Error ? error.message : String(error)
 				);
 			}
-			// The body may echo the household's words; only the status goes into the reason. A hosted
-			// model's 400 usually names a setting it refuses, which the operator then sets to `default`.
+			// The body may echo the household's words, so only the status goes into the reason; a hosted model's 400 usually names a setting the operator then sets to `default`.
 			if (!response.ok) {
 				log(`Assistant: ${options.model} at ${options.url} answered HTTP ${response.status}.`);
 				throw new AssistantUnreachableError(`HTTP ${response.status}`);

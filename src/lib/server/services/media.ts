@@ -36,26 +36,13 @@ import type { IdGenerator } from '../id';
 import { createFileMediaStore } from '../media/file-store';
 import { createFileMediaStreamSource } from '../media/file-stream-source';
 
-/*
- * The `media` bounded context of the composition root (docs/dev/08 §8.3): a person's photos — the
- * avatar, the gallery, the square a gallery photo is worn through, journal photos and the ones
- * an import brings — the store their bytes live in, and the home stream that shows them.
- * Built once per process by `createServices`; the edge reads it off `locals.services.media`.
- *
- * A read model an edge reads directly sits under its noun (`journalPhotos`, `photoFiles`); the
- * store, which the archive export reads, sits under `store`, and the files `/media` streams under
- * `streams`; everything else is a use-case's `deps`, named after its type (`galleryDeps` is a
- * `GalleryDeps`).
- */
+// The `media` context (docs/dev/08 §8.3): avatars, galleries, journal photos, the store their bytes live in and the home stream.
 export interface MediaServices {
 	/** The journal photos the story pages read beside their entries. */
 	journalPhotos: JournalPhotoReads;
 	/** Which file `/media/[id]` serves, only when the viewer may see the photo. */
 	photoFiles: PhotoFileReads;
-	/**
-	 * The one media store under `MEDIA_DIR` (docs/dev/04 §4.6): the people and circles contexts
-	 * unlink and keep their files through it too.
-	 */
+	/** The one media store under `MEDIA_DIR` (docs/dev/04 §4.6); the people and circles contexts keep and unlink their files through it. */
 	store: MediaStore;
 	/** The same directory, streamed to the browser. */
 	streams: MediaStreamSource;

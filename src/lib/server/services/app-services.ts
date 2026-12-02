@@ -27,14 +27,7 @@ import { createStoryServices, type StoryServices, type StoryWiring } from './sto
 import { createTodoServices, type TodoServices, type TodoWiring } from './todos';
 import { createPlanServices, type PlanServices, type PlanWiring } from './plans';
 
-/*
- * The application's object graph, grouped by bounded context (docs/dev/04 §4.3, docs/dev/08 §8.3).
- * `hooks.server.ts` hands it to every request as `locals.services`; a route reads
- * `locals.services.auth.sessionDeps` instead of importing a factory.
- *
- * Every context is grouped here (AR-01);
- * `./index.ts` only builds this graph once per process.
- */
+// The application's object graph by bounded context (docs/dev/04 §4.3, docs/dev/08 §8.3), handed to every request as `locals.services` by `hooks.server.ts`.
 export interface AppServices {
 	auth: AuthServices;
 	people: PeopleServices;
@@ -60,15 +53,7 @@ export interface AppServices {
 	plans: PlanServices;
 }
 
-/**
- * What the graph is built from; each context's wiring joins this as it moves in. A context
- * that reads another grouped context's repository gets it from here, not from the wiring
- * (`people` reads `auth`'s accounts, the relationships context's kinship graph and `media`'s
- * store; `circles` and `story` read `people`'s contacts and `media`'s store; `gifts`, `todos`, `plans` and
- * `records` read `people`'s contacts, `story` and `records` read `gifts`', `todos`' and `plans`' repositories; `archive` restores into `media`'s
- * store and hands what it restored to `gifts`' conversion; `immich` reads `people`'s contacts and `media`'s avatar deps; `nextcloud` reads `media`'s store and avatar deps; `assistant` reads `people`'s directory and the reads *Ask* looks things up through; `offline`'s command
- * handlers read the contexts whose use-cases they call), so each repository exists once.
- */
+/** What the graph is built from; a context reading another context's repository gets it from here, so each repository exists once. */
 export type ServicesWiring = AuthWiring &
 	RelationshipWiring &
 	MediaWiring &

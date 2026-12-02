@@ -15,10 +15,7 @@ import type { AskRecord } from '../../assistant/ask-records';
 import { createAssistantServices, type AssistantWiring } from './assistant';
 import { createServices } from './app-services';
 
-/*
- * The assistant group of the composition root (docs/dev/08 §8.3): without a configured model it
- * is null, so the button appears nowhere; in the demo it sorts with the scripted stand-in.
- */
+// The assistant group: null without a configured model, the scripted stand-in in the demo.
 
 const directory = inMemoryContactDirectory([somebody('t1', 'Tom Brunner', { firstName: 'Tom' })]);
 const viewer = { id: 'u', householdId: 'h' };

@@ -4,17 +4,9 @@ import { createUpdateCheck, type UpdateCheck } from '../domain/release/update-ch
 import { parseVersion } from '../domain/release/version';
 import { createGitHubReleaseFeed } from '../release/github-feed';
 
-/*
- * The `release` bounded context of the composition root (docs/dev/08 §8.3): "is there a newer
- * Stella?" (docs/dev/02 §2.17.1). Built once per process by `createServices` — which is the point,
- * because the answer the check caches is shared by every request; the edge reads it off
- * `locals.services.release`.
- */
+// The `release` context (docs/dev/08 §8.3, docs/dev/02 §2.17.1); built once per process because every request shares the check's cached answer.
 export interface ReleaseServices {
-	/**
-	 * The release check, or null when this instance makes none: either the operator did not
-	 * ask for it, or this build carries no readable release number and has nothing to compare.
-	 */
+	/** Null when this instance makes no check: the operator did not ask, or the build has no readable release number. */
 	updateCheck: UpdateCheck | null;
 }
 

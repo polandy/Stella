@@ -13,24 +13,15 @@ import type { PrivateEntryReads } from '../domain/household/private-entries';
 import type { SearchDeps, SearchRepository } from '../domain/search/search';
 import type { IdGenerator } from '../id';
 
-/*
- * The `household` bounded context of the composition root (docs/dev/08 §8.3): the reads across
- * the whole household rather than one person — its members (and removing one), the search
- * and the attention list. Built once per process by `createServices`; the edge reads it off
- * `locals.services.household`.
- *
- * A repository an edge reads directly sits under its noun (`members`, `search`, `attention`);
- * everything else is a use-case's `deps`, named after its type (`memberDeps` is a
- * `MemberDeps`).
- */
+// The `household` context (docs/dev/08 §8.3): household-wide reads (members, search, attention list) and removing a member.
 export interface HouseholdServices {
 	/** The household's members, for putting a name on what each of them wrote (docs/dev/02 §2.23). */
 	members: MemberRepository;
 	/** The one search repository: the search page and the import API's people lookup. */
 	search: SearchRepository;
-	/** The latest day anything was recorded about each person, for the People list (§2.2). */
+	/** The latest day anything was recorded about each person, for the People list (docs/dev/02 §2.2). */
 	attention: AttentionRepository;
-	/** Whether a member has written anything private, for the device-unlock hint (§2.10.1). */
+	/** Whether a member has written anything private, for the device-unlock hint (docs/dev/02 §2.10.1). */
 	privateEntries: PrivateEntryReads;
 	memberDeps: MemberDeps;
 	/** The Members page in Settings: the accounts, and removing one (docs/dev/02 §2.1). */

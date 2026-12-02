@@ -8,11 +8,7 @@ import { createServices } from './app-services';
 import type { AuthConfig } from './auth';
 import { createReleaseServices, type ReleaseWiring } from './release';
 
-/*
- * The release group of the composition root (docs/dev/08 §8.3): what the edge gets from
- * `locals.services.release` must answer end to end — over a feed that needs no network (a
- * `data:` URL stands in for GitHub) — and an instance that makes no check gets no check.
- */
+// The release group answers over a `data:` feed instead of GitHub; an instance that makes no check gets none.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 

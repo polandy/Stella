@@ -5,11 +5,7 @@ import {
 	type ReasoningEffort
 } from '../../assistant/settings';
 
-/*
- * The assistant's settings (docs/dev/02 §2.28, docs/dev/07): pure, so the rules across the
- * variables are tested without an environment. `config.ts` hands the raw variables over; this
- * decides. Without `STELLA_ASSISTANT_URL` the assistant appears nowhere.
- */
+// The assistant's settings (docs/dev/02 §2.28, docs/dev/07), pure so the rules are tested without an environment; without `STELLA_ASSISTANT_URL` the assistant appears nowhere.
 
 /** The model the docs name; any other the runtime serves works the same. */
 export const DEFAULT_ASSISTANT_MODEL = 'gemma4:26b-a4b';

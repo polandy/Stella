@@ -32,11 +32,7 @@ import { createServices } from './app-services';
 import type { AuthConfig } from './auth';
 import { createRecordServices, type RecordWiring } from './records';
 
-/*
- * The records group of the composition root (docs/dev/08 §8.3), built over a real in-memory SQLite:
- * what the edge gets from `locals.services.records` must work end to end — a field, a date and
- * a tag added through the group show on the person they were added to.
- */
+// The records group over in-memory SQLite: a field, a date and a tag added through it show on the person.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 let counter = 0;

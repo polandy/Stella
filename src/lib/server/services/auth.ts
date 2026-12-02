@@ -18,15 +18,7 @@ import type { ApiImportDeps } from '../domain/import/api/api-import';
 import { activityWording } from '../i18n/activity-wording';
 import type { IdGenerator } from '../id';
 
-/*
- * The `auth` bounded context of the composition root (docs/dev/08 §8.3): who is asking and how
- * they prove it — accounts, sessions, API tokens and the import they authorise, and the OIDC
- * sign-in. Built once per process by `createServices`; the edge reads it off
- * `locals.services.auth`.
- *
- * A repository an edge reads directly sits under its plural noun (`accounts`); everything
- * else is a use-case's `deps`, named after its type (`sessionDeps` is a `SessionDeps`).
- */
+// The `auth` context (docs/dev/08 §8.3): accounts, sessions, API tokens and OIDC sign-in; a repository an edge reads sits under its plural noun, the rest are use-case `deps` named after their type.
 export interface AuthServices {
 	/** The sign-in methods the operator turned on; every sign-in edge refuses one that is off. */
 	methods: AuthConfig['auth'];

@@ -13,11 +13,7 @@ import type { IdGenerator } from '../id';
 import { createServices, type AppServices } from './app-services';
 import type { AuthConfig } from './auth';
 
-/*
- * The composer's Immich picks through the command path (docs/dev/04 ADR-132), over a real in-memory
- * SQLite and the demo Immich: a moment or a journal-page entry sent with the picker's tokens
- * refers to the photos, and a refused token writes nothing.
- */
+// Immich picks through the command path (docs/dev/04 ADR-132): a moment with the picker's tokens refers to the photos; a refused token writes nothing.
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 let counter = 0;
