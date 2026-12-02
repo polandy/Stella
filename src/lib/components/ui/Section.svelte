@@ -11,22 +11,7 @@
 	import { openedFormGlide } from '#lib/motion/motion.js';
 	import type { IconName } from './icons';
 
-	/*
-	 * A card with one thing in it and one way to add to it (docs/dev/05 §5.5).
-	 *
-	 * The form stays closed until asked for. The person page used to show six of them open at
-	 * once, so reading about someone meant scrolling past a wall of empty inputs. A form that
-	 * failed validation opens itself, otherwise the error would arrive on a form nobody can see.
-	 *
-	 * It opens *directly under the header it was asked for from*, never at the foot of the card:
-	 * a person with twelve relationships would otherwise press "Add" and watch nothing happen,
-	 * because the form appeared a screen and a half below the button (docs/dev/05 §5.7).
-	 *
-	 * `as="row"` is the same thing without the card around it: a disclosure line inside somebody
-	 * else's card, closed until asked for, used for the person page's profile column (docs/dev/05
-	 * §5.5). One component rather than two, so the rules above cannot come to differ between a
-	 * card and a row.
-	 */
+	// A card with one thing and one way to add to it (docs/dev/05 §5.5): the form is closed until asked for, opens under its header, and opens itself after a failed validation; `as="row"` is the same without the card.
 	interface Props {
 		/** Omit where the surrounding card already names the section, so it is not said twice. */
 		title?: string;
@@ -36,12 +21,7 @@
 		id?: string;
 		/** What a closed row is worth reading for — a value or a short list. Rows only. */
 		summary?: string;
-		/**
-		 * Whether a row starts unfolded. Rows only, and the caller answers it with "is there
-		 * anything in me": an empty row folds away, a row holding a birthday does not hide it
-		 * behind a click. What was too loud about the profile column was four cards with
-		 * shadows, not the facts in them (docs/dev/05 §5.5).
-		 */
+		/** Rows only: the caller answers whether there is anything in it, so an empty row folds away. */
 		startOpen?: boolean;
 		/** Shown next to the title when the section holds something countable. */
 		count?: number;
@@ -54,28 +34,16 @@
 		action?: Snippet;
 		/** After the add button, last in the header: a ⋯ menu of the card's rarer actions. */
 		menu?: Snippet;
-		/**
-		 * The disclosure as an icon alone, its label its accessible name and tooltip — for a card
-		 * whose header also holds a ⋯ menu and an *Edit*, where three worded buttons would wrap
-		 * on a phone (docs/dev/05 §5.5).
-		 */
+		/** The add button as an icon alone, for a header that also holds a ⋯ and *Edit* (docs/dev/05 §5.5). */
 		iconAdd?: boolean;
 		/** Bindable, so another control — a hero button, say — can open the form. */
 		open?: boolean;
 		children: Snippet;
 		/** The form revealed by the disclosure button. */
 		editor?: Snippet;
-		/**
-		 * What a card that holds nothing says, in one sentence. Given, the card stands as one
-		 * line — its title, this sentence, its actions — and its body is not drawn, until its
-		 * form is opened (docs/dev/05 §5.5). Cards only.
-		 */
+		/** Cards only: given, the empty card stands as one line until its form opens (docs/dev/05 §5.5). */
 		empty?: string;
-		/**
-		 * Last in the card, in either shape — under a one-line card too, without making it a full
-		 * one: something that arrives after the page, like the Photos card's Immich suggestion,
-		 * must not reshape a card already read (docs/dev/05 §5.5). Cards only.
-		 */
+		/** Cards only: last in either shape, so a late arrival does not reshape a card already read (docs/dev/05 §5.5). */
 		footer?: Snippet;
 	}
 	let {
@@ -100,27 +68,15 @@
 
 	const t = useTranslate();
 	const expanded = $derived(open || error !== null);
-	/*
-	 * An empty card as one line. The header stays the same element when the form opens, so the
-	 * add button the reader pressed is the Cancel that closes it again — focus never falls off
-	 * a button that went away.
-	 */
+	// The header stays one element when the form opens, so the pressed add button becomes Cancel and focus never falls off.
 	const line = $derived(empty !== undefined && !expanded);
-	/*
-	 * A row keeps its content folded away as well as its form; the card shows its content
-	 * always. An open form pulls the row open with it, so a failed validation is never
-	 * announced behind a fold.
-	 */
+	// An open form pulls a row open, so a failed validation is never announced behind a fold.
 	let unfolded = $state(untrack(() => startOpen));
 	const shown = $derived(as === 'card' || unfolded || expanded);
 
 	let card: HTMLElement | undefined = $state();
 	let form: HTMLDivElement | undefined = $state();
-	/*
-	 * The form as it was a moment ago. What matters is the *opening*, not being open: a form
-	 * that a failed validation rendered open has never been opened by anybody here, and moving
-	 * the cursor into it would skip the error message the reader arrived for.
-	 */
+	// Only an opening moves the cursor in; a form rendered open by a failed validation keeps the reader on the error.
 	let wasExpanded = false;
 	// A save or a cancel closes the form under the cursor; focus goes back to its button.
 	const focusBack = new FocusReturn(() =>
@@ -131,9 +87,7 @@
 		open = !expanded;
 	}
 
-	// The form is useless where it cannot be seen, and empty where the cursor is not in it.
-	// This catches a form opened from elsewhere too — the hero's "Log contact" opens the
-	// story card's — since it watches the state rather than the button.
+	// Watches the state, not the button, so a form opened from elsewhere is caught too.
 	$effect(() => {
 		const justOpened = expanded && !wasExpanded && error === null;
 		const justClosed = !expanded && wasExpanded;
@@ -155,20 +109,13 @@
 		});
 	});
 
-	/*
-	 * Opening brings the card into view the one way every card form does (docs/dev/05 §5.11), and
-	 * settles it once the form has grown.
-	 */
+	// Opening glides the card into view as every card form does (docs/dev/05 §5.11).
 	const openGlide = openedFormGlide();
 	function keepFormInView() {
 		settleOpenedForm(card, form, openGlide.settle());
 	}
 
-	/*
-	 * Escape closes the form and hands the cursor back to the button that opened it — unless a
-	 * control inside already used it to close a suggestion list of its own, or the form is only
-	 * open because a validation failed, in which case closing would take the error with it.
-	 */
+	// Escape closes and refocuses the opener, unless a control inside used it or the form is only open for a failed validation.
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key !== 'Escape' || event.defaultPrevented || error !== null) return;
 		event.preventDefault();
@@ -205,12 +152,7 @@
 	{/if}
 {/snippet}
 
-<!--
-	The form sits above the content, so it is where the button that opened it is — and is set off
-	from it only where there is content: an empty card's form is all the card holds. `svelte-ignore`:
-	the handler is on a plain box because Escape has to reach it from whichever field holds the
-	cursor, and the form's own controls stay reachable by keyboard as they were.
--->
+<!-- The form sits above the content, where its button is; the handler is on a plain box so Escape reaches it from any field. -->
 {#snippet body()}
 	{#if expanded && editor}
 		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -233,11 +175,7 @@
 {/snippet}
 
 {#if as === 'row'}
-	<!--
-		Named in the DOM, so a row can be addressed without guessing at nesting. Two columns — the line, then its actions — rather than one flex line: a list of rows can
-		make that a subgrid, so every row's actions start at one edge and their icons stand in a
-		column instead of following each label's length (docs/dev/05 §5.5).
-	-->
+	<!-- Two columns, so a list can make it a subgrid and every row's actions start at one edge (docs/dev/05 §5.5). -->
 	<section
 		bind:this={card}
 		data-row={title}
@@ -261,9 +199,7 @@
 				<span class="ml-auto min-w-0 truncate pl-2 text-xs text-fg-subtle">{summary}</span>
 			{/if}
 		</button>
-		<!-- The add button stays on a folded row: adding the first tag to a person who has
-		     none was one click before this card existed, and it stays one. Left-aligned in its
-		     column, so the icon — not the end of the label — is what lines up. -->
+		<!-- The add button stays on a folded row, so adding the first entry stays one click. -->
 		<div class="flex items-center gap-2" data-row-actions>
 			{#if shown}{@render action?.()}{/if}
 			{@render disclosure()}
@@ -275,9 +211,7 @@
 		{/if}
 	</section>
 {:else}
-	<!-- `tabindex="-1"` on an anchored card: the jump bar hands it the cursor on arrival. The
-	     check cannot read the value, which is never 0 or above. Named by its heading, so a
-	     screen reader arriving there says which card it is rather than reading all of it. -->
+	<!-- `tabindex="-1"` so the jump bar can hand it the cursor; named by its heading. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<section
 		{id}
@@ -287,8 +221,7 @@
 		data-empty-line={line || undefined}
 		class="scroll-mt-4 rounded-app bg-card shadow-card {line ? 'py-2 pr-2 pl-4' : 'p-4'}"
 	>
-		<!-- As one line it does not wrap: the sentence gives way, cut short, so the add button
-		     stays beside the title on a phone. -->
+		<!-- One line does not wrap: the sentence is cut so the add button stays beside the title. -->
 		<header class="flex items-center gap-x-2 gap-y-1 {line ? 'flex-nowrap' : 'mb-3 flex-wrap'}">
 			{#if title}
 				<h2 id={id ? `${id}-title` : undefined} class="shrink-0 text-sm font-semibold text-fg">
@@ -301,11 +234,7 @@
 			{:else}
 				<span class="flex-1"></span>
 			{/if}
-			<!-- The actions wrap among themselves and stay together on the right: a card may
-			     offer more than one thing besides its own Add — the relationships card offers
-			     two — and a row that cannot wrap pushes the last one off the card. On a phone
-			     they only wrap below the title, where rows read from the left edge, not ragged
-			     against the right one. -->
+			<!-- The actions wrap among themselves on the right, so a second action is never pushed off the card. -->
 			<div
 				class="flex flex-wrap items-center justify-end gap-2 max-sm:justify-start {line
 					? 'shrink-0'

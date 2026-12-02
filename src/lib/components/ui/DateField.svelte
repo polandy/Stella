@@ -15,19 +15,7 @@
 	import { estimatedAge } from '#lib/dates/partial-date.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * A date field in the language Stella is being read in (docs/dev/05 §5.7).
-	 *
-	 * It replaces `<input type="date">`, which takes its segment order, separators and month
-	 * names from the *browser's* locale rather than the app's — so a German household on an
-	 * English browser is asked for `mm/dd/yyyy` and offered an English calendar, and no
-	 * attribute on the page can change that. Here the order comes from the app's own locale and
-	 * the month is a named choice, which also ends the day/month ambiguity for good.
-	 *
-	 * Given a `name` it posts a single hidden field holding the ISO value, so it drops into an
-	 * existing form action without changing what the server reads. Where there is no form to
-	 * post to — a panel that sends JSON — bind `value` instead and leave `name` off.
-	 */
+	// A date field in the app's language, not the browser's (docs/dev/05 §5.7); with `name` it posts one hidden ISO field, else bind `value`.
 
 	interface Props {
 		/** The form field the ISO value is posted under; omit it when binding `value` instead. */
@@ -44,19 +32,12 @@
 		ageOn?: string;
 		/** The age the field starts with, e.g. the one a kept estimate stands for. */
 		initialAge?: string;
-		/**
-		 * The birth year an age alone stands for, `YYYY`, or empty (docs/dev/02 §2.13.1). Bindable;
-		 * posted under `estimateName` when one is given.
-		 */
+		/** The birth year an age alone stands for, or empty (docs/dev/02 §2.13.1); posted under `estimateName` when given. */
 		estimate?: string;
 		estimateName?: string;
 		required?: boolean;
 		id?: string;
-		/**
-		 * Spread across the width the field is given: day and year stay compact and the month
-		 * takes the rest, so a form's date row ends where the fields above and below it end
-		 * and the month never shrinks to "Month…". Off, the field is only as wide as it needs.
-		 */
+		/** Spread across the given width, the month taking the rest so it never shrinks to "Month…". */
 		stretch?: boolean;
 		class?: string;
 	}
@@ -78,8 +59,7 @@
 
 	const i18n = useI18n();
 
-	// Seeded once and then owned by whoever is typing: a later `value` must not overwrite
-	// half-entered segments underneath them.
+	// Seeded once: a later `value` must not overwrite half-entered segments.
 	let parts = $state<DateParts>(untrack(() => isoToParts(value)));
 	let dayInput: HTMLInputElement | undefined = $state();
 	// The age as typed; while it holds anything, the year is the one it works out to.
@@ -90,11 +70,7 @@
 	const problem = $derived(
 		dateProblem(parts, { allowYearUnknown, max, age: ageOn === undefined ? '' : age })
 	);
-	/*
-	 * Nothing is posted while the segments are faulted. `partsToIso` does not know whether this
-	 * caller allows a year-less day, so on a field that requires the year it would otherwise
-	 * hand the form a `--MM-DD` the field has just called incomplete.
-	 */
+	// Nothing is posted while faulted: `partsToIso` would hand a year-requiring form a `--MM-DD`.
 	const iso = $derived(problem === null ? partsToIso(parts) : '');
 	const segmentsEmpty = $derived(
 		parts.day.trim() === '' && parts.month.trim() === '' && parts.year.trim() === ''
@@ -111,17 +87,12 @@
 	const problemText = $derived(problem === null ? null : i18n.t(`components.dateField.${problem}`));
 	const weekday = $derived(weekdayDate(iso, i18n.intlLocale));
 
-	/*
-	 * The segments are separate controls, so the browser cannot see that together they make an
-	 * impossible day. Hanging the verdict on the first one lets the form refuse to submit the
-	 * way it would for any other invalid field, instead of quietly posting a blank.
-	 */
+	// The verdict hangs on the first segment so the form refuses to submit an impossible day instead of posting a blank.
 	$effect(() => {
 		dayInput?.setCustomValidity(problemText ?? '');
 	});
 
-	// Hands the ISO value back to a caller that binds it, in the same step the segment changes:
-	// an effect would lag a tick behind and re-enter when the caller normalises `value`.
+	// In the same step, not an effect: an effect lags a tick and re-enters when the caller normalises `value`.
 	function setPart(part: keyof DateParts, next: string) {
 		parts[part] = next;
 		if (part === 'year') age = '';
@@ -223,10 +194,7 @@
 </fieldset>
 
 <style>
-	/*
-	 * Grows into the row, but wraps onto a line of its own before it would be squeezed below a
-	 * month's name: a basis, not a width, so the wrap happens where the name stops fitting.
-	 */
+	/* A basis, not a width, so it wraps to its own line where a month's name stops fitting. */
 	.stretch {
 		flex: 1 1 9rem;
 	}

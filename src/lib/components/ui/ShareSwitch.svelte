@@ -2,13 +2,7 @@
 	import Icon from './Icon.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * Shared or private, as a switch, because it is one (docs/dev/05 §5.7): a checkbox in the switch
-	 * role whose name stays put — "Share with household", on or off — so a screen reader hears one
-	 * control changing state rather than a label that swaps under it. The visible word is the
-	 * state with its icon, for the eye. On a touch screen the whole pill is a finger's height
-	 * (§5.9). With `name` it posts `shared` or `private` under it.
-	 */
+	// A checkbox in the switch role whose name stays put, so a screen reader hears one control change state (docs/dev/05 §5.7); with `name` it posts `shared` or `private`.
 	interface Props {
 		shared: boolean;
 		onchange?: (shared: boolean) => void;

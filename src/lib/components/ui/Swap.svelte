@@ -2,15 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { crossfade, glide } from '#lib/motion/motion.svelte.js';
 
-	/*
-	 * Two alternatives in one place — a line and the form that edits it, a question and its
-	 * confirmation (docs/dev/05 §5.11). The box glides from the height of the one to the height of
-	 * the other while the two fade over each other, so nothing below jumps and no frame is blank.
-	 *
-	 * Both stand in one grid cell while they cross, so the one leaving keeps its place and adds
-	 * no height of its own; it is inert from the moment it starts to go. Each keeps its own height
-	 * (`self-start`) rather than stretching to the cell, so the box knows where it is going.
-	 */
+	// Two alternatives crossfading in one grid cell as the box glides between heights (docs/dev/05 §5.11); the leaving one is inert at once.
 	interface Props {
 		/** Which alternative shows: `children` when true, `otherwise` when false. */
 		when: boolean;

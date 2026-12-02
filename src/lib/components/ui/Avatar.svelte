@@ -10,10 +10,7 @@
 		/** Pixel size of the avatar (square). */
 		size?: number;
 		deceased?: boolean;
-		/**
-		 * Fill the box it sits in and take its corners, instead of a fixed round `size`: the
-		 * person page's portrait, whose size follows the screen (docs/dev/05 §5.5).
-		 */
+		/** Fill the box it sits in and take its corners instead of a fixed round `size` (docs/dev/05 §5.5). */
 		fill?: boolean;
 	}
 	let {
@@ -59,10 +56,7 @@
 {/if}
 
 <style>
-	/*
-	 * The box decides the size; the initials keep the round avatar's proportion of it, measured
-	 * against the box, which the caller makes a size container.
-	 */
+	/* The initials keep the round avatar's proportion of the box, which the caller makes a size container. */
 	.fill {
 		width: 100%;
 		height: 100%;

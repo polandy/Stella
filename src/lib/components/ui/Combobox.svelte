@@ -3,13 +3,7 @@
 	import { filterSuggestions } from '#lib/ui/combobox.js';
 	import { BLUR_CLOSE_MS } from '#lib/components/ui/blur-close.js';
 
-	/*
-	 * A plain text field that suggests values already in use — a circle's roles, a household's
-	 * circle names — without ever requiring a pick (docs/dev/05 §5.7, alongside the person search
-	 * select and mention field's listbox pattern). It posts one named field, exactly like a bare
-	 * `<input>` would: replaces `<input list=… >` + `<datalist>`, which Mobile Safari never shows
-	 * a dropdown for.
-	 */
+	// A text field that suggests values in use but never requires a pick, posting one field; replaces `<datalist>`, which Mobile Safari never shows (docs/dev/05 §5.7).
 
 	interface Props {
 		/** The form field this posts, exactly as a bare `<input name>` would. */
@@ -22,12 +16,7 @@
 		placeholder?: string;
 		required?: boolean;
 		class?: string;
-		/**
-		 * Which side the list opens on. `below` (default) suits a field with room under it;
-		 * `above` is for one that sits low in the viewport — the circle selection bar's role
-		 * field, fixed near the bottom of the screen, would otherwise open a list the bottom tab
-		 * bar covers the lower half of.
-		 */
+		/** `above` for a field low in the viewport, whose list the bottom tab bar would otherwise cover. */
 		placement?: 'below' | 'above';
 	}
 	let {

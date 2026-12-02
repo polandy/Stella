@@ -20,22 +20,7 @@
 	import { onMount, tick } from 'svelte';
 	import { BLUR_CLOSE_MS } from '#lib/components/ui/blur-close.js';
 
-	/*
-	 * A textarea that offers people while you type `@` (docs/dev/02 §2.20.1). The picker is an
-	 * enhancement over a plain field: the form posts the text either way, and the server resolves
-	 * whatever handles it finds. Unlike the moment composer it cannot create a person on the fly —
-	 * a note or a journal entry is written about people who already exist.
-	 *
-	 * `value` is the text as stored: a person picked in the list is written as their id token, so
-	 * two people called Thomas stay two people (docs/dev/02 §2.2.3). The field itself shows the
-	 * readable `@Thomas` and remembers the pick against it (`picks.ts`); posting the form sends
-	 * the stored form, and without JavaScript the typed text goes and the server asks about any
-	 * handle that could be more than one person.
-	 *
-	 * Given `tags`, the field offers the household's tags while you type `#` as well, and says
-	 * under it what the text will be filed under (docs/dev/02 §2.20.2) — a journal entry has tags, a
-	 * note does not.
-	 */
+	// Offers people on `@` and, given `tags`, tags on `#` (docs/dev/02 §2.20.1, §2.20.2); it cannot create a person; a pick is stored as an id token so namesakes stay apart; without script the typed text posts.
 
 	interface Candidate {
 		id: string;
@@ -101,13 +86,12 @@
 		return names[id] ? handleFor({ id, displayName: names[id] }) : null;
 	}
 
-	// What the field shows, and whom each picked handle in it stands for. Worked out here as
-	// well as in the effect below, so a server-rendered field already shows its text.
+	// Worked out here as well as in the effect, so a server-rendered field already shows its text.
 	// svelte-ignore state_referenced_locally -- the effect below follows later changes
 	const initial = toEditable(value, handleOf);
 	let text = $state(initial.text);
 	let picks: MentionPick[] = initial.picks;
-	// The stored form this field last handed out, so a `value` set from outside is told apart.
+	// The stored form last handed out, so a `value` set from outside is told apart.
 	// svelte-ignore state_referenced_locally -- see above
 	let handedOut: string | null = value;
 
@@ -137,17 +121,12 @@
 	const namesakes = $derived(tellApart(audience, peopleContext()));
 	// Asked the way the server would refuse it, before saving is offered (docs/dev/02 §2.2.3).
 	const unclearNow = $derived(unclearHandles(value, audience, peopleContext()));
-	// What the field does not change itself — the audience a parent's visibility switch narrows,
-	// a text set from outside — is followed before the next paint, never a frame late.
+	// Outside changes are followed before the next paint, never a frame late.
 	$effect.pre(() => {
 		unclear = unclearNow.length > 0;
 	});
 
-	/*
-	 * A caret moved by the arrow keys may have entered or left an @-handle, so the list is asked
-	 * again — except for Up and Down while the list is open: those moved its highlight on
-	 * keydown, and asking again would put it straight back on the first row.
-	 */
+	// Asked again on keyup, except Up and Down while open, which moved the highlight on keydown.
 	function onKeyup(event: KeyboardEvent) {
 		if (!event.key.startsWith('Arrow')) return;
 		const listOpen = (active && people.length > 0) || tagPicker.open;
@@ -189,8 +168,7 @@
 		textarea.setSelectionRange(r.caret, r.caret);
 	}
 
-	// A posted form carries the stored form, whoever builds its data — a plain post, `enhance`
-	// or `new FormData(form)`.
+	// A posted form carries the stored form, whether a plain post, `enhance` or `new FormData(form)`.
 	onMount(() => {
 		const form = textarea?.form;
 		if (!form) return;
@@ -199,11 +177,7 @@
 		return () => form.removeEventListener('formdata', carryStored);
 	});
 
-	/*
-	 * Closing on blur has to survive the focus coming straight back, as in PersonSearchSelect:
-	 * someone who clicks away and at once types again would otherwise watch the list they just
-	 * opened shut under them when the earlier blur's timer runs out.
-	 */
+	// Survives focus coming straight back, as in PersonSearchSelect, so a stale blur timer does not shut the list.
 	function closeIfFocusLeft() {
 		if (document.activeElement === textarea) return;
 		active = null;
@@ -223,8 +197,7 @@
 			event.preventDefault();
 			void choose(selected);
 		} else if (event.key === 'Escape') {
-			// Consumed — see PersonSearchSelect: Escape closes the suggestion list, not the
-			// form it sits in (docs/dev/05 §5.7).
+			// Escape closes the suggestion list, not the form it sits in (docs/dev/05 §5.7).
 			event.preventDefault();
 			active = null;
 		}

@@ -3,17 +3,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 
-	/*
-	 * The toast region (docs/dev/05 §5.7): bottom-left, one card per message. A removal's card
-	 * carries Undo for as long as the removal is held back; a notice is read-only and goes on
-	 * its own. A polite live region (no `status` role, which would make it the page's second
-	 * status and steal `getByRole('status')` from inline hints) so a screen reader hears
-	 * "Moment removed" without losing focus.
-	 *
-	 * The window stands still while the pointer is over a toast or focus is inside the region,
-	 * and starts over in full once both have left (WCAG 2.2.1; `hold`/`release` in
-	 * pending-removals.ts) — reaching for Undo never races the clock.
-	 */
+	// The toast region (docs/dev/05 §5.7): polite, no `status` role; the window holds while pointer or focus is inside (WCAG 2.2.1), so Undo never races the clock.
 	const removals = useRemovals();
 	const t = useTranslate();
 
@@ -30,11 +20,7 @@
 		follow({ focused: false });
 	}
 
-	/*
-	 * A toast that goes — Undo pressed, its window over — takes the pointer or the focus with it
-	 * without a `pointerleave` or `focusout` a browser can be relied on to send. So whenever the
-	 * toasts change, ask the page where the reader actually is, or the hold would never let go.
-	 */
+	// A leaving toast takes pointer or focus without a reliable `pointerleave` or `focusout`, so the reader's place is asked anew.
 	let region: HTMLDivElement | undefined = $state();
 	$effect(() => {
 		void removals.snapshot;

@@ -1,10 +1,4 @@
-/*
- * Which control a freshly opened form should put the cursor in (docs/dev/05 §5.7).
- *
- * Stated here rather than inside `Section.svelte` because getting it wrong fails silently:
- * several of the app's forms open with `<input type="hidden">` rows, and focusing one of
- * those does nothing at all — the form would look like it ignored the click.
- */
+// Focusing an `<input type="hidden">` does nothing, so a form opening on one would seem to ignore the click (docs/dev/05 §5.7).
 
 /** As much of a control as the choice depends on. */
 export interface FieldCandidate {
@@ -19,10 +13,7 @@ export interface FieldCandidate {
 /** Every control a form can open on, in document order. */
 export const FIELD_SELECTOR = 'input, select, textarea, button, [tabindex]:not([tabindex="-1"])';
 
-/**
- * The first control that can actually take focus, or `null` for a form made of nothing but
- * hidden or disabled ones — in which case the caller leaves focus where the reader put it.
- */
+/** The first focusable control, or `null` when all are hidden or disabled, and the caller leaves focus where it is. */
 export function firstField<T extends FieldCandidate>(controls: readonly T[]): T | null {
 	return controls.find((control) => canTakeFocus(control)) ?? null;
 }

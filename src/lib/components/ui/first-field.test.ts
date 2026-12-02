@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { firstField, type FieldCandidate } from './first-field';
 
-/*
- * The failure this guards against is a quiet one: a form whose first row is a hidden input
- * would "open" with the focus still on the button that opened it, and nothing on screen would
- * say why typing goes nowhere.
- */
+// Focusing a hidden first row fails silently: the form would seem to ignore the click.
 
 const input = (over: Partial<FieldCandidate> = {}): FieldCandidate => ({
 	tagName: 'INPUT',

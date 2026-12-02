@@ -14,11 +14,7 @@
 	} from '#lib/dates/month.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
-	/*
-	 * A month to pick a day from, in the language Stella is read in (docs/dev/05 §5.7) — not the
-	 * browser's calendar, which speaks the browser's language. Days after `max` cannot be
-	 * picked. The arrow keys move a day or a week, Page Up/Down a month, Escape cancels.
-	 */
+	// A month in the app's language (docs/dev/05 §5.7); days after `max` cannot be picked; arrows move a day or week, Page Up/Down a month, Escape cancels.
 	interface Props {
 		/** The day shown as chosen, `YYYY-MM-DD`; its month opens first. */
 		value: string;

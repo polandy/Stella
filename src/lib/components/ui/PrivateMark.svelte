@@ -3,10 +3,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 
-	/*
-	 * The *Private* mark beside an entry only its author sees (docs/dev/02 §2.10). When a tap of its
-	 * own showed it (docs/dev/02 §2.10.1), a *Hide* beside the mark blurs it again.
-	 */
+	// The *Private* mark (docs/dev/02 §2.10), with a *Hide* that blurs again an entry shown by its own tap (§2.10.1).
 	interface Props {
 		/** The entry's veil, when it has one: the same id its `Veil` carries. */
 		veilId?: string;

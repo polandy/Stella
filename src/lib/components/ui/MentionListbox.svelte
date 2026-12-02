@@ -4,11 +4,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { Distinction } from '#lib/people/namesakes.js';
 
-	/*
-	 * The `@` list under a note's or a journal entry's field (docs/dev/02 §2.20.1). A textarea cannot
-	 * take the combobox role, so the field points at this list with aria-controls and at the
-	 * highlighted person with aria-activedescendant; the field keeps focus throughout.
-	 */
+	// A textarea cannot be a combobox, so the field points here with aria-controls and aria-activedescendant and keeps focus (docs/dev/02 §2.20.1).
 	interface Props {
 		id: string;
 		people: readonly { id: string; displayName: string; avatarPhotoId: string | null }[];
