@@ -4,8 +4,6 @@ import { household, user } from './household';
 import { contact } from './people';
 import type { WhenKind } from '../../../when/when';
 
-/* What makes up a person's story: journal entries, touchpoints, gifts, to-dos and outings (docs/dev/03 §3.0). */
-
 // Visibility by the child-record rule (docs/dev/02 §2.20); `contact_id` is the anchor, others in `journal_subject`; one entry per (people, author, day, visibility), the people as sorted `subject_key`.
 export const journalEntry = sqliteTable(
 	'journal_entry',

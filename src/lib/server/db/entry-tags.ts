@@ -55,7 +55,7 @@ export function sweepEntryTags(tx: Db, householdId: string): void {
 		.run();
 }
 
-/** Its own tiny table, like the search stamp. */
+/** Marks the backfill done, in its own tiny table like the search stamp. */
 const READ_MARK = 'entry_tag_backfill';
 
 /** Read every entry's tags once on the first start with tags, then mark it done, so a restart touches nothing. */

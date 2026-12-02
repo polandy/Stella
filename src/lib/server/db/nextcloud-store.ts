@@ -65,7 +65,6 @@ export function createDrizzleNextcloudStore(db: Db): NextcloudStore {
 			.run();
 	};
 
-	/** As a subquery. */
 	const inBookIds = (viewer: Viewer) =>
 		db.select({ id: contact.id }).from(contact).where(contactInBookFor(viewer));
 
