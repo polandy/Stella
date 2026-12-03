@@ -444,8 +444,8 @@ A change is done when:
   APIs; weigh transitive cost before adding.
 - **One dependency rule.** `.github/dependabot.yml` opens one grouped weekly PR each for
   GitHub Actions, the Dockerfile and the packages, for minor and patch updates only; the
-  packages stay exact. `dependabot-automerge.yml` enables auto-merge on those PRs, so they
-  merge once the required checks are green. A major update is not grouped: it arrives as its
+  packages stay exact. There is no auto-merge workflow: these PRs take the same review gate
+  as any other. A major update is not grouped: it arrives as its
   own PR, is not auto-merged and becomes its own narrow task. CI runs `bun audit` without
   blocking, so an advisory is visible but does not turn a PR red. A major that needs a
   migration is held back with an `ignore` entry there and an item in `TODO.md` until its own
