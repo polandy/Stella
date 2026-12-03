@@ -263,7 +263,7 @@
 			>
 				<!-- Confidence as a word in `--fg`, the outline carrying colour, as green and yellow text fell below AA on Latte (docs/dev/05 §5.9). -->
 				<span
-					class="rounded-full border px-1.5 text-[0.6875rem] font-semibold tracking-wide text-fg"
+					class="rounded-full border px-1.5 text-xs font-semibold tracking-wide text-fg"
 					class:border-success={suggestion.confidence === 'certain'}
 					class:border-warning={suggestion.confidence !== 'certain'}
 				>

@@ -251,7 +251,7 @@
 				{:else}
 					{#each byYear(list) as year (year.year)}
 						<h3
-							class="mt-3 mb-0.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase first:mt-0"
+							class="mt-3 mb-0.5 text-xs font-semibold tracking-wide text-fg-subtle uppercase first:mt-0"
 						>
 							{year.year}
 						</h3>

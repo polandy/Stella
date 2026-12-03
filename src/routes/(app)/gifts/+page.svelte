@@ -106,7 +106,7 @@
 
 <svelte:head><title>{t('common.pageTitle', { page: t('gifts.list.title') })}</title></svelte:head>
 
-<main class="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6 md:px-6 md:py-10">
+<main class="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex flex-col gap-1">
 		<div class="flex items-start gap-2">
 			<h1 class="flex flex-1 items-baseline gap-2 text-2xl font-semibold text-fg">

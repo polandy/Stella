@@ -97,6 +97,7 @@ export const home: HomeMessages = {
 	'home.stream.more': 'Ältere zeigen',
 	'home.stream.loading': 'Ältere Einträge werden geladen …',
 	'home.stream.end': 'Das ist alles',
+	'home.entryForDay': (p) => `für ${p.day}`,
 	'home.stream.openMoment': 'Diesen Moment öffnen',
 	'home.stream.wroteIn': (p) =>
 		`${p.actor} ${p.self ? 'schriebst' : 'schrieb'} im Tagebuch von ${p.owner}`,

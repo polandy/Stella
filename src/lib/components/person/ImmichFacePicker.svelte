@@ -311,7 +311,7 @@
 											loading="lazy"
 										/>
 										<span class="w-full truncate text-xs text-fg">{face.name}</span>
-										<span class="w-full text-[0.6875rem] leading-tight text-fg-muted">
+										<span class="w-full text-xs leading-tight text-fg-muted">
 											{t('immich.picker.linkedTo', { name: choice.name })}
 										</span>
 									</button>
@@ -327,7 +327,7 @@
 											loading="lazy"
 										/>
 										<span class="w-full truncate text-xs text-fg">{face.name}</span>
-										<span class="w-full text-[0.6875rem] leading-tight text-fg-muted">
+										<span class="w-full text-xs leading-tight text-fg-muted">
 											{choice.name === null
 												? t('immich.picker.linkedElsewhere')
 												: t('immich.picker.linkedTo', { name: choice.name })}

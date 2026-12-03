@@ -99,6 +99,7 @@ export const home = {
 	'home.stream.more': 'Show older',
 	'home.stream.loading': 'Loading older entries…',
 	'home.stream.end': 'That is everything',
+	'home.entryForDay': (p: { day: string }) => `for ${p.day}`,
 	'home.stream.openMoment': 'Open this moment',
 	'home.stream.wroteIn': (p: { actor: string; self: boolean; owner: string }) =>
 		`${p.actor} wrote in ${p.owner}’s journal`,

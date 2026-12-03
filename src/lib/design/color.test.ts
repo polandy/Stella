@@ -352,6 +352,42 @@ describe('text on a state tint', () => {
 	}
 });
 
+// The @-mention chip writes its words in `--fg` (a person who is gone too, on a grey tint), as the accent drops below AA on its own tint (app.css `.mention`); 4.5:1 on every ground a chip lands on, hovered or not.
+describe('text on a mention chip', () => {
+	const CHIPS = [
+		{ text: '--fg', tint: '--primary', percent: 14 },
+		{ text: '--fg', tint: '--primary', percent: 22 },
+		{ text: '--fg', tint: '--fg-subtle', percent: 12 }
+	];
+	const GROUNDS = ['--bg', '--card', '--card-hover'];
+
+	it('declares the tints the chips are painted with', () => {
+		const mention = css.slice(css.indexOf('.mention {'), css.indexOf('.mention-unknown'));
+		expect(mention).toContain('background: var(--primary-soft)');
+		expect(mention).toContain('color-mix(in srgb, var(--primary) 22%, transparent)');
+		expect(css).toContain('color-mix(in srgb, var(--fg-subtle) 12%, transparent)');
+	});
+
+	for (const theme of THEMES) {
+		const tokens = tokensFor(css, theme);
+		for (const { text, tint, percent } of CHIPS) {
+			for (const over of GROUNDS) {
+				it(`reads ${text} on ${percent}% ${tint} over ${over} in ${theme}`, () => {
+					const color = resolveColor(tokens, text);
+					const tinted = resolveColor(tokens, tint);
+					const ground = resolveColor(tokens, over);
+					if (color === null || tinted === null || ground === null) {
+						throw new Error(`${text}, ${tint} or ${over} does not resolve to a colour in ${theme}`);
+					}
+					expect(contrastRatio(color, mixHex(tinted, percent, ground))).toBeGreaterThanOrEqual(
+						AA_TEXT
+					);
+				});
+			}
+		}
+	}
+});
+
 describe('the photo scrim', () => {
 	// A photo looks the same in every theme, so the shade laid over it for a caption does too.
 	it('is the same black under white words in every theme', () => {

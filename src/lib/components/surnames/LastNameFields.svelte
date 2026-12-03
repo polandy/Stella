@@ -55,7 +55,7 @@
 		<header class="flex items-center gap-3">
 			<h2 class="min-w-0 flex-1 text-lg font-semibold text-fg">
 				{t('surnames.noSuggestion')}
-				<span class="text-sm font-normal text-fg-subtle tabular-nums">· {shown.length}</span>
+				<span class="text-sm font-normal text-fg-muted tabular-nums">· {shown.length}</span>
 			</h2>
 			<Button
 				size="sm"

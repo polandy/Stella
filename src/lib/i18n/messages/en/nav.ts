@@ -17,6 +17,7 @@ export const nav = {
 	'nav.importPeople': 'Import people',
 	'nav.stellaHome': 'Stella home',
 	'nav.breadcrumb': 'Breadcrumb',
+	'nav.more': 'More',
 	'nav.main': 'Main',
 	'nav.skipToContent': 'Skip to content',
 	'nav.addPerson': 'Add person',

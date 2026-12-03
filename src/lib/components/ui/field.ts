@@ -3,7 +3,7 @@
 const EDGE = 'rounded-control border border-border-input text-fg placeholder:text-fg-subtle';
 
 /** A field on a card. */
-export const FIELD = `field ${EDGE} bg-bg`;
+export const FIELD = `field ${EDGE} bg-card`;
 
 /** A field on the page background or a sunken panel, where `bg-bg` would vanish into it. */
 export const FIELD_ON_BG = `field ${EDGE} bg-card`;

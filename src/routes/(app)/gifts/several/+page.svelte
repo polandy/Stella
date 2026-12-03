@@ -140,7 +140,7 @@
 	<title>{t('common.pageTitle', { page: t('gifts.several.title') })}</title>
 </svelte:head>
 
-<main class="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6 md:px-6 md:py-10">
+<main class="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex items-center gap-2">
 		<a
 			href={back}

@@ -66,13 +66,13 @@
 			<b class="font-semibold {refused ? 'text-danger' : 'text-fg'}">
 				{t((item.delivered ? DELIVERED_LABEL : LABEL)[item.state])}
 			</b>
-			{#if photoCount}<span class="inline-flex items-center gap-1 text-[11px] text-fg-subtle">
+			{#if photoCount}<span class="inline-flex items-center gap-1 text-xs text-fg-subtle">
 					<Icon name="photo" size={11} />{t('home.outbox.photoCount', {
 						count: photoCount
 					})}
 				</span>{/if}
 			{#if 'visibility' in item.command.payload && item.command.payload.visibility === 'private'}<span
-					class="inline-flex items-center gap-1 text-[11px] text-fg-subtle"
+					class="inline-flex items-center gap-1 text-xs text-fg-subtle"
 					title={t('common.onlyYouSee')}
 				>
 					<Icon name="private" size={11} />{t('common.privateInline')}

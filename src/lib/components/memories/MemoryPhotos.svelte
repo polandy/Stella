@@ -31,7 +31,7 @@
 
 	const TILE = 'relative aspect-square max-w-full overflow-hidden rounded-app bg-card';
 	const YEAR =
-		'pointer-events-none absolute bottom-0.5 left-0.5 rounded-sm bg-bg/80 px-1 text-[10px] font-medium text-fg tabular-nums';
+		'pointer-events-none absolute bottom-0.5 left-0.5 rounded-sm bg-bg/80 px-1 text-xs font-medium text-fg tabular-nums';
 </script>
 
 <ul class="grid grid-cols-4 gap-1.5 {years ? '' : 'sm:grid-cols-6'}" data-testid="memory-photos">
@@ -78,7 +78,7 @@
 					class="h-full w-full bg-bg-sunken object-cover"
 				/>
 				<span
-					class="pointer-events-none absolute top-0.5 right-0.5 rounded-full bg-bg/80 px-1.5 py-px text-[9px] font-semibold text-fg-muted"
+					class="pointer-events-none absolute top-0.5 right-0.5 rounded-full bg-bg/80 px-1.5 py-px text-xs font-semibold text-fg-muted"
 					data-testid="photo-immich-badge"
 					aria-hidden="true"
 				>

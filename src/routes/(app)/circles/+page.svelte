@@ -56,7 +56,7 @@
 
 <svelte:head><title>{t('circles.title')}</title></svelte:head>
 
-<main class="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 md:px-6 md:py-10">
+<main class="mx-auto flex w-full max-w-working flex-col gap-5 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex flex-wrap items-end justify-between gap-3">
 		<div>
 			<h1 class="text-2xl font-semibold text-fg">{t('circles.heading')}</h1>
@@ -245,7 +245,7 @@
 								{/each}
 								{#if circle.memberCount > preview.length}
 									<span
-										class="-ml-1 grid size-7 place-items-center rounded-full bg-bg-sunken text-[11px] font-semibold text-fg-muted ring-2 ring-card"
+										class="-ml-1 grid size-7 place-items-center rounded-full bg-bg-sunken text-xs font-semibold text-fg-muted ring-2 ring-card"
 									>
 										+{circle.memberCount - preview.length}
 									</span>

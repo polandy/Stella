@@ -66,7 +66,7 @@
 		</span>
 		{#if item.visibility === 'private'}<PrivateMark
 				veilId="interaction:{item.id}"
-				class="text-[11px]"
+				class="text-xs"
 			/>{/if}
 		<StreamWhen {time} />
 	</div>

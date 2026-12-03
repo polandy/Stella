@@ -41,7 +41,7 @@
 >
 	{#snippet content(which)}
 		{@const count = countOf(which)}
-		{t(NAMES[which])}{#if count !== null}<span class="ml-1 text-fg-subtle tabular-nums">
+		{t(NAMES[which])}{#if count !== null}<span class="ml-1 text-fg-muted tabular-nums">
 				{shownCount(count)}
 			</span>{/if}
 	{/snippet}

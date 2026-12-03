@@ -117,6 +117,7 @@ first to find somebody, so there the page opens on the person search.
   (*08:41*), under *Today* and *Yesterday*; under an older day it ends with nothing. The full
   date and time are the time's tooltip. The grouping and that choice are the pure
   `streamDays` / `streamTime` (`src/lib/stream/days.ts`), handed the clock.
+- The stream keeps the order of **writing time**. A moment whose entry day is not the day it was written on names it before the time (*for Mon, 30 Nov*, `entryDayNote` in `src/lib/stream/days.ts`, both days in the household's zone), so a back-dated row does not look out of place.
 - A moment's people are the mention chips in its body and nothing more. An interaction keeps
   its row of participant avatar chips beneath it.
 - **A row's avatar is its subject, not its author**: the anchor of a moment — up to three

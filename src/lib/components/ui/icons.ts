@@ -1,4 +1,5 @@
 import {
+	Trash2,
 	Upload,
 	ArrowDown,
 	ArrowRight,
@@ -113,6 +114,8 @@ export const ICONS = {
 	connectionPath: Route,
 	photo: Image,
 	remove: X,
+	// Deleting a whole entry for good, where × reads as *close* (docs/dev/05 §5.10).
+	trash: Trash2,
 	// Graph canvas to the whole screen and back.
 	enterFullscreen: Maximize,
 	exitFullscreen: Minimize,

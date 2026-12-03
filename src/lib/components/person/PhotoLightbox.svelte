@@ -78,7 +78,7 @@
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 			<p class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg">
 				<span
-					class="rounded-full bg-bg-sunken px-2 py-0.5 text-[0.6875rem] font-medium text-fg-muted"
+					class="rounded-full bg-bg-sunken px-2 py-0.5 text-xs font-medium text-fg-muted"
 					data-testid="photo-source"
 				>
 					{entry.source === 'stella'
@@ -107,7 +107,7 @@
 					disabled={photos.length < 2}
 					onclick={() => step('ArrowLeft')}
 				/>
-				<span class="text-xs text-fg-subtle tabular-nums" data-testid="photo-position">
+				<span class="text-xs text-fg-muted tabular-nums" data-testid="photo-position">
 					{t('contact.photos.position', { at: at + 1, count: photos.length })}
 				</span>
 				<Button

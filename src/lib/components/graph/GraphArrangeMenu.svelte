@@ -38,7 +38,7 @@
 				</span>
 				<span class="flex-1">
 					{t(arrangement.label)}
-					<span class="block text-[11px] text-fg-subtle">{t(arrangement.hint)}</span>
+					<span class="block text-xs text-fg-subtle">{t(arrangement.hint)}</span>
 				</span>
 			</button>
 		{/each}

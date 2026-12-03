@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { INTL_LOCALES } from '#lib/i18n/locales.js';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type { DateLanguage } from '#lib/dates/labels.js';
-import { streamDays, streamTime } from './days';
+import { entryDayNote, streamDays, streamTime } from './days';
 
 // Instants are UTC against Zurich summer time (UTC+2), so the cases hold in any runner zone.
 
@@ -86,5 +86,24 @@ describe('streamTime', () => {
 	test('gives the instant in a machine-readable form', () => {
 		const instant = at(7, 8, 41);
 		expect(streamTime(en, instant, NOW, ZONE).datetime).toBe(new Date(instant).toISOString());
+	});
+});
+
+describe('entryDayNote', () => {
+	test('is empty when the entry day is the day it was written', () => {
+		expect(entryDayNote(en, '2026-10-07', at(7, 8, 41), ZONE)).toBe('');
+	});
+
+	test("names the entry day when it differs, in the writer's zone", () => {
+		expect(entryDayNote(en, '2026-10-05', at(7, 8, 41), ZONE)).toMatch(/^for Mon.*5 Oct/);
+		expect(entryDayNote(de, '2026-10-05', at(7, 8, 41), ZONE)).toMatch(/^für Mo.*5\. Okt/);
+	});
+
+	test('compares the local day: 00:30 Zurich is still the 7th though UTC says the 6th', () => {
+		expect(entryDayNote(en, '2026-10-07', at(7, 0, 30), ZONE)).toBe('');
+	});
+
+	test('adds the year for another year', () => {
+		expect(entryDayNote(en, '2025-12-30', at(7, 8, 41), ZONE)).toContain('2025');
 	});
 });

@@ -77,7 +77,7 @@
 				{/snippet}
 			</Sentence>
 		</span>
-		{#if isPrivate}<PrivateMark {veilId} class="text-[11px]" />{/if}
+		{#if isPrivate}<PrivateMark {veilId} class="text-xs" />{/if}
 		<StreamWhen {time} />
 	</div>
 	{#if item.role}<p class="mt-0.5 text-xs text-fg-subtle">{item.role}</p>{/if}

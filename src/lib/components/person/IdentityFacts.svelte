@@ -107,20 +107,28 @@
 			{:else}
 				{#snippet birthdayValue()}
 					{#if birthday?.kind === 'day'}
-						<!-- The age never splits from its "·", so the line breaks before it (UX-02). -->
-						{dayLabel(i18n, birthday.date)}
-						{#if birthday.age !== null}<span class="whitespace-nowrap text-fg-subtle">
-								· {t('contact.facts.age', { age: birthday.age })}
-							</span>{:else if birthday.estimatedAge !== null}<span
-								class="whitespace-nowrap text-fg-subtle"
-							>
-								· {t('contact.facts.estimatedAge', { age: birthday.estimatedAge })}
-							</span>{/if}
+						<!-- A "·" never starts or ends a line: `dot-line` clips the one that would. -->
+						<span class="dot-line">
+							<span>
+								<span>{dayLabel(i18n, birthday.date)}</span>
+								{#if birthday.age !== null}<span class="whitespace-nowrap text-fg-subtle">
+										{t('contact.facts.age', { age: birthday.age })}
+									</span>{:else if birthday.estimatedAge !== null}<span
+										class="whitespace-nowrap text-fg-subtle"
+									>
+										{t('contact.facts.estimatedAge', { age: birthday.estimatedAge })}
+									</span>{/if}
+							</span>
+						</span>
 					{:else if birthday?.kind === 'estimate' && birthday.age !== null}
 						<!-- The age is what was asked; the year it works out to stays quiet beside it. -->
-						{t('contact.facts.estimatedAge', { age: birthday.age })}
-						<span class="whitespace-nowrap text-fg-subtle">
-							· {t('contact.around', { year: birthday.year })}
+						<span class="dot-line">
+							<span>
+								<span>{t('contact.facts.estimatedAge', { age: birthday.age })}</span>
+								<span class="whitespace-nowrap text-fg-subtle">
+									{t('contact.around', { year: birthday.year })}
+								</span>
+							</span>
 						</span>
 					{:else if birthday?.kind === 'estimate'}
 						{t('contact.around', { year: birthday.year })}
@@ -142,10 +150,14 @@
 			<!-- Every other date is its own fact, beside the birthday (docs/dev/02 §2.13). -->
 			{#each otherDates as date (date.id)}
 				{#snippet dateValue()}
-					{dayLabel(i18n, date.date)}
-					{#if date.years !== null}<span class="whitespace-nowrap text-fg-subtle">
-							· {t('contact.facts.age', { age: date.years })}
-						</span>{/if}
+					<span class="dot-line">
+						<span>
+							<span>{dayLabel(i18n, date.date)}</span>
+							{#if date.years !== null}<span class="whitespace-nowrap text-fg-subtle">
+									{t('contact.facts.age', { age: date.years })}
+								</span>{/if}
+						</span>
+					</span>
 				{/snippet}
 				<FactCell
 					label={date.label ?? dateKindLabel(date.kind)}

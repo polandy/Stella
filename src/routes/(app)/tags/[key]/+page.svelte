@@ -26,7 +26,7 @@
 
 <svelte:head><title>{t('common.pageTitle', { page: `#${data.tag.name}` })}</title></svelte:head>
 
-<main class="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 md:px-6 md:py-10">
+<main class="mx-auto flex w-full max-w-reading flex-col gap-6 px-4 py-6 md:px-6 md:py-10">
 	{#if data.summary}
 		{@const summary = data.summary}
 		<header class="flex flex-wrap items-center justify-between gap-3">
@@ -68,6 +68,7 @@
 								{item}
 								members={data.members}
 								when={stream.when(item.at)}
+								timeZone={data.timeZone}
 								tag={data.key}
 							/>
 						</article>

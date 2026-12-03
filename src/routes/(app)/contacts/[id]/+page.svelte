@@ -91,7 +91,7 @@
 
 <svelte:head><title>{t('contact.title', { name: c.displayName })}</title></svelte:head>
 
-<main class="mx-auto flex w-full max-w-[66.25rem] flex-col gap-5 px-4 py-6 md:px-6 md:py-8">
+<main class="mx-auto flex w-full max-w-working flex-col gap-5 px-4 py-6 md:px-6 md:py-8">
 	<IdentityCard
 		{data}
 		{form}

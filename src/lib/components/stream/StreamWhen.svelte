@@ -9,7 +9,7 @@
 	<time
 		datetime={time.datetime}
 		title={time.title}
-		class="ml-auto text-xs whitespace-nowrap text-fg-subtle tabular-nums"
+		class="ml-auto text-xs whitespace-nowrap text-fg-muted tabular-nums"
 	>
 		{time.label}
 	</time>

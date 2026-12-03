@@ -92,7 +92,7 @@
 					: t('assistant.ask.needsConnection')}
 			<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 			<kbd
-				class="rounded border border-primary-fg/40 px-1 text-[10px] font-medium opacity-75 pointer-coarse:hidden"
+				class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
 			>
 				⌘⏎
 			</kbd>
