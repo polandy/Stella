@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, signIn } from './app';
 
 // The expand/collapse motion (docs/dev/05 §5.11), read-only on Markus Brunner; cases wait on the motion record, never on time (docs/dev/08 §8.4.2).

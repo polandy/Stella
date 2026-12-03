@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 // Node runs the specs, so the JSON import needs its attribute and has only a default export.
 import packageJson from '../package.json' with { type: 'json' };
 import { STUB_RELEASE_TAG, STUB_RELEASE_URL } from './release-feed';

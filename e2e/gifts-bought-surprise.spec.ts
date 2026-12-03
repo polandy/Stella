@@ -1,8 +1,10 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Browser, type Page } from './test';
 import { appReady, isoDaysAfter, pickPerson, releaseSelfClaim, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
+
+test.use({ shiftedDate: false });
 
 // A gift bought and waiting (docs/dev/02 §2.25.9) and one kept from its member (§2.25.10); Nina's claim is given back before the end.
 
@@ -48,7 +50,7 @@ test('a surprise stays away from the member it is for, and a bought one waits as
 	browser
 }, testInfo) => {
 	// The page's clock is under the test's hand: only `runFor` ends the undo window.
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const today = await serverToday(page);
 	// Tomorrow, so a run over midnight keeps the birthday near (docs/dev/08 §8.4.2).

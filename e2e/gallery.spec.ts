@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { addPerson, appReady, openPerson, signIn } from './app';
 import { dayLabel, type DateLanguage } from '../src/lib/dates/labels';
@@ -8,10 +8,9 @@ import { createTranslator } from '../src/lib/i18n/translate';
 /** The suite runs in English, so the dates it asserts are read the English way. */
 const english: DateLanguage = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
 
-/** The day the server will stamp on something written now; CI pins `TZ` so both agree. */
-const today = () => new Date().toISOString().slice(0, 10);
+/** The day the server stamps on something written now: both clocks stand at `FIXED_NOW`. */
+const TODAY = FIXED_NOW.slice(0, 10);
 
-/** A run over midnight between upload and read-back has two honest answers for "today". */
 const anyOf = (texts: string[]) =>
 	new RegExp(texts.map((text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 
@@ -150,11 +149,10 @@ test('a removed gallery photo leaves the grid at once and comes back with Undo',
 });
 
 test('dates a gallery photo, on its tile and in the lightbox', async ({ page }) => {
-	const before = today();
 	await openPhotos(page, PHOTOGRAPHED);
 	await addPhotos(page, [file('dated.png')]);
 	const grid = page.getByTestId('photo-grid');
-	const day = anyOf([before, today()].map((d) => dayLabel(english, d)));
+	const day = anyOf([dayLabel(english, TODAY)]);
 	await expect(grid).toContainText(day);
 
 	await grid.getByRole('button').first().click();

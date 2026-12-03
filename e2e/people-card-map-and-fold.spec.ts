@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, signIn } from './app';
 
 // The People card's map strip and fold (docs/dev/05 §5.5), read-only: Markus has seven family, three friends and five worked out, Daniel five and four, Kurt three.

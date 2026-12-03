@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,7 +20,8 @@ import { createFileMediaStore } from '../media/file-store';
 import { createServices } from './app-services';
 import { createArchiveServices, type ArchiveWiring } from './archive';
 import { createGiftServices } from './gifts';
-import type { AuthConfig } from './auth';
+import { testDb } from '../testing/test-db';
+import { testConfig } from '../testing/test-config';
 
 // The archive group over in-memory SQLite and a media directory: an export restores through it, writing its images into the one media store.
 
@@ -37,10 +37,7 @@ let admin: AuthUser;
 
 beforeEach(async () => {
 	counter = 0;
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	mediaDir = await mkdtemp(join(tmpdir(), 'stella-archive-services-'));
 	admin = await registerFirstAdmin(
 		{ accounts: createDrizzleAccountRepository(db), ids, hashPassword, verifyPassword },
@@ -284,26 +281,7 @@ describe('restoring an archive from before gift records', () => {
 
 describe('createServices', () => {
 	it('groups the archive context under `archive`, over the media context’s store', () => {
-		const config: AuthConfig = {
-			url: 'https://stella.example.test',
-			auth: { local: true, oidc: false },
-			oidc: {
-				issuer: '',
-				clientId: '',
-				clientSecret: '',
-				redirectUri: '',
-				scopes: 'openid',
-				providerName: 'authelia',
-				allowedGroups: [],
-				adminGroups: [],
-				allowedEmails: [],
-				jitProvision: false,
-				linkByEmail: false,
-				syncRoles: false,
-				syncProfile: false,
-				rpLogout: false
-			}
-		};
+		const config = testConfig();
 		const services = createServices({
 			config: {
 				...config,

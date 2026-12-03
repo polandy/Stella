@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, pickPerson, signIn } from './app';
 import { DOCUMENT_ENTRY } from '../src/lib/server/domain/archive/archive';
 import { tarEntry, tarTrailer } from '../src/lib/archive/tar';

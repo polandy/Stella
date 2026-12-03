@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import {
 	createDrizzleEntryImmichPhotoReads,
 	createDrizzleOwnEntryImmichPhotos
 } from './entry-immich-photos';
 import { setEntrySubjects } from './journal-subjects';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 const A1 = '11111111-1111-4111-8111-111111111111';
 const A2 = '22222222-2222-4222-8222-222222222222';
@@ -16,10 +15,8 @@ const A2 = '22222222-2222-4222-8222-222222222222';
 let db: BunSQLiteDatabase<typeof schema>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: 'h', name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

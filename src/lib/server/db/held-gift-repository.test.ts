@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { convertHeldGifts } from '../domain/gifts/held-gifts';
 import { createDrizzleHeldGiftRepository } from './held-gift-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // The gift notes are found by their import id and nothing else, and each original goes only with its gifts (docs/dev/02 §2.25.4).
 
@@ -14,10 +13,8 @@ const U1 = 'user-1';
 let db: BunSQLiteDatabase<typeof schema>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values({ id: U1, householdId: H, email: 'u1@x.test', name: 'One', localePref: 'de' })

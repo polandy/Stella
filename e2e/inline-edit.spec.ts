@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { openPerson, signIn } from './app';
 
 // Editing name and description in place (docs/dev/02 §2.2, docs/dev/05 §5.7) on Reto Hofer, whose name is put back.

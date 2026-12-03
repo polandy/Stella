@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Command } from '../../commands/commands';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
 import { hashPassword, verifyPassword } from '../auth/password';
@@ -11,7 +9,8 @@ import * as schema from '../db/schema';
 import { dispatchCommand, type CommandActor } from '../domain/commands/dispatch';
 import type { IdGenerator } from '../id';
 import { createServices, type AppServices } from './app-services';
-import type { AuthConfig } from './auth';
+import { testDb } from '../testing/test-db';
+import { testConfig } from '../testing/test-config';
 
 // Immich picks through the command path (docs/dev/04 ADR-132): a moment with the picker's tokens refers to the photos; a refused token writes nothing.
 
@@ -20,26 +19,7 @@ let counter = 0;
 const ids: IdGenerator = { next: () => `id-${++counter}` };
 const ASSET = '11111111-1111-4111-8111-111111111111';
 
-const config: AuthConfig = {
-	url: 'https://stella.example.test',
-	auth: { local: true, oidc: false },
-	oidc: {
-		issuer: '',
-		clientId: '',
-		clientSecret: '',
-		redirectUri: '',
-		scopes: 'openid',
-		providerName: 'authelia',
-		allowedGroups: [],
-		adminGroups: [],
-		allowedEmails: [],
-		jitProvision: false,
-		linkByEmail: false,
-		syncRoles: false,
-		syncProfile: false,
-		rpLogout: false
-	}
-};
+const config = testConfig();
 
 let db: BunSQLiteDatabase<typeof schema>;
 let services: AppServices;
@@ -47,10 +27,8 @@ let actor: CommandActor;
 let annaId: string;
 
 async function servicesWith(immich: boolean): Promise<void> {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { sqlite: sqlite, db: freshDb } = testDb();
+	db = freshDb;
 	const admin: AuthUser = await registerFirstAdmin(
 		{ accounts: createDrizzleAccountRepository(db), ids, hashPassword, verifyPassword },
 		{

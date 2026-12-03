@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { NewTag } from '../domain/tags/tags';
 import * as schema from './schema';
 import { createDrizzleTagListReads } from './tag-list-reads';
 import { createDrizzleTagRepository } from './tag-repository';
+import { testDb } from '../testing/test-db';
 
 // Case-insensitive lookup, idempotent assignment, and the household-wide count and deletes behind pruning; the lists are specified in `tag-list-reads.test.ts`.
 
@@ -32,10 +31,8 @@ const tag = (over: Partial<NewTag>): NewTag => ({
 });
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

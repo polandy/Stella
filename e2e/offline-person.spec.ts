@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, factEditor, openPerson, pickPerson, profileRow, signIn } from './app';
 
 // What a person's page and *Add person* keep offline (docs/dev/02 §2.18); tag and circle go to Chipo, as `person-page-layout.spec.ts` needs Lena tagless.

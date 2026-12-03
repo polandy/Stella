@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { openPerson, signIn } from './app';
 
 // Where a card's add-form opens and where the cursor goes (docs/dev/05 §5.7): it once rendered below a dozen relationships, far from its button.

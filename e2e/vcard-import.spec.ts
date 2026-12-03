@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // A vCard in the import wizard (docs/dev/02 §2.16, docs/user/monica-mapping.md): recognised alone, says it carries no relationships, keeps quoted-printable, makes one person per UID-less card, reviewed first; its people are in no seed.

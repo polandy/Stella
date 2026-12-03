@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { NewDismissal } from '../domain/relationships/suggestion-review';
 import * as schema from './schema';
@@ -10,6 +8,7 @@ import {
 	createDrizzleSuggestionDismissalRepository,
 	createDrizzleSurnameDismissalRepository
 } from './suggestion-dismissal-repository';
+import { testDb } from '../testing/test-db';
 
 // One row per claim however often declined, and a log that never crosses a household (ADR-117, docs/dev/03 §3.9).
 
@@ -33,10 +32,8 @@ const dismissal = (over: Partial<NewDismissal> = {}): NewDismissal => ({
 });
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household)
 		.values([
 			{ id: H, name: 'H' },

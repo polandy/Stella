@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Remover, Viewer } from '../access/visibility';
 import type { PhotoFileReads, PhotoRepository, StoredPhoto } from '../domain/media/avatars';
 import type { FramingRepository, StoredFraming } from '../domain/media/framing';
@@ -12,6 +10,7 @@ import { createDrizzleGalleryPhotoReads } from './gallery-photo-reads';
 import { createDrizzlePhotoFileReads } from './photo-file-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 const H = 'household-1';
 const U1 = 'user-1';
@@ -52,10 +51,8 @@ const photo = (over: Partial<StoredPhoto> = {}): StoredPhoto => ({
 });
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

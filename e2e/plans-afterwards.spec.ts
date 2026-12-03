@@ -1,8 +1,10 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Browser, type Page } from './test';
 import { addPerson, appReady, pickPerson, releaseSelfClaim, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
+
+test.use({ shiftedDate: false });
 
 // After an outing (docs/dev/02 §2.27.8); the page clock is the test's so a toast stands, and every person is the run's own.
 
@@ -44,7 +46,7 @@ async function tick(page: Page, title: string): Promise<void> {
 test('a done idea is told of in a moment, linked from its card and the story, and noted again', async ({
 	page
 }, testInfo) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const today = await serverToday(page);
 	const letters = runLetters();
@@ -112,7 +114,7 @@ test('a done idea without a moment offers one from its card', async ({ page }) =
 });
 
 test('ticking out of reach says the moment waits for Stella', async ({ page, context }) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const letters = runLetters();
 	await addPerson(page, 'Ausflugine', `Funkstille${letters}`);

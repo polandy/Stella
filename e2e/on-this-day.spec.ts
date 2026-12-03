@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { mentionNew, serverToday, signIn } from './app';
 
 // *On this day* (docs/dev/02 §2.12.1); the day is the server's, and the demo Immich library dates each face's n-th photo n days before 1 September 2026; *Show more* is in `memories/immich.test.ts`.
 
 /** Where *Open in Immich* leads for a photo of a face's own, as the fake names its assets. */
-const IMMICH_PHOTO = /\/photos\/[0-9a-f]{8}-0000-4000-8000-[0-9a-f]{12}$/;
+const IMMICH_PHOTO = /\/photos\/[0-9a-f]{8}-0000-4000-[89]000-[0-9a-f]{12}$/;
 
 /** 366 days (`0x16e`) before the newest photo: six faces have one; 2019 has Markus's alone, 2018 none. */
 const FIXED_DAY = '2026-08-31';

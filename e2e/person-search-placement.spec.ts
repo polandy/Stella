@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { openPerson, signIn } from './app';
 
 // The person search's list never hides the form's buttons for good (docs/dev/05 §5.7), on a phone and a desktop.

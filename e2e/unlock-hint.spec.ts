@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // The device-unlock hint on Home (docs/dev/02 §2.10.1), via a virtual authenticator added before Home loads, since the browser is asked once at load.

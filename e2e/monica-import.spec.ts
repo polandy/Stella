@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { factEditor, signIn } from './app';
 
 // The Monica import wizard (docs/dev/02 §2.16, docs/user/monica-mapping.md) with a mini dump whose Vogelsangs no seed uses.

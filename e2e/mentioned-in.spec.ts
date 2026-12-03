@@ -1,11 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Page } from './test';
 import { appReady, openPerson, showPrivate, signIn } from './app';
 import { dayLabel, type DateLanguage } from '../src/lib/dates/labels';
 import { INTL_LOCALES } from '../src/lib/i18n/locales';
 import { createTranslator } from '../src/lib/i18n/translate';
 
-/** The day the server will stamp on something written now; CI pins `TZ` so both agree. */
-const today = () => new Date().toISOString().slice(0, 10);
+/** The day the server stamps on something written now: both clocks stand at `FIXED_NOW`. */
+const TODAY = FIXED_NOW.slice(0, 10);
 
 /** Escaped, as a rendered date may carry a `.` that would match any character. */
 const anyOf = (texts: string[]) =>
@@ -103,7 +103,6 @@ test('puts a note on the page of the person it names, not of the person it is ab
 	page
 }) => {
 	await openPerson(page, new RegExp(WRITER));
-	const writtenOn = today();
 	await writeNote(page, NOTE_MARKER);
 
 	// A note *about* him is no reference, and an empty list is not on the page (docs/dev/05 §5.5).
@@ -116,10 +115,7 @@ test('puts a note on the page of the person it names, not of the person it is ab
 	await expect(references(page, 'note')).toContainText('by you');
 	// The preview reads the stored token as her current name, not as `@{contact:…}`.
 	await expect(references(page, 'note')).toContainText(`${NOTE_MARKER} mit @${NAMED}`);
-	// A run past midnight has two honest days, so both are accepted, still as a retrying assertion.
-	await expect(references(page, 'note')).toContainText(
-		anyOf([writtenOn, today()].map((day) => dayLabel(english, day)))
-	);
+	await expect(references(page, 'note')).toContainText(anyOf([dayLabel(english, TODAY)]));
 });
 
 test('reads a journal entry into the same list, from the same person', async ({ page }) => {

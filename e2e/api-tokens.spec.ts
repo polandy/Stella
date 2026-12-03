@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // API tokens and the import API (docs/dev/02 §2.16.1); every refusal is paired with the same thing succeeding first, and each case names its token after itself.

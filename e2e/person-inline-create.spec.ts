@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, recordAction, signIn } from './app';
 
 // Naming a new person from a picker (docs/dev/02 §2.2.2); every name is the spec's own and each case adds its own person.

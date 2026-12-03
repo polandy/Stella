@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { eq } from 'drizzle-orm';
 import { ARGON2ID_PREFIX } from '../auth/password';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL, DEMO_THIRD_MEMBER_EMAIL } from './demo-constants';
@@ -9,6 +7,7 @@ import { seedDemoData } from './demo-seed';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 import { fixedClock } from '../domain/testing';
+import { testDb } from '../testing/test-db';
 
 // Hashing is injected: Argon2id in every case tripped the 5 s per-test budget under a full run, so `seed` passes a stub and one case asks for the real adapter.
 
@@ -25,10 +24,8 @@ const seed = (database: BunSQLiteDatabase<typeof schema>) =>
 	seedDemoData(database, { hashPassword: stubHash, clock: fixedClock(SEEDED_AT) });
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	seedRelationshipTypes(db);
 });
 

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, openPerson, signIn } from './app';
 
 // The people the shell carries reach a kept tab after a navigation and on coming back into view (docs/dev/04 §4.9); names carry this attempt's letters.

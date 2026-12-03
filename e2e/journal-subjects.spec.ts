@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, mention, pickPerson, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 
 // One moment about several people (docs/dev/02 §2.20.3); the family is invented, the home made through the address editor, and each moment has its own day so none join.
-
-test.describe.configure({ mode: 'serial' });
 
 const PIXEL = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
 

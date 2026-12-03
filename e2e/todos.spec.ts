@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, fillDate, signIn } from './app';
 
 // The To-dos card (docs/dev/02 §2.26, §2.23); each case has its own person and fixed days far from today.

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { appReady, signIn } from './app';
 
 // The *Last names* review (docs/dev/02 §2.2.4.2); declining Wendelin's only proposal puts him under *No suggestion*, the section that once crashed.

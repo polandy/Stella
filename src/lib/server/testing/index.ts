@@ -9,3 +9,5 @@ export {
 	type FakeServices,
 	type RouteEventInit
 } from './route-event';
+export { testConfig } from './test-config';
+export { testDb } from './test-db';

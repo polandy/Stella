@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // What a Google Contacts export brings to the vCard import (docs/dev/02 §2.16): repeated values, number-only or firm-only contacts, duplicates and Google's CSV; its people are in no seed.

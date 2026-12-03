@@ -1,7 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Page } from './test';
 import { appReady, isoDaysAfter, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
+
+test.use({ shiftedDate: false });
 
 // Outing ideas beyond one person (docs/dev/02 §2.27.9–10); the page clock is the test's, days the server's, and each case reads only its own person's rows.
 
@@ -63,7 +65,7 @@ async function openPlanList(page: Page): Promise<void> {
 test('the list groups the open ideas, folds the far ones, ticks one off and is the card’s ⋯ away', async ({
 	page
 }, testInfo) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const { name, titles } = await seedIda(page);
 	await openPlanList(page);
@@ -115,7 +117,7 @@ test('the list groups the open ideas, folds the far ones, ticks one off and is t
 });
 
 test('the palette opens the list, and the card’s form for a person', async ({ page }) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const { name } = await seedIda(page);
 	await page.goto('/');
@@ -139,7 +141,7 @@ test('the palette opens the list, and the card’s form for a person', async ({ 
 });
 
 test('full search finds an idea by its title, and a done one marked done', async ({ page }) => {
-	await page.clock.install();
+	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const { letters, name, titles } = await seedIda(page);
 	await openPlanList(page);
@@ -169,7 +171,7 @@ test('the other member finds a private idea neither on the list nor in search', 
 	const { letters, titles } = await seedIda(page);
 	const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
 	const nina = await context.newPage();
-	await nina.clock.install();
+	await nina.clock.install({ time: new Date(FIXED_NOW) });
 	await nina.goto('/login');
 	await nina.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
 	await nina.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
@@ -189,7 +191,7 @@ test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
 
 	test('the list reads on a phone', async ({ page }, testInfo) => {
-		await page.clock.install();
+		await page.clock.install({ time: new Date(FIXED_NOW) });
 		await signIn(page);
 		const { titles } = await seedIda(page);
 		await openPlanList(page);

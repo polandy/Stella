@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { appReady, signIn } from './app';
 
 // First-name-only people in Data quality (docs/dev/02 §2.2.3); one is made the way older data got there, by emptying the description.

@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { sql } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { ContactSource, NextcloudSource } from '../../import-match/card';
 import type { Viewer } from '../access/visibility';
 import { writeSourceLinks } from './contact-source-repository';
 import { createDrizzleNextcloudStore } from './nextcloud-store';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Never about a private or archived person, and never across households (docs/dev/02 §2.16.3).
 
@@ -48,10 +47,8 @@ function link(uid: string, contactId: string, source: ContactSource = BOOK) {
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household)
 		.values([
 			{ id: H, name: 'H' },

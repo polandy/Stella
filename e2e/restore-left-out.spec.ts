@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { signIn } from './app';
 import { DOCUMENT_ENTRY } from '../src/lib/server/domain/archive/archive';
 import { tarEntry, tarTrailer } from '../src/lib/archive/tar';

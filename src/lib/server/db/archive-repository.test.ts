@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { getTableName, is, Table } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from './schema';
 import {
 	EXCLUDED_TABLES,
 	EXPORTED_TABLES,
 	createDrizzleArchiveRepository
 } from './archive-repository';
+import { testDb } from '../testing/test-db';
 
 // The export is scoped by household, not `access/` (docs/dev/04 §4.9); the first case holds the table list against the schema so a new table cannot quietly stay out.
 
@@ -28,10 +28,7 @@ let sqlite: Database;
 let repo: ReturnType<typeof createDrizzleArchiveRepository>;
 
 beforeEach(() => {
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 
 	db.insert(schema.household)
 		.values([

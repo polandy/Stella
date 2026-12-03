@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, fillDate, recordAction, serverToday, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 

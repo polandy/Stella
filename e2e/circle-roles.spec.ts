@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, factEditor, pickPerson, signIn } from './app';
 
 // A circle's roles are offered to whoever joins next (docs/dev/02 §2.4.2); every case invents its own circles.

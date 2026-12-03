@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { eq } from 'drizzle-orm';
 import type { Viewer } from '../access/visibility';
 import type { HomeChange } from '../domain/homes/homes';
 import * as schema from './schema';
 import { createDrizzleHomeReads, createDrizzleHomeRepository } from './home-repository';
+import { testDb } from '../testing/test-db';
 
 // A home is reached only through a visible member, names only visible members, applies a change in one transaction, and goes with its last member (docs/dev/03 §3.3).
 
@@ -38,10 +37,8 @@ const homeIds = () =>
 		.map((h) => h.id);
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

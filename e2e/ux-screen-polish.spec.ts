@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // Review 2026-11's UX polish, second half (UX-16, UX-19, UX-22, UX-25); the demo has tags, so only the empty Tags page's button target is reachable.

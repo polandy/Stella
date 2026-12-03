@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import { addPlan, listPlansForContact } from '../domain/plans/plans';
 import { donePlan } from '../domain/plans/progress';
@@ -11,6 +9,7 @@ import type { IdGenerator } from '../id';
 import { createDrizzleContactRepository } from './contact-repository';
 import { createPlanServices } from '../services/plans';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // An idea kept from someone never reaches their story, and the moment link only whoever may see that moment (docs/dev/02 §2.27.8).
 
@@ -28,10 +27,8 @@ let db: BunSQLiteDatabase<typeof schema>;
 let services: ReturnType<typeof createPlanServices>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, recordAction, releaseSelfClaim, signIn } from './app';
 
 // Empty screens and adding yourself (docs/dev/02 §2.1.3, §2.22.3, docs/dev/05 §5.10); the first-run welcome is unreachable on the demo and unit-tested in `src/lib/stream/welcome.ts`.

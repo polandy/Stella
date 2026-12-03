@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
 import { hashPassword, verifyPassword } from '../auth/password';
 import type { Clock } from '../clock';
@@ -18,8 +17,9 @@ import { photoRepositoryWith } from '../domain/testing';
 import type { IdGenerator } from '../id';
 import { DEMO_PUBLIC_URL } from '../immich/config';
 import { createServices } from './app-services';
-import type { AuthConfig } from './auth';
 import { createImmichServices, type ImmichWiring } from './immich';
+import { testDb } from '../testing/test-db';
+import { testConfig } from '../testing/test-config';
 
 // The immich group over in-memory SQLite and the demo Immich: a person added from a face links through the one link repository; without Immich the group is null.
 
@@ -49,10 +49,7 @@ let admin: AuthUser;
 
 beforeEach(async () => {
 	counter = 0;
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	admin = await registerFirstAdmin(
 		{ accounts: createDrizzleAccountRepository(db), ids, hashPassword, verifyPassword },
 		{
@@ -136,26 +133,7 @@ describe('createImmichServices', () => {
 });
 
 describe('createServices', () => {
-	const config: AuthConfig = {
-		url: 'https://stella.example.test',
-		auth: { local: true, oidc: false },
-		oidc: {
-			issuer: '',
-			clientId: '',
-			clientSecret: '',
-			redirectUri: '',
-			scopes: 'openid',
-			providerName: 'authelia',
-			allowedGroups: [],
-			adminGroups: [],
-			allowedEmails: [],
-			jitProvision: false,
-			linkByEmail: false,
-			syncRoles: false,
-			syncProfile: false,
-			rpLogout: false
-		}
-	};
+	const config = testConfig();
 
 	it('groups the immich context under `immich`, over the people and media contexts', async () => {
 		const services = createServices({

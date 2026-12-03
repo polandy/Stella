@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { sequentialIds } from '../domain/testing';
 import { createDrizzleIdentityStore } from './identity-store';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Each lookup says whether an admin removed the user, so the planner turns them away instead of provisioning a fresh account (docs/dev/02 §2.1.2).
 
@@ -12,10 +11,8 @@ let db: BunSQLiteDatabase<typeof schema>;
 let store: ReturnType<typeof createDrizzleIdentityStore>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	store = createDrizzleIdentityStore(db, sequentialIds(), 'authelia');
 	db.insert(schema.household).values({ id: 'h', name: 'H' }).run();
 	db.insert(schema.user)

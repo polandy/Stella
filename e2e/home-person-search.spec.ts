@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // A phone's Home finds a person at the top, the desktop keeps the composer there (docs/dev/02 §2.22.1); read-only.

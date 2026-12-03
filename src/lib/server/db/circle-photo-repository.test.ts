@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { StoredCirclePhoto } from '../domain/circles/circle-photos';
 import { createDrizzleCirclePhotoRepository } from './circle-photo-repository';
 import { createDrizzlePhotoFileReads } from './photo-file-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Reads are scoped by circle and photo visibility (docs/dev/03 §3.7), re-scoping and removing are the uploader's, and a circle photo never turns up as a gallery photo.
 
@@ -46,10 +45,8 @@ function seedCircle(id: string, visibility: 'shared' | 'private' = 'shared', cre
 const ids = (photos: { id: string }[]) => photos.map((p) => p.id).sort();
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

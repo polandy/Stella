@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Remover } from '../../access/visibility';
 import { createDrizzleNoteRepository } from '../../db/note-repository';
 import * as schema from '../../db/schema';
 import { ensureSearchIndex } from '../../db/search-index';
 import { fixedClock, sequentialIds } from '../testing';
 import { removeNote } from './remove-note';
+import { testDb } from '../../testing/test-db';
 
 // Wired to the real adapter, because the mentions, search row and activity entry the removal takes live there.
 
@@ -46,10 +46,7 @@ const indexed = (noteId: string) =>
 	sqlite.query('SELECT count(*) AS n FROM note_fts WHERE note_id = ?').get(noteId) as { n: number };
 
 beforeEach(() => {
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	ensureSearchIndex(sqlite);
 	db.insert(schema.household)
 		.values([

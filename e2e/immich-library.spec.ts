@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // Photos from the whole Immich library wherever one is added (docs/dev/02 §2.24.9, §2.22; ADR-132); the demo's newest photos are from 1 September 2026, and each case saves to people of its own.

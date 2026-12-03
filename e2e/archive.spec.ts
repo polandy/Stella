@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, mention, openPerson, recordAction, signIn } from './app';
 
-// Archiving (docs/dev/02 §2.2); this file runs first, so every case restores within itself, on Franziska Widmer whom no other spec names.
+// Archiving (docs/dev/02 §2.2); every case restores within itself, so they run in any order, on Franziska Widmer whom no other spec names.
 
 const WHO = 'Franziska Widmer';
 

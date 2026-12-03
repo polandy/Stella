@@ -1,4 +1,4 @@
-import { expect, test, type Download, type Page } from '@playwright/test';
+import { expect, test, type Download, type Page } from './test';
 import { readFile } from 'node:fs/promises';
 import { appReady, signIn } from './app';
 
@@ -31,8 +31,6 @@ async function downloadArchive(page: Page): Promise<{ download: Download; bytes:
 	const path = await download.path();
 	return { download, bytes: new Uint8Array(await readFile(path)) };
 }
-
-test.describe.configure({ mode: 'serial' });
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);

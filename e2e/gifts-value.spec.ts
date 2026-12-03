@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // A gift's worth (docs/dev/02 §2.25.16): a whole number or refused, on the run's own person.

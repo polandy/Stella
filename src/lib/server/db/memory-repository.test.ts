@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { MemoryQuery } from '../domain/memories/memories';
 import { createDrizzleMemoryRepository } from './memory-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Each kind reads its `MM-DD` column, before the day, newest first, never another member's private entry, an archived person or another household; the dead keep theirs (docs/dev/02 §2.12.1).
 
@@ -76,10 +75,8 @@ function seedPhoto(id: string, over: Partial<typeof schema.photo.$inferInsert>) 
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household)
 		.values([
 			{ id: H, name: 'H' },

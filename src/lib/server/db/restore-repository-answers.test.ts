@@ -1,8 +1,7 @@
 import { activityWording } from '../i18n/activity-wording';
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import type { IdGenerator } from '../id';
 import { serialiseDocument } from '../domain/archive/archive';
@@ -14,6 +13,7 @@ import { createDrizzleRestoreRepository } from './restore-repository';
 import { ensureSearchIndex } from './search-index';
 import { seedRelationshipTypes } from './seed';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Declined faces, answered cards, declined suggestions and applied commands land again once, however often the archive is imported (docs/dev/02 §2.15).
 
@@ -33,10 +33,7 @@ const ADMIN = 'u-admin';
 const trail = restoreTrail(HERE, ADMIN);
 
 function freshDb(): { db: BunSQLiteDatabase<typeof schema>; sqlite: Database } {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	const db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { sqlite, db } = testDb();
 	seedRelationshipTypes(db);
 	ensureSearchIndex(sqlite);
 	return { db, sqlite };

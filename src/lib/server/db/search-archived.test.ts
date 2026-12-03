@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { toFtsQuery } from '../domain/search/query';
 import * as schema from './schema';
 import { ensureSearchIndex } from './search-index';
 import { createDrizzleSearchRepository } from './search-repository';
+import { testDb } from '../testing/test-db';
 
 // An archived person's records (note, moment, gift, to-do) must not bring them back into search (docs/dev/02 §2.2); each case has a positive control.
 
@@ -19,10 +18,8 @@ let db: BunSQLiteDatabase<typeof schema>;
 let repo: ReturnType<typeof createDrizzleSearchRepository>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { sqlite: sqlite, db: freshDb } = testDb();
+	db = freshDb;
 	ensureSearchIndex(sqlite);
 
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();

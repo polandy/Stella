@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, isoDaysAfter, pickPerson, serverToday, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
@@ -24,7 +24,6 @@ test('one idea for a parent’s children: each previewed, the grey ones helped, 
 }, testInfo) => {
 	const today = await serverToday(page);
 	const birthday = isoDaysAfter(today, 40);
-	test.skip(birthday.slice(5) === '02-29', 'a leap-day birthday shifts the count');
 	const letters = runLetters();
 	const anna = `Anna Elter${letters}`;
 	const mia = `Mia Elter${letters}`;

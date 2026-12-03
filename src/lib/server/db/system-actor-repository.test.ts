@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { sequentialIds } from '../domain/testing';
 import { createDrizzleAccountRepository } from './account-repository';
 import { createDrizzleIdentityStore } from './identity-store';
@@ -9,6 +7,7 @@ import { createDrizzleMemberAccountRepository } from './member-account-repositor
 import { createDrizzleMemberRepository } from './member-repository';
 import * as schema from './schema';
 import { createDrizzleSystemActors } from './system-actor-repository';
+import { testDb } from '../testing/test-db';
 
 // The Nextcloud actor (docs/dev/02 §2.16.3): made once per household, never a member and never signs in, only an author.
 
@@ -18,10 +17,8 @@ const ADMIN = 'u-admin';
 let db: BunSQLiteDatabase<typeof schema>;
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values({ id: ADMIN, householdId: H, email: 'admin@example.test', name: 'Ada', role: 'admin' })

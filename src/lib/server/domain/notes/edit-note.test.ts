@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { createDrizzleNoteRepository } from '../../db/note-repository';
 import * as schema from '../../db/schema';
 import { ensureSearchIndex } from '../../db/search-index';
@@ -12,6 +11,7 @@ import { AmbiguousMentionError } from '../mentions/resolve-for-audience';
 import { fixedClock } from '../testing';
 import { editNote, type EditNoteDeps } from './edit-note';
 import { EmptyNoteError } from './notes';
+import { testDb } from '../../testing/test-db';
 
 // Wired to the real adapter, because the mentions and the search row an edit rebuilds live there.
 
@@ -80,10 +80,7 @@ const found = (word: string) =>
 	).map((r) => r.note_id);
 
 beforeEach(() => {
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	ensureSearchIndex(sqlite);
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)

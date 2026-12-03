@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { editPeople, fillDate, openPerson, pickPerson, signIn, unfoldPeople } from './app';
 
 // What a relationship carries and taking one back (docs/dev/02 §2.4), on unlinked Bettina Roth; each case enters its own link and the Brunners are put back.

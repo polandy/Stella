@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // From a circle's page into the graph and back (docs/dev/02 §2.7, docs/dev/05 §5.5, §5.8); read-only.

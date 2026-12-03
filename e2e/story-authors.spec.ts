@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { openPerson, signIn } from './app';
 
 // Who wrote each story item (docs/dev/02 §2.23, docs/dev/05 §5.5), read-only: Nina Brunner, the second member, wrote part of Hans Brunner's story.

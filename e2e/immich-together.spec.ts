@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { immich as en } from '../src/lib/i18n/messages/en/immich';
 import { immich as de } from '../src/lib/i18n/messages/de/immich';
 import {

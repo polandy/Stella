@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, FIXED_NOW, test, type Page } from './test';
 import { addPerson, signIn } from './app';
 
 // When a note was written (docs/dev/02 §2.5, docs/dev/05 §5.5): a relative word, the exact day in a bubble on tap.
@@ -21,7 +21,11 @@ async function writeNote(page: Page, text: string) {
 
 /** The exact day `dayLabel` would write for today, in the demo's English locale. */
 function exactDay(): string {
-	return new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+	return new Date(FIXED_NOW).toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	});
 }
 
 /** A pattern matching exactly one of these literal strings (escaped: nothing here is a regex). */
@@ -35,23 +39,20 @@ test('a note names when it was written, and the exact day on tap', async ({ page
 
 	await signIn(page);
 	await addPerson(page, 'Edwina', `Prell${runLetters()}`);
-	const before = exactDay();
 	await writeNote(page, text);
-	// A run past midnight has two honest answers; otherwise both are today (docs/dev/08 §8.4.2).
-	const days = [...new Set([before, exactDay()])];
-	const words = days.length === 1 ? ['today'] : ['today', 'yesterday'];
+	const day = exactDay();
 
 	const dateBtn = note(page, text).getByRole('button', {
-		name: anyOf(days.map((day) => `Created ${day}`))
+		name: anyOf([`Created ${day}`])
 	});
-	await expect(dateBtn).toHaveText(anyOf(words));
+	await expect(dateBtn).toHaveText(anyOf(['today']));
 	await expect(dateBtn).toHaveAttribute('aria-expanded', 'false');
 
 	// Tapping it opens the exact day as a dismissable bubble, not a navigation.
 	await dateBtn.click();
 	await expect(dateBtn).toHaveAttribute('aria-expanded', 'true');
 	const bubble = note(page, text).getByRole('status');
-	await expect(bubble).toHaveText(anyOf(days));
+	await expect(bubble).toHaveText(anyOf([day]));
 
 	// Escape closes it and returns focus to the date.
 	await page.keyboard.press('Escape');

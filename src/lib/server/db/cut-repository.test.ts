@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Remover, Viewer } from '../access/visibility';
 import type { StoredCirclePhoto } from '../domain/circles/circle-photos';
 import type { PhotoFileReads, PhotoRepository } from '../domain/media/avatars';
@@ -15,6 +13,7 @@ import { createDrizzleGalleryPhotoReads } from './gallery-photo-reads';
 import { createDrizzlePhotoFileReads } from './photo-file-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 // Whatever takes a cut off a person first turns it into their own photo, in the same transaction (docs/dev/02 §2.14).
 
@@ -99,10 +98,8 @@ const avatarOf = (contactId: string) =>
 const row = (id: string) => db.select().from(schema.photo).where(eq(schema.photo.id, id)).get();
 
 beforeEach(async () => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

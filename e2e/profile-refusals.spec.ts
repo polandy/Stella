@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // The hero's refusals (docs/dev/02 §2.2): the description trimmed, an unknown gender refusing the whole edit; each case has its own person.

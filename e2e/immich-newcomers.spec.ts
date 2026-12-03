@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, recordAction, signIn } from './app';
 
 // *New from Immich* (docs/dev/02 §2.24.7): named faces nobody in Stella has; each case deletes what it adds and the Thomas case links "Timo", which no other case keeps.

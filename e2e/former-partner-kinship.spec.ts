@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, editPeople, openPerson, pickPerson, signIn } from './app';
 
 // A former partnership stops carrying step-family (docs/dev/02 §2.4, §2.4.1); the demo has no step-family, so the family is invented.

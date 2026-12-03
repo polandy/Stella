@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, signIn } from './app';
 
 // Telling namesakes apart (docs/dev/02 §2.2.3); first names are in no seed or other spec, and the seeded person's form is never submitted.

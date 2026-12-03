@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // What a journal says when an edit or removal cannot be done (docs/dev/02 §2.20): blank text, and an entry removed in another tab; each case has its own person.

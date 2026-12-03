@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { appReady, mention, mentionNew, signIn } from './app';
 
 // The day of a moment (docs/dev/02 §2.22.1, docs/dev/05 §5.7); its people are invented and each case writes its own sentence.

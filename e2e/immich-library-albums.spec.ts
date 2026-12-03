@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // Albums in the Immich picker (docs/dev/02 §2.24.9), hidden without `album.read`; the demo has thirteen albums, *Garten* newest and *Umzug* with an off-timeline cover.

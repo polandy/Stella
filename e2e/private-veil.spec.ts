@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // Private entries veiled for their author (docs/dev/02 §2.10.1) and a note's visibility changed later (§2.5); the Settings switch is put back, as other specs read through the veil.

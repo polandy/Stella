@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { registerFirstAdmin } from '../auth/accounts';
 import { createSession, validateSessionToken } from '../auth/session';
 import { SIGNED_OUT_PATH } from '../auth/oidc/logout';
 import type { Clock } from '../clock';
 import * as schema from '../db/schema';
 import type { IdGenerator } from '../id';
-import { createAuthServices, type AuthConfig } from './auth';
+import { createAuthServices } from './auth';
 import { createServices } from './app-services';
+import { testDb } from '../testing/test-db';
+import { testConfig } from '../testing/test-config';
 
 // The auth group over in-memory SQLite: each repository exists once, so the `accounts` an edge reads is the one the use-cases write.
 
@@ -17,8 +18,7 @@ const clock: Clock = { now: () => Date.UTC(2026, 9, 7, 9) };
 let counter = 0;
 const ids: IdGenerator = { next: () => `id-${++counter}` };
 
-const config: AuthConfig = {
-	url: 'https://stella.example.test',
+const config = testConfig({
 	auth: { local: true, oidc: true },
 	oidc: {
 		issuer: 'https://auth.example.test',
@@ -36,17 +36,14 @@ const config: AuthConfig = {
 		syncProfile: false,
 		rpLogout: true
 	}
-};
+});
 
 let sqlite: Database;
 let db: BunSQLiteDatabase<typeof schema>;
 
 beforeEach(() => {
 	counter = 0;
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 });
 
 describe('createAuthServices', () => {

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { signIn } from './app';
 
 // Dates in Stella's language (docs/dev/05 §5.7, docs/dev/02 §2.13.1); the browser is en-US, so only the app's own locale explains the order asserted.

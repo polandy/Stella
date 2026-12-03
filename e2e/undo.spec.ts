@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { fillDate, openPerson, signIn } from './app';
 
 // Removing with undo (docs/dev/02 §2.23, docs/dev/05 §5.7) on a touchpoint the test logs under its own title.

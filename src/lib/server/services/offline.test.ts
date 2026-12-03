@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Command } from '../../commands/commands';
 import { registerFirstAdmin, type AuthUser } from '../auth/accounts';
 import { hashPassword, verifyPassword } from '../auth/password';
@@ -12,8 +11,9 @@ import { dispatchCommand, type CommandActor } from '../domain/commands/dispatch'
 import { listContacts } from '../domain/contacts/directory';
 import type { IdGenerator } from '../id';
 import { createServices, type AppServices } from './app-services';
-import type { AuthConfig } from './auth';
 import { createOfflineServices } from './offline';
+import { testDb } from '../testing/test-db';
+import { testConfig } from '../testing/test-config';
 
 // The offline group over in-memory SQLite applies a command once: a resend answers with the first run's result.
 
@@ -21,26 +21,7 @@ const clock: Clock = { now: () => Date.UTC(2026, 9, 8, 9) };
 let counter = 0;
 const ids: IdGenerator = { next: () => `id-${++counter}` };
 
-const config: AuthConfig = {
-	url: 'https://stella.example.test',
-	auth: { local: true, oidc: false },
-	oidc: {
-		issuer: '',
-		clientId: '',
-		clientSecret: '',
-		redirectUri: '',
-		scopes: 'openid',
-		providerName: 'authelia',
-		allowedGroups: [],
-		adminGroups: [],
-		allowedEmails: [],
-		jitProvision: false,
-		linkByEmail: false,
-		syncRoles: false,
-		syncProfile: false,
-		rpLogout: false
-	}
-};
+const config = testConfig();
 
 let sqlite: Database;
 let db: BunSQLiteDatabase<typeof schema>;
@@ -49,10 +30,7 @@ let admin: AuthUser;
 
 beforeEach(async () => {
 	counter = 0;
-	sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	({ sqlite, db } = testDb());
 	admin = await registerFirstAdmin(
 		{ accounts: createDrizzleAccountRepository(db), ids, hashPassword, verifyPassword },
 		{

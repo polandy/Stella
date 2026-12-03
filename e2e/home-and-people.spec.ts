@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 
 // Home's rail, the People directory and the ⌘K palette (docs/dev/02 §2.12, §2.2, §2.22.1; docs/dev/05 §5.4), on the demo; Xenia Quillford is absent from the seed.
@@ -16,6 +16,7 @@ async function addBirthdaysSoon(page: Page, names: string[]): Promise<void> {
 		// A leap year, so a 29 February birthday is a real date to type into the field.
 		const soon = isoDaysAfter(today, i + 2).slice(5);
 		await page.goto('/contacts/new');
+		await appReady(page);
 		await page.getByLabel('First name').fill(first);
 		await page.getByLabel('Last name').fill(last);
 		await page.getByText('More — nickname, birthday').click();

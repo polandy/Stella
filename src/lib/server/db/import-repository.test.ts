@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { count, eq } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { SourceExport } from '../domain/import/monica/monica-export';
@@ -11,6 +9,7 @@ import { createDrizzleImportRepository } from './import-repository';
 import { BUILT_IN_RELATIONSHIP_TYPES } from '../domain/relationships/built-in-types';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
+import { testDb } from '../testing/test-db';
 
 // A plan lands in one transaction, re-applying writes nothing, a tag is reused by name and a failed plan leaves no rows (docs/dev/02 §2.16).
 
@@ -131,10 +130,8 @@ const plan = (): ImportPlan =>
 	});
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	seedRelationshipTypes(db);
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user).values({ id: U1, householdId: H, email: 'u1@x.test', name: 'One' }).run();

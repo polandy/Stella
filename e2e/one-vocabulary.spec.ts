@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
 
 // One vocabulary: moment, Activity, Journal (docs/dev/02 §2.20, §2.23); each case has its own person, and the German case hands the account back in English.

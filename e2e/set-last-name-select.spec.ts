@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, openPeople, signIn } from './app';
 
 // *Select* → *Set last name* on People (docs/dev/02 §2.2.4.3): written at once with nobody to lose a name, else confirmed with them unticked; the names are only this spec's.

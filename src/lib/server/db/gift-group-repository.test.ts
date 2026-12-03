@@ -1,13 +1,12 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { GiftGroup } from '../domain/gifts/gift-groups';
 import { NO_GIVER, type Gift } from '../domain/gifts/gifts';
 import { createDrizzleGiftGroupRepository } from './gift-group-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 const H = 'h1';
 const ANDY = 'u-andy';
@@ -59,10 +58,8 @@ const giftFor = (contactId: string, over: Partial<Gift> = {}): Gift => ({
 });
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

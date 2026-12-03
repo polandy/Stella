@@ -1,10 +1,8 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './test';
 import { addPerson, appReady, fillDate, openPerson, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
 // Tags on moments (docs/dev/02 §2.20.2, §2.9); person and tags are invented so counts are exact, and each moment has its own day so none join.
-
-test.describe.configure({ mode: 'serial' });
 
 const PERSON = 'Livio Wyttenbach';
 const SWIM = 'Aareschwumm';

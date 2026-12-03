@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { appReady, pickPerson, signIn } from './app';
 
 // Circles as cards and a member grid (docs/dev/02 §2.4.2, docs/dev/05 §5.5); Quill Choir is absent from the seed.

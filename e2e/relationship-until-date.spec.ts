@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { appReady, fillDate, signIn } from './app';
 
 // The until day of a link and the childminder type (docs/dev/02 §2.4); both people are named only here.

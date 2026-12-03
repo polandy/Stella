@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './test';
 import { addPerson, profileRow, signIn } from './app';
 
 // The *Contact* row's links (docs/dev/02 §2.3); the address's map link is in identity-facts.spec.ts.

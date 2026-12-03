@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type {
 	ArrangementChange,
@@ -12,6 +10,7 @@ import type {
 import { createDrizzleCircleArrangementReads } from './circle-arrangement-reads';
 import { createDrizzleCircleArrangementRepository } from './circle-arrangement-repository';
 import * as schema from './schema';
+import { testDb } from '../testing/test-db';
 
 const H = 'household-1';
 const OTHER_H = 'household-2';
@@ -70,10 +69,8 @@ const add = (id: string, circleId: string, contactId: string, role: string | nul
 });
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household)
 		.values([
 			{ id: H, name: 'H' },

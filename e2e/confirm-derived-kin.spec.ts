@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, editPeople, openPerson, pickPerson, signIn } from './app';
 
 // Confirming a worked-out relative stores it (docs/dev/02 §2.4.1); a fresh family, because a Brunner would leave the block `kinship.spec.ts` asserts.

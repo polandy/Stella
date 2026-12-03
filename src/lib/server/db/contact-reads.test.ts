@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { Database } from 'bun:sqlite';
-import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import type { NewContact } from '../domain/contacts/contacts';
 import * as schema from './schema';
@@ -9,6 +7,7 @@ import { createDrizzleContactDirectoryReads } from './contact-directory-reads';
 import { createDrizzleContactNameReads } from './contact-name-reads';
 import { createDrizzleContactRepository } from './contact-repository';
 import { createDrizzleNameCandidateReads } from './name-candidate-reads';
+import { testDb } from '../testing/test-db';
 
 const H1 = 'household-1';
 const U1 = 'user-1';
@@ -47,10 +46,8 @@ function contactInput(over: Partial<NewContact>): NewContact {
 }
 
 beforeEach(() => {
-	const sqlite = new Database(':memory:');
-	sqlite.exec('PRAGMA foreign_keys = ON;');
-	db = drizzle(sqlite, { schema });
-	migrate(db, { migrationsFolder: './drizzle' });
+	const { db: freshDb } = testDb();
+	db = freshDb;
 	db.insert(schema.household).values({ id: H1, name: 'H' }).run();
 	db.insert(schema.user)
 		.values([

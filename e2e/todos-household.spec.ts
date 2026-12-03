@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { addPerson, appReady, fillDate, signIn } from './app';
 
 // The household's to-dos (docs/dev/02 §2.26.6–7); each case has its own person, and the band's case dates its to-do 1990 so it is among the band's oldest three; no case reads the clock.

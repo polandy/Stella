@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
 // A quieter phone Home (docs/dev/05 §5.4, §5.5; docs/dev/02 §2.22.2); the pill's wording is `filter-pill.test.ts`'s, and only the URL's filter changes.
