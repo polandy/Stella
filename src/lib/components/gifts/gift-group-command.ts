@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import type { JsonCommand } from '#lib/commands/commands.js';
+import type { CommandDraft } from '#lib/commands/commands.js';
 import { GiftGroupAddSchema } from '#lib/commands/gift-todo-payloads.js';
 import { groupOccasion } from '#lib/gifts/group-form.js';
 import { visibilityFromForm } from '#lib/gifts/gifts.js';
@@ -44,11 +44,10 @@ export function giftGroupPayload(formData: FormData): GiftGroupPayload | null {
 
 export function giftGroupAddCommand(
 	formData: FormData,
-	id: string,
-	issuedAt: number
-): Extract<JsonCommand, { type: 'giftGroup.add' }> | null {
+	id: string
+): Extract<CommandDraft, { type: 'giftGroup.add' }> | null {
 	const payload = giftGroupPayload(formData);
-	return payload === null ? null : { id, type: 'giftGroup.add', payload, issuedAt };
+	return payload === null ? null : { id, type: 'giftGroup.add', payload };
 }
 
 const GroupNotedSchema = v.object({

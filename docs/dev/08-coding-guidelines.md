@@ -36,7 +36,11 @@ rule and pragmatism genuinely conflict, favor readability and testability.
     (`src/lib/dates/today.ts`) with the server's `systemClock`, so it and the use-cases agree
     on what day it is. A component takes that day from its page data and reads it through
     `writersDay(data.today, browser ? deviceDay() : null)`, so the server and the browser draw
-    the same day and a page kept on the device for days still moves forward; randomness (a
+    the same day and a page kept on the device for days still moves forward. A browser module
+    reads the wall clock only through `deviceClock` (`src/lib/dates/device-clock.svelte.ts`), and
+    a command gets its `issuedAt` from `issueCommand()` (`src/lib/commands/issue.svelte.ts`); the
+    lint rule fails a bare `Date.now()` or `new Date()` in a `.svelte` file or a `.svelte.ts`
+    adapter beside the few that own a timer; randomness (a
     circle's suggested colour) comes off `locals.services` like the clock.
     Deliberately expensive work is injectable for the same reason — the demo seed takes its
     password hasher, so only the case that is about Argon2id pays for it. Where a test would

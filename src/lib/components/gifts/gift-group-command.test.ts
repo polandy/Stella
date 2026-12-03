@@ -57,9 +57,9 @@ describe('giftGroupPayload', () => {
 
 describe('giftGroupAddCommand', () => {
 	it('wraps the payload as the command the outbox keeps', () => {
-		const command = giftGroupAddCommand(formOf({ title: 'Book', recipients: RECIPIENTS }), 'c1', 7);
-		expect(command).toMatchObject({ id: 'c1', type: 'giftGroup.add', issuedAt: 7 });
-		expect(giftGroupAddCommand(formOf({}), 'c1', 7)).toBeNull();
+		const command = giftGroupAddCommand(formOf({ title: 'Book', recipients: RECIPIENTS }), 'c1');
+		expect(command).toMatchObject({ id: 'c1', type: 'giftGroup.add' });
+		expect(giftGroupAddCommand(formOf({}), 'c1')).toBeNull();
 	});
 });
 

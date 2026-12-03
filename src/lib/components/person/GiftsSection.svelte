@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommandOrNull } from '#lib/commands/issue.svelte.js';
 	import { browser } from '$app/env';
 	import { deviceDay, writersDay } from '#lib/dates/today.js';
 	import { afterNavigate } from '$app/navigation';
@@ -133,7 +134,7 @@
 	const keepGift = $derived(
 		keepable(
 			{
-				toCommand: (formData, id) => giftAddCommand(formData, id, c.id, Date.now()),
+				toCommand: (formData, id) => issueCommandOrNull(giftAddCommand(formData, id, c.id)),
 				about: c.displayName,
 				errorKey: 'giftError',
 				onApplied: (_result, command) => {

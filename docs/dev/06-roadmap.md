@@ -24,7 +24,7 @@ empty home.
 
 Goal: the core loop — add people, relate them, find them — works and feels good.
 
-- **Contacts:** quick-add, full profile, edit, avatar upload (sharp pipeline, EXIF
+- **Contacts:** quick-add, full profile, edit, avatar upload (browser-canvas pipeline, EXIF
   strip). Contact fields (phone/email/address/url/social/custom).
 - **Relationships:** create with built-in types, directional/reciprocal display,
   guardrails; relationships section on profile.

@@ -1,8 +1,7 @@
 import { index, integer, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core';
 import type { Locale } from '../../../i18n/locales';
+import type { Role } from '../../domain/household/role';
 import { now } from './columns';
-
-type Role = 'admin' | 'member';
 
 export const household = sqliteTable('household', {
 	id: text('id').primaryKey(),

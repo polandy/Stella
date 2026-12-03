@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import KeptChip from '#lib/components/pwa/KeptChip.svelte';
@@ -65,7 +66,7 @@
 				toCommand: (formData, id) => {
 					const value = String(formData.get('value') ?? '').trim();
 					if (!value) return null;
-					return {
+					return issueCommand({
 						id,
 						type: 'field.add',
 						payload: {
@@ -73,9 +74,8 @@
 							kind: 'address',
 							label: String(formData.get('label') ?? '').trim() || null,
 							value
-						},
-						issuedAt: Date.now()
-					};
+						}
+					});
 				},
 				about: c.displayName,
 				errorKey: 'fieldError',

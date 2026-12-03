@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommandOrNull } from '#lib/commands/issue.svelte.js';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
@@ -113,9 +114,9 @@
 	const keep = $derived(
 		keepable(
 			{
-				toCommand: (formData, id) => giftGroupAddCommand(formData, id, Date.now()),
+				toCommand: (formData, id) => issueCommandOrNull(giftGroupAddCommand(formData, id)),
 				about: (formData) => {
-					const command = giftGroupAddCommand(formData, '', 0);
+					const command = giftGroupAddCommand(formData, '');
 					return names(command?.payload.recipients.map((r) => r.contactId) ?? []);
 				},
 				errorKey: 'giftError',

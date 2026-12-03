@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import DateField from '#lib/components/ui/DateField.svelte';
 	import KeptItem from '#lib/components/pwa/KeptItem.svelte';
@@ -233,7 +234,7 @@
 		const kind = String(form.get('kind') ?? '');
 		const happenedAt = String(form.get('happenedAt') ?? '');
 		if (!isInteractionKind(kind) || !happenedAt) return null;
-		return {
+		return issueCommand({
 			id,
 			type: 'interaction.log',
 			payload: {
@@ -246,9 +247,8 @@
 				participantIds: form
 					.getAll('participants')
 					.filter((p): p is string => typeof p === 'string')
-			},
-			issuedAt: Date.now()
-		};
+			}
+		});
 	}
 	const keepLog = $derived(
 		keepable(

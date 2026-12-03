@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -7,6 +8,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import MomentComposer from '#lib/components/stream/MomentComposer.svelte';
 	import HomeComposer from '#lib/components/stream/HomeComposer.svelte';
+	import { PALETTE_COMMANDS } from './palette-commands.js';
 	import { askedIn } from '#lib/assistant/ask-link.js';
 	import PersonFinder from '#lib/components/people/PersonFinder.svelte';
 	import StreamNotice from '#lib/components/stream/StreamNotice.svelte';
@@ -53,7 +55,7 @@
 
 	// The stream by day, read against the clock at the moment it is drawn (docs/dev/02 §2.22.2).
 	const stream = $derived.by(() => {
-		const now = Date.now();
+		const now = deviceClock.now();
 		return {
 			days: streamDays(i18n, data.stream, now, data.timeZone),
 			when: (at: number) => streamTime(i18n, at, now, data.timeZone)
@@ -179,7 +181,7 @@
 				<ComposeSheet onclose={closeSheet}>{@render home()}</ComposeSheet>
 			{:else}
 				<!-- The pencil in the tab bar writes; the top of a phone's Home finds a person. -->
-				<PersonFinder people={data.people} />
+				<PersonFinder people={data.people} commands={PALETTE_COMMANDS} />
 			{/if}
 		</div>
 

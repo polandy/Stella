@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import { afterNavigate } from '$app/navigation';
 	import KeptItem from '#lib/components/pwa/KeptItem.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
@@ -79,7 +80,7 @@
 				toCommand: (formData, id) => {
 					const title = text(formData, 'title');
 					if (!title) return null;
-					return {
+					return issueCommand({
 						id,
 						type: 'todo.add',
 						payload: {
@@ -87,9 +88,8 @@
 							title,
 							dueOn: text(formData, 'dueOn'),
 							visibility: formData.get('visibility') === 'private' ? 'private' : 'shared'
-						},
-						issuedAt: Date.now()
-					};
+						}
+					});
 				},
 				about: c.displayName,
 				errorKey: 'todoError',

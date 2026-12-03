@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommandOrNull } from '#lib/commands/issue.svelte.js';
 	import { browser } from '$app/env';
 	import { afterNavigate } from '$app/navigation';
 	import KeptItem from '#lib/components/pwa/KeptItem.svelte';
@@ -88,7 +89,7 @@
 	const keepPlan = $derived(
 		keepable(
 			{
-				toCommand: (formData, id) => planAddCommand(formData, id, c.id, Date.now()),
+				toCommand: (formData, id) => issueCommandOrNull(planAddCommand(formData, id, c.id)),
 				about: c.displayName,
 				errorKey: 'planError',
 				onApplied: () => {

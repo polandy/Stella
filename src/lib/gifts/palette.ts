@@ -1,0 +1,32 @@
+import type { PaletteCommand } from '#lib/ui/palette-registry.js';
+import { giftIdeaPath } from './card.js';
+import { giftGroupPath } from './group-form.js';
+
+export const giftPaletteCommands: readonly PaletteCommand[] = [
+	{
+		id: 'gift-idea',
+		label: (t) => t('components.palette.giftIdea'),
+		icon: 'gift',
+		step: 'giftIdea',
+		question: (t) => t('components.palette.giftIdeaFor'),
+		personPath: giftIdeaPath,
+		group: 'new'
+	},
+	{
+		id: 'gift-several',
+		label: (t) => t('components.palette.giftForSeveral'),
+		icon: 'people',
+		step: 'giftForSeveral',
+		question: (t) => t('components.palette.giftForSeveralFrom'),
+		personPath: giftGroupPath,
+		group: 'new'
+	},
+	{
+		id: 'gift-ideas',
+		label: (t) => t('components.palette.giftIdeas'),
+		icon: 'idea',
+		href: '/gifts',
+		group: 'lists',
+		finder: true
+	}
+];

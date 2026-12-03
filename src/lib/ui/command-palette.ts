@@ -1,8 +1,3 @@
-import { giftIdeaPath } from '#lib/gifts/card.js';
-import { giftGroupPath } from '#lib/gifts/group-form.js';
-import { newPlanPath } from '#lib/plans/plans.js';
-import { newTodoPath } from '#lib/todos/todos.js';
-import { briefPath } from '#lib/people/sections.js';
 import { foundByFormerName } from '#lib/people/former-name.js';
 import { foundByJob, jobOf, type Job } from '#lib/people/job.js';
 import type { IconName } from '#lib/components/ui/icons.js';
@@ -10,7 +5,14 @@ import { matchesQuery, startsWithQuery } from '#lib/people/directory.js';
 import type { PersonContext } from '#lib/people/context.js';
 import type { Translate } from '#lib/i18n/translate.js';
 import { tellApart, type Distinction } from '#lib/people/namesakes.js';
-import { askPath } from '#lib/assistant/ask-link.js';
+import {
+	START,
+	type PaletteCommand,
+	type PaletteGroup,
+	type PaletteStep
+} from './palette-registry.js';
+
+export type { PaletteGroup, PaletteStep };
 
 // The first row on an empty query is always "Write a moment", so ⌘K then Enter lands in the capture field; notes are not searched; wording comes in as `PaletteLabels`.
 
@@ -34,18 +36,6 @@ export interface PalettePerson {
 	jobTitle?: string | null;
 	company?: string | null;
 }
-
-/** What the palette is asking: anything (`start`), whom a gift idea or a to-do is for. */
-export type PaletteStep = 'start' | 'giftIdea' | 'giftForSeveral' | 'todo' | 'plan' | 'brief';
-
-/** Where each person of a second step leads. */
-const PERSON_STEP_PATH = {
-	giftIdea: giftIdeaPath,
-	giftForSeveral: giftGroupPath,
-	todo: newTodoPath,
-	plan: newPlanPath,
-	brief: briefPath
-} as const satisfies Record<Exclude<PaletteStep, 'start'>, (contactId: string) => string>;
 
 /** One row of the palette; `href` is where Enter goes, `step` what the palette asks next. */
 export type PaletteRow =
@@ -79,85 +69,26 @@ export const PALETTE_PEOPLE_LIMIT = 6;
 
 /** The rows Stella offers on top of the people, in the viewer's language. */
 export interface PaletteLabels {
-	write: string;
-	giftIdea: string;
-	/** *Gift idea for several …*, one idea for several people (docs/dev/02 §2.25.11). */
-	giftForSeveral: string;
-	/** The household's list of every open idea (docs/dev/02 §2.25.6). */
-	giftIdeas: string;
-	/** *To-do for …*, a to-do on a person (docs/dev/02 §2.26). */
-	todoFor: string;
-	/** *Brief for …*, what to know before a visit (docs/dev/02 §2.2.5). */
-	briefFor: string;
-	/** The household's list of every open to-do (docs/dev/02 §2.26.6). */
-	allTodos: string;
-	/** *Outing with …*, an outing idea with a person (docs/dev/02 §2.27). */
-	planWith: string;
-	/** The household's list of every open outing idea (docs/dev/02 §2.27.9). */
-	allPlans: string;
-	/** *On this day*, the household's earlier years on today's date (docs/dev/02 §2.12.1). */
-	onThisDay: string;
-	addPerson: string;
+	/** Each command's label, by its id. */
+	commands: Readonly<Record<string, string>>;
 	/** The last row of a non-empty query: "Search everything for …". */
 	searchEverything: (query: string) => string;
 	/** *Ask Stella: “…”*, only where the household has an assistant (docs/dev/02 §2.28.8). */
-	askStella?: (query: string) => string;
+	ask?: { label: (query: string) => string; href: (query: string) => string };
 }
 
 /** The viewer's wording for the rows, from the translator. */
-export function paletteLabels(t: Translate, { assistant = false } = {}): PaletteLabels {
+export function paletteLabels(
+	t: Translate,
+	commands: readonly PaletteCommand[],
+	ask?: { href: (query: string) => string }
+): PaletteLabels {
 	return {
-		write: t('components.palette.write'),
-		giftIdea: t('components.palette.giftIdea'),
-		giftForSeveral: t('components.palette.giftForSeveral'),
-		giftIdeas: t('components.palette.giftIdeas'),
-		todoFor: t('components.palette.todoFor'),
-		briefFor: t('components.palette.briefFor'),
-		allTodos: t('components.palette.allTodos'),
-		planWith: t('components.palette.planWith'),
-		allPlans: t('plans.allIdeas'),
-		onThisDay: t('memories.title'),
-		addPerson: t('components.palette.addPerson'),
+		commands: Object.fromEntries(commands.map((command) => [command.id, command.label(t)])),
 		searchEverything: (q) => t('components.palette.searchEverything', { query: q }),
-		askStella: assistant ? (q) => t('components.palette.askStella', { query: q }) : undefined
+		ask: ask && { label: (q) => t('components.palette.askStella', { query: q }), href: ask.href }
 	};
 }
-
-/** The label of an action row, by the field of `PaletteLabels` that words it. */
-type ActionLabel = Exclude<keyof PaletteLabels, 'searchEverything' | 'askStella'>;
-
-/** The heading an empty palette files a row under (docs/dev/05 §5.4). */
-export type PaletteGroup = 'new' | 'lists' | 'people';
-
-/* In the order shown, a group's rows together; *Write a moment* stays first. */
-const ACTIONS: readonly ({
-	id: string;
-	label: ActionLabel;
-	icon: IconName;
-	group: Exclude<PaletteGroup, 'people'>;
-} & ({ href: string } | { step: PaletteStep }))[] = [
-	{ id: 'write', label: 'write', icon: 'write', href: '/?compose', group: 'new' },
-	{ id: 'add-person', label: 'addPerson', icon: 'add', href: '/contacts/new', group: 'new' },
-	{ id: 'gift-idea', label: 'giftIdea', icon: 'gift', step: 'giftIdea', group: 'new' },
-	{
-		id: 'gift-several',
-		label: 'giftForSeveral',
-		icon: 'people',
-		step: 'giftForSeveral',
-		group: 'new'
-	},
-	{ id: 'todo', label: 'todoFor', icon: 'todo', step: 'todo', group: 'new' },
-	{ id: 'plan', label: 'planWith', icon: 'explore', step: 'plan', group: 'new' },
-	{ id: 'gift-ideas', label: 'giftIdeas', icon: 'idea', href: '/gifts', group: 'lists' },
-	{ id: 'all-todos', label: 'allTodos', icon: 'todo', href: '/todos', group: 'lists' },
-	{ id: 'all-plans', label: 'allPlans', icon: 'explore', href: '/plans', group: 'lists' },
-	{ id: 'on-this-day', label: 'onThisDay', icon: 'memories', href: '/on-this-day', group: 'lists' },
-	{ id: 'brief', label: 'briefFor', icon: 'brief', step: 'brief', group: 'lists' }
-];
-
-const GROUP_OF_ACTION: ReadonlyMap<string, PaletteGroup> = new Map(
-	ACTIONS.map((action) => [action.id, action.group])
-);
 
 /** A run of rows under one heading; `group` is null where the palette shows no headings. */
 export interface PaletteSection {
@@ -168,13 +99,15 @@ export interface PaletteSection {
 /** Only an empty palette at its start is grouped; a typed query is one ranked list, a second step lists people alone. */
 export function paletteSections(
 	rows: PaletteRow[],
+	commands: readonly PaletteCommand[],
 	query: string,
-	step: PaletteStep = 'start'
+	step: PaletteStep = START
 ): PaletteSection[] {
-	if (query.trim() !== '' || step !== 'start') return rows.length ? [{ group: null, rows }] : [];
+	const groupOf = new Map(commands.map((command) => [command.id, command.group]));
+	if (query.trim() !== '' || step !== START) return rows.length ? [{ group: null, rows }] : [];
 	const sections: PaletteSection[] = [];
 	for (const row of rows) {
-		const group = row.kind === 'person' ? 'people' : (GROUP_OF_ACTION.get(row.id) ?? null);
+		const group = row.kind === 'person' ? 'people' : (groupOf.get(row.id) ?? null);
 		const last = sections.at(-1);
 		if (last && last.group === group) last.rows.push(row);
 		else sections.push({ group, rows: [row] });
@@ -182,22 +115,30 @@ export function paletteSections(
 	return sections;
 }
 
-/** The household's lists: where a phone's Home field leads before a name is typed. */
-const FINDER_LIST_IDS: readonly string[] = ['gift-ideas', 'all-todos', 'all-plans', 'on-this-day'];
+/** Where each person of a command's second step leads. */
+function personPathOf(
+	commands: readonly PaletteCommand[],
+	step: PaletteStep
+): (contactId: string) => string {
+	const command = commands.find((c) => 'step' in c && c.step === step);
+	if (!command || !('personPath' in command)) throw new Error(`No palette command asks "${step}".`);
+	return command.personPath;
+}
 
 /** The rows for a query, in the order they are shown. */
 export function paletteRows(
 	query: string,
 	people: PalettePerson[],
+	commands: readonly PaletteCommand[],
 	labels: PaletteLabels,
 	/** What the namesake line falls back on, by person (docs/dev/02 §2.2.3). */
 	contexts: ReadonlyMap<string, PersonContext> = new Map(),
-	step: PaletteStep = 'start'
+	step: PaletteStep = START
 ): PaletteRow[] {
 	const q = query.trim();
-	if (step !== 'start') {
+	if (step !== START) {
 		// Only whom it is for: a name nobody matches has no form to land on.
-		const pathOf = PERSON_STEP_PATH[step];
+		const pathOf = personPathOf(commands, step);
 		return personSearchRows(q, people, labels.searchEverything, contexts, {
 			listAllWhenEmpty: true
 		})
@@ -206,8 +147,9 @@ export function paletteRows(
 	}
 
 	const rows: PaletteRow[] = [];
-	for (const action of ACTIONS) {
-		const label = labels[action.label];
+	for (const action of commands) {
+		const label = labels.commands[action.id];
+		if (label === undefined) throw new Error(`No palette label for the command "${action.id}".`);
 		if (q !== '' && !foldAction(label).includes(foldAction(q))) continue;
 		const { id, icon } = action;
 		rows.push(
@@ -222,14 +164,14 @@ export function paletteRows(
 	});
 	// A question goes to the assistant just before the full search, the other way to look.
 	const ask: PaletteRow[] =
-		q && labels.askStella
+		q && labels.ask
 			? [
 					{
 						kind: 'action',
 						id: 'ask',
-						label: labels.askStella(q),
+						label: labels.ask.label(q),
 						icon: 'sparkle',
-						href: askPath(q)
+						href: labels.ask.href(q)
 					}
 				]
 			: [];
@@ -245,14 +187,18 @@ export function paletteRows(
 export function personFinderRows(
 	query: string,
 	people: PalettePerson[],
+	commands: readonly PaletteCommand[],
 	labels: PaletteLabels,
 	contexts: ReadonlyMap<string, PersonContext> = new Map()
 ): FinderRow[] {
 	if (query.trim() !== '') {
 		return personSearchRows(query, people, labels.searchEverything, contexts);
 	}
-	return paletteRows('', [], labels).filter(
-		(row): row is FinderRow => row.kind === 'action' && FINDER_LIST_IDS.includes(row.id)
+	const finderIds = new Set(
+		commands.filter((command) => command.finder).map((command) => command.id)
+	);
+	return paletteRows('', [], commands, labels).filter(
+		(row): row is FinderRow => row.kind === 'action' && finderIds.has(row.id)
 	);
 }
 

@@ -9,7 +9,7 @@ const formOf = (fields: Record<string, string>) => {
 	return data;
 };
 const idea = (fields: Record<string, string>) =>
-	planAddCommand(formOf({ title: 'Climbing hall', ...fields }), 'cmd-1', 'mia', 7);
+	planAddCommand(formOf({ title: 'Climbing hall', ...fields }), 'cmd-1', 'mia');
 
 describe('planAddCommand', () => {
 	it('keeps an idea for *Everyone but them* from the person it is with, shared with the rest', () => {
@@ -36,7 +36,7 @@ describe('planAddCommand', () => {
 	});
 
 	it('is no command without a title, or with a when ideas do not have', () => {
-		expect(planAddCommand(formOf({ title: ' ' }), 'cmd-1', 'mia', 7)).toBeNull();
+		expect(planAddCommand(formOf({ title: ' ' }), 'cmd-1', 'mia')).toBeNull();
 		expect(idea({ whenKind: 'later' })).toBeNull();
 	});
 

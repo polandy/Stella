@@ -1,4 +1,4 @@
-import type { JsonCommand } from '#lib/commands/commands.js';
+import type { CommandDraft } from '#lib/commands/commands.js';
 import {
 	giversFromForm,
 	isAddableGiftState,
@@ -19,9 +19,8 @@ const text = (data: FormData, key: string): string | null => {
 export function giftAddCommand(
 	formData: FormData,
 	id: string,
-	contactId: string,
-	issuedAt: number
-): Extract<JsonCommand, { type: 'gift.add' }> | null {
+	contactId: string
+): Extract<CommandDraft, { type: 'gift.add' }> | null {
 	const title = text(formData, 'title');
 	const state = String(formData.get('state') ?? '');
 	const givenOn = text(formData, 'givenOn');
@@ -50,7 +49,6 @@ export function giftAddCommand(
 				? { giver: null, coGivers: [] }
 				: giversFromForm(formData.getAll('giver').map(String))),
 			...when
-		},
-		issuedAt
+		}
 	};
 }

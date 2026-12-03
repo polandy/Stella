@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import KeptChip from '#lib/components/pwa/KeptChip.svelte';
 	import RemoveButton from '#lib/components/ui/RemoveButton.svelte';
@@ -67,7 +68,7 @@
 					const kind = String(form.get('kind') ?? '');
 					const value = String(form.get('value') ?? '').trim();
 					if (!isContactFieldKind(kind) || !value) return null;
-					return {
+					return issueCommand({
 						id,
 						type: 'field.add',
 						payload: {
@@ -75,9 +76,8 @@
 							kind,
 							label: String(form.get('label') ?? '').trim() || null,
 							value
-						},
-						issuedAt: Date.now()
-					};
+						}
+					});
 				},
 				about: c.displayName,
 				errorKey: 'fieldError',

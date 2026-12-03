@@ -1,9 +1,10 @@
 import { isLocale, type Locale } from '../../i18n/locales';
+import type { Role } from '../domain/household/role';
 import type { IdGenerator } from '../id';
 
 // Account use-cases: first-run admin registration and local authentication (docs/dev/02 §2.1), over the AccountRepository port.
 
-export type Role = 'admin' | 'member';
+export type { Role };
 
 /** The identity fields safe to carry around the app, never the password hash. */
 export interface AuthUser {

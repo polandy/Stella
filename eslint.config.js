@@ -231,6 +231,29 @@ export default ts.config(
 		}
 	},
 	{
+		// The browser reads the wall clock through `deviceClock`; these adapters own a real timer or the clock itself.
+		files: ['**/*.svelte', '**/*.svelte.ts'],
+		ignores: [
+			'src/lib/dates/device-clock.svelte.ts',
+			'src/lib/privacy/veil.svelte.ts',
+			'src/lib/privacy/device-unlock.svelte.ts',
+			'src/lib/privacy/unlock-hint.svelte.ts',
+			'src/lib/pwa/outbox.svelte.ts'
+		],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				...failLoudSyntax,
+				{
+					selector:
+						"NewExpression[callee.name='Date'][arguments.length=0], CallExpression[callee.object.name='Date'][callee.property.name='now']",
+					message:
+						'Read the browser clock through deviceClock.now() from #lib/dates/device-clock.svelte, and stamp a command with issueCommand() (docs/dev/08 §8.2 item 10).'
+				}
+			]
+		}
+	},
+	{
 		files: ['**/*.svelte'],
 		rules: {
 			// A `$bindable` prop is written for the parent, which this rule cannot see.

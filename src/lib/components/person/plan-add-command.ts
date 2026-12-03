@@ -1,4 +1,4 @@
-import type { JsonCommand } from '#lib/commands/commands.js';
+import type { CommandDraft } from '#lib/commands/commands.js';
 import { isPlanWhen, PLAN_WHEN_KINDS, planVisibilityFromForm } from '#lib/plans/plans.js';
 import { parsedWhenFromForm } from '#lib/when/form.js';
 
@@ -12,9 +12,8 @@ const text = (data: FormData, key: string): string | null => {
 export function planAddCommand(
 	formData: FormData,
 	id: string,
-	contactId: string,
-	issuedAt: number
-): Extract<JsonCommand, { type: 'plan.add' }> | null {
+	contactId: string
+): Extract<CommandDraft, { type: 'plan.add' }> | null {
 	const title = text(formData, 'title');
 	// A when the schema refuses goes to the server, which says why.
 	const parsed = parsedWhenFromForm((key) => text(formData, key), PLAN_WHEN_KINDS);
@@ -31,7 +30,6 @@ export function planAddCommand(
 			url: text(formData, 'url'),
 			...planVisibilityFromForm(text(formData, 'visibility')),
 			when
-		},
-		issuedAt
+		}
 	};
 }

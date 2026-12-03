@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import { FIELD } from '#lib/components/ui/field.js';
 	import { invalidateAll } from '$app/navigation';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -89,12 +90,11 @@
 			}
 			const visibility =
 				new FormData(formEl).get('visibility') === 'private' ? 'private' : 'shared';
-			const command: JsonCommand = {
+			const command: JsonCommand = issueCommand({
 				id: ulid(),
 				type: 'circleGallery.add',
-				payload: { circleId: circle.id, role: uploadRole === '' ? null : uploadRole, visibility },
-				issuedAt: Date.now()
-			};
+				payload: { circleId: circle.id, role: uploadRole === '' ? null : uploadRole, visibility }
+			});
 			if (!reachability.reachable) {
 				await outbox.add(command, photos, circle.name);
 			} else {

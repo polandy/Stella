@@ -1,3 +1,4 @@
+import { issueCommand } from '#lib/commands/issue.svelte.js';
 import { processImage } from '#lib/media/process-image.js';
 import type { MomentDraft } from '#lib/people/story-forms.js';
 import type { KeptPhoto } from '#lib/pwa/outbox.js';
@@ -66,12 +67,11 @@ export class ComposerController {
 				// Keep the moment, and its photos, on this device until Stella answers again.
 				try {
 					await outbox.add(
-						{
+						issueCommand({
 							id: command.id,
 							type: 'moment.capture',
-							payload: command.payload,
-							issuedAt: Date.now()
-						},
+							payload: command.payload
+						}),
 						command.photos
 					);
 					await this.dispatch({ type: 'keptOnDevice', nextCommandId: ulid() });
@@ -81,12 +81,11 @@ export class ComposerController {
 				return;
 			case 'submit': {
 				const delivery = await outbox.submit(
-					{
+					issueCommand({
 						id: command.id,
 						type: 'moment.capture',
-						payload: command.payload,
-						issuedAt: Date.now()
-					},
+						payload: command.payload
+					}),
 					command.photos
 				);
 				return this.dispatch({

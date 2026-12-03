@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import { FIELD } from '#lib/components/ui/field.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import FormError from '#lib/components/ui/FormError.svelte';
@@ -85,7 +86,7 @@
 					const body = String(form.get('body') ?? '').trim();
 					const entryDate = String(form.get('entryDate') ?? '');
 					if (!body || !entryDate) return null;
-					return {
+					return issueCommand({
 						id,
 						type: 'journal.write',
 						payload: {
@@ -95,9 +96,8 @@
 							body,
 							visibility: form.get('visibility') === 'private' ? 'private' : 'shared',
 							...(immichTokens.length ? { immichTokens: [...immichTokens] } : {})
-						},
-						issuedAt: Date.now()
-					};
+						}
+					});
 				},
 				about: contact.displayName,
 				errorKey: 'journalError',

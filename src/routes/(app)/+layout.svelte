@@ -9,6 +9,7 @@
 	import { provideGivenNames } from '#lib/surnames/given-names.svelte.js';
 	import { withGivenNames } from '#lib/surnames/given-names.js';
 	import { nav, phoneTabs, work } from './shell-nav';
+	import { PALETTE_COMMANDS, askHref } from './palette-commands.js';
 	import Logo from '#lib/components/shell/Logo.svelte';
 	import OfflineBanner from '#lib/components/pwa/OfflineBanner.svelte';
 	import VeilLock from '#lib/components/shell/VeilLock.svelte';
@@ -122,7 +123,12 @@
 
 <!-- Fixed to the top of the window, so it never moves the page it reports on (docs/dev/05 §5.7). -->
 <ActivityIndicator busy={pending.busy} label={pending.label ?? t('common.updating')} />
-<CommandPalette people={palettePeople} bind:open={paletteOpen} assistant={data.assistant} />
+<CommandPalette
+	people={palettePeople}
+	commands={PALETTE_COMMANDS}
+	bind:open={paletteOpen}
+	ask={data.assistant ? { href: askHref } : undefined}
+/>
 <Toast />
 
 <!-- The visible height, not 100vh: a phone browser counts 100vh with its address bar hidden,

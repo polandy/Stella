@@ -130,6 +130,9 @@ export type Command = {
 	};
 }[CommandType];
 
+/** A command before the device stamps the time it was issued (`issueCommand`). */
+export type CommandDraft = { [C in Command as C['type']]: Omit<C, 'issuedAt'> }[CommandType];
+
 /** A command that travels in a JSON batch — every one but a photo. */
 export type JsonCommand = Exclude<Command, { type: PhotoCommandType }>;
 

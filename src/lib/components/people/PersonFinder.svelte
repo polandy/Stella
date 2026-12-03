@@ -8,6 +8,7 @@
 	import NamesakeLine from '#lib/components/ui/NamesakeLine.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { paletteLabels, personFinderRows, type PalettePerson } from '#lib/ui/command-palette.js';
+	import type { PaletteCommand } from '#lib/ui/palette-registry.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { BLUR_CLOSE_MS } from '#lib/components/ui/blur-close.js';
 	import { nextMenuIndex } from '#lib/ui/menu.js';
@@ -16,8 +17,9 @@
 
 	interface Props {
 		people: PalettePerson[];
+		commands: readonly PaletteCommand[];
 	}
-	let { people }: Props = $props();
+	let { people, commands }: Props = $props();
 
 	const LISTBOX_ID = 'person-finder-rows';
 
@@ -32,7 +34,9 @@
 	const active = $derived(query.trim() === '' && !aimed ? -1 : highlighted);
 	let root: HTMLFormElement | undefined = $state();
 
-	const rows = $derived(personFinderRows(query, people, paletteLabels(t), peopleContext()));
+	const rows = $derived(
+		personFinderRows(query, people, commands, paletteLabels(t, commands), peopleContext())
+	);
 	const showList = $derived(open && rows.length > 0);
 
 	function follow(href: string) {
