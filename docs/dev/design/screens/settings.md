@@ -53,6 +53,11 @@ are what it holds today. The household-wide checks are their own page (§5.5.8).
   again, that devices stay signed out, what of theirs comes back, and **Restore Nina**
   (primary) beside **Cancel** (ghost, focused). Escape cancels. A restore answers with a toast
   and the row moves back to the main card.
+- For an admin, an *Invite someone* card sits below the members (only while local sign-in is on):
+  a line of what the link does, a primary *Create invitation link*, then the link in a
+  read-only field (selected on focus) with *Copy link* and the expiry day, shown once. Below,
+  *Open invitations* lists each link's maker and expiry with a ghost *Revoke*; a toast says
+  *Invitation revoked*.
 - A member sees the same lists without the buttons, and a line that only an admin removes or
   restores.
 

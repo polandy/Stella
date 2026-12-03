@@ -73,6 +73,19 @@ export const settings: SettingsMessages = {
 		`Falls du ${p.name} bei deinem Anmeldedienst aus der Gruppe entfernt hast, nimm ${p.name} dort wieder auf.`,
 	'settings.members.restoreConfirm.submit': (p) => `${p.name} zurückholen`,
 	'settings.members.restored': (p) => `${p.name} zurückgeholt`,
+	'settings.members.invite.heading': 'Jemanden einladen',
+	'settings.members.invite.blurb':
+		'Erzeuge einen Link, mit dem eine Person ein Konto mit Passwort anlegen kann. Er gilt einmal und läuft nach sieben Tagen ab.',
+	'settings.members.invite.create': 'Einladungslink erzeugen',
+	'settings.members.invite.linkLabel': 'Einladungslink',
+	'settings.members.invite.linkNote': (p) =>
+		`Schick ihn jetzt weiter: Er wird nur hier und nur einmal angezeigt. Gültig bis ${p.date}.`,
+	'settings.members.invite.copy': 'Link kopieren',
+	'settings.members.invite.copied': 'Link kopiert',
+	'settings.members.invite.open': 'Offene Einladungen',
+	'settings.members.invite.openItem': (p) => `Von ${p.by}, gültig bis ${p.date}`,
+	'settings.members.invite.revoke': 'Widerrufen',
+	'settings.members.invite.revoked': 'Einladung widerrufen',
 	'settings.data.heading': 'Daten',
 	'settings.data.importPeople': 'Menschen importieren',
 	'settings.data.importPeopleBlurb':

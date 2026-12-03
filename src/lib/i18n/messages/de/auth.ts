@@ -21,6 +21,20 @@ export const auth: AuthMessages = {
 		'Dein Zugang zu diesem Haushalt wurde entfernt. Frag jemanden aus der Haushalts-Administration.',
 	'auth.sso.noAccount':
 		'Für dich gibt es noch kein Konto. Bitte eine Administratorin oder einen Administrator um eine Einladung.',
+	'auth.invite.title': 'Beitreten · Stella',
+	'auth.invite.heading': 'Dem Haushalt beitreten',
+	'auth.invite.intro': 'Du wurdest eingeladen. Lege dein Konto an, um beizutreten.',
+	'auth.invite.submit': 'Konto anlegen',
+	'auth.invite.unusable':
+		'Diese Einladung kann nicht mehr verwendet werden. Bitte um einen neuen Link.',
+	'auth.invite.emailTaken': 'Für diese E-Mail-Adresse gibt es schon ein Konto.',
+	'auth.invite.unusableHeading': 'Dieser Link funktioniert nicht',
+	'auth.invite.expired':
+		'Diese Einladung ist abgelaufen. Bitte die Administration um einen neuen Link.',
+	'auth.invite.used': 'Diese Einladung wurde schon verwendet.',
+	'auth.invite.unknown':
+		'Diese Einladung gibt es nicht oder sie wurde widerrufen. Bitte die Administration um einen neuen Link.',
+	'auth.invite.toSignIn': 'Zur Anmeldung',
 	'auth.shell.tagline': 'Die Menschen in deinem Leben – gemeinsam in Erinnerung behalten.',
 	'auth.shell.blurb':
 		'Ein ruhiger Ort für alles, was eine Familie über die Menschen um sie herum weiß. Einmal aufgeschrieben, von euch allen bewahrt, von niemandem sonst gesehen.',

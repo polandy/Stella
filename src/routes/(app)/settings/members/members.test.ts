@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type { AuthUser } from '#lib/server/auth/accounts.js';
+import { createDrizzleInvitationRepository } from '#lib/server/db/invitation-repository.js';
 import { createDrizzleMemberAccountRepository } from '#lib/server/db/member-account-repository.js';
 import * as schema from '#lib/server/db/schema/index.js';
 import { fixedClock, sequentialIds } from '#lib/server/domain/testing/index.js';
@@ -14,6 +15,16 @@ import {
 } from '#lib/server/domain/testing/removal-db.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { actions, load } from './+page.server';
+
+const inviting = (user: AuthUser) =>
+	answerOf(actions.invite(routeEvent({ services, user, url: '/settings/members' })));
+
+const revoking = (user: AuthUser, invitationId: string) =>
+	answerOf(
+		actions.revoke(
+			routeEvent({ services, user, url: '/settings/members', form: formOf({ invitationId }) })
+		)
+	);
 
 // `remove` is an admin's, never on themselves, a member already gone read as done; `restore` likewise (docs/dev/02 §2.1).
 
@@ -34,11 +45,24 @@ const andy = asUser(ADMIN, 'Andy', 'admin');
 const mia = asUser(MIA, 'Mia', 'member');
 
 let services: FakeServices;
+let localSignIn = true;
 let db: ReturnType<typeof removalDb>['db'];
 
 beforeEach(() => {
 	({ db } = removalDb());
+	localSignIn = true;
 	services = {
+		auth: {
+			get methods() {
+				return { local: localSignIn, oidc: false };
+			},
+			invitationDeps: {
+				invitations: createDrizzleInvitationRepository(db),
+				hashPassword: async (pw) => pw,
+				clock: fixedClock(NOW),
+				ids: sequentialIds('inv-1', 'inv-2')
+			}
+		},
 		household: {
 			memberAccountDeps: {
 				accounts: createDrizzleMemberAccountRepository(db),
@@ -181,6 +205,85 @@ describe('restore', () => {
 	it('refuses a form the page would never post', async () => {
 		const answer = await answerOf(
 			actions.restore(routeEvent({ services, user: andy, form: formOf({}) }))
+		);
+		expect(answer).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { error: en('errors.form.checkAndRetry') }
+		});
+	});
+});
+
+describe('invite', () => {
+	const openIds = async (user: AuthUser) =>
+		(
+			(await answerOf(load(routeEvent({ services, user })))) as {
+				data: { invitations: { id: string }[] };
+			}
+		).data.invitations.map((i) => i.id);
+
+	it('makes a link that expires in a week and lists it for admins only', async () => {
+		const answer = await inviting(andy);
+
+		expect(answer).toMatchObject({
+			kind: 'data',
+			data: { invited: { expiresAt: NOW + 604_800_000 } }
+		});
+		const path = (answer as { data: { invited: { path: string } } }).data.invited.path;
+		expect(path).toMatch(/^\/invite\/[0-9a-f]{48}$/);
+		expect(await openIds(andy)).toEqual(['inv-1']);
+		expect(await openIds(mia)).toEqual([]);
+	});
+
+	it('refuses a member with the admin-only 403, making no link', async () => {
+		expect(await inviting(mia)).toEqual({
+			kind: 'error',
+			status: 403,
+			message: en('errors.admin.only')
+		});
+		expect(db.select().from(schema.invitation).all()).toEqual([]);
+	});
+
+	it('answers 404 while local sign-in is off, and offers no invite then', async () => {
+		localSignIn = false;
+
+		expect(await inviting(andy)).toMatchObject({ kind: 'error', status: 404 });
+		const data = (
+			(await answerOf(load(routeEvent({ services, user: andy })))) as {
+				data: { inviteEnabled: boolean };
+			}
+		).data;
+		expect(data.inviteEnabled).toBe(false);
+	});
+});
+
+describe('revoke', () => {
+	it('revokes an open link; revoking it again reads as done with 404', async () => {
+		await inviting(andy);
+
+		expect(await revoking(andy, 'inv-1')).toEqual({ kind: 'data', data: { revoked: 'inv-1' } });
+		expect(db.select().from(schema.invitation).all()).toEqual([]);
+		expect(await revoking(andy, 'inv-1')).toEqual({
+			kind: 'fail',
+			status: 404,
+			data: { revoked: 'inv-1' }
+		});
+	});
+
+	it('refuses a member with the admin-only 403, keeping the link', async () => {
+		await inviting(andy);
+
+		expect(await revoking(mia, 'inv-1')).toEqual({
+			kind: 'error',
+			status: 403,
+			message: en('errors.admin.only')
+		});
+		expect(db.select().from(schema.invitation).all()).toHaveLength(1);
+	});
+
+	it('refuses a form the page would never post', async () => {
+		const answer = await answerOf(
+			actions.revoke(routeEvent({ services, user: andy, form: formOf({}) }))
 		);
 		expect(answer).toEqual({
 			kind: 'fail',

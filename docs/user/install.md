@@ -100,9 +100,10 @@ Right now there are two ways in:
 
 - **With single sign-on** — anyone in the group you allow (see below) is given an account
   the first time they sign in. Nothing to do per person.
-- **Without it** — only the account created in step 4 exists. A screen for inviting the
-  rest of the household is still to come; until then, single sign-on is the way to give
-  everyone their own login.
+- **Without it** — an admin opens **Settings → Members**, presses **Create invitation
+  link** and sends the link to the person. It works once and expires after seven days; the
+  person opens it, picks a name, email and password and is in. An admin can revoke an open
+  link on the same page. The link is shown only once, so copy it right away.
 
 ## Coming from Monica, or from an address book?
 
