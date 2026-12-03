@@ -254,7 +254,7 @@ cites and that does not say its behaviour is unit-covered; a header that cites a
 counts for the heading above it, and a range (`§2.9.2–4`, `§2.2.1–2.2.3`) for every section
 between its ends. A gap is a section to read: add the e2e once the owner signs it off, or write
 an emphasised `*unit*` in the section when the unit layer is the right one (the bare word, as in
-"not unit-tested", does not count). An owed e2e still waits in `TODO.md` as `e2e owed: §2.x.y`.
+"not unit-tested", does not count). An owed e2e is recorded in `docs/dev/e2e-debt.md` (ADR-147).
 
 Two tiny servers run beside the app. The first is `e2e/release-feed-stub.ts`, the stand-in for
 GitHub's `releases/latest` that the About card reads (`UPDATE_CHECK=true` plus
@@ -285,7 +285,10 @@ guess. Each user-facing change follows:
    land together.
 
 Don't write the e2e in step 1: an unverified e2e can encode a wrong expectation and pass, giving
-false confidence. Steps 1–2 are never skipped; step 3 waits for sign-off.
+false confidence. Steps 1–2 are never skipped; step 3 waits for sign-off. A step 3 still
+waiting does not block the merge: it is one row in `docs/dev/e2e-debt.md` (PR, section, case
+owed), signed off by the owner in batches. At 3 open debts the next UI PR is blocked until some
+are signed off (ADR-147).
 
 ### 8.4.2 Determinism: a test may only fail for the behaviour
 

@@ -1,0 +1,12 @@
+# e2e debt
+
+An e2e case still owed because the owner has not yet signed the behaviour off (§8.4.1). A debt
+does not block a merge; the owner signs debts off in batches, the case is written on the OK and
+the entry is deleted in the PR that adds the spec. **Cap: at 3 open debts the next UI PR is
+blocked** until debts are signed off (ADR-147).
+
+One row per PR, added by the PR itself (or by the review when a merge is allowed past it).
+
+| PR | Section | e2e case owed |
+|---|---|---|
+| #583 | §2.25.9 | a bought gift someone outside the household hands over (*Erledigt*) stays off Home's *Ready:* |

@@ -89,7 +89,7 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
   failure paths, a positive control for every "not visible", no timing waits, one day per
   `journal_entry` seed, rules in pure functions rather than inline in a route.
 - **UI** (§5): its `docs/dev/design/` file updated; no "UI in a follow-up"; the delivery loop — an
-  e2e before the owner's OK is a finding, none before it is "e2e pending sign-off"; theming in
+  e2e before the owner's OK is a finding, none before it is "e2e pending sign-off", recorded as e2e debt (§8); theming in
   light and dark; a11y warning-free. Render, measure and mutation-prove only when the PR's
   headline is visual.
 
@@ -112,10 +112,11 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
 2. **The §4.0 table** — posted as a table; an unfilled row is also a finding.
 3. **Findings** — per check: ✅ ok / ⚠️ issue (`file:line`) / 🔧 fixed by me (commit).
 4. **Blockers** — what must change before merge that you could not fix (pending manual verification, design questions).
-5. **Merge readiness** — ready / not ready. A PR with an e2e still owed (a §4.0 row without its
-   case, or pending sign-off) is **not ready**. If the maintainer merges it anyway, list every debt
-   as `e2e owed: §2.x.y — <what to assert>` and add each to `TODO.md` in a follow-up commit, so
-   none is lost (`gh search prs "e2e owed"`). Do **not** merge: the maintainer squash-merges on their own command, every time.
+5. **Merge readiness** — ready / not ready. An e2e still owed (a §4.0 row without its case, or
+   pending sign-off) is **e2e debt**, not a blocker: the PR adds one row to `docs/dev/e2e-debt.md`
+   (PR, section, case owed; add it yourself on the branch if missing). **Cap**: with 3 debts
+   already open on `origin/main`'s list, a UI PR that adds another is **not ready** until the
+   owner signs debts off. Every other blocker rule stays. Do **not** merge: the maintainer squash-merges on their own command, every time.
 
 ## 9. Post the verdict as a PR comment
 
