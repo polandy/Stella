@@ -4,7 +4,11 @@ import { createCommandHandlers, type HandlerContexts } from '../commands/handler
 import { createDrizzleCommandReceiptRepository } from '../db/command-receipt-repository';
 import { createDrizzleEntryOwnership } from '../db/entry-ownership';
 import type * as schema from '../db/schema';
-import type { CommandDeps, CommandReceiptRepository } from '../domain/commands/dispatch';
+import {
+	RECEIPT_RETENTION_MS,
+	type CommandDeps,
+	type CommandReceiptRepository
+} from '../domain/commands/dispatch';
 import type { EntryOwnership } from '../domain/commands/photos';
 
 // The `offline` context (docs/dev/08 §8.3, docs/dev/04 §4.11.2): the command dispatcher every change goes through; its handlers call into the other contexts.
@@ -13,6 +17,8 @@ export interface OfflineServices {
 	entries: EntryOwnership;
 	/** What `dispatchCommand` and `receiveQueued` take. */
 	commandDeps: CommandDeps;
+	/** Deletes the receipts older than `RECEIPT_RETENTION_MS`; run at start. Returns how many went. */
+	pruneReceipts(): Promise<number>;
 }
 
 export interface OfflineWiring {
@@ -27,6 +33,7 @@ export function createOfflineServices({ db, clock, contexts }: OfflineWiring): O
 	return {
 		receipts,
 		entries,
+		pruneReceipts: () => receipts.pruneBefore(clock.now() - RECEIPT_RETENTION_MS),
 		commandDeps: {
 			receipts,
 			clock,

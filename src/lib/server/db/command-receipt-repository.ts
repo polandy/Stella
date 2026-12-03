@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, lt } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { isCommandType } from '../../commands/commands';
 import type { CommandReceipt, CommandReceiptRepository } from '../domain/commands/dispatch';
@@ -74,6 +74,14 @@ export function createDrizzleCommandReceiptRepository(
 			db.delete(commandReceipt)
 				.where(and(eq(commandReceipt.id, id), eq(commandReceipt.status, 'pending')))
 				.run();
+		},
+
+		async pruneBefore(cutoff): Promise<number> {
+			return db
+				.delete(commandReceipt)
+				.where(lt(commandReceipt.claimedAt, cutoff))
+				.returning({ id: commandReceipt.id })
+				.all().length;
 		}
 	};
 }

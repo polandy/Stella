@@ -1,3 +1,4 @@
+import type { LogFields } from '../log/logger';
 import { CommandFailedError } from '../domain/commands/dispatch';
 
 // `handleError` in `hooks.server.ts`, pure (docs/dev/04 §4.4): logged once under the request's id, which the member sees instead of the error.
@@ -31,11 +32,17 @@ interface FailedRequest {
 	error: unknown;
 }
 
-/** The log line's head; the error itself, with its stack and cause, is logged after it. */
-export function describeUnexpectedError(failed: FailedRequest): string {
-	const head = `[request ${failed.requestId}] ${failed.status} ${failed.method} ${failed.path}`;
+/** The fields of the log line; the error itself, with its stack and cause, is logged beside it. */
+export function unexpectedErrorFields(failed: FailedRequest): LogFields {
+	const fields: LogFields = {
+		requestId: failed.requestId,
+		status: failed.status,
+		method: failed.method,
+		path: failed.path
+	};
 	if (failed.error instanceof CommandFailedError) {
-		return `${head} · command ${failed.error.commandType} (${failed.error.commandId})`;
+		fields.command = failed.error.commandType;
+		fields.commandId = failed.error.commandId;
 	}
-	return head;
+	return fields;
 }

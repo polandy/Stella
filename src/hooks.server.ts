@@ -10,17 +10,18 @@ import {
 } from '#lib/server/auth/cookies.js';
 import { resolveRequestIdentity } from '#lib/server/auth/request-identity.js';
 import { anonymousBodyRefusal } from '#lib/server/http/anonymous-body-limit.js';
-import { accessLogLine } from '#lib/server/http/access-log.js';
+import { accessLogFields } from '#lib/server/http/access-log.js';
 import { formActionDirective } from '#lib/server/http/csp.js';
 import { etagOf, isUnchanged, wantsEtag } from '#lib/server/http/etag.js';
 import {
-	describeUnexpectedError,
 	isUnplanned,
-	requestIdFrom
+	requestIdFrom,
+	unexpectedErrorFields
 } from '#lib/server/http/unexpected-error.js';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { getConfig } from '#lib/server/config.js';
 import { utcZoneWarning } from '#lib/server/zone.js';
+import { getLogger } from '#lib/server/log/index.js';
 import { getServices } from '#lib/server/services/index.js';
 
 // Route protection lives in the (app) group's load guard; under `/api/v1/` the bearer token decides and the cookie is not read.
@@ -30,26 +31,43 @@ export const init: ServerInit = async () => {
 	// Read now, so a half-made configuration stops the server at start rather than on the first page.
 	getConfig();
 	const zoneWarning = utcZoneWarning(Intl.DateTimeFormat().resolvedOptions().timeZone);
-	if (zoneWarning) console.warn(zoneWarning);
+	if (zoneWarning) getLogger().warn(zoneWarning);
 	await Promise.all(LOCALES.map((locale) => loadCatalog(locale)));
 	// Gifts still held as Monica notes or touchpoints become gift records before anyone reads them (docs/dev/02 §2.25.4); once none are left it finds nothing and says nothing.
 	await getServices().gifts.convertHeldGifts();
+	await tidyAtStart();
 };
+
+/** Prunes old command receipts and reconciles the media directory; a failure is logged, never fatal (docs/dev/07 §7.9.1). */
+async function tidyAtStart(): Promise<void> {
+	const log = getLogger();
+	const { offline, media } = getServices();
+	try {
+		const pruned = await offline.pruneReceipts();
+		if (pruned > 0) log.info('pruned command receipts', { count: pruned });
+		const { removed, missing } = await media.reconcile();
+		if (removed.length > 0) log.info('removed unused media files', { count: removed.length });
+		if (missing.length > 0) {
+			log.warn('rows without a media file', { count: missing.length, first: missing[0] });
+		}
+	} catch (error) {
+		log.error('start-up tidy failed', {}, error);
+	}
+}
 
 export const handle: Handle = async (input) => {
 	const startedAt = performance.now();
 	const answer = await handleRequest(input);
-	if (getConfig().logFormat === 'json') {
-		console.log(
-			accessLogLine({
-				requestId: input.event.locals.requestId,
-				method: input.event.request.method,
-				url: input.event.request.url,
-				status: answer.status,
-				durationMs: performance.now() - startedAt
-			})
-		);
-	}
+	getLogger().info(
+		'request',
+		accessLogFields({
+			requestId: input.event.locals.requestId,
+			method: input.event.request.method,
+			url: input.event.request.url,
+			status: answer.status,
+			durationMs: performance.now() - startedAt
+		})
+	);
 	return answer;
 };
 
@@ -113,8 +131,9 @@ export const handleError: HandleServerError = (caught) => {
 	if (!isUnplanned(caught.kind, status)) return;
 	const { error, event } = caught;
 	const requestId = event.locals.requestId ?? crypto.randomUUID();
-	console.error(
-		describeUnexpectedError({
+	getLogger().error(
+		'unexpected error',
+		unexpectedErrorFields({
 			requestId,
 			status,
 			method: event.request.method,

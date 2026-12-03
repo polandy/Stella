@@ -94,8 +94,10 @@ AUTH_LOCAL_ENABLED=true                       # keep true for a break-glass admi
 AUTH_OIDC_ENABLED=true
 
 # --- Diagnostics (off by default) ---
-LOG_FORMAT=text                               # `json` writes one access-log line per request to stdout:
-                                              # {"msg":"request","requestId","method","path" (no query; a calendar feed's token shows as `/cal/***.ics`),"status","durationMs"}.
+LOG_FORMAT=text                               # `json` or `text`: one line per event, and one access-log line per request, on stdout/stderr.
+LOG_LEVEL=info                                # `error`, `warn` or `info`; lines below it are dropped.
+                                              # JSON: {"level":"info","msg":"request","requestId","method","path" (no query; a calendar feed's token shows as `/cal/***.ics`),"status","durationMs"};
+                                              # text: `[info] request requestId=… method=GET path=/ status=200 durationMs=1.2`.
                                               # The id is the proxy's X-Request-Id or a fresh one, and is the one
                                               # an error's log line and the page's "quote this id" carry.
 DEBUG_PAGES=false                             # serves the workbench pages under /settings/debug from a build.
@@ -279,11 +281,12 @@ A fresh named volume (the repo's own `docker-compose.yml`) needs nothing: Docker
 image's ownership into it on first use.
 
 **The health check.** `GET /healthz` is public and answers `200` with
-`{"status":"ok","version":"0.1.10","migrations":46}` only while the database both reads and
+`{"status":"ok"}` to an anonymous caller (Docker, the PWA probe, a monitor) and
+`{"status":"ok","version":"0.1.10","migrations":46}` to a signed-in member, only while the database both reads and
 writes: it rewrites `user_version` with its own value inside a rolled-back `BEGIN IMMEDIATE`,
 because a plain read, and even `BEGIN IMMEDIATE` alone, pass on a file that lost its write
 permission. A database that is read-only, locked past the busy timeout or gone answers `503`
-with `{"status":"unavailable","version":…}`, so Docker marks the container unhealthy and
+with `{"status":"unavailable"}` (a member also sees `"version"`), so Docker marks the container unhealthy and
 `./deploy.sh` reports the failed start. The PWA's reachability probe asks the same endpoint, so
 the app counts as offline while Stella cannot save, and the outbox holds what is written meanwhile.
 `start_period: 20s` covers the start: migrations, the backup before them (7.10) and a full
@@ -444,6 +447,9 @@ State is entirely in `/data`.
   does not undo edits. Rolling the whole installation back to a point in time is what the
   SQLite snapshot above is for. The upload goes through `BODY_SIZE_LIMIT` (250M in the image)
   and the importer's own 200 MB ceiling; a household bigger than that restores from the snapshot.
+- **An external backup is required.** `/data` on the same disk is no backup: a volume snapshot
+  (ZFS, LVM, the hypervisor's) or a nightly `scripts/backup.sh` archive copied to a second place.
+  `docs/user/install.md`, *Backups* says so and carries the file-swap restore runbook.
 - **Whole volume:** stopping the container and copying `./data` is always safe.
 - **Before migrations:** a start that is about to migrate copies the database first (7.10)
   to `/data/backups/pre-<version>.db`. That covers a failed update, not a lost disk.
@@ -456,6 +462,26 @@ State is entirely in `/data`.
   and starts a fresh container on it. It then requires `/healthz` to answer 200 and every
   table's row count and every photo's checksum to match. SQLite's own `sqlite_*` tables are
   left out, because the planner statistics are rebuilt at start.
+
+### 7.9.1 Logging, write order and the media reconcile
+
+Every line goes through the logger port (`src/lib/server/log/`): level, message and the request
+id as fields, in `LOG_FORMAT`. `handleError` and the access log use it, so an error's line and the
+request's line share the id the member is shown.
+
+**Write order.** An upload writes its files first and its row second; a delete removes the row
+first and the file second. A crash in between leaves an orphan file, never a row pointing at
+nothing.
+
+**Reconcile** (`src/lib/server/domain/media/reconcile.ts`) runs at every start and as the admin
+button **Settings → Data → Tidy the photo files**. It deletes files under `MEDIA_DIR` that no
+photo row names (full size, thumbnail, rendition) and that are older than one day (a younger one
+may belong to an upload still writing its row). It also reports rows whose file is missing,
+logged as a warning at start and listed in the button's answer; it deletes nothing for them, the
+file comes back from a backup.
+
+**Receipts.** At start, command receipts claimed more than 90 days ago are deleted
+(`RECEIPT_RETENTION_MS`, docs/dev/03 §3.3).
 
 ## 7.10 Updates
 
