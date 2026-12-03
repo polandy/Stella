@@ -139,6 +139,6 @@ Print it; do not post it unless asked (`--comment`, or "post it" → `gh pr comm
 3. **Findings** — ✅ ok / ⚠️ issue (`file:line`) / 🔧 fixed by me (commit).
 4. **E2E** — the specs run and why (from the script), pass/fail counts, and for post-sign-off the
    mutation results. Say plainly what was **not** run.
-5. **Blockers** — pending sign-off, an unfilled table row, a red spec.
+5. **Blockers** — an e2e debt row (not a blocker below the cap of 3, ADR-147), an unfilled table row, a red spec.
 6. **Next** — this review is not the merge gate: run `/pr-review <PR>` before merge; the owner
    merges, on their own command.
