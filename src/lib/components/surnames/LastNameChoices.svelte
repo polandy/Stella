@@ -35,7 +35,7 @@
 	>
 		<h2 class="text-lg font-semibold text-fg">
 			{t('surnames.chooseOne')}
-			<span class="text-sm font-normal text-fg-subtle tabular-nums">· {shown.length}</span>
+			<span class="text-sm font-normal text-fg-muted tabular-nums">· {shown.length}</span>
 		</h2>
 		<ul class="flex flex-col gap-2">
 			{#each shown as row (row.person.id)}

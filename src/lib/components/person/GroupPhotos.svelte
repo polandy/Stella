@@ -28,7 +28,7 @@
 						loading="lazy"
 					/>
 					<span class="truncate text-xs text-fg-muted">{g.circleName}</span>
-					<span class="truncate text-[0.6875rem] text-fg-subtle">
+					<span class="truncate text-xs text-fg-subtle">
 						{dayLabel(i18n, photoDay(g))}
 					</span>
 				</a>

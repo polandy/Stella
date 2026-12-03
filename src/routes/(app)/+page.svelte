@@ -160,7 +160,7 @@
 
 <!-- The rail's column exists only while a date or to-do is close (docs/dev/05 §5.5); one class either way, never a static and a toggled one. -->
 <main
-	class="mx-auto grid w-full max-w-6xl gap-x-10 gap-y-6 px-4 py-6 md:px-6 md:py-10 lg:grid-rows-[auto_auto_1fr] {hasRail
+	class="mx-auto grid w-full max-w-working gap-x-10 gap-y-6 px-4 py-6 md:px-6 md:py-10 lg:grid-rows-[auto_auto_1fr] {hasRail
 		? 'lg:grid-cols-[minmax(0,1fr)_17rem]'
 		: 'lg:grid-cols-[minmax(0,1fr)]'}"
 >
@@ -247,7 +247,12 @@
 								class="stream-row group relative grid grid-cols-[minmax(32px,auto)_1fr] gap-3 rounded-app px-2.5 py-2.5 transition-colors hover:bg-card"
 							>
 								{#if item.kind === 'moment'}
-									<StreamMoment {item} members={data.members} when={stream.when(item.at)} />
+									<StreamMoment
+										{item}
+										members={data.members}
+										when={stream.when(item.at)}
+										timeZone={data.timeZone}
+									/>
 								{:else if item.kind === 'person'}
 									<StreamPersonAdded
 										{item}

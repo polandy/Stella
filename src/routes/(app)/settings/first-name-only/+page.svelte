@@ -17,7 +17,7 @@
 
 <svelte:head><title>{t('settings.firstNameOnly.pageTitle')}</title></svelte:head>
 
-<main class="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 md:px-6 md:py-10">
+<main class="mx-auto flex w-full max-w-reading flex-col gap-6 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex flex-col gap-1">
 		<h1 class="text-2xl font-semibold text-fg">{t('settings.firstNameOnly.title')}</h1>
 		<p class="text-fg-muted">{t('settings.firstNameOnly.intro')}</p>
@@ -52,7 +52,7 @@
 						{person.displayName}
 					</a>
 					<span
-						class="text-xs whitespace-nowrap text-fg-subtle tabular-nums"
+						class="text-xs whitespace-nowrap text-fg-muted tabular-nums"
 						title={since
 							? t('contacts.lastWrittenAboutOn', { date: person.lastTouchedOn ?? '' })
 							: t('contacts.nothingWrittenYet')}

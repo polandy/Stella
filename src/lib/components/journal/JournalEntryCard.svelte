@@ -104,7 +104,7 @@
 						aria-label={t('journal.deleteEntry')}
 						title={t('journal.deleteEntry')}
 					>
-						<Icon name="remove" size={15} />
+						<Icon name="trash" size={15} />
 					</button>
 				</form>
 			{/if}

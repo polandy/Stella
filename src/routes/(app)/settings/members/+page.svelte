@@ -29,14 +29,14 @@
 	const day = (at: number) =>
 		new Date(at).toLocaleDateString(i18n.intlLocale, { dateStyle: 'medium' });
 
-	const PILL = 'rounded-full px-2 py-px text-[11px] font-semibold';
+	const PILL = 'rounded-full px-2 py-px text-xs font-semibold';
 </script>
 
 <svelte:head>
 	<title>{t('common.pageTitle', { page: t('settings.members.title') })}</title>
 </svelte:head>
 
-<main class="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-6 md:px-6 md:py-10">
+<main class="mx-auto flex w-full max-w-reading flex-col gap-8 px-4 py-6 md:px-6 md:py-10">
 	<header class="flex flex-col gap-1">
 		<h1 class="text-2xl font-semibold text-fg">{t('settings.members.title')}</h1>
 		<p class="text-fg-muted">

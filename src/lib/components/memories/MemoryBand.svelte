@@ -37,7 +37,7 @@
 	{/if}
 	{#each years as year (year.year)}
 		<div>
-			<h3 class="px-1.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">
+			<h3 class="px-1.5 text-xs font-semibold tracking-wide text-fg-subtle uppercase">
 				{t('memories.yearsAgo', { count: year.yearsAgo })} · {year.year}
 			</h3>
 			<ul class="flex flex-col">

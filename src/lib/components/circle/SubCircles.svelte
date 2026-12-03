@@ -252,7 +252,7 @@
 			<div class="flex gap-1" aria-hidden="true">
 				<div class="flex-1 px-2 md:grid md:grid-cols-[minmax(180px,34%)_1fr] md:gap-4">
 					<span class="hidden md:block"></span>
-					<span class="relative block h-4 text-[11px] text-fg-subtle">
+					<span class="relative block h-4 text-xs text-fg-subtle">
 						{#each ticks as tick (tick.year)}
 							<span class="absolute -translate-x-1/2" style="left: {tick.at}%">{tick.year}</span>
 						{/each}

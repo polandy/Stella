@@ -45,9 +45,7 @@
 	>
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 			<p class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg">
-				<span
-					class="rounded-full bg-bg-sunken px-2 py-0.5 text-[0.6875rem] font-medium text-fg-muted"
-				>
+				<span class="rounded-full bg-bg-sunken px-2 py-0.5 text-xs font-medium text-fg-muted">
 					{t('contact.photos.sourceImmich')}
 				</span>
 				<span class="text-xs text-fg-subtle" data-testid="memory-lightbox-date">{taken}</span>
@@ -61,7 +59,7 @@
 					disabled={photos.length < 2}
 					onclick={() => step('ArrowLeft')}
 				/>
-				<span class="text-xs text-fg-subtle tabular-nums" data-testid="memory-lightbox-position">
+				<span class="text-xs text-fg-muted tabular-nums" data-testid="memory-lightbox-position">
 					{t('contact.photos.position', { at: at + 1, count: photos.length })}
 				</span>
 				<Button

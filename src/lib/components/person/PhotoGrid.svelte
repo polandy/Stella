@@ -115,7 +115,7 @@
 						{/if}
 						{#if entry.source === 'immich' && badges}
 							<span
-								class="pointer-events-none absolute top-1 right-1 rounded-full bg-bg/80 px-1.5 py-0.5 text-[0.625rem] font-semibold text-fg-muted"
+								class="pointer-events-none absolute top-1 right-1 rounded-full bg-bg/80 px-1.5 py-0.5 text-xs font-semibold text-fg-muted"
 								data-testid="photo-immich-badge"
 							>
 								{t('contact.photos.sourceImmich')}
@@ -123,7 +123,7 @@
 						{/if}
 						{#if day !== null}
 							<span
-								class="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-scrim/65 to-transparent px-1.5 pt-3 pb-1 text-left text-[0.6875rem] font-medium text-scrim-fg"
+								class="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-scrim/65 to-transparent px-1.5 pt-3 pb-1 text-left text-xs font-medium text-scrim-fg"
 								aria-hidden="true"
 							>
 								{day}

@@ -65,6 +65,25 @@ export function streamTime(
 	};
 }
 
+/** *for Mon, 30 Nov* when a moment's entry day is not the day it was written on, else ''. */
+export function entryDayNote(
+	lang: DateLanguage,
+	entryDate: string,
+	at: number,
+	timeZone: string
+): string {
+	const written = dayIn(at, timeZone);
+	if (entryDate === written) return '';
+	const day = new Date(entryDate).toLocaleDateString(lang.intlLocale, {
+		timeZone: 'UTC',
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		...(entryDate.slice(0, 4) === written.slice(0, 4) ? {} : { year: 'numeric' })
+	});
+	return lang.t('home.entryForDay', { day });
+}
+
 const YESTERDAY = 1;
 const DAY_MS = 86_400_000;
 

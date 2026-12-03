@@ -86,7 +86,7 @@
 		{t('home.filter.pill')}
 		{#if pill.count}
 			<span
-				class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-fg tabular-nums"
+				class="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-xs font-bold text-primary-fg tabular-nums"
 			>
 				{pill.count}
 			</span>

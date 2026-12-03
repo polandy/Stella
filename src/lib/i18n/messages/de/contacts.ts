@@ -51,7 +51,7 @@ export const contacts: ContactsMessages = {
 	'contacts.new.descriptionHint': '(eine Zeile)',
 	'contacts.new.genderHint': '(optional)',
 	'contacts.new.descriptionPlaceholder': 'Marcos Schwester, am See kennengelernt',
-	'contacts.new.howWeMet': 'Wie wir uns kennengelernt haben',
+	'contacts.new.howWeMet': 'Kennengelernt',
 	'contacts.new.where': 'Wo',
 	'contacts.new.wherePlaceholder': 'am See',
 	'contacts.new.more': 'Mehr – Spitzname, Geburtstag, Geschlecht',

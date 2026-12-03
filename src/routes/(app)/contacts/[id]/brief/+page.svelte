@@ -79,7 +79,7 @@
 </svelte:head>
 
 <main
-	class="mx-auto flex w-full max-w-xl flex-col gap-3 px-4 py-6 md:py-10 print:max-w-none print:p-0"
+	class="mx-auto flex w-full max-w-reading flex-col gap-3 px-4 py-6 md:py-10 print:max-w-none print:p-0"
 	data-testid="person-brief"
 >
 	<header
@@ -189,10 +189,7 @@
 												{/if}<span class="text-fg">{note.line}</span>
 											</Veil>
 										</span>
-										{#if note.isPrivate}<PrivateMark
-												veilId="note:{note.id}"
-												class="text-[11px]"
-											/>{/if}
+										{#if note.isPrivate}<PrivateMark veilId="note:{note.id}" class="text-xs" />{/if}
 									</a>
 								</li>
 							{/each}
@@ -236,10 +233,7 @@
 												<span class="block truncate text-fg">{line}</span>
 											</Veil>
 										</span>
-										{#if item.isPrivate}<PrivateMark
-												veilId={item.veilId}
-												class="text-[11px]"
-											/>{/if}
+										{#if item.isPrivate}<PrivateMark veilId={item.veilId} class="text-xs" />{/if}
 									</a>
 								</li>
 							{/each}
@@ -254,7 +248,7 @@
 									<a href={todo.href} class={ROW}>
 										<span class="min-w-0 flex-1 text-fg">{todo.title}</span>
 										<span class="text-xs"><TodoDue dueOn={todo.dueOn} today={data.today} /></span>
-										{#if todo.isPrivate}<PrivateMark class="text-[11px]" />{/if}
+										{#if todo.isPrivate}<PrivateMark class="text-xs" />{/if}
 									</a>
 								</li>
 							{/each}
@@ -273,7 +267,7 @@
 													· {giftOccasionLabel(t, idea.occasion)}
 												</span>{/if}
 										</span>
-										{#if idea.isPrivate}<PrivateMark class="text-[11px]" />{/if}
+										{#if idea.isPrivate}<PrivateMark class="text-xs" />{/if}
 									</a>
 								</li>
 							{/each}

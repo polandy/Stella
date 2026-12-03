@@ -148,7 +148,7 @@
 				<!-- Where the fold's collapsed line hands the cursor once it has unfolded the card. -->
 				<h3
 					id="people-group-{group.group}"
-					class="text-[11px] font-semibold tracking-wide text-fg-subtle uppercase"
+					class="text-xs font-semibold tracking-wide text-fg-subtle uppercase"
 					tabindex="-1"
 				>
 					{t(`contact.relationships.group.${group.group}`)} · {group.total}

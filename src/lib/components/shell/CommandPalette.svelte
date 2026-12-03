@@ -192,9 +192,7 @@
 			autocomplete="off"
 			class="min-w-0 flex-1 bg-transparent text-[15px] text-fg placeholder:text-fg-subtle focus-visible:outline-none"
 		/>
-		<kbd class="rounded border border-border px-1.5 text-[10px] font-medium text-fg-subtle">
-			esc
-		</kbd>
+		<kbd class="rounded border border-border px-1.5 text-xs font-medium text-fg-subtle"> esc </kbd>
 	</div>
 	<ul id="palette-rows" role="listbox" class="max-h-[60vh] overflow-y-auto p-1.5">
 		{#each sections as section (section.group ?? 'all')}

@@ -64,7 +64,7 @@
 <svelte:head><title>{t('contacts.title')}</title></svelte:head>
 
 <main
-	class="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6 md:px-6 md:py-10"
+	class="mx-auto flex w-full max-w-working flex-col gap-5 px-4 py-6 md:px-6 md:py-10"
 	class:pb-36={selecting}
 >
 	<header class="flex items-start gap-3">
@@ -236,7 +236,7 @@
 											{#if contact.id === data.user.selfContactId}
 												<span
 													data-testid="self-marker"
-													class="rounded-full bg-primary-soft px-1.5 py-0.5 text-[11px] font-medium text-primary"
+													class="rounded-full bg-primary-soft px-1.5 py-0.5 text-xs font-medium text-primary"
 												>
 													{t('common.you')}
 												</span>
@@ -260,7 +260,7 @@
 										</span>
 									{:else if since}
 										<span
-											class="text-xs whitespace-nowrap text-fg-subtle tabular-nums"
+											class="text-xs whitespace-nowrap text-fg-muted tabular-nums"
 											title={t('contacts.lastWrittenAboutOn', {
 												date: contact.lastTouchedOn ?? ''
 											})}

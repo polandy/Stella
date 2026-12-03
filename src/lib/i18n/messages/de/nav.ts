@@ -17,6 +17,7 @@ export const nav: NavMessages = {
 	'nav.arrangePeople': 'Personen ordnen',
 	'nav.importPeople': 'Menschen importieren',
 	'nav.stellaHome': 'Stella-Startseite',
+	'nav.more': 'Mehr',
 	'nav.main': 'Hauptnavigation',
 	'nav.skipToContent': 'Zum Inhalt springen',
 	'nav.breadcrumb': 'Brotkrumen-Navigation',
