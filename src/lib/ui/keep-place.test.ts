@@ -15,13 +15,13 @@ describe('placeAfter', () => {
 		expect(placeAfter(300, 74, 600)).toBe(226);
 	});
 
-	/* At the top there is nothing to give back; the rows below do move, and no arithmetic hides it. */
+	// At the top there is nothing to give back; the rows below do move, and no arithmetic hides it.
 	it('stops at the top rather than scrolling into nothing', () => {
 		expect(placeAfter(40, 74, 600)).toBe(0);
 		expect(placeAfter(0, 74, 600)).toBe(0);
 	});
 
-	/* The list is shorter now, so the last legal offset moved too. */
+	// The list is shorter now, so the last legal offset moved too.
 	it('never asks for an offset the shortened list no longer has', () => {
 		expect(placeAfter(600, 74, 500)).toBe(500);
 	});

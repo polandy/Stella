@@ -1,4 +1,4 @@
-/* The settings landing page, including the language picker (docs/dev/02 §2.17, §2.19). */
+// The settings landing page, including the language picker (docs/dev/02 §2.17, §2.19).
 
 export const settings = {
 	'settings.title': 'Settings',

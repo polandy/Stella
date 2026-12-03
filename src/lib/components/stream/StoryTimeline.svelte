@@ -92,14 +92,14 @@
 		received: { label: 'gifts.story.received', icon: 'gift', accent: 'var(--kind-gift)' }
 	} as const;
 
-	/* A to-do ticked off (docs/dev/02 §2.26): the check icon and `--success`, *Done* as its label. */
+	// A to-do ticked off (docs/dev/02 §2.26): the check icon and `--success`, *Done* as its label.
 	const TODO_PRESENTATION = {
 		label: 'todos.story.done',
 		icon: 'done',
 		accent: 'var(--success)'
 	} as const;
 
-	/* An outing idea ticked off (docs/dev/02 §2.27.8): the icon Home gives an outing. */
+	// An outing idea ticked off (docs/dev/02 §2.27.8): the icon Home gives an outing.
 	const PLAN_PRESENTATION = {
 		label: 'plans.story.done',
 		icon: 'explore',

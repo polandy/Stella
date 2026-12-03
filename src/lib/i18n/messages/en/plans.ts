@@ -1,4 +1,4 @@
-/* Outings: what the household wants to do with a person, on the person page (docs/dev/02 §2.27). */
+// Outings: what the household wants to do with a person, on the person page (docs/dev/02 §2.27).
 
 export const plans = {
 	'plans.title': 'Outings',

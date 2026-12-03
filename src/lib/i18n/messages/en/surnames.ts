@@ -1,4 +1,4 @@
-/* Last names for several people at once, and where Stella proposes one (docs/dev/02 §2.2.4). */
+// Last names for several people at once, and where Stella proposes one (docs/dev/02 §2.2.4).
 
 export const surnames = {
 	// Why a last name is proposed: one sentence per rule (docs/dev/02 §2.2.4.1).

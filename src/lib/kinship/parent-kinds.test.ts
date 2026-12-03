@@ -3,20 +3,17 @@ import { deriveKinship, type KinshipGraph, type ParentEdge } from './kinship';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { kinshipLabel } from './labels';
 
-/*
- * Derivation per parent kind (docs/dev/02 §2.4.1). An adoptive parent derives like a
- * biological one; a foster parent only makes foster siblings; a recorded step parent only
- * makes step siblings.
- *
- *   Otto ── Rosa
- *      ├── Bettina ── Kurt   (Kurt her partner, no parent of anyone)
- *      │      ├── Hans       (biological)
- *      │      ├── Ada        (adoptive)
- *      │      └── Fiona      (foster)  └── Fritz (Fiona's own child)
- *      └── Peter
- *             └── Nina
- *   Sven (parent of Sofie, recorded step parent of Hans) ── his father Sepp
- */
+// Derivation per parent kind (docs/dev/02 §2.4.1). An adoptive parent derives like a
+// biological one; a foster parent only makes foster siblings; a recorded step parent only
+// makes step siblings.
+//   Otto ── Rosa
+//      ├── Bettina ── Kurt   (Kurt her partner, no parent of anyone)
+//      │      ├── Hans       (biological)
+//      │      ├── Ada        (adoptive)
+//      │      └── Fiona      (foster)  └── Fritz (Fiona's own child)
+//      └── Peter
+//             └── Nina
+//   Sven (parent of Sofie, recorded step parent of Hans) ── his father Sepp
 
 const p = (id: string, gender?: 'male' | 'female') => ({
 	id,

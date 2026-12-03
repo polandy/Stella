@@ -3,7 +3,7 @@ import { addDays } from '../dates/month';
 import type { PartialDate } from '../dates/partial-date';
 import { MONTH_SHAPE, WHEN_AGE_MAX, WHEN_AGE_MIN, type When } from './when';
 
-/* When a when comes due, against the birth date and the household's day (docs/dev/02 §2.25.8). */
+// When a when comes due, against the birth date and the household's day (docs/dev/02 §2.25.8).
 
 /** How long before its day a waiting record joins the open ones (owner decision 2026-11-17). */
 export const WHEN_LEAD_DAYS = 90;

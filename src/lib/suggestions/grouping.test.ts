@@ -38,7 +38,7 @@ describe('groupBySubject', () => {
 		]);
 	});
 
-	/* A sibling claim names two people symmetrically; the first end is the one it is filed under. */
+	// A sibling claim names two people symmetrically; the first end is the one it is filed under.
 	it('files a sibling claim under the end the rule named first', () => {
 		expect(groupBySubject([claim('sibling', 'jan', 'nora', 'Jan Frei', 'Nora Frei')])).toEqual([
 			{

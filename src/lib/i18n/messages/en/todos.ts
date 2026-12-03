@@ -1,4 +1,4 @@
-/* To-dos: what the household still owes a person, on the person page (docs/dev/02 §2.26). */
+// To-dos: what the household still owes a person, on the person page (docs/dev/02 §2.26).
 
 export const todos = {
 	'todos.title': 'To-dos',

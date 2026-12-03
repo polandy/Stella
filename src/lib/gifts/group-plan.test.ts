@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PartialDate } from '../dates/partial-date';
 import { GIFT_GROUP_MAX_RECIPIENTS, planGiftGroup, type GroupRecipient } from './group-plan';
 
-/* One idea for several people (§2.25.11): the children of the concept's examples, today 2026-11-18. */
+// One idea for several people (§2.25.11): the children of the concept's examples, today 2026-11-18.
 
 const TODAY = '2026-11-18';
 const born = (value: string): PartialDate => ({ value, precision: 'full' });

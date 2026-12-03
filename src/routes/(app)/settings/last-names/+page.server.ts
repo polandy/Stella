@@ -70,7 +70,7 @@ const AnswerSchema = v.object({
 export const actions: Actions = {
 	...lastNameActions,
 
-	/* *Not this name* (§5): the household's answer, kept so it is not proposed again. */
+	// Not this name* (§5): the household's answer, kept so it is not proposed again.
 	dismissLastName: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const parsed = v.safeParse(AnswerSchema, Object.fromEntries(await request.formData()));
@@ -85,7 +85,7 @@ export const actions: Actions = {
 		return { dismissed: parsed.output.contactId };
 	},
 
-	/* Takes a *no* back, so the name is proposed again. */
+	// Takes a *no* back, so the name is proposed again.
 	restoreLastName: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const parsed = v.safeParse(AnswerSchema, Object.fromEntries(await request.formData()));
@@ -99,7 +99,7 @@ export const actions: Actions = {
 		return { restored: parsed.output.contactId };
 	},
 
-	/* *No last name*: the household's answer that this person has none, so the list stops asking. */
+	// No last name*: the household's answer that this person has none, so the list stops asking.
 	settleWithoutLastName: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const parsed = v.safeParse(PersonSchema, Object.fromEntries(await request.formData()));
@@ -112,7 +112,7 @@ export const actions: Actions = {
 		return { settled: contactId };
 	},
 
-	/* *Ask again*: takes a *no last name* back, so the person is on the list again. */
+	// Ask again*: takes a *no last name* back, so the person is on the list again.
 	askAgainForLastName: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const parsed = v.safeParse(PersonSchema, Object.fromEntries(await request.formData()));

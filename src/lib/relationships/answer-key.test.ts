@@ -12,7 +12,7 @@ describe('answerKey', () => {
 		expect(answerKey('parent', 'lisa', 'hans')).not.toBe(answerKey('sibling', 'lisa', 'hans'));
 	});
 
-	/* Namespaced, so a suggestion and a stored relationship sharing an id never collide. */
+	// Namespaced, so a suggestion and a stored relationship sharing an id never collide.
 	it('is a removal key, so the toast region can hold it like any other', () => {
 		expect(answerKey('parent', 'a', 'b')).toStartWith('suggestion:');
 	});
@@ -24,7 +24,7 @@ describe('answerAnchor', () => {
 		expect(answerAnchor('parent', '01J', '01K')).toBe(answerAnchor('parent', '01K', '01J'));
 	});
 
-	/* A fragment may not carry the space `pairKey` joins with, or the anchor silently misses. */
+	// A fragment may not carry the space `pairKey` joins with, or the anchor silently misses.
 	it('carries only what a fragment may', () => {
 		expect(answerAnchor('sibling', '01J', '01K')).toMatch(ANSWER_ANCHOR_PATTERN);
 		expect(answerAnchor('sibling', '01J', '01K')).not.toInclude(' ');

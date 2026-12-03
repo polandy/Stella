@@ -55,7 +55,7 @@ async function orGone<T>(locals: App.Locals, run: () => Promise<T>): Promise<T> 
 }
 
 export const actions: Actions = {
-	/* *Make one home*, or *Join the home* when one already has the line. */
+	// Make one home*, or *Join the home* when one already has the line.
 	makeOneHome: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const parsed = await answerOf(request);
@@ -71,7 +71,7 @@ export const actions: Actions = {
 		return { homeId: made.homeId };
 	},
 
-	/* *Not the same*: the household's answer, kept so the check stops asking. */
+	// Not the same*: the household's answer, kept so the check stops asking.
 	declineSameAddress: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const parsed = await answerOf(request);
@@ -83,7 +83,7 @@ export const actions: Actions = {
 		return { declined: folded };
 	},
 
-	/* *Ask again*: takes a *Not the same* back. */
+	// Ask again*: takes a *Not the same* back.
 	askAgainSameAddress: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const parsed = v.safeParse(KeySchema, Object.fromEntries(await request.formData()));

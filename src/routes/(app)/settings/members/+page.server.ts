@@ -53,7 +53,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	/* A new single-use link; its token is shown here and nowhere else, as only its hash is kept (docs/dev/02 §2.1). */
+	// A new single-use link; its token is shown here and nowhere else, as only its hash is kept (docs/dev/02 §2.1).
 	invite: async ({ locals }) => {
 		const admin = requireAdmin(locals);
 		const { invitationDeps, methods } = locals.services.auth;
@@ -62,7 +62,7 @@ export const actions: Actions = {
 		return { invited: { path: `/invite/${token}`, expiresAt } };
 	},
 
-	/* Revoke an open link; one already used, expired or revoked answers 404, which the page reads as done. */
+	// Revoke an open link; one already used, expired or revoked answers 404, which the page reads as done.
 	revoke: async ({ request, locals }) => {
 		const admin = requireAdmin(locals);
 		const id = (await request.formData()).get('invitationId');
@@ -76,7 +76,7 @@ export const actions: Actions = {
 		return revoked ? { revoked: id } : fail(404, { revoked: id });
 	},
 
-	/* Remove a member; one already gone answers 404, which the page reads as done (§2.23). */
+	// Remove a member; one already gone answers 404, which the page reads as done (§2.23).
 	remove: async ({ request, locals }) => {
 		requireAdmin(locals);
 		const memberId = (await request.formData()).get('memberId');
@@ -98,7 +98,7 @@ export const actions: Actions = {
 		return { removed: memberId };
 	},
 
-	/* Restore a former member; one already back answers 404, which the page reads as done. */
+	// Restore a former member; one already back answers 404, which the page reads as done.
 	restore: async ({ request, locals }) => {
 		requireAdmin(locals);
 		const memberId = (await request.formData()).get('memberId');

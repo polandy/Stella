@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { decodeDataUrl, DataUrlError } from './data-url';
 
-/* Reading a `data:` URL back into bytes — Monica's JSON export embeds pictures that way. */
+// Reading a `data:` URL back into bytes — Monica's JSON export embeds pictures that way.
 
 describe('decodeDataUrl', () => {
 	test('reads the media type and the bytes', () => {

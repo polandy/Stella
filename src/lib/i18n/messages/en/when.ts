@@ -1,4 +1,4 @@
-/* When an idea is for: the picker, its preview and the row chip (docs/dev/02 §2.25.8). */
+// When an idea is for: the picker, its preview and the row chip (docs/dev/02 §2.25.8).
 
 /** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th, 21st. */
 function ordinal(n: number): string {

@@ -37,7 +37,7 @@ export const immichActions = {
 		throw redirect(303, contactSectionPath(params.id, 'photos'));
 	},
 
-	/* Held for the undo window by the card first, like any removal (docs/dev/02 §2.23). */
+	// Held for the undo window by the card first, like any removal (docs/dev/02 §2.23).
 	ignoreImmichMatch: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 		const deps = locals.services.immich?.immichIgnoreDeps;

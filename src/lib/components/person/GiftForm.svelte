@@ -96,7 +96,7 @@
 	);
 	// A received gift came from its person; who gives an existing one is *Vergeben…*'s.
 	const asksGiver = $derived(givers !== null && !gift && kind !== 'received');
-	/* A gift somebody gives is a surprise: picking them keeps a shared one from its member (D4). */
+	// A gift somebody gives is a surprise: picking them keeps a shared one from its member (D4).
 	function gave(next: string) {
 		if (next !== '' && recipient && visibility === 'shared') visibility = SURPRISE;
 	}

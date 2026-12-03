@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { optionalWhenOf } from './schema';
 import { isAgeKind, type When, type WhenKind } from './when';
 
-/* A when as `WhenPicker.svelte` posts it, read into the payload's shape; `WhenSchema` judges it. */
+// A when as `WhenPicker.svelte` posts it, read into the payload's shape; `WhenSchema` judges it.
 
 /** The fields the picker posts. */
 export const WHEN_FIELDS = { kind: 'whenKind', age: 'whenAge', on: 'whenOn' } as const;

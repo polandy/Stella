@@ -17,11 +17,11 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 
-	/* When the release check last got an answer — shown only when today's attempt failed. */
+	// When the release check last got an answer — shown only when today's attempt failed.
 	const checkedAt = (at: number) =>
 		new Date(at).toLocaleString(i18n.intlLocale, { dateStyle: 'short', timeStyle: 'short' });
 
-	/* What the Immich line says about a key lacking a scope Stella reads with (docs/dev/02 §2.24.1). */
+	// What the Immich line says about a key lacking a scope Stella reads with (docs/dev/02 §2.24.1).
 	const SCOPE_MESSAGE = {
 		'user.read': 'immich.settings.scope.user.read',
 		'person.read': 'immich.settings.scope.person.read',

@@ -40,7 +40,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	/* "Which of these people am I?" (docs/dev/02 §2.1.3). An empty pick clears the link. */
+	// "Which of these people am I?" (docs/dev/02 §2.1.3). An empty pick clears the link.
 	setSelf: async ({ request, locals }) => {
 		const user = requireUser(locals);
 		const viewer = requireViewer(locals);
@@ -63,7 +63,7 @@ export const actions: Actions = {
 		return { selfSaved: say(locals, 'settings.self.saved') };
 	},
 
-	/* Deletes media files no row names and lists rows without a file (docs/dev/07 §7.9.1); admin only. */
+	// Deletes media files no row names and lists rows without a file (docs/dev/07 §7.9.1); admin only.
 	reconcileMedia: async ({ locals }) => {
 		requireAdmin(locals);
 		const { removed, missing, heldBack } = await locals.services.media.reconcile();
@@ -80,7 +80,7 @@ export const actions: Actions = {
 		};
 	},
 
-	/* *Blur my private entries* (docs/dev/02 §2.10.1), the member's own. The switch posts `on` or nothing. */
+	// Blur my private entries* (docs/dev/02 §2.10.1), the member's own. The switch posts `on` or nothing.
 	setBlur: async ({ request, locals }) => {
 		const user = requireUser(locals);
 		const on = (await request.formData()).get('blur') === 'on';

@@ -13,7 +13,7 @@ import {
 } from './resolve';
 import type { When } from './when';
 
-/* When a when comes due (§2.25.8): Mia 2022-03-14, Leap 2020-02-29, Ruth estimated, Heinz no year. */
+// When a when comes due (§2.25.8): Mia 2022-03-14, Leap 2020-02-29, Ruth estimated, Heinz no year.
 
 const mia: PartialDate = { value: '2022-03-14', precision: 'full' };
 const leap: PartialDate = { value: '2020-02-29', precision: 'full' };

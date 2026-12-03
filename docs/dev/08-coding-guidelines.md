@@ -61,7 +61,12 @@ rule and pragmatism genuinely conflict, favor readability and testability.
 14. **Immutability & pure functions** where reasonable. Prefer returning new values over
     mutating arguments; isolate side effects.
 15. **Comments explain _why_.** The code shows _what_. Comment intent, trade-offs, and
-    non-obvious constraints — not the obvious.
+    non-obvious constraints — not the obvious. The `local/comment-style` lint rule
+    (`eslint-rules/comment-style.js`) keeps them short: a comment is `//` lines, never a `/* */`
+    block (JSDoc and tool directives stay), and one line is at most 200 characters. The files
+    whose comments predate it are listed in `comment-style-files.json`;
+    `src/comment-style.test.ts` fails on a stale entry or a longer list than its fixed bound,
+    so the list only shrinks.
 16. **YAGNI.** Build what the current milestone needs. The specs leave doors open (e.g.
     multi-tenancy) without paying for them now.
 17. **Consistency.** Follow existing patterns in the codebase over personal preference.

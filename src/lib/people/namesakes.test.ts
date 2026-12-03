@@ -70,7 +70,7 @@ describe('tellApart', () => {
 	});
 });
 
-/* The clean-up list's rule (docs/dev/02 §2.2.3): the namesake line's "nothing yet" case, for anyone. */
+// The clean-up list's rule (docs/dev/02 §2.2.3): the namesake line's "nothing yet" case, for anyone.
 describe('namesakesOn', () => {
 	it('keeps exactly the people who share their name with another on the list', () => {
 		const people = [
@@ -109,7 +109,7 @@ describe('isKnownByAFirstNameOnly', () => {
 	});
 });
 
-/* The further fallbacks (docs/dev/02 §2.2.3): a relationship, then a circle, as the server ranked them. */
+// The further fallbacks (docs/dev/02 §2.2.3): a relationship, then a circle, as the server ranked them.
 const tie = (otherName: string, extra: Partial<ContextTie> = {}): ContextTie => ({
 	typeKey: 'sibling',
 	side: 'forward',
@@ -215,7 +215,7 @@ describe('describeDistinction for a link or a circle', () => {
 	});
 });
 
-/* The clean-up list fills the field in from the same line, in words fit to store for everyone. */
+// The clean-up list fills the field in from the same line, in words fit to store for everyone.
 describe('suggestedDescription', () => {
 	const en = createTranslator('en');
 

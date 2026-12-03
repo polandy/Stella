@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { giverViewOf, isAssigned } from './giver';
 
-/* Who gives a gift, as a row shows it (docs/dev/02 §2.25.12). */
+// Who gives a gift, as a row shows it (docs/dev/02 §2.25.12).
 
 const none = {
 	giverContactId: null,

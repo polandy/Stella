@@ -3,7 +3,7 @@ import type { GraphModel } from '../graph/model/types';
 import { PARENT_CHILD_TYPE_KEY } from '../relationships/type-keys';
 import { giverSuggestions, householdGivers, livingAmong } from './giver-suggestions';
 
-/* Whom *Wer schenkt?* suggests (docs/dev/02 §2.25.12). */
+// Whom *Wer schenkt?* suggests (docs/dev/02 §2.25.12).
 
 const person = (id: string, deceased = false) => ({
 	id,

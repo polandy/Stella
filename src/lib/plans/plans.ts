@@ -2,7 +2,7 @@ import { surpriseFromForm } from '../surprise/surprise';
 import type { QuickPick } from '../when/quick-picks';
 import type { When, WhenKind } from '../when/when';
 
-/* What an outing idea can say (docs/dev/02 §2.27); `src/lib/when` knows no outings. */
+// What an outing idea can say (docs/dev/02 §2.27); `src/lib/when` knows no outings.
 
 /** The whens an outing can be for, in the picker's order after *some time*. */
 export const PLAN_WHEN_KINDS = [

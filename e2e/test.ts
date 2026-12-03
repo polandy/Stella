@@ -5,7 +5,7 @@ export * from '@playwright/test';
 /** The instant both clocks start at: the server through `STELLA_FIXED_NOW` (`e2e:server`), the browser here; a Wednesday mid-month, so no month edge and no leap day is near. */
 export const FIXED_NOW = '2050-06-15T12:00:00Z';
 
-/* Only `Date` is shifted and keeps running; faked timers would change the timing of every spec. */
+// Only `Date` is shifted and keeps running; faked timers would change the timing of every spec.
 const shiftDate = (start: number) => {
 	const RealDate = Date;
 	const offset = start - RealDate.now();
@@ -20,7 +20,7 @@ const shiftDate = (start: number) => {
 	globalThis.Date = ShiftedDate as DateConstructor;
 };
 
-/* A spec that installs its own fake clock turns the shift off with `test.use({ shiftedDate: false })`: the two do not combine. */
+// A spec that installs its own fake clock turns the shift off with `test.use({ shiftedDate: false })`: the two do not combine.
 export const test = base.extend<{ shiftedDate: boolean }>({
 	shiftedDate: [true, { option: true }],
 	context: async ({ context, shiftedDate }, use) => {

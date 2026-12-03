@@ -60,7 +60,7 @@
 		onchange?.(next);
 	}
 
-	/* The click comes before the radio's own change, so `value` still says the earlier choice. */
+	// The click comes before the radio's own change, so `value` still says the earlier choice.
 	function toggle(id: string) {
 		if (value === id && !required) choose('');
 	}

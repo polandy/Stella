@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { webLink } from './web-link';
 
-/* The one rule for a link a gift or an outing carries: a web address, or none. */
+// The one rule for a link a gift or an outing carries: a web address, or none.
 
 describe('webLink', () => {
 	it('keeps a web address as it was typed', () => {

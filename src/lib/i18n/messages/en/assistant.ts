@@ -1,4 +1,4 @@
-/* The assistant: *Sort it out* and *Ask* in the composer (docs/dev/02 §2.28). */
+// The assistant: *Sort it out* and *Ask* in the composer (docs/dev/02 §2.28).
 
 export const assistant = {
 	// The model could not be asked: off, unloaded or too slow; the text stays.

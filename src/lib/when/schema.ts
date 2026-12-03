@@ -2,7 +2,7 @@ import * as v from 'valibot';
 import { FULL_DATE_SHAPE } from '../dates/calendar';
 import { MONTH_SHAPE, WHEN_AGE_MAX, WHEN_AGE_MIN, WHEN_KINDS, type WhenKind } from './when';
 
-/* A when as a command carries it (docs/dev/04 §4.11.2); the use-case judges it against the person. */
+// A when as a command carries it (docs/dev/04 §4.11.2); the use-case judges it against the person.
 
 const age = v.pipe(v.number(), v.integer(), v.minValue(WHEN_AGE_MIN), v.maxValue(WHEN_AGE_MAX));
 
