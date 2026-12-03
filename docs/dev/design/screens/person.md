@@ -556,7 +556,8 @@ The card of docs/dev/02 §2.27, right after Gifts; no jump-bar link.
 - **Mentioned in** (docs/dev/02 §2.20.1) is one flat list of the notes and journal entries
   *elsewhere* that name this person, newest first. Each row is a single link: the source icon,
   *in <person>’s journal · by <author>*, the day on the right, and a one-line preview
-  underneath. Nothing in it is editable.
+  underneath. Nothing in it is editable. It is read after the page: the page is up before the
+  card is, which then appears (or, empty, never does).
 
 #### Empty cards
 
