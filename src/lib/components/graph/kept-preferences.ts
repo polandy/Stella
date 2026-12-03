@@ -3,6 +3,7 @@ import {
 	type DensityPreference,
 	type PreferenceStorage
 } from '#lib/graph/density-preference.js';
+import { startingDensity } from '#lib/graph/layout/density.js';
 import type { KeptPreferences } from '#lib/graph/explorer-state.js';
 import {
 	savedViewsPreference,
@@ -21,7 +22,10 @@ export interface PreferenceStores {
 }
 
 // The habits this browser keeps (docs/dev/05 §5.8), never a position; `storage` is a getter since reading a blocked `localStorage` throws, and the defaults then stand.
-export function loadKeptPreferences(storage: () => PreferenceStorage): {
+export function loadKeptPreferences(
+	storage: () => PreferenceStorage,
+	screenWidth: number = Infinity
+): {
 	stores: PreferenceStores;
 	kept: KeptPreferences;
 } {
@@ -30,7 +34,7 @@ export function loadKeptPreferences(storage: () => PreferenceStorage): {
 	try {
 		stores.switches = viewSwitchPreference(storage());
 		kept.switches = stores.switches.load();
-		stores.density = densityPreference(storage());
+		stores.density = densityPreference(storage(), startingDensity(screenWidth));
 		kept.density = stores.density.load();
 		stores.views = savedViewsPreference(storage());
 		kept.savedViews = stores.views.load();

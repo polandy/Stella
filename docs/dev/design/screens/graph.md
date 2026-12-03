@@ -19,6 +19,14 @@ card (§5.5.2); its styling is §5.8.
   **Labels** (names every line at once), **All kinship lines** (while the Kinship kind is on),
   **Former links** (on by default; its row starts with the former line's dashed stroke), the
   grouping by role and, in the tree with a parent missing, **Show gaps**.
+- On a screen under 640 px the map starts at *Spacious* density (a portrait column fits more
+  height than width), until the reader chooses; a stored choice always wins. Every person
+  without a photo, the centre included, wears their initials in the disc; a name breaks onto at
+  most two lines (`name-lines.ts`) instead of being cut; in the tree the second line is the role instead. A line's name is upright on a
+  near-opaque backing and shows only for the hovered line or the selected person's lines.
+- Hit areas (§5.9): inline @-mentions and #tags, like the to-do tick and a moment's edit and
+  delete, answer a 44 px square on a touch screen (`tap-target`, or the same `::after` on the
+  chip); the drawn size stays.
 - A link marked former is a thinner, longer-dashed line in a muted shade of its category, and
   its name ends in *· former*; selected or hovered it stays thinner than a current line. With
   *Former links* off it leaves the map and the Filter pill stands out as narrowed, its name

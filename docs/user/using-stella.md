@@ -1517,7 +1517,10 @@ the names to whoever you select or point at. Once the map holds more than 40 lin
 would pile up, so they wait for you to point or select even with *Labels* on — the menu says
 when that is happening. Zoomed far out, names that would be too small to read are left off
 until you zoom back in. *Spacing* at the bottom of the menu sets how far apart people stand —
-*Compact*, *Comfortable* or *Spacious* — and your browser remembers it.
+*Compact*, *Comfortable* or *Spacious* — and your browser remembers it. On a phone-width
+screen the map starts *Spacious*, so it fills the tall screen and names stay apart. Everyone
+wears their initials in their disc unless they have a photo; a long name breaks onto two lines,
+and a line's name is drawn upright on a small backing.
 
 A relationship you have marked as **former** — an ex-partner, a former colleague — stays on the
 map as a thinner, dashed line in a paler colour, and its name ends in *· former*; the small

@@ -1,4 +1,4 @@
-import { avatarAccent } from '../../people/avatar';
+import { avatarAccent, initials } from '../../people/avatar';
 import { thumbnailUrl } from '../../media/urls';
 import type { EdgeBundle, RoleGroup, RoleGrouping } from '../model/role-groups';
 import { nodeDiameter, SHELF_NODE_DIAMETER } from '../layout/legibility';
@@ -61,6 +61,7 @@ export function toCytoscapeElements(model: GraphModel, options: ElementOptions =
 			data: {
 				id: n.id,
 				label: n.label,
+				initials: initials(n.label),
 				kind: n.kind,
 				accent: n.kind === 'circle' ? CIRCLE_ACCENT : avatarAccent(n.id),
 				degree: degree.get(n.id) ?? 0,

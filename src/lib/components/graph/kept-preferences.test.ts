@@ -21,6 +21,13 @@ describe('loadKeptPreferences', () => {
 		expect(Object.keys(stores).sort()).toEqual(['density', 'switches', 'treeOrders', 'views']);
 	});
 
+	test('starts a phone-wide screen spacious, a wide one comfortable, and a kept choice wins on both', () => {
+		expect(loadKeptPreferences(() => memoryStorage(), 412).kept.density).toBe('spacious');
+		expect(loadKeptPreferences(() => memoryStorage(), 1440).kept.density).toBe('comfortable');
+		const kept = { 'stella.graph.density': 'compact' };
+		expect(loadKeptPreferences(() => memoryStorage(kept), 412).kept.density).toBe('compact');
+	});
+
 	test('a store saves to the storage it was loaded from', () => {
 		const storage = memoryStorage();
 		const { stores } = loadKeptPreferences(() => storage);

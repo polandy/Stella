@@ -33,10 +33,11 @@ export function edgeStyles(context: StyleContext): CyStyle[] {
 				'font-size': SMALLEST_LABEL_FONT_SIZE,
 				'font-family': p.fontSans,
 				'text-background-color': p.bg,
-				'text-background-opacity': 0.8,
+				'text-background-opacity': 0.92,
 				'text-background-shape': 'roundrectangle',
-				'text-background-padding': '2px',
-				'text-rotation': 'autorotate',
+				'text-background-padding': '3px',
+				// Upright, so a line's name reads without tilting the head.
+				'text-rotation': 'none',
 				'transition-property': 'opacity, width, line-color',
 				'transition-duration': transition
 			}
