@@ -483,8 +483,10 @@ logged as a warning at start and listed in the button's answer; it deletes nothi
 file comes back from a backup.
 
 **The guard.** When no photo row names any file at all but files exist, the reconcile deletes
-nothing and says so: that is a fresh or wrong `DATABASE_PATH`, or an older database restored
-besides a newer `media/`, and the photos are the household's only copy. Every deleted key is
+nothing and says so: that is a fresh or wrong `DATABASE_PATH`, and the photos are the
+household's only copy. It does *not* catch an older database with some photos restored beside a
+newer `media/`: the newer photos are removed at the next start, accepted, with the one-day grace
+and restoring database and `media/` from the same moment as the only protection. Every deleted key is
 logged at start. The button asks for no confirmation: it only removes files no entry points to,
 the guard covers the wrong-database case, and a file a backup holds comes back with a restore.
 
