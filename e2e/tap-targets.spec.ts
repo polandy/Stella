@@ -64,6 +64,18 @@ test.describe('on a phone', () => {
 		await expectTappable(page.locator('.note-body a.hashtag', { hasText: '#Tapziel' }));
 	});
 
+	test('an inline @-mention in a note answers a 44 px square', async ({ page }) => {
+		await addPerson(page, 'Mentia', 'Hitbox');
+		await page.getByRole('button', { name: 'Add note' }).click();
+		const field = page.getByRole('textbox', { name: 'Note' });
+		await field.fill('Briefkasten mit ');
+		await field.pressSequentially('@Kurt');
+		await page.getByTestId('mention-picker').getByRole('option', { name: 'Kurt Lehmann' }).click();
+		await page.getByRole('button', { name: 'Add note' }).click();
+		await expect(page.getByTestId('toast-notice')).toContainText('Saved');
+		await expectTappable(page.locator('.note-body a.mention').first());
+	});
+
 	test('the map starts spacious on a phone', async ({ page }) => {
 		await page.goto('/graph?center=demo-c-hans');
 		await expect(page.getByRole('application', { name: 'Relationship map' })).toBeVisible();
