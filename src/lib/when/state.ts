@@ -4,7 +4,7 @@ import type { PartialDate } from '../dates/partial-date';
 import { monthEnd, WHEN_LEAD_DAYS, whenDay } from './resolve';
 import type { When } from './when';
 
-/* Where a record that waits for its time stands on a day (docs/dev/02 §2.25.8): derived, never stored. */
+// Where a record that waits for its time stands on a day (docs/dev/02 §2.25.8): derived, never stored.
 
 export type WhenState =
 	/** Out of every count, folded under *Later*. */

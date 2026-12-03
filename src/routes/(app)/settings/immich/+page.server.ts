@@ -103,7 +103,7 @@ export const actions: Actions = {
 	link: linking,
 	linkAll: linking,
 
-	/* Ignore a row: the contact with every face the row showed (docs/dev/02 §2.24.7). */
+	// Ignore a row: the contact with every face the row showed (docs/dev/02 §2.24.7).
 	ignore: async ({ request, locals }) => {
 		const actor = actorOf(locals);
 		const deps = locals.services.immich?.immichIgnoreDeps;
@@ -123,7 +123,7 @@ export const actions: Actions = {
 		return { linked: [], refused: [], error: null };
 	},
 
-	/* Propose again: forget that a pair was ignored. Nothing to say when it already was. */
+	// Propose again: forget that a pair was ignored. Nothing to say when it already was.
 	proposeAgain: async ({ request, locals }) => {
 		const actor = actorOf(locals);
 		const deps = locals.services.immich?.immichIgnoreDeps;
@@ -213,7 +213,7 @@ export const actions: Actions = {
 		};
 	},
 
-	/* Ignore a face of *New from Immich*, for the whole household (held for the undo window). */
+	// Ignore a face of *New from Immich*, for the whole household (held for the undo window).
 	ignoreNewcomer: async ({ request, locals }) => {
 		const actor = actorOf(locals);
 		const deps = locals.services.immich?.immichNameIgnoreDeps;
@@ -234,7 +234,7 @@ export const actions: Actions = {
 		return { ignoredNewcomer: personId };
 	},
 
-	/* Propose an ignored face again. Nothing to say when it already was. */
+	// Propose an ignored face again. Nothing to say when it already was.
 	proposeNewcomerAgain: async ({ request, locals }) => {
 		const actor = actorOf(locals);
 		const deps = locals.services.immich?.immichNameIgnoreDeps;

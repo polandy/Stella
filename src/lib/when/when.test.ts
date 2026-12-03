@@ -4,7 +4,7 @@ import { parsedWhenFromForm, whenFromForm } from './form';
 import { optionalWhen, optionalWhenOf } from './schema';
 import { sameWhen, whenColumns, whenFromOutside, whenOfColumns, type When } from './when';
 
-/* A when stored, posted and carried (docs/dev/02 §2.25.8). */
+// A when stored, posted and carried (docs/dev/02 §2.25.8).
 
 const WHENS: (When | null)[] = [
 	null,

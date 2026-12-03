@@ -1,4 +1,4 @@
-/* People's photos from Immich: the connection, the link on a person, the face picker (docs/dev/02 §2.24). */
+// People's photos from Immich: the connection, the link on a person, the face picker (docs/dev/02 §2.24).
 
 export const immich = {
 	// Why a link was refused, or a call failed (docs/dev/02 §2.24.2, §2.24.3).

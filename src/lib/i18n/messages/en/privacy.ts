@@ -1,21 +1,21 @@
-/* Private entries blurred on their author's screen until shown (docs/dev/02 §2.10.1). */
+// Private entries blurred on their author's screen until shown (docs/dev/02 §2.10.1).
 
 export const privacy = {
-	/* On the veil itself: a tap shows the entry, or asks the device's check first. */
+	// On the veil itself: a tap shows the entry, or asks the device's check first.
 	'privacy.veil.tapToShow': 'Tap to show',
 	'privacy.veil.unlockToShow': 'Unlock to show',
-	/* Beside the Private mark of an entry a tap showed. */
+	// Beside the Private mark of an entry a tap showed.
 	'privacy.veil.hide': 'Hide',
-	/* The veil's name for a screen reader, by what is under it. */
+	// The veil's name for a screen reader, by what is under it.
 	'privacy.veil.note': 'Private note, hidden. Show',
 	'privacy.veil.moment': 'Private moment, hidden. Show',
 	'privacy.veil.interaction': 'Private interaction, hidden. Show',
 	'privacy.veil.photo': 'Private photo, hidden. Show',
 	'privacy.veil.text': 'Private text, hidden. Show',
-	/* Read out for a blurred snippet inside a link, which has no Show of its own. */
+	// Read out for a blurred snippet inside a link, which has no Show of its own.
 	'privacy.veil.hidden': 'Private, hidden',
 
-	/* The page header's lock: how many are blurred, or how long they stay shown. */
+	// The page header's lock: how many are blurred, or how long they stay shown.
 	'privacy.lock.count': (p: { n: number }) => `${p.n} private`,
 	'privacy.lock.showAll': (p: { n: number }) =>
 		p.n === 1 ? 'Show 1 private entry' : `Show ${p.n} private entries`,
@@ -24,7 +24,7 @@ export const privacy = {
 		`Private shown, ${p.time} left. Blur them again`,
 	'privacy.unlock.failed': 'Couldn’t confirm it’s you, so they stay blurred.',
 
-	/* Settings · Privacy: the member's switch and this device's unlock. */
+	// Settings · Privacy: the member's switch and this device's unlock.
 	'privacy.settings.heading': 'Privacy',
 	'privacy.settings.blur': 'Blur my private entries',
 	'privacy.settings.blurHint':
@@ -54,7 +54,7 @@ export const privacy = {
 	'privacy.unlock.keep': 'Keep it',
 	'privacy.unlock.forgotten': 'Forgotten on this device',
 
-	/* Home's card offering device unlock, once per member and device (docs/dev/02 §2.10.1). */
+	// Home's card offering device unlock, once per member and device (docs/dev/02 §2.10.1).
 	'privacy.hint.label': 'Privacy',
 	'privacy.hint.title': 'Show private entries with your fingerprint, face or PIN',
 	'privacy.hint.body':

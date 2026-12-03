@@ -10,20 +10,16 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import { directClaimLabel, kinshipLabel } from './labels';
 import { directClaimFor } from './claims';
 
-/*
- * Derived kinship (docs/dev/02 §2.4.1). From the primary links a household actually enters —
- * parent/child, sibling, partner — Stella names the extended relatives *for display only*:
- * nothing here is stored, and a pair that already has a stored link is never re-derived.
- *
- * The family used throughout:
- *
- *   Otto ── Rosa            (partners, Otto male, Rosa female)
- *      └── Bettina ── Kurt  (Bettina their child; Kurt her partner)
- *      │      ├── Hans      (Bettina's children)
- *      │      └── Lisa
- *      └── Peter            (Bettina's brother; Otto+Rosa's child)
- *             └── Nina      (Peter's child ⇒ Hans's cousin)
- */
+// Derived kinship (docs/dev/02 §2.4.1). From the primary links a household actually enters —
+// parent/child, sibling, partner — Stella names the extended relatives *for display only*:
+// nothing here is stored, and a pair that already has a stored link is never re-derived.
+// The family used throughout:
+//   Otto ── Rosa            (partners, Otto male, Rosa female)
+//      └── Bettina ── Kurt  (Bettina their child; Kurt her partner)
+//      │      ├── Hans      (Bettina's children)
+//      │      └── Lisa
+//      └── Peter            (Bettina's brother; Otto+Rosa's child)
+//             └── Nina      (Peter's child ⇒ Hans's cousin)
 
 const p = (id: string, gender?: 'male' | 'female') => ({
 	id,

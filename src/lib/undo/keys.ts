@@ -5,31 +5,31 @@ export const REMOVAL_KINDS = [
 	'journal',
 	'interaction',
 	'note',
-	/* A photo of a person's gallery, or of a circle's. */
+	// A photo of a person's gallery, or of a circle's.
 	'photo',
 	'circle-photo',
 	'field',
 	'date',
 	'gift',
-	/* *Bought for everyone* or *Remove all open* of one idea several people get; its id is `bought/group` or `remove/group`. */
+	// Bought for everyone* or *Remove all open* of one idea several people get; its id is `bought/group` or `remove/group`.
 	'gift-group',
 	'plan',
 	'todo',
 	'tag',
 	'membership',
-	/* Someone moving out of a shared home; its id is `home/contact`. */
+	// Someone moving out of a shared home; its id is `home/contact`.
 	'home-member',
 	'relationship',
 	'relationship-type',
-	/* A suggestion answered on a review screen; its id is the claim's, never the rule's. */
+	// A suggestion answered on a review screen; its id is the claim's, never the rule's.
 	'suggestion',
-	/* A row of *Find your people* being ignored; its id is the contact's. */
+	// A row of *Find your people* being ignored; its id is the contact's.
 	'immich-ignore',
-	/* An ignored pair being proposed again; its id is `contact/person`. */
+	// An ignored pair being proposed again; its id is `contact/person`.
 	'immich-ignored',
-	/* A face of *New from Immich* being ignored; its id is the Immich person's. */
+	// A face of *New from Immich* being ignored; its id is the Immich person's.
 	'immich-newcomer-ignore',
-	/* An ignored face of *New from Immich* being proposed again; its id is the Immich person's. */
+	// An ignored face of *New from Immich* being proposed again; its id is the Immich person's.
 	'immich-newcomer-ignored'
 ] as const;
 

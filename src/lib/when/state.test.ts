@@ -3,7 +3,7 @@ import type { PartialDate } from '../dates/partial-date';
 import { asks, waits, whenState, type WhenHistory, type WhenState } from './state';
 import type { When } from './when';
 
-/* Where a when stands (§2.25.8): Mia 2022-03-14, Leap 2020-02-29, Ruth estimated, Heinz no year. */
+// Where a when stands (§2.25.8): Mia 2022-03-14, Leap 2020-02-29, Ruth estimated, Heinz no year.
 
 const mia: PartialDate = { value: '2022-03-14', precision: 'full' };
 const leap: PartialDate = { value: '2020-02-29', precision: 'full' };

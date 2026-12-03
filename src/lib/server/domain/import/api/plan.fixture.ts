@@ -8,7 +8,7 @@ import {
 	type KnownCircle
 } from './plan';
 
-/* What every planner test builds on: an empty household, a document, and the plan or refusal. */
+// What every planner test builds on: an empty household, a document, and the plan or refusal.
 
 export const H = 'household-1';
 export const ME = 'user-1';

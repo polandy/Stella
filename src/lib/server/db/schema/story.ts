@@ -34,7 +34,7 @@ export const journalEntry = sqliteTable(
 	]
 );
 
-/* The further people a journal entry is about, beside its anchor (docs/dev/02 §2.20.3, docs/dev/03). */
+// The further people a journal entry is about, beside its anchor (docs/dev/02 §2.20.3, docs/dev/03).
 export const journalSubject = sqliteTable(
 	'journal_subject',
 	{
@@ -66,7 +66,7 @@ export const entryTag = sqliteTable(
 	(t) => [unique('entry_tag_household_key').on(t.householdId, t.key)]
 );
 
-/* Which tags an entry carries; rebuilt from the body on each save, gone with either side. */
+// Which tags an entry carries; rebuilt from the body on each save, gone with either side.
 export const journalEntryTag = sqliteTable(
 	'journal_entry_tag',
 	{

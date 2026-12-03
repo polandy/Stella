@@ -84,7 +84,7 @@ describe('pageOf', () => {
 		expect(pageOf(answeredAway, keyOf, 3, { after: shown.nextCursor }).items).toEqual([4, 5, 6]);
 	});
 
-	/* A cursor pointing past everything that is left lands on the last page, never on nothing. */
+	// A cursor pointing past everything that is left lands on the last page, never on nothing.
 	it('lands on the last page when the cursor has outlived the list', () => {
 		expect(pageOf(items, keyOf, 3, { after: '999' }).items).toEqual([5, 6, 7]);
 	});
@@ -132,7 +132,7 @@ describe('foldGroup', () => {
 		expect(folded.suggestions).toEqual(group.suggestions.slice(0, CLAIMS_PER_GROUP));
 	});
 
-	/* A group that fits is not folded — no "0 more" row, and nothing to click through to. */
+	// A group that fits is not folded — no "0 more" row, and nothing to click through to.
 	it('leaves a group of exactly the limit alone', () => {
 		const exact = { ...group, suggestions: claimsAbout('erika', 'Erika Roth', CLAIMS_PER_GROUP) };
 		const folded = foldGroup(exact);
@@ -216,7 +216,7 @@ describe('reviewPage', () => {
 		expect(nothing.people).toBe(1);
 	});
 
-	/* Walking the pager reaches every person once — the same property, through the real entry point. */
+	// Walking the pager reaches every person once — the same property, through the real entry point.
 	it('reaches every person exactly once when the pager is walked', () => {
 		const claims = household(PEOPLE_PER_PAGE * 2 + 3);
 		const seen: string[] = [];
@@ -245,13 +245,13 @@ describe('the declined log', () => {
 		expect(rows.map(declinedKey)).toEqual([...rows.map(declinedKey)].sort());
 	});
 
-	/* Same millisecond, two claims: the pair decides, so the order is still total. */
+	// Same millisecond, two claims: the pair decides, so the order is still total.
 	it('breaks a tie on the pair rather than leaving it to chance', () => {
 		const rows = orderedDeclined([declined('b', 100), declined('a', 100)]);
 		expect(rows.map((r) => r.fromId)).toEqual(['a', 'b']);
 	});
 
-	/* Fixed-width, so an older answer never sorts ahead of a newer one on string length alone. */
+	// Fixed-width, so an older answer never sorts ahead of a newer one on string length alone.
 	it('gives every answer a key of the same width', () => {
 		const widths = new Set(
 			[declined('a', 1).dismissed.at, declined('a', 1_700_000_000_000).dismissed.at].map(
@@ -263,7 +263,7 @@ describe('the declined log', () => {
 });
 
 describe('declinedFitsInline', () => {
-	/* The boundary itself stays in the drawer; one past it earns the log its own page. */
+	// The boundary itself stays in the drawer; one past it earns the log its own page.
 	it('keeps the log inline up to the threshold and not beyond', () => {
 		expect(declinedFitsInline(0)).toBe(true);
 		expect(declinedFitsInline(DECLINED_INLINE_MAX)).toBe(true);

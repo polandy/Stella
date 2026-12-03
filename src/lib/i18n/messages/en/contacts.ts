@@ -1,4 +1,4 @@
-/* The people directory and the "add a person" form (docs/dev/02 §2.2). */
+// The people directory and the "add a person" form (docs/dev/02 §2.2).
 
 export const contacts = {
 	'contacts.title': 'People · Stella',

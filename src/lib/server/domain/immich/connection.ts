@@ -100,7 +100,7 @@ async function probe(gateway: ImmichGateway): Promise<ImmichStatus> {
 
 export function createImmichConnection({ gateway, clock }: ImmichConnectionDeps): ImmichConnection {
 	let known: { status: ImmichStatus; askedAt: number } | null = null;
-	/* The round in flight; two pages opening at once share it rather than asking twice. */
+	// The round in flight; two pages opening at once share it rather than asking twice.
 	let asking: Promise<ImmichStatus> | null = null;
 
 	function due(): boolean {

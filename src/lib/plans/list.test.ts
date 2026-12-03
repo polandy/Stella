@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PartialDate } from '../dates/partial-date';
 import { planListGroups, type ListPlan } from './list';
 
-/* The household's list of outing ideas (docs/dev/02 §2.27.9): this month, later, some time. */
+// The household's list of outing ideas (docs/dev/02 §2.27.9): this month, later, some time.
 
 const TODAY = '2026-11-17';
 const born: PartialDate = { value: '2019-06-02', precision: 'full' };

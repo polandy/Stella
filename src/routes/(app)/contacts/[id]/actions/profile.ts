@@ -43,7 +43,7 @@ const JobSchema = v.object({
 
 /** The hero: name and gender, description, face, and the job among the facts (docs/dev/02 §2.2). */
 export const profileActions = {
-	/* The hero's description, edited in place; the name has its own editor (docs/dev/02 §2.2). */
+	// The hero's description, edited in place; the name has its own editor (docs/dev/02 §2.2).
 	editProfile: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
@@ -61,7 +61,7 @@ export const profileActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/* The whole name — parts, *Shown as* and gender — from the one editor behind the name (docs/dev/02 §2.2). */
+	// The whole name — parts, *Shown as* and gender — from the one editor behind the name (docs/dev/02 §2.2).
 	editNameParts: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 
@@ -100,7 +100,7 @@ export const profileActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/* Job title and company from the profile's one job editor, saved together (docs/dev/02 §2.2). */
+	// Job title and company from the profile's one job editor, saved together (docs/dev/02 §2.2).
 	setJob: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 

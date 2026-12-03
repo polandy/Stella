@@ -1,4 +1,4 @@
-/* One person's page: the profile beside their story (docs/dev/02 §2.2, docs/dev/05 §5.5). */
+// One person's page: the profile beside their story (docs/dev/02 §2.2, docs/dev/05 §5.5).
 
 export const contact = {
 	'contact.title': (p: { name: string }) => `${p.name} · Stella`,

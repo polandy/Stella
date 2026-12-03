@@ -5,7 +5,7 @@ import type { GiftState } from './gifts';
 import type { GiverView } from './giver';
 import { byOccasion, handsOver, occasionTally } from './occasions';
 
-/* The Gifts card by occasion (docs/dev/02 §2.25.13). */
+// The Gifts card by occasion (docs/dev/02 §2.25.13).
 
 const BIRTH: PartialDate = { value: '2021-03-04', precision: 'full' };
 const NOBODY: GiverView = { kind: 'none' };

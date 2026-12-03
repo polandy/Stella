@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PreferenceStorage } from '#lib/gifts/waiting-preference.js';
 import { showsThen, thenPreference } from './then-preference';
 
-/* The browser's memory of *Then · Now* (docs/dev/02 §2.4.2): one choice for every circle. */
+// The browser's memory of *Then · Now* (docs/dev/02 §2.4.2): one choice for every circle.
 
 function memoryStorage(): PreferenceStorage & { items: Map<string, string> } {
 	const items = new Map<string, string>();

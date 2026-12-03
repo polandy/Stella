@@ -60,5 +60,5 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	};
 };
 
-/* *Select* → *Set last name* (docs/dev/02 §2.2.4.3), the one batch write. */
+// Select* → *Set last name* (docs/dev/02 §2.2.4.3), the one batch write.
 export const actions: Actions = { ...lastNameActions };

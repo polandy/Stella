@@ -101,7 +101,7 @@ describe('exists / insert', () => {
 		expect(await repo.exists('bettina', 'hans', 'parent_child')).toBe(false);
 	});
 
-	/* Retyping a link asks the guards about its own pair, so it must be left out (docs/dev/02 §2.4). */
+	// Retyping a link asks the guards about its own pair, so it must be left out (docs/dev/02 §2.4).
 	it('leaves the named relationship out of the answer', async () => {
 		seedContact('hans', 'Hans', 'shared');
 		seedContact('bettina', 'Bettina', 'shared');
@@ -313,7 +313,7 @@ describe('findVisibleTo / updateVisibleTo / removeVisibleTo', () => {
 		expect(await repo.findVisibleTo(viewerU1, 'no-such-relationship')).toBeNull();
 	});
 
-	/* A retype can move the row's endpoints as well as its type (docs/dev/02 §2.4). */
+	// A retype can move the row's endpoints as well as its type (docs/dev/02 §2.4).
 	it('writes the new type and stored direction together with the specifics', async () => {
 		const written = await repo.updateVisibleTo(
 			viewerU1,

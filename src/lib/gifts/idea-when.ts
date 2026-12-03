@@ -3,7 +3,7 @@ import { dayOfInstant } from '../dates/today';
 import { whenState, type WhenState } from '../when/state';
 import type { When, WhenKind } from '../when/when';
 
-/* Where a gift idea stands against its when (docs/dev/02 §2.25.8); `src/lib/when` knows no gifts. */
+// Where a gift idea stands against its when (docs/dev/02 §2.25.8); `src/lib/when` knows no gifts.
 
 /** The whens a gift idea can be for; a month is an outing's (docs/dev/02 §2.27). */
 export const GIFT_WHEN_KINDS = [

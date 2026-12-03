@@ -4,7 +4,7 @@ import type { CircleMembershipReads } from '../circles/memberships';
 import type { HomeReads } from '../homes/homes';
 import type { KinshipGraphReads } from '../relationships/suggestion-review';
 
-/* The sets one tap ticks on the form for several people (docs/dev/02 §2.25.11); never stored (F7). */
+// The sets one tap ticks on the form for several people (docs/dev/02 §2.25.11); never stored (F7).
 
 export interface GroupShortcutDeps {
 	kinship: KinshipGraphReads;

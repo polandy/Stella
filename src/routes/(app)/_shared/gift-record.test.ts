@@ -6,7 +6,7 @@ import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { giftActions } from '../contacts/[id]/actions/gifts';
 
-/* *Nachtragen…* posted from the Gifts card (docs/dev/02 §2.25.14): one command per gift, in order. */
+// Nachtragen…* posted from the Gifts card (docs/dev/02 §2.25.14): one command per gift, in order.
 
 const t = createTranslator('en');
 

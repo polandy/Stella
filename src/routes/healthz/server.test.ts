@@ -3,7 +3,7 @@ import { MEMBER, routeEvent } from '#lib/server/testing/index.js';
 import type { HealthReport } from '#lib/server/services/health.js';
 import { GET } from './+server';
 
-/* `/healthz` (docs/dev/07 §7.5.1): 200 only while the database reads and writes, 503 otherwise. */
+// `/healthz` (docs/dev/07 §7.5.1): 200 only while the database reads and writes, 503 otherwise.
 
 async function probe(report: HealthReport, signedIn: boolean) {
 	const response = await GET(

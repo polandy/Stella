@@ -97,7 +97,7 @@ describe('addRelationshipChecked', () => {
 		expect(f.inserted).toHaveLength(0);
 	});
 
-	/* A sentence, not a crash: a link kept on a phone is refused, never retried for ever. */
+	// A sentence, not a crash: a link kept on a phone is refused, never retried for ever.
 	it('refuses a link from a person to themselves with a reason, and stores nothing', async () => {
 		const f = fakes();
 		await expect(
