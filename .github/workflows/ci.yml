@@ -40,6 +40,7 @@ jobs:
       - run: bun run lint
       - run: ./scripts/lint-workflows.sh
       - run: bun run check
+      - run: bun run types:ratchet
       - run: bun run test
       # The dev server runs in a third runtime — Vite's module runner under Bun — that
       # neither the unit tests nor the e2e build exercise, so it needs its own check.
