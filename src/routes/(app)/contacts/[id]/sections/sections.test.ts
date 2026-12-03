@@ -69,4 +69,16 @@ describe('person page sections', () => {
 			expect.arrayContaining(['contact', 'gifts', 'todos', 'graph', 'relationships', 'viewerId'])
 		);
 	});
+
+	test('the head carries the viewer and the contact; gifts and planning start empty', () => {
+		const t = createTranslator('en');
+		const head = headSection(input, t);
+		expect(head.contact.id).toBe('c1');
+		expect(head.viewerId).toBe('u1');
+		expect(head.isAdmin).toBe(false);
+		const gifts = giftsSection(input);
+		expect(gifts.gifts).toEqual([]);
+		expect(gifts.recipientIsMember).toBe(false);
+		expect(planningSection(input).todos).toEqual([]);
+	});
 });
