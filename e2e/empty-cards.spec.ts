@@ -47,6 +47,7 @@ test('an empty person’s page keeps Photos, Notes and Gifts to one line and lea
 	).toBeVisible();
 
 	// Passive, with nothing to add there: at zero the card is not on the page.
+	await expect(page.locator('[data-mentions-settled]')).toBeAttached();
 	await expect(page.locator('#section-mentions')).toHaveCount(0);
 
 	// The jump bar keeps all five cards it links: the one-line cards are where their *+ Add* is.

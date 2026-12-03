@@ -367,7 +367,9 @@ export const contact = {
 	'contact.mentions.inNotes': (p: { name: string }) => `in ${p.name}’s notes`,
 	'contact.mentions.inJournal': (p: { name: string }) => `in ${p.name}’s journal`,
 	'contact.mentions.by': (p: { author: string }) => `by ${p.author}`,
-	'contact.mentions.byYou': 'by you'
+	'contact.mentions.byYou': 'by you',
+	'contact.mentions.failed':
+		'Couldn’t load where this person is mentioned. Reload the page to try again.'
 };
 
 /** The key set every translation of this area has to provide. */

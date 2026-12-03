@@ -96,6 +96,7 @@ test('leaves the card off the page while nobody has named this person', async ({
 
 	// Passive, with nothing to add there: an empty card would only say "nothing" (docs/dev/05 §5.5).
 	await expect(page.locator('#section-notes')).toBeVisible();
+	await expect(page.locator('[data-mentions-settled]')).toBeAttached();
 	await expect(page.locator('#section-mentions')).toHaveCount(0);
 });
 
@@ -106,6 +107,7 @@ test('puts a note on the page of the person it names, not of the person it is ab
 	await writeNote(page, NOTE_MARKER);
 
 	// A note *about* him is no reference, and an empty list is not on the page (docs/dev/05 §5.5).
+	await expect(page.locator('[data-mentions-settled]')).toBeAttached();
 	await expect(page.locator('#section-mentions')).toHaveCount(0);
 
 	await openPerson(page, new RegExp(NAMED));
@@ -172,4 +174,24 @@ test('has something to show on a freshly seeded household', async ({ page }) => 
 	// The seed has Markus’ journal name Noah; the demo must not open on an empty tab.
 	const fromMarkus = references(page, 'journal').filter({ hasText: 'Markus Brunner' });
 	await expect(fromMarkus.first()).toContainText('@Noah Brunner');
+});
+
+test('says so when the lazy read fails, instead of dropping the card', async ({ page }) => {
+	await page.goto('/contacts');
+	// The server settles a failed read as `status: 'failed'`; the page data is rewritten to that.
+	await page.route(/\/contacts\/[^/]+\/__data\.json/, async (route) => {
+		const response = await route.fetch();
+		const body = (await response.text()).replace('"read"', '"failed"');
+		await route.fulfill({ response, body });
+	});
+	await page
+		.getByRole('link', { name: new RegExp(NAMED) })
+		.first()
+		.click();
+
+	await expect(page.locator('[data-mentions-settled]')).toBeAttached();
+	await expect(page.getByTestId('mentioned-in-failed')).toBeVisible();
+	await expect(
+		page.getByRole('alert').filter({ hasText: 'Reload the page to try again' })
+	).toBeVisible();
 });

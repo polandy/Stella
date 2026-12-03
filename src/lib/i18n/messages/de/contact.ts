@@ -345,5 +345,6 @@ export const contact: ContactMessages = {
 	'contact.mentions.inNotes': (p) => `in den Notizen von ${p.name}`,
 	'contact.mentions.inJournal': (p) => `im Tagebuch von ${p.name}`,
 	'contact.mentions.by': (p) => `von ${p.author}`,
-	'contact.mentions.byYou': 'von dir'
+	'contact.mentions.byYou': 'von dir',
+	'contact.mentions.failed': 'Erwähnungen konnten nicht geladen werden. Lade die Seite neu.'
 };

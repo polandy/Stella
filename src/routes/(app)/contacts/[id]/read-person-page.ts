@@ -14,7 +14,6 @@ import { authorNames } from '#lib/server/domain/household/members.js';
 import { listStoryPage } from '#lib/server/domain/story/story.js';
 import { listGroupPhotosOf, listGroupPhotosToCut } from '#lib/server/domain/media/cuts.js';
 import { listGallery } from '#lib/server/domain/media/gallery.js';
-import { listMentionedIn } from '#lib/server/domain/mentions/mentioned-in.js';
 import { listNotesForContact } from '#lib/server/domain/notes/notes.js';
 import { listGiftsForContact, listGiftsGivenBy } from '#lib/server/domain/gifts/gifts.js';
 import { giftPlaces } from '#lib/server/domain/gifts/bought.js';
@@ -29,6 +28,9 @@ import type { Viewer } from '#lib/server/access/visibility.js';
 import type { AppServices } from '#lib/server/services/app-services.js';
 import { allOf } from './all-of';
 import { STORY_PAGE_SIZE } from './story-view';
+
+/** What the page's eager reads came back with. */
+export type PersonRead = Awaited<ReturnType<typeof readPersonPage>>;
 
 /** Every read goes through a viewer-scoped use-case; nothing here decides what anyone may see. */
 export function readPersonPage(
@@ -91,7 +93,6 @@ export function readPersonPage(
 		// Outing ideas, open and done (§2.27); kept from them the way a gift is.
 		plans: listPlansForContact(plans.planDeps, viewer, contactId),
 		todos: listOpenTodosForContact(todos.todoDeps, viewer, contactId),
-		mentionedIn: listMentionedIn(notes.mentionedInDeps, viewer, contactId),
 		gallery: listGallery(media.galleryDeps, viewer, contactId),
 		groupPhotos: listGroupPhotosOf(circles.cutDeps, viewer, contactId),
 		groupPhotosToCut: listGroupPhotosToCut(circles.cutDeps, viewer, contactId),
