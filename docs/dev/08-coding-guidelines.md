@@ -508,6 +508,14 @@ magic literals, no timing-based tests) apply on top of this.
   specs `.claude/skills/feature-review/affected-specs.sh` lists, and pushes once they are green,
   so a fresh spec does not cost a CI round-trip to find out whether it works; and read a red run with `scripts/ci-failures.sh <PR>` before reaching for
   the full log.
+- **The PR's title and body are checked before review.** `scripts/pr-check.sh [<pr>]` (rules in
+  `src/lib/pr-check.ts`) runs as the `pr-check` CI job and by hand: the title is a Conventional
+  Commit with a lower-case summary, the body is not empty, no commit or body carries a
+  `Co-Authored-By` or "Generated with" line, and a PR that changes UI paths (`*.svelte`,
+  `src/app.css`, `src/lib/design/`) has a "How to test by hand" section plus a screenshot (image or
+  htmlpreview link) in the body or a comment. Without a PR it judges the branch's commits, so run it
+  before opening one. Editing the title or body re-runs the job; a screenshot comment
+  posted afterwards needs a push or an edit of the body to be seen.
 - **Model by tier.** The implementer inherits its model; the orchestrator picks it per brief
   with the Agent tool's `model` parameter, using the review's tiers: `opus` for **Full** (a
   schema or `drizzle/` change, access or visibility rules, the offline command path, a new
