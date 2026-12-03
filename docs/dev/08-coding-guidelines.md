@@ -73,6 +73,12 @@ rule and pragmatism genuinely conflict, favor readability and testability.
     A source file past 350 lines draws a `max-lines` warning; the files already past it are listed
     in `long-files.json`; `src/long-files.test.ts` fails on a stale entry, an unlisted long file or
     a longer list than its fixed bound, so the list only shrinks.
+    Stricter TypeScript is a ratchet: `tsconfig.strict.json` adds `noUncheckedIndexedAccess` and
+    `exactOptionalPropertyTypes`, and `bun run types:ratchet` (CI) compares the per-file error
+    counts to `types-baseline.json`. A file with more errors than recorded, or a new one, fails;
+    fewer fails too until `bun run types:ratchet --update` records it, so the baseline only
+    shrinks. The module boundaries are the `no-restricted-imports` rules below and the
+    `boundary.test.ts` files.
 18. **Automated formatting & linting.** Formatting is not a code-review topic; a tool
     decides it. Prettier (`.prettierrc`, whose Tailwind plugin also orders classes) formats;
     ESLint (`eslint.config.js`) lints. `bun run format` rewrites,
