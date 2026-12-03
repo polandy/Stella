@@ -175,3 +175,23 @@ test('has something to show on a freshly seeded household', async ({ page }) => 
 	const fromMarkus = references(page, 'journal').filter({ hasText: 'Markus Brunner' });
 	await expect(fromMarkus.first()).toContainText('@Noah Brunner');
 });
+
+test('says so when the lazy read fails, instead of dropping the card', async ({ page }) => {
+	await page.goto('/contacts');
+	// The server settles a failed read as `status: 'failed'`; the page data is rewritten to that.
+	await page.route(/\/contacts\/[^/]+\/__data\.json/, async (route) => {
+		const response = await route.fetch();
+		const body = (await response.text()).replace('"read"', '"failed"');
+		await route.fulfill({ response, body });
+	});
+	await page
+		.getByRole('link', { name: new RegExp(NAMED) })
+		.first()
+		.click();
+
+	await expect(page.locator('[data-mentions-settled]')).toBeAttached();
+	await expect(page.getByTestId('mentioned-in-failed')).toBeVisible();
+	await expect(
+		page.getByRole('alert').filter({ hasText: 'Reload the page to try again' })
+	).toBeVisible();
+});
