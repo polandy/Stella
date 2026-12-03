@@ -3,7 +3,9 @@ name: ci
 on:
   push:
     branches: [main]
+  # `edited` re-runs the PR check when the title or body is fixed.
   pull_request:
+    types: [opened, reopened, synchronize, edited]
 
 permissions:
   contents: read
@@ -42,6 +44,27 @@ jobs:
       # The dev server runs in a third runtime — Vite's module runner under Bun — that
       # neither the unit tests nor the e2e build exercise, so it needs its own check.
       - run: ./scripts/dev-smoke.sh
+
+  # Title, body, trailers and screenshots (docs/dev/08 §8.10); judged before review, not by it.
+  pr-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: ./scripts/pr-check.sh "$PR_NUMBER"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
 
   # The image a release would publish, built and scanned: a change that pulls a fixable
   # CRITICAL vulnerability into it (a dependency, the base image) fails here, not at release.
