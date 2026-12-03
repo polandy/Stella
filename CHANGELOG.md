@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.16](https://github.com/polandy/Stella/compare/v0.1.15...v0.1.16) (2026-12-03)
+
+
+### Features
+
+* **ops:** media reconcile, logger port, receipt pruning, anonymous /healthz status only, external backup runbook ([#633](https://github.com/polandy/Stella/issues/633)) ([e9b3d86](https://github.com/polandy/Stella/commit/e9b3d862d0b5bfc1afe642dea5b9b980b59bf2c1))
+
 ## [0.1.15](https://github.com/polandy/Stella/compare/v0.1.14...v0.1.15) (2026-12-03)
 
 
