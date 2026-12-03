@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
@@ -34,6 +36,7 @@ jobs:
       - run: bun audit
         continue-on-error: true
       - run: bun run lint
+      - run: ./scripts/lint-workflows.sh
       - run: bun run check
       - run: bun run test
       # The dev server runs in a third runtime — Vite's module runner under Bun — that
@@ -48,6 +51,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # No layer cache: a cached `apt-get upgrade` layer would scan last week's packages.
       - run: docker build --pull -t stella:ci .
       - run: ./scripts/scan-image.sh stella:ci
@@ -66,6 +71,8 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json

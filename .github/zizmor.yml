@@ -1,0 +1,5 @@
+rules:
+  dangerous-triggers:
+    ignore:
+      # Never checks out or runs PR code; the job only reads Dependabot's metadata.
+      - dependabot-automerge.yml
