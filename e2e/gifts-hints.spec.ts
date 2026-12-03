@@ -58,6 +58,7 @@ test('a person coming up with open ideas says how many, linking to their gifts',
 	// Tomorrow, so they lead the band and still do past midnight, where today would drop out (docs/dev/08 §8.4.2).
 	const tomorrow = isoDaysAfter(await serverToday(page), 1).slice(5);
 	await page.goto('/contacts/new');
+	await appReady(page);
 	await page.getByLabel('First name').fill('Severin');
 	await page.getByLabel('Last name').fill(last);
 	await page.getByText('More — nickname, birthday').click();
