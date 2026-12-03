@@ -18,10 +18,17 @@
 </script>
 
 <!-- Where somebody else names this person (docs/dev/02 §2.20.1): fills in after the page, read-only, already scoped to the viewer, each linking to where it is written; none leaves the card off (docs/dev/05 §5.5). -->
-{#await data.mentionedIn then mentionedIn}
+{#await data.mentionedIn then result}
 	<!-- Marks the read as settled, so a test of the absent card does not pass before it came. -->
 	<span hidden data-mentions-settled></span>
-	{#if cardShape('mentions', mentionedIn.length > 0) !== 'absent'}
+	{#if result.status === 'failed'}
+		<Section id={sectionAnchor('mentions')} title={t('contact.section.mentions')}>
+			<p role="alert" class="text-sm text-danger" data-testid="mentioned-in-failed">
+				{t('contact.mentions.failed')}
+			</p>
+		</Section>
+	{:else if cardShape('mentions', result.references.length > 0) !== 'absent'}
+		{@const mentionedIn = result.references}
 		<Section
 			id={sectionAnchor('mentions')}
 			title={t('contact.section.mentions')}

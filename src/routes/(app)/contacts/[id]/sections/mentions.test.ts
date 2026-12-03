@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import type { Viewer } from '#lib/server/access/visibility.js';
 import type { MentionedIn } from '#lib/server/domain/mentions/mentioned-in.js';
 import type { AppServices } from '#lib/server/services/app-services.js';
@@ -43,23 +43,28 @@ describe('mentionsSection', () => {
 		expect(await Promise.race([section.mentionedIn, Promise.resolve(pending)])).toBe(pending);
 
 		release([entry]);
-		const views = await section.mentionedIn;
+		const result = await section.mentionedIn;
+		if (result.status !== 'read') throw new Error('expected a read result');
+		const views = result.references;
 		expect(views).toHaveLength(1);
 		expect(views[0]).toMatchObject({ entryId: 'j1', sourceName: 'Anna Brunner', kind: 'journal' });
 	});
 
 	test('no reference is an empty list, not a missing key', async () => {
 		const section = mentionsSection(services(Promise.resolve([])), VIEWER, 'c-bea', ctx);
-		expect(await section.mentionedIn).toEqual([]);
+		expect(await section.mentionedIn).toEqual({ status: 'read', references: [] });
 	});
 
-	test('a failed read rejects the promise, so the page itself still loads', async () => {
-		const section = mentionsSection(
-			services(Promise.reject(new Error('mentions down'))),
-			VIEWER,
-			'c-bea',
-			ctx
-		);
-		await expect(section.mentionedIn).rejects.toThrow('mentions down');
+	test('a failed read resolves to the failed state and is logged, so the page still loads', async () => {
+		const failure = new Error('mentions down');
+		const logged = spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const section = mentionsSection(services(Promise.reject(failure)), VIEWER, 'c-bea', ctx);
+			expect(await section.mentionedIn).toEqual({ status: 'failed' });
+			expect(logged).toHaveBeenCalledTimes(1);
+			expect(logged.mock.calls[0]).toContain(failure);
+		} finally {
+			logged.mockRestore();
+		}
 	});
 });
