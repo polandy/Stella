@@ -22,7 +22,7 @@ card (§5.5.2); its styling is §5.8.
 - On a screen under 640 px the map starts at *Spacious* density (a portrait column fits more
   height than width), until the reader chooses; a stored choice always wins. Every person
   without a photo, the centre included, wears their initials in the disc; a name breaks onto at
-  most two lines (`name-lines.ts`) instead of being cut. A line's name is upright on a
+  most two lines (`name-lines.ts`) instead of being cut; in the tree the second line is the role instead. A line's name is upright on a
   near-opaque backing and shows only for the hovered line or the selected person's lines.
 - Hit areas (§5.9): inline @-mentions and #tags, like the to-do tick and a moment's edit and
   delete, answer a 44 px square on a touch screen (`tap-target`, or the same `::after` on the
