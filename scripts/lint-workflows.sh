@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lints .github/workflows with actionlint (syntax, shell) and zizmor (security); CI and `bun run lint:workflows` run it.
+# Lints .github/workflows with actionlint (syntax, shell) and zizmor (security).
 set -euo pipefail
 
 # Pinned by digest: a linter that can be swapped under its tag is no gate.
