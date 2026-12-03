@@ -7,6 +7,14 @@ export type Density = (typeof DENSITIES)[number];
 /** Where a map starts until the reader chooses: names side by side never touch. */
 export const DEFAULT_DENSITY: Density = 'comfortable';
 
+/** Narrower than this the map is a portrait column, so it starts spacious: names fill the height instead of piling up. */
+export const NARROW_SCREEN_WIDTH = 640;
+
+/** The density a map starts at for a screen `width` CSS pixels wide, until the reader chooses. */
+export function startingDensity(width: number): Density {
+	return width < NARROW_SCREEN_WIDTH ? 'spacious' : DEFAULT_DENSITY;
+}
+
 /** What a density sets on the canvas, in model units. */
 export interface Spacing {
 	/** The free arrangement's line length and an expand's spacing; always wider than a name. */
@@ -27,6 +35,6 @@ export function spacingFor(density: Density): Spacing {
 }
 
 /** A stored density read back; anything it does not know (or nothing) is the default. */
-export function parseDensity(stored: string | null): Density {
-	return DENSITIES.find((density) => density === stored) ?? DEFAULT_DENSITY;
+export function parseDensity(stored: string | null, fallback: Density = DEFAULT_DENSITY): Density {
+	return DENSITIES.find((density) => density === stored) ?? fallback;
 }
