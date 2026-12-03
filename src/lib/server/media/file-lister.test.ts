@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listMediaFiles } from './file-lister';
@@ -21,6 +21,13 @@ describe('listMediaFiles', () => {
 		const files = (await listMediaFiles(dir)).sort((a, b) => a.key.localeCompare(b.key));
 		expect(files.map((f) => f.key)).toEqual(['a.jpg', 'sub/b.jpg']);
 		expect(files[0].modifiedAt).toBe(old.getTime());
+	});
+
+	it('skips a dangling symlink instead of failing the listing', async () => {
+		await writeFile(join(dir, 'a.jpg'), 'x');
+		await symlink(join(dir, 'nowhere'), join(dir, 'dangling.jpg'));
+
+		expect((await listMediaFiles(dir)).map((f) => f.key)).toEqual(['a.jpg']);
 	});
 
 	it('finds nothing in a directory that does not exist yet', async () => {

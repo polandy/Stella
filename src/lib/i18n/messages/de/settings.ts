@@ -104,6 +104,8 @@ export const settings: SettingsMessages = {
 		'Löscht Foto-Dateien, auf die kein Eintrag zeigt, und listet Einträge, deren Datei fehlt.',
 	'settings.data.tidyResult': (p: { removed: number; missing: number }) =>
 		`${p.removed} unbenutzte Dateien gelöscht, ${p.missing} Einträge ohne Datei.`,
+	'settings.data.tidyHeld':
+		'Nichts gelöscht: kein Eintrag nennt eine Foto-Datei, das sieht nach der falschen Datenbank aus.',
 	'settings.data.tidyMissing': (p: { keys: string }) =>
 		`Fehlen, aus einer Sicherung zurückspielen: ${p.keys}`,
 	'settings.data.adminOnly':

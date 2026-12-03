@@ -22,22 +22,38 @@ describe('reconcileMedia', () => {
 			[file('a.jpg', 2 * ORPHAN_GRACE_MS), file('b.jpg', 2 * ORPHAN_GRACE_MS)],
 			['a.jpg']
 		);
-		expect(result).toEqual({ removed: ['b.jpg'], missing: [], deleted: ['b.jpg'] });
+		expect(result).toEqual({
+			removed: ['b.jpg'],
+			missing: [],
+			heldBack: false,
+			deleted: ['b.jpg']
+		});
 	});
 
 	it('keeps an unreferenced file that is exactly a day old or younger', async () => {
-		const result = await run([file('on-line.jpg', ORPHAN_GRACE_MS), file('fresh.jpg', 1000)], []);
-		expect(result).toEqual({ removed: [], missing: [], deleted: [] });
+		const result = await run(
+			[file('on-line.jpg', ORPHAN_GRACE_MS), file('fresh.jpg', 1000), file('kept.jpg', 9)],
+			['kept.jpg']
+		);
+		expect(result).toEqual({ removed: [], missing: [], heldBack: false, deleted: [] });
 	});
 
 	it('deletes one just past the day', async () => {
-		const result = await run([file('x.jpg', ORPHAN_GRACE_MS + 1)], []);
+		const result = await run(
+			[file('x.jpg', ORPHAN_GRACE_MS + 1), file('kept.jpg', 9)],
+			['kept.jpg']
+		);
 		expect(result.deleted).toEqual(['x.jpg']);
 	});
 
 	it('reports a row without a file and deletes nothing for it', async () => {
 		const result = await run([file('a.jpg', 2 * ORPHAN_GRACE_MS)], ['a.jpg', 'gone_thumb.jpg']);
-		expect(result).toEqual({ removed: [], missing: ['gone_thumb.jpg'], deleted: [] });
+		expect(result).toEqual({
+			removed: [],
+			missing: ['gone_thumb.jpg'],
+			heldBack: false,
+			deleted: []
+		});
 	});
 
 	it('reports a key used by two rows once', async () => {
@@ -46,6 +62,14 @@ describe('reconcileMedia', () => {
 	});
 
 	it('does nothing on an empty directory and no rows', async () => {
-		expect(await run([], [])).toEqual({ removed: [], missing: [], deleted: [] });
+		expect(await run([], [])).toEqual({ removed: [], missing: [], heldBack: false, deleted: [] });
+	});
+
+	it('deletes nothing and says so when no row names a file but files exist', async () => {
+		const result = await run(
+			[file('a.jpg', 2 * ORPHAN_GRACE_MS), file('b.jpg', 2 * ORPHAN_GRACE_MS)],
+			[]
+		);
+		expect(result).toEqual({ removed: [], missing: [], heldBack: true, deleted: [] });
 	});
 });

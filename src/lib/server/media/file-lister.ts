@@ -13,8 +13,12 @@ export async function listMediaFiles(baseDir: string): Promise<StoredFile[]> {
 	}
 	const files: StoredFile[] = [];
 	for (const name of names) {
-		const info = await stat(join(baseDir, name));
-		if (info.isFile()) {
+		// Gone between the listing and now, or a dangling link: not a file to reconcile.
+		const info = await stat(join(baseDir, name)).catch((err: NodeJS.ErrnoException) => {
+			if (err.code === 'ENOENT') return null;
+			throw err;
+		});
+		if (info?.isFile()) {
 			files.push({
 				key: relative(baseDir, join(baseDir, name)).split(sep).join('/'),
 				modifiedAt: info.mtimeMs

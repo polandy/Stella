@@ -471,7 +471,9 @@ request's line share the id the member is shown.
 
 **Write order.** An upload writes its files first and its row second; a delete removes the row
 first and the file second. A crash in between leaves an orphan file, never a row pointing at
-nothing.
+nothing. The one exception is the archive import (docs/dev/02 §2.15), which writes its rows
+first and the images after; a failed image write leaves rows without a file, which the reconcile
+reports.
 
 **Reconcile** (`src/lib/server/domain/media/reconcile.ts`) runs at every start and as the admin
 button **Settings → Data → Tidy the photo files**. It deletes files under `MEDIA_DIR` that no
@@ -479,6 +481,12 @@ photo row names (full size, thumbnail, rendition) and that are older than one da
 may belong to an upload still writing its row). It also reports rows whose file is missing,
 logged as a warning at start and listed in the button's answer; it deletes nothing for them, the
 file comes back from a backup.
+
+**The guard.** When no photo row names any file at all but files exist, the reconcile deletes
+nothing and says so: that is a fresh or wrong `DATABASE_PATH`, or an older database restored
+besides a newer `media/`, and the photos are the household's only copy. Every deleted key is
+logged at start. The button asks for no confirmation: it only removes files no entry points to,
+the guard covers the wrong-database case, and a file a backup holds comes back with a restore.
 
 **Receipts.** At start, command receipts claimed more than 90 days ago are deleted
 (`RECEIPT_RETENTION_MS`, docs/dev/03 §3.3).

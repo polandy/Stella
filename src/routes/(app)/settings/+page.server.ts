@@ -66,12 +66,13 @@ export const actions: Actions = {
 	/* Deletes media files no row names and lists rows without a file (docs/dev/07 §7.9.1); admin only. */
 	reconcileMedia: async ({ locals }) => {
 		requireAdmin(locals);
-		const { removed, missing } = await locals.services.media.reconcile();
+		const { removed, missing, heldBack } = await locals.services.media.reconcile();
 		return {
 			tidyResult: say(locals, 'settings.data.tidyResult', {
 				removed: removed.length,
 				missing: missing.length
 			}),
+			tidyHeld: heldBack ? say(locals, 'settings.data.tidyHeld') : null,
 			tidyMissing:
 				missing.length > 0
 					? say(locals, 'settings.data.tidyMissing', { keys: missing.join(', ') })

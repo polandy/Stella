@@ -104,6 +104,8 @@ export const settings = {
 		'Delete photo files no entry points to, and list entries whose file is missing.',
 	'settings.data.tidyResult': (p: { removed: number; missing: number }) =>
 		`${p.removed} unused files deleted, ${p.missing} entries without a file.`,
+	'settings.data.tidyHeld':
+		'Nothing was deleted: no entry names any photo file, which looks like the wrong database.',
 	'settings.data.tidyMissing': (p: { keys: string }) =>
 		`Missing, restore them from a backup: ${p.keys}`,
 	'settings.data.adminOnly':

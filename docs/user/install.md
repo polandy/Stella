@@ -397,6 +397,9 @@ curl -s http://localhost:3000/healthz        # {"status":"ok"}
 
 Never leave the old `stella.db-wal` in place: SQLite would replay it onto the restored file.
 For a host folder instead of a volume, run the same `rm`, `cp -a` and `chown` on that folder.
+Restore the database and `media/` from the same moment: a `media/` newer than the database holds
+photos the old database does not know, and *Tidy the photo files* would delete them as unused
+(it refuses only when the database names no photo at all).
 After the start, an admin can run **Settings → Data → Tidy the photo files**: it reports photos
 whose file is missing from the restored copy and removes files nothing refers to.
 

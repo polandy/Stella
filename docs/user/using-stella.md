@@ -1439,6 +1439,11 @@ stops working at once. The details for whoever writes the script are in the feat
 ## Taking your data with you
 
 Stella is where the family keeps its memory, so you should be able to walk away with it.
+**Settings → Data → Tidy the photo files** (admin) deletes photo files no entry points to, which
+an interrupted upload can leave behind, and lists entries whose file is missing. Stella does the
+same at every start. It does nothing when no entry names any photo, which looks like the wrong
+database.
+
 **Settings → Data → Download the archive** gives the household admin one file. Unpack it —
 `tar -xf stella-….tar`, or a double-click on most systems — and you get two things: a text file
 called `household.yaml`, and a folder of every photo.

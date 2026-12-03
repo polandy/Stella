@@ -23,6 +23,7 @@ import { getConfig } from '#lib/server/config.js';
 import { utcZoneWarning } from '#lib/server/zone.js';
 import { getLogger } from '#lib/server/log/index.js';
 import { getServices } from '#lib/server/services/index.js';
+import { tidyAtStart } from '#lib/server/services/start-up-tidy.js';
 
 // Route protection lives in the (app) group's load guard; under `/api/v1/` the bearer token decides and the cookie is not read.
 
@@ -35,25 +36,13 @@ export const init: ServerInit = async () => {
 	await Promise.all(LOCALES.map((locale) => loadCatalog(locale)));
 	// Gifts still held as Monica notes or touchpoints become gift records before anyone reads them (docs/dev/02 §2.25.4); once none are left it finds nothing and says nothing.
 	await getServices().gifts.convertHeldGifts();
-	await tidyAtStart();
-};
-
-/** Prunes old command receipts and reconciles the media directory; a failure is logged, never fatal (docs/dev/07 §7.9.1). */
-async function tidyAtStart(): Promise<void> {
-	const log = getLogger();
 	const { offline, media } = getServices();
-	try {
-		const pruned = await offline.pruneReceipts();
-		if (pruned > 0) log.info('pruned command receipts', { count: pruned });
-		const { removed, missing } = await media.reconcile();
-		if (removed.length > 0) log.info('removed unused media files', { count: removed.length });
-		if (missing.length > 0) {
-			log.warn('rows without a media file', { count: missing.length, first: missing[0] });
-		}
-	} catch (error) {
-		log.error('start-up tidy failed', {}, error);
-	}
-}
+	await tidyAtStart({
+		pruneReceipts: offline.pruneReceipts,
+		reconcileMedia: media.reconcile,
+		log: getLogger()
+	});
+};
 
 export const handle: Handle = async (input) => {
 	const startedAt = performance.now();

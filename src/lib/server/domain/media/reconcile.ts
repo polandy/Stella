@@ -1,6 +1,6 @@
 import type { Clock } from '../../clock';
 
-// Files and rows are written file first, row second (docs/dev/04 §4.6): a crash between the two leaves an orphan file, never a row without its file. Reconcile removes such orphans and reports rows whose file is gone.
+// An upload writes its file first and its row second (docs/dev/07 §7.9.1): a crash between the two leaves an orphan file. Reconcile removes such orphans and reports rows whose file is gone.
 
 /** A file younger than this may belong to an upload still writing its row. */
 export const ORPHAN_GRACE_MS = 24 * 60 * 60 * 1000;
@@ -24,6 +24,8 @@ export interface ReconcileReport {
 	removed: string[];
 	/** Keys a row names that have no file; left for the operator to restore from a backup. */
 	missing: string[];
+	/** True when no row names a file at all while files exist: nothing was deleted, as that looks like the wrong database. */
+	heldBack: boolean;
 }
 
 export async function reconcileMedia(deps: ReconcileDeps): Promise<ReconcileReport> {
@@ -31,13 +33,16 @@ export async function reconcileMedia(deps: ReconcileDeps): Promise<ReconcileRepo
 	const wanted = new Set(referenced);
 	const onDisk = new Set(files.map((file) => file.key));
 	const cutoff = deps.clock.now() - ORPHAN_GRACE_MS;
+	const heldBack = wanted.size === 0 && files.length > 0;
 
-	const orphans = files
-		.filter((file) => !wanted.has(file.key) && file.modifiedAt < cutoff)
-		.map((file) => file.key)
-		.sort();
+	const orphans = heldBack
+		? []
+		: files
+				.filter((file) => !wanted.has(file.key) && file.modifiedAt < cutoff)
+				.map((file) => file.key)
+				.sort();
 	for (const key of orphans) await deps.remove(key);
 
 	const missing = [...wanted].filter((key) => !onDisk.has(key)).sort();
-	return { removed: orphans, missing };
+	return { removed: orphans, missing, heldBack };
 }

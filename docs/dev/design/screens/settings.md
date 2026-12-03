@@ -12,6 +12,10 @@ are what it holds today. The household-wide checks are their own page (§5.5.8).
 
 #### The landing page
 
+- The **Data** section's admin cards include *Tidy the photo files* (docs/dev/07 §7.9.1): one
+  click, no confirm step, because it only deletes files no entry points to and refuses when no
+  entry names any photo. The answer appears beneath it: how many files went, how many entries
+  have no file (their keys listed) and, when held back, why nothing was deleted.
 - A **Data** section, a **You** section (docs/dev/02 §2.1.3) and an **Account** section (sign out
   only so far), ending with the **About** card.
 - A **Privacy** section after *You* (docs/dev/02 §2.10.1): the switch *Blur my private entries*

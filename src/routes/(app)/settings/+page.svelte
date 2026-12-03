@@ -242,6 +242,7 @@
 			</form>
 			{#if form?.tidyResult}
 				<p class="text-sm text-fg-muted" role="status">{form.tidyResult}</p>
+				{#if form.tidyHeld}<p class="text-sm text-fg-muted">{form.tidyHeld}</p>{/if}
 				{#if form.tidyMissing}<p class="text-sm break-all text-fg-muted">{form.tidyMissing}</p>{/if}
 			{/if}
 			<SettingsLink
