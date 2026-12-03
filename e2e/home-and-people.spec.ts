@@ -16,6 +16,7 @@ async function addBirthdaysSoon(page: Page, names: string[]): Promise<void> {
 		// A leap year, so a 29 February birthday is a real date to type into the field.
 		const soon = isoDaysAfter(today, i + 2).slice(5);
 		await page.goto('/contacts/new');
+		await appReady(page);
 		await page.getByLabel('First name').fill(first);
 		await page.getByLabel('Last name').fill(last);
 		await page.getByText('More — nickname, birthday').click();
