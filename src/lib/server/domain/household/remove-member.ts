@@ -1,7 +1,7 @@
 import { phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import type { Remover, Viewer } from '../../access/visibility';
-import type { Role } from '../../auth/accounts';
+import type { Role } from './role';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { activityRecord, type ActivityOf } from '../activity/activity';

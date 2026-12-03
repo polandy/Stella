@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import StreamMoment from '#lib/components/stream/StreamMoment.svelte';
@@ -16,7 +17,7 @@
 
 	// Read against the clock at the moment it is drawn, as Home's stream is.
 	const stream = $derived.by(() => {
-		const now = Date.now();
+		const now = deviceClock.now();
 		return {
 			days: streamDays(i18n, data.stream, now, data.timeZone),
 			when: (at: number) => streamTime(i18n, at, now, data.timeZone)

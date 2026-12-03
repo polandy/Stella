@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
 	import { enhance } from '#lib/forms/enhance.js';
@@ -123,7 +124,7 @@
 					const command = addRelationshipCommand(fields, {
 						id,
 						contactId: c.id,
-						issuedAt: Date.now()
+						issuedAt: deviceClock.now()
 					});
 					if (!command) return null;
 					movingIn =

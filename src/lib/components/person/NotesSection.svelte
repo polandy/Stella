@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import KeptItem from '#lib/components/pwa/KeptItem.svelte';
 	import MentionTextarea from '#lib/components/ui/MentionTextarea.svelte';
@@ -109,7 +110,7 @@
 				toCommand: (form, id) => {
 					const body = String(form.get('body') ?? '').trim();
 					if (!body) return null;
-					return {
+					return issueCommand({
 						id,
 						type: 'note.add',
 						payload: {
@@ -117,9 +118,8 @@
 							body,
 							visibility: form.get('visibility') === 'private' ? 'private' : 'shared',
 							isPinned: form.get('isPinned') === 'on'
-						},
-						issuedAt: Date.now()
-					};
+						}
+					});
 				},
 				about: data.contact.displayName,
 				errorKey: 'noteError',

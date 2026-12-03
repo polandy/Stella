@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -51,12 +52,12 @@
 	const keep = $derived(
 		keepable(
 			{
-				toCommand: (_data, commandId) => ({
-					id: commandId,
-					type: step === 'book' ? 'plan.book' : 'plan.done',
-					payload: { contactId, planId: plan.id },
-					issuedAt: Date.now()
-				}),
+				toCommand: (_data, commandId) =>
+					issueCommand({
+						id: commandId,
+						type: step === 'book' ? 'plan.book' : 'plan.done',
+						payload: { contactId, planId: plan.id }
+					}),
 				// Shown on Home while it waits: the step names nothing but its idea.
 				about: plan.title,
 				errorKey: 'planTickError',

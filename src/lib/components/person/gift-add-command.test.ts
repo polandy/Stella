@@ -9,7 +9,7 @@ const formOf = (fields: Record<string, string>) => {
 	return data;
 };
 const idea = (visibility: string) =>
-	giftAddCommand(formOf({ state: 'idea', title: 'Necklace', visibility }), 'cmd-1', 'julia', 7);
+	giftAddCommand(formOf({ state: 'idea', title: 'Necklace', visibility }), 'cmd-1', 'julia');
 
 describe('giftAddCommand', () => {
 	it('keeps an idea for *Everyone but them* from the person it is for, shared with the rest', () => {
@@ -32,7 +32,7 @@ describe('giftAddCommand', () => {
 
 	it('carries who gives an idea or gave a gift, and nobody on one received', () => {
 		const given = { state: 'given', title: 'Kite', givenOn: '2025-12-24' };
-		const of = (fields: Record<string, string>) => giftAddCommand(formOf(fields), 'c', 'julia', 7);
+		const of = (fields: Record<string, string>) => giftAddCommand(formOf(fields), 'c', 'julia');
 		expect(of({ state: 'idea', title: 'Kite', giver: 'sandra' })?.payload.giver).toEqual({
 			contactId: 'sandra'
 		});
@@ -46,7 +46,7 @@ describe('giftAddCommand', () => {
 
 	it('carries what the gift was worth, whole, and is no command for anything else (§2.25.16)', () => {
 		const of = (value: string) =>
-			giftAddCommand(formOf({ state: 'idea', title: 'Kite', value }), 'c', 'julia', 7);
+			giftAddCommand(formOf({ state: 'idea', title: 'Kite', value }), 'c', 'julia');
 		expect(of('1 250')?.payload.value).toBe(1250);
 		expect(of('')?.payload.value).toBeNull();
 		expect(of('12.50')).toBeNull();
@@ -58,8 +58,8 @@ describe('giftAddCommand', () => {
 	});
 
 	it('is no command without a title, for a state that cannot be added, or a gift without its day', () => {
-		expect(giftAddCommand(formOf({ state: 'idea', title: ' ' }), 'c', 'julia', 7)).toBeNull();
-		expect(giftAddCommand(formOf({ state: 'bought', title: 'Bike' }), 'c', 'julia', 7)).toBeNull();
-		expect(giftAddCommand(formOf({ state: 'given', title: 'Bike' }), 'c', 'julia', 7)).toBeNull();
+		expect(giftAddCommand(formOf({ state: 'idea', title: ' ' }), 'c', 'julia')).toBeNull();
+		expect(giftAddCommand(formOf({ state: 'bought', title: 'Bike' }), 'c', 'julia')).toBeNull();
+		expect(giftAddCommand(formOf({ state: 'given', title: 'Bike' }), 'c', 'julia')).toBeNull();
 	});
 });

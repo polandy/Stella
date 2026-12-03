@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -96,21 +97,21 @@
 	const addAll = (batch: AddAllBatch, typeId: string) =>
 		keepable(
 			{
-				toCommand: (_fields, id) => ({
-					id,
-					type: 'relationship.addMany',
-					payload: {
-						contactId: batch.subjectId,
-						typeChoice: encodeRelationshipChoice(typeId, batch.side),
-						status: CURRENT_RELATIONSHIP_STATUS,
-						description: null,
-						untilDate: null,
-						// Worked-out parents are biological; the kind is set on the row afterwards.
-						parentKind: null,
-						links: batch.targetIds.map((targetId) => ({ targetId, sinceDate: null }))
-					},
-					issuedAt: Date.now()
-				}),
+				toCommand: (_fields, id) =>
+					issueCommand({
+						id,
+						type: 'relationship.addMany',
+						payload: {
+							contactId: batch.subjectId,
+							typeChoice: encodeRelationshipChoice(typeId, batch.side),
+							status: CURRENT_RELATIONSHIP_STATUS,
+							description: null,
+							untilDate: null,
+							// Worked-out parents are biological; the kind is set on the row afterwards.
+							parentKind: null,
+							links: batch.targetIds.map((targetId) => ({ targetId, sinceDate: null }))
+						}
+					}),
 				about: batchSentence(batch),
 				errorKey: 'error',
 				pending: graphPending,

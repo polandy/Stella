@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'bun:test';
 import {
-	paletteRows,
-	paletteSections,
-	personFinderRows,
+	paletteRows as rowsFor,
+	paletteSections as sectionsFor,
+	personFinderRows as finderRowsFor,
 	personSearchRows,
 	PALETTE_PEOPLE_LIMIT,
 	type PaletteLabels,
+	type PaletteRow,
 	type PalettePerson
 } from './command-palette';
+import { giftPaletteCommands } from '#lib/gifts/palette.js';
+import { memoryPaletteCommands } from '#lib/memories/palette.js';
+import { peoplePaletteCommands } from '#lib/people/palette.js';
+import { planPaletteCommands } from '#lib/plans/palette.js';
+import { todoPaletteCommands } from '#lib/todos/palette.js';
+import { askPath } from '#lib/assistant/ask-link.js';
+import { corePaletteCommands } from './palette-core';
+import { orderedCommands } from './palette-registry';
 
 // Pure, so the row order and that an empty palette still leads to the capture field are stated here.
 
@@ -29,19 +38,42 @@ function person(
 
 /** English wording, as a component in an English session would pass it. */
 const labels: PaletteLabels = {
-	write: 'Write a moment',
-	giftIdea: 'Gift idea for …',
-	giftForSeveral: 'Gift idea for several …',
-	giftIdeas: 'All gift ideas',
-	todoFor: 'To-do for …',
-	briefFor: 'Brief for …',
-	allTodos: 'All to-dos',
-	planWith: 'Outing with …',
-	allPlans: 'All outings',
-	onThisDay: 'On this day',
-	addPerson: 'Add person',
+	commands: {
+		write: 'Write a moment',
+		'gift-idea': 'Gift idea for …',
+		'gift-several': 'Gift idea for several …',
+		'gift-ideas': 'All gift ideas',
+		todo: 'To-do for …',
+		brief: 'Brief for …',
+		'all-todos': 'All to-dos',
+		plan: 'Outing with …',
+		'all-plans': 'All outings',
+		'on-this-day': 'On this day',
+		'add-person': 'Add person'
+	},
 	searchEverything: (query) => `Search everything for “${query}”`
 };
+
+const commands = orderedCommands([
+	...corePaletteCommands,
+	...giftPaletteCommands,
+	...todoPaletteCommands,
+	...planPaletteCommands,
+	...memoryPaletteCommands,
+	...peoplePaletteCommands
+]);
+
+const paletteRows = (
+	query: string,
+	ppl: PalettePerson[],
+	lbl: PaletteLabels,
+	contexts?: Parameters<typeof rowsFor>[4],
+	step?: string
+) => rowsFor(query, ppl, commands, lbl, contexts, step);
+const paletteSections = (rows: PaletteRow[], query: string, step?: string) =>
+	sectionsFor(rows, commands, query, step);
+const personFinderRows = (query: string, ppl: PalettePerson[], lbl: PaletteLabels) =>
+	finderRowsFor(query, ppl, commands, lbl);
 
 const people = [
 	person('lena', 'Lena Brunner', { lastName: 'Brunner' }),
@@ -161,17 +193,19 @@ describe('paletteRows', () => {
 
 	it('offers the actions in the wording it was given, so a German session searches German', () => {
 		const german: PaletteLabels = {
-			write: 'Moment festhalten',
-			giftIdea: 'Geschenkidee für …',
-			giftForSeveral: 'Geschenkidee für mehrere …',
-			giftIdeas: 'Alle Geschenkideen',
-			todoFor: 'Todo für …',
-			briefFor: 'Steckbrief für …',
-			allTodos: 'Alle Todos',
-			planWith: 'Unternehmung mit …',
-			allPlans: 'Alle Unternehmungen',
-			onThisDay: 'An diesem Tag',
-			addPerson: 'Person hinzufügen',
+			commands: {
+				write: 'Moment festhalten',
+				'gift-idea': 'Geschenkidee für …',
+				'gift-several': 'Geschenkidee für mehrere …',
+				'gift-ideas': 'Alle Geschenkideen',
+				todo: 'Todo für …',
+				brief: 'Steckbrief für …',
+				'all-todos': 'Alle Todos',
+				plan: 'Unternehmung mit …',
+				'all-plans': 'Alle Unternehmungen',
+				'on-this-day': 'An diesem Tag',
+				'add-person': 'Person hinzufügen'
+			},
 			searchEverything: (query) => `Überall nach „${query}“ suchen`
 		};
 
@@ -445,7 +479,10 @@ describe('paletteSections', () => {
 });
 
 describe('asking Stella from the palette (docs/dev/02 §2.28.8)', () => {
-	const asking: PaletteLabels = { ...labels, askStella: (q) => `Ask Stella: “${q}”` };
+	const asking: PaletteLabels = {
+		...labels,
+		ask: { label: (q) => `Ask Stella: “${q}”`, href: askPath }
+	};
 
 	it('offers the typed question to the assistant, before the full search', () => {
 		const rows = paletteRows(' What does Lena wish for? ', people, asking);
@@ -466,5 +503,33 @@ describe('asking Stella from the palette (docs/dev/02 §2.28.8)', () => {
 	it('is not offered for an empty query, nor without an assistant', () => {
 		expect(paletteRows('', people, asking).some((r) => r.id === 'ask')).toBe(false);
 		expect(paletteRows('What now?', people, labels).some((r) => r.id === 'ask')).toBe(false);
+	});
+});
+
+describe('the command registry', () => {
+	it('refuses two commands with one id', () => {
+		expect(() => orderedCommands([...corePaletteCommands, ...corePaletteCommands])).toThrow(
+			'Two palette commands share the id "write".'
+		);
+	});
+
+	it('refuses to build rows for a command without a label', () => {
+		const { write: _write, ...rest } = labels.commands;
+		expect(() => paletteRows('', people, { ...labels, commands: rest })).toThrow(
+			'No palette label for the command "write".'
+		);
+	});
+
+	it('refuses a second step no command asks', () => {
+		expect(() => paletteRows('', people, labels, new Map(), 'nobody')).toThrow(
+			'No palette command asks "nobody".'
+		);
+	});
+
+	it('gives every step command a question and a person path', () => {
+		const steps = commands.filter((c) => 'step' in c);
+		expect(steps.map((c) => c.id)).toEqual(['gift-idea', 'gift-several', 'todo', 'plan', 'brief']);
+		for (const command of steps)
+			expect('personPath' in command && command.personPath('x')).toMatch(/x/);
 	});
 });

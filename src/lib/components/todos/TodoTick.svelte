@@ -2,6 +2,7 @@
 	lang="ts"
 	generics="T extends { id: string; title: string; dueOn: string | null; createdAt: number }"
 >
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
@@ -62,12 +63,12 @@
 	const keepTick = $derived(
 		keepable(
 			{
-				toCommand: (_data, commandId) => ({
-					id: commandId,
-					type: 'todo.tick',
-					payload: { contactId, todoId: todo.id },
-					issuedAt: Date.now()
-				}),
+				toCommand: (_data, commandId) =>
+					issueCommand({
+						id: commandId,
+						type: 'todo.tick',
+						payload: { contactId, todoId: todo.id }
+					}),
 				// Shown on Home while it waits: the tick names nothing but its to-do.
 				about: todo.title,
 				errorKey: 'todoTickError',

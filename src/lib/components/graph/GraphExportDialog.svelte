@@ -5,6 +5,7 @@
   comes out. The tree is drawn by `cytoscape/tree-image.ts`; this only asks and hands it on.
 -->
 <script lang="ts">
+	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import { FIELD } from '#lib/components/ui/field.js';
 	import { onDestroy, untrack } from 'svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -65,7 +66,7 @@
 
 	const madeOn = $derived(
 		t('graph.export.madeOn', {
-			date: new Date().toLocaleDateString(i18n.intlLocale, {
+			date: new Date(deviceClock.now()).toLocaleDateString(i18n.intlLocale, {
 				day: 'numeric',
 				month: 'long',
 				year: 'numeric'

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import { circleNameKey } from '#lib/circles/name-key.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
@@ -45,12 +46,11 @@
 					const circleName = String(formData.get('circleName') ?? '').trim();
 					if (!circleName) return null;
 					const role = String(formData.get('role') ?? '').trim();
-					return {
+					return issueCommand({
 						id,
 						type: 'circle.join',
-						payload: { contactId: c.id, circleName, role: role || null },
-						issuedAt: Date.now()
-					};
+						payload: { contactId: c.id, circleName, role: role || null }
+					});
 				},
 				about: c.displayName,
 				errorKey: 'circleError',

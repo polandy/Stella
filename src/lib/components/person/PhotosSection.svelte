@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import KeptItem from '#lib/components/pwa/KeptItem.svelte';
@@ -82,12 +83,11 @@
 			}
 			const visibility =
 				new FormData(formEl).get('visibility') === 'private' ? 'private' : 'shared';
-			const command: JsonCommand = {
+			const command: JsonCommand = issueCommand({
 				id: ulid(),
 				type: 'gallery.add',
-				payload: { contactId: c.id, visibility },
-				issuedAt: Date.now()
-			};
+				payload: { contactId: c.id, visibility }
+			});
 			if (!reachability.reachable) {
 				await outbox.add(command, photos, c.displayName);
 			} else {

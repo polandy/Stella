@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { copyAge } from '#lib/pwa/copy-age.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
@@ -11,7 +12,9 @@
 	const line = $derived(
 		reachability.keptAt === null
 			? t('pwa.offline.banner')
-			: t('pwa.offline.bannerAsOf', { when: copyAge(i18n, reachability.keptAt, Date.now(), zone) })
+			: t('pwa.offline.bannerAsOf', {
+					when: copyAge(i18n, reachability.keptAt, deviceClock.now(), zone)
+				})
 	);
 </script>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onDestroy, onMount } from 'svelte';
@@ -164,7 +165,7 @@
 				visibility,
 				day: writersDay(data.today, deviceDay())
 			},
-			{ id: ulid(), issuedAt: Date.now() }
+			{ id: ulid(), issuedAt: deviceClock.now() }
 		);
 		if (!command) return;
 		saving = true;

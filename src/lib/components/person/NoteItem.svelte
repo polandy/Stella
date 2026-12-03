@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import { tick } from 'svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
@@ -167,7 +168,7 @@
 				onkeydown={onDateKeydown}
 				class="underline decoration-fg-subtle underline-offset-2 hover:text-primary hover:decoration-primary"
 			>
-				{createdLabel(i18n, note.createdAt, Date.now(), timeZone)}
+				{createdLabel(i18n, note.createdAt, deviceClock.now(), timeZone)}
 			</button>
 			{#if dateOpen}
 				<!-- border-fg-subtle: on bg-sunken, border nearly vanishes in the dark theme. -->

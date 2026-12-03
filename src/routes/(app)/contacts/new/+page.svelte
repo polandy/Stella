@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import { FIELD, FIELD_ON_BG } from '#lib/components/ui/field.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import FormError from '#lib/components/ui/FormError.svelte';
@@ -82,7 +83,7 @@
 		{
 			toCommand: (data, id) => {
 				if (!nameOf(data)) return null;
-				return {
+				return issueCommand({
 					id,
 					type: 'contact.add',
 					payload: {
@@ -97,9 +98,8 @@
 						gender,
 						visibility: data.get('visibility') === 'private' ? 'private' : 'shared',
 						isSelf: data.get('isSelf') === '1'
-					},
-					issuedAt: Date.now()
-				};
+					}
+				});
 			},
 			about: nameOf,
 			errorKey: 'error',

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import KeptChip from '#lib/components/pwa/KeptChip.svelte';
 	import RemoveButton from '#lib/components/ui/RemoveButton.svelte';
@@ -55,7 +56,7 @@
 					const name = String(form.get('name') ?? '').trim();
 					if (!name) return null;
 					const color = form.get('color');
-					return {
+					return issueCommand({
 						id,
 						type: 'tag.assign',
 						payload: {
@@ -63,9 +64,8 @@
 							name,
 							// The picker offers only real colours; Stella's schema refuses any other.
 							color: typeof color === 'string' && color ? (color as TagColor) : null
-						},
-						issuedAt: Date.now()
-					};
+						}
+					});
 				},
 				about: c.displayName,
 				errorKey: 'tagError',

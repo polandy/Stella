@@ -17,6 +17,7 @@
 		type PaletteRow,
 		type PaletteStep
 	} from '#lib/ui/command-palette.js';
+	import { START, type PaletteCommand } from '#lib/ui/palette-registry.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tick, untrack } from 'svelte';
 
@@ -25,23 +26,25 @@
 	interface Props {
 		people: PalettePerson[];
 		open: boolean;
+		/** What the features offer, ordered (docs/dev/04 §4.3). */
+		commands: readonly PaletteCommand[];
 		/** The household has an assistant: a typed question may go to *Ask* (docs/dev/02 §2.28.8). */
-		assistant?: boolean;
+		ask?: { href: (query: string) => string };
 	}
-	let { people, open = $bindable(), assistant = false }: Props = $props();
+	let { people, commands, open = $bindable(), ask }: Props = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
 	let input: HTMLInputElement | undefined = $state();
 	let query = $state('');
 	let selected = $state(0);
-	let step = $state<PaletteStep>('start');
+	let step = $state<PaletteStep>(START);
 
 	const t = useTranslate();
 	const peopleContext = usePeopleContext();
 	const rows = $derived(
-		paletteRows(query, people, paletteLabels(t, { assistant }), peopleContext(), step)
+		paletteRows(query, people, commands, paletteLabels(t, commands, ask), peopleContext(), step)
 	);
-	const sections = $derived(paletteSections(rows, query, step));
+	const sections = $derived(paletteSections(rows, commands, query, step));
 
 	// An empty palette files its rows under headings (docs/dev/05 §5.4).
 	const GROUP_HEADING = $derived<Record<PaletteGroup, string>>({
@@ -51,19 +54,16 @@
 	});
 
 	// A second step asks only whom it is for (docs/dev/05 §5.4).
-	const STEP_QUESTION = $derived({
-		giftIdea: t('components.palette.giftIdeaFor'),
-		giftForSeveral: t('components.palette.giftForSeveralFrom'),
-		todo: t('components.palette.todoForWhom'),
-		plan: t('components.palette.planWithWhom'),
-		brief: t('components.palette.briefForWhom')
+	const stepQuestion = $derived.by(() => {
+		const command = commands.find((c) => 'step' in c && c.step === step);
+		return command && 'question' in command ? command.question(t) : '';
 	});
 
 	$effect(() => {
 		syncModal(dialog, open, () => {
 			query = '';
 			selected = 0;
-			step = 'start';
+			step = START;
 			void tick().then(() => input?.focus());
 		});
 	});
@@ -100,9 +100,9 @@
 			event.preventDefault();
 			const row = rows[selected];
 			if (row) follow(row);
-		} else if (event.key === 'Backspace' && query === '' && step !== 'start') {
+		} else if (event.key === 'Backspace' && query === '' && step !== START) {
 			event.preventDefault();
-			goTo('start');
+			goTo(START);
 		}
 	}
 </script>
@@ -162,12 +162,12 @@
 	class="m-0 w-full max-w-lg self-start justify-self-center rounded-app border border-border bg-card p-0 text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-sm max-sm:max-w-none max-sm:rounded-b-none sm:mt-[12vh]"
 >
 	<div class="flex items-center gap-2.5 border-b border-border-subtle px-3.5 py-3">
-		{#if step === 'start'}
+		{#if step === START}
 			<Icon name="search" size={16} />
 		{:else}
 			<button
 				type="button"
-				onclick={() => goTo('start')}
+				onclick={() => goTo(START)}
 				aria-label={t('components.palette.back')}
 				class="-m-1 grid place-items-center rounded-control p-1 text-fg-muted hover:text-fg"
 			>
@@ -183,8 +183,8 @@
 			role="combobox"
 			aria-expanded={rows.length > 0}
 			aria-autocomplete="list"
-			placeholder={step === 'start' ? t('components.palette.placeholder') : STEP_QUESTION[step]}
-			aria-label={step === 'start' ? t('components.palette.jumpTo') : STEP_QUESTION[step]}
+			placeholder={step === START ? t('components.palette.placeholder') : stepQuestion}
+			aria-label={step === START ? t('components.palette.jumpTo') : stepQuestion}
 			aria-controls="palette-rows"
 			aria-activedescendant={rows[selected]
 				? `palette-${rows[selected].kind}-${rows[selected].id}`

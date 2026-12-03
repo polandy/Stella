@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import DateField from '#lib/components/ui/DateField.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
@@ -97,15 +98,14 @@
 					// An age alone is an estimated birth year, kept on the person (docs/dev/02 §2.13.1).
 					const year = String(formData.get('birthYearEstimate') ?? '');
 					if (kind === 'birthday' && !date && year) {
-						return {
+						return issueCommand({
 							id,
 							type: 'contact.birthEstimate',
-							payload: { contactId: c.id, year },
-							issuedAt: Date.now()
-						};
+							payload: { contactId: c.id, year }
+						});
 					}
 					if (!isImportantDateKind(kind) || !date) return null;
-					return {
+					return issueCommand({
 						id,
 						type: 'date.add',
 						payload: {
@@ -115,9 +115,8 @@
 							date,
 							recursYearly: formData.get('recursYearly') !== null,
 							remind: formData.get('remind') !== null
-						},
-						issuedAt: Date.now()
-					};
+						}
+					});
 				},
 				about: c.displayName,
 				errorKey: 'dateError',

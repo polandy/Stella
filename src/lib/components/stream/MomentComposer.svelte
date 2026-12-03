@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
@@ -387,7 +388,7 @@
 								...takenPeople,
 								spinOffs: spinOffsOf(taking, {
 									visibility,
-									issuedAt: Date.now(),
+									issuedAt: deviceClock.now(),
 									newId: ulid
 								})
 							}
