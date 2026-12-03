@@ -19,6 +19,8 @@
 
 <!-- Where somebody else names this person (docs/dev/02 §2.20.1): fills in after the page, read-only, already scoped to the viewer, each linking to where it is written; none leaves the card off (docs/dev/05 §5.5). -->
 {#await data.mentionedIn then mentionedIn}
+	<!-- Marks the read as settled, so a test of the absent card does not pass before it came. -->
+	<span hidden data-mentions-settled></span>
 	{#if cardShape('mentions', mentionedIn.length > 0) !== 'absent'}
 		<Section
 			id={sectionAnchor('mentions')}

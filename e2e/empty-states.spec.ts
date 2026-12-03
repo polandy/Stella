@@ -145,6 +145,7 @@ test('a new person’s page keeps its empty sections short and opens the relatio
 	// Nobody mentions a new person, so that card is not on the page (docs/dev/05 §5.5).
 	await expect(page.locator('#section-notes').getByText('Nothing noted yet.')).toBeVisible();
 	await expect(page.locator('#section-photos').getByText('No photos yet.')).toBeVisible();
+	await expect(page.locator('[data-mentions-settled]')).toBeAttached();
 	await expect(page.locator('#section-mentions')).toHaveCount(0);
 	const relationships = page.locator('#section-relationships');
 	await expect(relationships.getByText(`${name} is not linked to anyone yet`)).toBeVisible();

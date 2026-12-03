@@ -96,6 +96,7 @@ test('leaves the card off the page while nobody has named this person', async ({
 
 	// Passive, with nothing to add there: an empty card would only say "nothing" (docs/dev/05 §5.5).
 	await expect(page.locator('#section-notes')).toBeVisible();
+	await expect(page.locator('[data-mentions-settled]')).toBeAttached();
 	await expect(page.locator('#section-mentions')).toHaveCount(0);
 });
 
@@ -106,6 +107,7 @@ test('puts a note on the page of the person it names, not of the person it is ab
 	await writeNote(page, NOTE_MARKER);
 
 	// A note *about* him is no reference, and an empty list is not on the page (docs/dev/05 §5.5).
+	await expect(page.locator('[data-mentions-settled]')).toBeAttached();
 	await expect(page.locator('#section-mentions')).toHaveCount(0);
 
 	await openPerson(page, new RegExp(NAMED));
