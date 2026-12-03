@@ -4,23 +4,32 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']
+        update-types: ['minor', 'patch']
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       docker:
         patterns: ['*']
+        update-types: ['minor', 'patch']
   - package-ecosystem: bun
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       npm:
         patterns: ['*']
+        update-types: ['minor', 'patch']
     # TypeScript 7 waits until SvelteKit supports it (TODO.md).
     ignore:
       - dependency-name: 'typescript'

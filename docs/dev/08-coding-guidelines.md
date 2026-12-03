@@ -423,11 +423,17 @@ A change is done when:
   which fails on any drift between `package.json` and `bun.lock`.
 - **Adding a dependency is deliberate** (principle 7): prefer Bun/Web/standard-library
   APIs; weigh transitive cost before adding.
-- **Dependabot proposes, we merge.** `.github/dependabot.yml` opens one grouped weekly PR
-  each for GitHub Actions, the Dockerfile and the packages; the packages stay exact. CI runs
-  `bun audit` without blocking, so an advisory is visible but does not turn a PR red. A major
-  that needs a migration is held back with an `ignore` entry there and an item in `TODO.md`
-  until its own PR moves to it.
+- **One dependency rule.** `.github/dependabot.yml` opens one grouped weekly PR each for
+  GitHub Actions, the Dockerfile and the packages, for minor and patch updates only; the
+  packages stay exact. `dependabot-automerge.yml` enables auto-merge on those PRs, so they
+  merge once the required checks are green. A major update is not grouped: it arrives as its
+  own PR, is not auto-merged and becomes its own narrow task. CI runs `bun audit` without
+  blocking, so an advisory is visible but does not turn a PR red. A major that needs a
+  migration is held back with an `ignore` entry there and an item in `TODO.md` until its own
+  PR moves to it.
+- **Workflows are linted and pinned.** `scripts/lint-workflows.sh` (actionlint + zizmor, both
+  pinned by digest) runs in CI; every `uses:` names a full commit hash with the tag in a
+  comment, which Dependabot keeps current.
 - **Upgrades are intentional:** bump the exact version on purpose, run `bun test`, and
   commit the resulting `bun.lock` change in the same commit.
 

@@ -204,11 +204,18 @@ export function isoDaysAfter(iso: string, days: number): string {
 	return new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** The field is three segments in the reader's language; `--MM-DD` leaves the year blank. */
+/** The field is three segments in the reader's language; `--MM-DD` leaves the year blank. Hydration resets a month picked before it, so the fill is repeated until the field's state holds it. */
 export async function fillDate(scope: Locator, groupName: string, iso: string): Promise<void> {
 	const parts = isoToParts(iso);
 	const group = scope.getByRole('group', { name: groupName });
-	await group.getByLabel('Month', { exact: true }).selectOption(parts.month);
-	await group.getByLabel('Day', { exact: true }).fill(parts.day);
-	await group.getByLabel('Year', { exact: true }).fill(parts.year);
+	const month = group.getByLabel('Month', { exact: true });
+	await expect(async () => {
+		await month.selectOption(parts.month);
+		await group.getByLabel('Day', { exact: true }).fill(parts.day);
+		await group.getByLabel('Year', { exact: true }).fill(parts.year);
+		// DateField renders the hidden input only when it has a name, and only from hydrated state.
+		const posted = group.locator('input[type="hidden"]').first();
+		if ((await posted.count()) > 0) await expect(posted).toHaveValue(iso, { timeout: 1000 });
+		await expect(month).toHaveValue(parts.month, { timeout: 1000 });
+	}).toPass();
 }
