@@ -8,8 +8,7 @@
 	import { useI18n, useTranslate } from '#lib/i18n/context.svelte.js';
 	import { provideGivenNames } from '#lib/surnames/given-names.svelte.js';
 	import { withGivenNames } from '#lib/surnames/given-names.js';
-	import type { IconName } from '#lib/components/ui/icons.js';
-	import type { MessageKey } from '#lib/i18n/translate.js';
+	import { nav, phoneTabs, work } from './shell-nav';
 	import Logo from '#lib/components/shell/Logo.svelte';
 	import OfflineBanner from '#lib/components/pwa/OfflineBanner.svelte';
 	import VeilLock from '#lib/components/shell/VeilLock.svelte';
@@ -32,38 +31,8 @@
 
 	const t = useTranslate();
 
-	const nav: { href: string; label: MessageKey; icon: IconName; match: (p: string) => boolean }[] =
-		[
-			{ href: '/', label: 'nav.home', icon: 'home', match: (p) => p === '/' },
-			{
-				href: '/contacts',
-				label: 'nav.people',
-				icon: 'people',
-				match: (p) => p.startsWith('/contacts')
-			},
-			{
-				href: '/circles',
-				label: 'nav.circles',
-				icon: 'circles',
-				match: (p) => p.startsWith('/circles')
-			},
-			{ href: '/graph', label: 'nav.graph', icon: 'graph', match: (p) => p.startsWith('/graph') },
-			{
-				href: '/settings',
-				label: 'nav.settings',
-				icon: 'settings',
-				match: (p) => p.startsWith('/settings')
-			}
-		];
-	// Desktop only: the phone reaches these from Home and the person page.
-	const work: typeof nav = [
-		{ href: '/todos', label: 'todos.title', icon: 'todo', match: (p) => p.startsWith('/todos') },
-		{ href: '/gifts', label: 'gifts.title', icon: 'gift', match: (p) => p.startsWith('/gifts') },
-		{ href: '/plans', label: 'plans.title', icon: 'calendar', match: (p) => p.startsWith('/plans') }
-	];
 	const isActive = (item: (typeof nav)[number]) => item.match(page.url.pathname);
-	// Settings moves to the phone's top bar: the pencil takes the tab bar's middle place.
-	const tabBar = nav.filter((item) => item.href !== '/settings');
+	const tabBar = phoneTabs;
 
 	/** Home itself, where a phone's search is the field on the page rather than the top bar's. */
 	const onHome = $derived(page.route.id === '/(app)');
