@@ -100,9 +100,10 @@ Right now there are two ways in:
 
 - **With single sign-on** — anyone in the group you allow (see below) is given an account
   the first time they sign in. Nothing to do per person.
-- **Without it** — only the account created in step 4 exists. A screen for inviting the
-  rest of the household is still to come; until then, single sign-on is the way to give
-  everyone their own login.
+- **Without it** — an admin opens **Settings → Members**, presses **Create invitation
+  link** and sends the link to the person. It works once and expires after seven days; the
+  person opens it, picks a name, email and password and is in. An admin can revoke an open
+  link on the same page. The link is shown only once, so copy it right away.
 
 ## Coming from Monica, or from an address book?
 
@@ -311,6 +312,13 @@ the model loaded longer.
 Everything Stella knows lives in one place: the `/data` volume, holding the database file
 and the photos. Nothing else needs backing up.
 
+**An external backup is required, not optional.** A copy on the same disk does not survive the
+disk, the machine or a mistaken `docker volume rm`. Keep one of these, in a second place (another
+machine, an external disk, a cloud bucket):
+
+- a **volume snapshot** of `/data` (ZFS, LVM, your hypervisor), taken at least nightly, or
+- a **nightly export**: the `scripts/backup.sh` archive below, copied to the second place.
+
 `scripts/backup.sh` takes one while Stella keeps running. It writes a consistent copy of the
 database and the photos into a single archive, `stella-backup-<date and time>.tar.gz`, and keeps
 the newest 14 there:
@@ -370,6 +378,30 @@ scripts/restore.sh /srv/backups/stella/stella-backup-<date>.tar.gz "$volume"
 
 `scripts/restore.sh` refuses while Stella still runs on that volume. It also takes a folder on
 the host in place of a volume name, if your `/data` is one.
+
+**Restoring by swapping the files** is the same thing by hand, for a snapshot or a copy of the
+data folder instead of an archive. Stop Stella, replace the database *with its two side files*
+and the photos, hand them to uid 1000, start again:
+
+```sh
+./deploy.sh down
+volume=$(docker volume ls -q --filter name=stella-data)
+# /srv/restore holds stella.db and media/ from the snapshot or an extracted archive
+docker run --rm -v "$volume":/data -v /srv/restore:/restore:ro alpine sh -c '
+  rm -rf /data/stella.db /data/stella.db-wal /data/stella.db-shm /data/media &&
+  cp -a /restore/stella.db /restore/media /data/ &&
+  chown -R 1000:1000 /data'
+./deploy.sh
+curl -s http://localhost:3000/healthz        # {"status":"ok"}
+```
+
+Never leave the old `stella.db-wal` in place: SQLite would replay it onto the restored file.
+For a host folder instead of a volume, run the same `rm`, `cp -a` and `chown` on that folder.
+Restore the database and `media/` from the same moment: a `media/` newer than the database holds
+photos the old database does not know, and *Tidy the photo files* would delete them as unused
+(it refuses only when the database names no photo at all).
+After the start, an admin can run **Settings → Data → Tidy the photo files**: it reports photos
+whose file is missing from the restored copy and removes files nothing refers to.
 
 Test a restore once in a while. A backup nobody has ever restored is a hope, not a backup.
 

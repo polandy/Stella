@@ -156,7 +156,7 @@
 					>
 						<span class="truncate">{t(TITLE[entry.section])}</span>
 						{#if entry.count !== null}
-							<span class="text-fg-subtle tabular-nums">{entry.count}</span>
+							<span class="text-fg-muted tabular-nums">{entry.count}</span>
 						{/if}
 					</a>
 				</li>

@@ -39,7 +39,7 @@
 	<li
 		role="presentation"
 		aria-hidden="true"
-		class="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-fg-muted uppercase"
+		class="px-2.5 pt-1.5 pb-1 text-xs font-semibold tracking-wider text-fg-muted uppercase"
 	>
 		{t('composer.tags')}
 	</li>

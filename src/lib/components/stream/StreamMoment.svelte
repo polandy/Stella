@@ -4,7 +4,7 @@
 	import Veil from '#lib/components/ui/Veil.svelte';
 	import StreamFace from '#lib/components/stream/StreamFace.svelte';
 	import StreamWhen from '#lib/components/stream/StreamWhen.svelte';
-	import type { StreamTime } from '#lib/stream/days.js';
+	import { entryDayNote, type StreamTime } from '#lib/stream/days.js';
 	import { journalTagHref } from '#lib/hashtags/hashtags.js';
 	import { journalEntryHref } from '#lib/people/sections.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -19,10 +19,12 @@
 		item: MomentItem;
 		members: readonly unknown[];
 		when: StreamTime;
+		/** The household's zone, for the day the moment was written on. */
+		timeZone: string;
 		/** On a tag's page, the tag the person's journal opens filtered by (docs/dev/02 §2.20.2). */
 		tag?: string;
 	}
-	let { item, members, when, tag }: Props = $props();
+	let { item, members, when, timeZone, tag }: Props = $props();
 
 	const journalHref = $derived(
 		tag ? journalTagHref(item.anchor.id)(tag) : `/contacts/${item.anchor.id}/journal`
@@ -32,6 +34,7 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 
+	const forDay = $derived(entryDayNote(i18n, item.entryDate, item.at, timeZone));
 	const actor = $derived(item.mine ? t('home.you') : item.actor.name);
 	const everyone = $derived([item.anchor, ...item.others]);
 	const slots = $derived(['actor', ...everyone.map((_, index) => `p${index}`)]);
@@ -67,8 +70,9 @@
 		</span>
 		{#if item.visibility === 'private'}<PrivateMark
 				veilId="journal:{item.id}"
-				class="text-[11px]"
+				class="text-xs"
 			/>{/if}
+		{#if forDay}<span class="text-xs text-fg-subtle">{forDay}</span>{/if}
 		<StreamWhen time={when} />
 	</div>
 	<!-- A full-width stream would run a line past 1000 px; ~72 characters

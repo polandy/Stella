@@ -36,7 +36,7 @@
 			<span class="font-semibold text-fg">{heading.title}</span>
 			{#if heading.near}<span class="text-xs text-fg-muted">{heading.near}</span>{/if}
 			{#if occasion.on !== null}
-				<span class="ml-auto text-xs text-fg-subtle tabular-nums" data-testid="gift-tally">
+				<span class="ml-auto text-xs text-fg-muted tabular-nums" data-testid="gift-tally">
 					{t('gifts.byOccasion.tally', occasion.tally)}
 				</span>
 			{/if}

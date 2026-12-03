@@ -39,7 +39,7 @@
 					>
 						<img src={photo.thumbnailUrl} alt="" class="size-full object-cover" />
 						<span
-							class="absolute top-0.5 right-0.5 grid size-5 place-items-center rounded-full border border-scrim-fg bg-primary text-[11px] font-bold text-primary-fg tabular-nums"
+							class="absolute top-0.5 right-0.5 grid size-5 place-items-center rounded-full border border-scrim-fg bg-primary text-xs font-bold text-primary-fg tabular-nums"
 							aria-hidden="true"
 						>
 							{number}

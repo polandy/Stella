@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { DEFAULT_DENSITY, DENSITIES, parseDensity, spacingFor } from './density';
+import {
+	DEFAULT_DENSITY,
+	DENSITIES,
+	NARROW_SCREEN_WIDTH,
+	parseDensity,
+	spacingFor,
+	startingDensity
+} from './density';
 import { NODE_LABEL_WIDTH } from './legibility';
 
 describe('spacingFor', () => {
@@ -34,5 +41,19 @@ describe('parseDensity', () => {
 		expect(parseDensity(null)).toBe(DEFAULT_DENSITY);
 		expect(parseDensity('cosy')).toBe(DEFAULT_DENSITY);
 		expect(parseDensity('')).toBe(DEFAULT_DENSITY);
+	});
+});
+
+describe('startingDensity', () => {
+	it('starts a phone-wide map spacious and a wider one at the default', () => {
+		expect(startingDensity(412)).toBe('spacious');
+		expect(startingDensity(NARROW_SCREEN_WIDTH - 1)).toBe('spacious');
+		expect(startingDensity(NARROW_SCREEN_WIDTH)).toBe(DEFAULT_DENSITY);
+		expect(startingDensity(1440)).toBe(DEFAULT_DENSITY);
+	});
+
+	it('lets a stored choice beat the starting density', () => {
+		expect(parseDensity('compact', 'spacious')).toBe('compact');
+		expect(parseDensity(null, 'spacious')).toBe('spacious');
 	});
 });

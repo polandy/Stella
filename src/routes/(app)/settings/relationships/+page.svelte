@@ -52,7 +52,7 @@
 </svelte:head>
 
 <main
-	class="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 md:px-6 md:py-10"
+	class="mx-auto flex w-full max-w-reading flex-col gap-6 px-4 py-6 md:px-6 md:py-10"
 	data-kin-scope
 >
 	<header class="flex flex-col gap-1">

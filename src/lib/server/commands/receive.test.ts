@@ -56,6 +56,9 @@ function fakes() {
 			},
 			async release(id) {
 				receipts.delete(id);
+			},
+			async pruneBefore() {
+				return 0;
 			}
 		},
 		handlers: {

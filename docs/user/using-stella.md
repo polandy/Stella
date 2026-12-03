@@ -1439,6 +1439,11 @@ stops working at once. The details for whoever writes the script are in the feat
 ## Taking your data with you
 
 Stella is where the family keeps its memory, so you should be able to walk away with it.
+**Settings → Data → Tidy the photo files** (admin) deletes photo files no entry points to, which
+an interrupted upload can leave behind, and lists entries whose file is missing. Stella does the
+same at every start. It does nothing when no entry names any photo, which looks like the wrong
+database.
+
 **Settings → Data → Download the archive** gives the household admin one file. Unpack it —
 `tar -xf stella-….tar`, or a double-click on most systems — and you get two things: a text file
 called `household.yaml`, and a folder of every photo.
@@ -1517,7 +1522,10 @@ the names to whoever you select or point at. Once the map holds more than 40 lin
 would pile up, so they wait for you to point or select even with *Labels* on — the menu says
 when that is happening. Zoomed far out, names that would be too small to read are left off
 until you zoom back in. *Spacing* at the bottom of the menu sets how far apart people stand —
-*Compact*, *Comfortable* or *Spacious* — and your browser remembers it.
+*Compact*, *Comfortable* or *Spacious* — and your browser remembers it. On a phone-width
+screen the map starts *Spacious*, so it fills the tall screen and names stay apart. Everyone
+wears their initials in their disc unless they have a photo; a long name breaks onto two lines,
+and a line's name is drawn upright on a small backing.
 
 A relationship you have marked as **former** — an ex-partner, a former colleague — stays on the
 map as a thinner, dashed line in a paler colour, and its name ends in *· former*; the small

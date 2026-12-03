@@ -21,7 +21,7 @@
 
 <svelte:head><title>{t('circles.arrange.title', { name: data.circle.name })}</title></svelte:head>
 
-<main class="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6 md:px-6">
+<main class="mx-auto flex w-full max-w-working flex-col gap-4 px-4 py-6 md:px-6">
 	<header class="flex flex-col gap-1">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h1 class="text-2xl font-semibold text-fg">{t('circles.arrange.heading')}</h1>

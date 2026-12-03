@@ -200,9 +200,10 @@ describe('buildStylesheet as the family tree', () => {
 
 	it('writes names alone in every other arrangement', () => {
 		expect(rulesFor(free, 'node.person')[0]).toMatchObject({
-			label: 'data(label)',
-			'text-wrap': 'ellipsis'
+			'text-wrap': 'wrap'
 		});
+		const label = rulesFor(free, 'node.person')[0].label as (ele: unknown) => string;
+		expect(label(element({ label: 'Maria Magdalena Brunner' }))).toBe('Maria Magdalena\nBrunner');
 	});
 
 	it('lights the centre softly, around its ring', () => {
@@ -544,5 +545,33 @@ describe('mixHex', () => {
 	test('falls back to the accent when a colour is not hex', () => {
 		// Cytoscape parses the result itself, so an unmixed accent still renders.
 		expect(mixHex('rgb(1 2 3)', 45, '#ffffff')).toBe('rgb(1 2 3)');
+	});
+});
+
+describe('buildStylesheet initials and line names', () => {
+	const palette = resolvePalette(read);
+	const sheet = buildStylesheet(palette);
+	const style = (selector: string) => sheet.find((s) => s.selector === selector)?.style ?? {};
+	const element = (data: Record<string, unknown>) => ({ data: (key: string) => data[key] });
+
+	it('puts the initials in every person without a photo, as an image', () => {
+		const image = style('node.person:not(.has-photo)')['background-image'] as (
+			e: unknown
+		) => string;
+		const uri = image(element({ initials: 'ER' }));
+		expect(decodeURIComponent(uri)).toContain('>ER</text>');
+		expect(image(element({ initials: 'ER' }))).toBe(uri);
+	});
+
+	it('keeps the initials beside the +N badge on a person with hidden neighbours', () => {
+		const images = style(`node.person.has-more:not(.has-photo)`)['background-image'] as (
+			e: unknown
+		) => string[];
+		expect(images(element({ initials: 'ER', more: 3 }))).toHaveLength(2);
+	});
+
+	it('draws a line name upright on a backing', () => {
+		expect(style('edge')).toMatchObject({ 'text-rotation': 'none' });
+		expect(Number(style('edge')['text-background-opacity'])).toBeGreaterThanOrEqual(0.9);
 	});
 });

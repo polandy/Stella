@@ -21,7 +21,7 @@
 </script>
 
 <ul
-	class="mt-1 flex list-none flex-wrap items-center gap-x-1 gap-y-0.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase"
+	class="mt-1 flex list-none flex-wrap items-center gap-x-1 gap-y-0.5 text-xs font-semibold tracking-wide text-fg-subtle uppercase"
 	aria-label={t('contact.relationships.foldedAway')}
 	data-testid="people-folded-groups"
 >

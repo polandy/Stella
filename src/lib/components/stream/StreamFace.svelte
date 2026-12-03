@@ -32,7 +32,7 @@
 			{/each}
 			{#if more > 0}
 				<span
-					class="grid size-7 place-items-center rounded-full bg-bg-sunken text-[10px] font-semibold text-fg-muted ring-2 ring-bg transition-shadow group-hover:ring-card"
+					class="grid size-7 place-items-center rounded-full bg-bg-sunken text-xs font-semibold text-fg-muted ring-2 ring-bg transition-shadow group-hover:ring-card"
 				>
 					+{more}
 				</span>

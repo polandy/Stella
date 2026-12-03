@@ -156,8 +156,8 @@ export const DAY_MS = 86_400_000;
 
 /** Dated back so the stream opens on the story rather than on forty "You linked …" rows from the seed run. */
 export const SEED_AGE_DAYS = 400;
-export const dayBefore = (now: number, days: number) =>
-	new Date(now - days * DAY_MS).toISOString().slice(0, 10);
+/** The household's calendar day, not UTC's: a moment written late in the evening must not be dated tomorrow. */
+export const dayBefore = (now: number, days: number) => dayOfInstant(now - days * DAY_MS);
 
 export const cid = (key: string) => `demo-c-${key}`;
 export const circleId = (key: string) => `demo-circle-${key}`;

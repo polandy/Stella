@@ -86,7 +86,7 @@
 				<span class="text-sm font-semibold text-fg">{heading.title}</span>
 				{#if heading.near}<span class="text-xs text-fg-muted">{heading.near}</span>{/if}
 				{#if group.on !== null}
-					<span class="ml-auto text-xs text-fg-subtle tabular-nums" data-testid="gift-tally">
+					<span class="ml-auto text-xs text-fg-muted tabular-nums" data-testid="gift-tally">
 						{t('gifts.byOccasion.tally', tally)}
 					</span>
 				{/if}
@@ -121,7 +121,7 @@
 
 {#if ready.length > 0 && occasions === null}
 	<h3
-		class="mt-3 mb-0.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase"
+		class="mt-3 mb-0.5 text-xs font-semibold tracking-wide text-fg-subtle uppercase"
 		data-testid="gift-ready-heading"
 	>
 		{t('gifts.ready')}<span class="tabular-nums">{` · ${ready.length}`}</span>

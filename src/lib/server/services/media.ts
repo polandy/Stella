@@ -33,6 +33,9 @@ import type { JournalPhotoDeps, JournalPhotoReads } from '../domain/media/journa
 import type { MemoryDeps } from '../domain/memories/memories';
 import type { StreamDeps } from '../domain/stream/stream';
 import type { IdGenerator } from '../id';
+import { createDrizzleMediaReferences } from '../db/media-references';
+import { reconcileMedia, type ReconcileReport } from '../domain/media/reconcile';
+import { listMediaFiles } from '../media/file-lister';
 import { createFileMediaStore } from '../media/file-store';
 import { createFileMediaStreamSource } from '../media/file-stream-source';
 
@@ -46,6 +49,8 @@ export interface MediaServices {
 	store: MediaStore;
 	/** The same directory, streamed to the browser. */
 	streams: MediaStreamSource;
+	/** Deletes files no row names (older than a day) and reports rows without a file; at start and as an admin action. */
+	reconcile(): Promise<ReconcileReport>;
 	avatarDeps: AvatarDeps;
 	importedPhotoDeps: ImportedPhotoDeps;
 	galleryDeps: GalleryDeps;
@@ -84,6 +89,13 @@ export function createMediaServices({ config, db, clock, ids }: MediaWiring): Me
 		photoFiles: createDrizzlePhotoFileReads(db),
 		store,
 		streams: createFileMediaStreamSource(config.mediaDir),
+		reconcile: () =>
+			reconcileMedia({
+				clock,
+				files: () => listMediaFiles(config.mediaDir),
+				referencedKeys: createDrizzleMediaReferences(db).referencedKeys,
+				remove: (key) => store.delete(key)
+			}),
 		avatarDeps: uploadDeps,
 		importedPhotoDeps: { photos, media: store, clock },
 		galleryDeps: { gallery, photos, media: store, ids, clock },

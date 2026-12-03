@@ -1,4 +1,4 @@
-import { parseDensity, type Density } from './layout/density';
+import { DEFAULT_DENSITY, parseDensity, type Density } from './layout/density';
 
 // Keeps the graph's density per device; what a stored value means is `layout/density.ts`.
 
@@ -12,14 +12,17 @@ export interface DensityPreference {
 	save(density: Density): void;
 }
 
-export function densityPreference(storage: PreferenceStorage): DensityPreference {
+export function densityPreference(
+	storage: PreferenceStorage,
+	fallback: Density = DEFAULT_DENSITY
+): DensityPreference {
 	return {
 		load() {
 			try {
-				return parseDensity(storage.getItem(KEY));
+				return parseDensity(storage.getItem(KEY), fallback);
 			} catch {
 				// Storage can be blocked (private mode, a site setting); the default stands.
-				return parseDensity(null);
+				return parseDensity(null, fallback);
 			}
 		},
 		save(density) {

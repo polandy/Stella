@@ -175,7 +175,7 @@
 		>
 			<span class="flex-1">
 				{t('graph.labels')}
-				<span class="block text-[11px] text-fg-subtle">
+				<span class="block text-xs text-fg-subtle">
 					{#if hint === 'graph.labels.tooMany'}
 						{t(hint, { count: EDGE_LABEL_LIMIT })}
 					{:else}
@@ -196,7 +196,7 @@
 			>
 				<span class="flex-1">
 					{t('graph.allKinship')}
-					<span class="block text-[11px] text-fg-subtle">{t('graph.allKinship.hint')}</span>
+					<span class="block text-xs text-fg-subtle">{t('graph.allKinship.hint')}</span>
 				</span>
 				{@render toggle(switches.allKinship)}
 			</button>
@@ -215,7 +215,7 @@
 			></span>
 			<span class="flex-1">
 				{t('graph.formerLinks')}
-				<span class="block text-[11px] text-fg-subtle">{t('graph.formerLinks.hint')}</span>
+				<span class="block text-xs text-fg-subtle">{t('graph.formerLinks.hint')}</span>
 			</span>
 			{@render toggle(switches.formerLinks)}
 		</button>
@@ -228,7 +228,7 @@
 		>
 			<span class="flex-1">
 				{t('graph.groupByRole')}
-				<span class="block text-[11px] text-fg-subtle">{t('graph.groupByRole.hint')}</span>
+				<span class="block text-xs text-fg-subtle">{t('graph.groupByRole.hint')}</span>
 			</span>
 			{@render toggle(switches.groupRoles)}
 		</button>
@@ -243,7 +243,7 @@
 			>
 				<span class="flex-1">
 					{t('graph.innerLinks')}
-					<span class="block text-[11px] text-fg-subtle">{t('graph.innerLinks.hint')}</span>
+					<span class="block text-xs text-fg-subtle">{t('graph.innerLinks.hint')}</span>
 				</span>
 				{@render toggle(switches.innerLinks)}
 			</button>
@@ -258,7 +258,7 @@
 			>
 				<span class="flex-1">
 					{t('graph.gaps')}
-					<span class="block text-[11px] text-fg-subtle">{t('graph.gaps.hint')}</span>
+					<span class="block text-xs text-fg-subtle">{t('graph.gaps.hint')}</span>
 				</span>
 				{@render toggle(switches.gaps)}
 			</button>
@@ -266,7 +266,7 @@
 		<!-- How close together people stand; a choice of three, kept by this browser. -->
 		<div role="separator" class="mx-1 my-1 border-t border-border"></div>
 		<div role="group" aria-labelledby="{uid}-density">
-			<div id="{uid}-density" class="px-2 pt-1 pb-0.5 text-[11px] text-fg-subtle">
+			<div id="{uid}-density" class="px-2 pt-1 pb-0.5 text-xs text-fg-subtle">
 				{t('graph.density')}
 			</div>
 			{#each DENSITIES as option (option)}

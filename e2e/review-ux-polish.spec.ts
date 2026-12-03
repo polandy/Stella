@@ -68,10 +68,10 @@ test.describe('on a phone', () => {
 		await page.goto('/contacts/demo-c-markus');
 		const age = page
 			.getByTestId('identity-facts')
-			.locator('dd span', { hasText: /^· \d+ years?$/ })
+			.locator('dd .dot-line span span', { hasText: /^\d+ years?$/ })
 			.first();
 		await expect(age).toBeVisible();
-		// One box: the "·" and the years never split across a line break (UX-02).
+		// One box: the years never split across a line break; the "·" before them is clipped where the line breaks (UX-02).
 		expect(await age.evaluate((span) => span.getClientRects().length)).toBe(1);
 	});
 });

@@ -55,7 +55,7 @@
 		<header class="flex items-center gap-3">
 			<h2 class="min-w-0 flex-1 truncate text-lg font-semibold text-fg">
 				{group.name}
-				<span class="text-sm font-normal text-fg-subtle tabular-nums">· {rows.length}</span>
+				<span class="text-sm font-normal text-fg-muted tabular-nums">· {rows.length}</span>
 			</h2>
 			<form method="POST" action="?/setLastNames" use:enhance={held}>
 				<input type="hidden" name="lastName" value={group.name} />

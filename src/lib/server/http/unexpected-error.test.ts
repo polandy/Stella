@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { CommandFailedError } from '../domain/commands/dispatch';
 import {
-	describeUnexpectedError,
+	unexpectedErrorFields,
 	isUnexpected,
 	isUnplanned,
 	requestIdFrom
@@ -50,19 +50,27 @@ describe('isUnplanned', () => {
 	});
 });
 
-describe('describeUnexpectedError', () => {
+describe('unexpectedErrorFields', () => {
 	const request = { requestId: 'r1', status: 500, method: 'POST', path: '/contacts/c1' };
 
 	it('names the request, its answer and where it went', () => {
-		expect(describeUnexpectedError({ ...request, error: new Error('boom') })).toBe(
-			'[request r1] 500 POST /contacts/c1'
-		);
+		expect(unexpectedErrorFields({ ...request, error: new Error('boom') })).toEqual({
+			requestId: 'r1',
+			status: 500,
+			method: 'POST',
+			path: '/contacts/c1'
+		});
 	});
 
 	it('names the command a failed dispatch was applying', () => {
 		const error = new CommandFailedError({ id: 'cmd1', type: 'note.add' }, new Error('disk full'));
-		expect(describeUnexpectedError({ ...request, error })).toBe(
-			'[request r1] 500 POST /contacts/c1 · command note.add (cmd1)'
-		);
+		expect(unexpectedErrorFields({ ...request, error })).toEqual({
+			requestId: 'r1',
+			status: 500,
+			method: 'POST',
+			path: '/contacts/c1',
+			command: 'note.add',
+			commandId: 'cmd1'
+		});
 	});
 });

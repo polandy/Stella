@@ -215,7 +215,7 @@
 	>
 		<!-- Where the fold's collapsed line hands the cursor once it has unfolded the card. -->
 		<h3
-			class="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase"
+			class="mb-1 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-fg-subtle uppercase"
 			tabindex="-1"
 		>
 			<Icon name="explore" size={12} />{t('contact.relationships.derived')}

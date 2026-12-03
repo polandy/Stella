@@ -1,4 +1,6 @@
-// One line per request for LOG_FORMAT=json (docs/dev/07 §7.4); the query string is left out, as it can carry a search term, and a calendar token in the path is masked.
+import type { LogFields } from '../log/logger';
+
+// The fields of one access-log line per request (docs/dev/07 §7.4); the query string is left out, as it can carry a search term, and a calendar token in the path is masked.
 
 const CALENDAR_PATH = /^\/cal\/[^/]+\.ics$/;
 
@@ -12,13 +14,12 @@ interface FinishedRequest {
 	durationMs: number;
 }
 
-export function accessLogLine(request: FinishedRequest): string {
-	return JSON.stringify({
-		msg: 'request',
+export function accessLogFields(request: FinishedRequest): LogFields {
+	return {
 		requestId: request.requestId,
 		method: request.method,
 		path: loggedPath(new URL(request.url).pathname),
 		status: request.status,
 		durationMs: Math.round(request.durationMs * 10) / 10
-	});
+	};
 }

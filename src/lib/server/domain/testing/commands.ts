@@ -27,7 +27,12 @@ export function inMemoryReceipts(): CommandReceiptRepository {
 			const receipt = receipts.get(id);
 			if (receipt) receipts.set(id, { ...receipt, status: 'applied', result });
 		},
-		release: async (id) => void receipts.delete(id)
+		release: async (id) => void receipts.delete(id),
+		pruneBefore: async (cutoff) => {
+			const old = [...receipts.values()].filter((r) => r.claimedAt < cutoff);
+			for (const r of old) receipts.delete(r.id);
+			return old.length;
+		}
 	};
 }
 

@@ -190,7 +190,7 @@
 
 <svelte:head><title>{t('circles.detail.title', { name: circle.name })}</title></svelte:head>
 
-<main class="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 md:px-6 md:py-10">
+<main class="mx-auto flex w-full max-w-working flex-col gap-6 px-4 py-6 md:px-6 md:py-10">
 	<!-- A sub-circle's path is the top bar's trail (docs/dev/05 §5.4), so the page repeats none. -->
 	{#if photos.cover}
 		{@const ids = ofRole(null)}

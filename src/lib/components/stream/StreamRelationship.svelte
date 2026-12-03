@@ -57,9 +57,7 @@
 				{/snippet}
 			</Sentence>
 		</span>
-		<span
-			class="rounded bg-link/16 px-1.5 text-[10px] font-semibold tracking-wide text-fg uppercase"
-		>
+		<span class="rounded bg-link/16 px-1.5 text-xs font-semibold tracking-wide text-fg uppercase">
 			{t('home.stream.relationship')}
 		</span>
 		<StreamWhen {time} />

@@ -62,9 +62,7 @@
 		</ul>
 	{/if}
 	{#if split.earlier.length > 0}
-		<h3
-			class="mt-3 mb-0.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase first:mt-0"
-		>
+		<h3 class="mt-3 mb-0.5 text-xs font-semibold tracking-wide text-fg-subtle uppercase first:mt-0">
 			{t('gifts.gives.earlier')}
 		</h3>
 		<ul class="flex flex-col" data-testid="gift-gives-earlier">

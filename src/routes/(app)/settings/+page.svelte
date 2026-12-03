@@ -40,7 +40,7 @@
 
 <svelte:head><title>{t('common.pageTitle', { page: t('settings.title') })}</title></svelte:head>
 
-<main class="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-6 md:px-6 md:py-10">
+<main class="mx-auto flex w-full max-w-reading flex-col gap-8 px-4 py-6 md:px-6 md:py-10">
 	<header>
 		<h1 class="text-2xl font-semibold text-fg">{t('settings.title')}</h1>
 		<p class="text-fg-muted">{t('settings.intro')}</p>
@@ -223,6 +223,28 @@
 					<span class="text-fg-subtle" aria-hidden="true"><Icon name="forward" size={16} /></span>
 				</button>
 			</form>
+			<form method="POST" action="?/reconcileMedia" class="contents">
+				<button
+					type="submit"
+					class="flex w-full items-center gap-4 rounded-app bg-card p-4 text-left shadow-card transition-colors hover:bg-card-hover"
+				>
+					<span
+						class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"
+						aria-hidden="true"
+					>
+						<Icon name="archive" size={18} />
+					</span>
+					<span class="min-w-0 flex-1">
+						<span class="block font-medium text-fg">{t('settings.data.tidy')}</span>
+						<span class="block text-sm text-fg-muted">{t('settings.data.tidyBlurb')}</span>
+					</span>
+				</button>
+			</form>
+			{#if form?.tidyResult}
+				<p class="text-sm text-fg-muted" role="status">{form.tidyResult}</p>
+				{#if form.tidyHeld}<p class="text-sm text-fg-muted">{form.tidyHeld}</p>{/if}
+				{#if form.tidyMissing}<p class="text-sm break-all text-fg-muted">{form.tidyMissing}</p>{/if}
+			{/if}
 			<SettingsLink
 				href="/settings/import/archive"
 				icon="archive"

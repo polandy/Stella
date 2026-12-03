@@ -33,7 +33,7 @@
 	<img src={viewUrl(photoId)} alt="" class="size-full object-cover object-center" />
 	{#if count > 1}
 		<span
-			class="pointer-events-none absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-scrim/60 px-2 py-0.5 text-[11px] font-semibold text-scrim-fg"
+			class="pointer-events-none absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-scrim/60 px-2 py-0.5 text-xs font-semibold text-scrim-fg"
 			aria-hidden="true"
 		>
 			<Icon name="photo" size={12} />{count}

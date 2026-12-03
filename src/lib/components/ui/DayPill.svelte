@@ -95,7 +95,7 @@
 					class="flex items-center justify-between gap-4 rounded-control px-2.5 py-1.5 text-left text-sm text-fg hover:bg-primary-soft focus-visible:bg-primary-soft aria-checked:font-semibold aria-checked:text-primary"
 				>
 					{recent.name}
-					<span class="text-xs font-normal text-fg-subtle tabular-nums">{recent.date}</span>
+					<span class="text-xs font-normal text-fg-muted tabular-nums">{recent.date}</span>
 				</button>
 			{/each}
 			<div class="my-1 border-t border-border-subtle" role="separator"></div>

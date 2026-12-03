@@ -12,6 +12,7 @@ export function testConfig(overrides: Partial<Config> = {}): Config {
 		setupToken: '',
 		seedDemo: false,
 		logFormat: 'text',
+		logLevel: 'info',
 		debugPages: false,
 		giftCurrency: 'CHF',
 		updateCheck: false,

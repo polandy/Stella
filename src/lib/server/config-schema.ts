@@ -30,8 +30,9 @@ export const RawSchema = v.object({
 	// When set, /setup asks for it before it creates the first admin (docs/user/install.md); empty means no token.
 	SETUP_TOKEN: v.optional(v.string(), ''),
 
-	// `json` writes one access-log line per request to stdout (docs/dev/07 §7.4).
+	// One line per event and per request, as text or JSON; `LOG_LEVEL` drops what is below it (docs/dev/07 §7.4).
 	LOG_FORMAT: v.optional(v.picklist(['text', 'json']), 'text'),
+	LOG_LEVEL: v.optional(v.picklist(['error', 'warn', 'info']), 'info'),
 
 	// Serve the /settings/debug workbench from a build too; off by default, since they are untranslated diagnostics.
 	DEBUG_PAGES: boolFrom(false),

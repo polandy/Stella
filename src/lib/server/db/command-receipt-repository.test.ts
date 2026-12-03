@@ -80,4 +80,22 @@ describe('command receipts', () => {
 		await repo.complete('cmd1', { ok: true }, 150);
 		expect(await repo.reclaim('cmd1', 100, 500)).toBe(false);
 	});
+
+	it('prunes receipts claimed before the cutoff and keeps the one claimed at it', async () => {
+		await repo.claim(claim('old', 'u1', 99));
+		await repo.complete('old', {}, 99);
+		await repo.claim(claim('stale-pending', 'u1', 50));
+		await repo.claim(claim('edge', 'u1', 100));
+		await repo.claim(claim('new', 'u1', 101));
+
+		expect(await repo.pruneBefore(100)).toBe(2);
+		expect(await repo.find('old')).toBeNull();
+		expect(await repo.find('stale-pending')).toBeNull();
+		expect(await repo.find('edge')).not.toBeNull();
+		expect(await repo.find('new')).not.toBeNull();
+	});
+
+	it('prunes nothing from an empty book', async () => {
+		expect(await repo.pruneBefore(1_000)).toBe(0);
+	});
 });

@@ -63,7 +63,7 @@
 </script>
 
 <div role="group" aria-labelledby="{uid}-views">
-	<div id="{uid}-views" class="px-2 pt-1 pb-0.5 text-[11px] text-fg-subtle">{t('graph.views')}</div>
+	<div id="{uid}-views" class="px-2 pt-1 pb-0.5 text-xs text-fg-subtle">{t('graph.views')}</div>
 	{#each views as view (view.name)}
 		<div class="flex items-center gap-1">
 			<button
@@ -92,7 +92,7 @@
 	{/each}
 	{#if naming}
 		<form class="grid gap-1 px-2 py-1" onsubmit={submit}>
-			<label for="{uid}-name" class="text-[11px] text-fg-subtle">{t('graph.views.name')}</label>
+			<label for="{uid}-name" class="text-xs text-fg-subtle">{t('graph.views.name')}</label>
 			<div class="flex items-center gap-1.5">
 				<input
 					bind:this={field}
@@ -116,7 +116,7 @@
 				</button>
 			</div>
 			{#if replaces}
-				<p class="text-[11px] text-fg-subtle" aria-live="polite">
+				<p class="text-xs text-fg-subtle" aria-live="polite">
 					{t('graph.views.replaces', { name: replaces.name })}
 				</p>
 			{/if}

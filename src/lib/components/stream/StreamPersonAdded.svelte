@@ -50,11 +50,11 @@
 			</Sentence>
 		</span>
 		<span
-			class="rounded bg-success/16 px-1.5 text-[10px] font-semibold tracking-wide text-fg uppercase"
+			class="rounded bg-success/16 px-1.5 text-xs font-semibold tracking-wide text-fg uppercase"
 		>
 			{t('home.stream.newPerson')}
 		</span>
-		{#if item.visibility === 'private'}<PrivateMark class="text-[11px]" />{/if}
+		{#if item.visibility === 'private'}<PrivateMark class="text-xs" />{/if}
 		<StreamWhen {time} />
 	</div>
 	{#if item.description}<p class="mt-0.5 text-sm text-fg-muted">

@@ -46,7 +46,7 @@
 			</Veil>
 			<span class="flex items-center gap-1 text-xs text-fg-subtle">
 				<span class="truncate">{meta}</span>
-				{#if row.isPrivate}<PrivateMark veilId={row.veilId} class="text-[11px]" />{/if}
+				{#if row.isPrivate}<PrivateMark veilId={row.veilId} class="text-xs" />{/if}
 			</span>
 		</span>
 	</a>

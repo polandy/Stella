@@ -78,6 +78,9 @@ function fakes(handler: () => Promise<CapturedMoment> = async () => captured) {
 		},
 		async release(id) {
 			receipts.delete(id);
+		},
+		async pruneBefore() {
+			return 0;
 		}
 	};
 	const deps: CommandDeps = {

@@ -7,6 +7,7 @@ import {
 } from '../auth/attempt-limiter';
 import type { AccountDeps, AccountRepository } from '../auth/accounts';
 import type { ApiTokenDeps } from '../auth/api-tokens';
+import type { InvitationDeps } from '../auth/invitations';
 import type { AuthorizationRequestDeps, CompleteLoginDeps } from '../auth/oidc/login';
 import { SIGNED_OUT_PATH, type RpLogoutDeps } from '../auth/oidc/logout';
 import { createOidcProvider } from '../auth/oidc/provider';
@@ -18,6 +19,7 @@ import { createDrizzleAccountRepository } from '../db/account-repository';
 import { createDrizzleApiImportRepository } from '../db/api-import-repository';
 import { createDrizzleApiTokenRepository } from '../db/api-token-repository';
 import { createDrizzleIdentityStore } from '../db/identity-store';
+import { createDrizzleInvitationRepository } from '../db/invitation-repository';
 import type * as schema from '../db/schema';
 import { createDrizzleSessionRepository } from '../db/session-repository';
 import type { ApiImportDeps } from '../domain/import/api/api-import';
@@ -38,6 +40,8 @@ export interface AuthServices {
 	/** Required by /setup when not empty. */
 	setupToken: string;
 	sessionDeps: SessionDeps;
+	/** Single-use links that let a person join without SSO (docs/dev/02 §2.1). */
+	invitationDeps: InvitationDeps;
 	apiTokenDeps: ApiTokenDeps;
 	apiImportDeps: ApiImportDeps;
 	authorizationRequestDeps: AuthorizationRequestDeps;
@@ -79,6 +83,12 @@ export function createAuthServices({ config, db, clock, ids }: AuthWiring): Auth
 		setupAttempts: createSetupAttempts(clock),
 		setupToken: config.setupToken ?? '',
 		sessionDeps: { sessions: createDrizzleSessionRepository(db), clock },
+		invitationDeps: {
+			invitations: createDrizzleInvitationRepository(db),
+			hashPassword,
+			clock,
+			ids
+		},
 		apiTokenDeps: { tokens: createDrizzleApiTokenRepository(db), clock, ids },
 		apiImportDeps: { imports: createDrizzleApiImportRepository(db, activityWording), clock, ids },
 		authorizationRequestDeps: {

@@ -60,7 +60,7 @@
 				{/if}
 				{#if label}
 					<span
-						class="absolute bottom-1 left-1 rounded bg-scrim/55 px-1 text-[11px] text-scrim-fg tabular-nums"
+						class="absolute bottom-1 left-1 rounded bg-scrim/55 px-1 text-xs text-scrim-fg tabular-nums"
 						aria-hidden="true"
 					>
 						{label}

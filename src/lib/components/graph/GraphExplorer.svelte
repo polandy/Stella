@@ -411,7 +411,7 @@
 
 		if (disposed) return;
 
-		const loaded = loadKeptPreferences(() => localStorage);
+		const loaded = loadKeptPreferences(() => localStorage, window.innerWidth);
 		stores = loaded.stores;
 		treeOrders = stores.treeOrders?.load(treeKey) ?? [];
 		const kept = loaded.kept;

@@ -72,6 +72,20 @@ export const settings = {
 		`If you removed ${p.name} from the group in your sign-in provider, add them back there too.`,
 	'settings.members.restoreConfirm.submit': (p: { name: string }) => `Restore ${p.name}`,
 	'settings.members.restored': (p: { name: string }) => `${p.name} restored`,
+	'settings.members.invite.heading': 'Invite someone',
+	'settings.members.invite.blurb':
+		'Make a link that lets one person create an account with a password. It works once and expires after seven days.',
+	'settings.members.invite.create': 'Create invitation link',
+	'settings.members.invite.linkLabel': 'Invitation link',
+	'settings.members.invite.linkNote': (p: { date: string }) =>
+		`Send it to them now: it is shown only here and only once. Valid until ${p.date}.`,
+	'settings.members.invite.copy': 'Copy link',
+	'settings.members.invite.copied': 'Link copied',
+	'settings.members.invite.open': 'Open invitations',
+	'settings.members.invite.openItem': (p: { by: string; date: string }) =>
+		`Made by ${p.by}, valid until ${p.date}`,
+	'settings.members.invite.revoke': 'Revoke',
+	'settings.members.invite.revoked': 'Invitation revoked',
 	'settings.data.heading': 'Data',
 	'settings.data.importPeople': 'Import people',
 	'settings.data.importPeopleBlurb':
@@ -85,6 +99,15 @@ export const settings = {
 	'settings.data.relationshipTypes': 'Relationship types',
 	'settings.data.relationshipTypesBlurb':
 		'Name the kinds of link your household records, beyond the ones Stella ships with.',
+	'settings.data.tidy': 'Tidy the photo files',
+	'settings.data.tidyBlurb':
+		'Delete photo files no entry points to, and list entries whose file is missing.',
+	'settings.data.tidyResult': (p: { removed: number; missing: number }) =>
+		`${p.removed} unused files deleted, ${p.missing} entries without a file.`,
+	'settings.data.tidyHeld':
+		'Nothing was deleted: no entry names any photo file, which looks like the wrong database.',
+	'settings.data.tidyMissing': (p: { keys: string }) =>
+		`Missing, restore them from a backup: ${p.keys}`,
 	'settings.data.adminOnly':
 		'Importing, backups and the relationship types are for the household admin.',
 	// For every member, not only the admin: the dismissal log belongs to the household.

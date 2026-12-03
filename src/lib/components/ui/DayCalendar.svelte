@@ -128,7 +128,7 @@
 	</div>
 	<div bind:this={grid} class="grid grid-cols-7 gap-0.5 text-center">
 		{#each weekdayNames(i18n.intlLocale, weekStart) as name (name)}
-			<span class="pb-1 text-[11px] font-medium text-fg-subtle" aria-hidden="true">{name}</span>
+			<span class="pb-1 text-xs font-medium text-fg-subtle" aria-hidden="true">{name}</span>
 		{/each}
 		{#each weeks as week, w (w)}
 			{#each week as day, d (d)}

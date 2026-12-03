@@ -47,3 +47,17 @@ describe('densityPreference', () => {
 		expect(preference.load()).toBe(DEFAULT_DENSITY);
 	});
 });
+
+describe('densityPreference on a narrow screen', () => {
+	it('starts at the given fallback, and a choice still wins', () => {
+		const storage = memoryStorage();
+		const preference = densityPreference(storage, 'spacious');
+		expect(preference.load()).toBe('spacious');
+		preference.save('compact');
+		expect(preference.load()).toBe('compact');
+	});
+
+	it('uses the fallback when storage is blocked', () => {
+		expect(densityPreference(blocked, 'spacious').load()).toBe('spacious');
+	});
+});

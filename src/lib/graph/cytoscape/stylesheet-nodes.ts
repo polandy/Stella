@@ -6,7 +6,9 @@ import {
 	NAME_FONT_SIZE,
 	NODE_LABEL_WIDTH
 } from '../layout/legibility';
+import { nameInTwoLines } from '../name-lines';
 import { expandBadge } from './badge';
+import { initialsImage } from './node-initials';
 import { HAS_MORE_CLASS, LIT_CLASS } from './canvas-classes';
 import type { CyStyle, StyleContext, StyledElement } from './stylesheet';
 
@@ -27,6 +29,17 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 		}
 		return uri;
 	};
+	// One initials image per text, built once per palette like the badges.
+	const initialImages = new Map<string, string>();
+	const initialsOf = (ele: StyledElement): string => {
+		const text = String(ele.data('initials') ?? '');
+		let uri = initialImages.get(text);
+		if (uri === undefined) {
+			uri = initialsImage(text, p.fg);
+			initialImages.set(text, uri);
+		}
+		return uri;
+	};
 	// In the tree a person's role goes on a second line under the name ("Father").
 	const nameAndRole = (ele: StyledElement): string => {
 		const name = String(ele.data('label') ?? '');
@@ -42,15 +55,17 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 				// The diameter the elements carry: a square-root scale of the lines on the map.
 				width: 'data(size)',
 				height: 'data(size)',
-				label: tree ? nameAndRole : 'data(label)',
+				label: tree
+					? nameAndRole
+					: (ele: StyledElement) => nameInTwoLines(String(ele.data('label') ?? '')),
 				color: p.fg,
 				'font-size': NAME_FONT_SIZE,
 				'font-family': p.fontSans,
 				'text-valign': 'bottom',
 				'text-margin-y': NAME_MARGIN,
 				'text-max-width': `${NODE_LABEL_WIDTH}px`,
-				// Cutting short works on one line only; the name and its role are two.
-				'text-wrap': tree ? 'wrap' : 'ellipsis',
+				// A name is broken onto two lines (`nameInTwoLines`); in the tree its role takes the second.
+				'text-wrap': 'wrap',
 				'min-zoomed-font-size': LABEL_MIN_ZOOMED_FONT_SIZE,
 				'border-width': 3,
 				'text-background-color': p.bg,
@@ -74,6 +89,17 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 				'background-fit': 'cover',
 				'background-clip': 'node',
 				'background-image-crossorigin': 'use-credentials'
+			}
+		},
+		// Nobody is a blank disc: without a photo the initials sit in it, the centre's included.
+		{
+			selector: 'node.person:not(.has-photo)',
+			style: {
+				'background-image': initialsOf,
+				'background-fit': 'contain',
+				'background-clip': 'node',
+				'background-width': '70%',
+				'background-height': '70%'
 			}
 		},
 		{
@@ -169,6 +195,21 @@ export function nodeStyles({ p, tree, transition }: StyleContext): CyStyle[] {
 				'background-offset-x': 10,
 				'background-offset-y': -6,
 				'bounds-expansion': 16
+			}
+		},
+		{
+			selector: `node.person.${HAS_MORE_CLASS}:not(.has-photo)`,
+			style: {
+				'background-image': (ele: StyledElement) => [initialsOf(ele), badgeOf(ele)],
+				'background-fit': ['contain', 'none'],
+				'background-clip': ['node', 'none'],
+				'background-image-containment': ['inside', 'over'],
+				'background-width': ['70%', 'auto'],
+				'background-height': ['70%', 'auto'],
+				'background-position-x': ['50%', '100%'],
+				'background-position-y': ['50%', '0%'],
+				'background-offset-x': [0, 10],
+				'background-offset-y': [0, -6]
 			}
 		},
 		{

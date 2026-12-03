@@ -10,18 +10,20 @@ import {
 } from '#lib/server/auth/cookies.js';
 import { resolveRequestIdentity } from '#lib/server/auth/request-identity.js';
 import { anonymousBodyRefusal } from '#lib/server/http/anonymous-body-limit.js';
-import { accessLogLine } from '#lib/server/http/access-log.js';
+import { accessLogFields } from '#lib/server/http/access-log.js';
 import { formActionDirective } from '#lib/server/http/csp.js';
 import { etagOf, isUnchanged, wantsEtag } from '#lib/server/http/etag.js';
 import {
-	describeUnexpectedError,
 	isUnplanned,
-	requestIdFrom
+	requestIdFrom,
+	unexpectedErrorFields
 } from '#lib/server/http/unexpected-error.js';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { getConfig } from '#lib/server/config.js';
 import { utcZoneWarning } from '#lib/server/zone.js';
+import { getLogger } from '#lib/server/log/index.js';
 import { getServices } from '#lib/server/services/index.js';
+import { tidyAtStart } from '#lib/server/services/start-up-tidy.js';
 
 // Route protection lives in the (app) group's load guard; under `/api/v1/` the bearer token decides and the cookie is not read.
 
@@ -30,26 +32,31 @@ export const init: ServerInit = async () => {
 	// Read now, so a half-made configuration stops the server at start rather than on the first page.
 	getConfig();
 	const zoneWarning = utcZoneWarning(Intl.DateTimeFormat().resolvedOptions().timeZone);
-	if (zoneWarning) console.warn(zoneWarning);
+	if (zoneWarning) getLogger().warn(zoneWarning);
 	await Promise.all(LOCALES.map((locale) => loadCatalog(locale)));
 	// Gifts still held as Monica notes or touchpoints become gift records before anyone reads them (docs/dev/02 §2.25.4); once none are left it finds nothing and says nothing.
 	await getServices().gifts.convertHeldGifts();
+	const { offline, media } = getServices();
+	await tidyAtStart({
+		pruneReceipts: offline.pruneReceipts,
+		reconcileMedia: media.reconcile,
+		log: getLogger()
+	});
 };
 
 export const handle: Handle = async (input) => {
 	const startedAt = performance.now();
 	const answer = await handleRequest(input);
-	if (getConfig().logFormat === 'json') {
-		console.log(
-			accessLogLine({
-				requestId: input.event.locals.requestId,
-				method: input.event.request.method,
-				url: input.event.request.url,
-				status: answer.status,
-				durationMs: performance.now() - startedAt
-			})
-		);
-	}
+	getLogger().info(
+		'request',
+		accessLogFields({
+			requestId: input.event.locals.requestId,
+			method: input.event.request.method,
+			url: input.event.request.url,
+			status: answer.status,
+			durationMs: performance.now() - startedAt
+		})
+	);
 	return answer;
 };
 
@@ -113,8 +120,9 @@ export const handleError: HandleServerError = (caught) => {
 	if (!isUnplanned(caught.kind, status)) return;
 	const { error, event } = caught;
 	const requestId = event.locals.requestId ?? crypto.randomUUID();
-	console.error(
-		describeUnexpectedError({
+	getLogger().error(
+		'unexpected error',
+		unexpectedErrorFields({
 			requestId,
 			status,
 			method: event.request.method,

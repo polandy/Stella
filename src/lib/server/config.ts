@@ -49,6 +49,7 @@ function build() {
 		setupToken: raw.SETUP_TOKEN,
 		seedDemo: raw.SEED_DEMO,
 		logFormat: raw.LOG_FORMAT,
+		logLevel: raw.LOG_LEVEL,
 		debugPages: raw.DEBUG_PAGES,
 		giftCurrency: raw.GIFT_CURRENCY.trim(),
 		updateCheck: raw.UPDATE_CHECK,
