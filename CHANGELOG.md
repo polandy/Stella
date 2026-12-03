@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.15](https://github.com/polandy/Stella/compare/v0.1.14...v0.1.15) (2026-12-03)
+
+
+### Features
+
+* **auth:** single-use, expiring invitation links so an admin can add a member without SSO ([#632](https://github.com/polandy/Stella/issues/632)) ([166771b](https://github.com/polandy/Stella/commit/166771bba03b4ac672889f91c7ef22b45cab62aa))
+* **db:** run captureMoment, journal and note edits in one transaction and scope gift, photo, framing and journal writes by household ([#626](https://github.com/polandy/Stella/issues/626)) ([518f50a](https://github.com/polandy/Stella/commit/518f50a7fe2ea259158cf758261764e7b036c100))
+* **graph:** initials in every node, two-line names, upright line names, spacious start on phones and 44 px hit areas for inline mentions and tags ([#630](https://github.com/polandy/Stella/issues/630)) ([48cd741](https://github.com/polandy/Stella/commit/48cd741976687ef658bd052218fe4ae8a3d5dc26))
+* **ui:** desktop sidebar group for Todos, Gifts and Outings, two page-width tokens, entry day on back-dated home rows, 4.5:1 mention chips, light fields, 12 px text floor and no orphan dot ([#631](https://github.com/polandy/Stella/issues/631)) ([05d9814](https://github.com/polandy/Stella/commit/05d9814d4268ada4ebb3431aa593b2ae62a78d36))
+
 ## [0.1.14](https://github.com/polandy/Stella/compare/v0.1.13...v0.1.14) (2026-12-02)
 
 
