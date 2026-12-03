@@ -14,7 +14,7 @@ export const brief = {
 	'brief.lately.title': 'Lately',
 	'brief.gifts.title': 'Gift ideas',
 	'brief.met.title': 'How we met',
-	/* The record menu's entry (docs/dev/02 §2.15); the palette's words are in `components`. */
+	// The record menu's entry (docs/dev/02 §2.15); the palette's words are in `components`.
 	'brief.open': 'Brief before a visit'
 };
 

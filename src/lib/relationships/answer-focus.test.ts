@@ -27,7 +27,7 @@ describe('focusAfterAnswer', () => {
 		});
 	});
 
-	/* A quick run of answers leaves several rows on their way out at once; none can take focus. */
+	// A quick run of answers leaves several rows on their way out at once; none can take focus.
 	it('steps over rows that are themselves still leaving', () => {
 		const rows = [row('a', true), row('b', true), row('c', true), row('d')];
 		expect(focusAfterAnswer(rows, 'b', 'decline', 'nowhere')).toEqual({
@@ -51,12 +51,12 @@ describe('focusAfterAnswer', () => {
 		);
 	});
 
-	/* Without its own position there is no "row that took its place" to point at. */
+	// Without its own position there is no "row that took its place" to point at.
 	it('goes to the heading when the answered row is no longer listed', () => {
 		expect(focusAfterAnswer([row('a'), row('b')], 'gone', 'accept', 'nowhere')).toBe('heading');
 	});
 
-	/* Some browsers blur a row that turns inert, others leave focus in it until it is removed. */
+	// Some browsers blur a row that turns inert, others leave focus in it until it is removed.
 	it('acts while focus is still inside the leaving row', () => {
 		const rows = [row('a', true), row('b')];
 		expect(focusAfterAnswer(rows, 'a', 'accept', 'leaving-row')).toEqual({

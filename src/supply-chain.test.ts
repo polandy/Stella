@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { Glob } from 'bun';
 import { join } from 'node:path';
 
-/* Review O-04/O-05: a moved tag must not run with our token, and CI keeps the minimum rights. */
+// Review O-04/O-05: a moved tag must not run with our token, and CI keeps the minimum rights.
 const repoRoot = join(import.meta.dir, '..');
 
 async function workflows(): Promise<Array<{ name: string; text: string }>> {

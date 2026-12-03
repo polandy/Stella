@@ -51,7 +51,7 @@ export const circleActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	/* Their role in one circle, changed where their circles are read (docs/dev/02 §2.2). */
+	// Their role in one circle, changed where their circles are read (docs/dev/02 §2.2).
 	setCircleRole: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 

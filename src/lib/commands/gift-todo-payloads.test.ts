@@ -8,7 +8,7 @@ import {
 	GiftMarkBoughtSchema
 } from './gift-todo-payloads';
 
-/* What a gift command may carry about when the idea is for (docs/dev/02 §2.25.8). */
+// What a gift command may carry about when the idea is for (docs/dev/02 §2.25.8).
 
 const added = {
 	contactId: 'hilde',

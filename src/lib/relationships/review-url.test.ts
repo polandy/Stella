@@ -21,7 +21,7 @@ describe('reviewHref', () => {
 		);
 	});
 
-	/* One cursor at a time: a page is either walking forward or walking back, never both. */
+	// One cursor at a time: a page is either walking forward or walking back, never both.
 	it('prefers the forward cursor when handed both', () => {
 		expect(reviewHref({ after: 'a', before: 'b' })).toBe('/settings/relationships?review&after=a');
 	});
@@ -60,7 +60,7 @@ describe('the place an answer returns to', () => {
 		expect(returnedTo(reviewQuery(at))).toBe(reviewHref(at));
 	});
 
-	/* A form that carried nothing still lands on the review rather than on nothing. */
+	// A form that carried nothing still lands on the review rather than on nothing.
 	it('falls back to the top of the list', () => {
 		expect(returnedTo(null)).toBe('/settings/relationships?review');
 		expect(returnedTo('')).toBe('/settings/relationships?review');
@@ -85,7 +85,7 @@ describe('placeOf', () => {
 		expect(placeOf({ declined: true, after: 'k' }).after).toBe('k');
 	});
 
-	/* The list does use it, so there the place comes through untouched. */
+	// The list does use it, so there the place comes through untouched.
 	it("leaves the list's own place alone", () => {
 		const at = { query: 'Gerber', after: 'k', before: null, declined: false };
 		expect(placeOf(at)).toBe(at);

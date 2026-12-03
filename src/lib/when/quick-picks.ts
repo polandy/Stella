@@ -2,7 +2,7 @@ import { dayParts } from '../dates/calendar';
 import { addDays } from '../dates/month';
 import type { PartialDate } from '../dates/partial-date';
 
-/* The days a picker offers at one tap (docs/dev/02 §2.25.8); each record type names its own. */
+// The days a picker offers at one tap (docs/dev/02 §2.25.8); each record type names its own.
 
 export type QuickPick = 'saturday' | 'christmas' | 'birthday';
 

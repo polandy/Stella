@@ -1,4 +1,4 @@
-/* When a record is meant for (docs/dev/02 §2.25.8); `null` everywhere means *now*. */
+// When a record is meant for (docs/dev/02 §2.25.8); `null` everywhere means *now*.
 
 import { FULL_DATE_SHAPE } from '../dates/calendar';
 

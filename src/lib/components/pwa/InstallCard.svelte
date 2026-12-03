@@ -8,7 +8,7 @@
 	// In Settings rather than a prompt over the app, as a banner interrupts and the browser suppresses its own once dismissed (docs/dev/02 §2.18).
 	const t = useTranslate();
 
-	/* Which menu path to name when there is no button; the server cannot know, the browser corrects it. */
+	// Which menu path to name when there is no button; the server cannot know, the browser corrects it.
 	const route = $derived(
 		typeof navigator === 'undefined'
 			? 'other'

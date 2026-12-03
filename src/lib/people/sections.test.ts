@@ -13,7 +13,7 @@ import {
 	sectionForLegacyTab
 } from './sections';
 
-/* The card vocabulary a link may name (docs/dev/05 §5.5, docs/dev/02 §2.20.1). */
+// The card vocabulary a link may name (docs/dev/05 §5.5, docs/dev/02 §2.20.1).
 
 describe('CONTACT_SECTIONS', () => {
 	test('lists the cards in the order the page stacks them: relationships, then photos', () => {

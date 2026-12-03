@@ -3,7 +3,7 @@ import { PLAN_WHEN_KINDS } from '../plans/plans';
 import { optionalWhenOf, whenSchemaOf } from '../when/schema';
 import { nonEmpty, optionalText, requiredText, visibility } from './payload-fields';
 
-/* What the outing commands carry (docs/dev/04 §4.11.2), one Valibot schema each. */
+// What the outing commands carry (docs/dev/04 §4.11.2), one Valibot schema each.
 
 /** What an outing idea says (docs/dev/02 §2.27); whether the link and the when hold is the use-case's to judge. */
 const planContent = {

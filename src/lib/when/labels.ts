@@ -4,7 +4,7 @@ import { WHEN_LEAD_DAYS, type WhenOutlook } from './resolve';
 import type { WhenState } from './state';
 import type { When } from './when';
 
-/* How a when reads (docs/dev/02 §2.25.8): the chip on a row, and the line under the picker. */
+// How a when reads (docs/dev/02 §2.25.8): the chip on a row, and the line under the picker.
 
 const CHRISTMAS = '-12-24';
 

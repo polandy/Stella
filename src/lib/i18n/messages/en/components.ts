@@ -1,4 +1,4 @@
-/* Copy that belongs to the design-system components themselves (docs/dev/05). */
+// Copy that belongs to the design-system components themselves (docs/dev/05).
 
 export const components = {
 	'components.foundByFormerName': (p: { name: string }) => `(formerly ${p.name})`,

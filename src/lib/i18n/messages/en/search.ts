@@ -1,4 +1,4 @@
-/* Full search across people, notes, gifts, to-dos, outings and moments (docs/dev/02 §2.9), and the graph screen. */
+// Full search across people, notes, gifts, to-dos, outings and moments (docs/dev/02 §2.9), and the graph screen.
 
 export const search = {
 	'search.title': 'Search',

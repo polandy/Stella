@@ -16,7 +16,8 @@ export function hashtagPlugin(md: MarkdownIt): void {
 	md.inline.ruler.after('escape', 'hashtag', (state, silent) => {
 		const env = state.env as TagRenderEnv | undefined;
 		if (!env?.tagHref || state.linkLevel > 0) return false;
-		if (state.src.charCodeAt(state.pos) !== 0x23 /* # */) return false;
+		// 0x23 is '#'
+		if (state.src.charCodeAt(state.pos) !== 0x23) return false;
 		const tag = hashtagAt(state.src, state.pos);
 		if (!tag) return false;
 		if (!silent) state.push('hashtag', '', 0).content = tag.name;

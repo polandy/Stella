@@ -1,4 +1,4 @@
-/* A person's journal: their days, written down (docs/dev/02 §2.20). */
+// A person's journal: their days, written down (docs/dev/02 §2.20).
 
 export const journal = {
 	'journal.title': (p: { name: string }) => `${p.name}’s journal · Stella`,

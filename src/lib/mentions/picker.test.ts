@@ -63,7 +63,7 @@ describe('handleFor / insertHandle', () => {
 	});
 });
 
-/* The list must stay on screen, also in the phone's composer sheet at the bottom (docs/dev/05). */
+// The list must stay on screen, also in the phone's composer sheet at the bottom (docs/dev/05).
 describe('listPlacement', () => {
 	it('opens below the field when the list fits there', () => {
 		expect(listPlacement({ above: 600, below: 300 }, 250)).toEqual({

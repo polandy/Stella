@@ -3,7 +3,7 @@ import type { PartialDate } from '../dates/partial-date';
 import { openIdeaCount, splitPlans, type PlanTiming } from './card';
 import { planVisibilityFromForm } from './plans';
 
-/* The Outings card's lists (docs/dev/02 §2.27): what is open, what waits under *Later*, what was done. */
+// The Outings card's lists (docs/dev/02 §2.27): what is open, what waits under *Later*, what was done.
 
 const TODAY = '2026-11-17';
 const birth: PartialDate = { value: '2019-06-02', precision: 'full' };

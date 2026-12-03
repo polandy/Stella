@@ -4,7 +4,7 @@ import { createTranslator } from '../i18n/translate';
 import { whenChip, whenPreview, whenStateChip } from './labels';
 import { whenOutlook } from './resolve';
 
-/* How a when reads: the chip on a row, the line under the picker (docs/dev/02 §2.25.8). */
+// How a when reads: the chip on a row, the line under the picker (docs/dev/02 §2.25.8).
 
 const en = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
 const de = { t: createTranslator('de'), intlLocale: INTL_LOCALES.de };

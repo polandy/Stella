@@ -1,4 +1,4 @@
-/* Circles: the shared contexts people belong to (docs/dev/02 §2.4.2). */
+// Circles: the shared contexts people belong to (docs/dev/02 §2.4.2).
 
 export const circles = {
 	'circles.title': 'Circles · Stella',

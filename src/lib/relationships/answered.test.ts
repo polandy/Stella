@@ -23,7 +23,7 @@ describe('allSent', () => {
 		expect(allSent({ a: sent('accept'), b: sent('decline') }, ['a', 'b'])).toBe(true);
 	});
 
-	/* The defect, as a case: one still held means the group stays on screen. */
+	// The defect, as a case: one still held means the group stays on screen.
 	it('is false while any answer is still inside its undo window', () => {
 		expect(allSent({ a: sent('accept'), b: held('decline') }, ['a', 'b'])).toBe(false);
 	});
@@ -32,7 +32,7 @@ describe('allSent', () => {
 		expect(allSent({ a: sent('accept') }, ['a', 'b'])).toBe(false);
 	});
 
-	/* An empty group is not a finished one; it is a group that should never have rendered. */
+	// An empty group is not a finished one; it is a group that should never have rendered.
 	it('is false for no claims at all', () => {
 		expect(allSent({}, [])).toBe(false);
 	});

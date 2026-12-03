@@ -1,4 +1,4 @@
-/* Gifts: ideas, gifts given and gifts received, on the person page (docs/dev/02 §2.25). */
+// Gifts: ideas, gifts given and gifts received, on the person page (docs/dev/02 §2.25).
 
 export const gifts = {
 	'gifts.title': 'Gifts',

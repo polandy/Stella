@@ -4,6 +4,7 @@ import prettier from 'eslint-config-prettier';
 import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
+import commentStyle from './eslint-rules/comment-style.js';
 
 // The framework's own modules. Business logic is plain TypeScript (docs/dev/08 §8.3), so these
 // may only be imported at the edges: routes, hooks and the browser adapters.
@@ -92,6 +93,16 @@ const frameworkExceptions = [
 const longFiles = JSON.parse(readFileSync(new URL('./long-files.json', import.meta.url), 'utf8'));
 const longFileExceptions = longFiles.files.map((file) =>
 	file.replaceAll('[', '\\[').replaceAll(']', '\\]')
+);
+
+// Files whose comments predate the comment-style rule, in `comment-style-files.json`;
+// `src/comment-style.test.ts` keeps the list honest and its bound only shrinks.
+/** @type {{ files: string[] }} */
+const commentStyleFiles = JSON.parse(
+	readFileSync(new URL('./comment-style-files.json', import.meta.url), 'utf8')
+);
+const commentStyleExceptions = commentStyleFiles.files.map((file) =>
+	file.replaceAll('[', '\\[').replaceAll(']', '\\]').replaceAll('(', '\\(').replaceAll(')', '\\)')
 );
 
 // A command's refusal is already an answer; anything it throws is ours, and must reach
@@ -281,5 +292,11 @@ export default ts.config(
 		rules: {
 			'max-lines': ['warn', { max: 350 }]
 		}
+	},
+	{
+		files: ['src/**/*.{ts,js,svelte}', 'e2e/**/*.ts', '*.js', 'eslint-rules/**'],
+		ignores: commentStyleExceptions,
+		plugins: { local: commentStyle },
+		rules: { 'local/comment-style': 'error' }
 	}
 );

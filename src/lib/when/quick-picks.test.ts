@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { quickDays } from './quick-picks';
 
-/* The days a picker offers at one tap (docs/dev/02 §2.25.8). */
+// The days a picker offers at one tap (docs/dev/02 §2.25.8).
 
 const mia = { value: '2022-03-14', precision: 'full' as const };
 const heinz = { value: '--05-12', precision: 'month_day' as const };

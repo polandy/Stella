@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { SURPRISE, surpriseFromForm } from './surprise';
 
-/* The form's three-way choice a gift and an outing share. */
+// The form's three-way choice a gift and an outing share.
 
 describe('surpriseFromForm', () => {
 	it('reads *Everyone but them* as shared and kept from the person', () => {

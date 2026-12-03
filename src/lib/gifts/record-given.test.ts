@@ -14,7 +14,7 @@ import {
 	type RecordRow
 } from './record-given';
 
-/* *Nachtragen…*: what was given at a passed occasion, several at once (docs/dev/02 §2.25.14). */
+// Nachtragen…*: what was given at a passed occasion, several at once (docs/dev/02 §2.25.14).
 
 const BIRTH: PartialDate = { value: '2019-03-04', precision: 'full' };
 const NOBODY: GiverView = { kind: 'none' };

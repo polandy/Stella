@@ -87,7 +87,7 @@ describe('foundByJob', () => {
 });
 
 describe('jobErrorFor', () => {
-	/* Two editors post to the one action; a refusal reopens only the one that posted. */
+	// Two editors post to the one action; a refusal reopens only the one that posted.
 	const failedInHeader = { jobError: 'Too long', jobErrorAt: 'header' };
 
 	it('hands the error to the editor that posted', () => {

@@ -6,7 +6,7 @@ import { whenOutlook, type WhenOutlook } from '../when/resolve';
 import type { When } from '../when/when';
 import { GIFT_GROUP_MAX_RECIPIENTS, planGiftGroup, type RecipientProblem } from './group-plan';
 
-/* The form that notes one idea for several people (docs/dev/02 §2.25.11): who, and what each gets. */
+// The form that notes one idea for several people (docs/dev/02 §2.25.11): who, and what each gets.
 
 /** The form for several, opened from one person: ticked, and the source of its shortcuts. */
 export function giftGroupPath(contactId: string): string {
