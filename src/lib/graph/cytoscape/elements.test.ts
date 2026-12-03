@@ -45,6 +45,22 @@ describe('toCytoscapeElements', () => {
 		expect(node('mara')?.data.accent).toBe(avatarAccent('mara'));
 	});
 
+	it('carries each person’s initials, as the avatar writes them', () => {
+		const named = toCytoscapeElements(
+			{
+				nodes: [
+					{ id: 'a', kind: 'person', label: 'Eva Maria Roth' },
+					{ id: 'b', kind: 'person', label: 'Mara' }
+				],
+				edges: []
+			},
+			{}
+		);
+		const initialsOf = (id: string) => named.find((e) => e.data.id === id)?.data.initials;
+		expect(initialsOf('a')).toBe('ER');
+		expect(initialsOf('b')).toBe('MA');
+	});
+
 	it('hands a person with a photo its thumbnail, and one without nothing to draw', () => {
 		expect(node('walter')?.classes).toContain('has-photo');
 		expect(node('walter')?.data.photo).toBe('/media/photo-w?thumb');
