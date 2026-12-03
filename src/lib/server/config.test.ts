@@ -13,6 +13,10 @@ describe('getConfig', () => {
 		expect(getConfig().logFormat).toBe('text');
 	});
 
+	it('logs from info up unless LOG_LEVEL says otherwise', () => {
+		expect(getConfig().logLevel).toBe('info');
+	});
+
 	it('counts a gift in CHF unless GIFT_CURRENCY says otherwise', () => {
 		expect(getConfig().giftCurrency).toBe('CHF');
 	});

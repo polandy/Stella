@@ -1,6 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { changeBlurPrivate } from '#lib/server/auth/accounts.js';
-import { requireUser, requireViewer } from '#lib/server/auth/guards.js';
+import { requireAdmin, requireUser, requireViewer } from '#lib/server/auth/guards.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import {
 	setSelfContact,
@@ -61,6 +61,23 @@ export const actions: Actions = {
 		}
 
 		return { selfSaved: say(locals, 'settings.self.saved') };
+	},
+
+	/* Deletes media files no row names and lists rows without a file (docs/dev/07 §7.9.1); admin only. */
+	reconcileMedia: async ({ locals }) => {
+		requireAdmin(locals);
+		const { removed, missing, heldBack } = await locals.services.media.reconcile();
+		return {
+			tidyResult: say(locals, 'settings.data.tidyResult', {
+				removed: removed.length,
+				missing: missing.length
+			}),
+			tidyHeld: heldBack ? say(locals, 'settings.data.tidyHeld') : null,
+			tidyMissing:
+				missing.length > 0
+					? say(locals, 'settings.data.tidyMissing', { keys: missing.join(', ') })
+					: null
+		};
 	},
 
 	/* *Blur my private entries* (docs/dev/02 §2.10.1), the member's own. The switch posts `on` or nothing. */

@@ -96,7 +96,10 @@ export interface CommandReceipt {
 	claimedAt: number;
 }
 
-/** The receipt book. Receipts are kept for good: they hold ids, not content. */
+/** How long a receipt is kept: a device offline longer than this may resend a command, and it is then applied again. */
+export const RECEIPT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+
+/** The receipt book. Receipts hold ids, not content, and are pruned after `RECEIPT_RETENTION_MS`. */
 export interface CommandReceiptRepository {
 	/** The receipt for `id`, or null. */
 	find(id: string): Promise<CommandReceipt | null>;
@@ -107,6 +110,8 @@ export interface CommandReceiptRepository {
 	complete(id: string, result: unknown, at: number): Promise<void>;
 	/** Give a claim up, so the same id can be sent again. */
 	release(id: string): Promise<void>;
+	/** Delete every receipt claimed before `cutoff`; how many went. */
+	pruneBefore(cutoff: number): Promise<number>;
 }
 
 export interface CommandDeps {

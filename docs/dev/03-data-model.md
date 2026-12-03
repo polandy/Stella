@@ -1165,8 +1165,9 @@ claim left *pending* for a minute is presumed abandoned by a run that stopped mi
 taken over: a possible duplicate is preferable to a moment presumed saved and never written.
 
 **Never replayed.** Nothing is derived from a receipt; the tables stay the truth. A row holds
-ids, not content, and is **kept for good**, so a device offline for months still cannot send
-anything twice. It travels in the archive (§2.15, `command_receipts`) for the same reason: a household restored
+ids, not content, and is **pruned at start once claimed more than 90 days ago**
+(`RECEIPT_RETENTION_MS`): a device offline longer than that may send a command a second time and
+have it applied again. It travels in the archive (§2.15, `command_receipts`) for the same reason: a household restored
 onto a new server still recognises what an unsent phone already delivered. Only an applied
 receipt is restored; one pending at the export is left out, so its resend is applied once.
 

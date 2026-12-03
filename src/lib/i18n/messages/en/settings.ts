@@ -99,6 +99,15 @@ export const settings = {
 	'settings.data.relationshipTypes': 'Relationship types',
 	'settings.data.relationshipTypesBlurb':
 		'Name the kinds of link your household records, beyond the ones Stella ships with.',
+	'settings.data.tidy': 'Tidy the photo files',
+	'settings.data.tidyBlurb':
+		'Delete photo files no entry points to, and list entries whose file is missing.',
+	'settings.data.tidyResult': (p: { removed: number; missing: number }) =>
+		`${p.removed} unused files deleted, ${p.missing} entries without a file.`,
+	'settings.data.tidyHeld':
+		'Nothing was deleted: no entry names any photo file, which looks like the wrong database.',
+	'settings.data.tidyMissing': (p: { keys: string }) =>
+		`Missing, restore them from a backup: ${p.keys}`,
 	'settings.data.adminOnly':
 		'Importing, backups and the relationship types are for the household admin.',
 	// For every member, not only the admin: the dismissal log belongs to the household.

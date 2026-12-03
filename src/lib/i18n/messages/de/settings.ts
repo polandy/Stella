@@ -99,6 +99,15 @@ export const settings: SettingsMessages = {
 	'settings.data.relationshipTypes': 'Beziehungsarten',
 	'settings.data.relationshipTypesBlurb':
 		'Benenne die Arten von Verbindungen, die dein Haushalt festhält – über die hinaus, die Stella mitbringt.',
+	'settings.data.tidy': 'Foto-Dateien aufräumen',
+	'settings.data.tidyBlurb':
+		'Löscht Foto-Dateien, auf die kein Eintrag zeigt, und listet Einträge, deren Datei fehlt.',
+	'settings.data.tidyResult': (p: { removed: number; missing: number }) =>
+		`${p.removed} unbenutzte Dateien gelöscht, ${p.missing} Einträge ohne Datei.`,
+	'settings.data.tidyHeld':
+		'Nichts gelöscht: kein Eintrag nennt eine Foto-Datei, das sieht nach der falschen Datenbank aus.',
+	'settings.data.tidyMissing': (p: { keys: string }) =>
+		`Fehlen, aus einer Sicherung zurückspielen: ${p.keys}`,
 	'settings.data.adminOnly':
 		'Import, Sicherungen und die Beziehungsarten sind der Haushalts-Administration vorbehalten.',
 	'settings.quality.heading': 'Datenqualität',

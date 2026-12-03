@@ -1,7 +1,7 @@
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { household, user } from './household';
 
-// Claimed before the handler and kept with its result, so a command sent twice is applied once (docs/dev/03 §3.3); ids only, kept for good so a device offline for months cannot repeat one.
+// Claimed before the handler and kept with its result, so a command sent twice is applied once (docs/dev/03 §3.3); ids only, pruned after 90 days (`RECEIPT_RETENTION_MS`).
 export const commandReceipt = sqliteTable('command_receipt', {
 	id: text('id').primaryKey(),
 	householdId: text('household_id')

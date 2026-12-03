@@ -124,3 +124,27 @@ describe('createServices', () => {
 		expect(people.map((person) => person.firstName)).toEqual(['Anna']);
 	});
 });
+
+describe('pruneReceipts', () => {
+	it('deletes receipts claimed more than 90 days ago and keeps the rest', async () => {
+		const day = 24 * 60 * 60 * 1000;
+		const now = clock.now();
+		const { receipts, pruneReceipts } = services.offline;
+		const claimed = (id: string, claimedAt: number) =>
+			receipts.claim({
+				id,
+				memberId: admin.id,
+				householdId: admin.householdId,
+				type: 'moment.capture',
+				claimedAt
+			});
+		await claimed('too-old', now - 90 * day - 1);
+		await claimed('on-the-line', now - 90 * day);
+		await claimed('recent', now - day);
+
+		expect(await pruneReceipts()).toBe(1);
+		expect(await receipts.find('too-old')).toBeNull();
+		expect(await receipts.find('on-the-line')).not.toBeNull();
+		expect(await receipts.find('recent')).not.toBeNull();
+	});
+});
