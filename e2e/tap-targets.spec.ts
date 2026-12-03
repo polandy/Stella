@@ -82,9 +82,7 @@ test.describe('on a desktop', () => {
 		await signIn(page);
 	});
 
-	test('the map starts at the comfortable default', async ({
-		page
-	}) => {
+	test('the map starts at the comfortable default', async ({ page }) => {
 		await page.goto('/graph?center=demo-c-hans');
 		await expect(page.getByRole('application', { name: 'Relationship map' })).toBeVisible();
 		await page.getByRole('button', { name: 'Filter' }).click();
