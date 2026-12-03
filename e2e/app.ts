@@ -213,7 +213,7 @@ export async function fillDate(scope: Locator, groupName: string, iso: string): 
 		await month.selectOption(parts.month);
 		await group.getByLabel('Day', { exact: true }).fill(parts.day);
 		await group.getByLabel('Year', { exact: true }).fill(parts.year);
-		// The hidden input is rendered from the field's state, so it holds the date only once hydrated.
+		// DateField renders the hidden input only when it has a name, and only from hydrated state.
 		const posted = group.locator('input[type="hidden"]').first();
 		if ((await posted.count()) > 0) await expect(posted).toHaveValue(iso, { timeout: 1000 });
 		await expect(month).toHaveValue(parts.month, { timeout: 1000 });
