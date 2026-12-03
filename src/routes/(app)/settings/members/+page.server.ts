@@ -1,5 +1,10 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { requireAdmin, requireRemover, requireUser } from '#lib/server/auth/guards.js';
+import {
+	createInvitation,
+	listOpenInvitations,
+	revokeInvitation
+} from '#lib/server/auth/invitations.js';
 import {
 	CannotRemoveYourselfError,
 	listMemberAccounts,
@@ -32,7 +37,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 			restorePreviews[member.id] = await memberRestorePreview(deps, remover, member.id);
 		}
 	}
+	const { invitationDeps, methods } = locals.services.auth;
+	// A link makes an account with a password, so it means nothing while local sign-in is off.
+	const inviteEnabled = remover.isAdmin && methods.local;
 	return {
+		inviteEnabled,
+		invitations: inviteEnabled ? await listOpenInvitations(invitationDeps, user.householdId) : [],
 		viewerId: user.id,
 		isAdmin: remover.isAdmin,
 		current,
@@ -43,6 +53,29 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
+	/* A new single-use link; its token is shown here and nowhere else, as only its hash is kept (docs/dev/02 §2.1). */
+	invite: async ({ locals }) => {
+		const admin = requireAdmin(locals);
+		const { invitationDeps, methods } = locals.services.auth;
+		if (!methods.local) throw error(404, say(locals, 'errors.notFound'));
+		const { token, expiresAt } = await createInvitation(invitationDeps, admin);
+		return { invited: { path: `/invite/${token}`, expiresAt } };
+	},
+
+	/* Revoke an open link; one already used, expired or revoked answers 404, which the page reads as done. */
+	revoke: async ({ request, locals }) => {
+		const admin = requireAdmin(locals);
+		const id = (await request.formData()).get('invitationId');
+		if (typeof id !== 'string' || id === '')
+			return fail(400, { error: say(locals, 'errors.form.checkAndRetry') });
+		const revoked = await revokeInvitation(
+			locals.services.auth.invitationDeps,
+			admin.householdId,
+			id
+		);
+		return revoked ? { revoked: id } : fail(404, { revoked: id });
+	},
+
 	/* Remove a member; one already gone answers 404, which the page reads as done (§2.23). */
 	remove: async ({ request, locals }) => {
 		requireAdmin(locals);

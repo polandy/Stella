@@ -1,4 +1,5 @@
 <script lang="ts">
+	import InviteSection from '#lib/components/members/InviteSection.svelte';
 	import RemoveMemberStep from '#lib/components/members/RemoveMemberStep.svelte';
 	import RestoreMemberStep from '#lib/components/members/RestoreMemberStep.svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
@@ -92,6 +93,10 @@
 			</li>
 		{/each}
 	</ul>
+
+	{#if data.inviteEnabled}
+		<InviteSection invitations={data.invitations} />
+	{/if}
 
 	{#if data.former.length > 0}
 		<section class="flex flex-col gap-3">
