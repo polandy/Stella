@@ -479,15 +479,12 @@ A change is done when:
   changelog and version are generated from it, so an accurate type matters.
 - Config lives in `release-please-config.json` + `.release-please-manifest.json`; the
   workflow is `.github/workflows/release-please.yml` (GitHub Actions).
-- **The release PR runs CI like any other PR**, because release-please opens it with the
-  maintainer's token, the repository secret `RELEASE_PLEASE_TOKEN`. Opened with the run's
-  `GITHUB_TOKEN` instead, the PR is authored by `github-actions[bot]`, a `CONTRIBUTOR`: its
-  run waits forever on "Approve and run" and is reported as a failure once the merge deletes
-  the branch. (A workflow cannot skip it by branch name: `pull_request`'s `branches` filters
-  match the PR's *base*, which is `main`.) The secret is a fine-grained personal access token
-  for this repository only, with *Contents*, *Pull requests* and *Issues* set to read and
-  write; renew it before it expires. Without it the workflow falls back to `GITHUB_TOKEN`,
-  so releases still work and only that red run comes back.
+- **The release PR runs CI like any other PR**, because release-please opens it with a
+  GitHub App token (`actions/create-github-app-token`), built from the repository secrets
+  `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`. Opened with the run's `GITHUB_TOKEN`
+  instead, the PR is authored by `github-actions[bot]`, a `CONTRIBUTOR`: its run waits
+  forever on "Approve and run" and is reported as a failure once the merge deletes the
+  branch. There is no fallback: without the secrets the workflow fails loudly.
 
 ## 8.10 Working agreement
 
