@@ -102,7 +102,7 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
 ## 7. Branch freshness — update if behind
 
 - `git fetch origin && git rev-list --count <head>..origin/<base>`.
-- If behind, **merge** `origin/<base>` in and push — never rebase (the PR is squash-merged; merging avoids a force-push and keeps comments anchored).
+- If behind, **merge** `origin/<base>` in and push by default (the PR is squash-merged; merging needs no force-push and keeps comments anchored). A rebase is allowed where it pays, e.g. restoring a test-first commit order; push it with `git push --force-with-lease`, never to main/master. After a rewrite, a review older than the new head no longer counts: re-review.
 - **Then re-run your tier's checks and §6**: the merge may bring a doc move, schema change or decision the PR now contradicts.
 - Git flags neither of these: **two migrations from the same schema baseline** (re-read the merged `db/schema/`, check `drizzle/` applies in order) and a **duplicate e2e case or fixture name**.
 
