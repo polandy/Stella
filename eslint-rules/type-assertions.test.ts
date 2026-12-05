@@ -36,6 +36,16 @@ describe('no-double-assertion', () => {
 	});
 });
 
+describe('angle-bracket assertions', () => {
+	test('a chain is an error', () => {
+		expect(lint('const y = <Y>(<unknown>x);')).toEqual([DOUBLE]);
+	});
+	test('a plain one needs a reason', () => {
+		expect(lint('const y = <Y>x;')).toEqual([PLAIN]);
+		expect(lint('const y = <Y>x; // cast: checked above')).toEqual([]);
+	});
+});
+
 describe('cast-needs-reason', () => {
 	test('a plain cast is flagged', () => {
 		expect(lint('const y = x as Y;')).toEqual([PLAIN]);
