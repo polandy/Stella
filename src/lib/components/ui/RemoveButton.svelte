@@ -23,6 +23,8 @@
 		label: string;
 		/** What the toast says, e.g. "Date removed". */
 		removed: string;
+		/** Says this in words as a quiet link inside a line of text, with `label` as its accessible name. */
+		inline?: string;
 		/** A bare icon for a chip, where a bordered button would be too much. */
 		bare?: boolean;
 		/** Says the label in words beside the icon, where a lone × would read as *remove*. */
@@ -42,6 +44,7 @@
 		fields,
 		label,
 		removed,
+		inline,
 		bare = false,
 		spelled = false,
 		icon = 'remove',
@@ -104,7 +107,16 @@
 	{#each Object.entries(fields) as [name, value] (name)}
 		<input type="hidden" {name} {value} />
 	{/each}
-	{#if bare}
+	{#if inline}
+		<!-- Its own line height on a touch screen, so a neighbouring link stays its own target (docs/dev/05 §5.9). -->
+		<button
+			type="submit"
+			class="text-link hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-6 pointer-coarse:items-center"
+			aria-label={label}
+		>
+			{inline}
+		</button>
+	{:else if bare}
 		<!-- 24px square at least (WCAG 2.5.8), however small the chip it sits on. -->
 		<button
 			type="submit"

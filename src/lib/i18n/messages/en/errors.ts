@@ -68,6 +68,7 @@ export const errors = {
 	'errors.date.format': 'A date must be YYYY-MM-DD, or --MM-DD without a year.',
 	'errors.date.noSuchDay': (p: { day: string }) =>
 		`There is no such day in the calendar: ${p.day}.`,
+	'errors.date.noBirthday': 'This person has no birthday day to mute.',
 	'errors.date.needsLabel': 'Give the date a name so it means something later.',
 	'errors.date.couldNotAdd': 'Could not add the date.',
 	'errors.date.estimateOutOfRange': (p: { max: number }) =>

@@ -10,6 +10,8 @@ export const REMOVAL_KINDS = [
 	'circle-photo',
 	'field',
 	'date',
+	// *Not again* on a *Coming up* entry; its id is `contact/date` (the date row's id, or `birthday` for a derived one).
+	'date-mute',
 	'gift',
 	// Bought for everyone* or *Remove all open* of one idea several people get; its id is `bought/group` or `remove/group`.
 	'gift-group',

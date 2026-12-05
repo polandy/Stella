@@ -62,6 +62,7 @@ describe('briefHomes', () => {
 describe('briefBlockView', () => {
 	it('links the next date to whose it is, a relative’s page for a relative’s date', () => {
 		const date: UpcomingDate = {
+			dateId: null,
 			contactId: 'mia',
 			contactName: 'Mia',
 			avatarPhotoId: null,

@@ -26,6 +26,7 @@ import { todayFor } from '#lib/dates/today.js';
 import { composerFor, linkSuggestionAmong, peopleNamedBy, photosPosted } from './home-view';
 import { householdTodoActions, readHouseholdTodos } from './_shared/household-todos';
 import { householdPlanActions, readHomePlans } from './_shared/household-plans';
+import { dateRemindingActions } from './_shared/date-reminding';
 import { streamForView } from './_shared/stream-view';
 import { memoryBandForView } from './_shared/memories-view';
 import { askAction } from './ask';
@@ -145,6 +146,8 @@ export const actions: Actions = {
 	...householdTodoActions('/'),
 	// A passed outing idea is answered here, and *Undo* of its tick (docs/dev/02 §2.27.7).
 	...householdPlanActions('/'),
+	// *Not again* on a *Coming up* entry (docs/dev/02 §2.13.3).
+	...dateRemindingActions(() => '/'),
 	// The composer's *Sort it out*, which proposes and saves nothing (docs/dev/02 §2.28).
 	sortItOut: sortItOutAction,
 	ask: askAction,

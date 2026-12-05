@@ -11,10 +11,12 @@ import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js
 import { removeImportantDate } from '#lib/server/domain/dates/important-dates.js';
 import { setBirthEstimate } from '#lib/server/domain/dates/birth-estimate.js';
 import { say, translator } from '#lib/server/i18n/say.js';
+import { dateRemindingActions } from '../../../_shared/date-reminding';
 import type { Actions } from '../$types';
 
 /** The profile card's dates (docs/dev/02 §2.13). */
 export const dateActions = {
+	...dateRemindingActions((id) => `/contacts/${id}`),
 	addDate: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 

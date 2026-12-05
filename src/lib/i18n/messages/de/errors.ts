@@ -68,6 +68,7 @@ export const errors: ErrorsMessages = {
 	'errors.date.unknownKind': (p) => `Unbekannte Art von Datum: ${p.kind}`,
 	'errors.date.format': 'Ein Datum muss JJJJ-MM-TT lauten – oder --MM-TT ohne Jahr.',
 	'errors.date.noSuchDay': (p) => `Diesen Tag gibt es im Kalender nicht: ${p.day}.`,
+	'errors.date.noBirthday': 'Diese Person hat keinen Geburtstag, den man stummschalten könnte.',
 	'errors.date.needsLabel': 'Gib dem Datum einen Namen, damit es später etwas bedeutet.',
 	'errors.date.couldNotAdd': 'Das Datum konnte nicht hinzugefügt werden.',
 	'errors.date.estimateOutOfRange': (p) => `Gib ein Alter von 0 bis ${p.max} Jahren an.`,

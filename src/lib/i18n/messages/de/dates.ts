@@ -21,5 +21,8 @@ export const dates: DatesMessages = {
 	'dates.feed.giftIdea': (p) => `Geschenkidee: ${p.title} (${p.name})`,
 	'dates.feed.plan': (p) => `Unternehmung steht an: ${p.title} (${p.name})`,
 	'dates.feed.born': (p) => `Geboren ${p.year}`,
-	'dates.feed.since': (p) => `Seit ${p.year}`
+	'dates.feed.since': (p) => `Seit ${p.year}`,
+	'dates.unmute': 'Wieder zeigen',
+	'dates.unmuteFor': (p) => `${p.what} wieder auf der Startseite zeigen`,
+	'dates.unmuted': 'Wieder auf der Startseite'
 };

@@ -104,6 +104,19 @@ describe('createDrizzleImportantDateRepository', () => {
 		expect(await repo.listForContactVisibleTo(viewerU1, 'c-shared')).toHaveLength(0);
 	});
 
+	it('switches remind on a date of its own contact only, and reports a missing one', async () => {
+		await repo.insert(date({ id: 'd1' }));
+		expect(await repo.setRemind('c-priv', 'd1', false, 9)).toBe(false); // wrong contact
+		expect((await repo.listForContactVisibleTo(viewerU1, 'c-shared'))[0]?.remind).toBe(true);
+		expect(await repo.setRemind('c-shared', 'd1', false, 9)).toBe(true);
+		expect(await repo.listForContactVisibleTo(viewerU1, 'c-shared')).toMatchObject([
+			{ id: 'd1', remind: false, updatedAt: 9 }
+		]);
+		expect(await repo.setRemind('c-shared', 'd1', true, 10)).toBe(true);
+		expect((await repo.listForContactVisibleTo(viewerU1, 'c-shared'))[0]?.remind).toBe(true);
+		expect(await repo.setRemind('c-shared', 'nope', true, 10)).toBe(false);
+	});
+
 	it('derives a birthday source from the contact birth date', async () => {
 		const sources = await repo.listSourcesVisibleTo(viewerU1);
 		const shared = sources.find((s) => s.contactId === 'c-shared' && s.derived);

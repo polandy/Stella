@@ -26,6 +26,13 @@ function source(over: Partial<UpcomingSource> = {}): UpcomingSource {
 }
 
 describe('upcomingDates', () => {
+	test('names the date row behind an entry, and none for a derived birthday', () => {
+		const [derived] = upcomingDates([source()], TODAY);
+		expect(derived?.dateId).toBeNull();
+		const [explicit] = upcomingDates([source({ dateId: 'd7', derived: false })], TODAY);
+		expect(explicit?.dateId).toBe('d7');
+	});
+
 	test('returns the next occurrence with the age reached', () => {
 		const [next] = upcomingDates([source()], TODAY);
 		expect(next.date).toBe('2026-09-20');

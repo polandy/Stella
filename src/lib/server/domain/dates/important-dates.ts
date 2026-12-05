@@ -6,7 +6,7 @@ import type { IdGenerator } from '../../id';
 import type { ContactLookup } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
 import { DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
-import { partialDateOfDay } from '../../../dates/partial-date';
+import { namesADay, partialDateOfDay } from '../../../dates/partial-date';
 import { IMPORTANT_DATE_KINDS, type ImportantDateKind } from '../../../dates/kinds';
 import type { UpcomingSource } from './upcoming';
 
@@ -31,6 +31,13 @@ export interface ImportantDateRepository {
 	/** Stores a date; with `replacesBirthYear`, clears the contact's birth year alone in the same transaction (a birthday with its year supersedes an estimate, docs/dev/02 §2.13.1). */
 	insert(date: NewImportantDate, options?: { replacesBirthYear?: boolean }): Promise<void>;
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<ImportantDate[]>;
+	/** Switches a date's remind on or off, scoped to its contact; false when no such date exists. */
+	setRemind(
+		contactId: string,
+		dateId: string,
+		remind: boolean,
+		updatedAt: number
+	): Promise<boolean>;
 	/** Remove a date, scoped to its contact (`removeImportantDate` checked it is visible). */
 	remove(contactId: string, dateId: string): Promise<void>;
 	/** Every date the viewer may see, explicit rows and derived birthdays alike. */
@@ -141,4 +148,43 @@ export async function removeImportantDate(
 		throw new ContactGoneError();
 	}
 	await deps.dates.remove(input.contactId, input.dateId);
+}
+
+/** Mutes or unmutes a date for the household: an explicit date flips its `remind`; a derived birthday (`dateId` null) is muted by an explicit birthday row that does not remind, which unmuting switches back on (docs/dev/02 §2.13.2). */
+export async function setDateReminding(
+	deps: ImportantDateDeps,
+	viewer: Viewer,
+	input: { contactId: string; dateId: string | null; remind: boolean }
+): Promise<void> {
+	const contact = await deps.contacts.findByIdVisibleTo(viewer, input.contactId);
+	if (!contact) throw new ContactGoneError();
+	const now = deps.clock.now();
+	if (input.dateId !== null) {
+		await deps.dates.setRemind(input.contactId, input.dateId, input.remind, now);
+		return;
+	}
+
+	const rows = await deps.dates.listForContactVisibleTo(viewer, input.contactId);
+	const row = rows.find((d) => d.kind === 'birthday');
+	if (row) {
+		await deps.dates.setRemind(input.contactId, row.id, input.remind, now);
+		return;
+	}
+	// Without a row there is nothing to switch back on.
+	if (input.remind) return;
+	const day = contact.birthDate;
+	if (!day || !namesADay(contact.birthDatePrecision)) {
+		throw new InvalidImportantDateError(phrase('errors.date.noBirthday'));
+	}
+	await deps.dates.insert({
+		id: deps.ids.next(),
+		contactId: input.contactId,
+		kind: 'birthday',
+		label: null,
+		date: day,
+		recursYearly: true,
+		remind: false,
+		createdAt: now,
+		updatedAt: now
+	});
 }
