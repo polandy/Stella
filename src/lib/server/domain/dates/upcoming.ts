@@ -29,6 +29,8 @@ export interface UpcomingSource {
 }
 
 export interface UpcomingDate {
+	/** The `important_date` row behind it; null for a derived birthday, which muting turns into a row. */
+	dateId: string | null;
 	contactId: string;
 	contactName: string;
 	avatarPhotoId: string | null;
@@ -109,6 +111,7 @@ export function upcomingDates(
 		const turning =
 			day.year !== null && occurrenceYear > day.year ? occurrenceYear - day.year : null;
 		upcoming.push({
+			dateId: source.dateId,
 			contactId: source.contactId,
 			contactName: source.contactName,
 			avatarPhotoId: source.avatarPhotoId,

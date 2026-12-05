@@ -11,6 +11,11 @@ export const home = {
 	'home.atAGlance': 'At a glance',
 	'home.comingUp': 'Coming up',
 	'home.writeMoment': 'Write a moment',
+	// *Not again* on a *Coming up* entry mutes the date for good (docs/dev/02 §2.13.3).
+	'home.muteDate': 'Hide for good',
+	'home.muteDateFor': (p: { name: string; occasion: string }) =>
+		`Never show ${p.name} ${p.occasion} on Home again`,
+	'home.dateMuted': (p: { name: string }) => `Hidden for good: ${p.name}`,
 	// A person in *Coming up* with open gift ideas (docs/dev/02 §2.13.3): links to their Gifts card.
 	'home.giftIdeas': (p: { count: number }) => (p.count === 1 ? '1 idea' : `${p.count} ideas`),
 	'home.giftIdeasFor': (p: { count: number; name: string }) =>

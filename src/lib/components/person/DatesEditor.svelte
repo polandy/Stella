@@ -188,6 +188,25 @@
 						<span class="text-xs text-fg-subtle" title={t('contact.mutedHint')}>
 							{t('contact.muted')}
 						</span>
+						<form
+							method="POST"
+							action="?/unmuteDate"
+							use:enhance={() =>
+								async ({ update }) => {
+									await update();
+									removals.notify(t('dates.unmuted'));
+								}}
+						>
+							<input type="hidden" name="contactId" value={c.id} />
+							<input type="hidden" name="dateId" value={d.id} />
+							<button
+								type="submit"
+								class="text-xs text-link hover:underline pointer-coarse:min-h-6"
+								aria-label={t('dates.unmuteFor', { what: d.label ?? kindLabel(d.kind) })}
+							>
+								{t('dates.unmute')}
+							</button>
+						</form>
 					{/if}
 					<RemoveButton
 						kind="date"
@@ -200,6 +219,11 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+
+	{#if visibleDates.some((d) => !d.remind)}
+		<!-- A title is no hint on a phone, so the explanation is text (docs/dev/02 §2.13.2). -->
+		<p class="text-xs text-fg-subtle" data-testid="muted-hint">{t('contact.mutedHint')}</p>
 	{/if}
 
 	{#if addOpen}

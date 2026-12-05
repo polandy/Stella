@@ -13,6 +13,9 @@ export const home: HomeMessages = {
 	'home.atAGlance': 'Auf einen Blick',
 	'home.comingUp': 'Kommt bald',
 	'home.writeMoment': 'Moment festhalten',
+	'home.muteDate': 'Nicht mehr anzeigen',
+	'home.muteDateFor': (p) => `${p.name} ${p.occasion} nie mehr auf der Startseite zeigen`,
+	'home.dateMuted': (p) => `Nicht mehr angezeigt: ${p.name}`,
 	'home.giftIdeas': (p) => (p.count === 1 ? '1 Idee' : `${p.count} Ideen`),
 	'home.giftIdeasFor': (p) =>
 		p.count === 1 ? `1 Geschenkidee für ${p.name}` : `${p.count} Geschenkideen für ${p.name}`,

@@ -24,7 +24,11 @@ export const dates = {
 	// An outing idea's one entry, when its time starts to draw near (docs/dev/02 §2.27.11).
 	'dates.feed.plan': (p: { title: string; name: string }) => `Outing ahead: ${p.title} (${p.name})`,
 	'dates.feed.born': (p: { year: number }) => `Born ${p.year}`,
-	'dates.feed.since': (p: { year: number }) => `Since ${p.year}`
+	'dates.feed.since': (p: { year: number }) => `Since ${p.year}`,
+	// Turning a muted date back on from the person's page (docs/dev/02 §2.13.2).
+	'dates.unmute': 'Show again',
+	'dates.unmuteFor': (p: { what: string }) => `Show ${p.what} on Home again`,
+	'dates.unmuted': 'Shown on Home again'
 };
 
 /** The key set every translation of this area has to provide. */

@@ -8,6 +8,8 @@ import {
 	InvalidImportantDateError,
 	overridesDerivedBirthday,
 	removeImportantDate,
+	setDateReminding,
+	type ImportantDate,
 	type ImportantDateRepository,
 	type NewImportantDate
 } from './important-dates';
@@ -20,13 +22,20 @@ function fakeRepo() {
 	let inserted: NewImportantDate | null = null;
 	let replacesBirthYear: boolean | undefined;
 	const removed: { contactId: string; dateId: string }[] = [];
+	const reminding: { contactId: string; dateId: string; remind: boolean; at: number }[] = [];
+	let stored: ImportantDate[] = [];
 	const repo: ImportantDateRepository = {
 		insert: async (d, options) => {
 			inserted = d;
 			replacesBirthYear = options?.replacesBirthYear;
 		},
 		setBirthYear: async () => true,
-		listForContactVisibleTo: async () => [],
+		listForContactVisibleTo: async () => stored,
+		setRemind: async (contactId, dateId, remind, at) => {
+			const known = stored.some((d) => d.id === dateId && d.contactId === contactId);
+			if (known) reminding.push({ contactId, dateId, remind, at });
+			return known;
+		},
 		remove: async (contactId, dateId) => {
 			removed.push({ contactId, dateId });
 		},
@@ -36,6 +45,8 @@ function fakeRepo() {
 	return {
 		repo,
 		removed,
+		reminding,
+		hold: (dates: ImportantDate[]) => (stored = dates),
 		get inserted() {
 			return inserted;
 		},
@@ -46,9 +57,10 @@ function fakeRepo() {
 }
 
 /** Only `c1` is a person the viewer sees. */
+let profile: Partial<Contact> = {};
 const contacts = {
 	findByIdVisibleTo: async (_viewer: unknown, id: string) =>
-		id === 'c1' ? ({ id } as Contact) : null
+		id === 'c1' ? ({ id, ...profile } as Contact) : null
 };
 const viewer = { id: 'u1', householdId: 'h1' };
 
@@ -218,5 +230,113 @@ describe('overridesDerivedBirthday', () => {
 	it('is false for other kinds, so the derived birthday still shows', () => {
 		expect(overridesDerivedBirthday([{ kind: 'anniversary' }, { kind: 'custom' }])).toBe(false);
 		expect(overridesDerivedBirthday([])).toBe(false);
+	});
+});
+
+const explicit = (over: Partial<ImportantDate>): ImportantDate => ({
+	id: 'row-1',
+	contactId: 'c1',
+	kind: 'anniversary',
+	label: null,
+	date: '2010-06-13',
+	recursYearly: true,
+	remind: true,
+	createdAt: 1,
+	updatedAt: 1,
+	...over
+});
+
+describe('setDateReminding', () => {
+	it('mutes an explicit date by switching its remind off, and turns it back on', async () => {
+		const f = fakeRepo();
+		f.hold([explicit({})]);
+		await setDateReminding(deps(f.repo), viewer, {
+			contactId: 'c1',
+			dateId: 'row-1',
+			remind: false
+		});
+		await setDateReminding(deps(f.repo), viewer, {
+			contactId: 'c1',
+			dateId: 'row-1',
+			remind: true
+		});
+		expect(f.reminding).toEqual([
+			{ contactId: 'c1', dateId: 'row-1', remind: false, at: NOW },
+			{ contactId: 'c1', dateId: 'row-1', remind: true, at: NOW }
+		]);
+		expect(f.inserted).toBeNull();
+	});
+
+	it('mutes a derived birthday by writing an explicit birthday row that does not remind', async () => {
+		const f = fakeRepo();
+		profile = { birthDate: '1990-03-14', birthDatePrecision: 'full' };
+		await setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: false });
+		expect(f.inserted).toEqual({
+			id: 'date-1',
+			contactId: 'c1',
+			kind: 'birthday',
+			label: null,
+			date: '1990-03-14',
+			recursYearly: true,
+			remind: false,
+			createdAt: NOW,
+			updatedAt: NOW
+		});
+		expect(f.replacesBirthYear).toBeFalsy();
+	});
+
+	it('mutes a derived birthday whose year is unknown, keeping the day', async () => {
+		const f = fakeRepo();
+		profile = { birthDate: '--03-14', birthDatePrecision: 'month_day' };
+		await setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: false });
+		expect(f.inserted?.date).toBe('--03-14');
+	});
+
+	it('mutes a derived birthday a second time on the row that already exists, never a twin', async () => {
+		const f = fakeRepo();
+		profile = { birthDate: '1990-03-14', birthDatePrecision: 'full' };
+		f.hold([explicit({ id: 'row-9', kind: 'birthday', date: '1990-03-14', remind: true })]);
+		await setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: false });
+		expect(f.inserted).toBeNull();
+		expect(f.reminding).toEqual([{ contactId: 'c1', dateId: 'row-9', remind: false, at: NOW }]);
+	});
+
+	it('turns a muted derived birthday back on through its row', async () => {
+		const f = fakeRepo();
+		profile = { birthDate: '1990-03-14', birthDatePrecision: 'full' };
+		f.hold([explicit({ id: 'row-9', kind: 'birthday', date: '1990-03-14', remind: false })]);
+		await setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: true });
+		expect(f.reminding).toEqual([{ contactId: 'c1', dateId: 'row-9', remind: true, at: NOW }]);
+	});
+
+	it('refuses a derived birthday when the person has no birth day, writing nothing', async () => {
+		const f = fakeRepo();
+		profile = { birthDate: '1992', birthDatePrecision: 'age' };
+		await expect(
+			setDateReminding(deps(f.repo), viewer, { contactId: 'c1', dateId: null, remind: false })
+		).rejects.toBeInstanceOf(InvalidImportantDateError);
+		expect(f.inserted).toBeNull();
+	});
+
+	it('refuses a person the viewer does not see', async () => {
+		const f = fakeRepo();
+		await expect(
+			setDateReminding(deps(f.repo), viewer, {
+				contactId: 'hidden',
+				dateId: 'row-1',
+				remind: false
+			})
+		).rejects.toBeInstanceOf(ContactGoneError);
+		expect(f.reminding).toEqual([]);
+	});
+
+	it('treats a date that is already gone as nothing to do', async () => {
+		const f = fakeRepo();
+		await setDateReminding(deps(f.repo), viewer, {
+			contactId: 'c1',
+			dateId: 'gone',
+			remind: false
+		});
+		expect(f.reminding).toEqual([]);
 	});
 });

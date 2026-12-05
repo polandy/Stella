@@ -129,6 +129,16 @@ describe('calendarEvents', () => {
 		expect(events.map((e) => e.uid)).toEqual(['fix@stella']);
 	});
 
+	test('a derived birthday muted by an explicit row is out of the feed, and back once unmuted', () => {
+		const derived = source({ contactId: 'c2' });
+		const row = (remind: boolean) =>
+			source({ contactId: 'c2', dateId: 'row', derived: false, remind });
+		expect(calendarEvents([derived, row(false)], en, ORIGIN)).toEqual([]);
+		expect(calendarEvents([derived, row(true)], en, ORIGIN).map((e) => e.uid)).toEqual([
+			'row@stella'
+		]);
+	});
+
 	test('speaks the member’s language', () => {
 		const [birthday, anniversary] = calendarEvents(
 			[source(), source({ dateId: 'd9', kind: 'anniversary', date: '2010-06-05', derived: false })],

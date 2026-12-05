@@ -3,6 +3,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { occasionLabel, whenLabel } from '#lib/dates/labels.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import RemoveButton from '#lib/components/ui/RemoveButton.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import { glide } from '#lib/motion/motion.svelte.js';
 	import { contactSectionPath } from '#lib/people/sections.js';
@@ -32,7 +33,7 @@
 	const removals = useRemovals();
 	const rows = $derived(
 		comingUpRows(
-			upcoming,
+			upcoming.filter((date) => !removals.isPending(removalKey('date-mute', muteId(date)))),
 			plans.asking.filter((row) => !removals.isPending(removalKey('plan', row.plan.id))),
 			plans.coming.filter((row) => !removals.isPending(removalKey('plan', row.plan.id)))
 		)
@@ -65,6 +66,8 @@
 				: planDayLabel(i18n, when, first, today);
 		return railSummary(rows.length, `${first.plan.title} · ${day}`);
 	});
+	const muteId = (date: { contactId: string; dateId: string | null }) =>
+		`${date.contactId}/${date.dateId ?? 'birthday'}`;
 	const rowKey = (row: (typeof rows)[number]) =>
 		row.kind === 'date'
 			? row.date.contactId + row.date.date + row.date.kind
@@ -111,6 +114,20 @@
 							>
 								{t('home.writeMoment')}
 							</a>
+							<span aria-hidden="true">·</span>
+							<RemoveButton
+								kind="date-mute"
+								id={muteId(item)}
+								action="?/muteDate"
+								fields={{ contactId: item.contactId, dateId: item.dateId ?? '' }}
+								label={t('home.muteDateFor', {
+									name: item.contactName,
+									occasion: occasionLabel(i18n, item)
+								})}
+								removed={t('home.dateMuted', { name: item.contactName })}
+								inline={t('home.muteDate')}
+								class="inline"
+							/>
 						</span>
 						{#if item.giftIdeas > 0}
 							<!-- The occasion is the moment an idea was noted for (docs/dev/02 §2.13.3). -->

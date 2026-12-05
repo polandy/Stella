@@ -56,7 +56,7 @@ themselves (*Show older* does the same by hand). Once nothing older is left it s
 everything*. Open an entry far down and come *Back*: the stream is where you left it.
 
 Beside the stream sits a short list, **Coming up**: the next thirty days of birthdays and
-anniversaries. Each name offers one thing: *Write a moment*. Someone with gift ideas noted
+anniversaries. Each name offers *Write a moment*, and *Hide for good* for a date you never want to see here. Someone with gift ideas noted
 also shows *2 ideas* under their name, which takes you to their Gifts card, and *Ready: …* for a
 present your household has bought and not yet given (one somebody else gives is *Done* and shows
 nothing). The next outings you have planned with a day join
@@ -883,9 +883,14 @@ soonest first. Not a separate reminders page you have to remember to open, and n
 is simply at the top of the thing you already look at. When nothing is due in the next
 month, the band is not there at all.
 
-Each entry offers one thing: **Write a moment**. It opens the capture field with that person
+Each entry's main action is **Write a moment**. It opens the capture field with that person
 already mentioned, so noticing a birthday and writing down what you did about it are the
 same gesture.
+
+A birthday you do not care about can go: **Hide for good** (*Nicht mehr anzeigen*) on the entry
+mutes that date for every year to come. *Undo* is on offer for a few seconds. The date is not
+deleted: on the person's page it stays in the dates list marked *muted*, and **Show again**
+brings it back to Home. Your phone calendar link follows the same switch.
 
 Two small mercies: people who have died are left out, and a 29 February anniversary lands on
 1 March in the years that have no 29th, instead of quietly skipping.

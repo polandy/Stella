@@ -85,6 +85,16 @@ export function createDrizzleImportantDateRepository(
 			}));
 		},
 
+		async setRemind(contactId: string, dateId: string, remind: boolean, updatedAt: number) {
+			const written = db
+				.update(importantDate)
+				.set({ remind: remind ? 1 : 0, updatedAt })
+				.where(and(eq(importantDate.id, dateId), eq(importantDate.contactId, contactId)))
+				.returning({ id: importantDate.id })
+				.all();
+			return written.length > 0;
+		},
+
 		async remove(contactId: string, dateId: string) {
 			db.delete(importantDate)
 				.where(and(eq(importantDate.id, dateId), eq(importantDate.contactId, contactId)))
