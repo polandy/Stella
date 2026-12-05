@@ -2,7 +2,7 @@
 
 Every custom ESLint message (in `eslint.config.js` and `eslint-rules/`) has one line of three
 parts: what is wrong, the fix ("use … instead"), and a pointer to its entry here
-(`docs/dev/lint-rules.md#anchor`). `src/lint-messages.test.ts` fails a message that lacks the
+(`docs/dev/lint-rules.md#anchor`). `eslint-rules/lint-messages.test.ts` fails a message that lacks the
 "use … instead" part or a pointer to an entry below. Guidelines: `08-coding-guidelines.md` §8.2, §8.3.
 
 ## Framework imports

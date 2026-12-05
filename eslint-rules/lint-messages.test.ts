@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import commentStyle from '../eslint-rules/comment-style.js';
+import commentStyle from './comment-style.js';
 import config from '../eslint.config.js';
 
 // Every custom lint message states the fix and where the rule is documented (docs/dev/lint-rules.md).
