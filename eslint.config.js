@@ -12,7 +12,7 @@ const frameworkImports = [
 	{
 		group: ['$app', '$app/*', '$env', '$env/*', '@sveltejs/kit', '@sveltejs/kit/*'],
 		message:
-			'Framework-agnostic code: SvelteKit belongs at the edges (routes/hooks), see docs/dev/08 §8.3.'
+			'Framework-agnostic code must not import SvelteKit: use a plain `deps` argument instead and import it only in routes/hooks (docs/dev/lint-rules.md#framework-imports).'
 	}
 ];
 
@@ -22,7 +22,8 @@ const pureImports = [
 	...frameworkImports,
 	{
 		regex: '^svelte(/(?!easing$).*)?$',
-		message: 'Pure logic: Svelte runtime belongs in the *.svelte.ts browser adapter (CLAUDE.md).'
+		message:
+			'Pure logic must not import the Svelte runtime: use the *.svelte.ts browser adapter beside it instead (docs/dev/lint-rules.md#svelte-runtime-in-pure-code).'
 	}
 ];
 
@@ -32,7 +33,8 @@ const servicesImports = [
 	{
 		regex: '^(#lib/server/|(\\.{1,2}/)+([\\w-]+/)*)services(/.*)?$',
 		allowTypeImports: true,
-		message: 'Only routes and hooks.server.ts wire concretes; take a `deps` argument instead.'
+		message:
+			'Only routes and hooks.server.ts import services: use a `deps` argument instead (docs/dev/lint-rules.md#services-imports).'
 	}
 ];
 
@@ -112,7 +114,7 @@ const failLoudSyntax = [
 		selector:
 			"CallExpression[callee.property.name='catch'][callee.object.callee.name='dispatchCommand']",
 		message:
-			'Do not catch dispatchCommand: refusals come back as its outcome, everything else must reach handleError (docs/dev/08 §8.2 item 11).'
+			'Do not catch dispatchCommand: use its returned outcome for refusals and let everything else reach handleError instead (docs/dev/lint-rules.md#catching-dispatchcommand).'
 	}
 ];
 
@@ -123,18 +125,19 @@ const edgeBoilerplateSyntax = [
 		selector:
 			"IfStatement[test.operator='!'][test.argument.object.name='locals'][test.argument.property.name='user'] > ThrowStatement.consequent > CallExpression.argument[callee.name='redirect']",
 		message:
-			'Use requireViewer(locals) / requireUser(locals) from #lib/server/auth/guards instead of a hand-written login redirect.'
+			'Hand-written login redirect: use requireViewer(locals) / requireUser(locals) from #lib/server/auth/guards instead (docs/dev/lint-rules.md#hand-written-login-redirect).'
 	},
 	{
 		selector:
 			"NewExpression[callee.name='Date'], CallExpression[callee.object.name='Date'][callee.property.name='now']",
 		message:
-			'The edge reads time off the injected clock: todayFor(systemClock) from #lib/dates/today, or clock.now() (docs/dev/08 §8.2 item 10).'
+			'Wall-clock read at the edge: use todayFor(systemClock) from #lib/dates/today or clock.now() instead (docs/dev/lint-rules.md#wall-clock-at-the-edge).'
 	},
 	{
 		selector:
 			"FunctionDeclaration[id.name='key'], VariableDeclarator[id.name='key'][init.type=/FunctionExpression$/]",
-		message: 'Use messageKey() from #lib/i18n/translate instead of a local key() helper.'
+		message:
+			'Local key() helper: use messageKey() from #lib/i18n/translate instead (docs/dev/lint-rules.md#local-key-helper).'
 	}
 ];
 
@@ -232,7 +235,7 @@ export default ts.config(
 					selector:
 						"NewExpression[callee.name='Date'][arguments.length=0], CallExpression[callee.object.name='Date'][callee.property.name='now']",
 					message:
-						'Read the browser clock through deviceClock.now() from #lib/dates/device-clock.svelte, and stamp a command with issueCommand() (docs/dev/08 §8.2 item 10).'
+						'Wall-clock read in the browser: use deviceClock.now() from #lib/dates/device-clock.svelte, and issueCommand() to stamp a command, instead (docs/dev/lint-rules.md#wall-clock-in-the-browser).'
 				}
 			]
 		}
@@ -264,7 +267,8 @@ export default ts.config(
 						{
 							name: '$app/forms',
 							importNames: ['enhance'],
-							message: 'Use enhance from #lib/forms/enhance.js (it stays on the page).'
+							message:
+								'Kit enhance navigates away: use enhance from #lib/forms/enhance.js instead (docs/dev/lint-rules.md#kit-enhance).'
 						}
 					]
 				}
