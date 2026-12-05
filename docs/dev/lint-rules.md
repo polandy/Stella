@@ -70,3 +70,18 @@ Good: `// why`. JSDoc (`/** */`) and tool directives stay.
 Why: rationale beyond one short line belongs in the docs (§8.2).
 Bad: a `//` line over 200 characters.
 Good: a shorter line, with the detail moved into the matching doc.
+
+## Double type assertions
+
+Why: `as unknown as T` and `as any as T` switch the compiler off for that value; a wrong type then reaches runtime unseen (§8.2).
+Bad: `const row = value as unknown as Row`.
+Good: a type guard or a Valibot parse, or fix the declared type. An error; the files that predate it are in `eslint-rules/cast-baseline.json`, which only shrinks.
+
+## Type assertions
+
+Why: a plain `as T` overrides the compiler too, and review cannot see why it is safe (§8.2).
+Bad: `const id = params.id as string`.
+Good: narrow instead (`if (!params.id) error(404)`), or state the reason on the same line: `params.id as string; // cast: the route matches [id]`.
+`as const` and tests are exempt. A warning in `src/`; existing ones are counted per file in `eslint-rules/cast-baseline.json`.
+`src/type-assertions.test.ts` fails when a file has more flagged casts than recorded, and when it has fewer
+(run `bun run casts:baseline` and commit); its fixed bound only goes down.
