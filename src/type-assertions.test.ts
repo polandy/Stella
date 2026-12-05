@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { countCasts, readBaseline } from '../scripts/cast-baseline';
+import { countCasts, readBaseline } from '../eslint-rules/cast-baseline';
 import { compareToBaseline } from './lib/types-ratchet';
 
-// `cast-baseline.json` lists the type assertions that predate the rules; it only shrinks (docs/dev/lint-rules.md#type-assertions).
+// `eslint-rules/cast-baseline.json` lists the type assertions that predate the rules; it only shrinks (docs/dev/lint-rules.md#type-assertions).
 
 /** Only ever lowered: a removed cast is removed from the baseline and this drops with it. */
 const BOUND = { double: 124, plain: 267 };

@@ -108,11 +108,11 @@ const commentStyleExceptions = commentStyleFiles.files.map((file) =>
 	file.replaceAll('[', '\\[').replaceAll(']', '\\]').replaceAll('(', '\\(').replaceAll(')', '\\)')
 );
 
-// Files with chained assertions that predate the rule, in `cast-baseline.json`;
+// Files with chained assertions that predate the rule, in `eslint-rules/cast-baseline.json`;
 // `src/type-assertions.test.ts` keeps the counts honest and their bound only shrinks.
 /** @type {{ double: Record<string, number> }} */
 const castBaseline = JSON.parse(
-	readFileSync(new URL('./cast-baseline.json', import.meta.url), 'utf8')
+	readFileSync(new URL('./eslint-rules/cast-baseline.json', import.meta.url), 'utf8')
 );
 const doubleCastExceptions = Object.keys(castBaseline.double).map((file) =>
 	file.replaceAll('[', '\\[').replaceAll(']', '\\]').replaceAll('(', '\\(').replaceAll(')', '\\)')
@@ -322,7 +322,7 @@ export default ts.config(
 		rules: { 'type-assertions/no-double-assertion': 'error' }
 	},
 	{
-		// Existing unexplained casts sit in `cast-baseline.json`, a warning until someone explains or removes them.
+		// Existing unexplained casts sit in `eslint-rules/cast-baseline.json`, a warning until someone explains or removes them.
 		files: ['src/**/*.{ts,js,svelte}'],
 		ignores: ['**/*.test.ts'],
 		plugins: { 'type-assertions': typeAssertions },

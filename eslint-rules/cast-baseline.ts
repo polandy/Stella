@@ -1,13 +1,13 @@
-// Counts the type assertions the lint rules flag per file and keeps `cast-baseline.json` shrinking (docs/dev/lint-rules.md#type-assertions).
+// Counts the type assertions the lint rules flag per file and keeps `eslint-rules/cast-baseline.json` shrinking (docs/dev/lint-rules.md#type-assertions).
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ESLint } from 'eslint';
-import typeAssertions from '../eslint-rules/type-assertions.js';
+import typeAssertions from './type-assertions.js';
 import { type Counts } from '../src/lib/types-ratchet';
 
 const root = join(import.meta.dir, '..');
-const baselinePath = join(root, 'cast-baseline.json');
+const baselinePath = join(import.meta.dir, 'cast-baseline.json');
 
 export type Baseline = { bound: { double: number; plain: number }; double: Counts; plain: Counts };
 
