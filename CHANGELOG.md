@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.17](https://github.com/polandy/Stella/compare/v0.1.16...v0.1.17) (2026-12-05)
+
+
+### Features
+
+* **home:** mute an upcoming date from the Coming up list, with undo and unmute on the person's page ([#644](https://github.com/polandy/Stella/issues/644)) ([9928223](https://github.com/polandy/Stella/commit/99282239186e3b722be689ebc99afece922df1bd))
+
 ## [0.1.16](https://github.com/polandy/Stella/compare/v0.1.15...v0.1.16) (2026-12-03)
 
 
