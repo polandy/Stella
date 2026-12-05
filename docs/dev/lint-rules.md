@@ -1,0 +1,72 @@
+# Lint rules — what each custom message means
+
+Every custom ESLint message (in `eslint.config.js` and `eslint-rules/`) has one line of three
+parts: what is wrong, the fix ("use … instead"), and a pointer to its entry here
+(`docs/dev/lint-rules.md#anchor`). `src/lint-messages.test.ts` fails a message that lacks the
+"use … instead" part or a pointer to an entry below. Guidelines: `08-coding-guidelines.md` §8.2, §8.3.
+
+## Framework imports
+
+Why: domain, access and the pure folders run without SvelteKit (§8.3).
+Bad: `import { env } from '$env/dynamic/private'` in `src/lib/server/domain/`.
+Good: take the value as a `deps` argument; read `$env`/`$app` only in routes, hooks and adapters.
+
+## Svelte runtime in pure code
+
+Why: a unit test of pure logic runs without Svelte's runtime; only `svelte/easing` is allowed.
+Bad: `import { tick } from 'svelte'` in a pure folder's `.ts`.
+Good: move it into the `*.svelte.ts` browser adapter beside the pure module.
+
+## Services imports
+
+Why: only the composition root's callers wire concretes (§8.3).
+Bad: `import { services } from '#lib/server/services'` in a use-case.
+Good: `function doIt(deps: Deps)`; routes and `hooks.server.ts` pass `locals.services`.
+
+## Catching dispatchCommand
+
+Why: a refusal is already an outcome; anything thrown must reach `handleError` (§8.2 item 11).
+Bad: `dispatchCommand(c).catch(() => form message)`.
+Good: `const outcome = await dispatchCommand(c)` and branch on it.
+
+## Hand-written login redirect
+
+Why: one shared home keeps status, path and household right (04 §4.4).
+Bad: `if (!locals.user) throw redirect(303, '/login')`.
+Good: `requireViewer(locals)` / `requireUser(locals)` from `#lib/server/auth/guards`.
+
+## Wall-clock at the edge
+
+Why: a wall-clock read disagrees with the injected `clock` (§8.2 item 10).
+Bad: `new Date()`, `Date.now()` in `src/routes/**/*.ts`.
+Good: `todayFor(systemClock)` from `#lib/dates/today`, or `clock.now()`.
+
+## Local key helper
+
+Why: one `messageKey()` builds translation keys.
+Bad: `function key(...) { … }` in a route.
+Good: `messageKey()` from `#lib/i18n/translate`.
+
+## Wall-clock in the browser
+
+Why: the browser clock is `deviceClock`, so tests and commands agree on time (§8.2 item 10).
+Bad: `Date.now()` in a `.svelte` file or `.svelte.ts`.
+Good: `deviceClock.now()` from `#lib/dates/device-clock.svelte`; `issueCommand()` stamps a command.
+
+## Kit enhance
+
+Why: Kit 3's `enhance` navigates to the action's URL; the wrapper keeps the answer on the page.
+Bad: `import { enhance } from '$app/forms'`.
+Good: `import { enhance } from '#lib/forms/enhance.js'`.
+
+## Block comments
+
+Why: a comment is a short `//` line that says why (§8.2).
+Bad: `/* why */`.
+Good: `// why`. JSDoc (`/** */`) and tool directives stay.
+
+## Long comments
+
+Why: rationale beyond one short line belongs in the docs (§8.2).
+Bad: a `//` line over 200 characters.
+Good: a shorter line, with the detail moved into the matching doc.
