@@ -5,6 +5,7 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import commentStyle from './eslint-rules/comment-style.js';
+import typeAssertions from './eslint-rules/type-assertions.js';
 
 // The framework's own modules. Business logic is plain TypeScript (docs/dev/08 §8.3), so these
 // may only be imported at the edges: routes, hooks and the browser adapters.
@@ -104,6 +105,16 @@ const commentStyleFiles = JSON.parse(
 	readFileSync(new URL('./comment-style-files.json', import.meta.url), 'utf8')
 );
 const commentStyleExceptions = commentStyleFiles.files.map((file) =>
+	file.replaceAll('[', '\\[').replaceAll(']', '\\]').replaceAll('(', '\\(').replaceAll(')', '\\)')
+);
+
+// Files with chained assertions that predate the rule, in `cast-baseline.json`;
+// `src/type-assertions.test.ts` keeps the counts honest and their bound only shrinks.
+/** @type {{ double: Record<string, number> }} */
+const castBaseline = JSON.parse(
+	readFileSync(new URL('./cast-baseline.json', import.meta.url), 'utf8')
+);
+const doubleCastExceptions = Object.keys(castBaseline.double).map((file) =>
 	file.replaceAll('[', '\\[').replaceAll(']', '\\]').replaceAll('(', '\\(').replaceAll(')', '\\)')
 );
 
@@ -302,5 +313,19 @@ export default ts.config(
 		ignores: commentStyleExceptions,
 		plugins: { local: commentStyle },
 		rules: { 'local/comment-style': 'error' }
+	},
+	{
+		// A cast overrides the compiler; tests build fixtures and may cast freely, but never chain.
+		files: ['src/**/*.{ts,js,svelte}', 'e2e/**/*.ts'],
+		ignores: doubleCastExceptions,
+		plugins: { 'type-assertions': typeAssertions },
+		rules: { 'type-assertions/no-double-assertion': 'error' }
+	},
+	{
+		// Existing unexplained casts sit in `cast-baseline.json`, a warning until someone explains or removes them.
+		files: ['src/**/*.{ts,js,svelte}'],
+		ignores: ['**/*.test.ts'],
+		plugins: { 'type-assertions': typeAssertions },
+		rules: { 'type-assertions/cast-needs-reason': 'warn' }
 	}
 );
