@@ -10,8 +10,9 @@ const rule = {
 		type: 'suggestion',
 		schema: [],
 		messages: {
-			block: 'Write a comment as `//` lines, not a `/* */` block (docs/dev/08 §8.2).',
-			long: `A comment is one short line (at most ${MAX_COMMENT_LENGTH} characters): say less, or move the rationale to the docs (docs/dev/08 §8.2).`
+			block:
+				'Block comment: use `//` lines instead of a `/* */` block (docs/dev/lint-rules.md#block-comments).',
+			long: `Comment over ${MAX_COMMENT_LENGTH} characters: use a shorter line and put the rationale in the docs instead (docs/dev/lint-rules.md#long-comments).`
 		}
 	},
 	create(context) {
