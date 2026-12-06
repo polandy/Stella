@@ -1,4 +1,7 @@
 import { describe, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { RuleTester } from 'eslint';
 import svelteParser from 'svelte-eslint-parser';
 import ts from 'typescript-eslint';
@@ -8,7 +11,27 @@ RuleTester.describe = describe;
 RuleTester.it = test;
 RuleTester.itOnly = test.only;
 
-const ROOT = 'eslint-rules/fixtures/magic-strings';
+// Written per run: a committed `.svelte` fixture would count as a UI change for scripts/pr-check.ts.
+const FIXTURES: Record<string, string> = {
+	'i18n.ts': 'export const t = (key: string): string => key;',
+	'shared.ts': `import { t } from './i18n';
+export const TAKEN = 'exported-literal';
+const KINDS = ['const-literal'] as const;
+type Kind = 'type-literal';
+const keyed = { 'object-key': 1 };
+export function label(kind: Kind): string {
+	return keyed['object-key'] ? t('key-literal') : \`\${KINDS[0]}\${kind}shared-literal\`.concat('shared-literal');
+}`,
+	'view.svelte': `<script lang="ts">
+	let { on }: { on: boolean } = $props();
+	const fallback = 'script-literal';
+</script>
+<p class={on ? 'class-literal' : ''}>{on ? 'svelte-literal' : fallback}</p>`,
+	'testing/fake.ts': "export const fake = () => 'test-only-literal';"
+};
+const ROOT = mkdtempSync(join(tmpdir(), 'magic-strings-'));
+mkdirSync(join(ROOT, 'testing'));
+for (const [name, code] of Object.entries(FIXTURES)) writeFileSync(join(ROOT, name), code);
 const options = [{ root: ROOT, ignore: ['/testing/'] }];
 const filename = `${ROOT}/current.ts`;
 const svelte = { parser: svelteParser, parserOptions: { parser: ts.parser } };
