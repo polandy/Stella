@@ -44,4 +44,26 @@ describe('no-unknown-signature', () => {
 	test('`unknown` only in the body does not warn', () => {
 		expect(lint('export function f(x: string) { const y: unknown = x; return y; }')).toEqual([]);
 	});
+	test.each([
+		'safeParseRow',
+		'decodeRow',
+		'deserializeRow',
+		'coerceRow',
+		'normalizeRow',
+		'sanitizeRow'
+	])('the boundary name %s does not warn', (name) => {
+		expect(lint(`export const ${name} = (raw: unknown): Row => raw as Row;`)).toEqual([]);
+	});
+	test('a name that merely contains a boundary word warns', () => {
+		expect(lint('export const reparse = (raw: unknown): Row => raw as Row;')).toEqual([WARN]);
+	});
+	test('an exported overload declaration warns', () => {
+		expect(lint('export declare function f(x: unknown): void;')).toEqual([WARN]);
+	});
+	test('an anonymous default export arrow warns', () => {
+		expect(lint('export default (x: unknown): void => {};')).toEqual([WARN]);
+	});
+	test('a catch clause is not a signature', () => {
+		expect(lint('export function f() { try { g(); } catch (e: unknown) { h(e); } }')).toEqual([]);
+	});
 });

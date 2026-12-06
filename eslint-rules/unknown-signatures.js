@@ -45,14 +45,23 @@ const rules = {
 				/** @param {any} node */
 				ExportNamedDeclaration(node) {
 					const declaration = node.declaration;
-					if (declaration?.type === 'FunctionDeclaration') check(declaration, declaration.id?.name);
+					if (
+						declaration?.type === 'FunctionDeclaration' ||
+						declaration?.type === 'TSDeclareFunction'
+					)
+						check(declaration, declaration.id?.name);
 					if (declaration?.type === 'VariableDeclaration')
 						for (const declarator of declaration.declarations) fromInit(declarator);
 				},
 				/** @param {any} node */
 				ExportDefaultDeclaration(node) {
-					if (node.declaration?.type === 'FunctionDeclaration')
-						check(node.declaration, node.declaration.id?.name ?? 'default');
+					const declaration = node.declaration;
+					if (
+						declaration?.type === 'FunctionDeclaration' ||
+						declaration?.type === 'TSDeclareFunction' ||
+						declaration?.type === 'ArrowFunctionExpression'
+					)
+						check(declaration, declaration.id?.name ?? 'default');
 				}
 			};
 		}

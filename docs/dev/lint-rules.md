@@ -102,4 +102,5 @@ Why: `unknown` in an exported parameter or return type pushes the type check ont
 Bad: `export const load = (raw: unknown): unknown => …`.
 Good: a concrete type, a generic (`<T>(x: T): T`), or a parse function at the boundary that turns raw input into a typed value once.
 Exempt: type guards and assertion functions (`x is T`, `asserts x is T`), functions named `parse*`, `validate*`, `safeParse*`, `decode*`, `deserialize*`, `coerce*`, `normalize*` or `sanitize*` (they take raw input by design), tests and `testing/` helpers; a `catch` clause is not a signature.
+Not seen: `export { f }` re-exports and exported class methods.
 A warning, never an error; 50 findings in 39 files when it was added.
