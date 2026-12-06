@@ -46,7 +46,9 @@ const all = [
 	...configMessages(),
 	...Object.values(commentStyle.rules['comment-style'].meta?.messages ?? {}),
 	...Object.values(magicStrings.rules['magic-strings'].meta?.messages ?? {}),
-	...Object.values(unknownSignatures.rules).flatMap((rule) => Object.values(rule.meta?.messages ?? {})),
+	...Object.values(unknownSignatures.rules).flatMap((rule) =>
+		Object.values(rule.meta?.messages ?? {})
+	),
 	...Object.values(typeAssertions.rules).flatMap((rule) => Object.values(rule.meta?.messages ?? {}))
 ] as string[];
 

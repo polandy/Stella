@@ -1,5 +1,6 @@
 // `unknown` in an exported signature (docs/dev/lint-rules.md): it pushes the type check onto every caller.
-export const BOUNDARY_NAME = /^(parse|validate|safeParse|decode|deserialize|coerce|normalize|sanitize)/;
+export const BOUNDARY_NAME =
+	/^(parse|validate|safeParse|decode|deserialize|coerce|normalize|sanitize)/;
 
 /** @param {unknown} node */
 const containsUnknown = (node) => {
@@ -28,9 +29,7 @@ const rules = {
 			/** @param {any} fn @param {string} name */
 			const check = (fn, name) => {
 				if (!fn || !name || BOUNDARY_NAME.test(name) || isGuard(fn)) return;
-				const found =
-					fn.params.some(containsUnknown) ||
-					containsUnknown(fn.returnType);
+				const found = fn.params.some(containsUnknown) || containsUnknown(fn.returnType);
 				if (found) context.report({ node: fn, messageId: 'unknown', data: { name } });
 			};
 			/** @param {any} node */
@@ -43,8 +42,7 @@ const rules = {
 				/** @param {any} node */
 				ExportNamedDeclaration(node) {
 					const declaration = node.declaration;
-					if (declaration?.type === 'FunctionDeclaration')
-						check(declaration, declaration.id?.name);
+					if (declaration?.type === 'FunctionDeclaration') check(declaration, declaration.id?.name);
 					if (declaration?.type === 'VariableDeclaration')
 						for (const declarator of declaration.declarations) fromInit(declarator);
 				},
