@@ -7,6 +7,7 @@ import ts from 'typescript-eslint';
 import commentStyle from './eslint-rules/comment-style.js';
 import magicStrings from './eslint-rules/magic-strings.js';
 import typeAssertions from './eslint-rules/type-assertions.js';
+import unknownSignatures from './eslint-rules/unknown-signatures.js';
 
 // The framework's own modules. Business logic is plain TypeScript (docs/dev/08 §8.3), so these
 // may only be imported at the edges: routes, hooks and the browser adapters.
@@ -340,5 +341,12 @@ export default ts.config(
 				{ root: 'src', ignore: ['.test.ts', '/testing/', '/i18n/messages/'] }
 			]
 		}
+	},
+	{
+		// A warning, never an error: boundaries that take raw input are exempt by name (`parse*`, `validate*`, …).
+		files: ['src/**/*.{ts,js}'],
+		ignores: ['**/*.test.ts', '**/testing/**'],
+		plugins: { 'unknown-signatures': unknownSignatures },
+		rules: { 'unknown-signatures/no-unknown-signature': 'warn' }
 	}
 );

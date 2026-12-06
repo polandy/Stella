@@ -95,3 +95,11 @@ Flagged: a string compared with `===`/`!==`/`==`/`!=` or used as a `case` label,
 Exempt: tests and `testing/` helpers, the i18n catalogues and translation calls (`t`, `say`, `phrase`, `messageKey`), import paths, object keys (`{ 'a': … }`, `o['a']`, `'a' in o`), literal types, CSS classes in a template `class` attribute or `class:` directive, `as const` and exported `const` definitions, `''` and `typeof` comparisons.
 The rule indexes `src/` once per ESLint run, so an editor's long-lived ESLint server sees other files as they were at its start.
 A warning for now; cleanup tasks raise it to an error.
+
+## Unknown in exported signatures
+
+Why: `unknown` in an exported parameter or return type pushes the type check onto every caller and invites casts (§8.2).
+Bad: `export const load = (raw: unknown): unknown => …`.
+Good: a concrete type, a generic (`<T>(x: T): T`), or a parse function at the boundary that turns raw input into a typed value once.
+Exempt: type guards and assertion functions (`x is T`, `asserts x is T`), functions named `parse*`, `validate*`, `safeParse*`, `decode*`, `deserialize*`, `coerce*`, `normalize*` or `sanitize*` (they take raw input by design), tests and `testing/` helpers; a `catch` clause is not a signature.
+A warning, never an error; 50 findings in 39 files when it was added.
