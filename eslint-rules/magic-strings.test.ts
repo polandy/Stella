@@ -9,7 +9,6 @@ import magicStrings from './magic-strings.js';
 
 RuleTester.describe = describe;
 RuleTester.it = test;
-RuleTester.itOnly = test.only;
 
 // Written per run: a committed `.svelte` fixture would count as a UI change for scripts/pr-check.ts.
 const FIXTURES: Record<string, string> = {
