@@ -5,6 +5,7 @@ import svelte from 'eslint-plugin-svelte';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import commentStyle from './eslint-rules/comment-style.js';
+import magicStrings from './eslint-rules/magic-strings.js';
 import typeAssertions from './eslint-rules/type-assertions.js';
 
 // The framework's own modules. Business logic is plain TypeScript (docs/dev/08 §8.3), so these
@@ -327,5 +328,17 @@ export default ts.config(
 		ignores: ['**/*.test.ts'],
 		plugins: { 'type-assertions': typeAssertions },
 		rules: { 'type-assertions/cast-needs-reason': 'warn' }
+	},
+	{
+		// A warning until the cleanup tasks; the `ignore` parts keep the same files out of the cross-file index.
+		files: ['src/**/*.{ts,js,svelte}'],
+		ignores: ['**/*.test.ts', '**/testing/**', 'src/lib/i18n/messages/**'],
+		plugins: { 'magic-strings': magicStrings },
+		rules: {
+			'magic-strings/magic-strings': [
+				'warn',
+				{ root: 'src', ignore: ['.test.ts', '/testing/', '/i18n/messages/'] }
+			]
+		}
 	}
 );

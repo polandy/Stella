@@ -85,3 +85,13 @@ Good: narrow instead (`if (!params.id) error(404)`), or state the reason on the 
 `as const` and tests are exempt. A warning in `src/`; existing ones are counted per file in `eslint-rules/cast-baseline.json`.
 `src/type-assertions.test.ts` fails when a file has more flagged casts than recorded, and when it has fewer
 (run `bun run casts:baseline` and commit); its fixed bound only goes down.
+
+## Magic strings
+
+Why: a literal compared against, or repeated across files, is a name the code forgot; a typo in one copy compiles and fails at runtime (§8.6, §8.10).
+Bad: `if (kind === 'birthday')`, or `'stella-locale'` written in two modules.
+Good: `export const LOCALE_COOKIE = 'stella-locale'` (or `export const KINDS = ['birthday', …] as const`) in the module that owns the concept, imported where it is used.
+Flagged: a string compared with `===`/`!==`/`==`/`!=` or used as a `case` label, and a string of three or more characters that appears in another file under `src/`.
+Exempt: tests and `testing/` helpers, the i18n catalogues and translation calls (`t`, `say`, `phrase`, `messageKey`), import paths, object keys (`{ 'a': … }`, `o['a']`, `'a' in o`), literal types, CSS classes in a template `class` attribute or `class:` directive, `as const` and exported `const` definitions, `''` and `typeof` comparisons.
+The rule indexes `src/` once per ESLint run, so an editor's long-lived ESLint server sees other files as they were at its start.
+A warning for now; cleanup tasks raise it to an error.
