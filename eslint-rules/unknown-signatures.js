@@ -2,7 +2,10 @@
 export const BOUNDARY_NAME =
 	/^(parse|validate|safeParse|decode|deserialize|coerce|normalize|sanitize)/;
 
-/** @param {unknown} node */
+/**
+ * @param {unknown} node
+ * @returns {boolean}
+ */
 const containsUnknown = (node) => {
 	if (!node || typeof node !== 'object') return false;
 	if (Array.isArray(node)) return node.some(containsUnknown);
