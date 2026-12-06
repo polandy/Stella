@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import commentStyle from './comment-style.js';
+import magicStrings from './magic-strings.js';
 import typeAssertions from './type-assertions.js';
 import config from '../eslint.config.js';
 
@@ -43,6 +44,7 @@ function configMessages(): string[] {
 const all = [
 	...configMessages(),
 	...Object.values(commentStyle.rules['comment-style'].meta?.messages ?? {}),
+	...Object.values(magicStrings.rules['magic-strings'].meta?.messages ?? {}),
 	...Object.values(typeAssertions.rules).flatMap((rule) => Object.values(rule.meta?.messages ?? {}))
 ] as string[];
 
