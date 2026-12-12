@@ -93,6 +93,19 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
   light and dark; a11y warning-free. Render, measure and mutation-prove only when the PR's
   headline is visual.
 
+- **Design concept** (UI diff only): triggered by a change under `src/routes/**/*.svelte`,
+  `src/lib/components/**`, `src/app.css`, `src/lib/design/tokens.ts`, `src/lib/i18n/` (on-screen
+  copy), or an icon. Binding sources: `docs/dev/05-ui-design-system.md` → `design/*.md`
+  (§5.1–5.11), the screen file in `design/screens/`, `docs/dev/mockups/`, `CLAUDE.md`
+  Non-negotiables, ADRs in `docs/dev/04`/`architecture/`. Grep the headings the diff touches and
+  read only those ranges. Check against them: tokens, colour, spacing, type from §5.2–5.4/5.6, not
+  one-off values; an existing §5.7 component or pattern reused, not a look-alike; touch targets,
+  no layout shift after an action, keyboard, loading/empty/error states (§5.9, `across-screens.md`);
+  wording and tone; phone and desktop, judged from the PR's screenshots (none for a visual change
+  is a finding). A deviation covered by no ADR or approved mockup is a finding that **blocks
+  ready**; a deliberate new pattern updates the concept in the same PR. Cheap guards (`bun run
+  lint`) are trusted from CI; no token lint exists, so check raw hex/px by reading the diff.
+
 ## 6. CI status — fix failures
 
 - `gh pr checks <PR>`: **all green** — the `verify` job (`bun run lint`, `bun run check`, `bun run test`, `scripts/dev-smoke.sh`) and `e2e`.
@@ -109,6 +122,7 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
 ## 8. Verdict
 
 1. **Summary** — what the PR does, one paragraph, and the tier used.
+   Add one line: `UI: <concept sections checked>` or `UI: not touched`; where no concept covers the change, say so, judge consistency against the existing UI and the sources above, and do not block on it.
 2. **The §4.0 table** — posted as a table; an unfilled row is also a finding.
 3. **Findings** — per check: ✅ ok / ⚠️ issue (`file:line`) / 🔧 fixed by me (commit).
 4. **Blockers** — what must change before merge that you could not fix (pending manual verification, design questions).
