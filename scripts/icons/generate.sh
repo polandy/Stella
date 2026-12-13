@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 # Must match the @playwright/test version in package.json.
-IMAGE="mcr.microsoft.com/playwright:v1.65.1-noble"
+IMAGE="mcr.microsoft.com/playwright:v1.65.2-noble"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
