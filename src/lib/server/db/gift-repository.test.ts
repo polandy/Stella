@@ -170,6 +170,37 @@ describe('createDrizzleGiftRepository', () => {
 		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toBeNull();
 	});
 
+	it('moves a gift to another of the household’s people, out of its group (D22)', async () => {
+		db.insert(schema.giftGroup)
+			.values({ id: 'grp', householdId: H, createdBy: U1, title: 'Scarf' })
+			.run();
+		await repo.insert(gift({ id: 'g-1', state: 'bought', groupId: 'grp' }));
+		await repo.update(H, gift({ id: 'g-1', state: 'bought', contactId: 'c-priv', groupId: null }));
+		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toBeNull();
+		expect(await repo.findVisibleTo(viewerU1, 'c-priv', 'g-1')).toMatchObject({ groupId: null });
+	});
+
+	it('never moves a gift to a person of another household', async () => {
+		db.insert(schema.household).values({ id: 'H2', name: 'Other' }).run();
+		db.insert(schema.contact)
+			.values({
+				id: 'c-other',
+				householdId: 'H2',
+				createdBy: U1,
+				visibility: 'shared',
+				displayName: 'O'
+			})
+			.run();
+		await repo.insert(gift({ id: 'g-1', state: 'bought' }));
+		await repo.update(
+			H,
+			gift({ id: 'g-1', state: 'bought', contactId: 'c-other', title: 'Moved' })
+		);
+		expect(await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1')).toMatchObject({
+			title: 'Teapot'
+		});
+	});
+
 	it('keeps where a bought gift is stored, and changes it on update (D20)', async () => {
 		await repo.insert(gift({ id: 'g-1', state: 'bought', storedAt: 'Estrich' }));
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.storedAt).toBe('Estrich');

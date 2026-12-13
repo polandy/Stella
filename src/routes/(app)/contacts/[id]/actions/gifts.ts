@@ -5,6 +5,7 @@ import {
 	GiftAssignSchema,
 	GiftEditSchema,
 	GiftMarkGivenSchema,
+	GiftMoveSchema,
 	GiftRemoveSchema
 } from '#lib/commands/gift-todo-payloads.js';
 import { contactSectionPath } from '#lib/people/sections.js';
@@ -134,6 +135,12 @@ export const giftActions = {
 			},
 			'giftRowError'
 		);
+	},
+
+	/** *Für jemand anderen…* (§2.25.9, D22): a bought gift goes to someone else. */
+	moveGift: async (event) => {
+		const form = await event.request.formData();
+		return onCard(event, form, 'gift.move', fromFormData(GiftMoveSchema, form), 'giftRowError');
 	},
 
 	/** *Still current?* answered (§2.25.8): kept as a plain idea, or given a new when. */

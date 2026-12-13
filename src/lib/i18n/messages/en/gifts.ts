@@ -44,8 +44,13 @@ export const gifts = {
 	'gifts.form.occasion': 'Occasion',
 	'gifts.form.otherOccasion': 'Which occasion?',
 	// Under the title while one typed looks like a gift already given (a hint, not a block).
-	'gifts.form.alreadyGiven': (p: { title: string; day: string; occasion: string | null }) =>
-		`Already given: “${p.title}” on ${p.day}${p.occasion ? ` (${p.occasion})` : ''}.`,
+	'gifts.form.alreadyGiven': (p: {
+		title: string;
+		day: string;
+		occasion: string | null;
+		giver: string | null;
+	}) =>
+		`Already given: “${p.title}” on ${p.day}${p.occasion ? ` (${p.occasion})` : ''}${p.giver ? `, ${p.giver}` : ''}.`,
 
 	'gifts.occasion.birthday': 'Birthday',
 	'gifts.occasion.christmas': 'Christmas',
@@ -190,6 +195,8 @@ export const gifts = {
 	// In the story (docs/dev/02 §2.23): what happened on the day.
 	'gifts.story.given': 'Given',
 	'gifts.story.received': 'Received',
+	// Somebody other than the household gave it: the from-phrase is the row's, "from Sandra".
+	'gifts.story.receivedFrom': (p: { from: string }) => `Received ${p.from}`,
 	'gifts.giver.gives.person': (p: { name: string }) => `${p.name} is giving it`,
 	'gifts.giver.gives.household': 'We are giving it',
 	'gifts.giver.gives.unseen': 'taken',
@@ -227,6 +234,12 @@ export const gifts = {
 	'gifts.assign.keep': (p: { name: string }) => `Keep it from ${p.name}`,
 	'gifts.assign.free': 'Free again',
 	'gifts.assign.save': 'Assign',
+	// *Für jemand anderen…* (D22): a bought present goes to someone else instead.
+	'gifts.move.open': 'For someone else…',
+	'gifts.move.title': (p: { title: string }) => `Who gets “${p.title}” instead?`,
+	'gifts.move.who': 'For',
+	'gifts.move.hint': 'It stays bought, in the same place, with the same giver.',
+	'gifts.move.save': 'Pass on',
 
 	// *Record given…* (docs/dev/02 §2.25.14): what was given at a passed occasion, several at once.
 	'gifts.record.open': 'Record given…',

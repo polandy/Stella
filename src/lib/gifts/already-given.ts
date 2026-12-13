@@ -1,4 +1,5 @@
 import type { GiftState } from './gifts';
+import type { GiverView } from './giver';
 
 // The *already given* hint (docs/dev/02 §2.25.2) is pure for every keystroke, and a hint, not a block: a second tin of tea can be on purpose.
 
@@ -9,6 +10,8 @@ export interface GiftOnRecord {
 	title: string;
 	givenOn: string | null;
 	occasion: string | null;
+	/** Who gave it, as the reader may know them; the hint names them. */
+	giver: GiverView;
 }
 
 /** Fewer letters than this would find a match in almost any title. */

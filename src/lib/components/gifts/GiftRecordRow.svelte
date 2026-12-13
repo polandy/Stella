@@ -5,9 +5,8 @@
 	import { alreadyGiven, type GiftOnRecord } from '#lib/gifts/already-given.js';
 	import { HOUSEHOLD_GIVER } from '#lib/gifts/gifts.js';
 	import type { GiverSuggestion } from '#lib/gifts/giver-suggestions.js';
-	import { occasionLabel } from '#lib/gifts/labels.js';
+	import { alreadyGivenLabel } from '#lib/gifts/labels.js';
 	import { RECORD_FOR_US, type RecordRow } from '#lib/gifts/record-given.js';
-	import { dayLabel } from '#lib/dates/labels.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 
@@ -65,11 +64,7 @@
 	{#if twice?.givenOn}
 		<p class="text-xs text-fg-muted" data-testid="gift-twice">
 			<Icon name="gift" size={12} class="mr-0.5 inline align-[-1px] text-[var(--kind-gift)]" />
-			{t('gifts.form.alreadyGiven', {
-				title: twice.title,
-				day: dayLabel(i18n, twice.givenOn),
-				occasion: twice.occasion ? occasionLabel(t, twice.occasion) : null
-			})}
+			{alreadyGivenLabel(i18n, twice)}
 		</p>
 	{/if}
 

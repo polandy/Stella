@@ -19,6 +19,7 @@ const KINDS = {
 	'gift.markGiven': 'change',
 	'gift.markBought': 'change',
 	'gift.assign': 'change',
+	'gift.move': 'change',
 	'gift.answerWhen': 'change',
 	'gift.remove': 'remove',
 	'giftGroup.addRecipients': 'change',

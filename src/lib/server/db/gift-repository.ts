@@ -8,6 +8,7 @@ import { whenColumns, whenOfColumns, type When, type WhenColumns } from '../../w
 import type { DatePrecision } from '../../dates/partial-date';
 import type * as schema from './schema';
 import { withCoGivers, storeCoGivers } from './gift-co-givers';
+import { inHousehold, movedWithin } from './gift-household';
 import { contact, gift, giftCoGiver } from './schema';
 
 // Drizzle adapter for the GiftRepository port, scoped by `giftVisibleTo` (a surprise never reaches its member, docs/dev/03 §3.7); writes act on a gift a scoped read already found.
@@ -160,6 +161,8 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 				const changed = tx
 					.update(gift)
 					.set({
+						contactId: g.contactId,
+						groupId: g.groupId,
 						visibility: g.visibility,
 						hiddenFromRecipient: g.hiddenFromRecipient ? 1 : 0,
 						state: g.state,
@@ -177,7 +180,7 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 						value: g.value,
 						updatedAt: g.updatedAt
 					})
-					.where(and(eq(gift.id, g.id), inHousehold(tx, householdId)))
+					.where(and(eq(gift.id, g.id), movedWithin(tx, householdId, g.contactId)))
 					.returning({ id: gift.id })
 					.all();
 				if (changed.length > 0) storeCoGivers(tx, g);
@@ -339,12 +342,4 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 				.flatMap((row) => (row.place === null ? [] : [row.place]));
 		}
 	};
-}
-
-// A gift belongs to its person's household; SQLite's UPDATE and DELETE take no join, so the person's id is looked up in a subquery.
-function inHousehold(db: Pick<BunSQLiteDatabase<typeof schema>, 'select'>, householdId: string) {
-	return inArray(
-		gift.contactId,
-		db.select({ id: contact.id }).from(contact).where(eq(contact.householdId, householdId))
-	);
 }

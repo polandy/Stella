@@ -10,6 +10,7 @@ function gift(over: Partial<GiftOnRecord>): GiftOnRecord {
 		title: 'Teekanne aus Gusseisen',
 		givenOn: '2023-10-12',
 		occasion: 'birthday',
+		giver: { kind: 'none' },
 		...over
 	};
 }

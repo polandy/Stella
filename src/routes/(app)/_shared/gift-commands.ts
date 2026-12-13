@@ -65,7 +65,8 @@ const GIFT_FORM: CommandFormEdge = {
 		value: 'errors.gift.badValue',
 		givenOn: 'errors.gift.needDay',
 		when: 'errors.gift.badWhen',
-		recipients: 'errors.giftGroup.recipients'
+		recipients: 'errors.giftGroup.recipients',
+		to: 'errors.gift.needRecipient'
 	},
 	couldNotSave: 'errors.gift.couldNotSave',
 	isGone: (error) => error instanceof GiftGoneError

@@ -392,6 +392,10 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   The row leaves at once, the toast offers *Undo*, and it reappears under *Ready to give · n*
   (the year-divider style) below the ideas, its tile the bag; there *Mark as given…* and a ghost
   *Not bought yet*. With only bought ones left the tab says so in one muted line.
+- A bought row also offers an outlined *For someone else…* (*Für jemand anderen…*, D22), opening a
+  sunken box like *Assign…*: *Who gets “Scarf” instead?*, the one-person field of *Who is giving
+  it?* without *Us* (`GiftGiverField`), one muted line *It stays bought, in the same place, with
+  the same giver.*, *Cancel* and the filled *Pass on*, disabled until someone is chosen.
 - The Shared/Private radios gain *Everyone but Hilde* (eye-off icon) when Hilde is another
   member's own record (docs/dev/02 §2.25.10); such a row says *hidden from Hilde* with the eye-off
   icon in its subtle line, where *private* would stand.

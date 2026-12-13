@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { INTL_LOCALES } from '../i18n/locales';
 import { createTranslator } from '../i18n/translate';
+import type { GiverView } from './giver';
 import {
 	addedLabel,
+	alreadyGivenLabel,
+	storyGiftLabel,
 	giverLabel,
 	togetherLabel,
 	giverSegments,
@@ -242,5 +245,70 @@ describe('giverSegments', () => {
 			{ text: 'Andy', contactId: 'andy' }
 		]);
 		expect(togetherSegments(en, [])).toBeNull();
+	});
+});
+
+describe('alreadyGivenLabel (§2.25.2)', () => {
+	const en = { t: createTranslator('en'), intlLocale: INTL_LOCALES.en };
+	const de = { t: createTranslator('de'), intlLocale: INTL_LOCALES.de };
+	const teapot = { title: 'Teapot', givenOn: '2023-10-12', occasion: 'birthday' };
+
+	it('names the giver after the day and the occasion', () => {
+		const giver = { kind: 'person', contactId: 'sandra', name: 'Sandra' } as const;
+		expect(alreadyGivenLabel(en, { ...teapot, giver })).toBe(
+			'Already given: “Teapot” on 12 October 2023 (Birthday), from Sandra.'
+		);
+		expect(alreadyGivenLabel(de, { ...teapot, title: 'Teekanne', giver })).toBe(
+			'Schon geschenkt: „Teekanne“ am 12. Oktober 2023 (Geburtstag), von Sandra.'
+		);
+	});
+
+	it('says *from us* for the household, and several by name', () => {
+		expect(alreadyGivenLabel(en, { ...teapot, giver: { kind: 'household' } })).toBe(
+			'Already given: “Teapot” on 12 October 2023 (Birthday), from us.'
+		);
+		const several: GiverView = {
+			kind: 'several',
+			givers: [
+				{ kind: 'person', contactId: 'j', name: 'Julia' },
+				{ kind: 'person', contactId: 'a', name: 'Andy' }
+			]
+		};
+		expect(alreadyGivenLabel(de, { ...teapot, occasion: null, giver: several })).toBe(
+			'Schon geschenkt: „Teapot“ am 12. Oktober 2023, von Julia und Andy.'
+		);
+	});
+
+	it('names nobody where nobody was named, and none out of the reader’s view', () => {
+		expect(alreadyGivenLabel(en, { ...teapot, occasion: null, giver: { kind: 'none' } })).toBe(
+			'Already given: “Teapot” on 12 October 2023.'
+		);
+		expect(alreadyGivenLabel(en, { ...teapot, giver: { kind: 'unseen' } })).toBe(
+			'Already given: “Teapot” on 12 October 2023 (Birthday), from someone else.'
+		);
+	});
+});
+
+describe('storyGiftLabel (§2.25.3)', () => {
+	const en = createTranslator('en');
+	const de = createTranslator('de');
+	const sandra: GiverView = { kind: 'person', contactId: 'sandra', name: 'Sandra' };
+
+	it('says who it came from when somebody else gave it', () => {
+		expect(storyGiftLabel(de, 'given', sandra)).toBe('Bekommen von Sandra');
+		expect(storyGiftLabel(en, 'given', sandra)).toBe('Received from Sandra');
+		expect(storyGiftLabel(de, 'given', { kind: 'unseen' })).toBe('Bekommen von jemand anderem');
+		expect(storyGiftLabel(de, 'given', { kind: 'left', name: 'Ruth' })).toBe('Bekommen von Ruth');
+	});
+
+	it('names several givers together, the household among them as *uns*', () => {
+		const several: GiverView = { kind: 'several', givers: [{ kind: 'household' }, sandra] };
+		expect(storyGiftLabel(de, 'given', several)).toBe('Bekommen von uns und Sandra');
+	});
+
+	it('stays *Given* for what the household gave, and *Received* for a gift received', () => {
+		expect(storyGiftLabel(de, 'given', { kind: 'none' })).toBe('Geschenkt');
+		expect(storyGiftLabel(en, 'given', { kind: 'household' })).toBe('Given');
+		expect(storyGiftLabel(en, 'received', { kind: 'none' })).toBe('Received');
 	});
 });

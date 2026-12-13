@@ -57,6 +57,13 @@ export const GiftAssignSchema = v.object({
 	hiddenFromRecipient: v.optional(v.boolean())
 });
 
+/** A bought gift for someone else instead (§2.25.9, D22). */
+export const GiftMoveSchema = v.object({
+	contactId: nonEmpty,
+	giftId: nonEmpty,
+	to: nonEmpty
+});
+
 /** One person an idea for several is for (§2.25.11). */
 const GroupRecipientSchema = v.object({
 	contactId: nonEmpty,

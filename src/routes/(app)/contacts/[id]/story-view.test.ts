@@ -238,8 +238,18 @@ describe('toStoryItem, gifts', () => {
 			author: { self: false, name: 'Lena' },
 			giftState: 'received',
 			title: 'Knitted socks',
-			occasion: 'christmas'
+			occasion: 'christmas',
+			giver: { kind: 'none' }
 		});
+	});
+
+	it('carries who gave it, by the name the reader may see, for *Received from Sandra*', () => {
+		const sandra = giftItem({ state: 'given', giverContactId: 'sandra', giverName: 'Sandra' });
+		const unseen = giftItem({ state: 'given', giverContactId: 'secret', giverName: null });
+		expect(toStoryItem(sandra, context())).toMatchObject({
+			giver: { kind: 'person', contactId: 'sandra', name: 'Sandra' }
+		});
+		expect(toStoryItem(unseen, context())).toMatchObject({ giver: { kind: 'unseen' } });
 	});
 });
 

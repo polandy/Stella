@@ -13,7 +13,7 @@
 	import Veil from '#lib/components/ui/Veil.svelte';
 	import { contactSectionPath, journalEntryPath } from '#lib/people/sections.js';
 	import { dayHeading } from '#lib/dates/labels.js';
-	import { occasionLabel } from '#lib/gifts/labels.js';
+	import { occasionLabel, storyGiftLabel } from '#lib/gifts/labels.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { KIND_PRESENTATION } from '#lib/story/interaction-kinds.js';
 	import { groupStoryByDay } from '#lib/story/grouping.js';
@@ -232,9 +232,11 @@
 							<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
 								{#if kind}
 									<span class="inline-flex items-center gap-1.5 font-semibold text-fg">
-										<span style="color:{kind.accent}"><Icon name={kind.icon} size={13} /></span>{t(
-											kind.label
-										)}
+										<span style="color:{kind.accent}">
+											<Icon name={kind.icon} size={13} />
+										</span>{item.kind === 'gift'
+											? storyGiftLabel(t, item.giftState, item.giver)
+											: t(kind.label)}
 									</span>
 								{:else}
 									<span class="inline-flex items-center gap-1.5 font-semibold text-primary">

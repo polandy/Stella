@@ -11,7 +11,10 @@
 	// *Mark as given* on the Gifts card (docs/dev/02 §2.25): only the day and the occasion.
 	interface Props {
 		gift: { id: string; title: string };
-		today: string;
+		/** The day it starts on: today, or the passed occasion a giver gave it at. */
+		day: string;
+		/** The occasion it starts with, where that day was one. */
+		occasion?: string | null;
 		error: string | null;
 		submit: SubmitFunction;
 		onCancel: () => void;
@@ -21,7 +24,8 @@
 	}
 	let {
 		gift,
-		today,
+		day,
+		occasion = null,
 		error,
 		submit,
 		onCancel,
@@ -49,9 +53,9 @@
 	{/each}
 	<div class="flex flex-col gap-1">
 		<span class="text-xs font-medium text-fg-muted">{t('gifts.form.on')}</span>
-		<DateField name="givenOn" required value={today} label={t('gifts.form.on')} />
+		<DateField name="givenOn" required value={day} label={t('gifts.form.on')} />
 	</div>
-	<GiftOccasionField />
+	<GiftOccasionField {occasion} />
 	<FormError message={error} variant="inline" />
 	<div class="flex justify-end gap-2">
 		<Button variant="ghost" size="sm" type="button" onclick={onCancel}>

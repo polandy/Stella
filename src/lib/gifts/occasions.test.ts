@@ -3,7 +3,7 @@ import type { PartialDate } from '../dates/partial-date';
 import type { When } from '../when/when';
 import type { GiftState } from './gifts';
 import type { GiverView } from './giver';
-import { byOccasion, handsOver, occasionTally } from './occasions';
+import { byOccasion, givenDefaults, handsOver, occasionTally } from './occasions';
 
 // The Gifts card by occasion (docs/dev/02 §2.25.13).
 
@@ -117,5 +117,61 @@ describe('whose turn it is to hand it over (D17)', () => {
 			false
 		);
 		expect(handsOver({ kind: 'left', name: 'Ruth' }, household)).toBe(false);
+	});
+});
+
+describe('givenDefaults — *Verschenkt* with a giver starts on the occasion (§2.25.13)', () => {
+	const christmas: When = { kind: 'on_date', on: '2026-12-24' };
+	const sixth: When = { kind: 'at_age', age: 6 };
+
+	it('takes a passed occasion’s day and its occasion when somebody gives it', () => {
+		expect(givenDefaults(gift('a', christmas, { giver: SANDRA }), BIRTH, '2026-12-27')).toEqual({
+			on: '2026-12-24',
+			occasion: 'christmas'
+		});
+		expect(givenDefaults(gift('b', sixth, { giver: SANDRA }), BIRTH, '2027-03-10')).toEqual({
+			on: '2027-03-04',
+			occasion: 'birthday'
+		});
+	});
+
+	it('takes the occasion on its very day', () => {
+		expect(givenDefaults(gift('a', christmas, { giver: SANDRA }), BIRTH, '2026-12-24')).toEqual({
+			on: '2026-12-24',
+			occasion: 'christmas'
+		});
+	});
+
+	it('starts today with no occasion while the day is still ahead: it was handed over early', () => {
+		expect(givenDefaults(gift('a', christmas, { giver: SANDRA }), BIRTH, '2026-12-20')).toEqual({
+			on: '2026-12-20',
+			occasion: null
+		});
+	});
+
+	it('starts today with no occasion where nobody is named, or the gift has no day', () => {
+		expect(givenDefaults(gift('a', christmas), BIRTH, '2026-12-27')).toEqual({
+			on: '2026-12-27',
+			occasion: null
+		});
+		expect(givenDefaults(gift('b', null, { giver: SANDRA }), BIRTH, '2026-12-27')).toEqual({
+			on: '2026-12-27',
+			occasion: null
+		});
+		expect(
+			givenDefaults(
+				gift('c', { kind: 'in_month', on: '2026-11' }, { giver: SANDRA }),
+				BIRTH,
+				'2026-12-27'
+			)
+		).toEqual({ on: '2026-12-27', occasion: null });
+	});
+
+	it('names no occasion for a plain day that is not Christmas Eve', () => {
+		const day: When = { kind: 'on_date', on: '2026-11-08' };
+		expect(givenDefaults(gift('a', day, { giver: SANDRA }), BIRTH, '2026-12-27')).toEqual({
+			on: '2026-11-08',
+			occasion: null
+		});
 	});
 });

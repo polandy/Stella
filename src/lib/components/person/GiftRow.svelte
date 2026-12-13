@@ -18,9 +18,10 @@
 	import { tick } from 'svelte';
 	import GiftAssignForm from './GiftAssignForm.svelte';
 	import GiftForm from './GiftForm.svelte';
-	import { handsOver } from '#lib/gifts/occasions.js';
+	import { givenDefaults, handsOver } from '#lib/gifts/occasions.js';
 	import GiftBoughtSheet from './GiftBoughtSheet.svelte';
 	import GiftGiveForm from './GiftGiveForm.svelte';
+	import GiftMoveForm from './GiftMoveForm.svelte';
 	import GiftRowActions from './GiftRowActions.svelte';
 	import GiftStateMark from './GiftStateMark.svelte';
 	import GiftWhenAsk from './GiftWhenAsk.svelte';
@@ -81,12 +82,12 @@
 		new Intl.ListFormat(i18n.intlLocale, { type: 'conjunction' }).format(names);
 
 	// A refused save leaves its form open (`savedEnhance` closes only on success), so the reason stands there.
-	let mode = $state<'view' | 'edit' | 'give' | 'assign' | 'buy'>('view');
+	let mode = $state<'view' | 'edit' | 'give' | 'assign' | 'buy' | 'move'>('view');
 	let row = $state<HTMLElement>();
 	// Held by its toast, or on its way after *Bought* / *Not bought yet*.
 	let away = $state(false);
 
-	async function start(next: 'edit' | 'give' | 'assign' | 'buy') {
+	async function start(next: 'edit' | 'give' | 'assign' | 'buy' | 'move') {
 		mode = next;
 		await tick();
 		row?.querySelector<HTMLElement>('input:not([type="hidden"]), textarea')?.focus();
@@ -113,6 +114,8 @@
 	const giver = $derived(giverSegments(t, gift.giver, gift.state));
 	const ours = $derived(handsOver(gift.giver, householdGivers));
 	/** Where the idea stands against its when; a passed or yearly one asks whether it still stands. */
+	// With a giver, *Verschenkt* starts on the passed occasion it was given at (§2.25.13).
+	const given = $derived(givenDefaults(gift, birth, today));
 	const whenState = $derived(gift.state === 'idea' ? ideaState(gift, birth, today) : null);
 
 	/** When an idea was noted: *Added 3 October 2026*, in the reader's time zone. */
@@ -272,7 +275,14 @@
 					onCancel={close}
 				/>
 			{:else if mode === 'give'}
-				<GiftGiveForm {gift} {today} {error} submit={savedGiven} onCancel={close} />
+				<GiftGiveForm
+					{gift}
+					day={given.on}
+					occasion={given.occasion}
+					{error}
+					submit={savedGiven}
+					onCancel={close}
+				/>
 			{:else if mode === 'assign'}
 				<GiftAssignForm
 					{gift}
@@ -285,6 +295,8 @@
 					submit={savedEdit}
 					onCancel={close}
 				/>
+			{:else if mode === 'move'}
+				<GiftMoveForm {gift} {givers} {error} submit={savedEdit} onCancel={close} />
 			{/if}
 		{/if}
 	</div>

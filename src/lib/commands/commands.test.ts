@@ -47,12 +47,14 @@ describe('the command vocabulary', () => {
 		expect(kindOf('gift.answerWhen')).toBe('change');
 		expect(kindOf('gift.markBought')).toBe('change');
 		expect(kindOf('gift.assign')).toBe('change');
+		expect(kindOf('gift.move')).toBe('change');
 		expect(kindOf('giftGroup.removeOpen')).toBe('remove');
 		for (const type of [
 			'gift.edit',
 			'gift.markGiven',
 			'gift.markBought',
 			'gift.assign',
+			'gift.move',
 			'gift.answerWhen',
 			'gift.remove',
 			'giftGroup.addRecipients',

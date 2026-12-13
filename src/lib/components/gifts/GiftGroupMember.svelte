@@ -115,7 +115,7 @@
 		{#if giving}
 			<GiftGiveForm
 				gift={{ id: member.giftId, title: member.ownTitle ? member.title : title }}
-				{today}
+				day={today}
 				error={null}
 				submit={savedGiven}
 				onCancel={() => (giving = false)}

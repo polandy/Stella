@@ -4,7 +4,7 @@ import { ageOn } from '../when/resolve';
 import type { When } from '../when/when';
 import { giverFromForm, HOUSEHOLD_GIVER, type GiftOccasionPreset, type GiftState } from './gifts';
 import { isAssigned, type GiverView } from './giver';
-import { occasionDayOf, type OccasionGift } from './occasions';
+import { occasionDayOf, occasionOf, type OccasionGift } from './occasions';
 
 // One command per gift (docs/dev/04 §4.11.2), so every path is one that already exists.
 
@@ -20,12 +20,6 @@ export interface PastOccasion {
 const OFFERED = 4;
 
 const pad = (n: number) => String(n).padStart(2, '0');
-
-/** The occasion a planned gift's day was. */
-function occasionOf(on: string, when: When): GiftOccasionPreset | null {
-	if (when.kind === 'christmas_at_age' || on.endsWith('-12-24')) return 'christmas';
-	return when.kind === 'at_age' || when.kind === 'from_age' ? 'birthday' : null;
-}
 
 /** The last birthday on or before `today`, for a birth date that names a day. */
 function lastBirthday(birth: PartialDate | null, today: string): PastOccasion | null {

@@ -2,6 +2,7 @@ import type { Author } from '#lib/story/author.js';
 import type { InteractionKind } from '#lib/story/interaction-kinds.js';
 import type { EntryImmichPhoto } from '#lib/immich/library.js';
 import type { SubjectFace } from '#lib/story/subjects.js';
+import type { GiverView } from '#lib/gifts/giver.js';
 
 // Client-safe, so the component and both server routes share one shape without the server's Markdown renderer in the bundle.
 
@@ -57,6 +58,8 @@ export interface StoryGiftItem extends StoryItemBase {
 	title: string;
 	/** A preset key or free text; the timeline words a preset in the reader's language. */
 	occasion: string | null;
+	/** Who gave it, as the reader may know them: *Received from Sandra* (§2.25.3). */
+	giver: GiverView;
 }
 
 /** Unticking here reopens it on the card, removing erases it; whoever may see it may do either; the author is who ticked it (docs/dev/02 §2.26). */
