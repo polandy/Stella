@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.18](https://github.com/polandy/Stella/compare/v0.1.17...v0.1.18) (2026-12-12)
+
+
+### Features
+
+* **lint:** warn on magic strings, compared or repeated across files ([#650](https://github.com/polandy/Stella/issues/650)) ([33ffa7d](https://github.com/polandy/Stella/commit/33ffa7d24c1735f540b30485891ea3cdc93796e1))
+
+
+### Bug Fixes
+
+* `watchPlacement` also re-measures via a ResizeObserver on the page roots and the field. Unit test covers the re-measure path (injected env, no DOM). Docs: 5.7-components.md. Spec passes with --repeat-each 30 locally. ([905aea8](https://github.com/polandy/Stella/commit/905aea86fc52fa9640cd657947b52c48bd74dbe8))
+* **people:** re-measure the person search panel when the page layout settles ([#647](https://github.com/polandy/Stella/issues/647)) ([905aea8](https://github.com/polandy/Stella/commit/905aea86fc52fa9640cd657947b52c48bd74dbe8))
+
 ## [0.1.17](https://github.com/polandy/Stella/compare/v0.1.16...v0.1.17) (2026-12-05)
 
 
