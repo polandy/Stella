@@ -146,6 +146,9 @@ export const errors: ErrorsMessages = {
 	'errors.gift.ownSurprise': 'Ein Geschenk für dich kannst du nicht vor dir selbst verbergen.',
 	'errors.gift.giverIsRecipient': 'Ein Geschenk kann nicht von der Person kommen, für die es ist.',
 	'errors.gift.giverGone': 'Diese Person gibt es hier nicht mehr – wähle jemand anderen.',
+	'errors.gift.notBought': 'Nur ein besorgtes Geschenk kann an jemand anderen gehen.',
+	'errors.gift.sameRecipient': 'Das Geschenk ist schon für diese Person.',
+	'errors.gift.recipientGone': 'Diese Person gibt es hier nicht mehr – wähle jemand anderen.',
 	'errors.giftGroup.recipients': 'Wähle, für wen die Idee ist – bis zu 50 Personen.',
 	'errors.giftGroup.nobody':
 		'Für diesen Zeitpunkt passt die Idee für niemanden. Wähle einen anderen.',

@@ -10,6 +10,7 @@ import { renderMarkdownWithMentions } from '#lib/server/domain/notes/markdown.js
 import { tagPageHref } from '#lib/hashtags/hashtags.js';
 import type { StoryItem } from '#lib/server/domain/story/story.js';
 import { extractMentionIds } from '#lib/mentions/mentions.js';
+import { giverViewOf } from '#lib/gifts/giver.js';
 import { authorLabel } from '#lib/story/author.js';
 import type { StoryItemView } from '#lib/story/item.js';
 import { subjectFacesOf, type SubjectFace } from '#lib/story/subjects.js';
@@ -137,7 +138,8 @@ export function toStoryItem(item: StoryItem, ctx: StoryViewContext): StoryItemVi
 			author: authorLabel(mine, ctx.nameOfAuthor(gift.createdBy)),
 			giftState: gift.state,
 			title: gift.title,
-			occasion: gift.occasion
+			occasion: gift.occasion,
+			giver: giverViewOf(gift)
 		};
 	}
 

@@ -353,3 +353,39 @@ describe('the value of a gift (§2.25.16)', () => {
 		expect(edits).toEqual([]);
 	});
 });
+
+describe('moveGift — Für jemand anderen… (D22)', () => {
+	const moving = (moves: unknown[]) =>
+		commanding({
+			'gift.move': async (_actor, payload) => {
+				moves.push(payload);
+				return { giftId: 'g1' };
+			}
+		});
+	const move = (services: FakeServices, fields: Record<string, string>) =>
+		answerOf(
+			actions.moveGift(
+				routeEvent({ services, params: { id: 'anna' }, form: formOf({ giftId: 'g1', ...fields }) })
+			)
+		);
+
+	it('sends the gift to the person chosen and returns to the card', async () => {
+		const moves: unknown[] = [];
+		expect(await move(moving(moves), { to: 'tomy' })).toEqual({
+			kind: 'redirect',
+			status: 303,
+			location: '/contacts/anna#section-gifts'
+		});
+		expect(moves).toEqual([{ contactId: 'anna', giftId: 'g1', to: 'tomy' }]);
+	});
+
+	it('refuses on the row when nobody was chosen, and sends nothing', async () => {
+		const moves: unknown[] = [];
+		expect(await move(moving(moves), {})).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { giftRowError: { giftId: 'g1', message: t('errors.gift.needRecipient') } }
+		});
+		expect(moves).toEqual([]);
+	});
+});

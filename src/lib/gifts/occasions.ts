@@ -1,7 +1,7 @@
 import type { PartialDate } from '../dates/partial-date';
 import { whenDay } from '../when/resolve';
 import type { When } from '../when/when';
-import type { GiftState } from './gifts';
+import type { GiftOccasionPreset, GiftState } from './gifts';
 import { isAssigned, type GiverView } from './giver';
 
 // The Gifts card by occasion (docs/dev/02 §2.25.13): who gives what, what is done, what is free.
@@ -32,6 +32,24 @@ export function occasionDayOf(
 		return null;
 	}
 	return whenDay(when, birth)?.on ?? null;
+}
+
+/** The occasion a planned gift's day was. */
+export function occasionOf(on: string, when: When): GiftOccasionPreset | null {
+	if (when.kind === 'christmas_at_age' || on.endsWith('-12-24')) return 'christmas';
+	return when.kind === 'at_age' || when.kind === 'from_age' ? 'birthday' : null;
+}
+
+/** Where *Verschenkt* starts: a gift somebody gives on its passed occasion's day, else today with none. */
+export function givenDefaults(
+	gift: Pick<OccasionGift, 'when' | 'giver'>,
+	birth: PartialDate | null,
+	today: string
+): { on: string; occasion: GiftOccasionPreset | null } {
+	const on = isAssigned(gift.giver) ? occasionDayOf(gift, birth) : null;
+	// Before the day it was handed over early, so the day is today's.
+	if (on === null || gift.when === null || on > today) return { on: today, occasion: null };
+	return { on, occasion: occasionOf(on, gift.when) };
 }
 
 /** The gifts by occasion, soonest first, none last; null while no gift has a giver or a day. */

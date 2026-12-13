@@ -4,11 +4,10 @@
 	import DateField from '#lib/components/ui/DateField.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { dayLabel } from '#lib/dates/labels.js';
 	import { alreadyGiven, type GiftOnRecord } from '#lib/gifts/already-given.js';
 	import { hasGiftDay, type GiftState } from '#lib/gifts/gifts.js';
 	import { SURPRISE } from '#lib/surprise/surprise.js';
-	import { occasionLabel } from '#lib/gifts/labels.js';
+	import { alreadyGivenLabel } from '#lib/gifts/labels.js';
 	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { SubmitFunction } from '$app/forms';
@@ -148,11 +147,7 @@
 			{#if twice?.givenOn}
 				<span class="mt-1 block">
 					<Icon name="gift" size={12} class="mr-0.5 inline align-[-1px] text-[var(--kind-gift)]" />
-					{t('gifts.form.alreadyGiven', {
-						title: twice.title,
-						day: dayLabel(i18n, twice.givenOn),
-						occasion: twice.occasion ? occasionLabel(t, twice.occasion) : null
-					})}
+					{alreadyGivenLabel(i18n, twice)}
 				</span>
 			{/if}
 		</span>

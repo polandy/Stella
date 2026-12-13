@@ -42,6 +42,7 @@ export interface CommandResults {
 	'gift.markGiven': { giftId: string };
 	'gift.markBought': { giftId: string };
 	'gift.assign': { giftId: string };
+	'gift.move': { giftId: string };
 	'gift.answerWhen': { giftId: string };
 	'gift.remove': { giftId: string };
 	/** Who got an idea, and who was left out and why (§2.25.11). */
@@ -226,6 +227,8 @@ function apply(
 		case 'gift.markBought':
 			return handlers[command.type](actor, command.payload);
 		case 'gift.assign':
+			return handlers[command.type](actor, command.payload);
+		case 'gift.move':
 			return handlers[command.type](actor, command.payload);
 		case 'gift.answerWhen':
 			return handlers[command.type](actor, command.payload);

@@ -42,7 +42,7 @@ export const gifts: GiftsMessages = {
 	'gifts.form.occasion': 'Anlass',
 	'gifts.form.otherOccasion': 'Welcher Anlass?',
 	'gifts.form.alreadyGiven': (p) =>
-		`Schon geschenkt: „${p.title}“ am ${p.day}${p.occasion ? ` (${p.occasion})` : ''}.`,
+		`Schon geschenkt: „${p.title}“ am ${p.day}${p.occasion ? ` (${p.occasion})` : ''}${p.giver ? `, ${p.giver}` : ''}.`,
 
 	'gifts.occasion.birthday': 'Geburtstag',
 	'gifts.occasion.christmas': 'Weihnachten',
@@ -171,6 +171,7 @@ export const gifts: GiftsMessages = {
 
 	'gifts.story.given': 'Geschenkt',
 	'gifts.story.received': 'Bekommen',
+	'gifts.story.receivedFrom': (p) => `Bekommen ${p.from}`,
 	'gifts.giver.gives.person': (p) => `${p.name} schenkt`,
 	'gifts.giver.gives.household': 'Wir schenken',
 	'gifts.giver.gives.unseen': 'vergeben',
@@ -208,6 +209,11 @@ export const gifts: GiftsMessages = {
 	'gifts.assign.keep': (p) => `Vor ${p.name} geheim halten`,
 	'gifts.assign.free': 'Wieder frei',
 	'gifts.assign.save': 'Vergeben',
+	'gifts.move.open': 'Für jemand anderen…',
+	'gifts.move.title': (p) => `Wer bekommt „${p.title}“ stattdessen?`,
+	'gifts.move.who': 'Für',
+	'gifts.move.hint': 'Es bleibt besorgt, am selben Ort, mit denselben Schenkenden.',
+	'gifts.move.save': 'Weitergeben',
 
 	'gifts.record.open': 'Nachtragen…',
 	'gifts.record.menu': 'Mehrere nachtragen…',

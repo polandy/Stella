@@ -5,6 +5,7 @@ import type { CommandType } from './commands';
 import {
 	GiftAddSchema,
 	GiftAssignSchema,
+	GiftMoveSchema,
 	GiftAnswerWhenSchema,
 	GiftEditSchema,
 	GiftGroupAddRecipientsSchema,
@@ -145,6 +146,7 @@ export const COMMAND_PAYLOAD_SCHEMAS = {
 	'gift.markGiven': GiftMarkGivenSchema,
 	'gift.markBought': GiftMarkBoughtSchema,
 	'gift.assign': GiftAssignSchema,
+	'gift.move': GiftMoveSchema,
 	'gift.answerWhen': GiftAnswerWhenSchema,
 	'gift.remove': GiftRemoveSchema,
 	'giftGroup.add': GiftGroupAddSchema,

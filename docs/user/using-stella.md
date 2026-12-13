@@ -698,6 +698,9 @@ and a good idea is still there on the birthday it was meant for.
   in the message takes it back for a few seconds; **Not bought yet** makes it an idea again
   later. When the gift is for a member of the household, *Keep it from Mama* is ticked for you:
   a present in the cupboard is a surprise.
+- **For someone else after all?** A bought present can go to another person: press **For
+  someone else…** on it and choose who. It moves to their card, still bought and where it was
+  kept.
 - **Someone else is giving it?** Then the button says **Done**: one tap notes that the aunt has
   it covered, with nothing to ask. **Not done yet** takes it back.
 - **By occasion.** Once an idea has a giver or a day, the card sorts the gifts by occasion —
@@ -713,11 +716,12 @@ and a good idea is still there on the birthday it was meant for.
   whom it was for: **Us (household)** notes a present you received, on the giver's card under
   **Received**. Everything recorded this way is shared with the household.
 - When you give it, press **Mark as given…** under the idea. Stella asks only for the day (today,
-  unless you change it) and the occasion — *Birthday*, *Christmas*, *Anniversary*, or *Other…*
+  unless you change it; for a gift someone gives at an occasion that has passed, that occasion's
+  day) and the occasion — *Birthday*, *Christmas*, *Anniversary*, or *Other…*
   in your own words. The idea moves to the **Given** tab, grouped by year, with its note and
   link kept.
 - While you type what it is, Stella checks what was already given to them: *Already given:
-  “Teapot, cast iron” on 12 October 2023 (Birthday).* It is only a hint — save anyway if the
+  “Teapot, cast iron” on 12 October 2023 (Birthday), from Sandra.* It is only a hint — save anyway if the
   second one is on purpose.
 - **+ Given** records something given earlier, for catching up. **+ Received**, in the card's
   **⋯** menu, records a present *from* them; the **Received** tab appears once there is one.
@@ -745,7 +749,8 @@ and a good idea is still there on the birthday it was meant for.
   remove one) and the gift reads *from Julia and Andy*; on Julia's **Gives** tab it says
   *together with Andy*. Handy to note that your wife gave someone a present as a reminder. If you cannot see the giver's
   person, the idea just says *taken*.
-- Given and received gifts also appear under **Activity** on their day. Ideas never do.
+- Given and received gifts also appear under **Activity** on their day — one somebody else
+  gave reads *Received from Sandra*. Ideas never do.
 - An idea can be noted from anywhere: `⌘K` / `Ctrl-K`, **Gift idea for …**, then the person's
   name and `Enter`. Their Gifts card opens with the idea form ready.
 - **One idea for several people.** In the Gifts card's **⋯** menu, **For several…** — or

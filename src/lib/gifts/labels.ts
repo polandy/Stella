@@ -176,3 +176,27 @@ export function pastOccasionChip(
 			: occasionHeading(lang, { on: past.on, when: past.when }, past.on).title;
 	return { title, day: shortDay(lang, past.on) };
 }
+
+/** *Already given: “Teapot” on 12 October 2023 (Birthday), from Sandra.* — the hint under a typed title (§2.25.2). */
+export function alreadyGivenLabel(
+	lang: DateLanguage,
+	gift: { title: string; givenOn: string | null; occasion: string | null; giver: GiverView }
+): string {
+	return lang.t('gifts.form.alreadyGiven', {
+		title: gift.title,
+		day: gift.givenOn === null ? '' : dayLabel(lang, gift.givenOn),
+		occasion: gift.occasion ? occasionLabel(lang.t, gift.occasion) : null,
+		giver: giverLabel(lang.t, gift.giver, 'given')
+	});
+}
+
+/** A dated gift's story label: *Given*, *Received*, or *Received from Sandra* where someone other than the household gave it (§2.25.3). */
+export function storyGiftLabel(
+	t: Translate,
+	state: 'given' | 'received',
+	giver: GiverView
+): string {
+	const from =
+		state === 'given' && giver.kind !== 'household' ? giverLabel(t, giver, 'given') : null;
+	return from === null ? t(`gifts.story.${state}`) : t('gifts.story.receivedFrom', { from });
+}
