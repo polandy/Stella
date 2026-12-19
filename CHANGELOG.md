@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.19](https://github.com/polandy/Stella/compare/v0.1.18...v0.1.19) (2026-12-19)
+
+
+### Features
+
+* **gifts:** a bought gift goes to someone else, Verschenkt starts on the occasion, and the story and hint name the giver ([#655](https://github.com/polandy/Stella/issues/655)) ([e4a52ff](https://github.com/polandy/Stella/commit/e4a52ff8433e667ceaa32a5e4f04bae293b63e24))
+
 ## [0.1.18](https://github.com/polandy/Stella/compare/v0.1.17...v0.1.18) (2026-12-12)
 
 
