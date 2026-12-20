@@ -159,6 +159,8 @@ STELLA_ASSISTANT_TEMPERATURE=                 # empty: 0. A number 0–2, or `de
 STELLA_ASSISTANT_REASONING_EFFORT=            # empty: none (a thinking model answers at once). none, minimal, low, medium,
                                               # high, xhigh, max, or `default` to send none — for a model that refuses it.
                                               # A refusal is logged as `Assistant: <model> at <url> answered HTTP 400.`
+STELLA_ASSISTANT_TIMEOUT=                     # empty: 60. Seconds to wait for one answer, whole, 1–600; a timeout
+                                              # reads *The assistant took too long to answer.*
                                               # Any of these without the URL stops the server at start.
 STELLA_ASSISTANT_DEMO=false                   # true → a scripted stand-in for the demo household (needs SEED_DEMO=true;
                                               # the e2e server uses it). Never beside STELLA_ASSISTANT_URL.
@@ -328,6 +330,10 @@ If you use Traefik, add labels instead of a separate proxy config:
   without a session (login, setup) to 64 KiB by `Content-Length` and answers 413 (411 for a chunked
   body); signed-in requests get the large limit. If the proxy can cap per path, give `/login` and
   `/setup` a few KiB there too.
+- **Slow assistant:** *Sort it out* holds its request until the model answers, up to
+  `STELLA_ASSISTANT_TIMEOUT` seconds (60 by default); the proxy's read or idle timeout must be at
+  least that, or the member sees a failed round trip instead of "took too long". *Ask* may
+  call the model up to five times in one request, so give it a multiple of the timeout.
 - Ensure both `stella.example.home` and `auth.example.home` are reachable from the user's
   browser (OIDC redirects happen in the browser).
 - **Installing Stella on a phone needs TLS.** A browser registers a service worker only in a

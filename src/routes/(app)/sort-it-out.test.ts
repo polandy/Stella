@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import {
+	AssistantTimedOutError,
 	AssistantUnreachableError,
 	type LanguageModel
 } from '#lib/server/domain/assistant/ports.js';
@@ -63,6 +64,20 @@ describe('sortItOut', () => {
 			status: 503,
 			data: { assistantError: t('assistant.error.unreachable') }
 		});
+	});
+
+	it('says the assistant took too long when it gave no answer in time, and saves nothing', async () => {
+		const answer = await sortItOut(formOf({ text: 'x' }), {
+			complete: async () => {
+				throw new AssistantTimedOutError();
+			}
+		});
+		expect(answer).toEqual({
+			kind: 'fail',
+			status: 503,
+			data: { assistantError: t('assistant.error.timedOut') }
+		});
+		expect(t('assistant.error.timedOut')).toBe('The assistant took too long to answer.');
 	});
 
 	it('says an answer that is no answer could not be read', async () => {

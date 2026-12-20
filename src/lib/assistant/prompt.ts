@@ -8,7 +8,7 @@ export interface PromptInput {
 	text: string;
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
-	/** Everyone the member may see. */
+	/** The people the member may see whom the text may mean. */
 	people: readonly NameablePerson[];
 	/** Ids the member already linked in the text: mentions, the anchor, the subjects. */
 	named: readonly string[];
@@ -119,7 +119,7 @@ export function buildPrompt({ text, today, people, named }: PromptInput): Prompt
 		`Today is ${weekdayOf(today)}, ${today}.`,
 		'',
 		'People:',
-		...lines,
+		...(lines.length ? lines : ['(none known)']),
 		'',
 		linked.length
 			? `The member already linked: ${linked.join(', ')}.`

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { isCalled, resolvePerson, type NameablePerson } from './people';
+import { isCalled, peopleTheTextMayMean, resolvePerson, type NameablePerson } from './people';
 
 const person = (
 	id: string,
@@ -88,5 +88,35 @@ describe('resolvePerson', () => {
 			said: 'Lukas',
 			candidateIds: []
 		});
+	});
+});
+
+describe('peopleTheTextMayMean', () => {
+	const lena = person('l1', 'Lena', 'Huber');
+	const al = person('x1', 'Al', 'Zed');
+	const roster = [annaM, annaK, tom, lena, al];
+	const ids = (text: string, named: string[] = []) =>
+		peopleTheTextMayMean(roster, text, named).map((p) => p.id);
+
+	it('keeps whoever a word of the text names, by any of their names, folded', () => {
+		expect(ids('Kaffee mit Anna')).toEqual(['a1', 'a2']);
+		expect(ids('Frau MUELLER kommt')).toEqual(['a1']);
+		expect(ids('Tom zieht um')).toEqual(['t1']);
+		expect(ids('brunner')).toEqual(['t1']);
+	});
+
+	it('keeps a name said with an ending, but a short one only whole', () => {
+		expect(ids('Annas Fest und Lenas Kuchen')).toEqual(['a1', 'a2', 'l1']);
+		expect(ids('Also kein Al-Fresco')).toEqual(['x1']);
+		expect(ids('Alles gut')).toEqual([]);
+	});
+
+	it('keeps the people already linked though the text does not name them', () => {
+		expect(ids('zu ihrem Geburtstagsfest', ['l1', 'unknown'])).toEqual(['l1']);
+	});
+
+	it('keeps nobody for a text that names nobody, or an empty one', () => {
+		expect(ids('Lieferung in 2–3 Werktagen. Rückgabe kostenlos.')).toEqual([]);
+		expect(ids('')).toEqual([]);
 	});
 });

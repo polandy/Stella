@@ -3,7 +3,10 @@ import type { SortedOut } from './proposals';
 // The proposals, or why not in the server's words, without words when the round trip failed (docs/dev/02 §2.28.4).
 
 export type SortOutcome =
-	{ kind: 'sorted'; sorted: SortedOut } | { kind: 'failed'; message: string | null };
+	| { kind: 'sorted'; sorted: SortedOut }
+	| { kind: 'failed'; message: string | null }
+	/** The member cancelled the wait: nothing to say. */
+	| { kind: 'cancelled' };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null;

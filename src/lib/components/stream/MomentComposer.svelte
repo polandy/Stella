@@ -13,6 +13,8 @@
 	import ComposerPhotos from '#lib/components/stream/ComposerPhotos.svelte';
 	import ComposerProposals from '#lib/components/stream/ComposerProposals.svelte';
 	import ComposerSaveHint from '#lib/components/stream/ComposerSaveHint.svelte';
+	import ComposerSortStatus from '#lib/components/stream/ComposerSortStatus.svelte';
+	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import ComposerSubjects from '#lib/components/stream/ComposerSubjects.svelte';
 	import TagListbox from '#lib/components/ui/TagListbox.svelte';
 	import TagsLine from '#lib/components/ui/TagsLine.svelte';
@@ -229,6 +231,8 @@
 	const unclear = $derived(reading.unclear);
 
 	const sorter = new Sorter();
+	// A composer that goes away mid-wait leaves no request or ticker behind.
+	$effect(() => () => sorter.cancel());
 	const review = $derived(sorter.review);
 	// Proposals for a text the field no longer says are shown, greyed, but never filed.
 	const stale = $derived(review !== null && isStale(review, body));
@@ -248,7 +252,7 @@
 	const primary = $derived(taking ? primaryOf(taking) : null);
 	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
 	const showText = $derived(!stepped || !sorter.onSuggestions || review === null);
-	const sortable = $derived(body.trim() !== '' && !saving && !sorter.reading);
+	const sortable = $derived(body.trim() !== '' && !saving);
 
 	function sortItOut() {
 		const named = [
@@ -552,9 +556,15 @@
 		<div class="mx-3 mb-2"><WhichNamesake {unclear} /></div>
 	{/if}
 
-	{#if sorter.error !== null}
-		<FormError message={sorter.error || t('assistant.error.failed')} class="mx-3 mb-2" />
-	{/if}
+	<ComposerSortStatus
+		reading={sorter.reading}
+		waiting={sorter.waiting}
+		error={sorter.error}
+		canSaveWithout={review === null && canSave}
+		canRetry={sortable && reachability.reachable}
+		oncancel={() => sorter.cancel()}
+		onretry={sortItOut}
+	/>
 	{#if review && showProposals}
 		<ComposerProposals
 			{review}
@@ -596,14 +606,16 @@
 				<Button
 					variant="ghost"
 					type="button"
-					disabled={!sortable || !reachability.reachable}
+					disabled={!sorter.reading && (!sortable || !reachability.reachable)}
 					onclick={sortItOut}
 					aria-busy={sorter.reading}
+					aria-disabled={sorter.reading}
 					data-testid="sort-it-out"
 				>
-					<Icon name="sparkle" size={16} />
+					<!-- Busy, it stays at full strength and sends nothing more: the run ignores a second tap. -->
+					{#if sorter.reading}<Spinner />{:else}<Icon name="sparkle" size={16} />{/if}
 					{sorter.reading
-						? t('assistant.reading')
+						? t('assistant.sorting')
 						: reachability.reachable
 							? t('assistant.sortItOut')
 							: t('assistant.needsConnection')}

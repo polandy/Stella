@@ -29,6 +29,12 @@ describe('buildPrompt', () => {
 		for (const id of ['01A', '01B', '01C']) expect(prompt.user + prompt.system).not.toContain(id);
 	});
 
+	it('says no one is known when the list is empty, rather than leaving it blank', () => {
+		const prompt = buildPrompt({ text: 'x', today: '2026-12-01', people: [], named: [] });
+		expect(prompt.user).toContain('People:\n(none known)\n');
+		expect(prompt.refs.size).toBe(0);
+	});
+
 	it('states today with its weekday, so a relative day can be worked out', () => {
 		expect(buildPrompt({ text: 'x', today: '2026-12-01', people, named: [] }).user).toContain(
 			'Today is Tuesday, 2026-12-01.'

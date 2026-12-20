@@ -24,6 +24,7 @@ export type AssistantSummary =
 			key: string | null;
 			temperature: number | null;
 			reasoningEffort: ReasoningEffort | null;
+			timeoutSeconds: number;
 	  };
 
 const MASK = '••••';

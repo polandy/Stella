@@ -51,7 +51,8 @@ describe('createAssistantServices', () => {
 					model: 'openai/gpt-5.5',
 					apiKey: 'sk-or-v1-0123456789abcdef0123456789abcdef',
 					temperature: 0,
-					reasoningEffort: 'none'
+					reasoningEffort: 'none',
+					timeoutSeconds: 75
 				}
 			},
 			directory,
@@ -63,7 +64,8 @@ describe('createAssistantServices', () => {
 			model: 'openai/gpt-5.5',
 			key: 'sk-o••••cdef',
 			temperature: 0,
-			reasoningEffort: 'none'
+			reasoningEffort: 'none',
+			timeoutSeconds: 75
 		});
 		expect(JSON.stringify(services?.summary)).not.toContain('0123456789');
 	});

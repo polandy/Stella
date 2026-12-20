@@ -1,7 +1,7 @@
 import type { Viewer } from '../../access/visibility';
 import { readAnswer } from '../../../assistant/answer';
 import { buildPrompt } from '../../../assistant/prompt';
-import type { PersonChoice } from '../../../assistant/people';
+import { peopleTheTextMayMean, type PersonChoice } from '../../../assistant/people';
 import { settleAnswer, type SortedOut } from '../../../assistant/proposals';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
@@ -31,7 +31,13 @@ export async function sortItOut(
 ): Promise<SortedOut> {
 	if (!text.trim()) return { people: [], proposals: [], unread: 0, names: {} };
 	const people = await deps.directory.listVisibleTo(viewer);
-	const prompt = buildPrompt({ text, today, people, named });
+	// Only the people the text may mean go to the model; the answer is still settled against everyone.
+	const prompt = buildPrompt({
+		text,
+		today,
+		people: peopleTheTextMayMean(people, text, named),
+		named
+	});
 	const answer = readAnswer(
 		await deps.model.complete({ system: prompt.system, user: prompt.user, schema: prompt.schema })
 	);

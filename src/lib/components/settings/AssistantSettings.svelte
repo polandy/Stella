@@ -37,6 +37,10 @@
 					<dd class="text-fg">
 						{summary.reasoningEffort ?? t('assistant.settings.providerDefault')}
 					</dd>
+					<dt class="text-fg-muted">{t('assistant.settings.timeout')}</dt>
+					<dd class="text-fg" data-testid="assistant-timeout">
+						{t('assistant.settings.seconds', { seconds: summary.timeoutSeconds })}
+					</dd>
 				</dl>
 			{/if}
 			<p class="text-sm text-fg-subtle">{t('assistant.settings.configured')}</p>

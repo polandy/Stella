@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	assistantSummary,
 	DEFAULT_ASSISTANT_MODEL,
+	DEFAULT_ASSISTANT_TIMEOUT_SECONDS,
 	readAssistantConfig,
 	type RawAssistantSettings
 } from './config';
@@ -12,6 +13,7 @@ const off: RawAssistantSettings = {
 	STELLA_ASSISTANT_API_KEY: '',
 	STELLA_ASSISTANT_TEMPERATURE: '',
 	STELLA_ASSISTANT_REASONING_EFFORT: '',
+	STELLA_ASSISTANT_TIMEOUT: '',
 	STELLA_ASSISTANT_DEMO: false,
 	SEED_DEMO: false
 };
@@ -30,9 +32,11 @@ describe('readAssistantConfig', () => {
 			model: DEFAULT_ASSISTANT_MODEL,
 			apiKey: null,
 			temperature: 0,
-			reasoningEffort: 'none'
+			reasoningEffort: 'none',
+			timeoutSeconds: 60
 		});
 		expect(DEFAULT_ASSISTANT_MODEL).toBe('gemma4:26b-a4b');
+		expect(DEFAULT_ASSISTANT_TIMEOUT_SECONDS).toBe(60);
 	});
 
 	it('keeps a named model and a key', () => {
@@ -49,7 +53,8 @@ describe('readAssistantConfig', () => {
 			model: 'gpt-oss:20b',
 			apiKey: 'sk-1',
 			temperature: 0,
-			reasoningEffort: 'none'
+			reasoningEffort: 'none',
+			timeoutSeconds: 60
 		});
 	});
 
@@ -89,6 +94,31 @@ describe('readAssistantConfig', () => {
 		);
 	});
 
+	it('takes the timeout in whole seconds', () => {
+		const at = (value: string) =>
+			readAssistantConfig({
+				...off,
+				STELLA_ASSISTANT_URL: 'http://coolermaster:11434/v1',
+				STELLA_ASSISTANT_TIMEOUT: value
+			});
+		expect(at(' 120 ')).toMatchObject({ timeoutSeconds: 120 });
+		expect(at('1')).toMatchObject({ timeoutSeconds: 1 });
+		expect(at('600')).toMatchObject({ timeoutSeconds: 600 });
+	});
+
+	it('refuses a timeout that is no whole number of seconds from 1 to 600', () => {
+		const message =
+			'Configuration error: STELLA_ASSISTANT_TIMEOUT must be whole seconds from 1 to 600.';
+		for (const value of ['0', '601', '1.5', '-5', '60s', 'default'])
+			expect(() =>
+				readAssistantConfig({
+					...off,
+					STELLA_ASSISTANT_URL: 'http://coolermaster:11434/v1',
+					STELLA_ASSISTANT_TIMEOUT: value
+				})
+			).toThrow(message);
+	});
+
 	it('refuses a model or a key without an address, without echoing the key', () => {
 		const keyOnly = () => readAssistantConfig({ ...off, STELLA_ASSISTANT_API_KEY: 'sk-secret' });
 		expect(keyOnly).toThrow(
@@ -98,7 +128,8 @@ describe('readAssistantConfig', () => {
 		for (const name of [
 			'STELLA_ASSISTANT_MODEL',
 			'STELLA_ASSISTANT_TEMPERATURE',
-			'STELLA_ASSISTANT_REASONING_EFFORT'
+			'STELLA_ASSISTANT_REASONING_EFFORT',
+			'STELLA_ASSISTANT_TIMEOUT'
 		])
 			expect(() => readAssistantConfig({ ...off, [name]: 'default' })).toThrow(
 				'need STELLA_ASSISTANT_URL'
@@ -138,7 +169,8 @@ describe('assistantSummary', () => {
 			STELLA_ASSISTANT_URL: 'https://user:hunter2@openrouter.ai/api/v1',
 			STELLA_ASSISTANT_MODEL: 'openai/gpt-5.5',
 			STELLA_ASSISTANT_API_KEY: 'sk-or-v1-0123456789abcdef0123456789abcdef',
-			STELLA_ASSISTANT_TEMPERATURE: 'default'
+			STELLA_ASSISTANT_TEMPERATURE: 'default',
+			STELLA_ASSISTANT_TIMEOUT: '90'
 		});
 		if (!config) throw new Error('configured above');
 		expect(assistantSummary(config)).toEqual({
@@ -147,7 +179,8 @@ describe('assistantSummary', () => {
 			model: 'openai/gpt-5.5',
 			key: 'sk-o••••cdef',
 			temperature: null,
-			reasoningEffort: 'none'
+			reasoningEffort: 'none',
+			timeoutSeconds: 90
 		});
 	});
 
