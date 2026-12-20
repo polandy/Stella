@@ -36,6 +36,7 @@ export const assistant = {
 	'assistant.kind.moment': 'Moment',
 	'assistant.kind.note': 'Fact',
 	'assistant.kind.gift': 'Gift idea',
+	'assistant.kind.giftGiven': 'Gift',
 	'assistant.kind.todo': 'To-do',
 	'assistant.kind.date': 'Date',
 	'assistant.kind.plan': 'Outing idea',

@@ -43,7 +43,9 @@ describe('sortItOut', () => {
 							text: 'a scarf',
 							day: null,
 							month: null,
-							dateKind: null
+							dateKind: null,
+							given: false,
+							occasion: null
 						}
 					],
 					unread: 0,

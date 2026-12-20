@@ -30,6 +30,8 @@ const item = (fields: Partial<AnswerItem>): AnswerItem => ({
 	day: null,
 	month: null,
 	dateKind: null,
+	given: false,
+	occasion: null,
 	...fields
 });
 
@@ -53,7 +55,9 @@ describe('settleAnswer', () => {
 				text: 'Fondue-Set',
 				day: null,
 				month: null,
-				dateKind: null
+				dateKind: null,
+				given: false,
+				occasion: null
 			},
 			{
 				key: '1',
@@ -62,7 +66,9 @@ describe('settleAnswer', () => {
 				text: 'Buch',
 				day: null,
 				month: null,
-				dateKind: null
+				dateKind: null,
+				given: false,
+				occasion: null
 			}
 		]);
 	});
@@ -107,6 +113,8 @@ describe('commandOf', () => {
 		day: null,
 		month: null,
 		dateKind: null,
+		given: false,
+		occasion: null,
 		...fields
 	});
 	const make = (fields: Partial<Proposal>, visibility: 'shared' | 'private' = 'shared') =>
@@ -137,6 +145,34 @@ describe('commandOf', () => {
 			visibility: 'shared'
 		});
 		expect(make({ kind: 'todo', text: 'Anrufen' }).payload).toMatchObject({ dueOn: null });
+	});
+
+	it('files a given gift as given on its day, with its occasion', () => {
+		expect(
+			make({ kind: 'gift', text: 'Buch', given: true, day: '2026-12-20', occasion: 'birthday' })
+				.payload
+		).toEqual({
+			contactId: 't1',
+			state: 'given',
+			title: 'Buch',
+			note: null,
+			url: null,
+			givenOn: '2026-12-20',
+			occasion: 'birthday',
+			when: null,
+			visibility: 'shared'
+		});
+	});
+
+	it('files a wish as an idea, never with a day or an occasion', () => {
+		expect(
+			make({ kind: 'gift', given: false, day: '2026-12-20', occasion: 'birthday' }).payload
+		).toMatchObject({ state: 'idea', givenOn: null, occasion: null });
+		// `readAnswer` never gives a given gift without its day; were it to, it stays an idea rather than fail.
+		expect(make({ kind: 'gift', given: true, day: null }).payload).toMatchObject({
+			state: 'idea',
+			givenOn: null
+		});
 	});
 
 	it('labels only a custom date, and keeps a yearless one yearly', () => {
@@ -172,6 +208,7 @@ describe('commandOf', () => {
 		const kinds: Partial<Proposal>[] = [
 			{ kind: 'note' },
 			{ kind: 'gift' },
+			{ kind: 'gift', given: true, day: '2026-12-20', occasion: 'christmas' },
 			{ kind: 'todo', day: '2026-12-04' },
 			{ kind: 'date', day: '--06-14', dateKind: 'birthday' },
 			{ kind: 'plan', month: '2027-03' }

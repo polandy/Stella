@@ -1,4 +1,5 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
+import type { GiftOccasionPreset } from '../../gifts/gifts';
 import {
 	AssistantTimedOutError,
 	type CompletionRequest,
@@ -40,6 +41,15 @@ const TODO = /^(?:erinnern|remind me|todo)\s*:\s*(.+)/i;
 const PLAN = /\b(?:im|in)\s+([a-zä]+)\b.*\b(?:zoo|kino|cinema|ausflug|trip|museum)\b/i;
 const NOTE = /\b(?:zieht|moves|arbeitet|works|ist allergisch|is allergic)\b/i;
 
+// A gift handed over, and the product lines of a pasted order: *Teapot (1)*.
+const GIVEN = /\b(?:schenken wir|schenke ich|geschenkt|we give|we gave|i gave)\b/i;
+const ORDER_LINE = /^\s*(.+?)\s*\(\d+\)\s*$/;
+const YESTERDAY = /\b(?:gestern|yesterday)\b/i;
+const OCCASION_CUES: readonly (readonly [RegExp, GiftOccasionPreset])[] = [
+	[/geburtstag|birthday/i, 'birthday'],
+	[/weihnacht|christmas/i, 'christmas']
+];
+
 /** A sentence's subject when it opens on a name and a cue, known or not: *Lea zieht nach Bern*. */
 const SUBJECT =
 	/^(\p{Lu}\p{Ll}+)\s+(?:zieht|moves|arbeitet|works|ist allergisch|is allergic|wünscht sich|wishes for)\b/u;
@@ -51,8 +61,41 @@ function monthAfter(today: string, month: number): string {
 	return `${month < now ? year + 1 : year}-${two(month)}`;
 }
 
+const DAY_MS = 86_400_000;
+
+function dayBefore(today: string): string {
+	return new Date(Date.parse(`${today}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
+}
+
+/** A moment that gives a gift: one given gift per product line of the order, each once. */
+function givenGiftsOf(moment: string, name: string, today: string) {
+	if (!GIVEN.test(moment)) return [];
+	const titles = new Set(moment.split('\n').flatMap((line) => ORDER_LINE.exec(line)?.[1] ?? []));
+	const day = YESTERDAY.test(moment) ? dayBefore(today) : today;
+	const occasion = OCCASION_CUES.find(([cue]) => cue.test(moment))?.[1] ?? null;
+	return [...titles].map((text) => ({
+		name,
+		ref: null,
+		kind: 'gift',
+		text,
+		day,
+		month: null,
+		dateKind: null,
+		given: true,
+		occasion
+	}));
+}
+
 function itemOf(sentence: string, name: string, today: string) {
-	const base = { name, ref: null, day: null, month: null, dateKind: null };
+	const base = {
+		name,
+		ref: null,
+		day: null,
+		month: null,
+		dateKind: null,
+		given: false,
+		occasion: null
+	};
 	const gift = GIFT.exec(sentence);
 	if (gift) return { ...base, kind: 'gift', text: gift[1] };
 	const birthday = BIRTHDAY.exec(sentence);
@@ -126,7 +169,9 @@ export function createDemoModel(): LanguageModel {
 			const firstNames = [...user.matchAll(/^P\d+: (\S+)/gm)].map((m) => m[1]);
 			const moment = /<moment>\n([\s\S]*)\n<\/moment>$/.exec(user)?.[1] ?? '';
 			if (moment.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
-			const says = (text: string, first: string) => new RegExp(`\\b${first}\\b`).test(text);
+			// A mention reads `@FirstLast`, so a first name right after an @ counts too.
+			const says = (text: string, first: string) =>
+				new RegExp(`\\b${first}\\b|@${first}`).test(text);
 			const named = (text: string) => firstNames.find((first) => says(text, first));
 			const known = firstNames.filter((first) => says(moment, first));
 			const sentences = moment
@@ -140,7 +185,12 @@ export function createDemoModel(): LanguageModel {
 				const item = name ? itemOf(sentence, name, today) : null;
 				return item ? [item] : [];
 			});
-			return { people: people.map((name) => ({ name, ref: null })), items };
+			const giver = named(moment) ?? people[0];
+			const given = giver ? givenGiftsOf(moment, giver, today) : [];
+			return {
+				people: people.map((name) => ({ name, ref: null })),
+				items: [...items, ...given]
+			};
 		}
 	};
 }
