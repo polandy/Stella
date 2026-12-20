@@ -4,7 +4,12 @@ import { searchedTag, toFtsQuery } from './query';
 describe('toFtsQuery', () => {
 	it('makes each token a prefix match', () => {
 		expect(toFtsQuery('Hans')).toBe('hans*');
-		expect(toFtsQuery('Hans Mül')).toBe('hans* mül*');
+		expect(toFtsQuery('Hans Mül')).toBe('hans* mul*');
+	});
+
+	it('folds accents as the index does, a decomposed one too, so a word is never split at its accent', () => {
+		expect(toFtsQuery('Aurélien')).toBe('aurelien*');
+		expect(toFtsQuery(`Noe${String.fromCharCode(0x301)}mie`)).toBe('noemie*');
 	});
 
 	it('strips FTS syntax and neutralises operators', () => {

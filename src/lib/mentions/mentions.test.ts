@@ -28,7 +28,8 @@ describe('mentionKey', () => {
 		expect(mentionKey('Anna Weber')).toBe('annaweber');
 		expect(mentionKey('AnnaWeber')).toBe('annaweber');
 		expect(mentionKey("Anne-Marie O'Neil")).toBe('annemarieoneil');
-		expect(mentionKey('Sabine Müller')).toBe('sabinemüller');
+		expect(mentionKey('Sabine Müller')).toBe('sabinemuller');
+		expect(mentionKey('Aurélien Quintard')).toBe(mentionKey('Aurelien Quintard'));
 	});
 });
 
@@ -44,6 +45,20 @@ describe('resolveMentions', () => {
 	it('is case-insensitive and matches umlaut names', () => {
 		expect(resolveMentions('@annaweber', resolve).body).toBe('@{contact:anna}');
 		expect(resolveMentions('@SabineMüller', resolve).ids).toEqual(['sabine-mueller']);
+	});
+
+	it('resolves a handle typed without the accents its person’s name carries, and the other way round', () => {
+		const r = createHandleResolver([
+			{
+				id: 'aurelien',
+				firstName: 'Aurélien',
+				lastName: 'Quintard',
+				displayName: 'Aurélien Quintard'
+			},
+			{ id: 'odile', firstName: 'Odile', lastName: 'Lefevre', displayName: 'Odile Lefevre' }
+		]);
+		expect(resolveMentions('@AurelienQuintard', r).ids).toEqual(['aurelien']);
+		expect(resolveMentions('@OdileLefèvre', r).ids).toEqual(['odile']);
 	});
 
 	it('matches @FirstnameLastname even when the display name is a hyphenated/married form', () => {

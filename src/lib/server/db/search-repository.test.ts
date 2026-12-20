@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
 import { toFtsQuery } from '../domain/search/query';
+import { matchesQuery } from '../../people/directory';
 import * as schema from './schema';
 import { ensureSearchIndex } from './search-index';
 import { createDrizzleSearchRepository } from './search-repository';
@@ -118,6 +119,70 @@ describe('searchContacts', () => {
 		expect(await repo.searchContacts(viewerU1, toFtsQuery('hans'), 20)).toHaveLength(0);
 		// positive control: the same query found them a moment ago, and still finds the rest.
 		expect(await repo.searchContacts(viewerU1, toFtsQuery('secretina'), 20)).toHaveLength(1);
+	});
+});
+
+// The browser's filters fold with `foldForSearch`, the index with its tokenizer: both must find the same people (docs/dev/02 §2.9).
+describe('searchContacts and the browser filter agree on accents', () => {
+	const NAMES: Record<string, string> = {
+		'c-aurelien-accented': 'Aurélien Quintard',
+		'c-aurelien-plain': 'Aurelien Brissac',
+		'c-noemie-decomposed': `Noe${String.fromCharCode(0x301)}mie Vasseur`,
+		'c-bjorn': 'Bjørn Østvik',
+		'c-jurgen': 'Jürgen Straße'
+	};
+
+	beforeEach(() => {
+		db.insert(schema.contact)
+			.values(
+				Object.entries(NAMES).map(([id, displayName]) => ({
+					id,
+					householdId: H,
+					createdBy: U1,
+					visibility: 'shared' as const,
+					displayName
+				}))
+			)
+			.run();
+	});
+
+	const browserFinds = (query: string) =>
+		Object.entries(NAMES)
+			.filter(([id, displayName]) =>
+				matchesQuery(
+					{ id, displayName, firstName: null, lastName: null, nickname: null, description: null },
+					query
+				)
+			)
+			.map(([id]) => id)
+			.sort();
+	const indexFinds = async (query: string) =>
+		(await repo.searchContacts(viewerU1, toFtsQuery(query), 20)).map((h) => h.id).sort();
+
+	it('finds an accented name by its plain spelling and a plain one by its accented spelling', async () => {
+		expect(await indexFinds('aurelien')).toEqual(['c-aurelien-accented', 'c-aurelien-plain']);
+		expect(await indexFinds('Aurélien')).toEqual(['c-aurelien-accented', 'c-aurelien-plain']);
+		expect(await indexFinds('noemie')).toEqual(['c-noemie-decomposed']);
+		expect(await indexFinds(`noe${String.fromCharCode(0x301)}m`)).toEqual(['c-noemie-decomposed']);
+	});
+
+	it('finds the same people the browser filter does, letters without a decomposition included', async () => {
+		for (const query of [
+			'aurelien',
+			'aurélien',
+			'noémie',
+			'noemie',
+			'bjørn',
+			'bjorn',
+			'østvik',
+			'jurgen',
+			'straße',
+			'strasse'
+		])
+			expect({ query, found: await indexFinds(query) }).toEqual({
+				query,
+				found: browserFinds(query)
+			});
 	});
 });
 

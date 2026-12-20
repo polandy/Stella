@@ -78,6 +78,14 @@ describe('matchSnippet', () => {
 		expect(matchSnippet(body, rosa, 'munst')).toContain('Münster');
 	});
 
+	test('finds a word written with a decomposed accent, and cuts at the same place as a precomposed one', () => {
+		const decomposed = `Mu${String.fromCharCode(0x308)}nster`;
+		const filler = 'filler '.repeat(40);
+		const snippet = matchSnippet(`${filler}sang in the ${decomposed}`, rosa, 'munst');
+		expect(snippet).toBe(matchSnippet(`${filler}sang in the Münster`, rosa, 'munst'));
+		expect(snippet).toContain('Münster');
+	});
+
 	test('shows the start of the body when the words matched only elsewhere (a title)', () => {
 		const body = 'word '.repeat(60).trim();
 		expect(matchSnippet(body, rosa, 'nowhere')).toBe(mentionSnippet(body, rosa));
