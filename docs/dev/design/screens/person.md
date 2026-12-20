@@ -358,6 +358,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   beside the field, and a row shows it after the title, §2.25.16); *Given to Hilde* and *Received from Hilde* add the day
   (today) and the occasion chips *Birthday · Christmas · Anniversary · Other…* (a pressed chip
   pressed again lets go; *Other…* opens a field). Shared/Private radios, *Save*.
+- Pressing an occasion chip — in an add form, a rewrite or *Mark as given…* on a gift far down
+  the card — leaves the page and the row where they are.
 - Under *What?* the *already given* hint (docs/dev/02 §2.25.2): `text-xs`, `--fg-muted`, led by a
   small gift icon in `--kind-gift`. Muted, not a warning colour, because it is a hint and
   not a fault; a polite live region outside the label, so it neither renames the field nor
@@ -652,3 +654,10 @@ paths do: on the profile the name under the reader's eyes is the thing the tap i
 chip that only vanished for eight seconds while the name stayed the same read as a tap that had
 not taken. The activity indicator covers the wait, the new name is the answer, and *Undo* stays
 one tap away in the toast.
+
+Tapping *Birthday* on a gift low on the page once threw the page far down, on a phone into the
+blank space below the cards (owner report, December 2026). The chip's hidden radio had no
+positioned ancestor, so it was placed against the page; with a scroll container in between,
+Chromium put it far below its chip, and the tap focused it there. Every visually hidden control
+inside a label now sits against that label (docs/dev/05 §5.9), so a chip anywhere in the app scrolls
+nowhere when pressed.

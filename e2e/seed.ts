@@ -40,7 +40,7 @@ export interface SeedLink {
 	type: (typeof LINK)[keyof typeof LINK] | SeedType['id'];
 }
 
-/** A gift idea and its when, as `gift` stores it (docs/dev/03 §gift); `createdAt` in ISO. */
+/** A gift idea and its when, or one given, as `gift` stores it (docs/dev/03 §gift); days in ISO. */
 export interface SeedGift {
 	title: string;
 	when?:
@@ -48,6 +48,8 @@ export interface SeedGift {
 		| { kind: 'on_date'; on: string }
 		| { kind: 'later' };
 	createdAt?: string;
+	/** The day it was given, in ISO: a gift given rather than an idea. */
+	givenOn?: string;
 	/** Private makes it the signed-in account's own: the household's other member cannot see it. */
 	visibility?: 'shared' | 'private';
 }
@@ -138,8 +140,9 @@ export async function seedHousehold(
 						: [{ id: idOf(`${name} address`), kind: 'address', value: addresses[name] }],
 				gifts: (gifts[name] ?? []).map((gift) => ({
 					id: idOf(`${name} gift ${gift.title}`),
-					state: 'idea',
+					state: gift.givenOn === undefined ? 'idea' : 'given',
 					title: gift.title,
+					...(gift.givenOn !== undefined && { given_on: gift.givenOn }),
 					when_kind: gift.when?.kind ?? null,
 					when_on: gift.when?.kind === 'on_date' ? gift.when.on : null,
 					when_age: gift.when && 'age' in gift.when ? gift.when.age : null,

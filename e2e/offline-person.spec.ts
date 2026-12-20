@@ -16,47 +16,47 @@ test.beforeEach(async ({ page }) => {
 test('keeps a note offline at the top of the notes, edits it, and sends it when the app opens', async ({
 	page,
 	context
-}) => {
+}, testInfo) => {
+	// One note per repeat, so `--repeat-each` finds only its own.
+	const garden = `a kept note about the garden, run ${testInfo.repeatEachIndex}`;
+	const orchard = `a kept note about the orchard, run ${testInfo.repeatEachIndex}`;
 	await openPerson(page, /Lena Brunner/);
 	await context.setOffline(true);
 
 	await page.getByRole('button', { name: 'Add note' }).click();
-	await page.getByRole('textbox', { name: 'Note' }).fill('a kept note about the garden');
+	await page.getByRole('textbox', { name: 'Note' }).fill(garden);
 	await page.getByRole('button', { name: 'Add note' }).click();
 	const keptNote = page.getByTestId('kept-notes').locator('li');
-	await expect(keptNote).toContainText('a kept note about the garden');
+	await expect(keptNote).toContainText(garden);
 	await expect(keptNote).toContainText('Not sent yet');
 
 	await keptNote.getByRole('button', { name: 'Edit' }).click();
 	const field = page.getByRole('textbox', { name: 'Note' });
-	await expect(field).toHaveValue('a kept note about the garden');
-	await field.fill('a kept note about the orchard');
+	await expect(field).toHaveValue(garden);
+	await field.fill(orchard);
 	await page.getByRole('button', { name: 'Save' }).last().click();
-	await expect(keptNote).toContainText('a kept note about the orchard');
+	await expect(keptNote).toContainText(orchard);
 
 	// Also on Home, saying whom it is about — seen there while the way to Stella is held shut.
 	await page.route('**/api/commands', (route) => route.abort());
 	await context.setOffline(false);
-	// Home's first sending must meet the shut way before it is opened: one slipping out would make the reload's sending `busy`.
-	const refused = page.waitForEvent('requestfailed', (request) =>
-		request.url().endsWith('/api/commands')
-	);
 	await page.goto('/');
 	// Hydration first, so the two do not share one expect's patience.
 	await appReady(page);
 	await expect(page.getByTestId('outbox')).toContainText('note on Lena Brunner');
-	await expect(page.getByTestId('outbox')).toContainText('a kept note about the orchard');
-	await refused;
+	await expect(page.getByTestId('outbox')).toContainText(orchard);
+	// Closed while the way is still shut: every sending of this page (on open, on reconnect) is refused, none reaches Stella to make the next one `busy`.
+	await page.close();
 
-	await page.unroute('**/api/commands');
-	const sent = nextSending(page);
-	await page.reload();
+	const opened = await context.newPage();
+	const sent = nextSending(opened);
+	await opened.goto('/');
 	await sent;
-	await expect(page.getByTestId('outbox')).toHaveCount(0);
-	await openPerson(page, /Lena Brunner/);
-	await expect(page.getByText('a kept note about the orchard')).toBeVisible();
-	await expect(page.getByText('a kept note about the garden')).toHaveCount(0);
-	await expect(page.getByTestId('kept-notes')).toHaveCount(0);
+	await expect(opened.getByTestId('outbox')).toHaveCount(0);
+	await openPerson(opened, /Lena Brunner/);
+	await expect(opened.getByText(orchard, { exact: true })).toBeVisible();
+	await expect(opened.getByText(garden, { exact: true })).toHaveCount(0);
+	await expect(opened.getByTestId('kept-notes')).toHaveCount(0);
 });
 
 test('keeps a call offline in the story, edits its kind and title, and sends it when back online', async ({
