@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.23](https://github.com/polandy/Stella/compare/v0.1.22...v0.1.23) (2026-12-20)
+
+
+### Features
+
+* **api:** mcp endpoint with read and write tools over scoped api tokens ([#667](https://github.com/polandy/Stella/issues/667)) ([8d4acac](https://github.com/polandy/Stella/commit/8d4acac0bc354cceae8f972c3cf232f035c9a2c4))
+
+
+### Bug Fixes
+
+* **assistant:** sort it out keeps every gift a journal line lists ([#668](https://github.com/polandy/Stella/issues/668)) ([ebdfa9c](https://github.com/polandy/Stella/commit/ebdfa9ccd084dac87449ddeb7dbdca2cb110c3fd))
+* **e2e:** wait for the held-shut send before the offline note spec opens the way ([#665](https://github.com/polandy/Stella/issues/665)) ([86a11b2](https://github.com/polandy/Stella/commit/86a11b265b752ec021063bd2c4f606bb4a7d6938))
+
 ## [0.1.22](https://github.com/polandy/Stella/compare/v0.1.21...v0.1.22) (2026-12-20)
 
 
