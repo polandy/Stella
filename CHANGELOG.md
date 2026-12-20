@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.24](https://github.com/polandy/Stella/compare/v0.1.23...v0.1.24) (2026-12-20)
+
+
+### Bug Fixes
+
+* **home:** show each person's description in the person search and command palette ([#669](https://github.com/polandy/Stella/issues/669)) ([209acdd](https://github.com/polandy/Stella/commit/209acddb5ed514b94cfb58c7c18ecabcd120e807))
+
 ## [0.1.23](https://github.com/polandy/Stella/compare/v0.1.22...v0.1.23) (2026-12-20)
 
 
