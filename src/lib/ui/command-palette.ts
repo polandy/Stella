@@ -219,6 +219,7 @@ export function personSearchRows(
 	const namesakes = tellApart(people, contexts);
 	const rows: PersonSearchRow[] = people
 		// Matched by name and job; the description is shown, not searched — full search reads it.
+		// Blanked for the matchers, kept aside for the row's line.
 		.map((p) => ({ ...p, description: null, shownDescription: p.description?.trim() || null }))
 		.filter((p) => matchesQuery(p, q))
 		.sort((a, b) => Number(startsWithQuery(b, q)) - Number(startsWithQuery(a, q)))
