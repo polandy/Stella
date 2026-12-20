@@ -1,0 +1,218 @@
+import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
+import { todayFor } from '../../../dates/today';
+import { STOCK_MAX_AGE, STOCK_MAX_COUNT } from '../../../gifts/stock';
+import { phrase } from '../../../i18n/phrase';
+import { TranslatableError } from '../../../i18n/translatable';
+import type { Visibility, Viewer } from '../../access/visibility';
+import type { Clock } from '../../clock';
+import type { IdGenerator } from '../../id';
+import { orNull, viewerOf } from '../shared/idea-on-person';
+import { InvalidGiftError, titleOf, urlOf, type GiftActor } from './gifts';
+
+// The household's stock of presents bought ahead (docs/dev/02 §2.25.17): a box of `count` alike, read through the gifts taken from it.
+
+/** One stock item as stored; `count` is every piece bought, whoever may see the gifts some became. */
+export interface StockItem {
+	id: string;
+	householdId: string;
+	createdBy: string;
+	visibility: Visibility;
+	title: string;
+	note: string | null;
+	url: string | null;
+	/** Per piece, whole units of `GIFT_CURRENCY`. */
+	value: number | null;
+	count: number;
+	ageFrom: number | null;
+	ageTo: number | null;
+	boughtOn: string | null;
+	boughtAt: string | null;
+	storedAt: string | null;
+	createdAt: number;
+	updatedAt: number;
+}
+
+/** A stock item as one member's reads return it: the stored item and its pieces counted for them. */
+export interface StockRead {
+	item: StockItem;
+	/** Pieces that are gifts the member may not see (a surprise kept from them, another's private gift). */
+	hidden: number;
+	/** Pieces the member may see, in any state. */
+	assigned: number;
+	/** Of those, the ones given. */
+	given: number;
+}
+
+/** A stock item as a member is shown it: never more than they may see (§2.25.17). */
+export type StockEntry = Omit<StockItem, 'householdId' | 'count'> & {
+	/** Bought, less the pieces hidden from the member. */
+	count: number;
+	/** Not yet a gift of anyone's: `count` less the pieces they see. */
+	free: number;
+	assigned: number;
+	given: number;
+	/** Nothing free and every piece given: folded under *Given away*. */
+	usedUp: boolean;
+};
+
+/** Port the domain owns; the Drizzle adapter reads through `stockItemVisibleTo`. */
+export interface StockRepository {
+	insert(item: StockItem): Promise<void>;
+	/** The items the viewer may see, newest first. */
+	listVisibleTo(viewer: Viewer): Promise<StockRead[]>;
+	findVisibleTo(viewer: Viewer, id: string): Promise<StockRead | null>;
+	update(householdId: string, item: StockItem): Promise<void>;
+	/** Its gifts let go of it first and stay with their people; then the item goes. */
+	remove(householdId: string, id: string): Promise<void>;
+}
+
+export interface StockDeps {
+	stock: StockRepository;
+	ids: IdGenerator;
+	clock: Clock;
+}
+
+/** What a stock item says, as a form or a command hands it over. */
+export interface StockContent {
+	title: string;
+	note: string | null;
+	url: string | null;
+	value?: number | null;
+	count: number;
+	ageFrom?: number | null;
+	ageTo?: number | null;
+	boughtOn?: string | null;
+	boughtAt?: string | null;
+	storedAt?: string | null;
+	visibility: Visibility;
+}
+
+export interface EditStockInput extends StockContent {
+	stockItemId: string;
+}
+
+/** The item is not one the member can see (any more): removed, or made private by its author. */
+export class StockItemGoneError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.stock.gone'), 'StockItemGoneError');
+	}
+}
+
+const wholeIn = (n: number, low: number, high: number) =>
+	Number.isInteger(n) && n >= low && n <= high;
+
+function countOf(count: number, least: number): number {
+	if (!wholeIn(count, 1, STOCK_MAX_COUNT))
+		throw new InvalidGiftError(phrase('errors.stock.badCount', { max: STOCK_MAX_COUNT }));
+	if (count < least)
+		throw new InvalidGiftError(phrase('errors.stock.belowAssigned', { count: least }));
+	return count;
+}
+
+function agesOf(
+	from: number | null,
+	to: number | null
+): { ageFrom: number | null; ageTo: number | null } {
+	for (const age of [from, to])
+		if (age !== null && !wholeIn(age, 1, STOCK_MAX_AGE))
+			throw new InvalidGiftError(phrase('errors.stock.badAge', { max: STOCK_MAX_AGE }));
+	if (from !== null && to !== null && to < from)
+		throw new InvalidGiftError(phrase('errors.stock.agesReversed'));
+	return { ageFrom: from, ageTo: to };
+}
+
+function boughtOnOf(raw: string | null, today: string): string | null {
+	const day = orNull(raw);
+	if (day === null) return null;
+	if (!FULL_DATE_SHAPE.test(day) || !isRealCalendarDay(day))
+		throw new InvalidGiftError(phrase('errors.gift.noSuchDay', { day }));
+	if (day > today) throw new InvalidGiftError(phrase('errors.stock.boughtLater'));
+	return day;
+}
+
+/** What an item says once checked; `least` is the fewest it may count. */
+function checked(content: StockContent, least: number, today: string) {
+	return {
+		title: titleOf(content.title),
+		note: orNull(content.note),
+		url: urlOf(content.url),
+		value: content.value ?? null,
+		count: countOf(content.count, least),
+		...agesOf(content.ageFrom ?? null, content.ageTo ?? null),
+		boughtOn: boughtOnOf(content.boughtOn ?? null, today),
+		boughtAt: orNull(content.boughtAt ?? null),
+		storedAt: orNull(content.storedAt ?? null)
+	};
+}
+
+/** The item as this member is shown it. */
+export function entryOf({ item, hidden, assigned, given }: StockRead): StockEntry {
+	const { householdId: _household, count: stored, ...rest } = item;
+	const count = stored - hidden;
+	const free = Math.max(0, count - assigned);
+	return { ...rest, count, free, assigned, given, usedUp: free === 0 && given === assigned };
+}
+
+async function requireVisible(deps: Pick<StockDeps, 'stock'>, actor: GiftActor, id: string) {
+	const read = await deps.stock.findVisibleTo(viewerOf(actor), id);
+	if (!read) throw new StockItemGoneError();
+	return read;
+}
+
+/** Note presents bought ahead for nobody yet. */
+export async function addStockItem(
+	deps: StockDeps,
+	author: GiftActor,
+	input: StockContent
+): Promise<{ stockItemId: string }> {
+	const now = deps.clock.now();
+	const item: StockItem = {
+		id: deps.ids.next(),
+		householdId: author.householdId,
+		createdBy: author.userId,
+		visibility: input.visibility,
+		...checked(input, 1, todayFor(deps.clock)),
+		createdAt: now,
+		updatedAt: now
+	};
+	await deps.stock.insert(item);
+	return { stockItemId: item.id };
+}
+
+/** Rewrite an item the member can see; only its author may change who sees it. The count is the one they are shown: pieces hidden from them stay counted on top, and it never drops below the pieces they see handed out. */
+export async function editStockItem(
+	deps: StockDeps,
+	editor: GiftActor,
+	input: EditStockInput
+): Promise<{ stockItemId: string }> {
+	const read = await requireVisible(deps, editor, input.stockItemId);
+	const { item, hidden, assigned } = read;
+	const content = checked(input, Math.max(1, assigned), todayFor(deps.clock));
+	await deps.stock.update(editor.householdId, {
+		...item,
+		...content,
+		count: content.count + hidden,
+		visibility: item.createdBy === editor.userId ? input.visibility : item.visibility,
+		updatedAt: deps.clock.now()
+	});
+	return { stockItemId: item.id };
+}
+
+/** Remove an item the member can see: its free pieces go, its gifts stay with their people. */
+export async function removeStockItem(
+	deps: Pick<StockDeps, 'stock'>,
+	actor: GiftActor,
+	input: { stockItemId: string }
+): Promise<{ stockItemId: string }> {
+	const { item } = await requireVisible(deps, actor, input.stockItemId);
+	await deps.stock.remove(actor.householdId, item.id);
+	return { stockItemId: item.id };
+}
+
+/** The stock as the member sees it, newest first. */
+export async function listStock(
+	deps: Pick<StockDeps, 'stock'>,
+	viewer: Viewer
+): Promise<StockEntry[]> {
+	return (await deps.stock.listVisibleTo(viewer)).map(entryOf);
+}

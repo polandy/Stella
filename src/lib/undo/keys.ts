@@ -16,6 +16,8 @@ export const REMOVAL_KINDS = [
 	// Bought for everyone* or *Remove all open* of one idea several people get; its id is `bought/group` or `remove/group`.
 	'gift-group',
 	'plan',
+	// An item of the household's gift stock (§2.25.17).
+	'stock',
 	'todo',
 	'tag',
 	'membership',

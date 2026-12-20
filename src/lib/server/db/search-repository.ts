@@ -4,6 +4,9 @@ import {
 	childRecordBrowsableBy,
 	contactBrowsableBy,
 	giftBrowsableBy,
+	hiddenStockPiecesFor,
+	seenStockPiecesFor,
+	stockItemVisibleTo,
 	surpriseBrowsableBy
 } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
@@ -13,6 +16,7 @@ import {
 	contact,
 	entryTag,
 	gift,
+	giftStockItem,
 	journalEntry,
 	journalEntryTag,
 	journalSubject,
@@ -20,7 +24,15 @@ import {
 	todo
 } from './schema';
 import type * as schema from './schema';
-import { contactFts, giftFts, journalFts, noteFts, planFts, todoFts } from './search-schema';
+import {
+	contactFts,
+	giftFts,
+	giftStockFts,
+	journalFts,
+	noteFts,
+	planFts,
+	todoFts
+} from './search-schema';
 
 // Drizzle adapter for the SearchRepository port: FTS5 matches joined to their rows, scoped so private records never reach another member and an archived person's records are left out (`childRecordBrowsableBy`); bm25, best first.
 
@@ -205,6 +217,29 @@ export function createDrizzleSearchRepository(
 					done: doneAt !== null,
 					hiddenFromPerson: hiddenFromPerson !== 0
 				}));
+		},
+
+		async searchStock(viewer: Viewer, ftsQuery: string, limit: number) {
+			const free =
+				sql<number>`max(0, ${giftStockItem.count} - ${hiddenStockPiecesFor(viewer, giftStockItem.id)} - ${seenStockPiecesFor(viewer, giftStockItem.id)})`.mapWith(
+					Number
+				);
+			return db
+				.select({
+					stockItemId: giftStockItem.id,
+					title: giftStockItem.title,
+					free,
+					storedAt: giftStockItem.storedAt,
+					visibility: giftStockItem.visibility
+				})
+				.from(giftStockFts)
+				.innerJoin(giftStockItem, eq(giftStockFts.stockItemId, giftStockItem.id))
+				.where(
+					and(sql`gift_stock_fts MATCH ${ftsQuery}`, stockItemVisibleTo(viewer, giftStockItem))
+				)
+				.orderBy(sql`${free} = 0`, sql`bm25(gift_stock_fts)`)
+				.limit(limit)
+				.all();
 		},
 
 		async searchMoments(viewer: Viewer, ftsQuery: string, limit: number) {

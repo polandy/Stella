@@ -28,6 +28,10 @@ const KINDS = {
 	'giftGroup.dissolve': 'change',
 	'giftGroup.detach': 'change',
 	'giftGroup.removeOpen': 'remove',
+	// Bought ahead, noted where it is put away (docs/dev/02 §2.25.17); a rewrite or a removal may touch what another member assigned, so it waits for Stella.
+	'stock.add': 'add',
+	'stock.edit': 'change',
+	'stock.remove': 'remove',
 	'todo.add': 'add',
 	// A tick only moves towards done and a replay changes nothing, so it may wait like an addition (docs/dev/02 §2.26); rewriting, reopening and removing may not.
 	'todo.tick': 'add',

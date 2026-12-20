@@ -7,6 +7,7 @@ import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from './document';
 import type { RestoreContext, RestoreWarning } from './restore-context';
 import { int, ms, record, records, str, visibilityOf, type Row } from './restore-fields';
 import { planGiftGroups } from './restore-gift-groups';
+import { planGiftStock } from './restore-gift-stock';
 import { planCircles, planHomes, planTags } from './restore-groups';
 import { planImmichIgnores, planPeople } from './restore-people';
 import { photoPlan } from './restore-photos';
@@ -130,6 +131,7 @@ export function planRestore(
 	const { contacts, immichLinks, knownPeople } = planPeople(people, ctx);
 	const personRecords = planPersonRecords(people, knownPeople, photos, ctx);
 	const giftGroups = planGiftGroups(document, personRecords.gifts, ctx);
+	const giftStock = planGiftStock(document, giftGroups.gifts, ctx);
 	const { tags, contactTags } = planTags(document, people, knownPeople, target.tags, ctx);
 	const { circles, memberships } = planCircles(document, knownPeople, photos, ctx);
 	const { homes, homeMembers } = planHomes(document, knownPeople, ctx);
@@ -168,8 +170,9 @@ export function planRestore(
 			{ table: 'journal_immich_photo', rows: personRecords.journalImmichPhotos },
 			{ table: 'interaction', rows: personRecords.interactions },
 			{ table: 'interaction_participant', rows: personRecords.participants },
+			{ table: 'gift_stock_item', rows: giftStock.items },
 			{ table: 'gift_group', rows: giftGroups.groups },
-			{ table: 'gift', rows: giftGroups.gifts },
+			{ table: 'gift', rows: giftStock.gifts },
 			{ table: 'gift_co_giver', rows: personRecords.giftCoGivers },
 			{ table: 'todo', rows: personRecords.todos },
 			{ table: 'activity_idea', rows: personRecords.plans },

@@ -15,6 +15,7 @@ export const search: SearchMessages = {
 	'search.noteOn': (p) => `zu ${p.name}`,
 	'search.gifts': 'Geschenke',
 	'search.giftFor': (p) => `für ${p.name}`,
+	'search.stock': 'Geschenkvorrat',
 	'search.todos': 'Todos',
 	'search.todoFor': (p) => `für ${p.name}`,
 	'search.todoDone': 'erledigt',

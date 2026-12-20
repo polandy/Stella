@@ -15,6 +15,8 @@
 		panel: string;
 		/** What a tab shows: its name, its count included. */
 		content: Snippet<[T]>;
+		/** A tab that is a page of its own: a link there, which arrows still reach through `onchoose`. */
+		href?: (tab: T) => string | null;
 		/** `small` sits inside a card's header row. */
 		size?: 'small' | 'normal';
 		class?: string;
@@ -28,6 +30,7 @@
 		idPrefix,
 		panel,
 		content,
+		href,
 		size = 'normal',
 		class: extra = '',
 		testid
@@ -55,20 +58,35 @@
 	data-testid={testid}
 >
 	{#each tabs as which (which)}
-		<button
-			type="button"
-			role="tab"
-			id="{idPrefix}-{which}"
-			aria-selected={chosen === which}
-			aria-controls={panel}
-			tabindex={chosen === which ? 0 : -1}
-			onclick={() => onchoose(which)}
-			class={[
-				'rounded-full whitespace-nowrap text-fg-muted transition-colors hover:text-fg aria-selected:bg-card aria-selected:font-medium aria-selected:text-fg aria-selected:shadow-card',
-				size === 'small' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm'
-			]}
-		>
-			{@render content(which)}
-		</button>
+		{@const link = href?.(which) ?? null}
+		{@const look = [
+			'rounded-full whitespace-nowrap text-fg-muted transition-colors hover:text-fg aria-selected:bg-card aria-selected:font-medium aria-selected:text-fg aria-selected:shadow-card',
+			size === 'small' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm'
+		]}
+		{#if link === null}
+			<button
+				type="button"
+				role="tab"
+				id="{idPrefix}-{which}"
+				aria-selected={chosen === which}
+				aria-controls={panel}
+				tabindex={chosen === which ? 0 : -1}
+				onclick={() => onchoose(which)}
+				class={look}
+			>
+				{@render content(which)}
+			</button>
+		{:else}
+			<a
+				href={link}
+				role="tab"
+				id="{idPrefix}-{which}"
+				aria-selected={chosen === which}
+				tabindex={chosen === which ? 0 : -1}
+				class={look}
+			>
+				{@render content(which)}
+			</a>
+		{/if}
 	{/each}
 </div>

@@ -13,7 +13,8 @@ the household at once, and to tick off what they bought without opening each per
   *Us (household)* chip. *From* offers *Us* and the search only. A row for us that has no person
   under *From* shows a `bg-warning-soft` line until it gets one. Mockup: https://claude.ai/artifact/4rJm5QVbU85KWvC17mVybU
 - Under the intro the pill `Tabs` *By person* · *By occasion* (docs/dev/02 §2.25.6), the choice
-  kept per member in this browser (`listViewPreference`). The waiting toggle belongs to *By
+  kept per member in this browser (`listViewPreference`), or asked for by `/gifts?view=occasion`;
+  a third tab *Stock* with its count of items with something free links to the stock (§5.5.21). The waiting toggle belongs to *By
   person* only. *By occasion* is one `bg-card` per day, soonest first: the heading with its
   nearness (`occasionHeading`) and the tally *1 done · 2 assigned · 1 free* at the right, then a
   block per recipient (`Avatar`, the name as a link to their Gifts card, their tally) over rows

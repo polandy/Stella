@@ -98,6 +98,12 @@ function fakeRepo() {
 				}
 			];
 		},
+		searchStock: async (_v, q) => {
+			calls.push(`stock:${q}`);
+			return [
+				{ stockItemId: 's1', title: 'Kite', free: 2, storedAt: 'Attic', visibility: 'shared' }
+			];
+		},
 		searchMoments: async (_v, q) => {
 			calls.push(`moments:${q}`);
 			return [moment];
@@ -118,7 +124,7 @@ describe('search', () => {
 		expect(f.calls).toEqual([]);
 	});
 
-	it('queries contacts, notes, gifts, moments, to-dos and outing ideas with the derived FTS query', async () => {
+	it('queries contacts, notes, gifts, moments, to-dos, outing ideas and the stock with the derived FTS query', async () => {
 		const f = fakeRepo();
 		const results = await search({ search: f.repo }, viewer, 'Hans');
 		expect(f.calls).toEqual([
@@ -127,8 +133,10 @@ describe('search', () => {
 			'gifts:hans*',
 			'moments:hans*',
 			'todos:hans*',
-			'plans:hans*'
+			'plans:hans*',
+			'stock:hans*'
 		]);
+		expect(results.stock.map((s) => s.stockItemId)).toEqual(['s1']);
 		expect(results.todos.map((t) => t.todoId)).toEqual(['t1']);
 		expect(results.plans.map((p) => p.planId)).toEqual(['p1']);
 		expect(results.contacts[0]?.displayName).toBe('Hans');

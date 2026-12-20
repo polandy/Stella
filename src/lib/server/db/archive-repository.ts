@@ -54,6 +54,8 @@ export const EXPORTED_TABLES: readonly Scoped[] = [
 	{ table: 'important_date', where: viaContact() },
 	// One idea for several people, before the gifts that point at it (docs/dev/02 §2.25.11).
 	{ table: 'gift_group', where: 't.household_id = ?' },
+	// Presents bought ahead, before the gifts taken from them (docs/dev/02 §2.25.17).
+	{ table: 'gift_stock_item', where: 't.household_id = ?' },
 	// Ideas, given and received gifts (docs/dev/02 §2.25).
 	{ table: 'gift', where: viaContact() },
 	// The givers beside a gift's first (docs/dev/02 §2.25.12).

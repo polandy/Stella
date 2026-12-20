@@ -72,6 +72,7 @@ export const home: HomeMessages = {
 	'home.outbox.photosOf': (p: { name: string }) => `· Fotos von ${p.name}`,
 	'home.outbox.photosFor': (p: { name: string }) => `· Fotos für ${p.name}`,
 	'home.outbox.giftFor': (p: { name: string }) => `· Geschenk für ${p.name}`,
+	'home.outbox.stock': '· in den Geschenkvorrat',
 	'home.outbox.todoFor': (p: { name: string }) => `· Todo für ${p.name}`,
 	'home.outbox.todoDone': '· als erledigt abgehakt',
 	'home.outbox.planFor': (p) => `· Unternehmung mit ${p.name}`,

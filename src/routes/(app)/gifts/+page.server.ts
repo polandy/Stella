@@ -2,6 +2,9 @@ import { fromFormData } from '#lib/commands/form-data.js';
 import { GiftMarkGivenSchema } from '#lib/commands/gift-todo-payloads.js';
 import { todayFor } from '#lib/dates/today.js';
 import { ideaListGroups } from '#lib/gifts/idea-list.js';
+import { listViewOf } from '#lib/gifts/list-view-preference.js';
+import { withSomethingFree } from '#lib/gifts/stock.js';
+import { listStock } from '#lib/server/domain/gifts/stock.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
 import { upcomingDates } from '#lib/server/domain/dates/upcoming.js';
@@ -22,13 +25,14 @@ import type { Actions, PageServerLoad } from './$types';
 /** Christmas Eve is never more than a year off, so no birthday further out can come first. */
 const BIRTHDAY_HORIZON_DAYS = 366;
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const viewer = requireViewer(locals);
-	const [ideas, planned, dateSources, nameOfAuthor] = await Promise.all([
+	const [ideas, planned, dateSources, nameOfAuthor, stock] = await Promise.all([
 		listOpenIdeas(locals.services.gifts.giftDeps, viewer),
 		listPlanned(locals.services.gifts.giftDeps, viewer),
 		locals.services.records.importantDates.listSourcesVisibleTo(viewer),
-		authorNames(locals.services.household.memberDeps, viewer.householdId)
+		authorNames(locals.services.household.memberDeps, viewer.householdId),
+		listStock(locals.services.gifts.stockDeps, viewer)
 	]);
 	const groupIds = [...new Set(ideas.flatMap((idea) => (idea.groupId ? [idea.groupId] : [])))];
 	const groups = (await readGiftGroups(locals.services.gifts.giftGroupDeps, viewer, groupIds)).map(
@@ -45,6 +49,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		today,
 		viewerId: viewer.id,
+		// The view a tab link named (`?view=occasion`), else the member's habit decides in the browser.
+		view: listViewOf(url.searchParams.get('view')),
+		// The Stock tab's number: items with a piece still free (§2.25.17).
+		stockFree: withSomethingFree(stock),
 		// What *Nachtragen…* may tick: the planned gifts whose day went by (§2.25.14).
 		planned: passedOf(planned, today).map((gift): PlannedGift => ({
 			id: gift.id,

@@ -54,6 +54,9 @@ export interface CommandResults {
 	'giftGroup.dissolve': { groupId: string; giftIds: string[] };
 	'giftGroup.detach': { groupId: string; giftId: string };
 	'giftGroup.removeOpen': { groupId: string; giftIds: string[] };
+	'stock.add': { stockItemId: string };
+	'stock.edit': { stockItemId: string };
+	'stock.remove': { stockItemId: string };
 	'todo.add': { todoId: string };
 	'todo.tick': { todoId: string };
 	'todo.edit': { todoId: string };
@@ -247,6 +250,12 @@ function apply(
 		case 'giftGroup.detach':
 			return handlers[command.type](actor, command.payload);
 		case 'giftGroup.removeOpen':
+			return handlers[command.type](actor, command.payload);
+		case 'stock.add':
+			return handlers[command.type](actor, command.payload);
+		case 'stock.edit':
+			return handlers[command.type](actor, command.payload);
+		case 'stock.remove':
 			return handlers[command.type](actor, command.payload);
 		case 'todo.add':
 			return handlers[command.type](actor, command.payload);

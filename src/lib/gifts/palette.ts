@@ -28,5 +28,20 @@ export const giftPaletteCommands: readonly PaletteCommand[] = [
 		href: '/gifts',
 		group: 'lists',
 		finder: true
+	},
+	{
+		id: 'gift-stock',
+		label: (t) => t('components.palette.giftStock'),
+		icon: 'stored',
+		href: '/gifts/stock',
+		group: 'lists',
+		finder: true
+	},
+	{
+		id: 'stock-add',
+		label: (t) => t('components.palette.stockAdd'),
+		icon: 'stored',
+		href: '/gifts/stock?add',
+		group: 'new'
 	}
 ];

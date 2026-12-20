@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { listViewPreference, type ViewStorage } from './list-view-preference';
+import {
+	giftListPath,
+	listViewOf,
+	listViewPreference,
+	type ViewStorage
+} from './list-view-preference';
 
 // Each member's own way of reading the household's list, kept by this browser (§2.25.6).
 
@@ -36,5 +41,21 @@ describe('listViewPreference', () => {
 		const preference = listViewPreference(blocked, 'andy');
 		expect(preference.load()).toBe('person');
 		expect(() => preference.save('occasion')).not.toThrow();
+	});
+});
+
+describe('the gift list tabs', () => {
+	it('reads the view a link asked for, and nothing else', () => {
+		expect(listViewOf('occasion')).toBe('occasion');
+		expect(listViewOf('person')).toBe('person');
+		expect(listViewOf('stock')).toBeNull();
+		expect(listViewOf('')).toBeNull();
+		expect(listViewOf(null)).toBeNull();
+	});
+
+	it('links each tab to its place, the stock on its own page', () => {
+		expect(giftListPath('stock')).toBe('/gifts/stock');
+		expect(giftListPath('occasion')).toBe('/gifts?view=occasion');
+		expect(giftListPath('person')).toBe('/gifts?view=person');
 	});
 });

@@ -20,6 +20,7 @@ import {
 	TodoEditSchema,
 	TodoRefSchema
 } from './gift-todo-payloads';
+import { StockAddSchema, StockEditSchema, StockRemoveSchema } from './stock-payloads';
 import {
 	PlanAddSchema,
 	PlanAnswerWhenSchema,
@@ -156,6 +157,9 @@ export const COMMAND_PAYLOAD_SCHEMAS = {
 	'giftGroup.dissolve': GiftGroupRefSchema,
 	'giftGroup.detach': GiftGroupGiftSchema,
 	'giftGroup.removeOpen': GiftGroupRefSchema,
+	'stock.add': StockAddSchema,
+	'stock.edit': StockEditSchema,
+	'stock.remove': StockRemoveSchema,
 	'todo.add': TodoAddSchema,
 	'todo.tick': TodoRefSchema,
 	'todo.edit': TodoEditSchema,

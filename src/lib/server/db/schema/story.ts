@@ -168,6 +168,36 @@ export const giftGroup = sqliteTable('gift_group', {
 	updatedAt: integer('updated_at').notNull().default(now)
 });
 
+// Presents bought ahead for nobody yet (docs/dev/02 §2.25.17): a box of `count` alike; free = count − gifts naming it, derived on read.
+export const giftStockItem = sqliteTable('gift_stock_item', {
+	id: text('id').primaryKey(),
+	householdId: text('household_id')
+		.notNull()
+		.references(() => household.id, { onDelete: 'cascade' }),
+	createdBy: text('created_by')
+		.notNull()
+		.references(() => user.id),
+	visibility: text('visibility').$type<Visibility>().notNull().default('shared'),
+	title: text('title').notNull(),
+	note: text('note'),
+	url: text('url'),
+	// Per piece, in whole units of `GIFT_CURRENCY` as on a gift (§2.25.16).
+	value: integer('value'),
+	// 1–99, never below the gifts that name it.
+	count: integer('count').notNull(),
+	// The ages printed on the box (*6+*); both 1–150, `age_to` ≥ `age_from`.
+	ageFrom: integer('age_from'),
+	ageTo: integer('age_to'),
+	// ISO YYYY-MM-DD, not after the day it was noted.
+	boughtOn: text('bought_on'),
+	// The shop or site, free text.
+	boughtAt: text('bought_at'),
+	// Where it is kept, offered from the same places as `gift.stored_at`.
+	storedAt: text('stored_at'),
+	createdAt: integer('created_at').notNull().default(now),
+	updatedAt: integer('updated_at').notNull().default(now)
+});
+
 // An idea and the gift it became are one row (docs/dev/02 §2.25); private ⇒ only the author, and `hidden_from_recipient` keeps a shared one from its member.
 export const gift = sqliteTable(
 	'gift',
@@ -207,6 +237,8 @@ export const gift = sqliteTable(
 		storedAt: text('stored_at'),
 		// What it was worth, in whole units of the instance's `GIFT_CURRENCY`; never converted (§2.25.16).
 		value: integer('value'),
+		// The stock item it was taken from (§2.25.17); no ON DELETE, unlinked before the item goes.
+		stockItemId: text('stock_item_id').references(() => giftStockItem.id),
 		createdAt: integer('created_at').notNull().default(now),
 		updatedAt: integer('updated_at').notNull().default(now)
 	},
@@ -214,6 +246,8 @@ export const gift = sqliteTable(
 		// A person's gifts by state, and their given and received ones in story order.
 		index('gift_contact_state_given_idx').on(t.contactId, t.state, t.givenOn),
 		index('gift_group_idx').on(t.groupId),
+		// The pieces of a stock item, for its derived counts.
+		index('gift_stock_item_idx').on(t.stockItemId),
 		// What one person gives, by state (the *Schenkt* tab).
 		index('gift_giver_idx').on(t.giverContactId, t.state)
 	]

@@ -33,3 +33,8 @@ export const planFts = sqliteTable('plan_fts', {
 	planId: text('plan_id'),
 	content: text('content')
 });
+
+export const giftStockFts = sqliteTable('gift_stock_fts', {
+	stockItemId: text('stock_item_id'),
+	content: text('content')
+});

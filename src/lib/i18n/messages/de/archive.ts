@@ -79,6 +79,9 @@ export const archive: ArchiveMessages = {
 		'Einige Ideen, die für mehrere Menschen zugleich notiert waren, haben ihre Verbindung verloren; jede wurde einzeln behalten.',
 	'archive.warning.giftGroupEmpty':
 		'Eine Idee für mehrere Menschen, von der keines ihrer Geschenke im Archiv blieb, wurde ausgelassen.',
+	'archive.warning.stockItemIncomplete': 'Ein Stück im Vorrat ohne Namen wurde ausgelassen.',
+	'archive.warning.stockItemMissing':
+		'Einige Geschenke stammten aus einem Vorrat, der nicht mehr im Archiv ist; jedes wurde einzeln behalten.',
 	'archive.warning.todoIncomplete': 'Ein Todo ohne Zeile wurde ausgelassen.',
 	'archive.warning.planIncomplete': 'Eine Unternehmungsidee ohne Zeile wurde ausgelassen.',
 	'archive.warning.tagWithoutName': 'Ein Schlagwort ohne Namen wurde ausgelassen.',

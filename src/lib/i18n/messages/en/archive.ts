@@ -88,6 +88,9 @@ export const archive = {
 		'Some ideas noted for several people at once had lost what binds them; each was kept on its own.',
 	'archive.warning.giftGroupEmpty':
 		'An idea noted for several people at once, with none of its gifts left in the archive, was left out.',
+	'archive.warning.stockItemIncomplete': 'A stock item without a name was left out.',
+	'archive.warning.stockItemMissing':
+		'Some gifts had been taken from a stock item no longer in the archive; each was kept on its own.',
 	'archive.warning.todoIncomplete': 'A to-do without a line was left out.',
 	'archive.warning.planIncomplete': 'An outing idea without a line was left out.',
 	'archive.warning.tagWithoutName': 'A tag without a name was left out.',

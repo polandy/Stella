@@ -1,0 +1,71 @@
+import { and, desc, eq } from 'drizzle-orm';
+import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import {
+	hiddenStockPiecesFor,
+	seenStockPiecesFor,
+	stockItemVisibleTo
+} from '../access/query-scoping';
+import type { Viewer } from '../access/visibility';
+import type { StockItem, StockRead, StockRepository } from '../domain/gifts/stock';
+import type * as schema from './schema';
+import { gift, giftStockItem } from './schema';
+
+// Drizzle adapter for StockRepository (docs/dev/02 §2.25.17): every read through `stockItemVisibleTo`, each piece counted only where the viewer may see its gift.
+
+export function createDrizzleStockRepository(
+	db: BunSQLiteDatabase<typeof schema>
+): StockRepository {
+	function read(viewer: Viewer, id?: string): StockRead[] {
+		return db
+			.select({
+				item: giftStockItem,
+				hidden: hiddenStockPiecesFor(viewer, giftStockItem.id),
+				assigned: seenStockPiecesFor(viewer, giftStockItem.id),
+				given: seenStockPiecesFor(viewer, giftStockItem.id, true)
+			})
+			.from(giftStockItem)
+			.where(
+				and(
+					stockItemVisibleTo(viewer, giftStockItem),
+					id === undefined ? undefined : eq(giftStockItem.id, id)
+				)
+			)
+			.orderBy(desc(giftStockItem.createdAt), desc(giftStockItem.id))
+			.all();
+	}
+
+	return {
+		async insert(item: StockItem) {
+			db.insert(giftStockItem).values(item).run();
+		},
+
+		async listVisibleTo(viewer) {
+			return read(viewer);
+		},
+
+		async findVisibleTo(viewer, id) {
+			return read(viewer, id)[0] ?? null;
+		},
+
+		async update(householdId, item) {
+			db.update(giftStockItem)
+				.set(item)
+				.where(and(eq(giftStockItem.id, item.id), eq(giftStockItem.householdId, householdId)))
+				.run();
+		},
+
+		async remove(householdId, id) {
+			db.transaction((tx) => {
+				const owned = tx
+					.select({ id: giftStockItem.id })
+					.from(giftStockItem)
+					.where(and(eq(giftStockItem.id, id), eq(giftStockItem.householdId, householdId)))
+					.get();
+				if (!owned) return;
+				// No ON DELETE on `gift.stock_item_id` (ADR-134's pattern): the gifts let go first.
+				tx.update(gift).set({ stockItemId: null }).where(eq(gift.stockItemId, id)).run();
+				tx.delete(giftStockItem).where(eq(giftStockItem.id, id)).run();
+			});
+		}
+	};
+}

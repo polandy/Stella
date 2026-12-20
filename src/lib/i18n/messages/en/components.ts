@@ -42,6 +42,8 @@ export const components = {
 	'components.palette.groupPeople': 'People',
 	'components.palette.write': 'Write a moment',
 	'components.palette.giftIdeas': 'All gift ideas',
+	'components.palette.giftStock': 'Gift stock',
+	'components.palette.stockAdd': 'Add to stock',
 	'components.palette.allTodos': 'All to-dos',
 	'components.palette.addPerson': 'Add person',
 	'components.palette.giftIdea': 'Gift idea for …',

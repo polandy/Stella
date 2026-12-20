@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'bun:test';
+import type { Clock } from '../../clock';
+import type { IdGenerator } from '../../id';
+import type { HouseholdSnapshot } from './archive';
+import { buildArchiveDocument } from './document';
+import { planRestore, type RestoreTarget } from './restore';
+
+// The stock of presents bought ahead through an archive and back (docs/dev/02 §2.15, §2.25.17).
+
+const clock: Clock = { now: () => Date.UTC(2026, 11, 20, 8, 0) };
+const CREATED = Date.UTC(2026, 10, 1);
+
+function counter(): IdGenerator {
+	let n = 0;
+	return { next: () => `new-${++n}` };
+}
+
+const target: RestoreTarget = {
+	householdId: 'h-here',
+	actorId: 'u-admin',
+	memberIds: ['u-admin', 'u-1'],
+	relationshipTypeIds: [],
+	symmetricTypeIds: [],
+	tags: []
+};
+
+const stockRow = {
+	id: 'st-1',
+	household_id: 'h-old',
+	created_by: 'u-1',
+	visibility: 'shared',
+	title: 'Lego fire station',
+	note: 'the big box',
+	url: 'https://shop.example/lego',
+	value: 30,
+	count: 3,
+	age_from: 6,
+	age_to: 9,
+	bought_on: '2026-11-02',
+	bought_at: 'Toy shop',
+	stored_at: 'Attic',
+	created_at: CREATED
+};
+
+const giftFrom = (contact_id: string, stock_item_id: string | null) => ({
+	id: `g-${contact_id}`,
+	contact_id,
+	state: 'bought',
+	title: 'Lego fire station',
+	visibility: 'shared',
+	stock_item_id,
+	created_by: 'u-1',
+	created_at: CREATED
+});
+
+const snapshotWith = (stock: Record<string, unknown>[], gifts: Record<string, unknown>[]) =>
+	({
+		householdName: 'Familie Brunner',
+		mediaPaths: [],
+		tables: {
+			contact: ['mia', 'ben'].map((id) => ({ id, display_name: id, created_by: 'u-1' })),
+			gift_stock_item: stock,
+			gift: gifts
+		}
+	}) satisfies HouseholdSnapshot;
+
+const tableOf = (plan: ReturnType<typeof planRestore>, name: string) =>
+	plan.tables.find((t) => t.table === name)?.rows ?? [];
+
+const roundTrip = (snapshot: HouseholdSnapshot) =>
+	planRestore(
+		{ ids: counter(), clock },
+		JSON.parse(JSON.stringify(buildArchiveDocument(snapshot, clock.now()))),
+		target
+	);
+
+describe('the gift stock in an archive', () => {
+	it('is written once, and each gift taken from it names it', () => {
+		const document = buildArchiveDocument(
+			snapshotWith([stockRow], [giftFrom('mia', 'st-1')]),
+			clock.now()
+		);
+		expect(document.gift_stock).toEqual([
+			{
+				id: 'st-1',
+				title: 'Lego fire station',
+				note: 'the big box',
+				url: 'https://shop.example/lego',
+				value: 30,
+				count: 3,
+				age_from: 6,
+				age_to: 9,
+				bought_on: '2026-11-02',
+				bought_at: 'Toy shop',
+				stored_at: 'Attic',
+				visibility: 'shared',
+				author: 'u-1',
+				created_at: new Date(CREATED).toISOString()
+			}
+		]);
+		const mia = document.people.find((p) => p.id === 'mia') as { gifts: { stock_item: string }[] };
+		expect(mia.gifts[0]?.stock_item).toBe('st-1');
+	});
+
+	it('comes back into this household, before the gifts taken from it', () => {
+		const plan = roundTrip(snapshotWith([stockRow], [giftFrom('mia', 'st-1')]));
+		expect(tableOf(plan, 'gift_stock_item')).toEqual([
+			{
+				id: 'st-1',
+				household_id: 'h-here',
+				created_by: 'u-1',
+				visibility: 'shared',
+				title: 'Lego fire station',
+				note: 'the big box',
+				url: 'https://shop.example/lego',
+				value: 30,
+				count: 3,
+				age_from: 6,
+				age_to: 9,
+				bought_on: '2026-11-02',
+				bought_at: 'Toy shop',
+				stored_at: 'Attic',
+				created_at: CREATED,
+				updated_at: CREATED
+			}
+		]);
+		expect(tableOf(plan, 'gift').map((g) => g.stock_item_id)).toEqual(['st-1']);
+		const order = plan.tables.map((t) => t.table);
+		expect(order.indexOf('gift_stock_item')).toBeLessThan(order.indexOf('gift'));
+		expect(plan.warnings).toEqual([]);
+	});
+
+	it('restores an archive from before the stock as it did, with none', () => {
+		const document = JSON.parse(
+			JSON.stringify(buildArchiveDocument(snapshotWith([], [giftFrom('mia', null)]), clock.now()))
+		);
+		delete document.gift_stock;
+		const plan = planRestore({ ids: counter(), clock }, document, target);
+		expect(tableOf(plan, 'gift_stock_item')).toEqual([]);
+		expect(tableOf(plan, 'gift').map((g) => g.stock_item_id)).toEqual([null]);
+		expect(plan.warnings).toEqual([]);
+	});
+
+	it('keeps a gift whose item is not in the archive, taken from nowhere, and says so', () => {
+		const plan = roundTrip(snapshotWith([], [giftFrom('mia', 'st-gone')]));
+		expect(tableOf(plan, 'gift').map((g) => g.stock_item_id)).toEqual([null]);
+		expect(plan.warnings).toEqual([{ code: 'stockItemMissing' }]);
+	});
+
+	it('leaves out an item without a name, and says so', () => {
+		const plan = roundTrip(snapshotWith([{ ...stockRow, title: null }], []));
+		expect(tableOf(plan, 'gift_stock_item')).toEqual([]);
+		expect(plan.warnings).toEqual([{ code: 'stockItemIncomplete' }]);
+	});
+
+	it('mends what the form could not have written: a count out of range, a bad age, day, link or value', () => {
+		const plan = roundTrip(
+			snapshotWith(
+				[
+					{
+						...stockRow,
+						count: 500,
+						age_from: 9,
+						age_to: 6,
+						bought_on: '2026-02-30',
+						url: 'javascript:alert(1)',
+						value: -4
+					},
+					{ ...stockRow, id: 'st-2', count: 0, age_from: 200, age_to: 3 }
+				],
+				[]
+			)
+		);
+		expect(
+			tableOf(plan, 'gift_stock_item').map((s) => [
+				s.count,
+				s.age_from,
+				s.age_to,
+				s.bought_on,
+				s.url,
+				s.value
+			])
+		).toEqual([
+			[1, null, null, null, null, null],
+			[1, null, 3, '2026-11-02', 'https://shop.example/lego', 30]
+		]);
+	});
+
+	it('never counts fewer than the gifts taken from an item', () => {
+		const plan = roundTrip(
+			snapshotWith([{ ...stockRow, count: 1 }], [giftFrom('mia', 'st-1'), giftFrom('ben', 'st-1')])
+		);
+		expect(tableOf(plan, 'gift_stock_item')[0]?.count).toBe(2);
+	});
+});

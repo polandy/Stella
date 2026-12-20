@@ -109,7 +109,7 @@ A few things worth knowing:
   typing a name and the people who match appear right under it; tap one to open their page.
   Accents don't matter: *geraud* finds Géraud, and *géraud* finds Geraud.
   Tap the empty field and it lists the household's pages instead: **All gift ideas**,
-  **All to-dos**, **All outings** and **On this day**.
+  **Gift stock**, **All to-dos**, **All outings** and **On this day**.
   The last row, *Search everything*, also looks through notes. It works offline too, for
   everyone Stella already showed you. Because that field is the search on Home, the top bar
   there has no search button; every other page keeps it in the top bar. On a phone the top bar
@@ -811,6 +811,17 @@ and a good idea is still there on the birthday it was meant for.
   a day that went by, **Record what was given…** opens *Nachtragen…* for it.
 - When their birthday or another date comes up on Home, the number of open ideas is right
   there under their name.
+- **The gift stock.** Bought something ahead for nobody yet — three Lego sets on sale, a pile of
+  picture books? The third tab of the gift list, **Stock** (or *Gift stock* in the `⌘K` /
+  `Ctrl-K` palette), keeps them. **Add to stock** — the **+ Stock** button on a phone, or
+  *Add to stock* in the palette — asks what it is, how many (the − and + buttons), and where it
+  is kept (tap a place you used before, or *Somewhere else…*); **More** adds when and where you
+  bought it, what one piece cost, the ages printed on the box, a note and a link. It works in the
+  shop without a connection too: the item waits on your phone until Stella is reached. Each item
+  shows *3 bought · 3 free* and where it is; the pencil changes it, the cross removes it (with
+  *Undo*). With two places or more, the chips at the top show only what is in one of them. An
+  item is shared with the household unless you tick *Only you see it*. Handing a piece to
+  someone comes in a later version.
 - **Search everything** finds a gift by what it is or by its note — *Fotobuch* finds the photo
   book, whoever it was for. The hit says who it is for and whether it is an idea or was given or
   received on which day; tap it and you land on their Gifts card.

@@ -27,6 +27,7 @@ Detail stays in the feature doc the term points to.
 | **touchpoint** | A logged contact with a person — met, call, video, message, letter — on a day, with optional participants (docs/dev/02 §2.6). Buttons say *Log contact* / *Log interaction*. | `interaction`, `interaction_participant`, `domain/interactions/`, `lib/story/interaction-kinds.ts` | activity, event |
 | **gift** | A present for one person — an idea, given or received (docs/dev/02 §2.25). An idea and the gift it became are one record. | `gift`, `domain/gifts/`, `lib/gifts/`, `components/person/Gift*.svelte` | present, wish |
 | **gift group** | One idea noted for several people at once (docs/dev/02 §2.25.11): an ordinary gift for each, bound by the group that keeps what they share. The UI's word is *an idea for several*. | `gift_group`, `gift.group_id`, `domain/gifts/gift-groups.ts`, `lib/gifts/group-plan.ts` | bundle, template |
+| **stock item** | A box of alike presents the household bought ahead for nobody yet (docs/dev/02 §2.25.17); a piece handed to a person becomes an ordinary gift naming it. The UI's word is *stock* (*Vorrat*). | `gift_stock_item`, `gift.stock_item_id`, `domain/gifts/stock.ts`, `lib/gifts/stock.ts` | inventory, cupboard |
 | **to-do** | Something the household still owes one person, optionally by a day; open or done (docs/dev/02 §2.26). The UI names the card *To-dos* (German *Todo*) and one item *a to-do*, *To-do* at a sentence's start. | `todo`, `domain/todos/`, `lib/todos/`, `components/person/Todo*.svelte`, `components/todos/` | task, reminder |
 | **outing** | Something the household wants to do with one person — an *activity idea*, open, booked or done (docs/dev/02 §2.27). The UI names the card *Outings* (German *Unternehmungen*) and one item *an idea*. | `activity_idea`, `domain/plans/`, `lib/plans/`, `components/person/Plan*.svelte`, commands `plan.*` | activity, trip, event |
 | **story** | One person's timeline: their journal entries, touchpoints and given or received gifts in one order (docs/dev/02 §2.23). Its heading on the person page reads *Activity*. | `domain/story/`, `lib/story/`, `/contacts/[id]/story` | feed, history |
@@ -98,6 +99,7 @@ contact   1───* interaction
 contact   1───* important_date
 contact   1───* gift            (ideas, given and received)  [M3]
 household 1───* gift_group 1───* gift   (one idea for several people)  [M3]
+household 1───* gift_stock_item 1───* gift   (presents bought ahead)  [M3]
 contact   1───* todo            (open or done)
 contact   1───* activity_idea   (outings: open, booked or done)
 contact   1───* photo
@@ -639,6 +641,35 @@ merge unlinks the merged person's duplicate open idea (docs/dev/02 §2.2, merge)
 read on its own: it is seen through the gifts of it a viewer sees (§3.7), and one with none left
 is not shown. Exported as the archive's top-level `gift_groups`, each gift naming its `group`.
 
+### gift_stock_item  [M3]
+A box of alike presents bought ahead for nobody yet (docs/dev/02 §2.25.17). A household record,
+not a person's; a piece handed to a person is an ordinary `gift` of theirs naming the item.
+
+| column | type | notes |
+|---|---|---|
+| id | text pk | |
+| household_id | text fk → household.id | cascade delete |
+| created_by | text fk → user.id | who noted it |
+| visibility | text | `'shared' \| 'private'`, default shared; only the author changes it |
+| title | text | required |
+| note | text null | |
+| url | text null | an `http(s)` address only |
+| value | int null | one piece, whole units of `GIFT_CURRENCY` (§2.25.16) |
+| count | int | 1–99, every piece bought; never below the gifts that name the item |
+| age_from / age_to | int null | 1–150, `age_to` not below `age_from` |
+| bought_on | text null | ISO `YYYY-MM-DD`, not after the household's today |
+| bought_at | text null | shop or website, free text |
+| stored_at | text null | where it is kept; offered from the stock's places, then the gifts' |
+| created_at / updated_at | int | |
+
+*Free* (`count` less the gifts naming the item) and *used up* (nothing free, every piece given)
+are worked out on read, never stored, and counted per reader: a piece whose gift the reader may
+not see is not counted for them (§3.7). Indexed on `gift(stock_item_id)` for those counts.
+Removing an item unlinks its gifts first (no `ON DELETE`, as `group_id`). Exported as the
+archive's top-level `gift_stock`, each gift naming its `stock_item`; a restore mends a count
+below its gifts and drops impossible ages or days, and an older archive restores without it.
+Found by search through `gift_stock_fts` (title and note). A merge of people does not touch it.
+
 ### gift  [M3]
 A present for one person (docs/dev/02 §2.25): an idea, a gift the household gave, or one it
 received. An idea and the gift it became are one row — *Bought* and *Mark as given* set
@@ -668,6 +699,7 @@ may edit, give or remove it; only its author may change its visibility or `hidde
 | value | int null | what it cost or is worth, a whole number in the instance's `GIFT_CURRENCY` (docs/dev/02 §2.25.16); null for none, `0` for free |
 | stored_at | text null | where a bought gift waits (*attic, box 3*, docs/dev/02 §2.25.9); written by *Bought…*, cleared on *Not bought yet*; kept but not shown once given, so its place is still offered |
 | group_id | text null fk → gift_group.id | the idea for several people it was noted with (§2.25.11); null for most. No `ON DELETE`: SQLite cannot add `SET NULL` to an existing table's column, so a group is unlinked from its gifts before it is removed (ADR-134) |
+| stock_item_id | text null fk → gift_stock_item.id | the stock item it was taken from (docs/dev/02 §2.25.17); null for most. No `ON DELETE`: unlinked before the item is removed |
 | created_at / updated_at | int | |
 
 The three `when_*` columns move together (`src/lib/when/when.ts`); a row whose triple does not
@@ -1261,7 +1293,7 @@ from the member whose own record that person is, unless they noted it (`canViewG
 is visible too (`giverNameVisibleTo`); otherwise the gift reads *vergeben*, without the id. A surprise **for several people at once** (a `gift_group`
 with `hidden_from_recipients`) hides every gift of the group from each member whose own record
 any of them is for — Mama does not see Papa's gift of the joint idea either (ADR-134); an **outing** kept from its person
-(`hidden_from_person`) likewise — both are a *surprise* (`canViewSurprise` / `surpriseVisibleTo`, docs/dev/02 §2.27.4). Relationships require **both** endpoints visible. A **circle** follows the
+(`hidden_from_person`) likewise — both are a *surprise* (`canViewSurprise` / `surpriseVisibleTo`, docs/dev/02 §2.27.4). A **stock item** (`gift_stock_item`) hangs off no contact: it is visible to its household when shared, to its author when private, and only while at least one of its pieces is not a gift hidden from the viewer by the gift rule above — a hidden piece is not counted for them either (`stockItemVisibleTo`, docs/dev/02 §2.25.17). Relationships require **both** endpoints visible. A **circle** follows the
 same contact-like rule (shared to the household, or private to its owner); a
 **circle_membership** — and any derived shared-context link — is visible only when both
 its circle and the member contact are visible. A **circle photo** is visible when its circle

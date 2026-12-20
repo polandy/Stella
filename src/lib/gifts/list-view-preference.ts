@@ -2,6 +2,19 @@
 
 export type ListView = 'person' | 'occasion';
 
+/** The tabs of the gift list: the two views of the ideas, then the stock (docs/dev/02 §2.25.17). */
+export const GIFT_LIST_TABS = ['person', 'occasion', 'stock'] as const;
+
+export type GiftListTab = (typeof GIFT_LIST_TABS)[number];
+
+/** The view a link asked for (`/gifts?view=occasion`), or null for none or one unknown. */
+export const listViewOf = (raw: string | null): ListView | null =>
+	raw === 'person' || raw === 'occasion' ? raw : null;
+
+/** Where a tab of the gift list is: the stock its own page, a view of the ideas `/gifts` opened on it. */
+export const giftListPath = (tab: GiftListTab): string =>
+	tab === 'stock' ? '/gifts/stock' : `/gifts?view=${tab}`;
+
 /** The part of `localStorage` the preference needs. */
 export type ViewStorage = Pick<Storage, 'getItem' | 'setItem'>;
 
