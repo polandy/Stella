@@ -10,6 +10,8 @@ const PHONE = { width: 412, height: 839 } as const;
 const DESKTOP = { width: 1280, height: 720 } as const;
 /** Enough gifts that the one picked sits well down a long page. */
 const GIFTS_ON_THE_PAGE = 14;
+/** A year before the e2e server's fixed today (2050), so every seeded gift was given already. */
+const GIVEN_IN = 2049;
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -74,7 +76,7 @@ test('an occasion picked while rewriting a given gift keeps the desktop page whe
 	const name = `Gesine Scroll${letters}`;
 	const given = Array.from({ length: GIFTS_ON_THE_PAGE }, (_, i) => ({
 		title: `Given ${i + 1} ${letters}`,
-		givenOn: `2049-0${(i % 9) + 1}-10`
+		givenOn: `${GIVEN_IN}-0${(i % 9) + 1}-10`
 	}));
 	await openPerson(page, name, given);
 	await page

@@ -659,5 +659,5 @@ Tapping *Birthday* on a gift low on the page once threw the page far down, on a 
 blank space below the cards (owner report, December 2026). The chip's hidden radio had no
 positioned ancestor, so it was placed against the page; with a scroll container in between,
 Chromium put it far below its chip, and the tap focused it there. Every visually hidden control
-now sits against its own label (docs/dev/05 §5.9), so a chip anywhere in the app scrolls
+inside a label now sits against that label (docs/dev/05 §5.9), so a chip anywhere in the app scrolls
 nowhere when pressed.
