@@ -47,8 +47,8 @@ export function planGiftStock(
 	if (lost) ctx.warn({ code: 'stockItemMissing' });
 
 	const items = [...written].map(([id, item]) => {
-		const raw = int(item, 'count');
-		const count = wholeIn(raw, 1, STOCK_MAX_COUNT) ? raw : 1;
+		const raw = int(item, 'count') ?? 1;
+		const count = Math.min(STOCK_MAX_COUNT, Math.max(1, raw));
 		let ageFrom = ageOf(item, 'age_from');
 		let ageTo = ageOf(item, 'age_to');
 		if (ageFrom !== null && ageTo !== null && ageTo < ageFrom) [ageFrom, ageTo] = [null, null];
@@ -62,8 +62,8 @@ export function planGiftStock(
 			note: str(item, 'note'),
 			url: webLinkOf(str(item, 'url')),
 			value: storedValueOf(item.value),
-			// Never fewer than the gifts taken from it, so none of them is left over.
-			count: Math.max(count, pieces.get(id) ?? 0),
+			// Never fewer than the gifts taken from it, so none is left over, and never more than the form takes.
+			count: Math.min(STOCK_MAX_COUNT, Math.max(count, pieces.get(id) ?? 0)),
 			age_from: ageFrom,
 			age_to: ageTo,
 			bought_on:

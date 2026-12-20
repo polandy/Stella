@@ -181,7 +181,7 @@ describe('the gift stock in an archive', () => {
 				s.value
 			])
 		).toEqual([
-			[1, null, null, null, null, null],
+			[99, null, null, null, null, null],
 			[1, null, 3, '2026-11-02', 'https://shop.example/lego', 30]
 		]);
 	});
@@ -191,5 +191,18 @@ describe('the gift stock in an archive', () => {
 			snapshotWith([{ ...stockRow, count: 1 }], [giftFrom('mia', 'st-1'), giftFrom('ben', 'st-1')])
 		);
 		expect(tableOf(plan, 'gift_stock_item')[0]?.count).toBe(2);
+	});
+
+	it('keeps a count above the most within 99, gifts taken from it or not', () => {
+		const plan = roundTrip(
+			snapshotWith(
+				[
+					{ ...stockRow, count: 120 },
+					{ ...stockRow, id: 'st-2', count: 5 }
+				],
+				Array.from({ length: 101 }, (_, i) => ({ ...giftFrom('mia', 'st-2'), id: `g-many-${i}` }))
+			)
+		);
+		expect(tableOf(plan, 'gift_stock_item').map((s) => s.count)).toEqual([99, 99]);
 	});
 });

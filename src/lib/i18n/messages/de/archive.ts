@@ -41,6 +41,8 @@ export const archive: ArchiveMessages = {
 	'archive.table.interaction': (p) => (p.count === 1 ? 'Kontakt' : 'Kontakte'),
 	'archive.table.interaction_participant': (p) => (p.count === 1 ? 'Beteiligter' : 'Beteiligte'),
 	'archive.table.gift': (p) => (p.count === 1 ? 'Geschenk' : 'Geschenke'),
+	'archive.table.gift_stock_item': (p) =>
+		p.count === 1 ? 'Eintrag im Vorrat' : 'Einträge im Vorrat',
 	'archive.table.todo': (p) => (p.count === 1 ? 'Todo' : 'Todos'),
 	'archive.table.activity_idea': (p) =>
 		p.count === 1 ? 'Unternehmungsidee' : 'Unternehmungsideen',

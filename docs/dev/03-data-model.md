@@ -666,8 +666,8 @@ not a person's; a piece handed to a person is an ordinary `gift` of theirs namin
 are worked out on read, never stored, and counted per reader: a piece whose gift the reader may
 not see is not counted for them (§3.7). Indexed on `gift(stock_item_id)` for those counts.
 Removing an item unlinks its gifts first (no `ON DELETE`, as `group_id`). Exported as the
-archive's top-level `gift_stock`, each gift naming its `stock_item`; a restore mends a count
-below its gifts and drops impossible ages or days, and an older archive restores without it.
+archive's top-level `gift_stock`, each gift naming its `stock_item`; a restore brings a count
+into 1–99 and up to its gifts (never past 99), drops impossible ages or days, and an older archive restores without it.
 Found by search through `gift_stock_fts` (title and note). A merge of people does not touch it.
 
 ### gift  [M3]

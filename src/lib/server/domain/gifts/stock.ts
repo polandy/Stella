@@ -179,7 +179,7 @@ export async function addStockItem(
 	return { stockItemId: item.id };
 }
 
-/** Rewrite an item the member can see; only its author may change who sees it. The count is the one they are shown: pieces hidden from them stay counted on top, and it never drops below the pieces they see handed out. */
+/** Rewrite an item the member can see; only its author may change who sees it. The count is the one they are shown: pieces hidden from them stay counted on top, and it never drops below the pieces they see handed out nor stores more than STOCK_MAX_COUNT. */
 export async function editStockItem(
 	deps: StockDeps,
 	editor: GiftActor,
@@ -188,10 +188,14 @@ export async function editStockItem(
 	const read = await requireVisible(deps, editor, input.stockItemId);
 	const { item, hidden, assigned } = read;
 	const content = checked(input, Math.max(1, assigned), todayFor(deps.clock));
+	const count = content.count + hidden;
+	// The plain bound, not one less the hidden pieces: a smaller limit would give a surprise away.
+	if (count > STOCK_MAX_COUNT)
+		throw new InvalidGiftError(phrase('errors.stock.badCount', { max: STOCK_MAX_COUNT }));
 	await deps.stock.update(editor.householdId, {
 		...item,
 		...content,
-		count: content.count + hidden,
+		count,
 		visibility: item.createdBy === editor.userId ? input.visibility : item.visibility,
 		updatedAt: deps.clock.now()
 	});

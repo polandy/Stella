@@ -241,6 +241,20 @@ describe('editStockItem', () => {
 		expect(items.get(id)?.item.count).toBe(4);
 	});
 
+	it('takes the count up to 99 stored, pieces hidden from the editor included', async () => {
+		const id = await stocked({ hidden: 1 });
+		await editStockItem(deps, JULIA, { ...lego, stockItemId: id, count: 98 });
+		expect(items.get(id)?.item.count).toBe(99);
+	});
+
+	it('refuses a count that would store more than 99 with the hidden pieces, and keeps the item', async () => {
+		const id = await stocked({ hidden: 2 });
+		expect(
+			await refusal(() => editStockItem(deps, JULIA, { ...lego, stockItemId: id, count: 98 }))
+		).toBe('Enter how many, from 1 to 99.');
+		expect(items.get(id)?.item.count).toBe(3);
+	});
+
 	it('refuses an item the member cannot see', async () => {
 		expect(await refusal(() => editStockItem(deps, ANDY, { ...lego, stockItemId: 'gone' }))).toBe(
 			'This item is no longer in the stock.'

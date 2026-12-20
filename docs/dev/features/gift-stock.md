@@ -153,8 +153,9 @@ The search (§2.9) finds an item by title and note in a group *Stock* (`gift_sto
   on a gift yet; the archive, remove (unlink) and the counts read the column directly.
 - **The stock's counts come from one subquery** per item (Drizzle `QueryBuilder` with an aliased
   `gift`, the gift visibility rule inside) → the list stays one query, whatever its size.
-- **A restore mends rather than refuses** → a count below the gifts that name the item is raised
-  to them, impossible ages or days are dropped, an item without a title is left out and named in
+- **A restore mends rather than refuses** → a count out of range is brought into 1–99 (a count
+  above 99 becomes 99, not 1), one below the gifts that name the item is raised to them but never
+  past 99, impossible ages or days are dropped, an item without a title is left out and named in
   the report, a gift whose item is missing stays as a plain gift. An archive is a backup; losing
   a household's stock for one bad field would be worse.
 - **The tabs are links on the stock page** → `Tabs` takes an optional `href`, so *By person* and
@@ -170,6 +171,16 @@ The search (§2.9) finds an item by title and note in a group *Stock* (`gift_sto
   `gift_stock_item_visibility` insert/update triggers come with the table, as it is not released
   yet; a new table holds no old row, so no closing update is needed.
 - **The e2e spec stays** (`e2e/gift-stock.spec.ts`) → the owner signed it off.
+- **An edit never stores more than 99**: the count the member enters plus the pieces hidden from
+  them must stay within 99, else the form gives the plain *Enter how many, from 1 to 99* → a limit
+  lowered by the hidden pieces (*from 1 to 97*) would give a surprise away; the rare refusal of a
+  number under 99 is the smaller harm.
+- **The restore report counts the stock** (*1 stock item added*, *Einträge im Vorrat*) → without
+  its line an archive round trip looked as if the stock were not restored; the e2e caught it.
+- **Client/server flows each have an e2e** (`e2e/gift-stock-flows.spec.ts`): another member
+  sees a shared item but not a private one, on the stock and in search (with the author as the
+  positive control); an add kept offline and sent on reconnect; Undo of a removal surviving a
+  reload; export and restore bringing an item back with its count and place.
 
 ### Where it lives in the UI
 
