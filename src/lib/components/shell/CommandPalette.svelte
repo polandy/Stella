@@ -1,12 +1,9 @@
 <script lang="ts">
-	import FormerlyMark from '#lib/components/people/FormerlyMark.svelte';
-	import FoundByJobMark from '#lib/components/people/FoundByJobMark.svelte';
-	import JobLine from '#lib/components/people/JobLine.svelte';
+	import PersonRowLines from '#lib/components/people/PersonRowLines.svelte';
 	import { goto } from '$app/navigation';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { syncModal } from '#lib/components/ui/modal.js';
-	import NamesakeLine from '#lib/components/ui/NamesakeLine.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import {
 		paletteLabels,
@@ -130,20 +127,10 @@
 					<Icon name={row.icon} size={15} />
 				</span>
 			{/if}
-			{#if row.kind === 'person' && (row.distinction || row.job)}
-				<span class="min-w-0">
-					<span class="block truncate">
-						{row.label}<FormerlyMark name={row.formerly} /><FoundByJobMark found={row.foundByJob} />
-					</span>
-					{#if row.distinction}<NamesakeLine distinction={row.distinction} />{/if}
-					<JobLine job={row.job} small />
-				</span>
+			{#if row.kind === 'person'}
+				<PersonRowLines {row} />
 			{:else}
-				<span class="truncate">
-					{row.label}{#if row.kind === 'person'}<FormerlyMark name={row.formerly} /><FoundByJobMark
-							found={row.foundByJob}
-						/>{/if}
-				</span>
+				<span class="truncate">{row.label}</span>
 			{/if}
 			{#if row.kind !== 'person'}<span class="ml-auto text-xs text-fg-subtle">
 					{row.kind === 'search'

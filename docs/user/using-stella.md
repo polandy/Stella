@@ -318,7 +318,8 @@ search, ⌘K and wherever you pick someone — which helps tell two Annas apart.
 
 If you only know a first name — the family you met at the mountain hut — Stella asks for a
 line to know them by, such as *SAC hut, Aug 2026* — a first name alone is not enough to add
-someone. It pays off: wherever you pick a person, and in the ⌘K search, two people with the same name show a
+someone. It pays off: in the ⌘K search and the person search on a phone's Home, everyone's
+description stands under their name; wherever you pick a person, two people with the same name show a
 second line with their description, or where and when you met them, so you can tell which
 Thomas is which. If you wrote neither, the line says how they are linked to someone you know —
 *Sibling of Sabine Keller*, or *Your sibling* — or a circle they are in, such as *Turnverein

@@ -46,7 +46,9 @@ export type PaletteRow =
 			id: string;
 			label: string;
 			avatarPhotoId: string | null;
-			/** The second line, only when someone else in the household shares the name. */
+			/** The line under the name that says who they are, or null when none is on record (docs/dev/02 §2.22.1). */
+			description: string | null;
+			/** The namesake line (docs/dev/02 §2.2.3), only where a shared name has no description to tell it apart. */
 			distinction: Distinction | null;
 			/** The former name the query found them by, said after the name (docs/dev/02 §2.9). */
 			formerly: string | null;
@@ -217,7 +219,7 @@ export function personSearchRows(
 	const namesakes = tellApart(people, contexts);
 	const rows: PersonSearchRow[] = people
 		// Matched by name and job; the description is shown, not searched — full search reads it.
-		.map((p) => ({ ...p, description: null }))
+		.map((p) => ({ ...p, description: null, shownDescription: p.description?.trim() || null }))
 		.filter((p) => matchesQuery(p, q))
 		.sort((a, b) => Number(startsWithQuery(b, q)) - Number(startsWithQuery(a, q)))
 		.slice(0, PALETTE_PEOPLE_LIMIT)
@@ -226,7 +228,8 @@ export function personSearchRows(
 			id: p.id,
 			label: p.displayName,
 			avatarPhotoId: p.avatarPhotoId,
-			distinction: namesakes.get(p.id) ?? null,
+			description: p.shownDescription,
+			distinction: p.shownDescription ? null : (namesakes.get(p.id) ?? null),
 			formerly: foundByFormerName(p, q),
 			job: jobOf(p),
 			foundByJob: foundByJob(p, q),
