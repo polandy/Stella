@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.22](https://github.com/polandy/Stella/compare/v0.1.21...v0.1.22) (2026-12-20)
+
+
+### Features
+
+* **assistant:** sort it out records birthday, age and school stage over shared tools; the moment becomes optional ([#663](https://github.com/polandy/Stella/issues/663)) ([f2790ca](https://github.com/polandy/Stella/commit/f2790ca6ff858bbe1bbc49842b3cb47623916139))
+
 ## [0.1.21](https://github.com/polandy/Stella/compare/v0.1.20...v0.1.21) (2026-12-20)
 
 
