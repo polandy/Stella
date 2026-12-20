@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.25](https://github.com/polandy/Stella/compare/v0.1.24...v0.1.25) (2026-12-20)
+
+
+### Bug Fixes
+
+* **search:** every search ignores accents, either way round, with one shared folding ([#673](https://github.com/polandy/Stella/issues/673)) ([9baf62d](https://github.com/polandy/Stella/commit/9baf62de6b55491c41280f1198cda19a9d0649ee))
+* **ui:** a tap on a gift occasion chip no longer scrolls the page ([#671](https://github.com/polandy/Stella/issues/671)) ([2cca57c](https://github.com/polandy/Stella/commit/2cca57c566bb0fec2f91c6c634bde0e819806080))
+
 ## [0.1.24](https://github.com/polandy/Stella/compare/v0.1.23...v0.1.24) (2026-12-20)
 
 
