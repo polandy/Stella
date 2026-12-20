@@ -12,6 +12,10 @@ describe('toFtsQuery', () => {
 		expect(toFtsQuery(`Noe${String.fromCharCode(0x301)}mie`)).toBe('noemie*');
 	});
 
+	it('leaves the marks of other scripts, which the index keeps too', () => {
+		expect(toFtsQuery('Йорг 안녕')).toBe('йорг* 안녕*');
+	});
+
 	it('strips FTS syntax and neutralises operators', () => {
 		expect(toFtsQuery('a" OR (b)')).toBe('a* or* b*');
 	});

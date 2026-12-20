@@ -86,6 +86,11 @@ describe('matchSnippet', () => {
 		expect(snippet).toContain('Münster');
 	});
 
+	test('finds a word in a script whose letters decompose, Hangul', () => {
+		const body = `${'filler '.repeat(40)}모임 안녕 끝`;
+		expect(matchSnippet(body, rosa, '안녕')).toContain('안녕');
+	});
+
 	test('shows the start of the body when the words matched only elsewhere (a title)', () => {
 		const body = 'word '.repeat(60).trim();
 		expect(matchSnippet(body, rosa, 'nowhere')).toBe(mentionSnippet(body, rosa));

@@ -117,6 +117,16 @@ describe('resolveMentions', () => {
 		expect(resolved.ambiguous).toEqual([{ handle: 'Thomas', ids: ['thomas-hut', 'thomas-lenk'] }]);
 	});
 
+	it('takes two names that differ only in their accents for namesakes', () => {
+		const namesakes = createHandleResolver([
+			{ id: 'jurgen-1', firstName: 'Jürgen', lastName: 'Muller', displayName: 'Jürgen Muller' },
+			{ id: 'jurgen-2', firstName: 'Jurgen', lastName: 'Müller', displayName: 'Jurgen Müller' }
+		]);
+		expect(resolveMentions('@JurgenMuller', namesakes).ambiguous).toEqual([
+			{ handle: 'JurgenMuller', ids: ['jurgen-1', 'jurgen-2'] }
+		]);
+	});
+
 	it('reports nothing ambiguous when every handle is somebody or nobody', () => {
 		expect(resolveMentions('@AnnaWeber and @NobodyHere', resolve).ambiguous).toEqual([]);
 	});

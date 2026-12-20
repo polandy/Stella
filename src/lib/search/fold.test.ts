@@ -24,6 +24,16 @@ describe('foldForSearch', () => {
 		expect(foldForSearch('Mueller')).toBe('mueller');
 	});
 
+	it('folds Latin letters only, as the index does, so another script is never broken apart', () => {
+		expect(foldForSearch('Nguyễn Đặng')).toBe('nguyen đang');
+		expect(foldForSearch('Йорг Ελένη')).toBe('йорг ελένη');
+		expect(foldForSearch('안녕 が')).toBe('안녕 が');
+	});
+
+	it('keeps the Latin letters whose mark sits on another letter with a mark, as the index does', () => {
+		expect(foldForSearch('ǣ ǿ ǡ')).toBe('ǣ ǿ ǡ');
+	});
+
 	it('keeps spacing and punctuation as typed', () => {
 		expect(foldForSearch('  Jean-Rémi ')).toBe('  jean-remi ');
 		expect(foldForSearch('')).toBe('');
@@ -39,5 +49,9 @@ describe('foldSnippetChar', () => {
 	it('keeps a character whose fold is not one character long', () => {
 		expect(foldSnippetChar(COMBINING_ACUTE)).toBe(COMBINING_ACUTE);
 		expect(foldSnippetChar('İ')).toBe('i');
+	});
+
+	it('keeps a Hangul syllable whole', () => {
+		expect(foldSnippetChar('안')).toBe('안');
 	});
 });

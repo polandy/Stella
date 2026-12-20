@@ -1,4 +1,4 @@
-import { foldForSearch, foldSnippetChar } from '../search/fold';
+import { foldSnippetChar } from '../search/fold';
 import { segmentMentions } from './mentions';
 
 // Shared, not server-only: plain string work over the token grammar the picker and chip use.
@@ -73,7 +73,9 @@ export function matchSnippet(
 ): string {
 	// Composed first, so a decomposed accent is one character the fold can drop in place.
 	const flat = flatten(body, nameOf).normalize('NFC');
-	const words = foldForSearch(query).match(/[\p{L}\p{N}]+/gu) ?? [];
+	const words = (query.normalize('NFC').match(/[\p{L}\p{N}]+/gu) ?? []).map((word) =>
+		Array.from(word, foldSnippetChar).join('')
+	);
 	const at = firstMatch(flat, words);
 	if (at < limit - MATCH_LEAD) return truncate(flat, limit);
 	const start = flat.lastIndexOf(' ', at - MATCH_LEAD) + 1;

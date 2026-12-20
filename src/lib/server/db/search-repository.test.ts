@@ -129,7 +129,9 @@ describe('searchContacts and the browser filter agree on accents', () => {
 		'c-aurelien-plain': 'Aurelien Brissac',
 		'c-noemie-decomposed': `Noe${String.fromCharCode(0x301)}mie Vasseur`,
 		'c-bjorn': 'Bjørn Østvik',
-		'c-jurgen': 'Jürgen Straße'
+		'c-jurgen': 'Jürgen Straße',
+		'c-jorg': 'Йорг Сидоров',
+		'c-hangul': '김 안녕'
 	};
 
 	beforeEach(() => {
@@ -177,7 +179,11 @@ describe('searchContacts and the browser filter agree on accents', () => {
 			'østvik',
 			'jurgen',
 			'straße',
-			'strasse'
+			'strasse',
+			'йорг',
+			'иорг',
+			'안녕',
+			'안'
 		])
 			expect({ query, found: await indexFinds(query) }).toEqual({
 				query,
