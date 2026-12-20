@@ -1,17 +1,25 @@
 import { expect, test, type Page } from './test';
 import { signIn } from './app';
 
-// API tokens and the import API (docs/dev/02 §2.16.1); every refusal is paired with the same thing succeeding first, and each case names its token after itself.
+// API tokens, the import API and the MCP endpoint (docs/dev/02 §2.16.1, §2.28.10); every refusal is paired with the same thing succeeding first, and each case names its token after itself.
 
 const UNAUTHORIZED = 401;
 const OK = 200;
 const UNPROCESSABLE = 422;
+const FORBIDDEN = 403;
 
-/** Makes a token on the settings page and returns the secret it shows. */
-async function createToken(page: Page, name: string): Promise<string> {
+type Access = 'Only read' | 'Read and write';
+
+/** Makes a token on the settings page with that access and returns the secret it shows. */
+async function createToken(
+	page: Page,
+	name: string,
+	access: Access = 'Read and write'
+): Promise<string> {
 	await page.goto('/settings');
 	await page.getByRole('link', { name: /API tokens/ }).click();
 	await page.getByLabel('What is it for?').fill(name);
+	await page.getByRole('radio', { name: new RegExp(`^${access}`) }).check();
 	await page.getByRole('button', { name: 'Create token' }).click();
 	const token = (await page.getByTestId('new-token').locator('code').first().textContent()) ?? '';
 	expect(token).toMatch(/^stella_[0-9a-f]{48}$/);
@@ -263,4 +271,94 @@ test('the import API renames circles already in Stella and nests them, never in 
 	expect(await loop.json()).toEqual({
 		problems: [{ code: 'circleCycle', path: 'circles[1].parent', ref: 'class' }]
 	});
+});
+
+/** One MCP JSON-RPC request with this token; the parsed answer. */
+async function mcp(page: Page, token: string, method: string, params: object = {}) {
+	const response = await page.request.post('/api/v1/mcp', {
+		headers: bearer(token),
+		data: { jsonrpc: '2.0', id: 1, method, params }
+	});
+	expect(response.status()).toBe(OK);
+	return response.json();
+}
+
+const toolNames = async (page: Page, token: string): Promise<string[]> =>
+	(await mcp(page, token, 'tools/list')).result.tools.map((tool: { name: string }) => tool.name);
+
+/** The JSON a tools/call answered in its one text block. */
+const called = (answer: { result: { content: { text: string }[] } }) =>
+	JSON.parse(answer.result.content[0].text);
+
+test('a read token is refused the import, and the form says what a cloud client means', async ({
+	page
+}) => {
+	await signIn(page);
+	const name = 'Varga read check';
+	const token = await createToken(page, name, 'Only read');
+	await expect(page.getByTestId('mcp-address')).toHaveText(/\/api\/v1\/mcp$/);
+	await expect(page.getByTestId('cloud-note')).toContainText('out of the house');
+	await expect(
+		page.getByTestId('api-tokens').getByRole('listitem').filter({ hasText: name })
+	).toContainText('Only read');
+
+	expect((await page.request.get('/api/v1/circles', { headers: bearer(token) })).status()).toBe(OK);
+	const refused = await page.request.post('/api/v1/import?dryRun=true', {
+		headers: bearer(token),
+		data: { source: 'e2e-varga', people: [] }
+	});
+	expect(refused.status()).toBe(FORBIDDEN);
+	expect(await refused.json()).toEqual({ error: { code: 'readOnlyToken' } });
+});
+
+test('an MCP client reads with a read token and writes a note with a full one', async ({
+	page
+}) => {
+	await signIn(page);
+	const full = await createToken(page, 'Varga MCP write');
+	const read = await createToken(page, 'Varga MCP read', 'Only read');
+	const imported = await page.request.post('/api/v1/import', {
+		headers: bearer(full),
+		data: {
+			source: 'e2e-varga-mcp',
+			people: [{ ref: 'ilka', firstName: 'Ilka', lastName: 'Varga' }]
+		}
+	});
+	const ilkaId: string = (await imported.json()).people[0].id;
+
+	const init = await mcp(page, read, 'initialize', {
+		protocolVersion: '2025-06-18',
+		capabilities: {},
+		clientInfo: { name: 'e2e', version: '1' }
+	});
+	expect(init.result).toMatchObject({
+		protocolVersion: '2025-06-18',
+		serverInfo: { name: 'stella' },
+		capabilities: { tools: {} }
+	});
+	expect(await toolNames(page, read)).toEqual(['person', 'upcoming', 'search']);
+	expect(await toolNames(page, full)).toContain('add_note');
+
+	const person = called(
+		await mcp(page, read, 'tools/call', { name: 'person', arguments: { name: 'Ilka Varga' } })
+	);
+	expect(JSON.stringify(person)).toContain(ilkaId);
+
+	const text = 'Ilka keeps bees on the roof.';
+	const refused = await mcp(page, read, 'tools/call', {
+		name: 'add_note',
+		arguments: { personId: ilkaId, text }
+	});
+	expect(refused.result.isError).toBe(true);
+	expect(refused.result.content[0].text).toContain('This token may only read');
+
+	const written = await mcp(page, full, 'tools/call', {
+		name: 'add_note',
+		arguments: { personId: ilkaId, text }
+	});
+	expect(written.result.isError).toBe(false);
+	expect(called(written)).toMatchObject({ written: { tool: 'add_note', personId: ilkaId } });
+
+	await page.goto(`/contacts/${ilkaId}`);
+	await expect(page.getByText(text)).toHaveCount(1);
 });

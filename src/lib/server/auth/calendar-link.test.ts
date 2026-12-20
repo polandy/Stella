@@ -74,6 +74,7 @@ describe('issueCalendarLink', () => {
 				name: 'Calendar',
 				tokenHash: hashSessionToken('stellacal_abc'),
 				scope: 'calendar',
+				access: 'read',
 				createdAt: NOW,
 				expiresAt: null,
 				lastUsedAt: null
@@ -156,6 +157,7 @@ describe('authenticateCalendarLink', () => {
 			name: 'import',
 			tokenHash: hashSessionToken(token),
 			scope: 'api',
+			access: 'full',
 			createdAt: NOW,
 			expiresAt: null,
 			lastUsedAt: null

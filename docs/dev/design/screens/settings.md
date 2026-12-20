@@ -110,11 +110,15 @@ are what it holds today. The household-wide checks are their own page (§5.5.8).
 #### API tokens
 
 - *API tokens* (docs/dev/02 §2.16.1) is every member's own page.
-- A form (name, lifetime as a `select`) stands above the list of the member's tokens: name,
-  *valid until* / *expired on*, *last used*, and a ghost *Revoke* whose accessible name carries
-  the token's name.
+- A form (name, lifetime as a `select`, access as two radios — *Only read*, preselected, and
+  *Read and write*, each with its one-line hint) stands above the list of the member's tokens:
+  name, access, *valid until* / *expired on*, *last used*, and a ghost *Revoke* whose accessible
+  name carries the token's name.
+- Under the access choice one muted line says that a chat client in the cloud sends what it
+  reads out of the house (docs/dev/02 §2.28.10) — said where the token is made, not later.
 - A new token appears **once**, in a `--primary`-bordered panel on `--primary-soft` above the
-  form, with *Copy* and a ready-to-paste `curl` line against this very instance. Nothing on the
+  form, with *Copy*, a ready-to-paste `curl` line against this very instance and the MCP address
+  (`<origin>/api/v1/mcp`) a chat client connects to. Nothing on the
   page can show it again.
 - *Revoke* has **no undo toast**, unlike every other removal (§5.7).
 - The page's icon is `apiToken` (a key), not `private`.

@@ -70,7 +70,8 @@ describe('issueApiToken', () => {
 	it('hands back the token once and keeps only its hash', async () => {
 		const { token } = await issueApiToken(deps, 'user-1', {
 			name: ' import script ',
-			lifetimeDays: 90
+			lifetimeDays: 90,
+			access: 'full'
 		});
 		expect(token).toBe('stella_secret1');
 		expect(rows).toEqual([
@@ -79,6 +80,7 @@ describe('issueApiToken', () => {
 				userId: 'user-1',
 				name: 'import script',
 				scope: 'api',
+				access: 'full',
 				tokenHash: hashSessionToken(token),
 				createdAt: NOW,
 				expiresAt: NOW + 90 * DAY,
@@ -87,9 +89,20 @@ describe('issueApiToken', () => {
 		]);
 	});
 
+	it('keeps a read-only token read-only, and says so when it signs in', async () => {
+		const { token } = await issueApiToken(deps, 'user-1', {
+			name: 'chat client',
+			lifetimeDays: 30,
+			access: 'read'
+		});
+		expect(rows.map((r) => r.access)).toEqual(['read']);
+		expect(await authenticateApiToken(deps, token)).toEqual({ userId: 'user-1', access: 'read' });
+		expect((await listApiTokens(deps, 'user-1')).map((t) => t.access)).toEqual(['read']);
+	});
+
 	it('refuses a token without a name, so the list can say what each one is for', async () => {
 		await expect(
-			issueApiToken(deps, 'user-1', { name: '  ', lifetimeDays: 30 })
+			issueApiToken(deps, 'user-1', { name: '  ', lifetimeDays: 30, access: 'full' })
 		).rejects.toBeInstanceOf(EmptyApiTokenNameError);
 		expect(rows).toEqual([]);
 	});
@@ -97,14 +110,22 @@ describe('issueApiToken', () => {
 
 describe('authenticateApiToken', () => {
 	it('resolves a live token to its member and notes when it was used', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', { name: 'script', lifetimeDays: 30 });
+		const { token } = await issueApiToken(deps, 'user-1', {
+			name: 'script',
+			lifetimeDays: 30,
+			access: 'full'
+		});
 		now = NOW + DAY;
-		expect(await authenticateApiToken(deps, token)).toBe('user-1');
+		expect(await authenticateApiToken(deps, token)).toEqual({ userId: 'user-1', access: 'full' });
 		expect(touched).toEqual([{ id: 'tok-1', at: NOW + DAY }]);
 	});
 
 	it('refuses a token past its day, and one it never issued', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', { name: 'script', lifetimeDays: 30 });
+		const { token } = await issueApiToken(deps, 'user-1', {
+			name: 'script',
+			lifetimeDays: 30,
+			access: 'full'
+		});
 		now = NOW + 30 * DAY;
 		expect(await authenticateApiToken(deps, token)).toBeNull();
 		expect(await authenticateApiToken(deps, 'stella_forged')).toBeNull();
@@ -112,7 +133,11 @@ describe('authenticateApiToken', () => {
 	});
 
 	it('does not look up anything that is not shaped like a Stella token', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', { name: 'script', lifetimeDays: 30 });
+		const { token } = await issueApiToken(deps, 'user-1', {
+			name: 'script',
+			lifetimeDays: 30,
+			access: 'full'
+		});
 		expect(await authenticateApiToken(deps, token.slice('stella_'.length))).toBeNull();
 		expect(await authenticateApiToken(deps, 'a-session-cookie-value')).toBeNull();
 		expect(lookups).toBe(0);
@@ -121,17 +146,28 @@ describe('authenticateApiToken', () => {
 
 describe('listing and revoking', () => {
 	it('lists a member’s own tokens without their hashes', async () => {
-		await issueApiToken(deps, 'user-1', { name: 'mine', lifetimeDays: 30 });
-		await issueApiToken(deps, 'user-2', { name: 'theirs', lifetimeDays: 30 });
+		await issueApiToken(deps, 'user-1', { name: 'mine', lifetimeDays: 30, access: 'full' });
+		await issueApiToken(deps, 'user-2', { name: 'theirs', lifetimeDays: 30, access: 'full' });
 		expect(await listApiTokens(deps, 'user-1')).toEqual([
-			{ id: 'tok-1', name: 'mine', createdAt: NOW, expiresAt: NOW + 30 * DAY, lastUsedAt: null }
+			{
+				id: 'tok-1',
+				name: 'mine',
+				access: 'full',
+				createdAt: NOW,
+				expiresAt: NOW + 30 * DAY,
+				lastUsedAt: null
+			}
 		]);
 	});
 
 	it('withdraws a token so it no longer signs anything in, and only its owner can', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', { name: 'script', lifetimeDays: 30 });
+		const { token } = await issueApiToken(deps, 'user-1', {
+			name: 'script',
+			lifetimeDays: 30,
+			access: 'full'
+		});
 		expect(await revokeApiToken(deps, 'user-2', 'tok-1')).toBe(false);
-		expect(await authenticateApiToken(deps, token)).toBe('user-1');
+		expect((await authenticateApiToken(deps, token))?.userId).toBe('user-1');
 		expect(await revokeApiToken(deps, 'user-1', 'tok-1')).toBe(true);
 		expect(await authenticateApiToken(deps, token)).toBeNull();
 	});

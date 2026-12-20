@@ -1,6 +1,7 @@
 import { isActionFailure, isHttpError, isRedirect } from '@sveltejs/kit';
 import type { Locale } from '#lib/i18n/locales.js';
 import type { AuthUser } from '../auth/accounts';
+import type { ApiAccess } from '../auth/api-tokens';
 import type { AppServices } from '../services/app-services';
 
 /** The member a route test is signed in as, unless it says otherwise. */
@@ -26,12 +27,17 @@ export interface RouteEventInit {
 	services: FakeServices;
 	/** Who is signed in; null for nobody. */
 	user?: AuthUser | null;
+	/** What the signing-in API token may do; null, the default, for a page. */
+	apiAccess?: ApiAccess | null;
 	locale?: Locale;
 	params?: Record<string, string>;
 	/** The address, absolute or from the root. */
 	url?: string;
-	/** Posted as the request's body; without it the request is a GET. */
+	/** Posted as the request's body; without it (or `body`) the request is a GET. */
 	form?: FormData;
+	/** Posted as the request's raw body, as an API client sends JSON. */
+	body?: string;
+	headers?: Record<string, string>;
 }
 
 const ORIGIN = 'http://stella.test';
@@ -57,11 +63,16 @@ export function routeEvent<E>(init: RouteEventInit): E {
 	);
 	const locals: App.Locals = {
 		user: init.user === undefined ? MEMBER : init.user,
+		apiAccess: init.apiAccess ?? null,
 		locale: init.locale ?? 'en',
 		requestId: 'test-request',
 		services: wiredOnly(groups, 'locals.services') as unknown as AppServices
 	};
-	const request = new Request(url, init.form ? { method: 'POST', body: init.form } : undefined);
+	const body = init.form ?? init.body;
+	const request = new Request(url, {
+		...(body === undefined ? {} : { method: 'POST', body }),
+		...(init.headers === undefined ? {} : { headers: init.headers })
+	});
 	return { request, url, params: init.params ?? {}, locals } as unknown as E;
 }
 

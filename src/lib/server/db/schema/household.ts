@@ -68,6 +68,10 @@ export const apiToken = sqliteTable(
 		scope: text('scope', { enum: ['api', 'calendar'] })
 			.notNull()
 			.default('api'),
+		// What an `api` token may do (§2.16.1): `read` only reads; `full`, what every older token is, also writes.
+		access: text('access', { enum: ['read', 'full'] })
+			.notNull()
+			.default('full'),
 		createdAt: integer('created_at').notNull().default(now),
 		expiresAt: integer('expires_at'),
 		lastUsedAt: integer('last_used_at')

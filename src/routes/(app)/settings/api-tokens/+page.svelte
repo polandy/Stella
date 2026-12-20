@@ -23,6 +23,15 @@
 	const example = (token: string) =>
 		`curl -H "Authorization: Bearer ${token}" "${page.url.origin}/api/v1/people?q=anna"`;
 
+	const ACCESS_LABEL = {
+		read: 'settings.apiTokens.accessRead',
+		full: 'settings.apiTokens.accessFull'
+	} as const;
+	const ACCESS_HINT = {
+		read: 'settings.apiTokens.accessReadHint',
+		full: 'settings.apiTokens.accessFullHint'
+	} as const;
+
 	let copied = $state<'no' | 'yes' | 'failed'>('no');
 	let tokenText = $state<HTMLElement>();
 	async function copy(token: string) {
@@ -67,6 +76,13 @@
 			<code class="rounded-control bg-bg px-3 py-2 text-xs break-all text-fg">
 				{example(form.created.token)}
 			</code>
+			<p class="text-sm text-fg-muted">{t('settings.apiTokens.mcp')}</p>
+			<code
+				data-testid="mcp-address"
+				class="rounded-control bg-bg px-3 py-2 text-xs break-all text-fg"
+			>
+				{`${page.url.origin}/api/v1/mcp`}
+			</code>
 		</section>
 	{/if}
 
@@ -101,6 +117,25 @@
 					{/each}
 				</select>
 			</label>
+			<fieldset class="flex flex-col gap-2 text-sm">
+				<legend class="mb-1 font-medium text-fg">{t('settings.apiTokens.access')}</legend>
+				{#each data.accessLevels as level (level)}
+					<label class="flex items-start gap-2">
+						<input
+							type="radio"
+							name="access"
+							value={level}
+							checked={level === data.defaultAccess}
+							class="mt-1 accent-primary"
+						/>
+						<span class="flex flex-col">
+							<span class="text-fg">{t(ACCESS_LABEL[level])}</span>
+							<span class="text-fg-subtle">{t(ACCESS_HINT[level])}</span>
+						</span>
+					</label>
+				{/each}
+				<p data-testid="cloud-note" class="text-fg-muted">{t('settings.apiTokens.cloudNote')}</p>
+			</fieldset>
 			<FormError message={form && 'error' in form ? form.error : null} variant="inline" />
 			<div><Button type="submit">{t('settings.apiTokens.submit')}</Button></div>
 		</form>
@@ -124,6 +159,8 @@
 							<span class="min-w-0 flex-1">
 								<span class="block font-medium text-fg">{token.name}</span>
 								<span class="block text-fg-subtle">
+									{t(ACCESS_LABEL[token.access])}
+									·
 									{token.expired
 										? t('settings.apiTokens.expired', { date: day(token.expiresAt) })
 										: t('settings.apiTokens.validUntil', { date: day(token.expiresAt) })}

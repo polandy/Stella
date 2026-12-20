@@ -2,6 +2,8 @@ import { fail } from '@sveltejs/kit';
 import { requireUser } from '#lib/server/auth/guards.js';
 import * as v from 'valibot';
 import {
+	API_TOKEN_ACCESS,
+	API_TOKEN_DEFAULT_ACCESS,
 	API_TOKEN_DEFAULT_LIFETIME_DAYS,
 	API_TOKEN_LIFETIMES_DAYS,
 	API_TOKEN_NAME_MAX,
@@ -18,7 +20,8 @@ import type { Actions, PageServerLoad } from './$types';
 
 const CreateSchema = v.object({
 	name: v.pipe(v.string(), v.maxLength(API_TOKEN_NAME_MAX)),
-	lifetimeDays: v.pipe(v.string(), v.transform(Number), v.picklist(API_TOKEN_LIFETIMES_DAYS))
+	lifetimeDays: v.pipe(v.string(), v.transform(Number), v.picklist(API_TOKEN_LIFETIMES_DAYS)),
+	access: v.picklist(API_TOKEN_ACCESS)
 });
 
 const RevokeSchema = v.object({ tokenId: v.pipe(v.string(), v.minLength(1)) });
@@ -40,6 +43,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		tokens,
 		lifetimes: [...API_TOKEN_LIFETIMES_DAYS],
 		defaultLifetime: API_TOKEN_DEFAULT_LIFETIME_DAYS,
+		accessLevels: [...API_TOKEN_ACCESS],
+		defaultAccess: API_TOKEN_DEFAULT_ACCESS,
 		nameMax: API_TOKEN_NAME_MAX
 	};
 };
@@ -52,9 +57,12 @@ export const actions: Actions = {
 		try {
 			const { token } = await issueApiToken(locals.services.auth.apiTokenDeps, user.id, {
 				name: parsed.output.name,
-				lifetimeDays: parsed.output.lifetimeDays as ApiTokenLifetime
+				lifetimeDays: parsed.output.lifetimeDays as ApiTokenLifetime,
+				access: parsed.output.access
 			});
-			return { created: { token, name: parsed.output.name.trim() } };
+			return {
+				created: { token, name: parsed.output.name.trim(), access: parsed.output.access }
+			};
 		} catch (err) {
 			if (err instanceof EmptyApiTokenNameError) {
 				return fail(400, { error: err.phrase(translator(locals)) });

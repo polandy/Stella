@@ -27,6 +27,7 @@ export async function issueCalendarLink(deps: ApiTokenDeps, userId: string): Pro
 		name: LINK_NAME,
 		tokenHash: hashSessionToken(token),
 		scope: 'calendar',
+		access: 'read',
 		createdAt: deps.clock.now(),
 		expiresAt: null,
 		lastUsedAt: null

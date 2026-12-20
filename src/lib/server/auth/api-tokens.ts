@@ -26,6 +26,19 @@ export const API_TOKEN_NAME_MAX = 80;
 /** The API, or only its member's calendar feed (docs/dev/02 §2.13.4); neither opens the other's door. */
 export type TokenScope = 'api' | 'calendar';
 
+/** What an API token may do (docs/dev/02 §2.16.1): `read` only reads, `full` also writes as its member. */
+export const API_TOKEN_ACCESS = ['read', 'full'] as const;
+export type ApiAccess = (typeof API_TOKEN_ACCESS)[number];
+
+/** What the form offers first: a client that only answers questions needs no more. */
+export const API_TOKEN_DEFAULT_ACCESS: ApiAccess = 'read';
+
+/** Whom an API token signs in, and what it may do there. */
+export interface ApiTokenIdentity {
+	userId: string;
+	access: ApiAccess;
+}
+
 /** A stored token. `tokenHash` is the SHA-256 of the secret, never the secret. */
 export interface ApiTokenRecord {
 	id: string;
@@ -33,6 +46,8 @@ export interface ApiTokenRecord {
 	name: string;
 	tokenHash: string;
 	scope: TokenScope;
+	/** A calendar link only reads. */
+	access: ApiAccess;
 	createdAt: number;
 	/** The fixed last day; null for a calendar link, which lasts until revoked. */
 	expiresAt: number | null;
@@ -42,6 +57,7 @@ export interface ApiTokenRecord {
 export interface ApiTokenSummary {
 	id: string;
 	name: string;
+	access: ApiAccess;
 	createdAt: number;
 	expiresAt: number;
 	lastUsedAt: number | null;
@@ -81,7 +97,7 @@ export class EmptyApiTokenNameError extends TranslatableError {
 export async function issueApiToken(
 	deps: ApiTokenDeps,
 	userId: string,
-	input: { name: string; lifetimeDays: ApiTokenLifetime }
+	input: { name: string; lifetimeDays: ApiTokenLifetime; access: ApiAccess }
 ): Promise<{ id: string; token: string }> {
 	const name = input.name.trim();
 	if (name === '') throw new EmptyApiTokenNameError();
@@ -94,6 +110,7 @@ export async function issueApiToken(
 		name,
 		tokenHash: hashSessionToken(token),
 		scope: 'api',
+		access: input.access,
 		createdAt: now,
 		expiresAt: now + input.lifetimeDays * DAY_MS,
 		lastUsedAt: null
@@ -101,18 +118,18 @@ export async function issueApiToken(
 	return { id, token };
 }
 
-/** The member a token acts as, or null when it is unknown, withdrawn or past its day. */
+/** The member a token acts as and what it may do, or null when it is unknown, withdrawn or past its day. */
 export async function authenticateApiToken(
 	deps: ApiTokenDeps,
 	token: string
-): Promise<string | null> {
+): Promise<ApiTokenIdentity | null> {
 	if (!token.startsWith(TOKEN_PREFIX)) return null;
 	const record = await deps.tokens.findByHash(hashSessionToken(token));
 	if (!record || record.scope !== 'api' || record.expiresAt === null) return null;
 	const now = deps.clock.now();
 	if (now >= record.expiresAt) return null;
 	await deps.tokens.touch(record.id, now);
-	return record.userId;
+	return { userId: record.userId, access: record.access };
 }
 
 /** A member's own tokens, without anything that signs in. */
@@ -121,8 +138,8 @@ export async function listApiTokens(
 	userId: string
 ): Promise<ApiTokenSummary[]> {
 	return (await deps.tokens.listForUser(userId, 'api')).flatMap(
-		({ id, name, createdAt, expiresAt, lastUsedAt }) =>
-			expiresAt === null ? [] : [{ id, name, createdAt, expiresAt, lastUsedAt }]
+		({ id, name, access, createdAt, expiresAt, lastUsedAt }) =>
+			expiresAt === null ? [] : [{ id, name, access, createdAt, expiresAt, lastUsedAt }]
 	);
 }
 

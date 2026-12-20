@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { AuthUser } from './accounts';
-import { issueApiToken, type ApiTokenRecord } from './api-tokens';
+import { issueApiToken, type ApiAccess, type ApiTokenRecord } from './api-tokens';
 import { resolveRequestIdentity, type RequestIdentityDeps } from './request-identity';
 import { createSession, type SessionRecord } from './session';
 import { SESSION_DURATION_MS } from './session-policy';
@@ -54,8 +54,9 @@ beforeEach(() => {
 	};
 });
 
-const apiToken = async () =>
-	(await issueApiToken(deps.apiTokens, ANNA.id, { name: 'script', lifetimeDays: 30 })).token;
+const apiToken = async (access: ApiAccess = 'full') =>
+	(await issueApiToken(deps.apiTokens, ANNA.id, { name: 'script', lifetimeDays: 30, access }))
+		.token;
 const sessionToken = async () => (await createSession(deps.sessions, ANNA.id)).token;
 
 describe('resolveRequestIdentity', () => {
@@ -67,7 +68,24 @@ describe('resolveRequestIdentity', () => {
 				authorization: `Bearer ${token}`,
 				sessionToken: undefined
 			})
-		).toEqual({ user: ANNA, viaApi: true, staleSessionCookie: false, refreshedSession: null });
+		).toEqual({
+			user: ANNA,
+			apiAccess: 'full',
+			viaApi: true,
+			staleSessionCookie: false,
+			refreshedSession: null
+		});
+	});
+
+	it('says what a read-only token may do, so the edge can refuse its writes', async () => {
+		const token = await apiToken('read');
+		const identity = await resolveRequestIdentity(deps, {
+			pathname: '/api/v1/mcp',
+			authorization: `Bearer ${token}`,
+			sessionToken: undefined
+		});
+		expect(identity.user).toEqual(ANNA);
+		expect(identity.apiAccess).toBe('read');
 	});
 
 	it('does not let a session cookie sign an API request in', async () => {
@@ -100,6 +118,7 @@ describe('resolveRequestIdentity', () => {
 		});
 		expect(onPage).toEqual({
 			user: null,
+			apiAccess: null,
 			viaApi: false,
 			staleSessionCookie: false,
 			refreshedSession: null
@@ -111,12 +130,14 @@ describe('resolveRequestIdentity', () => {
 		const unknown = { authorization: null, sessionToken: 'no-such-session' };
 		expect(await resolveRequestIdentity(deps, { pathname: '/', ...unknown })).toEqual({
 			user: null,
+			apiAccess: null,
 			viaApi: false,
 			staleSessionCookie: true,
 			refreshedSession: null
 		});
 		expect(await resolveRequestIdentity(deps, { pathname: '/api/v1/people', ...unknown })).toEqual({
 			user: null,
+			apiAccess: null,
 			viaApi: true,
 			staleSessionCookie: false,
 			refreshedSession: null
@@ -144,6 +165,7 @@ describe('resolveRequestIdentity', () => {
 			})
 		).toEqual({
 			user: null,
+			apiAccess: null,
 			viaApi: false,
 			staleSessionCookie: true,
 			refreshedSession: null

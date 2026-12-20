@@ -1,0 +1,234 @@
+import { describe, expect, it } from 'bun:test';
+import type { ApiAccess } from '#lib/server/auth/api-tokens.js';
+import type { AppServices } from '#lib/server/services/app-services.js';
+import { createServices } from '#lib/server/services/app-services.js';
+import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
+import { MEMBER, routeEvent } from '#lib/server/testing/route-event.js';
+import { DELETE, GET, POST } from './+server';
+
+const demoAppServices = () => createServices(demoServicesWiring());
+
+// MCP spoken over the route as a client speaks it, against the whole graph over the demo household.
+
+const ADMIN = { ...MEMBER, id: 'demo-user-admin', householdId: 'demo-household' };
+const URL_PATH = '/api/v1/mcp';
+const NOAH = 'demo-c-noah';
+
+type PostEvent = Parameters<typeof POST>[0];
+
+function client(services: AppServices, access: ApiAccess | null = 'full') {
+	let next = 0;
+	const post = (message: object, headers: Record<string, string> = {}) =>
+		POST(
+			routeEvent<PostEvent>({
+				services,
+				user: access ? ADMIN : null,
+				apiAccess: access,
+				url: URL_PATH,
+				body: JSON.stringify(message),
+				headers: { 'content-type': 'application/json', ...headers }
+			})
+		);
+	async function rpc(method: string, params?: object) {
+		const response = await post({ jsonrpc: '2.0', id: ++next, method, params });
+		expect(response.status).toBe(200);
+		return (await response.json()) as {
+			result?: Record<string, unknown>;
+			error?: { code: number; message: string };
+		};
+	}
+	async function call(name: string, args: object) {
+		const { result } = await rpc('tools/call', { name, arguments: args });
+		const [content] = result?.content as [{ type: string; text: string }];
+		return { isError: result?.isError, value: JSON.parse(content.text) };
+	}
+	return { post, rpc, call };
+}
+
+const recordsOf = (value: { records: { kind: string; text: string; id: string | null }[] }) =>
+	value.records;
+
+describe('POST /api/v1/mcp', () => {
+	it('initializes, takes the client’s notification, and lists only the read tools to a read-only token', async () => {
+		const { post, rpc } = client(demoAppServices(), 'read');
+		const init = await rpc('initialize', {
+			protocolVersion: '2025-06-18',
+			capabilities: {},
+			clientInfo: { name: 'test-client', version: '0' }
+		});
+		expect(init.result).toMatchObject({
+			protocolVersion: '2025-06-18',
+			capabilities: { tools: { listChanged: false } },
+			serverInfo: { name: 'stella', version: '1.0.0' }
+		});
+		const notified = await post({ jsonrpc: '2.0', method: 'notifications/initialized' });
+		expect(notified.status).toBe(202);
+		expect(await notified.text()).toBe('');
+		const listed = await rpc('tools/list');
+		expect((listed.result?.tools as { name: string }[]).map((tool) => tool.name)).toEqual([
+			'person',
+			'upcoming',
+			'search'
+		]);
+	});
+
+	it('lists the write tools too to a token that may write', async () => {
+		const { rpc } = client(demoAppServices(), 'full');
+		const listed = await rpc('tools/list');
+		expect((listed.result?.tools as { name: string }[]).map((tool) => tool.name)).toEqual([
+			'person',
+			'upcoming',
+			'search',
+			'add_moment',
+			'add_note',
+			'add_gift',
+			'add_todo',
+			'set_birthday',
+			'set_school',
+			'mark_gift_given',
+			'tick_todo'
+		]);
+	});
+
+	it('reads a person with the ids a write names them by', async () => {
+		const { call } = client(demoAppServices(), 'read');
+		const { isError, value } = await call('person', { name: 'Noah' });
+		expect(isError).toBe(false);
+		expect(value.records[0]).toMatchObject({ kind: 'person', personId: NOAH, id: null });
+	});
+
+	it('refuses a write to a read-only token, and nothing is written', async () => {
+		const services = demoAppServices();
+		const { call } = client(services, 'read');
+		expect(await call('add_note', { personId: NOAH, text: 'Collects river stones' })).toEqual({
+			isError: true,
+			value: { error: 'This token may only read; a write needs a token that may write.' }
+		});
+		const found = await call('search', { words: 'river stones' });
+		expect(found).toEqual({ isError: false, value: { records: [] } });
+		// The same search finds the note once a token that may write adds it.
+		await client(services, 'full').call('add_note', {
+			personId: NOAH,
+			text: 'Collects river stones'
+		});
+		expect(recordsOf((await call('search', { words: 'river stones' })).value)).toMatchObject([
+			{ kind: 'note', text: 'Collects river stones' }
+		]);
+	});
+
+	it('writes each kind of record through its command, as the token’s member', async () => {
+		const services = demoAppServices();
+		const { call } = client(services, 'full');
+		const written = async (name: string, args: object) => {
+			const { isError, value } = await call(name, { personId: NOAH, ...args });
+			expect({ name, isError }).toEqual({ name, isError: false });
+			expect(value.written).toMatchObject({ tool: name, personId: NOAH });
+			return value.written.id as string;
+		};
+		const moment = await written('add_moment', { text: 'Built a dam at the river', day: null });
+		const idea = await written('add_gift', {
+			title: 'Pocket knife',
+			given: false,
+			day: null,
+			occasion: null
+		});
+		const kite = await written('add_gift', {
+			title: 'Kite',
+			given: true,
+			day: '2026-11-20',
+			occasion: 'birthday'
+		});
+		const todo = await written('add_todo', { text: 'Fix the bike', day: '2026-12-10' });
+		const note = await written('add_note', { text: 'Collects river stones' });
+		await written('set_birthday', { day: '2016-05-04', age: null });
+		await written('set_school', { text: '5. Klasse' });
+
+		const before = recordsOf((await call('person', { name: 'Noah' })).value);
+		expect(before).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					kind: 'moment',
+					id: moment,
+					text: 'Built a dam at the river',
+					day: '2026-12-02'
+				}),
+				expect.objectContaining({ kind: 'gift', id: idea, text: 'idea: Pocket knife' }),
+				expect.objectContaining({ kind: 'gift', id: kite, text: 'given: Kite', day: '2026-11-20' }),
+				expect.objectContaining({ kind: 'todo', id: todo, text: 'Fix the bike' }),
+				expect.objectContaining({ kind: 'note', id: note, text: 'Collects river stones' }),
+				expect.objectContaining({
+					kind: 'date',
+					text: expect.stringContaining('birthday'),
+					day: '2027-05-04'
+				})
+			])
+		);
+		const fields = await services.records.contactFieldDeps.fields.listForContactVisibleTo(
+			{ id: ADMIN.id, householdId: ADMIN.householdId },
+			NOAH
+		);
+		expect(fields.filter((field) => field.kind === 'school').map((field) => field.value)).toEqual([
+			'5. Klasse (2026/27)'
+		]);
+
+		expect(
+			await written('mark_gift_given', { giftId: idea, day: null, occasion: 'christmas' })
+		).toBe(idea);
+		expect(await written('tick_todo', { todoId: todo })).toBe(todo);
+		const after = recordsOf((await call('person', { name: 'Noah' })).value);
+		expect(after.find((record) => record.id === idea)).toMatchObject({
+			text: 'given: Pocket knife',
+			day: '2026-12-02'
+		});
+		expect(after.some((record) => record.id === todo)).toBe(false);
+		expect(after.some((record) => record.id === note)).toBe(true);
+	});
+
+	it('answers the command’s refusal as an error result', async () => {
+		const { call } = client(demoAppServices(), 'full');
+		expect(await call('tick_todo', { personId: NOAH, todoId: 'no-such-todo' })).toEqual({
+			isError: true,
+			value: { error: 'This to-do is no longer there.' }
+		});
+		expect(await call('add_note', { personId: 'no-such-person', text: 'x' })).toEqual({
+			isError: true,
+			value: { error: 'Contact not found' }
+		});
+	});
+
+	it('answers an unknown tool and an unknown method as JSON-RPC errors', async () => {
+		const { rpc } = client(demoAppServices(), 'full');
+		expect(await rpc('tools/call', { name: 'drop_table', arguments: {} })).toMatchObject({
+			error: { code: -32602, message: 'Unknown tool: drop_table' }
+		});
+		expect(await rpc('resources/list')).toMatchObject({
+			error: { code: -32601, message: 'Unknown method: resources/list' }
+		});
+	});
+
+	it('turns away a request with no token, and one a browser sent from another site', async () => {
+		const services = demoAppServices();
+		const nobody = await client(services, null).post({ jsonrpc: '2.0', id: 1, method: 'ping' });
+		expect(nobody.status).toBe(401);
+		expect(await nobody.json()).toEqual({ error: { code: 'unauthorized' } });
+		const foreign = await client(services, 'full').post(
+			{ jsonrpc: '2.0', id: 1, method: 'ping' },
+			{ origin: 'https://elsewhere.test' }
+		);
+		expect(foreign.status).toBe(403);
+		expect(await foreign.json()).toEqual({ error: { code: 'foreignOrigin' } });
+		const own = await client(services, 'full').post(
+			{ jsonrpc: '2.0', id: 1, method: 'ping' },
+			{ origin: 'http://stella.test' }
+		);
+		expect(await own.json()).toEqual({ jsonrpc: '2.0', id: 1, result: {} });
+	});
+
+	it('has no stream to GET and no session to DELETE', async () => {
+		for (const handler of [GET, DELETE]) {
+			const response = await handler(routeEvent({ services: {}, url: URL_PATH }));
+			expect(response.status).toBe(405);
+			expect(response.headers.get('allow')).toBe('POST');
+		}
+	});
+});

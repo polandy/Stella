@@ -81,6 +81,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 		}
 	);
 	event.locals.user = identity.user;
+	event.locals.apiAccess = identity.apiAccess;
 	if (identity.staleSessionCookie) clearSessionCookie(event.cookies);
 	renewSessionCookie(event.cookies, identity.refreshedSession);
 	const viaApi = identity.viaApi;
