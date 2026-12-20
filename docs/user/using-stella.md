@@ -1449,7 +1449,8 @@ or an assistant can read it and add them in one go — each person with their ph
 the links between them (who is whose parent) and the circle they share.
 
 1. Open **Settings → API tokens**, give the token a name that says what it is for, pick how
-   long it lasts and press **Create token**.
+   long it lasts, choose **Read and write** (an *Only read* token can look up but not add) and
+   press **Create token**.
 2. Copy it straight away. Stella shows it this once and then keeps only a fingerprint of it;
    if it gets lost, revoke it and make a new one.
 3. Hand it to the script. It acts as *you*: it finds and adds exactly what you could in the
@@ -1464,7 +1465,7 @@ its period, or put it inside another — a child's kindergarten years and school
 all inside one circle for their school career. Sending the same list again
 adds and changes nothing. When the job is done, revoke the token under **Settings → API tokens**; it
 stops working at once. The details for whoever writes the script are in the features spec,
-§2.16.1.
+§2.16.1. A chat client that speaks MCP uses the same tokens: see [Connecting a chat client over MCP](mcp.md).
 
 ## Taking your data with you
 

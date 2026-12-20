@@ -1,18 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { DEMO_THIRD_MEMBER_ID } from '../db/demo-constants';
-import { seedDemoData } from '../db/demo-seed';
-
-import { ensureSearchIndex } from '../db/search-index';
-import { seedRelationshipTypes } from '../db/seed';
 import { ask } from '../domain/assistant/ask';
 import { inMemoryContactDirectory, somebody } from '../domain/testing/contacts';
-import { fixedClock, sequentialIds } from '../domain/testing';
 import { sortItOut } from '../domain/assistant/sort-it-out';
 import type { AskRecord } from '../../assistant/ask-records';
 import { createAssistantServices, type AssistantWiring } from './assistant';
+import { demoServicesWiring } from '../testing/demo-services';
 import { createServices } from './app-services';
-import { testDb } from '../testing/test-db';
 
 // The assistant group: null without a configured model, the scripted stand-in in the demo.
 
@@ -71,50 +66,9 @@ describe('createAssistantServices', () => {
 	});
 });
 
-/** The whole graph over the seeded demo household, as the server builds it; `adjust` runs after the seed. */
+/** The assistant group over the seeded demo household, as the server builds it; `adjust` runs after the seed. */
 function demoServices(adjust?: (sqlite: Database) => void) {
-	const { sqlite, db } = testDb();
-	ensureSearchIndex(sqlite);
-	seedRelationshipTypes(db);
-	const clock = fixedClock(Date.UTC(2026, 11, 2, 12));
-	seedDemoData(db, { hashPassword: (password) => `stub:${password}`, clock });
-	adjust?.(sqlite);
-	const services = createServices({
-		config: {
-			url: 'https://stella.example.test',
-			auth: { local: true, oidc: false },
-			oidc: {
-				issuer: '',
-				clientId: '',
-				clientSecret: '',
-				redirectUri: '',
-				scopes: 'openid',
-				providerName: 'authelia',
-				allowedGroups: [],
-				adminGroups: [],
-				allowedEmails: [],
-				jitProvision: false,
-				linkByEmail: false,
-				syncRoles: false,
-				syncProfile: false,
-				rpLogout: false
-			},
-			immich: null,
-			nextcloud: null,
-			assistant: { mode: 'demo' },
-			sessionSecret: 'a-session-secret',
-			updateCheck: false,
-			giftCurrency: 'CHF',
-			updateFeedUrl: '',
-			mediaDir: '/nonexistent/stella-media'
-		},
-		db,
-		sqlite,
-		clock,
-		ids: sequentialIds(),
-		version: '1.0.0'
-	});
-	return services.assistant!;
+	return createServices(demoServicesWiring(adjust)).assistant!;
 }
 
 const household = 'demo-household';

@@ -10,7 +10,7 @@ export function generateSessionToken(): string {
 	return randomBytes(TOKEN_BYTES).toString('hex');
 }
 
-/** The stored session id. */
+/** The stored session id. SHA-256 and no slow password hash: the input is 192 random bits, nothing to guess. */
 export function hashSessionToken(token: string): string {
 	return createHash('sha256').update(token).digest('hex');
 }

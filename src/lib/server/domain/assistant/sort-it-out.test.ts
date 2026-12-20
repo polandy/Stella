@@ -54,6 +54,7 @@ function toolsWith(recorded: Record<string, Partial<RecordedFacts>> = {}) {
 						key: 'n1',
 						kind: 'note',
 						person: 'Anna Müller',
+						personId: 'a1',
 						text: 'Mag Käse',
 						label: 'Mag Käse',
 						day: null,
