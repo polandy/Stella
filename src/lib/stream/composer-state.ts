@@ -116,6 +116,8 @@ export type ComposerCommand =
 	/** Home again, `entryId` naming the journal entry the moment landed in. */
 	| { kind: 'backToStream'; href: string; entryId: string }
 	| { kind: 'onSaved' }
+	/** Only the ticked proposals were filed, `count` of them, and no moment (§2.28.1). */
+	| { kind: 'onFiled'; count: number }
 	| { kind: 'onKept' }
 	| { kind: 'onEditDone' }
 	| { kind: 'onCancel'; draft: MomentDraft };

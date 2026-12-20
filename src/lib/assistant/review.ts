@@ -1,10 +1,17 @@
 import type { JsonCommand } from '../commands/commands';
 import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
+import { PERSON_FACT_KINDS } from './person-facts';
 import type { PersonChoice } from './people';
-import { commandOf, type CommandFrame, type Proposal, type SortedOut } from './proposals';
+import {
+	commandOf,
+	type CommandFrame,
+	type Proposal,
+	type SortedOut,
+	type WeighedFact
+} from './proposals';
 
-// Everything starts ticked; the model's answer is never changed, the member's choices lie over it (docs/dev/02 §2.28.1).
+// Every row starts ticked, the moment too unless the text only states person facts (§2.28.1); the model's answer is never changed, the member's choices lie over it (docs/dev/02 §2.28.1).
 
 export interface Review {
 	/** The text as it was sorted; once the field says something else the proposals are stale. */
@@ -15,23 +22,31 @@ export interface Review {
 	edits: Readonly<Record<string, string>>;
 	/** Open names the member settled: the folded name to the person's id. */
 	settled: Readonly<Record<string, string>>;
+	/** Whether Save files the moment itself as well as the ticked rows. */
+	momentTicked: boolean;
 }
 
 /** One proposal as the member sees it now. */
 export interface ReviewRow extends Proposal {
 	ticked: boolean;
-	/** Whether Save files it: its person known and its text not emptied. */
+	/** Whether Save files it: its person known and its text not emptied (a birthday has none). */
 	savable: boolean;
 }
 
 export type Primary = { kind: 'takeAll' } | { kind: 'save'; count: number };
+
+/** Whether the text only states person facts: then a journal entry would say nothing more. */
+const onlyFacts = (sorted: SortedOut) =>
+	sorted.proposals.length > 0 &&
+	sorted.proposals.every((proposal) => PERSON_FACT_KINDS.includes(proposal.kind));
 
 export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	text,
 	sorted,
 	unticked: [],
 	edits: {},
-	settled: {}
+	settled: {},
+	momentTicked: !onlyFacts(sorted)
 });
 
 /** The choice with the member's settling laid over it. */
@@ -41,16 +56,25 @@ function personOf(review: Review, choice: PersonChoice): PersonChoice {
 	return id ? { status: 'known', id } : choice;
 }
 
+/** A person fact settled onto a candidate takes that candidate's weighing; null when it tells them nothing new. */
+function weighedFor(proposal: Proposal, person: PersonChoice): WeighedFact | null {
+	if (person.status !== 'known' || !proposal.byCandidate || !(person.id in proposal.byCandidate))
+		return proposal;
+	return proposal.byCandidate[person.id] ?? null;
+}
+
 export function rowsOf(review: Review): ReviewRow[] {
-	return review.sorted.proposals.map((proposal) => {
+	return review.sorted.proposals.flatMap((original) => {
+		const person = personOf(review, original.person);
+		const proposal = weighedFor(original, person);
+		if (proposal === null) return [];
 		const text = review.edits[proposal.key] ?? proposal.text;
-		const person = personOf(review, proposal.person);
 		return {
 			...proposal,
 			text,
 			person,
 			ticked: !review.unticked.includes(proposal.key),
-			savable: person.status === 'known' && text.trim() !== ''
+			savable: person.status === 'known' && (proposal.kind === 'birthday' || text.trim() !== '')
 		};
 	});
 }
@@ -62,7 +86,20 @@ export const toggled = (review: Review, key: string): Review => ({
 		: [...review.unticked, key]
 });
 
-export const allTicked = (review: Review): Review => ({ ...review, unticked: [] });
+export const allTicked = (review: Review): Review => ({
+	...review,
+	unticked: [],
+	momentTicked: true
+});
+
+export const momentToggled = (review: Review): Review => ({
+	...review,
+	momentTicked: !review.momentTicked
+});
+
+/** Photos belong to the moment, so while any are attached the moment is saved whatever its tick says. */
+export const withPhotos = (review: Review, photoCount: number): Review =>
+	photoCount > 0 && !review.momentTicked ? { ...review, momentTicked: true } : review;
 
 export const edited = (review: Review, key: string, text: string): Review => ({
 	...review,
@@ -78,11 +115,12 @@ export const settledAs = (review: Review, said: string, id: string): Review => (
 export const isStale = (review: Review, body: string): boolean =>
 	body.trim() !== review.text.trim();
 
-/** *Take all* while everything would be filed; otherwise how many items Save files, the moment one of them. */
+/** *Take all* while everything would be filed, the moment too; otherwise how many items Save files, the moment one of them when ticked. */
 export function primaryOf(review: Review): Primary {
 	const rows = rowsOf(review);
-	if (rows.length > 0 && rows.every((row) => row.ticked && row.savable)) return { kind: 'takeAll' };
-	return { kind: 'save', count: 1 + rows.filter((row) => row.ticked && row.savable).length };
+	const filed = rows.filter((row) => row.ticked && row.savable).length;
+	if (review.momentTicked && rows.length > 0 && filed === rows.length) return { kind: 'takeAll' };
+	return { kind: 'save', count: (review.momentTicked ? 1 : 0) + filed };
 }
 
 export interface MomentPeopleInput {

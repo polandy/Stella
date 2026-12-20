@@ -5,6 +5,7 @@
 	import {
 		allTicked,
 		edited,
+		momentToggled,
 		rowsOf,
 		settledAs,
 		toggled,
@@ -18,36 +19,43 @@
 	import { monthLabel } from '#lib/when/labels.js';
 	import ProposalPerson from './ProposalPerson.svelte';
 
-	// *Sort it out*'s proposals (docs/dev/02 §2.28.1): the moment always saved first; every change is a new review; Save files what is ticked.
+	// *Sort it out*'s proposals (docs/dev/02 §2.28.1): the moment first, ticked unless the text only states person facts; every change is a new review; Save files what is ticked.
 
 	interface Props {
 		review: Review;
 		/** The field says something else than what was sorted. */
 		stale: boolean;
+		/** Photos are attached, so the moment is saved whatever its tick says. */
+		momentHeld: boolean;
 		candidates: readonly ComposerCandidate[];
 		onchange: (review: Review) => void;
 		onresort: () => void;
 	}
-	let { review, stale, candidates, onchange, onresort }: Props = $props();
+	let { review, stale, momentHeld, candidates, onchange, onresort }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
 	const rows = $derived(rowsOf(review));
-	const everyTicked = $derived(rows.every((row) => row.ticked));
+	const momentTicked = $derived(review.momentTicked || momentHeld);
+	const everyTicked = $derived(momentTicked && rows.every((row) => row.ticked));
 
 	const ICON: Record<ItemKind, IconName> = {
 		note: 'note',
 		gift: 'gift',
 		todo: 'todo',
 		date: 'calendar',
-		plan: 'explore'
+		plan: 'explore',
+		birthday: 'birthday',
+		school: 'school'
 	};
 	const KIND = {
 		note: 'assistant.kind.note',
 		gift: 'assistant.kind.gift',
 		todo: 'assistant.kind.todo',
 		date: 'assistant.kind.date',
-		plan: 'assistant.kind.plan'
+		plan: 'assistant.kind.plan',
+		birthday: 'assistant.kind.birthday',
+		school: 'assistant.kind.school'
 	} as const;
 	const DATE_KIND = {
 		birthday: 'contact.dateKind.birthday',
@@ -58,8 +66,24 @@
 	const kindOf = (row: ReviewRow) =>
 		row.kind === 'gift' && row.given ? 'assistant.kind.giftGiven' : KIND[row.kind];
 
+	const YEAR = /^\d{4}$/;
+	const DAY = /^(?:\d{4}|-)-\d{2}-\d{2}$/;
+
+	/** A birthday or a birth year as the person page says it; any other fact as it is. */
+	const factLabel = (value: string) =>
+		YEAR.test(value)
+			? t('assistant.bornIn', { year: value })
+			: DAY.test(value)
+				? dayLabel(i18n, value)
+				: value;
+
+	/** What a birthday row proposes: the day, else the year the age gives. */
+	const birthdayOf = (row: ReviewRow) =>
+		row.day ? dayLabel(i18n, row.day) : t('assistant.bornIn', { year: row.birthYear ?? '' });
+
 	/** The day or month beside a row's text, in the member's words. */
 	function whenOf(row: ReviewRow): string | null {
+		if (row.kind === 'birthday') return null;
 		if (row.kind === 'gift' && row.given && row.day) {
 			const given = t('gifts.state.given', { day: dayLabel(i18n, row.day) });
 			return row.occasion ? `${given} · ${occasionLabel(t, row.occasion)}` : given;
@@ -111,13 +135,17 @@
 				<p class="text-xs text-fg-muted">{t('assistant.kind.moment')}</p>
 				<p class="line-clamp-2 font-serif text-sm text-fg">{review.text}</p>
 			</div>
-			<input
-				type="checkbox"
-				checked
-				disabled
-				aria-label={t('assistant.momentAlways')}
-				class="mt-1 size-5 shrink-0"
-			/>
+			<label class="tap-target flex cursor-pointer items-center">
+				<input
+					type="checkbox"
+					checked={momentTicked}
+					disabled={stale || momentHeld}
+					onchange={() => onchange(momentToggled(review))}
+					aria-label={t('assistant.keepMoment')}
+					class="mt-1 size-5 shrink-0"
+					data-testid="proposal-moment"
+				/>
+			</label>
 		</li>
 		{#each rows as row (row.key)}
 			<li
@@ -130,19 +158,28 @@
 					<p class="basis-full text-xs text-fg-muted">
 						{t(kindOf(row))}{#if whenOf(row)}&nbsp;· {whenOf(row)}{/if}
 					</p>
-					<input
-						value={row.text}
-						oninput={(event) => onchange(edited(review, row.key, event.currentTarget.value))}
-						aria-label={t('assistant.rowText')}
-						disabled={stale}
-						class="min-w-0 flex-1 rounded bg-transparent text-sm text-fg outline-none focus:ring-2 focus:ring-primary/40"
-					/>
+					{#if row.kind === 'birthday'}
+						<p class="min-w-0 flex-1 text-sm text-fg">{birthdayOf(row)}</p>
+					{:else}
+						<input
+							value={row.text}
+							oninput={(event) => onchange(edited(review, row.key, event.currentTarget.value))}
+							aria-label={t('assistant.rowText')}
+							disabled={stale}
+							class="min-w-0 flex-1 rounded bg-transparent text-sm text-fg outline-none focus:ring-2 focus:ring-primary/40"
+						/>
+					{/if}
 					<ProposalPerson
 						person={row.person}
 						names={review.sorted.names}
 						{candidates}
 						onsettle={(said, id) => onchange(settledAs(review, said, id))}
 					/>
+					{#if row.previous}
+						<p class="basis-full text-xs text-fg-muted" data-testid="proposal-previous">
+							{t('assistant.replaces', { previous: factLabel(row.previous) })}
+						</p>
+					{/if}
 				</div>
 				<label class="tap-target flex cursor-pointer items-center gap-2">
 					{#if row.person.status === 'open'}
@@ -153,7 +190,9 @@
 						checked={row.ticked && row.savable}
 						disabled={!row.savable || stale}
 						onchange={() => onchange(toggled(review, row.key))}
-						aria-label={t('assistant.keep', { text: row.text })}
+						aria-label={t('assistant.keep', {
+							text: row.kind === 'birthday' ? birthdayOf(row) : row.text
+						})}
 						class="mt-1 size-5 shrink-0"
 					/>
 				</label>

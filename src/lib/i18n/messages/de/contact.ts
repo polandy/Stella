@@ -83,8 +83,8 @@ export const contact: ContactMessages = {
 	'contact.fieldKind.url': 'Website',
 	'contact.fieldKind.social': 'Soziales Netz',
 	'contact.fieldKind.date': 'Datum',
+	'contact.fieldKind.school': 'Schule',
 	'contact.fieldKind.custom': 'Eigenes',
-
 	'contact.address.placeholder': 'Straße, PLZ, Ort',
 	'contact.address.remove': 'Anschrift entfernen',
 	'contact.address.removed': 'Anschrift entfernt',

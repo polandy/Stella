@@ -10,7 +10,14 @@ export interface Proposal extends Omit<AnswerItem, 'name' | 'ref'> {
 	/** Stable within one answer, to tick and to key the row by. */
 	key: string;
 	person: PersonChoice;
+	/** The value on record a person fact replaces, shown as old → new; null when nothing is on record (§2.28.10). */
+	previous: string | null;
+	/** A person fact on an open person, weighed against each candidate: null where it says nothing new (§2.28.2). */
+	byCandidate?: Readonly<Record<string, WeighedFact | null>>;
 }
+
+/** A person fact as weighed against one candidate's record. */
+export type WeighedFact = Omit<Proposal, 'byCandidate'>;
 
 export interface Settled {
 	/** Everyone the moment is about, each once: the moment's own people. */
@@ -42,7 +49,8 @@ export function settleAnswer(
 	const proposals = answer.items.map(({ name, ref, ...item }, index): Proposal => ({
 		key: String(index),
 		...item,
-		person: resolve(name, ref)
+		person: resolve(name, ref),
+		previous: null
 	}));
 	const everyone: PersonChoice[] = [];
 	for (const choice of [
@@ -116,6 +124,35 @@ export function commandOf(proposal: Proposal, contactId: string, frame: CommandF
 				}
 			};
 		}
+		case 'birthday':
+			// A birthday without a day is an age alone, an estimated year; see `readAnswer`.
+			return day === null
+				? {
+						id,
+						issuedAt,
+						type: 'contact.birthEstimate',
+						payload: { contactId, year: proposal.birthYear ?? '' }
+					}
+				: {
+						id,
+						issuedAt,
+						type: 'date.add',
+						payload: {
+							contactId,
+							kind: 'birthday',
+							label: null,
+							date: day,
+							recursYearly: true,
+							remind: true
+						}
+					};
+		case 'school':
+			return {
+				id,
+				issuedAt,
+				type: 'field.add',
+				payload: { contactId, kind: 'school', label: null, value: text }
+			};
 		case 'plan': {
 			const when = day
 				? { kind: 'on_date' as const, on: day }

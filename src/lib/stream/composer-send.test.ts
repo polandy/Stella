@@ -232,7 +232,7 @@ describe('saving what *Sort it out* proposed (§2.28.1)', () => {
 		type: 'submitted',
 		entryDate: '2026-10-05',
 		editing: null,
-		extras: { anchorId: 'tom', subjectIds: ['lea'], spinOffs: [gift] }
+		extras: { anchorId: 'tom', subjectIds: ['lea'], spinOffs: [gift], moment: true }
 	};
 	const kinds = (commands: ComposerCommand[]) => commands.map((c) => c.kind);
 
@@ -245,7 +245,10 @@ describe('saving what *Sort it out* proposed (§2.28.1)', () => {
 		const { state } = run(
 			opened('anna'),
 			{ type: 'subjectsAdded', ids: ['sandra'], anchorId: 'anna' },
-			{ ...withExtras, extras: { anchorId: 'anna', subjectIds: ['sandra', 'lea'], spinOffs: [] } }
+			{
+				...withExtras,
+				extras: { anchorId: 'anna', subjectIds: ['sandra', 'lea'], spinOffs: [], moment: true }
+			}
 		);
 		expect(state.sending).toMatchObject({ anchorId: 'anna', subjectIds: ['sandra', 'lea'] });
 	});
@@ -282,6 +285,22 @@ describe('saving what *Sort it out* proposed (§2.28.1)', () => {
 			nextCommandId: 'cmd-2'
 		});
 		expect(kinds(commands)).not.toContain('fileSpinOffs');
+	});
+
+	it('with the moment unticked, files only the proposals and saves no moment', () => {
+		const factsOnly: ComposerEvent = {
+			...withExtras,
+			extras: { ...withExtras.extras!, moment: false }
+		} as ComposerEvent;
+		const { state, commands } = run(opened(), factsOnly, settled);
+		expect(commands).toEqual([
+			{ kind: 'fileSpinOffs', commands: [gift] },
+			{ kind: 'onFiled', count: 1 }
+		]);
+		expect(state.sending).toBeNull();
+		expect(state.body).toBe('');
+		expect(state.spinOffs).toEqual([]);
+		expect(state.error).toBeNull();
 	});
 
 	it('files nothing for a plain save, nor again for the next moment', () => {

@@ -1,0 +1,146 @@
+import * as v from 'valibot';
+import type { Viewer } from '../../access/visibility';
+import { cut, TEXT_LIMIT, type AskRecord } from '../../../assistant/ask-records';
+import {
+	againstRecord,
+	PERSON_FACT_KINDS,
+	type RecordedFacts
+} from '../../../assistant/person-facts';
+import type { Proposal } from '../../../assistant/proposals';
+import type { ToolCall } from '../../../assistant/tools';
+import { namesADay } from '../../../dates/partial-date';
+import { getContact, type ContactLookupDeps } from '../contacts/contacts';
+import type { ContactFieldRepository } from '../contact-fields/contact-fields';
+import type { ImportantDateRepository } from '../dates/important-dates';
+import { daysOf, type AskLookups } from './ask';
+
+// The handlers behind the shared tools (docs/dev/02 §2.28.10): each read runs as the member through the access layer, and nothing here writes; the MCP endpoint is to serve `read` as it is.
+
+/** What is on record of a person, as the member may read it. */
+export interface PersonFactReads {
+	recordedFacts(viewer: Viewer, contactId: string): Promise<RecordedFacts>;
+}
+
+export interface AssistantToolDeps {
+	lookups: AskLookups;
+	facts: PersonFactReads;
+}
+
+/** A record as a read tool hands it back. */
+export interface ToolRecord {
+	kind: AskRecord['kind'];
+	person: string;
+	text: string;
+	day: string | null;
+}
+
+/** What a read tool answers: the records, or why it ran none. */
+export type ToolResult = { records: ToolRecord[] } | { error: string };
+
+export interface AssistantTools {
+	/** Runs one read tool as `viewer`; a tool it does not know, or arguments that do not fit, is an error result, never a throw. */
+	read(
+		viewer: Viewer,
+		call: Pick<ToolCall, 'name' | 'arguments'>,
+		today: string
+	): Promise<ToolResult>;
+	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace. */
+	weigh(viewer: Viewer, proposals: readonly Proposal[], today: string): Promise<Proposal[]>;
+}
+
+const Words = v.pipe(v.string(), v.trim(), v.minLength(1));
+const PersonArgs = v.object({ name: Words });
+const UpcomingArgs = v.object({ days: v.optional(v.nullable(v.number()), null) });
+const SearchArgs = v.object({ words: Words });
+
+const recordOf = (record: AskRecord): ToolRecord => ({
+	kind: record.kind,
+	person: record.person,
+	text: cut(record.text, TEXT_LIMIT),
+	day: record.day
+});
+
+const NOT_FITTING = { error: 'The arguments do not fit the tool.' };
+
+export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
+	async function records(
+		viewer: Viewer,
+		call: Pick<ToolCall, 'name' | 'arguments'>,
+		today: string
+	) {
+		switch (call.name) {
+			case 'person': {
+				const args = v.safeParse(PersonArgs, call.arguments);
+				return args.success ? deps.lookups.person(viewer, args.output.name, today) : null;
+			}
+			case 'upcoming': {
+				const args = v.safeParse(UpcomingArgs, call.arguments);
+				return args.success
+					? deps.lookups.upcoming(viewer, daysOf(args.output.days ?? ''), today)
+					: null;
+			}
+			case 'search': {
+				const args = v.safeParse(SearchArgs, call.arguments);
+				return args.success ? deps.lookups.search(viewer, args.output.words) : null;
+			}
+			default:
+				return undefined;
+		}
+	}
+
+	return {
+		async read(viewer, call, today) {
+			const found = await records(viewer, call, today);
+			if (found === undefined) return { error: `No read tool is called ${call.name}.` };
+			return found === null ? NOT_FITTING : { records: found.map(recordOf) };
+		},
+
+		async weigh(viewer, proposals, today) {
+			const recorded = new Map<string, Promise<RecordedFacts>>();
+			const factsOf = (id: string) => {
+				if (!recorded.has(id)) recorded.set(id, deps.facts.recordedFacts(viewer, id));
+				return recorded.get(id)!;
+			};
+			const weighed = await Promise.all(
+				proposals.map(async (proposal): Promise<Proposal | null> => {
+					if (!PERSON_FACT_KINDS.includes(proposal.kind)) return proposal;
+					if (proposal.person.status === 'known')
+						return againstRecord(proposal, await factsOf(proposal.person.id), today);
+					const byCandidate = await Promise.all(
+						proposal.person.candidateIds.map(
+							async (id) => [id, againstRecord(proposal, await factsOf(id), today)] as const
+						)
+					);
+					return { ...proposal, byCandidate: Object.fromEntries(byCandidate) };
+				})
+			);
+			return weighed.filter((proposal): proposal is Proposal => proposal !== null);
+		}
+	};
+}
+
+export interface PersonFactReadDeps {
+	contacts: ContactLookupDeps;
+	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
+	fields: Pick<ContactFieldRepository, 'listForContactVisibleTo'>;
+}
+
+/** The birthday the person page shows (an explicit row over the derived one), the estimate, and the school field. */
+export function createPersonFactReads(deps: PersonFactReadDeps): PersonFactReads {
+	return {
+		async recordedFacts(viewer, contactId) {
+			const [contact, dates, fields] = await Promise.all([
+				getContact(deps.contacts, viewer, contactId),
+				deps.dates.listForContactVisibleTo(viewer, contactId),
+				deps.fields.listForContactVisibleTo(viewer, contactId)
+			]);
+			const born = contact?.birthDate ?? null;
+			const day = born !== null && namesADay(contact!.birthDatePrecision);
+			return {
+				birthday: dates.find((date) => date.kind === 'birthday')?.date ?? (day ? born : null),
+				birthYear: born !== null && !day ? born : null,
+				school: fields.find((field) => field.kind === 'school')?.value ?? null
+			};
+		}
+	};
+}

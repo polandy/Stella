@@ -21,6 +21,7 @@ const ids: IdGenerator = { next: () => 'date-1' };
 function fakeRepo() {
 	let inserted: NewImportantDate | null = null;
 	let replacesBirthYear: boolean | undefined;
+	let replacesBirthday: boolean | undefined;
 	const removed: { contactId: string; dateId: string }[] = [];
 	const reminding: { contactId: string; dateId: string; remind: boolean; at: number }[] = [];
 	let stored: ImportantDate[] = [];
@@ -28,6 +29,7 @@ function fakeRepo() {
 		insert: async (d, options) => {
 			inserted = d;
 			replacesBirthYear = options?.replacesBirthYear;
+			replacesBirthday = options?.replacesBirthday;
 		},
 		setBirthYear: async () => true,
 		listForContactVisibleTo: async () => stored,
@@ -52,6 +54,9 @@ function fakeRepo() {
 		},
 		get replacesBirthYear() {
 			return replacesBirthYear;
+		},
+		get replacesBirthday() {
+			return replacesBirthday;
 		}
 	};
 }
@@ -118,6 +123,32 @@ describe('addImportantDate', () => {
 			date: '2009-06-13'
 		});
 		expect(anniversary.replacesBirthYear).toBe(false);
+	});
+
+	it('lets a birthday, with its year or without, replace the birthday there, and no other kind', async () => {
+		const full = fakeRepo();
+		await addImportantDate(deps(full.repo), {
+			contactId: 'c1',
+			kind: 'birthday',
+			date: '1992-03-14'
+		});
+		const yearless = fakeRepo();
+		await addImportantDate(deps(yearless.repo), {
+			contactId: 'c1',
+			kind: 'birthday',
+			date: '--03-14'
+		});
+		const anniversary = fakeRepo();
+		await addImportantDate(deps(anniversary.repo), {
+			contactId: 'c1',
+			kind: 'anniversary',
+			date: '2009-06-13'
+		});
+		expect([full, yearless, anniversary].map((f) => f.replacesBirthday)).toEqual([
+			true,
+			true,
+			false
+		]);
 	});
 
 	it('trims the label of a custom date', async () => {

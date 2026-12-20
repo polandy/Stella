@@ -2,12 +2,14 @@ import * as v from 'valibot';
 import { IMPORTANT_DATE_KINDS, type ImportantDateKind } from '../dates/kinds';
 import { GIFT_OCCASION_PRESETS, type GiftOccasionPreset } from '../gifts/gifts';
 import { foldName } from '../immich/match';
+import { birthdayFromAge, birthYearOfAge, withSchoolYear } from './person-facts';
+import { MOMENT_PEOPLE_TOOL, PROPOSE_PREFIX, type ToolCall } from './tools';
 import { MONTH_SHAPE } from '../when/when';
 
 // Read without trusting it: a small model may drift, so each item is read alone and one that does not read is counted, not guessed (docs/dev/02 §2.28.2).
 
 /** What the model may propose, each onto a command that already exists (§2.28.2). */
-export const ITEM_KINDS = ['note', 'gift', 'todo', 'date', 'plan'] as const;
+export const ITEM_KINDS = ['note', 'gift', 'todo', 'date', 'plan', 'birthday', 'school'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 /** A person as the model names them: the prompt's ref when it is sure, and the name it read. */
@@ -30,6 +32,10 @@ export interface AnswerItem extends NamedPerson {
 	given: boolean;
 	/** What a given gift was for, when the moment says; set on a given gift only. */
 	occasion: GiftOccasionPreset | null;
+	/** The age a birthday says the person is now. */
+	age: number | null;
+	/** A birthday's estimated birth year, set only when no day is said. */
+	birthYear: string | null;
 }
 
 export interface ReadAnswer {
@@ -46,13 +52,14 @@ const ItemShape = v.object({
 	kind: v.picklist(ITEM_KINDS),
 	name: nullableText,
 	ref: nullableText,
-	text: v.pipe(v.string(), v.trim(), v.minLength(1)),
+	text: v.optional(v.pipe(v.string(), v.trim()), ''),
 	day: nullableText,
 	month: nullableText,
 	dateKind: v.optional(v.nullable(v.picklist(IMPORTANT_DATE_KINDS)), null),
 	given: v.optional(v.nullable(v.boolean()), null),
 	// An occasion outside the presets is no reason to drop the gift, only the occasion.
-	occasion: nullableText
+	occasion: nullableText,
+	age: v.optional(v.nullable(v.number()), null)
 });
 const AnswerShape = v.object({
 	people: v.optional(v.array(v.unknown()), []),
@@ -80,6 +87,23 @@ function dayOf(raw: string | null, yearless: boolean): string | null {
 
 const refOf = (raw: string | null) => raw?.trim() || null;
 
+/** The oldest age read; beyond it the model misread something. */
+const MAX_AGE = 150;
+
+const ageOf = (raw: number | null): number | null =>
+	raw !== null && Number.isInteger(raw) && raw >= 0 && raw <= MAX_AGE ? raw : null;
+
+/** A birthday's day, an age with it dating the year; a full day wins over an age, a day later than today loses its year. */
+function birthdayOf(base: AnswerItem, rawDay: string | null, rawAge: number | null, today: string) {
+	const age = ageOf(rawAge);
+	const read = dayOf(rawDay, true);
+	const day = read && !read.startsWith('--') && read > today ? `--${read.slice(5)}` : read;
+	if (day && !day.startsWith('--')) return { ...base, day, age };
+	if (day) return { ...base, day: (age !== null && birthdayFromAge(day, age, today)) || day, age };
+	const birthYear = age === null ? null : birthYearOfAge(age, today);
+	return birthYear ? { ...base, age, birthYear } : null;
+}
+
 const occasionOf = (raw: string | null): GiftOccasionPreset | null =>
 	GIFT_OCCASION_PRESETS.find((preset) => preset === raw?.trim()) ?? null;
 
@@ -105,18 +129,23 @@ function itemOf(raw: unknown, today: string): AnswerItem | null {
 	const name = item.name?.trim() ?? '';
 	const ref = refOf(item.ref);
 	if (!name && !ref) return null;
-	const base = {
-		kind: item.kind,
+	// A birthday told as a date is the birthday's own kind.
+	const kind = item.kind === 'date' && item.dateKind === 'birthday' ? 'birthday' : item.kind;
+	if (!item.text && kind !== 'birthday') return null;
+	const base: AnswerItem = {
+		kind,
 		name,
 		ref,
-		text: item.text,
+		text: kind === 'birthday' ? '' : item.text,
 		day: null,
 		month: null,
 		dateKind: null,
 		given: false,
-		occasion: null
+		occasion: null,
+		age: null,
+		birthYear: null
 	};
-	switch (item.kind) {
+	switch (kind) {
 		case 'gift':
 			return giftOf(base, item.given === true, item.day, item.occasion, today);
 		case 'date': {
@@ -131,6 +160,10 @@ function itemOf(raw: unknown, today: string): AnswerItem | null {
 			const month = item.month?.trim() ?? '';
 			return { ...base, day, month: !day && MONTH_SHAPE.test(month) ? month : null };
 		}
+		case 'birthday':
+			return birthdayOf(base, item.day, item.age, today);
+		case 'school':
+			return { ...base, text: withSchoolYear(item.text, today) };
 		default:
 			return base;
 	}
@@ -146,7 +179,9 @@ const sameItem = (a: AnswerItem, b: AnswerItem) =>
 	a.month === b.month &&
 	a.dateKind === b.dateKind &&
 	a.given === b.given &&
-	a.occasion === b.occasion;
+	a.occasion === b.occasion &&
+	a.age === b.age &&
+	a.birthYear === b.birthYear;
 
 /** The model's answer read into proposals, `today` (`YYYY-MM-DD`) dating a gift given without a day; null when it is not an answer at all. */
 export function readAnswer(raw: unknown, today: string): ReadAnswer | null {
@@ -169,4 +204,24 @@ export function readAnswer(raw: unknown, today: string): ReadAnswer | null {
 		else if (!items.some((seen) => sameItem(seen, item))) items.push(item);
 	}
 	return { people, items, unread };
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The propose calls a model made, as the answer `readAnswer` reads; a call to no propose tool, or with no arguments object, counts as an unread item. */
+export function answerOfCalls(calls: readonly ToolCall[]): { people: unknown[]; items: unknown[] } {
+	const people: unknown[] = [];
+	const items: unknown[] = [];
+	for (const call of calls) {
+		const args = isObject(call.arguments) ? call.arguments : null;
+		if (call.name === MOMENT_PEOPLE_TOOL) {
+			if (Array.isArray(args?.people)) people.push(...args.people);
+		} else if (call.name.startsWith(PROPOSE_PREFIX) && args) {
+			items.push({ ...args, kind: call.name.slice(PROPOSE_PREFIX.length) });
+		} else {
+			items.push(null);
+		}
+	}
+	return { people, items };
 }

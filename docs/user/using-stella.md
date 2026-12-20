@@ -161,11 +161,19 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   shop's order pasted under it — is suggested as a **gift given** on that day (*Gift · Given on
   20 December 2026 · Birthday*), one per product, without the shop's delivery and return lines.
   When the text says no day, today is suggested; you see it in the row before you save.
+- Facts about a person — *@Noah has his birthday on 17 October, is 5 years old now and in his
+  first kindergarten year* — are suggested as a **Birthday** (with the year worked out from the
+  age) and a **School** stage on Noah. What Noah's page already says is not suggested again; a
+  different value shows the old one under the row (*was: …*) and replaces it when saved. When
+  the text only states such facts, the moment starts unticked: Save then files only the facts.
+  Tick the moment to keep it as well. With photos attached the moment is always kept.
 - A name the assistant could not place, or one that fits two people, shows as **? Anna**: tap
-  it and pick who is meant. Until then that row cannot be saved.
+  it and pick who is meant. Until then that row cannot be saved. Once you pick, a birthday or
+  school stage that person's page already holds drops out, and a different one shows the old.
 - A moment that names nobody with `@` goes to the first person the assistant recognised, and
   the others it recognised are added beside it.
-- Suggestions are saved only together with the moment, and only once it is saved. Change the
+- Suggestions are saved together with the moment, once it is saved (or on their own when you
+  unticked the moment). Change the
   text afterwards and they grey out: *Sort it out again* asks anew.
 - On a phone the suggestions are a second page of the sheet; *‹ Text* takes you back to what you
   wrote.
@@ -369,7 +377,8 @@ tablet and appearing when you point at it with a mouse: any date opens all their
 address*, and **Also lives here …** to enter one address for a whole family — see *A shared home*
 below; the **+** after the circles lists their circles to change a role or *Leave*, and
 joins another. Under the facts are only the things that have no fact — phone and email, tags,
-how you met — each a row you can open and add to. Whatever the record does not hold yet waits
+how you met — each a row you can open and add to. A person has one **School** stage: once it
+is there you change it where it is, and adding a field no longer offers it. Whatever the record does not hold yet waits
 behind one quiet button that says what it is, such as **Add address, phone, email …**; press
 it and the missing facts appear as dashed boxes (*Address · + Add*) and the empty rows below,
 ready to fill. The card has one button, **Write a moment**, and a **⋯** beside it for the

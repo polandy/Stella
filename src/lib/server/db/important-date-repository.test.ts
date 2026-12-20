@@ -268,6 +268,19 @@ describe('estimated birth years', () => {
 		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full' });
 	});
 
+	it('replaces the birthday rows there with a new one, which stays muted when one was', async () => {
+		await repo.insert(date({ id: 'd1', kind: 'birthday', date: '--03-14', remind: false }));
+		await repo.insert(date({ id: 'a1', kind: 'anniversary', date: '2010-06-01' }));
+		await repo.insert(date({ id: 'd2', kind: 'birthday', date: '1992-03-15', remind: true }), {
+			replacesBirthday: true
+		});
+		const dates = await repo.listForContactVisibleTo(viewerU1, 'c-shared');
+		expect(dates.map((d) => [d.id, d.date, d.remind]).sort()).toEqual([
+			['a1', '2010-06-01', true],
+			['d2', '1992-03-15', false]
+		]);
+	});
+
 	it('leaves a profile day alone when a birthday row replaces a birth year', async () => {
 		await repo.insert(date({ id: 'd1', kind: 'birthday', date: '1992-03-14' }), {
 			replacesBirthYear: true

@@ -6,6 +6,11 @@ import type { Config } from '../config';
 import type { AskDeps } from '../domain/assistant/ask';
 import { createAskLookups, type AskLookupDeps } from '../domain/assistant/ask-lookups';
 import type { SortItOutDeps } from '../domain/assistant/sort-it-out';
+import {
+	createAssistantTools,
+	createPersonFactReads,
+	type PersonFactReadDeps
+} from '../domain/assistant/tools';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
 
 const MS_PER_SECOND = 1000;
@@ -26,7 +31,11 @@ export interface AssistantWiring {
 	/** The people context's lists, which the model may name people from. */
 	directory: ContactDirectoryReads;
 	/** The other contexts' reads *Ask* looks things up through, as the member. */
-	reads: Omit<AskLookupDeps, 'directory'>;
+	reads: Omit<AskLookupDeps, 'directory' | 'dates'> & {
+		dates: AskLookupDeps['dates'] & PersonFactReadDeps['dates'];
+		/** The person's contact fields, where the school stage is on record. */
+		fields: PersonFactReadDeps['fields'];
+	};
 }
 
 /** The assistant group, or null when this instance has no model configured. */
@@ -49,9 +58,19 @@ export function createAssistantServices({
 					reasoningEffort: assistant.reasoningEffort,
 					timeoutMs: assistant.timeoutSeconds * MS_PER_SECOND
 				});
+	// One tool layer for both: *Ask*'s lookups are the read tools *Sort it out* calls (docs/dev/02 §2.28.10).
+	const lookups = createAskLookups({ ...reads, directory });
+	const tools = createAssistantTools({
+		lookups,
+		facts: createPersonFactReads({
+			contacts: reads.contacts,
+			dates: reads.dates,
+			fields: reads.fields
+		})
+	});
 	return {
-		sortItOutDeps: { directory, model },
-		askDeps: { model, lookups: createAskLookups({ ...reads, directory }) },
+		sortItOutDeps: { directory, model, tools },
+		askDeps: { model, lookups },
 		summary: assistantSummary(assistant)
 	};
 }

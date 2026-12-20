@@ -22,6 +22,8 @@ export const assistant: AssistantMessages = {
 	'assistant.takeAll': 'Alle übernehmen',
 	'assistant.saveItems': (p) =>
 		p.count === 1 ? '1 Eintrag speichern' : `${p.count} Einträge speichern`,
+	'assistant.filed': (p) =>
+		p.count === 1 ? '1 Eintrag gespeichert' : `${p.count} Einträge gespeichert`,
 	'assistant.stale': 'Der Text hat sich geändert',
 	'assistant.sortAgain': 'Nochmals einsortieren',
 	'assistant.nothing': 'Neben dem Moment gibt es nichts einzusortieren.',
@@ -34,7 +36,11 @@ export const assistant: AssistantMessages = {
 	'assistant.kind.todo': 'To-do',
 	'assistant.kind.date': 'Datum',
 	'assistant.kind.plan': 'Ausflugsidee',
-	'assistant.momentAlways': 'Wird immer gespeichert',
+	'assistant.kind.birthday': 'Geburtstag',
+	'assistant.kind.school': 'Schule',
+	'assistant.keepMoment': 'Moment speichern',
+	'assistant.bornIn': (p: { year: string }) => `geboren ${p.year}`,
+	'assistant.replaces': (p: { previous: string }) => `bisher: ${p.previous}`,
 	'assistant.due': (p) => `fällig ${p.day}`,
 	'assistant.rowText': 'Text des Vorschlags',
 	'assistant.keep': (p) => `Speichern: ${p.text}`,

@@ -45,8 +45,9 @@ export interface AskInput {
 const DEFAULT_DAYS = 30;
 const MAX_DAYS = 366;
 
-function daysOf(argument: string): number {
-	const days = Number.parseInt(argument, 10);
+/** The days *upcoming* reads for what the model asked: a positive whole number, capped. */
+export function daysOf(argument: string | number): number {
+	const days = Number.parseInt(String(argument), 10);
 	return Number.isFinite(days) && days > 0 ? Math.min(days, MAX_DAYS) : DEFAULT_DAYS;
 }
 

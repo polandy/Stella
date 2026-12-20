@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { readAnswer } from './answer';
+import { answerOfCalls, readAnswer } from './answer';
 
 const item = (fields: Record<string, unknown>) => ({
 	name: 'Anna',
@@ -28,7 +28,7 @@ describe('readAnswer', () => {
 				item({ kind: 'gift', text: ' Fondue-Set ', day: '2027-01-01' }),
 				item({ kind: 'note', text: 'Zieht im März nach Bern' }),
 				item({ kind: 'todo', text: 'Rezept schicken', day: '2026-12-04' }),
-				item({ kind: 'date', text: 'Geburtstag', day: '--06-14', dateKind: 'birthday' }),
+				item({ kind: 'date', text: 'Hochzeitstag', day: '--06-14', dateKind: 'anniversary' }),
 				item({ kind: 'plan', text: 'Fondue-Abend', month: '2027-03' })
 			]
 		});
@@ -44,7 +44,9 @@ describe('readAnswer', () => {
 					month: null,
 					dateKind: null,
 					given: false,
-					occasion: null
+					occasion: null,
+					age: null,
+					birthYear: null
 				},
 				{
 					kind: 'note',
@@ -55,7 +57,9 @@ describe('readAnswer', () => {
 					month: null,
 					dateKind: null,
 					given: false,
-					occasion: null
+					occasion: null,
+					age: null,
+					birthYear: null
 				},
 				{
 					kind: 'todo',
@@ -66,18 +70,22 @@ describe('readAnswer', () => {
 					month: null,
 					dateKind: null,
 					given: false,
-					occasion: null
+					occasion: null,
+					age: null,
+					birthYear: null
 				},
 				{
 					kind: 'date',
 					name: 'Anna',
 					ref: 'P1',
-					text: 'Geburtstag',
+					text: 'Hochzeitstag',
 					day: '--06-14',
 					month: null,
-					dateKind: 'birthday',
+					dateKind: 'anniversary',
 					given: false,
-					occasion: null
+					occasion: null,
+					age: null,
+					birthYear: null
 				},
 				{
 					kind: 'plan',
@@ -88,7 +96,9 @@ describe('readAnswer', () => {
 					month: '2027-03',
 					dateKind: null,
 					given: false,
-					occasion: null
+					occasion: null,
+					age: null,
+					birthYear: null
 				}
 			],
 			unread: 0
@@ -129,7 +139,7 @@ describe('readAnswer', () => {
 	it('reads a yearly date written without its leading dashes as yearless, and still drops one that is no day', () => {
 		const answer = read({
 			items: [
-				item({ kind: 'date', text: 'a', day: '06-14', dateKind: 'birthday' }),
+				item({ kind: 'date', text: 'a', day: '06-14', dateKind: 'anniversary' }),
 				item({ kind: 'date', text: 'b', day: '02-30' })
 			]
 		});
@@ -169,7 +179,9 @@ describe('readAnswer', () => {
 						text: 'Buch',
 						given: true,
 						day: '2026-12-19',
-						occasion: 'birthday'
+						occasion: 'birthday',
+						age: null,
+						birthYear: null
 					}),
 					item({ kind: 'gift', text: 'Tasse', given: true, day: '2026-12-20', occasion: null })
 				]
@@ -260,5 +272,159 @@ describe('readAnswer', () => {
 		expect(read({ people: [{ name: ' ', ref: null }, { ref: 'P2' }, 7] })?.people).toEqual([
 			{ name: '', ref: 'P2' }
 		]);
+	});
+});
+
+/** Only the fields a person fact sets, the rest checked by the full-object tests above. */
+const factOf = (raw: Record<string, unknown>, today = TODAY) => {
+	const read = readAnswer({ items: [item(raw)] }, today);
+	const fact = read?.items[0];
+	return fact
+		? { kind: fact.kind, text: fact.text, day: fact.day, age: fact.age, birthYear: fact.birthYear }
+		: null;
+};
+
+describe('readAnswer — person facts', () => {
+	it('dates a yearless birthday by the age: already had it this year, so this year less the age', () => {
+		expect(factOf({ kind: 'birthday', text: '', day: '--10-17', age: 5 })).toEqual({
+			kind: 'birthday',
+			text: '',
+			day: '2021-10-17',
+			age: 5,
+			birthYear: null
+		});
+	});
+
+	it('dates a birthday still to come this year one year earlier', () => {
+		expect(factOf({ kind: 'birthday', day: '--10-17', age: 5 }, '2026-10-16')?.day).toBe(
+			'2020-10-17'
+		);
+	});
+
+	it('counts a birthday on today as had', () => {
+		expect(factOf({ kind: 'birthday', day: '--10-17', age: 5 }, '2026-10-17')?.day).toBe(
+			'2021-10-17'
+		);
+	});
+
+	it('reads the year edges: 31 December on New Year’s Eve has passed, on 1 January it is still to come', () => {
+		expect(factOf({ kind: 'birthday', day: '--12-31', age: 5 }, '2026-12-31')?.day).toBe(
+			'2021-12-31'
+		);
+		expect(factOf({ kind: 'birthday', day: '--12-31', age: 5 }, '2027-01-01')?.day).toBe(
+			'2021-12-31'
+		);
+		expect(factOf({ kind: 'birthday', day: '--01-01', age: 5 }, '2027-01-01')?.day).toBe(
+			'2022-01-01'
+		);
+		expect(factOf({ kind: 'birthday', day: '--01-01', age: 5 }, '2026-12-31')?.day).toBe(
+			'2021-01-01'
+		);
+	});
+
+	it('keeps 29 February yearless when the age lands on a common year', () => {
+		expect(factOf({ kind: 'birthday', day: '--02-29', age: 5 }, '2026-03-01')?.day).toBe('--02-29');
+		expect(factOf({ kind: 'birthday', day: '--02-29', age: 6 }, '2026-03-01')?.day).toBe(
+			'2020-02-29'
+		);
+	});
+
+	it('lets a full birth date win over the age', () => {
+		expect(factOf({ kind: 'birthday', day: '2019-10-17', age: 5 })?.day).toBe('2019-10-17');
+	});
+
+	it('drops the year of a birth date later than today', () => {
+		expect(factOf({ kind: 'birthday', day: '2027-10-17', age: null })?.day).toBe('--10-17');
+	});
+
+	it('estimates the birth year from an age alone', () => {
+		expect(factOf({ kind: 'birthday', day: null, age: 5 })).toEqual({
+			kind: 'birthday',
+			text: '',
+			day: null,
+			age: 5,
+			birthYear: '2021'
+		});
+	});
+
+	it('ignores an age that is no whole age and drops a birthday left with nothing', () => {
+		expect(factOf({ kind: 'birthday', day: '--10-17', age: 5.5 })?.day).toBe('--10-17');
+		expect(factOf({ kind: 'birthday', day: '--10-17', age: 151 })?.age).toBeNull();
+		expect(factOf({ kind: 'birthday', day: null, age: -1 })).toBeNull();
+		expect(
+			readAnswer({ items: [item({ kind: 'birthday', day: '--02-30', age: null })] }, TODAY)?.unread
+		).toBe(1);
+	});
+
+	it('reads a date the model calls a birthday as a birthday', () => {
+		expect(
+			factOf({ kind: 'date', text: 'Geburtstag', day: '--10-17', dateKind: 'birthday' })?.kind
+		).toBe('birthday');
+	});
+
+	it('dates a school stage by the school year it is said in', () => {
+		expect(factOf({ kind: 'school', text: ' 1. Kindergartenjahr ' })?.text).toBe(
+			'1. Kindergartenjahr (2026/27)'
+		);
+		expect(factOf({ kind: 'school', text: '2. Klasse' }, '2027-07-31')?.text).toBe(
+			'2. Klasse (2026/27)'
+		);
+		expect(factOf({ kind: 'school', text: '2. Klasse' }, '2027-08-01')?.text).toBe(
+			'2. Klasse (2027/28)'
+		);
+	});
+
+	it('drops a school stage without words, and any other kind without text', () => {
+		const answer = readAnswer(
+			{ items: [item({ kind: 'school', text: ' ' }), item({ kind: 'note', text: '' })] },
+			TODAY
+		);
+		expect(answer).toEqual({ people: [], items: [], unread: 2 });
+	});
+});
+
+describe('answerOfCalls', () => {
+	it('reads each propose call as an item of its kind and the people call as the people', () => {
+		expect(
+			answerOfCalls([
+				{ id: 'c1', name: 'moment_people', arguments: { people: [{ name: 'Lio', ref: 'P1' }] } },
+				{
+					id: 'c2',
+					name: 'propose_birthday',
+					arguments: { name: 'Lio', ref: 'P1', day: '--10-17', age: 5 }
+				},
+				{
+					id: 'c3',
+					name: 'propose_school',
+					arguments: { name: 'Lio', ref: 'P1', text: '1. Kindergartenjahr' }
+				}
+			])
+		).toEqual({
+			people: [{ name: 'Lio', ref: 'P1' }],
+			items: [
+				{ name: 'Lio', ref: 'P1', day: '--10-17', age: 5, kind: 'birthday' },
+				{ name: 'Lio', ref: 'P1', text: '1. Kindergartenjahr', kind: 'school' }
+			]
+		});
+	});
+
+	it('counts a call to no propose tool, or without an arguments object, as unread', () => {
+		const answer = answerOfCalls([
+			{ id: 'c1', name: 'delete_everything', arguments: {} },
+			{ id: 'c2', name: 'propose_note', arguments: 'Lio moves' },
+			{ id: 'c3', name: 'propose_teleport', arguments: { name: 'Lio', ref: null, text: 'x' } }
+		]);
+		expect(readAnswer(answer, TODAY)).toEqual({ people: [], items: [], unread: 3 });
+	});
+
+	it('takes the propose kind from the tool name, never from the arguments', () => {
+		const answer = answerOfCalls([
+			{
+				id: 'c1',
+				name: 'propose_note',
+				arguments: { name: 'Lio', ref: null, text: 'x', kind: 'gift' }
+			}
+		]);
+		expect(readAnswer(answer, TODAY)?.items.map((i) => i.kind)).toEqual(['note']);
 	});
 });

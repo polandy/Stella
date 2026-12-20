@@ -2,6 +2,7 @@ import { index, integer, primaryKey, sqliteTable, text, unique } from 'drizzle-o
 import { now, type Visibility } from './columns';
 import { household, user } from './household';
 import type { DatePrecision } from '../../../dates/partial-date';
+import type { ContactFieldKind } from '../../../people/contact-fields';
 
 export const contact = sqliteTable(
 	'contact',
@@ -56,9 +57,7 @@ export const contactField = sqliteTable(
 		contactId: text('contact_id')
 			.notNull()
 			.references(() => contact.id, { onDelete: 'cascade' }),
-		kind: text('kind')
-			.$type<'phone' | 'email' | 'address' | 'url' | 'social' | 'date' | 'custom'>()
-			.notNull(),
+		kind: text('kind').$type<ContactFieldKind>().notNull(),
 		label: text('label'),
 		value: text('value').notNull(),
 		meta: text('meta'), // JSON

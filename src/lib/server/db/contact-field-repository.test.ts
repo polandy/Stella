@@ -96,3 +96,25 @@ describe('createDrizzleContactFieldRepository', () => {
 		});
 	});
 });
+
+describe('a field of a kind a person has one of', () => {
+	it('replaces the fields of its kind there and leaves the rest', async () => {
+		await repo.insert(field({ id: 'p', kind: 'phone', value: '123' }));
+		await repo.insert(field({ id: 's1', kind: 'school', value: 'Krippe (2025/26)' }));
+		await repo.insert(field({ id: 's2', kind: 'school', value: '1. Kindergartenjahr (2026/27)' }), {
+			replacesKind: true
+		});
+		const fields = await repo.listForContactVisibleTo(viewerU1, 'c-shared');
+		expect(fields.map((f) => [f.id, f.value])).toEqual([
+			['p', '123'],
+			['s2', '1. Kindergartenjahr (2026/27)']
+		]);
+	});
+
+	it('keeps the others of its kind without the option', async () => {
+		await repo.insert(field({ id: 'p1', kind: 'phone', value: '1' }));
+		await repo.insert(field({ id: 'p2', kind: 'phone', value: '2' }));
+		const fields = await repo.listForContactVisibleTo(viewerU1, 'c-shared');
+		expect(fields.map((f) => f.id).sort()).toEqual(['p1', 'p2']);
+	});
+});

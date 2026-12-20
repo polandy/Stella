@@ -26,6 +26,7 @@
 		isStale,
 		momentPeople,
 		primaryOf,
+		withPhotos,
 		spinOffsOf,
 		withReviewAnchor
 	} from '#lib/assistant/review.js';
@@ -171,6 +172,11 @@
 			},
 			savesInPlace: () => onSaved !== undefined,
 			onSaved: () => onSaved?.(),
+			async onFiled(count) {
+				if (onSaved) onSaved();
+				else await goto('/', { refreshAll: true });
+				removals.notify(t('assistant.filed', { count }));
+			},
 			onKept: () => onKept?.(),
 			onEditDone: () => onEditDone?.(),
 			onCancel: (held) => onCancel?.(held)
@@ -236,7 +242,9 @@
 	const review = $derived(sorter.review);
 	// Proposals for a text the field no longer says are shown, greyed, but never filed.
 	const stale = $derived(review !== null && isStale(review, body));
-	const taking = $derived(review !== null && !stale && !editing ? review : null);
+	const taking = $derived(
+		review !== null && !stale && !editing ? withPhotos(review, photoCount) : null
+	);
 	const takenPeople = $derived(
 		taking
 			? momentPeople(taking, {
@@ -248,8 +256,11 @@
 			: null
 	);
 	const saveReading = $derived(withReviewAnchor(reading, takenPeople?.anchorId ?? null));
-	const canSave = $derived(saveReading.canSave);
 	const primary = $derived(taking ? primaryOf(taking) : null);
+	// With the moment unticked Save files the rows alone, so it needs at least one.
+	const canSave = $derived(
+		saveReading.canSave && !(primary?.kind === 'save' && primary.count === 0)
+	);
 	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
 	const showText = $derived(!stepped || !sorter.onSuggestions || review === null);
 	const sortable = $derived(body.trim() !== '' && !saving);
@@ -390,6 +401,7 @@
 					? {
 							extras: {
 								...takenPeople,
+								moment: taking.momentTicked,
 								spinOffs: spinOffsOf(taking, {
 									visibility,
 									issuedAt: deviceClock.now(),
@@ -569,6 +581,7 @@
 		<ComposerProposals
 			{review}
 			{stale}
+			momentHeld={photoCount > 0}
 			candidates={audience}
 			onchange={(next) => (sorter.review = next)}
 			onresort={sortItOut}

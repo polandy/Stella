@@ -3,8 +3,10 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import {
 	AssistantTimedOutError,
 	AssistantUnreachableError,
-	type LanguageModel
+	type LanguageModel,
+	type ModelTurn
 } from '#lib/server/domain/assistant/ports.js';
+import type { AssistantTools } from '#lib/server/domain/assistant/tools.js';
 import { inMemoryContactDirectory, somebody } from '#lib/server/domain/testing/contacts.js';
 import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
@@ -18,17 +20,46 @@ const directory = inMemoryContactDirectory([
 ]);
 
 async function sortItOut(form: FormData, model: LanguageModel | null) {
-	const services = { assistant: model && { sortItOutDeps: { directory, model } } };
+	const services = { assistant: model && { sortItOutDeps: { directory, model, tools } } };
 	return answerOf(actions.sortItOut!(routeEvent({ services, form })));
 }
 
-const answering = (answer: unknown): LanguageModel => ({ complete: async () => answer });
+/** Tools that look nothing up and weigh nothing away. */
+const tools: AssistantTools = {
+	read: async () => ({ records: [] }),
+	weigh: async (_viewer, proposals) => [...proposals]
+};
+
+const failing = (error: Error): LanguageModel => ({
+	complete: async () => {
+		throw error;
+	},
+	converse: async () => {
+		throw error;
+	}
+});
+
+const answering = (turn: ModelTurn | null): LanguageModel => ({
+	complete: async () => {
+		throw new Error('sort it out converses');
+	},
+	converse: async () => turn
+});
 
 describe('sortItOut', () => {
 	it('hands the proposals back, settled by the people already linked', async () => {
 		const answer = await sortItOut(
 			formOf({ text: 'Anna wishes for a scarf.', named: ['a2', 'nobody'] }),
-			answering({ items: [{ kind: 'gift', name: 'Anna', ref: null, text: 'a scarf' }] })
+			answering({
+				content: '',
+				toolCalls: [
+					{
+						id: 'c1',
+						name: 'propose_gift',
+						arguments: { name: 'Anna', ref: null, text: 'a scarf' }
+					}
+				]
+			})
 		);
 		expect(answer).toEqual({
 			kind: 'data',
@@ -45,7 +76,10 @@ describe('sortItOut', () => {
 							month: null,
 							dateKind: null,
 							given: false,
-							occasion: null
+							occasion: null,
+							age: null,
+							birthYear: null,
+							previous: null
 						}
 					],
 					unread: 0,
@@ -56,11 +90,10 @@ describe('sortItOut', () => {
 	});
 
 	it('says the assistant is not reachable, and saves nothing', async () => {
-		const answer = await sortItOut(formOf({ text: 'x' }), {
-			complete: async () => {
-				throw new AssistantUnreachableError('HTTP 500');
-			}
-		});
+		const answer = await sortItOut(
+			formOf({ text: 'x' }),
+			failing(new AssistantUnreachableError('HTTP 500'))
+		);
 		expect(answer).toEqual({
 			kind: 'fail',
 			status: 503,
@@ -69,11 +102,7 @@ describe('sortItOut', () => {
 	});
 
 	it('says the assistant took too long when it gave no answer in time, and saves nothing', async () => {
-		const answer = await sortItOut(formOf({ text: 'x' }), {
-			complete: async () => {
-				throw new AssistantTimedOutError();
-			}
-		});
+		const answer = await sortItOut(formOf({ text: 'x' }), failing(new AssistantTimedOutError()));
 		expect(answer).toEqual({
 			kind: 'fail',
 			status: 503,
@@ -82,8 +111,8 @@ describe('sortItOut', () => {
 		expect(t('assistant.error.timedOut')).toBe('The assistant took too long to answer.');
 	});
 
-	it('says an answer that is no answer could not be read', async () => {
-		const answer = await sortItOut(formOf({ text: 'x' }), answering('Sure!'));
+	it('says a turn the model did not give could not be read', async () => {
+		const answer = await sortItOut(formOf({ text: 'x' }), answering(null));
 		expect(answer).toEqual({
 			kind: 'fail',
 			status: 502,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { buildAskPrompt, type Finding } from '../../assistant/ask-prompt';
+import { answerOfCalls } from '../../assistant/answer';
 import { buildPrompt } from '../../assistant/prompt';
 import { AssistantTimedOutError } from '../domain/assistant/ports';
 import { createDemoModel, DEMO_TOO_SLOW_CUE } from './demo-model';
@@ -18,9 +19,17 @@ const people = [
 	person('t1', 'Tom Brunner')
 ];
 
-const ask = (text: string) => {
-	const { system, user, schema } = buildPrompt({ text, today: '2026-12-01', people, named: [] });
-	return createDemoModel().complete({ system, user, schema });
+/** What the demo proposes for a moment, read back into the answer shape. */
+const ask = async (text: string, today = '2026-12-01') => {
+	const { system, user, tools } = buildPrompt({ text, today, people, named: [] });
+	const turn = await createDemoModel().converse({
+		messages: [
+			{ role: 'system', content: system },
+			{ role: 'user', content: user }
+		],
+		tools
+	});
+	return answerOfCalls(turn?.toolCalls ?? []);
 };
 
 describe('createDemoModel', () => {
@@ -44,15 +53,16 @@ describe('createDemoModel', () => {
 					occasion: null
 				},
 				{
-					kind: 'date',
+					kind: 'birthday',
 					name: 'Tom',
 					ref: null,
-					text: 'Geburtstag',
+					text: '',
 					day: '--06-14',
 					month: null,
-					dateKind: 'birthday',
+					dateKind: null,
 					given: false,
-					occasion: null
+					occasion: null,
+					age: null
 				},
 				{
 					kind: 'note',
@@ -178,6 +188,39 @@ describe('createDemoModel', () => {
 
 	it('proposes nothing for a moment without a known name', async () => {
 		expect(await ask('Wir waren spazieren.')).toEqual({ people: [], items: [] });
+	});
+
+	it('reads a birthday, the age and the school stage of one sentence, in German and English', async () => {
+		const facts = async (text: string) =>
+			((await ask(text)).items as Record<string, unknown>[]).map(
+				({ kind, name, text, day, age }) => ({
+					kind,
+					name,
+					text,
+					day,
+					age
+				})
+			);
+		expect(
+			await facts(
+				'@TomBrunner hat am 17. Oktober Geburtstag, ist jetzt 5 Jahre alt und im 1. Kindergartenjahr.'
+			)
+		).toEqual([
+			{ kind: 'birthday', name: 'Tom', text: '', day: '--10-17', age: 5 },
+			{ kind: 'school', name: 'Tom', text: '1. Kindergartenjahr', day: null, age: undefined }
+		]);
+		expect(
+			await facts(
+				'Tom has his birthday on 17 October, is 5 years old now and in his first kindergarten year.'
+			)
+		).toEqual([
+			{ kind: 'birthday', name: 'Tom', text: '', day: '--10-17', age: 5 },
+			{ kind: 'school', name: 'Tom', text: 'first kindergarten year', day: null, age: undefined }
+		]);
+		expect(await facts('Tom ist 8 Jahre alt und in der 2. Klasse.')).toEqual([
+			{ kind: 'birthday', name: 'Tom', text: '', day: null, age: 8 },
+			{ kind: 'school', name: 'Tom', text: '2. Klasse', day: null, age: undefined }
+		]);
 	});
 
 	it('plays a model slower than the timeout for a moment holding the cue', async () => {

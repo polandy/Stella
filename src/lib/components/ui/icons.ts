@@ -11,6 +11,7 @@ import {
 	BookmarkPlus,
 	BookOpen,
 	Briefcase,
+	Cake,
 	CalendarDays,
 	Check,
 	History,
@@ -27,6 +28,7 @@ import {
 	Ellipsis,
 	Expand,
 	ExternalLink,
+	GraduationCap,
 	EyeOff,
 	ShoppingBag,
 	Package,
@@ -198,7 +200,10 @@ export const ICONS = {
 	turnRight: RotateCwSquare,
 	// *Sort it out* (docs/dev/02 §2.28), and the fact it files as a note on a person.
 	sparkle: Sparkles,
-	note: StickyNote
+	note: StickyNote,
+	// The person facts it proposes: a birthday, a school stage.
+	birthday: Cake,
+	school: GraduationCap
 };
 
 /** One of `ICONS`. */
