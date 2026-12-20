@@ -100,7 +100,14 @@ const receivedInput = {
 };
 const RECEIVED_TITLES = ['YB-Tshirt', '50.- Metro Gutschein', 'YB Autogrammkarte von Spielername'];
 const recordedGift = (text: string, occasion: string | null) =>
-	call('propose_gift', { day: '2026-12-20', given: true, name: 'AnnaMuster', occasion, ref: 'P1', text });
+	call('propose_gift', {
+		day: '2026-12-20',
+		given: true,
+		name: 'AnnaMuster',
+		occasion,
+		ref: 'P1',
+		text
+	});
 /** Recorded from the live gateway model (temperature 0, thinking off), 2026-12-20. */
 const RECORDED = {
 	// The first turn names the person alone and waits for the tool's answer.
@@ -115,9 +122,9 @@ const RECORDED = {
 };
 /** Each gift on Anna, given today, the amount and the "von" kept in its title. */
 const RECEIVED_ROWS = RECEIVED_TITLES.map((text) => ({
-	kind: 'gift',
+	kind: 'gift' as const,
 	text,
-	person: { status: 'known', id: 'am' },
+	person: { status: 'known' as const, id: 'am' },
 	given: true,
 	day: '2026-12-20',
 	occasion: null
@@ -321,10 +328,7 @@ describe('sortItOut', () => {
 	});
 
 	it('asks again after a turn that only names the people, and keeps the gifts the model proposes next (recorded)', async () => {
-		const { model, asked } = scripted(
-			turn(RECORDED.namesOnly),
-			turn(...RECORDED.giftsAfterward)
-		);
+		const { model, asked } = scripted(turn(RECORDED.namesOnly), turn(...RECORDED.giftsAfterward));
 		const sorted = await sortItOut(
 			{ directory: received, model, tools: toolsWith().tools },
 			viewer,
