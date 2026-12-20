@@ -47,14 +47,13 @@ const parsed = (content: string): unknown => {
 	}
 };
 
-/** A call as the domain reads it; arguments arrive as a JSON string, from some servers as an object. */
-function callOf(raw: WireToolCall, index: number): ToolCall | null {
+/** A call as the domain reads it; arguments arrive as a JSON string, from some servers as an object; one without a name is kept nameless, so the domain counts it as left out instead of it vanishing. */
+function callOf(raw: WireToolCall, index: number): ToolCall {
 	const name = raw.function?.name;
-	if (typeof name !== 'string') return null;
 	const args = raw.function?.arguments;
 	return {
 		id: typeof raw.id === 'string' && raw.id ? raw.id : `call_${index}`,
-		name,
+		name: typeof name === 'string' ? name : '',
 		arguments: typeof args === 'string' ? parsed(args) : (args ?? null)
 	};
 }
@@ -146,7 +145,7 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 			const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
 			return {
 				content: typeof message.content === 'string' ? message.content : null,
-				toolCalls: calls.flatMap((call, index) => callOf(call, index) ?? [])
+				toolCalls: calls.map(callOf)
 			};
 		}
 	};

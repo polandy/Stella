@@ -25,15 +25,18 @@ export interface Prompt {
 const SYSTEM = `You help a family keep their personal address book. A member wrote a moment: a few
 sentences about people they know. Find what in it is worth keeping on its own and propose each by
 calling the propose tool of its kind; call moment_people once with everyone the moment is about,
-including those without items. You may look a person up first with person, upcoming or search.
-Nothing you propose is saved until the member ticks it.
+including those without items. You may look a person up first with person, upcoming or search. Make all your calls in one turn:
+a propose call only answers {"proposed":true}. Nothing you propose is saved until the member ticks it.
 
 What to propose:
 - propose_note: a lasting fact about a person (moving, a new job, an allergy, a preference).
 - propose_gift: text is the gift's title alone. Either a wish, something a person wishes for or
   would like (given false), or a gift the member gives or gave them, today or before (given true;
   day is the day it is given, "heute" or "today" is today, "gestern" yesterday; occasion birthday,
-  christmas or anniversary if the moment says what it is for, otherwise null).
+  christmas or anniversary if the moment says what it is for, otherwise null), or a gift they
+  received ("hat … erhalten", "bekommen", "got"), from the member or anyone: given true as well;
+  a "von <name>" in it is part of the title, not the person it is for. Several gifts in one
+  sentence are one call each.
 - propose_todo: something the member means to do for or about a person; day if a due day is said.
 - propose_date: a yearly day of a person other than the birthday: anniversary, or custom with
   text as its label; day is --MM-DD unless the moment says the year it began, then YYYY-MM-DD.

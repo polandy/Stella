@@ -3,7 +3,12 @@ import { answerOfCalls, readAnswer } from '../../../assistant/answer';
 import { buildPrompt } from '../../../assistant/prompt';
 import { peopleTheTextMayMean, type PersonChoice } from '../../../assistant/people';
 import { settleAnswer, type SortedOut } from '../../../assistant/proposals';
-import { isReadTool, PROPOSE_TOOLS, type ToolCall } from '../../../assistant/tools';
+import {
+	isReadTool,
+	MOMENT_PEOPLE_TOOL,
+	PROPOSE_TOOLS,
+	type ToolCall
+} from '../../../assistant/tools';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { AssistantAnswerUnreadableError, type ChatMessage, type LanguageModel } from './ports';
 import type { AssistantTools } from './tools';
@@ -32,6 +37,9 @@ export const MAX_SORT_LOOKUPS = 3;
 /** What the model is told of a propose call: it is a row now, nothing more. */
 const PROPOSED = JSON.stringify({ proposed: true });
 const TOO_MANY = JSON.stringify({ error: 'Too many lookups in one turn.' });
+
+/** Whether a call proposes a row of its own; naming the moment's people does not. */
+const proposesItem = (call: ToolCall) => !isReadTool(call.name) && call.name !== MOMENT_PEOPLE_TOOL;
 
 const idsOf = (choice: PersonChoice) =>
 	choice.status === 'known' ? [choice.id] : choice.candidateIds;
@@ -64,11 +72,15 @@ export async function sortItOut(
 		if (!turn) throw new AssistantAnswerUnreadableError();
 		const reads = turn.toolCalls.filter((call) => isReadTool(call.name));
 		proposed.push(...turn.toolCalls.filter((call) => !isReadTool(call.name)));
-		// Only a lookup needs the model again: a proposal is complete as it is called.
-		if (last || reads.length === 0) break;
-		messages.push({ role: 'assistant', content: turn.content, toolCalls: turn.toolCalls });
+		// A lookup needs the model again, and so does a turn that only named the people: a model
+		// often waits for that call's answer before it proposes anything (recorded 2026-12-20).
+		const waiting = turn.toolCalls.length > 0 && !proposed.some(proposesItem);
+		if (last || (reads.length === 0 && !waiting)) break;
+		// A call that names no tool cannot be answered; it is already counted as left out.
+		const answerable = turn.toolCalls.filter((call) => call.name);
+		messages.push({ role: 'assistant', content: turn.content, toolCalls: answerable });
 		let looked = 0;
-		for (const call of turn.toolCalls) {
+		for (const call of answerable) {
 			const content = !isReadTool(call.name)
 				? PROPOSED
 				: ++looked > MAX_SORT_LOOKUPS

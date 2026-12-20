@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { buildAskPrompt, type Finding } from '../../assistant/ask-prompt';
 import { answerOfCalls } from '../../assistant/answer';
 import { buildPrompt } from '../../assistant/prompt';
-import { AssistantTimedOutError } from '../domain/assistant/ports';
+import { AssistantTimedOutError, type ChatMessage } from '../domain/assistant/ports';
 import { createDemoModel, DEMO_TOO_SLOW_CUE } from './demo-model';
 
 const person = (id: string, displayName: string) => ({
@@ -19,17 +19,28 @@ const people = [
 	person('t1', 'Tom Brunner')
 ];
 
-/** What the demo proposes for a moment, read back into the answer shape. */
-const ask = async (text: string, today = '2026-12-01') => {
+/** The demo's first turn for a moment, and its second once each call there is answered. */
+const turns = async (text: string, today = '2026-12-01') => {
 	const { system, user, tools } = buildPrompt({ text, today, people, named: [] });
-	const turn = await createDemoModel().converse({
-		messages: [
-			{ role: 'system', content: system },
-			{ role: 'user', content: user }
-		],
-		tools
-	});
-	return answerOfCalls(turn?.toolCalls ?? []);
+	const model = createDemoModel();
+	const messages: ChatMessage[] = [
+		{ role: 'system', content: system },
+		{ role: 'user', content: user }
+	];
+	const first = (await model.converse({ messages, tools }))?.toolCalls ?? [];
+	const answered: ChatMessage[] = [
+		...messages,
+		{ role: 'assistant', content: '', toolCalls: first },
+		...first.map((call) => ({ role: 'tool' as const, toolCallId: call.id, content: '{}' }))
+	];
+	const second = (await model.converse({ messages: answered, tools }))?.toolCalls ?? [];
+	return { first, second };
+};
+
+/** What the demo proposes for a moment over both turns, read back into the answer shape. */
+const ask = async (text: string, today = '2026-12-01') => {
+	const { first, second } = await turns(text, today);
+	return answerOfCalls([...first, ...second]);
 };
 
 describe('createDemoModel', () => {
@@ -184,6 +195,51 @@ describe('createDemoModel', () => {
 			people: [{ name: 'Tom', ref: null }],
 			items: [{ kind: 'gift', name: 'Tom', text: 'Teapot', given: true, day: '2026-12-01' }]
 		});
+	});
+
+	it('names the people alone first and proposes once that call is answered, as the live model does', async () => {
+		const { first, second } = await turns('Tom wünscht sich ein Fondue-Set.');
+		expect(first.map((call) => call.name)).toEqual(['moment_people']);
+		expect(second.map((call) => call.name)).toEqual(['propose_gift']);
+	});
+
+	it('proposes nothing on the second turn when the moment holds nothing to keep', async () => {
+		const { first, second } = await turns('Tom war heute da.');
+		expect(first.map((call) => call.name)).toEqual(['moment_people']);
+		expect(second).toEqual([]);
+	});
+
+	it('reads several gifts a person received in one sentence as one given gift each, the "von" kept in the title', async () => {
+		expect(
+			await ask(
+				'Heute hat @TomBrunner ein YB-Tshirt und 50.- Metro Gutschein und eine YB Autogrammkarte von Spielername erhalten',
+				'2026-12-20'
+			)
+		).toEqual({
+			people: [{ name: 'Tom', ref: null }],
+			items: ['YB-Tshirt', '50.- Metro Gutschein', 'YB Autogrammkarte von Spielername'].map(
+				(text) => ({
+					name: 'Tom',
+					ref: null,
+					kind: 'gift',
+					text,
+					day: '2026-12-20',
+					month: null,
+					dateKind: null,
+					given: true,
+					occasion: null
+				})
+			)
+		});
+	});
+
+	it('dates gifts received yesterday the day before', async () => {
+		const { items } = await ask('Gestern hat Tom ein Buch und eine Tasse bekommen', '2026-12-20');
+		expect(items.map((item) => (item as { text: string; day: string }).day)).toEqual([
+			'2026-12-19',
+			'2026-12-19'
+		]);
+		expect(items.map((item) => (item as { text: string }).text)).toEqual(['Buch', 'Tasse']);
 	});
 
 	it('proposes nothing for a moment without a known name', async () => {

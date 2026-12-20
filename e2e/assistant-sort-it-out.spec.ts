@@ -174,6 +174,43 @@ test('a pasted shop order given today files one given gift per book, for the bir
 		await expect(page.getByTestId('gift-ideas').getByText(book)).toHaveCount(0);
 });
 
+test('a journal line listing gifts a person received files each as given today, the amount and the giver kept in its title', async ({
+	page
+}, testInfo) => {
+	const { first, url } = await addOwnPerson(page);
+	const titles = ['YB-Tshirt', '50.- Metro Gutschein', 'YB Autogrammkarte von Spielername'];
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill('Heute hat ');
+	await mention(page, first, new RegExp(`^${first} Sorter`));
+	await page.keyboard.insertText(
+		' ein YB-Tshirt und 50.- Metro Gutschein und eine YB Autogrammkarte von Spielername erhalten'
+	);
+	await sortButton(page).click();
+	await expect(proposals(page)).toBeVisible();
+
+	const given = proposals(page).locator('[data-proposal="gift"][data-given]');
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(3);
+	await expect(given).toHaveCount(3);
+	for (const [at, title] of titles.entries()) {
+		await expect(given.nth(at).locator('input:not([type])')).toHaveValue(title);
+		await expect(given.nth(at)).toContainText('Gift · Given on 15 June 2050');
+		await expect(given.nth(at).locator('[data-proposal-person]')).toContainText(first);
+	}
+	await expect(proposals(page).locator('[data-proposal-open]')).toHaveCount(0);
+	await composer(page).screenshot({ path: testInfo.outputPath('desktop-received-gifts.png') });
+
+	await takeAll(page);
+	await expect(async () => {
+		await page.goto(url);
+		await appReady(page);
+		const card = page.locator('#section-gifts');
+		await card.getByRole('tab', { name: 'Given' }).click();
+		for (const title of titles)
+			await expect(card.getByRole('tabpanel').getByText(title)).toBeVisible({ timeout: 1000 });
+	}).toPass();
+});
+
 test('a text of person facts proposes a birthday and a school stage with the moment unticked, and Save files only them', async ({
 	page
 }, testInfo) => {

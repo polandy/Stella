@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { RecordedFacts } from '../../../assistant/person-facts';
+import type { Proposal } from '../../../assistant/proposals';
 import type { ToolCall } from '../../../assistant/tools';
 import { inMemoryContactDirectory, somebody } from '../testing/contacts';
 import {
@@ -87,6 +88,56 @@ const userOf = (request: ConversationRequest | undefined) =>
 	request?.messages.find((message) => message.role === 'user')?.content ?? '';
 
 const input = { text: 'Anna wünscht sich ein Fondue-Set.', named: [], today: '2026-12-01' };
+
+// A journal entry that tells of three gifts received at once (names invented), and what the live model answered to it.
+const received = inMemoryContactDirectory([
+	somebody('am', 'Anna Muster', { firstName: 'Anna', lastName: 'Muster' })
+]);
+const receivedInput = {
+	text: 'Heute hat @AnnaMuster ein YB-Tshirt und 50.- Metro Gutschein und eine YB Autogrammkarte von Spielername erhalten',
+	named: ['am'],
+	today: '2026-12-20'
+};
+const RECEIVED_TITLES = ['YB-Tshirt', '50.- Metro Gutschein', 'YB Autogrammkarte von Spielername'];
+const recordedGift = (text: string, occasion: string | null) =>
+	call('propose_gift', {
+		day: '2026-12-20',
+		given: true,
+		name: 'AnnaMuster',
+		occasion,
+		ref: 'P1',
+		text
+	});
+/** Recorded from the live gateway model (temperature 0, thinking off), 2026-12-20. */
+const RECORDED = {
+	// The first turn names the person alone and waits for the tool's answer.
+	namesOnly: call('moment_people', { people: [{ name: 'AnnaMuster', ref: 'P1' }] }),
+	// Given that answer, the next turn proposes the three gifts, one call each.
+	giftsAfterward: RECEIVED_TITLES.map((text) => recordedGift(text, null)),
+	// Told to make every call in one turn, it does, with an occasion that is no preset.
+	allAtOnce: [
+		...RECEIVED_TITLES.map((text) => recordedGift(text, 'today')),
+		call('moment_people', { people: [{ name: 'Anna Muster', ref: 'P1' }] })
+	]
+};
+/** Each gift on Anna, given today, the amount and the "von" kept in its title. */
+const RECEIVED_ROWS = RECEIVED_TITLES.map((text) => ({
+	kind: 'gift' as const,
+	text,
+	person: { status: 'known' as const, id: 'am' },
+	given: true,
+	day: '2026-12-20',
+	occasion: null
+}));
+const givenRows = (proposals: readonly Proposal[]) =>
+	proposals.map(({ kind, text, person, given, day, occasion }) => ({
+		kind,
+		text,
+		person,
+		given,
+		day,
+		occasion
+	}));
 
 describe('sortItOut', () => {
 	it('asks about the people the member may browse, and reads the proposals back onto them', async () => {
@@ -276,6 +327,54 @@ describe('sortItOut', () => {
 		expect(sorted.names).toEqual({ t1: 'Thomas Brunner' });
 	});
 
+	it('asks again after a turn that only names the people, and keeps the gifts the model proposes next (recorded)', async () => {
+		const { model, asked } = scripted(turn(RECORDED.namesOnly), turn(...RECORDED.giftsAfterward));
+		const sorted = await sortItOut(
+			{ directory: received, model, tools: toolsWith().tools },
+			viewer,
+			receivedInput
+		);
+		expect(asked).toHaveLength(2);
+		expect(asked[1]?.tools.map((tool) => tool.name)).toContain('person');
+		expect(asked[1]?.messages.slice(2)).toEqual([
+			{ role: 'assistant', content: '', toolCalls: [RECORDED.namesOnly] },
+			{ role: 'tool', toolCallId: RECORDED.namesOnly.id, content: '{"proposed":true}' }
+		]);
+		expect(sorted.people).toEqual([{ status: 'known', id: 'am' }]);
+		expect(sorted.names).toEqual({ am: 'Anna Muster' });
+		expect(sorted.unread).toBe(0);
+		expect(givenRows(sorted.proposals)).toEqual(RECEIVED_ROWS);
+	});
+
+	it('keeps several gifts proposed in one turn beside the people, asking once (recorded)', async () => {
+		const { model, asked } = scripted(turn(...RECORDED.allAtOnce));
+		const sorted = await sortItOut(
+			{ directory: received, model, tools: toolsWith().tools },
+			viewer,
+			receivedInput
+		);
+		expect(asked).toHaveLength(1);
+		expect(sorted.people).toEqual([{ status: 'known', id: 'am' }]);
+		// The recorded occasion "today" is no preset: the gift stays, the occasion goes.
+		expect(givenRows(sorted.proposals)).toEqual(RECEIVED_ROWS);
+	});
+
+	it('still ends when the model names the people every turn and proposes nothing', async () => {
+		const { model, asked } = scripted(
+			...Array.from({ length: MAX_SORT_ROUNDS + 2 }, () =>
+				turn(call('moment_people', { people: [{ name: 'Anna', ref: 'P1' }] }))
+			)
+		);
+		const sorted = await sortItOut(
+			{ directory: received, model, tools: toolsWith().tools },
+			viewer,
+			receivedInput
+		);
+		expect(asked).toHaveLength(MAX_SORT_ROUNDS);
+		expect(sorted.proposals).toEqual([]);
+		expect(sorted.people).toEqual([{ status: 'known', id: 'am' }]);
+	});
+
 	it('proposes nothing when the model calls no tool', async () => {
 		const { model } = scripted(turn());
 		expect(await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, input)).toEqual({
@@ -291,6 +390,21 @@ describe('sortItOut', () => {
 		await expect(
 			sortItOut({ directory, model, tools: toolsWith().tools }, viewer, input)
 		).rejects.toBeInstanceOf(AssistantAnswerUnreadableError);
+	});
+
+	it('counts a call that names no tool as left out, and keeps it out of the conversation', async () => {
+		const lookup = call('search', { words: 'Bern' });
+		const { model, asked } = scripted(
+			turn(lookup, call('', null)),
+			turn(call('propose_note', { name: 'Anna', ref: 'P2', text: 'Zieht nach Bern' }))
+		);
+		const sorted = await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, input);
+		expect(sorted.unread).toBe(1);
+		expect(sorted.proposals.map((p) => p.text)).toEqual(['Zieht nach Bern']);
+		expect(asked[1]?.messages.slice(2)).toEqual([
+			{ role: 'assistant', content: '', toolCalls: [lookup] },
+			{ role: 'tool', toolCallId: lookup.id, content: JSON.stringify({ records: [] }) }
+		]);
 	});
 
 	it('does not ask about an empty text', async () => {

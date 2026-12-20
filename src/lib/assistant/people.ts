@@ -16,7 +16,7 @@ export interface NameablePerson {
 export type PersonChoice =
 	{ status: 'known'; id: string } | { status: 'open'; said: string; candidateIds: string[] };
 
-/** Every way the person can be called, folded: whole names and single ones. */
+/** Every way the person can be called, folded: whole names and single ones, and each whole name run together as a mention handle (`@AnnaMuster`) writes it. */
 function namesOf(person: NameablePerson): Set<string> {
 	const fold = (value: string | null) => (value ? foldName(value) : '');
 	const [first, last, nick, former, shown] = [
@@ -26,19 +26,18 @@ function namesOf(person: NameablePerson): Set<string> {
 		fold(person.formerName),
 		fold(person.displayName)
 	];
-	return new Set(
-		[
-			shown,
-			first,
-			last,
-			nick,
-			former,
-			first && last ? `${first} ${last}` : '',
-			nick && last ? `${nick} ${last}` : '',
-			first && former ? `${first} ${former}` : '',
-			...shown.split(' ')
-		].filter(Boolean)
-	);
+	const names = [
+		shown,
+		first,
+		last,
+		nick,
+		former,
+		first && last ? `${first} ${last}` : '',
+		nick && last ? `${nick} ${last}` : '',
+		first && former ? `${first} ${former}` : '',
+		...shown.split(' ')
+	].filter(Boolean);
+	return new Set([...names, ...names.map((name) => name.replaceAll(' ', ''))]);
 }
 
 /** Shortest name a word of the text may begin with and still count, so *Annas* keeps Anna in. */

@@ -53,6 +53,10 @@ const NOTE = /\b(?:zieht|moves|arbeitet|works|ist allergisch|is allergic)\b/i;
 const GIVEN = /\b(?:schenken wir|schenke ich|geschenkt|we give|we gave|i gave)\b/i;
 const ORDER_LINE = /^\s*(.+?)\s*\(\d+\)\s*$/;
 const YESTERDAY = /\b(?:gestern|yesterday)\b/i;
+// Gifts a person received, listed in one sentence: *hat @Lea ein Buch und eine Tasse erhalten*.
+const RECEIVED = /\bhat\s+@?\p{L}+\s+(.+?)\s+(?:erhalten|bekommen)\b/iu;
+const LIST_SEPARATOR = /\s*,\s*|\s+und\s+/i;
+const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
 const OCCASION_CUES: readonly (readonly [RegExp, GiftOccasionPreset])[] = [
 	[/geburtstag|birthday/i, 'birthday'],
 	[/weihnacht|christmas/i, 'christmas']
@@ -92,6 +96,28 @@ function givenGiftsOf(moment: string, name: string, today: string) {
 		given: true,
 		occasion
 	}));
+}
+
+/** A sentence listing gifts a person received: one given gift each, its words kept (a *von …* too). */
+function receivedGiftsOf(sentence: string, name: string, today: string) {
+	const list = RECEIVED.exec(sentence)?.[1];
+	if (!list) return [];
+	const day = YESTERDAY.test(sentence) ? dayBefore(today) : today;
+	return list
+		.split(LIST_SEPARATOR)
+		.map((part) => part.replace(ARTICLE, '').trim())
+		.filter(Boolean)
+		.map((text) => ({
+			name,
+			ref: null,
+			kind: 'gift',
+			text,
+			day,
+			month: null,
+			dateKind: null,
+			given: true,
+			occasion: null
+		}));
 }
 
 /** The person facts a sentence states: a birthday (with the age said), a school stage. */
@@ -201,7 +227,9 @@ function sortingOf(user: string) {
 	const people = [...new Set([...known, ...strangers])];
 	const items = sentences.flatMap((sentence) => {
 		const name = named(sentence) ?? SUBJECT.exec(sentence)?.[1] ?? people[0];
-		return name ? itemsOf(sentence, name, today) : [];
+		return name
+			? [...itemsOf(sentence, name, today), ...receivedGiftsOf(sentence, name, today)]
+			: [];
 	});
 	const giver = named(moment) ?? people[0];
 	const given = giver ? givenGiftsOf(moment, giver, today) : [];
@@ -227,8 +255,16 @@ export function createDemoModel(): LanguageModel {
 			return answerQuestion(user, JSON.stringify(schema).includes('"lookups"'));
 		},
 		async converse(request): Promise<ModelTurn> {
-			// The demo proposes in one turn and never looks anything up.
-			return { content: '', toolCalls: callsOf(sortingOf(contentOf(request, 'user'))) };
+			// Like the live model (recorded 2026-12-20): the people alone first, the items once that call
+			// is answered; it never looks anything up.
+			const calls = callsOf(sortingOf(contentOf(request, 'user')));
+			const answered = request.messages.some((message) => message.role === 'tool');
+			const naming = (call: ToolCall) => call.name === MOMENT_PEOPLE_TOOL;
+			const firstTurn = calls.some(naming) ? calls.filter(naming) : calls;
+			return {
+				content: '',
+				toolCalls: answered ? calls.filter((call) => !naming(call)) : firstTurn
+			};
 		}
 	};
 }
