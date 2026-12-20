@@ -3,7 +3,7 @@ import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/dem
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { addPerson, appReady, mention, signIn } from './app';
 
-// *Sort it out* (docs/dev/02 §2.28.1–§2.28.3) and its Settings section (§2.28.7) against the scripted stand-in; each saving case adds its own person.
+// *Sort it out* (docs/dev/02 §2.28.1–§2.28.4) and its Settings section (§2.28.7) against the scripted stand-in; each saving case adds its own person.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 
@@ -332,6 +332,20 @@ test('a model too slow for the timeout says so, Try again asks again, and Save w
 	await expect(field(page)).toHaveValue('');
 	await expect(failed).toHaveCount(0);
 	await expectOnPage(page, url, [['#section-story', words]]);
+});
+
+test('Try again sends nothing once the field is empty', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(`Sandra wünscht sich ein Klavier. ${DEMO_TOO_SLOW_CUE}`);
+	await sortButton(page).click();
+	const failed = page.getByTestId('sort-failed');
+	await expect(failed.getByRole('alert')).toHaveText('The assistant took too long to answer.');
+	await expect(failed.getByRole('button', { name: 'Try again' })).toBeEnabled();
+
+	await field(page).fill('');
+	await expect(failed.getByRole('button', { name: 'Try again' })).toBeDisabled();
+	await expect(sortButton(page)).toBeDisabled();
 });
 
 test.describe('on a phone', () => {

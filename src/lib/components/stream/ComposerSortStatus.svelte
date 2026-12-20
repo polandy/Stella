@@ -13,11 +13,13 @@
 		error: string | null;
 		/** Offers to save the moment as written; false while no proposals could be taken anyway or it cannot be saved. */
 		canSaveWithout: boolean;
+		/** Whether Try again may send: the text is not empty, not being saved, and the server is reachable. */
+		canRetry: boolean;
 		oncancel: () => void;
 		onretry: () => void;
 	}
 
-	let { reading, waiting, error, canSaveWithout, oncancel, onretry }: Props = $props();
+	let { reading, waiting, error, canSaveWithout, canRetry, oncancel, onretry }: Props = $props();
 	const t = useTranslate();
 </script>
 
@@ -49,7 +51,7 @@
 	<div class="mx-3 mb-2 flex flex-col gap-2" data-testid="sort-failed">
 		<FormError message={error || t('assistant.error.failed')} />
 		<div class="flex flex-wrap gap-2">
-			<Button variant="secondary" size="sm" type="button" onclick={onretry}>
+			<Button variant="secondary" size="sm" type="button" disabled={!canRetry} onclick={onretry}>
 				{t('assistant.retry')}
 			</Button>
 			{#if canSaveWithout}

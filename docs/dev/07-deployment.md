@@ -332,7 +332,8 @@ If you use Traefik, add labels instead of a separate proxy config:
   `/setup` a few KiB there too.
 - **Slow assistant:** *Sort it out* holds its request until the model answers, up to
   `STELLA_ASSISTANT_TIMEOUT` seconds (60 by default); the proxy's read or idle timeout must be at
-  least that, or the member sees a failed round trip instead of "took too long".
+  least that, or the member sees a failed round trip instead of "took too long". *Ask* may
+  call the model up to five times in one request, so give it a multiple of the timeout.
 - Ensure both `stella.example.home` and `auth.example.home` are reachable from the user's
   browser (OIDC redirects happen in the browser).
 - **Installing Stella on a phone needs TLS.** A browser registers a service worker only in a

@@ -561,6 +561,7 @@
 		waiting={sorter.waiting}
 		error={sorter.error}
 		canSaveWithout={review === null && canSave}
+		canRetry={sortable && reachability.reachable}
 		oncancel={() => sorter.cancel()}
 		onretry={sortItOut}
 	/>

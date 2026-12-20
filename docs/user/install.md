@@ -310,7 +310,8 @@ gives up after `STELLA_ASSISTANT_TIMEOUT` seconds (60 unless set) and says the a
 long to answer. Raise it if your model regularly needs longer; Ollama's `keep_alive` keeps the
 model loaded longer. A thinking model that ignores `reasoning_effort: none` spends much of that
 time thinking — check that your server honours it. A reverse proxy in front of Stella must allow
-a request that long too: raise its read timeout to at least the value you set.
+a request that long too: raise its read timeout to at least the value you set, and to a few times that if members use
+*Ask*, which may call the model up to five times in one request.
 
 ## Backups
 
