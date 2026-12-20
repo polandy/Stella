@@ -69,6 +69,7 @@ const frameworkFreeFolders = [
 	'src/lib/immich/**',
 	'src/lib/kinship/**',
 	'src/lib/assistant/**',
+	'src/lib/search/**',
 	'src/lib/graph/model/**',
 	'src/lib/graph/layout/**',
 	'src/lib/graph/explorer-look.ts',

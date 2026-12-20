@@ -1,13 +1,12 @@
 import type { LibraryAlbum } from './library';
 import type { LibraryLevel } from './library-nav';
+import { foldForSearch as fold } from '../search/fold';
 
 /** From how many albums on the list offers a filter by name. */
 export const ALBUM_FILTER_FROM = 12;
 
 /** The picker's two ways in: the timeline, or the albums. */
 export type LibraryTab = 'time' | 'albums';
-
-const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** The albums whose name holds every word of `filter`, ignoring case and accents. */
 export function albumsNamed(albums: readonly LibraryAlbum[], filter: string): LibraryAlbum[] {

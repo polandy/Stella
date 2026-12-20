@@ -1,3 +1,5 @@
+import { foldForSearch as fold } from '../search/fold';
+
 // Client-safe: a household has few circles, so the page filters what it has on every keystroke.
 
 /** What browsing needs of a circle; the page's own type carries more. */
@@ -24,11 +26,6 @@ export interface KindLabels {
 	all: string;
 	/** One kind, by its stored value. */
 	kind: (kind: string) => string;
-}
-
-/** Lower-case with accents stripped, so `Bühl` is found by `buhl`. */
-function fold(value: string): string {
-	return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
 function matchesQuery(circle: BrowsableCircle, folded: string): boolean {

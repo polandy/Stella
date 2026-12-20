@@ -56,6 +56,16 @@ describe('matchesQuery', () => {
 		expect(matchesQuery(person({ displayName: 'Émile Zola' }), 'emile')).toBe(true);
 	});
 
+	it('matches either way round of accents, a decomposed one too (docs/dev/02 §2.9)', () => {
+		expect(matchesQuery(person({ displayName: 'Aurelien Brissac' }), 'Aurélien')).toBe(true);
+		const decomposed = `Noe${String.fromCharCode(0x301)}mie Vasseur`;
+		expect(matchesQuery(person({ displayName: decomposed }), 'noemie')).toBe(true);
+		expect(
+			matchesQuery(person({ displayName: 'Noémie Vasseur' }), `noe${String.fromCharCode(0x301)}m`)
+		).toBe(true);
+		expect(startsWithQuery(person({ displayName: 'Noémie Vasseur' }), 'noem')).toBe(true);
+	});
+
 	it('matches a nickname and the description, which is often how someone is remembered', () => {
 		expect(matchesQuery(person({ nickname: 'Leni' }), 'leni')).toBe(true);
 		expect(matchesQuery(person({ description: 'Neighbour with the dog' }), 'dog')).toBe(true);

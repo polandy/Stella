@@ -1,3 +1,5 @@
+import { foldForSearch as fold } from '../search/fold';
+
 // Job title and company (docs/dev/02 §2.2, §2.9): one short form and one "found by the job" rule for every surface.
 
 /** The most characters either field holds; the domain refuses more, the inputs stop there. */
@@ -16,9 +18,6 @@ interface JobFields {
 }
 
 const trimmedOrNull = (value: string | null | undefined): string | null => value?.trim() || null;
-
-/** Lower-case with accents stripped, the folding every other name match uses. */
-const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** The job as shown, or null when neither part is on record. */
 export function jobOf(person: JobFields): Job | null {

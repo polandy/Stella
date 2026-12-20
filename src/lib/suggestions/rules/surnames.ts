@@ -3,6 +3,7 @@ import type { KinshipGraph } from '#lib/kinship/kinship.js';
 import { childOf, inCircle, parentOf, partnerOf, shownAs, siblingOf } from '../surname-reasons';
 import type { Confidence } from '../types';
 import { buildView } from '../view';
+import { foldForSearch } from '../../search/fold';
 
 // Surname rules (docs/dev/02 §2.2.4.1); never a source: anything unseen, free text, former names or partnerships, a circle's name, email addresses.
 
@@ -64,7 +65,7 @@ export interface SurnameView {
 
 /** Compared ignoring case, diacritics and stray spaces (§2.2.1); the shown spelling stays as typed. */
 export function foldSurname(name: string): string {
-	return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+	return foldForSearch(name).replace(/\s+/g, ' ').trim();
 }
 
 const clean = (value: string | null | undefined) => (value ?? '').trim();

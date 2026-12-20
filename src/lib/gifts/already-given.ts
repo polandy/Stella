@@ -1,5 +1,6 @@
 import type { GiftState } from './gifts';
 import type { GiverView } from './giver';
+import { foldForSearch } from '../search/fold';
 
 // The *already given* hint (docs/dev/02 §2.25.2) is pure for every keystroke, and a hint, not a block: a second tin of tea can be on purpose.
 
@@ -18,8 +19,7 @@ export interface GiftOnRecord {
 const MIN_LETTERS = 3;
 
 /** Case and accents folded and spaces evened, the way the name matcher reads a name. */
-const fold = (value: string) =>
-	value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const fold = (value: string) => foldForSearch(value).replace(/\s+/g, ' ').trim();
 
 /** The gift already given this person that `typed` looks like (one title inside the other), the latest of several, or null; `except` is the gift being rewritten. */
 export function alreadyGiven<T extends GiftOnRecord>(

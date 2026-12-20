@@ -216,6 +216,17 @@ describe('captureMoment', () => {
 		expect(f.contacts).toHaveLength(1);
 	});
 
+	it('creates no one for a handle typed without the accents of someone already there', async () => {
+		const f = fakes([{ id: 'odile', displayName: 'Odile Lefèvre' }]);
+		await captureMoment(f.deps, author, {
+			...base,
+			body: 'Coffee with @OdileLefevre',
+			newPeople: ['Odile Lefevre']
+		});
+		expect(f.contacts.map((c) => c.id)).toEqual(['odile']);
+		expect(f.entries).toHaveLength(1);
+	});
+
 	it('rejects a moment that mentions nobody, without creating or saving anything', async () => {
 		const f = fakes([{ id: 'marco', displayName: 'Marco' }]);
 		await expect(

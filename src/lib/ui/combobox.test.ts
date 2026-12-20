@@ -15,6 +15,15 @@ describe('filterSuggestions', () => {
 		]);
 	});
 
+	it('ignores accents either way round, as every search does (docs/dev/02 §2.9)', () => {
+		expect(filterSuggestions('ecole', ['École du Lac', 'Trainer'])).toEqual(['École du Lac']);
+		expect(filterSuggestions('café', ['Cafe Linde', 'Trainer'])).toEqual(['Cafe Linde']);
+		expect(filterSuggestions('lac', ['École du Lac', 'Lacrosse'])).toEqual([
+			'Lacrosse',
+			'École du Lac'
+		]);
+	});
+
 	it('puts a value that starts with the query before one that merely contains it', () => {
 		expect(filterSuggestions('trainer', ['Co-Trainer', 'Trainer'])).toEqual([
 			'Trainer',

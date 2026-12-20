@@ -1,4 +1,5 @@
 import { LOCALES, type Locale } from '../i18n/locales';
+import { foldForSearch as fold } from '../search/fold';
 
 // Never empty (docs/dev/03 §contact): explicit name, else what the parts make, else an error; shared with the profile's live *Shown as*.
 
@@ -16,8 +17,6 @@ const NICKNAME_QUOTES: Readonly<Record<Locale, readonly [open: string, close: st
 	en: ['“', '”'],
 	de: ['„', '“']
 };
-
-const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** *Thomas „Tom“ Brunner*; a nickname equal to the first name is left out, without a first name it stands unquoted; null without parts. */
 function nameFromParts(parts: NameParts, locale: Locale): string | null {

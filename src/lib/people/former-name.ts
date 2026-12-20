@@ -1,7 +1,6 @@
 // *Franziska Abab (formerly Widmer)* when found by a former name (docs/dev/02 §2.9); every place that finds people asks this.
 
-/** Lower-case with accents stripped, the folding every other name match uses. */
-const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+import { foldForSearch as fold } from '../search/fold';
 
 /** The former name when a query word is in it and not in the shown name, else null. */
 export function foundByFormerName(

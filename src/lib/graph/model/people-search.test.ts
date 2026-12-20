@@ -25,6 +25,16 @@ describe('peopleOf', () => {
 describe('matchPeople', () => {
 	const people = peopleOf(graph);
 
+	test('finds a name whatever its accents, either way round (docs/dev/02 §2.9)', () => {
+		const accented = [
+			{ id: 'n', displayName: 'Noémie Vasseur' },
+			{ id: 'b', displayName: 'Noemie Brissac' }
+		];
+		expect(matchPeople(accented, 'noemie').map((p) => p.id)).toEqual(['n', 'b']);
+		expect(matchPeople(accented, 'NOÉMIE').map((p) => p.id)).toEqual(['n', 'b']);
+		expect(matchPeople(accented, 'vasseur').map((p) => p.id)).toEqual(['n']);
+	});
+
 	test('suggests nobody until something is typed', () => {
 		expect(matchPeople(people, '')).toEqual([]);
 		expect(matchPeople(people, '   ')).toEqual([]);

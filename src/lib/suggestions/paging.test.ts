@@ -205,6 +205,19 @@ describe('reviewPage', () => {
 		expect(page.openClaims).toBe(33);
 	});
 
+	it('matches a search regardless of accents, either way round', () => {
+		const claims = [
+			...claimsAbout('geraud', 'Géraud Vasseur', 1),
+			...claimsAbout('noemie', 'Noemie Brissac', 1)
+		];
+		expect(reviewPage(claims, {}, { query: 'geraud' }).groups.map((g) => g.subjectName)).toEqual([
+			'Géraud Vasseur'
+		]);
+		expect(reviewPage(claims, {}, { query: 'noémie' }).groups.map((g) => g.subjectName)).toEqual([
+			'Noemie Brissac'
+		]);
+	});
+
 	it('matches a search regardless of case, and reports no match as an empty page', () => {
 		const claims = claimsAbout('nadja', 'Nadja Ammann', 1);
 		expect(reviewPage(claims, {}, { query: 'NADJA' }).matched).toBe(1);

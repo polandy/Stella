@@ -31,6 +31,16 @@ describe('suggest', () => {
 		expect(suggest('ma', people).people.map((p) => p.id)).toEqual(['n', 'm']);
 		expect(suggest('erg', people).people.map((p) => p.id)).toEqual(['m']);
 	});
+	it('finds a name whatever its accents, either way round (docs/dev/02 §2.9)', () => {
+		const accented = [
+			{ id: 'a', firstName: 'Aurélien', lastName: 'Quintard', displayName: 'Aurélien Quintard' },
+			{ id: 'o', firstName: 'Odile', lastName: 'Lefevre', displayName: 'Odile Lefevre' }
+		];
+		expect(suggest('aurel', accented).people.map((p) => p.id)).toEqual(['a']);
+		expect(suggest('lefèv', accented).people.map((p) => p.id)).toEqual(['o']);
+		expect(suggest('AurelienQuintard', accented).createsAnother).toBe(true);
+	});
+
 	it('offers everyone for an empty query and no creation', () => {
 		const s = suggest('', people);
 		expect(s.people.map((p) => p.id)).toEqual(['j', 'n', 'm']);

@@ -1,9 +1,10 @@
 import { hashtagAt, tagKey } from '../../../hashtags/hashtags';
+import { foldForSearch } from '../../../search/fold';
 
-// Each word becomes a prefix match; non-alphanumerics are dropped and all is lowercased, so FTS syntax and AND/OR/NOT never leak through (docs/dev/02 §2.9).
+// Each word becomes a prefix match; non-alphanumerics are dropped and all is folded first, so FTS syntax and AND/OR/NOT never leak through and a decomposed accent never splits a word (docs/dev/02 §2.9).
 
 export function toFtsQuery(input: string): string {
-	const tokens = input.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+	const tokens = foldForSearch(input).match(/[\p{L}\p{N}]+/gu) ?? [];
 	return tokens.map((token) => `${token}*`).join(' ');
 }
 

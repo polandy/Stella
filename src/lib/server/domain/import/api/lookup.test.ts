@@ -28,6 +28,12 @@ describe('findCircles', () => {
 		]);
 	});
 
+	it('finds a plain name by an accented query', async () => {
+		expect((await findCircles({ directory }, viewer, 'éxample')).map((c) => c.id)).toEqual([
+			'ci-2'
+		]);
+	});
+
 	it('lists every circle for an empty query', async () => {
 		expect((await findCircles({ directory }, viewer, '  ')).map((c) => c.id)).toEqual([
 			'ci-2',
