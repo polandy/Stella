@@ -37,11 +37,16 @@ test('keeps a note offline at the top of the notes, edits it, and sends it when 
 	// Also on Home, saying whom it is about — seen there while the way to Stella is held shut.
 	await page.route('**/api/commands', (route) => route.abort());
 	await context.setOffline(false);
+	// Home's first sending must meet the shut way before it is opened: one slipping out would make the reload's sending `busy`.
+	const refused = page.waitForEvent('requestfailed', (request) =>
+		request.url().endsWith('/api/commands')
+	);
 	await page.goto('/');
 	// Hydration first, so the two do not share one expect's patience.
 	await appReady(page);
 	await expect(page.getByTestId('outbox')).toContainText('note on Lena Brunner');
 	await expect(page.getByTestId('outbox')).toContainText('a kept note about the orchard');
+	await refused;
 
 	await page.unroute('**/api/commands');
 	const sent = nextSending(page);
