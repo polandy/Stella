@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.20](https://github.com/polandy/Stella/compare/v0.1.19...v0.1.20) (2026-12-20)
+
+
+### Bug Fixes
+
+* **assistant:** sort it out sends only the people the text may mean, configurable timeout, visible wait ([#659](https://github.com/polandy/Stella/issues/659)) ([511e43d](https://github.com/polandy/Stella/commit/511e43d4b7f8623f6bfd026b5fe2fa5b1a01acb5))
+
 ## [0.1.19](https://github.com/polandy/Stella/compare/v0.1.18...v0.1.19) (2026-12-19)
 
 
