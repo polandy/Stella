@@ -166,9 +166,10 @@ The search (§2.9) finds an item by title and note in a group *Stock* (`gift_sto
   reason while the cards' own errors stay on their card.
 - **The palette** gets *Gift stock* (a list, also on a phone's empty Home field) and *Add to
   stock* (in *New*), which opens `/gifts/stock?add` with the form open.
-- **The visibility row rule is not yet a trigger** (docs/dev/03 *Row rules*) → this session
-  could not write under `drizzle/`; the access layer and the domain only ever write
-  `shared`/`private`. Follow-up: add the `gift_stock_item_visibility` insert/update triggers.
+- **The visibility row rule lives in `0054` itself** (docs/dev/03 *Row rules*) → the
+  `gift_stock_item_visibility` insert/update triggers come with the table, as it is not released
+  yet; a new table holds no old row, so no closing update is needed.
+- **The e2e spec stays** (`e2e/gift-stock.spec.ts`) → the owner signed it off.
 
 ### Where it lives in the UI
 

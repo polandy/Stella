@@ -76,7 +76,7 @@ one of the four kinds on a `parent_child` row and null on every other (`0048`). 
   adds them as `BEFORE INSERT` / `BEFORE UPDATE` triggers that abort with
   `CHECK constraint failed: <rule>` — a real CHECK needs a table rebuild, unsafe here (ADR-137) —
   and stops loudly on a database that already holds a row breaking one. A new enum column or
-  visibility table adds its rule the same way.
+  visibility table adds its rule the same way (`gift_stock_item` in `0054`).
 - **Booleans** are integers 0/1.
 - **Money/none here.**
 
