@@ -31,8 +31,10 @@ function isCalendarDay(day: string): boolean {
 	const utc = new Date(Date.UTC(year, month - 1, date));
 	return utc.getUTCMonth() === month - 1 && utc.getUTCDate() === date;
 }
-const Day = v.nullable(v.pipe(v.string(), v.regex(ISO_DAY), v.check(isCalendarDay)));
-const Occasion = v.nullable(v.picklist(GIFT_OCCASION_PRESETS));
+/** A nullable argument a client may also leave out, which reads as null. */
+const orNull = <T extends v.GenericSchema>(schema: T) => v.optional(v.nullable(schema), null);
+const Day = orNull(v.pipe(v.string(), v.regex(ISO_DAY), v.check(isCalendarDay)));
+const Occasion = orNull(v.picklist(GIFT_OCCASION_PRESETS));
 const person = { personId: Text };
 
 const MomentArgs = v.object({ ...person, text: Text, day: Day });
@@ -47,8 +49,8 @@ const GiftArgs = v.object({
 const TodoArgs = v.object({ ...person, text: Text, day: Day });
 const BirthdayArgs = v.object({
 	...person,
-	day: v.nullable(v.string()),
-	age: v.nullable(v.number())
+	day: orNull(v.string()),
+	age: orNull(v.number())
 });
 const SchoolArgs = v.object({ ...person, text: Text });
 const MarkGivenArgs = v.object({ ...person, giftId: Text, day: Day, occasion: Occasion });

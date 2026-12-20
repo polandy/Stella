@@ -154,6 +154,18 @@ describe('writeCommandOf', () => {
 		});
 	});
 
+	it('reads a nullable argument a client leaves out as null', () => {
+		expect(write('add_moment', { personId: 'c1', text: 'Zoo' })).toEqual(
+			write('add_moment', { personId: 'c1', text: 'Zoo', day: null })
+		);
+		expect(write('mark_gift_given', { personId: 'c1', giftId: 'g1' })).toMatchObject({
+			command: { payload: { givenOn: '2026-12-20', occasion: null } }
+		});
+		expect(write('mark_gift_given', { personId: 'c1', giftId: 'g1' })).toEqual(
+			write('mark_gift_given', { personId: 'c1', giftId: 'g1', day: null, occasion: null })
+		);
+	});
+
 	it('ticks a to-do', () => {
 		expect(write('tick_todo', { personId: 'c1', todoId: 't1' })).toEqual({
 			personId: 'c1',

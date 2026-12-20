@@ -196,6 +196,30 @@ describe('POST /api/v1/mcp', () => {
 		});
 	});
 
+	it('refuses a write on a person kept private by another member, as the page would', async () => {
+		const hidden = createServices(
+			demoServicesWiring((sqlite) =>
+				sqlite.run(
+					"UPDATE contact SET visibility = 'private', created_by = 'demo-user-member' WHERE id = ?",
+					[NOAH]
+				)
+			)
+		);
+		const { call } = client(hidden, 'full');
+		expect(
+			await call('add_moment', { personId: NOAH, text: 'Noah lost a tooth.', day: null })
+		).toEqual({
+			isError: true,
+			value: { error: 'Contact not found' }
+		});
+		const { call: visible } = client(demoAppServices(), 'full');
+		expect(
+			await visible('add_moment', { personId: NOAH, text: 'Noah lost a tooth.', day: null })
+		).toMatchObject({
+			isError: false
+		});
+	});
+
 	it('answers an unknown tool and an unknown method as JSON-RPC errors', async () => {
 		const { rpc } = client(demoAppServices(), 'full');
 		expect(await rpc('tools/call', { name: 'drop_table', arguments: {} })).toMatchObject({
