@@ -5,6 +5,7 @@ import {
 	EmptyApiTokenNameError,
 	issueApiToken,
 	listApiTokens,
+	mayWrite,
 	revokeApiToken,
 	type ApiTokenDeps,
 	type ApiTokenRecord,
@@ -183,5 +184,14 @@ describe('bearerTokenOf', () => {
 		expect(bearerTokenOf(null)).toBeNull();
 		expect(bearerTokenOf('Basic dXNlcjpwYXNz')).toBeNull();
 		expect(bearerTokenOf('Bearer ')).toBeNull();
+	});
+});
+
+describe('mayWrite', () => {
+	it('lets only a full token write', () => {
+		expect(mayWrite('full')).toBe(true);
+		expect(mayWrite('read')).toBe(false);
+		expect(mayWrite(null)).toBe(false);
+		expect(mayWrite(undefined)).toBe(false);
 	});
 });

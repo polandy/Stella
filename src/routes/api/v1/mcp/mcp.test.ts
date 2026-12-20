@@ -196,26 +196,85 @@ describe('POST /api/v1/mcp', () => {
 		});
 	});
 
-	it('refuses a write on a person kept private by another member, as the page would', async () => {
-		const hidden = createServices(
-			demoServicesWiring((sqlite) =>
-				sqlite.run(
-					"UPDATE contact SET visibility = 'private', created_by = 'demo-user-member' WHERE id = ?",
-					[NOAH]
-				)
-			)
-		);
-		const { call } = client(hidden, 'full');
-		expect(
-			await call('add_moment', { personId: NOAH, text: 'Noah lost a tooth.', day: null })
-		).toEqual({
-			isError: true,
-			value: { error: 'Contact not found' }
+	it('refuses every write on a person kept private by another member, as the page would', async () => {
+		let sqlite: Parameters<NonNullable<Parameters<typeof demoServicesWiring>[0]>>[0] | undefined;
+		const services = createServices(demoServicesWiring((db) => (sqlite = db)));
+		const { call } = client(services, 'full');
+		const idOf = async (name: string, args: object) =>
+			(await call(name, { personId: NOAH, ...args })).value.written.id as string;
+		const giftId = await idOf('add_gift', {
+			title: 'Kite',
+			given: false,
+			day: null,
+			occasion: null
 		});
-		const { call: visible } = client(demoAppServices(), 'full');
-		expect(
-			await visible('add_moment', { personId: NOAH, text: 'Noah lost a tooth.', day: null })
-		).toMatchObject({
+		const todoId = await idOf('add_todo', { text: 'Fix the bike', day: null });
+		const writes: [string, object][] = [
+			['add_moment', { text: 'Lost a tooth' }],
+			['add_note', { text: 'Collects river stones' }],
+			['add_gift', { title: 'Pocket knife', given: false }],
+			['add_todo', { text: 'Call the school' }],
+			['set_birthday', { day: null, age: 10 }],
+			['set_birthday', { day: '2016-05-04', age: null }],
+			['set_school', { text: '5. Klasse' }],
+			['mark_gift_given', { giftId }],
+			['tick_todo', { todoId }]
+		];
+		// A gift or to-do of a hidden person is not there for the member, as on the page.
+		const refusalOf = (name: string) =>
+			({
+				mark_gift_given: 'This gift is no longer there.',
+				tick_todo: 'This to-do is no longer there.'
+			})[name] ?? 'Contact not found';
+		const outcomes = async () => {
+			const answers = [];
+			for (const [name, args] of writes)
+				answers.push({ name, ...(await call(name, { personId: NOAH, ...args })) });
+			return answers;
+		};
+		const [{ visibility, createdBy }] = sqlite!
+			.query('SELECT visibility, created_by AS createdBy FROM contact WHERE id = ?')
+			.all(NOAH) as [{ visibility: string; createdBy: string }];
+		sqlite!.run(
+			"UPDATE contact SET visibility = 'private', created_by = 'demo-user-member' WHERE id = ?",
+			[NOAH]
+		);
+		expect(await outcomes()).toEqual(
+			writes.map(([name]) => ({ name, isError: true, value: { error: refusalOf(name) } }))
+		);
+		sqlite!.run('UPDATE contact SET visibility = ?, created_by = ? WHERE id = ?', [
+			visibility,
+			createdBy,
+			NOAH
+		]);
+		// Visible again, each write goes through; the estimate meets Noah's seeded birthday instead.
+		expect((await outcomes()).map(({ name, value }) => ({ name, error: value.error }))).toEqual(
+			writes.map(([name, args]) => ({
+				name,
+				error:
+					'age' in args && args.age !== null
+						? 'The profile already has this birthday with its day. Add the birthday with its year instead.'
+						: undefined
+			}))
+		);
+	});
+
+	it('refuses a gift or to-do of another person under this one’s id', async () => {
+		const { call } = client(demoAppServices(), 'full');
+		const idOf = async (name: string, args: object) =>
+			(await call(name, { personId: NOAH, ...args })).value.written.id as string;
+		const giftId = await idOf('add_gift', { title: 'Kite', given: false });
+		const todoId = await idOf('add_todo', { text: 'Fix the bike' });
+		const OTHER = 'demo-c-peter';
+		expect(await call('mark_gift_given', { personId: OTHER, giftId })).toEqual({
+			isError: true,
+			value: { error: 'This gift is no longer there.' }
+		});
+		expect(await call('tick_todo', { personId: OTHER, todoId })).toEqual({
+			isError: true,
+			value: { error: 'This to-do is no longer there.' }
+		});
+		expect(await call('mark_gift_given', { personId: NOAH, giftId })).toMatchObject({
 			isError: false
 		});
 	});

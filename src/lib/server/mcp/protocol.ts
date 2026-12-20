@@ -6,7 +6,7 @@ import {
 	type ToolDefinition
 } from '../../assistant/tools';
 import type { Viewer } from '../access/visibility';
-import type { ApiAccess } from '../auth/api-tokens';
+import { mayWrite, type ApiAccess } from '../auth/api-tokens';
 import type { AssistantTools } from '../domain/assistant/tools';
 import type { AssistantWrites } from '../domain/assistant/writes';
 import type { CommandActor } from '../domain/commands/dispatch';
@@ -86,7 +86,7 @@ const listed = (tool: ToolDefinition, readOnly: boolean) => ({
 export function toolsFor(access: ApiAccess) {
 	return [
 		...READ_TOOLS.map((tool) => listed(tool, true)),
-		...(access === 'full' ? WRITE_TOOLS.map((tool) => listed(tool, false)) : [])
+		...(mayWrite(access) ? WRITE_TOOLS.map((tool) => listed(tool, false)) : [])
 	];
 }
 
@@ -120,7 +120,7 @@ async function callTool(
 		);
 	if (!isWriteTool(name))
 		return failure(200, id, JSON_RPC_ERROR.invalidParams, `Unknown tool: ${name}`);
-	if (caller.access !== 'full') return success(id, toolResult({ error: READ_ONLY_TOKEN }));
+	if (!mayWrite(caller.access)) return success(id, toolResult({ error: READ_ONLY_TOKEN }));
 	return success(
 		id,
 		toolResult(await deps.writes.write(caller.actor, { name, arguments: args }, caller.today))

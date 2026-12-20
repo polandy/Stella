@@ -30,6 +30,11 @@ export type TokenScope = 'api' | 'calendar';
 export const API_TOKEN_ACCESS = ['read', 'full'] as const;
 export type ApiAccess = (typeof API_TOKEN_ACCESS)[number];
 
+/** Whether a token of `access` may write; no token at all may not. */
+export function mayWrite(access: ApiAccess | null | undefined): boolean {
+	return access === 'full';
+}
+
 /** What the form offers first: a client that only answers questions needs no more. */
 export const API_TOKEN_DEFAULT_ACCESS: ApiAccess = 'read';
 
