@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
-import { badRequest, unauthorized } from '#lib/server/api/responses.js';
+import { badRequest, forbidden, unauthorized } from '#lib/server/api/responses.js';
+import { mayWrite } from '#lib/server/auth/api-tokens.js';
 import { importViaApi } from '#lib/server/domain/import/api/api-import.js';
 import { readApiImportDocument } from '#lib/server/import/api-document.js';
 import type { RequestHandler } from './$types';
@@ -12,6 +13,7 @@ const DRY_RUN_VALUES: Readonly<Record<string, boolean>> = { true: true, false: f
 export const POST: RequestHandler = async ({ locals, request, url }) => {
 	const user = locals.user;
 	if (!user) return unauthorized();
+	if (!mayWrite(locals.apiAccess)) return forbidden('readOnlyToken');
 
 	const dryRunParam = url.searchParams.get('dryRun');
 	const dryRun = dryRunParam === null ? false : DRY_RUN_VALUES[dryRunParam];

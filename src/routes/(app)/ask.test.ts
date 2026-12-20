@@ -17,6 +17,7 @@ const fondue: AskRecord = {
 	key: 'gift:g1',
 	kind: 'gift',
 	person: 'Lea Brunner',
+	personId: 'c1',
 	text: 'idea: A fondue set',
 	label: 'A fondue set',
 	day: null,

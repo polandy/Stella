@@ -13,6 +13,8 @@ export interface AskRecord {
 	kind: RecordKind;
 	/** The person it is on. */
 	person: string;
+	/** That person's id, which a write tool names them by (docs/dev/02 §2.28.10). */
+	personId: string;
 	/** What the model reads: the record's words with its facts, in English. */
 	text: string;
 	/** What the member's source link says: the record's own words, `''` for a date without any. */

@@ -40,7 +40,7 @@ function tool(
 	};
 }
 
-/** Lookups that only read, as the member: the MCP endpoint's whole surface. */
+/** Lookups that only read, as the member: all a read-only MCP token sees. */
 export const READ_TOOLS = [
 	tool('person', 'Everything recorded about one person, by name.', {
 		name: { type: 'string' }
@@ -112,7 +112,76 @@ export const PROPOSE_TOOLS = [
 	})
 ] as const satisfies readonly ToolDefinition[];
 
+/** The person a write tool writes on: the `personId` a read tool hands back with each record. */
+const personId = {
+	type: 'string',
+	description: 'The personId a read tool gave for the person.'
+} as const;
+const isoDay = (what: string) => ({ ...nullableString, description: `YYYY-MM-DD ${what}.` });
+
+/** Tools that write as the member, each through the command the page uses (§2.28.10): the MCP endpoint offers them to a token that may write. */
+export const WRITE_TOOLS = [
+	tool('add_moment', "A moment in the person's story, as the home composer saves it.", {
+		personId,
+		text: { type: 'string' },
+		day: isoDay('the moment is about; null for today')
+	}),
+	tool('add_note', 'A lasting fact about the person.', { personId, text: { type: 'string' } }),
+	tool('add_gift', 'A gift wish for the person, or a gift already given to them.', {
+		personId,
+		title: { type: 'string', description: "The gift's title alone." },
+		given: { type: 'boolean' },
+		day: isoDay('it was given on, not later than today; null for today or for a wish'),
+		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] }
+	}),
+	tool('add_todo', 'Something to do for or about the person.', {
+		personId,
+		text: { type: 'string' },
+		day: isoDay('it is due; null for none')
+	}),
+	tool(
+		'set_birthday',
+		"The person's birthday, or their age when the day is unknown; replaces the one on record.",
+		{
+			personId,
+			day: {
+				...nullableString,
+				description: '--MM-DD, or YYYY-MM-DD when the year is known; null if only the age is.'
+			},
+			age: {
+				...nullableInteger,
+				description: 'Their age now, when the day or its year is unknown.'
+			}
+		}
+	),
+	tool(
+		'set_school',
+		'The kindergarten or school stage a child is in now; replaces the one on record.',
+		{
+			personId,
+			text: { type: 'string', description: 'The stage, e.g. "2. Klasse".' }
+		}
+	),
+	tool('mark_gift_given', 'A gift idea on record, now given.', {
+		personId,
+		giftId: { type: 'string', description: 'The id a read tool gave for the gift.' },
+		day: isoDay('it was given on, not later than today; null for today'),
+		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] }
+	}),
+	tool('tick_todo', 'A to-do on record, now done.', {
+		personId,
+		todoId: { type: 'string', description: 'The id a read tool gave for the to-do.' }
+	})
+] as const satisfies readonly ToolDefinition[];
+
+/** What a tool answers when its arguments do not fit its parameters. */
+export const ARGUMENTS_NOT_FITTING = 'The arguments do not fit the tool.';
+
 const READ_NAMES: readonly string[] = READ_TOOLS.map((t) => t.name);
+const WRITE_NAMES: readonly string[] = WRITE_TOOLS.map((t) => t.name);
+
+/** Whether a call writes, so only a token that may write may make it. */
+export const isWriteTool = (name: string): boolean => WRITE_NAMES.includes(name);
 
 /** Whether a call only reads, so its result goes back to the model. */
 export const isReadTool = (name: string): boolean => READ_NAMES.includes(name);

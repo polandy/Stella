@@ -3,6 +3,7 @@ import {
 	API_PATH_PREFIX,
 	authenticateApiToken,
 	bearerTokenOf,
+	type ApiAccess,
 	type ApiTokenDeps
 } from './api-tokens';
 import { validateSessionToken, type SessionDeps } from './session';
@@ -23,6 +24,8 @@ export interface RequestCredentials {
 
 export interface RequestIdentity {
 	user: AuthUser | null;
+	/** What the signing-in token may do; null off the API or when nobody signed in. */
+	apiAccess: ApiAccess | null;
 	/** Where only a token counts. */
 	viaApi: boolean;
 	/** The page request carried a session cookie that signs nobody in any more. */
@@ -38,16 +41,29 @@ export async function resolveRequestIdentity(
 ): Promise<RequestIdentity> {
 	if (credentials.pathname.startsWith(API_PATH_PREFIX)) {
 		const bearer = bearerTokenOf(credentials.authorization);
-		const userId = bearer ? await authenticateApiToken(deps.apiTokens, bearer) : null;
-		const user = userId ? await deps.findUser(userId) : null;
-		return { user, viaApi: true, staleSessionCookie: false, refreshedSession: null };
+		const token = bearer ? await authenticateApiToken(deps.apiTokens, bearer) : null;
+		const user = token ? await deps.findUser(token.userId) : null;
+		return {
+			user,
+			apiAccess: user && token ? token.access : null,
+			viaApi: true,
+			staleSessionCookie: false,
+			refreshedSession: null
+		};
 	}
 	if (!credentials.sessionToken)
-		return { user: null, viaApi: false, staleSessionCookie: false, refreshedSession: null };
+		return {
+			user: null,
+			apiAccess: null,
+			viaApi: false,
+			staleSessionCookie: false,
+			refreshedSession: null
+		};
 	const session = await validateSessionToken(deps.sessions, credentials.sessionToken);
 	const user = session ? await deps.findUser(session.userId) : null;
 	return {
 		user,
+		apiAccess: null,
 		viaApi: false,
 		staleSessionCookie: user === null,
 		refreshedSession: user && session?.refreshed ? { expiresAt: session.expiresAt } : null

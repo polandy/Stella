@@ -1,0 +1,1 @@
+ALTER TABLE `api_token` ADD `access` text DEFAULT 'full' NOT NULL;

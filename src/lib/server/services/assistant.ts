@@ -38,6 +38,20 @@ export interface AssistantWiring {
 	};
 }
 
+/** The shared tool layer (docs/dev/02 §2.28.10): *Ask*'s lookups, and the read tools over them that *Sort it out* and the MCP endpoint call. */
+export function createAssistantToolLayer({ directory, reads }: Omit<AssistantWiring, 'config'>) {
+	const lookups = createAskLookups({ ...reads, directory });
+	const tools = createAssistantTools({
+		lookups,
+		facts: createPersonFactReads({
+			contacts: reads.contacts,
+			dates: reads.dates,
+			fields: reads.fields
+		})
+	});
+	return { lookups, tools };
+}
+
 /** The assistant group, or null when this instance has no model configured. */
 export function createAssistantServices({
 	config,
@@ -59,15 +73,7 @@ export function createAssistantServices({
 					timeoutMs: assistant.timeoutSeconds * MS_PER_SECOND
 				});
 	// One tool layer for both: *Ask*'s lookups are the read tools *Sort it out* calls (docs/dev/02 §2.28.10).
-	const lookups = createAskLookups({ ...reads, directory });
-	const tools = createAssistantTools({
-		lookups,
-		facts: createPersonFactReads({
-			contacts: reads.contacts,
-			dates: reads.dates,
-			fields: reads.fields
-		})
-	});
+	const { lookups, tools } = createAssistantToolLayer({ directory, reads });
 	return {
 		sortItOutDeps: { directory, model, tools },
 		askDeps: { model, lookups },

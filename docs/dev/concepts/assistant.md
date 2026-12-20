@@ -52,15 +52,15 @@ private entries should still be read.
   (validation, history, undo as a UI edit). *Sort it out* still only proposes; there the member
   ticks.
 - Authenticated by the existing API tokens (`src/lib/server/auth/api-tokens.ts`), with a new
-  **scope**: a token is `full` (today's) or `read`. A `read` token sees the read tools only
+  **access**: a token is `full` (today's) or `read`. A `read` token sees the read tools only
   and a write call from it is refused; writes need `full`. Both are tested, the refusal too.
-- **Split** (owner's rule, 2026-12-20): the tool layer and *Sort it out* on it ship first; the
-  endpoint with its read and write tools and the token scope is the follow-up PR.
+- **Split** (owner's rule, 2026-12-20): the tool layer and *Sort it out* on it shipped first; the
+  endpoint with its read and write tools and the token access followed (§2.28.10 lists the tools).
 - A cloud client (Claude) would send the household's data out of the house; the settings page
   that mints the token says so in one line. No OAuth, so no claude.ai remote connector: that
   would be its own decision.
-- Dependency: `@modelcontextprotocol/sdk`, exact-pinned — or a hand-written JSON-RPC edge if
-  the SDK turns out to drag in much; to be weighed when slice 3 starts.
+- Dependency: none — a hand-written JSON-RPC 2.0 edge (`src/lib/server/mcp/`); the SDK would
+  drag in express, zod and cors for four stateless methods.
 
 ## 5. Decisions
 

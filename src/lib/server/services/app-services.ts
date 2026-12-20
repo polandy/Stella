@@ -15,6 +15,7 @@ import { createMediaServices, type MediaServices, type MediaWiring } from './med
 import { createNextcloudServices, type NextcloudServices, type NextcloudWiring } from './nextcloud';
 import { createSqliteUnitOfWork } from '../db/unit-of-work';
 import { createNoteServices, type NoteServices, type NoteWiring } from './notes';
+import { createMcpServices, type McpServices } from './mcp';
 import { createOfflineServices, type OfflineServices, type OfflineWiring } from './offline';
 import { createPeopleServices, type PeopleServices, type PeopleWiring } from './people';
 import { createRecordServices, type RecordServices, type RecordWiring } from './records';
@@ -49,12 +50,14 @@ export interface AppServices {
 	release: ReleaseServices;
 	health: HealthServices;
 	offline: OfflineServices;
+	/** The shared tools an MCP client calls (docs/dev/02 §2.28.10). */
+	mcp: McpServices;
 	gifts: GiftServices;
 	todos: TodoServices;
 	plans: PlanServices;
 }
 
-/** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory and *Ask*'s reads; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
+/** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory and *Ask*'s reads; mcp: the same reads and offline's command deps; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
 export type ServicesWiring = AuthWiring &
 	RelationshipWiring &
 	MediaWiring &
@@ -147,20 +150,21 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		media: media.store,
 		avatarDeps: media.avatarDeps
 	});
+	const assistantReads = {
+		contacts: people.contactDeps,
+		notes: notes.noteDeps,
+		gifts: gifts.giftDeps,
+		todos: todos.todoDeps,
+		plans: plans.planDeps,
+		story: story.storyDeps,
+		dates: records.importantDates,
+		fields: records.contactFieldDeps.fields,
+		search: household.searchDeps
+	};
 	const assistant = createAssistantServices({
 		...wiring,
 		directory: people.directory,
-		reads: {
-			contacts: people.contactDeps,
-			notes: notes.noteDeps,
-			gifts: gifts.giftDeps,
-			todos: todos.todoDeps,
-			plans: plans.planDeps,
-			story: story.storyDeps,
-			dates: records.importantDates,
-			fields: records.contactFieldDeps.fields,
-			search: household.searchDeps
-		}
+		reads: assistantReads
 	});
 	const release = createReleaseServices(wiring);
 	const health = createHealthServices(wiring);
@@ -181,6 +185,12 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			immich
 		}
 	});
+	const mcp = createMcpServices({
+		...wiring,
+		directory: people.directory,
+		reads: assistantReads,
+		commandDeps: offline.commandDeps
+	});
 	return {
 		auth,
 		people,
@@ -198,6 +208,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		release,
 		health,
 		offline,
+		mcp,
 		gifts,
 		todos,
 		plans

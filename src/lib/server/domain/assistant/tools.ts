@@ -7,14 +7,14 @@ import {
 	type RecordedFacts
 } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
-import type { ToolCall } from '../../../assistant/tools';
+import { ARGUMENTS_NOT_FITTING, type ToolCall } from '../../../assistant/tools';
 import { namesADay } from '../../../dates/partial-date';
 import { getContact, type ContactLookupDeps } from '../contacts/contacts';
 import type { ContactFieldRepository } from '../contact-fields/contact-fields';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import { daysOf, type AskLookups } from './ask';
 
-// The handlers behind the shared tools (docs/dev/02 §2.28.10): each read runs as the member through the access layer, and nothing here writes; the MCP endpoint is to serve `read` as it is.
+// The handlers behind the shared read tools (docs/dev/02 §2.28.10): each read runs as the member through the access layer, and nothing here writes; `writes.ts` does.
 
 /** What is on record of a person, as the member may read it. */
 export interface PersonFactReads {
@@ -32,6 +32,15 @@ export interface ToolRecord {
 	person: string;
 	text: string;
 	day: string | null;
+	/** Asked for with `ids`: the person's id, which a write tool names them by. */
+	personId?: string;
+	/** Asked for with `ids`: the record's own id, which an edit names it by; null for a person or a date. */
+	id?: string | null;
+}
+
+/** How a read tool answers: `ids` for a client that writes too; *Sort it out*'s small model reads better without. */
+export interface ReadOptions {
+	ids?: boolean;
 }
 
 /** What a read tool answers: the records, or why it ran none. */
@@ -42,7 +51,8 @@ export interface AssistantTools {
 	read(
 		viewer: Viewer,
 		call: Pick<ToolCall, 'name' | 'arguments'>,
-		today: string
+		today: string,
+		options?: ReadOptions
 	): Promise<ToolResult>;
 	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace. */
 	weigh(viewer: Viewer, proposals: readonly Proposal[], today: string): Promise<Proposal[]>;
@@ -53,14 +63,21 @@ const PersonArgs = v.object({ name: Words });
 const UpcomingArgs = v.object({ days: v.optional(v.nullable(v.number()), null) });
 const SearchArgs = v.object({ words: Words });
 
-const recordOf = (record: AskRecord): ToolRecord => ({
+/** Kinds whose key is `<kind>:<id>`; a person's and a date's are not a record an edit names. */
+const KEYED_BY_ID: readonly AskRecord['kind'][] = ['note', 'gift', 'todo', 'plan', 'moment'];
+
+const idOf = (record: AskRecord) =>
+	KEYED_BY_ID.includes(record.kind) ? record.key.slice(record.key.indexOf(':') + 1) : null;
+
+const recordOf = (record: AskRecord, options: ReadOptions): ToolRecord => ({
 	kind: record.kind,
 	person: record.person,
 	text: cut(record.text, TEXT_LIMIT),
-	day: record.day
+	day: record.day,
+	...(options.ids ? { personId: record.personId, id: idOf(record) } : {})
 });
 
-const NOT_FITTING = { error: 'The arguments do not fit the tool.' };
+const NOT_FITTING = { error: ARGUMENTS_NOT_FITTING };
 
 export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 	async function records(
@@ -89,10 +106,12 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 	}
 
 	return {
-		async read(viewer, call, today) {
+		async read(viewer, call, today, options = {}) {
 			const found = await records(viewer, call, today);
 			if (found === undefined) return { error: `No read tool is called ${call.name}.` };
-			return found === null ? NOT_FITTING : { records: found.map(recordOf) };
+			return found === null
+				? NOT_FITTING
+				: { records: found.map((record) => recordOf(record, options)) };
 		},
 
 		async weigh(viewer, proposals, today) {

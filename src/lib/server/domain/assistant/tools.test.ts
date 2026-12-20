@@ -11,6 +11,7 @@ const note: AskRecord = {
 	key: 'n1',
 	kind: 'note',
 	person: 'Lea Brunner',
+	personId: 'c1',
 	text: 'x'.repeat(400),
 	label: 'Long',
 	day: '2026-03-02',
@@ -73,6 +74,52 @@ describe('createAssistantTools — read', () => {
 		expect(result).toEqual({
 			records: [
 				{ kind: 'note', person: 'Lea Brunner', text: `${'x'.repeat(299)}…`, day: '2026-03-02' }
+			]
+		});
+	});
+
+	it('hands a client that writes the ids to name the person and the record by, none for a date', async () => {
+		const gift: AskRecord = { ...note, key: 'gift:g7', kind: 'gift', text: 'Fondue set' };
+		const birthday: AskRecord = {
+			...note,
+			key: 'date:c1:birthday::2019-03-02',
+			kind: 'date',
+			text: 'birthday',
+			occasion: 'birthday'
+		};
+		const tools = createAssistantTools({
+			lookups: {
+				person: async () => [gift, birthday],
+				upcoming: async () => [],
+				search: async () => []
+			},
+			facts: { recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }) }
+		});
+		const call = { name: 'person', arguments: { name: 'Lea' } };
+		expect(await tools.read(viewer, call, today, { ids: true })).toEqual({
+			records: [
+				{
+					kind: 'gift',
+					person: 'Lea Brunner',
+					text: 'Fondue set',
+					day: '2026-03-02',
+					personId: 'c1',
+					id: 'g7'
+				},
+				{
+					kind: 'date',
+					person: 'Lea Brunner',
+					text: 'birthday',
+					day: '2026-03-02',
+					personId: 'c1',
+					id: null
+				}
+			]
+		});
+		expect(await tools.read(viewer, call, today)).toEqual({
+			records: [
+				{ kind: 'gift', person: 'Lea Brunner', text: 'Fondue set', day: '2026-03-02' },
+				{ kind: 'date', person: 'Lea Brunner', text: 'birthday', day: '2026-03-02' }
 			]
 		});
 	});
