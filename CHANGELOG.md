@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.21](https://github.com/polandy/Stella/compare/v0.1.20...v0.1.21) (2026-12-20)
+
+
+### Features
+
+* **assistant:** sort it out proposes gifts already given, one per product ([#661](https://github.com/polandy/Stella/issues/661)) ([1be516c](https://github.com/polandy/Stella/commit/1be516c3f946863e93d63d7ff9e71774b538d95b))
+
 ## [0.1.20](https://github.com/polandy/Stella/compare/v0.1.19...v0.1.20) (2026-12-20)
 
 
