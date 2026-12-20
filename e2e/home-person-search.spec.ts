@@ -1,10 +1,12 @@
 import { expect, test, type Page } from './test';
-import { signIn } from './app';
+import { appReady, signIn } from './app';
 
 // A phone's Home finds a person at the top, the desktop keeps the composer there (docs/dev/02 §2.22.1); read-only.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const LENA = 'demo-c-lena';
+/** Lena's description in the demo household, the line the People list shows under her name. */
+const LENA_DESCRIPTION = '5. Klasse, spielt Klavier und turnt.';
 
 test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
@@ -34,11 +36,22 @@ test.describe('on a phone', () => {
 
 		await finder(page).press('ArrowDown');
 		await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
-		// The row's text is the avatar's initials, then the name.
-		const second = (await options.nth(1).innerText()).split('\n').at(-1)!;
+		const second = (await options.nth(1).getAttribute('href'))!;
 
 		await finder(page).press('Enter');
-		await expect(page.getByRole('heading', { level: 1, name: second })).toBeVisible();
+		await expect(page).toHaveURL(second);
+	});
+
+	test('says under each name who they are, within the phone’s width (docs/dev/02 §2.22.1)', async ({
+		page
+	}) => {
+		await finder(page).pressSequentially('lena');
+
+		const description = page
+			.getByRole('option', { name: /^Lena Brunner/ })
+			.getByTestId('person-description');
+		await expect(description).toHaveText(LENA_DESCRIPTION);
+		await expect(description).toBeInViewport({ ratio: 1 });
 	});
 
 	test('lists the household pages while empty, and a tap opens one (docs/dev/02 §2.22.1)', async ({
@@ -103,6 +116,19 @@ test.describe('on a phone', () => {
 			0
 		);
 	});
+});
+
+test('says under each name who they are in ⌘K, opened from a desktop’s Home', async ({ page }) => {
+	await signIn(page);
+	await appReady(page);
+
+	await page.keyboard.press('Control+k');
+	await page.keyboard.type('lena');
+
+	const lena = page
+		.getByRole('dialog', { name: 'Jump to' })
+		.getByRole('option', { name: /^Lena Brunner/ });
+	await expect(lena.getByTestId('person-description')).toHaveText(LENA_DESCRIPTION);
 });
 
 test('keeps the composer at the top of Home on a desktop, with no person search', async ({

@@ -121,6 +121,58 @@ describe('a person found by their job (docs/dev/02 §2.9)', () => {
 	});
 });
 
+describe('a person’s description on their row (docs/dev/02 §2.22.1)', () => {
+	const lena = person('lena', 'Lena Brunner', {
+		lastName: 'Brunner',
+		description: '  Plays the piano  '
+	});
+	const rows = (q: string, ppl: PalettePerson[]) =>
+		personSearchRows(q, ppl, labels.searchEverything).filter((r) => r.kind === 'person');
+
+	it('carries the description, trimmed, for the line under the name', () => {
+		expect(rows('lena', [lena])).toMatchObject([{ id: 'lena', description: 'Plays the piano' }]);
+	});
+
+	it('carries null when there is none or only blanks, so no empty line is drawn', () => {
+		expect(rows('oma', [person('oma', 'Oma')])).toMatchObject([{ description: null }]);
+		expect(rows('oma', [person('oma', 'Oma', { description: '   ' })])).toMatchObject([
+			{ description: null }
+		]);
+	});
+
+	it('still does not find anybody by it: full search reads descriptions', () => {
+		expect(rows('piano', [lena])).toEqual([]);
+	});
+
+	it('does not hide that only the job matched when the description shares the word', () => {
+		const anna = person('anna', 'Anna Meier', {
+			description: 'Works in a lab',
+			jobTitle: 'Lab technician'
+		});
+		expect(rows('lab', [anna])).toMatchObject([
+			{ id: 'anna', description: 'Works in a lab', foundByJob: true }
+		]);
+	});
+
+	it('gives the same line in the palette and the home field', () => {
+		const palette = paletteRows('lena', [lena], labels).find((r) => r.kind === 'person');
+		const finder = personFinderRows('lena', [lena], labels).find((r) => r.kind === 'person');
+		expect(palette).toMatchObject({ description: 'Plays the piano' });
+		expect(finder).toMatchObject({ description: 'Plays the piano' });
+	});
+
+	it('leaves the namesake line to a namesake without a description', () => {
+		const household = [
+			person('hut', 'Thomas', { description: 'SAC hut' }),
+			person('gym', 'Thomas', { metPlace: 'Gym club' })
+		];
+		expect(rows('thomas', household)).toMatchObject([
+			{ id: 'hut', description: 'SAC hut', distinction: null },
+			{ id: 'gym', description: null, distinction: { kind: 'met', place: 'Gym club', year: null } }
+		]);
+	});
+});
+
 describe('paletteRows', () => {
 	it('leads with writing a moment on an empty query, so ⌘K then Enter is still the way to capture', () => {
 		const rows = paletteRows('', people, labels);
@@ -225,8 +277,10 @@ describe('paletteRows', () => {
 		];
 		const rows = paletteRows('thom', household, labels).filter((r) => r.kind === 'person');
 
+		// The description is the row's own line, so the namesake line does not say it twice.
 		expect(rows.find((r) => r.id === 'hut')).toMatchObject({
-			distinction: { kind: 'description', text: 'SAC hut, Aug 2026' }
+			description: 'SAC hut, Aug 2026',
+			distinction: null
 		});
 		expect(rows.find((r) => r.id === 'gym')).toMatchObject({
 			distinction: { kind: 'met', place: 'Gym club', year: '2021' }
