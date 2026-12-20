@@ -160,7 +160,9 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
 - A gift you tell of as given — *We're giving @Lea these books today for her birthday*, with the
   shop's order pasted under it — is suggested as a **gift given** on that day (*Gift · Given on
   20 December 2026 · Birthday*), one per product, without the shop's delivery and return lines.
-  When the text says no day, today is suggested; you see it in the row before you save.
+  When the text says no day, today is suggested; you see it in the row before you save. A gift
+  somebody received — *Heute hat @Lea ein T-Shirt und einen Gutschein erhalten* — is suggested
+  the same way, one row per gift.
 - Facts about a person — *@Noah has his birthday on 17 October, is 5 years old now and in his
   first kindergarten year* — are suggested as a **Birthday** (with the year worked out from the
   age) and a **School** stage on Noah. What Noah's page already says is not suggested again; a

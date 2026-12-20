@@ -40,6 +40,14 @@ describe('isCalled', () => {
 		expect(isCalled(annaM, 'Keller')).toBe(false);
 	});
 
+	it('knows a person by the mention handle, first and last name run together, with or without its @', () => {
+		expect(isCalled(annaM, 'AnnaMüller')).toBe(true);
+		expect(isCalled(annaM, '@AnnaMuller')).toBe(true);
+		expect(isCalled(tom, 'TomBrunner')).toBe(true);
+		expect(isCalled(annaM, 'AnnaKeller')).toBe(false);
+		expect(isCalled(annaM, '@')).toBe(false);
+	});
+
 	it('knows a woman by the name she had before', () => {
 		expect(isCalled(person('b', 'Eva', 'Roth', { formerName: 'Weber' }), 'Eva Weber')).toBe(true);
 	});
@@ -48,6 +56,13 @@ describe('isCalled', () => {
 describe('resolvePerson', () => {
 	it('takes the ref when the name it came with fits', () => {
 		expect(resolvePerson(people, refs, [], 'Anna', 'P2')).toEqual({ status: 'known', id: 'a2' });
+	});
+
+	it('takes the ref when the model named the person by their mention handle', () => {
+		expect(resolvePerson(people, refs, [], 'AnnaMüller', 'P1')).toEqual({
+			status: 'known',
+			id: 'a1'
+		});
 	});
 
 	it('takes the ref alone when the model gave no name', () => {

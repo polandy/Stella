@@ -192,7 +192,7 @@ describe('converse', () => {
 		});
 	});
 
-	it('reads each call, its arguments from a JSON string or an object, and names one without an id', async () => {
+	it('reads each call, its arguments from a JSON string or an object, names one without an id, and keeps one without a name as nameless', async () => {
 		const { fetch } = fakeFetch(() =>
 			calling({
 				role: 'assistant',
@@ -214,7 +214,8 @@ describe('converse', () => {
 			toolCalls: [
 				{ id: 'a', name: 'propose_note', arguments: { text: 'x' } },
 				{ id: 'call_1', name: 'propose_school', arguments: { text: 'y' } },
-				{ id: 'c', name: 'propose_note', arguments: 'not json' }
+				{ id: 'c', name: 'propose_note', arguments: 'not json' },
+				{ id: 'd', name: '', arguments: null }
 			]
 		});
 	});
