@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from './test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
-import { addPerson, appReady, signIn } from './app';
+import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
+import { addPerson, appReady, mention, signIn } from './app';
 
 // *Sort it out* (docs/dev/02 §2.28.1–§2.28.3) and its Settings section (§2.28.7) against the scripted stand-in; each saving case adds its own person.
 
@@ -222,6 +223,117 @@ test('Settings shows the configured assistant read only', async ({ page }) => {
 	await expect(section.getByRole('button')).toHaveCount(0);
 });
 
+/** Holds every *Sort it out* request until `release`, counting them: the model's wait made deterministic. */
+async function holdSorting(
+	page: Page
+): Promise<{ sent: () => number; routed: Promise<void>; release: () => void }> {
+	let sent = 0;
+	let release = () => {};
+	let routedOnce = () => {};
+	const routed = new Promise<void>((resolve) => (routedOnce = resolve));
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route(
+		(url) => url.search === '?/sortItOut',
+		async (route) => {
+			sent++;
+			routedOnce();
+			await held;
+			// A cancelled request is gone by then; there is nothing left to continue.
+			await route.continue().catch(() => {});
+		}
+	);
+	return { sent: () => sent, routed, release };
+}
+
+const sortStatus = (page: Page) => page.getByTestId('sort-status');
+const SLOW_HINT = /Still reading · 5 s\. A local model can take up to a minute\./;
+/** The status line's slow hint shows from five seconds on (`SLOW_HINT_AFTER_MS`). */
+const SLOW_AFTER_MS = 5000;
+
+test('while Sort it out waits, the button is busy, the status line says so and later that a local model is slow, and a second tap sends nothing', async ({
+	page
+}, testInfo) => {
+	await page.clock.install();
+	const sorting = await holdSorting(page);
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill('Sandra wünscht sich ein Klavier.');
+	await sortButton(page).click();
+
+	await expect(sortButton(page)).toHaveText(/Sorting it out…/);
+	await expect(sortButton(page)).toHaveAttribute('aria-busy', 'true');
+	await expect(sortStatus(page)).toHaveText(/The assistant is reading your text\./);
+	await sorting.routed;
+	// The text stays the member's while it reads.
+	await expect(field(page)).toBeEditable();
+
+	await expect(sortButton(page)).toBeDisabled();
+	// A finger still lands on a button marked disabled only for assistive tech.
+	await sortButton(page).click({ force: true });
+	await page.clock.runFor(SLOW_AFTER_MS);
+	await expect(sortStatus(page)).toHaveText(SLOW_HINT);
+	await composer(page).screenshot({ path: testInfo.outputPath('desktop-waiting.png') });
+
+	sorting.release();
+	await expect(keep(page, 'ein Klavier')).toBeChecked();
+	await expect(sortStatus(page)).toHaveCount(0);
+	await expect(sortButton(page)).toHaveText(/Sort it out/);
+	// The second tap came while the first was held, so a second request would have been counted before this answer.
+	expect(sorting.sent()).toBe(1);
+});
+
+test('Cancel stops waiting: the request is aborted, the text stays and nothing is said', async ({
+	page
+}) => {
+	const sorting = await holdSorting(page);
+	await page.goto('/');
+	await appReady(page);
+	const text = 'Sandra wünscht sich eine Geige.';
+	await field(page).fill(text);
+	await sortButton(page).click();
+	await expect(sortStatus(page)).toBeVisible();
+
+	const aborted = page.waitForEvent('requestfailed', (request) =>
+		request.url().endsWith('?/sortItOut')
+	);
+	await sortStatus(page).getByRole('button', { name: 'Cancel sorting it out' }).click();
+	await aborted;
+
+	await expect(sortStatus(page)).toHaveCount(0);
+	await expect(sortButton(page)).toHaveText(/Sort it out/);
+	await expect(sortButton(page)).toBeEnabled();
+	await expect(page.getByTestId('sort-failed')).toHaveCount(0);
+	await expect(proposals(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(text);
+	sorting.release();
+});
+
+test('a model too slow for the timeout says so, Try again asks again, and Save without suggestions saves the moment', async ({
+	page
+}, testInfo) => {
+	const { first, url } = await addOwnPerson(page);
+	await page.goto('/');
+	await appReady(page);
+	await mention(page, first, new RegExp(`^${first} Sorter`));
+	const words = `hat Geburtstag ${runLetters()}`;
+	await field(page).pressSequentially(` ${words} ${DEMO_TOO_SLOW_CUE}`);
+	await sortButton(page).click();
+
+	const failed = page.getByTestId('sort-failed');
+	await expect(failed.getByRole('alert')).toHaveText('The assistant took too long to answer.');
+	await composer(page).screenshot({ path: testInfo.outputPath('desktop-timed-out.png') });
+	const askedAgain = page.waitForRequest((request) => request.url().endsWith('?/sortItOut'));
+	await failed.getByRole('button', { name: 'Try again' }).click();
+	await askedAgain;
+	await expect(failed.getByRole('alert')).toHaveText('The assistant took too long to answer.');
+
+	await failed.getByRole('button', { name: 'Save without suggestions' }).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+	await expect(field(page)).toHaveValue('');
+	await expect(failed).toHaveCount(0);
+	await expectOnPage(page, url, [['#section-story', words]]);
+});
+
 test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
 
@@ -244,5 +356,33 @@ test.describe('on a phone', () => {
 		await expect(sheet.getByTestId('composer-proposals')).toBeHidden();
 		await sheet.getByRole('button', { name: 'Suggestions (2)' }).click();
 		await expect(sheet.getByTestId('composer-proposals')).toBeVisible();
+	});
+});
+
+test.describe('on a 390 px phone', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+	test('the sheet shows the busy button and the status line, and the field stays readable', async ({
+		page
+	}, testInfo) => {
+		await page.clock.install();
+		const sorting = await holdSorting(page);
+		await page.goto('/');
+		await appReady(page);
+		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+		const sheet = page.getByTestId('compose-sheet');
+		await field(page).fill('Sandra wünscht sich ein Klavier. Erinnern: Notenbuch schicken.');
+		await sheet.getByTestId('sort-it-out').click();
+
+		await expect(sheet.getByTestId('sort-it-out')).toHaveText(/Sorting it out…/);
+		await page.clock.runFor(SLOW_AFTER_MS);
+		await expect(sheet.getByTestId('sort-status')).toHaveText(SLOW_HINT);
+		await expect(sheet.getByTestId('sort-status')).toBeInViewport();
+		await expect(field(page)).toBeVisible();
+		await sheet.screenshot({ path: testInfo.outputPath('phone-waiting.png') });
+
+		sorting.release();
+		await expect(sheet.getByTestId('composer-proposals')).toBeVisible();
+		expect(sorting.sent()).toBe(1);
 	});
 });

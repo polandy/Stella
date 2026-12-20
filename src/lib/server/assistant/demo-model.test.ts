@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { buildAskPrompt, type Finding } from '../../assistant/ask-prompt';
 import { buildPrompt } from '../../assistant/prompt';
-import { createDemoModel } from './demo-model';
+import { AssistantTimedOutError } from '../domain/assistant/ports';
+import { createDemoModel, DEMO_TOO_SLOW_CUE } from './demo-model';
 
 const person = (id: string, displayName: string) => ({
 	id,
@@ -118,6 +119,13 @@ describe('createDemoModel', () => {
 
 	it('proposes nothing for a moment without a known name', async () => {
 		expect(await ask('Wir waren spazieren.')).toEqual({ people: [], items: [] });
+	});
+
+	it('plays a model slower than the timeout for a moment holding the cue', async () => {
+		expect(DEMO_TOO_SLOW_CUE).toBe('[demo: too slow]');
+		await expect(ask(`Tom wünscht sich Socken. ${DEMO_TOO_SLOW_CUE}`)).rejects.toBeInstanceOf(
+			AssistantTimedOutError
+		);
 	});
 });
 

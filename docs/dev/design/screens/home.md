@@ -26,6 +26,12 @@ first to find somebody, so there the page opens on the person search.
   that unfolds its question in the row. The primary then reads *Take all* or *Save N items*.
   On a phone the suggestions are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.
+- While *Sort it out* waits, its button keeps full strength with the `Spinner` and *Sorting it
+  out…* (`aria-busy`, `aria-disabled`; a tap sends nothing), and a status line
+  (`ComposerSortStatus`, `role="status"`) lies under the field in a `--primary-soft` tint:
+  spinner, words, a small ghost *Cancel*. It never covers the field, so the text stays readable
+  and editable. A failure is a `FormError` banner with *Try again* (secondary) and *Save
+  without suggestions* (ghost) under it; Save stays the bar's one primary.
 - With the assistant on, small **Moment | Ask** tabs (`Tabs`, `HomeComposer`) sit over the
   composer, in the sheet too; without it they are not there. *Ask* mounts when first chosen, so
   a member who only writes meets one composer; from then on both panels stay mounted and the

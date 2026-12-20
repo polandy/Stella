@@ -282,6 +282,8 @@ The settings:
 - `STELLA_ASSISTANT_TEMPERATURE` — `0` by default, so a moment sorts the same way twice.
 - `STELLA_ASSISTANT_REASONING_EFFORT` — `none` by default, so a thinking model answers in
   seconds rather than thinking past the timeout.
+- `STELLA_ASSISTANT_TIMEOUT` — how many seconds Stella waits for one answer, `60` by default,
+  whole seconds from 1 to 600. A local model on modest hardware may need more for a long text.
 
 Either of the last two set to `default` is not sent at all, and the provider's own default
 holds. When the assistant only ever says it isn't reachable, look at Stella's log: a line such
@@ -297,15 +299,18 @@ reliably (`gemma4:26b-a4b`, Qwen3 14B or larger) answers best; a small one may a
 be read*.
 
 **What leaves Stella.** The moment's text, today's date and the names of the people the
-member may see — nothing else about them — go to that address, and nowhere else; private
+text may mean, among those the member may see — nothing else about them — go to that address, and nowhere else; private
 moments too, if their author sorts them. For *Ask*, the question and what Stella looked up for
 it — the records the member may open, their own private entries included — go there too.
 Stella logs neither the text nor the answer. With a hosted provider all of that leaves the house and is subject to the provider's terms: choose one
 only if the household agrees.
 
 **When it is slow.** The first request after the model was unloaded can take a while; Stella
-gives up after 30 seconds and says the assistant isn't reachable. Ollama's `keep_alive` keeps
-the model loaded longer.
+gives up after `STELLA_ASSISTANT_TIMEOUT` seconds (60 unless set) and says the assistant took too
+long to answer. Raise it if your model regularly needs longer; Ollama's `keep_alive` keeps the
+model loaded longer. A thinking model that ignores `reasoning_effort: none` spends much of that
+time thinking — check that your server honours it. A reverse proxy in front of Stella must allow
+a request that long too: raise its read timeout to at least the value you set.
 
 ## Backups
 

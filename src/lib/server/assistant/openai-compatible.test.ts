@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { AssistantUnreachableError } from '../domain/assistant/ports';
+import { AssistantTimedOutError, AssistantUnreachableError } from '../domain/assistant/ports';
 import { createOpenAiCompatibleModel } from './openai-compatible';
 
 interface Seen {
@@ -33,6 +33,7 @@ const model = (
 		apiKey: null,
 		temperature: 0,
 		reasoningEffort: 'none',
+		timeoutMs: 60_000,
 		fetch,
 		log: () => {},
 		...extra
@@ -107,18 +108,38 @@ describe('createOpenAiCompatibleModel', () => {
 		});
 	});
 
-	it('gives up when its time is up', async () => {
-		const { fetch, seen } = fakeFetch((init) =>
-			init.signal?.aborted ? Promise.reject(init.signal.reason) : answering('{}')
+	it('gives up after the configured time, saying it took too long', async () => {
+		// The endpoint answers only once the request is given up on: a model slower than the timeout.
+		const { fetch, seen } = fakeFetch(
+			(init) =>
+				new Promise<Response>((_, reject) =>
+					init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+				)
 		);
-		await expect(
-			model(fetch, {
-				timeout: () => AbortSignal.abort(new DOMException('late', 'TimeoutError'))
-			}).complete(request)
-		).rejects.toMatchObject({
-			name: 'AssistantUnreachableError',
-			reason: 'timed out'
-		});
+		const late = new AbortController();
+		const asked: number[] = [];
+		const answer = model(fetch, {
+			timeoutMs: 90_000,
+			timeout: (ms) => {
+				asked.push(ms);
+				return late.signal;
+			}
+		}).complete(request);
+		late.abort(new DOMException('late', 'TimeoutError'));
+		await expect(answer).rejects.toBeInstanceOf(AssistantTimedOutError);
+		await expect(answer).rejects.toMatchObject({ reason: 'timed out' });
+		await expect(answer).rejects.toBeInstanceOf(AssistantUnreachableError);
+		expect(asked).toEqual([90_000]);
 		expect(seen).toHaveLength(1);
+	});
+
+	it('answers a model that is slow but within the time', async () => {
+		let release: (response: Response) => void = () => {};
+		const { fetch } = fakeFetch(() => new Promise<Response>((resolve) => (release = resolve)));
+		const late = new AbortController();
+		const answer = model(fetch, { timeout: () => late.signal }).complete(request);
+		release(answering('{"items":[]}'));
+		expect(await answer).toEqual({ items: [] });
+		expect(late.signal.aborted).toBe(false);
 	});
 });

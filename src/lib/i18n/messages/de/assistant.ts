@@ -3,10 +3,17 @@ import type { AssistantMessages } from '../en/assistant';
 /** German for `messages/en/assistant.ts`. */
 export const assistant: AssistantMessages = {
 	'assistant.error.unreachable': 'Der Assistent ist gerade nicht erreichbar.',
+	'assistant.error.timedOut': 'Der Assistent hat zu lange für eine Antwort gebraucht.',
 	'assistant.error.unreadable': 'Die Antwort des Assistenten war nicht lesbar. Nochmals versuchen.',
 	'assistant.error.failed': 'Einsortieren hat nicht geklappt. Nochmals versuchen.',
 	'assistant.sortItOut': 'Einsortieren',
-	'assistant.reading': 'Liest…',
+	'assistant.sorting': 'Wird einsortiert…',
+	'assistant.wait.reading': 'Der Assistent liest deinen Text.',
+	'assistant.wait.slow': (p) =>
+		`Liest noch · ${p.seconds} s. Ein lokales Modell kann bis zu einer Minute brauchen.`,
+	'assistant.wait.cancel': 'Einsortieren abbrechen',
+	'assistant.retry': 'Nochmals versuchen',
+	'assistant.saveWithout': 'Ohne Vorschläge speichern',
 	'assistant.needsConnection': 'Braucht eine Verbindung',
 	'assistant.suggestions': 'Vorschläge',
 	'assistant.suggestionsCount': (p) => `Vorschläge (${p.count})`,
@@ -64,6 +71,8 @@ export const assistant: AssistantMessages = {
 	'assistant.settings.noKey': 'keiner',
 	'assistant.settings.temperature': 'Temperatur',
 	'assistant.settings.reasoningEffort': 'Denkaufwand',
+	'assistant.settings.timeout': 'Zeitlimit',
+	'assistant.settings.seconds': (p) => `${p.seconds} s`,
 	'assistant.settings.providerDefault': 'Vorgabe des Anbieters',
 	'assistant.settings.configured': 'Wird in der Konfiguration des Servers festgelegt, nicht hier.'
 };

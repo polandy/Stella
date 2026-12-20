@@ -10,6 +10,12 @@ import {
 /** The model the docs name; any other the runtime serves works the same. */
 export const DEFAULT_ASSISTANT_MODEL = 'gemma4:26b-a4b';
 
+/** How long one request may take: a local model on a modest GPU needs about a minute for a long moment (docs/dev/02 §2.28.4). */
+export const DEFAULT_ASSISTANT_TIMEOUT_SECONDS = 60;
+
+/** Beyond ten minutes nobody is still waiting at the composer. */
+export const MAX_ASSISTANT_TIMEOUT_SECONDS = 600;
+
 /** Written instead of a value: send nothing, the provider's own default holds. */
 const PROVIDER_DEFAULT = 'default';
 
@@ -25,6 +31,8 @@ export type AssistantConfig =
 			/** Null: not sent. A hosted model may refuse one it does not take (docs/dev/07). */
 			temperature: number | null;
 			reasoningEffort: ReasoningEffort | null;
+			/** How long one request may take before the member is told it is not reachable. */
+			timeoutSeconds: number;
 	  }
 	/** The scripted stand-in (`demo-model.ts`), for the demo and e2e server only. */
 	| { mode: 'demo' };
@@ -35,6 +43,7 @@ export interface RawAssistantSettings {
 	STELLA_ASSISTANT_API_KEY: string;
 	STELLA_ASSISTANT_TEMPERATURE: string;
 	STELLA_ASSISTANT_REASONING_EFFORT: string;
+	STELLA_ASSISTANT_TIMEOUT: string;
 	STELLA_ASSISTANT_DEMO: boolean;
 	SEED_DEMO: boolean;
 }
@@ -81,6 +90,18 @@ function reasoningEffortOf(raw: string): ReasoningEffort | null {
 	return effort;
 }
 
+/** Unset: the default; otherwise whole seconds from 1 to the maximum. */
+function timeoutSecondsOf(raw: string): number {
+	if (raw === '') return DEFAULT_ASSISTANT_TIMEOUT_SECONDS;
+	const value = Number(raw);
+	if (!/^\d+$/.test(raw) || value < 1 || value > MAX_ASSISTANT_TIMEOUT_SECONDS) {
+		throw new Error(
+			`Configuration error: STELLA_ASSISTANT_TIMEOUT must be whole seconds from 1 to ${MAX_ASSISTANT_TIMEOUT_SECONDS}.`
+		);
+	}
+	return value;
+}
+
 /** The assistant's settings, null when it is off. Throws on a half-made configuration. */
 export function readAssistantConfig(raw: RawAssistantSettings): AssistantConfig | null {
 	const url = raw.STELLA_ASSISTANT_URL.trim();
@@ -88,6 +109,7 @@ export function readAssistantConfig(raw: RawAssistantSettings): AssistantConfig 
 	const apiKey = raw.STELLA_ASSISTANT_API_KEY.trim();
 	const temperature = raw.STELLA_ASSISTANT_TEMPERATURE.trim();
 	const reasoningEffort = raw.STELLA_ASSISTANT_REASONING_EFFORT.trim();
+	const timeout = raw.STELLA_ASSISTANT_TIMEOUT.trim();
 
 	if (raw.STELLA_ASSISTANT_DEMO) {
 		if (!raw.SEED_DEMO) {
@@ -104,7 +126,7 @@ export function readAssistantConfig(raw: RawAssistantSettings): AssistantConfig 
 	}
 
 	if (!url) {
-		if (model || apiKey || temperature || reasoningEffort) {
+		if (model || apiKey || temperature || reasoningEffort || timeout) {
 			throw new Error(
 				'Configuration error: the STELLA_ASSISTANT_* settings need STELLA_ASSISTANT_URL.'
 			);
@@ -117,7 +139,8 @@ export function readAssistantConfig(raw: RawAssistantSettings): AssistantConfig 
 		model: model || DEFAULT_ASSISTANT_MODEL,
 		apiKey: apiKey || null,
 		temperature: temperatureOf(temperature),
-		reasoningEffort: reasoningEffortOf(reasoningEffort)
+		reasoningEffort: reasoningEffortOf(reasoningEffort),
+		timeoutSeconds: timeoutSecondsOf(timeout)
 	};
 }
 
@@ -132,6 +155,7 @@ export function assistantSummary(config: AssistantConfig): AssistantSummary {
 		model: config.model,
 		key: config.apiKey === null ? null : maskedKey(config.apiKey),
 		temperature: config.temperature,
-		reasoningEffort: config.reasoningEffort
+		reasoningEffort: config.reasoningEffort,
+		timeoutSeconds: config.timeoutSeconds
 	};
 }

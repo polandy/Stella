@@ -17,8 +17,19 @@ export interface LanguageModel {
 
 /** The model could not be asked, or did not answer in time; the member's text stays. */
 export class AssistantUnreachableError extends TranslatableError {
-	constructor(readonly reason: string) {
-		super(phrase('assistant.error.unreachable'), 'AssistantUnreachableError');
+	constructor(
+		readonly reason: string,
+		said = phrase('assistant.error.unreachable'),
+		name = 'AssistantUnreachableError'
+	) {
+		super(said, name);
+	}
+}
+
+/** The model was asked but gave no answer within `STELLA_ASSISTANT_TIMEOUT`; said apart, so the member knows trying again may help. */
+export class AssistantTimedOutError extends AssistantUnreachableError {
+	constructor() {
+		super('timed out', phrase('assistant.error.timedOut'), 'AssistantTimedOutError');
 	}
 }
 

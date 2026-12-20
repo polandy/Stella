@@ -1,5 +1,9 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
-import type { CompletionRequest, LanguageModel } from '../domain/assistant/ports';
+import {
+	AssistantTimedOutError,
+	type CompletionRequest,
+	type LanguageModel
+} from '../domain/assistant/ports';
 
 // Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names people by first name only and passes an unknown subject through; *Ask* looks up once (date cue, else name, else longest word).
 
@@ -25,6 +29,9 @@ const MONTHS: Record<string, number> = {
 	dezember: 12,
 	december: 12
 };
+
+/** A moment holding this plays a model slower than the timeout, so the demo and e2e can show that failure. */
+export const DEMO_TOO_SLOW_CUE = '[demo: too slow]';
 
 const GIFT = /(?:wünscht sich|wishes for|would love)\s+(.+)/i;
 const BIRTHDAY =
@@ -118,6 +125,7 @@ export function createDemoModel(): LanguageModel {
 			const today = /Today is \w+, (\d{4}-\d{2}-\d{2})\./.exec(user)?.[1] ?? '2000-01-01';
 			const firstNames = [...user.matchAll(/^P\d+: (\S+)/gm)].map((m) => m[1]);
 			const moment = /<moment>\n([\s\S]*)\n<\/moment>$/.exec(user)?.[1] ?? '';
+			if (moment.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
 			const says = (text: string, first: string) => new RegExp(`\\b${first}\\b`).test(text);
 			const named = (text: string) => firstNames.find((first) => says(text, first));
 			const known = firstNames.filter((first) => says(moment, first));

@@ -1,14 +1,12 @@
 import type { ReasoningEffort } from '../../assistant/settings';
 import {
+	AssistantTimedOutError,
 	AssistantUnreachableError,
 	type CompletionRequest,
 	type LanguageModel
 } from '../domain/assistant/ports';
 
 // `LanguageModel` port over an OpenAI-compatible chat endpoint (docs/dev/04 §4.4); the answer is only parsed, never trusted, and neither prompt nor answer is logged.
-
-/** Long enough for a first request that loads the model into the GPU (docs/dev/02 §2.28.4). */
-const TIMEOUT_MS = 30_000;
 
 export interface OpenAiCompatibleOptions {
 	/** The API base, without a trailing slash (`STELLA_ASSISTANT_URL`). */
@@ -20,8 +18,10 @@ export interface OpenAiCompatibleOptions {
 	reasoningEffort: ReasoningEffort | null;
 	/** Overridable for tests; defaults to the platform's `fetch`. */
 	fetch?: typeof globalThis.fetch;
-	/** Overridable for tests; defaults to a 30-second timeout. */
-	timeout?: () => AbortSignal;
+	/** How long one request may take (`STELLA_ASSISTANT_TIMEOUT`). */
+	timeoutMs: number;
+	/** Overridable for tests; defaults to `AbortSignal.timeout`. */
+	timeout?: (ms: number) => AbortSignal;
 	/** Where a refusal is told to the operator; defaults to `console.warn`. */
 	log?: (message: string) => void;
 }
@@ -41,7 +41,7 @@ const parsed = (content: string): unknown => {
 
 export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): LanguageModel {
 	const fetch = options.fetch ?? globalThis.fetch;
-	const timeout = options.timeout ?? (() => AbortSignal.timeout(TIMEOUT_MS));
+	const timeout = options.timeout ?? ((ms: number) => AbortSignal.timeout(ms));
 	const log = options.log ?? ((message: string) => console.warn(message));
 	return {
 		async complete({ system, user, schema }: CompletionRequest) {
@@ -52,7 +52,7 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 				response = await fetch(`${options.url}/chat/completions`, {
 					method: 'POST',
 					headers,
-					signal: timeout(),
+					signal: timeout(options.timeoutMs),
 					body: JSON.stringify({
 						model: options.model,
 						messages: [
@@ -73,10 +73,9 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 					})
 				});
 			} catch (error) {
-				const late = error instanceof DOMException && error.name === 'TimeoutError';
-				throw new AssistantUnreachableError(
-					late ? 'timed out' : error instanceof Error ? error.message : String(error)
-				);
+				if (error instanceof DOMException && error.name === 'TimeoutError')
+					throw new AssistantTimedOutError();
+				throw new AssistantUnreachableError(error instanceof Error ? error.message : String(error));
 			}
 			// The body may echo the household's words, so only the status goes into the reason; a hosted model's 400 usually names a setting the operator then sets to `default`.
 			if (!response.ok) {

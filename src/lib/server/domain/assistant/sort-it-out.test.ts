@@ -78,6 +78,30 @@ describe('sortItOut', () => {
 		expect(sorted.names).toEqual({ a1: 'Anna Müller', a2: 'Anna Keller' });
 	});
 
+	it('sends only the people the text may mean, however large the household, and still settles a name it left out', async () => {
+		const household = inMemoryContactDirectory([
+			somebody('a1', 'Anna Müller', { firstName: 'Anna', lastName: 'Müller' }),
+			somebody('t1', 'Thomas Brunner', { firstName: 'Thomas', lastName: 'Brunner' }),
+			...Array.from({ length: 300 }, (_, i) =>
+				somebody(`r${i}`, `Rosa Roster${i}`, { firstName: 'Rosa', lastName: `Roster${i}` })
+			)
+		]);
+		const { model, asked } = scripted({
+			people: [{ name: 'Thomas', ref: null }],
+			items: [{ kind: 'gift', name: 'Thomas', ref: null, text: 'Momo' }]
+		});
+		const sorted = await sortItOut({ directory: household, model }, viewer, {
+			text: 'Momo – Michael Ende\nLieferung in 2–3 Werktagen.\nfür Annas Fest',
+			named: ['t1'],
+			today: '2026-12-01'
+		});
+		expect(asked).toHaveLength(1);
+		expect(asked[0]?.user).toContain('People:\nP1: Anna Müller\nP2: Thomas Brunner\n\n');
+		expect(asked[0]?.user).not.toContain('Rosa');
+		expect(sorted.proposals[0]?.person).toEqual({ status: 'known', id: 't1' });
+		expect(sorted.names).toEqual({ t1: 'Thomas Brunner' });
+	});
+
 	it('refuses an answer that is no answer at all', async () => {
 		const { model } = scripted('Sure! Here are the items: …');
 		await expect(sortItOut({ directory, model }, viewer, input)).rejects.toBeInstanceOf(

@@ -61,12 +61,13 @@ export const RawSchema = v.object({
 	NEXTCLOUD_APP_PASSWORD: v.optional(v.string(), ''),
 	NEXTCLOUD_DEMO: boolFrom(false),
 
-	// The assistant's OpenAI-compatible model (docs/dev/02 §2.28), absent without it; model defaults to gemma4:26b-a4b, the key goes as Bearer, `default` skips temperature/effort; STELLA_ASSISTANT_DEMO is scripted (SEED_DEMO only).
+	// The assistant's OpenAI-compatible model (docs/dev/02 §2.28), absent without it; model defaults to gemma4:26b-a4b, the key goes as Bearer, `default` skips temperature/effort, the timeout is in seconds; STELLA_ASSISTANT_DEMO is scripted (SEED_DEMO only).
 	STELLA_ASSISTANT_URL: v.optional(v.string(), ''),
 	STELLA_ASSISTANT_MODEL: v.optional(v.string(), ''),
 	STELLA_ASSISTANT_API_KEY: v.optional(v.string(), ''),
 	STELLA_ASSISTANT_TEMPERATURE: v.optional(v.string(), ''),
 	STELLA_ASSISTANT_REASONING_EFFORT: v.optional(v.string(), ''),
+	STELLA_ASSISTANT_TIMEOUT: v.optional(v.string(), ''),
 	STELLA_ASSISTANT_DEMO: boolFrom(false),
 
 	OIDC_ISSUER: v.optional(v.string(), ''),

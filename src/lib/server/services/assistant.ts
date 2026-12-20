@@ -8,6 +8,8 @@ import { createAskLookups, type AskLookupDeps } from '../domain/assistant/ask-lo
 import type { SortItOutDeps } from '../domain/assistant/sort-it-out';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
 
+const MS_PER_SECOND = 1000;
+
 // The `assistant` context (docs/dev/08 §8.3): *Sort it out* and *Ask* (docs/dev/02 §2.28); null when this instance has no assistant, so the button appears nowhere.
 export interface AssistantServices {
 	sortItOutDeps: SortItOutDeps;
@@ -44,7 +46,8 @@ export function createAssistantServices({
 					model: assistant.model,
 					apiKey: assistant.apiKey,
 					temperature: assistant.temperature,
-					reasoningEffort: assistant.reasoningEffort
+					reasoningEffort: assistant.reasoningEffort,
+					timeoutMs: assistant.timeoutSeconds * MS_PER_SECOND
 				});
 	return {
 		sortItOutDeps: { directory, model },

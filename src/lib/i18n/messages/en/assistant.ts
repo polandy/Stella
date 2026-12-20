@@ -3,12 +3,21 @@
 export const assistant = {
 	// The model could not be asked: off, unloaded or too slow; the text stays.
 	'assistant.error.unreachable': 'The assistant isn’t reachable right now.',
+	// It was asked but did not answer within the server's timeout.
+	'assistant.error.timedOut': 'The assistant took too long to answer.',
 	// It answered, but nothing that reads as suggestions.
 	'assistant.error.unreadable': 'The assistant’s answer couldn’t be read. Try again.',
 	'assistant.error.failed': 'Sorting it out didn’t work. Try again.',
 	// The button beside Save, and while the model reads.
 	'assistant.sortItOut': 'Sort it out',
-	'assistant.reading': 'Reading…',
+	'assistant.sorting': 'Sorting it out…',
+	// The status line under the field while the model reads, and what to do when it failed.
+	'assistant.wait.reading': 'The assistant is reading your text.',
+	'assistant.wait.slow': (p: { seconds: number }) =>
+		`Still reading · ${p.seconds} s. A local model can take up to a minute.`,
+	'assistant.wait.cancel': 'Cancel sorting it out',
+	'assistant.retry': 'Try again',
+	'assistant.saveWithout': 'Save without suggestions',
 	'assistant.needsConnection': 'Needs a connection',
 	// The list under the field; on a phone, the sheet's second step and the way back.
 	'assistant.suggestions': 'Suggestions',
@@ -73,6 +82,8 @@ export const assistant = {
 	'assistant.settings.noKey': 'none',
 	'assistant.settings.temperature': 'Temperature',
 	'assistant.settings.reasoningEffort': 'Reasoning effort',
+	'assistant.settings.timeout': 'Timeout',
+	'assistant.settings.seconds': (p: { seconds: number }) => `${p.seconds} s`,
 	'assistant.settings.providerDefault': 'the provider’s default',
 	'assistant.settings.configured': 'Set in the server’s configuration, not here.'
 };

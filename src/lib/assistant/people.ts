@@ -41,6 +41,31 @@ function namesOf(person: NameablePerson): Set<string> {
 	);
 }
 
+/** Shortest name a word of the text may begin with and still count, so *Annas* keeps Anna in. */
+const MIN_PREFIX_NAME = 3;
+
+/** The single words a person may be called by, folded. */
+function wordsOf(person: NameablePerson): Set<string> {
+	return new Set([...namesOf(person)].flatMap((name) => name.split(' ')));
+}
+
+/**
+ * The people the text may mean: those already linked, and those one of whose names a word of the
+ * text is or begins with. The prompt carries only them, so a household's whole roster never
+ * reaches a slow local model (docs/dev/02 §2.28.3).
+ */
+export function peopleTheTextMayMean<P extends NameablePerson>(
+	people: readonly P[],
+	text: string,
+	named: readonly string[]
+): P[] {
+	const words = new Set(foldName(text).split(' ').filter(Boolean));
+	const said = (name: string) =>
+		words.has(name) ||
+		(name.length >= MIN_PREFIX_NAME && [...words].some((word) => word.startsWith(name)));
+	return people.filter((person) => named.includes(person.id) || [...wordsOf(person)].some(said));
+}
+
 /** Whether `said` is one of the person's names. */
 export function isCalled(person: NameablePerson, said: string): boolean {
 	const folded = foldName(said);

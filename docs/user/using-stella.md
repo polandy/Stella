@@ -168,8 +168,13 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
 - Nothing is saved that you did not tick, and the suggestions follow the moment's *Shared* or
   *Private*. Your text goes only to the model your household configured — its own, or a hosted
   one if the household chose that. Settings, *Assistant*, shows which.
+- While the assistant reads, the button says *Sorting it out…* and a line under the field says
+  so; after a few seconds it adds that a local model can take up to a minute, with the seconds
+  so far. You can keep writing, and *Cancel* stops waiting.
 - Without a connection the button says *Needs a connection*; if the model is off, Stella says
-  the assistant isn't reachable right now. *Save* works either way.
+  the assistant isn't reachable right now, and if it was too slow, that it took too long.
+  *Try again* asks once more, and *Save without suggestions* saves the moment as written. *Save*
+  works either way.
 
 ### Ask: a question answered from your records
 
