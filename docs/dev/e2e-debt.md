@@ -11,4 +11,3 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 |---|---|---|
 | #583 | §2.25.9 | a bought gift someone outside the household hands over (*Erledigt*) stays off Home's *Ready:* |
 | #644 | §2.13.2, §2.13.3 | muting a *Coming up* entry hides it and *Undo* restores it; a muted date shows *muted* and *Show again* on the person page and returns to Home |
-| #673 | §2.9 | on a phone's Home, *aurelien quint* finds *Aurélien Quintavalle* and *noémie briss* finds *Noemie Brissaut* |
