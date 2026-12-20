@@ -1,3 +1,4 @@
+import { foldForSearch } from '../search/fold';
 import { groupBySubject, type NamedClaim, type SubjectGroup } from './grouping';
 
 // Nothing is dropped, everything is folded: the engine has no cap, the screen stays finite (docs/dev/04 ADR-010).
@@ -124,9 +125,9 @@ export function reviewPage<T extends NamedClaim>(
 	options: { query?: string } = {}
 ): ReviewPage<T> {
 	const all = orderedGroups(claims);
-	const query = options.query?.trim().toLowerCase() ?? '';
+	const query = foldForSearch(options.query?.trim() ?? '');
 	const matching = query
-		? all.filter((group) => group.subjectName.toLowerCase().includes(query))
+		? all.filter((group) => foldForSearch(group.subjectName).includes(query))
 		: all;
 
 	const page = pageOf(matching, subjectKey, PEOPLE_PER_PAGE, cursor);
