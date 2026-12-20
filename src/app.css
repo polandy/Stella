@@ -498,6 +498,17 @@ body {
 	}
 }
 
+/*
+ * A visually hidden control (`sr-only`) is placed against its own label (docs/dev/05 §5.9).
+ * Otherwise it is placed against the page, and with a scroll container in between Chromium
+ * left it far below its chip: a tap focused it there and the page jumped down.
+ */
+@layer base {
+	label:has(:is(input, select, textarea).sr-only) {
+		position: relative;
+	}
+}
+
 /* Where to edit (docs/dev/05 §5.7): a value that edits in place carries a faint pencil inside its
    trigger — always on a touch screen, where no hover ever says so, and on hover or keyboard
    focus elsewhere. A plain rule rather than utilities, so no static class fights a variant. */
