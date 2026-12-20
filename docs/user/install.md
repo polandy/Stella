@@ -272,7 +272,8 @@ Stella speaks the OpenAI-compatible `/v1/chat/completions` standard, so either k
   STELLA_ASSISTANT_API_KEY=sk-or-…
   ```
 
-  The model must support structured output (on OpenRouter: the *structured outputs* filter).
+  The model must support tool calling (*Sort it out*) and structured output (*Ask*) — on
+  OpenRouter the *tools* and *structured outputs* filters.
 
 The settings:
 
@@ -294,7 +295,7 @@ Run `./deploy.sh` again. *Sort it out* now stands beside *Save* on Home, the com
 *Ask* tab, and Settings shows an *Assistant* section.
 
 *Ask* asks the model up to five times per question, each time with what Stella looked up so far,
-so it leans harder on structured output than *Sort it out*: a model that keeps the JSON schema
+so it leans harder on structured output than *Sort it out* does on tool calling: a model that keeps the JSON schema
 reliably (`gemma4:26b-a4b`, Qwen3 14B or larger) answers best; a small one may answer *couldn't
 be read*.
 

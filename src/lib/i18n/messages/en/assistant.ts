@@ -27,6 +27,8 @@ export const assistant = {
 	'assistant.takeAll': 'Take all',
 	'assistant.saveItems': (p: { count: number }) =>
 		p.count === 1 ? 'Save 1 item' : `Save ${p.count} items`,
+	'assistant.filed': (p: { count: number }) =>
+		p.count === 1 ? '1 item saved' : `${p.count} items saved`,
 	'assistant.stale': 'The text changed',
 	'assistant.sortAgain': 'Sort it out again',
 	'assistant.nothing': 'Nothing to sort out beside the moment.',
@@ -40,7 +42,12 @@ export const assistant = {
 	'assistant.kind.todo': 'To-do',
 	'assistant.kind.date': 'Date',
 	'assistant.kind.plan': 'Outing idea',
-	'assistant.momentAlways': 'Always saved',
+	'assistant.kind.birthday': 'Birthday',
+	'assistant.kind.school': 'School',
+	'assistant.keepMoment': 'Save the moment',
+	// A birthday from an age alone, and the value a person fact replaces.
+	'assistant.bornIn': (p: { year: string }) => `born in ${p.year}`,
+	'assistant.replaces': (p: { previous: string }) => `was: ${p.previous}`,
 	'assistant.due': (p: { day: string }) => `due ${p.day}`,
 	'assistant.rowText': 'Text of the suggestion',
 	'assistant.keep': (p: { text: string }) => `Save: ${p.text}`,

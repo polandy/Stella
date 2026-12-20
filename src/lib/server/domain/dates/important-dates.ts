@@ -28,8 +28,11 @@ export interface NewImportantDate {
 export interface ImportantDate extends NewImportantDate {}
 
 export interface ImportantDateRepository {
-	/** Stores a date; with `replacesBirthYear`, clears the contact's birth year alone in the same transaction (a birthday with its year supersedes an estimate, docs/dev/02 §2.13.1). */
-	insert(date: NewImportantDate, options?: { replacesBirthYear?: boolean }): Promise<void>;
+	/** Stores a date; with `replacesBirthYear`, clears the contact's birth year alone in the same transaction (a birthday with its year supersedes an estimate, docs/dev/02 §2.13.1); with `replacesBirthday`, removes the contact's other birthday rows, the new one staying muted when one of them was. */
+	insert(
+		date: NewImportantDate,
+		options?: { replacesBirthYear?: boolean; replacesBirthday?: boolean }
+	): Promise<void>;
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<ImportantDate[]>;
 	/** Switches a date's remind on or off, scoped to its contact; false when no such date exists. */
 	setRemind(
@@ -107,6 +110,8 @@ export async function addImportantDate(
 	const id = deps.ids.next();
 	const replacesBirthYear =
 		input.kind === 'birthday' && partialDateOfDay(date)?.precision === 'full';
+	// A person has one birthday (docs/dev/02 §2.13.2): a new one replaces the row there.
+	const replacesBirthday = input.kind === 'birthday';
 	await deps.dates.insert(
 		{
 			id,
@@ -119,7 +124,7 @@ export async function addImportantDate(
 			createdAt: now,
 			updatedAt: now
 		},
-		{ replacesBirthYear }
+		{ replacesBirthYear, replacesBirthday }
 	);
 	return id;
 }

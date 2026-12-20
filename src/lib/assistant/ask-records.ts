@@ -39,7 +39,7 @@ export interface AskSource {
 }
 
 /** How long a record's text may run for the model, and a source label for the member. */
-const TEXT_LIMIT = 300;
+export const TEXT_LIMIT = 300;
 const LABEL_LIMIT = 60;
 
 /** `text` flattened to one line and cut at `limit` characters. */

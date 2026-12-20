@@ -34,11 +34,25 @@ export function createDrizzleImportantDateRepository(
 	return {
 		async insert(d: NewImportantDate, options = {}) {
 			db.transaction((tx) => {
+				let remind = d.remind;
+				if (options.replacesBirthday) {
+					const ofContact = and(
+						eq(importantDate.contactId, d.contactId),
+						eq(importantDate.kind, 'birthday')
+					);
+					const replaced = tx
+						.select({ remind: importantDate.remind })
+						.from(importantDate)
+						.where(ofContact)
+						.all();
+					if (replaced.some((row) => !row.remind)) remind = false;
+					tx.delete(importantDate).where(ofContact).run();
+				}
 				tx.insert(importantDate)
 					.values({
 						...d,
 						recursYearly: d.recursYearly ? 1 : 0,
-						remind: d.remind ? 1 : 0
+						remind: remind ? 1 : 0
 					})
 					.run();
 				if (options.replacesBirthYear) {

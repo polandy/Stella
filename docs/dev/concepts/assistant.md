@@ -41,11 +41,21 @@ private entries should still be read.
 
 ## 4. Slice 3 — MCP
 
-- The slice-2 lookups (`person`, `upcoming`, `search`, §2.28.9) as MCP tools, served at
-  `/api/v1/mcp` (Streamable HTTP) for MCP clients: Open WebUI, LM Studio, opencode, Claude Code.
+- **One tool layer** (owner, 2026-12-20; built with person facts, §2.28.10): tool names, JSON
+  schemas and handlers in `src/lib/assistant/tools.ts` and `src/lib/server/domain/assistant/tools.ts`,
+  used by *Sort it out*'s tool calling and by the MCP endpoint alike — no second vocabulary.
+- The read tools (`person`, `upcoming`, `search`, §2.28.9) served at `/api/v1/mcp`
+  (Streamable HTTP) for MCP clients: Open WebUI, LM Studio, opencode, Claude Code.
+- **Writes too** (owner decision 2026-12-20, overriding the earlier read-only line): the propose
+  tools become write tools on the endpoint — at least person facts, gift (also given) and moment,
+  the same commands *Sort it out* proposes — each applied through the existing command
+  (validation, history, undo as a UI edit). *Sort it out* still only proposes; there the member
+  ticks.
 - Authenticated by the existing API tokens (`src/lib/server/auth/api-tokens.ts`), with a new
-  **scope**: a token is `full` (today's) or `read`; the MCP endpoint takes `read` and `full`,
-  and never writes.
+  **scope**: a token is `full` (today's) or `read`. A `read` token sees the read tools only
+  and a write call from it is refused; writes need `full`. Both are tested, the refusal too.
+- **Split** (owner's rule, 2026-12-20): the tool layer and *Sort it out* on it ship first; the
+  endpoint with its read and write tools and the token scope is the follow-up PR.
 - A cloud client (Claude) would send the household's data out of the house; the settings page
   that mints the token says so in one line. No OAuth, so no claude.ai remote connector: that
   would be its own decision.

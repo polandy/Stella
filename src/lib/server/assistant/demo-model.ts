@@ -1,9 +1,12 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
 import type { GiftOccasionPreset } from '../../gifts/gifts';
+import { MOMENT_PEOPLE_TOOL, PROPOSE_PREFIX, type ToolCall } from '../../assistant/tools';
 import {
 	AssistantTimedOutError,
 	type CompletionRequest,
-	type LanguageModel
+	type ConversationRequest,
+	type LanguageModel,
+	type ModelTurn
 } from '../domain/assistant/ports';
 
 // Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names people by first name only and passes an unknown subject through; *Ask* looks up once (date cue, else name, else longest word).
@@ -37,6 +40,11 @@ export const DEMO_TOO_SLOW_CUE = '[demo: too slow]';
 const GIFT = /(?:wünscht sich|wishes for|would love)\s+(.+)/i;
 const BIRTHDAY =
 	/(\d{1,2})\.\s?(\d{1,2})\.?.*(?:geburtstag|birthday)|(?:geburtstag|birthday).*?(\d{1,2})\.\s?(\d{1,2})\./i;
+const BIRTHDAY_NAMED =
+	/(?:am\s+(\d{1,2})\.\s*([a-zä]+)\s+geburtstag|birthday\s+on\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+))/i;
+const AGE = /(?:ist|is)\s+(?:jetzt\s+|now\s+)?(\d{1,3})\s+(?:jahre alt|years old)/i;
+const SCHOOL =
+	/\b(\d{1,2}\.\s?(?:kindergartenjahr|klasse|schuljahr)|(?:first|second|third|fourth|\d{1,2}(?:st|nd|rd|th))\s+(?:kindergarten year|grade|school year))\b/i;
 const TODO = /^(?:erinnern|remind me|todo)\s*:\s*(.+)/i;
 const PLAN = /\b(?:im|in)\s+([a-zä]+)\b.*\b(?:zoo|kino|cinema|ausflug|trip|museum)\b/i;
 const NOTE = /\b(?:zieht|moves|arbeitet|works|ist allergisch|is allergic)\b/i;
@@ -86,7 +94,31 @@ function givenGiftsOf(moment: string, name: string, today: string) {
 	}));
 }
 
-function itemOf(sentence: string, name: string, today: string) {
+/** The person facts a sentence states: a birthday (with the age said), a school stage. */
+function factsOf(sentence: string, base: Record<string, unknown>) {
+	const named = BIRTHDAY_NAMED.exec(sentence);
+	const dotted = named ? null : BIRTHDAY.exec(sentence);
+	const age = AGE.exec(sentence);
+	const [day, month] = named
+		? [Number(named[1] ?? named[3]), MONTHS[(named[2] ?? named[4]).toLowerCase()]]
+		: dotted
+			? (dotted[1] ? [dotted[1], dotted[2]] : [dotted[3], dotted[4]]).map(Number)
+			: [null, null];
+	const facts = [];
+	if (month || age)
+		facts.push({
+			...base,
+			kind: 'birthday',
+			text: '',
+			day: month && day ? `--${two(month)}-${two(day)}` : null,
+			age: age ? Number(age[1]) : null
+		});
+	const school = SCHOOL.exec(sentence);
+	if (school) facts.push({ ...base, kind: 'school', text: school[1] });
+	return facts;
+}
+
+function itemsOf(sentence: string, name: string, today: string) {
 	const base = {
 		name,
 		ref: null,
@@ -97,32 +129,23 @@ function itemOf(sentence: string, name: string, today: string) {
 		occasion: null
 	};
 	const gift = GIFT.exec(sentence);
-	if (gift) return { ...base, kind: 'gift', text: gift[1] };
-	const birthday = BIRTHDAY.exec(sentence);
-	if (birthday) {
-		const [day, month] = (
-			birthday[1] ? [birthday[1], birthday[2]] : [birthday[3], birthday[4]]
-		).map(Number);
-		return {
-			...base,
-			kind: 'date',
-			text: 'Geburtstag',
-			day: `--${two(month)}-${two(day)}`,
-			dateKind: 'birthday'
-		};
-	}
+	if (gift) return [{ ...base, kind: 'gift', text: gift[1] }];
+	const facts = factsOf(sentence, base);
+	if (facts.length > 0) return facts;
 	const todo = TODO.exec(sentence);
-	if (todo) return { ...base, kind: 'todo', text: todo[1] };
+	if (todo) return [{ ...base, kind: 'todo', text: todo[1] }];
 	const plan = PLAN.exec(sentence);
 	if (plan && MONTHS[plan[1].toLowerCase()])
-		return {
-			...base,
-			kind: 'plan',
-			text: sentence,
-			month: monthAfter(today, MONTHS[plan[1].toLowerCase()])
-		};
-	if (NOTE.test(sentence)) return { ...base, kind: 'note', text: sentence };
-	return null;
+		return [
+			{
+				...base,
+				kind: 'plan',
+				text: sentence,
+				month: monthAfter(today, MONTHS[plan[1].toLowerCase()])
+			}
+		];
+	if (NOTE.test(sentence)) return [{ ...base, kind: 'note', text: sentence }];
+	return [];
 }
 
 const UPCOMING_CUE = /birthday|geburtstag|coming up|upcoming|demnächst|bald/i;
@@ -160,37 +183,52 @@ function answerQuestion(user: string, mayLookUp: boolean) {
 	};
 }
 
+/** What the demo reads out of a moment: who it is about and what to propose. */
+function sortingOf(user: string) {
+	const today = /Today is \w+, (\d{4}-\d{2}-\d{2})\./.exec(user)?.[1] ?? '2000-01-01';
+	const firstNames = [...user.matchAll(/^P\d+: (\S+)/gm)].map((m) => m[1]);
+	const moment = /<moment>\n([\s\S]*)\n<\/moment>$/.exec(user)?.[1] ?? '';
+	if (moment.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
+	// A mention reads `@FirstLast`, so a first name right after an @ counts too.
+	const says = (text: string, first: string) => new RegExp(`\\b${first}\\b|@${first}`).test(text);
+	const named = (text: string) => firstNames.find((first) => says(text, first));
+	const known = firstNames.filter((first) => says(moment, first));
+	const sentences = moment
+		// A full stop after a digit is a date's (14.6.) or an ordinal's (1. Klasse), not a sentence's end.
+		.split(/(?<=[^\d.]\.)\s+/)
+		.map((sentence) => sentence.replace(/\.$/, '').trim());
+	const strangers = sentences.flatMap((sentence) => SUBJECT.exec(sentence)?.[1] ?? []);
+	const people = [...new Set([...known, ...strangers])];
+	const items = sentences.flatMap((sentence) => {
+		const name = named(sentence) ?? SUBJECT.exec(sentence)?.[1] ?? people[0];
+		return name ? itemsOf(sentence, name, today) : [];
+	});
+	const giver = named(moment) ?? people[0];
+	const given = giver ? givenGiftsOf(moment, giver, today) : [];
+	return { people: people.map((name) => ({ name, ref: null })), items: [...items, ...given] };
+}
+
+/** The sorting as the calls a model makes through the shared tools. */
+function callsOf({ people, items }: ReturnType<typeof sortingOf>): ToolCall[] {
+	const calls = [
+		...(people.length > 0 ? [{ name: MOMENT_PEOPLE_TOOL, arguments: { people } }] : []),
+		...items.map(({ kind, ...item }) => ({ name: `${PROPOSE_PREFIX}${kind}`, arguments: item }))
+	];
+	return calls.map((call, index) => ({ id: `demo_${index}`, ...call }));
+}
+
+const contentOf = (request: ConversationRequest, role: 'system' | 'user') =>
+	request.messages.find((message) => message.role === role)?.content ?? '';
+
 export function createDemoModel(): LanguageModel {
 	return {
 		async complete({ system, user, schema }: CompletionRequest) {
-			if (system.startsWith(ASK_MARKER))
-				return answerQuestion(user, JSON.stringify(schema).includes('"lookups"'));
-			const today = /Today is \w+, (\d{4}-\d{2}-\d{2})\./.exec(user)?.[1] ?? '2000-01-01';
-			const firstNames = [...user.matchAll(/^P\d+: (\S+)/gm)].map((m) => m[1]);
-			const moment = /<moment>\n([\s\S]*)\n<\/moment>$/.exec(user)?.[1] ?? '';
-			if (moment.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
-			// A mention reads `@FirstLast`, so a first name right after an @ counts too.
-			const says = (text: string, first: string) =>
-				new RegExp(`\\b${first}\\b|@${first}`).test(text);
-			const named = (text: string) => firstNames.find((first) => says(text, first));
-			const known = firstNames.filter((first) => says(moment, first));
-			const sentences = moment
-				// A full stop after a digit is a date's (14.6.), not a sentence's end.
-				.split(/(?<=[^\d.]\.)\s+/)
-				.map((sentence) => sentence.replace(/\.$/, '').trim());
-			const strangers = sentences.flatMap((sentence) => SUBJECT.exec(sentence)?.[1] ?? []);
-			const people = [...new Set([...known, ...strangers])];
-			const items = sentences.flatMap((sentence) => {
-				const name = named(sentence) ?? SUBJECT.exec(sentence)?.[1] ?? people[0];
-				const item = name ? itemOf(sentence, name, today) : null;
-				return item ? [item] : [];
-			});
-			const giver = named(moment) ?? people[0];
-			const given = giver ? givenGiftsOf(moment, giver, today) : [];
-			return {
-				people: people.map((name) => ({ name, ref: null })),
-				items: [...items, ...given]
-			};
+			if (!system.startsWith(ASK_MARKER)) throw new Error('The demo sorts through converse.');
+			return answerQuestion(user, JSON.stringify(schema).includes('"lookups"'));
+		},
+		async converse(request): Promise<ModelTurn> {
+			// The demo proposes in one turn and never looks anything up.
+			return { content: '', toolCalls: callsOf(sortingOf(contentOf(request, 'user'))) };
 		}
 	};
 }

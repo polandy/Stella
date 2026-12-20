@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { notConversing } from '#lib/server/domain/testing/models.js';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type { AskRecord } from '#lib/assistant/ask-records.js';
 import type { AskLookups } from '#lib/server/domain/assistant/ask.js';
@@ -41,7 +42,10 @@ async function askOf(form: FormData, model: LanguageModel | null) {
 /** A model that answers each round from `answers` in turn. */
 function answering(...answers: unknown[]): LanguageModel {
 	let round = 0;
-	return { complete: async () => answers[Math.min(round++, answers.length - 1)] };
+	return {
+		converse: notConversing,
+		complete: async () => answers[Math.min(round++, answers.length - 1)]
+	};
 }
 
 describe('ask', () => {
@@ -78,6 +82,7 @@ describe('ask', () => {
 	it('has the answer written in the member’s interface language', async () => {
 		const asked: string[] = [];
 		const model: LanguageModel = {
+			converse: notConversing,
 			complete: async (request) => {
 				asked.push(request.user);
 				return { lookups: [], answer: 'Ein Fonduesett.', sources: [] };
@@ -99,6 +104,7 @@ describe('ask', () => {
 
 	it('says the assistant is not reachable', async () => {
 		const answer = await askOf(formOf({ question: 'q' }), {
+			converse: notConversing,
 			complete: async () => {
 				throw new AssistantUnreachableError('HTTP 500');
 			}

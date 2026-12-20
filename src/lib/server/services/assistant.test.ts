@@ -201,6 +201,39 @@ describe('Ask’s lookups over the demo household', () => {
 		expect(shared.filter((r) => r.person !== 'Bettina Roth').some((r) => r.private)).toBe(false);
 	});
 
+	it('sorts person facts against the record: a birthday already known stays out, a school stage comes in', async () => {
+		const { sortItOutDeps } = demoServices();
+		const sorted = await sortItOut(sortItOutDeps, admin, {
+			text: 'Noah hat am 8.9. Geburtstag und ist in der 4. Klasse.',
+			named: ['demo-c-noah'],
+			today
+		});
+		expect(sorted.proposals).toMatchObject([
+			{
+				kind: 'school',
+				person: { status: 'known', id: 'demo-c-noah' },
+				text: '4. Klasse (2026/27)',
+				previous: null
+			}
+		]);
+	});
+
+	it('reads the school stage on record and the birthday the age gives, as the person page shows them', async () => {
+		const { sortItOutDeps } = demoServices((sqlite) =>
+			sqlite.run(
+				"INSERT INTO contact_field (id, contact_id, kind, value) VALUES ('f-school', 'demo-c-noah', 'school', '3. Klasse (2025/26)')"
+			)
+		);
+		const sorted = await sortItOut(sortItOutDeps, admin, {
+			text: 'Noah ist 9 Jahre alt und in der 4. Klasse.',
+			named: ['demo-c-noah'],
+			today
+		});
+		expect(sorted.proposals).toMatchObject([
+			{ kind: 'school', text: '4. Klasse (2026/27)', previous: '3. Klasse (2025/26)' }
+		]);
+	});
+
 	it('answers a question end to end with the demo stand-in, citing what it found', async () => {
 		const { askDeps } = demoServices();
 		const answered = await ask(askDeps, lukas, {

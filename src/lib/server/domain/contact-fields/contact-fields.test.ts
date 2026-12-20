@@ -40,11 +40,13 @@ const idGen = (v: string): IdGenerator => ({ next: () => v });
 
 function fakeRepo() {
 	let inserted: NewContactField | null = null;
+	let replacesKind: boolean | undefined;
 	const updates: unknown[] = [];
 	const removed: { contactId: string; fieldId: string }[] = [];
 	const repo: ContactFieldRepository = {
-		insert: async (f) => {
+		insert: async (f, options) => {
 			inserted = f;
+			replacesKind = options?.replacesKind;
 		},
 		listForContactVisibleTo: async () => [],
 		remove: async (contactId, fieldId) => {
@@ -58,6 +60,9 @@ function fakeRepo() {
 		repo,
 		get inserted() {
 			return inserted;
+		},
+		get replacesKind() {
+			return replacesKind;
 		},
 		updates,
 		removed
@@ -79,6 +84,19 @@ const deps = (repo: ContactFieldRepository) => ({
 });
 
 describe('addContactField', () => {
+	it('lets a school stage replace the one there, and keeps every other kind beside its kin', async () => {
+		const school = fakeRepo();
+		await addContactField(deps(school.repo), {
+			contactId: 'contact-1',
+			kind: 'school',
+			value: '2. Klasse (2026/27)'
+		});
+		const phone = fakeRepo();
+		await addContactField(deps(phone.repo), { contactId: 'contact-1', kind: 'phone', value: '1' });
+		expect([school.replacesKind, phone.replacesKind]).toEqual([true, false]);
+		expect(school.inserted).toMatchObject({ kind: 'school', value: '2. Klasse (2026/27)' });
+	});
+
 	it('persists a field with a normalised label and timestamps', async () => {
 		const f = fakeRepo();
 		const id = await addContactField(deps(f.repo), {

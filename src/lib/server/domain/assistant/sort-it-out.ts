@@ -1,16 +1,19 @@
 import type { Viewer } from '../../access/visibility';
-import { readAnswer } from '../../../assistant/answer';
+import { answerOfCalls, readAnswer } from '../../../assistant/answer';
 import { buildPrompt } from '../../../assistant/prompt';
 import { peopleTheTextMayMean, type PersonChoice } from '../../../assistant/people';
 import { settleAnswer, type SortedOut } from '../../../assistant/proposals';
+import { isReadTool, PROPOSE_TOOLS, type ToolCall } from '../../../assistant/tools';
 import type { ContactDirectoryReads } from '../contacts/directory';
-import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
+import { AssistantAnswerUnreadableError, type ChatMessage, type LanguageModel } from './ports';
+import type { AssistantTools } from './tools';
 
-// *Sort it out* (docs/dev/02 §2.28): nothing is written, the member ticks what to keep and the composer saves it through the ordinary commands (§2.28.5); people come from the access layer.
+// *Sort it out* (docs/dev/02 §2.28): the model reads and proposes through the shared tools; nothing is written here (§2.28.5).
 
 export interface SortItOutDeps {
 	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;
 	model: LanguageModel;
+	tools: AssistantTools;
 }
 
 export interface SortItOutInput {
@@ -20,6 +23,15 @@ export interface SortItOutInput {
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
 }
+
+/** How many turns the model gets; the last may only propose, so the run always ends. */
+export const MAX_SORT_ROUNDS = 3;
+/** How many lookups one turn may run; a small model's prompt is small. */
+export const MAX_SORT_LOOKUPS = 3;
+
+/** What the model is told of a propose call: it is a row now, nothing more. */
+const PROPOSED = JSON.stringify({ proposed: true });
+const TOO_MANY = JSON.stringify({ error: 'Too many lookups in one turn.' });
 
 const idsOf = (choice: PersonChoice) =>
 	choice.status === 'known' ? [choice.id] : choice.candidateIds;
@@ -38,17 +50,40 @@ export async function sortItOut(
 		people: peopleTheTextMayMean(people, text, named),
 		named
 	});
-	const answer = readAnswer(
-		await deps.model.complete({ system: prompt.system, user: prompt.user, schema: prompt.schema }),
-		today
-	);
+	const messages: ChatMessage[] = [
+		{ role: 'system', content: prompt.system },
+		{ role: 'user', content: prompt.user }
+	];
+	const proposed: ToolCall[] = [];
+	for (let round = 1; round <= MAX_SORT_ROUNDS; round++) {
+		const last = round === MAX_SORT_ROUNDS;
+		const turn = await deps.model.converse({
+			messages,
+			tools: last ? PROPOSE_TOOLS : prompt.tools
+		});
+		if (!turn) throw new AssistantAnswerUnreadableError();
+		const reads = turn.toolCalls.filter((call) => isReadTool(call.name));
+		proposed.push(...turn.toolCalls.filter((call) => !isReadTool(call.name)));
+		// Only a lookup needs the model again: a proposal is complete as it is called.
+		if (last || reads.length === 0) break;
+		messages.push({ role: 'assistant', content: turn.content, toolCalls: turn.toolCalls });
+		let looked = 0;
+		for (const call of turn.toolCalls) {
+			const content = !isReadTool(call.name)
+				? PROPOSED
+				: ++looked > MAX_SORT_LOOKUPS
+					? TOO_MANY
+					: JSON.stringify(await deps.tools.read(viewer, call, today));
+			messages.push({ role: 'tool', toolCallId: call.id, content });
+		}
+	}
+	const answer = readAnswer(answerOfCalls(proposed), today);
 	if (!answer) throw new AssistantAnswerUnreadableError();
 	const settled = settleAnswer(answer, people, prompt.refs, named);
-	const pointedAt = new Set(
-		[...settled.people, ...settled.proposals.map((p) => p.person)].flatMap(idsOf)
-	);
+	const proposals = await deps.tools.weigh(viewer, settled.proposals, today);
+	const pointedAt = new Set([...settled.people, ...proposals.map((p) => p.person)].flatMap(idsOf));
 	const names = Object.fromEntries(
 		people.filter((p) => pointedAt.has(p.id)).map((p) => [p.id, p.displayName])
 	);
-	return { ...settled, unread: answer.unread, names };
+	return { people: settled.people, proposals, unread: answer.unread, names };
 }

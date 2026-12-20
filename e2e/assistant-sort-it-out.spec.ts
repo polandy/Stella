@@ -174,6 +174,54 @@ test('a pasted shop order given today files one given gift per book, for the bir
 		await expect(page.getByTestId('gift-ideas').getByText(book)).toHaveCount(0);
 });
 
+test('a text of person facts proposes a birthday and a school stage with the moment unticked, and Save files only them', async ({
+	page
+}, testInfo) => {
+	const { first, url } = await addOwnPerson(page);
+	await sortOnHome(
+		page,
+		`${first} hat am 17. Oktober Geburtstag, ist jetzt 5 Jahre alt und im 1. Kindergartenjahr.`
+	);
+
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(2);
+	// 15 June 2050, the birthday still to come: five years old means born in 2044.
+	await expect(row(page, 'birthday')).toContainText('Birthday');
+	await expect(row(page, 'birthday')).toContainText('17 October 2044');
+	await expect(row(page, 'school').locator('input:not([type])')).toHaveValue(
+		'1. Kindergartenjahr (2049/50)'
+	);
+	await expect(page.getByTestId('proposal-moment')).not.toBeChecked();
+	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
+	await composer(page).screenshot({ path: testInfo.outputPath('desktop-person-facts.png') });
+
+	await primary(page).click();
+	await expect(
+		page.getByTestId('toasts').getByText('2 items saved', { exact: true })
+	).toBeVisible();
+	await expect(proposals(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue('');
+
+	await expectOnPage(page, url, [
+		['main', '1. Kindergartenjahr (2049/50)'],
+		['main', '17 October 2044']
+	]);
+	// No moment was written: the person's story stays empty of the text.
+	await expect(page.locator('#section-story')).not.toContainText('Kindergartenjahr');
+
+	// Told again a year on, the known birthday is not proposed and the school stage shows what it replaces.
+	await sortOnHome(page, `${first} ist jetzt 5 Jahre alt und in der 2. Klasse.`);
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
+	await expect(row(page, 'school').getByTestId('proposal-previous')).toHaveText(
+		'was: 1. Kindergartenjahr (2049/50)'
+	);
+	await composer(page).screenshot({
+		path: testInfo.outputPath('desktop-person-facts-replaces.png')
+	});
+	// Ticking the moment brings back Take all.
+	await page.getByTestId('proposal-moment').check();
+	await expect(primary(page)).toHaveText(/^\s*Take all/);
+});
+
 test('an open name cannot be filed until it is settled, then it files on the person picked', async ({
 	page
 }) => {

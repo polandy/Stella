@@ -3,12 +3,14 @@ import type { Proposal, SortedOut } from './proposals';
 import {
 	allTicked,
 	edited,
+	momentToggled,
 	isStale,
 	momentPeople,
 	primaryOf,
 	reviewOf,
 	rowsOf,
 	settledAs,
+	withPhotos,
 	spinOffsOf,
 	toggled,
 	withReviewAnchor
@@ -24,6 +26,9 @@ const proposal = (key: string, fields: Partial<Proposal>): Proposal => ({
 	dateKind: null,
 	given: false,
 	occasion: null,
+	age: null,
+	birthYear: null,
+	previous: null,
 	person: { status: 'known', id: 'anna' },
 	...fields
 });
@@ -225,6 +230,54 @@ describe('the moment’s people', () => {
 	});
 });
 
+describe('a person fact on an open person', () => {
+	const said = { status: 'open' as const, said: 'Lea', candidateIds: ['lea-a', 'lea-b', 'lea-c'] };
+	const estimate = proposal('0', {
+		kind: 'birthday',
+		text: '',
+		age: 5,
+		birthYear: '2021',
+		person: said
+	});
+	const fact = {
+		...estimate,
+		byCandidate: {
+			'lea-a': null,
+			'lea-b': { ...estimate, day: '2021-03-02', birthYear: null, previous: '2019-03-02' }
+		}
+	};
+	const settledOnto = (id: string) =>
+		settledAs(reviewOf(sorted({ people: [said], proposals: [fact] }), text), 'Lea', id);
+
+	it('takes the settled candidate weighing, the date it replaces shown and filed', () => {
+		const review = settledOnto('lea-b');
+		expect(rowsOf(review).map((r) => [r.day, r.birthYear, r.previous, r.person])).toEqual([
+			['2021-03-02', null, '2019-03-02', { status: 'known', id: 'lea-b' }]
+		]);
+		expect(spinOffsOf(review, frame())).toEqual([
+			{
+				type: 'date.add',
+				id: 'c1',
+				issuedAt: 1000,
+				payload: expect.objectContaining({ contactId: 'lea-b', date: '2021-03-02' })
+			}
+		]);
+	});
+
+	it('drops the row for a candidate it tells nothing new, so Save files nothing', () => {
+		const review = settledOnto('lea-a');
+		expect(rowsOf(review)).toEqual([]);
+		expect(spinOffsOf(review, frame())).toEqual([]);
+		expect(primaryOf(review)).toEqual({ kind: 'save', count: 0 });
+	});
+
+	it('keeps the fact as said for someone who was not weighed', () => {
+		expect(rowsOf(settledOnto('lea-c')).map((r) => [r.birthYear, r.previous])).toEqual([
+			['2021', null]
+		]);
+	});
+});
+
 describe('the spin-offs', () => {
 	it('makes a command of each ticked, savable row, each under a name of its own', () => {
 		const review = edited(
@@ -321,5 +374,47 @@ describe('the reading with the proposals taken', () => {
 			blocked: 'unclear',
 			canSave: false
 		});
+	});
+});
+
+describe('the moment', () => {
+	const birthday = proposal('0', { kind: 'birthday', text: '', day: '2021-10-17', age: 5 });
+	const school = proposal('1', { kind: 'school', text: '1. Kindergartenjahr (2026/27)' });
+	const factsOnly = () => reviewOf(sorted({ proposals: [birthday, school] }), text);
+
+	it('starts ticked while anything but a person fact is proposed, or nothing at all', () => {
+		expect(reviewOf(sorted(), text).momentTicked).toBe(true);
+		expect(reviewOf(sorted({ proposals: [birthday, proposal('2', {})] }), text).momentTicked).toBe(
+			true
+		);
+		expect(reviewOf(sorted({ proposals: [] }), text).momentTicked).toBe(true);
+	});
+
+	it('starts unticked when the text only states person facts', () => {
+		expect(factsOnly().momentTicked).toBe(false);
+	});
+
+	it('saves only the ticked rows while unticked, and the moment once ticked again', () => {
+		expect(primaryOf(factsOnly())).toEqual({ kind: 'save', count: 2 });
+		expect(primaryOf(toggled(factsOnly(), '1'))).toEqual({ kind: 'save', count: 1 });
+		expect(primaryOf(toggled(toggled(factsOnly(), '0'), '1'))).toEqual({ kind: 'save', count: 0 });
+		expect(primaryOf(momentToggled(factsOnly()))).toEqual({ kind: 'takeAll' });
+		expect(primaryOf(momentToggled(reviewOf(sorted(), text)))).toEqual({ kind: 'save', count: 2 });
+	});
+
+	it('keeps the moment while photos ride along, unticked or not', () => {
+		expect(withPhotos(factsOnly(), 1).momentTicked).toBe(true);
+		expect(withPhotos(factsOnly(), 0).momentTicked).toBe(false);
+		expect(primaryOf(withPhotos(factsOnly(), 2))).toEqual({ kind: 'takeAll' });
+	});
+
+	it('ticks the moment with everything else on Take all', () => {
+		expect(allTicked(factsOnly()).momentTicked).toBe(true);
+	});
+
+	it('files a birthday row without text, still each ticked fact once', () => {
+		expect(rowsOf(factsOnly()).map((row) => row.savable)).toEqual([true, true]);
+		const commands = spinOffsOf(factsOnly(), frame());
+		expect(commands.map((command) => command.type)).toEqual(['date.add', 'field.add']);
 	});
 });

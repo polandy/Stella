@@ -85,6 +85,7 @@ export const contact = {
 	'contact.fieldKind.url': 'Website',
 	'contact.fieldKind.social': 'Social',
 	'contact.fieldKind.date': 'Date',
+	'contact.fieldKind.school': 'School',
 	'contact.fieldKind.custom': 'Custom',
 
 	// Where they live: a fact of the identity card, edited where it is read (docs/dev/02 §2.2).

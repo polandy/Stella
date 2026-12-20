@@ -15,8 +15,15 @@ export function createDrizzleContactFieldRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): ContactFieldRepository {
 	return {
-		async insert(f: NewContactField) {
-			db.insert(contactField).values(f).run();
+		async insert(f: NewContactField, options = {}) {
+			db.transaction((tx) => {
+				if (options.replacesKind) {
+					tx.delete(contactField)
+						.where(and(eq(contactField.contactId, f.contactId), eq(contactField.kind, f.kind)))
+						.run();
+				}
+				tx.insert(contactField).values(f).run();
+			});
 		},
 
 		async listForContactVisibleTo(viewer: Viewer, contactId: string) {

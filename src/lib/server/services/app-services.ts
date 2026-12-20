@@ -158,6 +158,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			plans: plans.planDeps,
 			story: story.storyDeps,
 			dates: records.importantDates,
+			fields: records.contactFieldDeps.fields,
 			search: household.searchDeps
 		}
 	});

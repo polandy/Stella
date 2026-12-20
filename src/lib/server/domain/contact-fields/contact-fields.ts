@@ -1,4 +1,8 @@
-import { CONTACT_FIELD_KINDS, type ContactFieldKind } from '../../../people/contact-fields';
+import {
+	CONTACT_FIELD_KINDS,
+	SINGLE_FIELD_KINDS,
+	type ContactFieldKind
+} from '../../../people/contact-fields';
 import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
@@ -39,7 +43,8 @@ export interface NewContactField {
 export interface ContactField extends NewContactField {}
 
 export interface ContactFieldRepository {
-	insert(field: NewContactField): Promise<void>;
+	/** Stores a field; with `replacesKind`, removes the contact's other fields of its kind in the same transaction. */
+	insert(field: NewContactField, options?: { replacesKind?: boolean }): Promise<void>;
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<ContactField[]>;
 	/** Remove a field, scoped to its contact (`removeContactField` checked it is visible). */
 	remove(contactId: string, fieldId: string): Promise<void>;
@@ -92,17 +97,20 @@ export async function addContactField(
 
 	const now = deps.clock.now();
 	const id = deps.ids.next();
-	await deps.fields.insert({
-		id,
-		contactId: input.contactId,
-		kind: input.kind,
-		label: orNull(input.label),
-		value,
-		meta: orNull(input.meta),
-		sortOrder: input.sortOrder ?? 0,
-		createdAt: now,
-		updatedAt: now
-	});
+	await deps.fields.insert(
+		{
+			id,
+			contactId: input.contactId,
+			kind: input.kind,
+			label: orNull(input.label),
+			value,
+			meta: orNull(input.meta),
+			sortOrder: input.sortOrder ?? 0,
+			createdAt: now,
+			updatedAt: now
+		},
+		{ replacesKind: SINGLE_FIELD_KINDS.includes(input.kind) }
+	);
 	return id;
 }
 

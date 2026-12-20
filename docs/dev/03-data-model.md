@@ -299,7 +299,7 @@ Repeatable contact methods.
 |---|---|---|
 | id | text pk | |
 | contact_id | text fk → contact.id | cascade delete |
-| kind | text | `'phone' \| 'email' \| 'address' \| 'url' \| 'social' \| 'date' \| 'custom'` |
+| kind | text | `'phone' \| 'email' \| 'address' \| 'url' \| 'social' \| 'date' \| 'school' \| 'custom'`; `school` at most once per person (a new one replaces it) |
 | label | text null | "Home", "Work", "WhatsApp" |
 | value | text | primary value (for address: formatted single line) |
 | meta | text null | JSON: structured parts (address components, social network, etc.) |

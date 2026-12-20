@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'bun:test';
+import type { RecordedFacts } from '../../../assistant/person-facts';
+import type { ToolCall } from '../../../assistant/tools';
 import { inMemoryContactDirectory, somebody } from '../testing/contacts';
 import {
 	AssistantAnswerUnreadableError,
-	type CompletionRequest,
-	type LanguageModel
+	type ConversationRequest,
+	type LanguageModel,
+	type ModelTurn
 } from './ports';
-import { sortItOut } from './sort-it-out';
+import { MAX_SORT_LOOKUPS, MAX_SORT_ROUNDS, sortItOut } from './sort-it-out';
+import { createAssistantTools, type AssistantTools } from './tools';
 
 const viewer = { id: 'u', householdId: 'h' };
 const directory = inMemoryContactDirectory([
@@ -14,30 +18,96 @@ const directory = inMemoryContactDirectory([
 	somebody('gone', 'Old Friend', { firstName: 'Old', archived: true })
 ]);
 
-/** A model that answers `answer` and keeps what it was asked. */
-function scripted(answer: unknown) {
-	const asked: CompletionRequest[] = [];
+let id = 0;
+const call = (name: string, args: unknown): ToolCall => ({
+	id: `c${++id}`,
+	name,
+	arguments: args
+});
+const turn = (...toolCalls: ToolCall[]): ModelTurn => ({ content: '', toolCalls });
+
+/** A model that answers each turn in order, keeps what it was asked, and proposes nothing once the script runs out. */
+function scripted(...turns: (ModelTurn | null)[]) {
+	const asked: ConversationRequest[] = [];
 	const model: LanguageModel = {
-		complete: async (request) => {
-			asked.push(request);
-			return answer;
+		complete: async () => {
+			throw new Error('sort it out converses');
+		},
+		converse: async (request) => {
+			asked.push(structuredClone(request));
+			return turns.length > 0 ? turns.shift()! : turn();
 		}
 	};
 	return { model, asked };
 }
 
+/** The shared tools over lookups that record what they were asked and a record per contact. */
+function toolsWith(recorded: Record<string, Partial<RecordedFacts>> = {}) {
+	const looked: string[] = [];
+	const tools: AssistantTools = createAssistantTools({
+		lookups: {
+			person: async (_viewer, name) => {
+				looked.push(`person:${name}`);
+				return [
+					{
+						key: 'n1',
+						kind: 'note',
+						person: 'Anna Müller',
+						text: 'Mag Käse',
+						label: 'Mag Käse',
+						day: null,
+						href: '/contacts/a1#section-notes',
+						private: false
+					}
+				];
+			},
+			upcoming: async (_viewer, days) => {
+				looked.push(`upcoming:${days}`);
+				return [];
+			},
+			search: async (_viewer, words) => {
+				looked.push(`search:${words}`);
+				return [];
+			}
+		},
+		facts: {
+			recordedFacts: async (_viewer, contactId) => ({
+				birthday: null,
+				birthYear: null,
+				school: null,
+				...recorded[contactId]
+			})
+		}
+	});
+	return { tools, looked };
+}
+
+const userOf = (request: ConversationRequest | undefined) =>
+	request?.messages.find((message) => message.role === 'user')?.content ?? '';
+
 const input = { text: 'Anna wünscht sich ein Fondue-Set.', named: [], today: '2026-12-01' };
 
 describe('sortItOut', () => {
-	it('asks about the people the member may browse, and reads the answer back onto them', async () => {
-		const { model, asked } = scripted({
-			people: [{ name: 'Anna', ref: 'P2' }],
-			items: [{ kind: 'gift', name: 'Anna', ref: 'P2', text: 'Fondue-Set' }, { kind: 'nonsense' }]
-		});
-		const sorted = await sortItOut({ directory, model }, viewer, input);
+	it('asks about the people the member may browse, and reads the proposals back onto them', async () => {
+		const { model, asked } = scripted(
+			turn(
+				call('moment_people', { people: [{ name: 'Anna', ref: 'P2' }] }),
+				call('propose_gift', {
+					name: 'Anna',
+					ref: 'P2',
+					text: 'Fondue-Set',
+					given: false,
+					day: null,
+					occasion: null
+				}),
+				call('propose_nonsense', {})
+			)
+		);
+		const sorted = await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, input);
 		expect(asked).toHaveLength(1);
-		expect(asked[0].user).toContain('P1: Anna Keller\nP2: Anna Müller\n');
-		expect(asked[0].user).not.toContain('Old Friend');
+		expect(userOf(asked[0])).toContain('P1: Anna Keller\nP2: Anna Müller\n');
+		expect(userOf(asked[0])).not.toContain('Old Friend');
+		expect(asked[0]?.tools.map((tool) => tool.name)).toContain('person');
 		expect(sorted).toEqual({
 			people: [{ status: 'known', id: 'a1' }],
 			proposals: [
@@ -50,7 +120,10 @@ describe('sortItOut', () => {
 					month: null,
 					dateKind: null,
 					given: false,
-					occasion: null
+					occasion: null,
+					age: null,
+					birthYear: null,
+					previous: null
 				}
 			],
 			unread: 1,
@@ -58,29 +131,113 @@ describe('sortItOut', () => {
 		});
 	});
 
-	it('dates a gift given without a day on the household’s today', async () => {
-		const { model } = scripted({
-			items: [{ kind: 'gift', name: 'Anna', ref: 'P2', text: 'Buch', given: true, day: null }]
+	it('answers a lookup with what the member may read and lets the model propose after it', async () => {
+		const lookup = call('person', { name: 'Anna Müller' });
+		const { model, asked } = scripted(
+			turn(lookup),
+			turn(call('propose_note', { name: 'Anna', ref: 'P2', text: 'Zieht nach Bern' }))
+		);
+		const { tools, looked } = toolsWith();
+		const sorted = await sortItOut({ directory, model, tools }, viewer, input);
+		expect(looked).toEqual(['person:Anna Müller']);
+		expect(asked).toHaveLength(2);
+		expect(asked[1]?.messages.slice(2)).toEqual([
+			{ role: 'assistant', content: '', toolCalls: [lookup] },
+			{
+				role: 'tool',
+				toolCallId: lookup.id,
+				content: JSON.stringify({
+					records: [{ kind: 'note', person: 'Anna Müller', text: 'Mag Käse', day: null }]
+				})
+			}
+		]);
+		expect(sorted.proposals.map((p) => p.text)).toEqual(['Zieht nach Bern']);
+	});
+
+	it('runs at most a few lookups a turn and tells the model why it skipped the rest', async () => {
+		const lookups = Array.from({ length: MAX_SORT_LOOKUPS + 1 }, (_, i) =>
+			call('search', { words: `w${i}` })
+		);
+		const { model, asked } = scripted(turn(...lookups));
+		const { tools, looked } = toolsWith();
+		await sortItOut({ directory, model, tools }, viewer, input);
+		expect(looked).toHaveLength(MAX_SORT_LOOKUPS);
+		expect(asked[1]?.messages.at(-1)).toEqual({
+			role: 'tool',
+			toolCallId: lookups.at(-1)!.id,
+			content: JSON.stringify({ error: 'Too many lookups in one turn.' })
 		});
-		const sorted = await sortItOut({ directory, model }, viewer, { ...input, today: '2026-12-20' });
+	});
+
+	it('offers only the propose tools on the last turn, so a model that keeps looking still ends', async () => {
+		const { model, asked } = scripted(
+			...Array.from({ length: MAX_SORT_ROUNDS + 2 }, () => turn(call('upcoming', { days: 7 })))
+		);
+		const { tools, looked } = toolsWith();
+		const sorted = await sortItOut({ directory, model, tools }, viewer, input);
+		expect(asked).toHaveLength(MAX_SORT_ROUNDS);
+		expect(looked).toHaveLength(MAX_SORT_ROUNDS - 1);
+		expect(
+			asked
+				.at(-1)
+				?.tools.every((tool) => tool.name.startsWith('propose_') || tool.name === 'moment_people')
+		).toBe(true);
+		expect(sorted.proposals).toEqual([]);
+	});
+
+	it('proposes a birthday with the birth year the age gives, and shows the one it replaces', async () => {
+		const { model } = scripted(
+			turn(
+				call('propose_birthday', { name: 'Anna', ref: 'P2', day: '--10-17', age: 5 }),
+				call('propose_school', { name: 'Anna', ref: 'P2', text: '1. Kindergartenjahr' })
+			)
+		);
+		const { tools } = toolsWith({ a1: { birthday: '2021-10-17', school: 'Krippe (2025/26)' } });
+		const sorted = await sortItOut({ directory, model, tools }, viewer, {
+			...input,
+			today: '2026-12-20'
+		});
+		expect(
+			sorted.proposals.map(({ kind, day, text, previous }) => ({ kind, day, text, previous }))
+		).toEqual([
+			{
+				kind: 'school',
+				day: null,
+				text: '1. Kindergartenjahr (2026/27)',
+				previous: 'Krippe (2025/26)'
+			}
+		]);
+	});
+
+	it('dates a gift given without a day on the household’s today', async () => {
+		const { model } = scripted(
+			turn(call('propose_gift', { name: 'Anna', ref: 'P2', text: 'Buch', given: true, day: null }))
+		);
+		const sorted = await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, {
+			...input,
+			today: '2026-12-20'
+		});
 		expect(sorted.proposals[0]).toMatchObject({ given: true, day: '2026-12-20' });
 	});
 
 	it('lets a person the member already linked settle a name two people share', async () => {
-		const { model, asked } = scripted({
-			items: [{ kind: 'note', name: 'Anna', ref: null, text: 'Zieht nach Bern' }]
+		const { model, asked } = scripted(
+			turn(call('propose_note', { name: 'Anna', ref: null, text: 'Zieht nach Bern' }))
+		);
+		const sorted = await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, {
+			...input,
+			named: ['a2']
 		});
-		const sorted = await sortItOut({ directory, model }, viewer, { ...input, named: ['a2'] });
-		expect(asked[0].user).toContain('The member already linked: P1 (Anna Keller).');
-		expect(sorted.proposals[0].person).toEqual({ status: 'known', id: 'a2' });
+		expect(userOf(asked[0])).toContain('The member already linked: P1 (Anna Keller).');
+		expect(sorted.proposals[0]?.person).toEqual({ status: 'known', id: 'a2' });
 	});
 
 	it('names every candidate of a person left open', async () => {
-		const { model } = scripted({
-			items: [{ kind: 'gift', name: 'Anna', ref: null, text: 'Schal' }]
-		});
-		const sorted = await sortItOut({ directory, model }, viewer, input);
-		expect(sorted.proposals[0].person).toEqual({
+		const { model } = scripted(
+			turn(call('propose_gift', { name: 'Anna', ref: null, text: 'Schal' }))
+		);
+		const sorted = await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, input);
+		expect(sorted.proposals[0]?.person).toEqual({
 			status: 'open',
 			said: 'Anna',
 			candidateIds: ['a2', 'a1']
@@ -96,37 +253,53 @@ describe('sortItOut', () => {
 				somebody(`r${i}`, `Rosa Roster${i}`, { firstName: 'Rosa', lastName: `Roster${i}` })
 			)
 		]);
-		const { model, asked } = scripted({
-			people: [{ name: 'Thomas', ref: null }],
-			items: [{ kind: 'gift', name: 'Thomas', ref: null, text: 'Momo' }]
-		});
-		const sorted = await sortItOut({ directory: household, model }, viewer, {
-			text: 'Momo – Michael Ende\nLieferung in 2–3 Werktagen.\nfür Annas Fest',
-			named: ['t1'],
-			today: '2026-12-01'
-		});
+		const { model, asked } = scripted(
+			turn(
+				call('moment_people', { people: [{ name: 'Thomas', ref: null }] }),
+				call('propose_gift', { name: 'Thomas', ref: null, text: 'Momo' })
+			)
+		);
+		const sorted = await sortItOut(
+			{ directory: household, model, tools: toolsWith().tools },
+			viewer,
+			{
+				text: 'Momo – Michael Ende\nLieferung in 2–3 Werktagen.\nfür Annas Fest',
+				named: ['t1'],
+				today: '2026-12-01'
+			}
+		);
 		expect(asked).toHaveLength(1);
-		expect(asked[0]?.user).toContain('People:\nP1: Anna Müller\nP2: Thomas Brunner\n\n');
-		expect(asked[0]?.user).not.toContain('Rosa');
+		expect(userOf(asked[0])).toContain('People:\nP1: Anna Müller\nP2: Thomas Brunner\n\n');
+		expect(userOf(asked[0])).not.toContain('Rosa');
 		expect(sorted.proposals[0]?.person).toEqual({ status: 'known', id: 't1' });
 		expect(sorted.names).toEqual({ t1: 'Thomas Brunner' });
 	});
 
-	it('refuses an answer that is no answer at all', async () => {
-		const { model } = scripted('Sure! Here are the items: …');
-		await expect(sortItOut({ directory, model }, viewer, input)).rejects.toBeInstanceOf(
-			AssistantAnswerUnreadableError
-		);
-	});
-
-	it('does not ask about an empty text', async () => {
-		const { model, asked } = scripted({});
-		expect(await sortItOut({ directory, model }, viewer, { ...input, text: '  \n' })).toEqual({
+	it('proposes nothing when the model calls no tool', async () => {
+		const { model } = scripted(turn());
+		expect(await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, input)).toEqual({
 			people: [],
 			proposals: [],
 			unread: 0,
 			names: {}
 		});
+	});
+
+	it('refuses a turn the model did not give', async () => {
+		const { model } = scripted(null);
+		await expect(
+			sortItOut({ directory, model, tools: toolsWith().tools }, viewer, input)
+		).rejects.toBeInstanceOf(AssistantAnswerUnreadableError);
+	});
+
+	it('does not ask about an empty text', async () => {
+		const { model, asked } = scripted();
+		expect(
+			await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, {
+				...input,
+				text: '  \n'
+			})
+		).toEqual({ people: [], proposals: [], unread: 0, names: {} });
 		expect(asked).toHaveLength(0);
 	});
 });

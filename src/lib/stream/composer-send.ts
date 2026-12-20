@@ -13,6 +13,8 @@ export interface SaveExtras {
 	anchorId: string | null;
 	subjectIds: readonly string[];
 	spinOffs: readonly JsonCommand[];
+	/** False when the member unticked the moment: only the rows are filed (§2.28.1). */
+	moment: boolean;
 }
 
 export type SendEvent =
@@ -51,6 +53,11 @@ function submitted(
 	state: ComposerState,
 	{ entryDate, editing, extras }: Extract<SendEvent, { type: 'submitted' }>
 ): ComposerStep {
+	if (extras && !extras.moment && !editing) {
+		const filed = { kind: 'fileSpinOffs' as const, commands: extras.spinOffs };
+		const count = extras.spinOffs.length;
+		return only(cleared(state, state.commandId), [filed, { kind: 'onFiled', count }]);
+	}
 	const payload = payloadOf(
 		extras ? { ...state, anchorId: extras.anchorId, subjectIds: extras.subjectIds } : state,
 		entryDate

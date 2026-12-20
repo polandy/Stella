@@ -1,4 +1,4 @@
-import { CONTACT_FIELD_KINDS } from '#lib/people/contact-fields.js';
+import { addableFieldKinds } from '#lib/people/contact-fields.js';
 import { shownNameIsChosen } from '#lib/people/display-name.js';
 import { IMPORTANT_DATE_KINDS } from '#lib/dates/kinds.js';
 import { INTERACTION_KINDS } from '#lib/server/domain/interactions/interactions.js';
@@ -31,7 +31,8 @@ export function headSection({ read, contact, viewer, user }: SectionInput, t: Tr
 		circleRolesByName: read.circleRolesByName,
 		interactionKinds: INTERACTION_KINDS,
 		dateKinds: IMPORTANT_DATE_KINDS,
-		fieldKinds: CONTACT_FIELD_KINDS,
+		// A second school stage would replace the first unseen, so the one there is edited instead (§2.3).
+		fieldKinds: addableFieldKinds(read.fields),
 		tagColors: TAG_COLORS,
 		// The gallery offers caption/remove only on your own photos; deleting a person is admin-only, archiving everyone's (docs/dev/02 §2.2).
 		viewerId: viewer.id,

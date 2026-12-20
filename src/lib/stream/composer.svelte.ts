@@ -22,6 +22,8 @@ export interface ComposerHost {
 	/** Whether a save stays on this page (an `onSaved` is given) rather than going home. */
 	savesInPlace(): boolean;
 	onSaved(): void;
+	/** Only proposals were filed, no moment: `count` of them. */
+	onFiled(count: number): Promise<void>;
 	onKept(): void;
 	onEditDone(): void;
 	onCancel(draft: MomentDraft): void;
@@ -106,6 +108,8 @@ export class ComposerController {
 				return host.backToStream(command.href, command.entryId);
 			case 'onSaved':
 				return host.onSaved();
+			case 'onFiled':
+				return host.onFiled(command.count);
 			case 'onKept':
 				return host.onKept();
 			case 'onEditDone':

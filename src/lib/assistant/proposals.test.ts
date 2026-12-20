@@ -32,6 +32,8 @@ const item = (fields: Partial<AnswerItem>): AnswerItem => ({
 	dateKind: null,
 	given: false,
 	occasion: null,
+	age: null,
+	birthYear: null,
 	...fields
 });
 
@@ -57,7 +59,10 @@ describe('settleAnswer', () => {
 				month: null,
 				dateKind: null,
 				given: false,
-				occasion: null
+				occasion: null,
+				age: null,
+				birthYear: null,
+				previous: null
 			},
 			{
 				key: '1',
@@ -68,7 +73,10 @@ describe('settleAnswer', () => {
 				month: null,
 				dateKind: null,
 				given: false,
-				occasion: null
+				occasion: null,
+				age: null,
+				birthYear: null,
+				previous: null
 			}
 		]);
 	});
@@ -115,6 +123,9 @@ describe('commandOf', () => {
 		dateKind: null,
 		given: false,
 		occasion: null,
+		age: null,
+		birthYear: null,
+		previous: null,
 		...fields
 	});
 	const make = (fields: Partial<Proposal>, visibility: 'shared' | 'private' = 'shared') =>
@@ -204,6 +215,37 @@ describe('commandOf', () => {
 		expect(make({ kind: 'plan' }).payload).toMatchObject({ when: null });
 	});
 
+	it('files a birthday with its day as the birthday date, an age alone as the estimated birth year', () => {
+		expect(make({ kind: 'birthday', day: '2021-10-17', age: 5, previous: '--10-18' })).toEqual({
+			id: 'C1',
+			issuedAt: 7,
+			type: 'date.add',
+			payload: {
+				contactId: 't1',
+				kind: 'birthday',
+				label: null,
+				date: '2021-10-17',
+				recursYearly: true,
+				remind: true
+			}
+		});
+		expect(make({ kind: 'birthday', age: 5, birthYear: '2021' })).toEqual({
+			id: 'C1',
+			issuedAt: 7,
+			type: 'contact.birthEstimate',
+			payload: { contactId: 't1', year: '2021' }
+		});
+	});
+
+	it('files a school stage as the person’s school field', () => {
+		expect(make({ kind: 'school', text: '2. Klasse (2026/27)' })).toEqual({
+			id: 'C1',
+			issuedAt: 7,
+			type: 'field.add',
+			payload: { contactId: 't1', kind: 'school', label: null, value: '2. Klasse (2026/27)' }
+		});
+	});
+
 	it('builds payloads the command schemas take as they are', () => {
 		const kinds: Partial<Proposal>[] = [
 			{ kind: 'note' },
@@ -211,7 +253,10 @@ describe('commandOf', () => {
 			{ kind: 'gift', given: true, day: '2026-12-20', occasion: 'christmas' },
 			{ kind: 'todo', day: '2026-12-04' },
 			{ kind: 'date', day: '--06-14', dateKind: 'birthday' },
-			{ kind: 'plan', month: '2027-03' }
+			{ kind: 'plan', month: '2027-03' },
+			{ kind: 'birthday', day: '2021-10-17', age: 5 },
+			{ kind: 'birthday', age: 5, birthYear: '2021' },
+			{ kind: 'school', text: '1. Kindergartenjahr (2026/27)' }
 		];
 		for (const fields of kinds) {
 			const command = make(fields);
