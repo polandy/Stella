@@ -48,12 +48,22 @@ describe('sortItOut', () => {
 					text: 'Fondue-Set',
 					day: null,
 					month: null,
-					dateKind: null
+					dateKind: null,
+					given: false,
+					occasion: null
 				}
 			],
 			unread: 1,
 			names: { a1: 'Anna Müller' }
 		});
+	});
+
+	it('dates a gift given without a day on the household’s today', async () => {
+		const { model } = scripted({
+			items: [{ kind: 'gift', name: 'Anna', ref: 'P2', text: 'Buch', given: true, day: null }]
+		});
+		const sorted = await sortItOut({ directory, model }, viewer, { ...input, today: '2026-12-20' });
+		expect(sorted.proposals[0]).toMatchObject({ given: true, day: '2026-12-20' });
 	});
 
 	it('lets a person the member already linked settle a name two people share', async () => {

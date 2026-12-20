@@ -12,6 +12,7 @@
 		type ReviewRow
 	} from '#lib/assistant/review.js';
 	import { dayLabel } from '#lib/dates/labels.js';
+	import { occasionLabel } from '#lib/gifts/labels.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import { monthLabel } from '#lib/when/labels.js';
@@ -54,8 +55,15 @@
 		custom: 'contact.dateKind.custom'
 	} as const;
 
+	const kindOf = (row: ReviewRow) =>
+		row.kind === 'gift' && row.given ? 'assistant.kind.giftGiven' : KIND[row.kind];
+
 	/** The day or month beside a row's text, in the member's words. */
 	function whenOf(row: ReviewRow): string | null {
+		if (row.kind === 'gift' && row.given && row.day) {
+			const given = t('gifts.state.given', { day: dayLabel(i18n, row.day) });
+			return row.occasion ? `${given} · ${occasionLabel(t, row.occasion)}` : given;
+		}
 		if (row.kind === 'date' && row.day)
 			return `${t(DATE_KIND[row.dateKind ?? 'custom'])} · ${dayLabel(i18n, row.day)}`;
 		if (row.kind === 'todo' && row.day) return t('assistant.due', { day: dayLabel(i18n, row.day) });
@@ -112,11 +120,15 @@
 			/>
 		</li>
 		{#each rows as row (row.key)}
-			<li class="flex flex-wrap items-start gap-2 px-1 py-2" data-proposal={row.kind}>
+			<li
+				class="flex flex-wrap items-start gap-2 px-1 py-2"
+				data-proposal={row.kind}
+				data-given={row.given || undefined}
+			>
 				<Icon name={ICON[row.kind]} size={16} class="mt-0.5 shrink-0 text-fg-muted" />
 				<div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
 					<p class="basis-full text-xs text-fg-muted">
-						{t(KIND[row.kind])}{#if whenOf(row)}&nbsp;· {whenOf(row)}{/if}
+						{t(kindOf(row))}{#if whenOf(row)}&nbsp;· {whenOf(row)}{/if}
 					</p>
 					<input
 						value={row.text}

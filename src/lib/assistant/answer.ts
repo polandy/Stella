@@ -1,5 +1,7 @@
 import * as v from 'valibot';
 import { IMPORTANT_DATE_KINDS, type ImportantDateKind } from '../dates/kinds';
+import { GIFT_OCCASION_PRESETS, type GiftOccasionPreset } from '../gifts/gifts';
+import { foldName } from '../immich/match';
 import { MONTH_SHAPE } from '../when/when';
 
 // Read without trusting it: a small model may drift, so each item is read alone and one that does not read is counted, not guessed (docs/dev/02 §2.28.2).
@@ -24,6 +26,10 @@ export interface AnswerItem extends NamedPerson {
 	month: string | null;
 	/** What a date is; set on a date only. */
 	dateKind: ImportantDateKind | null;
+	/** A gift already given, on `day`; every other item, and a wish, is false. */
+	given: boolean;
+	/** What a given gift was for, when the moment says; set on a given gift only. */
+	occasion: GiftOccasionPreset | null;
 }
 
 export interface ReadAnswer {
@@ -43,7 +49,10 @@ const ItemShape = v.object({
 	text: v.pipe(v.string(), v.trim(), v.minLength(1)),
 	day: nullableText,
 	month: nullableText,
-	dateKind: v.optional(v.nullable(v.picklist(IMPORTANT_DATE_KINDS)), null)
+	dateKind: v.optional(v.nullable(v.picklist(IMPORTANT_DATE_KINDS)), null),
+	given: v.optional(v.nullable(v.boolean()), null),
+	// An occasion outside the presets is no reason to drop the gift, only the occasion.
+	occasion: nullableText
 });
 const AnswerShape = v.object({
 	people: v.optional(v.array(v.unknown()), []),
@@ -71,8 +80,25 @@ function dayOf(raw: string | null, yearless: boolean): string | null {
 
 const refOf = (raw: string | null) => raw?.trim() || null;
 
+const occasionOf = (raw: string | null): GiftOccasionPreset | null =>
+	GIFT_OCCASION_PRESETS.find((preset) => preset === raw?.trim()) ?? null;
+
+/** A gift given on its day; without a day it was given today, and one dated later is still a wish. */
+function giftOf(
+	base: AnswerItem,
+	given: boolean,
+	day: string | null,
+	occasion: string | null,
+	today: string
+): AnswerItem {
+	if (!given) return base;
+	const on = dayOf(day, false) ?? today;
+	if (on > today) return base;
+	return { ...base, given: true, day: on, occasion: occasionOf(occasion) };
+}
+
 /** One item, or null when it does not make a proposal. */
-function itemOf(raw: unknown): AnswerItem | null {
+function itemOf(raw: unknown, today: string): AnswerItem | null {
 	const read = v.safeParse(ItemShape, raw);
 	if (!read.success) return null;
 	const item = read.output;
@@ -86,9 +112,13 @@ function itemOf(raw: unknown): AnswerItem | null {
 		text: item.text,
 		day: null,
 		month: null,
-		dateKind: null
+		dateKind: null,
+		given: false,
+		occasion: null
 	};
 	switch (item.kind) {
+		case 'gift':
+			return giftOf(base, item.given === true, item.day, item.occasion, today);
 		case 'date': {
 			// A date is its day; without one there is nothing to save.
 			const day = dayOf(item.day, true);
@@ -106,8 +136,20 @@ function itemOf(raw: unknown): AnswerItem | null {
 	}
 }
 
-/** The model's answer read into proposals; null when it is not an answer at all. */
-export function readAnswer(raw: unknown): ReadAnswer | null {
+/** Two items alike in everything are one: a pasted order lists each product twice. */
+const sameItem = (a: AnswerItem, b: AnswerItem) =>
+	a.kind === b.kind &&
+	a.ref === b.ref &&
+	foldName(a.name) === foldName(b.name) &&
+	foldName(a.text) === foldName(b.text) &&
+	a.day === b.day &&
+	a.month === b.month &&
+	a.dateKind === b.dateKind &&
+	a.given === b.given &&
+	a.occasion === b.occasion;
+
+/** The model's answer read into proposals, `today` (`YYYY-MM-DD`) dating a gift given without a day; null when it is not an answer at all. */
+export function readAnswer(raw: unknown, today: string): ReadAnswer | null {
 	// Valibot reads a list as an object with none of the keys; an answer is never a list.
 	const answer = Array.isArray(raw) ? null : v.safeParse(AnswerShape, raw);
 	if (!answer?.success) return null;
@@ -122,9 +164,9 @@ export function readAnswer(raw: unknown): ReadAnswer | null {
 	const items: AnswerItem[] = [];
 	let unread = 0;
 	for (const entry of answer.output.items) {
-		const item = itemOf(entry);
-		if (item) items.push(item);
-		else unread++;
+		const item = itemOf(entry, today);
+		if (!item) unread++;
+		else if (!items.some((seen) => sameItem(seen, item))) items.push(item);
 	}
 	return { people, items, unread };
 }

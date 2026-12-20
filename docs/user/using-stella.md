@@ -157,6 +157,10 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
 - Everything starts ticked. Untick what you don't want, or correct a suggestion's words right
   in its row. **Take all** saves the moment and every suggestion; once you untick one, the
   button reads *Save 3 items*, and *Tick all* ticks them all again.
+- A gift you tell of as given — *We're giving @Lea these books today for her birthday*, with the
+  shop's order pasted under it — is suggested as a **gift given** on that day (*Gift · Given on
+  20 December 2026 · Birthday*), one per product, without the shop's delivery and return lines.
+  When the text says no day, today is suggested; you see it in the row before you save.
 - A name the assistant could not place, or one that fits two people, shows as **? Anna**: tap
   it and pick who is meant. Until then that row cannot be saved.
 - A moment that names nobody with `@` goes to the first person the assistant recognised, and

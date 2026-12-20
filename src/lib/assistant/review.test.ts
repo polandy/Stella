@@ -22,6 +22,8 @@ const proposal = (key: string, fields: Partial<Proposal>): Proposal => ({
 	day: null,
 	month: null,
 	dateKind: null,
+	given: false,
+	occasion: null,
 	person: { status: 'known', id: 'anna' },
 	...fields
 });

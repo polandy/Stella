@@ -74,6 +74,26 @@ async function signInAsNina(browser: Browser): Promise<Page> {
 	return page;
 }
 
+/** An anonymised shop order as pasted: each product listed twice between delivery and return lines. */
+function pastedOrder(intro: string, books: readonly string[]): string {
+	return [
+		`${intro} zu ihrem Geburtstagsfest Zugestellt: 17. Dezember`,
+		'Die Sendung wurde im Briefkasten zugestellt.',
+		...books.flatMap((book) => [
+			` ${book} (1)`,
+			`${book} (1)`,
+			'Widerruf, Rückgabe oder Ersatz: Berechtigt bis zum 15. Januar 2051',
+			'Nochmals kaufen'
+		])
+	].join('\n');
+}
+
+/** Two book titles no other attempt shares. */
+const twoBooks = () => [
+	`Anissa - Tome 1 La naissance d’une peste ${runLetters()}`,
+	`Mistinguette - tome 3 La reine du collège ${runLetters()}`
+];
+
 const giftIdea = (page: Page, title: string): Locator =>
 	page.getByTestId('gift-ideas').locator('li', { hasText: title });
 
@@ -111,6 +131,47 @@ test('Take all files the moment and a gift, a to-do and a fact on the person it 
 		['#section-notes', `${first} zieht nach Bern`]
 	]);
 	await expect(page.locator('#section-story')).toContainText(gift);
+});
+
+test('a pasted shop order given today files one given gift per book, for the birthday, and nothing of the shop’s lines', async ({
+	page
+}, testInfo) => {
+	const { first, url } = await addOwnPerson(page);
+	const books = twoBooks();
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill('Folgende Bücher schenken wir heute ');
+	await mention(page, first, new RegExp(`^${first} Sorter`));
+	// As pasted: the whole order in one go, its line breaks kept.
+	await page.keyboard.insertText(pastedOrder('', books));
+	await sortButton(page).click();
+	await expect(proposals(page)).toBeVisible();
+
+	const given = proposals(page).locator('[data-proposal="gift"][data-given]');
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(2);
+	await expect(given).toHaveCount(2);
+	for (const [at, book] of books.entries()) {
+		await expect(given.nth(at).locator('input:not([type])')).toHaveValue(book);
+		await expect(given.nth(at)).toContainText('Gift · Given on 15 June 2050 · Birthday');
+	}
+	await composer(page).screenshot({ path: testInfo.outputPath('desktop-given-gifts.png') });
+
+	await takeAll(page);
+	await expect(async () => {
+		await page.goto(url);
+		await appReady(page);
+		const card = page.locator('#section-gifts');
+		await card.getByRole('tab', { name: 'Given' }).click();
+		for (const book of books)
+			await expect(card.getByRole('tabpanel').getByText(book)).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	const panel = page.locator('#section-gifts').getByRole('tabpanel');
+	await expect(panel).toContainText('Birthday');
+	await expect(panel).not.toContainText('Nochmals kaufen');
+	// Given, not wished for: no idea was filed.
+	await page.locator('#section-gifts').getByRole('tab', { name: 'Ideas' }).click();
+	for (const book of books)
+		await expect(page.getByTestId('gift-ideas').getByText(book)).toHaveCount(0);
 });
 
 test('an open name cannot be filed until it is settled, then it files on the person picked', async ({
@@ -398,5 +459,22 @@ test.describe('on a 390 px phone', () => {
 		sorting.release();
 		await expect(sheet.getByTestId('composer-proposals')).toBeVisible();
 		expect(sorting.sent()).toBe(1);
+	});
+
+	test('the given gifts of a pasted order read as given in the sheet’s suggestions', async ({
+		page
+	}, testInfo) => {
+		const { first } = await addOwnPerson(page);
+		await page.goto('/');
+		await appReady(page);
+		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+		const sheet = page.getByTestId('compose-sheet');
+		await field(page).fill(pastedOrder(`Folgende Bücher schenken wir heute ${first}`, twoBooks()));
+		await sheet.getByTestId('sort-it-out').click();
+
+		const given = sheet.locator('[data-proposal="gift"][data-given]');
+		await expect(given).toHaveCount(2);
+		await expect(given.first()).toContainText('Gift · Given on 15 June 2050 · Birthday');
+		await sheet.screenshot({ path: testInfo.outputPath('phone-given-gifts.png') });
 	});
 });

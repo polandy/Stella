@@ -30,6 +30,7 @@ export const assistant: AssistantMessages = {
 	'assistant.kind.moment': 'Moment',
 	'assistant.kind.note': 'Fakt',
 	'assistant.kind.gift': 'Geschenkidee',
+	'assistant.kind.giftGiven': 'Geschenk',
 	'assistant.kind.todo': 'To-do',
 	'assistant.kind.date': 'Datum',
 	'assistant.kind.plan': 'Ausflugsidee',

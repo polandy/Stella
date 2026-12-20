@@ -39,7 +39,8 @@ export async function sortItOut(
 		named
 	});
 	const answer = readAnswer(
-		await deps.model.complete({ system: prompt.system, user: prompt.user, schema: prompt.schema })
+		await deps.model.complete({ system: prompt.system, user: prompt.user, schema: prompt.schema }),
+		today
 	);
 	if (!answer) throw new AssistantAnswerUnreadableError();
 	const settled = settleAnswer(answer, people, prompt.refs, named);

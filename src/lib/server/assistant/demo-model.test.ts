@@ -39,7 +39,9 @@ describe('createDemoModel', () => {
 					text: 'ein Fondue-Set',
 					day: null,
 					month: null,
-					dateKind: null
+					dateKind: null,
+					given: false,
+					occasion: null
 				},
 				{
 					kind: 'date',
@@ -48,7 +50,9 @@ describe('createDemoModel', () => {
 					text: 'Geburtstag',
 					day: '--06-14',
 					month: null,
-					dateKind: 'birthday'
+					dateKind: 'birthday',
+					given: false,
+					occasion: null
 				},
 				{
 					kind: 'note',
@@ -57,7 +61,9 @@ describe('createDemoModel', () => {
 					text: 'Tom zieht nach Bern',
 					day: null,
 					month: null,
-					dateKind: null
+					dateKind: null,
+					given: false,
+					occasion: null
 				},
 				{
 					kind: 'todo',
@@ -66,7 +72,9 @@ describe('createDemoModel', () => {
 					text: 'Tom das Buch zurückgeben',
 					day: null,
 					month: null,
-					dateKind: null
+					dateKind: null,
+					given: false,
+					occasion: null
 				},
 				{
 					kind: 'plan',
@@ -75,7 +83,9 @@ describe('createDemoModel', () => {
 					text: 'Mit Tom im März in den Zoo',
 					day: null,
 					month: '2027-03',
-					dateKind: null
+					dateKind: null,
+					given: false,
+					occasion: null
 				}
 			]
 		});
@@ -111,9 +121,58 @@ describe('createDemoModel', () => {
 					text: 'Lea zieht nach Bern',
 					day: null,
 					month: null,
-					dateKind: null
+					dateKind: null,
+					given: false,
+					occasion: null
 				}
 			]
+		});
+	});
+
+	it('reads a pasted order given today as one given gift per product, each once, for its birthday', async () => {
+		const order = [
+			'Folgende Bücher schenken wir heute Tom zu seinem Geburtstagsfest Zugestellt: 17. Dezember',
+			'Die Sendung wurde im Briefkasten zugestellt.',
+			' Anissa - Tome 1 La naissance d’une peste (1)',
+			'Anissa - Tome 1 La naissance d’une peste (1)',
+			'Widerruf, Rückgabe oder Ersatz: Berechtigt bis zum 15. Januar 2027',
+			'Nochmals kaufen',
+			' Mistinguette - tome 3 La reine du collège (3)',
+			'Mistinguette - tome 3 La reine du collège (3)',
+			'Nochmals kaufen'
+		].join('\n');
+		expect(await ask(order)).toEqual({
+			people: [{ name: 'Tom', ref: null }],
+			items: [
+				'Anissa - Tome 1 La naissance d’une peste',
+				'Mistinguette - tome 3 La reine du collège'
+			].map((text) => ({
+				kind: 'gift',
+				name: 'Tom',
+				ref: null,
+				text,
+				day: '2026-12-01',
+				month: null,
+				dateKind: null,
+				given: true,
+				occasion: 'birthday'
+			}))
+		});
+	});
+
+	it('dates a gift given yesterday the day before, and without an occasion when none is said', async () => {
+		const answer = (await ask('We gave Tom yesterday:\nTeapot (1)')) as {
+			items: { text: string; day: string; occasion: string | null; given: boolean }[];
+		};
+		expect(answer.items).toMatchObject([
+			{ text: 'Teapot', given: true, day: '2026-11-30', occasion: null }
+		]);
+	});
+
+	it('knows a person mentioned by their handle, first and last name run together', async () => {
+		expect(await ask('Heute geschenkt an @TomMeier:\nTeapot (1)')).toMatchObject({
+			people: [{ name: 'Tom', ref: null }],
+			items: [{ kind: 'gift', name: 'Tom', text: 'Teapot', given: true, day: '2026-12-01' }]
 		});
 	});
 

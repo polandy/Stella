@@ -72,23 +72,26 @@ export function commandOf(proposal: Proposal, contactId: string, frame: CommandF
 				type: 'note.add',
 				payload: { contactId, body: text, visibility, isPinned: false }
 			};
-		case 'gift':
+		case 'gift': {
+			// A given gift always has its day; see `readAnswer`.
+			const given = proposal.given && day !== null;
 			return {
 				id,
 				issuedAt,
 				type: 'gift.add',
 				payload: {
 					contactId,
-					state: 'idea',
+					state: given ? 'given' : 'idea',
 					title: text,
 					note: null,
 					url: null,
-					givenOn: null,
-					occasion: null,
+					givenOn: given ? day : null,
+					occasion: given ? proposal.occasion : null,
 					when: null,
 					visibility
 				}
 			};
+		}
 		case 'todo':
 			return {
 				id,
