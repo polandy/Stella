@@ -1,3 +1,5 @@
+import { foldForSearch } from '../search/fold';
+
 // Stored as `@{contact:<id>}` so a mention survives a rename and two namesakes never mix; the edge's resolver keeps the visibility rule out of here (docs/dev/02 §2.20.1).
 
 /** Exported because the search index cuts these tokens in SQL (`search-index.ts`); the two must not drift. */
@@ -20,12 +22,9 @@ const TOKEN_OR_HANDLE = new RegExp(
 	'gu'
 );
 
-/** Normalise a name or typed handle to a comparison key: lowercase letters/numbers only. */
+/** Normalise a name or typed handle to a comparison key: folded as every search folds (no case, no accents), letters/numbers only. */
 export function mentionKey(name: string): string {
-	return name
-		.normalize('NFC')
-		.toLowerCase()
-		.replace(/[^\p{L}\p{N}]/gu, '');
+	return foldForSearch(name).replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 export interface MentionCandidate {

@@ -1,3 +1,4 @@
+import { foldForSearch } from '../../search/fold';
 import type { GraphModel } from './types';
 
 // Suggests people from the snapshot the explorer route holds, so typing asks nothing of the server.
@@ -19,11 +20,10 @@ export function peopleOf(graph: GraphModel): FindablePerson[] {
 		.sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
-/** Those whose name holds what was typed, whatever its case; nobody for an empty field. */
+/** Those whose name holds what was typed, whatever its case and accents; nobody for an empty field. */
 export function matchPeople(people: readonly FindablePerson[], query: string): FindablePerson[] {
-	return query.trim()
-		? people
-				.filter((c) => c.displayName.toLowerCase().includes(query.trim().toLowerCase()))
-				.slice(0, SUGGESTION_LIMIT)
+	const wanted = foldForSearch(query.trim());
+	return wanted
+		? people.filter((c) => foldForSearch(c.displayName).includes(wanted)).slice(0, SUGGESTION_LIMIT)
 		: [];
 }

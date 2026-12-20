@@ -1,3 +1,5 @@
+import { foldForSearch as fold } from '../search/fold';
+
 // Client-safe, as the page filters as you type and the server render runs the same rule (docs/dev/02 §2.2).
 
 /** What the directory files and finds a person by. */
@@ -24,11 +26,6 @@ export interface LetterGroup<T extends DirectoryPerson> {
 
 /** The group for names that start with a digit or a symbol. Sorted last. */
 const OTHER_LETTER = '#';
-
-/** Lower-case with accents stripped, so `Émile` files under E and `emile` finds it. */
-function fold(value: string): string {
-	return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-}
 
 /** What a person sorts and files by: the surname, then the rest of the name. */
 function sortKey(person: DirectoryPerson): string {

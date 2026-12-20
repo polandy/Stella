@@ -1,3 +1,4 @@
+import { foldForSearch, foldSnippetChar } from '../search/fold';
 import { segmentMentions } from './mentions';
 
 // Shared, not server-only: plain string work over the token grammar the picker and chip use.
@@ -51,15 +52,9 @@ function flatten(body: string, nameOf: (id: string) => string | null): string {
 /** How much a cut search snippet shows before the word it was found by, and after it at least. */
 const MATCH_LEAD = 30;
 
-/** One character at a time, so an index into the folded text is one into the original. */
-function foldChar(ch: string): string {
-	const folded = ch.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-	return folded.length === 1 ? folded : ch;
-}
-
 /** Where the first word starting with one of `words` begins in `text`, or -1. */
 function firstMatch(text: string, words: readonly string[]): number {
-	const folded = Array.from(text, foldChar).join('');
+	const folded = Array.from(text, foldSnippetChar).join('');
 	let best = -1;
 	for (const word of words) {
 		const re = new RegExp(`(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u');
@@ -76,10 +71,9 @@ export function matchSnippet(
 	query: string,
 	limit = SNIPPET_LENGTH
 ): string {
-	const flat = flatten(body, nameOf);
-	const words = Array.from(query.match(/[\p{L}\p{N}]+/gu) ?? [], (w) =>
-		Array.from(w, foldChar).join('')
-	);
+	// Composed first, so a decomposed accent is one character the fold can drop in place.
+	const flat = flatten(body, nameOf).normalize('NFC');
+	const words = foldForSearch(query).match(/[\p{L}\p{N}]+/gu) ?? [];
 	const at = firstMatch(flat, words);
 	if (at < limit - MATCH_LEAD) return truncate(flat, limit);
 	const start = flat.lastIndexOf(' ', at - MATCH_LEAD) + 1;

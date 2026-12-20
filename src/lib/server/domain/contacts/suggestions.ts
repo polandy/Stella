@@ -1,3 +1,4 @@
+import { foldForSearch } from '../../../search/fold';
 import type { Viewer } from '../../access/visibility';
 
 // Normalised equality plus one edit, not a phonetic scheme: the household is small and false positives cost attention.
@@ -40,10 +41,7 @@ const REASON_RANK: Record<MatchReason, number> = {
 
 /** Lower-case, diacritics stripped, whitespace collapsed. */
 function normalise(value: string | null | undefined): string {
-	return (value ?? '')
-		.normalize('NFD')
-		.replace(/\p{M}/gu, '')
-		.toLowerCase()
+	return foldForSearch(value ?? '')
 		.replace(/\s+/g, ' ')
 		.trim();
 }

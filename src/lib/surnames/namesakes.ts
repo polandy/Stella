@@ -1,3 +1,5 @@
+import { foldForSearch } from '../search/fold';
+
 // Who now shares first and last name with someone visible, for *the same person?*; nothing merges on its own.
 
 interface Named {
@@ -16,8 +18,7 @@ export interface NamesakeAfterNaming {
 	otherName: string;
 }
 
-const fold = (value: string) =>
-	value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const fold = (value: string) => foldForSearch(value).replace(/\s+/g, ' ').trim();
 
 /** As `withNameParts`: the first name, or a single-word shown name; never guessed from several words. */
 const firstOf = (person: Named) => {

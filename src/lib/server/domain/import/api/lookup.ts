@@ -1,3 +1,4 @@
+import { foldForSearch } from '../../../../search/fold';
 import type { Viewer } from '../../../access/visibility';
 import type { CircleKind } from '../../circles/circles';
 import type { CircleDirectoryReads } from '../../circles/directory';
@@ -36,13 +37,7 @@ export async function findPeople(
 	}));
 }
 
-/** A name folded for matching: no case, no accents. */
-const folded = (value: string) =>
-	value
-		.normalize('NFD')
-		.replace(/\p{Diacritic}/gu, '')
-		.toLowerCase()
-		.trim();
+const folded = (value: string) => foldForSearch(value).trim();
 
 /** The circles whose name contains `query`; all of them for an empty one. */
 export async function findCircles(
