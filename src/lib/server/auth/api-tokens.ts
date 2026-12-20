@@ -98,8 +98,8 @@ export class EmptyApiTokenNameError extends TranslatableError {
 	}
 }
 
-/** The returned `token` is the only time the secret is seen. */
-export async function issueApiToken(
+/** The returned `token` is the only time the secret is seen; it is random, so a fast hash stores it safely. */
+export async function issueRandomApiToken(
 	deps: ApiTokenDeps,
 	userId: string,
 	input: { name: string; lifetimeDays: ApiTokenLifetime; access: ApiAccess }

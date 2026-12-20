@@ -3,7 +3,7 @@ import {
 	authenticateApiToken,
 	bearerTokenOf,
 	EmptyApiTokenNameError,
-	issueApiToken,
+	issueRandomApiToken,
 	listApiTokens,
 	mayWrite,
 	revokeApiToken,
@@ -67,9 +67,9 @@ beforeEach(() => {
 	};
 });
 
-describe('issueApiToken', () => {
+describe('issueRandomApiToken', () => {
 	it('hands back the token once and keeps only its hash', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, 'user-1', {
 			name: ' import script ',
 			lifetimeDays: 90,
 			access: 'full'
@@ -91,7 +91,7 @@ describe('issueApiToken', () => {
 	});
 
 	it('keeps a read-only token read-only, and says so when it signs in', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'chat client',
 			lifetimeDays: 30,
 			access: 'read'
@@ -103,7 +103,7 @@ describe('issueApiToken', () => {
 
 	it('refuses a token without a name, so the list can say what each one is for', async () => {
 		await expect(
-			issueApiToken(deps, 'user-1', { name: '  ', lifetimeDays: 30, access: 'full' })
+			issueRandomApiToken(deps, 'user-1', { name: '  ', lifetimeDays: 30, access: 'full' })
 		).rejects.toBeInstanceOf(EmptyApiTokenNameError);
 		expect(rows).toEqual([]);
 	});
@@ -111,7 +111,7 @@ describe('issueApiToken', () => {
 
 describe('authenticateApiToken', () => {
 	it('resolves a live token to its member and notes when it was used', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -122,7 +122,7 @@ describe('authenticateApiToken', () => {
 	});
 
 	it('refuses a token past its day, and one it never issued', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -134,7 +134,7 @@ describe('authenticateApiToken', () => {
 	});
 
 	it('does not look up anything that is not shaped like a Stella token', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -147,8 +147,8 @@ describe('authenticateApiToken', () => {
 
 describe('listing and revoking', () => {
 	it('lists a member’s own tokens without their hashes', async () => {
-		await issueApiToken(deps, 'user-1', { name: 'mine', lifetimeDays: 30, access: 'full' });
-		await issueApiToken(deps, 'user-2', { name: 'theirs', lifetimeDays: 30, access: 'full' });
+		await issueRandomApiToken(deps, 'user-1', { name: 'mine', lifetimeDays: 30, access: 'full' });
+		await issueRandomApiToken(deps, 'user-2', { name: 'theirs', lifetimeDays: 30, access: 'full' });
 		expect(await listApiTokens(deps, 'user-1')).toEqual([
 			{
 				id: 'tok-1',
@@ -162,7 +162,7 @@ describe('listing and revoking', () => {
 	});
 
 	it('withdraws a token so it no longer signs anything in, and only its owner can', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'

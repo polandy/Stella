@@ -8,7 +8,7 @@ import {
 	API_TOKEN_LIFETIMES_DAYS,
 	API_TOKEN_NAME_MAX,
 	EmptyApiTokenNameError,
-	issueApiToken,
+	issueRandomApiToken,
 	listApiTokens,
 	revokeApiToken,
 	type ApiTokenLifetime
@@ -55,7 +55,7 @@ export const actions: Actions = {
 		const parsed = v.safeParse(CreateSchema, Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { error: say(locals, 'errors.form.checkAndRetry') });
 		try {
-			const { token } = await issueApiToken(locals.services.auth.apiTokenDeps, user.id, {
+			const { token } = await issueRandomApiToken(locals.services.auth.apiTokenDeps, user.id, {
 				name: parsed.output.name,
 				lifetimeDays: parsed.output.lifetimeDays as ApiTokenLifetime,
 				access: parsed.output.access

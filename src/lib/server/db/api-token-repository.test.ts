@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import {
 	authenticateApiToken,
-	issueApiToken,
+	issueRandomApiToken,
 	listApiTokens,
 	revokeApiToken,
 	type ApiTokenDeps
@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe('the API token adapter', () => {
 	it('signs a minted token in and records when', async () => {
-		const { token } = await issueApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -56,15 +56,15 @@ describe('the API token adapter', () => {
 	});
 
 	it('lists a member’s tokens newest first, and nobody else’s', async () => {
-		await issueApiToken(deps, 'user-1', { name: 'older', lifetimeDays: 30, access: 'full' });
+		await issueRandomApiToken(deps, 'user-1', { name: 'older', lifetimeDays: 30, access: 'full' });
 		now += 1;
-		await issueApiToken(deps, 'user-1', { name: 'newer', lifetimeDays: 30, access: 'full' });
-		await issueApiToken(deps, 'user-2', { name: 'theirs', lifetimeDays: 30, access: 'full' });
+		await issueRandomApiToken(deps, 'user-1', { name: 'newer', lifetimeDays: 30, access: 'full' });
+		await issueRandomApiToken(deps, 'user-2', { name: 'theirs', lifetimeDays: 30, access: 'full' });
 		expect((await listApiTokens(deps, 'user-1')).map((t) => t.name)).toEqual(['newer', 'older']);
 	});
 
 	it('withdraws only the member’s own token', async () => {
-		const { id, token } = await issueApiToken(deps, 'user-1', {
+		const { id, token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -76,7 +76,7 @@ describe('the API token adapter', () => {
 	});
 
 	it('goes with its member', async () => {
-		const { token } = await issueApiToken(deps, 'user-2', {
+		const { token } = await issueRandomApiToken(deps, 'user-2', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -121,7 +121,7 @@ describe('the calendar link', () => {
 
 	it('never signs in to the API, and an API token never opens the feed', async () => {
 		const link = await issueCalendarLink(deps, 'user-1');
-		const { token } = await issueApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -132,7 +132,7 @@ describe('the calendar link', () => {
 
 	it('is neither listed nor revoked among the API tokens, nor they among it', async () => {
 		await issueCalendarLink(deps, 'user-1');
-		const { id, token } = await issueApiToken(deps, 'user-1', {
+		const { id, token } = await issueRandomApiToken(deps, 'user-1', {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'

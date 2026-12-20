@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { AuthUser } from './accounts';
-import { issueApiToken, type ApiAccess, type ApiTokenRecord } from './api-tokens';
+import { issueRandomApiToken, type ApiAccess, type ApiTokenRecord } from './api-tokens';
 import { resolveRequestIdentity, type RequestIdentityDeps } from './request-identity';
 import { createSession, type SessionRecord } from './session';
 import { SESSION_DURATION_MS } from './session-policy';
@@ -54,14 +54,14 @@ beforeEach(() => {
 	};
 });
 
-const apiToken = async (access: ApiAccess = 'full') =>
-	(await issueApiToken(deps.apiTokens, ANNA.id, { name: 'script', lifetimeDays: 30, access }))
+const randomApiToken = async (access: ApiAccess = 'full') =>
+	(await issueRandomApiToken(deps.apiTokens, ANNA.id, { name: 'script', lifetimeDays: 30, access }))
 		.token;
 const sessionToken = async () => (await createSession(deps.sessions, ANNA.id)).token;
 
 describe('resolveRequestIdentity', () => {
 	it('signs an API request in by its bearer token', async () => {
-		const token = await apiToken();
+		const token = await randomApiToken();
 		expect(
 			await resolveRequestIdentity(deps, {
 				pathname: '/api/v1/people',
@@ -78,7 +78,7 @@ describe('resolveRequestIdentity', () => {
 	});
 
 	it('says what a read-only token may do, so the edge can refuse its writes', async () => {
-		const token = await apiToken('read');
+		const token = await randomApiToken('read');
 		const identity = await resolveRequestIdentity(deps, {
 			pathname: '/api/v1/mcp',
 			authorization: `Bearer ${token}`,
@@ -105,7 +105,7 @@ describe('resolveRequestIdentity', () => {
 	});
 
 	it('does not let an API token open a page', async () => {
-		const token = await apiToken();
+		const token = await randomApiToken();
 		const onPage = await resolveRequestIdentity(deps, {
 			pathname: '/settings',
 			authorization: `Bearer ${token}`,
@@ -145,7 +145,7 @@ describe('resolveRequestIdentity', () => {
 	});
 
 	it('signs nobody in whose member is gone', async () => {
-		const token = await apiToken();
+		const token = await randomApiToken();
 		const cookie = await sessionToken();
 		deps.findUser = async () => null;
 		expect(
