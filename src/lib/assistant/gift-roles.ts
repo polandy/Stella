@@ -28,6 +28,9 @@ const DATIVE = words('dem den für for to');
 /** *der* before a handle may be a subject (*Der @A hat …*), not only a dative. */
 const NOMINATIVE = words('der');
 const FROM = words('von vom from by');
+const ARTICLES = words('der die das dem den the');
+/** Prepositions an article may stand between and a name: *von der @A*, *für die @B*, *to the @B*. */
+const PREPOSITIONS = words('von vom from by für for to');
 
 /** A handle as the text writes it: `@` and letters or digits, at a word's start. */
 const HANDLE = /^@([\p{L}\p{N}]+)$/u;
@@ -39,6 +42,13 @@ function wordsOf(sentence: string): string[] {
 		.map((word) => word.replace(/^[^\p{L}\p{N}@]+|[^\p{L}\p{N}]+$/gu, ''))
 		.filter(Boolean)
 		.map((word) => (HANDLE.test(word) ? word : word.toLowerCase()));
+}
+
+/** The role word before the handle at `index`: the preposition past an article (*von der @A* → *von*), else the word right before. */
+function leadOf(all: readonly string[], index: number): string {
+	const before = all[index - 1] ?? '';
+	const prior = all[index - 2] ?? '';
+	return ARTICLES.has(before) && PREPOSITIONS.has(prior) ? prior : before;
 }
 
 const isVerb = (word: string | undefined) =>
@@ -70,10 +80,10 @@ export function giftRolesIn(sentence: string): GiftRoles {
 		}
 		const handle = HANDLE.exec(word)?.[1];
 		if (!handle) return;
-		const article = before ?? '';
+		const article = leadOf(all, index);
 		// A later handle after a dative word: then a *der @A* right after the verb is the subject (*hat der @A der @B …*).
 		const datedLater = all.some(
-			(later, at) => at > index && HANDLE.test(later) && TO.has(all[at - 1] ?? '')
+			(later, at) => at > index && HANDLE.test(later) && TO.has(leadOf(all, at))
 		);
 		const subject =
 			(isVerb(after) && !DATIVE.has(article)) ||

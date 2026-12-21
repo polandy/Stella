@@ -76,6 +76,14 @@ describe('giftRolesIn', () => {
 		});
 	});
 
+	it('looks past an article to the preposition before it', () => {
+		const roles = { recipient: 'BenBeispiel', giver: 'AlexMuster', memberGives: false };
+		expect(giftRolesIn('Von der @AlexMuster hat @BenBeispiel ein Buch bekommen')).toEqual(roles);
+		expect(giftRolesIn('Für die @BenBeispiel hat @AlexMuster ein Buch geschenkt')).toEqual(roles);
+		expect(giftRolesIn('@BenBeispiel hat von der @AlexMuster ein Buch bekommen')).toEqual(roles);
+		expect(giftRolesIn('@AlexMuster gave a book to the @BenBeispiel')).toEqual(roles);
+	});
+
 	it('reads English the same way', () => {
 		expect(giftRolesIn('@AlexMuster gave a book to @BenBeispiel')).toEqual({
 			recipient: 'BenBeispiel',
@@ -223,6 +231,17 @@ describe('withGiftRoles', () => {
 				'@AlexMuster hat dem @BenBeispiel ein Buch geschenkt. Und noch eins geschenkt.'
 			).items[1]
 		).toEqual(items[1]);
+	});
+
+	it('keeps a correct model reading when a preposition stands before an article', () => {
+		const item = gift({
+			name: '@BenBeispiel',
+			ref: 'P2',
+			giver: { name: '@AlexMuster', ref: 'P1' }
+		});
+		expect(
+			withGiftRoles(answerOf(item), 'Von der @AlexMuster hat @BenBeispiel ein Buch bekommen.').items
+		).toEqual([item]);
 	});
 
 	it('keeps a date’s full stops inside the sentence', () => {
