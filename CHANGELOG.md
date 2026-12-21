@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.26](https://github.com/polandy/Stella/compare/v0.1.25...v0.1.26) (2026-12-21)
+
+
+### Features
+
+* **api:** write dates, outings, a bought gift and its givers over MCP ([#678](https://github.com/polandy/Stella/issues/678)) ([7fa07a2](https://github.com/polandy/Stella/commit/7fa07a203c3d50caada91f8939d4a11ac0582f62))
+* **gifts:** a household stock of presents bought ahead ([#674](https://github.com/polandy/Stella/issues/674)) ([9730310](https://github.com/polandy/Stella/commit/9730310c93acb71baa8b498dd77affa4ab8dbf7b))
+* **gifts:** assign a present from the stock ([#676](https://github.com/polandy/Stella/issues/676)) ([8dd3cdd](https://github.com/polandy/Stella/commit/8dd3cdd17e34df1a0ef4e1bc4351ef7d0f8f4e3c))
+
+
+### Bug Fixes
+
+* **assistant:** file a sorted gift on its recipient, with its giver ([#677](https://github.com/polandy/Stella/issues/677)) ([9160caa](https://github.com/polandy/Stella/commit/9160caa9f1d3fe600933ce1ca48638055e1538b0))
+
 ## [0.1.25](https://github.com/polandy/Stella/compare/v0.1.24...v0.1.25) (2026-12-20)
 
 
