@@ -11,6 +11,7 @@ import {
 	type StockContent,
 	type StockDeps,
 	type StockItem,
+	type StockPiece,
 	type StockRead
 } from './stock';
 
@@ -24,11 +25,13 @@ let items: Map<string, StockRead>;
 let removed: string[];
 let deps: StockDeps;
 let counter: number;
+let pieces: StockPiece[];
 
 beforeEach(() => {
 	items = new Map();
 	removed = [];
 	counter = 0;
+	pieces = [];
 	deps = {
 		stock: {
 			async insert(item) {
@@ -49,7 +52,7 @@ beforeEach(() => {
 				items.delete(id);
 			},
 			async piecesVisibleTo() {
-				return [];
+				return pieces;
 			}
 		},
 		ids: { next: () => `s${++counter}` },
@@ -284,5 +287,26 @@ describe('removeStockItem and listStock', () => {
 		expect(
 			(await listStock(deps, { id: 'andy', householdId: 'h1' })).map((e) => [e.title, e.free])
 		).toEqual([['Lego fire station', 3]]);
+	});
+
+	it('gives each entry only the pieces of its own item', async () => {
+		const { stockItemId: legoId } = await addStockItem(deps, ANDY, lego);
+		const { stockItemId: kiteId } = await addStockItem(deps, ANDY, { ...lego, title: 'Kite' });
+		const piece = (stockItemId: string, giftId: string): StockPiece => ({
+			stockItemId,
+			giftId,
+			contactId: `c-${giftId}`,
+			contactName: giftId,
+			avatarPhotoId: null,
+			state: 'bought',
+			when: null,
+			givenOn: null
+		});
+		pieces = [piece(kiteId, 'k1'), piece(legoId, 'l1'), piece(kiteId, 'k2')];
+		const entries = await listStock(deps, { id: 'andy', householdId: 'h1' });
+		expect(entries.map((e) => [e.title, e.pieces.map((p) => p.giftId)])).toEqual([
+			['Lego fire station', ['l1']],
+			['Kite', ['k1', 'k2']]
+		]);
 	});
 });
