@@ -218,6 +218,12 @@ The search (§2.9) finds an item by title and note in a group *Stock* (`gift_sto
   the search; the person's own links (*ties*) are left out because several people may be picked.
 - **`stock.assign` is a `change`** → never kept on a device; *Assign* needs Stella, as the
   concept said.
+- **The free check and the inserts are not one transaction** → the use-case reads the free count
+  through the port, then stores the gifts; two members taking the very last piece in the same
+  instant could over-assign by one, which the list then shows as *none free* (free never goes
+  below zero) and the count edit refuses to hide. (Alternative: a repository method that checks
+  and inserts in one transaction — a gift write inside the stock adapter, for a race a household
+  of two does not run.)
 
 ### Where it lives in the UI
 

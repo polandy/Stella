@@ -29,7 +29,7 @@ const nothingSent = () => {
 };
 
 const post = (
-	action: 'addStock' | 'editStock' | 'removeStock',
+	action: 'addStock' | 'editStock' | 'removeStock' | 'assignStock',
 	services: FakeServices,
 	fields: Record<string, string>
 ) => answerOf(actions[action](routeEvent({ services, params: {}, form: formOf(fields) })));
@@ -189,5 +189,67 @@ describe('removeStock', () => {
 			status: 404,
 			data: { stockError: { stockItemId: 'theirs', message: t('errors.stock.gone') } }
 		});
+	});
+});
+
+describe('assignStock', () => {
+	it('sends the item, everyone picked, the occasion and the givers, and returns to the stock', async () => {
+		const sent: unknown[] = [];
+		const services = commanding({
+			'stock.assign': async (_actor, payload) => {
+				sent.push(payload);
+				return { giftIds: ['g1', 'g2'] };
+			}
+		});
+		const form = formOf({ stockItemId: 's1', occasion: 'christmas', giver: 'oma' });
+		form.append('for', 'mia');
+		form.append('for', 'ben');
+		expect(await answerOf(actions.assignStock(routeEvent({ services, params: {}, form })))).toEqual(
+			BACK
+		);
+		expect(sent).toEqual([
+			{
+				stockItemId: 's1',
+				contactIds: ['mia', 'ben'],
+				occasion: 'christmas',
+				giver: { contactId: 'oma' },
+				coGivers: []
+			}
+		]);
+	});
+
+	it('shows the use-case’s refusal in the assign sheet of that item', async () => {
+		const services = commanding({
+			'stock.assign': async () => {
+				throw new InvalidGiftError(phrase('errors.stock.notEnoughFree', { count: 1 }));
+			}
+		});
+		expect(
+			await post('assignStock', services, { stockItemId: 's1', occasion: 'now', for: 'mia' })
+		).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { stockAssignError: { stockItemId: 's1', message: 'Only 1 is still free.' } }
+		});
+	});
+
+	it('answers 404 for an item gone, and refuses an occasion it does not know before sending', async () => {
+		const services = commanding({
+			'stock.assign': async () => {
+				throw new StockItemGoneError();
+			}
+		});
+		expect(
+			await post('assignStock', services, { stockItemId: 'gone', occasion: 'now', for: 'mia' })
+		).toEqual({
+			kind: 'fail',
+			status: 404,
+			data: { stockAssignError: { stockItemId: 'gone', message: t('errors.stock.gone') } }
+		});
+		const { sent, services: recording } = nothingSent();
+		expect(
+			await post('assignStock', recording, { stockItemId: 's1', occasion: 'easter', for: 'mia' })
+		).toMatchObject({ kind: 'fail', status: 400 });
+		expect(sent).toEqual([]);
 	});
 });
