@@ -237,6 +237,7 @@ export function groupIdeaFor(
 		...NO_GIVER,
 		storedAt: null,
 		value: null,
+		stockItemId: null,
 		createdAt: now,
 		updatedAt: now
 	};

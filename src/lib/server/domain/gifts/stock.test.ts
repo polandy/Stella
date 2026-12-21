@@ -47,6 +47,9 @@ beforeEach(() => {
 			async remove(_household, id) {
 				removed.push(id);
 				items.delete(id);
+			},
+			async piecesVisibleTo() {
+				return [];
 			}
 		},
 		ids: { next: () => `s${++counter}` },

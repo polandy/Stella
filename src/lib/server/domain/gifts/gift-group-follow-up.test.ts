@@ -39,6 +39,7 @@ const giftFor = (contactId: string, over: Partial<Gift> = {}): Gift => ({
 	...NO_GIVER,
 	storedAt: null,
 	value: null,
+	stockItemId: null,
 	contactId,
 	createdBy: 'andy',
 	visibility: 'shared',

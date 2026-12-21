@@ -28,7 +28,7 @@ const giftContent = {
 const giftWhen = optionalWhenOf(GIFT_WHEN_KINDS);
 
 /** Who gives a gift (§2.25.12): a person, or the household itself; null or absent, *us*. */
-const giverChoice = v.union([
+export const giverChoice = v.union([
 	v.object({ contactId: nonEmpty }),
 	v.object({ household: v.literal(true) })
 ]);

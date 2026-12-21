@@ -161,6 +161,15 @@ export const errors: ErrorsMessages = {
 	'errors.stock.agesReversed': 'Das zweite Alter darf nicht unter dem ersten liegen.',
 	'errors.stock.boughtLater': 'Der Kauftag kann nicht in der Zukunft liegen.',
 	'errors.stock.couldNotSave': 'Das Stück konnte nicht gespeichert werden.',
+	'errors.stock.noOneChosen': 'Wähle, für wen es ist.',
+	'errors.stock.noneFree': 'Davon ist nichts mehr frei.',
+	'errors.stock.notEnoughFree': (p: { count: number }) =>
+		p.count === 1 ? 'Nur noch 1 ist frei.' : `Nur noch ${p.count} sind frei.`,
+	'errors.stock.alreadyHasOne': (p: { name: string }) => `${p.name} hat schon eins.`,
+	'errors.stock.noBirthday': (p: { name: string }) =>
+		`Für ${p.name} ist kein Geburtstag erfasst: wähle Weihnachten oder Jetzt.`,
+	'errors.stock.backInstead': 'Ein Geschenk aus dem Vorrat geht stattdessen zurück in den Vorrat.',
+	'errors.stock.couldNotAssign': 'Das konnte nicht vergeben werden.',
 	'errors.gift.badWhen': 'Bitte wähle, wann die Idee gelten soll.',
 	'errors.gift.record.nothing': 'Hake ein Geschenk an oder trag eines ein.',
 	'errors.gift.record.needRecipient': 'Wähle bei jedem Geschenk, für wen es war.',

@@ -1,14 +1,16 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import {
+	giftVisibleTo,
 	hiddenStockPiecesFor,
 	seenStockPiecesFor,
 	stockItemVisibleTo
 } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
 import type { StockItem, StockRead, StockRepository } from '../domain/gifts/stock';
+import { whenOfColumns } from '../../when/when';
 import type * as schema from './schema';
-import { gift, giftStockItem } from './schema';
+import { contact, gift, giftStockItem } from './schema';
 
 // Drizzle adapter for StockRepository (docs/dev/02 §2.25.17): every read through `stockItemVisibleTo`, each piece counted only where the viewer may see its gift.
 
@@ -66,6 +68,36 @@ export function createDrizzleStockRepository(
 				tx.update(gift).set({ stockItemId: null }).where(eq(gift.stockItemId, id)).run();
 				tx.delete(giftStockItem).where(eq(giftStockItem.id, id)).run();
 			});
+		},
+
+		async piecesVisibleTo(viewer, stockItemIds) {
+			if (stockItemIds.length === 0) return [];
+			return (
+				db
+					.select({
+						stockItemId: gift.stockItemId,
+						giftId: gift.id,
+						contactId: gift.contactId,
+						contactName: contact.displayName,
+						avatarPhotoId: contact.avatarPhotoId,
+						state: gift.state,
+						whenKind: gift.whenKind,
+						whenOn: gift.whenOn,
+						whenAge: gift.whenAge,
+						givenOn: gift.givenOn
+					})
+					.from(gift)
+					.innerJoin(contact, eq(gift.contactId, contact.id))
+					.where(and(inArray(gift.stockItemId, [...stockItemIds]), giftVisibleTo(viewer, gift)))
+					// Open pieces first, then the given ones by day, oldest first.
+					.orderBy(sql`${gift.givenOn} IS NOT NULL`, asc(gift.givenOn), asc(gift.createdAt))
+					.all()
+					.map(({ stockItemId, whenKind, whenOn, whenAge, ...piece }) => ({
+						...piece,
+						stockItemId: stockItemId!,
+						when: whenOfColumns({ whenKind, whenOn, whenAge })
+					}))
+			);
 		}
 	};
 }

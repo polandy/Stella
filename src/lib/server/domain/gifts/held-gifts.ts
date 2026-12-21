@@ -90,6 +90,7 @@ export async function convertHeldGifts(deps: ConvertHeldGiftsDeps): Promise<Held
 			...NO_GIVER,
 			storedAt: null,
 			value: null,
+			stockItemId: null,
 			hiddenFromRecipient: false,
 			createdAt: note.createdAt,
 			updatedAt: note.updatedAt
@@ -112,6 +113,7 @@ export async function convertHeldGifts(deps: ConvertHeldGiftsDeps): Promise<Held
 				...NO_GIVER,
 				storedAt: null,
 				value: null,
+				stockItemId: null,
 				hiddenFromRecipient: false,
 				createdAt: touch.createdAt,
 				updatedAt: touch.updatedAt

@@ -32,6 +32,9 @@ export async function markGiftBought(
 ): Promise<{ giftId: string }> {
 	const gift = await requireVisibleGift(deps, actor, input.contactId, input.giftId);
 	if (hasGiftDay(gift.state)) throw new InvalidGiftError(phrase('errors.gift.alreadyGiven'));
+	// It is still in the house: *Back to the stock* removes the gift and frees its piece (§2.25.17).
+	if (!input.bought && gift.stockItemId !== null)
+		throw new InvalidGiftError(phrase('errors.stock.backInstead'));
 	const to = input.bought ? 'bought' : 'idea';
 	const storedAt = input.bought ? input.storedAt?.trim() || null : null;
 	const asksHidden =

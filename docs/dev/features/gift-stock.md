@@ -1,8 +1,8 @@
 # Concept: the gift stock (*Geschenkvorrat*)
 
-Status: **phase 1 built** (the stock itself: record, change, remove, list, search, archive; its
-rules now live in docs/dev/02 §2.25.17, docs/dev/03 `gift_stock_item` and docs/dev/05 §5.5.21);
-phases 2–7 below are still open. Mockups: `docs/dev/mockups/gift-stock/`
+Status: **phases 1–2 built** (the stock itself: record, change, remove, list, search, archive;
+and *Assign…* with *Back to the stock*; their rules now live in docs/dev/02 §2.25.17, docs/dev/03
+`gift_stock_item` and docs/dev/05 §5.5.21); phases 3–7 below are still open. Mockups: `docs/dev/mockups/gift-stock/`
 (phone first, desktop too; one HTML file per screen with its two PNGs beside it). Once the owner
 approves, the slices below are built one PR each; when a slice is built its rules move into
 docs/dev/02 §2.25 (a new §2.25.17 *The stock*), docs/dev/03, docs/dev/05 and §2.28, and this file
@@ -150,7 +150,8 @@ The search (§2.9) finds an item by title and note in a group *Stock* (`gift_sto
   form says *Enter how many, from 1 to 99* in the reader's language; a schema refusal would be a
   bare 400. The wire schema checks shapes only.
 - **`gift.stock_item_id` stays out of the domain `Gift` type until phase 2** → nothing reads it
-  on a gift yet; the archive, remove (unlink) and the counts read the column directly.
+  on a gift yet; the archive, remove (unlink) and the counts read the column directly. (Phase 2
+  added it: `Gift.stockItemId`, read by the row's *from the stock* and *Back to the stock*.)
 - **The stock's counts come from one subquery** per item (Drizzle `QueryBuilder` with an aliased
   `gift`, the gift visibility rule inside) → the list stays one query, whatever its size.
 - **A restore mends rather than refuses** → a count out of range is brought into 1–99 (a count
@@ -181,6 +182,42 @@ The search (§2.9) finds an item by title and note in a group *Stock* (`gift_sto
   sees a shared item but not a private one, on the stock and in search (with the author as the
   positive control); an add kept offline and sent on reconnect; Undo of a removal surviving a
   reload; export and restore bringing an item back with its count and place.
+
+### Decided while building phase 2
+
+- **The occasion is a choice of three, resolved per person on the server** (`stockWhen`,
+  `src/lib/gifts/stock-assign.ts`) → *Birthday* is each person's next birthday as `at_age`
+  when the birth year is known, else `on_date` that day; *Christmas* is the coming Christmas Eve
+  as `on_date` (*Christmas 2026* on the row, not *Christmas at 7*, which ties it to one person);
+  *Now* is no when. (Alternatives: the full when picker — too much for a cupboard present; the
+  mockup's *Christmas 2027* on 20 December — the coming Eve is the one meant.)
+- **A person without a birthday on record is refused for *Birthday*, never quietly given
+  another day** → the sheet names them and disables *Assign*; the server says *Lea has no
+  birthday on record: choose Christmas or Now.* (Alternative: fall back to *Now* — a silent
+  change of what was asked.)
+- **All people are checked before any gift is stored** → a refusal for the second person leaves
+  no half-assigned box. (Alternative: assign the ones that pass and report the rest — the
+  group's *skipped* pattern; for presents in a box a partial success is confusing.)
+- **The surprise is not a box on the sheet** → a shared item's piece for another member's own
+  person is kept from them (D23) automatically, exactly as `moveGift` does; the author can open
+  it on the gift's own *Assign…* or *Edit*. (Alternative: a *Keep it from …* box per person —
+  noise on a sheet that can hold several people.)
+- **A private item's pieces are private gifts** → the item's visibility goes to each gift; a
+  private gift is never a surprise, so none is kept.
+- ***Already has one* leaves the person out of the search and names them under it** → the
+  person picker has no dimmed rows; a name under the field says the same without a new picker
+  mode. The server refuses a second open piece too. Only pieces the member may see count: a
+  surprise for them cannot block them, or it would give itself away.
+- **The near-occasion list of the mockup (*Coming up in the next 90 days*) waits for phase 3**
+  → it is the deterministic shortlist `stock-fit.ts` of phase 3; phase 2's sheet is the plain
+  person search.
+- ***Back to the stock* is a removal with *Undo*** (`RemoveButton`, `gift.remove`) → free is
+  derived, so removing the gift frees the piece; `gift.markBought` with *not bought* refuses a
+  stock gift (*goes back to the stock instead*) so no idea keeps a piece.
+- **Who gives offers the household's own people** (members' own people the viewer may see) and
+  the search; the person's own links (*ties*) are left out because several people may be picked.
+- **`stock.assign` is a `change`** → never kept on a device; *Assign* needs Stella, as the
+  concept said.
 
 ### Where it lives in the UI
 

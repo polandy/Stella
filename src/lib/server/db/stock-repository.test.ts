@@ -135,6 +135,57 @@ describe('reads', () => {
 	});
 });
 
+describe('piecesVisibleTo', () => {
+	it('lists each piece with its person, open ones first, then the given ones by day', async () => {
+		await repo.insert(item());
+		piece('g-given', { state: 'given', givenOn: '2026-02-14', createdAt: 1 });
+		piece('g-open', {
+			contactId: 'julia',
+			whenKind: 'on_date',
+			whenOn: '2026-12-24',
+			createdAt: 2
+		});
+		expect(await repo.piecesVisibleTo(andy, ['st-1'])).toEqual([
+			{
+				stockItemId: 'st-1',
+				giftId: 'g-open',
+				contactId: 'julia',
+				contactName: 'julia',
+				avatarPhotoId: null,
+				state: 'bought',
+				when: { kind: 'on_date', on: '2026-12-24' },
+				givenOn: null
+			},
+			{
+				stockItemId: 'st-1',
+				giftId: 'g-given',
+				contactId: 'mia',
+				contactName: 'mia',
+				avatarPhotoId: null,
+				state: 'given',
+				when: null,
+				givenOn: '2026-02-14'
+			}
+		]);
+	});
+
+	it('never lists a surprise piece to the member it is kept from, nor another household’s', async () => {
+		await repo.insert(item({ count: 2 }));
+		piece('g-surprise', { contactId: 'julia', hiddenFromRecipient: 1 });
+		piece('g-mia');
+		expect((await repo.piecesVisibleTo(julia, ['st-1'])).map((p) => p.giftId)).toEqual(['g-mia']);
+		expect((await repo.piecesVisibleTo(andy, ['st-1'])).map((p) => p.giftId).sort()).toEqual([
+			'g-mia',
+			'g-surprise'
+		]);
+		expect(await repo.piecesVisibleTo(foreign, ['st-1'])).toEqual([]);
+	});
+
+	it('reads nothing for no items', async () => {
+		expect(await repo.piecesVisibleTo(andy, [])).toEqual([]);
+	});
+});
+
 describe('writes', () => {
 	it('updates an item of its household', async () => {
 		await repo.insert(item());

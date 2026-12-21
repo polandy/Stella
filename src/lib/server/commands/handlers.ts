@@ -39,6 +39,7 @@ import {
 } from '../domain/gifts/gift-group-follow-up';
 import { addGiftGroup } from '../domain/gifts/gift-groups';
 import { addStockItem, editStockItem, removeStockItem } from '../domain/gifts/stock';
+import { assignFromStock } from '../domain/gifts/stock-assign';
 import { logInteractionChecked } from '../domain/interactions/log-checked';
 import { writeJournalEntry } from '../domain/journal/write-entry';
 import { withNamesakeContext } from '../domain/mentions/namesake-context';
@@ -188,6 +189,8 @@ export function createCommandHandlers(
 		'stock.add': (actor, payload) => addStockItem(gifts.stockDeps, actor, payload),
 		'stock.edit': (actor, payload) => editStockItem(gifts.stockDeps, actor, payload),
 		'stock.remove': (actor, payload) => removeStockItem(gifts.stockDeps, actor, payload),
+		'stock.assign': (actor, payload) =>
+			assignFromStock({ ...gifts.stockDeps, ...gifts.giftDeps }, actor, payload),
 		// Noted and ticked on a phone or online (docs/dev/02 §2.26); the rest wait for Stella.
 		'todo.add': (actor, payload) => addTodo(todos.todoDeps, actor, payload),
 		'todo.tick': (actor, payload) => tickTodo(todos.todoDeps, actor, payload),

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import GiftListTabs from '#lib/components/gifts/GiftListTabs.svelte';
+	import StockAssignSheet from '#lib/components/gifts/StockAssignSheet.svelte';
 	import StockCard from '#lib/components/gifts/StockCard.svelte';
 	import StockSheet from '#lib/components/gifts/StockSheet.svelte';
 	import type { StockFormItem } from '#lib/components/gifts/stock-command.js';
@@ -47,6 +48,23 @@
 		editing = item;
 		sheetOpen = true;
 	}
+
+	// *Assign…* opens one sheet for the item it was tapped on.
+	let assigningId = $state<string | null>(null);
+	let assignOpen = $state(false);
+	const assigning = $derived(items.find((item) => item.id === assigningId) ?? null);
+	function assign(id: string) {
+		assigningId = id;
+		assignOpen = true;
+	}
+	const assignError = $derived(
+		form && 'stockAssignError' in form && form.stockAssignError?.stockItemId === assigningId
+			? form.stockAssignError.message
+			: null
+	);
+	$effect(() => {
+		if (assignError) assignOpen = true;
+	});
 
 	const itemError = (id: string) =>
 		form && 'stockError' in form && form.stockError?.stockItemId === id
@@ -142,6 +160,7 @@
 						viewerId={data.viewerId}
 						error={itemError(item.id)}
 						onEdit={() => edit(item)}
+						onAssign={() => assign(item.id)}
 					/>
 				{/each}
 			</div>
@@ -173,6 +192,7 @@
 							viewerId={data.viewerId}
 							error={itemError(item.id)}
 							onEdit={() => edit(item)}
+							onAssign={() => assign(item.id)}
 						/>
 					{/each}
 				</div>
@@ -202,4 +222,14 @@
 	today={data.today}
 	viewerId={data.viewerId}
 	error={sheetError}
+/>
+
+<StockAssignSheet
+	bind:open={assignOpen}
+	item={assigning}
+	people={data.people}
+	household={data.householdGivers}
+	selfContactId={data.user?.selfContactId ?? null}
+	today={data.today}
+	error={assignError}
 />

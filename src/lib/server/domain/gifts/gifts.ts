@@ -58,6 +58,8 @@ interface GiftRecord {
 	storedAt: string | null;
 	/** What it was worth, whole units of the instance's currency (§2.25.16); null when nobody said. */
 	value: number | null;
+	/** The stock item it was taken from (§2.25.17); kept when it is given or goes to someone else. */
+	stockItemId: string | null;
 	createdAt: number;
 	updatedAt: number;
 }
@@ -360,6 +362,7 @@ export async function addGift(
 		groupId: null,
 		storedAt: null,
 		value: input.value ?? null,
+		stockItemId: null,
 		...(await giverOf(deps, author, input, input.giver, input.coGivers)),
 		createdAt: now,
 		updatedAt: now

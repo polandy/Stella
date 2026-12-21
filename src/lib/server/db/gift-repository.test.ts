@@ -24,6 +24,7 @@ function gift(over: Partial<Gift>): Gift {
 		...NO_GIVER,
 		storedAt: null,
 		value: null,
+		stockItemId: null,
 		contactId: 'c-shared',
 		createdBy: U1,
 		visibility: 'shared',

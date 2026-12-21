@@ -109,6 +109,8 @@ export function giftView(gift: Gift, ctx: PersonViewContext) {
 		storedAt: gift.state === 'bought' ? gift.storedAt : null,
 		/** What it was worth, whole units of the instance's currency (§2.25.16). */
 		value: gift.value,
+		/** Taken from the household's stock (§2.25.17): *Back to the stock* instead of *Not bought yet*. */
+		fromStock: gift.stockItemId !== null,
 		/** When it was noted, shown on an idea; given and received gifts show their day. */
 		createdAt: gift.createdAt
 	};

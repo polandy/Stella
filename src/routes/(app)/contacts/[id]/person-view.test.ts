@@ -101,6 +101,7 @@ describe('giftView', () => {
 		...NO_GIVER,
 		storedAt: null,
 		value: null,
+		stockItemId: null,
 		contactId: 'c-hilde',
 		createdBy: 'user-2',
 		visibility: 'shared',
@@ -138,8 +139,19 @@ describe('giftView', () => {
 			giver: { kind: 'none' },
 			storedAt: null,
 			value: null,
+			fromStock: false,
 			createdAt: 1
 		});
+	});
+
+	it('says a present came from the stock, given or not (§2.25.17)', () => {
+		expect(giftView(gift({ state: 'bought', stockItemId: 'st-1' }), context()).fromStock).toBe(
+			true
+		);
+		expect(
+			giftView(gift({ state: 'given', givenOn: '2026-12-24', stockItemId: 'st-1' }), context())
+				.fromStock
+		).toBe(true);
 	});
 
 	it('carries what a gift was worth, on any state (§2.25.16)', () => {
@@ -190,6 +202,7 @@ describe('givenGiftView', () => {
 				],
 				storedAt: null,
 				value: null,
+				stockItemId: null,
 				contactId: 'c-hilde',
 				contactName: 'Hilde',
 				createdBy: 'user-2',
@@ -229,6 +242,7 @@ describe('givenGiftView', () => {
 				giverContactId: 'c-tomy',
 				storedAt: 'attic',
 				value: null,
+				stockItemId: null,
 				contactId: 'c-sandra',
 				contactName: 'Sandra',
 				createdBy: 'user-2',
