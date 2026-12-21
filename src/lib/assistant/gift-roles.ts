@@ -65,6 +65,118 @@ const isVerb = (word: string | undefined) =>
 /** What a sentence says when its role words are not sure: nothing, so the model's reading stands. */
 const NO_ROLES: GiftRoles = { recipient: null, giver: null, memberGives: false };
 
+/** One word of the sentence with what stands around it, as the role patterns read it. */
+interface Spot {
+	all: readonly string[];
+	index: number;
+	before: string | undefined;
+	prior: string | undefined;
+	after: string | undefined;
+	/** The role word before it: the preposition past an article, else the word right before. */
+	lead: string;
+	gives: boolean;
+	receives: boolean;
+	/** A subject stands earlier in the sentence. */
+	subjectSeen: boolean;
+}
+
+/**
+ * What a pattern says of the word it matches: *member* — the member is the subject; *subject* — the
+ * one who gets it with *bekommen*, the one who gives it otherwise; *recipient* — the one who gets it;
+ * *from* — the giver with *bekommen*, or when no subject is named; *possessive* — whose, no role.
+ */
+const ROLE = {
+	member: 'member',
+	subject: 'subject',
+	recipient: 'recipient',
+	from: 'from',
+	possessive: 'possessive'
+} as const;
+type PatternRole = (typeof ROLE)[keyof typeof ROLE];
+
+/** The word a pattern reads: the member's `ich`/`wir` or an `@` handle. */
+const ON = { member: 'member', handle: 'handle' } as const;
+
+interface RolePattern {
+	/** The sentence shape the pattern stands for. */
+	example: string;
+	/** What it reads: the member's `ich`/`wir` or an `@` handle. */
+	on: (typeof ON)[keyof typeof ON];
+	role: PatternRole;
+	matches: (spot: Spot) => boolean;
+}
+
+/** *Die Gotte von @B*: a *von* after a noun says whose, not who gives. */
+function possessive({ all, index, before, lead }: Spot): boolean {
+	const ahead = all[(before === lead ? index - 1 : index - 2) - 1];
+	return ahead !== undefined && !isVerb(ahead) && !HANDLE.test(ahead);
+}
+
+/** A later handle after a dative word: then a *der @A* right after the verb is the subject (*hat der @A der @B …*). */
+const datedLater = ({ all, index }: Spot) =>
+	all.some((later, at) => at > index && HANDLE.test(later) && TO.has(leadOf(all, at)));
+
+/**
+ * The whitelist (owner decision 2026-12-21): the only role patterns read as sure, tried in order, the
+ * first match deciding. A name no pattern matches has no role, and a sentence whose names stand
+ * together, share a role or hold both is not sure: then the model's reading stands
+ * (docs/dev/features/2.28-assistant.md, *Who gives, who gets*).
+ */
+export const ROLE_PATTERNS: readonly RolePattern[] = [
+	{
+		example: 'ich/wir next to the verb: *wir haben @B … geschenkt*',
+		on: ON.member,
+		role: ROLE.member,
+		matches: ({ before, after }) => isVerb(before) || isVerb(after)
+	},
+	{
+		example: '*von @A*, *von der @A* with *bekommen*, or not after a noun',
+		on: ON.handle,
+		role: ROLE.from,
+		matches: (spot) => FROM.has(spot.lead) && (spot.receives || !possessive(spot))
+	},
+	{
+		example: '*Die Gotte von @A* with *schenken*: whose, not who gives',
+		on: ON.handle,
+		role: ROLE.possessive,
+		matches: ({ lead }) => FROM.has(lead)
+	},
+	{
+		example: 'subject before the verb: *@A hat …*, *Der @A hat …* (never after *dem*/*den*/*für*)',
+		on: ON.handle,
+		role: ROLE.subject,
+		matches: ({ after, lead }) => isVerb(after) && !DATIVE.has(lead)
+	},
+	{
+		example: 'first name right after the verb: *Gestern hat @A …* (not after a participle)',
+		on: ON.handle,
+		role: ROLE.subject,
+		matches: ({ subjectSeen, before }) => !subjectSeen && opensClause(before)
+	},
+	{
+		example: 'article subject right after the verb: *hat die @A …*, *hat der @A der @B …*',
+		on: ON.handle,
+		role: ROLE.subject,
+		matches: (spot) =>
+			!spot.subjectSeen &&
+			isVerb(spot.prior) &&
+			(SUBJECT_ARTICLES.has(spot.lead) || (NOMINATIVE.has(spot.lead) && datedLater(spot)))
+	},
+	{
+		example: '*dem*/*der*/*den*/*für*/*to @B*, also past an article (*für die @B*)',
+		on: ON.handle,
+		role: ROLE.recipient,
+		matches: ({ lead }) => TO.has(lead)
+	},
+	{
+		example: 'object after the verb or its member subject: *@A schenkt @B …*, *haben wir @B …*',
+		on: ON.handle,
+		role: ROLE.recipient,
+		matches: ({ gives, receives, before, prior, lead }) =>
+			gives && !receives && (opensClause(before) || (MEMBER.has(lead) && isVerb(prior)))
+	}
+];
+
 /** The roles one sentence gives its `@` handles: role words before or after each, so *@B hat von @A …* and *hat @A dem @B …* read alike. */
 export function giftRolesIn(sentence: string): GiftRoles {
 	const all = wordsOf(sentence);
@@ -85,47 +197,34 @@ export function giftRolesIn(sentence: string): GiftRoles {
 	let memberGives = false;
 	let subjectSeen = false;
 	all.forEach((word, index) => {
-		const [before, prior, after] = [all[index - 1], all[index - 2], all[index + 1]];
-		if (MEMBER.has(word)) {
-			if (isVerb(before) || isVerb(after)) {
-				subjectSeen = true;
-				if (gives && !receives) memberGives = true;
-			}
-			return;
-		}
 		const handle = HANDLE.exec(word)?.[1];
-		if (!handle) return;
-		const article = leadOf(all, index);
-		if (FROM.has(article)) {
-			// *Die Gotte von @B*: a *von* after a noun says whose, not who gives.
-			const at = before === article ? index - 1 : index - 2;
-			const ahead = all[at - 1];
-			const possessive = ahead !== undefined && !isVerb(ahead) && !HANDLE.test(ahead);
-			if (receives || !possessive) fromHandles.push(handle);
-			// *Die Gotte von @B hat …*: the noun before the *von* is the subject.
-			else if (isVerb(after)) subjectSeen = true;
-			return;
-		}
-		// A later handle after a dative word: then a *der @A* right after the verb is the subject (*hat der @A der @B …*).
-		const datedLater = all.some(
-			(later, at) => at > index && HANDLE.test(later) && TO.has(leadOf(all, at))
-		);
-		const opensSubject =
-			!subjectSeen &&
-			isVerb(prior) &&
-			(SUBJECT_ARTICLES.has(article) || (NOMINATIVE.has(article) && datedLater));
-		const subject =
-			(isVerb(after) && !DATIVE.has(article)) ||
-			(!subjectSeen && opensClause(before)) ||
-			opensSubject;
-		if (subject) {
+		const on = handle ? ON.handle : MEMBER.has(word) ? ON.member : null;
+		if (!on) return;
+		const [before, prior, after] = [all[index - 1], all[index - 2], all[index + 1]];
+		const spot: Spot = {
+			all,
+			index,
+			before,
+			prior,
+			after,
+			lead: leadOf(all, index),
+			gives,
+			receives,
+			subjectSeen
+		};
+		const role = ROLE_PATTERNS.find((pattern) => pattern.on === on && pattern.matches(spot))?.role;
+		if (role === ROLE.member) {
+			subjectSeen = true;
+			if (gives && !receives) memberGives = true;
+		} else if (!handle) return;
+		else if (role === ROLE.from) fromHandles.push(handle);
+		// *Die Gotte von @B hat …*: the noun before the *von* is the subject.
+		else if (role === ROLE.possessive && isVerb(after)) subjectSeen = true;
+		else if (role === ROLE.subject) {
 			subjectSeen = true;
 			if (receives) recipients.push(handle);
 			else if (gives) givers.push(handle);
-		} else if (TO.has(article)) recipients.push(handle);
-		// An object right after the verb or its subject: *@A schenkt @B …*, *gestern haben wir @B … geschenkt*.
-		else if (gives && !receives && (opensClause(before) || (MEMBER.has(article) && isVerb(prior))))
-			recipients.push(handle);
+		} else if (role === ROLE.recipient) recipients.push(handle);
 	});
 	if (receives || (givers.length === 0 && !memberGives)) givers.push(...fromHandles);
 	// Two names for one role, or one name for both: the model's reading stands.
