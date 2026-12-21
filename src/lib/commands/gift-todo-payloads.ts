@@ -7,6 +7,11 @@ import { ISO_DAY, nonEmpty, optionalText, requiredText, visibility } from './pay
 
 // What the gift and to-do commands carry (docs/dev/04 §4.11.2), one Valibot schema each.
 
+/** What it was worth, whole units (§2.25.16); absent on an older command, null clears it. */
+const value = v.optional(
+	v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_VALUE)))
+);
+
 /** Only the title is required; the day, its being real and the link are the use-case's to judge by the gift's state (docs/dev/02 §2.25). */
 const giftContent = {
 	title: requiredText,
@@ -19,10 +24,7 @@ const giftContent = {
 	visibility,
 	/** Kept from the member whose own person it is for (§2.25.10); left out, nobody is. */
 	hiddenFromRecipient: v.optional(v.boolean()),
-	/** What it was worth, whole units (§2.25.16); absent on an older command, null clears it. */
-	value: v.optional(
-		v.nullable(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_VALUE)))
-	)
+	value
 };
 
 const giftWhen = optionalWhenOf(GIFT_WHEN_KINDS);
@@ -132,6 +134,8 @@ export const GiftMarkBoughtSchema = v.object({
 	bought: v.boolean(),
 	/** Where it waits to be handed over (§2.25.9); absent or blank, nowhere in particular. */
 	storedAt: v.optional(v.nullable(v.string())),
+	/** What it cost (§2.25.16); absent keeps the idea's own. */
+	value,
 	/** Asked of its author only, as on *Vergeben…* (§2.25.10). */
 	hiddenFromRecipient: v.optional(v.boolean())
 });

@@ -166,6 +166,174 @@ describe('writeCommandOf', () => {
 		);
 	});
 
+	it('adds a yearly date by its kind, its label kept only on a custom one', () => {
+		expect(
+			write('add_date', {
+				personId: 'c1',
+				text: 'First day at school',
+				day: '2023-08-14',
+				dateKind: 'custom'
+			})
+		).toEqual({
+			personId: 'c1',
+			command: {
+				...envelope,
+				type: 'date.add',
+				payload: {
+					contactId: 'c1',
+					kind: 'custom',
+					label: 'First day at school',
+					date: '2023-08-14',
+					recursYearly: true,
+					remind: true
+				}
+			}
+		});
+		expect(
+			write('add_date', { personId: 'c1', text: null, day: '--06-21', dateKind: 'anniversary' })
+		).toMatchObject({
+			command: { payload: { kind: 'anniversary', label: null, date: '--06-21' } }
+		});
+	});
+
+	it('refuses a date without a day, a custom one without a label, and a birthday', () => {
+		const notFitting = { error: ARGUMENTS_NOT_FITTING };
+		const date = { personId: 'c1', text: 'Name day', day: '--06-21', dateKind: 'custom' };
+		expect(write('add_date', { ...date, day: null })).toEqual(notFitting);
+		expect(write('add_date', { ...date, day: '--02-30' })).toEqual(notFitting);
+		expect(write('add_date', { ...date, text: null })).toEqual(notFitting);
+		expect(write('add_date', { ...date, text: '  ' })).toEqual(notFitting);
+		expect(write('add_date', { ...date, dateKind: 'birthday' })).toEqual(notFitting);
+	});
+
+	it('adds an outing for a day, for a month, or for some time', () => {
+		expect(
+			write('add_plan', { personId: 'c1', text: 'Zoo', day: '2027-01-09', month: null })
+		).toEqual({
+			personId: 'c1',
+			command: {
+				...envelope,
+				type: 'plan.add',
+				payload: {
+					contactId: 'c1',
+					title: 'Zoo',
+					note: null,
+					url: null,
+					when: { kind: 'on_date', on: '2027-01-09' },
+					visibility: 'shared'
+				}
+			}
+		});
+		expect(write('add_plan', { personId: 'c1', text: 'Zoo', month: '2027-03' })).toMatchObject({
+			command: { payload: { when: { kind: 'in_month', on: '2027-03' } } }
+		});
+		expect(write('add_plan', { personId: 'c1', text: 'Zoo' })).toMatchObject({
+			command: { payload: { when: null } }
+		});
+		// A day says more than its month.
+		expect(
+			write('add_plan', { personId: 'c1', text: 'Zoo', day: '2027-01-09', month: '2027-03' })
+		).toMatchObject({ command: { payload: { when: { kind: 'on_date', on: '2027-01-09' } } } });
+	});
+
+	it('refuses an outing on a day or month that is no such', () => {
+		const notFitting = { error: ARGUMENTS_NOT_FITTING };
+		expect(write('add_plan', { personId: 'c1', text: 'Zoo', day: '2027-02-30' })).toEqual(
+			notFitting
+		);
+		expect(write('add_plan', { personId: 'c1', text: 'Zoo', month: '2027-13' })).toEqual(
+			notFitting
+		);
+		expect(write('add_plan', { personId: 'c1', text: 'Zoo', month: 'March' })).toEqual(notFitting);
+	});
+
+	it('marks a gift idea bought, kept somewhere and worth something, or neither', () => {
+		expect(
+			write('mark_gift_bought', { personId: 'c1', giftId: 'g1', place: ' Attic ', value: 45 })
+		).toEqual({
+			personId: 'c1',
+			command: {
+				...envelope,
+				type: 'gift.markBought',
+				payload: { contactId: 'c1', giftId: 'g1', bought: true, storedAt: 'Attic', value: 45 }
+			}
+		});
+		// No value said keeps the one the idea has: nothing to send.
+		expect(write('mark_gift_bought', { personId: 'c1', giftId: 'g1' })).toEqual({
+			personId: 'c1',
+			command: {
+				...envelope,
+				type: 'gift.markBought',
+				payload: { contactId: 'c1', giftId: 'g1', bought: true, storedAt: null }
+			}
+		});
+		expect(write('mark_gift_bought', { personId: 'c1', giftId: 'g1', value: 0 })).toMatchObject({
+			command: { payload: { value: 0 } }
+		});
+	});
+
+	it('refuses a value that is no whole number of at most the largest one', () => {
+		const notFitting = { error: ARGUMENTS_NOT_FITTING };
+		for (const value of [12.5, -3, '45', 1_000_000_000])
+			expect(write('mark_gift_bought', { personId: 'c1', giftId: 'g1', value })).toEqual(
+				notFitting
+			);
+	});
+
+	it('files who gives a gift and who gives with them, as a sorted gift files its giver', () => {
+		const gift = { personId: 'c1', title: 'Kite', given: false };
+		const payloadOf = (args: object) => {
+			const made = write('add_gift', { ...gift, ...args });
+			if (!made || 'error' in made) throw new Error('no command');
+			const { giver, coGivers } = made.command.payload as Record<string, unknown>;
+			return { giver, coGivers };
+		};
+		expect(payloadOf({})).toEqual({ giver: null, coGivers: [] });
+		expect(payloadOf({ from: 'c2' })).toEqual({ giver: { contactId: 'c2' }, coGivers: [] });
+		expect(payloadOf({ from: 'c2', coGivers: ['c3', 'c4'] })).toEqual({
+			giver: { contactId: 'c2' },
+			coGivers: [{ contactId: 'c3' }, { contactId: 'c4' }]
+		});
+		// The member with others is the household giving together with them.
+		expect(payloadOf({ from: null, coGivers: ['c3'] })).toEqual({
+			giver: { household: true },
+			coGivers: [{ contactId: 'c3' }]
+		});
+		// The recipient, the giver again or a repeat is no one more; the recipient as giver is the member.
+		expect(payloadOf({ from: 'c1', coGivers: ['c1', 'c2', 'c2'] })).toEqual({
+			giver: { household: true },
+			coGivers: [{ contactId: 'c2' }]
+		});
+		expect(payloadOf({ from: 'c2', coGivers: ['c2', ' c3 '] })).toEqual({
+			giver: { contactId: 'c2' },
+			coGivers: [{ contactId: 'c3' }]
+		});
+		expect(payloadOf({ from: 'c1' })).toEqual({ giver: null, coGivers: [] });
+	});
+
+	it('files the giver on a given gift too', () => {
+		expect(
+			write('add_gift', {
+				personId: 'c1',
+				title: 'Kite',
+				given: true,
+				day: '2026-12-02',
+				occasion: null,
+				from: 'c2'
+			})
+		).toMatchObject({
+			command: { payload: { state: 'given', giver: { contactId: 'c2' }, coGivers: [] } }
+		});
+	});
+
+	it('refuses givers that are no ids', () => {
+		const notFitting = { error: ARGUMENTS_NOT_FITTING };
+		const gift = { personId: 'c1', title: 'Kite', given: false };
+		expect(write('add_gift', { ...gift, from: '' })).toEqual(notFitting);
+		expect(write('add_gift', { ...gift, coGivers: 'c2' })).toEqual(notFitting);
+		expect(write('add_gift', { ...gift, coGivers: [''] })).toEqual(notFitting);
+	});
+
 	it('ticks a to-do', () => {
 		expect(write('tick_todo', { personId: 'c1', todoId: 't1' })).toEqual({
 			personId: 'c1',
