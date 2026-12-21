@@ -41,6 +41,8 @@ export const archive: ArchiveMessages = {
 	'archive.table.interaction': (p) => (p.count === 1 ? 'Kontakt' : 'Kontakte'),
 	'archive.table.interaction_participant': (p) => (p.count === 1 ? 'Beteiligter' : 'Beteiligte'),
 	'archive.table.gift': (p) => (p.count === 1 ? 'Geschenk' : 'Geschenke'),
+	'archive.table.gift_stock_item': (p) =>
+		p.count === 1 ? 'Eintrag im Vorrat' : 'Einträge im Vorrat',
 	'archive.table.todo': (p) => (p.count === 1 ? 'Todo' : 'Todos'),
 	'archive.table.activity_idea': (p) =>
 		p.count === 1 ? 'Unternehmungsidee' : 'Unternehmungsideen',
@@ -79,6 +81,9 @@ export const archive: ArchiveMessages = {
 		'Einige Ideen, die für mehrere Menschen zugleich notiert waren, haben ihre Verbindung verloren; jede wurde einzeln behalten.',
 	'archive.warning.giftGroupEmpty':
 		'Eine Idee für mehrere Menschen, von der keines ihrer Geschenke im Archiv blieb, wurde ausgelassen.',
+	'archive.warning.stockItemIncomplete': 'Ein Stück im Vorrat ohne Namen wurde ausgelassen.',
+	'archive.warning.stockItemMissing':
+		'Einige Geschenke stammten aus einem Vorrat, der nicht mehr im Archiv ist; jedes wurde einzeln behalten.',
 	'archive.warning.todoIncomplete': 'Ein Todo ohne Zeile wurde ausgelassen.',
 	'archive.warning.planIncomplete': 'Eine Unternehmungsidee ohne Zeile wurde ausgelassen.',
 	'archive.warning.tagWithoutName': 'Ein Schlagwort ohne Namen wurde ausgelassen.',

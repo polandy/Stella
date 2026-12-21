@@ -41,6 +41,8 @@ export const components: ComponentsMessages = {
 	'components.palette.groupPeople': 'Personen',
 	'components.palette.write': 'Moment festhalten',
 	'components.palette.giftIdeas': 'Alle Geschenkideen',
+	'components.palette.giftStock': 'Geschenkvorrat',
+	'components.palette.stockAdd': 'In den Vorrat legen',
 	'components.palette.allTodos': 'Alle Todos',
 	'components.palette.addPerson': 'Person hinzufügen',
 	'components.palette.giftIdea': 'Geschenkidee für …',

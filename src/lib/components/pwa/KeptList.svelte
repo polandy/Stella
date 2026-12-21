@@ -167,6 +167,11 @@
 						</span>{/snippet}
 					<p class="mt-1 text-fg">{item.command.payload.title}</p>
 				</KeptItem>
+			{:else if isKept(item, 'stock.add')}
+				<KeptItem {item} editHref="/gifts/stock">
+					{#snippet meta()}<span>{t('home.outbox.stock')}</span>{/snippet}
+					<p class="mt-1 text-fg">{item.command.payload.title}</p>
+				</KeptItem>
 			{:else if isKept(item, 'giftGroup.add')}
 				<!-- `about` names everyone it is for. -->
 				<KeptItem {item}>

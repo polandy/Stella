@@ -95,6 +95,16 @@ export interface PlanHit {
 	contactName: string;
 }
 
+/** A stock item found by its title or note (docs/dev/02 §2.25.17), with what is left of it. */
+export interface StockHit {
+	stockItemId: string;
+	title: string;
+	/** Pieces nobody the viewer sees has been given yet. */
+	free: number;
+	storedAt: string | null;
+	visibility: Visibility;
+}
+
 export interface SearchResults {
 	contacts: FoundContact[];
 	notes: NoteHit[];
@@ -102,6 +112,7 @@ export interface SearchResults {
 	moments: MomentHit[];
 	todos: TodoHit[];
 	plans: PlanHit[];
+	stock: StockHit[];
 	/** The tag key when the query was one `#tag`: then only the moments carrying it are found. */
 	tag: string | null;
 }
@@ -115,6 +126,8 @@ export interface SearchRepository {
 	searchTodos(viewer: Viewer, ftsQuery: string, limit: number): Promise<TodoHit[]>;
 	/** Open ones first, then by rank. */
 	searchPlans(viewer: Viewer, ftsQuery: string, limit: number): Promise<PlanHit[]>;
+	/** Those with something free first, then by rank. */
+	searchStock(viewer: Viewer, ftsQuery: string, limit: number): Promise<StockHit[]>;
 	/** The moments carrying the tag of this key — matched by the tag, not the word. */
 	searchMomentsByTag(viewer: Viewer, tagKey: string, limit: number): Promise<MomentHit[]>;
 }
@@ -132,6 +145,7 @@ export const NOTHING_FOUND: SearchResults = {
 	moments: [],
 	todos: [],
 	plans: [],
+	stock: [],
 	tag: null
 };
 
@@ -148,13 +162,14 @@ export async function search(
 	const ftsQuery = toFtsQuery(input);
 	if (ftsQuery === '') return NOTHING_FOUND;
 
-	const [contacts, notes, gifts, moments, todos, plans] = await Promise.all([
+	const [contacts, notes, gifts, moments, todos, plans, stock] = await Promise.all([
 		deps.search.searchContacts(viewer, ftsQuery, RESULT_LIMIT),
 		deps.search.searchNotes(viewer, ftsQuery, RESULT_LIMIT),
 		deps.search.searchGifts(viewer, ftsQuery, RESULT_LIMIT),
 		deps.search.searchMoments(viewer, ftsQuery, RESULT_LIMIT),
 		deps.search.searchTodos(viewer, ftsQuery, RESULT_LIMIT),
-		deps.search.searchPlans(viewer, ftsQuery, RESULT_LIMIT)
+		deps.search.searchPlans(viewer, ftsQuery, RESULT_LIMIT),
+		deps.search.searchStock(viewer, ftsQuery, RESULT_LIMIT)
 	]);
 	return {
 		contacts: contacts.map((hit) => ({
@@ -167,6 +182,7 @@ export async function search(
 		moments,
 		todos,
 		plans,
+		stock,
 		tag: null
 	};
 }

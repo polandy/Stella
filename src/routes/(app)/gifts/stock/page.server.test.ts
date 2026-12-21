@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'bun:test';
+import { createTranslator } from '#lib/i18n/translate.js';
+import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
+import { InvalidGiftError } from '#lib/server/domain/gifts/gifts.js';
+import { StockItemGoneError } from '#lib/server/domain/gifts/stock.js';
+import { phrase } from '#lib/i18n/phrase.js';
+import { commandDepsWith } from '#lib/server/domain/testing/index.js';
+import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
+import { actions } from './+page.server';
+
+// The stock's forms (docs/dev/02 §2.25.17): a wrong number is said before anything is sent, a refusal comes back to the form it came from.
+
+const t = createTranslator('en');
+
+const commanding = (handlers: Partial<CommandHandlers>): FakeServices => ({
+	offline: { commandDeps: commandDepsWith(handlers) }
+});
+
+const nothingSent = () => {
+	const sent: unknown[] = [];
+	const record = async (_actor: unknown, payload: unknown) => {
+		sent.push(payload);
+		return { stockItemId: 's1' };
+	};
+	return {
+		sent,
+		services: commanding({ 'stock.add': record, 'stock.edit': record, 'stock.remove': record })
+	};
+};
+
+const post = (
+	action: 'addStock' | 'editStock' | 'removeStock',
+	services: FakeServices,
+	fields: Record<string, string>
+) => answerOf(actions[action](routeEvent({ services, params: {}, form: formOf(fields) })));
+
+const BACK = { kind: 'redirect' as const, status: 303, location: '/gifts/stock' };
+
+describe('addStock', () => {
+	it('adds the item as the form describes it and returns to the stock', async () => {
+		const { sent, services } = nothingSent();
+		expect(
+			await post('addStock', services, {
+				title: 'Puzzle 500',
+				count: '3',
+				storedAt: 'Attic',
+				ageFrom: '6',
+				value: '25',
+				boughtOn: '2026-12-01'
+			})
+		).toEqual(BACK);
+		expect(sent).toEqual([
+			{
+				title: 'Puzzle 500',
+				note: null,
+				url: null,
+				value: 25,
+				count: 3,
+				ageFrom: 6,
+				ageTo: null,
+				boughtOn: '2026-12-01',
+				boughtAt: null,
+				storedAt: 'Attic',
+				visibility: 'shared'
+			}
+		]);
+	});
+
+	it('refuses a count of none or past the most, and sends nothing', async () => {
+		const { sent, services } = nothingSent();
+		for (const count of ['0', '100', 'two', ''])
+			expect(await post('addStock', services, { title: 'Kite', count })).toEqual({
+				kind: 'fail',
+				status: 400,
+				data: {
+					stockAddError: t('errors.stock.badCount', { max: 99 })
+				}
+			});
+		expect(sent).toEqual([]);
+	});
+
+	it('refuses an age out of range and ages the wrong way round, and sends nothing', async () => {
+		const { sent, services } = nothingSent();
+		expect(await post('addStock', services, { title: 'Kite', count: '1', ageTo: '200' })).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { stockAddError: t('errors.stock.badAge', { max: 150 }) }
+		});
+		expect(
+			await post('addStock', services, { title: 'Kite', count: '1', ageFrom: '9', ageTo: '4' })
+		).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { stockAddError: t('errors.stock.agesReversed') }
+		});
+		expect(sent).toEqual([]);
+	});
+
+	it('says a title is needed when it is blank', async () => {
+		const { sent, services } = nothingSent();
+		expect(await post('addStock', services, { title: ' ', count: '1' })).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { stockAddError: t('errors.gift.needTitle') }
+		});
+		expect(sent).toEqual([]);
+	});
+
+	it('shows the use-case’s refusal on the form', async () => {
+		const services = commanding({
+			'stock.add': async () => {
+				throw new InvalidGiftError(phrase('errors.stock.boughtLater'));
+			}
+		});
+		expect(
+			await post('addStock', services, { title: 'Kite', count: '1', boughtOn: '2099-01-01' })
+		).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { stockAddError: t('errors.stock.boughtLater') }
+		});
+	});
+});
+
+describe('editStock', () => {
+	it('rewrites the item the form names', async () => {
+		const { sent, services } = nothingSent();
+		expect(
+			await post('editStock', services, {
+				stockItemId: 's1',
+				title: 'Puzzle',
+				count: '2',
+				visibility: 'private'
+			})
+		).toEqual(BACK);
+		expect(sent).toEqual([
+			expect.objectContaining({ stockItemId: 's1', count: 2, visibility: 'private' })
+		]);
+	});
+
+	it('answers 404 for an item gone or of another household, on that item’s form', async () => {
+		const services = commanding({
+			'stock.edit': async () => {
+				throw new StockItemGoneError();
+			}
+		});
+		expect(
+			await post('editStock', services, { stockItemId: 'theirs', title: 'Puzzle', count: '2' })
+		).toEqual({
+			kind: 'fail',
+			status: 404,
+			data: { stockError: { stockItemId: 'theirs', message: t('errors.stock.gone') } }
+		});
+	});
+
+	it('refuses a count below the pieces handed out with the use-case’s sentence', async () => {
+		const services = commanding({
+			'stock.edit': async () => {
+				throw new InvalidGiftError(phrase('errors.stock.belowAssigned', { count: 2 }));
+			}
+		});
+		expect(
+			await post('editStock', services, { stockItemId: 's1', title: 'Puzzle', count: '1' })
+		).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: {
+				stockError: { stockItemId: 's1', message: t('errors.stock.belowAssigned', { count: 2 }) }
+			}
+		});
+	});
+});
+
+describe('removeStock', () => {
+	it('removes the item the form names', async () => {
+		const { sent, services } = nothingSent();
+		expect(await post('removeStock', services, { stockItemId: 's1' })).toEqual(BACK);
+		expect(sent).toEqual([{ stockItemId: 's1' }]);
+	});
+
+	it('answers 404 for an item gone or of another household', async () => {
+		const services = commanding({
+			'stock.remove': async () => {
+				throw new StockItemGoneError();
+			}
+		});
+		expect(await post('removeStock', services, { stockItemId: 'theirs' })).toEqual({
+			kind: 'fail',
+			status: 404,
+			data: { stockError: { stockItemId: 'theirs', message: t('errors.stock.gone') } }
+		});
+	});
+});

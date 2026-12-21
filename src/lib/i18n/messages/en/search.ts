@@ -13,6 +13,7 @@ export const search = {
 	'search.noteOn': (p: { name: string }) => `on ${p.name}`,
 	'search.gifts': 'Gifts',
 	'search.giftFor': (p: { name: string }) => `for ${p.name}`,
+	'search.stock': 'Gift stock',
 	'search.todos': 'To-dos',
 	'search.todoFor': (p: { name: string }) => `for ${p.name}`,
 	// A done one stays findable, marked as done (docs/dev/02 §2.9).

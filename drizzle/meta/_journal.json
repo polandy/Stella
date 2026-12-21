@@ -379,6 +379,13 @@
       "when": 1797784579147,
       "tag": "0053_api_token_access",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1797801697246,
+      "tag": "0054_gift_stock_item",
+      "breakpoints": true
     }
   ]
 }

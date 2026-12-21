@@ -17,6 +17,7 @@ import {
 	photo,
 	relationship
 } from '../db/schema';
+import { seedStockParity } from './visibility-parity-stock.fixture';
 import type { Remover, Viewer, Visibility } from './visibility';
 
 // Two households, two members each, every record kind shared and private; ids name the row (`n-priv-u1`: a note private to user 1).
@@ -234,6 +235,7 @@ export function seedParityDb(): BunSQLiteDatabase<typeof schema> {
 			}
 		])
 		.run();
+	seedStockParity(db, { H1, H2, U1, U2, U3 });
 	db.insert(activityIdea)
 		.values([
 			{ id: 'a-for-u2', contactId: 'c-self-u2', createdBy: U1, title: 'open' },

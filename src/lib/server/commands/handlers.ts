@@ -38,6 +38,7 @@ import {
 	removeOpenOfGiftGroup
 } from '../domain/gifts/gift-group-follow-up';
 import { addGiftGroup } from '../domain/gifts/gift-groups';
+import { addStockItem, editStockItem, removeStockItem } from '../domain/gifts/stock';
 import { logInteractionChecked } from '../domain/interactions/log-checked';
 import { writeJournalEntry } from '../domain/journal/write-entry';
 import { withNamesakeContext } from '../domain/mentions/namesake-context';
@@ -183,6 +184,10 @@ export function createCommandHandlers(
 			detachFromGiftGroup(gifts.giftGroupDeps, actor, payload),
 		'giftGroup.removeOpen': (actor, payload) =>
 			removeOpenOfGiftGroup(gifts.giftGroupDeps, actor, payload),
+		// Added on a phone or online (docs/dev/02 §2.25.17); a rewrite or a removal waits for Stella.
+		'stock.add': (actor, payload) => addStockItem(gifts.stockDeps, actor, payload),
+		'stock.edit': (actor, payload) => editStockItem(gifts.stockDeps, actor, payload),
+		'stock.remove': (actor, payload) => removeStockItem(gifts.stockDeps, actor, payload),
 		// Noted and ticked on a phone or online (docs/dev/02 §2.26); the rest wait for Stella.
 		'todo.add': (actor, payload) => addTodo(todos.todoDeps, actor, payload),
 		'todo.tick': (actor, payload) => tickTodo(todos.todoDeps, actor, payload),

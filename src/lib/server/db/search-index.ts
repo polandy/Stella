@@ -96,6 +96,9 @@ const todoContent = (t: string) => `coalesce(${t}.title,'')`;
 const planContent = (t: string) =>
 	`coalesce(${t}.title,'') || ' ' || coalesce(${t}.note,'') || ' ' || coalesce(${t}.url,'')`;
 
+// Title and note (docs/dev/02 §2.25.17).
+const stockContent = (t: string) => `coalesce(${t}.title,'') || ' ' || coalesce(${t}.note,'')`;
+
 // Over a table only a part-migrated database (a migration test) may lack; left out and fingerprinted so, built at the start that has it.
 interface OptionalPart {
 	table: string;
@@ -156,6 +159,23 @@ const OPTIONAL_PARTS: readonly OptionalPart[] = [
 		},
 		content: planContent('activity_idea'),
 		backfill: `INSERT INTO plan_fts(plan_id, content) SELECT id, ${planContent('activity_idea')} FROM activity_idea;`
+	},
+	{
+		table: 'gift_stock_item',
+		triggers: {
+			gift_stock_fts_ai: `AFTER INSERT ON gift_stock_item BEGIN
+			INSERT INTO gift_stock_fts(stock_item_id, content) VALUES (new.id, ${stockContent('new')});
+		END`,
+			gift_stock_fts_ad: `AFTER DELETE ON gift_stock_item BEGIN
+			DELETE FROM gift_stock_fts WHERE stock_item_id = old.id;
+		END`,
+			gift_stock_fts_au: `AFTER UPDATE OF title, note ON gift_stock_item BEGIN
+			DELETE FROM gift_stock_fts WHERE stock_item_id = old.id;
+			INSERT INTO gift_stock_fts(stock_item_id, content) VALUES (new.id, ${stockContent('new')});
+		END`
+		},
+		content: stockContent('gift_stock_item'),
+		backfill: `INSERT INTO gift_stock_fts(stock_item_id, content) SELECT id, ${stockContent('gift_stock_item')} FROM gift_stock_item;`
 	}
 ];
 
@@ -178,6 +198,9 @@ const TABLES = `
 		);
 		CREATE VIRTUAL TABLE IF NOT EXISTS plan_fts USING fts5(
 			plan_id UNINDEXED, content, tokenize='unicode61 remove_diacritics 2'
+		);
+		CREATE VIRTUAL TABLE IF NOT EXISTS gift_stock_fts USING fts5(
+			stock_item_id UNINDEXED, content, tokenize='unicode61 remove_diacritics 2'
 		);`;
 
 function presentParts(sqlite: Database): OptionalPart[] {
@@ -231,7 +254,8 @@ function rebuild(sqlite: Database, parts: readonly OptionalPart[]): void {
 		INSERT INTO journal_fts(entry_id, contact_id, content) SELECT id, contact_id, ${journalContent('journal_entry')} FROM journal_entry;
 		DELETE FROM gift_fts;
 		DELETE FROM todo_fts;
-		DELETE FROM plan_fts;`);
+		DELETE FROM plan_fts;
+		DELETE FROM gift_stock_fts;`);
 	for (const part of parts) sqlite.exec(part.backfill);
 }
 

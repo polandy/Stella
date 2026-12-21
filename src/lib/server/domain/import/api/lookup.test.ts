@@ -66,6 +66,7 @@ describe('findPeople', () => {
 			searchMoments: async () => [],
 			searchTodos: async () => [],
 			searchPlans: async () => [],
+			searchStock: async () => [],
 			searchMomentsByTag: async () => []
 		};
 		expect(await findPeople({ search }, viewer, 'anna')).toEqual([
@@ -86,6 +87,7 @@ describe('findPeople', () => {
 			searchMoments: async () => [],
 			searchTodos: async () => [],
 			searchPlans: async () => [],
+			searchStock: async () => [],
 			searchMomentsByTag: async () => []
 		};
 		expect(await findPeople({ search }, viewer, '   ')).toEqual([]);

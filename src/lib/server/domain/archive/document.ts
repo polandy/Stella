@@ -80,6 +80,8 @@ export interface ArchiveDocument {
 	homes: Record<string, unknown>[];
 	/** One idea for several people (docs/dev/02 §2.25.11); each gift of one names it. */
 	gift_groups: Record<string, unknown>[];
+	/** Presents bought ahead (docs/dev/02 §2.25.17); each gift taken from one names it. */
+	gift_stock: Record<string, unknown>[];
 	people: Record<string, unknown>[];
 	relationships: Record<string, unknown>[];
 	activity: Record<string, unknown>[];
@@ -314,6 +316,7 @@ export function buildArchiveDocument(
 					stored_at: text(g, 'stored_at'),
 					value: num(g, 'value'),
 					group: text(g, 'group_id'),
+					stock_item: text(g, 'stock_item_id'),
 					author: text(g, 'created_by'),
 					created_at: moment(g, 'created_at')
 				})
@@ -452,6 +455,24 @@ export function buildArchiveDocument(
 				hidden_from_recipients: flag(g, 'hidden_from_recipients'),
 				author: text(g, 'created_by'),
 				created_at: moment(g, 'created_at')
+			})
+		),
+		gift_stock: t('gift_stock_item').map((s) =>
+			present({
+				id: id(s),
+				title: text(s, 'title'),
+				note: text(s, 'note'),
+				url: text(s, 'url'),
+				value: num(s, 'value'),
+				count: num(s, 'count'),
+				age_from: num(s, 'age_from'),
+				age_to: num(s, 'age_to'),
+				bought_on: text(s, 'bought_on'),
+				bought_at: text(s, 'bought_at'),
+				stored_at: text(s, 'stored_at'),
+				visibility: text(s, 'visibility'),
+				author: text(s, 'created_by'),
+				created_at: moment(s, 'created_at')
 			})
 		),
 		relationships: t('relationship').map((r) =>

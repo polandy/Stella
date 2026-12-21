@@ -1,5 +1,18 @@
-import { and, eq, isNotNull, isNull, ne, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/sqlite-core';
+import {
+	and,
+	count,
+	eq,
+	getTableName,
+	isNotNull,
+	isNull,
+	ne,
+	not,
+	or,
+	sql,
+	type AnyColumn,
+	type SQL
+} from 'drizzle-orm';
+import { alias, QueryBuilder } from 'drizzle-orm/sqlite-core';
 import { activityLog, circle, contact, gift, journalEntry, user } from '../db/schema';
 import type { Remover, Viewer } from './visibility';
 
@@ -124,6 +137,60 @@ export function giftVisibleTo(viewer: Viewer, record: GiftColumns): SQL {
 			eq(record.createdBy, viewer.id),
 			sql`NOT EXISTS (SELECT 1 FROM ${gift} ${sql.identifier('gift_sibling')} INNER JOIN ${user} ON ${user.selfContactId} = ${sibling.contactId} WHERE ${sibling.groupId} = ${record.groupId} AND ${user.id} = ${viewer.id})`
 		)
+	)!;
+}
+
+/** The columns a stock item's access depends on (docs/dev/02 §2.25.17). */
+export interface StockItemColumns {
+	id: AnyColumn;
+	householdId: AnyColumn;
+	visibility: AnyColumn;
+	createdBy: AnyColumn;
+	count: AnyColumn;
+}
+
+/** A column named with its table, as Drizzle leaves it bare in a query of one table and a subquery would read it as its own. */
+const qualified = (column: AnyColumn): SQL =>
+	sql`${sql.identifier(getTableName(column.table))}.${sql.identifier(column.name)}`;
+
+/** How many gifts taken from the item pass `which`; built with a join so Drizzle names every column with its table inside the subquery. */
+const stockPiece = alias(gift, 'stock_piece');
+
+function stockPiecesWhere(
+	stockItemId: AnyColumn,
+	which: (piece: typeof stockPiece) => SQL
+): SQL<number> {
+	const piece = stockPiece;
+	const pieces = new QueryBuilder()
+		.select({ n: count() })
+		.from(piece)
+		.innerJoin(contact, eq(contact.id, piece.contactId))
+		.where(and(eq(piece.stockItemId, qualified(stockItemId)), which(piece)));
+	return sql<number>`(${pieces})`.mapWith(Number);
+}
+
+/** The SQL of `hiddenStockPieces`: how many gifts taken from the item the viewer may not see. */
+export function hiddenStockPiecesFor(viewer: Viewer, stockItemId: AnyColumn): SQL<number> {
+	return stockPiecesWhere(stockItemId, (piece) => not(giftVisibleTo(viewer, piece)));
+}
+
+/** How many gifts taken from the item the viewer may see; only the given ones with `givenOnly`. */
+export function seenStockPiecesFor(
+	viewer: Viewer,
+	stockItemId: AnyColumn,
+	givenOnly = false
+): SQL<number> {
+	return stockPiecesWhere(stockItemId, (piece) =>
+		and(giftVisibleTo(viewer, piece), givenOnly ? eq(piece.state, 'given') : undefined)!
+	);
+}
+
+/** The SQL of `canViewStockItem`: the household's, shared or the viewer's own, with a piece left once those hidden from them are not counted. */
+export function stockItemVisibleTo(viewer: Viewer, item: StockItemColumns): SQL {
+	return and(
+		eq(item.householdId, viewer.householdId),
+		or(eq(item.visibility, 'shared'), eq(item.createdBy, viewer.id)),
+		sql`${item.count} - ${hiddenStockPiecesFor(viewer, item.id)} > 0`
 	)!;
 }
 

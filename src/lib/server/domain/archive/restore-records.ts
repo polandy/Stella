@@ -270,6 +270,8 @@ export function planPersonRecords(
 				value: storedValueOf(giftRow.value),
 				// Checked against the archive's groups by `planGiftGroups`.
 				group_id: str(giftRow, 'group'),
+				// Checked against the archive's stock by `planGiftStock`.
+				stock_item_id: str(giftRow, 'stock_item'),
 				...stamps(giftRow)
 			});
 		}

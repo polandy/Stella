@@ -82,6 +82,41 @@ export function canViewGift(
 	return !groupRecipientIds.includes(viewerSelfContactId);
 }
 
+/** A household record hanging off no contact, such as a gift stock item (docs/dev/02 §2.25.17). */
+export interface HouseholdRecordAccess {
+	householdId: HouseholdId;
+	/** `created_by`, its author. */
+	ownerId: UserId;
+	visibility: Visibility;
+}
+
+/** A stock item and the gifts taken from it, its pieces (§2.25.17). */
+export interface StockItemAccess extends HouseholdRecordAccess {
+	/** How many were bought, as stored. */
+	count: number;
+	pieces: readonly GiftAccess[];
+}
+
+/** How many of an item's pieces are gifts the viewer may not see: a surprise kept from them is not counted for them. */
+export function hiddenStockPieces(
+	viewer: Viewer,
+	pieces: readonly GiftAccess[],
+	viewerSelfContactId: string | null
+): number {
+	return pieces.filter((piece) => !canViewGift(viewer, piece, viewerSelfContactId)).length;
+}
+
+/** Same household and shared, or private and the viewer's own — and something of it left once the pieces hidden from them are not counted, so a box given away wholly as their surprises never shows. */
+export function canViewStockItem(
+	viewer: Viewer,
+	item: StockItemAccess,
+	viewerSelfContactId: string | null
+): boolean {
+	if (item.householdId !== viewer.householdId) return false;
+	if (item.visibility === 'private' && item.ownerId !== viewer.id) return false;
+	return item.count - hiddenStockPieces(viewer, item.pieces, viewerSelfContactId) > 0;
+}
+
 /** Removable by its author always and by an admin when shared, both seeing it first: an admin gains nothing on a private record (docs/dev/02 §2.10). */
 export function canRemoveAuthored(remover: Remover, record: ChildRecordAccess): boolean {
 	if (!canViewChildRecord(remover, record)) return false;

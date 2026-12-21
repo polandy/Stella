@@ -32,7 +32,8 @@
 			data.results.gifts.length +
 			data.results.todos.length +
 			data.results.plans.length +
-			data.results.moments.length
+			data.results.moments.length +
+			data.results.stock.length
 	);
 
 	/** A moment opens on its own entry; found by a tag, in the journal filtered by it (docs/dev/02 §2.20.2). */
@@ -200,6 +201,36 @@
 										<span class="text-sm text-fg-muted">
 											{t('search.giftFor', { name: g.contactName })} · {stateLabel(i18n, g)}
 											{@render marks(g)}
+										</span>
+									</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
+
+			{#if data.results.stock.length > 0}
+				<!-- A stock item lives on the stock page, not with a person (docs/dev/02 §2.25.17). -->
+				<section class="flex flex-col gap-1" data-testid="search-stock">
+					<h2 class="text-sm font-medium text-fg-muted">
+						{t('search.stock')}
+						<span class="font-normal" data-testid="search-count">{data.results.stock.length}</span>
+					</h2>
+					<ul class="flex flex-col gap-1">
+						{#each data.results.stock as s (s.stockItemId)}
+							<li>
+								<a
+									href="/gifts/stock"
+									class="flex items-center gap-3 rounded-app border border-transparent px-3 py-2 hover:border-border hover:bg-card"
+								>
+									<Icon name="stored" size={16} class="shrink-0 text-fg-subtle" />
+									<span class="flex min-w-0 flex-col">
+										<span class="break-words text-fg">{s.title}</span>
+										<span class="text-sm text-fg-muted">
+											{t('gifts.stock.free', { count: s.free })}{#if s.storedAt}
+												· {s.storedAt}{/if}
+											{#if s.visibility === 'private'}<PrivateMark class="text-xs" />{/if}
 										</span>
 									</span>
 								</a>

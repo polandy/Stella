@@ -22,6 +22,8 @@ export type RestoreWarning =
 	| { code: 'giftIncomplete' }
 	| { code: 'giftGroupMissing' }
 	| { code: 'giftGroupEmpty' }
+	| { code: 'stockItemIncomplete' }
+	| { code: 'stockItemMissing' }
 	| { code: 'todoIncomplete' }
 	| { code: 'planIncomplete' }
 	| { code: 'tagWithoutName' }

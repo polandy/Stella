@@ -10,6 +10,7 @@ import {
 	circleMembership,
 	contact,
 	gift,
+	giftStockItem,
 	interaction,
 	journalEntry,
 	note,
@@ -28,7 +29,9 @@ import {
 	circlePhotoVisibleTo,
 	contactVisibleTo,
 	giftVisibleTo,
+	hiddenStockPiecesFor,
 	membershipVisibleTo,
+	stockItemVisibleTo,
 	surpriseVisibleTo,
 	relationshipVisibleTo
 } from './query-scoping';
@@ -46,6 +49,8 @@ import {
 	canViewGift,
 	canViewSurprise,
 	canViewMembership,
+	canViewStockItem,
+	hiddenStockPieces,
 	canViewRelationship,
 	type CircleAccess,
 	type ContactAccess,
@@ -196,6 +201,55 @@ const giftPair: Pair = {
 		)
 };
 
+/** As `canViewStockItem` sees them (docs/dev/02 §2.25.17): each id with the count the viewer is shown, so a piece hidden from them must be left out of the count on both sides. */
+const stockItemPair: Pair = {
+	key: 'stock item',
+	name: 'canViewStockItem ↔ stockItemVisibleTo',
+	ts: (viewer) => {
+		const contacts = contactsById();
+		const self = db.select().from(user).where(eq(user.id, viewer.id)).get()?.selfContactId ?? null;
+		const gifts = db.select().from(gift).all();
+		const pieceOf = (g: (typeof gifts)[number]) => ({
+			ownerId: g.createdBy,
+			visibility: g.visibility,
+			contact: parentOf(contacts, g.contactId),
+			contactId: g.contactId,
+			hiddenFromRecipient: g.hiddenFromRecipient !== 0,
+			groupRecipientIds: gifts
+				.filter((s) => g.groupId !== null && s.groupId === g.groupId)
+				.map((s) => s.contactId)
+		});
+		return db
+			.select()
+			.from(giftStockItem)
+			.all()
+			.flatMap((item) => {
+				const access = {
+					householdId: item.householdId,
+					ownerId: item.createdBy,
+					visibility: item.visibility,
+					count: item.count,
+					pieces: gifts.filter((g) => g.stockItemId === item.id).map(pieceOf)
+				};
+				if (!canViewStockItem(viewer, access, self)) return [];
+				return [`${item.id}:${item.count - hiddenStockPieces(viewer, access.pieces, self)}`];
+			})
+			.sort();
+	},
+	sql: (viewer) =>
+		db
+			.select({
+				id: giftStockItem.id,
+				count: giftStockItem.count,
+				hidden: hiddenStockPiecesFor(viewer, giftStockItem.id)
+			})
+			.from(giftStockItem)
+			.where(stockItemVisibleTo(viewer, giftStockItem))
+			.all()
+			.map((r) => `${r.id}:${r.count - r.hidden}`)
+			.sort()
+};
+
 /** As `canViewSurprise` sees them: kept from their person like a gift (docs/dev/02 §2.27). */
 const planPair: Pair = {
 	key: 'plan',
@@ -247,6 +301,7 @@ const PAIRS: Pair[] = [
 	childRecordPair('journal entry', { table: journalEntry, ...journalEntry }),
 	childRecordPair('interaction', { table: interaction, ...interaction }),
 	giftPair,
+	stockItemPair,
 	planPair,
 	childRecordPair('contact photo', { table: photo, ...photo }),
 	{
@@ -430,6 +485,25 @@ const CASES: Record<string, Case[]> = {
 			'g-hidden-shared',
 			'a surprise noted for them and someone else at once'
 		]
+	],
+	'stock item': [
+		['u2', 'st-priv-u1:1', 'st-shared:2', "another member's private item"],
+		['u3', 'st-shared:2', 'st-foreign:1', 'another household'],
+		['u2', 'st-surprise-u2:1', 'st-shared-u2:1', 'its only piece is a surprise for the viewer'],
+		[
+			'u2',
+			'st-partly-surprise-u2:2',
+			'st-partly-surprise-u2:1',
+			'a piece kept from the viewer is not counted'
+		],
+		[
+			'u2',
+			'st-on-priv-u1:1',
+			'st-shared:2',
+			"its only piece is on another member's private person"
+		],
+		['u2', 'st-mixed:2', 'st-mixed:1', 'a piece private to another member is not counted'],
+		['u1', 'st-mixed:1', 'st-mixed:2', 'its author counts every piece']
 	],
 	plan: [
 		['u2', 'a-priv-u1', 'a-shared', "another member's private record"],

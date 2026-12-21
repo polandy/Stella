@@ -43,6 +43,8 @@ const labels: PaletteLabels = {
 		'gift-idea': 'Gift idea for …',
 		'gift-several': 'Gift idea for several …',
 		'gift-ideas': 'All gift ideas',
+		'gift-stock': 'Gift stock',
+		'stock-add': 'Add to stock',
 		todo: 'To-do for …',
 		brief: 'Brief for …',
 		'all-todos': 'All to-dos',
@@ -181,7 +183,9 @@ describe('paletteRows', () => {
 		expect(rows.filter((r) => r.kind === 'action').map((r) => r.id)).toEqual([
 			'write',
 			'add-person',
+			'stock-add',
 			'gift-ideas',
+			'gift-stock',
 			'all-todos',
 			'all-plans',
 			'on-this-day'
@@ -216,7 +220,7 @@ describe('paletteRows', () => {
 			paletteRows('add', people, labels)
 				.filter((r) => r.kind === 'action')
 				.map((r) => r.id)
-		).toEqual(['add-person']);
+		).toEqual(['add-person', 'stock-add']);
 		expect(
 			paletteRows('moment', people, labels)
 				.filter((r) => r.kind === 'action')
@@ -250,6 +254,8 @@ describe('paletteRows', () => {
 				'gift-idea': 'Geschenkidee für …',
 				'gift-several': 'Geschenkidee für mehrere …',
 				'gift-ideas': 'Alle Geschenkideen',
+				'gift-stock': 'Geschenkvorrat',
+				'stock-add': 'In den Vorrat',
 				todo: 'Todo für …',
 				brief: 'Steckbrief für …',
 				'all-todos': 'Alle Todos',
@@ -298,16 +304,23 @@ describe('a gift idea from the palette (docs/dev/02 §2.25.2)', () => {
 			'add-person',
 			'gift-idea',
 			'gift-several',
+			'stock-add',
 			'todo',
 			'plan',
-			'gift-ideas',
-			'all-todos'
+			'gift-ideas'
 		]);
 		expect(rows[2]).toMatchObject({ kind: 'step', step: 'giftIdea', label: 'Gift idea for …' });
 	});
 
 	it('is found by what it does', () => {
 		expect(paletteRows('gift', people, labels).map((r) => r.id)).toContain('gift-idea');
+	});
+
+	it('opens the household’s gift stock, and its add form straight away (docs/dev/02 §2.25.17)', () => {
+		expect(paletteRows('stock', people, labels).slice(0, 2)).toEqual([
+			expect.objectContaining({ kind: 'action', id: 'stock-add', href: '/gifts/stock?add' }),
+			expect.objectContaining({ kind: 'action', id: 'gift-stock', href: '/gifts/stock' })
+		]);
 	});
 
 	it('opens the household’s list of every open idea (docs/dev/02 §2.25.6)', () => {
@@ -475,6 +488,7 @@ describe('personFinderRows', () => {
 		const rows = personFinderRows('  ', people, labels);
 		expect(rows.map((r) => [r.id, r.kind])).toEqual([
 			['gift-ideas', 'action'],
+			['gift-stock', 'action'],
 			['all-todos', 'action'],
 			['all-plans', 'action'],
 			['on-this-day', 'action']
@@ -499,11 +513,13 @@ describe('paletteSections', () => {
 			'add-person',
 			'gift-idea',
 			'gift-several',
+			'stock-add',
 			'todo',
 			'plan'
 		]);
 		expect(sections[1].rows.map((r) => r.id)).toEqual([
 			'gift-ideas',
+			'gift-stock',
 			'all-todos',
 			'all-plans',
 			'on-this-day',

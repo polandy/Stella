@@ -48,6 +48,8 @@ export const archive = {
 	'archive.table.interaction_participant': (p: { count: number }): string =>
 		p.count === 1 ? 'participant' : 'participants',
 	'archive.table.gift': (p: { count: number }): string => (p.count === 1 ? 'gift' : 'gifts'),
+	'archive.table.gift_stock_item': (p: { count: number }): string =>
+		p.count === 1 ? 'stock item' : 'stock items',
 	'archive.table.todo': (p: { count: number }): string => (p.count === 1 ? 'to-do' : 'to-dos'),
 	'archive.table.activity_idea': (p: { count: number }): string =>
 		p.count === 1 ? 'outing idea' : 'outing ideas',
@@ -88,6 +90,9 @@ export const archive = {
 		'Some ideas noted for several people at once had lost what binds them; each was kept on its own.',
 	'archive.warning.giftGroupEmpty':
 		'An idea noted for several people at once, with none of its gifts left in the archive, was left out.',
+	'archive.warning.stockItemIncomplete': 'A stock item without a name was left out.',
+	'archive.warning.stockItemMissing':
+		'Some gifts had been taken from a stock item no longer in the archive; each was kept on its own.',
 	'archive.warning.todoIncomplete': 'A to-do without a line was left out.',
 	'archive.warning.planIncomplete': 'An outing idea without a line was left out.',
 	'archive.warning.tagWithoutName': 'A tag without a name was left out.',

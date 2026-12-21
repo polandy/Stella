@@ -44,6 +44,13 @@ describe('summariseRestore', () => {
 		expect(countLabel(de, 'activity_idea', 1)).toBe('1 Unternehmungsidee');
 	});
 
+	it('reports the gift stock a restore brought, after the gifts, in both languages', () => {
+		const lines = summariseRestore({ gift_stock_item: 1, gift: 2 }, {});
+		expect(lines.map((l) => l.table)).toEqual(['gift', 'gift_stock_item']);
+		expect(countLabel(en, 'gift_stock_item', 1)).toBe('1 stock item');
+		expect(countLabel(de, 'gift_stock_item', 2)).toBe('2 Einträge im Vorrat');
+	});
+
 	it('leaves out a kind the archive had none of', () => {
 		expect(summariseRestore({ contact: 1 }, { contact: 0 }).map((l) => l.table)).toEqual([
 			'contact'

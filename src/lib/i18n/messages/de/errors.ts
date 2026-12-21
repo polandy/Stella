@@ -153,6 +153,14 @@ export const errors: ErrorsMessages = {
 	'errors.giftGroup.nobody':
 		'Für diesen Zeitpunkt passt die Idee für niemanden. Wähle einen anderen.',
 	'errors.gift.couldNotSave': 'Das Geschenk konnte nicht gespeichert werden.',
+	'errors.stock.gone': 'Dieses Stück ist nicht mehr im Vorrat.',
+	'errors.stock.badCount': (p: { max: number }) => `Gib an, wie viele – 1 bis ${p.max}.`,
+	'errors.stock.belowAssigned': (p: { count: number }) =>
+		p.count === 1 ? '1 ist schon vergeben.' : `${p.count} sind schon vergeben.`,
+	'errors.stock.badAge': (p: { max: number }) => `Gib ein Alter von 1 bis ${p.max} an.`,
+	'errors.stock.agesReversed': 'Das zweite Alter darf nicht unter dem ersten liegen.',
+	'errors.stock.boughtLater': 'Der Kauftag kann nicht in der Zukunft liegen.',
+	'errors.stock.couldNotSave': 'Das Stück konnte nicht gespeichert werden.',
 	'errors.gift.badWhen': 'Bitte wähle, wann die Idee gelten soll.',
 	'errors.gift.record.nothing': 'Hake ein Geschenk an oder trag eines ein.',
 	'errors.gift.record.needRecipient': 'Wähle bei jedem Geschenk, für wen es war.',

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import OccasionOverview from '#lib/components/gifts/OccasionOverview.svelte';
 	import GiftRecordSheet from '#lib/components/gifts/GiftRecordSheet.svelte';
 	import IdeaListRow from '#lib/components/gifts/IdeaListRow.svelte';
@@ -8,7 +8,7 @@
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import Tabs from '#lib/components/ui/Tabs.svelte';
+	import GiftListTabs from '#lib/components/gifts/GiftListTabs.svelte';
 	import {
 		listViewPreference,
 		type ListView,
@@ -49,12 +49,14 @@
 			// Merely reading `localStorage` throws where storage is blocked; they stay hidden.
 		}
 	});
-	let view = $state<ListView>('person');
+	let view = $state<ListView>(untrack(() => data.view) ?? 'person');
 	let viewPreference: ListViewPreference | undefined;
 	onMount(() => {
 		try {
 			viewPreference = listViewPreference(localStorage, data.viewerId);
-			view = viewPreference.load();
+			// A link that names a view (the stock page's tabs) wins, and becomes the habit.
+			if (data.view) viewPreference.save(data.view);
+			view = data.view ?? viewPreference.load();
 		} catch {
 			// As above: it stays by person.
 		}
@@ -129,18 +131,7 @@
 			</Button>
 		</div>
 		<p class="text-sm text-fg-muted">{t('gifts.list.intro')}</p>
-		<Tabs
-			tabs={['person', 'occasion'] as const}
-			chosen={view}
-			onchoose={chooseView}
-			label={t('gifts.list.view')}
-			idPrefix="gift-list-view"
-			panel="gift-list-panel"
-			class="mt-1"
-			testid="gift-list-view"
-		>
-			{#snippet content(which)}{t(`gifts.list.view.${which}`)}{/snippet}
-		</Tabs>
+		<GiftListTabs chosen={view} stockFree={data.stockFree} onchoose={chooseView} />
 		{#if hasWaiting && view === 'person'}
 			<button
 				type="button"
