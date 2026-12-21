@@ -10,10 +10,9 @@ import {
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
 import { giftPlaces } from '#lib/server/domain/gifts/bought.js';
-import { membersOwnPeopleOf } from '#lib/server/domain/gifts/giver.js';
+import { householdGiversOf } from '#lib/server/domain/gifts/giver.js';
 import { listStock, StockItemGoneError } from '#lib/server/domain/gifts/stock.js';
 import { say } from '#lib/server/i18n/say.js';
-import type { Viewer } from '#lib/server/access/visibility.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { applyCommandFromForm, textOf, type CommandFormEdge } from '../../_shared/command-form';
 import { giversOf } from '../../_shared/gift-commands';
@@ -34,25 +33,12 @@ const STOCK_FORM: CommandFormEdge = {
 	isGone: (error) => error instanceof StockItemGoneError
 };
 
-/** The household's own people the viewer may see, for *Who gives?* on the assign sheet (§2.25.12). */
-async function householdGiversFor(locals: RequestEvent['locals'], viewer: Viewer) {
-	const deps = locals.services.gifts.giftDeps;
-	const ids = await membersOwnPeopleOf(deps, {
-		userId: viewer.id,
-		householdId: viewer.householdId
-	});
-	const found = await Promise.all(ids.map((id) => deps.contacts.findByIdVisibleTo(viewer, id)));
-	return found.flatMap((person) =>
-		person ? [{ id: person.id, name: person.displayName, hint: null }] : []
-	);
-}
-
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const viewer = requireViewer(locals);
 	const [items, places, householdGivers] = await Promise.all([
 		listStock(locals.services.gifts.stockDeps, viewer),
 		giftPlaces(locals.services.gifts.giftDeps, viewer),
-		householdGiversFor(locals, viewer)
+		householdGiversOf(locals.services.gifts.giftDeps, viewer)
 	]);
 	return {
 		today: todayFor(systemClock),

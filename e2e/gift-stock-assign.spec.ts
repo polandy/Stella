@@ -57,7 +57,7 @@ async function signInAsNina(browser: Browser): Promise<Page> {
 	return page;
 }
 
-test('Assign… hands pieces to people, each a bought gift of their own, and one goes back to the stock', async ({
+test('Assign… hands pieces to people, each a bought gift of their own; one goes back, a given one is freed by its removal', async ({
 	page
 }, testInfo) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
@@ -142,6 +142,45 @@ test('Assign… hands pieces to people, each a bought gift of their own, and one
 	await expect(cardOf(page, title).getByTestId('stock-piece').filter({ hasText: mia })).toHaveCount(
 		0
 	);
+
+	// Noah's is given: the stock's line says when; removing the given gift frees its piece again.
+	const noahCard = page.locator('#section-gifts');
+	await page.goto(`/contacts/${personIdOf(noah)}`);
+	await appReady(page);
+	const noahReady = noahCard.getByTestId('gift-ready').locator('li', { hasText: title });
+	await noahReady.getByRole('button', { name: 'Mark as given…' }).click();
+	await noahReady
+		.getByTestId('mark-given')
+		.getByRole('button', { name: 'Mark as given', exact: true })
+		.click();
+	await expect(noahCard.getByRole('tab', { name: /^Given/, selected: true })).toBeVisible();
+	const noahGiven = noahCard.getByTestId('gift-year').locator('li', { hasText: title });
+	await expect(noahGiven).toHaveCount(1);
+
+	await openStock(page);
+	await expect(
+		cardOf(page, title).getByTestId('stock-piece').filter({ hasText: noah })
+	).toContainText(/given \d{1,2} \w+ \d{4}/);
+
+	await page.goto(`/contacts/${personIdOf(noah)}`);
+	await appReady(page);
+	await noahCard.getByRole('tab', { name: /^Given/ }).click();
+	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+	await noahGiven.getByRole('button', { name: `Remove “${title}”` }).click();
+	await expect(noahGiven).toHaveCount(0);
+	await expect(page.getByTestId('toast-undo')).toContainText(`${title} is free again in the stock`);
+	const removed = page.waitForResponse(
+		(response) => response.request().method() === 'POST' && response.url().includes('removeGift')
+	);
+	await page.clock.runFor(UNDO_WINDOW_MS + 1);
+	expect((await removed).ok()).toBe(true);
+	await page.clock.resume();
+
+	await openStock(page);
+	await expect(cardOf(page, title).getByTestId('stock-item-free')).toHaveText('2 free');
+	await expect(
+		cardOf(page, title).getByTestId('stock-piece').filter({ hasText: noah })
+	).toHaveCount(0);
 });
 
 test('a piece assigned to a member stays a surprise: her stock counts it out, the author’s shows it', async ({
