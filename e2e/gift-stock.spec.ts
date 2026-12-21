@@ -94,9 +94,14 @@ test('on a desktop, a wrong count is refused, then the item is changed and remov
 
 test('the palette opens the stock with its form ready', async ({ page }) => {
 	await page.setViewportSize(DESKTOP);
-	await openStock(page);
-	await page.goto('/gifts/stock?add');
+	await signIn(page);
+	await page.goto('/');
 	await appReady(page);
+	await page.keyboard.press('Control+k');
+	const palette = page.getByRole('dialog', { name: 'Jump to' });
+	await palette.getByRole('combobox').fill('stock');
+	await palette.getByRole('option', { name: /^Add to stock/ }).click();
+	await expect(page).toHaveURL(/\/gifts\/stock\?add$/);
 	await expect(page.getByTestId('stock-sheet')).toBeVisible();
 	await expect(page.getByTestId('stock-sheet').getByTestId('stock-title')).toBeFocused();
 });

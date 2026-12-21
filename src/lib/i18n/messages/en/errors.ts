@@ -158,6 +158,15 @@ export const errors = {
 	'errors.stock.agesReversed': 'The second age must not be below the first.',
 	'errors.stock.boughtLater': 'The day it was bought cannot be in the future.',
 	'errors.stock.couldNotSave': 'Could not save the item.',
+	'errors.stock.noOneChosen': 'Choose whom it is for.',
+	'errors.stock.noneFree': 'Nothing of it is free any more.',
+	'errors.stock.notEnoughFree': (p: { count: number }) =>
+		p.count === 1 ? 'Only 1 is still free.' : `Only ${p.count} are still free.`,
+	'errors.stock.alreadyHasOne': (p: { name: string }) => `${p.name} already has one.`,
+	'errors.stock.noBirthday': (p: { name: string }) =>
+		`${p.name} has no birthday on record: choose Christmas or Now.`,
+	'errors.stock.backInstead': 'A present from the stock goes back to the stock instead.',
+	'errors.stock.couldNotAssign': 'Could not assign it.',
 	'errors.gift.badWhen': 'Please choose when the idea is for.',
 	'errors.gift.record.nothing': 'Tick a gift or write one down.',
 	'errors.gift.record.needRecipient': 'Choose whom each gift was for.',

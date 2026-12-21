@@ -4,7 +4,7 @@
 
 A member who bought presents ahead — in the shop, or in front of the cupboard — notes them in a
 few taps, and later sees what is still free and where it is kept (docs/dev/02 §2.25.17).
-Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`.
+Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`, `stock-assign.html`.
 
 ### Rules
 
@@ -20,7 +20,11 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`.
   the *Private* mark on one's own private item, the free count as a chip (`bg-success-soft`
   while something is free, `bg-bg-sunken` at none) and *3 bought*, then the place, the ages
   (*6+*, *3–5*, *up to 12*), the value, *bought 2 Dec at the toy shop*, the note and the link.
-  The pencil opens the form on the item, the cross removes it with *Undo* (`RemoveButton`).
+  Then one line per piece handed out (`stock-piece`): the avatar (22 px), the name linking to the
+  person's Gifts card, and at the right in `text-xs` `--fg-subtle` what it is for (the when
+  chip's words) or *given 14 Feb 2027*. At the foot the primary *Assign…* (gift icon) on the
+  left while something is free; the pencil opens the form on the item, the cross removes it with
+  *Undo* (`RemoveButton`).
 - Used-up items fold under *Given away · n* (a `details`), dimmed.
 - Items kept on the device without a connection stand above the cards as *waiting* rows
   (`KeptItem`), as on other lists; the outbox panel lists them too (*· into the gift stock*).
@@ -30,12 +34,26 @@ Mockups: `docs/dev/mockups/gift-stock/stock-list.html`, `stock-add.html`.
   a new item), *Bought at*, *Value* per piece, the ages, *Note* and *Link*. At the foot the
   author's *Only you see it* box, or *Shared with the household* for anyone else; *Add 3 to
   stock* (the count in the button) or *Save*. A refusal stands in the form with its reason.
+- **Assign** is a second `dialog` (`StockAssignSheet`), sheet on a phone, centred on a desktop:
+  *Assign “Lego fire station”* with *1 of 3 free · Attic* under it; *For whom?* — the multiple
+  `PersonSearchSelect` (chips), at most as many as are free; anyone holding an open piece is
+  left out of the search and named below it (*Already has one: Ben*). *For which occasion?* —
+  three chips: *Birthday* (with one person picked, their day: *Birthday · 14 Feb 2027*),
+  *Christmas 2026*, *Now*; with someone picked who has no birthday on record a
+  `bg-warning-soft` line names them and *Assign* stays disabled. *Who gives?* is
+  `GiftGiversField` folded to *From us* until opened. The foot says *1 free afterwards* /
+  *none free afterwards*, *Cancel*, and the primary *Assign* (*Assign 2* for several). A
+  refusal stands in the sheet; on success the toast says *Assigned: …*.
 - On a phone a FAB *+ Stock* sits above the bottom bar (`md:hidden`); `/gifts/stock?add` (the
   palette's *Add to stock*) opens the form at once.
 - Empty: `EmptyState` with the box icon, *Nothing in the stock yet.*, the hint and *Add to
   stock*.
 
 ### Why
+
+Assigning reuses the bought gift whole, so the sheet asks only what a gift from the cupboard
+lacks: whom, when, and who gives. Occasions are chips, not a when picker, because presents from
+the stock go to birthdays and Christmas; anything finer is the gift's own *Assign…* later.
 
 The stock is visited a few times a year, so it stays out of the navigation and joins the gift
 list as a tab, where a member already thinks about presents. Adding is built for one thumb in a

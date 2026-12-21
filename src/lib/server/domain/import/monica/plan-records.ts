@@ -64,6 +64,7 @@ export function planPersonRecords(exp: SourceExport, ctx: MonicaPlanContext): Pe
 				...NO_GIVER,
 				storedAt: null,
 				value: null,
+				stockItemId: null,
 				hiddenFromRecipient: false
 			});
 			continue;

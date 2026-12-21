@@ -2,6 +2,7 @@ import { hasGiftDay } from '../../../gifts/gifts';
 import { phrase } from '../../../i18n/phrase';
 import { todayFor } from '../../../dates/today';
 import { sameWhen, type When } from '../../../when/when';
+import type { Viewer } from '../../access/visibility';
 import { birthOfVisible } from '../shared/idea-on-person';
 import {
 	giverOf,
@@ -69,4 +70,18 @@ export async function membersOwnPeopleOf(
 ): Promise<string[]> {
 	const owners = await deps.ownPeople.membersOwnPeople(actor.householdId);
 	return owners.map((owner) => owner.contactId);
+}
+
+/** The members' own people the viewer may see, by name, for *Who gives?* where no person's links apply (the stock's assign sheet, §2.25.17). */
+export async function householdGiversOf(
+	deps: Pick<GiftDeps, 'ownPeople' | 'contacts'>,
+	viewer: Viewer
+): Promise<{ id: string; name: string; hint: null }[]> {
+	const owners = await deps.ownPeople.membersOwnPeople(viewer.householdId);
+	const found = await Promise.all(
+		owners.map((owner) => deps.contacts.findByIdVisibleTo(viewer, owner.contactId))
+	);
+	return found.flatMap((person) =>
+		person ? [{ id: person.id, name: person.displayName, hint: null }] : []
+	);
 }

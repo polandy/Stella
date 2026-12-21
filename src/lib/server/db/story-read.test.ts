@@ -55,6 +55,7 @@ async function giftForOma(id: string, state: 'idea' | 'given' | 'received', day:
 		...NO_GIVER,
 		storedAt: null,
 		value: null,
+		stockItemId: null,
 		contactId: 'oma',
 		createdBy: U1,
 		visibility: 'shared',

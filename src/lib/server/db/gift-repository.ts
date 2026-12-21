@@ -36,6 +36,7 @@ export const columns = {
 	giverLeftName: gift.giverLeftName,
 	storedAt: gift.storedAt,
 	value: gift.value,
+	stockItemId: gift.stockItemId,
 	createdAt: gift.createdAt,
 	updatedAt: gift.updatedAt
 };

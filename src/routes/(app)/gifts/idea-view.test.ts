@@ -7,6 +7,7 @@ const idea: OpenIdea & { whenState: null } = {
 	...NO_GIVER,
 	storedAt: null,
 	value: null,
+	stockItemId: null,
 	contactId: 'c-1',
 	contactName: 'Hilde Brunner',
 	avatarPhotoId: 'p-1',

@@ -24,6 +24,7 @@ function gift(over: Partial<Gift>): Gift {
 		...NO_GIVER,
 		storedAt: null,
 		value: null,
+		stockItemId: null,
 		contactId: 'c-shared',
 		createdBy: U1,
 		visibility: 'shared',
@@ -215,6 +216,16 @@ describe('createDrizzleGiftRepository', () => {
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.value).toBe(0);
 		await repo.update(H, gift({ id: 'g-1', state: 'given', value: null }));
 		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.value).toBeNull();
+	});
+
+	it('keeps the stock item a gift was taken from through an update (§2.25.17)', async () => {
+		db.insert(schema.giftStockItem)
+			.values({ id: 'st-1', householdId: H, createdBy: U1, title: 'Lego', count: 2 })
+			.run();
+		await repo.insert(gift({ id: 'g-1', state: 'bought', stockItemId: 'st-1' }));
+		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.stockItemId).toBe('st-1');
+		await repo.update(H, gift({ id: 'g-1', state: 'given', givenOn: '2026-12-24' }));
+		expect((await repo.findVisibleTo(viewerU1, 'c-shared', 'g-1'))?.stockItemId).toBe('st-1');
 	});
 
 	describe('listStoredPlacesVisibleTo', () => {

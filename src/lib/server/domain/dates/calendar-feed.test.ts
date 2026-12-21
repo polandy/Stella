@@ -212,6 +212,7 @@ function idea(over: Partial<IdeaWithBirth<OpenIdea>> = {}): IdeaWithBirth<OpenId
 		...NO_GIVER,
 		storedAt: null,
 		value: null,
+		stockItemId: null,
 		contactId: 'c1',
 		contactName: 'Mia Example',
 		avatarPhotoId: null,

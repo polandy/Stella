@@ -200,6 +200,7 @@ describe('toStoryItem, gifts', () => {
 			...NO_GIVER,
 			storedAt: null,
 			value: null,
+			stockItemId: null,
 			contactId: 'c1',
 			createdBy: 'user-2',
 			visibility: 'shared',

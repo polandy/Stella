@@ -170,14 +170,26 @@
 					{:else if grouped && gift.state === 'idea'}
 						<p class="text-sm text-fg-subtle" data-testid="gift-free">{t('gifts.free')}</p>
 					{/if}
-					{#if gift.state === 'bought' && gift.storedAt}
-						<p
-							class="inline-flex items-center gap-1 text-sm text-fg-muted"
-							title={t('gifts.storedAt')}
-							data-testid="gift-stored-at"
-						>
-							<Icon name="stored" size={13} /><span class="sr-only">{t('gifts.storedAt')}:</span>
-							{gift.storedAt}
+					{#if (gift.state === 'bought' && gift.storedAt) || gift.fromStock}
+						<p class="flex flex-wrap items-center gap-x-1.5 text-sm text-fg-muted">
+							{#if gift.state === 'bought' && gift.storedAt}
+								<span
+									class="inline-flex items-center gap-1"
+									title={t('gifts.storedAt')}
+									data-testid="gift-stored-at"
+								>
+									<Icon name="stored" size={13} /><span class="sr-only">
+										{t('gifts.storedAt')}:
+									</span>
+									{gift.storedAt}
+								</span>
+							{/if}
+							{#if gift.fromStock}
+								{#if gift.state === 'bought' && gift.storedAt}<span aria-hidden="true">·</span>{/if}
+								<span class="text-fg-subtle" data-testid="gift-from-stock">
+									{t('gifts.stock.fromStock')}
+								</span>
+							{/if}
 						</p>
 					{/if}
 					{#if gift.when}<WhenChip when={gift.when} state={whenState} {today} />{/if}
@@ -257,7 +269,11 @@
 						action="?/removeGift"
 						fields={{ giftId: gift.id }}
 						label={t('gifts.remove', { title: gift.title })}
-						removed={t('gifts.removed')}
+						removed={gift.fromStock
+							? t(isOpenGift(gift.state) ? 'gifts.stock.backDone' : 'gifts.stock.freedAgain', {
+									title: gift.title
+								})
+							: t('gifts.removed')}
 					/>
 				</div>
 			</div>

@@ -83,6 +83,7 @@ describe('addGift', () => {
 			...NO_GIVER,
 			storedAt: null,
 			value: null,
+			stockItemId: null,
 			contactId: HILDE,
 			createdBy: 'andy',
 			visibility: 'shared',

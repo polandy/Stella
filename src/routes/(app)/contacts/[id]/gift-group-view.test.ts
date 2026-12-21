@@ -16,6 +16,7 @@ const gift = (contactId: string, over: Partial<Gift> = {}) => ({
 	...NO_GIVER,
 	storedAt: null,
 	value: null,
+	stockItemId: null,
 	contactId,
 	contactName: contactId,
 	birth: { value: '2022-01-20', precision: 'full' as const },

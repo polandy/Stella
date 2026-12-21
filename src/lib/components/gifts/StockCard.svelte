@@ -4,19 +4,37 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import PrivateMark from '#lib/components/ui/PrivateMark.svelte';
 	import RemoveButton from '#lib/components/ui/RemoveButton.svelte';
+	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import { dayLabel } from '#lib/dates/labels.js';
+	import type { GiftState } from '#lib/gifts/gifts.js';
+	import { contactSectionPath } from '#lib/people/sections.js';
+	import { whenChip } from '#lib/when/labels.js';
+	import type { When } from '#lib/when/when.js';
 	import { useGiftCurrency } from '#lib/gifts/currency.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { StockFormItem } from './stock-command.js';
 
-	// One stock item (docs/dev/02 §2.25.17): what it is, how many are still free, where it waits.
+	// One stock item (docs/dev/02 §2.25.17): what it is, how many are still free, where it waits, and whom its pieces went to.
 	interface Props {
-		item: StockFormItem & { free: number; usedUp: boolean };
+		item: StockFormItem & {
+			free: number;
+			usedUp: boolean;
+			pieces: readonly {
+				giftId: string;
+				contactId: string;
+				contactName: string;
+				avatarPhotoId: string | null;
+				state: GiftState;
+				when: When | null;
+				givenOn: string | null;
+			}[];
+		};
 		viewerId: string;
 		error: string | null;
 		onEdit: () => void;
+		onAssign: () => void;
 	}
-	let { item, viewerId, error, onEdit }: Props = $props();
+	let { item, viewerId, error, onEdit, onAssign }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -101,8 +119,52 @@
 			{/if}
 		</div>
 	</div>
+	{#if item.pieces.length > 0}
+		<ul
+			class="flex flex-col gap-1.5"
+			aria-label={t('gifts.stock.pieces')}
+			data-testid="stock-pieces"
+		>
+			{#each item.pieces as piece (piece.giftId)}
+				<li class="flex min-w-0 items-center gap-2 text-sm" data-testid="stock-piece">
+					<Avatar
+						id={piece.contactId}
+						name={piece.contactName}
+						avatarPhotoId={piece.avatarPhotoId}
+						size={22}
+					/>
+					<a
+						href={contactSectionPath(piece.contactId, 'gifts')}
+						class="min-w-0 flex-1 truncate text-fg hover:underline"
+					>
+						{piece.contactName}
+					</a>
+					<span class="shrink-0 text-xs text-fg-subtle">
+						{piece.givenOn
+							? t('gifts.stock.piece.given', { day: dayLabel(i18n, piece.givenOn) })
+							: piece.when
+								? whenChip(i18n, piece.when)
+								: t('gifts.ready')}
+					</span>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 	<FormError message={error} variant="inline" />
 	<div class="flex items-center justify-end gap-1">
+		{#if item.free > 0}
+			<Button
+				variant="primary"
+				size="sm"
+				type="button"
+				icon="gift"
+				class="mr-auto"
+				onclick={onAssign}
+				data-testid="stock-item-assign"
+			>
+				{t('gifts.stock.assign.open')}
+			</Button>
+		{/if}
 		<Button
 			variant="ghost"
 			size="sm"

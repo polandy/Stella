@@ -423,7 +423,10 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   chips (the occasion chips' look, pressed in `--primary`) above a free field, one muted hint
   line, for the author on a member's gift *Keep it from Hilde* ticked at the right, then *Cancel*
   and the filled *Bought*. A bought row shows its place in the subtle line, led by the box icon;
-  its way back reads *Not bought yet* or *Not done yet*.
+  its way back reads *Not bought yet* or *Not done yet*. A gift taken from the stock adds *from
+  the stock* (`--fg-subtle`) after its place, and its way back is the ghost *Back to the stock*
+  with the box icon, a removal with *Undo* whose toast says the piece *goes back to the stock*
+  (docs/dev/02 §2.25.17).
 - By occasion (docs/dev/02 §2.25.13): once a gift has a giver or a day, the Ideas tab is a list of
   sections, each headed in the year-divider style by the occasion (`text-sm font-semibold`), how
   near it is (`text-xs`, `--fg-muted`) and, at the right, the tally *1 done · 2 assigned · 1 free*
