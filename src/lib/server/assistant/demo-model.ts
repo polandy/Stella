@@ -55,6 +55,8 @@ const ORDER_LINE = /^\s*(.+?)\s*\(\d+\)\s*$/;
 const YESTERDAY = /\b(?:gestern|yesterday)\b/i;
 // Gifts a person received, listed in one sentence: *hat @Lea ein Buch und eine Tasse erhalten*.
 const RECEIVED = /\bhat\s+@?\p{L}+\s+(.+?)\s+(?:erhalten|bekommen)\b/iu;
+// A gift one person handed another: *hat @Alex dem @Ben Karten geschenkt*.
+const HANDED = /\bhat\s+@?\p{L}+\s+(?:dem|der|den)\s+@?\p{L}+\s+(.+?)\s+geschenkt\b/iu;
 const LIST_SEPARATOR = /\s*,\s*|\s+und\s+/i;
 const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
 const OCCASION_CUES: readonly (readonly [RegExp, GiftOccasionPreset])[] = [
@@ -117,6 +119,29 @@ function receivedGiftsOf(sentence: string, name: string, today: string) {
 			dateKind: null,
 			given: true,
 			occasion: null
+		}));
+}
+
+/** A gift one person handed another, put on the first name the sentence says, as a small live model did (2026-12-21); Stella's role check moves it. */
+function handedGiftsOf(sentence: string, name: string, today: string) {
+	const list = HANDED.exec(sentence)?.[1];
+	if (!list) return [];
+	const day = YESTERDAY.test(sentence) ? dayBefore(today) : today;
+	return list
+		.split(LIST_SEPARATOR)
+		.map((part) => part.replace(ARTICLE, '').trim())
+		.filter(Boolean)
+		.map((text) => ({
+			name,
+			ref: null,
+			kind: 'gift',
+			text,
+			day,
+			month: null,
+			dateKind: null,
+			given: true,
+			occasion: null,
+			from: null
 		}));
 }
 
@@ -218,6 +243,11 @@ function sortingOf(user: string) {
 	// A mention reads `@FirstLast`, so a first name right after an @ counts too.
 	const says = (text: string, first: string) => new RegExp(`\\b${first}\\b|@${first}`).test(text);
 	const named = (text: string) => firstNames.find((first) => says(text, first));
+	/** The name the text says first, by where it stands. */
+	const firstSaid = (text: string) =>
+		firstNames
+			.filter((first) => first !== undefined && says(text, first))
+			.sort((a, b) => text.search(new RegExp(`@?${a}`)) - text.search(new RegExp(`@?${b}`)))[0];
 	const known = firstNames.filter((first) => says(moment, first));
 	const sentences = moment
 		// A full stop after a digit is a date's (14.6.) or an ordinal's (1. Klasse), not a sentence's end.
@@ -228,7 +258,11 @@ function sortingOf(user: string) {
 	const items = sentences.flatMap((sentence) => {
 		const name = named(sentence) ?? SUBJECT.exec(sentence)?.[1] ?? people[0];
 		return name
-			? [...itemsOf(sentence, name, today), ...receivedGiftsOf(sentence, name, today)]
+			? [
+					...itemsOf(sentence, name, today),
+					...receivedGiftsOf(sentence, name, today),
+					...handedGiftsOf(sentence, firstSaid(sentence) ?? name, today)
+				]
 			: [];
 	});
 	const giver = named(moment) ?? people[0];

@@ -233,6 +233,31 @@ describe('createDemoModel', () => {
 		});
 	});
 
+	it('puts a gift one person handed another on the first name it reads, as a small model did', async () => {
+		expect(
+			await ask('Gestern hat @TomBrunner der @AnnaKeller ein Buch geschenkt', '2026-12-21')
+		).toEqual({
+			people: [
+				{ name: 'Anna', ref: null },
+				{ name: 'Tom', ref: null }
+			],
+			items: [
+				{
+					name: 'Tom',
+					ref: null,
+					kind: 'gift',
+					text: 'Buch',
+					day: '2026-12-20',
+					month: null,
+					dateKind: null,
+					given: true,
+					occasion: null,
+					from: null
+				}
+			]
+		});
+	});
+
 	it('dates gifts received yesterday the day before', async () => {
 		const { items } = await ask('Gestern hat Tom ein Buch und eine Tasse bekommen', '2026-12-20');
 		expect(items.map((item) => (item as { text: string; day: string }).day)).toEqual([

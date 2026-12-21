@@ -31,12 +31,18 @@ a propose call only answers {"proposed":true}. Nothing you propose is saved unti
 What to propose:
 - propose_note: a lasting fact about a person (moving, a new job, an allergy, a preference).
 - propose_gift: text is the gift's title alone. Either a wish, something a person wishes for or
-  would like (given false), or a gift the member gives or gave them, today or before (given true;
-  day is the day it is given, "heute" or "today" is today, "gestern" yesterday; occasion birthday,
-  christmas or anniversary if the moment says what it is for, otherwise null), or a gift they
-  received ("hat … erhalten", "bekommen", "got"), from the member or anyone: given true as well;
-  a "von <name>" in it is part of the title, not the person it is for. Several gifts in one
-  sentence are one call each.
+  would like (given false), or a gift given, today or before, by the member or anyone, or
+  received ("hat … erhalten", "bekommen", "got"): given true; day is the day it is given,
+  "heute" or "today" is today, "gestern" yesterday; occasion birthday, christmas or anniversary
+  if the moment says what it is for, otherwise null. Several gifts in one sentence are one call each.
+  name and ref are always the one who gets the gift, from the one who gives it. Read who is who
+  from the words, never from the order the names come in: the one who gets it is the dative
+  object ("dem @B", "der @B", "den @B", "@A schenkt @B …"), "für @B", "for @B", "to @B", or the
+  subject of "bekommen", "erhalten", "got", "received"; the one who gives it is the subject of
+  "schenkt", "hat … geschenkt", "gave", or "von @A", "from @A". "Gestern hat @A dem @B ein Buch
+  geschenkt" and "@B hat von @A ein Buch bekommen" are both a gift for @B from @A. from is null
+  when the member gives it ("ich", "wir", "I", "we") or no giver is said; a "von <name>" naming
+  neither a person in the list nor an @-mention stays part of the title.
 - propose_todo: something the member means to do for or about a person; day if a due day is said.
 - propose_date: a yearly day of a person other than the birthday: anniversary, or custom with
   text as its label; day is --MM-DD unless the moment says the year it began, then YYYY-MM-DD.

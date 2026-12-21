@@ -6,10 +6,12 @@ import { resolvePerson, type NameablePerson, type PersonChoice } from './people'
 // The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
 
 /** One row of the proposal list. */
-export interface Proposal extends Omit<AnswerItem, 'name' | 'ref'> {
+export interface Proposal extends Omit<AnswerItem, 'name' | 'ref' | 'giver'> {
 	/** Stable within one answer, to tick and to key the row by. */
 	key: string;
 	person: PersonChoice;
+	/** Who gives a gift, when someone other than the member does (§2.28.2); filed only once known. */
+	giver: PersonChoice | null;
 	/** The value on record a person fact replaces, shown as old → new; null when nothing is on record (§2.28.10). */
 	previous: string | null;
 	/** A person fact on an open person, weighed against each candidate: null where it says nothing new (§2.28.2). */
@@ -46,16 +48,20 @@ export function settleAnswer(
 ): Settled {
 	const resolve = (said: string, ref: string | null) =>
 		resolvePerson(people, refs, named, said, ref);
-	const proposals = answer.items.map(({ name, ref, ...item }, index): Proposal => ({
+	const proposals = answer.items.map(({ name, ref, giver, ...item }, index): Proposal => ({
 		key: String(index),
 		...item,
 		person: resolve(name, ref),
+		giver: giver ? resolve(giver.name, giver.ref) : null,
 		previous: null
 	}));
 	const everyone: PersonChoice[] = [];
 	for (const choice of [
 		...answer.people.map(({ name, ref }) => resolve(name, ref)),
-		...proposals.map((proposal) => proposal.person)
+		...proposals.flatMap((proposal) => [
+			proposal.person,
+			...(proposal.giver ? [proposal.giver] : [])
+		])
 	])
 		if (!everyone.some((seen) => sameChoice(seen, choice))) everyone.push(choice);
 	return { people: everyone, proposals };
@@ -83,6 +89,11 @@ export function commandOf(proposal: Proposal, contactId: string, frame: CommandF
 		case 'gift': {
 			// A given gift always has its day; see `readAnswer`.
 			const given = proposal.given && day !== null;
+			// A giver still open is left out: the gift is filed as the member's, never on a guess.
+			const giver =
+				proposal.giver?.status === 'known' && proposal.giver.id !== contactId
+					? { contactId: proposal.giver.id }
+					: null;
 			return {
 				id,
 				issuedAt,
@@ -96,7 +107,9 @@ export function commandOf(proposal: Proposal, contactId: string, frame: CommandF
 					givenOn: given ? day : null,
 					occasion: given ? proposal.occasion : null,
 					when: null,
-					visibility
+					visibility,
+					giver,
+					coGivers: []
 				}
 			};
 		}

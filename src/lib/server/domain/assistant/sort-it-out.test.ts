@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import type { PersonChoice } from '../../../assistant/people';
 import type { RecordedFacts } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
 import type { ToolCall } from '../../../assistant/tools';
@@ -175,6 +176,7 @@ describe('sortItOut', () => {
 					occasion: null,
 					age: null,
 					birthYear: null,
+					giver: null,
 					previous: null
 				}
 			],
@@ -416,5 +418,137 @@ describe('sortItOut', () => {
 			})
 		).toEqual({ people: [], proposals: [], unread: 0, names: {} });
 		expect(asked).toHaveLength(0);
+	});
+});
+
+// The owner's report, names invented: a gift one person gave another was filed on the giver (2026-12-21).
+describe('sortItOut, a gift one person gives another', () => {
+	const family = inMemoryContactDirectory([
+		somebody('ax', 'Alex Muster', { firstName: 'Alex', lastName: 'Muster' }),
+		somebody('bn', 'Ben Beispiel', { firstName: 'Ben', lastName: 'Beispiel' }),
+		somebody('cl', 'Clara Fest', { firstName: 'Clara', lastName: 'Fest' })
+	]);
+	const gave = {
+		text: 'Gestern an @ClaraFests Fest hat @AlexMuster dem @BenBeispiel Pokemon-Karten geschenkt',
+		named: ['ax', 'bn', 'cl'],
+		today: '2026-12-21'
+	};
+	const roles = (proposals: readonly Proposal[]) =>
+		proposals.map(({ text, person, giver, given, day }) => ({ text, person, giver, given, day }));
+	const onBen = {
+		text: 'Pokemon-Karten',
+		person: { status: 'known' as const, id: 'bn' },
+		giver: { status: 'known' as const, id: 'ax' } as PersonChoice | null,
+		given: true,
+		day: '2026-12-20'
+	};
+
+	it('files it on the dative object, the subject its giver, when the model puts it on the first name', async () => {
+		const { model } = scripted(
+			turn(
+				call('propose_gift', {
+					name: '@AlexMuster',
+					ref: null,
+					text: 'Pokemon-Karten',
+					given: true,
+					day: '2026-12-20',
+					occasion: null,
+					from: null
+				})
+			)
+		);
+		const sorted = await sortItOut(
+			{ directory: family, model, tools: toolsWith().tools },
+			viewer,
+			gave
+		);
+		expect(roles(sorted.proposals)).toEqual([onBen]);
+		expect(sorted.names).toEqual({ ax: 'Alex Muster', bn: 'Ben Beispiel' });
+	});
+
+	it('swaps the roles back when the model names them the wrong way round', async () => {
+		const { model } = scripted(
+			turn(
+				call('propose_gift', {
+					name: 'Alex Muster',
+					ref: null,
+					text: 'Pokemon-Karten',
+					given: true,
+					day: '2026-12-20',
+					occasion: null,
+					from: { name: 'Ben Beispiel', ref: null }
+				})
+			)
+		);
+		const sorted = await sortItOut(
+			{ directory: family, model, tools: toolsWith().tools },
+			viewer,
+			gave
+		);
+		expect(roles(sorted.proposals)).toEqual([onBen]);
+	});
+
+	it('keeps the roles a model got right', async () => {
+		const { model } = scripted(
+			turn(
+				call('propose_gift', {
+					name: 'Ben Beispiel',
+					ref: null,
+					text: 'Pokemon-Karten',
+					given: true,
+					day: '2026-12-20',
+					occasion: null,
+					from: { name: 'Alex Muster', ref: null }
+				})
+			)
+		);
+		const sorted = await sortItOut(
+			{ directory: family, model, tools: toolsWith().tools },
+			viewer,
+			gave
+		);
+		expect(roles(sorted.proposals)).toEqual([onBen]);
+	});
+
+	it('files a gift received with "von" on the one who received it', async () => {
+		const { model } = scripted(
+			turn(
+				call('propose_gift', {
+					name: 'AlexMuster',
+					ref: null,
+					text: 'Pokemon-Karten',
+					given: true,
+					day: null,
+					occasion: null,
+					from: null
+				})
+			)
+		);
+		const sorted = await sortItOut({ directory: family, model, tools: toolsWith().tools }, viewer, {
+			...gave,
+			text: '@BenBeispiel hat von @AlexMuster Pokemon-Karten bekommen'
+		});
+		expect(roles(sorted.proposals)).toEqual([{ ...onBen, day: '2026-12-21' }]);
+	});
+
+	it('leaves the giver out when the member gives it', async () => {
+		const { model } = scripted(
+			turn(
+				call('propose_gift', {
+					name: 'BenBeispiel',
+					ref: null,
+					text: 'Pokemon-Karten',
+					given: true,
+					day: '2026-12-20',
+					occasion: null,
+					from: { name: 'AlexMuster', ref: null }
+				})
+			)
+		);
+		const sorted = await sortItOut({ directory: family, model, tools: toolsWith().tools }, viewer, {
+			...gave,
+			text: 'Gestern haben wir @BenBeispiel Pokemon-Karten geschenkt, @AlexMuster war auch da'
+		});
+		expect(roles(sorted.proposals)).toEqual([{ ...onBen, giver: null }]);
 	});
 });

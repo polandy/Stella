@@ -73,10 +73,20 @@ export function rowsOf(review: Review): ReviewRow[] {
 			...proposal,
 			text,
 			person,
+			giver: proposal.giver ? personOf(review, proposal.giver) : null,
 			ticked: !review.unticked.includes(proposal.key),
 			savable: person.status === 'known' && (proposal.kind === 'birthday' || text.trim() !== '')
 		};
 	});
+}
+
+/** The name a gift row shows for its giver: the shown name once known, else the name the text used; null without one. */
+export function giverNameOf(
+	row: ReviewRow,
+	names: Readonly<Record<string, string>>
+): string | null {
+	if (row.kind !== 'gift' || !row.giver) return null;
+	return row.giver.status === 'known' ? (names[row.giver.id] ?? null) : row.giver.said || null;
 }
 
 export const toggled = (review: Review, key: string): Review => ({

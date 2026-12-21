@@ -79,6 +79,7 @@ describe('sortItOut', () => {
 							occasion: null,
 							age: null,
 							birthYear: null,
+							giver: null,
 							previous: null
 						}
 					],

@@ -27,7 +27,10 @@ first to find somebody, so there the page opens on the person search.
   `sparkle` icon left of *Save*, never a second primary: the bar keeps one. Its suggestions
   (`ComposerProposals`) lie under the field in a `--bg` box, the moment's row first; each row's
   box sits at the right end (§5.1), and an open person is a dashed `--warning` chip *? Anna*
-  that unfolds its question in the row. The primary then reads *Take all* or *Save N items*.
+  that unfolds its question in the row. A gift row's muted line ends with its giver, in the
+  Gifts card's words: *Given on … · from Alex* on a given gift, *Alex is giving it* on a wish;
+  the settled name, else the name the text used, and nothing when the member gives it. The
+  primary then reads *Take all* or *Save N items*.
   On a phone the suggestions are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.
 - While *Sort it out* waits, its button keeps full strength with the `Spinner` and *Sorting it

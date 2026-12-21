@@ -8,6 +8,7 @@ import {
 	momentPeople,
 	primaryOf,
 	reviewOf,
+	giverNameOf,
 	rowsOf,
 	settledAs,
 	withPhotos,
@@ -28,6 +29,7 @@ const proposal = (key: string, fields: Partial<Proposal>): Proposal => ({
 	occasion: null,
 	age: null,
 	birthYear: null,
+	giver: null,
 	previous: null,
 	person: { status: 'known', id: 'anna' },
 	...fields
@@ -312,7 +314,9 @@ describe('the spin-offs', () => {
 					givenOn: null,
 					occasion: null,
 					when: null,
-					visibility: 'shared'
+					visibility: 'shared',
+					giver: null,
+					coGivers: []
 				}
 			},
 			{
@@ -322,6 +326,44 @@ describe('the spin-offs', () => {
 				payload: { contactId: 'anna', title: 'Rezept', dueOn: '2026-12-04', visibility: 'shared' }
 			}
 		]);
+	});
+
+	it('files a gift with the giver the member settled, and without one still open', () => {
+		const gift = proposal('0', {
+			given: true,
+			day: '2026-12-20',
+			giver: { status: 'open', said: 'Alex', candidateIds: ['alex-a', 'alex-b'] }
+		});
+		const open = reviewOf(sorted({ proposals: [gift] }), text);
+		expect(rowsOf(open)[0]?.giver).toEqual(gift.giver);
+		expect(spinOffsOf(open, frame())[0]?.payload).toMatchObject({ contactId: 'anna', giver: null });
+		const settled = settledAs(open, 'alex', 'alex-b');
+		expect(rowsOf(settled)[0]?.giver).toEqual({ status: 'known', id: 'alex-b' });
+		expect(spinOffsOf(settled, frame())[0]?.payload).toMatchObject({
+			contactId: 'anna',
+			state: 'given',
+			giver: { contactId: 'alex-b' }
+		});
+	});
+
+	it('names a gift’s giver by the shown name once known, by the text’s name while open, else not at all', () => {
+		const row = (fields: Partial<Proposal>) =>
+			rowsOf(reviewOf(sorted({ proposals: [proposal('0', fields)] }), text))[0]!;
+		const names = { 'alex-a': 'Alex Muster' };
+		expect(giverNameOf(row({ giver: { status: 'known', id: 'alex-a' } }), names)).toBe(
+			'Alex Muster'
+		);
+		expect(giverNameOf(row({ giver: { status: 'known', id: 'unseen' } }), names)).toBeNull();
+		expect(
+			giverNameOf(row({ giver: { status: 'open', said: 'Alex', candidateIds: [] } }), names)
+		).toBe('Alex');
+		expect(
+			giverNameOf(row({ giver: { status: 'open', said: '', candidateIds: [] } }), names)
+		).toBeNull();
+		expect(giverNameOf(row({ giver: null }), names)).toBeNull();
+		expect(
+			giverNameOf(row({ kind: 'todo', giver: { status: 'known', id: 'alex-a' } }), names)
+		).toBeNull();
 	});
 
 	it('files a row under the person it was settled as', () => {

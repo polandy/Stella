@@ -36,6 +36,8 @@ export interface AnswerItem extends NamedPerson {
 	age: number | null;
 	/** A birthday's estimated birth year, set only when no day is said. */
 	birthYear: string | null;
+	/** Who gives a gift when the moment names someone other than the member; null otherwise. */
+	giver: NamedPerson | null;
 }
 
 export interface ReadAnswer {
@@ -59,7 +61,9 @@ const ItemShape = v.object({
 	given: v.optional(v.nullable(v.boolean()), null),
 	// An occasion outside the presets is no reason to drop the gift, only the occasion.
 	occasion: nullableText,
-	age: v.optional(v.nullable(v.number()), null)
+	age: v.optional(v.nullable(v.number()), null),
+	// A giver that does not read is no reason to drop the gift, only the giver.
+	from: v.optional(v.unknown(), null)
 });
 const AnswerShape = v.object({
 	people: v.optional(v.array(v.unknown()), []),
@@ -121,6 +125,23 @@ function giftOf(
 	return { ...base, given: true, day: on, occasion: occasionOf(occasion) };
 }
 
+/** Folded with the spaces run together, so a mention handle (`@AnnaMuster`) is the whole name it writes. */
+const runTogether = (name: string) => foldName(name).replaceAll(' ', '');
+
+/** Whether the model named the same person twice: one ref, or one name. */
+export const samePerson = (a: NamedPerson, b: NamedPerson) =>
+	(a.ref !== null && a.ref === b.ref) ||
+	(a.name !== '' && runTogether(a.name) === runTogether(b.name));
+
+/** A gift's giver as the model named them; none when it is the gift's own person. */
+function giverOf(raw: unknown, recipient: NamedPerson): NamedPerson | null {
+	const read = v.safeParse(PersonShape, raw);
+	if (!read.success) return null;
+	const giver = { name: read.output.name?.trim() ?? '', ref: refOf(read.output.ref) };
+	if (!giver.name && !giver.ref) return null;
+	return samePerson(giver, recipient) ? null : giver;
+}
+
 /** One item, or null when it does not make a proposal. */
 function itemOf(raw: unknown, today: string): AnswerItem | null {
 	const read = v.safeParse(ItemShape, raw);
@@ -143,11 +164,15 @@ function itemOf(raw: unknown, today: string): AnswerItem | null {
 		given: false,
 		occasion: null,
 		age: null,
-		birthYear: null
+		birthYear: null,
+		giver: null
 	};
 	switch (kind) {
 		case 'gift':
-			return giftOf(base, item.given === true, item.day, item.occasion, today);
+			return {
+				...giftOf(base, item.given === true, item.day, item.occasion, today),
+				giver: giverOf(item.from, { name, ref })
+			};
 		case 'date': {
 			// A date is its day; without one there is nothing to save.
 			const day = dayOf(item.day, true);
@@ -181,7 +206,8 @@ const sameItem = (a: AnswerItem, b: AnswerItem) =>
 	a.given === b.given &&
 	a.occasion === b.occasion &&
 	a.age === b.age &&
-	a.birthYear === b.birthYear;
+	a.birthYear === b.birthYear &&
+	(a.giver === null ? b.giver === null : b.giver !== null && samePerson(a.giver, b.giver));
 
 /** The model's answer read into proposals, `today` (`YYYY-MM-DD`) dating a gift given without a day; null when it is not an answer at all. */
 export function readAnswer(raw: unknown, today: string): ReadAnswer | null {

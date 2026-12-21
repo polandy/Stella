@@ -5,6 +5,7 @@
 	import {
 		allTicked,
 		edited,
+		giverNameOf,
 		momentToggled,
 		rowsOf,
 		settledAs,
@@ -81,12 +82,28 @@
 	const birthdayOf = (row: ReviewRow) =>
 		row.day ? dayLabel(i18n, row.day) : t('assistant.bornIn', { year: row.birthYear ?? '' });
 
+	/** Who gives a gift, as the Gifts card says it. */
+	function giverOf(row: ReviewRow): string | null {
+		const name = giverNameOf(row, review.sorted.names);
+		if (!name) return null;
+		return row.given
+			? t('gifts.giver.gave.person', { name })
+			: t('gifts.giver.gives.person', { name });
+	}
+
 	/** The day or month beside a row's text, in the member's words. */
 	function whenOf(row: ReviewRow): string | null {
 		if (row.kind === 'birthday') return null;
-		if (row.kind === 'gift' && row.given && row.day) {
-			const given = t('gifts.state.given', { day: dayLabel(i18n, row.day) });
-			return row.occasion ? `${given} · ${occasionLabel(t, row.occasion)}` : given;
+		if (row.kind === 'gift') {
+			const given =
+				row.given && row.day ? t('gifts.state.given', { day: dayLabel(i18n, row.day) }) : null;
+			const parts = [
+				given,
+				row.given ? row.occasion && occasionLabel(t, row.occasion) : null,
+				giverOf(row)
+			];
+			const said = parts.filter((part): part is string => !!part);
+			return said.length ? said.join(' · ') : null;
 		}
 		if (row.kind === 'date' && row.day)
 			return `${t(DATE_KIND[row.dateKind ?? 'custom'])} · ${dayLabel(i18n, row.day)}`;

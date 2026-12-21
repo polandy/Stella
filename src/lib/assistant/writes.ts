@@ -71,6 +71,8 @@ function proposedCommand(
 		...item,
 		key: '0',
 		person: { status: 'known' as const, id: personId },
+		// A write names no giver; the gift is the member's.
+		giver: null,
 		previous: null
 	};
 	return {

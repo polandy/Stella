@@ -175,6 +175,9 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   school stage that person's page already holds drops out, and a different one shows the old.
 - A moment that names nobody with `@` goes to the first person the assistant recognised, and
   the others it recognised are added beside it.
+- A gift one person gives another goes to the one who gets it, whichever name comes first:
+  *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both
+  file the cards on Ben, *from Alex*. A gift you give yourself (*wir*, *ich*) names no giver.
 - Suggestions are saved together with the moment, once it is saved (or on their own when you
   unticked the moment). Change the
   text afterwards and they grey out: *Sort it out again* asks anew.

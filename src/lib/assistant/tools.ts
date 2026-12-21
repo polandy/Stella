@@ -73,12 +73,24 @@ export const PROPOSE_TOOLS = [
 		...personFields,
 		text: { type: 'string' }
 	}),
-	tool(`${PROPOSE_PREFIX}gift`, 'A gift wish, or a gift the member gives or gave.', {
-		...personFields,
+	tool(`${PROPOSE_PREFIX}gift`, 'A gift wish, or a gift given or received.', {
+		name: {
+			type: 'string',
+			description: 'The name the moment uses for the one who gets the gift.'
+		},
+		ref: personFields.ref,
 		text: { type: 'string', description: "The gift's title alone." },
 		given: { type: 'boolean' },
 		day: { ...nullableString, description: 'YYYY-MM-DD it was given on.' },
-		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] }
+		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] },
+		from: {
+			type: ['object', 'null'],
+			description:
+				'Who gives it, when a person other than the member does; null when the member gives it or nobody is said.',
+			properties: personFields,
+			required: ['name', 'ref'],
+			additionalProperties: false
+		}
 	}),
 	tool(`${PROPOSE_PREFIX}todo`, 'Something the member means to do for or about a person.', {
 		...personFields,
