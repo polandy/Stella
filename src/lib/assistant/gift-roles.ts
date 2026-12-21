@@ -23,6 +23,10 @@ const RECEIVE = words(
 const AUX = words('hat haben hatte hatten habe hast has have had');
 const MEMBER = words('ich wir i we');
 const TO = words('dem der den für for to');
+/** Never a subject: a handle after one is the one who gets it, wherever it stands. *den* is the object before the verb too. */
+const DATIVE = words('dem den für for to');
+/** *der* before a handle may be a subject (*Der @A hat …*), not only a dative. */
+const NOMINATIVE = words('der');
 const FROM = words('von vom from by');
 
 /** A handle as the text writes it: `@` and letters or digits, at a word's start. */
@@ -54,29 +58,35 @@ export function giftRolesIn(sentence: string): GiftRoles {
 	const recipients: string[] = [];
 	const givers: string[] = [];
 	let memberGives = false;
+	let subjectSeen = false;
 	all.forEach((word, index) => {
 		const [before, prior, after] = [all[index - 1], all[index - 2], all[index + 1]];
-		// A subject right before the verb (*@A schenkt @B*, *wir haben @B*); a handle after *dem* or *von* is none.
-		const subjectBefore =
-			MEMBER.has(prior ?? '') ||
-			(HANDLE.test(prior ?? '') &&
-				!TO.has(all[index - 3] ?? '') &&
-				!FROM.has(all[index - 3] ?? ''));
 		if (MEMBER.has(word)) {
-			if (gives && !receives && (isVerb(before) || isVerb(after))) memberGives = true;
+			if (isVerb(before) || isVerb(after)) {
+				subjectSeen = true;
+				if (gives && !receives) memberGives = true;
+			}
 			return;
 		}
 		const handle = HANDLE.exec(word)?.[1];
 		if (!handle) return;
-		if (before !== undefined && FROM.has(before)) givers.push(handle);
-		else if (before !== undefined && TO.has(before)) recipients.push(handle);
-		// The subject: right before the verb, or right after it with no other subject before (*Gestern hat @A …*).
-		else if (isVerb(after) || (isVerb(before) && !subjectBefore)) {
+		const article = before ?? '';
+		// A later handle after a dative word: then a *der @A* right after the verb is the subject (*hat der @A der @B …*).
+		const datedLater = all.some(
+			(later, at) => at > index && HANDLE.test(later) && TO.has(all[at - 1] ?? '')
+		);
+		const subject =
+			(isVerb(after) && !DATIVE.has(article)) ||
+			(!subjectSeen && isVerb(before)) ||
+			(!subjectSeen && NOMINATIVE.has(article) && isVerb(prior) && datedLater);
+		if (FROM.has(article)) givers.push(handle);
+		else if (subject) {
+			subjectSeen = true;
 			if (receives) recipients.push(handle);
 			else if (gives) givers.push(handle);
-		}
+		} else if (TO.has(article)) recipients.push(handle);
 		// An object right after the verb or its subject: *@A schenkt @B …*, *gestern haben wir @B … geschenkt*.
-		else if (gives && !receives && (isVerb(before) || (MEMBER.has(before ?? '') && isVerb(prior))))
+		else if (gives && !receives && (isVerb(before) || (MEMBER.has(article) && isVerb(prior))))
 			recipients.push(handle);
 	});
 	const recipient = single(recipients);
@@ -89,7 +99,8 @@ export function giftRolesIn(sentence: string): GiftRoles {
 	};
 }
 
-const SENTENCE_END = /[.!?;\n]+/;
+/** A sentence ends at . ! ? ; before a space or the end, or at a line break; a full stop after a digit is a date's (*14.6.*). */
+const SENTENCE_END = /(?<!\d)[.!?;]+(?=\s|$)|\n+/;
 const giftWords = (sentence: string) =>
 	wordsOf(sentence).some((word) => GIVE.has(word) || RECEIVE.has(word));
 

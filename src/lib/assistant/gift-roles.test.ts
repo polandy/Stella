@@ -44,6 +44,38 @@ describe('giftRolesIn', () => {
 		});
 	});
 
+	it('reads a nominative der before the subject as the subject, not as a dative', () => {
+		expect(giftRolesIn('Der @AlexMuster hat @BenBeispiel ein Buch geschenkt')).toEqual({
+			recipient: 'BenBeispiel',
+			giver: 'AlexMuster',
+			memberGives: false
+		});
+		expect(giftRolesIn('Gestern hat der @AlexMuster der @BenBeispiel ein Buch geschenkt')).toEqual({
+			recipient: 'BenBeispiel',
+			giver: 'AlexMuster',
+			memberGives: false
+		});
+		// *den* is never a subject: a fronted *den @B* stays the one who gets it.
+		expect(giftRolesIn('Den @BenBeispiel hat @AlexMuster ein Buch geschenkt')).toEqual({
+			recipient: 'BenBeispiel',
+			giver: 'AlexMuster',
+			memberGives: false
+		});
+	});
+
+	it('keeps a fronted dative and a lone der after the verb as the recipient', () => {
+		expect(giftRolesIn('Dem @BenBeispiel hat @AlexMuster ein Buch geschenkt')).toEqual({
+			recipient: 'BenBeispiel',
+			giver: 'AlexMuster',
+			memberGives: false
+		});
+		expect(giftRolesIn('Der Opa hat der @BenBeispiel ein Buch geschenkt')).toEqual({
+			recipient: 'BenBeispiel',
+			giver: null,
+			memberGives: false
+		});
+	});
+
 	it('reads English the same way', () => {
 		expect(giftRolesIn('@AlexMuster gave a book to @BenBeispiel')).toEqual({
 			recipient: 'BenBeispiel',
@@ -191,6 +223,14 @@ describe('withGiftRoles', () => {
 				'@AlexMuster hat dem @BenBeispiel ein Buch geschenkt. Und noch eins geschenkt.'
 			).items[1]
 		).toEqual(items[1]);
+	});
+
+	it('keeps a date’s full stops inside the sentence', () => {
+		const read = withGiftRoles(
+			answerOf(gift({ text: 'Buch', name: 'AlexMuster', ref: null })),
+			'@AlexMuster hat am 14.6. dem @BenBeispiel ein Buch geschenkt. @ClaraFest hat ein Spiel bekommen.'
+		);
+		expect(read.items[0]).toMatchObject({ name: '@BenBeispiel', giver: { name: '@AlexMuster' } });
 	});
 
 	it('leaves a gift alone when two sentences tell of gifts and neither names it', () => {
