@@ -20,7 +20,12 @@ import {
 	TodoEditSchema,
 	TodoRefSchema
 } from './gift-todo-payloads';
-import { StockAddSchema, StockEditSchema, StockRemoveSchema } from './stock-payloads';
+import {
+	StockAddSchema,
+	StockAssignSchema,
+	StockEditSchema,
+	StockRemoveSchema
+} from './stock-payloads';
 import {
 	PlanAddSchema,
 	PlanAnswerWhenSchema,
@@ -160,6 +165,7 @@ export const COMMAND_PAYLOAD_SCHEMAS = {
 	'stock.add': StockAddSchema,
 	'stock.edit': StockEditSchema,
 	'stock.remove': StockRemoveSchema,
+	'stock.assign': StockAssignSchema,
 	'todo.add': TodoAddSchema,
 	'todo.tick': TodoRefSchema,
 	'todo.edit': TodoEditSchema,

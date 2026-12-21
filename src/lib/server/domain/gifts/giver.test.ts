@@ -11,7 +11,7 @@ import {
 	type AddGiftInput,
 	type GiftDeps
 } from './gifts';
-import { assignGift, membersOwnPeopleOf } from './giver';
+import { assignGift, householdGiversOf, membersOwnPeopleOf } from './giver';
 
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };
@@ -303,6 +303,23 @@ describe('membersOwnPeopleOf', () => {
 		own.set('andy-self', 'andy');
 		own.set('julia-self', 'julia');
 		expect(await membersOwnPeopleOf(deps, JULIA)).toEqual(['andy-self', 'julia-self']);
+	});
+});
+
+describe('householdGiversOf', () => {
+	it('names the members’ own people the viewer may see, leaving out one out of view', async () => {
+		own.set('tomy', 'andy');
+		own.set(HIDDEN, 'andy');
+		own.set('sandra', 'julia');
+		expect(await householdGiversOf(deps, { id: 'julia', householdId: 'h1' })).toEqual([
+			{ id: 'tomy', name: 'Tomy', hint: null },
+			{ id: 'sandra', name: 'Sandra', hint: null }
+		]);
+		expect((await householdGiversOf(deps, { id: 'andy', householdId: 'h1' })).length).toBe(3);
+	});
+
+	it('names nobody when no member has an own person', async () => {
+		expect(await householdGiversOf(deps, { id: 'julia', householdId: 'h1' })).toEqual([]);
 	});
 });
 

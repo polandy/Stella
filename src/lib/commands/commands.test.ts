@@ -52,6 +52,7 @@ describe('the command vocabulary', () => {
 		expect(isQueueable('stock.add')).toBe(true);
 		expect(kindOf('stock.edit')).toBe('change');
 		expect(kindOf('stock.remove')).toBe('remove');
+		expect(kindOf('stock.assign')).toBe('change');
 		for (const type of [
 			'gift.edit',
 			'gift.markGiven',
@@ -67,7 +68,8 @@ describe('the command vocabulary', () => {
 			'giftGroup.detach',
 			'giftGroup.removeOpen',
 			'stock.edit',
-			'stock.remove'
+			'stock.remove',
+			'stock.assign'
 		] as const) {
 			expect(isQueueable(type)).toBe(false);
 		}

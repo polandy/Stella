@@ -699,7 +699,7 @@ may edit, give or remove it; only its author may change its visibility or `hidde
 | value | int null | what it cost or is worth, a whole number in the instance's `GIFT_CURRENCY` (docs/dev/02 §2.25.16); null for none, `0` for free |
 | stored_at | text null | where a bought gift waits (*attic, box 3*, docs/dev/02 §2.25.9); written by *Bought…*, cleared on *Not bought yet*; kept but not shown once given, so its place is still offered |
 | group_id | text null fk → gift_group.id | the idea for several people it was noted with (§2.25.11); null for most. No `ON DELETE`: SQLite cannot add `SET NULL` to an existing table's column, so a group is unlinked from its gifts before it is removed (ADR-134) |
-| stock_item_id | text null fk → gift_stock_item.id | the stock item it was taken from (docs/dev/02 §2.25.17); null for most. No `ON DELETE`: unlinked before the item is removed |
+| stock_item_id | text null fk → gift_stock_item.id | the stock item it was taken from (docs/dev/02 §2.25.17), set by `stock.assign` and kept through *given* and *For someone else…*; null for most. No `ON DELETE`: unlinked before the item is removed |
 | created_at / updated_at | int | |
 
 The three `when_*` columns move together (`src/lib/when/when.ts`); a row whose triple does not

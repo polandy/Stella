@@ -1,5 +1,8 @@
 import * as v from 'valibot';
+import { STOCK_MAX_COUNT } from '../gifts/stock';
+import { STOCK_OCCASIONS } from '../gifts/stock-assign';
 import { MAX_VALUE } from '../gifts/value';
+import { giverChoice } from './gift-todo-payloads';
 import { nonEmpty, optionalText, requiredText, visibility } from './payload-fields';
 
 // What the stock commands carry (docs/dev/02 §2.25.17); the count, the ages and the day are the use-case's to judge, so a refusal reads as a sentence.
@@ -32,6 +35,16 @@ export const StockAddSchema = v.object(stockContent);
 
 /** An item rewritten; the count is the one the member is shown. */
 export const StockEditSchema = v.object({ stockItemId: nonEmpty, ...stockContent });
+
+/** Pieces handed to people, one each, for their next birthday, Christmas Eve or now; how many may go is the use-case's to judge. */
+export const StockAssignSchema = v.object({
+	stockItemId: nonEmpty,
+	contactIds: v.pipe(v.array(nonEmpty), v.maxLength(STOCK_MAX_COUNT)),
+	occasion: v.picklist(STOCK_OCCASIONS),
+	/** Who gives them (§2.25.12); null or absent, *us*. */
+	giver: v.optional(v.nullable(giverChoice), null),
+	coGivers: v.optional(v.array(giverChoice))
+});
 
 /** An item taken out of the stock; its gifts stay with their people. */
 export const StockRemoveSchema = v.object({ stockItemId: nonEmpty });

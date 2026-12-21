@@ -32,6 +32,8 @@ const KINDS = {
 	'stock.add': 'add',
 	'stock.edit': 'change',
 	'stock.remove': 'remove',
+	// Someone may have taken the last piece meanwhile, so it needs Stella (§2.25.17).
+	'stock.assign': 'change',
 	'todo.add': 'add',
 	// A tick only moves towards done and a replay changes nothing, so it may wait like an addition (docs/dev/02 §2.26); rewriting, reopening and removing may not.
 	'todo.tick': 'add',

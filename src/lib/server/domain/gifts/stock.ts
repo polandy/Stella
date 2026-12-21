@@ -3,6 +3,8 @@ import { todayFor } from '../../../dates/today';
 import { STOCK_MAX_AGE, STOCK_MAX_COUNT } from '../../../gifts/stock';
 import { phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
+import type { GiftState } from '../../../gifts/gifts';
+import type { When } from '../../../when/when';
 import type { Visibility, Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
@@ -43,6 +45,19 @@ export interface StockRead {
 	given: number;
 }
 
+/** A piece handed out, as the member may see its gift: for whom, for when, given or not. */
+export interface StockPiece {
+	stockItemId: string;
+	giftId: string;
+	contactId: string;
+	contactName: string;
+	avatarPhotoId: string | null;
+	state: GiftState;
+	/** What it is meant for while open (§2.25.8); null for *now*, and once given. */
+	when: When | null;
+	givenOn: string | null;
+}
+
 /** A stock item as a member is shown it: never more than they may see (§2.25.17). */
 export type StockEntry = Omit<StockItem, 'householdId' | 'count'> & {
 	/** Bought, less the pieces hidden from the member. */
@@ -53,6 +68,8 @@ export type StockEntry = Omit<StockItem, 'householdId' | 'count'> & {
 	given: number;
 	/** Nothing free and every piece given: folded under *Given away*. */
 	usedUp: boolean;
+	/** The pieces the member may see, open ones first. */
+	pieces: StockPiece[];
 };
 
 /** Port the domain owns; the Drizzle adapter reads through `stockItemVisibleTo`. */
@@ -64,6 +81,8 @@ export interface StockRepository {
 	update(householdId: string, item: StockItem): Promise<void>;
 	/** Its gifts let go of it first and stay with their people; then the item goes. */
 	remove(householdId: string, id: string): Promise<void>;
+	/** The gifts taken from these items that the viewer may see, open ones first, then by day given. */
+	piecesVisibleTo(viewer: Viewer, stockItemIds: readonly string[]): Promise<StockPiece[]>;
 }
 
 export interface StockDeps {
@@ -145,15 +164,30 @@ function checked(content: StockContent, least: number, today: string) {
 	};
 }
 
-/** The item as this member is shown it. */
-export function entryOf({ item, hidden, assigned, given }: StockRead): StockEntry {
+/** The item as this member is shown it, with the pieces they may see. */
+export function entryOf(
+	{ item, hidden, assigned, given }: StockRead,
+	pieces: readonly StockPiece[] = []
+): StockEntry {
 	const { householdId: _household, count: stored, ...rest } = item;
 	const count = stored - hidden;
 	const free = Math.max(0, count - assigned);
-	return { ...rest, count, free, assigned, given, usedUp: free === 0 && given === assigned };
+	return {
+		...rest,
+		count,
+		free,
+		assigned,
+		given,
+		usedUp: free === 0 && given === assigned,
+		pieces: pieces.filter((piece) => piece.stockItemId === item.id)
+	};
 }
 
-async function requireVisible(deps: Pick<StockDeps, 'stock'>, actor: GiftActor, id: string) {
+export async function requireVisibleStockItem(
+	deps: Pick<StockDeps, 'stock'>,
+	actor: GiftActor,
+	id: string
+): Promise<StockRead> {
 	const read = await deps.stock.findVisibleTo(viewerOf(actor), id);
 	if (!read) throw new StockItemGoneError();
 	return read;
@@ -185,7 +219,7 @@ export async function editStockItem(
 	editor: GiftActor,
 	input: EditStockInput
 ): Promise<{ stockItemId: string }> {
-	const read = await requireVisible(deps, editor, input.stockItemId);
+	const read = await requireVisibleStockItem(deps, editor, input.stockItemId);
 	const { item, hidden, assigned } = read;
 	const content = checked(input, Math.max(1, assigned), todayFor(deps.clock));
 	const count = content.count + hidden;
@@ -208,7 +242,7 @@ export async function removeStockItem(
 	actor: GiftActor,
 	input: { stockItemId: string }
 ): Promise<{ stockItemId: string }> {
-	const { item } = await requireVisible(deps, actor, input.stockItemId);
+	const { item } = await requireVisibleStockItem(deps, actor, input.stockItemId);
 	await deps.stock.remove(actor.householdId, item.id);
 	return { stockItemId: item.id };
 }
@@ -218,5 +252,10 @@ export async function listStock(
 	deps: Pick<StockDeps, 'stock'>,
 	viewer: Viewer
 ): Promise<StockEntry[]> {
-	return (await deps.stock.listVisibleTo(viewer)).map(entryOf);
+	const reads = await deps.stock.listVisibleTo(viewer);
+	const pieces = await deps.stock.piecesVisibleTo(
+		viewer,
+		reads.map((read) => read.item.id)
+	);
+	return reads.map((read) => entryOf(read, pieces));
 }

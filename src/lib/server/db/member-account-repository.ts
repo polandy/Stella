@@ -6,11 +6,14 @@ import { activityEntry } from '../domain/activity/activity';
 import type { MemberAccountRepository } from '../domain/household/remove-member';
 import type * as schema from './schema';
 import {
+	activityIdea,
 	activityLog,
 	apiToken,
 	circle,
 	contact,
 	gift,
+	giftGroup,
+	giftStockItem,
 	identity,
 	interaction,
 	invitation,
@@ -18,6 +21,7 @@ import {
 	note,
 	photo,
 	session,
+	todo,
 	user
 } from './schema';
 
@@ -25,7 +29,19 @@ import {
 
 /** Every table a member's private records live in. */
 const PRIVATE_CAPABLE: { table: SQLiteTable; createdBy: SQLiteColumn; visibility: SQLiteColumn }[] =
-	[contact, note, photo, journalEntry, interaction, gift, circle].map((t) => ({
+	[
+		contact,
+		note,
+		photo,
+		journalEntry,
+		interaction,
+		gift,
+		giftGroup,
+		giftStockItem,
+		todo,
+		activityIdea,
+		circle
+	].map((t) => ({
 		table: t,
 		createdBy: t.createdBy,
 		visibility: t.visibility

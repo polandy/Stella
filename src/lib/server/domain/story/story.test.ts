@@ -55,6 +55,7 @@ function present(
 		...NO_GIVER,
 		storedAt: null,
 		value: null,
+		stockItemId: null,
 		contactId: 'c1',
 		createdBy: 'u1',
 		visibility: 'shared',

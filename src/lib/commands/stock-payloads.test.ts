@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import * as v from 'valibot';
-import { StockAddSchema, StockEditSchema, StockRemoveSchema } from './stock-payloads';
+import {
+	StockAddSchema,
+	StockAssignSchema,
+	StockEditSchema,
+	StockRemoveSchema
+} from './stock-payloads';
 
 // What a stock command may carry (docs/dev/02 §2.25.17).
 
@@ -48,5 +53,38 @@ describe('stock.edit and stock.remove', () => {
 		expect(v.safeParse(StockEditSchema, added).success).toBe(false);
 		expect(v.parse(StockRemoveSchema, { stockItemId: 'st-1' })).toEqual({ stockItemId: 'st-1' });
 		expect(v.safeParse(StockRemoveSchema, { stockItemId: '' }).success).toBe(false);
+	});
+});
+
+describe('stock.assign', () => {
+	const assigned = {
+		stockItemId: 'st-1',
+		contactIds: ['mia', 'ben'],
+		occasion: 'birthday' as const
+	};
+
+	it('takes the item, the people and the occasion; the giver is us unless named', () => {
+		expect(v.parse(StockAssignSchema, assigned)).toEqual({ ...assigned, giver: null });
+		const named = {
+			...assigned,
+			giver: { contactId: 'oma' },
+			coGivers: [{ household: true as const }]
+		};
+		expect(v.parse(StockAssignSchema, named)).toEqual(named);
+	});
+
+	it('leaves nobody at all to the use-case, which says why', () => {
+		expect(v.parse(StockAssignSchema, { ...assigned, contactIds: [] }).contactIds).toEqual([]);
+	});
+
+	it('refuses an unknown occasion, an empty person id, a missing item and more people than a box holds', () => {
+		for (const bad of [
+			{ ...assigned, occasion: 'easter' },
+			{ ...assigned, contactIds: [''] },
+			{ ...assigned, stockItemId: '' },
+			{ ...assigned, contactIds: Array.from({ length: 100 }, (_, i) => `p${i}`) },
+			{ ...assigned, giver: { contactId: '' } }
+		])
+			expect(v.safeParse(StockAssignSchema, bad).success).toBe(false);
 	});
 });

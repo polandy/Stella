@@ -89,6 +89,7 @@ function fakes() {
 			'stock.add': async () => ({ stockItemId: 's' }),
 			'stock.edit': async () => ({ stockItemId: 's' }),
 			'stock.remove': async () => ({ stockItemId: 's' }),
+			'stock.assign': async () => ({ giftIds: ['g'] }),
 			'todo.add': async () => ({ todoId: 't' }),
 			'todo.tick': async () => ({ todoId: 't' }),
 			'todo.edit': async () => ({ todoId: 't' }),

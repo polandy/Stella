@@ -823,8 +823,16 @@ and a good idea is still there on the birthday it was meant for.
   shop without a connection too: the item waits on your phone until Stella is reached. Each item
   shows *3 bought · 3 free* and where it is; the pencil changes it, the cross removes it (with
   *Undo*). With two places or more, the chips at the top show only what is in one of them. An
-  item is shared with the household unless you tick *Only you see it*. Handing a piece to
-  someone comes in a later version.
+  item is shared with the household unless you tick *Only you see it*.
+- **Assign… a present from the stock.** On an item with something free, **Assign…** asks *For
+  whom?* (one person or several, as many as are free), *For which occasion?* — their next
+  **Birthday**, **Christmas**, or **Now** — and, if it is not from all of you, *Who gives?*.
+  Each person gets the present as a bought gift on their Gifts card, under *Ready to give*, with
+  the item's place, price and link; the item then lists who got it and what for. Someone who
+  already has one waiting is not offered again. A piece for a member is kept from them, as every
+  surprise is. Changed your mind? **Back to the stock** on the gift (instead of *Not bought yet*)
+  frees the piece again, with *Undo* for a few seconds. Assigning needs a connection, as
+  someone else may have just taken the last one.
 - **Search everything** finds a gift by what it is or by its note — *Fotobuch* finds the photo
   book, whoever it was for. The hit says who it is for and whether it is an idea or was given or
   received on which day; tap it and you land on their Gifts card.

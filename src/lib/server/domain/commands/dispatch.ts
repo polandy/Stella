@@ -57,6 +57,7 @@ export interface CommandResults {
 	'stock.add': { stockItemId: string };
 	'stock.edit': { stockItemId: string };
 	'stock.remove': { stockItemId: string };
+	'stock.assign': { giftIds: string[] };
 	'todo.add': { todoId: string };
 	'todo.tick': { todoId: string };
 	'todo.edit': { todoId: string };
@@ -256,6 +257,8 @@ function apply(
 		case 'stock.edit':
 			return handlers[command.type](actor, command.payload);
 		case 'stock.remove':
+			return handlers[command.type](actor, command.payload);
+		case 'stock.assign':
 			return handlers[command.type](actor, command.payload);
 		case 'todo.add':
 			return handlers[command.type](actor, command.payload);
