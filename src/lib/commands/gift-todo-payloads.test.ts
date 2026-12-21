@@ -141,6 +141,15 @@ describe('a gift marked bought, or not bought after all', () => {
 		expect(v.parse(GiftMarkBoughtSchema, { ...marked, storedAt: null }).storedAt).toBeNull();
 	});
 
+	it('may carry what it cost, a whole number; absent on a command from before', () => {
+		const marked = { contactId: 'hilde', giftId: 'g-1', bought: true };
+		expect(v.parse(GiftMarkBoughtSchema, marked).value).toBeUndefined();
+		for (const value of [45, 0, null])
+			expect(v.parse(GiftMarkBoughtSchema, { ...marked, value }).value).toBe(value);
+		for (const value of [12.5, -3, '45', 1_000_000_000])
+			expect(v.safeParse(GiftMarkBoughtSchema, { ...marked, value }).success).toBe(false);
+	});
+
 	it('says which way, and nothing else', () => {
 		const marked = { contactId: 'hilde', giftId: 'g-1', bought: true };
 		expect(v.parse(GiftMarkBoughtSchema, marked)).toEqual(marked);

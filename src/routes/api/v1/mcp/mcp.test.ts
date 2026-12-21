@@ -83,9 +83,12 @@ describe('POST /api/v1/mcp', () => {
 			'add_note',
 			'add_gift',
 			'add_todo',
+			'add_date',
+			'add_plan',
 			'set_birthday',
 			'set_school',
 			'mark_gift_given',
+			'mark_gift_bought',
 			'tick_todo'
 		]);
 	});
@@ -184,6 +187,55 @@ describe('POST /api/v1/mcp', () => {
 		expect(after.some((record) => record.id === note)).toBe(true);
 	});
 
+	it('writes a date, an outing, a gift bought and who gives a gift, each through its command', async () => {
+		const services = demoAppServices();
+		const { call } = client(services, 'full');
+		const viewer = { id: ADMIN.id, householdId: ADMIN.householdId };
+		const written = async (name: string, args: object) => {
+			const { isError, value } = await call(name, { personId: NOAH, ...args });
+			expect({ name, isError, value }).toMatchObject({ name, isError: false });
+			expect(value.written).toMatchObject({ tool: name, personId: NOAH });
+			return value.written.id as string;
+		};
+		const dateId = await written('add_date', {
+			text: 'First swim badge',
+			day: '2025-07-03',
+			dateKind: 'custom'
+		});
+		const planId = await written('add_plan', { text: 'Climbing hall', month: '2027-02' });
+		const giftId = await written('add_gift', {
+			title: 'Telescope',
+			given: false,
+			from: 'demo-c-peter',
+			coGivers: ['demo-c-hans']
+		});
+		expect(await written('mark_gift_bought', { giftId, place: 'Attic', value: 120 })).toBe(giftId);
+
+		const dates = await services.records.importantDateDeps.dates.listForContactVisibleTo(
+			viewer,
+			NOAH
+		);
+		expect(dates.find((date) => date.id === dateId)).toMatchObject({
+			kind: 'custom',
+			label: 'First swim badge',
+			date: '2025-07-03'
+		});
+		const plans = await services.plans.planDeps.plans.listForContactVisibleTo(viewer, NOAH);
+		expect(plans.find((plan) => plan.id === planId)).toMatchObject({
+			title: 'Climbing hall',
+			when: { kind: 'in_month', on: '2027-02' }
+		});
+		const gift = await services.gifts.giftDeps.gifts.findVisibleTo(viewer, NOAH, giftId);
+		expect(gift).toMatchObject({
+			state: 'bought',
+			storedAt: 'Attic',
+			value: 120,
+			giverContactId: 'demo-c-peter',
+			giverIsHousehold: false,
+			coGivers: [expect.objectContaining({ contactId: 'demo-c-hans' })]
+		});
+	});
+
 	it('answers the command’s refusal as an error result', async () => {
 		const { call } = client(demoAppServices(), 'full');
 		expect(await call('tick_todo', { personId: NOAH, todoId: 'no-such-todo' })).toEqual({
@@ -217,6 +269,9 @@ describe('POST /api/v1/mcp', () => {
 			['set_birthday', { day: null, age: 10 }],
 			['set_birthday', { day: '2016-05-04', age: null }],
 			['set_school', { text: '5. Klasse' }],
+			['add_date', { text: 'Name day', day: '--06-21', dateKind: 'custom' }],
+			['add_plan', { text: 'Climbing hall' }],
+			['mark_gift_bought', { giftId }],
 			['mark_gift_given', { giftId }],
 			['tick_todo', { todoId }]
 		];
@@ -224,6 +279,7 @@ describe('POST /api/v1/mcp', () => {
 		const refusalOf = (name: string) =>
 			({
 				mark_gift_given: 'This gift is no longer there.',
+				mark_gift_bought: 'This gift is no longer there.',
 				tick_todo: 'This to-do is no longer there.'
 			})[name] ?? 'Contact not found';
 		const outcomes = async () => {

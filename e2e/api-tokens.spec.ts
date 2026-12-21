@@ -362,3 +362,76 @@ test('an MCP client reads with a read token and writes a note with a full one', 
 	await page.goto(`/contacts/${ilkaId}`);
 	await expect(page.getByText(text)).toHaveCount(1);
 });
+
+test('an MCP client files a yearly date, an outing, a gift with its givers and buys it', async ({
+	page
+}) => {
+	await signIn(page);
+	const full = await createToken(page, 'Ferreira MCP writes');
+	const read = await createToken(page, 'Ferreira MCP read', 'Only read');
+	const imported = await page.request.post('/api/v1/import', {
+		headers: bearer(full),
+		data: {
+			source: 'e2e-ferreira-mcp',
+			people: [
+				{ ref: 'lia', firstName: 'Lia', lastName: 'Ferreira' },
+				{ ref: 'tiago', firstName: 'Tiago', lastName: 'Ferreira' },
+				{ ref: 'rosa', firstName: 'Rosa', lastName: 'Ferreira' }
+			]
+		}
+	});
+	const answer = await imported.json();
+	const idOf = (ref: string): string =>
+		answer.people.find((p: { ref: string }) => p.ref === ref).id;
+	const [liaId, tiagoId, rosaId] = [idOf('lia'), idOf('tiago'), idOf('rosa')];
+
+	const label = 'Ferreira swim badge';
+	const outing = 'Ferreira climbing hall';
+	const present = 'Ferreira telescope';
+	const calls: [string, object][] = [
+		['add_date', { personId: liaId, text: label, day: '--09-12', dateKind: 'custom' }],
+		['add_plan', { personId: liaId, text: outing, day: null, month: '2050-09' }],
+		[
+			'add_gift',
+			{ personId: liaId, title: present, given: false, from: tiagoId, coGivers: [rosaId] }
+		]
+	];
+	// A read token writes none of them.
+	for (const [name, args] of [
+		...calls,
+		['mark_gift_bought', { personId: liaId, giftId: 'any' }] as [string, object]
+	]) {
+		const refused = await mcp(page, read, 'tools/call', { name, arguments: args });
+		expect({ name, isError: refused.result.isError }).toEqual({ name, isError: true });
+		expect(refused.result.content[0].text).toContain('This token may only read');
+	}
+
+	const ids: Record<string, string> = {};
+	for (const [name, args] of calls) {
+		const written = await mcp(page, full, 'tools/call', { name, arguments: args });
+		expect({ name, isError: written.result.isError }).toEqual({ name, isError: false });
+		expect(called(written)).toMatchObject({ written: { tool: name, personId: liaId } });
+		ids[name] = called(written).written.id;
+	}
+	const bought = await mcp(page, full, 'tools/call', {
+		name: 'mark_gift_bought',
+		arguments: { personId: liaId, giftId: ids.add_gift, place: 'Ferreira attic', value: 120 }
+	});
+	expect(called(bought)).toEqual({
+		written: { tool: 'mark_gift_bought', personId: liaId, id: ids.add_gift }
+	});
+
+	await page.goto(`/contacts/${liaId}`);
+	await expect(page.getByRole('heading', { name: 'Lia Ferreira' })).toBeVisible();
+	// The identity card names the date by its label, on its day.
+	await expect(page.getByRole('term').filter({ hasText: label })).toHaveCount(1);
+	await expect(page.getByRole('button', { name: /^Edit dates:.*12 September/ })).toBeVisible();
+	await expect(page.locator('#section-plans')).toContainText(outing);
+	const gift = page.locator('#section-gifts li', { hasText: present });
+	// Bought: with others giving it, its way back reads *Not done yet* (§2.25.9).
+	await expect(gift.getByTestId('gift-not-bought')).toHaveText('Not done yet');
+	await expect(gift.getByTestId('gift-stored-at')).toContainText('Ferreira attic');
+	await expect(gift.getByTestId('gift-value')).toContainText('120');
+	await expect(gift.getByTestId('gift-giver-line')).toContainText('Tiago Ferreira');
+	await expect(gift.getByTestId('gift-giver-line')).toContainText('Rosa Ferreira');
+});

@@ -167,6 +167,38 @@ describe('where a bought gift is kept (D20)', () => {
 	});
 });
 
+describe('what a bought gift cost (§2.25.16)', () => {
+	const boughtFor = (giftId: string, value?: number | null) =>
+		markGiftBought(deps, JULIA, {
+			contactId: HILDE,
+			giftId,
+			bought: true,
+			...(value === undefined ? {} : { value })
+		});
+
+	it('keeps the value it was bought for, and the idea’s own when none is said', async () => {
+		const giftId = await noteIdea('Bike');
+		await gifts.update('h1', { ...gifts.rows.get(giftId)!, value: 60 });
+		await boughtFor(giftId);
+		expect(gifts.rows.get(giftId)).toMatchObject({ state: 'bought', value: 60 });
+		await boughtFor(giftId, 45);
+		expect(gifts.rows.get(giftId)?.value).toBe(45);
+		await boughtFor(giftId, 0);
+		expect(gifts.rows.get(giftId)?.value).toBe(0);
+		await boughtFor(giftId, null);
+		expect(gifts.rows.get(giftId)?.value).toBeNull();
+	});
+
+	it('writes a new value on a gift already bought, as a change of its own', async () => {
+		const giftId = await noteIdea('Bike');
+		await bought(giftId);
+		const before = gifts.rows.get(giftId)!.updatedAt;
+		now += 1000;
+		await boughtFor(giftId, 45);
+		expect(gifts.rows.get(giftId)).toMatchObject({ value: 45, updatedAt: before + 1000 });
+	});
+});
+
 describe('bought for a member, kept from them (D23)', () => {
 	const MAMA = 'mama';
 	const keeping = (giftId: string, hiddenFromRecipient: boolean, actor = ANDY) =>
