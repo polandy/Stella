@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import type { JsonCommand } from '../commands/commands';
 import { ISO_DAY } from '../commands/payload-fields';
 import { GIFT_OCCASION_PRESETS } from '../gifts/gifts';
+import { MAX_VALUE } from '../gifts/value';
 import { readAnswer, type ItemKind } from './answer';
 import { commandOf } from './proposals';
 import { ARGUMENTS_NOT_FITTING, type ToolCall } from './tools';
@@ -44,7 +45,23 @@ const GiftArgs = v.object({
 	title: Text,
 	given: v.boolean(),
 	day: Day,
-	occasion: Occasion
+	occasion: Occasion,
+	from: orNull(Text),
+	coGivers: v.optional(v.array(Text), [])
+});
+const DateArgs = v.object({
+	...person,
+	text: orNull(Text),
+	day: v.string(),
+	dateKind: v.picklist(['anniversary', 'custom'])
+});
+const Month = orNull(v.pipe(v.string(), v.regex(/^\d{4}-(0[1-9]|1[0-2])$/)));
+const PlanArgs = v.object({ ...person, text: Text, day: Day, month: Month });
+const MarkBoughtArgs = v.object({
+	...person,
+	giftId: Text,
+	place: orNull(v.string()),
+	value: orNull(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_VALUE)))
 });
 const TodoArgs = v.object({ ...person, text: Text, day: Day });
 const BirthdayArgs = v.object({
@@ -58,12 +75,42 @@ const TickArgs = v.object({ ...person, todoId: Text });
 
 const NOT_FITTING = { error: ARGUMENTS_NOT_FITTING };
 
+interface Givers {
+	/** Filed as a sorted gift files its giver (`commandOf`); null is the member. */
+	giverId: string | null;
+	/** The member giving together with others: the household gives, they beside it. */
+	household: boolean;
+	coGivers: { contactId: string }[];
+}
+
+/** Who gives a gift: the recipient or a repeat is no one more. */
+function giversOf(personId: string, from: string | null, together: readonly string[]): Givers {
+	const giverId = from !== null && from !== personId ? from : null;
+	const others = [...new Set(together)].filter((id) => id !== personId && id !== giverId);
+	return {
+		giverId,
+		household: giverId === null && others.length > 0,
+		coGivers: others.map((contactId) => ({ contactId }))
+	};
+}
+
+function withGivers(made: WriteCommand, givers: Givers): WriteCommand {
+	if ('error' in made || made.command.type !== 'gift.add') return made;
+	const { payload } = made.command;
+	const giver = givers.household ? { household: true as const } : payload.giver;
+	return {
+		...made,
+		command: { ...made.command, payload: { ...payload, giver, coGivers: givers.coGivers } }
+	};
+}
+
 /** An item read the way *Sort it out* reads a proposal, onto the command a ticked one becomes. */
 function proposedCommand(
 	kind: ItemKind,
 	personId: string,
 	raw: Record<string, unknown>,
-	frame: WriteFrame
+	frame: WriteFrame,
+	giverId: string | null = null
 ): WriteCommand {
 	const item = readAnswer({ items: [{ ...raw, kind, ref: personId }] }, frame.today)?.items[0];
 	if (!item) return NOT_FITTING;
@@ -71,8 +118,7 @@ function proposedCommand(
 		...item,
 		key: '0',
 		person: { status: 'known' as const, id: personId },
-		// A write names no giver; the gift is the member's.
-		giver: null,
+		giver: giverId === null ? null : { status: 'known' as const, id: giverId },
 		previous: null
 	};
 	return {
@@ -121,9 +167,30 @@ export function writeCommandOf(
 		case 'add_gift': {
 			const args = read(GiftArgs);
 			if (!args.success) return NOT_FITTING;
-			const { personId, title, given, day, occasion } = args.output;
+			const { personId, title, given, day, occasion, from, coGivers } = args.output;
 			if (given && day !== null && day > today) return { error: GIVEN_LATER_THAN_TODAY };
-			return proposedCommand('gift', personId, { text: title, given, day, occasion }, frame);
+			const givers = giversOf(personId, from, coGivers);
+			const made = proposedCommand(
+				'gift',
+				personId,
+				{ text: title, given, day, occasion },
+				frame,
+				givers.giverId
+			);
+			return withGivers(made, givers);
+		}
+		case 'add_date': {
+			const args = read(DateArgs);
+			if (!args.success) return NOT_FITTING;
+			const { personId, text, day, dateKind } = args.output;
+			if (dateKind === 'custom' && text === null) return NOT_FITTING;
+			return proposedCommand('date', personId, { text: text ?? dateKind, day, dateKind }, frame);
+		}
+		case 'add_plan': {
+			const args = read(PlanArgs);
+			if (!args.success) return NOT_FITTING;
+			const { personId, text, day, month } = args.output;
+			return proposedCommand('plan', personId, { text, day, month }, frame);
 		}
 		case 'add_todo': {
 			const args = read(TodoArgs);
@@ -154,6 +221,27 @@ export function writeCommandOf(
 					issuedAt,
 					type: 'gift.markGiven',
 					payload: { contactId: personId, giftId, givenOn: day ?? today, occasion }
+				}
+			};
+		}
+		case 'mark_gift_bought': {
+			const args = read(MarkBoughtArgs);
+			if (!args.success) return NOT_FITTING;
+			const { personId, giftId, place, value } = args.output;
+			return {
+				personId,
+				command: {
+					id,
+					issuedAt,
+					type: 'gift.markBought',
+					payload: {
+						contactId: personId,
+						giftId,
+						bought: true,
+						storedAt: place?.trim() || null,
+						// Left out, the idea keeps the value it has.
+						...(value === null ? {} : { value })
+					}
 				}
 			};
 		}

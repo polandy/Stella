@@ -144,12 +144,37 @@ export const WRITE_TOOLS = [
 		title: { type: 'string', description: "The gift's title alone." },
 		given: { type: 'boolean' },
 		day: isoDay('it was given on, not later than today; null for today or for a wish'),
-		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] }
+		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] },
+		from: {
+			...nullableString,
+			description:
+				'The personId of who gives it, when a person other than the member does; null when the member does.'
+		},
+		coGivers: {
+			type: 'array',
+			items: { type: 'string' },
+			description: 'The personIds of those giving it together with the giver; [] for none.'
+		}
 	}),
 	tool('add_todo', 'Something to do for or about the person.', {
 		personId,
 		text: { type: 'string' },
 		day: isoDay('it is due; null for none')
+	}),
+	tool('add_date', 'A yearly day of the person other than the birthday.', {
+		personId,
+		text: {
+			...nullableString,
+			description: "The date's label; null for an anniversary, required for a custom date."
+		},
+		day: { type: 'string', description: '--MM-DD, or YYYY-MM-DD when the year it began is known.' },
+		dateKind: { type: 'string', enum: ['anniversary', 'custom'] }
+	}),
+	tool('add_plan', 'An outing or visit still to do together with the person.', {
+		personId,
+		text: { type: 'string' },
+		day: isoDay('it is meant for; null for none'),
+		month: { ...nullableString, description: 'YYYY-MM when only a month is meant; null for none.' }
 	}),
 	tool(
 		'set_birthday',
@@ -179,6 +204,20 @@ export const WRITE_TOOLS = [
 		giftId: { type: 'string', description: 'The id a read tool gave for the gift.' },
 		day: isoDay('it was given on, not later than today; null for today'),
 		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] }
+	}),
+	tool('mark_gift_bought', 'A gift idea on record, now bought and waiting to be given.', {
+		personId,
+		giftId: { type: 'string', description: 'The id a read tool gave for the gift.' },
+		place: {
+			...nullableString,
+			description: 'Where it is kept until given; null for nowhere said.'
+		},
+		value: {
+			...nullableInteger,
+			minimum: 0,
+			description:
+				"What it cost, in whole units of the household's currency; null keeps the idea's."
+		}
 	}),
 	tool('tick_todo', 'A to-do on record, now done.', {
 		personId,

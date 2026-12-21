@@ -20,6 +20,8 @@ export interface MarkGiftBoughtInput {
 	bought: boolean;
 	/** Where it is kept (D20); absent or blank says nowhere in particular. */
 	storedAt?: string | null;
+	/** What it cost (§2.25.16); absent keeps the value the gift has, null clears it. */
+	value?: number | null;
 	/** Kept from the member it is for (D23); only its author decides, absent keeps it as it was. */
 	hiddenFromRecipient?: boolean;
 }
@@ -37,11 +39,17 @@ export async function markGiftBought(
 		throw new InvalidGiftError(phrase('errors.stock.backInstead'));
 	const to = input.bought ? 'bought' : 'idea';
 	const storedAt = input.bought ? input.storedAt?.trim() || null : null;
+	const value = input.value === undefined ? gift.value : input.value;
 	const asksHidden =
 		gift.createdBy === actor.userId
 			? (input.hiddenFromRecipient ?? gift.hiddenFromRecipient)
 			: gift.hiddenFromRecipient;
-	if (gift.state === to && storedAt === gift.storedAt && asksHidden === gift.hiddenFromRecipient) {
+	if (
+		gift.state === to &&
+		storedAt === gift.storedAt &&
+		value === gift.value &&
+		asksHidden === gift.hiddenFromRecipient
+	) {
 		return { giftId: gift.id };
 	}
 	const hidden =
@@ -52,6 +60,7 @@ export async function markGiftBought(
 		...gift,
 		state: to,
 		storedAt,
+		value,
 		hiddenFromRecipient: hidden,
 		updatedAt: deps.clock.now()
 	});

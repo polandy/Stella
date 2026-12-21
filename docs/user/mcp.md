@@ -14,8 +14,9 @@ same checks, history and undo as an edit in the app.
    lasts.
 3. Choose what it may do:
    - **Only read** — the client can look people, dates and records up, and changes nothing.
-   - **Read and write** — it can also add moments, notes, gifts and to-dos, set a birthday or a
-     school stage, mark a gift given and tick a to-do.
+   - **Read and write** — it can also add moments, notes, gifts (with who gives them), to-dos,
+     yearly dates and outings, set a birthday or a school stage, mark a gift bought or given and
+     tick a to-do.
 4. Press **Create token** and copy it straight away; Stella shows it this once. The panel also
    shows the **MCP address** to connect to: your Stella's address followed by `/api/v1/mcp`.
 
@@ -77,11 +78,12 @@ header or a bearer token.
 | `person` | read | everything recorded about one person, found by name |
 | `upcoming` | read | birthdays and other dates in the next days |
 | `search` | read | records holding the words asked for |
-| `add_moment`, `add_note`, `add_gift`, `add_todo` | read and write | adds one to a person |
+| `add_moment`, `add_note`, `add_gift`, `add_todo` | read and write | adds one to a person; a gift can name who gives it and who gives with them |
+| `add_date`, `add_plan` | read and write | adds a yearly date (an anniversary or one with its own name) or an outing to a person |
 | `set_birthday`, `set_school` | read and write | sets a person's birthday (or age) or school stage, replacing the one there |
-| `mark_gift_given`, `tick_todo` | read and write | marks a gift idea as given, ticks a to-do |
+| `mark_gift_bought`, `mark_gift_given`, `tick_todo` | read and write | marks a gift idea as bought (where it is kept, what it cost) or given, ticks a to-do |
 
-A write names the person (and the gift or to-do) by the id a read returned, so a good client
+A write names the person (and the gift, the to-do, or who gives a gift) by the id a read returned, so a good client
 reads first. What it adds is shared with the household. Nothing can be deleted over MCP.
 
 ## When it does not work
