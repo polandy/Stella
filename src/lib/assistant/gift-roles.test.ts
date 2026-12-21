@@ -84,6 +84,40 @@ describe('giftRolesIn', () => {
 		expect(giftRolesIn('@AlexMuster gave a book to the @BenBeispiel')).toEqual(roles);
 	});
 
+	it('reads a possessive von as no role, a von with bekommen as the giver', () => {
+		expect(giftRolesIn('Die Gotte von @BenBeispiel hat ihr ein Velo geschenkt')).toEqual(none);
+		expect(giftRolesIn('Die Gotte von @BenBeispiel hat @ClaraFest ein Velo geschenkt')).toEqual({
+			recipient: 'ClaraFest',
+			giver: null,
+			memberGives: false
+		});
+		expect(giftRolesIn('@BenBeispiel hat das Velo von @AlexMuster bekommen')).toEqual({
+			recipient: 'BenBeispiel',
+			giver: 'AlexMuster',
+			memberGives: false
+		});
+	});
+
+	it('reads die or das right after the verb, with no subject yet, as the subject', () => {
+		expect(giftRolesIn('Von dem @AlexMuster hat die @BenBeispiel ein Buch bekommen')).toEqual({
+			recipient: 'BenBeispiel',
+			giver: 'AlexMuster',
+			memberGives: false
+		});
+		expect(giftRolesIn('Gestern hat das @BenBeispiel von @AlexMuster ein Buch bekommen')).toEqual({
+			recipient: 'BenBeispiel',
+			giver: 'AlexMuster',
+			memberGives: false
+		});
+	});
+
+	it('says nothing when names stand together, so neither role is sure', () => {
+		expect(giftRolesIn('@AlexMuster und @ClaraFest haben @BenBeispiel ein Buch geschenkt')).toEqual(
+			none
+		);
+		expect(giftRolesIn('@AlexMuster and @ClaraFest gave @BenBeispiel a book')).toEqual(none);
+	});
+
 	it('reads English the same way', () => {
 		expect(giftRolesIn('@AlexMuster gave a book to @BenBeispiel')).toEqual({
 			recipient: 'BenBeispiel',
@@ -121,11 +155,7 @@ describe('giftRolesIn', () => {
 		expect(giftRolesIn('')).toEqual(none);
 		expect(
 			giftRolesIn('@AlexMuster hat dem @BenBeispiel und der @ClaraFest ein Buch geschenkt')
-		).toEqual({
-			recipient: null,
-			giver: 'AlexMuster',
-			memberGives: false
-		});
+		).toEqual(none);
 	});
 
 	it('says nothing of a person both roles point at', () => {
@@ -197,13 +227,13 @@ describe('withGiftRoles', () => {
 		expect(read.items[0]).toMatchObject({ name: '@BenBeispiel', giver: { name: '@AlexMuster' } });
 	});
 
-	it('gives the gift to the other person the model named when only the giver is told', () => {
+	it('gives the gift to the other mention the model named when only the giver is told', () => {
 		const read = withGiftRoles(
-			answerOf(gift({ name: 'AlexMuster', ref: 'P1', giver: { name: 'Ben', ref: 'P2' } })),
-			'Ben hat von @AlexMuster ein Buch bekommen'
+			answerOf(gift({ name: 'AlexMuster', ref: 'P1', giver: { name: 'BenBeispiel', ref: 'P2' } })),
+			'@BenBeispiel freut sich: von @AlexMuster ein Buch bekommen'
 		);
 		expect(read.items[0]).toMatchObject({
-			name: 'Ben',
+			name: 'BenBeispiel',
 			ref: 'P2',
 			giver: { name: '@AlexMuster', ref: 'P1' }
 		});
@@ -241,6 +271,34 @@ describe('withGiftRoles', () => {
 		});
 		expect(
 			withGiftRoles(answerOf(item), 'Von der @AlexMuster hat @BenBeispiel ein Buch bekommen.').items
+		).toEqual([item]);
+	});
+
+	it('keeps a correct model reading against a possessive von', () => {
+		const item = gift({ name: 'Clara', ref: 'P3', giver: { name: 'Gotte', ref: null } });
+		expect(
+			withGiftRoles(answerOf(item), 'Die Gotte von @BenBeispiel hat ihr ein Velo geschenkt.').items
+		).toEqual([item]);
+	});
+
+	it('never swaps onto a giver the model named who is no mention of the sentence', () => {
+		const item = gift({ name: 'AlexMuster', ref: 'P1', giver: { name: 'Ben', ref: 'P2' } });
+		expect(
+			withGiftRoles(answerOf(item), 'Ben hat von @AlexMuster ein Buch bekommen').items
+		).toEqual([item]);
+	});
+
+	it('keeps the model reading when two givers stand together', () => {
+		const item = gift({
+			name: '@BenBeispiel',
+			ref: 'P2',
+			giver: { name: '@AlexMuster', ref: 'P1' }
+		});
+		expect(
+			withGiftRoles(
+				answerOf(item),
+				'@AlexMuster und @ClaraFest haben @BenBeispiel ein Buch geschenkt.'
+			).items
 		).toEqual([item]);
 	});
 

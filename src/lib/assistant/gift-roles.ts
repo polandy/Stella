@@ -27,6 +27,10 @@ const TO = words('dem der den für for to');
 const DATIVE = words('dem den für for to');
 /** *der* before a handle may be a subject (*Der @A hat …*), not only a dative. */
 const NOMINATIVE = words('der');
+/** *die*, *das* right after the verb with no subject yet open the subject (*hat die @B … bekommen*). */
+const SUBJECT_ARTICLES = words('die das');
+/** Names joined by these share one role, so neither is the sure one. */
+const AND = words('und and');
 const FROM = words('von vom from by');
 const ARTICLES = words('der die das dem den the');
 /** Prepositions an article may stand between and a name: *von der @A*, *für die @B*, *to the @B*. */
@@ -51,22 +55,33 @@ function leadOf(all: readonly string[], index: number): string {
 	return ARTICLES.has(before) && PREPOSITIONS.has(prior) ? prior : before;
 }
 
+/** A participle closes its clause: a name after it starts the next one, never its object. */
+const PARTICIPLES = words('geschenkt gegeben given gifted');
+const opensClause = (word: string | undefined) => isVerb(word) && !PARTICIPLES.has(word ?? '');
+
 const isVerb = (word: string | undefined) =>
 	word !== undefined && (AUX.has(word) || GIVE.has(word) || RECEIVE.has(word));
 
-/** The one name a role points at; none, or two different ones, say nothing. */
-function single(handles: readonly string[]): string | null {
-	const distinct = [...new Set(handles.map(foldName))];
-	return distinct.length === 1 ? (handles[0] ?? null) : null;
-}
+/** What a sentence says when its role words are not sure: nothing, so the model's reading stands. */
+const NO_ROLES: GiftRoles = { recipient: null, giver: null, memberGives: false };
 
 /** The roles one sentence gives its `@` handles: role words before or after each, so *@B hat von @A …* and *hat @A dem @B …* read alike. */
 export function giftRolesIn(sentence: string): GiftRoles {
 	const all = wordsOf(sentence);
 	const gives = all.some((word) => GIVE.has(word));
 	const receives = all.some((word) => RECEIVE.has(word));
+	// Two names standing together (*@A und @C haben …*) share a role: no role is sure.
+	const together = all.some(
+		(word, index) =>
+			HANDLE.test(word) &&
+			(HANDLE.test(all[index + 1] ?? '') ||
+				(AND.has(all[index + 1] ?? '') && HANDLE.test(all[index + 2] ?? '')))
+	);
+	if (together) return NO_ROLES;
 	const recipients: string[] = [];
 	const givers: string[] = [];
+	/** Handles after *von*: the giver with *bekommen*, otherwise only when no subject is named. */
+	const fromHandles: string[] = [];
 	let memberGives = false;
 	let subjectSeen = false;
 	all.forEach((word, index) => {
@@ -81,32 +96,46 @@ export function giftRolesIn(sentence: string): GiftRoles {
 		const handle = HANDLE.exec(word)?.[1];
 		if (!handle) return;
 		const article = leadOf(all, index);
+		if (FROM.has(article)) {
+			// *Die Gotte von @B*: a *von* after a noun says whose, not who gives.
+			const at = before === article ? index - 1 : index - 2;
+			const ahead = all[at - 1];
+			const possessive = ahead !== undefined && !isVerb(ahead) && !HANDLE.test(ahead);
+			if (receives || !possessive) fromHandles.push(handle);
+			// *Die Gotte von @B hat …*: the noun before the *von* is the subject.
+			else if (isVerb(after)) subjectSeen = true;
+			return;
+		}
 		// A later handle after a dative word: then a *der @A* right after the verb is the subject (*hat der @A der @B …*).
 		const datedLater = all.some(
 			(later, at) => at > index && HANDLE.test(later) && TO.has(leadOf(all, at))
 		);
+		const opensSubject =
+			!subjectSeen &&
+			isVerb(prior) &&
+			(SUBJECT_ARTICLES.has(article) || (NOMINATIVE.has(article) && datedLater));
 		const subject =
 			(isVerb(after) && !DATIVE.has(article)) ||
-			(!subjectSeen && isVerb(before)) ||
-			(!subjectSeen && NOMINATIVE.has(article) && isVerb(prior) && datedLater);
-		if (FROM.has(article)) givers.push(handle);
-		else if (subject) {
+			(!subjectSeen && opensClause(before)) ||
+			opensSubject;
+		if (subject) {
 			subjectSeen = true;
 			if (receives) recipients.push(handle);
 			else if (gives) givers.push(handle);
 		} else if (TO.has(article)) recipients.push(handle);
 		// An object right after the verb or its subject: *@A schenkt @B …*, *gestern haben wir @B … geschenkt*.
-		else if (gives && !receives && (isVerb(before) || (MEMBER.has(article) && isVerb(prior))))
+		else if (gives && !receives && (opensClause(before) || (MEMBER.has(article) && isVerb(prior))))
 			recipients.push(handle);
 	});
-	const recipient = single(recipients);
-	const giver = single(givers);
-	const clash = recipient !== null && giver !== null && foldName(recipient) === foldName(giver);
-	return {
-		recipient: clash ? null : recipient,
-		giver: clash || memberGives ? null : giver,
-		memberGives
-	};
+	if (receives || (givers.length === 0 && !memberGives)) givers.push(...fromHandles);
+	// Two names for one role, or one name for both: the model's reading stands.
+	if (new Set(recipients.map(foldName)).size > 1 || new Set(givers.map(foldName)).size > 1)
+		return NO_ROLES;
+	const recipient = recipients[0] ?? null;
+	const giver = givers[0] ?? null;
+	if (recipient !== null && giver !== null && foldName(recipient) === foldName(giver))
+		return NO_ROLES;
+	return { recipient, giver: memberGives ? null : giver, memberGives };
 }
 
 /** A sentence ends at . ! ? ; before a space or the end, or at a line break; a full stop after a digit is a date's (*14.6.*). */
@@ -128,7 +157,7 @@ const isHandle = (name: string, handle: string) =>
 	foldName(name).replaceAll(' ', '') === foldName(handle).replaceAll(' ', '');
 
 /** A gift's people as its sentence's role words say; the model's ref kept where it named the same person. */
-function withRoles(item: AnswerItem, roles: GiftRoles): AnswerItem {
+function withRoles(item: AnswerItem, roles: GiftRoles, handles: readonly string[]): AnswerItem {
 	const own: NamedPerson = { name: item.name, ref: item.ref };
 	const named: NamedPerson[] = [own, ...(item.giver ? [item.giver] : [])];
 	const personFor = (handle: string): NamedPerson => {
@@ -136,9 +165,13 @@ function withRoles(item: AnswerItem, roles: GiftRoles): AnswerItem {
 		return { name: `@${handle}`, ref: same?.ref ?? null };
 	};
 	let recipient: NamedPerson = roles.recipient ? personFor(roles.recipient) : own;
-	// Only the giver is told and the model put the gift on them: the other one it named gets it.
-	if (!roles.recipient && roles.giver && isHandle(recipient.name, roles.giver) && item.giver)
-		recipient = item.giver;
+	// Only the giver is told and the model put the gift on them: the other one it named gets it,
+	// but only a mention of the sentence; anyone else and the model's reading stands.
+	if (!roles.recipient && roles.giver && isHandle(recipient.name, roles.giver)) {
+		const other = item.giver;
+		if (!other || !handles.some((handle) => isHandle(other.name, handle))) return item;
+		recipient = other;
+	}
 	let giver = roles.memberGives ? null : roles.giver ? personFor(roles.giver) : item.giver;
 	if (giver && samePerson(giver, recipient)) giver = null;
 	return { ...item, name: recipient.name, ref: recipient.ref, giver };
@@ -153,7 +186,10 @@ export function withGiftRoles(answer: ReadAnswer, text: string): ReadAnswer {
 			const sentence = sentenceOf(text, item.text);
 			if (!sentence) return item;
 			const roles = giftRolesIn(sentence);
-			return roles.recipient || roles.giver || roles.memberGives ? withRoles(item, roles) : item;
+			const handles = wordsOf(sentence).flatMap((word) => HANDLE.exec(word)?.[1] ?? []);
+			return roles.recipient || roles.giver || roles.memberGives
+				? withRoles(item, roles, handles)
+				: item;
 		})
 	};
 }
