@@ -1,5 +1,6 @@
 import type { Viewer } from '../../access/visibility';
 import { answerOfCalls, readAnswer } from '../../../assistant/answer';
+import { withGiftRoles } from '../../../assistant/gift-roles';
 import { buildPrompt } from '../../../assistant/prompt';
 import { peopleTheTextMayMean, type PersonChoice } from '../../../assistant/people';
 import { settleAnswer, type SortedOut } from '../../../assistant/proposals';
@@ -89,11 +90,18 @@ export async function sortItOut(
 			messages.push({ role: 'tool', toolCallId: call.id, content });
 		}
 	}
-	const answer = readAnswer(answerOfCalls(proposed), today);
-	if (!answer) throw new AssistantAnswerUnreadableError();
+	const read = readAnswer(answerOfCalls(proposed), today);
+	if (!read) throw new AssistantAnswerUnreadableError();
+	// A small model often files a gift on the first name it reads; the text's role words decide.
+	const answer = withGiftRoles(read, text);
 	const settled = settleAnswer(answer, people, prompt.refs, named);
 	const proposals = await deps.tools.weigh(viewer, settled.proposals, today);
-	const pointedAt = new Set([...settled.people, ...proposals.map((p) => p.person)].flatMap(idsOf));
+	const pointedAt = new Set(
+		[
+			...settled.people,
+			...proposals.flatMap((p) => (p.giver ? [p.person, p.giver] : [p.person]))
+		].flatMap(idsOf)
+	);
 	const names = Object.fromEntries(
 		people.filter((p) => pointedAt.has(p.id)).map((p) => [p.id, p.displayName])
 	);

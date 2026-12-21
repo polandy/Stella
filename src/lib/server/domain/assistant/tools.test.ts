@@ -58,6 +58,7 @@ const proposal = (over: Partial<Proposal>): Proposal => ({
 	occasion: null,
 	age: null,
 	birthYear: null,
+	giver: null,
 	previous: null,
 	...over
 });

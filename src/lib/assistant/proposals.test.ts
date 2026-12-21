@@ -34,6 +34,7 @@ const item = (fields: Partial<AnswerItem>): AnswerItem => ({
 	occasion: null,
 	age: null,
 	birthYear: null,
+	giver: null,
 	...fields
 });
 
@@ -62,6 +63,7 @@ describe('settleAnswer', () => {
 				occasion: null,
 				age: null,
 				birthYear: null,
+				giver: null,
 				previous: null
 			},
 			{
@@ -76,6 +78,7 @@ describe('settleAnswer', () => {
 				occasion: null,
 				age: null,
 				birthYear: null,
+				giver: null,
 				previous: null
 			}
 		]);
@@ -125,6 +128,7 @@ describe('commandOf', () => {
 		occasion: null,
 		age: null,
 		birthYear: null,
+		giver: null,
 		previous: null,
 		...fields
 	});
@@ -147,7 +151,9 @@ describe('commandOf', () => {
 			givenOn: null,
 			occasion: null,
 			when: null,
-			visibility: 'shared'
+			visibility: 'shared',
+			giver: null,
+			coGivers: []
 		});
 		expect(make({ kind: 'todo', text: 'Anrufen', day: '2026-12-04' }).payload).toEqual({
 			contactId: 't1',
@@ -171,7 +177,9 @@ describe('commandOf', () => {
 			givenOn: '2026-12-20',
 			occasion: 'birthday',
 			when: null,
-			visibility: 'shared'
+			visibility: 'shared',
+			giver: null,
+			coGivers: []
 		});
 	});
 
@@ -263,5 +271,65 @@ describe('commandOf', () => {
 			const schema = COMMAND_PAYLOAD_SCHEMAS[command.type];
 			expect(v.safeParse(schema, command.payload).issues).toBeUndefined();
 		}
+	});
+});
+
+describe('a gift’s giver', () => {
+	const giftFrom = (giver: AnswerItem['giver']) =>
+		settleAnswer(
+			{ people: [], items: [item({ given: true, day: '2026-12-20', giver })], unread: 0 },
+			people,
+			refs,
+			[]
+		);
+
+	it('settles the giver as it settles the person, and counts them among the moment’s people', () => {
+		const settled = giftFrom({ name: 'Anna Keller', ref: 'P2' });
+		expect(settled.proposals[0]?.giver).toEqual({ status: 'known', id: 'a2' });
+		expect(settled.people).toEqual([
+			{ status: 'known', id: 't1' },
+			{ status: 'known', id: 'a2' }
+		]);
+		expect(giftFrom({ name: 'Anna', ref: null }).proposals[0]?.giver).toEqual({
+			status: 'open',
+			said: 'Anna',
+			candidateIds: ['a1', 'a2']
+		});
+		expect(giftFrom(null).proposals[0]?.giver).toBeNull();
+	});
+
+	const file = (giver: Proposal['giver']) =>
+		commandOf(
+			{
+				key: '0',
+				kind: 'gift',
+				person: { status: 'known', id: 't1' },
+				giver,
+				text: 'Buch',
+				day: '2026-12-20',
+				month: null,
+				dateKind: null,
+				given: true,
+				occasion: null,
+				age: null,
+				birthYear: null,
+				previous: null
+			},
+			't1',
+			{ id: 'C1', issuedAt: 7, visibility: 'shared' }
+		).payload;
+
+	it('files a known giver as the gift’s giver, in a payload the command takes', () => {
+		const payload = file({ status: 'known', id: 'a2' });
+		expect(payload).toMatchObject({ state: 'given', giver: { contactId: 'a2' }, coGivers: [] });
+		expect(v.safeParse(COMMAND_PAYLOAD_SCHEMAS['gift.add'], payload).success).toBe(true);
+	});
+
+	it('files no giver for one still open, none named, or the gift’s own person', () => {
+		expect(file({ status: 'open', said: 'Anna', candidateIds: ['a1', 'a2'] })).toMatchObject({
+			giver: null
+		});
+		expect(file(null)).toMatchObject({ giver: null });
+		expect(file({ status: 'known', id: 't1' })).toMatchObject({ giver: null });
 	});
 });

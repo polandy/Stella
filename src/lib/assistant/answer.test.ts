@@ -46,7 +46,8 @@ describe('readAnswer', () => {
 					given: false,
 					occasion: null,
 					age: null,
-					birthYear: null
+					birthYear: null,
+					giver: null
 				},
 				{
 					kind: 'note',
@@ -59,7 +60,8 @@ describe('readAnswer', () => {
 					given: false,
 					occasion: null,
 					age: null,
-					birthYear: null
+					birthYear: null,
+					giver: null
 				},
 				{
 					kind: 'todo',
@@ -72,7 +74,8 @@ describe('readAnswer', () => {
 					given: false,
 					occasion: null,
 					age: null,
-					birthYear: null
+					birthYear: null,
+					giver: null
 				},
 				{
 					kind: 'date',
@@ -85,7 +88,8 @@ describe('readAnswer', () => {
 					given: false,
 					occasion: null,
 					age: null,
-					birthYear: null
+					birthYear: null,
+					giver: null
 				},
 				{
 					kind: 'plan',
@@ -98,7 +102,8 @@ describe('readAnswer', () => {
 					given: false,
 					occasion: null,
 					age: null,
-					birthYear: null
+					birthYear: null,
+					giver: null
 				}
 			],
 			unread: 0
@@ -181,7 +186,8 @@ describe('readAnswer', () => {
 						day: '2026-12-19',
 						occasion: 'birthday',
 						age: null,
-						birthYear: null
+						birthYear: null,
+						giver: null
 					}),
 					item({ kind: 'gift', text: 'Tasse', given: true, day: '2026-12-20', occasion: null })
 				]
@@ -426,5 +432,58 @@ describe('answerOfCalls', () => {
 			}
 		]);
 		expect(readAnswer(answer, TODAY)?.items.map((i) => i.kind)).toEqual(['note']);
+	});
+});
+
+describe('readAnswer — a gift’s giver', () => {
+	const giverOf = (from: unknown, fields: Record<string, unknown> = {}) =>
+		read({ items: [item({ kind: 'gift', given: true, day: TODAY, from, ...fields })] })?.items[0]
+			?.giver;
+
+	it('reads who gives a gift, trimmed, its ref kept', () => {
+		expect(giverOf({ name: ' Alex Muster ', ref: ' P2 ' })).toEqual({
+			name: 'Alex Muster',
+			ref: 'P2'
+		});
+		expect(giverOf({ name: '@AlexMuster', ref: null })).toEqual({ name: '@AlexMuster', ref: null });
+	});
+
+	it('keeps a wish’s giver too, the one who means to give it', () => {
+		expect(giverOf({ name: 'Alex', ref: 'P2' }, { given: false, day: null })).toEqual({
+			name: 'Alex',
+			ref: 'P2'
+		});
+	});
+
+	it('reads no giver when none is named, it does not read, or it is the gift’s own person', () => {
+		expect(giverOf(null)).toBeNull();
+		expect(giverOf(undefined)).toBeNull();
+		expect(giverOf({ name: '', ref: null })).toBeNull();
+		expect(giverOf('Alex')).toBeNull();
+		expect(giverOf({ name: 42, ref: null })).toBeNull();
+		expect(giverOf({ name: 'Someone', ref: 'P1' })).toBeNull();
+		expect(giverOf({ name: 'anna', ref: null })).toBeNull();
+		expect(giverOf({ name: '@AnnaMuster', ref: null }, { name: 'Anna Muster' })).toBeNull();
+	});
+
+	it('reads a giver on a gift only', () => {
+		const note = read({ items: [item({ kind: 'note', from: { name: 'Alex', ref: 'P2' } })] });
+		expect(note?.items[0]?.giver).toBeNull();
+	});
+
+	it('keeps two gifts alike but for their giver apart', () => {
+		const answer = read({
+			items: [
+				item({ kind: 'gift', from: { name: 'Alex', ref: 'P2' } }),
+				item({ kind: 'gift', from: { name: 'Ben', ref: 'P3' } }),
+				item({ kind: 'gift', from: { name: 'alex', ref: null } }),
+				item({ kind: 'gift', from: null })
+			]
+		});
+		expect(answer?.items.map((gift) => gift.giver)).toEqual([
+			{ name: 'Alex', ref: 'P2' },
+			{ name: 'Ben', ref: 'P3' },
+			null
+		]);
 	});
 });

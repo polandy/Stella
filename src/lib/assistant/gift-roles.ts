@@ -1,0 +1,138 @@
+import { foldName } from '../immich/match';
+import { samePerson, type AnswerItem, type NamedPerson, type ReadAnswer } from './answer';
+
+// Who gives a gift and who gets it is read off the sentence's role words, never the order the names come in (docs/dev/02 §2.28.2).
+
+/** What one sentence says of a gift's people, by their `@` handles without the `@`. */
+export interface GiftRoles {
+	/** The one who gets it: the dative object (*dem @B*), *für @B*, the subject of *bekommen*. */
+	recipient: string | null;
+	/** The one who gives it: the subject of *hat … geschenkt*, *von @A*. */
+	giver: string | null;
+	/** The member gives it (*ich*, *wir*): no giver to name. */
+	memberGives: boolean;
+}
+
+const words = (list: string) => new Set(list.split(' '));
+const GIVE = words(
+	'schenkt schenken schenkte schenkten schenke schenkst geschenkt gibt geben gab gaben gegeben gives give gave given gifted gift gifts'
+);
+const RECEIVE = words(
+	'bekommen bekommt bekam bekamen erhalten erhält erhielt erhielten kriegt kriegte gekriegt got gets get received receives'
+);
+const AUX = words('hat haben hatte hatten habe hast has have had');
+const MEMBER = words('ich wir i we');
+const TO = words('dem der den für for to');
+const FROM = words('von vom from by');
+
+/** A handle as the text writes it: `@` and letters or digits, at a word's start. */
+const HANDLE = /^@([\p{L}\p{N}]+)$/u;
+
+/** The sentence's words, lower case, a handle kept with its `@` and case. */
+function wordsOf(sentence: string): string[] {
+	return sentence
+		.split(/\s+/)
+		.map((word) => word.replace(/^[^\p{L}\p{N}@]+|[^\p{L}\p{N}]+$/gu, ''))
+		.filter(Boolean)
+		.map((word) => (HANDLE.test(word) ? word : word.toLowerCase()));
+}
+
+const isVerb = (word: string | undefined) =>
+	word !== undefined && (AUX.has(word) || GIVE.has(word) || RECEIVE.has(word));
+
+/** The one name a role points at; none, or two different ones, say nothing. */
+function single(handles: readonly string[]): string | null {
+	const distinct = [...new Set(handles.map(foldName))];
+	return distinct.length === 1 ? (handles[0] ?? null) : null;
+}
+
+/** The roles one sentence gives its `@` handles: role words before or after each, so *@B hat von @A …* and *hat @A dem @B …* read alike. */
+export function giftRolesIn(sentence: string): GiftRoles {
+	const all = wordsOf(sentence);
+	const gives = all.some((word) => GIVE.has(word));
+	const receives = all.some((word) => RECEIVE.has(word));
+	const recipients: string[] = [];
+	const givers: string[] = [];
+	let memberGives = false;
+	all.forEach((word, index) => {
+		const [before, prior, after] = [all[index - 1], all[index - 2], all[index + 1]];
+		// A subject right before the verb (*@A schenkt @B*, *wir haben @B*); a handle after *dem* or *von* is none.
+		const subjectBefore =
+			MEMBER.has(prior ?? '') ||
+			(HANDLE.test(prior ?? '') &&
+				!TO.has(all[index - 3] ?? '') &&
+				!FROM.has(all[index - 3] ?? ''));
+		if (MEMBER.has(word)) {
+			if (gives && !receives && (isVerb(before) || isVerb(after))) memberGives = true;
+			return;
+		}
+		const handle = HANDLE.exec(word)?.[1];
+		if (!handle) return;
+		if (before !== undefined && FROM.has(before)) givers.push(handle);
+		else if (before !== undefined && TO.has(before)) recipients.push(handle);
+		// The subject: right before the verb, or right after it with no other subject before (*Gestern hat @A …*).
+		else if (isVerb(after) || (isVerb(before) && !subjectBefore)) {
+			if (receives) recipients.push(handle);
+			else if (gives) givers.push(handle);
+		}
+		// An object right after the verb or its subject: *@A schenkt @B …*, *gestern haben wir @B … geschenkt*.
+		else if (gives && !receives && (isVerb(before) || (MEMBER.has(before ?? '') && isVerb(prior))))
+			recipients.push(handle);
+	});
+	const recipient = single(recipients);
+	const giver = single(givers);
+	const clash = recipient !== null && giver !== null && foldName(recipient) === foldName(giver);
+	return {
+		recipient: clash ? null : recipient,
+		giver: clash || memberGives ? null : giver,
+		memberGives
+	};
+}
+
+const SENTENCE_END = /[.!?;\n]+/;
+const giftWords = (sentence: string) =>
+	wordsOf(sentence).some((word) => GIVE.has(word) || RECEIVE.has(word));
+
+/** The sentence that tells of `title`: the one naming it, else the only one telling of a gift. */
+function sentenceOf(text: string, title: string): string | null {
+	const told = text.split(SENTENCE_END).filter(giftWords);
+	const folded = foldName(title);
+	const naming = told.filter((sentence) => folded !== '' && foldName(sentence).includes(folded));
+	if (naming.length === 1) return naming[0] ?? null;
+	return told.length === 1 ? (told[0] ?? null) : null;
+}
+
+/** Whether a name the model gave is this handle, the way a mention writes a whole name run together. */
+const isHandle = (name: string, handle: string) =>
+	foldName(name).replaceAll(' ', '') === foldName(handle).replaceAll(' ', '');
+
+/** A gift's people as its sentence's role words say; the model's ref kept where it named the same person. */
+function withRoles(item: AnswerItem, roles: GiftRoles): AnswerItem {
+	const own: NamedPerson = { name: item.name, ref: item.ref };
+	const named: NamedPerson[] = [own, ...(item.giver ? [item.giver] : [])];
+	const personFor = (handle: string): NamedPerson => {
+		const same = named.find((person) => isHandle(person.name, handle));
+		return { name: `@${handle}`, ref: same?.ref ?? null };
+	};
+	let recipient: NamedPerson = roles.recipient ? personFor(roles.recipient) : own;
+	// Only the giver is told and the model put the gift on them: the other one it named gets it.
+	if (!roles.recipient && roles.giver && isHandle(recipient.name, roles.giver) && item.giver)
+		recipient = item.giver;
+	let giver = roles.memberGives ? null : roles.giver ? personFor(roles.giver) : item.giver;
+	if (giver && samePerson(giver, recipient)) giver = null;
+	return { ...item, name: recipient.name, ref: recipient.ref, giver };
+}
+
+/** Each gift's giver and recipient as the text's role words say, where they say it; the model's reading where they do not. */
+export function withGiftRoles(answer: ReadAnswer, text: string): ReadAnswer {
+	return {
+		...answer,
+		items: answer.items.map((item) => {
+			if (item.kind !== 'gift') return item;
+			const sentence = sentenceOf(text, item.text);
+			if (!sentence) return item;
+			const roles = giftRolesIn(sentence);
+			return roles.recipient || roles.giver || roles.memberGives ? withRoles(item, roles) : item;
+		})
+	};
+}
