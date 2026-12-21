@@ -246,7 +246,7 @@ function sortingOf(user: string) {
 	/** The name the text says first, by where it stands. */
 	const firstSaid = (text: string) =>
 		firstNames
-			.filter((first) => says(text, first))
+			.filter((first) => first !== undefined && says(text, first))
 			.sort((a, b) => text.search(new RegExp(`@?${a}`)) - text.search(new RegExp(`@?${b}`)))[0];
 	const known = firstNames.filter((first) => says(moment, first));
 	const sentences = moment
