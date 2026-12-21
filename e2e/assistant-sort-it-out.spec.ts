@@ -211,6 +211,48 @@ test('a journal line listing gifts a person received files each as given today, 
 	}).toPass();
 });
 
+test('a gift one person gave another files on the one who got it, with the other as its giver', async ({
+	page
+}, testInfo) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const cards = `Pokemon-Karten ${runLetters()}`;
+	await page.goto('/');
+	await appReady(page);
+	// The giver is named first: the scripted model files it on the first name, as the reported small model did.
+	await field(page).fill('Gestern hat ');
+	await mention(page, giver.first, new RegExp(`^${giver.first} Sorter`));
+	await page.keyboard.insertText(' der ');
+	await mention(page, recipient.first, new RegExp(`^${recipient.first} Sorter`));
+	await page.keyboard.insertText(` ${cards} geschenkt`);
+	await sortButton(page).click();
+	await expect(proposals(page)).toBeVisible();
+
+	const gift = proposals(page).locator('[data-proposal="gift"][data-given]');
+	await expect(gift).toHaveCount(1);
+	await expect(gift.locator('input:not([type])')).toHaveValue(cards);
+	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
+	await expect(gift.locator('[data-proposal-person]')).not.toContainText(giver.first);
+	await expect(gift).toContainText(
+		new RegExp(`Gift\\s·\\sGiven on 14 June 2050 · from ${giver.first} Sorter`)
+	);
+	await composer(page).screenshot({ path: testInfo.outputPath('desktop-handed-gift.png') });
+
+	await takeAll(page);
+	await expect(async () => {
+		await page.goto(recipient.url);
+		await appReady(page);
+		const card = page.locator('#section-gifts');
+		await card.getByRole('tab', { name: 'Given' }).click();
+		await expect(card.getByRole('tabpanel').getByText(cards)).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	await expect(page.locator('#section-gifts').getByRole('tabpanel')).toContainText(giver.first);
+	// Nothing landed on the giver.
+	await page.goto(giver.url);
+	await appReady(page);
+	await expect(page.locator('#section-gifts')).not.toContainText(cards);
+});
+
 test('a text of person facts proposes a birthday and a school stage with the moment unticked, and Save files only them', async ({
 	page
 }, testInfo) => {
