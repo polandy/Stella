@@ -101,7 +101,7 @@
 	}
 
 	const VALUE =
-		'-ml-1 max-w-full rounded px-1 text-left font-semibold break-words underline decoration-border-input decoration-dashed underline-offset-4 hover:bg-primary-soft disabled:hover:bg-transparent';
+		'-ml-1 inline-block min-h-6 max-w-full rounded px-1 py-0.5 text-left font-semibold pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:py-3 break-words underline decoration-border-input decoration-dashed underline-offset-4 hover:bg-primary-soft disabled:hover:bg-transparent';
 </script>
 
 {#snippet row(person: { id: string; name: string; line: string | null; photo: string | null })}
@@ -132,7 +132,7 @@
 			aria-expanded={asking}
 			aria-controls={`${uid}-who`}
 			aria-label={`${t('assistant.who')} ${choice.said}`}
-			class="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full border border-dashed border-warning px-3 text-sm font-semibold break-words text-fg hover:bg-warning-soft"
+			class="inline-flex min-h-8 max-w-full items-center gap-1 rounded-full border border-dashed border-warning px-3 text-sm font-semibold break-words text-fg hover:bg-warning-soft pointer-coarse:min-h-11"
 			data-proposal-open={choice.said}
 			data-proposal-giver={giver ? '' : undefined}
 		>
@@ -146,7 +146,7 @@
 			{disabled}
 			aria-expanded={asking}
 			aria-controls={`${uid}-who`}
-			class="flex max-w-full min-w-0 items-center gap-2 rounded-app text-left hover:bg-primary-soft disabled:hover:bg-transparent"
+			class="flex min-h-6 max-w-full min-w-0 items-center gap-2 rounded-app text-left hover:bg-primary-soft disabled:hover:bg-transparent pointer-coarse:min-h-11"
 			data-proposal-person={known.id}
 		>
 			<span class="flex shrink-0" aria-hidden="true">

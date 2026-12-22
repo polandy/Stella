@@ -23,7 +23,7 @@
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { isStale, momentPeople, spinOffsOf, withReviewAnchor } from '#lib/assistant/review.js';
-	import { countOf, openQuestionsOf, previewOf } from '#lib/assistant/preview.js';
+	import { countOf, openQuestionsOf, previewOf, savesRowsAlone } from '#lib/assistant/preview.js';
 	import { Sorter } from '#lib/components/stream/sort-it-out.svelte.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
@@ -265,8 +265,8 @@
 	// Null while Save files the moment alone, as it does without a preview.
 	const count = $derived(taking && preview ? countOf(preview) : null);
 	const questions = $derived(taking && preview ? openQuestionsOf(preview) : 0);
-	// Rows filed without the moment need no person for it; photos are the moment's, so they do.
-	const rowsAlone = $derived(!momentSaved && photoCount === 0 && (count ?? 0) > 0);
+	// Rows filed without the moment need no person for it.
+	const rowsAlone = $derived(taking && preview ? savesRowsAlone(preview, photoCount) : false);
 	const saveReading = $derived(
 		withReviewAnchor(reading, (takenPeople?.anchorId ?? null) !== null || rowsAlone)
 	);

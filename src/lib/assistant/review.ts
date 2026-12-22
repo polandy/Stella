@@ -158,6 +158,18 @@ export const datedAs = (review: Review, key: string, day: string): Review => ({
 	days: { ...review.days, [key]: day }
 });
 
+/** One override put back as `earlier` had it, absent included: an editor left with Escape pins nothing. */
+export function fieldRestored(
+	review: Review,
+	earlier: Review,
+	key: string,
+	field: 'edits' | 'days'
+): Review {
+	const { [key]: _dropped, ...others } = review[field];
+	const was = earlier[field][key];
+	return { ...review, [field]: was === undefined ? others : { ...others, [key]: was } };
+}
+
 export const occasionAs = (
 	review: Review,
 	key: string,

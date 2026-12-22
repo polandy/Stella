@@ -22,6 +22,8 @@
 		context: Readonly<Record<string, Distinction>>;
 		candidates: readonly ComposerCandidate[];
 		disabled: boolean;
+		/** Called as an editor opens; what it returns puts the field back. */
+		onopen: (field: 'edits' | 'days') => () => void;
 		ontext: (text: string) => void;
 		onday: (day: string) => void;
 		onoccasion: (occasion: GiftOccasionPreset | null) => void;
@@ -34,6 +36,7 @@
 		context,
 		candidates,
 		disabled,
+		onopen,
 		ontext,
 		onday,
 		onoccasion,
@@ -45,8 +48,8 @@
 	const t = i18n.t;
 	const uid = $props.id();
 	let editing = $state(false);
-	/** What Escape puts back. */
-	let original = '';
+	/** What Escape does to the value. */
+	let restoreValue: (() => void) | undefined;
 	let trigger: HTMLButtonElement | undefined = $state();
 
 	const label = $derived(t(`assistant.field.${field.name}`));
@@ -83,7 +86,7 @@
 	}
 
 	async function open() {
-		original = field.after;
+		restoreValue = edit?.type === 'day' ? onopen('days') : onopen('edits');
 		editing = true;
 		await tick();
 		document
@@ -99,8 +102,7 @@
 	}
 
 	function restore() {
-		if (edit?.type === 'text') ontext(original);
-		if (edit?.type === 'day') onday(original);
+		restoreValue?.();
 		void close();
 	}
 
@@ -116,7 +118,7 @@
 	}
 
 	const VALUE =
-		'-ml-1 max-w-full rounded px-1 text-left font-semibold break-words whitespace-pre-wrap underline decoration-border-input decoration-dashed underline-offset-4 hover:bg-primary-soft disabled:hover:bg-transparent';
+		'-ml-1 inline-block min-h-6 max-w-full rounded px-1 py-0.5 text-left font-semibold pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:py-3 break-words whitespace-pre-wrap underline decoration-border-input decoration-dashed underline-offset-4 hover:bg-primary-soft disabled:hover:bg-transparent';
 	const CHIP =
 		'tap-target inline-flex min-h-8 items-center rounded-full border px-3 text-xs text-fg hover:bg-primary-soft disabled:opacity-60';
 	const chipState = (on: boolean) =>

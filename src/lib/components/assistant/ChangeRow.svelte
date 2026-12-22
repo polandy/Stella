@@ -20,6 +20,7 @@
 		/** The text changed since it was read, so nothing here is filed. */
 		disabled: boolean;
 		ontoggle: () => void;
+		onopen: (field: 'edits' | 'days') => () => void;
 		ontext: (text: string) => void;
 		onday: (day: string) => void;
 		onoccasion: (occasion: GiftOccasionPreset | null) => void;
@@ -33,6 +34,7 @@
 		candidates,
 		disabled,
 		ontoggle,
+		onopen,
 		ontext,
 		onday,
 		onoccasion,
@@ -158,6 +160,7 @@
 					{context}
 					{candidates}
 					{disabled}
+					{onopen}
 					{ontext}
 					{onday}
 					{onoccasion}

@@ -795,8 +795,8 @@ test('the occasion is chosen on the row, and the gift is filed with it', async (
 	await saveAll(page);
 
 	const given = await givenTab(page, recipient.url, title);
-	await expect(given.getByRole('tabpanel')).toContainText('Birthday');
-	await expect(given.getByRole('tabpanel')).not.toContainText('Christmas');
+	await expect(given).toContainText('Birthday');
+	await expect(given).not.toContainText('Christmas');
 });
 
 test('an editor left open does not come back with the next reading', async ({ page }) => {

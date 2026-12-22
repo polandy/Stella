@@ -5,6 +5,7 @@
 	import {
 		datedAs,
 		edited,
+		fieldRestored,
 		momentToggled,
 		occasionAs,
 		settledAs,
@@ -34,6 +35,8 @@
 	const changes = $derived(rows.filter((row) => row.action !== 'moment'));
 	const keeping = $derived(rows.filter((row) => row.risk !== 'removes'));
 	const removing = $derived(rows.filter((row) => row.risk === 'removes'));
+	// The same object through every change of the member's, a new one with each reading.
+	const reading = $derived(review.sorted);
 	const nothing = $derived(changes.length === 0 && notYet.length === 0);
 </script>
 
@@ -50,6 +53,10 @@
 					onchange(
 						row.key === MOMENT_KEY ? momentToggled(review, row.ticked) : toggled(review, row.key)
 					)}
+				onopen={(field) => {
+					const earlier = review;
+					return () => onchange(fieldRestored(review, earlier, row.key, field));
+				}}
 				ontext={(text) => onchange(edited(review, row.key, text))}
 				onday={(day) => onchange(datedAs(review, row.key, day))}
 				onoccasion={(occasion) => onchange(occasionAs(review, row.key, occasion))}
@@ -85,7 +92,10 @@
 		</p>
 	{/if}
 
-	{@render list(keeping)}
+	<!-- A new reading starts with every editor and question closed. -->
+	{#key reading}
+		{@render list(keeping)}
+	{/key}
 
 	{#if review.sorted.unread > 0}
 		<p class="mt-2 flex gap-2 rounded-app bg-warning-soft px-2 py-1.5 text-sm text-fg">
@@ -109,7 +119,9 @@
 		<div class="mt-4 border-t border-border pt-3">
 			<h2 class="text-sm font-bold text-danger">{t('assistant.removing')}</h2>
 			<p class="text-xs text-fg-muted">{t('assistant.removingSub')}</p>
-			{@render list(removing)}
+			{#key reading}
+				{@render list(removing)}
+			{/key}
 		</div>
 	{/if}
 </section>

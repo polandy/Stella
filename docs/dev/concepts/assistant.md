@@ -50,4 +50,5 @@ to the write tools, propose and confirm, is planned in
 ## 5. Decisions
 
 Slice 1's decisions (facts as notes, `gemma4:26b-mlx`, every member, the name, the phone's second
-step, *Take all*) are in §2.28.
+step) are in §2.28; its *Take all* button has since given way to the primary that counts the
+ticked rows (§2.28.1).

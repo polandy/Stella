@@ -94,6 +94,12 @@ export function arranged(changes: readonly PreviewRow[], moment: PreviewRow): Pr
 export const countOf = (rows: readonly PreviewRow[]): number =>
 	rows.filter((row) => row.ticked && !row.blockedBy).length;
 
+/** Rows filed although the moment is not: left out, or nobody it may name. Photos are the moment's, so they keep it. */
+export const savesRowsAlone = (rows: readonly PreviewRow[], photos: number): boolean =>
+	photos === 0 &&
+	countOf(rows) > 0 &&
+	!rows.some((row) => row.action === 'moment' && row.ticked && !row.blockedBy);
+
 /** The rows waiting for a member to say who is meant. */
 export const openQuestionsOf = (rows: readonly PreviewRow[]): number =>
 	rows.filter((row) => row.blockedBy === 'person' || row.blockedBy === 'giver').length;
@@ -230,8 +236,7 @@ function rowOf(review: Review, row: ReviewRow): PreviewRow {
 				? [{ type: 'given', personId: row.person.id }]
 				: [],
 		risk,
-		// A removal is ticked by the member alone, so its tick is the reverse of the list.
-		ticked: risk === 'removes' ? review.unticked.includes(row.key) : row.ticked,
+		ticked: row.ticked,
 		locked: false,
 		blockedBy: blockedBy(row)
 	};
