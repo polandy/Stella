@@ -371,6 +371,12 @@ test('a gift whose giver could be two people waits for the pick, then files from
 
 	await open.click();
 	await composer(page).screenshot({ path: testInfo.outputPath('desktop-open-giver.png') });
+	// The one who gets the gift is not offered as its giver, or the giver would vanish.
+	const whoGives = composer(page);
+	await whoGives.getByRole('button', { name: 'Find someone else' }).click();
+	const search = whoGives.getByRole('searchbox', { name: 'Find someone' });
+	await search.fill(`${recipient.first} ${recipient.last}`);
+	await expect(whoGives.getByText('Nobody by that name')).toBeVisible();
 	await proposals(page)
 		.getByRole('button', { name: `${other.first} ${other.last}`, exact: true })
 		.click();

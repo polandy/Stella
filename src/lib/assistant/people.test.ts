@@ -81,11 +81,19 @@ describe('resolvePerson', () => {
 	});
 
 	it('ignores a ref whose person does not fit the name, and matches the name instead', () => {
-		expect(resolvePerson(people, refs, [], 'Tom', 'P1')).toEqual({ status: 'known', id: 't1' });
+		expect(resolvePerson(people, refs, [], 'Tom', 'P1')).toEqual({
+			status: 'known',
+			id: 't1',
+			written: 'Tom'
+		});
 	});
 
 	it('ignores a ref the prompt never gave, or one for someone the member cannot see', () => {
-		expect(resolvePerson(people, refs, [], 'Tom', 'P9')).toEqual({ status: 'known', id: 't1' });
+		expect(resolvePerson(people, refs, [], 'Tom', 'P9')).toEqual({
+			status: 'known',
+			id: 't1',
+			written: 'Tom'
+		});
 		const hidden = new Map([['P1', 'gone']]);
 		expect(resolvePerson(people, hidden, [], 'Thomas', 'P1')).toEqual({
 			status: 'known',
@@ -105,6 +113,7 @@ describe('resolvePerson', () => {
 		expect(resolvePerson(people, refs, ['a2'], 'Anna', null)).toEqual({
 			status: 'known',
 			id: 'a2',
+			written: 'Anna',
 			candidateIds: ['a1', 'a2']
 		});
 	});
@@ -114,6 +123,7 @@ describe('resolvePerson', () => {
 		expect(resolvePerson(twins, new Map(), ['m2'], '@AnnaMuster', null)).toEqual({
 			status: 'known',
 			id: 'm2',
+			written: 'AnnaMuster',
 			candidateIds: ['m1', 'm2']
 		});
 	});
@@ -132,6 +142,8 @@ describe('resolvePerson', () => {
 		expect(resolvePerson(people, refs, [], 'Anna', null, tie)).toEqual({
 			status: 'known',
 			id: 'a2',
+			written: 'Anna',
+			tied: true,
 			candidateIds: ['a1', 'a2']
 		});
 	});

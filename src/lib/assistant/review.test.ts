@@ -574,3 +574,77 @@ describe('changing a settled person', () => {
 		expect(rowsOf(withoutGiver(review, giverKey!))[0]?.giver).toBeNull();
 	});
 });
+
+describe('rows that wrote different names', () => {
+	const tied = {
+		status: 'known' as const,
+		id: 'noahneu',
+		written: 'Noah',
+		tied: true as const,
+		candidateIds: ['noahalt', 'noahneu']
+	};
+	const plain = { status: 'known' as const, id: 'noahneu' };
+	const nicknamed = { status: 'known' as const, id: 'noahneu', written: 'Nono' };
+
+	it.each([
+		['the shown name', plain],
+		['a nickname', nicknamed]
+	])('leaves the row that wrote %s alone when another name is changed', (_, other) => {
+		const review = reviewOf(
+			sorted({ proposals: [proposal('0', { person: tied }), proposal('1', { person: other })] }),
+			text
+		);
+		const changed = settledAs(review, rowsOf(review)[0]!.personKey, 'noahalt');
+		expect(rowsOf(changed).map((r) => (r.person.status === 'known' ? r.person.id : null))).toEqual([
+			'noahalt',
+			'noahneu'
+		]);
+	});
+});
+
+describe('a fact a guessed person already has', () => {
+	const guesses = {
+		'a corrected spelling': {
+			status: 'known' as const,
+			id: 'anna',
+			said: 'Ana Muster',
+			candidateIds: ['anna', 'annb']
+		},
+		'a tie-settled namesake': {
+			status: 'known' as const,
+			id: 'anna',
+			written: 'Anna',
+			tied: true as const,
+			candidateIds: ['anna', 'annb']
+		}
+	};
+	const fact = (person: Proposal['person']) => {
+		const school = proposal('0', { kind: 'school', text: '4. Klasse', person });
+		return { ...school, byCandidate: { anna: null, annb: { ...school, previous: '3. Klasse' } } };
+	};
+
+	it.each(Object.entries(guesses))(
+		'keeps the row of %s, unsavable, so another may be picked',
+		(_, person) => {
+			const review = reviewOf(sorted({ proposals: [fact(person)] }), text);
+			expect(rowsOf(review).map((r) => [r.nothingNew, r.savable])).toEqual([[true, false]]);
+			const changed = settledAs(review, rowsOf(review)[0]!.personKey, 'annb');
+			expect(rowsOf(changed).map((r) => [r.nothingNew, r.savable, r.previous])).toEqual([
+				[false, true, '3. Klasse']
+			]);
+			const back = settledAs(changed, rowsOf(review)[0]!.personKey, 'anna');
+			expect(rowsOf(back).map((r) => r.nothingNew)).toEqual([true]);
+		}
+	);
+
+	it('keeps the moment ticked and Take all, as such a row files nothing', () => {
+		const review = reviewOf(sorted({ proposals: [fact(guesses['a corrected spelling'])] }), text);
+		expect(review.momentTicked).toBe(true);
+		expect(primaryOf(review)).toEqual({ kind: 'save', count: 1 });
+		const beside = reviewOf(
+			sorted({ proposals: [fact(guesses['a corrected spelling']), proposal('1', {})] }),
+			text
+		);
+		expect(primaryOf(beside)).toEqual({ kind: 'takeAll' });
+	});
+});

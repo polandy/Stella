@@ -343,6 +343,7 @@ describe('sortItOut', () => {
 		expect(sorted.proposals[0]?.person).toEqual({
 			status: 'known',
 			id: 'a2',
+			written: 'Anna',
 			candidateIds: ['a2', 'a1']
 		});
 	});
@@ -711,6 +712,8 @@ describe('sortItOut — names, links and the line that tells people apart', () =
 		expect(sorted.proposals[0]?.person).toEqual({
 			status: 'known',
 			id: 'n2',
+			written: 'Noah',
+			tied: true,
 			candidateIds: ['n1', 'n2']
 		});
 		expect(sorted.names).toEqual({ m: 'Mia Neu', n1: 'Noah Alt', n2: 'Noah Neu' });
@@ -734,6 +737,65 @@ describe('sortItOut — names, links and the line that tells people apart', () =
 		);
 		expect(Object.keys(sorted.context).sort()).toEqual(['m', 'n2']);
 		expect(sorted.context.n2).toMatchObject({ kind: 'tie', tie: { otherName: 'Mia Neu' } });
+	});
+
+	it('keeps a tie-settled person’s row for a fact they already have, so another can be picked', async () => {
+		const sorted = await sortItOut(
+			{
+				directory: family,
+				model: scripted(
+					turn(
+						call('moment_people', { people: [{ name: 'Mia', ref: null }] }),
+						call('propose_school', { name: 'Noah', ref: null, text: '4. Klasse' })
+					)
+				).model,
+				tools: toolsWith({ n2: { school: '4. Klasse (2026/27)' } }).tools,
+				contextReads: contextOf(ties)
+			},
+			viewer,
+			{ ...input, text: 'Mia sagt, Noah ist in der 4. Klasse.' }
+		);
+		expect(sorted.proposals).toHaveLength(1);
+		expect(sorted.proposals[0]?.person).toEqual({
+			status: 'known',
+			id: 'n2',
+			written: 'Noah',
+			tied: true,
+			candidateIds: ['n1', 'n2']
+		});
+		expect(sorted.proposals[0]?.byCandidate?.n2).toBeNull();
+		expect(sorted.proposals[0]?.byCandidate?.n1?.text).toBe('4. Klasse (2026/27)');
+	});
+
+	it('reads a link to the viewer’s own person as theirs', async () => {
+		const sorted = await sortItOut(
+			{
+				directory: family,
+				model: gift().model,
+				tools: toolsWith().tools,
+				contextReads: contextOf(ties)
+			},
+			viewer,
+			{ ...said, selfContactId: 'm' }
+		);
+		expect(sorted.context.n2).toMatchObject({ kind: 'tie', tie: { otherIsViewer: true } });
+	});
+
+	it('tells namesakes without a link or circle apart by what was typed of them', async () => {
+		const annas = inMemoryContactDirectory([
+			somebody('x1', 'Anna', { description: 'Neighbour' }),
+			somebody('x2', 'Anna', { metPlace: 'Yoga' }),
+			somebody('x3', 'Tom', { description: 'Cousin' })
+		]);
+		const sorted = await sortItOut(
+			{ directory: annas, model: gift().model, tools: toolsWith().tools },
+			viewer,
+			said
+		);
+		expect(sorted.context).toEqual({
+			x1: { kind: 'description', text: 'Neighbour' },
+			x2: { kind: 'met', place: 'Yoga', year: null }
+		});
 	});
 
 	it('fails as a whole when the context cannot be read', async () => {
@@ -765,7 +827,12 @@ describe('sortItOut — names, links and the line that tells people apart', () =
 			{ ...input, text: 'Noah ist in der 4. Klasse.', named: ['n2'] }
 		);
 		const [row] = sorted.proposals;
-		expect(row?.person).toEqual({ status: 'known', id: 'n2', candidateIds: ['n1', 'n2'] });
+		expect(row?.person).toEqual({
+			status: 'known',
+			id: 'n2',
+			written: 'Noah',
+			candidateIds: ['n1', 'n2']
+		});
 		expect(row?.previous).toBeNull();
 		expect(row?.byCandidate?.n1?.previous).toBe('3. Klasse (2025/26)');
 	});

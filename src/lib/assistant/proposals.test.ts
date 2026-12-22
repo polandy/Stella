@@ -159,7 +159,7 @@ describe('settleAnswer – the link to the other person of the sentence', () => 
 
 	it('takes the namesake linked to the one named in the same sentence', () => {
 		expect(settle('Noah und Mia waren da.')).toEqual([
-			{ status: 'known', id: 'n2', candidateIds: ['n1', 'n2'] },
+			{ status: 'known', id: 'n2', written: 'Noah', tied: true, candidateIds: ['n1', 'n2'] },
 			{ status: 'known', id: 'm' }
 		]);
 	});
@@ -170,6 +170,15 @@ describe('settleAnswer – the link to the other person of the sentence', () => 
 			said: 'Noah',
 			candidateIds: ['n1', 'n2']
 		});
+	});
+
+	it.each([
+		'Noah wird 9! Mia war krank.',
+		'Kommt Noah um 3? Mia war krank.',
+		'Noah wird 9... Mia war krank.',
+		'Noah wird 9; Mia war krank.'
+	])('ends the sentence in %p, so the next one settles nobody', (text) => {
+		expect(settle(text)[0]?.status).toBe('open');
 	});
 
 	it('ties a gift’s recipient to its giver', () => {
@@ -187,6 +196,8 @@ describe('settleAnswer – the link to the other person of the sentence', () => 
 		expect(settled.proposals[0]?.person).toEqual({
 			status: 'known',
 			id: 'n2',
+			written: 'Noah',
+			tied: true,
 			candidateIds: ['n1', 'n2']
 		});
 	});
