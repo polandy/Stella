@@ -1,7 +1,8 @@
 import type { JsonCommand } from '../commands/commands';
 import { foldName } from '../immich/match';
 import type { AnswerItem, ReadAnswer } from './answer';
-import { resolvePerson, type NameablePerson, type PersonChoice } from './people';
+import type { Distinction } from '../people/namesakes';
+import { resolvePerson, type NameablePerson, type PersonChoice, type PersonLink } from './people';
 import { givenDay } from './when';
 
 // The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
@@ -43,6 +44,8 @@ export interface SortedOut extends Settled {
 	unread: number;
 	/** The shown name of everyone the answer points at, settled or as a candidate. */
 	names: Record<string, string>;
+	/** The line that tells a person apart, for everyone whose links or circles give one. */
+	context: Record<string, Distinction>;
 }
 
 /** A given gift on the day its words of time name, `birthday` its recipient's; any other proposal as it is. */
@@ -52,19 +55,61 @@ export function datedGift(proposal: Proposal, birthday: string | null, today: st
 	return { ...proposal, day, dated: { years, today } };
 }
 
+const wrote = (choice: PersonChoice) =>
+	foldName(choice.said ?? ('written' in choice ? choice.written : '') ?? '');
+
 const sameChoice = (a: PersonChoice, b: PersonChoice) =>
 	a.status === 'known'
-		? b.status === 'known' && a.id === b.id
-		: b.status === 'open' && foldName(a.said) === foldName(b.said);
+		? b.status === 'known' && a.id === b.id && wrote(a) === wrote(b)
+		: b.status === 'open' && wrote(a) === wrote(b);
+
+/** A full stop after a digit is a date's or an ordinal's, not a sentence's end. */
+const SENTENCE_END = /(?<=[!?;])\s+|(?<=(?<!\d)\.)\s+|\n+/;
+
+const isIn = (sentence: string, name: string) =>
+	name !== '' && ` ${foldName(sentence)} `.includes(` ${foldName(name)} `);
+
+/** The other people of the sentences that say `name`. */
+function othersBeside(
+	text: string,
+	name: string,
+	settled: readonly { name: string; id: string }[]
+): string[] {
+	const sentences = text.split(SENTENCE_END).filter((sentence) => isIn(sentence, name));
+	return settled
+		.filter((other) => sentences.some((sentence) => isIn(sentence, other.name)))
+		.map((other) => other.id);
+}
 
 export function settleAnswer(
 	answer: ReadAnswer,
 	people: readonly NameablePerson[],
 	refs: ReadonlyMap<string, string>,
-	named: readonly string[]
+	named: readonly string[],
+	/** The text and the links between the people it may name, which settle one namesake. */
+	sentences?: { text: string; links: readonly PersonLink[] }
 ): Settled {
+	const mentions = [
+		...answer.people,
+		...answer.items.flatMap(({ name, ref, giver }) => [{ name, ref }, ...(giver ? [giver] : [])])
+	];
+	// Settled without any link first: only those can tie a namesake.
+	const sure = mentions.flatMap(({ name, ref }) => {
+		const choice = resolvePerson(people, refs, named, name, ref);
+		return choice.status === 'known' ? [{ name, id: choice.id }] : [];
+	});
 	const resolve = (said: string, ref: string | null) =>
-		resolvePerson(people, refs, named, said, ref);
+		resolvePerson(
+			people,
+			refs,
+			named,
+			said,
+			ref,
+			sentences && {
+				others: othersBeside(sentences.text, said, sure),
+				links: sentences.links
+			}
+		);
 	// A ref that fits nobody, without a name, leaves nobody to ask about.
 	const giverOf = (choice: PersonChoice) =>
 		choice.status === 'open' && choice.said === '' ? null : choice;

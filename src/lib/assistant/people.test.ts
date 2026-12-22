@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { isCalled, peopleTheTextMayMean, resolvePerson, type NameablePerson } from './people';
+import {
+	isCalled,
+	matchName,
+	peopleTheTextMayMean,
+	resolvePerson,
+	slips,
+	type NameablePerson
+} from './people';
 
 const person = (
 	id: string,
@@ -54,8 +61,12 @@ describe('isCalled', () => {
 });
 
 describe('resolvePerson', () => {
-	it('takes the ref when the name it came with fits', () => {
-		expect(resolvePerson(people, refs, [], 'Anna', 'P2')).toEqual({ status: 'known', id: 'a2' });
+	it('does not let a ref choose between two people the name fits', () => {
+		expect(resolvePerson(people, refs, [], 'Anna', 'P2')).toEqual({
+			status: 'open',
+			said: 'Anna',
+			candidateIds: ['a1', 'a2']
+		});
 	});
 
 	it('takes the ref when the model named the person by their mention handle', () => {
@@ -70,11 +81,19 @@ describe('resolvePerson', () => {
 	});
 
 	it('ignores a ref whose person does not fit the name, and matches the name instead', () => {
-		expect(resolvePerson(people, refs, [], 'Tom', 'P1')).toEqual({ status: 'known', id: 't1' });
+		expect(resolvePerson(people, refs, [], 'Tom', 'P1')).toEqual({
+			status: 'known',
+			id: 't1',
+			written: 'Tom'
+		});
 	});
 
 	it('ignores a ref the prompt never gave, or one for someone the member cannot see', () => {
-		expect(resolvePerson(people, refs, [], 'Tom', 'P9')).toEqual({ status: 'known', id: 't1' });
+		expect(resolvePerson(people, refs, [], 'Tom', 'P9')).toEqual({
+			status: 'known',
+			id: 't1',
+			written: 'Tom'
+		});
 		const hidden = new Map([['P1', 'gone']]);
 		expect(resolvePerson(people, hidden, [], 'Thomas', 'P1')).toEqual({
 			status: 'known',
@@ -93,7 +112,39 @@ describe('resolvePerson', () => {
 	it('settles a name that fits two people by the one already picked in the text', () => {
 		expect(resolvePerson(people, refs, ['a2'], 'Anna', null)).toEqual({
 			status: 'known',
-			id: 'a2'
+			id: 'a2',
+			written: 'Anna',
+			candidateIds: ['a1', 'a2']
+		});
+	});
+
+	it('keeps a typed handle meaning the person picked for it, though two share it', () => {
+		const twins = [person('m1', 'Anna', 'Muster'), person('m2', 'Anna', 'Muster')];
+		expect(resolvePerson(twins, new Map(), ['m2'], '@AnnaMuster', null)).toEqual({
+			status: 'known',
+			id: 'm2',
+			written: 'AnnaMuster',
+			candidateIds: ['m1', 'm2']
+		});
+	});
+
+	it('settles a corrected whole name and keeps what was written', () => {
+		expect(resolvePerson(people, refs, [], 'Ana Keller', 'P1')).toEqual({
+			status: 'known',
+			id: 'a2',
+			said: 'Ana Keller',
+			candidateIds: ['a2', 'a1']
+		});
+	});
+
+	it('settles two Annas by the link to the other person of the sentence', () => {
+		const tie = { others: ['t1'], links: [{ a: 't1', b: 'a2' }] };
+		expect(resolvePerson(people, refs, [], 'Anna', null, tie)).toEqual({
+			status: 'known',
+			id: 'a2',
+			written: 'Anna',
+			tied: true,
+			candidateIds: ['a1', 'a2']
 		});
 	});
 
@@ -120,10 +171,15 @@ describe('peopleTheTextMayMean', () => {
 		expect(ids('brunner')).toEqual(['t1']);
 	});
 
-	it('keeps a name said with an ending, but a short one only whole', () => {
-		expect(ids('Annas Fest und Lenas Kuchen')).toEqual(['a1', 'a2', 'l1']);
+	it('keeps a name in its genitive, but a short one only whole', () => {
+		expect(ids('Annas Fest und Lena’s Kuchen')).toEqual(['a1', 'a2', 'l1']);
 		expect(ids('Also kein Al-Fresco')).toEqual(['x1']);
-		expect(ids('Alles gut')).toEqual([]);
+		expect(ids('Als es regnete')).toEqual([]);
+	});
+
+	it('drops a word that merely begins like a name', () => {
+		expect(ids('Wir evaluieren den Tomatensalat')).toEqual([]);
+		expect(ids('Lenard kommt')).toEqual([]);
 	});
 
 	it('keeps the people already linked though the text does not name them', () => {
@@ -133,5 +189,77 @@ describe('peopleTheTextMayMean', () => {
 	it('keeps nobody for a text that names nobody, or an empty one', () => {
 		expect(ids('Lieferung in 2–3 Werktagen. Rückgabe kostenlos.')).toEqual([]);
 		expect(ids('')).toEqual([]);
+	});
+});
+
+describe('slips', () => {
+	it.each([
+		['muster', 'muster', 0],
+		['mustr', 'muster', 1],
+		['calra', 'clara', 1],
+		['', 'eva', 3],
+		['abc', 'xyz', 3]
+	])('counts %p to %p as %p', (a, b, count) => {
+		expect(slips(a, b)).toBe(count);
+	});
+});
+
+describe('matchName', () => {
+	const clara = person('c', 'Clara', 'Muster');
+	const sophie = person('s', 'Sophie', 'Wyss');
+	const hans = person('h', 'Hans', 'Graf');
+	const eva = person('e', 'Eva', 'Roth', { formerName: 'Weber' });
+	const mia = person('m1', 'Mia', 'Frei');
+	const roster = [clara, sophie, hans, eva, mia];
+	const open = (candidateIds: string[]) => ({ status: 'open' as const, candidateIds });
+	const known = (id: string) => ({ status: 'known' as const, id, corrected: false });
+	const corrected = (id: string) => ({ status: 'known' as const, id, corrected: true });
+
+	it.each([
+		['a whole name with swapped and missing letters', 'Calra Mustr', corrected('c')],
+		['a first name with a slip stays a choice', 'Calra', open(['c'])],
+		['ph and f sound the same, a first name alone still a choice', 'Sofie', open(['s'])],
+		['a whole name that only sounds different', 'Sofie Wyss', corrected('s')],
+		['a doubled letter is no slip', 'Clarra Muster', corrected('c')],
+		['a three-letter name takes no slip', 'Eve', open([])],
+		['a three-letter name takes no swap', 'Mai', open([])],
+		['a genitive', 'Claras', known('c')],
+		['a genitive with an apostrophe', 'Hans’s', known('h')],
+		['a name ending in s', 'Hans', known('h')],
+		['a former name', 'Eva Weber', known('e')],
+		['a former name with a slip', 'Eva Webr', corrected('e')],
+		['two slips in five letters are too many', 'Clxyz', open([])],
+		['a stranger', 'Zorro Quast', open([])],
+		['nothing', '  ', open([])]
+	])('%s: %p', (_rule, said, expected) => {
+		expect(matchName(roster, said)).toEqual(expected);
+	});
+
+	it('leaves a whole name equally near two people open, never the first', () => {
+		const two = [person('1', 'Clara', 'Muster'), person('2', 'Clara', 'Mustel')];
+		expect(matchName(two, 'Clara Muste')).toEqual(open(['1', '2']));
+	});
+
+	it('prefers the nearer of two', () => {
+		const two = [person('1', 'Clara', 'Mustel'), person('2', 'Clara', 'Muster')];
+		expect(matchName(two, 'Calra Muster')).toEqual(corrected('2'));
+	});
+
+	it('offers five near candidates at most', () => {
+		const six = ['1', '2', '3', '4', '5', '6'].map((id) => person(id, 'Clara', `Muster${id}`));
+		expect(matchName(six, 'Clare')).toEqual(open(['1', '2', '3', '4', '5']));
+	});
+
+	it('leaves a name open when both or neither are linked to the other person', () => {
+		const tie = { others: ['t1'], links: [] };
+		expect(matchName([annaM, annaK], 'Anna', tie)).toEqual(open(['a1', 'a2']));
+		const both = {
+			others: ['t1'],
+			links: [
+				{ a: 'a1', b: 't1' },
+				{ a: 't1', b: 'a2' }
+			]
+		};
+		expect(matchName([annaM, annaK], 'Anna', both)).toEqual(open(['a1', 'a2']));
 	});
 });

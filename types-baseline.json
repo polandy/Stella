@@ -6,7 +6,6 @@
 	"src/lib/archive/tar-read.test.ts": 7,
 	"src/lib/archive/tar.ts": 2,
 	"src/lib/assistant/answer.ts": 5,
-	"src/lib/assistant/people.ts": 2,
 	"src/lib/assistant/prompt.test.ts": 6,
 	"src/lib/assistant/prompt.ts": 3,
 	"src/lib/calendar/ics.ts": 3,

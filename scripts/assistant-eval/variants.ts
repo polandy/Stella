@@ -36,6 +36,11 @@ const BIRTHDAYS_ONLY: AssistantTools = {
 const DIRECTORY = {
 	listVisibleTo: async () => [...PEOPLE]
 } as unknown as Parameters<typeof sortItOut>[0]['directory'];
+/** The eval household has no links or circles on record. */
+const NO_CONTEXT = {
+	listTiesOfVisibleTo: async () => [],
+	listMembershipsOfVisibleTo: async () => []
+};
 const KIND_ACTIONS: Record<string, Action> = {
 	note: 'note.add',
 	gift: 'gift.idea',
@@ -49,13 +54,17 @@ const KIND_ACTIONS: Record<string, Action> = {
 const baseline: Variant = {
 	describe: "Today's prompt, tools and reading, unchanged",
 	async read(model, text, today) {
-		const sorted = await sortItOut({ directory: DIRECTORY, model, tools: BIRTHDAYS_ONLY }, VIEWER, {
-			text,
-			named: [],
-			today
-		});
+		const sorted = await sortItOut(
+			{ directory: DIRECTORY, model, tools: BIRTHDAYS_ONLY, contextReads: NO_CONTEXT },
+			VIEWER,
+			{ text, named: [], selfContactId: null, today }
+		);
 		const match = (choice: (typeof sorted.proposals)[number]['person'] | null) =>
-			choice === null ? null : choice.status === 'known' ? { ...choice, corrected: false } : choice;
+			choice === null
+				? null
+				: choice.status === 'known'
+					? { status: 'known' as const, id: choice.id, corrected: choice.said !== undefined }
+					: choice;
 		return {
 			intent: null,
 			changes: sorted.proposals.map((p) => ({

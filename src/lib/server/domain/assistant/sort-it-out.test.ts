@@ -11,7 +11,14 @@ import {
 	type LanguageModel,
 	type ModelTurn
 } from './ports';
-import { MAX_SORT_LOOKUPS, MAX_SORT_ROUNDS, sortItOut } from './sort-it-out';
+import {
+	MAX_SORT_LOOKUPS,
+	MAX_SORT_ROUNDS,
+	sortItOut as sortText,
+	type SortItOutDeps,
+	type SortItOutInput
+} from './sort-it-out';
+import type { ContextTieRow, PersonContextReads } from '../contacts/person-context';
 import { createAssistantTools, type AssistantTools } from './tools';
 
 const viewer = { id: 'u', householdId: 'h' };
@@ -20,6 +27,21 @@ const directory = inMemoryContactDirectory([
 	somebody('a2', 'Anna Keller', { firstName: 'Anna', lastName: 'Keller' }),
 	somebody('gone', 'Old Friend', { firstName: 'Old', archived: true })
 ]);
+
+/** Reads of nobody's links and circles, unless a case brings some. */
+function contextOf(ties: readonly ContextTieRow[] = []): PersonContextReads {
+	return {
+		listTiesOfVisibleTo: async (_viewer, ids) => ties.filter((t) => ids.includes(t.contactId)),
+		listMembershipsOfVisibleTo: async () => []
+	};
+}
+
+/** `sortItOut` with what a case does not care about filled in. */
+const sortItOut = (
+	deps: Omit<SortItOutDeps, 'contextReads'> & { contextReads?: PersonContextReads },
+	as: typeof viewer,
+	input: Omit<SortItOutInput, 'selfContactId'> & { selfContactId?: string | null }
+) => sortText({ contextReads: contextOf(), ...deps }, as, { selfContactId: null, ...input });
 
 let id = 0;
 const call = (name: string, args: unknown): ToolCall => ({
@@ -145,9 +167,9 @@ describe('sortItOut', () => {
 	it('asks about the people the member may browse, and reads the proposals back onto them', async () => {
 		const { model, asked } = scripted(
 			turn(
-				call('moment_people', { people: [{ name: 'Anna', ref: 'P2' }] }),
+				call('moment_people', { people: [{ name: 'Anna Müller', ref: 'P2' }] }),
 				call('propose_gift', {
-					name: 'Anna',
+					name: 'Anna Müller',
 					ref: 'P2',
 					text: 'Fondue-Set',
 					given: false,
@@ -184,7 +206,8 @@ describe('sortItOut', () => {
 				}
 			],
 			unread: 1,
-			names: { a1: 'Anna Müller' }
+			names: { a1: 'Anna Müller' },
+			context: {}
 		});
 	});
 
@@ -252,6 +275,7 @@ describe('sortItOut', () => {
 		const { tools } = toolsWith({ a1: { birthday: '2021-10-17', school: 'Krippe (2025/26)' } });
 		const sorted = await sortItOut({ directory, model, tools }, viewer, {
 			...input,
+			named: ['a1'],
 			today: '2026-12-20'
 		});
 		expect(
@@ -316,7 +340,12 @@ describe('sortItOut', () => {
 			named: ['a2']
 		});
 		expect(userOf(asked[0])).toContain('The member already linked: P1 (Anna Keller).');
-		expect(sorted.proposals[0]?.person).toEqual({ status: 'known', id: 'a2' });
+		expect(sorted.proposals[0]?.person).toEqual({
+			status: 'known',
+			id: 'a2',
+			written: 'Anna',
+			candidateIds: ['a2', 'a1']
+		});
 	});
 
 	it('names every candidate of a person left open', async () => {
@@ -416,7 +445,8 @@ describe('sortItOut', () => {
 			people: [],
 			proposals: [],
 			unread: 0,
-			names: {}
+			names: {},
+			context: {}
 		});
 	});
 
@@ -449,7 +479,7 @@ describe('sortItOut', () => {
 				...input,
 				text: '  \n'
 			})
-		).toEqual({ people: [], proposals: [], unread: 0, names: {} });
+		).toEqual({ people: [], proposals: [], unread: 0, names: {}, context: {} });
 		expect(asked).toHaveLength(0);
 	});
 });
@@ -629,5 +659,196 @@ describe('sortItOut, a gift one person gives another', () => {
 	it('leaves a giver nobody fits open for the member to settle', async () => {
 		const sorted = await sortChristmas('2026-12-21', 'Zora');
 		expect(sorted.proposals[0]?.giver).toEqual({ status: 'open', said: 'Zora', candidateIds: [] });
+	});
+});
+
+describe('sortItOut — names, links and the line that tells people apart', () => {
+	const family = inMemoryContactDirectory([
+		somebody('n1', 'Noah Alt', { firstName: 'Noah', lastName: 'Alt' }),
+		somebody('n2', 'Noah Neu', { firstName: 'Noah', lastName: 'Neu', description: 'Nachbar' }),
+		somebody('m', 'Mia Neu', { firstName: 'Mia', lastName: 'Neu' })
+	]);
+	const sibling = (contactId: string, otherId: string, over: Partial<ContextTieRow> = {}) => ({
+		contactId,
+		otherId,
+		otherName: otherId === 'm' ? 'Mia Neu' : 'Noah Neu',
+		typeKey: 'sibling',
+		side: 'forward' as const,
+		label: 'Sibling',
+		category: 'family' as const,
+		sortOrder: 0,
+		status: 'current',
+		createdAt: 0,
+		...over
+	});
+	const ties = [sibling('n2', 'm'), sibling('m', 'n2')];
+	const gift = () =>
+		scripted(turn(call('propose_gift', { name: 'Noah', ref: null, text: 'Ball', given: false })));
+	const said = { ...input, text: 'Mia sagt, Noah wünscht sich einen Ball.' };
+	const sortWith = (rows: readonly ContextTieRow[]) =>
+		sortItOut(
+			{
+				directory: family,
+				model: scripted(
+					turn(
+						call('moment_people', {
+							people: [
+								{ name: 'Mia', ref: null },
+								{ name: 'Noah', ref: null }
+							]
+						}),
+						call('propose_gift', { name: 'Noah', ref: null, text: 'Ball', given: false })
+					)
+				).model,
+				tools: toolsWith().tools,
+				contextReads: contextOf(rows)
+			},
+			viewer,
+			said
+		);
+
+	it('settles a namesake by the link to the other person of the sentence', async () => {
+		const sorted = await sortWith(ties);
+		expect(sorted.proposals[0]?.person).toEqual({
+			status: 'known',
+			id: 'n2',
+			written: 'Noah',
+			tied: true,
+			candidateIds: ['n1', 'n2']
+		});
+		expect(sorted.names).toEqual({ m: 'Mia Neu', n1: 'Noah Alt', n2: 'Noah Neu' });
+	});
+
+	it('takes no ended link for one', async () => {
+		const sorted = await sortWith(ties.map((tie) => ({ ...tie, status: 'ended' })));
+		expect(sorted.proposals[0]?.person.status).toBe('open');
+	});
+
+	it('returns the line of everyone with a link, a typed description notwithstanding', async () => {
+		const sorted = await sortItOut(
+			{
+				directory: family,
+				model: gift().model,
+				tools: toolsWith().tools,
+				contextReads: contextOf(ties)
+			},
+			viewer,
+			said
+		);
+		expect(Object.keys(sorted.context).sort()).toEqual(['m', 'n2']);
+		expect(sorted.context.n2).toMatchObject({ kind: 'tie', tie: { otherName: 'Mia Neu' } });
+	});
+
+	it('keeps a tie-settled person’s row for a fact they already have, so another can be picked', async () => {
+		const sorted = await sortItOut(
+			{
+				directory: family,
+				model: scripted(
+					turn(
+						call('moment_people', { people: [{ name: 'Mia', ref: null }] }),
+						call('propose_school', { name: 'Noah', ref: null, text: '4. Klasse' })
+					)
+				).model,
+				tools: toolsWith({ n2: { school: '4. Klasse (2026/27)' } }).tools,
+				contextReads: contextOf(ties)
+			},
+			viewer,
+			{ ...input, text: 'Mia sagt, Noah ist in der 4. Klasse.' }
+		);
+		expect(sorted.proposals).toHaveLength(1);
+		expect(sorted.proposals[0]?.person).toEqual({
+			status: 'known',
+			id: 'n2',
+			written: 'Noah',
+			tied: true,
+			candidateIds: ['n1', 'n2']
+		});
+		expect(sorted.proposals[0]?.byCandidate?.n2).toBeNull();
+		expect(sorted.proposals[0]?.byCandidate?.n1?.text).toBe('4. Klasse (2026/27)');
+	});
+
+	it('reads a link to the viewer’s own person as theirs', async () => {
+		const sorted = await sortItOut(
+			{
+				directory: family,
+				model: gift().model,
+				tools: toolsWith().tools,
+				contextReads: contextOf(ties)
+			},
+			viewer,
+			{ ...said, selfContactId: 'm' }
+		);
+		expect(sorted.context.n2).toMatchObject({ kind: 'tie', tie: { otherIsViewer: true } });
+	});
+
+	it('tells namesakes without a link or circle apart by what was typed of them', async () => {
+		const annas = inMemoryContactDirectory([
+			somebody('x1', 'Anna', { description: 'Neighbour' }),
+			somebody('x2', 'Anna', { metPlace: 'Yoga' }),
+			somebody('x3', 'Tom', { description: 'Cousin' })
+		]);
+		const sorted = await sortItOut(
+			{ directory: annas, model: gift().model, tools: toolsWith().tools },
+			viewer,
+			said
+		);
+		expect(sorted.context).toEqual({
+			x1: { kind: 'description', text: 'Neighbour' },
+			x2: { kind: 'met', place: 'Yoga', year: null }
+		});
+	});
+
+	it('fails as a whole when the context cannot be read', async () => {
+		const broken: PersonContextReads = {
+			listTiesOfVisibleTo: async () => {
+				throw new Error('database is locked');
+			},
+			listMembershipsOfVisibleTo: async () => []
+		};
+		expect(
+			sortItOut(
+				{ directory: family, model: gift().model, tools: toolsWith().tools, contextReads: broken },
+				viewer,
+				said
+			)
+		).rejects.toThrow('database is locked');
+	});
+
+	it('weighs a known person’s fact for every candidate, so the member may change them', async () => {
+		const school = () =>
+			scripted(turn(call('propose_school', { name: 'Noah', ref: null, text: '4. Klasse' }))).model;
+		const sorted = await sortItOut(
+			{
+				directory: family,
+				model: school(),
+				tools: toolsWith({ n1: { school: '3. Klasse (2025/26)' } }).tools
+			},
+			viewer,
+			{ ...input, text: 'Noah ist in der 4. Klasse.', named: ['n2'] }
+		);
+		const [row] = sorted.proposals;
+		expect(row?.person).toEqual({
+			status: 'known',
+			id: 'n2',
+			written: 'Noah',
+			candidateIds: ['n1', 'n2']
+		});
+		expect(row?.previous).toBeNull();
+		expect(row?.byCandidate?.n1?.previous).toBe('3. Klasse (2025/26)');
+	});
+
+	it('leaves out a fact that tells the settled person nothing new', async () => {
+		const sorted = await sortItOut(
+			{
+				directory: family,
+				model: scripted(
+					turn(call('propose_school', { name: 'Noah', ref: null, text: '4. Klasse' }))
+				).model,
+				tools: toolsWith({ n2: { school: '4. Klasse (2026/27)' } }).tools
+			},
+			viewer,
+			{ ...input, text: 'Noah ist in der 4. Klasse.', named: ['n2'] }
+		);
+		expect(sorted.proposals).toEqual([]);
 	});
 });

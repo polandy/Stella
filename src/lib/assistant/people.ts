@@ -1,6 +1,6 @@
 import { foldName } from '../immich/match';
 
-// A ref counts only for someone the member may see whose name fits; else Stella matches the name, and none or several stays open for the member (docs/dev/02 §2.28.3).
+// Stella matches the name as written, a small slip included, and never guesses between two (docs/dev/02 §2.28.3).
 
 /** A person the member may see, with the names they can be called by. */
 export interface NameablePerson {
@@ -14,7 +14,42 @@ export interface NameablePerson {
 
 /** Who a proposal is about: settled, or open with whoever the name could be. */
 export type PersonChoice =
-	{ status: 'known'; id: string } | { status: 'open'; said: string; candidateIds: string[] };
+	| {
+			status: 'known';
+			id: string;
+			/** What was written, only when a slip was corrected. */
+			said?: string;
+			/** The name as written, when it is shared or no part of the shown one. */
+			written?: string;
+			/** A link to someone else in the sentence picked this namesake. */
+			tied?: true;
+			/** Whom else it could have been, offered when the member changes it. */
+			candidateIds?: string[];
+	  }
+	| { status: 'open'; said: string; candidateIds: string[] };
+
+/** Whether Stella settled on someone the words alone do not prove. */
+export const isGuessed = (choice: PersonChoice) =>
+	choice.status === 'known' && (choice.said !== undefined || choice.tied === true);
+
+/** A link between two people the member may see. */
+export interface PersonLink {
+	a: string;
+	b: string;
+}
+
+/** The other people named beside a name, and the links that may tie one of its namesakes to them. */
+export interface Tie {
+	others: readonly string[];
+	links: readonly PersonLink[];
+}
+
+/** Settled, settled past a typing slip, or open among those it could be. */
+export type Match =
+	{ status: 'known'; id: string; corrected: boolean } | { status: 'open'; candidateIds: string[] };
+
+/** How many near names a choice offers at most. */
+const NEAR_CANDIDATES = 5;
 
 /** Every way the person can be called, folded: whole names and single ones, and each whole name run together as a mention handle (`@AnnaMuster`) writes it. */
 function namesOf(person: NameablePerson): Set<string> {
@@ -40,8 +75,8 @@ function namesOf(person: NameablePerson): Set<string> {
 	return new Set([...names, ...names.map((name) => name.replaceAll(' ', ''))]);
 }
 
-/** Shortest name a word of the text may begin with and still count, so *Annas* keeps Anna in. */
-const MIN_PREFIX_NAME = 3;
+/** Shortest name whose genitive counts, so *als* does not mean Al. */
+const MIN_GENITIVE_NAME = 3;
 
 /** The single words a person may be called by, folded. */
 function wordsOf(person: NameablePerson): Set<string> {
@@ -50,7 +85,7 @@ function wordsOf(person: NameablePerson): Set<string> {
 
 /**
  * The people the text may mean: those already linked, and those one of whose names a word of the
- * text is or begins with. The prompt carries only them, so a household's whole roster never
+ * text is, or is the genitive of. The prompt carries only them, so a household's whole roster never
  * reaches a slow local model (docs/dev/02 §2.28.3).
  */
 export function peopleTheTextMayMean<P extends NameablePerson>(
@@ -60,8 +95,7 @@ export function peopleTheTextMayMean<P extends NameablePerson>(
 ): P[] {
 	const words = new Set(foldName(text).split(' ').filter(Boolean));
 	const said = (name: string) =>
-		words.has(name) ||
-		(name.length >= MIN_PREFIX_NAME && [...words].some((word) => word.startsWith(name)));
+		words.has(name) || (name.length >= MIN_GENITIVE_NAME && words.has(`${name}s`));
 	return people.filter((person) => named.includes(person.id) || [...wordsOf(person)].some(said));
 }
 
@@ -71,21 +105,162 @@ export function isCalled(person: NameablePerson, said: string): boolean {
 	return folded !== '' && namesOf(person).has(folded);
 }
 
-/** `refs` maps prompt refs to ids; `named` are people already picked in the text, who settle a name that fits several. */
+/** Edits between two words, a swap of neighbours counting as one. */
+export function slips(a: string, b: string): number {
+	const rows = Array.from({ length: a.length + 1 }, (_, i) => [
+		i,
+		...Array<number>(b.length).fill(0)
+	]);
+	for (let j = 0; j <= b.length; j++) rows[0]![j] = j;
+	for (let i = 1; i <= a.length; i++)
+		for (let j = 1; j <= b.length; j++) {
+			const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+			let best = Math.min(rows[i - 1]![j]! + 1, rows[i]![j - 1]! + 1, rows[i - 1]![j - 1]! + cost);
+			if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+				best = Math.min(best, rows[i - 2]![j - 2]! + 1);
+			rows[i]![j] = best;
+		}
+	return rows[a.length]![b.length]!;
+}
+
+/** Letters that sound alike written one way, so *Sofie* and *Sophie* are no slip at all. */
+const sounded = (folded: string) =>
+	folded
+		.replace(/ph/g, 'f')
+		.replace(/th/g, 't')
+		.replace(/ck/g, 'k')
+		.replace(/y/g, 'i')
+		.replace(/(\p{L})\1/gu, '$1');
+
+/** How many slips a word of this length may hold and still be meant. */
+const allowed = (length: number) => (length <= 3 ? 0 : length <= 5 ? 1 : 2);
+
+function near(said: string, name: string): number | null {
+	const count = slips(sounded(said), sounded(name));
+	return count <= allowed(Math.min(said.length, name.length)) ? count : null;
+}
+
+/** The slips it takes to read `said` as this person: every word must be near one of their names. */
+function distance(said: string, person: NameablePerson): number | null {
+	const names = [...wordsOf(person)];
+	let total = 0;
+	for (const word of said.split(' ')) {
+		const counts = names.map((name) => near(word, name)).filter((n) => n !== null);
+		if (counts.length === 0) return null;
+		total += Math.min(...counts);
+	}
+	return total;
+}
+
+/** Everyone near enough to the folded name, nearest first. */
+function nearRanked(people: readonly NameablePerson[], folded: string) {
+	return people
+		.flatMap((person) => {
+			const count = distance(folded, person);
+			return count === null ? [] : [{ id: person.id, slips: count }];
+		})
+		.sort((a, b) => a.slips - b.slips);
+}
+
+/** *@Anna*, *Hans's*: the name with its handle sign and apostrophe ending taken off. */
+const bare = (said: string) =>
+	said
+		.trim()
+		.replace(/^@/, '')
+		.replace(/['’]s?$/u, '')
+		.trim();
+
+/** Whose name `said` is, as written or in its genitive. */
+function exactFits<P extends NameablePerson>(people: readonly P[], said: string): P[] {
+	const fits = people.filter((person) => isCalled(person, said));
+	if (fits.length > 0 || !/s$/i.test(said)) return fits;
+	return people.filter((person) => isCalled(person, said.slice(0, -1)));
+}
+
+/** The only one of `fits` linked to one of the other people named, or null. */
+function tiedOf(fits: readonly NameablePerson[], tie: Tie | undefined): string | null {
+	if (!tie) return null;
+	const linked = fits.filter((person) =>
+		tie.links.some(
+			({ a, b }) =>
+				(a === person.id && tie.others.includes(b)) || (b === person.id && tie.others.includes(a))
+		)
+	);
+	return linked.length === 1 ? linked[0]!.id : null;
+}
+
+/** The first rule that fits decides (docs/dev/02 §2.28.3); two that fit equally stay open. */
+export function matchName(people: readonly NameablePerson[], raw: string, tie?: Tie): Match {
+	const said = bare(raw);
+	const folded = foldName(said);
+	if (!folded) return { status: 'open', candidateIds: [] };
+	const fits = exactFits(people, said);
+	if (fits.length === 1) return { status: 'known', id: fits[0]!.id, corrected: false };
+	if (fits.length > 1) {
+		const tied = tiedOf(fits, tie);
+		return tied
+			? { status: 'known', id: tied, corrected: false }
+			: { status: 'open', candidateIds: fits.map((person) => person.id) };
+	}
+	const nearOnes = nearRanked(people, folded);
+	const best = nearOnes.filter((row) => row.slips === nearOnes[0]?.slips);
+	// A whole name with one nearest person is sure enough to settle and show; a first name is not.
+	return best.length === 1 && folded.includes(' ')
+		? { status: 'known', id: best[0]!.id, corrected: true }
+		: { status: 'open', candidateIds: idsOfNearest(nearOnes) };
+}
+
+const idsOfNearest = (ranked: readonly { id: string }[]) =>
+	ranked.slice(0, NEAR_CANDIDATES).map((row) => row.id);
+
+/** Whether `name` is the shown name, a run of its words, or its mention handle. */
+function isPartOf(name: string, shown: string) {
+	const [part, whole] = [foldName(name), foldName(shown)];
+	return ` ${whole} `.includes(` ${part} `) || part === whole.replaceAll(' ', '');
+}
+
+/** `refs` maps prompt refs to ids, and a ref counts only where the model gave no name; `named` are people already picked in the text, who come before every other rule for a name that fits several. */
 export function resolvePerson(
 	people: readonly NameablePerson[],
 	refs: ReadonlyMap<string, string>,
 	named: readonly string[],
 	said: string,
-	ref: string | null
+	ref: string | null,
+	tie?: Tie
 ): PersonChoice {
-	const byRef = ref ? people.find((p) => p.id === refs.get(ref)) : undefined;
-	if (byRef && (said.trim() === '' || isCalled(byRef, said)))
-		return { status: 'known', id: byRef.id };
-
-	const fits = people.filter((p) => isCalled(p, said));
-	if (fits.length === 1) return { status: 'known', id: fits[0].id };
-	const picked = fits.filter((p) => named.includes(p.id));
-	if (picked.length === 1) return { status: 'known', id: picked[0].id };
-	return { status: 'open', said: said.trim(), candidateIds: fits.map((p) => p.id) };
+	const written = said.trim();
+	if (written === '') {
+		const byRef = ref ? people.find((p) => p.id === refs.get(ref)) : undefined;
+		return byRef
+			? { status: 'known', id: byRef.id }
+			: { status: 'open', said: '', candidateIds: [] };
+	}
+	const name = bare(written);
+	const fits = exactFits(people, name);
+	const ids = fits.map((p) => p.id);
+	// The name the fits go by: the genitive ending dropped where only that fits.
+	const base = fits.some((p) => isCalled(p, name)) ? name : name.slice(0, -1);
+	const known = (id: string, tied = false): PersonChoice => {
+		const shown = fits.find((p) => p.id === id)?.displayName ?? '';
+		return {
+			status: 'known',
+			id,
+			...(ids.length === 1 && isPartOf(base, shown) ? {} : { written: base }),
+			...(tied ? { tied: true as const } : {}),
+			...(ids.length > 1 ? { candidateIds: ids } : {})
+		};
+	};
+	const picked = ids.filter((id) => named.includes(id));
+	if (picked.length === 1) return known(picked[0]!);
+	const match = matchName(people, written, tie);
+	if (match.status === 'open')
+		return { status: 'open', said: written, candidateIds: match.candidateIds };
+	return match.corrected
+		? {
+				status: 'known',
+				id: match.id,
+				said: written,
+				candidateIds: idsOfNearest(nearRanked(people, foldName(name)))
+			}
+		: known(match.id, ids.length > 1);
 }

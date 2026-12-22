@@ -2,7 +2,7 @@ import { foldName } from '../../src/lib/immich/match';
 import type { Action, Expected } from './cases';
 import { resolveWhen, type Lies } from '../../src/lib/assistant/when';
 import { LINKS, PEOPLE, type Relation } from './household';
-import { matchName, type Match } from './names';
+import { matchName, type Match } from '../../src/lib/assistant/people';
 
 // What Stella makes of the model's reading: people, days, occasions and add-or-change are worked out here, never by the model.
 
@@ -62,6 +62,12 @@ export interface RawChange {
 	text: string | null;
 	when: string | null;
 }
+
+/** The household as the app's name rules read it. */
+const ROSTER = PEOPLE.map((person) => ({
+	...person,
+	displayName: `${person.firstName} ${person.lastName ?? ''}`.trim()
+}));
 
 const LIES: Partial<Record<Action, Lies>> = {
 	'todo.add': 'ahead',
@@ -137,7 +143,7 @@ export function settle(raws: readonly RawChange[], text: string, today: string):
 				.filter((n): n is string => n !== null && !PRONOUN.test(n.trim()) && !isMe(n))
 		)
 	]
-		.map((name) => matchName(PEOPLE, name))
+		.map((name) => matchName(ROSTER, name))
 		.flatMap((match) => (match.status === 'known' ? [match.id] : []));
 	/** The new name of somebody renamed in this answer still means that person (*heisst jetzt Lea Meier, ihre Mail ist …*). */
 	const renamed = new Map(
@@ -170,9 +176,9 @@ export function settle(raws: readonly RawChange[], text: string, today: string):
 				: PRONOUN.test(name)
 					? ({ status: 'open', candidateIds: named } as const)
 					: matchName(
-							PEOPLE,
+							ROSTER,
 							name,
-							tied?.status === 'known' ? { id: tied.id, links: LINKS } : undefined
+							tied?.status === 'known' ? { others: [tied.id], links: LINKS } : undefined
 						);
 		let other = receivedByMe ? null : match(otherName);
 		let person = receivedByMe ? match(otherName) : match(personName, other);

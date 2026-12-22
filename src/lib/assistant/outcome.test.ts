@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { sortOutcomeOf } from './outcome';
 
-const sorted = { people: [], proposals: [], unread: 0, names: {} };
+const sorted = { people: [], proposals: [], unread: 0, names: {}, context: {} };
 
 describe('sortOutcomeOf', () => {
 	it('hands over what the action sorted out', () => {

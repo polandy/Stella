@@ -15,6 +15,7 @@ export async function sortItOutAction({ request, locals }: RequestEvent) {
 		const sorted = await sortItOut(assistant.sortItOutDeps, viewer, {
 			text: String(form.get('text') ?? ''),
 			named: form.getAll('named').map(String),
+			selfContactId: locals.user?.selfContactId ?? null,
 			today: todayFor(systemClock)
 		});
 		return { sorted };

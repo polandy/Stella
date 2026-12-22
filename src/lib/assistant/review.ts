@@ -2,9 +2,10 @@ import type { JsonCommand } from '../commands/commands';
 import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
 import { PERSON_FACT_KINDS } from './person-facts';
-import type { PersonChoice } from './people';
+import { isGuessed, type PersonChoice } from './people';
 import {
 	commandOf,
+	datedGift,
 	type CommandFrame,
 	type Proposal,
 	type SortedOut,
@@ -20,9 +21,9 @@ export interface Review {
 	unticked: readonly string[];
 	/** Row texts the member changed, by key. */
 	edits: Readonly<Record<string, string>>;
-	/** Open names the member settled: the folded name to the person's id. */
+	/** People the member picked: the folded `choiceKey` to the person's id. */
 	settled: Readonly<Record<string, string>>;
-	/** Open givers the member said are none of the people offered, folded: their gifts name no giver. */
+	/** Givers the member said are none of the people offered, by folded `choiceKey`: their gifts name no giver. */
 	noGivers: readonly string[];
 	/** Days the member picked for a given gift, by key. */
 	days: Readonly<Record<string, string>>;
@@ -32,7 +33,12 @@ export interface Review {
 
 /** One proposal as the member sees it now. */
 export interface ReviewRow extends Proposal {
+	/** What `settledAs` and `withoutGiver` know the person and the giver by. */
+	personKey: string;
+	giverKey: string | null;
 	ticked: boolean;
+	/** The guessed person already holds this: the row stays so another can be picked. */
+	nothingNew: boolean;
 	/** Whether Save files it: its person known, no giver open, and its text not emptied (a birthday has none). */
 	savable: boolean;
 }
@@ -52,60 +58,71 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	settled: {},
 	noGivers: [],
 	days: {},
-	momentTicked: !onlyFacts(sorted)
+	momentTicked: !onlyFacts({
+		...sorted,
+		proposals: sorted.proposals.filter(
+			({ person, byCandidate }) => !(person.status === 'known' && byCandidate?.[person.id] === null)
+		)
+	})
 });
 
-/** The choice with the member's settling laid over it. */
+/** What was written, else whom Stella took it for. */
+const choiceKey = (choice: PersonChoice) =>
+	choice.status === 'open' ? choice.said : (choice.said ?? choice.written ?? choice.id);
+
+/** The choice with the member's pick laid over it; a picked one is no longer a corrected spelling. */
 function personOf(review: Review, choice: PersonChoice): PersonChoice {
-	if (choice.status === 'known') return choice;
-	const id = review.settled[foldName(choice.said)];
-	return id ? { status: 'known', id } : choice;
+	const id = review.settled[foldName(choiceKey(choice))];
+	if (!id) return choice;
+	const { candidateIds } = choice;
+	return candidateIds?.length ? { status: 'known', id, candidateIds } : { status: 'known', id };
 }
 
 /** The giver as the member settled it; none once they said so, or when it turns out to be the one who gets the gift. */
 function giverIn(review: Review, proposal: Proposal, person: PersonChoice): PersonChoice | null {
-	if (!proposal.giver) return null;
+	if (!proposal.giver || review.noGivers.includes(foldName(choiceKey(proposal.giver)))) return null;
 	const giver = personOf(review, proposal.giver);
-	if (giver.status === 'open') return review.noGivers.includes(foldName(giver.said)) ? null : giver;
+	if (giver.status === 'open') return giver;
 	return person.status === 'known' && person.id === giver.id ? null : giver;
 }
 
-/** A proposal settled onto a candidate takes that candidate's weighing; null when it tells them nothing new. */
+/** A proposal on someone picked takes their weighing; null when it tells them nothing new. */
 function weighedFor(proposal: Proposal, person: PersonChoice): WeighedFact | null {
-	if (person.status !== 'known' || !proposal.byCandidate || !(person.id in proposal.byCandidate))
-		return proposal;
-	return proposal.byCandidate[person.id] ?? null;
+	if (person.status !== 'known') return proposal;
+	if (proposal.byCandidate && person.id in proposal.byCandidate)
+		return proposal.byCandidate[person.id] ?? null;
+	if (proposal.person.status !== 'known' || proposal.person.id === person.id) return proposal;
+	// Nobody weighed this one: the first person's old value and birthday are not theirs.
+	const unweighed = { ...proposal, previous: null };
+	return proposal.dated ? datedGift(unweighed, null, proposal.dated.today) : unweighed;
 }
 
 export function rowsOf(review: Review): ReviewRow[] {
 	return review.sorted.proposals.flatMap((original) => {
 		const person = personOf(review, original.person);
-		const proposal = weighedFor(original, person);
-		if (proposal === null) return [];
+		const weighed = weighedFor(original, person);
+		if (weighed === null && !isGuessed(original.person)) return [];
+		const nothingNew = weighed === null;
+		const proposal = weighed ?? { ...original, previous: null };
 		const text = review.edits[proposal.key] ?? proposal.text;
-		const giver = giverIn(review, proposal, person);
+		const giver = giverIn(review, original, person);
 		return {
 			...proposal,
 			text,
 			day: review.days[proposal.key] ?? proposal.day,
 			person,
 			giver,
+			personKey: choiceKey(original.person),
+			giverKey: original.giver ? choiceKey(original.giver) : null,
 			ticked: !review.unticked.includes(proposal.key),
+			nothingNew,
 			savable:
+				!nothingNew &&
 				person.status === 'known' &&
 				giver?.status !== 'open' &&
 				(proposal.kind === 'birthday' || text.trim() !== '')
 		};
 	});
-}
-
-/** The name a gift row shows for its giver, once known; an open one is asked for instead. */
-export function giverNameOf(
-	row: ReviewRow,
-	names: Readonly<Record<string, string>>
-): string | null {
-	if (row.kind !== 'gift' || row.giver?.status !== 'known') return null;
-	return names[row.giver.id] ?? null;
 }
 
 export const toggled = (review: Review, key: string): Review => ({
@@ -135,16 +152,16 @@ export const edited = (review: Review, key: string, text: string): Review => ({
 	edits: { ...review.edits, [key]: text }
 });
 
-/** `said` is `id` on every row and in the moment's people that said it. */
-export const settledAs = (review: Review, said: string, id: string): Review => ({
+/** `key` is `id` on every row and in the moment's people that carry it: a name as written, or whom Stella took it for. */
+export const settledAs = (review: Review, key: string, id: string): Review => ({
 	...review,
-	settled: { ...review.settled, [foldName(said)]: id }
+	settled: { ...review.settled, [foldName(key)]: id }
 });
 
-/** `said` gives nothing here: every gift it was named on is filed without a giver. */
-export const withoutGiver = (review: Review, said: string): Review => ({
+/** The giver known by `key` gives nothing here: their gifts are filed without a giver. */
+export const withoutGiver = (review: Review, key: string): Review => ({
 	...review,
-	noGivers: [...review.noGivers, foldName(said)]
+	noGivers: [...review.noGivers, foldName(key)]
 });
 
 export const datedAs = (review: Review, key: string, day: string): Review => ({
@@ -157,7 +174,7 @@ export const isStale = (review: Review, body: string): boolean =>
 
 /** *Take all* while everything would be filed, the moment too; otherwise how many items Save files, the moment one of them when ticked. */
 export function primaryOf(review: Review): Primary {
-	const rows = rowsOf(review);
+	const rows = rowsOf(review).filter((row) => !row.nothingNew);
 	const filed = rows.filter((row) => row.ticked && row.savable).length;
 	if (review.momentTicked && rows.length > 0 && filed === rows.length) return { kind: 'takeAll' };
 	return { kind: 'save', count: (review.momentTicked ? 1 : 0) + filed };

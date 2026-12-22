@@ -12,6 +12,7 @@ import {
 	type PersonFactReadDeps
 } from '../domain/assistant/tools';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
+import type { PersonContextReads } from '../domain/contacts/person-context';
 
 const MS_PER_SECOND = 1000;
 
@@ -30,6 +31,8 @@ export interface AssistantWiring {
 	config: AssistantWiringConfig;
 	/** The people context's lists, which the model may name people from. */
 	directory: ContactDirectoryReads;
+	/** The links and circles that tell people apart in *Sort it out*. */
+	contextReads: PersonContextReads;
 	/** The other contexts' reads *Ask* looks things up through, as the member. */
 	reads: Omit<AskLookupDeps, 'directory' | 'dates'> & {
 		dates: AskLookupDeps['dates'] & PersonFactReadDeps['dates'];
@@ -39,7 +42,10 @@ export interface AssistantWiring {
 }
 
 /** The shared tool layer (docs/dev/02 §2.28.10): *Ask*'s lookups, and the read tools over them that *Sort it out* and the MCP endpoint call. */
-export function createAssistantToolLayer({ directory, reads }: Omit<AssistantWiring, 'config'>) {
+export function createAssistantToolLayer({
+	directory,
+	reads
+}: Pick<AssistantWiring, 'directory' | 'reads'>) {
 	const lookups = createAskLookups({ ...reads, directory });
 	const tools = createAssistantTools({
 		lookups,
@@ -56,6 +62,7 @@ export function createAssistantToolLayer({ directory, reads }: Omit<AssistantWir
 export function createAssistantServices({
 	config,
 	directory,
+	contextReads,
 	reads
 }: AssistantWiring): AssistantServices | null {
 	const { assistant } = config;
@@ -75,7 +82,7 @@ export function createAssistantServices({
 	// One tool layer for both: *Ask*'s lookups are the read tools *Sort it out* calls (docs/dev/02 §2.28.10).
 	const { lookups, tools } = createAssistantToolLayer({ directory, reads });
 	return {
-		sortItOutDeps: { directory, model, tools },
+		sortItOutDeps: { directory, model, tools, contextReads },
 		askDeps: { model, lookups },
 		summary: assistantSummary(assistant)
 	};

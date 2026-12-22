@@ -6,7 +6,6 @@
 		allTicked,
 		datedAs,
 		edited,
-		giverNameOf,
 		momentToggled,
 		rowsOf,
 		settledAs,
@@ -85,26 +84,11 @@
 	const birthdayOf = (row: ReviewRow) =>
 		row.day ? dayLabel(i18n, row.day) : t('assistant.bornIn', { year: row.birthYear ?? '' });
 
-	/** Who gives a gift, as the Gifts card says it. */
-	function giverOf(row: ReviewRow): string | null {
-		const name = giverNameOf(row, review.sorted.names);
-		if (!name) return null;
-		return row.given
-			? t('gifts.giver.gave.person', { name })
-			: t('gifts.giver.gives.person', { name });
-	}
-
 	/** The day or month beside a row's text, in the member's words; a given gift's day stands below it (`ProposalDay`). */
 	function whenOf(row: ReviewRow): string | null {
 		if (row.kind === 'birthday') return null;
-		if (row.kind === 'gift') {
-			const parts = [
-				row.given ? row.occasion && occasionLabel(t, row.occasion) : null,
-				giverOf(row)
-			];
-			const said = parts.filter((part): part is string => !!part);
-			return said.length ? said.join(' · ') : null;
-		}
+		if (row.kind === 'gift')
+			return row.given && row.occasion ? occasionLabel(t, row.occasion) : null;
 		if (row.kind === 'date' && row.day)
 			return `${t(DATE_KIND[row.dateKind ?? 'custom'])} · ${dayLabel(i18n, row.day)}`;
 		if (row.kind === 'todo' && row.day) return t('assistant.due', { day: dayLabel(i18n, row.day) });
@@ -189,20 +173,28 @@
 					<ProposalPerson
 						person={row.person}
 						names={review.sorted.names}
+						context={review.sorted.context}
 						{candidates}
-						onsettle={(said, id) => onchange(settledAs(review, said, id))}
+						onsettle={(id) => onchange(settledAs(review, row.personKey, id))}
 					/>
-					{#if row.giver?.status === 'open'}
+					{#if row.giver && row.giverKey !== null}
+						{@const key = row.giverKey}
 						<ProposalPerson
 							person={row.giver}
+							given={row.given}
 							names={review.sorted.names}
+							context={review.sorted.context}
 							{candidates}
-							onsettle={(said, id) => onchange(settledAs(review, said, id))}
-							onnone={(said) => onchange(withoutGiver(review, said))}
+							onsettle={(id) => onchange(settledAs(review, key, id))}
+							onnone={() => onchange(withoutGiver(review, key))}
+							exclude={row.person.status === 'known' ? row.person.id : undefined}
 						/>
 					{/if}
 					{#if row.person.status === 'open' || row.giver?.status === 'open'}
 						<p class="basis-full text-xs text-fg-muted">{t('assistant.pickFirst')}</p>
+					{/if}
+					{#if row.nothingNew}
+						<p class="basis-full text-xs text-fg-muted">{t('assistant.onRecord')}</p>
 					{/if}
 					{#if row.dated && row.day}
 						<ProposalDay

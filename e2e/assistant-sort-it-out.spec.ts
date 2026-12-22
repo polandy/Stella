@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from './test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
-import { addPerson, appReady, mention, signIn } from './app';
+import { addPerson, appReady, mention, pickPerson, signIn } from './app';
 
 // *Sort it out* (docs/dev/02 §2.28.1–§2.28.4) and its Settings section (§2.28.7) against the scripted stand-in; each saving case adds its own person.
 
@@ -112,6 +112,39 @@ const twoBooks = () => [
 	`Anissa - Tome 1 La naissance d’une peste ${runLetters()}`,
 	`Mistinguette - tome 3 La reine du collège ${runLetters()}`
 ];
+
+/** A whole name with two typing slips: the first letters swapped and one dropped from the last name. */
+const mistyped = ({ first, last }: { first: string; last: string }) =>
+	`${first[1].toUpperCase()}${first[0].toLowerCase()}${first.slice(2)} ${last.replace('Sorter', 'Sortr')}`;
+
+/** Links the person on `url` to `other`, so their line under a name says so. */
+async function knows(page: Page, url: string, other: string): Promise<void> {
+	await page.goto(url);
+	await appReady(page);
+	await page.getByRole('button', { name: 'Add relationship' }).click();
+	const form = page.locator('form[action="?/addRelationship"]');
+	await form.locator('select[name=typeChoice]').selectOption({ label: 'Knows' });
+	await pickPerson(form.getByLabel('Person'), other);
+	await form.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(
+		page.getByTestId('relationship-list').locator('li').filter({ hasText: other })
+	).toBeVisible();
+}
+
+/** Nothing scrolls sideways and nothing reaches past the viewport. */
+async function expectFitsWidth(page: Page): Promise<void> {
+	const { scrolls, past } = await page.evaluate(() => {
+		const width = document.documentElement.clientWidth;
+		return {
+			scrolls: document.documentElement.scrollWidth > width,
+			past: [...document.body.querySelectorAll('*')]
+				.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > width + 1)
+				.map((el) => `${el.tagName} ${el.getAttribute('class') ?? ''}`)
+		};
+	});
+	expect(scrolls).toBe(false);
+	expect(past).toEqual([]);
+}
 
 const giftIdea = (page: Page, title: string): Locator =>
 	page.getByTestId('gift-ideas').locator('li', { hasText: title });
@@ -253,7 +286,7 @@ test('a gift one person gave another files on the one who got it, with the other
 	await expect(gift.locator('input:not([type])')).toHaveValue(cards);
 	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
 	await expect(gift.locator('[data-proposal-person]')).not.toContainText(giver.first);
-	await expect(gift).toContainText(new RegExp(`Gift\\s·\\sfrom ${giver.first} Sorter`));
+	await expect(gift.locator('[data-proposal-from]')).toContainText(`from ${giver.first} Sorter`);
 	await expect(dayOf(gift)).toContainText(/Tue,? 14 June 2050 · yesterday/);
 	await composer(page).screenshot({ path: testInfo.outputPath('desktop-handed-gift.png') });
 
@@ -287,7 +320,10 @@ test('a gift for Christmas files on the nearest Christmas from the giver named, 
 	await expect(gift).toHaveCount(1);
 	await expect(gift.locator('input:not([type])')).toHaveValue(title);
 	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
-	await expect(gift).toContainText(`Gift · Christmas · from ${giver.first} ${giver.last}`);
+	await expect(gift).toContainText('Gift · Christmas');
+	await expect(gift.locator('[data-proposal-from]')).toHaveText(
+		`from ${giver.first} ${giver.last}`
+	);
 	// 24 December 2049 is 173 days gone, the next one 192 days off.
 	await expect(dayOf(gift)).toContainText(/Fri,? 24 December 2049 · 6 months ago/);
 	const years = gift.getByRole('group', { name: 'Year' }).getByRole('button');
@@ -335,6 +371,12 @@ test('a gift whose giver could be two people waits for the pick, then files from
 
 	await open.click();
 	await composer(page).screenshot({ path: testInfo.outputPath('desktop-open-giver.png') });
+	// The one who gets the gift is not offered as its giver, or the giver would vanish.
+	const whoGives = composer(page);
+	await whoGives.getByRole('button', { name: 'Find someone else' }).click();
+	const search = whoGives.getByRole('searchbox', { name: 'Find someone' });
+	await search.fill(`${recipient.first} ${recipient.last}`);
+	await expect(whoGives.getByText('Nobody by that name')).toBeVisible();
 	await proposals(page)
 		.getByRole('button', { name: `${other.first} ${other.last}`, exact: true })
 		.click();
@@ -440,6 +482,74 @@ test('an open name cannot be filed until it is settled, then it files on the per
 	await takeAll(page);
 
 	await expectOnPage(page, url, [['#section-notes', `${stranger} zieht nach Thun`]]);
+});
+
+test('a mistyped whole name finds the person, says what was written, and can be changed', async ({
+	page
+}) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const other = await addOwnPerson(page);
+	const title = `Momo ${runLetters()}`;
+	const written = mistyped(giver);
+	await sortOnHome(
+		page,
+		`${written} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+	);
+
+	const chip = row(page, 'gift').locator('[data-proposal-from]');
+	await expect(chip).toContainText(`from ${giver.first} ${giver.last}`);
+	await expect(chip).toContainText(`You wrote “${written}”`);
+	await expect(keep(page, title)).toBeChecked();
+
+	await chip.click();
+	await proposals(page).getByRole('button', { name: 'Find someone else' }).click();
+	await proposals(page).getByRole('searchbox', { name: 'Find someone' }).fill(other.first);
+	await proposals(page)
+		.getByRole('button', { name: `${other.first} ${other.last}`, exact: true })
+		.click();
+	await expect(chip).toHaveText(`from ${other.first} ${other.last}`);
+
+	await takeAll(page);
+	const panel = await givenTab(page, recipient.url, title);
+	await expect(panel).toContainText(other.first);
+	await expect(panel).not.toContainText(giver.first);
+});
+
+test('two people of one first name are told apart by their lines, and a settled one can be changed', async ({
+	page
+}) => {
+	const friend = await addOwnPerson(page);
+	const one = await addOwnPerson(page);
+	const two = await addOwnPerson(page, one.first);
+	await knows(page, one.url, `${friend.first} ${friend.last}`);
+	const note = `${one.first} zieht nach Thun`;
+	await sortOnHome(page, `${note}.`);
+
+	const open = proposals(page).locator(`[data-proposal-open="${one.first}"]`);
+	await expect(keep(page, note)).toBeDisabled();
+	await open.click();
+	const option = (person: { last: string }) =>
+		proposals(page).getByRole('button', { name: new RegExp(person.last) });
+	await expect(option(one)).toContainText(`Knows ${friend.first} ${friend.last}`);
+	await expect(option(two)).not.toContainText('Knows');
+	await option(one).click();
+
+	const chip = proposals(page).locator('[data-proposal-person]');
+	await expect(chip).toContainText(`${one.first} ${one.last}`);
+	await expect(chip).toContainText(`Knows ${friend.first} ${friend.last}`);
+	await expect(keep(page, note)).toBeChecked();
+
+	await chip.click();
+	await expect(option(one).last()).toHaveAttribute('aria-current', 'true');
+	await option(two).click();
+	await expect(chip).toContainText(`${two.first} ${two.last}`);
+
+	await takeAll(page);
+	await expectOnPage(page, two.url, [['#section-notes', note]]);
+	await page.goto(one.url);
+	await appReady(page);
+	await expect(page.locator('#section-notes')).not.toContainText(note);
 });
 
 test('the primary counts what is ticked, and Tick all brings back Take all', async ({ page }) => {
@@ -748,19 +858,34 @@ for (const viewport of [
 			await proposals(page).locator('[data-proposal-giver]').click();
 			await expect(proposals(page).getByRole('button', { name: 'None of these' })).toBeVisible();
 
-			const { scrolls, past } = await page.evaluate(() => {
-				const width = document.documentElement.clientWidth;
-				return {
-					scrolls: document.documentElement.scrollWidth > width,
-					past: [...document.body.querySelectorAll('*')]
-						.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > width + 1)
-						.map((el) => `${el.tagName} ${el.getAttribute('class') ?? ''}`)
-				};
-			});
-			expect(scrolls).toBe(false);
-			expect(past).toEqual([]);
+			await expectFitsWidth(page);
 			await proposals(page).screenshot({
 				path: testInfo.outputPath(`proposals-${viewport.width}.png`)
+			});
+		});
+
+		test('a corrected name, a line under a name and the question about it fit the width', async ({
+			page
+		}, testInfo) => {
+			const friend = await addOwnPerson(page);
+			const recipient = await addOwnPerson(page);
+			const giver = await addOwnPerson(page);
+			await knows(page, giver.url, `${friend.first} ${friend.last}`);
+			await page.goto('/?compose');
+			await appReady(page);
+			await field(page).fill(
+				`${mistyped(giver)} hat zu Weihnachten ${recipient.first} das Buch Momo geschenkt`
+			);
+			await sortButton(page).click();
+			const chip = proposals(page).locator('[data-proposal-from]');
+			await expect(chip).toContainText('You wrote');
+			await expect(chip).toContainText(`Knows ${friend.first}`);
+			await chip.click();
+			await proposals(page).getByRole('button', { name: 'Find someone else' }).click();
+
+			await expectFitsWidth(page);
+			await proposals(page).screenshot({
+				path: testInfo.outputPath(`corrected-${viewport.width}.png`)
 			});
 		});
 	});

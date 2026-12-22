@@ -78,7 +78,7 @@ export type ServicesWiring = AuthWiring &
 		| 'ownEntryImmichPhotos'
 	> &
 	Omit<NextcloudWiring, 'media' | 'avatarDeps'> &
-	Omit<AssistantWiring, 'directory' | 'reads'> &
+	Omit<AssistantWiring, 'directory' | 'contextReads' | 'reads'> &
 	ReleaseWiring &
 	HealthWiring &
 	Omit<OfflineWiring, 'contexts'> &
@@ -164,6 +164,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 	const assistant = createAssistantServices({
 		...wiring,
 		directory: people.directory,
+		contextReads: people.personContextDeps.contextReads,
 		reads: assistantReads
 	});
 	const release = createReleaseServices(wiring);

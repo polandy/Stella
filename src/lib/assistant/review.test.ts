@@ -9,7 +9,6 @@ import {
 	momentPeople,
 	primaryOf,
 	reviewOf,
-	giverNameOf,
 	rowsOf,
 	settledAs,
 	withPhotos,
@@ -47,6 +46,7 @@ const sorted = (over: Partial<SortedOut> = {}): SortedOut => ({
 	],
 	unread: 0,
 	names: { anna: 'Anna Muster' },
+	context: {},
 	...over
 });
 
@@ -104,8 +104,8 @@ describe('the rows', () => {
 			'anna-k'
 		);
 		expect(rowsOf(review).map((r) => r.person)).toEqual([
-			{ status: 'known', id: 'anna-k' },
-			{ status: 'known', id: 'anna-k' }
+			{ status: 'known', id: 'anna-k', candidateIds: ['anna', 'anna-k'] },
+			{ status: 'known', id: 'anna-k', candidateIds: ['anna', 'anna-k'] }
 		]);
 	});
 
@@ -258,7 +258,12 @@ describe('a person fact on an open person', () => {
 	it('takes the settled candidate weighing, the date it replaces shown and filed', () => {
 		const review = settledOnto('lea-b');
 		expect(rowsOf(review).map((r) => [r.day, r.birthYear, r.previous, r.person])).toEqual([
-			['2021-03-02', null, '2019-03-02', { status: 'known', id: 'lea-b' }]
+			[
+				'2021-03-02',
+				null,
+				'2019-03-02',
+				{ status: 'known', id: 'lea-b', candidateIds: ['lea-a', 'lea-b', 'lea-c'] }
+			]
 		]);
 		expect(spinOffsOf(review, frame())).toEqual([
 			{
@@ -400,29 +405,12 @@ describe('the spin-offs', () => {
 	it('files a gift with the giver the member settled', () => {
 		const open = reviewOf(sorted({ proposals: [fromAlex] }), text);
 		const settled = settledAs(open, 'alex', 'alex-b');
-		expect(rowsOf(settled)[0]?.giver).toEqual({ status: 'known', id: 'alex-b' });
+		expect(rowsOf(settled)[0]?.giver).toMatchObject({ status: 'known', id: 'alex-b' });
 		expect(spinOffsOf(settled, frame())[0]?.payload).toMatchObject({
 			contactId: 'anna',
 			state: 'given',
 			giver: { contactId: 'alex-b' }
 		});
-	});
-
-	it('names a gift’s giver by the shown name once known, else not at all: an open one is asked for', () => {
-		const row = (fields: Partial<Proposal>) =>
-			rowsOf(reviewOf(sorted({ proposals: [proposal('0', fields)] }), text))[0]!;
-		const names = { 'alex-a': 'Alex Muster' };
-		expect(giverNameOf(row({ giver: { status: 'known', id: 'alex-a' } }), names)).toBe(
-			'Alex Muster'
-		);
-		expect(giverNameOf(row({ giver: { status: 'known', id: 'unseen' } }), names)).toBeNull();
-		expect(
-			giverNameOf(row({ giver: { status: 'open', said: 'Alex', candidateIds: [] } }), names)
-		).toBeNull();
-		expect(giverNameOf(row({ giver: null }), names)).toBeNull();
-		expect(
-			giverNameOf(row({ kind: 'todo', giver: { status: 'known', id: 'alex-a' } }), names)
-		).toBeNull();
 	});
 
 	it('files a row under the person it was settled as', () => {
@@ -517,5 +505,146 @@ describe('the moment', () => {
 		expect(rowsOf(factsOnly()).map((row) => row.savable)).toEqual([true, true]);
 		const commands = spinOffsOf(factsOnly(), frame());
 		expect(commands.map((command) => command.type)).toEqual(['date.add', 'field.add']);
+	});
+});
+
+describe('changing a settled person', () => {
+	const annas = { status: 'known' as const, id: 'anna', candidateIds: ['anna', 'annb'] };
+	const changed = (over: Partial<Proposal>, id = 'annb') => {
+		const review = reviewOf(sorted({ people: [annas], proposals: [proposal('0', over)] }), text);
+		return settledAs(review, rowsOf(review)[0]!.personKey, id);
+	};
+
+	it('files on the one picked instead, keeping whom else it could be', () => {
+		const [row] = rowsOf(changed({ person: annas }));
+		expect(row?.person).toEqual({ status: 'known', id: 'annb', candidateIds: ['anna', 'annb'] });
+		expect(
+			momentPeople(changed({ person: annas }), {
+				anchorId: null,
+				referenced: [],
+				subjectIds: [],
+				allowed: () => true
+			})
+		).toEqual({ anchorId: 'annb', subjectIds: [] });
+	});
+
+	it('forgets what was written once the member picked', () => {
+		const corrected = { ...annas, said: 'Ana Muster' };
+		const review = reviewOf(sorted({ proposals: [proposal('0', { person: corrected })] }), text);
+		const [row] = rowsOf(settledAs(review, rowsOf(review)[0]!.personKey, 'annb'));
+		expect(row?.person).toEqual({ status: 'known', id: 'annb', candidateIds: ['anna', 'annb'] });
+	});
+
+	it('takes the new person’s weighing, and can be changed back', () => {
+		const fact = proposal('0', { kind: 'school', text: '4. Klasse', person: annas });
+		const weighed = {
+			anna: { ...fact, previous: '3. Klasse' },
+			annb: { ...fact, previous: '2. Klasse' }
+		};
+		const review = changed({ ...fact, previous: '3. Klasse', byCandidate: weighed });
+		expect(rowsOf(review)[0]?.previous).toBe('2. Klasse');
+		const back = settledAs(review, rowsOf(review)[0]!.personKey, 'anna');
+		expect(rowsOf(back)[0]?.previous).toBe('3. Klasse');
+	});
+
+	it('drops the old value and the old birthday’s day for someone not weighed', () => {
+		const review = changed(
+			{
+				kind: 'gift',
+				given: true,
+				when: 'zum Geburtstag',
+				day: '2026-03-01',
+				dated: { years: ['2025', '2026', '2027'], today: '2026-12-01' },
+				previous: 'old',
+				person: annas
+			},
+			'stranger'
+		);
+		expect(rowsOf(review)[0]).toMatchObject({ previous: null, day: '2026-12-01' });
+	});
+
+	it('changes a giver, and takes a wrong one off', () => {
+		const giver = { status: 'known' as const, id: 'tom', said: 'Tmo Muster' };
+		const review = reviewOf(sorted({ proposals: [proposal('0', { giver })] }), text);
+		const { giverKey } = rowsOf(review)[0]!;
+		expect(rowsOf(settledAs(review, giverKey!, 'max'))[0]?.giver).toEqual({
+			status: 'known',
+			id: 'max'
+		});
+		expect(rowsOf(withoutGiver(review, giverKey!))[0]?.giver).toBeNull();
+	});
+});
+
+describe('rows that wrote different names', () => {
+	const tied = {
+		status: 'known' as const,
+		id: 'noahneu',
+		written: 'Noah',
+		tied: true as const,
+		candidateIds: ['noahalt', 'noahneu']
+	};
+	const plain = { status: 'known' as const, id: 'noahneu' };
+	const nicknamed = { status: 'known' as const, id: 'noahneu', written: 'Nono' };
+
+	it.each([
+		['the shown name', plain],
+		['a nickname', nicknamed]
+	])('leaves the row that wrote %s alone when another name is changed', (_, other) => {
+		const review = reviewOf(
+			sorted({ proposals: [proposal('0', { person: tied }), proposal('1', { person: other })] }),
+			text
+		);
+		const changed = settledAs(review, rowsOf(review)[0]!.personKey, 'noahalt');
+		expect(rowsOf(changed).map((r) => (r.person.status === 'known' ? r.person.id : null))).toEqual([
+			'noahalt',
+			'noahneu'
+		]);
+	});
+});
+
+describe('a fact a guessed person already has', () => {
+	const guesses = {
+		'a corrected spelling': {
+			status: 'known' as const,
+			id: 'anna',
+			said: 'Ana Muster',
+			candidateIds: ['anna', 'annb']
+		},
+		'a tie-settled namesake': {
+			status: 'known' as const,
+			id: 'anna',
+			written: 'Anna',
+			tied: true as const,
+			candidateIds: ['anna', 'annb']
+		}
+	};
+	const fact = (person: Proposal['person']) => {
+		const school = proposal('0', { kind: 'school', text: '4. Klasse', person });
+		return { ...school, byCandidate: { anna: null, annb: { ...school, previous: '3. Klasse' } } };
+	};
+
+	it.each(Object.entries(guesses))(
+		'keeps the row of %s, unsavable, so another may be picked',
+		(_, person) => {
+			const review = reviewOf(sorted({ proposals: [fact(person)] }), text);
+			expect(rowsOf(review).map((r) => [r.nothingNew, r.savable])).toEqual([[true, false]]);
+			const changed = settledAs(review, rowsOf(review)[0]!.personKey, 'annb');
+			expect(rowsOf(changed).map((r) => [r.nothingNew, r.savable, r.previous])).toEqual([
+				[false, true, '3. Klasse']
+			]);
+			const back = settledAs(changed, rowsOf(review)[0]!.personKey, 'anna');
+			expect(rowsOf(back).map((r) => r.nothingNew)).toEqual([true]);
+		}
+	);
+
+	it('keeps the moment ticked and Take all, as such a row files nothing', () => {
+		const review = reviewOf(sorted({ proposals: [fact(guesses['a corrected spelling'])] }), text);
+		expect(review.momentTicked).toBe(true);
+		expect(primaryOf(review)).toEqual({ kind: 'save', count: 1 });
+		const beside = reviewOf(
+			sorted({ proposals: [fact(guesses['a corrected spelling']), proposal('1', {})] }),
+			text
+		);
+		expect(primaryOf(beside)).toEqual({ kind: 'takeAll' });
 	});
 });

@@ -7,8 +7,9 @@ import {
 	type ModelTurn
 } from '#lib/server/domain/assistant/ports.js';
 import type { AssistantTools } from '#lib/server/domain/assistant/tools.js';
+import type { PersonContextReads } from '#lib/server/domain/contacts/person-context.js';
 import { inMemoryContactDirectory, somebody } from '#lib/server/domain/testing/contacts.js';
-import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
+import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
 import { actions } from './+page.server';
 
 // A model that is off or babbling is said in the reader's language with nothing saved (docs/dev/02 §2.28).
@@ -20,9 +21,16 @@ const directory = inMemoryContactDirectory([
 ]);
 
 async function sortItOut(form: FormData, model: LanguageModel | null) {
-	const services = { assistant: model && { sortItOutDeps: { directory, model, tools } } };
+	const services = {
+		assistant: model && { sortItOutDeps: { directory, model, tools, contextReads } }
+	};
 	return answerOf(actions.sortItOut!(routeEvent({ services, form })));
 }
+
+const contextReads: PersonContextReads = {
+	listTiesOfVisibleTo: async () => [],
+	listMembershipsOfVisibleTo: async () => []
+};
 
 /** Tools that look nothing up and weigh nothing away. */
 const tools: AssistantTools = {
@@ -65,12 +73,12 @@ describe('sortItOut', () => {
 			kind: 'data',
 			data: {
 				sorted: {
-					people: [{ status: 'known', id: 'a2' }],
+					people: [{ status: 'known', id: 'a2', written: 'Anna', candidateIds: ['a2', 'a1'] }],
 					proposals: [
 						{
 							key: '0',
 							kind: 'gift',
-							person: { status: 'known', id: 'a2' },
+							person: { status: 'known', id: 'a2', written: 'Anna', candidateIds: ['a2', 'a1'] },
 							text: 'a scarf',
 							day: null,
 							month: null,
@@ -86,9 +94,47 @@ describe('sortItOut', () => {
 						}
 					],
 					unread: 0,
-					names: { a2: 'Anna Keller' }
+					names: { a1: 'Anna Müller', a2: 'Anna Keller' },
+					context: {}
 				}
 			}
+		});
+	});
+
+	it('tells the lines from the signed-in member’s own person', async () => {
+		const sibling = {
+			contactId: 'a1',
+			otherId: 'a2',
+			otherName: 'Anna Keller',
+			typeKey: 'sibling',
+			side: 'forward' as const,
+			label: 'Sibling',
+			category: 'family' as const,
+			sortOrder: 0,
+			status: 'current',
+			createdAt: 0
+		};
+		const services = {
+			assistant: {
+				sortItOutDeps: {
+					directory,
+					model: answering({ content: '', toolCalls: [] }),
+					tools,
+					contextReads: { ...contextReads, listTiesOfVisibleTo: async () => [sibling] }
+				}
+			}
+		};
+		const answer = await answerOf(
+			actions.sortItOut!(
+				routeEvent({
+					services,
+					user: { ...MEMBER, selfContactId: 'a2' },
+					form: formOf({ text: 'Anna' })
+				})
+			)
+		);
+		expect(answer).toMatchObject({
+			data: { sorted: { context: { a1: { kind: 'tie', tie: { otherIsViewer: true } } } } }
 		});
 	});
 
