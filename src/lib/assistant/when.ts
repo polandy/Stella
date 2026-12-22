@@ -123,14 +123,44 @@ function nearest(on: (year: number) => string, today: string, lies: Lies): strin
 const LAST = /\b(letzt\w*|vergangen\w*|vorig\w*|last|previous)\b/;
 const NEXT = /\b(nächst\w*|kommend\w*|next|coming)\b/;
 
-/** An occasion's day: the year said, else the last or next one said, else the nearest. */
+const RELATIVE_DAYS: readonly (readonly [RegExp, number])[] = [
+	[/\b(vorgestern|day before yesterday)\b/, -2],
+	[/\b(gestern|yesterday)\b/, -1],
+	[/(übermorgen|day after tomorrow)/, 2],
+	[/\b(heute|today|tonight|jetzt gerade)\b/, 0],
+	[/^(morgen|tomorrow)\b|\b(bis morgen|by tomorrow)\b/, 1]
+];
+
+const SPAN = /(?:^|\s)(vor|in)?\s*(\S+)\s+(tag|woche|jahr|day|week|year)(?:en|e|s|n)?\b\s*(ago)?/;
+/** A month or year span without a number Stella can count; months are never counted. */
+const UNCOUNTED = /\b(vor|in)\s+(\S+\s+){0,3}?(monat(en)?|jahren)\b|\b(months?|years?) ago\b/;
+
+/** The span the words count from today, in days or in years; negative lies behind. */
+function spanOf(said: string): { days: number } | { years: number } | null {
+	const [, lead, word = '', unit = '', ago] = SPAN.exec(said) ?? [];
+	const count = numberOf(word);
+	if (count === null || !(lead || ago)) return null;
+	const signed = lead === 'in' ? count : -count;
+	if (/jahr|year/.test(unit)) return { years: signed };
+	return { days: signed * (/woche|week/.test(unit) ? 7 : 1) };
+}
+
+/** Years counted by name: *letztes Jahr*, never *letzten Jahrestag*. */
+const NAMED_YEARS: readonly (readonly [RegExp, number])[] = [
+	[/\bvorletzt\w*\s+jahr(es)?\b|\byear before last\b/, -2],
+	[/\b(letzt\w*|vergangen\w*|vorig\w*|last|previous)\s+(jahr(es)?|year)\b/, -1],
+	[/\b(nächst\w*|kommend\w*|next|coming)\s+(jahr(es)?|year)\b/, 1]
+];
+
+/** An occasion's day: the year meant, else the last or next one said, else the nearest. */
 function occasionDay(
 	on: (year: number) => string,
 	said: string,
 	today: string,
-	lies: Lies
+	lies: Lies,
+	meant: string | null
 ): string {
-	const year = /\b(19|20)\d{2}\b/.exec(said)?.[0];
+	const year = meant ?? /\b(19|20)\d{2}\b/.exec(said)?.[0];
 	if (year) return on(Number(year));
 	const now = Number(today.slice(0, 4));
 	if (LAST.test(said)) return on(now) < today ? on(now) : on(now - 1);
@@ -164,23 +194,22 @@ export function resolveWhen(
 
 	const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(said);
 	if (iso) return at(iso[0]);
+	const span = spanOf(said);
+	if (span === null && UNCOUNTED.test(said)) return at(null);
+	const spanYears = span && 'years' in span ? span.years : null;
+	const spanDays = span && 'days' in span ? span.days : null;
 	// Relative days come before an occasion: *heute zum Geburtstag* is today.
-	if (/\b(vorgestern|day before yesterday)\b/.test(said)) return at(shifted(today, -2));
-	if (/\b(gestern|yesterday)\b/.test(said)) return at(shifted(today, -1));
-	if (/(übermorgen|day after tomorrow)/.test(said)) return at(shifted(today, 2));
-	if (/\b(heute|today|tonight|jetzt gerade)\b/.test(said)) return at(today);
-	if (/^(morgen|tomorrow)\b|\b(bis morgen|by tomorrow)\b/.test(said)) return at(shifted(today, 1));
-
-	const span = /(?:^|\s)(vor|in)?\s*(\S+)\s+(tag|woche|day|week)(?:en|e|s|n)?\b\s*(ago)?/.exec(
-		said
-	);
-	const count = span ? numberOf(span[2] ?? '') : null;
-	if (span && count !== null && (span[1] || span[4])) {
-		const days = count * (/woche|week/.test(span[3] ?? '') ? 7 : 1);
-		return at(shifted(today, span[1] === 'in' ? days : -days));
+	const offset = RELATIVE_DAYS.find(([word]) => word.test(said))?.[1] ?? null;
+	if (offset !== null || spanDays !== null) {
+		const counted = shifted(today, (offset ?? 0) + (spanDays ?? 0));
+		if (spanYears === null) return at(counted);
+		return at(real(`${Number(counted.slice(0, 4)) + spanYears}${counted.slice(4)}`));
 	}
 
 	const year = Number(today.slice(0, 4));
+	const years = spanYears ?? NAMED_YEARS.find(([phrase]) => phrase.test(said))?.[1] ?? null;
+	// A counted year wins over one written beside it, so `givenDay` finds no year open.
+	const meant = years === null ? null : String(year + years);
 	/** A day and month said, with its year or the one its kind asks for. */
 	const dated = (day: number, month: number, saidYear: string | undefined) => {
 		const on = (y: number) => real(`${y}-${pad(month)}-${pad(day)}`);
@@ -190,10 +219,10 @@ export function resolveWhen(
 		return on(year) <= today ? on(year) : on(year - 1);
 	};
 	const numeric = /\b(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(\d{4}|\d{2}))?/.exec(said);
-	if (numeric) return at(dated(Number(numeric[1]), Number(numeric[2]), numeric[3]));
+	if (numeric) return at(dated(Number(numeric[1]), Number(numeric[2]), meant ?? numeric[3]));
 	const tokens = said.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 	const monthAt = tokens.findIndex((token) => monthOf(token) > 0);
-	const saidYear = tokens.find((token) => /^(19|20)\d{2}$/.test(token));
+	const saidYear = meant ?? tokens.find((token) => /^(19|20)\d{2}$/.test(token));
 	if (monthAt >= 0) {
 		const month = monthOf(tokens[monthAt] ?? '');
 		const near = [tokens[monthAt - 1], tokens[monthAt + 1]]
@@ -215,14 +244,14 @@ export function resolveWhen(
 	}
 
 	const named = NAMED.find(({ words: name }) => name.test(said));
-	if (named) return at(occasionDay(named.on, said, today, lies));
+	if (named) return at(occasionDay(named.on, said, today, lies, meant));
 	if (occasion === 'birthday' && birthday)
-		return at(occasionDay((y) => real(`${y}-${birthday.slice(-5)}`), said, today, lies));
+		return at(occasionDay((y) => real(`${y}-${birthday.slice(-5)}`), said, today, lies, meant));
 
 	const weekday = tokens
 		.map((token) => WEEKDAYS.findIndex((day) => day.test(token)))
 		.find((d) => d >= 0);
-	if (weekday !== undefined) {
+	if (weekday !== undefined && years === null) {
 		const now = new Date(msOf(today)).getUTCDay();
 		const back = (now - weekday + 7) % 7 || 7;
 		const ahead = (weekday - now + 7) % 7 || 7;

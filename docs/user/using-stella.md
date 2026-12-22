@@ -167,7 +167,8 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   the same way, one row per gift.
 - *For Christmas* or *for her birthday* means the one nearest to today, before or after, so a
   Christmas present you write down on 21 December is saved for this 24 December. If another year is
-  meant, tap it beside the day; the calendar button takes any other day.
+  meant, tap it beside the day; the calendar button takes any other day. A year you count in
+  words is taken as said: *last year at Christmas* or *two years ago at Christmas*.
 - Facts about a person — *@Noah has his birthday on 17 October, is 5 years old now and in his
   first kindergarten year* — are suggested as a **Birthday** (with the year worked out from the
   age) and a **School** stage on Noah. What Noah's page already says is not suggested again; a
