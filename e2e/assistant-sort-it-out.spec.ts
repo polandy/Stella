@@ -474,6 +474,47 @@ test('a text of person facts proposes a birthday and a school stage with the mom
 	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
 });
 
+test('a birthday already on record for a mistyped name is shown unfiled, until another person is picked', async ({
+	page
+}) => {
+	const known = await addOwnPerson(page);
+	const other = await addOwnPerson(page);
+	await sortOnHome(page, `${known.first} hat am 17. Oktober Geburtstag.`);
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('1 item saved', { exact: true })).toBeVisible();
+	await expectOnPage(page, known.url, [['main', '17 October']]);
+
+	await sortOnHome(page, `${mistyped(known)} hat am 17. Oktober Geburtstag.`);
+	const birthday = row(page, 'birthday');
+	await expect(birthday).toContainText('Already on record – nothing to add.');
+	await expect(birthday.getByRole('checkbox')).toBeDisabled();
+	await expect(birthday.getByRole('checkbox')).not.toBeChecked();
+	await expect(page.getByTestId('proposal-moment')).toBeChecked();
+
+	await birthday.locator('[data-proposal-person]').click();
+	await birthday.getByRole('button', { name: 'Find someone else' }).click();
+	await birthday.getByRole('searchbox', { name: 'Find someone' }).fill(other.first);
+	await birthday.getByRole('button', { name: `${other.first} ${other.last}`, exact: true }).click();
+	await expect(birthday.getByRole('checkbox')).toBeChecked();
+	await expect(page.getByTestId('proposal-moment')).not.toBeChecked();
+});
+
+test('the giver’s list leaves out the person who gets the gift', async ({ page }) => {
+	const recipient = await addOwnPerson(page);
+	const one = await addOwnPerson(page, recipient.first);
+	const other = await addOwnPerson(page, recipient.first);
+	// All three share the first name; only the last name says who receives.
+	await sortOnHome(page, `${recipient.first} hat ${recipient.last} gestern ein Puzzle geschenkt`);
+
+	await proposals(page).locator('[data-proposal-giver]').click();
+	// The row's header names the receiver too, so only the giver's field is searched.
+	const option = (person: { last: string }) =>
+		fieldOf(row(page, 'gift'), 'from').getByRole('button', { name: new RegExp(person.last) });
+	await expect(option(one)).toBeVisible();
+	await expect(option(other)).toBeVisible();
+	await expect(option(recipient)).toHaveCount(0);
+});
+
 test('an open name cannot be filed until it is settled, then it files on the person picked', async ({
 	page
 }) => {
