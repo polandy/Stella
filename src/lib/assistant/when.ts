@@ -254,8 +254,6 @@ export function resolveWhen(
 
 	const named = NAMED.find(({ words: name }) => name.test(said));
 	if (named) return at(occasionDay(named.on, said, today, lies, meant));
-	if (occasion === 'birthday' && birthday)
-		return at(occasionDay((y) => real(`${y}-${birthday.slice(-5)}`), said, today, lies, meant));
 
 	const weekday = tokens
 		.map((token) => WEEKDAYS.findIndex((day) => day.test(token)))
@@ -267,6 +265,9 @@ export function resolveWhen(
 		const forward = NEXT.test(said) || (lies === 'ahead' && !LAST.test(said));
 		return at(shifted(today, forward ? ahead : -back));
 	}
+	// After the weekday: *am Samstag zum Geburtstag* was given on Saturday, whoever it is for.
+	if (occasion === 'birthday' && birthday)
+		return at(occasionDay((y) => real(`${y}-${birthday.slice(-5)}`), said, today, lies, meant));
 	return at(null);
 }
 
