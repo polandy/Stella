@@ -799,6 +799,31 @@ test('the occasion is chosen on the row, and the gift is filed with it', async (
 	await expect(given).not.toContainText('Christmas');
 });
 
+test('Escape in the occasion editor leaves a title corrected meanwhile as it was written', async ({
+	page
+}) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const title = `Momo ${runLetters()}`;
+	await sortOnHome(
+		page,
+		`${giver.first} hat zu Weihnachten ${recipient.first} das Buch Momo geschenkt`
+	);
+	const gift = row(page, 'gift');
+	const occasion = fieldOf(gift, 'occasion');
+
+	await occasion.locator('[data-value]').click();
+	await titleOf(gift).click();
+	await gift.getByRole('textbox', { name: 'Title' }).fill(title);
+	await gift.getByRole('textbox', { name: 'Title' }).press('Enter');
+	await occasion.getByRole('button', { name: 'Christmas' }).press('Escape');
+
+	await expect(occasion.getByRole('group')).toHaveCount(0);
+	await expect(titleOf(gift)).toHaveText(title);
+	await saveAll(page);
+	await expect(await givenTab(page, recipient.url, title)).toContainText('Christmas');
+});
+
 test('an editor left open does not come back with the next reading', async ({ page }) => {
 	const { first } = await addOwnPerson(page);
 	await sortOnHome(page, `${first} wünscht sich ein Klavier.`);
