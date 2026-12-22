@@ -53,6 +53,31 @@ describe('resolveWhen: a span counted from a relative day', () => {
 		expect(day(words)).toBe(expected);
 	});
 
+	it.each([
+		['heute letztes Jahr', '2025-12-21'],
+		['today last year', '2025-12-21'],
+		['gestern letztes Jahr', '2025-12-20'],
+		['heute nächstes Jahr', '2027-12-21']
+	])('moves the relative day by the year named in %p', (words, expected) => {
+		expect(day(words)).toBe(expected);
+	});
+
+	it.each([
+		'vor einem halben Jahr zu Weihnachten',
+		'half a year ago at Christmas',
+		'a year and a half ago at Christmas',
+		'two months ago at Christmas',
+		'a couple of years ago at Christmas'
+	])('names no day for %p, so a gift is dated today', (words) => {
+		expect(day(words)).toBeNull();
+		expect(givenDay(words, TODAY, null)).toEqual({ day: TODAY, years: [] });
+	});
+
+	it('lets a year written beside a span it cannot count date it', () => {
+		expect(day('Weihnachten 2024, vor ein paar Jahren')).toBe('2024-12-24');
+		expect(day('am 3.5.24, vor einem halben Jahr')).toBe('2024-05-03');
+	});
+
 	it('is today for a span it cannot count', () => {
 		for (const words of ['heute vor einem Monat', 'gestern vor ein paar Jahren'])
 			expect({ words, day: givenDay(words, TODAY, null).day }).toEqual({ words, day: TODAY });
