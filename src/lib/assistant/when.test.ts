@@ -116,6 +116,8 @@ describe('resolveWhen: a span counted from a relative day', () => {
 		['gestern vor einer halben Stunde', 'behind', '2026-12-20'],
 		['yesterday, an hour and a half ago', 'behind', '2026-12-20'],
 		['gestern vor einem Tag und einer halben Stunde', 'behind', '2026-12-19'],
+		['gestern vor einem Tag und einer Viertelstunde', 'behind', '2026-12-19'],
+		['gestern vor einem Tag und einem Viertelstündchen', 'behind', '2026-12-19'],
 		['morgen für eineinhalb Stunden', 'ahead', '2026-12-22'],
 		['morgen für ½ Stunde', 'ahead', '2026-12-22'],
 		['gestern um halb drei', 'behind', '2026-12-20'],
