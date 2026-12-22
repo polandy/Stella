@@ -24,7 +24,7 @@ The runner sends one request at a time, since the household shares the model.
 
 | Option | Meaning |
 |---|---|
-| `--variants a,b` | names from `VARIANTS` in `variants.ts`; default `baseline` (the product's own prompt) |
+| `--variants a,b` | names from `VARIANTS` in `variants.ts`; default `baseline` (the product's own prompt, a gift's day worked out with the household's birthdays) |
 | `--set` | `tuned` (default, `cases.ts`), `holdout` (`holdout.ts`) or `all` |
 | `--cases` | only these case ids or categories, comma-separated; one that is not in the set is an error |
 | `--runs n` | runs per case |
@@ -36,7 +36,7 @@ The runner sends one request at a time, since the household shares the model.
 | `cases.ts` | the texts the prompts were tuned on, with the changes expected |
 | `holdout.ts` | texts written afterwards; fix general rules with them, never the prompt's wording for one case |
 | `variants.ts` | the prompts and answer shapes compared |
-| `when.ts`, `names.ts`, `settle.ts` | prototypes of the rules Stella decides itself (concept §4) |
+| `names.ts`, `settle.ts` | prototypes of the rules Stella decides itself (concept §4); the days come from the app's own `src/lib/assistant/when.ts` |
 | `model.ts` | the app's adapter, with the endpoint kept out of everything printed |
 | `score.ts` | right, missed (something absent, nothing wrong) or wrong (anything that should not be there) |
 

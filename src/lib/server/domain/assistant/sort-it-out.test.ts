@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PersonChoice } from '../../../assistant/people';
 import type { RecordedFacts } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
+import { rowsOf, reviewOf, settledAs } from '../../../assistant/review';
 import type { ToolCall } from '../../../assistant/tools';
 import { inMemoryContactDirectory, somebody } from '../testing/contacts';
 import {
@@ -102,7 +103,7 @@ const receivedInput = {
 const RECEIVED_TITLES = ['YB-Tshirt', '50.- Metro Gutschein', 'YB Autogrammkarte von Spielername'];
 const recordedGift = (text: string, occasion: string | null) =>
 	call('propose_gift', {
-		day: '2026-12-20',
+		when: 'Heute',
 		given: true,
 		name: 'AnnaMuster',
 		occasion,
@@ -171,13 +172,15 @@ describe('sortItOut', () => {
 					text: 'Fondue-Set',
 					day: null,
 					month: null,
+					when: null,
 					dateKind: null,
 					given: false,
 					occasion: null,
 					age: null,
 					birthYear: null,
 					giver: null,
-					previous: null
+					previous: null,
+					dated: null
 				}
 			],
 			unread: 1,
@@ -265,13 +268,43 @@ describe('sortItOut', () => {
 
 	it('dates a gift given without a day on the household’s today', async () => {
 		const { model } = scripted(
-			turn(call('propose_gift', { name: 'Anna', ref: 'P2', text: 'Buch', given: true, day: null }))
+			turn(call('propose_gift', { name: 'Anna', ref: 'P2', text: 'Buch', given: true, when: null }))
 		);
 		const sorted = await sortItOut({ directory, model, tools: toolsWith().tools }, viewer, {
 			...input,
 			today: '2026-12-20'
 		});
 		expect(sorted.proposals[0]).toMatchObject({ given: true, day: '2026-12-20' });
+	});
+
+	it('dates a birthday gift on the birthday of a person picked by search, whom the name did not fit', async () => {
+		const { model } = scripted(
+			turn(
+				call('propose_gift', {
+					name: 'Lea',
+					ref: null,
+					text: 'ein Puzzle',
+					given: true,
+					when: 'zum Geburtstag',
+					occasion: 'birthday'
+				})
+			)
+		);
+		const text = 'Lea hat zum Geburtstag ein Puzzle bekommen.';
+		const { tools } = toolsWith({ a2: { birthday: '2019-11-20' } });
+		const sorted = await sortItOut({ directory, model, tools }, viewer, { ...input, text });
+		const review = reviewOf(sorted, text);
+		const rowFor = (id: string) => {
+			const [row] = rowsOf(settledAs(review, 'Lea', id));
+			return [row?.person, row?.day, row?.dated?.years];
+		};
+		expect(sorted.proposals[0]?.person).toEqual({ status: 'open', said: 'Lea', candidateIds: [] });
+		expect(rowFor('a2')).toEqual([
+			{ status: 'known', id: 'a2' },
+			'2026-11-20',
+			['2025-11-20', '2026-11-20', '2027-11-20']
+		]);
+		expect(rowFor('a1')).toEqual([{ status: 'known', id: 'a1' }, '2026-12-01', []]);
 	});
 
 	it('lets a person the member already linked settle a name two people share', async () => {
@@ -451,7 +484,7 @@ describe('sortItOut, a gift one person gives another', () => {
 					ref: null,
 					text: 'Pokemon-Karten',
 					given: true,
-					day: '2026-12-20',
+					when: 'gestern',
 					occasion: null,
 					from: null
 				})
@@ -474,7 +507,7 @@ describe('sortItOut, a gift one person gives another', () => {
 					ref: null,
 					text: 'Pokemon-Karten',
 					given: true,
-					day: '2026-12-20',
+					when: 'gestern',
 					occasion: null,
 					from: { name: 'Ben Beispiel', ref: null }
 				})
@@ -496,7 +529,7 @@ describe('sortItOut, a gift one person gives another', () => {
 					ref: null,
 					text: 'Pokemon-Karten',
 					given: true,
-					day: '2026-12-20',
+					when: 'gestern',
 					occasion: null,
 					from: { name: 'Alex Muster', ref: null }
 				})
@@ -518,7 +551,7 @@ describe('sortItOut, a gift one person gives another', () => {
 					ref: null,
 					text: 'Pokemon-Karten',
 					given: true,
-					day: null,
+					when: null,
 					occasion: null,
 					from: null
 				})
@@ -539,7 +572,7 @@ describe('sortItOut, a gift one person gives another', () => {
 					ref: null,
 					text: 'Pokemon-Karten',
 					given: true,
-					day: '2026-12-20',
+					when: 'gestern',
 					occasion: null,
 					from: { name: 'AlexMuster', ref: null }
 				})
@@ -550,5 +583,51 @@ describe('sortItOut, a gift one person gives another', () => {
 			text: 'Gestern haben wir @BenBeispiel Pokemon-Karten geschenkt, @AlexMuster war auch da'
 		});
 		expect(roles(sorted.proposals)).toEqual([{ ...onBen, giver: null }]);
+	});
+
+	const christmas = (from: string) =>
+		turn(
+			call('propose_gift', {
+				name: 'Ben',
+				ref: null,
+				text: 'Die unendliche Geschichte',
+				given: true,
+				when: 'zu Weihnachten',
+				occasion: null,
+				from: { name: from, ref: null }
+			})
+		);
+	const sortChristmas = (today: string, from = 'Alex Muster') =>
+		sortItOut(
+			{ directory: family, model: scripted(christmas(from)).model, tools: toolsWith().tools },
+			viewer,
+			{
+				text: `${from} hat zu Weihnachten Ben das Buch Die unendliche Geschichte geschenkt`,
+				named: [],
+				today
+			}
+		);
+
+	it.each([
+		['2026-12-21', '2026-12-24'],
+		['2027-03-03', '2026-12-24'],
+		['2027-08-01', '2027-12-24']
+	])('files a Christmas gift told on %p as given on the nearest Christmas', async (today, day) => {
+		const sorted = await sortChristmas(today);
+		expect(sorted.proposals).toMatchObject([
+			{
+				text: 'Die unendliche Geschichte',
+				person: { status: 'known', id: 'bn' },
+				giver: { status: 'known', id: 'ax' },
+				given: true,
+				day,
+				occasion: 'christmas'
+			}
+		]);
+	});
+
+	it('leaves a giver nobody fits open for the member to settle', async () => {
+		const sorted = await sortChristmas('2026-12-21', 'Zora');
+		expect(sorted.proposals[0]?.giver).toEqual({ status: 'open', said: 'Zora', candidateIds: [] });
 	});
 });

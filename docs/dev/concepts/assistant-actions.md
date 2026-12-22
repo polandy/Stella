@@ -1,6 +1,6 @@
 # Concept: every change through the assistant
 
-Status: **approved by the owner on 2026-12-22, nothing built yet.** Concept and mockup are approved
+Status: **approved by the owner on 2026-12-22, slice 1 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -35,8 +35,8 @@ Checked by: **run** = executed against the product code, **measured** = seen in 
 
 | # | Weight | Finding | Input → result | Where | Fix | Checked |
 |---|---|---|---|---|---|---|
-| F1 | high | A given gift with a coming day turns into an idea and loses day and occasion | the Christmas sentence on 21 Dec 2026 → a gift idea on Leo | `src/lib/assistant/answer.ts:124`; MCP refuses it, `src/lib/assistant/writes.ts:171` | slice 1 | run |
-| F2 | high | An open giver is shown on the row, the row can be saved, and the giver is dropped silently; no way to settle it, although §2.28.2 says there is | *Anna hat Leo … geschenkt* with two Annas → *from Anna* on the row, filed as from the member | `proposals.ts:93`, `review.ts:89` (both `src/lib/assistant/`) | slice 1 | run |
+| F1 | high | A given gift with a coming day turns into an idea and loses day and occasion | the Christmas sentence on 21 Dec 2026 → a gift idea on Leo | `src/lib/assistant/answer.ts:124`; MCP refuses it, `src/lib/assistant/writes.ts:171` | built, slice 1 | run |
+| F2 | high | An open giver is shown on the row, the row can be saved, and the giver is dropped silently; no way to settle it, although §2.28.2 says there is | *Anna hat Leo … geschenkt* with two Annas → *from Anna* on the row, filed as from the member | `proposals.ts:93`, `review.ts:89` (both `src/lib/assistant/`) | built, slice 1 | run |
 | F3 | high | MCP replaces a birthday or a school stage without showing the old value, and calls the tool not destructive | `set_birthday` over a known birthday → old value gone, answer names only the new id | `src/lib/server/mcp/protocol.ts:82`, `src/lib/server/domain/dates/important-dates.ts:114` | slices 3, 12 | run (label), read (loss) |
 | F4 | high | A preview that has gone stale overwrites silently: the filed command carries no old value to compare | A sees *was: 3 May*, B saves 4 May, A saves → 4 May is gone | `commandOf` in `src/lib/assistant/proposals.ts` | slice 6 | read |
 | F5 | high | No undo after saving suggestions; §2.28.5 promises *the same undo* | *3 items filed* has no Undo | `src/lib/components/stream/MomentComposer.svelte:178` | slice 6 | read |
@@ -98,7 +98,7 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | **Moment** write | `moment.capture` | yes | yes | none | A | done |
 | edit own, remove | form | – | – | remove 8 s | C, R | slice 15 |
 | contact log (call, meeting) | `interaction.log` | – | – | none | A | slice 14 |
-| **Gift** idea, given | `gift.add` | yes | yes | none | A | slice 1 |
+| **Gift** idea, given | `gift.add` | yes | yes | none | A | done |
 | bought, given afterwards | `gift.markBought`, `.markGiven` | – | yes | none | C | slice 9 |
 | who gives an open idea | `gift.assign` | – | – | none | C | slice 14 |
 | edit, remove | `gift.edit`, `.remove` | – | – | remove 8 s | C, R | slices 14, 9 |
@@ -157,35 +157,21 @@ person renamed in the same text is also found by the new name.
 
 Stella resolves the words of time against today. The row always shows the full date.
 
+A given gift's day, its year chips and the edge cases are built (slice 1): the table is
+[§2.28.4](../features/2.28-assistant.md#2284-asking-the-model), the row §2.28.2. The rules left for the
+other kinds, from slice 4 on:
+
 | Words | Rule | Example, today = 21 Dec 2026 |
 |---|---|---|
-| a relative day or span (*gestern*, *vor drei Tagen*, *in two weeks*) | counted from today; wins over an occasion in the same phrase | *heute zum Geburtstag* → 21 Dec 2026 |
-| with a year (*Weihnachten 2024*, *3.5.2025*) | that year | 24 Dec 2024 |
-| *letzte*, *nächste*, *last*, *next* with an occasion | the last one before, the next one after today | *letzte Weihnachten* → 24 Dec 2025 |
-| **a named occasion**: Christmas, Easter, New Year, St Nicholas, **the person's birthday** | **the nearest to today, before or after, whatever the tense** | *zu Weihnachten* → 24 Dec 2026; on 3 Mar 2027 → 2026; on 1 Aug 2027 → 2027 |
-| a day and month, a bare month, for a gift or another thing that **happened** | the last one, today included | *am 14.11.* → 14 Nov 2026 |
+| a day and month, a bare month, for another thing that **happened** | the last one, today included | *am 14.11.* → 14 Nov 2026 |
 | the same for a **to-do or an outing** | the next one, today included | *im März* → March 2027 |
 | the same for a **yearly date** | kept without a year | *12. September* → 12 Sep, every year |
 | a weekday | happened: the last one before today; to-do or outing: the next one after today; *letzten* and *nächsten* decide first | *bis Freitag* → 25 Dec 2026 |
 | a named occasion for a **to-do or an outing** | the next one, never one gone by | *Geschenk für Weihnachten kaufen* on 3 Mar 2027 → 24 Dec 2027 |
-| nothing said | a given gift: today; all others: no day | |
+| nothing said, or words that do not resolve | no day | |
 
-**When the tense counts.** Only through the kind of change: a gift that was given lies behind, a
-to-do lies ahead. For a named occasion the tense does **not** count: *hat zu Weihnachten
-geschenkt*, written on 21 December, is this Christmas, three days ahead. That is the owner's rule.
-
-**Christmas is 24 December**, the evening presents are given. The app already says so
-(`christmasFrom` in `src/lib/gifts/idea-list.ts`, §2.25.6). *Weihnachtstag* and *Christmas Day*
-are the 25th.
-
-**A given gift with a coming day** is filed as given, with that day and its occasion, not as an
-idea. The row says *Thu, 24 December 2026, in 3 days*. The MCP check that refuses it goes.
-
-**Year chips** correct the year in one tap: the year found, the one before and the one after,
-without days more than 366 days ahead. They appear for an occasion and for a day without a year.
-
-**Edge cases.** *Zum Geburtstag* without a known birthday: today, occasion birthday. 29 February in
-a year without one: 28 February. Words that do not resolve: as if nothing was said.
+**When the tense counts.** Only through the kind of change: a thing that happened lies behind, a
+to-do lies ahead. For a named occasion the tense does **not** count. That is the owner's rule.
 
 ### 4.3 Other values
 
@@ -413,7 +399,7 @@ The client passes person ids and real days: a large outside model reads those fr
 
 | Slice | §2.28 and others |
 |---|---|
-| 1 | §2.28.2 *A gift given*: a coming day stays given; open giver. §2.28.4: *a day already past this year means next year* is replaced by the table in §4.2 |
+| 1 | built: §2.28.2 *A gift given* and the open giver, §2.28.4 the table of days |
 | 2 | §2.28.3: slips, namesakes, changing a settled person |
 | 3 | §2.28 intro, §2.28.4 time limit and Cancel, §2.28.10 private mark and annotations |
 | 4 | §2.28.4 structured answer; §2.28.9 lookups for Ask and MCP only; an ADR |
@@ -435,7 +421,7 @@ spec as §10 says.
 
 | # | Slice | After | Model | Why this model |
 |---|---|---|---|---|
-| 1 | Christmas first: days, occasions and the giver | – | `claude-opus-5-6` | The date rules decide what is filed, and the change crosses prompt, reader, row and MCP. |
+| 1 | Christmas first: days, occasions and the giver (built) | – | `claude-opus-5-6` | The date rules decide what is filed, and the change crosses prompt, reader, row and MCP. |
 | 2 | Names with a typing slip lead to the right person or a visible choice | 1 | `claude-sonnet-5-6` | The matching rules are prototyped and measured; what remains is careful porting and one component. |
 | 3 | Close the safety gaps in the running assistant | 2 | `claude-sonnet-5-6` | Several small, well located fixes; abort and deadline need care with async code. |
 | 4 | One structured reading instead of tool calls | 3 | `claude-opus-5-6` | It replaces the core of the assistant; a small slip in prompt or settling costs measured quality. |
@@ -494,7 +480,7 @@ Decided on 2026-12-22, with the approval of concept and mockup.
      quicker on the page than in a sentence.
 5. **To-dos and outings look ahead only**, the one exception to *the nearest occasion, before or
    after*. *Geschenk für Weihnachten kaufen*, written on 3 March, means the coming Christmas, since a
-   to-do in the past makes no sense (§4.2, slice 1).
+   to-do in the past makes no sense (§4.2, slice 4).
 6. **The approved mockup counts as the OK for the browser tests** (docs/dev/08 §8.4.1). Every slice
    brings its e2e in its own PR and adds no row to `docs/dev/e2e-debt.md`; the owner still tries
    each one on the preview.

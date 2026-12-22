@@ -42,6 +42,7 @@ describe('readAnswer', () => {
 					text: 'Fondue-Set',
 					day: null,
 					month: null,
+					when: null,
 					dateKind: null,
 					given: false,
 					occasion: null,
@@ -56,6 +57,7 @@ describe('readAnswer', () => {
 					text: 'Zieht im März nach Bern',
 					day: null,
 					month: null,
+					when: null,
 					dateKind: null,
 					given: false,
 					occasion: null,
@@ -70,6 +72,7 @@ describe('readAnswer', () => {
 					text: 'Rezept schicken',
 					day: '2026-12-04',
 					month: null,
+					when: null,
 					dateKind: null,
 					given: false,
 					occasion: null,
@@ -84,6 +87,7 @@ describe('readAnswer', () => {
 					text: 'Hochzeitstag',
 					day: '--06-14',
 					month: null,
+					when: null,
 					dateKind: 'anniversary',
 					given: false,
 					occasion: null,
@@ -98,6 +102,7 @@ describe('readAnswer', () => {
 					text: 'Fondue-Abend',
 					day: null,
 					month: '2027-03',
+					when: null,
 					dateKind: null,
 					given: false,
 					occasion: null,
@@ -219,12 +224,53 @@ describe('readAnswer', () => {
 		]);
 	});
 
-	it('reads a gift dated after today as a wish still to give, without its day or occasion', () => {
+	it('keeps a gift given on a coming day as given, with that day and its occasion', () => {
 		const answer = read(
-			{ items: [item({ kind: 'gift', given: true, day: '2026-12-21', occasion: 'christmas' })] },
+			{ items: [item({ kind: 'gift', given: true, day: '2026-12-24', occasion: 'christmas' })] },
 			TODAY
 		);
-		expect(answer?.items[0]).toMatchObject({ given: false, day: null, occasion: null });
+		expect(answer?.items[0]).toMatchObject({
+			given: true,
+			day: '2026-12-24',
+			occasion: 'christmas'
+		});
+	});
+
+	it('keeps a given gift’s words of time as written, and takes the occasion from them when none is said', () => {
+		const answer = read({
+			items: [
+				item({ kind: 'gift', text: 'a', given: true, when: ' zu Weihnachten ' }),
+				item({ kind: 'gift', text: 'b', given: true, when: 'zum Geburtstag', occasion: 'party' }),
+				item({
+					kind: 'gift',
+					text: 'c',
+					given: true,
+					when: 'zu Weihnachten',
+					occasion: 'birthday'
+				}),
+				item({ kind: 'gift', text: 'd', given: true, when: '  ' }),
+				item({ kind: 'gift', text: 'e', given: false, when: 'zu Weihnachten' })
+			]
+		});
+		expect(answer?.items.map((i) => [i.text, i.when, i.occasion])).toEqual([
+			['a', 'zu Weihnachten', 'christmas'],
+			['b', 'zum Geburtstag', 'birthday'],
+			['c', 'zu Weihnachten', 'birthday'],
+			['d', null, null],
+			['e', null, null]
+		]);
+	});
+
+	it('keeps two gifts alike but for their words of time apart', () => {
+		const book = { kind: 'gift', text: 'Buch', given: true };
+		const answer = read({
+			items: [
+				item({ ...book, when: 'gestern' }),
+				item({ ...book, when: 'Gestern' }),
+				item({ ...book, when: 'zu Weihnachten' })
+			]
+		});
+		expect(answer?.items.map((i) => i.when)).toEqual(['gestern', 'zu Weihnachten']);
 	});
 
 	it('keeps a wish without a day or occasion, and a given gift’s unknown occasion as none', () => {
@@ -464,6 +510,13 @@ describe('readAnswer — a gift’s giver', () => {
 		expect(giverOf({ name: 'Someone', ref: 'P1' })).toBeNull();
 		expect(giverOf({ name: 'anna', ref: null })).toBeNull();
 		expect(giverOf({ name: '@AnnaMuster', ref: null }, { name: 'Anna Muster' })).toBeNull();
+	});
+
+	it('names no giver when the model writes the member as one, but keeps a person of that name', () => {
+		for (const name of ['ich', 'Wir', ' me ', 'I'])
+			expect({ name, giver: giverOf({ name, ref: null }) }).toEqual({ name, giver: null });
+		expect(giverOf({ name: 'Me', ref: 'P2' })).toEqual({ name: 'Me', ref: 'P2' });
+		expect(giverOf({ name: 'Mia', ref: null })).toEqual({ name: 'Mia', ref: null });
 	});
 
 	it('reads a giver on a gift only', () => {

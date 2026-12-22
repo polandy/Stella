@@ -53,6 +53,7 @@ const proposal = (over: Partial<Proposal>): Proposal => ({
 	text: '',
 	day: null,
 	month: null,
+	when: null,
 	dateKind: null,
 	given: false,
 	occasion: null,
@@ -60,6 +61,7 @@ const proposal = (over: Partial<Proposal>): Proposal => ({
 	birthYear: null,
 	giver: null,
 	previous: null,
+	dated: null,
 	...over
 });
 
@@ -172,6 +174,83 @@ describe('createAssistantTools — weigh', () => {
 			{ key: '1', previous: 'Krippe (2025/26)' },
 			{ key: '2', previous: null }
 		]);
+		expect(asked).toEqual(['facts c1']);
+	});
+
+	it('dates a given gift by its words and the recipient’s birthday, reading no record for one without words', async () => {
+		const { tools, asked } = toolsOver({
+			c1: { birthday: '2019-01-08', birthYear: null, school: null }
+		});
+		const gift = { kind: 'gift' as const, given: true, day: today };
+		const weighed = await tools.weigh(
+			viewer,
+			[
+				proposal({ ...gift, key: '0', when: 'zum Geburtstag' }),
+				proposal({ ...gift, key: '1', when: 'zu Weihnachten' }),
+				proposal({ ...gift, key: '2', person: { status: 'known', id: 'c2' } }),
+				proposal({ key: '3', kind: 'gift', when: 'zu Weihnachten' })
+			],
+			today
+		);
+		expect(weighed.map(({ key, day, dated }) => ({ key, day, dated }))).toEqual([
+			{ key: '0', day: '2027-01-08', dated: { years: ['2026-01-08', '2027-01-08'], today } },
+			{ key: '1', day: '2026-12-24', dated: { years: ['2025-12-24', '2026-12-24'], today } },
+			{ key: '2', day: today, dated: { years: [], today } },
+			{ key: '3', day: null, dated: null }
+		]);
+		expect(asked).toEqual(['facts c1']);
+	});
+
+	it('dates a gift to a person still to be settled for each candidate, today until one is picked', async () => {
+		const { tools } = toolsOver({
+			c1: { birthday: '2019-01-08', birthYear: null, school: null }
+		});
+		const [weighed] = await tools.weigh(
+			viewer,
+			[
+				proposal({
+					kind: 'gift',
+					given: true,
+					day: today,
+					when: 'zum Geburtstag',
+					person: { status: 'open', said: 'Lea', candidateIds: ['c1', 'c2'] }
+				})
+			],
+			today
+		);
+		expect(weighed?.day).toBe(today);
+		expect(weighed?.byCandidate).toMatchObject({
+			c1: { day: '2027-01-08' },
+			c2: { day: today }
+		});
+	});
+
+	it('dates a gift told for a birthday for anyone the member may pick, not only the candidates', async () => {
+		const { tools, asked } = toolsOver({
+			c1: { birthday: '2019-01-08', birthYear: null, school: null },
+			c3: { birthday: '2018-11-02', birthYear: null, school: null }
+		});
+		const gift = proposal({
+			kind: 'gift',
+			given: true,
+			day: today,
+			when: 'zum Geburtstag',
+			person: { status: 'open', said: 'Lea', candidateIds: ['c1'] }
+		});
+		const everyone = ['c1', 'c2', 'c3'];
+		const [weighed] = await tools.weigh(viewer, [gift], today, everyone);
+		const days = Object.entries(weighed?.byCandidate ?? {}).map(([id, fact]) => [id, fact?.day]);
+		expect(days).toEqual([
+			['c1', '2027-01-08'],
+			['c3', '2026-11-02']
+		]);
+		expect(weighed?.byCandidate?.c3?.dated).toEqual({
+			years: ['2025-11-02', '2026-11-02', '2027-11-02'],
+			today
+		});
+
+		asked.length = 0;
+		await tools.weigh(viewer, [{ ...gift, when: 'zu Weihnachten' }], today, everyone);
 		expect(asked).toEqual(['facts c1']);
 	});
 

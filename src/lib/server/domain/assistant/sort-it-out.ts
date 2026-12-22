@@ -95,7 +95,12 @@ export async function sortItOut(
 	// A small model often files a gift on the first name it reads; the text's role words decide.
 	const answer = withGiftRoles(read, text);
 	const settled = settleAnswer(answer, people, prompt.refs, named);
-	const proposals = await deps.tools.weigh(viewer, settled.proposals, today);
+	const proposals = await deps.tools.weigh(
+		viewer,
+		settled.proposals,
+		today,
+		people.map((person) => person.id)
+	);
 	const pointedAt = new Set(
 		[
 			...settled.people,

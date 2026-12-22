@@ -52,11 +52,15 @@ const NOTE = /\b(?:zieht|moves|arbeitet|works|ist allergisch|is allergic)\b/i;
 // A gift handed over, and the product lines of a pasted order: *Teapot (1)*.
 const GIVEN = /\b(?:schenken wir|schenke ich|geschenkt|we give|we gave|i gave)\b/i;
 const ORDER_LINE = /^\s*(.+?)\s*\(\d+\)\s*$/;
-const YESTERDAY = /\b(?:gestern|yesterday)\b/i;
+/** The words of time of a gift, handed over as the text says them. */
+const GIFT_WHEN = /\b(?:gestern|yesterday|heute|today)\b/i;
 // Gifts a person received, listed in one sentence: *hat @Lea ein Buch und eine Tasse erhalten*.
 const RECEIVED = /\bhat\s+@?\p{L}+\s+(.+?)\s+(?:erhalten|bekommen)\b/iu;
 // A gift one person handed another: *hat @Alex dem @Ben Karten geschenkt*.
 const HANDED = /\bhat\s+@?\p{L}+\s+(?:dem|der|den)\s+@?\p{L}+\s+(.+?)\s+geschenkt\b/iu;
+// A gift for an occasion, both people named without an @: *Clara Muster hat zu Weihnachten Leo das Buch Momo geschenkt*.
+const FOR_OCCASION =
+	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+hat\s+(zu Weihnachten|zum Geburtstag)\s+(\p{Lu}\p{L}+)\s+(?:das Buch\s+)?(.+?)\s+geschenkt$/u;
 const LIST_SEPARATOR = /\s*,\s*|\s+und\s+/i;
 const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
 const OCCASION_CUES: readonly (readonly [RegExp, GiftOccasionPreset])[] = [
@@ -75,36 +79,30 @@ function monthAfter(today: string, month: number): string {
 	return `${month < now ? year + 1 : year}-${two(month)}`;
 }
 
-const DAY_MS = 86_400_000;
-
-function dayBefore(today: string): string {
-	return new Date(Date.parse(`${today}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
-}
+const giftWhenOf = (text: string) => GIFT_WHEN.exec(text)?.[0] ?? null;
 
 /** A moment that gives a gift: one given gift per product line of the order, each once. */
-function givenGiftsOf(moment: string, name: string, today: string) {
+function givenGiftsOf(moment: string, name: string) {
 	if (!GIVEN.test(moment)) return [];
 	const titles = new Set(moment.split('\n').flatMap((line) => ORDER_LINE.exec(line)?.[1] ?? []));
-	const day = YESTERDAY.test(moment) ? dayBefore(today) : today;
+	const when = giftWhenOf(moment);
 	const occasion = OCCASION_CUES.find(([cue]) => cue.test(moment))?.[1] ?? null;
 	return [...titles].map((text) => ({
 		name,
 		ref: null,
 		kind: 'gift',
 		text,
-		day,
-		month: null,
-		dateKind: null,
+		when,
 		given: true,
 		occasion
 	}));
 }
 
 /** A sentence listing gifts a person received: one given gift each, its words kept (a *von …* too). */
-function receivedGiftsOf(sentence: string, name: string, today: string) {
+function receivedGiftsOf(sentence: string, name: string) {
 	const list = RECEIVED.exec(sentence)?.[1];
 	if (!list) return [];
-	const day = YESTERDAY.test(sentence) ? dayBefore(today) : today;
+	const when = giftWhenOf(sentence);
 	return list
 		.split(LIST_SEPARATOR)
 		.map((part) => part.replace(ARTICLE, '').trim())
@@ -114,19 +112,17 @@ function receivedGiftsOf(sentence: string, name: string, today: string) {
 			ref: null,
 			kind: 'gift',
 			text,
-			day,
-			month: null,
-			dateKind: null,
+			when,
 			given: true,
 			occasion: null
 		}));
 }
 
 /** A gift one person handed another, put on the first name the sentence says, as a small live model did (2026-12-21); Stella's role check moves it. */
-function handedGiftsOf(sentence: string, name: string, today: string) {
+function handedGiftsOf(sentence: string, name: string) {
 	const list = HANDED.exec(sentence)?.[1];
 	if (!list) return [];
-	const day = YESTERDAY.test(sentence) ? dayBefore(today) : today;
+	const when = giftWhenOf(sentence);
 	return list
 		.split(LIST_SEPARATOR)
 		.map((part) => part.replace(ARTICLE, '').trim())
@@ -136,13 +132,29 @@ function handedGiftsOf(sentence: string, name: string, today: string) {
 			ref: null,
 			kind: 'gift',
 			text,
-			day,
-			month: null,
-			dateKind: null,
+			when,
 			given: true,
 			occasion: null,
 			from: null
 		}));
+}
+
+/** A gift for an occasion, giver and recipient named as the sentence writes them. */
+function occasionGiftsOf(sentence: string) {
+	const [, from, when, name, text] = FOR_OCCASION.exec(sentence) ?? [];
+	if (!from || !when || !name || !text) return [];
+	return [
+		{
+			name,
+			ref: null,
+			kind: 'gift',
+			text,
+			when,
+			given: true,
+			occasion: null,
+			from: { name: from, ref: null }
+		}
+	];
 }
 
 /** The person facts a sentence states: a birthday (with the age said), a school stage. */
@@ -260,13 +272,14 @@ function sortingOf(user: string) {
 		return name
 			? [
 					...itemsOf(sentence, name, today),
-					...receivedGiftsOf(sentence, name, today),
-					...handedGiftsOf(sentence, firstSaid(sentence) ?? name, today)
+					...receivedGiftsOf(sentence, name),
+					...handedGiftsOf(sentence, firstSaid(sentence) ?? name),
+					...occasionGiftsOf(sentence)
 				]
 			: [];
 	});
 	const giver = named(moment) ?? people[0];
-	const given = giver ? givenGiftsOf(moment, giver, today) : [];
+	const given = giver ? givenGiftsOf(moment, giver) : [];
 	return { people: people.map((name) => ({ name, ref: null })), items: [...items, ...given] };
 }
 

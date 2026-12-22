@@ -5,6 +5,7 @@ import { foldName } from '../immich/match';
 import { birthdayFromAge, birthYearOfAge, withSchoolYear } from './person-facts';
 import { MOMENT_PEOPLE_TOOL, PROPOSE_PREFIX, type ToolCall } from './tools';
 import { MONTH_SHAPE } from '../when/when';
+import { resolveWhen } from './when';
 
 // Read without trusting it: a small model may drift, so each item is read alone and one that does not read is counted, not guessed (docs/dev/02 §2.28.2).
 
@@ -26,6 +27,8 @@ export interface AnswerItem extends NamedPerson {
 	day: string | null;
 	/** `YYYY-MM`, for an outing meant for a month. */
 	month: string | null;
+	/** A given gift's words of time as the text says them; its day is worked out from them (`datedGift`). */
+	when: string | null;
 	/** What a date is; set on a date only. */
 	dateKind: ImportantDateKind | null;
 	/** A gift already given, on `day`; every other item, and a wish, is false. */
@@ -57,6 +60,7 @@ const ItemShape = v.object({
 	text: v.optional(v.pipe(v.string(), v.trim()), ''),
 	day: nullableText,
 	month: nullableText,
+	when: nullableText,
 	dateKind: v.optional(v.nullable(v.picklist(IMPORTANT_DATE_KINDS)), null),
 	given: v.optional(v.nullable(v.boolean()), null),
 	// An occasion outside the presets is no reason to drop the gift, only the occasion.
@@ -111,19 +115,25 @@ function birthdayOf(base: AnswerItem, rawDay: string | null, rawAge: number | nu
 const occasionOf = (raw: string | null): GiftOccasionPreset | null =>
 	GIFT_OCCASION_PRESETS.find((preset) => preset === raw?.trim()) ?? null;
 
-/** A gift given on its day; without a day it was given today, and one dated later is still a wish. */
+/** A gift given: on the day a client says, a coming one too, else today until its words are resolved. */
 function giftOf(
 	base: AnswerItem,
-	given: boolean,
-	day: string | null,
-	occasion: string | null,
+	{ given, day, when, occasion }: v.InferOutput<typeof ItemShape>,
 	today: string
 ): AnswerItem {
 	if (!given) return base;
-	const on = dayOf(day, false) ?? today;
-	if (on > today) return base;
-	return { ...base, given: true, day: on, occasion: occasionOf(occasion) };
+	const words = when?.trim() || null;
+	return {
+		...base,
+		given: true,
+		day: dayOf(day, false) ?? today,
+		when: words,
+		occasion: occasionOf(occasion) ?? resolveWhen(words, today, 'behind', null).occasion
+	};
 }
+
+/** The member naming themselves as the giver, which is no giver to name. */
+const MEMBER = /^(ich|wir|mir|uns|me|i|we|us)$/;
 
 /** Folded with the spaces run together, so a mention handle (`@AnnaMuster`) is the whole name it writes. */
 const runTogether = (name: string) => foldName(name).replaceAll(' ', '');
@@ -139,6 +149,7 @@ function giverOf(raw: unknown, recipient: NamedPerson): NamedPerson | null {
 	if (!read.success) return null;
 	const giver = { name: read.output.name?.trim() ?? '', ref: refOf(read.output.ref) };
 	if (!giver.name && !giver.ref) return null;
+	if (!giver.ref && MEMBER.test(foldName(giver.name))) return null;
 	return samePerson(giver, recipient) ? null : giver;
 }
 
@@ -160,6 +171,7 @@ function itemOf(raw: unknown, today: string): AnswerItem | null {
 		text: kind === 'birthday' ? '' : item.text,
 		day: null,
 		month: null,
+		when: null,
 		dateKind: null,
 		given: false,
 		occasion: null,
@@ -170,7 +182,7 @@ function itemOf(raw: unknown, today: string): AnswerItem | null {
 	switch (kind) {
 		case 'gift':
 			return {
-				...giftOf(base, item.given === true, item.day, item.occasion, today),
+				...giftOf(base, item, today),
 				giver: giverOf(item.from, { name, ref })
 			};
 		case 'date': {
@@ -202,6 +214,7 @@ const sameItem = (a: AnswerItem, b: AnswerItem) =>
 	foldName(a.text) === foldName(b.text) &&
 	a.day === b.day &&
 	a.month === b.month &&
+	foldName(a.when ?? '') === foldName(b.when ?? '') &&
 	a.dateKind === b.dateKind &&
 	a.given === b.given &&
 	a.occasion === b.occasion &&
@@ -209,7 +222,7 @@ const sameItem = (a: AnswerItem, b: AnswerItem) =>
 	a.birthYear === b.birthYear &&
 	(a.giver === null ? b.giver === null : b.giver !== null && samePerson(a.giver, b.giver));
 
-/** The model's answer read into proposals, `today` (`YYYY-MM-DD`) dating a gift given without a day; null when it is not an answer at all. */
+/** The model's answer read into proposals, `today` (`YYYY-MM-DD`) dating a gift given until its words are resolved; null when it is not an answer at all. */
 export function readAnswer(raw: unknown, today: string): ReadAnswer | null {
 	// Valibot reads a list as an object with none of the keys; an answer is never a list.
 	const answer = Array.isArray(raw) ? null : v.safeParse(AnswerShape, raw);

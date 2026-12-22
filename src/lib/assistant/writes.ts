@@ -12,9 +12,6 @@ import { ARGUMENTS_NOT_FITTING, type ToolCall } from './tools';
 /** What a written record is shared as: a client writes for the household, as the page does by default. */
 export const WRITE_VISIBILITY = 'shared';
 
-/** What a dated write answers when its day lies ahead. */
-export const GIVEN_LATER_THAN_TODAY = 'A gift cannot be given later than today.';
-
 /** The command's envelope and the member's today (`YYYY-MM-DD`), which a day left null means. */
 export interface WriteFrame {
 	id: string;
@@ -117,6 +114,7 @@ function proposedCommand(
 	const proposal = {
 		...item,
 		key: '0',
+		dated: null,
 		person: { status: 'known' as const, id: personId },
 		giver: giverId === null ? null : { status: 'known' as const, id: giverId },
 		previous: null
@@ -168,7 +166,6 @@ export function writeCommandOf(
 			const args = read(GiftArgs);
 			if (!args.success) return NOT_FITTING;
 			const { personId, title, given, day, occasion, from, coGivers } = args.output;
-			if (given && day !== null && day > today) return { error: GIVEN_LATER_THAN_TODAY };
 			const givers = giversOf(personId, from, coGivers);
 			const made = proposedCommand(
 				'gift',
@@ -213,7 +210,6 @@ export function writeCommandOf(
 			const args = read(MarkGivenArgs);
 			if (!args.success) return NOT_FITTING;
 			const { personId, giftId, day, occasion } = args.output;
-			if (day !== null && day > today) return { error: GIVEN_LATER_THAN_TODAY };
 			return {
 				personId,
 				command: {

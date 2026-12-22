@@ -5,7 +5,7 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 
-	// Whom a proposal is about (docs/dev/02 §2.28.3): a chip, or a question that unfolds in the row so on a phone it grows the sheet.
+	// Whom a proposal is about, or who gives a gift (docs/dev/02 §2.28.3): a chip, or a question that unfolds in the row so on a phone it grows the sheet.
 
 	interface Props {
 		person: PersonChoice;
@@ -13,8 +13,10 @@
 		names: Readonly<Record<string, string>>;
 		candidates: readonly ComposerCandidate[];
 		onsettle: (said: string, id: string) => void;
+		/** Given, the question is who gives the gift, and this answers that it is none of the people offered. */
+		onnone?: (said: string) => void;
 	}
-	let { person, names, candidates, onsettle }: Props = $props();
+	let { person, names, candidates, onsettle, onnone }: Props = $props();
 
 	const t = useTranslate();
 	const uid = $props.id();
@@ -32,6 +34,12 @@
 			.slice(0, 6)
 			.map((c) => ({ id: c.id, name: c.displayName }));
 	});
+
+	const question = $derived(
+		person.status === 'known'
+			? ''
+			: t(onnone ? 'assistant.whoGives' : 'assistant.whoIs', { name: person.said })
+	);
 
 	function settle(id: string) {
 		if (person.status !== 'open') return;
@@ -54,20 +62,21 @@
 		onclick={() => (asking = !asking)}
 		aria-expanded={asking}
 		aria-controls={`${uid}-who`}
-		aria-label={t('assistant.whoIs', { name: person.said })}
+		aria-label={question}
 		class="inline-flex min-h-6 items-center gap-1 rounded-full border border-dashed border-warning px-2 text-xs font-semibold text-fg hover:bg-warning-soft"
 		data-proposal-open={person.said}
+		data-proposal-giver={onnone ? '' : undefined}
 	>
-		<span aria-hidden="true">?</span>{person.said}
+		<span aria-hidden="true">?</span>{onnone
+			? t('gifts.giver.gave.person', { name: person.said })
+			: person.said}
 	</button>
 	{#if asking}
 		<div
 			id={`${uid}-who`}
 			class="mt-2 flex basis-full flex-col gap-1 rounded-app border border-border bg-bg p-2"
 		>
-			<p class="text-xs font-semibold text-fg-muted">
-				{t('assistant.whoIs', { name: person.said })}
-			</p>
+			<p class="text-xs font-semibold text-fg-muted">{question}</p>
 			<input
 				type="search"
 				bind:value={query}
@@ -88,6 +97,15 @@
 					<p class="px-2 text-sm text-fg-muted">{t('assistant.noMatch')}</p>
 				{/if}
 			{/each}
+			{#if onnone}
+				<button
+					type="button"
+					onclick={() => onnone(person.said)}
+					class="flex min-h-8 items-center gap-2 rounded-app px-2 text-left text-sm text-fg-muted hover:bg-primary-soft"
+				>
+					<Icon name="remove" size={14} />{t('assistant.noneOfThese')}
+				</button>
+			{/if}
 		</div>
 	{/if}
 {/if}

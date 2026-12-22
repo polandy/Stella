@@ -1,0 +1,260 @@
+import { describe, expect, it } from 'bun:test';
+import { createTranslator } from '../i18n/translate';
+import { awaitsBirthday, distanceOf, fullDay, givenDay, resolveWhen, type Lies } from './when';
+
+// Every row of the table in docs/dev/features/2.28-assistant.md §2.28.4, against today = Monday, 21 December 2026.
+
+const TODAY = '2026-12-21';
+const day = (words: string | null, lies: Lies = 'behind', today = TODAY, birthday?: string) =>
+	resolveWhen(words, today, lies, birthday ?? null).day;
+
+describe('resolveWhen: a relative day or span', () => {
+	it.each([
+		['heute', '2026-12-21'],
+		['today', '2026-12-21'],
+		['gestern', '2026-12-20'],
+		['yesterday', '2026-12-20'],
+		['vorgestern', '2026-12-19'],
+		['the day before yesterday', '2026-12-19'],
+		['vor drei Tagen', '2026-12-18'],
+		['three days ago', '2026-12-18'],
+		['vor einer Woche', '2026-12-14'],
+		['in two weeks', '2027-01-04'],
+		['morgen', '2026-12-22'],
+		['übermorgen', '2026-12-23']
+	])('counts %p from today', (words, expected) => {
+		expect(day(words)).toBe(expected);
+	});
+
+	it('crosses the year', () => {
+		expect(day('vorgestern', 'behind', '2027-01-01')).toBe('2026-12-30');
+		expect(day('in zwei Wochen', 'ahead', '2026-12-31')).toBe('2027-01-14');
+	});
+
+	it('wins over an occasion in the same phrase, which is still named', () => {
+		expect(resolveWhen('heute zum Geburtstag', TODAY, 'behind', '1995-01-08')).toEqual({
+			day: '2026-12-21',
+			month: null,
+			occasion: 'birthday'
+		});
+	});
+});
+
+describe('resolveWhen: a year, letzte and nächste', () => {
+	it('takes the year said', () => {
+		expect(day('Weihnachten 2024')).toBe('2024-12-24');
+		expect(day('am 3.5.2025')).toBe('2025-05-03');
+		expect(day('3. Mai 2025')).toBe('2025-05-03');
+		expect(day('2025-05-03')).toBe('2025-05-03');
+	});
+
+	it('takes the last occasion before today and the next one after it', () => {
+		expect(day('letzte Weihnachten')).toBe('2025-12-24');
+		expect(day('last Christmas')).toBe('2025-12-24');
+		expect(day('nächste Weihnachten')).toBe('2026-12-24');
+		expect(day('letzte Weihnachten', 'behind', '2026-12-24')).toBe('2025-12-24');
+		expect(day('nächste Weihnachten', 'behind', '2026-12-24')).toBe('2027-12-24');
+	});
+});
+
+describe('resolveWhen: a named occasion', () => {
+	it.each([
+		['2026-12-21', '2026-12-24'],
+		['2027-03-03', '2026-12-24'],
+		['2027-08-01', '2027-12-24'],
+		['2026-12-24', '2026-12-24'],
+		['2027-01-02', '2026-12-24']
+	])('is the Christmas nearest to %p, before or after', (today, expected) => {
+		for (const words of ['zu Weihnachten', 'for Christmas', 'an Heiligabend'])
+			expect(resolveWhen(words, today, 'behind', null)).toEqual({
+				day: expected,
+				month: null,
+				occasion: 'christmas'
+			});
+	});
+
+	it('is the 25th only when the words say the day', () => {
+		expect(day('am Weihnachtstag')).toBe('2026-12-25');
+		expect(day('on Christmas Day')).toBe('2026-12-25');
+	});
+
+	it('knows Easter, New Year and St Nicholas', () => {
+		expect(day('zu Ostern', 'behind', '2027-04-10')).toBe('2027-03-28');
+		expect(day('at Easter', 'behind', '2026-04-01')).toBe('2026-04-05');
+		expect(day('zum Nikolaus')).toBe('2026-12-06');
+		expect(day('zu Neujahr')).toBe('2027-01-01');
+		expect(day('an Silvester')).toBe('2026-12-31');
+	});
+
+	it('is the person’s birthday nearest to today, across the year', () => {
+		expect(day('zum Geburtstag', 'behind', TODAY, '1987-12-20')).toBe('2026-12-20');
+		expect(day('zum Geburtstag', 'behind', TODAY, '1995-01-08')).toBe('2027-01-08');
+		expect(day('for her birthday', 'behind', TODAY, '--01-08')).toBe('2027-01-08');
+	});
+
+	it('names a birthday without a day while the person’s is not known', () => {
+		expect(resolveWhen('zum Geburtstag', TODAY, 'behind', null)).toEqual({
+			day: null,
+			month: null,
+			occasion: 'birthday'
+		});
+	});
+
+	it('is the next one, never one gone by, for a thing still to do', () => {
+		expect(day('für Weihnachten', 'ahead', '2027-03-03')).toBe('2027-12-24');
+		expect(day('für Weihnachten', 'ahead', '2026-12-24')).toBe('2026-12-24');
+	});
+});
+
+describe('resolveWhen: a day and month, a bare month', () => {
+	it('is the last one for a thing that happened, today included', () => {
+		expect(day('am 14.11.')).toBe('2026-11-14');
+		expect(day('am 21. Dezember')).toBe('2026-12-21');
+		expect(day('on 22 December')).toBe('2025-12-22');
+		expect(resolveWhen('im November', TODAY, 'behind', null).month).toBe('2026-11');
+		expect(resolveWhen('im März', '2027-01-02', 'behind', null).month).toBe('2026-03');
+	});
+
+	it('is the next one for a to-do or an outing, today included', () => {
+		expect(day('am 5. Januar', 'ahead')).toBe('2027-01-05');
+		expect(day('am 21.12.', 'ahead')).toBe('2026-12-21');
+		expect(resolveWhen('im März', TODAY, 'ahead', null)).toEqual({
+			day: null,
+			month: '2027-03',
+			occasion: null
+		});
+	});
+
+	it('keeps a yearly day without a year', () => {
+		expect(day('12. September', 'yearly')).toBe('--09-12');
+	});
+
+	it('reads 29 February as the 28th in a year without one', () => {
+		expect(day('am 29. Februar', 'behind', '2027-03-10')).toBe('2027-02-28');
+		expect(day('am 29.2.', 'behind', '2028-03-10')).toBe('2028-02-29');
+		expect(day('zum Geburtstag', 'behind', '2027-03-10', '2012-02-29')).toBe('2027-02-28');
+	});
+});
+
+describe('resolveWhen: a weekday', () => {
+	it('is the last one before today, or the next one after it for a thing to do', () => {
+		expect(day('am Freitag')).toBe('2026-12-18');
+		expect(day('bis Freitag', 'ahead')).toBe('2026-12-25');
+		// Today is a Monday: a Monday is a week away on either side.
+		expect(day('am Montag')).toBe('2026-12-14');
+		expect(day('am Montag', 'ahead')).toBe('2026-12-28');
+	});
+
+	it('follows letzten and nächsten first', () => {
+		expect(day('nächsten Freitag')).toBe('2026-12-25');
+		expect(day('letzten Samstag', 'ahead')).toBe('2026-12-19');
+	});
+});
+
+describe('resolveWhen: nothing to resolve', () => {
+	it.each([null, '', '  ', 'irgendwann', 'neulich beim Kaffee'])('names no day for %p', (words) => {
+		expect(resolveWhen(words, TODAY, 'behind', null)).toEqual({
+			day: null,
+			month: null,
+			occasion: null
+		});
+	});
+});
+
+describe('givenDay', () => {
+	const given = (words: string, today = TODAY, birthday: string | null = null) =>
+		givenDay(words, today, birthday);
+
+	it('offers the year found, the one before and the one after for an occasion', () => {
+		expect(given('zu Weihnachten')).toEqual({
+			day: '2026-12-24',
+			years: ['2025-12-24', '2026-12-24']
+		});
+		expect(given('zu Weihnachten', '2027-03-03')).toEqual({
+			day: '2026-12-24',
+			years: ['2025-12-24', '2026-12-24', '2027-12-24']
+		});
+	});
+
+	it('leaves out a day more than 366 days ahead, and keeps one exactly that far', () => {
+		// 24 December 2028 is 366 days after 24 December 2027, 2028 being a leap year.
+		expect(given('zu Weihnachten', '2027-12-24').years).toEqual([
+			'2026-12-24',
+			'2027-12-24',
+			'2028-12-24'
+		]);
+		expect(given('zu Weihnachten', '2027-12-23').years).toEqual(['2026-12-24', '2027-12-24']);
+	});
+
+	it('offers years for a day without a year, a birthday and a movable feast, each on its own day', () => {
+		expect(given('am 14.11.').years).toEqual(['2025-11-14', '2026-11-14', '2027-11-14']);
+		expect(given('zum Geburtstag', TODAY, '1995-01-08').years).toEqual([
+			'2026-01-08',
+			'2027-01-08'
+		]);
+		expect(given('zu Ostern', '2027-04-10').years).toEqual(['2026-04-05', '2027-03-28']);
+		expect(given('am 29. Februar', '2028-03-10').years).toEqual([
+			'2027-02-28',
+			'2028-02-29',
+			'2029-02-28'
+		]);
+	});
+
+	it('offers none where no year is open: a relative day, a weekday, a year said', () => {
+		for (const words of ['gestern', 'heute zum Geburtstag', 'am Freitag', '3.5.2025'])
+			expect({ words, years: given(words, TODAY, '1995-01-08').years }).toEqual({
+				words,
+				years: []
+			});
+		expect(given('Weihnachten 2024')).toEqual({ day: '2024-12-24', years: [] });
+	});
+
+	it('is today, without years, for words that do not resolve and a birthday not known', () => {
+		for (const words of ['irgendwann', '', 'zum Geburtstag', 'am 45.13.', '31. Februar'])
+			expect({ words, ...given(words) }).toEqual({ words, day: TODAY, years: [] });
+	});
+
+	it('dates a bare month on its first day, the month that is running today', () => {
+		expect(given('im November')).toEqual({
+			day: '2026-11-01',
+			years: ['2025-11-01', '2026-11-01', '2027-11-01']
+		});
+		expect(given('im Dezember')).toEqual({
+			day: TODAY,
+			years: ['2025-12-01', TODAY, '2027-12-01']
+		});
+	});
+});
+
+describe('awaitsBirthday', () => {
+	it('is so only where the words name a birthday and no day of their own', () => {
+		const waits = (words: string | null) => awaitsBirthday(words, TODAY);
+		expect(['zum Geburtstag', 'for her birthday', 'zum Geburtstag 2024'].map(waits)).toEqual([
+			true,
+			true,
+			true
+		]);
+		expect(
+			[null, '', 'heute zum Geburtstag', 'im März zum Geburtstag', 'zu Weihnachten'].map(waits)
+		).toEqual([false, false, false, false, false]);
+	});
+});
+
+describe('how a proposed day reads', () => {
+	const en = { t: createTranslator('en'), intlLocale: 'en-GB' };
+	const de = { t: createTranslator('de'), intlLocale: 'de-DE' };
+
+	it('is the full date with its weekday', () => {
+		expect(fullDay(en, '2026-12-24')).toMatch(/^Thu,? 24 December 2026$/);
+		expect(fullDay(de, '2026-12-24')).toBe('Do., 24. Dezember 2026');
+	});
+
+	it('says how far off it is, on either side of today', () => {
+		expect(
+			['2026-12-24', '2026-12-22', TODAY, '2026-12-20', '2026-12-18', '2025-12-24'].map((on) =>
+				distanceOf(en, on, TODAY)
+			)
+		).toEqual(['in 3 days', 'tomorrow', 'today', 'yesterday', '3 days ago', '12 months ago']);
+		expect(distanceOf(de, '2026-12-24', TODAY)).toBe('in 3 Tagen');
+	});
+});

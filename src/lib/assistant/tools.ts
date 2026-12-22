@@ -81,8 +81,15 @@ export const PROPOSE_TOOLS = [
 		ref: personFields.ref,
 		text: { type: 'string', description: "The gift's title alone." },
 		given: { type: 'boolean' },
-		day: { ...nullableString, description: 'YYYY-MM-DD it was given on.' },
-		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] },
+		when: {
+			...nullableString,
+			description:
+				'The words of time as the moment says them, e.g. "yesterday", "zu Weihnachten", "Easter 2023"; null if none.'
+		},
+		occasion: {
+			...nullableString,
+			description: `What it is given for: ${GIFT_OCCASION_PRESETS.join(', ')}; null if the moment does not say.`
+		},
 		from: {
 			type: ['object', 'null'],
 			description:
@@ -143,7 +150,7 @@ export const WRITE_TOOLS = [
 		personId,
 		title: { type: 'string', description: "The gift's title alone." },
 		given: { type: 'boolean' },
-		day: isoDay('it was given on, not later than today; null for today or for a wish'),
+		day: isoDay('it is given on, a coming day too; null for today or for a wish'),
 		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] },
 		from: {
 			...nullableString,
@@ -202,7 +209,7 @@ export const WRITE_TOOLS = [
 	tool('mark_gift_given', 'A gift idea on record, now given.', {
 		personId,
 		giftId: { type: 'string', description: 'The id a read tool gave for the gift.' },
-		day: isoDay('it was given on, not later than today; null for today'),
+		day: isoDay('it is given on, a coming day too; null for today'),
 		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] }
 	}),
 	tool('mark_gift_bought', 'A gift idea on record, now bought and waiting to be given.', {

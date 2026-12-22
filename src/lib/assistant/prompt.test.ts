@@ -81,14 +81,18 @@ describe('buildPrompt', () => {
 		expect(system).toContain('--MM-DD unless the moment says the year');
 		expect(system).toContain('Geburtstag is a birthday');
 		expect(system).toContain('never the moment itself');
-		expect(system).toContain('not to a yearly date');
+		expect(system).toContain('not to a yearly date or a gift');
 		expect(system).toContain('name is always a person');
 	});
 
-	it('keeps a gift given as given, dated from today, and reads a pasted order as one gift per product', () => {
+	it('keeps a gift given as given, its words of time copied and never worked out, and reads a pasted order as one gift per product', () => {
 		const { system } = buildPrompt({ text: 'x', today: '2026-12-01', people: [], named: [] });
-		expect(system).toMatch(/a gift given, today or before, by the member or anyone, or\s+received/);
-		expect(system).toContain('"heute" or "today" is today, "gestern" yesterday');
+		expect(system).toMatch(/a gift given by the member or anyone, whatever its day, or\s+received/);
+		expect(system).toContain("text is the gift's title alone, in the moment's language");
+		expect(system).toMatch(
+			/when is the words of time as\s+written, never worked out, null if none/
+		);
+		expect(system).not.toContain('day is the day it is given');
 		expect(system).toContain('except a gift given: that is kept as given');
 		expect(system).toContain('A pasted order or shipping notice: each product is one gift');
 		expect(system).toContain('once even when the notice repeats it');
@@ -150,6 +154,20 @@ describe('buildPrompt', () => {
 			expect(parameters.additionalProperties).toBe(false);
 			expect([...parameters.required].sort()).toEqual(Object.keys(parameters.properties).sort());
 		}
+	});
+
+	it('asks for a gift’s words of time, never for its day', () => {
+		const { tools } = buildPrompt({ text: 'x', today: '2026-12-01', people: [], named: [] });
+		const gift = tools.find((tool) => tool.name === 'propose_gift');
+		expect(Object.keys((gift?.parameters as { properties: object }).properties)).toEqual([
+			'name',
+			'ref',
+			'text',
+			'given',
+			'when',
+			'occasion',
+			'from'
+		]);
 	});
 
 	it('names every item kind the answer reads by exactly one propose tool', () => {
