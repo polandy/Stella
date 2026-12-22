@@ -33,6 +33,13 @@ const primary = (page: Page) => composer(page).getByRole('button', { name: /^(Ta
 const keep = (page: Page, text: string) =>
 	proposals(page).getByRole('checkbox', { name: `Save: ${text}` });
 
+/** The field holding a row's title. */
+const titleOf = (of: Locator) => of.getByRole('textbox', { name: 'Text of the suggestion' });
+
+/** The whole title shows: nothing of it is cut off sideways or below. */
+const readsInFull = (title: Locator) =>
+	title.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight);
+
 /** The day a given gift's row would be filed on; the suite's today is 15 June 2050. */
 const dayOf = (gift: Locator) => gift.getByTestId('proposal-day');
 const GIVEN_TODAY = /Wed,? 15 June 2050 · today/;
@@ -165,11 +172,9 @@ test('Take all files the moment and a gift, a to-do and a fact on the person it 
 	);
 
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(3);
-	await expect(row(page, 'gift').locator('input:not([type])')).toHaveValue(gift);
-	await expect(row(page, 'todo').locator('input:not([type])')).toHaveValue(todo);
-	await expect(row(page, 'note').locator('input:not([type])')).toHaveValue(
-		`${first} zieht nach Bern`
-	);
+	await expect(titleOf(row(page, 'gift'))).toHaveValue(gift);
+	await expect(titleOf(row(page, 'todo'))).toHaveValue(todo);
+	await expect(titleOf(row(page, 'note'))).toHaveValue(`${first} zieht nach Bern`);
 	// Everyone is known: each row names the person, none waits for a pick.
 	await expect(proposals(page).locator('[data-proposal-person]')).toHaveCount(3);
 	await expect(proposals(page).locator('[data-proposal-open]')).toHaveCount(0);
@@ -203,7 +208,7 @@ test('a pasted shop order given today files one given gift per book, for the bir
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(2);
 	await expect(given).toHaveCount(2);
 	for (const [at, book] of books.entries()) {
-		await expect(given.nth(at).locator('input:not([type])')).toHaveValue(book);
+		await expect(titleOf(given.nth(at))).toHaveValue(book);
 		await expect(given.nth(at)).toContainText('Gift · Birthday');
 		await expect(dayOf(given.nth(at))).toContainText(GIVEN_TODAY);
 	}
@@ -246,7 +251,7 @@ test('a journal line listing gifts a person received files each as given today, 
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(3);
 	await expect(given).toHaveCount(3);
 	for (const [at, title] of titles.entries()) {
-		await expect(given.nth(at).locator('input:not([type])')).toHaveValue(title);
+		await expect(titleOf(given.nth(at))).toHaveValue(title);
 		await expect(dayOf(given.nth(at))).toContainText(GIVEN_TODAY);
 		await expect(given.nth(at).locator('[data-proposal-person]')).toContainText(first);
 	}
@@ -282,7 +287,7 @@ test('a gift one person gave another files on the one who got it, with the other
 
 	const gift = proposals(page).locator('[data-proposal="gift"][data-given]');
 	await expect(gift).toHaveCount(1);
-	await expect(gift.locator('input:not([type])')).toHaveValue(cards);
+	await expect(titleOf(gift)).toHaveValue(cards);
 	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
 	await expect(gift.locator('[data-proposal-person]')).not.toContainText(giver.first);
 	await expect(gift.locator('[data-proposal-from]')).toContainText(`from ${giver.first} Sorter`);
@@ -317,7 +322,7 @@ test('a gift for Christmas files on the nearest Christmas from the giver named, 
 
 	const gift = proposals(page).locator('[data-proposal="gift"][data-given]');
 	await expect(gift).toHaveCount(1);
-	await expect(gift.locator('input:not([type])')).toHaveValue(title);
+	await expect(titleOf(gift)).toHaveValue(title);
 	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
 	await expect(gift).toContainText('Gift · Christmas');
 	await expect(gift.locator('[data-proposal-from]')).toHaveText(
@@ -420,9 +425,7 @@ test('a text of person facts proposes a birthday and a school stage with the mom
 	// 15 June 2050, the birthday still to come: five years old means born in 2044.
 	await expect(row(page, 'birthday')).toContainText('Birthday');
 	await expect(row(page, 'birthday')).toContainText('17 October 2044');
-	await expect(row(page, 'school').locator('input:not([type])')).toHaveValue(
-		'1. Kindergartenjahr (2049/50)'
-	);
+	await expect(titleOf(row(page, 'school'))).toHaveValue('1. Kindergartenjahr (2049/50)');
 	await expect(page.getByTestId('proposal-moment')).not.toBeChecked();
 	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
 	await composer(page).screenshot({ path: testInfo.outputPath('desktop-person-facts.png') });
@@ -952,9 +955,9 @@ for (const viewport of [
 			);
 			await sortButton(page).click();
 			await expect(proposals(page)).toBeVisible();
-			const title = proposals(page).locator('[data-proposal="gift"] input').first();
+			const title = titleOf(row(page, 'gift')).first();
 			await expect(title).toHaveValue(/Die unendliche Geschichte/);
-			expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+			expect(await readsInFull(title)).toBe(true);
 			await proposals(page).getByRole('button', { name: 'Pick another date' }).click();
 			await proposals(page).locator('[data-proposal-giver]').click();
 			await expect(proposals(page).getByRole('button', { name: 'None of these' })).toBeVisible();
@@ -987,6 +990,60 @@ for (const viewport of [
 			await page.goBack();
 			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
 			await expectFitsWidth(page);
+		});
+
+		test('a long title wraps and reads in full, and takes no line break', async ({
+			page
+		}, testInfo) => {
+			const { first } = await addOwnPerson(page);
+			const gift = `Die gesammelten Reiseberichte aus den Walliser Bergdörfern, illustrierte Ausgabe im Schuber ${runLetters()}`;
+			await page.goto('/?compose');
+			await appReady(page);
+			await field(page).fill(`${first} wünscht sich ${gift}.`);
+			await sortButton(page).click();
+			const title = titleOf(row(page, 'gift'));
+			await expect(title).toHaveValue(gift);
+			expect(await readsInFull(title)).toBe(true);
+			await expectFitsWidth(page);
+			// The phone keyboard offers no line-break key.
+			await expect(title).toHaveAttribute('enterkeyhint', 'done');
+
+			// Typed or pasted longer, it grows along; a pasted line break becomes a space.
+			await title.fill(`${gift}\nund ${gift}`);
+			await expect(title).toHaveValue(`${gift} und ${gift}`);
+			expect(await readsInFull(title)).toBe(true);
+			await expectFitsWidth(page);
+			await proposals(page).screenshot({
+				path: testInfo.outputPath(`long-title-${viewport.width}.png`)
+			});
+
+			// With everything unticked Save is off, and Enter submits nothing.
+			// A tick box sits under its label's tap target, so the tap goes to the label.
+			const moment = page.getByTestId('proposal-moment');
+			const kept = keep(page, `${gift} und ${gift}`);
+			for (const box of [moment, kept]) {
+				await box.locator('..').click();
+				await expect(box).not.toBeChecked();
+			}
+			await expect(primary(page)).toBeDisabled();
+			// The submit event fires within the key press, so no waiting is needed to count it.
+			await page.evaluate(() => {
+				document.addEventListener('submit', () => (document.body.dataset.submitted = 'yes'), true);
+			});
+			await title.press('Enter');
+			await expect(page.locator('body')).not.toHaveAttribute('data-submitted');
+			await expect(title).toHaveValue(`${gift} und ${gift}`);
+			for (const box of [moment, kept]) {
+				await box.locator('..').click();
+				await expect(box).toBeChecked();
+			}
+
+			// Enter saves, as it does from any one-line field.
+			await title.press('Enter');
+			await expect(
+				page.getByTestId('toasts').getByText('Moment saved', { exact: true })
+			).toBeVisible();
+			await expect(proposals(page)).toHaveCount(0);
 		});
 
 		test('a text over 4,000 characters says so, keeps the text and fits the width', async ({

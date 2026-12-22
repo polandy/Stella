@@ -402,6 +402,10 @@ describe('readItem', () => {
 		});
 	});
 
+	it('reads a title over several lines as one line', () => {
+		expect(item({ kind: 'note', text: ' Zieht \r\n\n nach Bern\n' })?.text).toBe('Zieht nach Bern');
+	});
+
 	it('refuses an unknown kind, something that is no item, and an empty text', () => {
 		expect(item({ kind: 'relationship' })).toBeNull();
 		expect(item({ kind: 'gift', text: '   ' })).toBeNull();

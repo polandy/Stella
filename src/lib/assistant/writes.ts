@@ -18,7 +18,14 @@ import { resolveWhen } from './when';
 const nullableText = v.optional(v.nullable(v.string()), null);
 const ItemShape = v.object({
 	kind: v.picklist(ITEM_KINDS),
-	text: v.optional(v.pipe(v.string(), v.trim()), ''),
+	// A title is one line, however the model breaks it.
+	text: v.optional(
+		v.pipe(
+			v.string(),
+			v.transform((text) => text.replace(/\s*[\r\n]\s*/g, ' ').trim())
+		),
+		''
+	),
 	day: nullableText,
 	month: nullableText,
 	when: nullableText,

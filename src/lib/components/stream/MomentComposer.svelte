@@ -599,6 +599,7 @@
 			candidates={audience}
 			onchange={(next) => (sorter.review = next)}
 			onresort={sortItOut}
+			onsave={() => canSave && composer?.requestSubmit()}
 		/>
 	{/if}
 

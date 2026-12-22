@@ -37,7 +37,8 @@ first to find somebody, so there the page opens on the person search.
   nothing to add.* A given gift's day stands below its title
   (`ProposalDay`): the full date and its distance, *Thu, 24 December 2026 · in 3 days*, then a
   chip per year where the words leave the year open, and a calendar button that unfolds a date
-  field. A title too long to share its line sends the chips below it, never itself out of sight.
+  field. A row's title is a field that wraps and grows with its text, so it always reads in full:
+  one too long to share its line sends the chips below it. It takes no line break; Enter saves.
   Under the rows, each change Stella cannot make yet is one `text-sm` `--fg-muted` line, *Not
   possible here yet: change the name of Lea Muster* (docs/dev/02 §2.28.2): no box, no tick, nothing
   to save. What it asks for is a `--link` link to the person's page, plain text while Stella does not
