@@ -24,29 +24,31 @@ first to find somebody, so there the page opens on the person search.
   with *＋ Person* and the offer of their home, as on the person page (docs/dev/02 §2.20.3); before
   it there is no one to offer a home for, so the line stays away.
 - With the assistant on (docs/dev/02 §2.28), **Sort it out** is a ghost button with the
-  `sparkle` icon left of *Save*, never a second primary: the bar keeps one. Its suggestions
-  (`ComposerProposals`) lie under the field in a `--bg` box, the moment's row first; each row's
-  box sits at the right end (§5.1), and an open person is a dashed `--warning` chip *? Anna*
-  that unfolds its question in the row. A settled person is a `--primary-soft`
-  button with the name, under it the line that tells them apart and, for a corrected spelling,
-  *You wrote "…"*; it unfolds the same question, which offers the candidates and then *Find
-  someone else*. A gift's giver is a second such button, in the Gifts card's words (*from Alex*
-  on a given gift, *Alex is giving it* on a wish), none when the member gives it; open, it is a
-  second dashed chip, *? from Anna*. The giver's question also offers *None of these* (§2.28.3).
-  A fact the guessed person already holds keeps its row, unfilable, with *Already on record –
-  nothing to add.* A given gift's day stands below its title
-  (`ProposalDay`): the full date and its distance, *Thu, 24 December 2026 · in 3 days*, then a
-  chip per year where the words leave the year open, and a calendar button that unfolds a date
-  field. A row's title is a field that wraps and grows with its text, so it always reads in full:
-  one too long to share its line sends the chips below it. It takes no line break; Enter saves.
-  Under the rows, each change Stella cannot make yet is one `text-sm` `--fg-muted` line, *Not
+  `sparkle` icon left of *Save*, never a second primary: the bar keeps one.
+- The preview (`ChangeList`) lies under the field in a `--bg` box headed *What Stella would
+  change*. One card per row (`ChangeRow`): the kind with its icon, the person, the fields as a
+  label column and a value column, then the side effects in `text-xs` `--fg-muted`. The box sits at
+  the card's top right (§5.1); a row left out has a dashed border. Removing rows follow in a group
+  of their own with a `--danger` heading.
+- A replaced value stands struck through in `--fg-muted` before an arrow and the new one. A value is
+  a `--link`-less underlined button that opens its editor in place (`ChangeField`): a text field, a
+  date field, or choice chips, with *Keep* beside a field. An emptied value reads *Fill this in* in
+  `--danger`.
+- A settled person is the card's header: avatar, name in bold, under it the line that tells them
+  apart and, for a corrected spelling, *You wrote "…"*; tapping it asks *Who is meant?*
+  (`PersonPick`): the candidates with their lines, then *Find someone else*. An open person is a
+  dashed `--warning` chip *? Anna*. A gift's giver is the same control as the value of *From*, with
+  *None of these* in its question (§2.28.3).
+- A value always reads in full: it wraps, and its editor grows with the text. It takes no line
+  break; Enter closes the editor and Escape restores, neither submits the composer.
+- Under the rows, each change Stella cannot make yet is one `text-sm` `--fg-muted` line, *Not
   possible here yet: change the name of Lea Muster* (docs/dev/02 §2.28.2): no box, no tick, nothing
   to save. What it asks for is a `--link` link to the person's page, plain text while Stella does not
-  know who is meant; a long line wraps. It stands instead of *Nothing to sort out*, which shows only
-  when there is neither a row nor such a line. The link stays in the tab, so *Back* brings the
-  text and the suggestions back as they were (docs/dev/02 §2.22.1).
-  The primary then reads *Take all* or *Save N items*.
-  On a phone the suggestions are the sheet's second step, with *‹ Text* back and
+  know who is meant; a long line wraps. *There is nothing to change here* shows only when there is
+  neither a row nor such a line. The link stays in the tab, so *Back* brings the text and the rows
+  back as they were (docs/dev/02 §2.22.1).
+- The primary counts the rows (*Save 3 items*, *Nothing ticked*), and the bar says how many
+  questions are open. On a phone the rows are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.
 - While *Sort it out* waits, its button keeps full strength with the `Spinner` and *Sorting it
   out…* (`aria-busy`, `aria-disabled`; a tap sends nothing), and a status line

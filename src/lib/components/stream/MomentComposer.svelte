@@ -11,7 +11,7 @@
 	import CreatePersonPanel from '#lib/components/people/CreatePersonPanel.svelte';
 	import ComposerPeopleList from '#lib/components/stream/ComposerPeopleList.svelte';
 	import ComposerPhotos from '#lib/components/stream/ComposerPhotos.svelte';
-	import ComposerProposals from '#lib/components/stream/ComposerProposals.svelte';
+	import ChangeList from '#lib/components/assistant/ChangeList.svelte';
 	import ComposerSaveHint from '#lib/components/stream/ComposerSaveHint.svelte';
 	import ComposerSortStatus from '#lib/components/stream/ComposerSortStatus.svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
@@ -22,14 +22,8 @@
 	import { TagPicker } from '#lib/hashtags/tag-picker.svelte.js';
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import {
-		isStale,
-		momentPeople,
-		primaryOf,
-		withPhotos,
-		spinOffsOf,
-		withReviewAnchor
-	} from '#lib/assistant/review.js';
+	import { isStale, momentPeople, spinOffsOf, withReviewAnchor } from '#lib/assistant/review.js';
+	import { countOf, openQuestionsOf, previewOf } from '#lib/assistant/preview.js';
 	import { Sorter } from '#lib/components/stream/sort-it-out.svelte.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
@@ -256,25 +250,27 @@
 	const review = $derived(sorter.review);
 	// Proposals for a text the field no longer says are shown, greyed, but never filed.
 	const stale = $derived(review !== null && isStale(review, body));
-	const taking = $derived(
-		review !== null && !stale && !editing ? withPhotos(review, photoCount) : null
+	const taking = $derived(review !== null && !stale && !editing ? review : null);
+	const momentAt = $derived({
+		anchorId,
+		referenced: reading.referenced.map((c) => c.id),
+		subjectIds,
+		allowed: (id: string) => audience.some((c) => c.id === id)
+	});
+	const preview = $derived(review ? previewOf(review, { ...momentAt, photos: photoCount }) : null);
+	const momentSaved = $derived(
+		preview?.some((row) => row.action === 'moment' && row.ticked && !row.blockedBy) ?? false
 	);
-	const takenPeople = $derived(
-		taking
-			? momentPeople(taking, {
-					anchorId,
-					referenced: reading.referenced.map((c) => c.id),
-					subjectIds,
-					allowed: (id) => audience.some((c) => c.id === id)
-				})
-			: null
+	const takenPeople = $derived(taking ? momentPeople(taking, momentAt) : null);
+	// Null while Save files the moment alone, as it does without a preview.
+	const count = $derived(taking && preview ? countOf(preview) : null);
+	const questions = $derived(taking && preview ? openQuestionsOf(preview) : 0);
+	// Rows filed without the moment need no person for it; photos are the moment's, so they do.
+	const rowsAlone = $derived(!momentSaved && photoCount === 0 && (count ?? 0) > 0);
+	const saveReading = $derived(
+		withReviewAnchor(reading, (takenPeople?.anchorId ?? null) !== null || rowsAlone)
 	);
-	const saveReading = $derived(withReviewAnchor(reading, takenPeople?.anchorId ?? null));
-	const primary = $derived(taking ? primaryOf(taking) : null);
-	// With the moment unticked Save files the rows alone, so it needs at least one.
-	const canSave = $derived(
-		saveReading.canSave && !(primary?.kind === 'save' && primary.count === 0)
-	);
+	const canSave = $derived(saveReading.canSave && count !== 0);
 	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
 	const showText = $derived(!stepped || !sorter.onSuggestions || review === null);
 	const sortable = $derived(body.trim() !== '' && !saving);
@@ -415,7 +411,7 @@
 					? {
 							extras: {
 								...takenPeople,
-								moment: taking.momentTicked,
+								moment: momentSaved,
 								spinOffs: spinOffsOf(taking, {
 									visibility,
 									issuedAt: deviceClock.now(),
@@ -459,15 +455,16 @@
 	{/if}
 	{#if stepped && review}
 		<!-- A phone's sheet holds either the text or the proposals; this switches between them. -->
-		<div class="flex items-center gap-2 px-3 pt-2 text-sm">
+		<div class="flex min-w-0 items-center gap-2 px-3 pt-2 text-sm">
 			{#if sorter.onSuggestions}
 				<button
 					type="button"
 					onclick={() => (sorter.onSuggestions = false)}
-					class="tap-target inline-flex items-center gap-1 font-semibold text-link"
+					class="tap-target inline-flex shrink-0 items-center gap-1 font-semibold text-link"
 				>
 					<Icon name="back" size={16} />{t('assistant.backToText')}
 				</button>
+				<span class="min-w-0 truncate font-serif text-fg-muted">{body}</span>
 			{:else}
 				<button
 					type="button"
@@ -591,15 +588,14 @@
 		oncancel={() => sorter.cancel()}
 		onretry={sortItOut}
 	/>
-	{#if review && showProposals}
-		<ComposerProposals
+	{#if review && preview && showProposals}
+		<ChangeList
 			{review}
+			rows={preview}
 			{stale}
-			momentHeld={photoCount > 0}
 			candidates={audience}
 			onchange={(next) => (sorter.review = next)}
 			onresort={sortItOut}
-			onsave={() => canSave && composer?.requestSubmit()}
 		/>
 	{/if}
 
@@ -622,6 +618,11 @@
 			<DayPill name="entryDate" value={kept?.entryDate ?? ui.startDay ?? day} today={day} />
 		{/key}
 		<ComposerSaveHint reading={saveReading} anchored={anchorId !== null} />
+		{#if questions > 0}
+			<span class="text-xs text-fg-muted" data-testid="open-questions">
+				{t('assistant.questionsOpen', { count: questions })}
+			</span>
+		{/if}
 		<div class="ml-auto flex items-center gap-2">
 			{#if editing}
 				<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
@@ -654,10 +655,10 @@
 					? t('common.saving')
 					: !reachability.reachable
 						? t('composer.saveForLater')
-						: primary?.kind === 'takeAll'
-							? t('assistant.takeAll')
-							: primary && primary.count > 1
-								? t('assistant.saveItems', { count: primary.count })
+						: count === 0
+							? t('assistant.nothingTicked')
+							: count !== null
+								? t('assistant.saveItems', { count })
 								: t('common.save')}
 				<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 				<kbd

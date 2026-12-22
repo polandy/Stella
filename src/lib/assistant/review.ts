@@ -1,7 +1,7 @@
 import type { JsonCommand } from '../commands/commands';
+import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
-import { PERSON_FACT_KINDS } from './person-facts';
 import { isGuessed, type PersonChoice } from './people';
 import {
 	commandOf,
@@ -12,7 +12,7 @@ import {
 	type WeighedFact
 } from './proposals';
 
-// Every row starts ticked, the moment too unless the text only states person facts (§2.28.1); the model's answer is never changed, the member's choices lie over it (docs/dev/02 §2.28.1).
+// The model's answer is never changed, the member's choices lie over it (docs/dev/02 §2.28.1); what a row looks like is `preview.ts`.
 
 export interface Review {
 	/** The text as it was sorted; once the field says something else the proposals are stale. */
@@ -27,8 +27,10 @@ export interface Review {
 	noGivers: readonly string[];
 	/** Days the member picked for a given gift, by key. */
 	days: Readonly<Record<string, string>>;
-	/** Whether Save files the moment itself as well as the ticked rows. */
-	momentTicked: boolean;
+	/** The occasion the member chose for a given gift, by key; null is none. */
+	occasions: Readonly<Record<string, GiftOccasionPreset | null>>;
+	/** The member's own tick on the moment row; null leaves it to `preview.ts`. */
+	momentChoice: boolean | null;
 }
 
 /** One proposal as the member sees it now. */
@@ -43,13 +45,6 @@ export interface ReviewRow extends Proposal {
 	savable: boolean;
 }
 
-export type Primary = { kind: 'takeAll' } | { kind: 'save'; count: number };
-
-/** Whether the text only states person facts: then a journal entry would say nothing more. */
-const onlyFacts = (sorted: SortedOut) =>
-	sorted.proposals.length > 0 &&
-	sorted.proposals.every((proposal) => PERSON_FACT_KINDS.includes(proposal.kind));
-
 export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	text,
 	sorted,
@@ -58,12 +53,8 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	settled: {},
 	noGivers: [],
 	days: {},
-	momentTicked: !onlyFacts({
-		...sorted,
-		proposals: sorted.proposals.filter(
-			({ person, byCandidate }) => !(person.status === 'known' && byCandidate?.[person.id] === null)
-		)
-	})
+	occasions: {},
+	momentChoice: null
 });
 
 /** What was written, else whom Stella took it for. */
@@ -71,7 +62,7 @@ const choiceKey = (choice: PersonChoice) =>
 	choice.status === 'open' ? choice.said : (choice.said ?? choice.written ?? choice.id);
 
 /** The choice with the member's pick laid over it; a picked one is no longer a corrected spelling. */
-function personOf(review: Review, choice: PersonChoice): PersonChoice {
+export function personOf(review: Review, choice: PersonChoice): PersonChoice {
 	const id = review.settled[foldName(choiceKey(choice))];
 	if (!id) return choice;
 	const { candidateIds } = choice;
@@ -111,6 +102,10 @@ export function rowsOf(review: Review): ReviewRow[] {
 			...proposal,
 			text,
 			day: review.days[proposal.key] ?? proposal.day,
+			occasion:
+				proposal.key in review.occasions
+					? (review.occasions[proposal.key] ?? null)
+					: proposal.occasion,
 			person,
 			giver,
 			personKey: choiceKey(original.person),
@@ -133,20 +128,11 @@ export const toggled = (review: Review, key: string): Review => ({
 		: [...review.unticked, key]
 });
 
-export const allTicked = (review: Review): Review => ({
+/** `now` is what the row showed, which may be the default. */
+export const momentToggled = (review: Review, now: boolean): Review => ({
 	...review,
-	unticked: [],
-	momentTicked: true
+	momentChoice: !now
 });
-
-export const momentToggled = (review: Review): Review => ({
-	...review,
-	momentTicked: !review.momentTicked
-});
-
-/** Photos belong to the moment, so while any are attached the moment is saved whatever its tick says. */
-export const withPhotos = (review: Review, photoCount: number): Review =>
-	photoCount > 0 && !review.momentTicked ? { ...review, momentTicked: true } : review;
 
 /** A title is one line, though its field wraps. */
 export const edited = (review: Review, key: string, text: string): Review => ({
@@ -157,7 +143,8 @@ export const edited = (review: Review, key: string, text: string): Review => ({
 /** `key` is `id` on every row and in the moment's people that carry it: a name as written, or whom Stella took it for. */
 export const settledAs = (review: Review, key: string, id: string): Review => ({
 	...review,
-	settled: { ...review.settled, [foldName(key)]: id }
+	settled: { ...review.settled, [foldName(key)]: id },
+	noGivers: review.noGivers.filter((none) => none !== foldName(key))
 });
 
 /** The giver known by `key` gives nothing here: their gifts are filed without a giver. */
@@ -171,16 +158,17 @@ export const datedAs = (review: Review, key: string, day: string): Review => ({
 	days: { ...review.days, [key]: day }
 });
 
+export const occasionAs = (
+	review: Review,
+	key: string,
+	occasion: GiftOccasionPreset | null
+): Review => ({
+	...review,
+	occasions: { ...review.occasions, [key]: occasion }
+});
+
 export const isStale = (review: Review, body: string): boolean =>
 	body.trim() !== review.text.trim();
-
-/** *Take all* while everything would be filed, the moment too; otherwise how many items Save files, the moment one of them when ticked. */
-export function primaryOf(review: Review): Primary {
-	const rows = rowsOf(review).filter((row) => !row.nothingNew);
-	const filed = rows.filter((row) => row.ticked && row.savable).length;
-	if (review.momentTicked && rows.length > 0 && filed === rows.length) return { kind: 'takeAll' };
-	return { kind: 'save', count: (review.momentTicked ? 1 : 0) + filed };
-}
 
 export interface MomentPeopleInput {
 	/** The page's person, or null on Home. */
@@ -232,11 +220,8 @@ export function spinOffsOf(
 	);
 }
 
-/** Held back only for want of a person; once `momentPeople` gives one, it may be saved. */
-export function withReviewAnchor(
-	reading: ComposerReading,
-	anchorId: string | null
-): ComposerReading {
-	if (reading.blocked !== 'noPerson' || anchorId === null) return reading;
+/** Held back only for want of a person: `personless` once `momentPeople` gives one, or no moment is saved. */
+export function withReviewAnchor(reading: ComposerReading, personless: boolean): ComposerReading {
+	if (reading.blocked !== 'noPerson' || !personless) return reading;
 	return { ...reading, blocked: null, canSave: true, saveHint: null };
 }
