@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { Proposal, SortedOut } from './proposals';
 import {
 	allTicked,
+	datedAs,
 	edited,
 	momentToggled,
 	isStale,
@@ -14,6 +15,7 @@ import {
 	withPhotos,
 	spinOffsOf,
 	toggled,
+	withoutGiver,
 	withReviewAnchor
 } from './review';
 import type { ComposerReading } from '../stream/composer-reading';
@@ -24,6 +26,7 @@ const proposal = (key: string, fields: Partial<Proposal>): Proposal => ({
 	text: 'Fondue-Set',
 	day: null,
 	month: null,
+	when: null,
 	dateKind: null,
 	given: false,
 	occasion: null,
@@ -31,6 +34,7 @@ const proposal = (key: string, fields: Partial<Proposal>): Proposal => ({
 	birthYear: null,
 	giver: null,
 	previous: null,
+	dated: null,
 	person: { status: 'known', id: 'anna' },
 	...fields
 });
@@ -328,15 +332,73 @@ describe('the spin-offs', () => {
 		]);
 	});
 
-	it('files a gift with the giver the member settled, and without one still open', () => {
-		const gift = proposal('0', {
-			given: true,
-			day: '2026-12-20',
-			giver: { status: 'open', said: 'Alex', candidateIds: ['alex-a', 'alex-b'] }
+	const fromAlex = proposal('0', {
+		given: true,
+		day: '2026-12-20',
+		giver: { status: 'open', said: 'Alex', candidateIds: ['alex-a', 'alex-b'] }
+	});
+
+	it('holds a gift back while its giver is open, out of the count and never filed', () => {
+		const open = reviewOf(sorted({ proposals: [fromAlex, proposal('1', {})] }), text);
+		expect(rowsOf(open).map((row) => [row.key, row.savable, row.giver])).toEqual([
+			['0', false, fromAlex.giver],
+			['1', true, null]
+		]);
+		// The moment and the other gift.
+		expect(primaryOf(open)).toEqual({ kind: 'save', count: 2 });
+		expect(spinOffsOf(open, frame()).map((c) => c.payload)).toEqual([
+			expect.objectContaining({ state: 'idea' })
+		]);
+	});
+
+	it('files the gift without a giver once the member says it is none of them', () => {
+		const none = withoutGiver(reviewOf(sorted({ proposals: [fromAlex] }), text), 'ALEX');
+		expect(rowsOf(none).map((row) => [row.savable, row.giver])).toEqual([[true, null]]);
+		expect(primaryOf(none)).toEqual({ kind: 'takeAll' });
+		expect(spinOffsOf(none, frame())[0]?.payload).toMatchObject({
+			contactId: 'anna',
+			state: 'given',
+			giver: null
 		});
-		const open = reviewOf(sorted({ proposals: [gift] }), text);
-		expect(rowsOf(open)[0]?.giver).toEqual(gift.giver);
-		expect(spinOffsOf(open, frame())[0]?.payload).toMatchObject({ contactId: 'anna', giver: null });
+	});
+
+	it('keeps a person open whom the member only ruled out as a giver', () => {
+		const alex = { status: 'open' as const, said: 'Alex', candidateIds: [] };
+		const none = withoutGiver(
+			reviewOf(sorted({ proposals: [proposal('0', { person: alex })] }), text),
+			'Alex'
+		);
+		expect(rowsOf(none).map((row) => [row.savable, row.person])).toEqual([[false, alex]]);
+	});
+
+	it('names no giver when the member settles them as the one who gets the gift', () => {
+		const same = settledAs(reviewOf(sorted({ proposals: [fromAlex] }), text), 'Alex', 'anna');
+		expect(rowsOf(same).map((row) => [row.savable, row.giver])).toEqual([[true, null]]);
+	});
+
+	it('files a gift on the day the member picked, over any candidate’s own', () => {
+		const said = { status: 'open' as const, said: 'Lea', candidateIds: ['lea-a', 'lea-b'] };
+		const gift = proposal('0', { given: true, day: '2026-12-21', person: said });
+		const weighed = {
+			...gift,
+			byCandidate: {
+				'lea-a': { ...gift, day: '2027-01-08' },
+				'lea-b': { ...gift, day: '2026-07-01' }
+			}
+		};
+		const settled = settledAs(reviewOf(sorted({ proposals: [weighed] }), text), 'Lea', 'lea-b');
+		expect(rowsOf(settled)[0]?.day).toBe('2026-07-01');
+		const picked = datedAs(settled, '0', '2025-07-01');
+		expect(rowsOf(picked)[0]?.day).toBe('2025-07-01');
+		expect(spinOffsOf(picked, frame())[0]?.payload).toMatchObject({
+			contactId: 'lea-b',
+			state: 'given',
+			givenOn: '2025-07-01'
+		});
+	});
+
+	it('files a gift with the giver the member settled', () => {
+		const open = reviewOf(sorted({ proposals: [fromAlex] }), text);
 		const settled = settledAs(open, 'alex', 'alex-b');
 		expect(rowsOf(settled)[0]?.giver).toEqual({ status: 'known', id: 'alex-b' });
 		expect(spinOffsOf(settled, frame())[0]?.payload).toMatchObject({
@@ -346,7 +408,7 @@ describe('the spin-offs', () => {
 		});
 	});
 
-	it('names a gift’s giver by the shown name once known, by the text’s name while open, else not at all', () => {
+	it('names a gift’s giver by the shown name once known, else not at all: an open one is asked for', () => {
 		const row = (fields: Partial<Proposal>) =>
 			rowsOf(reviewOf(sorted({ proposals: [proposal('0', fields)] }), text))[0]!;
 		const names = { 'alex-a': 'Alex Muster' };
@@ -356,9 +418,6 @@ describe('the spin-offs', () => {
 		expect(giverNameOf(row({ giver: { status: 'known', id: 'unseen' } }), names)).toBeNull();
 		expect(
 			giverNameOf(row({ giver: { status: 'open', said: 'Alex', candidateIds: [] } }), names)
-		).toBe('Alex');
-		expect(
-			giverNameOf(row({ giver: { status: 'open', said: '', candidateIds: [] } }), names)
 		).toBeNull();
 		expect(giverNameOf(row({ giver: null }), names)).toBeNull();
 		expect(

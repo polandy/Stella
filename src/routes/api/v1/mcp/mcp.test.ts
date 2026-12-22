@@ -187,6 +187,30 @@ describe('POST /api/v1/mcp', () => {
 		expect(after.some((record) => record.id === note)).toBe(true);
 	});
 
+	it('keeps a gift given on a coming day as given, the added and the marked one', async () => {
+		const services = demoAppServices();
+		const { call } = client(services, 'full');
+		const later = { day: '2026-12-24', occasion: 'christmas' };
+		const idOf = async (name: string, args: object) => {
+			const { isError, value } = await call(name, { personId: NOAH, ...args });
+			expect({ name, isError }).toEqual({ name, isError: false });
+			return value.written.id as string;
+		};
+		const kite = await idOf('add_gift', { title: 'Kite', given: true, ...later });
+		const idea = await idOf('add_gift', { title: 'Compass', given: false });
+		await idOf('mark_gift_given', { giftId: idea, ...later });
+		const records = recordsOf((await call('person', { name: 'Noah' })).value);
+		expect(records.filter((record) => record.id === kite || record.id === idea)).toHaveLength(2);
+		for (const [id, title] of [
+			[kite, 'Kite'],
+			[idea, 'Compass']
+		])
+			expect(records.find((record) => record.id === id)).toMatchObject({
+				text: `given: ${title}`,
+				day: '2026-12-24'
+			});
+	});
+
 	it('writes a date, an outing, a gift bought and who gives a gift, each through its command', async () => {
 		const services = demoAppServices();
 		const { call } = client(services, 'full');

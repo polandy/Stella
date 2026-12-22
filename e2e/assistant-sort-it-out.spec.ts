@@ -14,11 +14,14 @@ function runLetters(): string {
 	).join('');
 }
 
-/** A new person whose first name only this case says; returns it and their page's address. */
-async function addOwnPerson(page: Page): Promise<{ first: string; url: string }> {
-	const first = `Quill${runLetters()}`;
-	await addPerson(page, first, `Sorter${runLetters()}`);
-	return { first, url: page.url() };
+/** A new person whose first name only this case says; returns their name and their page's address. */
+async function addOwnPerson(
+	page: Page,
+	first = `Quill${runLetters()}`
+): Promise<{ first: string; last: string; url: string }> {
+	const last = `Sorter${runLetters()}`;
+	await addPerson(page, first, last);
+	return { first, last, url: page.url() };
 }
 
 const field = (page: Page) => page.getByLabel('What happened?');
@@ -29,6 +32,22 @@ const composer = (page: Page) => page.locator('form', { has: sortButton(page) })
 const primary = (page: Page) => composer(page).getByRole('button', { name: /^(Take all|Save)/ });
 const keep = (page: Page, text: string) =>
 	proposals(page).getByRole('checkbox', { name: `Save: ${text}` });
+
+/** The day a given gift's row would be filed on; the suite's today is 15 June 2050. */
+const dayOf = (gift: Locator) => gift.getByTestId('proposal-day');
+const GIVEN_TODAY = /Wed,? 15 June 2050 · today/;
+
+/** The person's *Given* tab once the gift is there. */
+async function givenTab(page: Page, url: string, title: string): Promise<Locator> {
+	const card = page.locator('#section-gifts');
+	await expect(async () => {
+		await page.goto(url);
+		await appReady(page);
+		await card.getByRole('tab', { name: 'Given' }).click();
+		await expect(card.getByRole('tabpanel').getByText(title)).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	return card.getByRole('tabpanel');
+}
 
 /** Writes the text on Home and asks the assistant to sort it. */
 async function sortOnHome(page: Page, text: string): Promise<void> {
@@ -152,7 +171,8 @@ test('a pasted shop order given today files one given gift per book, for the bir
 	await expect(given).toHaveCount(2);
 	for (const [at, book] of books.entries()) {
 		await expect(given.nth(at).locator('input:not([type])')).toHaveValue(book);
-		await expect(given.nth(at)).toContainText('Gift · Given on 15 June 2050 · Birthday');
+		await expect(given.nth(at)).toContainText('Gift · Birthday');
+		await expect(dayOf(given.nth(at))).toContainText(GIVEN_TODAY);
 	}
 	await composer(page).screenshot({ path: testInfo.outputPath('desktop-given-gifts.png') });
 
@@ -194,7 +214,7 @@ test('a journal line listing gifts a person received files each as given today, 
 	await expect(given).toHaveCount(3);
 	for (const [at, title] of titles.entries()) {
 		await expect(given.nth(at).locator('input:not([type])')).toHaveValue(title);
-		await expect(given.nth(at)).toContainText('Gift · Given on 15 June 2050');
+		await expect(dayOf(given.nth(at))).toContainText(GIVEN_TODAY);
 		await expect(given.nth(at).locator('[data-proposal-person]')).toContainText(first);
 	}
 	await expect(proposals(page).locator('[data-proposal-open]')).toHaveCount(0);
@@ -233,9 +253,8 @@ test('a gift one person gave another files on the one who got it, with the other
 	await expect(gift.locator('input:not([type])')).toHaveValue(cards);
 	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
 	await expect(gift.locator('[data-proposal-person]')).not.toContainText(giver.first);
-	await expect(gift).toContainText(
-		new RegExp(`Gift\\s·\\sGiven on 14 June 2050 · from ${giver.first} Sorter`)
-	);
+	await expect(gift).toContainText(new RegExp(`Gift\\s·\\sfrom ${giver.first} Sorter`));
+	await expect(dayOf(gift)).toContainText(/Tue,? 14 June 2050 · yesterday/);
 	await composer(page).screenshot({ path: testInfo.outputPath('desktop-handed-gift.png') });
 
 	await takeAll(page);
@@ -251,6 +270,100 @@ test('a gift one person gave another files on the one who got it, with the other
 	await page.goto(giver.url);
 	await appReady(page);
 	await expect(page.locator('#section-gifts')).not.toContainText(cards);
+});
+
+test('a gift for Christmas files on the nearest Christmas from the giver named, its year put right by a chip and its day by the field', async ({
+	page
+}, testInfo) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const title = `Die unendliche Geschichte ${runLetters()}`;
+	await sortOnHome(
+		page,
+		`${giver.first} ${giver.last} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+	);
+
+	const gift = proposals(page).locator('[data-proposal="gift"][data-given]');
+	await expect(gift).toHaveCount(1);
+	await expect(gift.locator('input:not([type])')).toHaveValue(title);
+	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
+	await expect(gift).toContainText(`Gift · Christmas · from ${giver.first} ${giver.last}`);
+	// 24 December 2049 is 173 days gone, the next one 192 days off.
+	await expect(dayOf(gift)).toContainText(/Fri,? 24 December 2049 · 6 months ago/);
+	const years = gift.getByRole('group', { name: 'Year' }).getByRole('button');
+	await expect(years).toHaveText(['2048', '2049', '2050']);
+	await expect(years.nth(1)).toHaveAttribute('aria-pressed', 'true');
+	await composer(page).screenshot({ path: testInfo.outputPath('desktop-christmas-gift.png') });
+
+	await years.nth(2).click();
+	await expect(dayOf(gift)).toContainText(/Sat,? 24 December 2050 · in 192 days/);
+	await expect(years.nth(2)).toHaveAttribute('aria-pressed', 'true');
+	await expect(years.nth(1)).toHaveAttribute('aria-pressed', 'false');
+
+	await gift.getByRole('button', { name: 'Pick another date' }).click();
+	const picker = gift.getByRole('group', { name: 'Date', exact: true });
+	await picker.getByLabel('Day', { exact: true }).fill('26');
+	await expect(dayOf(gift)).toContainText(/Mon,? 26 December 2050/);
+
+	await takeAll(page);
+	const panel = await givenTab(page, recipient.url, title);
+	// A coming day is given all the same, in the words the card always uses.
+	await expect(panel).toContainText('26 December 2050');
+	await expect(panel).toContainText('Christmas');
+	await expect(panel).toContainText(giver.first);
+});
+
+test('a gift whose giver could be two people waits for the pick, then files from the one picked', async ({
+	page
+}, testInfo) => {
+	const recipient = await addOwnPerson(page);
+	const one = await addOwnPerson(page);
+	const other = await addOwnPerson(page, one.first);
+	const title = `Momo ${runLetters()}`;
+	await sortOnHome(
+		page,
+		`${one.first} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt. Erinnern: ${recipient.first} anrufen.`
+	);
+
+	const open = proposals(page).locator('[data-proposal-giver]');
+	await expect(open).toHaveText(new RegExp(`from ${one.first}`));
+	await expect(keep(page, title)).toBeDisabled();
+	await expect(keep(page, title)).not.toBeChecked();
+	await expect(proposals(page).getByText('Pick who is meant first')).toBeVisible();
+	// The moment and the to-do: the gift is not counted while its giver is open.
+	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
+
+	await open.click();
+	await composer(page).screenshot({ path: testInfo.outputPath('desktop-open-giver.png') });
+	await proposals(page)
+		.getByRole('button', { name: `${other.first} ${other.last}`, exact: true })
+		.click();
+	await expect(open).toHaveCount(0);
+	await expect(row(page, 'gift')).toContainText(`from ${other.first} ${other.last}`);
+	await expect(keep(page, title)).toBeChecked();
+
+	await takeAll(page);
+	const panel = await givenTab(page, recipient.url, title);
+	await expect(panel).toContainText(other.first);
+});
+
+test('None of these files the gift without a giver', async ({ page }) => {
+	const recipient = await addOwnPerson(page);
+	const stranger = `Zorb${runLetters()}`;
+	const title = `Momo ${runLetters()}`;
+	await sortOnHome(
+		page,
+		`${stranger} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+	);
+
+	await proposals(page).locator(`[data-proposal-open="${stranger}"]`).click();
+	await proposals(page).getByRole('button', { name: 'None of these' }).click();
+	await expect(proposals(page).locator('[data-proposal-open]')).toHaveCount(0);
+	await expect(row(page, 'gift')).not.toContainText('from');
+
+	await takeAll(page);
+	const panel = await givenTab(page, recipient.url, title);
+	await expect(panel).not.toContainText(stranger);
 });
 
 test('a text of person facts proposes a birthday and a school stage with the moment unticked, and Save files only them', async ({
@@ -601,7 +714,54 @@ test.describe('on a 390 px phone', () => {
 
 		const given = sheet.locator('[data-proposal="gift"][data-given]');
 		await expect(given).toHaveCount(2);
-		await expect(given.first()).toContainText('Gift · Given on 15 June 2050 · Birthday');
+		await expect(given.first()).toContainText('Gift · Birthday');
+		await expect(dayOf(given.first())).toContainText(GIVEN_TODAY);
 		await sheet.screenshot({ path: testInfo.outputPath('phone-given-gifts.png') });
 	});
 });
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test.describe(`at ${viewport.width} px`, () => {
+		test.use({ viewport, hasTouch: true });
+
+		test('a gift’s day, its date field and the open giver fit the width', async ({
+			page
+		}, testInfo) => {
+			const recipient = await addOwnPerson(page);
+			const one = await addOwnPerson(page);
+			await addOwnPerson(page, one.first);
+			await page.goto('/?compose');
+			await appReady(page);
+			await field(page).fill(
+				`${one.first} hat zu Weihnachten ${recipient.first} das Buch Die unendliche Geschichte geschenkt`
+			);
+			await sortButton(page).click();
+			await expect(proposals(page)).toBeVisible();
+			const title = proposals(page).locator('[data-proposal="gift"] input').first();
+			await expect(title).toHaveValue(/Die unendliche Geschichte/);
+			expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+			await proposals(page).getByRole('button', { name: 'Pick another date' }).click();
+			await proposals(page).locator('[data-proposal-giver]').click();
+			await expect(proposals(page).getByRole('button', { name: 'None of these' })).toBeVisible();
+
+			const { scrolls, past } = await page.evaluate(() => {
+				const width = document.documentElement.clientWidth;
+				return {
+					scrolls: document.documentElement.scrollWidth > width,
+					past: [...document.body.querySelectorAll('*')]
+						.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > width + 1)
+						.map((el) => `${el.tagName} ${el.getAttribute('class') ?? ''}`)
+				};
+			});
+			expect(scrolls).toBe(false);
+			expect(past).toEqual([]);
+			await proposals(page).screenshot({
+				path: testInfo.outputPath(`proposals-${viewport.width}.png`)
+			});
+		});
+	});
+}

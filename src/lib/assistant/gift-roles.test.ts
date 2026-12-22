@@ -170,6 +170,7 @@ const gift = (fields: Partial<AnswerItem>): AnswerItem => ({
 	text: 'Buch',
 	day: '2026-12-20',
 	month: null,
+	when: null,
 	dateKind: null,
 	given: true,
 	occasion: null,

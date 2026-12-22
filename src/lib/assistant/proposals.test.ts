@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import * as v from 'valibot';
 import { COMMAND_PAYLOAD_SCHEMAS } from '../commands/payloads';
 import type { AnswerItem } from './answer';
-import { commandOf, settleAnswer, type Proposal } from './proposals';
+import { commandOf, datedGift, settleAnswer, type Proposal } from './proposals';
 
 const person = (id: string, first: string, last: string | null) => ({
 	id,
@@ -29,6 +29,7 @@ const item = (fields: Partial<AnswerItem>): AnswerItem => ({
 	text: 'x',
 	day: null,
 	month: null,
+	when: null,
 	dateKind: null,
 	given: false,
 	occasion: null,
@@ -58,13 +59,15 @@ describe('settleAnswer', () => {
 				text: 'Fondue-Set',
 				day: null,
 				month: null,
+				when: null,
 				dateKind: null,
 				given: false,
 				occasion: null,
 				age: null,
 				birthYear: null,
 				giver: null,
-				previous: null
+				previous: null,
+				dated: null
 			},
 			{
 				key: '1',
@@ -73,13 +76,15 @@ describe('settleAnswer', () => {
 				text: 'Buch',
 				day: null,
 				month: null,
+				when: null,
 				dateKind: null,
 				given: false,
 				occasion: null,
 				age: null,
 				birthYear: null,
 				giver: null,
-				previous: null
+				previous: null,
+				dated: null
 			}
 		]);
 	});
@@ -115,25 +120,61 @@ describe('settleAnswer', () => {
 	});
 });
 
-describe('commandOf', () => {
-	const proposal = (fields: Partial<Proposal>): Proposal => ({
-		key: '0',
-		kind: 'gift',
-		person: { status: 'known', id: 't1' },
-		text: 'Fondue-Set',
-		day: null,
-		month: null,
-		dateKind: null,
-		given: false,
-		occasion: null,
-		age: null,
-		birthYear: null,
-		giver: null,
-		previous: null,
-		...fields
+const proposalOf = (fields: Partial<Proposal>): Proposal => ({
+	key: '0',
+	kind: 'gift',
+	person: { status: 'known', id: 't1' },
+	text: 'Fondue-Set',
+	day: null,
+	month: null,
+	when: null,
+	dateKind: null,
+	given: false,
+	occasion: null,
+	age: null,
+	birthYear: null,
+	giver: null,
+	previous: null,
+	dated: null,
+	...fields
+});
+
+describe('datedGift', () => {
+	const TODAY = '2026-12-21';
+	const given = (fields: Partial<Proposal>) => proposalOf({ given: true, day: TODAY, ...fields });
+
+	it('dates a given gift by its words, a coming day too, with the years it may be corrected to', () => {
+		const gift = given({ when: 'zu Weihnachten', occasion: 'christmas' });
+		expect(datedGift(gift, null, TODAY)).toEqual({
+			...gift,
+			day: '2026-12-24',
+			dated: { years: ['2025-12-24', '2026-12-24'], today: TODAY }
+		});
 	});
+
+	it('takes the recipient’s birthday, and today while it is not known or nothing is said', () => {
+		const birthday = given({ when: 'zum Geburtstag', occasion: 'birthday' });
+		expect(datedGift(birthday, '--01-08', TODAY).day).toBe('2027-01-08');
+		expect(datedGift(birthday, null, TODAY)).toMatchObject({
+			day: TODAY,
+			occasion: 'birthday',
+			dated: { years: [], today: TODAY }
+		});
+		expect(datedGift(given({ day: '2020-01-01' }), '--01-08', TODAY).day).toBe(TODAY);
+	});
+
+	it('leaves a wish and every other kind as they are', () => {
+		for (const other of [
+			proposalOf({ when: 'zu Weihnachten' }),
+			proposalOf({ kind: 'todo', day: '2027-01-05' })
+		])
+			expect(datedGift(other, null, TODAY)).toBe(other);
+	});
+});
+
+describe('commandOf', () => {
 	const make = (fields: Partial<Proposal>, visibility: 'shared' | 'private' = 'shared') =>
-		commandOf(proposal(fields), 't1', { id: 'C1', issuedAt: 7, visibility });
+		commandOf(proposalOf(fields), 't1', { id: 'C1', issuedAt: 7, visibility });
 
 	it('turns each kind into the command that already exists, in the composer’s visibility', () => {
 		expect(make({ kind: 'note', text: 'Zieht nach Bern' }, 'private')).toEqual({
@@ -180,6 +221,14 @@ describe('commandOf', () => {
 			visibility: 'shared',
 			giver: null,
 			coGivers: []
+		});
+	});
+
+	it('files a gift given on a coming day as given', () => {
+		expect(make({ given: true, day: '2999-12-24', occasion: 'christmas' }).payload).toMatchObject({
+			state: 'given',
+			givenOn: '2999-12-24',
+			occasion: 'christmas'
 		});
 	});
 
@@ -296,6 +345,8 @@ describe('a gift’s giver', () => {
 			candidateIds: ['a1', 'a2']
 		});
 		expect(giftFrom(null).proposals[0]?.giver).toBeNull();
+		// A ref that fits nobody, with no name beside it, leaves nobody to ask about.
+		expect(giftFrom({ name: '', ref: 'P9' }).proposals[0]?.giver).toBeNull();
 	});
 
 	const file = (giver: Proposal['giver']) =>
@@ -308,12 +359,14 @@ describe('a gift’s giver', () => {
 				text: 'Buch',
 				day: '2026-12-20',
 				month: null,
+				when: null,
 				dateKind: null,
 				given: true,
 				occasion: null,
 				age: null,
 				birthYear: null,
-				previous: null
+				previous: null,
+				dated: null
 			},
 			't1',
 			{ id: 'C1', issuedAt: 7, visibility: 'shared' }

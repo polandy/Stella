@@ -172,28 +172,26 @@ describe('createDemoModel', () => {
 				name: 'Tom',
 				ref: null,
 				text,
-				day: '2026-12-01',
-				month: null,
-				dateKind: null,
+				when: 'heute',
 				given: true,
 				occasion: 'birthday'
 			}))
 		});
 	});
 
-	it('dates a gift given yesterday the day before, and without an occasion when none is said', async () => {
+	it('copies the words of time of a gift given yesterday, and leaves it without an occasion when none is said', async () => {
 		const answer = (await ask('We gave Tom yesterday:\nTeapot (1)')) as {
-			items: { text: string; day: string; occasion: string | null; given: boolean }[];
+			items: { text: string; when: string; occasion: string | null; given: boolean }[];
 		};
 		expect(answer.items).toMatchObject([
-			{ text: 'Teapot', given: true, day: '2026-11-30', occasion: null }
+			{ text: 'Teapot', given: true, when: 'yesterday', occasion: null }
 		]);
 	});
 
 	it('knows a person mentioned by their handle, first and last name run together', async () => {
 		expect(await ask('Heute geschenkt an @TomMeier:\nTeapot (1)')).toMatchObject({
 			people: [{ name: 'Tom', ref: null }],
-			items: [{ kind: 'gift', name: 'Tom', text: 'Teapot', given: true, day: '2026-12-01' }]
+			items: [{ kind: 'gift', name: 'Tom', text: 'Teapot', given: true, when: 'Heute' }]
 		});
 	});
 
@@ -223,9 +221,7 @@ describe('createDemoModel', () => {
 					ref: null,
 					kind: 'gift',
 					text,
-					day: '2026-12-20',
-					month: null,
-					dateKind: null,
+					when: 'Heute',
 					given: true,
 					occasion: null
 				})
@@ -247,9 +243,7 @@ describe('createDemoModel', () => {
 					ref: null,
 					kind: 'gift',
 					text: 'Buch',
-					day: '2026-12-20',
-					month: null,
-					dateKind: null,
+					when: 'Gestern',
 					given: true,
 					occasion: null,
 					from: null
@@ -258,13 +252,30 @@ describe('createDemoModel', () => {
 		});
 	});
 
-	it('dates gifts received yesterday the day before', async () => {
+	it('copies the words of time of gifts received yesterday', async () => {
 		const { items } = await ask('Gestern hat Tom ein Buch und eine Tasse bekommen', '2026-12-20');
-		expect(items.map((item) => (item as { text: string; day: string }).day)).toEqual([
-			'2026-12-19',
-			'2026-12-19'
-		]);
+		expect(items.map((item) => (item as { when: string }).when)).toEqual(['Gestern', 'Gestern']);
 		expect(items.map((item) => (item as { text: string }).text)).toEqual(['Buch', 'Tasse']);
+	});
+
+	it('reads a gift for an occasion with both people named, its words of time as written', async () => {
+		expect(
+			await ask('Clara Muster hat zu Weihnachten Tom das Buch Die unendliche Geschichte geschenkt.')
+		).toEqual({
+			people: [{ name: 'Tom', ref: null }],
+			items: [
+				{
+					name: 'Tom',
+					ref: null,
+					kind: 'gift',
+					text: 'Die unendliche Geschichte',
+					when: 'zu Weihnachten',
+					given: true,
+					occasion: null,
+					from: { name: 'Clara Muster', ref: null }
+				}
+			]
+		});
 	});
 
 	it('proposes nothing for a moment without a known name', async () => {

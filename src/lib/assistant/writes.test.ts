@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { ARGUMENTS_NOT_FITTING, WRITE_TOOLS } from './tools';
-import { GIVEN_LATER_THAN_TODAY, writeCommandOf, type WriteFrame } from './writes';
+import { writeCommandOf, type WriteFrame } from './writes';
 
 const frame: WriteFrame = { id: 'CMD', issuedAt: 7, today: '2026-12-20' };
 const write = (name: string, args: unknown) => writeCommandOf({ name, arguments: args }, frame);
@@ -82,12 +82,16 @@ describe('writeCommandOf', () => {
 		).toMatchObject({ command: { payload: { state: 'given', givenOn: '2026-12-20' } } });
 	});
 
-	it('refuses a gift given later than today rather than keep it as a wish', () => {
+	it('keeps a gift given on a coming day as given, with that day', () => {
 		const later = { personId: 'c1', title: 'Kite', given: true, day: '2026-12-24', occasion: null };
-		expect(write('add_gift', later)).toEqual({ error: GIVEN_LATER_THAN_TODAY });
+		expect(write('add_gift', later)).toMatchObject({
+			command: { type: 'gift.add', payload: { state: 'given', givenOn: '2026-12-24' } }
+		});
 		expect(
 			write('mark_gift_given', { personId: 'c1', giftId: 'g1', day: '2026-12-24', occasion: null })
-		).toEqual({ error: GIVEN_LATER_THAN_TODAY });
+		).toMatchObject({
+			command: { type: 'gift.markGiven', payload: { giftId: 'g1', givenOn: '2026-12-24' } }
+		});
 	});
 
 	it('adds a to-do with its due day, or none', () => {

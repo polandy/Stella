@@ -74,13 +74,15 @@ describe('sortItOut', () => {
 							text: 'a scarf',
 							day: null,
 							month: null,
+							when: null,
 							dateKind: null,
 							given: false,
 							occasion: null,
 							age: null,
 							birthYear: null,
 							giver: null,
-							previous: null
+							previous: null,
+							dated: null
 						}
 					],
 					unread: 0,
