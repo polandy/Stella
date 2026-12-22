@@ -1,0 +1,230 @@
+// Prototype of the rules in docs/dev/concepts/assistant-actions.md §4: the model hands over the words of time, Stella works out the day.
+
+export type Occasion = 'birthday' | 'christmas' | 'anniversary';
+
+/** What the day is for: a thing that happened, a thing still to do, or a yearly day. */
+export type Lies = 'behind' | 'ahead' | 'yearly';
+
+export interface ResolvedWhen {
+	/** `YYYY-MM-DD`; `--MM-DD` for a yearly day without a year; null when the words name none. */
+	day: string | null;
+	/** `YYYY-MM` when only a month is named. */
+	month: string | null;
+	occasion: Occasion | null;
+}
+
+const DAY_MS = 86_400_000;
+const pad = (n: number) => String(n).padStart(2, '0');
+const msOf = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
+const isoOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** 29 February in a year without one is the 28th. */
+const real = (iso: string) =>
+	Number.isNaN(msOf(iso)) || isoOf(msOf(iso)) !== iso ? iso.replace('-02-29', '-02-28') : iso;
+const shifted = (iso: string, days: number) => isoOf(msOf(iso) + days * DAY_MS);
+
+const MONTHS: readonly RegExp[] = [
+	/^(januar|january|jan|jänner)$/,
+	/^(februar|february|feb)$/,
+	/^(märz|maerz|march|mar|mrz)$/,
+	/^(april|apr)$/,
+	/^(mai|may)$/,
+	/^(juni|june|jun)$/,
+	/^(juli|july|jul)$/,
+	/^(august|aug)$/,
+	/^(september|sept|sep)$/,
+	/^(oktober|october|okt|oct)$/,
+	/^(november|nov)$/,
+	/^(dezember|december|dez|dec)$/
+];
+const monthOf = (word: string) => MONTHS.findIndex((month) => month.test(word)) + 1;
+const WEEKDAYS: readonly RegExp[] = [
+	/^(sonntag|sunday)s?$/,
+	/^(montag|monday)s?$/,
+	/^(dienstag|tuesday)s?$/,
+	/^(mittwoch|wednesday)s?$/,
+	/^(donnerstag|thursday)s?$/,
+	/^(freitag|friday)s?$/,
+	/^(samstag|sonnabend|saturday)s?$/
+];
+const NUMBERS: Record<string, number> = {
+	ein: 1,
+	eine: 1,
+	einem: 1,
+	einer: 1,
+	one: 1,
+	a: 1,
+	an: 1,
+	zwei: 2,
+	two: 2,
+	drei: 3,
+	three: 3,
+	vier: 4,
+	four: 4,
+	fünf: 5,
+	five: 5,
+	sechs: 6,
+	six: 6,
+	sieben: 7,
+	seven: 7,
+	acht: 8,
+	eight: 8,
+	neun: 9,
+	nine: 9,
+	zehn: 10,
+	ten: 10
+};
+const numberOf = (word: string) =>
+	/^\d{1,3}$/.test(word) ? Number(word) : (NUMBERS[word] ?? null);
+
+/** Gregorian Easter Sunday (Butcher). */
+function easter(year: number): string {
+	const a = year % 19,
+		b = Math.floor(year / 100),
+		c = year % 100;
+	const d = Math.floor(b / 4),
+		e = b % 4,
+		f = Math.floor((b + 8) / 25),
+		g = Math.floor((b - f + 1) / 3);
+	const h = (19 * a + b - d - g + 15) % 30,
+		i = Math.floor(c / 4),
+		k = c % 4;
+	const l = (32 + 2 * e + 2 * i - h - k) % 7,
+		m = Math.floor((a + 11 * h + 22 * l) / 451);
+	const month = Math.floor((h + l - 7 * m + 114) / 31);
+	return `${year}-${pad(month)}-${pad(((h + l - 7 * m + 114) % 31) + 1)}`;
+}
+
+/** Named days by the words that name them; Christmas is the 24th, the evening presents are given (docs/dev/02 §2.25.6). */
+const NAMED: readonly { words: RegExp; on: (year: number) => string; occasion: Occasion | null }[] =
+	[
+		{ words: /weihnachtstag|christmas day/, on: (y) => `${y}-12-25`, occasion: 'christmas' },
+		{
+			words: /weihnacht|christmas|xmas|heiligabend|heiliger abend/,
+			on: (y) => `${y}-12-24`,
+			occasion: 'christmas'
+		},
+		{ words: /nikolaus|samichlaus|st\.? nicholas/, on: (y) => `${y}-12-06`, occasion: null },
+		{ words: /silvester|new year.?s eve/, on: (y) => `${y}-12-31`, occasion: null },
+		{ words: /neujahr|new year/, on: (y) => `${y}-01-01`, occasion: null },
+		{ words: /ostern|easter/, on: easter, occasion: null }
+	];
+
+/** The one of last, this and next year's days nearest to today; a day still to do is never one gone by. */
+function nearest(on: (year: number) => string, today: string, lies: Lies): string {
+	const year = Number(today.slice(0, 4));
+	const days = [year - 1, year, year + 1].map(on).filter((day) => lies !== 'ahead' || day >= today);
+	const away = (day: string) => Math.abs(msOf(day) - msOf(today));
+	return days.reduce((best, day) => (away(day) < away(best) ? day : best));
+}
+
+const LAST = /\b(letzt\w*|vergangen\w*|vorig\w*|last|previous)\b/;
+const NEXT = /\b(nächst\w*|kommend\w*|next|coming)\b/;
+
+/** An occasion's day: the year said, else the last or next one said, else the nearest. */
+function occasionDay(
+	on: (year: number) => string,
+	said: string,
+	today: string,
+	lies: Lies
+): string {
+	const year = /\b(19|20)\d{2}\b/.exec(said)?.[0];
+	if (year) return on(Number(year));
+	const now = Number(today.slice(0, 4));
+	if (LAST.test(said)) return on(now) < today ? on(now) : on(now - 1);
+	if (NEXT.test(said)) return on(now) > today ? on(now) : on(now + 1);
+	return nearest(on, today, lies);
+}
+
+const NOTHING: ResolvedWhen = { day: null, month: null, occasion: null };
+
+/** The day and occasion the words of time name; `birthday` is the person's, for *zum Geburtstag*. */
+export function resolveWhen(
+	words: string | null,
+	today: string,
+	lies: Lies,
+	birthday: string | null
+): ResolvedWhen {
+	const said = (words ?? '').toLowerCase().trim();
+	if (!said) return NOTHING;
+	const occasion: Occasion | null = /weihnacht|christmas|xmas|heiligabend/.test(said)
+		? 'christmas'
+		: /geburtstag|birthday/.test(said)
+			? 'birthday'
+			: /hochzeitstag|jahrestag|anniversary/.test(said)
+				? 'anniversary'
+				: null;
+	const at = (day: string | null, month: string | null = null): ResolvedWhen => ({
+		day,
+		month,
+		occasion
+	});
+
+	const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(said);
+	if (iso) return at(iso[0]);
+	// Relative days come before an occasion: *heute zum Geburtstag* is today.
+	if (/\b(vorgestern|day before yesterday)\b/.test(said)) return at(shifted(today, -2));
+	if (/\b(gestern|yesterday)\b/.test(said)) return at(shifted(today, -1));
+	if (/(übermorgen|day after tomorrow)/.test(said)) return at(shifted(today, 2));
+	if (/\b(heute|today|tonight|jetzt gerade)\b/.test(said)) return at(today);
+	if (/^(morgen|tomorrow)\b|\b(bis morgen|by tomorrow)\b/.test(said)) return at(shifted(today, 1));
+
+	const span = /(?:^|\s)(vor|in)?\s*(\S+)\s+(tag|woche|day|week)(?:en|e|s|n)?\b\s*(ago)?/.exec(
+		said
+	);
+	const count = span ? numberOf(span[2] ?? '') : null;
+	if (span && count !== null && (span[1] || span[4])) {
+		const days = count * (/woche|week/.test(span[3] ?? '') ? 7 : 1);
+		return at(shifted(today, span[1] === 'in' ? days : -days));
+	}
+
+	const year = Number(today.slice(0, 4));
+	/** A day and month said, with its year or the one its kind asks for. */
+	const dated = (day: number, month: number, saidYear: string | undefined) => {
+		const on = (y: number) => real(`${y}-${pad(month)}-${pad(day)}`);
+		if (saidYear) return on(saidYear.length === 2 ? 2000 + Number(saidYear) : Number(saidYear));
+		if (lies === 'yearly') return `--${pad(month)}-${pad(day)}`;
+		if (lies === 'ahead') return on(year) >= today ? on(year) : on(year + 1);
+		return on(year) <= today ? on(year) : on(year - 1);
+	};
+	const numeric = /\b(\d{1,2})\.\s?(\d{1,2})\.(?:\s?(\d{4}|\d{2}))?/.exec(said);
+	if (numeric) return at(dated(Number(numeric[1]), Number(numeric[2]), numeric[3]));
+	const tokens = said.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+	const monthAt = tokens.findIndex((token) => monthOf(token) > 0);
+	const saidYear = tokens.find((token) => /^(19|20)\d{2}$/.test(token));
+	if (monthAt >= 0) {
+		const month = monthOf(tokens[monthAt] ?? '');
+		const near = [tokens[monthAt - 1], tokens[monthAt + 1]]
+			.map((token) => /^(\d{1,2})(st|nd|rd|th)?$/.exec(token ?? '')?.[1])
+			.find((token) => token !== undefined);
+		if (near) return at(dated(Number(near), month, saidYear));
+		const on = (y: number) => `${y}-${pad(month)}`;
+		const thisMonth = today.slice(0, 7);
+		const chosen = saidYear
+			? on(Number(saidYear))
+			: lies === 'ahead'
+				? on(year) >= thisMonth
+					? on(year)
+					: on(year + 1)
+				: on(year) <= thisMonth
+					? on(year)
+					: on(year - 1);
+		return at(null, chosen);
+	}
+
+	const named = NAMED.find(({ words: name }) => name.test(said));
+	if (named) return at(occasionDay(named.on, said, today, lies));
+	if (occasion === 'birthday' && birthday)
+		return at(occasionDay((y) => real(`${y}-${birthday.slice(-5)}`), said, today, lies));
+
+	const weekday = tokens
+		.map((token) => WEEKDAYS.findIndex((day) => day.test(token)))
+		.find((d) => d >= 0);
+	if (weekday !== undefined) {
+		const now = new Date(msOf(today)).getUTCDay();
+		const back = (now - weekday + 7) % 7 || 7;
+		const ahead = (weekday - now + 7) % 7 || 7;
+		const forward = NEXT.test(said) || (lies === 'ahead' && !LAST.test(said));
+		return at(shifted(today, forward ? ahead : -back));
+	}
+	return at(null);
+}

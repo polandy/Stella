@@ -1,0 +1,35 @@
+# Assistant evaluation
+
+Measures how well a prompt and answer shape read free text for the assistant, against a real
+model. Results and conclusions: `docs/dev/concepts/assistant-actions.md` §5. All people and texts
+are invented. Nothing here runs in `bun run test` or in CI.
+
+```sh
+EVAL_URL=<OpenAI-compatible base URL, ending in /v1> EVAL_MODEL=<model name> \
+  bun scripts/assistant-eval/run.ts --variants json-intent-first,baseline --set all --runs 3 --out /tmp/eval.json
+```
+
+The address comes from the environment only; never write it into a file of the repo. The runner
+sends one request at a time, since the household shares the model.
+
+| Option | Meaning |
+|---|---|
+| `--variants a,b` | names from `VARIANTS` in `variants.ts`; default `baseline` (the product's own prompt) |
+| `--set` | `tuned` (default, `cases.ts`), `holdout` (`holdout.ts`) or `all` |
+| `--cases` | only these case ids or categories, comma-separated |
+| `--runs n` | runs per case |
+| `--out file` | every single result as JSON |
+
+| File | Holds |
+|---|---|
+| `household.ts` | an invented household of 150 people |
+| `cases.ts` | the texts the prompts were tuned on, with the changes expected |
+| `holdout.ts` | texts written afterwards; fix general rules with them, never the prompt's wording for one case |
+| `variants.ts` | the prompts and answer shapes compared |
+| `when.ts`, `names.ts`, `settle.ts` | prototypes of the rules Stella decides itself (concept §4) |
+| `score.ts` | right, missed (something absent, nothing wrong) or wrong (anything that should not be there) |
+
+A *plausible wrong write* is a wrong change that looks like a real one in the preview.
+
+To add a case: put it into both languages if it is about wording, give the exact changes expected,
+and list under `optional` what may be there without being wrong.
