@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from './test';
 import { signIn } from './app';
 import { clickFrame, clickNode, settled } from './graph-canvas';
+import { expectNoSidewaysScroll } from './width';
 
 // The app on a Pixel 9 Pro (docs/dev/05 §5.5, §5.8), read-only and measured rather than read off classes.
 
@@ -142,4 +143,5 @@ test('the relationships card keeps its title and its three controls on one row',
 	expect(edit.x).toBeLessThan(add.x);
 	expect(add.x).toBeLessThan(more.x);
 	expect(more.x + more.width).toBeLessThanOrEqual(PIXEL_9_PRO.width);
+	await expectNoSidewaysScroll(page);
 });
