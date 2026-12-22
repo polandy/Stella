@@ -146,7 +146,7 @@ const PART_SPAN = new RegExp(
 	[
 		String.raw`(?:anderthalb[\s-]*|halb(?:e[mnrs]?)?[\s-]+|halb(?=jahr|monat)|viertel[\s-]*|(?:[½¼¾]|\b[13]\/[24]|\d[.,](?:5|25|75))[\s-]*)${UNIT}`,
 		String.raw`\b(?:half|quarters?)[\s-]+(?:of )?(?:(?:a|an) )?${UNIT}`,
-		String.raw`\b${UNIT} (?:and (?:a )?(?:half|quarter)|und (?:ein(?:e|em|en|er|es)? )?(?:halb|viertel)\w*)\b(?![\s-]*(?:an? )?(?:stunde|hour))`
+		String.raw`\b${UNIT} (?:and (?:a )?(?:half|quarter)|und (?:ein(?:e|em|en|er|es)? )?(?:halb|viertel)(?![\s-]*st[uü]nd)\w*)\b(?![\s-]*(?:an? )?(?:stunde|hour))`
 	].join('|')
 );
 /** A year written out, or closing a date: it dates the words whatever span stands beside it. */
