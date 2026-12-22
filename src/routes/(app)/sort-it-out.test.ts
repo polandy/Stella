@@ -3,8 +3,7 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import {
 	AssistantTimedOutError,
 	AssistantUnreachableError,
-	type LanguageModel,
-	type ModelTurn
+	type LanguageModel
 } from '#lib/server/domain/assistant/ports.js';
 import type { AssistantTools } from '#lib/server/domain/assistant/tools.js';
 import type { PersonContextReads } from '#lib/server/domain/contacts/person-context.js';
@@ -45,38 +44,30 @@ const tools: AssistantTools = {
 const failing = (error: Error): LanguageModel => ({
 	complete: async () => {
 		throw error;
-	},
-	converse: async () => {
-		throw error;
 	}
 });
 
-const answering = (turn: ModelTurn | null): LanguageModel => ({
-	complete: async () => {
-		throw new Error('sort it out converses');
-	},
-	converse: async () => turn
+const answering = (answer: unknown): LanguageModel => ({
+	complete: async () => answer
 });
+/** A text with nothing to keep. */
+const quiet = () => answering({ intent: 'moment', changes: [] });
 
 describe('sortItOut', () => {
 	it('hands the proposals back, settled by the people already linked', async () => {
 		const answer = await sortItOut(
 			formOf({ text: 'Anna wishes for a scarf.', named: ['a2', 'nobody'] }),
 			answering({
-				content: '',
-				toolCalls: [
-					{
-						id: 'c1',
-						name: 'propose_gift',
-						arguments: { name: 'Anna', ref: null, text: 'a scarf' }
-					}
-				]
+				intent: 'change',
+				changes: [{ action: 'gift_wish', person: 'Anna', text: 'a scarf' }]
 			})
 		);
 		expect(answer).toEqual({
 			kind: 'data',
 			data: {
 				sorted: {
+					intent: 'change',
+					notYet: [],
 					people: [{ status: 'known', id: 'a2', written: 'Anna', candidateIds: ['a2', 'a1'] }],
 					proposals: [
 						{
@@ -122,7 +113,7 @@ describe('sortItOut', () => {
 			assistant: {
 				sortItOutDeps: {
 					directory,
-					model: answering({ content: '', toolCalls: [] }),
+					model: quiet(),
 					tools,
 					deadline,
 					contextReads: { ...contextReads, listTiesOfVisibleTo: async () => [sibling] }
@@ -165,16 +156,14 @@ describe('sortItOut', () => {
 		expect(t('assistant.error.timedOut')).toBe('The assistant took too long to answer.');
 	});
 
-	it('says a turn the model did not give could not be read', async () => {
-		const answer = await sortItOut(formOf({ text: 'x' }), answering(null));
+	it('says an answer of the wrong shape could not be read', async () => {
+		const answer = await sortItOut(formOf({ text: 'x' }), answering('Anna wishes for a scarf.'));
 		expect(answer).toEqual({
 			kind: 'fail',
 			status: 502,
 			data: { assistantError: t('assistant.error.unreadable') }
 		});
 	});
-
-	const quiet = () => answering({ content: '', toolCalls: [] });
 
 	it('sorts a text of 4,000 characters, the spaces around it and a browser’s line ends not counted', async () => {
 		const text = `  ${'x'.repeat(1999)}\r\n${'x'.repeat(2000)}  `;
@@ -205,7 +194,7 @@ describe('sortItOut', () => {
 		const seen: AbortSignal[] = [];
 		const model: LanguageModel = {
 			...quiet(),
-			converse: async ({ signal }) => {
+			complete: async ({ signal }) => {
 				seen.push(signal);
 				browser.abort();
 				throw signal.reason;

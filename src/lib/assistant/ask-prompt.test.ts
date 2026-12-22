@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'bun:test';
-import { ASK_MARKER, buildAskPrompt, readAskStep } from './ask-prompt';
+import { ASK_MARKER, buildAskPrompt, readAskStep, weekdayOf } from './ask-prompt';
+
+describe('weekdayOf', () => {
+	it('names the weekday of a day, across a year’s end', () => {
+		expect(['2026-12-31', '2027-01-01', '2027-01-03'].map(weekdayOf)).toEqual([
+			'Thursday',
+			'Friday',
+			'Sunday'
+		]);
+	});
+});
 
 describe('buildAskPrompt', () => {
 	it('gives today with its weekday and fences the question off as data', () => {

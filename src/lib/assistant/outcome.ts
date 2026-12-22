@@ -19,7 +19,8 @@ export function sortOutcomeOf(result: { type: string; data?: unknown }): SortOut
 		result.type === 'success' &&
 		isRecord(sorted) &&
 		Array.isArray(sorted.people) &&
-		Array.isArray(sorted.proposals)
+		Array.isArray(sorted.proposals) &&
+		Array.isArray(sorted.notYet)
 	)
 		return { kind: 'sorted', sorted: sorted as unknown as SortedOut };
 	const message = result.type === 'failure' ? data.assistantError : null;

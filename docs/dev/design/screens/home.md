@@ -39,6 +39,12 @@ first to find somebody, so there the page opens on the person search.
   chip per year where the words leave the year open, and a calendar button that unfolds a date
   field. A row's title is a field that wraps and grows with its text, so it always reads in full:
   one too long to share its line sends the chips below it. It takes no line break; Enter saves.
+  Under the rows, each change Stella cannot make yet is one `text-sm` `--fg-muted` line, *Not
+  possible here yet: change the name of Lea Muster* (docs/dev/02 §2.28.2): no box, no tick, nothing
+  to save. What it asks for is a `--link` link to the person's page, plain text while Stella does not
+  know who is meant; a long line wraps. It stands instead of *Nothing to sort out*, which shows only
+  when there is neither a row nor such a line. The link stays in the tab, so *Back* brings the
+  text and the suggestions back as they were (docs/dev/02 §2.22.1).
   The primary then reads *Take all* or *Save N items*.
   On a phone the suggestions are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.

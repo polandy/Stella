@@ -1,124 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import * as v from 'valibot';
 import { COMMAND_PAYLOAD_SCHEMAS } from '../commands/payloads';
-import type { AnswerItem } from './answer';
-import { commandOf, datedGift, settleAnswer, type Proposal } from './proposals';
-
-const person = (id: string, first: string, last: string | null) => ({
-	id,
-	displayName: last ? `${first} ${last}` : first,
-	firstName: first,
-	lastName: last,
-	nickname: null,
-	formerName: null
-});
-const people = [
-	person('a1', 'Anna', 'Müller'),
-	person('a2', 'Anna', 'Keller'),
-	person('t1', 'Tom', 'Brunner')
-];
-const refs = new Map([
-	['P1', 'a1'],
-	['P2', 'a2'],
-	['P3', 't1']
-]);
-const item = (fields: Partial<AnswerItem>): AnswerItem => ({
-	kind: 'gift',
-	name: 'Tom',
-	ref: 'P3',
-	text: 'x',
-	day: null,
-	month: null,
-	when: null,
-	dateKind: null,
-	given: false,
-	occasion: null,
-	age: null,
-	birthYear: null,
-	giver: null,
-	...fields
-});
-
-describe('settleAnswer', () => {
-	it('settles each proposal’s person and numbers the proposals', () => {
-		const settled = settleAnswer(
-			{
-				people: [],
-				items: [item({ text: 'Fondue-Set' }), item({ name: 'Anna', ref: null, text: 'Buch' })],
-				unread: 0
-			},
-			people,
-			refs,
-			[]
-		);
-		expect(settled.proposals).toEqual([
-			{
-				key: '0',
-				kind: 'gift',
-				person: { status: 'known', id: 't1' },
-				text: 'Fondue-Set',
-				day: null,
-				month: null,
-				when: null,
-				dateKind: null,
-				given: false,
-				occasion: null,
-				age: null,
-				birthYear: null,
-				giver: null,
-				previous: null,
-				dated: null
-			},
-			{
-				key: '1',
-				kind: 'gift',
-				person: { status: 'open', said: 'Anna', candidateIds: ['a1', 'a2'] },
-				text: 'Buch',
-				day: null,
-				month: null,
-				when: null,
-				dateKind: null,
-				given: false,
-				occasion: null,
-				age: null,
-				birthYear: null,
-				giver: null,
-				previous: null,
-				dated: null
-			}
-		]);
-	});
-
-	it('lists everyone the moment is about once, the named people and the proposals’ alike', () => {
-		const settled = settleAnswer(
-			{
-				people: [
-					{ name: 'Tom', ref: 'P3' },
-					{ name: 'Tom Brunner', ref: 'P3' },
-					{ name: 'Lukas', ref: null },
-					{ name: 'lukas', ref: null }
-				],
-				items: [item({}), item({ name: 'Anna Keller', ref: null })],
-				unread: 0
-			},
-			people,
-			refs,
-			[]
-		);
-		expect(settled.people).toEqual([
-			{ status: 'known', id: 't1' },
-			{ status: 'open', said: 'Lukas', candidateIds: [] },
-			{ status: 'known', id: 'a2' }
-		]);
-	});
-
-	it('gives nothing for an empty answer', () => {
-		expect(settleAnswer({ people: [], items: [], unread: 0 }, people, refs, [])).toEqual({
-			people: [],
-			proposals: []
-		});
-	});
-});
+import {
+	commandOf,
+	datedProposal,
+	notYetLines,
+	type Proposal,
+	type SettledChange
+} from './proposals';
+import type { NotYetAction } from './reading';
 
 const proposalOf = (fields: Partial<Proposal>): Proposal => ({
 	key: '0',
@@ -139,97 +29,13 @@ const proposalOf = (fields: Partial<Proposal>): Proposal => ({
 	...fields
 });
 
-describe('settleAnswer – the link to the other person of the sentence', () => {
-	const roster = [
-		person('n1', 'Noah', 'Alt'),
-		person('n2', 'Noah', 'Neu'),
-		person('m', 'Mia', 'Neu')
-	];
-	const links = [{ a: 'n2', b: 'm' }];
-	const both = {
-		people: [
-			{ name: 'Noah', ref: null },
-			{ name: 'Mia', ref: null }
-		],
-		items: [],
-		unread: 0
-	};
-	const settle = (text: string) =>
-		settleAnswer(both, roster, new Map(), [], { text, links }).people;
-
-	it('takes the namesake linked to the one named in the same sentence', () => {
-		expect(settle('Noah und Mia waren da.')).toEqual([
-			{ status: 'known', id: 'n2', written: 'Noah', tied: true, candidateIds: ['n1', 'n2'] },
-			{ status: 'known', id: 'm' }
-		]);
-	});
-
-	it('leaves the name open when the linked one is named in another sentence only', () => {
-		expect(settle('Noah war da. Mia kam am 3. Mai.')[0]).toEqual({
-			status: 'open',
-			said: 'Noah',
-			candidateIds: ['n1', 'n2']
-		});
-	});
-
-	it.each([
-		'Noah wird 9! Mia war krank.',
-		'Kommt Noah um 3? Mia war krank.',
-		'Noah wird 9... Mia war krank.',
-		'Noah wird 9; Mia war krank.'
-	])('ends the sentence in %p, so the next one settles nobody', (text) => {
-		expect(settle(text)[0]?.status).toBe('open');
-	});
-
-	it('ties a gift’s recipient to its giver', () => {
-		const settled = settleAnswer(
-			{
-				people: [],
-				items: [item({ name: 'Noah', ref: null, giver: { name: 'Mia', ref: null } })],
-				unread: 0
-			},
-			roster,
-			new Map(),
-			[],
-			{ text: 'Mia hat Noah etwas geschenkt', links }
-		);
-		expect(settled.proposals[0]?.person).toEqual({
-			status: 'known',
-			id: 'n2',
-			written: 'Noah',
-			tied: true,
-			candidateIds: ['n1', 'n2']
-		});
-	});
-
-	it('keeps a corrected spelling apart from the same person written right', () => {
-		const settled = settleAnswer(
-			{
-				people: [
-					{ name: 'Noah Alt', ref: null },
-					{ name: 'Noha Alt', ref: null }
-				],
-				items: [],
-				unread: 0
-			},
-			roster,
-			new Map(),
-			[]
-		);
-		expect(settled.people.map((choice) => (choice.status === 'known' ? choice.said : ''))).toEqual([
-			undefined,
-			'Noha Alt'
-		]);
-	});
-});
-
-describe('datedGift', () => {
+describe('datedProposal', () => {
 	const TODAY = '2026-12-21';
 	const given = (fields: Partial<Proposal>) => proposalOf({ given: true, day: TODAY, ...fields });
 
 	it('dates a given gift by its words, a coming day too, with the years it may be corrected to', () => {
 		const gift = given({ when: 'zu Weihnachten', occasion: 'christmas' });
-		expect(datedGift(gift, null, TODAY)).toEqual({
+		expect(datedProposal(gift, null, TODAY)).toEqual({
 			...gift,
 			day: '2026-12-24',
 			dated: { years: ['2025-12-24', '2026-12-24'], today: TODAY }
@@ -238,13 +44,19 @@ describe('datedGift', () => {
 
 	it('takes the recipient’s birthday, and today while it is not known or nothing is said', () => {
 		const birthday = given({ when: 'zum Geburtstag', occasion: 'birthday' });
-		expect(datedGift(birthday, '--01-08', TODAY).day).toBe('2027-01-08');
-		expect(datedGift(birthday, null, TODAY)).toMatchObject({
+		expect(datedProposal(birthday, '--01-08', TODAY).day).toBe('2027-01-08');
+		expect(datedProposal(birthday, null, TODAY)).toMatchObject({
 			day: TODAY,
 			occasion: 'birthday',
 			dated: { years: [], today: TODAY }
 		});
-		expect(datedGift(given({ day: '2020-01-01' }), '--01-08', TODAY).day).toBe(TODAY);
+		expect(datedProposal(given({ day: '2020-01-01' }), '--01-08', TODAY).day).toBe(TODAY);
+	});
+
+	it('dates a to-do told by a birthday on the coming one, without a day while none is on record', () => {
+		const todo = proposalOf({ kind: 'todo', when: 'zum Geburtstag' });
+		expect(datedProposal(todo, '1984-05-09', TODAY)).toEqual({ ...todo, day: '2027-05-09' });
+		expect(datedProposal({ ...todo, day: '2027-05-09' }, null, TODAY).day).toBeNull();
 	});
 
 	it('leaves a wish and every other kind as they are', () => {
@@ -252,7 +64,7 @@ describe('datedGift', () => {
 			proposalOf({ when: 'zu Weihnachten' }),
 			proposalOf({ kind: 'todo', day: '2027-01-05' })
 		])
-			expect(datedGift(other, null, TODAY)).toBe(other);
+			expect(datedProposal(other, null, TODAY)).toBe(other);
 	});
 });
 
@@ -320,7 +132,7 @@ describe('commandOf', () => {
 		expect(
 			make({ kind: 'gift', given: false, day: '2026-12-20', occasion: 'birthday' }).payload
 		).toMatchObject({ state: 'idea', givenOn: null, occasion: null });
-		// `readAnswer` never gives a given gift without its day; were it to, it stays an idea rather than fail.
+		// `readItem` never gives a given gift without its day; were it to, it stays an idea rather than fail.
 		expect(make({ kind: 'gift', given: true, day: null }).payload).toMatchObject({
 			state: 'idea',
 			givenOn: null
@@ -408,31 +220,6 @@ describe('commandOf', () => {
 });
 
 describe('a gift’s giver', () => {
-	const giftFrom = (giver: AnswerItem['giver']) =>
-		settleAnswer(
-			{ people: [], items: [item({ given: true, day: '2026-12-20', giver })], unread: 0 },
-			people,
-			refs,
-			[]
-		);
-
-	it('settles the giver as it settles the person, and counts them among the moment’s people', () => {
-		const settled = giftFrom({ name: 'Anna Keller', ref: 'P2' });
-		expect(settled.proposals[0]?.giver).toEqual({ status: 'known', id: 'a2' });
-		expect(settled.people).toEqual([
-			{ status: 'known', id: 't1' },
-			{ status: 'known', id: 'a2' }
-		]);
-		expect(giftFrom({ name: 'Anna', ref: null }).proposals[0]?.giver).toEqual({
-			status: 'open',
-			said: 'Anna',
-			candidateIds: ['a1', 'a2']
-		});
-		expect(giftFrom(null).proposals[0]?.giver).toBeNull();
-		// A ref that fits nobody, with no name beside it, leaves nobody to ask about.
-		expect(giftFrom({ name: '', ref: 'P9' }).proposals[0]?.giver).toBeNull();
-	});
-
 	const file = (giver: Proposal['giver']) =>
 		commandOf(
 			{
@@ -469,4 +256,56 @@ describe('a gift’s giver', () => {
 		expect(file(null)).toMatchObject({ giver: null });
 		expect(file({ status: 'known', id: 't1' })).toMatchObject({ giver: null });
 	});
+});
+
+describe('notYetLines', () => {
+	const change = (
+		action: NotYetAction,
+		fields: Partial<SettledChange> = {}
+	): SettledChange<NotYetAction> => ({
+		person: { status: 'known', id: 'l1' },
+		other: null,
+		relation: null,
+		text: '',
+		when: null,
+		day: null,
+		month: null,
+		occasion: null,
+		age: null,
+		...fields,
+		action
+	});
+	const lines = (...notYet: SettledChange<NotYetAction>[]) =>
+		notYetLines({ notYet, names: { l1: 'Lea Muster', b1: 'Ben Muster' } });
+
+	it('names the person by their shown name and says whose page to link', () => {
+		expect(lines(change('name.set', { text: 'Meier' }))).toEqual([
+			{ action: 'name.set', name: 'Lea Muster', other: null, personId: 'l1' }
+		]);
+	});
+
+	it('keeps an open name as written, without a page', () => {
+		const person = { status: 'open' as const, said: 'Yara', candidateIds: [] };
+		expect(lines(change('person.add', { person }))).toEqual([
+			{ action: 'person.add', name: 'Yara', other: null, personId: null }
+		]);
+	});
+
+	it('says the same thing once, and another action or other person apart', () => {
+		const ben = { status: 'known' as const, id: 'b1' };
+		expect(
+			lines(
+				change('field.set', { text: '044 555 12 34' }),
+				change('field.set', { text: 'lea@example.org' }),
+				change('relationship.set'),
+				change('relationship.set', { other: ben })
+			).map(({ action, other }) => [action, other])
+		).toEqual([
+			['field.set', null],
+			['relationship.set', null],
+			['relationship.set', 'Ben Muster']
+		]);
+	});
+
+	it('is empty without any', () => expect(lines()).toEqual([]));
 });

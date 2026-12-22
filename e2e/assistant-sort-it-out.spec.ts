@@ -277,7 +277,6 @@ test('a gift one person gave another files on the one who got it, with the other
 	const cards = `Pokemon-Karten ${runLetters()}`;
 	await page.goto('/');
 	await appReady(page);
-	// The giver is named first: the scripted model files it on the first name, as the reported small model did.
 	await field(page).fill('Gestern hat ');
 	await mention(page, giver.first, new RegExp(`^${giver.first} Sorter`));
 	await page.keyboard.insertText(' der ');
@@ -553,6 +552,108 @@ test('two people of one first name are told apart by their lines, and a settled 
 	await page.goto(one.url);
 	await appReady(page);
 	await expect(page.locator('#section-notes')).not.toContainText(note);
+});
+
+/** The line for a change the assistant cannot make yet. */
+const notYet = (page: Page) => proposals(page).getByTestId('proposal-not-yet');
+
+test('a change the assistant cannot make yet is said with a link to the person, and nothing is filed for it', async ({
+	page
+}) => {
+	const { first, last, url } = await addOwnPerson(page);
+	const newName = `Neu${runLetters()}`;
+	await sortOnHome(page, `${first} heisst jetzt ${newName}.`);
+
+	await expect(notYet(page)).toHaveText(
+		`Not possible here yet: change the name of ${first} ${last}`
+	);
+	// Neither a note nor a to-do stands in for it, and the preview does not claim there was nothing.
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
+	await expect(proposals(page).getByText('Nothing to sort out')).toHaveCount(0);
+
+	await notYet(page)
+		.getByRole('link', { name: `change the name of ${first} ${last}` })
+		.click();
+	await expect(page).toHaveURL(new URL(url).pathname);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
+	await expect(page.locator('#section-notes')).not.toContainText(newName);
+	await expect(page.locator('#section-todos')).not.toContainText(newName);
+});
+
+test('Back from the link brings the text and the suggestions back as they were', async ({
+	page
+}) => {
+	const { first, last, url } = await addOwnPerson(page);
+	const text = `${first} heisst jetzt Neu. ${first} wünscht sich ein Klavier.`;
+	await sortOnHome(page, text);
+	await proposals(page).getByTestId('proposal-moment').uncheck();
+	const day = page.getByRole('button', { name: /^Day:/ });
+	await day.click();
+	await page.getByRole('menuitemradio', { name: /^Yesterday/ }).click();
+	await notYet(page)
+		.getByRole('link', { name: `change the name of ${first} ${last}` })
+		.click();
+	await expect(page).toHaveURL(new URL(url).pathname);
+
+	await page.goBack();
+	await expect(field(page)).toHaveValue(text);
+	await expect(day).toHaveAccessibleName('Day: Yesterday');
+	await expect(keep(page, 'ein Klavier')).toBeChecked();
+	await expect(proposals(page).getByTestId('proposal-moment')).not.toBeChecked();
+	// One item, so the button counts nothing.
+	await expect(primary(page)).toHaveText(/^\s*Save(?! \d)/);
+
+	await primary(page).click();
+	await expect(field(page)).toHaveValue('');
+	await expectOnPage(page, url, [['#section-gifts', 'ein Klavier']]);
+});
+
+test('Back does not reopen an edit of a kept moment, which the device still holds', async ({
+	page,
+	context
+}) => {
+	const text = `Schwäne gefüttert ${runLetters()}`;
+	await page.goto('/');
+	await appReady(page);
+	await context.setOffline(true);
+	await mention(page, 'Lena', /Lena Brunner/);
+	await field(page).pressSequentially(text);
+	await primary(page).click();
+	const kept = page.getByTestId('outbox').locator('article').filter({ hasText: text });
+	await kept.getByRole('button', { name: 'Edit' }).click();
+	await expect(field(page)).toHaveValue(new RegExp(text));
+	await context.setOffline(false);
+
+	await page.getByRole('link', { name: 'People' }).first().click();
+	await expect(page).toHaveURL(/\/contacts$/);
+	await page.goBack();
+	await expect(page.locator('article').filter({ hasText: text })).toBeVisible();
+	await expect(field(page)).toHaveValue('');
+});
+
+test('Back between two filters of Home keeps what was typed since', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill('Erster Satz.');
+	await page
+		.getByRole('navigation', { name: 'Filter the stream' })
+		.getByRole('link', { name: 'Moments', exact: true })
+		.click();
+	await expect(page).toHaveURL(/[?&]kind=moment/);
+	await field(page).fill('Erster Satz. Zweiter Satz.');
+
+	await page.goBack();
+	await expect(page).not.toHaveURL(/kind=/);
+	await expect(field(page)).toHaveValue('Erster Satz. Zweiter Satz.');
+});
+
+test('a change not possible yet for somebody unknown names them without a link', async ({
+	page
+}) => {
+	const stranger = `Zorb${runLetters()}`;
+	await sortOnHome(page, `${stranger} heisst jetzt Neu.`);
+	await expect(notYet(page)).toHaveText(`Not possible here yet: change the name of ${stranger}`);
+	await expect(notYet(page).getByRole('link')).toHaveCount(0);
 });
 
 test('the primary counts what is ticked, and Tick all brings back Take all', async ({ page }) => {
@@ -865,6 +966,30 @@ for (const viewport of [
 			await proposals(page).screenshot({
 				path: testInfo.outputPath(`proposals-${viewport.width}.png`)
 			});
+		});
+
+		test('a change not possible yet, beside a suggestion, fits the width', async ({
+			page
+		}, testInfo) => {
+			const { first, last } = await addOwnPerson(page);
+			await page.goto('/?compose');
+			await appReady(page);
+			await field(page).fill(`${first} heisst jetzt Neu. ${first} wünscht sich ein Klavier.`);
+			await sortButton(page).click();
+			await expect(notYet(page)).toHaveText(
+				`Not possible here yet: change the name of ${first} ${last}`
+			);
+			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
+			await expectFitsWidth(page);
+			await proposals(page).screenshot({
+				path: testInfo.outputPath(`not-yet-${viewport.width}.png`)
+			});
+
+			await notYet(page).getByRole('link').click();
+			await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
+			await page.goBack();
+			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
+			await expectFitsWidth(page);
 		});
 
 		test('a long title wraps and reads in full, and takes no line break', async ({

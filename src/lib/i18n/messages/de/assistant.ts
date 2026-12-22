@@ -30,6 +30,41 @@ export const assistant: AssistantMessages = {
 	'assistant.nothing': 'Neben dem Moment gibt es nichts einzusortieren.',
 	'assistant.unread': (p) =>
 		p.count === 1 ? '1 Vorschlag war nicht lesbar.' : `${p.count} Vorschläge waren nicht lesbar.`,
+	'assistant.notYet': 'Geht hier noch nicht:',
+	'assistant.notYet.gift.received': (p) => `Geschenk von ${p.name}`,
+	'assistant.notYet.gift.bought': (p) => `Geschenk für ${p.name} als gekauft vermerken`,
+	'assistant.notYet.gift.remove': (p) => `Geschenk von ${p.name} entfernen`,
+	'assistant.notYet.todo.done': (p) => `To-do für ${p.name} abhaken`,
+	'assistant.notYet.todo.remove': (p) => `To-do für ${p.name} entfernen`,
+	'assistant.notYet.note.remove': (p) => `Fakt über ${p.name} entfernen`,
+	'assistant.notYet.plan.done': (p) => `Ausflug mit ${p.name} abhaken`,
+	'assistant.notYet.plan.remove': (p) => `Ausflug mit ${p.name} entfernen`,
+	'assistant.notYet.date.remove': (p) => `Datum von ${p.name} entfernen`,
+	'assistant.notYet.name.set': (p) => `Name von ${p.name} ändern`,
+	'assistant.notYet.field.set': (p) => `Kontaktangaben oder Beruf von ${p.name} ändern`,
+	'assistant.notYet.field.remove': (p) => `Kontaktangabe von ${p.name} entfernen`,
+	'assistant.notYet.person.add': (p) => `${p.name} als neue Person hinzufügen`,
+	'assistant.notYet.person.died': (p) => `Tod von ${p.name} eintragen`,
+	'assistant.notYet.person.archive': (p) => `${p.name} archivieren`,
+	'assistant.notYet.person.delete': (p) => `${p.name} löschen`,
+	'assistant.notYet.person.merge': (p) =>
+		p.other ? `${p.name} mit ${p.other} zusammenführen` : `${p.name} mit jemandem zusammenführen`,
+	'assistant.notYet.relationship.set': (p) =>
+		p.other
+			? `Beziehung zwischen ${p.name} und ${p.other} ändern`
+			: `Beziehung von ${p.name} ändern`,
+	'assistant.notYet.relationship.end': (p) =>
+		p.other
+			? `Beziehung zwischen ${p.name} und ${p.other} beenden`
+			: `Beziehung von ${p.name} beenden`,
+	'assistant.notYet.relationship.remove': (p) =>
+		p.other
+			? `Beziehung zwischen ${p.name} und ${p.other} entfernen`
+			: `Beziehung von ${p.name} entfernen`,
+	'assistant.notYet.circle.join': (p) => `${p.name} in einen Kreis aufnehmen`,
+	'assistant.notYet.circle.leave': (p) => `${p.name} aus einem Kreis nehmen`,
+	'assistant.notYet.tag.add': (p) => `${p.name} einen Tag geben`,
+	'assistant.notYet.tag.remove': (p) => `Tag von ${p.name} entfernen`,
 	'assistant.kind.moment': 'Moment',
 	'assistant.kind.note': 'Fakt',
 	'assistant.kind.gift': 'Geschenkidee',

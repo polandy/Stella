@@ -5,7 +5,7 @@ import { PERSON_FACT_KINDS } from './person-facts';
 import { isGuessed, type PersonChoice } from './people';
 import {
 	commandOf,
-	datedGift,
+	datedProposal,
 	type CommandFrame,
 	type Proposal,
 	type SortedOut,
@@ -94,7 +94,8 @@ function weighedFor(proposal: Proposal, person: PersonChoice): WeighedFact | nul
 	if (proposal.person.status !== 'known' || proposal.person.id === person.id) return proposal;
 	// Nobody weighed this one: the first person's old value and birthday are not theirs.
 	const unweighed = { ...proposal, previous: null };
-	return proposal.dated ? datedGift(unweighed, null, proposal.dated.today) : unweighed;
+	if (proposal.dated) return datedProposal(unweighed, null, proposal.dated.today);
+	return proposal.when === null ? unweighed : { ...unweighed, day: null };
 }
 
 export function rowsOf(review: Review): ReviewRow[] {

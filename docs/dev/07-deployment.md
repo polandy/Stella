@@ -150,8 +150,8 @@ STELLA_ASSISTANT_URL=                         # empty: no assistant, and it appe
                                               # or a hosted one — https://openrouter.ai/api/v1, https://api.openai.com/v1,
                                               # https://api.anthropic.com/v1 — and then the text leaves the house.
                                               # The composer's text goes there and nowhere else; nothing of it is logged.
-STELLA_ASSISTANT_MODEL=                       # empty: gemma4:26b-a4b. Any model the endpoint serves with tool calling
-                                              # (Sort it out) and structured output (json_schema, Ask), e.g. openai/gpt-5.5 on OpenRouter.
+STELLA_ASSISTANT_MODEL=                       # empty: gemma4:26b-a4b. Any model the endpoint serves with structured
+                                              # output (json_schema), e.g. openai/gpt-5.5 on OpenRouter.
 STELLA_ASSISTANT_API_KEY=                     # sent as `Authorization: Bearer`; Ollama needs none. Never logged; Settings
                                               # shows it masked (at most four characters at each end).
 STELLA_ASSISTANT_TEMPERATURE=                 # empty: 0. A number 0–2, or `default` to send none — Claude through

@@ -21,6 +21,12 @@ export class Sorter {
 	#ticker: ReturnType<typeof setInterval> | undefined;
 	#ask = new OneAsk();
 
+	/** Starts from the suggestions of a composer reopened on *Back*, if there is one. */
+	constructor(left: { review: Review | null; onSuggestions: boolean } | null = null) {
+		this.review = left?.review ?? null;
+		this.onSuggestions = left?.onSuggestions ?? false;
+	}
+
 	/** How long the current wait has run, for the status line. */
 	readonly waiting: SortWaiting = $derived(sortWaiting(this.#now - this.#startedAt));
 

@@ -37,7 +37,7 @@ const endpoint: Endpoint = {
 	url: need('EVAL_URL').replace(/\/+$/, ''),
 	model: need('EVAL_MODEL')
 };
-const chosen = (option('variants') ?? 'baseline').split(',');
+const chosen = (option('variants') ?? 'product').split(',');
 const runs = Number(option('runs') ?? 1);
 if (!Number.isInteger(runs) || runs < 1) throw new Error('--runs is a whole number from 1.');
 const only = option('cases')?.split(',') ?? null;

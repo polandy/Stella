@@ -3,12 +3,9 @@ import {
 	abortFailure,
 	AssistantTimedOutError,
 	AssistantUnreachableError,
-	type ChatMessage,
 	type CompletionRequest,
-	type ConversationRequest,
 	type LanguageModel
 } from '../domain/assistant/ports';
-import type { ToolCall } from '../../assistant/tools';
 
 // `LanguageModel` port over an OpenAI-compatible chat endpoint (docs/dev/04 §4.4); the answer is only parsed, never trusted, and neither prompt nor answer is logged.
 
@@ -26,13 +23,8 @@ export interface OpenAiCompatibleOptions {
 	log?: (message: string) => void;
 }
 
-interface WireToolCall {
-	id?: unknown;
-	function?: { name?: unknown; arguments?: unknown };
-}
-
 interface ChatAnswer {
-	choices?: { message?: { content?: unknown; tool_calls?: WireToolCall[] } }[];
+	choices?: { message?: { content?: unknown } }[];
 }
 
 const parsed = (content: string): unknown => {
@@ -43,37 +35,6 @@ const parsed = (content: string): unknown => {
 		return content;
 	}
 };
-
-/** A call as the domain reads it; arguments arrive as a JSON string, from some servers as an object; one without a name is kept nameless, so the domain counts it as left out instead of it vanishing. */
-function callOf(raw: WireToolCall, index: number): ToolCall {
-	const name = raw.function?.name;
-	const args = raw.function?.arguments;
-	return {
-		id: typeof raw.id === 'string' && raw.id ? raw.id : `call_${index}`,
-		name: typeof name === 'string' ? name : '',
-		arguments: typeof args === 'string' ? parsed(args) : (args ?? null)
-	};
-}
-
-/** A message as the chat API takes it. */
-function wireOf(message: ChatMessage) {
-	switch (message.role) {
-		case 'assistant':
-			return {
-				role: 'assistant',
-				content: message.content,
-				tool_calls: message.toolCalls.map((call) => ({
-					id: call.id,
-					type: 'function',
-					function: { name: call.name, arguments: JSON.stringify(call.arguments) }
-				}))
-			};
-		case 'tool':
-			return { role: 'tool', tool_call_id: message.toolCallId, content: message.content };
-		default:
-			return message;
-	}
-}
 
 export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): LanguageModel {
 	const fetch = options.fetch ?? globalThis.fetch;
@@ -134,21 +95,6 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 			const message = await chat(body, signal);
 			const content = message?.content;
 			return typeof content === 'string' ? parsed(content) : undefined;
-		},
-
-		async converse({ messages, tools, signal }: ConversationRequest) {
-			const body = {
-				messages: messages.map(wireOf),
-				tools: tools.map((tool) => ({ type: 'function', function: tool })),
-				tool_choice: 'auto'
-			};
-			const message = await chat(body, signal);
-			if (!message) return null;
-			const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-			return {
-				content: typeof message.content === 'string' ? message.content : null,
-				toolCalls: calls.map(callOf)
-			};
 		}
 	};
 }

@@ -199,6 +199,8 @@ export function resolveWhen(
 		month,
 		occasion
 	});
+	/** A yearly day told from today or by an occasion says no year it began. */
+	const yearless = (day: string) => (lies === 'yearly' ? `--${day.slice(5)}` : day);
 
 	const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(said);
 	if (iso) return at(iso[0]);
@@ -212,7 +214,7 @@ export function resolveWhen(
 	const offset = RELATIVE_DAYS.find(([word]) => word.test(said))?.[1] ?? null;
 	if (offset !== null || spanDays !== null) {
 		const counted = shifted(today, (offset ?? 0) + (spanDays ?? 0));
-		if (years === null) return at(counted);
+		if (years === null) return at(yearless(counted));
 		return at(real(`${Number(counted.slice(0, 4)) + years}${counted.slice(4)}`));
 	}
 
@@ -253,7 +255,12 @@ export function resolveWhen(
 	}
 
 	const named = NAMED.find(({ words: name }) => name.test(said));
-	if (named) return at(occasionDay(named.on, said, today, lies, meant));
+	if (named) {
+		const day = occasionDay(named.on, said, today, lies, meant);
+		if (lies !== 'yearly' || meant || SAID_YEAR.test(said)) return at(day);
+		// Easter moves, so it is no day of every year.
+		return at(named.on === easter ? null : yearless(day));
+	}
 
 	const weekday = tokens
 		.map((token) => WEEKDAYS.findIndex((day) => day.test(token)))
@@ -263,7 +270,7 @@ export function resolveWhen(
 		const back = (now - weekday + 7) % 7 || 7;
 		const ahead = (weekday - now + 7) % 7 || 7;
 		const forward = NEXT.test(said) || (lies === 'ahead' && !LAST.test(said));
-		return at(shifted(today, forward ? ahead : -back));
+		return at(yearless(shifted(today, forward ? ahead : -back)));
 	}
 	// After the weekday: *am Samstag zum Geburtstag* was given on Saturday, whoever it is for.
 	if (occasion === 'birthday' && birthday)
@@ -320,4 +327,10 @@ export function distanceOf(lang: DateLanguage, day: string, today: string): stri
 	if (ahead === 1) return lang.t('common.tomorrow');
 	if (ahead > 1) return lang.t('dates.inDays', { days: ahead });
 	return sinceLabel(lang, day, today) ?? '';
+}
+
+/** The last day of a `YYYY-MM`: something to do *im März* is due when March ends. */
+export function endOf(month: string): string {
+	const [year = 0, number = 0] = month.split('-').map(Number);
+	return new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10);
 }

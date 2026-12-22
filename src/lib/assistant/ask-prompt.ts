@@ -1,9 +1,23 @@
 import * as v from 'valibot';
 import { fenced } from './ask-records';
-import { weekdayOf } from './prompt';
 import type { Locale } from '../i18n/locales';
 
 // Each round the model asks for lookups (run as the member) or answers; question and findings are fenced as data, and the last round's schema has no lookups (docs/dev/02 §2.28.9).
+
+const WEEKDAYS = [
+	'Sunday',
+	'Monday',
+	'Tuesday',
+	'Wednesday',
+	'Thursday',
+	'Friday',
+	'Saturday'
+] as const;
+
+/** The weekday of an ISO day, in English, for the prompt's *Today is* line. */
+export function weekdayOf(iso: string): string {
+	return WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()] ?? '';
+}
 
 /** What the model may look up, each run by Stella through the member's own reads. */
 export const ASK_TOOLS = ['person', 'upcoming', 'search'] as const;

@@ -85,8 +85,8 @@ function wordsOf(person: NameablePerson): Set<string> {
 
 /**
  * The people the text may mean: those already linked, and those one of whose names a word of the
- * text is, or is the genitive of. The prompt carries only them, so a household's whole roster never
- * reaches a slow local model (docs/dev/02 §2.28.3).
+ * text is, or is the genitive of. Only the evaluation's `json-people` asks: *Sort it out* sends no
+ * names at all (docs/dev/02 §2.28.9).
  */
 export function peopleTheTextMayMean<P extends NameablePerson>(
 	people: readonly P[],
@@ -97,6 +97,61 @@ export function peopleTheTextMayMean<P extends NameablePerson>(
 	const said = (name: string) =>
 		words.has(name) || (name.length >= MIN_GENITIVE_NAME && words.has(`${name}s`));
 	return people.filter((person) => named.includes(person.id) || [...wordsOf(person)].some(said));
+}
+
+/** Whether the text says the name at all: a person the text never names is the model's invention. */
+export function saidIn(text: string, name: string): boolean {
+	const words = foldName(text).split(' ');
+	return foldName(name)
+		.split(' ')
+		.some((part) =>
+			words.some((word) => word.startsWith(part) || (part.startsWith(word) && word.length > 2))
+		);
+}
+
+/** Someone the text names, with the words that do. */
+export interface NamedInText {
+	name: string;
+	id: string;
+}
+
+/** The most words a name in a text is looked for in. */
+const MAX_NAME_WORDS = 4;
+
+/** The people a text names outright, in its order: by a first, nick or whole name or its handle, with a capital. A last name alone is too often a plain word (*Keller*), and a name several share names only the one already picked. */
+export function peopleNamedIn(
+	people: readonly NameablePerson[],
+	text: string,
+	named: readonly string[]
+): NamedInText[] {
+	const idsByName = new Map<string, Set<string>>();
+	for (const { id, displayName, firstName, lastName, nickname } of people) {
+		const whole = firstName && lastName ? `${firstName} ${lastName}` : '';
+		for (const name of [displayName, whole, firstName, nickname].map((n) => foldName(n ?? '')))
+			for (const key of [name, name.replaceAll(' ', '')])
+				if (key) idsByName.set(key, (idsByName.get(key) ?? new Set()).add(id));
+	}
+	const words = text.match(/[\p{L}\p{N}]+/gu) ?? [];
+	const found: NamedInText[] = [];
+	for (let at = 0; at < words.length; at++) {
+		if (!/^\p{Lu}/u.test(words[at] ?? '')) continue;
+		for (let count = MAX_NAME_WORDS; count > 0; count--) {
+			const name = words.slice(at, at + count).join(' ');
+			const folded = foldName(name);
+			const ids = [
+				...(idsByName.get(folded) ??
+					(folded.endsWith('s') ? idsByName.get(folded.slice(0, -1)) : undefined) ??
+					[])
+			];
+			if (ids.length === 0) continue;
+			const picked = ids.filter((id) => named.includes(id));
+			const [id] = ids.length === 1 ? ids : picked.length === 1 ? picked : [];
+			if (id && !found.some((seen) => seen.id === id)) found.push({ name, id });
+			at += count - 1;
+			break;
+		}
+	}
+	return found;
 }
 
 /** Whether `said` is one of the person's names. */
@@ -219,22 +274,14 @@ function isPartOf(name: string, shown: string) {
 	return ` ${whole} `.includes(` ${part} `) || part === whole.replaceAll(' ', '');
 }
 
-/** `refs` maps prompt refs to ids, and a ref counts only where the model gave no name; `named` are people already picked in the text, who come before every other rule for a name that fits several. */
+/** Whom a name means; `named` are people already picked in the text, who come before every other rule for a name that fits several. */
 export function resolvePerson(
 	people: readonly NameablePerson[],
-	refs: ReadonlyMap<string, string>,
 	named: readonly string[],
 	said: string,
-	ref: string | null,
 	tie?: Tie
 ): PersonChoice {
 	const written = said.trim();
-	if (written === '') {
-		const byRef = ref ? people.find((p) => p.id === refs.get(ref)) : undefined;
-		return byRef
-			? { status: 'known', id: byRef.id }
-			: { status: 'open', said: '', candidateIds: [] };
-	}
 	const name = bare(written);
 	const fits = exactFits(people, name);
 	const ids = fits.map((p) => p.id);

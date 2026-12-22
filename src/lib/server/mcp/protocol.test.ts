@@ -119,6 +119,22 @@ describe('answerMcp', () => {
 			'body' in reply
 				? (reply.body as { result: { tools: Record<string, unknown>[] } }).result.tools
 				: [];
+		expect(tools.map((tool) => tool.name)).toEqual([
+			'person',
+			'upcoming',
+			'search',
+			'add_moment',
+			'add_note',
+			'add_gift',
+			'add_todo',
+			'add_date',
+			'add_plan',
+			'set_birthday',
+			'set_school',
+			'mark_gift_given',
+			'mark_gift_bought',
+			'tick_todo'
+		]);
 		expect(tools.find((tool) => tool.name === 'search')).toMatchObject({
 			inputSchema: { type: 'object', required: ['words'] },
 			annotations: { readOnlyHint: true, destructiveHint: false }

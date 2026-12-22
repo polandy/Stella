@@ -277,6 +277,19 @@ describe('createAssistantTools — weigh', () => {
 		expect(asked).toEqual(['facts c1']);
 	});
 
+	it('dates a to-do told by a birthday for its person and for anyone else picked', async () => {
+		const { tools } = toolsOver({
+			c1: { birthday: '2019-01-08', birthYear: null, school: null },
+			c3: { birthday: '--11-02', birthYear: null, school: null }
+		});
+		const todo = proposal({ kind: 'todo', when: 'zum Geburtstag' });
+		expect((await tools.weigh(viewer, [todo], today))[0]?.day).toBe('2027-01-08');
+		const open = { status: 'open' as const, said: 'Lea', candidateIds: ['c2'] };
+		const [weighed] = await tools.weigh(viewer, [{ ...todo, person: open }], today, ['c2', 'c3']);
+		expect(weighed?.day).toBeNull();
+		expect(weighed?.byCandidate).toMatchObject({ c2: { day: null }, c3: { day: '2027-11-02' } });
+	});
+
 	it('weighs a fact on a person still to be settled against each candidate', async () => {
 		const { tools, asked } = toolsOver({
 			c1: { birthday: '2021-10-17', birthYear: null, school: null },

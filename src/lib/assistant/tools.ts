@@ -1,6 +1,6 @@
 import { GIFT_OCCASION_PRESETS } from '../gifts/gifts';
 
-// The assistant's one tool vocabulary (docs/dev/02 §2.28.10), shared by *Sort it out* and the MCP endpoint.
+// The tool vocabulary of the MCP endpoint (docs/dev/02 §2.28.10); *Ask* runs the same reads.
 
 /** A tool as a model or an MCP client sees it: OpenAI's function shape, whose `parameters` is MCP's `inputSchema`. */
 export interface ToolDefinition {
@@ -18,10 +18,6 @@ export interface ToolCall {
 
 const nullableString = { type: ['string', 'null'] } as const;
 const nullableInteger = { type: ['integer', 'null'] } as const;
-const personFields = {
-	name: { type: 'string', description: 'The name the moment uses for the person.' },
-	ref: { ...nullableString, description: 'The ref from the people list when sure, else null.' }
-} as const;
 
 function tool(
 	name: string,
@@ -49,86 +45,6 @@ export const READ_TOOLS = [
 		days: { type: 'integer', minimum: 1 }
 	}),
 	tool('search', 'Records holding these words.', { words: { type: 'string' } })
-] as const satisfies readonly ToolDefinition[];
-
-/** The name a propose tool carries before the item kind it proposes. */
-export const PROPOSE_PREFIX = 'propose_';
-/** The tool that names everyone the moment is about, items or not. */
-export const MOMENT_PEOPLE_TOOL = 'moment_people';
-
-/** Tools that only suggest: each call becomes one row of the review, written only once ticked. */
-export const PROPOSE_TOOLS = [
-	tool(MOMENT_PEOPLE_TOOL, 'Everyone the moment is about, including those without items.', {
-		people: {
-			type: 'array',
-			items: {
-				type: 'object',
-				properties: personFields,
-				required: ['name', 'ref'],
-				additionalProperties: false
-			}
-		}
-	}),
-	tool(`${PROPOSE_PREFIX}note`, 'A lasting fact about a person: moving, a new job, an allergy.', {
-		...personFields,
-		text: { type: 'string' }
-	}),
-	tool(`${PROPOSE_PREFIX}gift`, 'A gift wish, or a gift given or received.', {
-		name: {
-			type: 'string',
-			description: 'The name the moment uses for the one who gets the gift.'
-		},
-		ref: personFields.ref,
-		text: { type: 'string', description: "The gift's title alone." },
-		given: { type: 'boolean' },
-		when: {
-			...nullableString,
-			description:
-				'The words of time as the moment says them, e.g. "yesterday", "zu Weihnachten", "Easter 2023"; null if none.'
-		},
-		occasion: {
-			...nullableString,
-			description: `What it is given for: ${GIFT_OCCASION_PRESETS.join(', ')}; null if the moment does not say.`
-		},
-		from: {
-			type: ['object', 'null'],
-			description:
-				'Who gives it, when a person other than the member does; null when the member gives it or nobody is said.',
-			properties: personFields,
-			required: ['name', 'ref'],
-			additionalProperties: false
-		}
-	}),
-	tool(`${PROPOSE_PREFIX}todo`, 'Something the member means to do for or about a person.', {
-		...personFields,
-		text: { type: 'string' },
-		day: { ...nullableString, description: 'YYYY-MM-DD it is due.' }
-	}),
-	tool(`${PROPOSE_PREFIX}date`, 'A yearly day of a person other than the birthday.', {
-		...personFields,
-		text: { type: 'string', description: "The date's label." },
-		day: { type: 'string', description: '--MM-DD, or YYYY-MM-DD when the year it began is said.' },
-		dateKind: { type: 'string', enum: ['anniversary', 'custom'] }
-	}),
-	tool(`${PROPOSE_PREFIX}plan`, 'An outing or visit still to do together.', {
-		...personFields,
-		text: { type: 'string' },
-		day: { ...nullableString, description: 'YYYY-MM-DD if a day is said.' },
-		month: { ...nullableString, description: 'YYYY-MM if only a month is said.' }
-	}),
-	tool(`${PROPOSE_PREFIX}birthday`, "A person's birthday or age.", {
-		...personFields,
-		day: {
-			...nullableString,
-			description:
-				'--MM-DD, or YYYY-MM-DD when the birth year is said; null if only the age is said.'
-		},
-		age: { ...nullableInteger, description: 'The age the moment says the person is now.' }
-	}),
-	tool(`${PROPOSE_PREFIX}school`, 'The kindergarten or school stage a child is in now.', {
-		...personFields,
-		text: { type: 'string', description: 'The stage in the moment\'s words, e.g. "2. Klasse".' }
-	})
 ] as const satisfies readonly ToolDefinition[];
 
 /** The person a write tool writes on: the `personId` a read tool hands back with each record. */

@@ -43,7 +43,7 @@ export interface AssistantWiring {
 	};
 }
 
-/** The shared tool layer (docs/dev/02 §2.28.10): *Ask*'s lookups, and the read tools over them that *Sort it out* and the MCP endpoint call. */
+/** The shared tool layer (docs/dev/02 §2.28.10): *Ask*'s lookups, and the tools over them: *Sort it out* weighs with them, the MCP endpoint reads. */
 export function createAssistantToolLayer({
 	directory,
 	reads
@@ -84,7 +84,7 @@ export function createAssistantServices({
 	const seconds =
 		assistant.mode === 'demo' ? DEFAULT_ASSISTANT_TIMEOUT_SECONDS : assistant.timeoutSeconds;
 	const deadline = () => timeout(seconds * MS_PER_SECOND);
-	// One tool layer for both: *Ask*'s lookups are the read tools *Sort it out* calls (docs/dev/02 §2.28.10).
+	// One tool layer for both: *Ask* looks up through it, *Sort it out* weighs with it (docs/dev/02 §2.28.10).
 	const { lookups, tools } = createAssistantToolLayer({ directory, reads });
 	return {
 		sortItOutDeps: { directory, model, tools, contextReads, deadline },

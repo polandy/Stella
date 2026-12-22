@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { IconName } from '#lib/components/ui/icons.js';
-	import type { ItemKind } from '#lib/assistant/answer.js';
 	import {
 		allTicked,
 		datedAs,
@@ -14,6 +13,7 @@
 		type Review,
 		type ReviewRow
 	} from '#lib/assistant/review.js';
+	import { notYetLines, type ItemKind } from '#lib/assistant/proposals.js';
 	import { dayLabel } from '#lib/dates/labels.js';
 	import { occasionLabel } from '#lib/gifts/labels.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -42,6 +42,7 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 	const rows = $derived(rowsOf(review));
+	const notYet = $derived(notYetLines(review.sorted));
 	const momentTicked = $derived(review.momentTicked || momentHeld);
 	const everyTicked = $derived(momentTicked && rows.every((row) => row.ticked));
 
@@ -229,7 +230,18 @@
 		{/each}
 	</ul>
 
-	{#if rows.length === 0}
+	{#each notYet as line, index (index)}
+		{@const what = t(`assistant.notYet.${line.action}`, line)}
+		<p class="px-1 text-sm break-words text-fg-muted" data-testid="proposal-not-yet">
+			{t('assistant.notYet')}
+			{#if line.personId}
+				<a href="/contacts/{line.personId}" class="text-link hover:underline">{what}</a>
+			{:else}
+				{what}
+			{/if}
+		</p>
+	{/each}
+	{#if rows.length === 0 && notYet.length === 0}
 		<p class="px-1 text-sm text-fg-muted">{t('assistant.nothing')}</p>
 	{/if}
 	{#if review.sorted.unread > 0}

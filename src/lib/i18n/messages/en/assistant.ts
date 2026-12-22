@@ -1,5 +1,11 @@
 // The assistant: *Sort it out* and *Ask* in the composer (docs/dev/02 §2.28).
 
+/** Whom a change is about, and the other person of a link or a merge. */
+interface NotYetParams {
+	name: string;
+	other: string | null;
+}
+
 export const assistant = {
 	// The model could not be asked: off, unloaded or too slow; the text stays.
 	'assistant.error.unreachable': 'The assistant isn’t reachable right now.',
@@ -35,6 +41,43 @@ export const assistant = {
 	'assistant.nothing': 'Nothing to sort out beside the moment.',
 	'assistant.unread': (p: { count: number }) =>
 		p.count === 1 ? '1 suggestion couldn’t be read.' : `${p.count} suggestions couldn’t be read.`,
+	// A change the text asks for that the assistant cannot make yet; what it is links to the person.
+	'assistant.notYet': 'Not possible here yet:',
+	'assistant.notYet.gift.received': (p: NotYetParams) => `gift from ${p.name}`,
+	'assistant.notYet.gift.bought': (p: NotYetParams) => `mark a gift for ${p.name} as bought`,
+	'assistant.notYet.gift.remove': (p: NotYetParams) => `remove a gift of ${p.name}`,
+	'assistant.notYet.todo.done': (p: NotYetParams) => `tick off a to-do for ${p.name}`,
+	'assistant.notYet.todo.remove': (p: NotYetParams) => `remove a to-do for ${p.name}`,
+	'assistant.notYet.note.remove': (p: NotYetParams) => `remove a fact about ${p.name}`,
+	'assistant.notYet.plan.done': (p: NotYetParams) => `tick off an outing with ${p.name}`,
+	'assistant.notYet.plan.remove': (p: NotYetParams) => `remove an outing with ${p.name}`,
+	'assistant.notYet.date.remove': (p: NotYetParams) => `remove a date of ${p.name}`,
+	'assistant.notYet.name.set': (p: NotYetParams) => `change the name of ${p.name}`,
+	'assistant.notYet.field.set': (p: NotYetParams) =>
+		`change the contact details or job of ${p.name}`,
+	'assistant.notYet.field.remove': (p: NotYetParams) => `remove a contact detail of ${p.name}`,
+	'assistant.notYet.person.add': (p: NotYetParams) => `add ${p.name} as a new person`,
+	'assistant.notYet.person.died': (p: NotYetParams) => `record the death of ${p.name}`,
+	'assistant.notYet.person.archive': (p: NotYetParams) => `archive ${p.name}`,
+	'assistant.notYet.person.delete': (p: NotYetParams) => `delete ${p.name}`,
+	'assistant.notYet.person.merge': (p: NotYetParams) =>
+		p.other ? `merge ${p.name} with ${p.other}` : `merge ${p.name} with someone`,
+	'assistant.notYet.relationship.set': (p: NotYetParams) =>
+		p.other
+			? `change the relationship between ${p.name} and ${p.other}`
+			: `change a relationship of ${p.name}`,
+	'assistant.notYet.relationship.end': (p: NotYetParams) =>
+		p.other
+			? `end the relationship between ${p.name} and ${p.other}`
+			: `end a relationship of ${p.name}`,
+	'assistant.notYet.relationship.remove': (p: NotYetParams) =>
+		p.other
+			? `remove the relationship between ${p.name} and ${p.other}`
+			: `remove a relationship of ${p.name}`,
+	'assistant.notYet.circle.join': (p: NotYetParams) => `add ${p.name} to a circle`,
+	'assistant.notYet.circle.leave': (p: NotYetParams) => `take ${p.name} out of a circle`,
+	'assistant.notYet.tag.add': (p: NotYetParams) => `add a tag to ${p.name}`,
+	'assistant.notYet.tag.remove': (p: NotYetParams) => `remove a tag from ${p.name}`,
 	// What each row becomes.
 	'assistant.kind.moment': 'Moment',
 	'assistant.kind.note': 'Fact',

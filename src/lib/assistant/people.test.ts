@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	isCalled,
 	matchName,
+	peopleNamedIn,
 	peopleTheTextMayMean,
 	resolvePerson,
 	slips,
@@ -27,11 +28,6 @@ const annaM = person('a1', 'Anna', 'Müller');
 const annaK = person('a2', 'Anna', 'Keller');
 const tom = person('t1', 'Thomas', 'Brunner', { nickname: 'Tom' });
 const people = [annaM, annaK, tom];
-const refs = new Map([
-	['P1', 'a1'],
-	['P2', 'a2'],
-	['P3', 't1']
-]);
 
 describe('isCalled', () => {
 	it('knows a person by first, last, nick and full name, folded', () => {
@@ -61,48 +57,8 @@ describe('isCalled', () => {
 });
 
 describe('resolvePerson', () => {
-	it('does not let a ref choose between two people the name fits', () => {
-		expect(resolvePerson(people, refs, [], 'Anna', 'P2')).toEqual({
-			status: 'open',
-			said: 'Anna',
-			candidateIds: ['a1', 'a2']
-		});
-	});
-
-	it('takes the ref when the model named the person by their mention handle', () => {
-		expect(resolvePerson(people, refs, [], 'AnnaMüller', 'P1')).toEqual({
-			status: 'known',
-			id: 'a1'
-		});
-	});
-
-	it('takes the ref alone when the model gave no name', () => {
-		expect(resolvePerson(people, refs, [], '', 'P3')).toEqual({ status: 'known', id: 't1' });
-	});
-
-	it('ignores a ref whose person does not fit the name, and matches the name instead', () => {
-		expect(resolvePerson(people, refs, [], 'Tom', 'P1')).toEqual({
-			status: 'known',
-			id: 't1',
-			written: 'Tom'
-		});
-	});
-
-	it('ignores a ref the prompt never gave, or one for someone the member cannot see', () => {
-		expect(resolvePerson(people, refs, [], 'Tom', 'P9')).toEqual({
-			status: 'known',
-			id: 't1',
-			written: 'Tom'
-		});
-		const hidden = new Map([['P1', 'gone']]);
-		expect(resolvePerson(people, hidden, [], 'Thomas', 'P1')).toEqual({
-			status: 'known',
-			id: 't1'
-		});
-	});
-
 	it('leaves a name that fits two people open, with both as candidates', () => {
-		expect(resolvePerson(people, refs, [], 'Anna', null)).toEqual({
+		expect(resolvePerson(people, [], 'Anna')).toEqual({
 			status: 'open',
 			said: 'Anna',
 			candidateIds: ['a1', 'a2']
@@ -110,7 +66,7 @@ describe('resolvePerson', () => {
 	});
 
 	it('settles a name that fits two people by the one already picked in the text', () => {
-		expect(resolvePerson(people, refs, ['a2'], 'Anna', null)).toEqual({
+		expect(resolvePerson(people, ['a2'], 'Anna')).toEqual({
 			status: 'known',
 			id: 'a2',
 			written: 'Anna',
@@ -120,7 +76,7 @@ describe('resolvePerson', () => {
 
 	it('keeps a typed handle meaning the person picked for it, though two share it', () => {
 		const twins = [person('m1', 'Anna', 'Muster'), person('m2', 'Anna', 'Muster')];
-		expect(resolvePerson(twins, new Map(), ['m2'], '@AnnaMuster', null)).toEqual({
+		expect(resolvePerson(twins, ['m2'], '@AnnaMuster')).toEqual({
 			status: 'known',
 			id: 'm2',
 			written: 'AnnaMuster',
@@ -129,7 +85,7 @@ describe('resolvePerson', () => {
 	});
 
 	it('settles a corrected whole name and keeps what was written', () => {
-		expect(resolvePerson(people, refs, [], 'Ana Keller', 'P1')).toEqual({
+		expect(resolvePerson(people, [], 'Ana Keller')).toEqual({
 			status: 'known',
 			id: 'a2',
 			said: 'Ana Keller',
@@ -139,7 +95,7 @@ describe('resolvePerson', () => {
 
 	it('settles two Annas by the link to the other person of the sentence', () => {
 		const tie = { others: ['t1'], links: [{ a: 't1', b: 'a2' }] };
-		expect(resolvePerson(people, refs, [], 'Anna', null, tie)).toEqual({
+		expect(resolvePerson(people, [], 'Anna', tie)).toEqual({
 			status: 'known',
 			id: 'a2',
 			written: 'Anna',
@@ -149,11 +105,36 @@ describe('resolvePerson', () => {
 	});
 
 	it('leaves a name that fits nobody open without candidates', () => {
-		expect(resolvePerson(people, refs, [], ' Lukas ', null)).toEqual({
+		expect(resolvePerson(people, [], ' Lukas ')).toEqual({
 			status: 'open',
 			said: 'Lukas',
 			candidateIds: []
 		});
+	});
+});
+
+describe('peopleNamedIn', () => {
+	const roster = [annaM, annaK, tom, person('s1', 'Stefan', 'Garten')];
+	const named = (text: string, picked: string[] = []) => peopleNamedIn(roster, text, picked);
+
+	it('finds first, nick, whole and run-together names in the text’s order, each person once', () => {
+		expect(named('Mit Tom und @AnnaKeller, Thomas kochte.')).toEqual([
+			{ name: 'Tom', id: 't1' },
+			{ name: 'AnnaKeller', id: 'a2' }
+		]);
+		expect(named('Anna Müller war da')).toEqual([{ name: 'Anna Müller', id: 'a1' }]);
+		expect(named('Stefans Fest')).toEqual([{ name: 'Stefans', id: 's1' }]);
+	});
+
+	it('takes no last name alone and no word in small letters for a person', () => {
+		expect(named('Znacht im Garten, tom tom')).toEqual([]);
+		expect(named('')).toEqual([]);
+	});
+
+	it('leaves a name two people share out, unless one of them is picked', () => {
+		expect(named('Kaffee mit Anna')).toEqual([]);
+		expect(named('Kaffee mit Anna', ['a2'])).toEqual([{ name: 'Anna', id: 'a2' }]);
+		expect(named('Kaffee mit Anna', ['a1', 'a2'])).toEqual([]);
 	});
 });
 

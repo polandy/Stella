@@ -1,6 +1,6 @@
 # Concept: every change through the assistant
 
-Status: **approved by the owner on 2026-12-22, slices 1 to 3 built.** Concept and mockup are approved
+Status: **approved by the owner on 2026-12-22, slices 1 to 4 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -42,19 +42,19 @@ Checked by: **run** = executed against the product code, **measured** = seen in 
 | F5 | high | No undo after saving suggestions; §2.28.5 promises *the same undo* | *3 items filed* has no Undo | `src/lib/components/stream/MomentComposer.svelte:178` | slice 6 | read |
 | F6 | medium | Private records lose their mark on the way to the model in *Sort it out* and to MCP clients; Ask marks them | private note on Leo → sent as any other | `src/lib/server/domain/assistant/tools.ts:72` | built, slice 3 | run |
 | F7 | medium | The text is not fenced against its own closing tag; Ask's is | `</moment>` in the text ends the data block | `src/lib/assistant/prompt.ts:113` | built, slice 3 | run |
-| F8 | medium | Stored notes are read into the conversation that proposes writes, unlabelled | a note reading like an order can shape a row; a private note can end up in a shared one | `src/lib/server/domain/assistant/sort-it-out.ts:89` | fenced and marked: built, slice 3; no records read: slice 4 | run (it is sent), unverified (that the model obeys) |
+| F8 | medium | Stored notes are read into the conversation that proposes writes, unlabelled | a note reading like an order can shape a row; a private note can end up in a shared one | `src/lib/server/domain/assistant/sort-it-out.ts:89` | fenced and marked: built, slice 3; no records read: built, slice 4 | run (it is sent), unverified (that the model obeys) |
 | F9 | medium | A mistyped name has no candidates at all | *Calra Mustr* → open, empty list | `src/lib/assistant/people.ts:90` | built, slice 2 | run |
 | F10 | medium | *Cancel* stops the browser's request, the model works on | cancel after 2 s → the model stays busy for the household | `src/lib/server/assistant/openai-compatible.ts:95` | built, slice 3 | read |
 | F11 | medium | The time limit counts per round, so a wait can take 3 × 60 s, for Ask 5 × 60 s | a slow model, three rounds | same line; `sort-it-out.ts:67`, `ask.ts:82` | built, slice 3 | read |
 | F12 | medium | No length limit on the text sent; Ask has one | a pasted mail thread | `src/routes/(app)/sort-it-out.ts` | built, slice 3 | read |
-| F13 | medium | What the assistant cannot do comes out as something plausible | *Lea heisst jetzt Meier* → a note; *delete the phone number* → a to-do | the fixed kinds in `src/lib/assistant/tools.ts` | slice 4 | measured |
+| F13 | medium | What the assistant cannot do comes out as something plausible | *Lea heisst jetzt Meier* → a note; *delete the phone number* → a to-do | the fixed kinds in `src/lib/assistant/tools.ts` | built, slice 4 | measured |
 | F14 | medium | Namesakes are offered by name alone, and a settled person cannot be changed, only unticked | two *Anna* → two chips to guess from | `src/lib/components/stream/ProposalPerson.svelte:29`, `:44` | built, slice 2 | read |
 | F15 | low | Words that merely begin like a name send that person to the model | *evaluieren* → Eva | `src/lib/assistant/people.ts:44` | built, slice 2 | run |
 | F16 | low | An MCP write gets its id on the server, so a client that retries writes twice; everything it writes is shared | a timeout and a retry → two gifts | `src/lib/server/domain/assistant/writes.ts:48`, `src/lib/assistant/writes.ts:129` | slice 12 | read |
 | F17 | low | Docs disagree with the code: §2.28 says MCP is not built; `assistant.md` calls slice 3 design only; the model named is not the one in use | – | `docs/dev/features/2.28-assistant.md`, `docs/dev/concepts/assistant.md` | built, slice 3 | read |
 | F18 | medium | **Rest of the app:** a death can only come in by an import; no screen and no command records it | *Rosa ist am Freitag gestorben* → a yearly date | only `src/lib/server/db/import-repository.ts:54` and `contact-merge.ts:237` write it | slice 7 | read |
 | F19 | medium | **Rest of the app:** most edits of a person are form actions without a command, so neither the assistant nor MCP reaches them, and they have no undo | rename, job, edit a relationship, edit a note | `src/routes/(app)/contacts/[id]/actions/` | slices 7 to 9, 13, 15 | read |
-| F20 | low | About two calls per text, and the last round changes the tool list, which throws away the runtime's cached prompt | – | `sort-it-out.ts:71` | slice 4 | measured (calls), read (cache) |
+| F20 | low | About two calls per text, and the last round changes the tool list, which throws away the runtime's cached prompt | – | `sort-it-out.ts:71` | built, slice 4 | measured (calls), read (cache) |
 
 Access checks held everywhere we looked: names, lookups and writes all run as the member through
 `src/lib/server/access/`. Offline, *Sort it out* is off and Save works, as §2.28.4 says.
@@ -133,33 +133,23 @@ right and a wrong answer is Stella's, by fixed rules that a unit test can hold.
 | Private or shared | the member, never the model |
 | Moment row ticked? Removal ticked? | Stella: §6 |
 
-Two guards on the answer: a person whose name the text does not say is dropped, and a change
-asked for only inside a longer quotation (four words or more) is dropped.
+The two guards on the answer (a person the text does not say, a change asked for only in a longer
+quotation) are built (slice 4): §2.28.3.
 
 ### 4.1 Names
 
 Built (slice 2): the rules, their order and limits are
 [§2.28.3](../features/2.28-assistant.md#2283-people). Left for later slices: a whole name nobody is
-near offers *Add a new person* (slice 10); a pronoun stands for the person the answer names, if there
-is exactly one, else it stays open; a person renamed in the same text is also found by the new name
-(both from slice 4 on).
+near offers *Add a new person* (slice 10). Pronouns and the new name of somebody renamed in the same
+text are built too (slice 4).
 
 ### 4.2 Days
 
 Stella resolves the words of time against today. The row always shows the full date.
 
-A given gift's day, its year chips and the edge cases are built (slice 1): the table is
-[§2.28.4](../features/2.28-assistant.md#2284-asking-the-model), the row §2.28.2. The rules left for the
-other kinds, from slice 4 on:
-
-| Words | Rule | Example, today = 21 Dec 2026 |
-|---|---|---|
-| a day and month, a bare month, for another thing that **happened** | the last one, today included | *am 14.11.* → 14 Nov 2026 |
-| the same for a **to-do or an outing** | the next one, today included | *im März* → March 2027 |
-| the same for a **yearly date** | kept without a year | *12. September* → 12 Sep, every year |
-| a weekday | happened: the last one before today; to-do or outing: the next one after today; *letzten* and *nächsten* decide first | *bis Freitag* → 25 Dec 2026 |
-| a named occasion for a **to-do or an outing** | the next one, never one gone by | *Geschenk für Weihnachten kaufen* on 3 Mar 2027 → 24 Dec 2027 |
-| nothing said, or words that do not resolve | no day | |
+Built: a given gift's day, its year chips and the edge cases (slice 1), and the days of every other
+kind (slice 4). The tables are [§2.28.4](../features/2.28-assistant.md#2284-asking-the-model), the row
+§2.28.2.
 
 **When the tense counts.** Only through the kind of change: a thing that happened lies behind, a
 to-do lies ahead. For a named occasion the tense does **not** count. That is the owner's rule.
@@ -197,6 +187,9 @@ matching ran, no household data. The server also serves the household, so single
   dangerous ones.
 
 ### 5.1 All variants
+
+Measured before slice 4. `json-intent-first` is now the product (variant `product`); `baseline`,
+`many-tools` and `one-tool` left the runner with the tool calls they measured.
 
 | Variant | Shape | Runs | Right | Missed | Wrong | Plausible wrong | Prompt tokens | Calls per text | Usual time | Slowest |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -391,7 +384,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | 1 | built: §2.28.2 *A gift given* and the open giver, §2.28.4 the table of days |
 | 2 | built: §2.28.3 slips, namesakes, changing a settled person |
 | 3 | built: §2.28 intro, §2.28.4 text limit, time limit and fences, §2.28.1 Cancel, §2.28.10 private mark and annotations |
-| 4 | §2.28.4 structured answer; §2.28.9 lookups for Ask and MCP only; an ADR |
+| 4 | built: §2.28.2 roles and *Not possible here yet*, §2.28.3 names the model copies, §2.28.4 structured answer and the days of the other kinds, §2.28.9 lookups for Ask and MCP only, §2.28.10; ADR-148 |
 | 5 | §2.28.1, §2.28.2 table with *before*; `design/screens/home.md` |
 | 6 | §2.28.1, §2.28.5 undo; docs/dev/03 change sets; an ADR |
 | 7 | §2.28.2: *the model never edits or removes* → *the model never writes; the member confirms*; §2.2, §2.3, §2.13 death |
@@ -413,7 +406,7 @@ spec as §10 says.
 | 1 | Christmas first: days, occasions and the giver (built) | – | `claude-opus-5-6` | The date rules decide what is filed, and the change crosses prompt, reader, row and MCP. |
 | 2 | Names with a typing slip lead to the right person or a visible choice (built) | 1 | `claude-sonnet-5-6` | The matching rules are prototyped and measured; what remains is careful porting and one component. |
 | 3 | Close the safety gaps in the running assistant (built) | 2 | `claude-sonnet-5-6` | Several small, well located fixes; abort and deadline need care with async code. |
-| 4 | One structured reading instead of tool calls | 3 | `claude-opus-5-6` | It replaces the core of the assistant; a small slip in prompt or settling costs measured quality. |
+| 4 | One structured reading instead of tool calls (built) | 3 | `claude-opus-5-6` | It replaces the core of the assistant; a small slip in prompt or settling costs measured quality. |
 | 5 | The preview: before and after, editable in place | 4 | `claude-sonnet-5-6` | UI work against a finished mockup and an existing review model. |
 | 6 | Change sets: all or nothing, never over a newer value, undo for all | 5 | `claude-opus-5-6` | Transactions, a migration, concurrency and inverse operations; mistakes here lose data. |
 | 7 | Persons: names, contact fields, job and death | 6 | `claude-opus-5-6` | It adds commands for form-only actions and the first way at all to record a death. |

@@ -9,6 +9,7 @@
 	import MomentComposer from '#lib/components/stream/MomentComposer.svelte';
 	import HomeComposer from '#lib/components/stream/HomeComposer.svelte';
 	import { PALETTE_COMMANDS } from './palette-commands.js';
+	import { ComposerReturn } from './composer-return.svelte.js';
 	import { askedIn } from '#lib/assistant/ask-link.js';
 	import PersonFinder from '#lib/components/people/PersonFinder.svelte';
 	import StreamNotice from '#lib/components/stream/StreamNotice.svelte';
@@ -45,9 +46,10 @@
 
 	// SvelteKit does not restore `#content`'s scroll on *Back*; the rows are back by then, as the page count is in the URL (docs/dev/02 §2.22.2).
 	const scroller = () => document.getElementById('content');
-	export const snapshot: Snapshot<number> = {
-		capture: () => scroller()?.scrollTop ?? 0,
-		restore: (top) => scroller()?.scrollTo({ top })
+	const back = new ComposerReturn(() => data.user.id);
+	export const snapshot: Snapshot<{ top: number; left: string | null }> = {
+		capture: () => ({ top: scroller()?.scrollTop ?? 0, left: back.capture() }),
+		restore: ({ top, left }) => void back.restore(left).then(() => scroller()?.scrollTo({ top }))
 	};
 
 	const i18n = useI18n();
@@ -130,8 +132,10 @@
 <svelte:head><title>{t('home.title')}</title></svelte:head>
 
 {#snippet composer()}
-	{#key `${data.draft}:${editing?.command.id ?? ''}`}
+	{#key `${data.draft}:${editing?.command.id ?? ''}:${back.count}`}
 		<MomentComposer
+			bind:this={back.composer}
+			left={back.left}
 			candidates={data.people}
 			tags={data.entryTags}
 			immichLibrary={data.immichLibrary}
