@@ -19,15 +19,34 @@ test('loads the next page when the foot of the stream comes into view', async ({
 
 	await page.getByTestId('stream-foot').scrollIntoViewIfNeeded();
 
+	await expect(page.getByTestId('stream-foot')).toHaveAttribute('data-pages', '2');
 	await expect(page).toHaveURL(/[?&]pages=2\b/);
 	await expect.poll(() => rows.count()).toBeGreaterThan(PAGE_SIZE);
 });
 
 test('Show older loads the next page by keyboard', async ({ page }) => {
+	// No reload: the sign-in left Home hydrated, so Enter cannot fall through to the plain link.
+	const foot = page.getByTestId('stream-foot');
+	await expect(foot).toHaveAttribute('data-pages', '1');
+	await expect(foot).toHaveAttribute('data-loading', 'false');
 	const more = page.getByRole('link', { name: 'Show older' });
-	await more.focus();
+	// Scrolling the link into view would load the page before Enter does.
+	await more.evaluate((link) => (link as HTMLElement).focus({ preventScroll: true }));
+	await expect(foot).toHaveAttribute('data-pages', '1');
+
+	// Hold the next page's data, so the load is under way while it is asserted.
+	let release!: () => void;
+	const released = new Promise<void>((resolve) => (release = resolve));
+	await page.route('**/__data.json*', async (route) => {
+		await released;
+		await route.continue();
+	});
 	await page.keyboard.press('Enter');
 
+	await expect(foot).toHaveAttribute('data-loading', 'true');
+	release();
+	await expect(foot).toHaveAttribute('data-pages', '2');
+	await expect(foot).toHaveAttribute('data-loading', 'false');
 	await expect(page).toHaveURL(/[?&]pages=2\b/);
 	await expect
 		.poll(() => page.getByTestId('stream').locator('article').count())
