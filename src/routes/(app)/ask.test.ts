@@ -25,6 +25,8 @@ const fondue: AskRecord = {
 	private: false
 };
 
+const deadline = () => new AbortController().signal;
+
 const searchedBy: string[] = [];
 const lookups: AskLookups = {
 	person: async () => [],
@@ -36,7 +38,7 @@ const lookups: AskLookups = {
 };
 
 async function askOf(form: FormData, model: LanguageModel | null) {
-	const services = { assistant: model && { askDeps: { model, lookups } } };
+	const services = { assistant: model && { askDeps: { model, lookups, deadline } } };
 	return answerOf(actions.ask!(routeEvent({ services, form })));
 }
 
@@ -89,7 +91,7 @@ describe('ask', () => {
 				return { lookups: [], answer: 'Ein Fonduesett.', sources: [] };
 			}
 		};
-		const services = { assistant: { askDeps: { model, lookups } } };
+		const services = { assistant: { askDeps: { model, lookups, deadline } } };
 		const form = formOf({ question: 'What does Lea wish for?' });
 		await answerOf(actions.ask!(routeEvent({ services, form, locale: 'de' })));
 		expect(asked).toHaveLength(1);
@@ -138,5 +140,28 @@ describe('ask', () => {
 			actions.ask!(routeEvent({ services: {}, user: null, form: formOf({ question: 'q' }) }))
 		);
 		expect(answer).toEqual({ kind: 'redirect', status: 302, location: '/login' });
+	});
+});
+
+describe('ask, given up by the browser', () => {
+	it('ends with 499, the model call aborted with it', async () => {
+		const browser = new AbortController();
+		const seen: AbortSignal[] = [];
+		const model: LanguageModel = {
+			converse: notConversing,
+			complete: async ({ signal }) => {
+				seen.push(signal);
+				browser.abort();
+				throw signal.reason;
+			}
+		};
+		const event = routeEvent<Parameters<NonNullable<typeof actions.ask>>[0]>({
+			services: { assistant: { askDeps: { model, lookups, deadline } } },
+			form: formOf({ question: 'Lea?' })
+		});
+		const request = new Request(event.request, { signal: browser.signal });
+		const answer = await answerOf(actions.ask!({ ...event, request }));
+		expect(answer).toMatchObject({ kind: 'fail', status: 499 });
+		expect(seen[0]?.aborted).toBe(true);
 	});
 });

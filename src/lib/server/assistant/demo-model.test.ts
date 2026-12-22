@@ -23,17 +23,18 @@ const people = [
 const turns = async (text: string, today = '2026-12-01') => {
 	const { system, user, tools } = buildPrompt({ text, today, people, named: [] });
 	const model = createDemoModel();
+	const { signal } = new AbortController();
 	const messages: ChatMessage[] = [
 		{ role: 'system', content: system },
 		{ role: 'user', content: user }
 	];
-	const first = (await model.converse({ messages, tools }))?.toolCalls ?? [];
+	const first = (await model.converse({ messages, tools, signal }))?.toolCalls ?? [];
 	const answered: ChatMessage[] = [
 		...messages,
 		{ role: 'assistant', content: '', toolCalls: first },
 		...first.map((call) => ({ role: 'tool' as const, toolCallId: call.id, content: '{}' }))
 	];
-	const second = (await model.converse({ messages: answered, tools }))?.toolCalls ?? [];
+	const second = (await model.converse({ messages: answered, tools, signal }))?.toolCalls ?? [];
 	return { first, second };
 };
 
@@ -345,7 +346,12 @@ const question = (text: string, findings: Finding[] = [], final = false) => {
 		final,
 		language: 'en'
 	});
-	return createDemoModel().complete({ system, user, schema });
+	return createDemoModel().complete({
+		system,
+		user,
+		schema,
+		signal: new AbortController().signal
+	});
 };
 
 describe('createDemoModel, asked a question', () => {

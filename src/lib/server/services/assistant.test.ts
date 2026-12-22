@@ -38,11 +38,41 @@ describe('createAssistantServices', () => {
 			text: 'Tom wishes for a scarf.',
 			named: [],
 			selfContactId: null,
-			today: '2026-12-01'
+			today: '2026-12-01',
+			signal: new AbortController().signal
 		});
 		expect(sorted.proposals).toMatchObject([
 			{ kind: 'gift', text: 'a scarf', person: { status: 'known', id: 't1' } }
 		]);
+	});
+
+	it('gives each request one deadline of the configured seconds, the demo the default', () => {
+		const asked: number[] = [];
+		const timeout = (ms: number) => {
+			asked.push(ms);
+			return new AbortController().signal;
+		};
+		const http = {
+			mode: 'http',
+			url: 'http://model/v1',
+			model: 'm',
+			apiKey: null,
+			temperature: 0,
+			reasoningEffort: 'none',
+			timeoutSeconds: 75
+		} as const;
+		for (const assistant of [http, { mode: 'demo' } as const]) {
+			const services = createAssistantServices({
+				config: { assistant },
+				directory,
+				contextReads,
+				reads,
+				timeout
+			})!;
+			services.sortItOutDeps.deadline();
+			services.askDeps.deadline();
+		}
+		expect(asked).toEqual([75_000, 75_000, 60_000, 60_000]);
 	});
 
 	it('hands Settings the configuration with the key masked, never the key itself', () => {
@@ -170,7 +200,8 @@ describe('Ask’s lookups over the demo household', () => {
 			text: 'Noah hat am 8.9. Geburtstag und ist in der 4. Klasse.',
 			named: ['demo-c-noah'],
 			selfContactId: null,
-			today
+			today,
+			signal: new AbortController().signal
 		});
 		expect(sorted.proposals).toMatchObject([
 			{
@@ -192,7 +223,8 @@ describe('Ask’s lookups over the demo household', () => {
 			text: 'Noah ist 9 Jahre alt und in der 4. Klasse.',
 			named: ['demo-c-noah'],
 			selfContactId: null,
-			today
+			today,
+			signal: new AbortController().signal
 		});
 		expect(sorted.proposals).toMatchObject([
 			{ kind: 'school', text: '4. Klasse (2026/27)', previous: '3. Klasse (2025/26)' }
@@ -204,7 +236,8 @@ describe('Ask’s lookups over the demo household', () => {
 		const answered = await ask(askDeps, lukas, {
 			question: 'What about Noah?',
 			today,
-			language: 'en'
+			language: 'en',
+			signal: new AbortController().signal
 		});
 		expect(answered?.lookedUp).toEqual([{ tool: 'person', argument: 'Noah' }]);
 		expect(answered?.text).toContain('Noah Brunner');
@@ -222,7 +255,8 @@ describe('Ask’s lookups over the demo household', () => {
 			text: 'Naoh Brunner hat zu Weihnachten Lena das Buch Momo geschenkt',
 			named: [],
 			selfContactId: null,
-			today
+			today,
+			signal: new AbortController().signal
 		};
 		const forLukas = await sortItOut(sortItOutDeps, lukas, input);
 		expect(forLukas.proposals[0]?.giver).toMatchObject({ status: 'known', id: 'demo-c-noah' });

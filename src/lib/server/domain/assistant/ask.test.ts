@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { notConversing } from '../testing/models';
 import type { AskRecord } from '../../../assistant/ask-records';
-import { ask, type AskLookups } from './ask';
+import { ask as askQuestion, type AskDeps, type AskInput, type AskLookups } from './ask';
 import {
 	AssistantAnswerUnreadableError,
+	AssistantTimedOutError,
 	AssistantUnreachableError,
 	type CompletionRequest,
 	type LanguageModel
@@ -12,6 +13,16 @@ import {
 const viewer = { id: 'u', householdId: 'h' };
 const today = '2026-12-02';
 const language = 'en';
+
+/** A deadline that never fires and a browser that never leaves. */
+const open = () => new AbortController().signal;
+
+/** `ask` with what a case does not care about filled in. */
+const ask = (
+	deps: Omit<AskDeps, 'deadline'> & Partial<Pick<AskDeps, 'deadline'>>,
+	as: typeof viewer,
+	input: Omit<AskInput, 'signal'> & Partial<Pick<AskInput, 'signal'>>
+) => askQuestion({ deadline: open, ...deps }, as, { signal: open(), ...input });
 
 const fondue: AskRecord = {
 	key: 'gift:g1',
@@ -258,5 +269,44 @@ describe('ask', () => {
 		await expect(
 			ask({ model, lookups }, viewer, { question: 'q', today, language })
 		).rejects.toBeInstanceOf(AssistantUnreachableError);
+	});
+});
+
+describe('ask — the deadline and the abort', () => {
+	const input = { question: 'Lea?', today, language } as const;
+
+	it('hands every round the one deadline of the request', async () => {
+		let deadlines = 0;
+		const { model, asked } = scripted(lookup('search', 'Lea'), answer('Yes.'));
+		const deadline = () => {
+			deadlines++;
+			return open();
+		};
+		await ask({ model, lookups: lookupsFinding([fondue]).lookups, deadline }, viewer, input);
+		expect(deadlines).toBe(1);
+		expect(asked).toHaveLength(2);
+		expect(asked[1]?.signal).toBe(asked[0]?.signal);
+	});
+
+	it.each([
+		['the time is used up', new DOMException('late', 'TimeoutError'), 'deadline'],
+		['the browser has gone', new DOMException('left', 'AbortError'), 'browser']
+	] as const)('asks no second round once %s', async (_case, reason, who) => {
+		const ending = new AbortController();
+		const { model, asked } = scripted(lookup('search', 'Lea'), answer('Yes.'));
+		const lookups: AskLookups = {
+			...lookupsFinding([fondue]).lookups,
+			search: async () => {
+				ending.abort(reason);
+				return [fondue];
+			}
+		};
+		const run =
+			who === 'deadline'
+				? ask({ model, lookups, deadline: () => ending.signal }, viewer, input)
+				: ask({ model, lookups }, viewer, { ...input, signal: ending.signal });
+		if (who === 'deadline') await expect(run).rejects.toBeInstanceOf(AssistantTimedOutError);
+		else await expect(run).rejects.toBe(reason);
+		expect(asked).toHaveLength(1);
 	});
 });

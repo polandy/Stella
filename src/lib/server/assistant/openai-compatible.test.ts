@@ -22,7 +22,8 @@ const answering = (content: unknown) =>
 		headers: { 'content-type': 'application/json' }
 	});
 
-const request = { system: 'S', user: 'U', schema: { type: 'object' } };
+const open = new AbortController().signal;
+const request = { system: 'S', user: 'U', schema: { type: 'object' }, signal: open };
 const model = (
 	fetch: typeof globalThis.fetch,
 	extra: Partial<Parameters<typeof createOpenAiCompatibleModel>[0]> = {}
@@ -33,7 +34,6 @@ const model = (
 		apiKey: null,
 		temperature: 0,
 		reasoningEffort: 'none',
-		timeoutMs: 60_000,
 		fetch,
 		log: () => {},
 		...extra
@@ -108,39 +108,53 @@ describe('createOpenAiCompatibleModel', () => {
 		});
 	});
 
-	it('gives up after the configured time, saying it took too long', async () => {
-		// The endpoint answers only once the request is given up on: a model slower than the timeout.
-		const { fetch, seen } = fakeFetch(
+	/** A model that answers only once the request is given up on. */
+	const silent = () =>
+		fakeFetch(
 			(init) =>
 				new Promise<Response>((_, reject) =>
 					init.signal?.addEventListener('abort', () => reject(init.signal?.reason))
 				)
 		);
-		const late = new AbortController();
-		const asked: number[] = [];
-		const answer = model(fetch, {
-			timeoutMs: 90_000,
-			timeout: (ms) => {
-				asked.push(ms);
-				return late.signal;
-			}
-		}).complete(request);
-		late.abort(new DOMException('late', 'TimeoutError'));
+
+	it('says it took too long when the deadline fires', async () => {
+		const { fetch, seen } = silent();
+		const deadline = new AbortController();
+		const answer = model(fetch).complete({ ...request, signal: deadline.signal });
+		deadline.abort(new DOMException('late', 'TimeoutError'));
 		await expect(answer).rejects.toBeInstanceOf(AssistantTimedOutError);
 		await expect(answer).rejects.toMatchObject({ reason: 'timed out' });
-		await expect(answer).rejects.toBeInstanceOf(AssistantUnreachableError);
-		expect(asked).toEqual([90_000]);
-		expect(seen).toHaveLength(1);
+		expect(seen[0]?.init.signal?.aborted).toBe(true);
 	});
 
-	it('answers a model that is slow but within the time', async () => {
-		let release: (response: Response) => void = () => {};
-		const { fetch } = fakeFetch(() => new Promise<Response>((resolve) => (release = resolve)));
-		const late = new AbortController();
-		const answer = model(fetch, { timeout: () => late.signal }).complete(request);
-		release(answering('{"items":[]}'));
-		expect(await answer).toEqual({ items: [] });
-		expect(late.signal.aborted).toBe(false);
+	it('ends an aborted request with the abort itself, not as an unreachable model', async () => {
+		const { fetch, seen } = silent();
+		const browser = new AbortController();
+		const answer = model(fetch).converse({ messages: [], tools: [], signal: browser.signal });
+		browser.abort();
+		await expect(answer).rejects.toBe(browser.signal.reason);
+		expect(seen[0]?.init.signal?.aborted).toBe(true);
+	});
+
+	it('does not take an abort while the answer is read for an answer without content', async () => {
+		const browser = new AbortController();
+		const { fetch } = fakeFetch(() => {
+			const response = new Response('{}');
+			response.json = async () => {
+				browser.abort();
+				throw browser.signal.reason;
+			};
+			return response;
+		});
+		const answer = model(fetch).complete({ ...request, signal: browser.signal });
+		// The reason exists only once the call has aborted, so it is read afterwards.
+		const failure = await answer.catch((error: unknown) => error);
+		expect(failure).toBe(browser.signal.reason);
+	});
+
+	it('says it took too long when the runtime itself gives the request up', async () => {
+		const { fetch } = fakeFetch(() => Promise.reject(new DOMException('idle', 'TimeoutError')));
+		await expect(model(fetch).complete(request)).rejects.toBeInstanceOf(AssistantTimedOutError);
 	});
 });
 
@@ -164,7 +178,8 @@ describe('converse', () => {
 				},
 				{ role: 'tool', toolCallId: 'c1', content: '{"records":[]}' }
 			],
-			tools: [tool]
+			tools: [tool],
+			signal: open
 		});
 		expect(JSON.parse(String(seen[0]?.init.body))).toEqual({
 			model: 'gemma4:26b-a4b',
@@ -209,7 +224,7 @@ describe('converse', () => {
 				]
 			})
 		);
-		expect(await model(fetch).converse({ messages: [], tools: [tool] })).toEqual({
+		expect(await model(fetch).converse({ messages: [], tools: [tool], signal: open })).toEqual({
 			content: null,
 			toolCalls: [
 				{ id: 'a', name: 'propose_note', arguments: { text: 'x' } },
@@ -222,10 +237,10 @@ describe('converse', () => {
 
 	it('is null when the answer holds no message, and refuses an error status as unreachable', async () => {
 		const empty = fakeFetch(() => new Response('{"choices":[]}'));
-		expect(await model(empty.fetch).converse({ messages: [], tools: [] })).toBeNull();
+		expect(await model(empty.fetch).converse({ messages: [], tools: [], signal: open })).toBeNull();
 		const failing = fakeFetch(() => new Response('nope', { status: 500 }));
-		await expect(model(failing.fetch).converse({ messages: [], tools: [] })).rejects.toThrow(
-			AssistantUnreachableError
-		);
+		await expect(
+			model(failing.fetch).converse({ messages: [], tools: [], signal: open })
+		).rejects.toThrow(AssistantUnreachableError);
 	});
 });

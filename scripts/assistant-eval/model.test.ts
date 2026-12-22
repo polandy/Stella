@@ -5,10 +5,14 @@ import { createEvalModel, withoutEndpoint } from './model';
 const endpoint = { url: 'http://model.example.org:1234/v1', model: 'secret-model:1b' };
 const options = {
 	reasoningEffort: 'none' as const,
-	timeoutMs: 1000,
 	fetch: (async () => new Response('{}', { status: 500 })) as unknown as typeof fetch
 };
-const request = { system: 'S', user: 'U', schema: { type: 'object' } };
+const request = {
+	system: 'S',
+	user: 'U',
+	schema: { type: 'object' },
+	signal: new AbortController().signal
+};
 
 describe('createEvalModel', () => {
 	it('tells of an HTTP 500 without the address and the model name', async () => {
