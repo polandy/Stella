@@ -134,6 +134,9 @@ const RELATIVE_DAYS: readonly (readonly [RegExp, number])[] = [
 const SPAN = /(?:^|\s)(vor|in)?\s*(\S+)\s+(tag|woche|jahr|day|week|year)(?:en|e|s|n)?\b\s*(ago)?/;
 /** A month or year span without a number Stella can count; months are never counted. */
 const UNCOUNTED = /\b(vor|in)\s+(\S+\s+){0,3}?(monat(en)?|jahren)\b|\b(months?|years?) ago\b/;
+const HALF_SPAN = /\b(halb\w*\s+(jahr|monat)|half (a |an )?(year|month)|(year|month) and a half)/;
+/** A year written out, or closing a date: it dates the words whatever span stands beside it. */
+const SAID_YEAR = /\b(19|20)\d{2}\b|\b\d{1,2}\.\s?\d{1,2}\.\s?\d{2}\b/;
 
 /** The span the words count from today, in days or in years; negative lies behind. */
 function spanOf(said: string): { days: number } | { years: number } | null {
@@ -194,20 +197,21 @@ export function resolveWhen(
 
 	const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(said);
 	if (iso) return at(iso[0]);
-	const span = spanOf(said);
-	if (span === null && UNCOUNTED.test(said)) return at(null);
+	const half = HALF_SPAN.test(said);
+	const span = half ? null : spanOf(said);
+	if (!SAID_YEAR.test(said) && (half || (span === null && UNCOUNTED.test(said)))) return at(null);
 	const spanYears = span && 'years' in span ? span.years : null;
 	const spanDays = span && 'days' in span ? span.days : null;
+	const years = spanYears ?? NAMED_YEARS.find(([phrase]) => phrase.test(said))?.[1] ?? null;
 	// Relative days come before an occasion: *heute zum Geburtstag* is today.
 	const offset = RELATIVE_DAYS.find(([word]) => word.test(said))?.[1] ?? null;
 	if (offset !== null || spanDays !== null) {
 		const counted = shifted(today, (offset ?? 0) + (spanDays ?? 0));
-		if (spanYears === null) return at(counted);
-		return at(real(`${Number(counted.slice(0, 4)) + spanYears}${counted.slice(4)}`));
+		if (years === null) return at(counted);
+		return at(real(`${Number(counted.slice(0, 4)) + years}${counted.slice(4)}`));
 	}
 
 	const year = Number(today.slice(0, 4));
-	const years = spanYears ?? NAMED_YEARS.find(([phrase]) => phrase.test(said))?.[1] ?? null;
 	// A counted year wins over one written beside it, so `givenDay` finds no year open.
 	const meant = years === null ? null : String(year + years);
 	/** A day and month said, with its year or the one its kind asks for. */
