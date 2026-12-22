@@ -359,6 +359,9 @@ has to freeze time calls `page.clock.pauseAt` and `runFor` on the page as before
 installs a second clock. A spec that must *build* a day still counts from the server's
 (`serverToday` in `e2e/app.ts`) so the one clock in play is the app's.
 
+A width check uses `e2e/width.ts` (`atPhoneLooks`, or `expectNoSidewaysScroll` for one look), never a loop of its own. It measures against
+`documentElement.clientWidth`, because under mobile emulation `window.innerWidth` grows with the overflow.
+
 ## 8.5 What is and isn't unit-tested
 
 - **Unit-tested (test-first, always):** access-control/visibility rules, session lifecycle
