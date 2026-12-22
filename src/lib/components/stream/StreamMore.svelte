@@ -52,6 +52,8 @@
 	{@attach more && nearEnd(loadNear, { page: href })}
 	class="flex justify-center py-4"
 	data-testid="stream-foot"
+	data-pages={pages}
+	data-loading={loading ? 'true' : 'false'}
 >
 	{#if more}
 		<Button
