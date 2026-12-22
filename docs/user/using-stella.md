@@ -177,6 +177,10 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   different value shows the old one under the row (*was: …*) and replaces it when saved. When
   the text only states such facts, the moment starts unticked: Save then files only the facts.
   Tick the moment to keep it as well. With photos attached the moment is always kept.
+- Some things Stella understands but cannot change from here yet: a new name, a phone number, a
+  relationship, something to remove or tick off. Each is one line under the suggestions — *Not
+  possible here yet: change the name of Lea Muster* — with a link to that person's page, where you
+  can do it yourself. It is not saved as a fact or a to-do.
 - A small typing slip in a whole name (*Calra Mustr*) still finds the person; the row says *You
   wrote "Calra Mustr"*. A first name with a slip is offered as a choice instead.
 - A name the assistant could not place, or one that fits two people, shows as **? Anna**: tap

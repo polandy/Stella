@@ -6,7 +6,7 @@ import {
 	PERSON_FACT_KINDS,
 	type RecordedFacts
 } from '../../../assistant/person-facts';
-import { datedGift, type Proposal } from '../../../assistant/proposals';
+import { datedProposal, type Proposal } from '../../../assistant/proposals';
 import { ARGUMENTS_NOT_FITTING, type ToolCall } from '../../../assistant/tools';
 import { awaitsBirthday } from '../../../assistant/when';
 import { namesADay } from '../../../dates/partial-date';
@@ -41,7 +41,7 @@ export interface ToolRecord {
 	id?: string | null;
 }
 
-/** How a read tool answers: `ids` for a client that writes too; *Sort it out*'s small model reads better without. */
+/** How a read tool answers: `ids` for a client that writes too. */
 export interface ReadOptions {
 	ids?: boolean;
 }
@@ -57,7 +57,7 @@ export interface AssistantTools {
 		today: string,
 		options?: ReadOptions
 	): Promise<ToolResult>;
-	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift gets the day its words name. `pickable` is everyone the member may settle an open name on. */
+	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name. `pickable` is everyone the member may settle an open name on. */
 	weigh(
 		viewer: Viewer,
 		proposals: readonly Proposal[],
@@ -131,22 +131,21 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 			};
 			const weighed = await Promise.all(
 				proposals.map(async (proposal): Promise<Proposal | null> => {
-					// Only words of time may need the recipient's birthday.
-					if (proposal.given && proposal.when === null) return datedGift(proposal, null, today);
-					if (!proposal.given && !PERSON_FACT_KINDS.includes(proposal.kind)) return proposal;
+					const { when } = proposal;
+					const isFact = PERSON_FACT_KINDS.includes(proposal.kind);
+					if (when === null && !isFact) return datedProposal(proposal, null, today);
 					const weighedFor = async (id: string) => {
 						const facts = await factsOf(id);
-						return proposal.given
-							? datedGift(proposal, facts.birthday, today)
-							: againstRecord(proposal, facts, today);
+						return isFact
+							? againstRecord(proposal, facts, today)
+							: datedProposal(proposal, facts.birthday, today);
 					};
 					if (proposal.person.status === 'known') return weighedFor(proposal.person.id);
 					const { candidateIds } = proposal.person;
-					const others =
-						proposal.given && awaitsBirthday(proposal.when, today)
-							? pickable.filter((id) => !candidateIds.includes(id))
-							: [];
-					// Someone without a birthday on record gets the gift's own day, today.
+					const others = awaitsBirthday(when, today)
+						? pickable.filter((id) => !candidateIds.includes(id))
+						: [];
+					// Someone without a birthday on record gets the day the proposal has without one.
 					const born = await Promise.all(
 						others.map(async (id) => ((await factsOf(id)).birthday === null ? [] : [id]))
 					);
@@ -154,7 +153,7 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 						[...candidateIds, ...born.flat()].map(async (id) => [id, await weighedFor(id)] as const)
 					);
 					return {
-						...datedGift(proposal, null, today),
+						...datedProposal(proposal, null, today),
 						byCandidate: Object.fromEntries(byCandidate)
 					};
 				})

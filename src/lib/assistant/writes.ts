@@ -1,13 +1,102 @@
 import * as v from 'valibot';
 import type { JsonCommand } from '../commands/commands';
 import { ISO_DAY } from '../commands/payload-fields';
-import { GIFT_OCCASION_PRESETS } from '../gifts/gifts';
+import { isRealCalendarDay } from '../dates/calendar';
+import { IMPORTANT_DATE_KINDS } from '../dates/kinds';
+import { GIFT_OCCASION_PRESETS, type GiftOccasionPreset } from '../gifts/gifts';
 import { MAX_VALUE } from '../gifts/value';
-import { readAnswer, type ItemKind } from './answer';
-import { commandOf } from './proposals';
+import { MONTH_SHAPE } from '../when/when';
+import { readBirthday, readDay, withSchoolYear } from './person-facts';
+import { commandOf, ITEM_KINDS, type Item, type ItemKind } from './proposals';
 import { ARGUMENTS_NOT_FITTING, type ToolCall } from './tools';
+import { resolveWhen } from './when';
 
 // A write tool's call read into the command the page sends for the same change (docs/dev/02 §2.28.10); the command still checks it all again.
+
+// --- One item, for a client's call and for *Sort it out* alike (docs/dev/02 §2.28.2): one that does not read is refused, not guessed.
+
+const nullableText = v.optional(v.nullable(v.string()), null);
+const ItemShape = v.object({
+	kind: v.picklist(ITEM_KINDS),
+	text: v.optional(v.pipe(v.string(), v.trim()), ''),
+	day: nullableText,
+	month: nullableText,
+	when: nullableText,
+	dateKind: v.optional(v.nullable(v.picklist(IMPORTANT_DATE_KINDS)), null),
+	given: v.optional(v.nullable(v.boolean()), null),
+	// An occasion outside the presets is no reason to drop the gift, only the occasion.
+	occasion: nullableText,
+	age: v.optional(v.nullable(v.number()), null)
+});
+
+function birthdayRow(base: Item, { day, age }: v.InferOutput<typeof ItemShape>, today: string) {
+	const born = readBirthday(day, age, today);
+	return born && { ...base, ...born };
+}
+
+const occasionOf = (raw: string | null): GiftOccasionPreset | null =>
+	GIFT_OCCASION_PRESETS.find((preset) => preset === raw?.trim()) ?? null;
+
+/** A gift given: on the day a client says, a coming one too, else today until its words are resolved. */
+function giftOf(
+	base: Item,
+	{ given, day, when, occasion }: v.InferOutput<typeof ItemShape>,
+	today: string
+): Item {
+	if (!given) return base;
+	const words = when?.trim() || null;
+	return {
+		...base,
+		given: true,
+		day: readDay(day, false) ?? today,
+		when: words,
+		occasion: occasionOf(occasion) ?? resolveWhen(words, today, 'behind', null).occasion
+	};
+}
+
+/** One item, or null when it does not make a proposal. */
+export function readItem(raw: unknown, today: string): Item | null {
+	const read = v.safeParse(ItemShape, raw);
+	if (!read.success) return null;
+	const item = read.output;
+	// A birthday told as a date is the birthday's own kind.
+	const kind = item.kind === 'date' && item.dateKind === 'birthday' ? 'birthday' : item.kind;
+	if (!item.text && kind !== 'birthday') return null;
+	const base: Item = {
+		kind,
+		text: kind === 'birthday' ? '' : item.text,
+		day: null,
+		month: null,
+		when: null,
+		dateKind: null,
+		given: false,
+		occasion: null,
+		age: null,
+		birthYear: null
+	};
+	switch (kind) {
+		case 'gift':
+			return giftOf(base, item, today);
+		case 'date': {
+			// A date is its day; without one there is nothing to save.
+			const day = readDay(item.day, true);
+			return day ? { ...base, day, dateKind: item.dateKind ?? 'custom' } : null;
+		}
+		case 'todo':
+			return { ...base, day: readDay(item.day, false) };
+		case 'plan': {
+			const day = readDay(item.day, false);
+			const month = item.month?.trim() ?? '';
+			return { ...base, day, month: !day && MONTH_SHAPE.test(month) ? month : null };
+		}
+		case 'birthday':
+			return birthdayRow(base, item, today);
+		case 'school':
+			return { ...base, text: withSchoolYear(item.text, today) };
+		default:
+			return base;
+	}
+}
 
 /** What a written record is shared as: a client writes for the household, as the page does by default. */
 export const WRITE_VISIBILITY = 'shared';
@@ -23,15 +112,10 @@ export interface WriteFrame {
 export type WriteCommand = { command: JsonCommand; personId: string } | { error: string };
 
 const Text = v.pipe(v.string(), v.trim(), v.minLength(1));
-/** A day the calendar has: `readAnswer` would quietly drop one it has not, and a client asked for that one. */
-function isCalendarDay(day: string): boolean {
-	const [year = 0, month = 0, date = 0] = day.split('-').map(Number);
-	const utc = new Date(Date.UTC(year, month - 1, date));
-	return utc.getUTCMonth() === month - 1 && utc.getUTCDate() === date;
-}
 /** A nullable argument a client may also leave out, which reads as null. */
 const orNull = <T extends v.GenericSchema>(schema: T) => v.optional(v.nullable(schema), null);
-const Day = orNull(v.pipe(v.string(), v.regex(ISO_DAY), v.check(isCalendarDay)));
+/** `readItem` would quietly drop a day the calendar has not, and a client asked for that one. */
+const Day = orNull(v.pipe(v.string(), v.regex(ISO_DAY), v.check(isRealCalendarDay)));
 const Occasion = orNull(v.picklist(GIFT_OCCASION_PRESETS));
 const person = { personId: Text };
 
@@ -109,7 +193,7 @@ function proposedCommand(
 	frame: WriteFrame,
 	giverId: string | null = null
 ): WriteCommand {
-	const item = readAnswer({ items: [{ ...raw, kind, ref: personId }] }, frame.today)?.items[0];
+	const item = readItem({ ...raw, kind }, frame.today);
 	if (!item) return NOT_FITTING;
 	const proposal = {
 		...item,

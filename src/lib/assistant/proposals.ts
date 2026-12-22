@@ -1,14 +1,41 @@
 import type { JsonCommand } from '../commands/commands';
-import { foldName } from '../immich/match';
-import type { AnswerItem, ReadAnswer } from './answer';
+import type { ImportantDateKind } from '../dates/kinds';
+import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { Distinction } from '../people/namesakes';
-import { resolvePerson, type NameablePerson, type PersonChoice, type PersonLink } from './people';
-import { givenDay } from './when';
+import type { PersonChoice } from './people';
+import type { Action, Intent, NotYetAction, Relation } from './reading';
+import { givenDay, resolveWhen } from './when';
 
 // The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
 
+/** What the model may propose, each onto a command that already exists (§2.28.2). */
+export const ITEM_KINDS = ['note', 'gift', 'todo', 'date', 'plan', 'birthday', 'school'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+/** One proposal's own fields, before its person is settled. */
+export interface Item {
+	kind: ItemKind;
+	text: string;
+	/** `YYYY-MM-DD`; for a yearly date whose year is unknown, `--MM-DD`. */
+	day: string | null;
+	/** `YYYY-MM`, for an outing meant for a month. */
+	month: string | null;
+	/** The words of time its day still waits on a person for (`datedProposal`): a given gift's always, a to-do's or an outing's only when they name the birthday. */
+	when: string | null;
+	/** What a date is; set on a date only. */
+	dateKind: ImportantDateKind | null;
+	/** A gift already given, on `day`; every other item, and a wish, is false. */
+	given: boolean;
+	/** What a given gift was for, when the moment says; set on a given gift only. */
+	occasion: GiftOccasionPreset | null;
+	/** The age a birthday says the person is now. */
+	age: number | null;
+	/** A birthday's estimated birth year, set only when no day is said. */
+	birthYear: string | null;
+}
+
 /** One row of the proposal list. */
-export interface Proposal extends Omit<AnswerItem, 'name' | 'ref' | 'giver'> {
+export interface Proposal extends Item {
 	/** Stable within one answer, to tick and to key the row by. */
 	key: string;
 	person: PersonChoice;
@@ -18,7 +45,7 @@ export interface Proposal extends Omit<AnswerItem, 'name' | 'ref' | 'giver'> {
 	giver: PersonChoice | null;
 	/** The value on record a person fact replaces, shown as old → new; null when nothing is on record (§2.28.10). */
 	previous: string | null;
-	/** A person fact or a given gift on an open person, weighed for each candidate, a birthday gift for anyone with a birthday on record: null where it says nothing new (§2.28.4). */
+	/** A person fact, a given gift or a day told by a birthday, weighed for each candidate, a birthday's for anyone with one on record: null where it says nothing new (§2.28.4). */
 	byCandidate?: Readonly<Record<string, WeighedFact | null>>;
 }
 
@@ -32,14 +59,33 @@ export interface DayChoice {
 /** A proposal as weighed against one candidate's record. */
 export type WeighedFact = Omit<Proposal, 'byCandidate'>;
 
-export interface Settled {
+/** One change a text asks for, its people and days settled (`settle`). */
+export interface SettledChange<A extends Action = Action> {
+	action: A;
+	person: PersonChoice;
+	/** A gift's giver, or the other end of a link; null when the text names none. */
+	other: PersonChoice | null;
+	relation: Relation | null;
+	text: string;
+	/** The words of time as written. */
+	when: string | null;
+	/** `YYYY-MM-DD`, or `--MM-DD` for a yearly day; null when only a birthday on record can tell. */
+	day: string | null;
+	month: string | null;
+	occasion: Item['occasion'];
+	/** The age a birthday says the person is now. */
+	age: number | null;
+}
+
+/** What *Sort it out* hands the composer: the settled reading and what it needs to show it. */
+export interface SortedOut {
+	/** What the model takes the text for. */
+	intent: Intent;
 	/** Everyone the moment is about, each once: the moment's own people. */
 	people: PersonChoice[];
 	proposals: Proposal[];
-}
-
-/** What *Sort it out* hands the composer: the settled answer and what it needs to show it. */
-export interface SortedOut extends Settled {
+	/** Changes the text asks for that Stella cannot make from here yet: said, never filed as something else. */
+	notYet: SettledChange<NotYetAction>[];
 	/** Suggestions that did not read, so the member learns something was left out. */
 	unread: number;
 	/** The shown name of everyone the answer points at, settled or as a candidate. */
@@ -48,89 +94,40 @@ export interface SortedOut extends Settled {
 	context: Record<string, Distinction>;
 }
 
-/** A given gift on the day its words of time name, `birthday` its recipient's; any other proposal as it is. */
-export function datedGift(proposal: Proposal, birthday: string | null, today: string): Proposal {
-	if (!proposal.given) return proposal;
-	const { day, years } = givenDay(proposal.when, today, birthday);
-	return { ...proposal, day, dated: { years, today } };
+/** One *Not possible here yet* line: whom it is about, and their page when Stella knows it. */
+export interface NotYetLine {
+	action: NotYetAction;
+	name: string;
+	other: string | null;
+	personId: string | null;
 }
 
-const wrote = (choice: PersonChoice) =>
-	foldName(choice.said ?? ('written' in choice ? choice.written : '') ?? '');
-
-const sameChoice = (a: PersonChoice, b: PersonChoice) =>
-	a.status === 'known'
-		? b.status === 'known' && a.id === b.id && wrote(a) === wrote(b)
-		: b.status === 'open' && wrote(a) === wrote(b);
-
-/** A full stop after a digit is a date's or an ordinal's, not a sentence's end. */
-const SENTENCE_END = /(?<=[!?;])\s+|(?<=(?<!\d)\.)\s+|\n+/;
-
-const isIn = (sentence: string, name: string) =>
-	name !== '' && ` ${foldName(sentence)} `.includes(` ${foldName(name)} `);
-
-/** The other people of the sentences that say `name`. */
-function othersBeside(
-	text: string,
-	name: string,
-	settled: readonly { name: string; id: string }[]
-): string[] {
-	const sentences = text.split(SENTENCE_END).filter((sentence) => isIn(sentence, name));
-	return settled
-		.filter((other) => sentences.some((sentence) => isIn(sentence, other.name)))
-		.map((other) => other.id);
-}
-
-export function settleAnswer(
-	answer: ReadAnswer,
-	people: readonly NameablePerson[],
-	refs: ReadonlyMap<string, string>,
-	named: readonly string[],
-	/** The text and the links between the people it may name, which settle one namesake. */
-	sentences?: { text: string; links: readonly PersonLink[] }
-): Settled {
-	const mentions = [
-		...answer.people,
-		...answer.items.flatMap(({ name, ref, giver }) => [{ name, ref }, ...(giver ? [giver] : [])])
-	];
-	// Settled without any link first: only those can tie a namesake.
-	const sure = mentions.flatMap(({ name, ref }) => {
-		const choice = resolvePerson(people, refs, named, name, ref);
-		return choice.status === 'known' ? [{ name, id: choice.id }] : [];
-	});
-	const resolve = (said: string, ref: string | null) =>
-		resolvePerson(
-			people,
-			refs,
-			named,
-			said,
-			ref,
-			sentences && {
-				others: othersBeside(sentences.text, said, sure),
-				links: sentences.links
-			}
-		);
-	// A ref that fits nobody, without a name, leaves nobody to ask about.
-	const giverOf = (choice: PersonChoice) =>
-		choice.status === 'open' && choice.said === '' ? null : choice;
-	const proposals = answer.items.map(({ name, ref, giver, ...item }, index): Proposal => ({
-		key: String(index),
-		...item,
-		dated: null,
-		person: resolve(name, ref),
-		giver: giver ? giverOf(resolve(giver.name, giver.ref)) : null,
-		previous: null
+/** The changes Stella cannot make yet, each said once. */
+export function notYetLines({ notYet, names }: Pick<SortedOut, 'notYet' | 'names'>): NotYetLine[] {
+	const nameOf = (choice: PersonChoice) =>
+		choice.status === 'known' ? (names[choice.id] ?? choice.id) : choice.said;
+	const lines = notYet.map(({ action, person, other }) => ({
+		action,
+		name: nameOf(person),
+		other: other && nameOf(other),
+		personId: person.status === 'known' ? person.id : null
 	}));
-	const everyone: PersonChoice[] = [];
-	for (const choice of [
-		...answer.people.map(({ name, ref }) => resolve(name, ref)),
-		...proposals.flatMap((proposal) => [
-			proposal.person,
-			...(proposal.giver ? [proposal.giver] : [])
-		])
-	])
-		if (!everyone.some((seen) => sameChoice(seen, choice))) everyone.push(choice);
-	return { people: everyone, proposals };
+	const said = lines.map((line) => JSON.stringify(line));
+	return lines.filter((_, index) => said.indexOf(said[index] ?? '') === index);
+}
+
+/** A proposal on the day its words of time name, `birthday` its person's; one whose day needs nobody as it is. */
+export function datedProposal(
+	proposal: Proposal,
+	birthday: string | null,
+	today: string
+): Proposal {
+	if (proposal.given) {
+		const { day, years } = givenDay(proposal.when, today, birthday);
+		return { ...proposal, day, dated: { years, today } };
+	}
+	if (proposal.when === null || proposal.kind === 'gift') return proposal;
+	return { ...proposal, day: resolveWhen(proposal.when, today, 'ahead', birthday).day };
 }
 
 export interface CommandFrame {
@@ -153,7 +150,7 @@ export function commandOf(proposal: Proposal, contactId: string, frame: CommandF
 				payload: { contactId, body: text, visibility, isPinned: false }
 			};
 		case 'gift': {
-			// A given gift always has its day; see `readAnswer`.
+			// A given gift always has its day; see `readItem`.
 			const given = proposal.given && day !== null;
 			// The review holds a row back while its giver is open.
 			const giver =
@@ -196,7 +193,7 @@ export function commandOf(proposal: Proposal, contactId: string, frame: CommandF
 					contactId,
 					kind,
 					label: kind === 'custom' ? text : null,
-					// A read date always has its day; see `readAnswer`.
+					// A read date always has its day; see `readItem`.
 					date: day ?? '',
 					recursYearly: true,
 					remind: true
@@ -204,7 +201,7 @@ export function commandOf(proposal: Proposal, contactId: string, frame: CommandF
 			};
 		}
 		case 'birthday':
-			// A birthday without a day is an age alone, an estimated year; see `readAnswer`.
+			// A birthday without a day is an age alone, an estimated year; see `readItem`.
 			return day === null
 				? {
 						id,

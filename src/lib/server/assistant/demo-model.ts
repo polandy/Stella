@@ -1,53 +1,37 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
-import type { GiftOccasionPreset } from '../../gifts/gifts';
-import { MOMENT_PEOPLE_TOOL, PROPOSE_PREFIX, type ToolCall } from '../../assistant/tools';
+import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
 import {
 	AssistantTimedOutError,
 	type CompletionRequest,
-	type ConversationRequest,
-	type LanguageModel,
-	type ModelTurn
+	type LanguageModel
 } from '../domain/assistant/ports';
 
-// Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names people by first name only and passes an unknown subject through; *Ask* looks up once (date cue, else name, else longest word).
+// Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names and words of time copied as the text writes them; *Ask* looks up once (date cue, else name, else longest word).
 
-const MONTHS: Record<string, number> = {
-	januar: 1,
-	january: 1,
-	februar: 2,
-	february: 2,
-	märz: 3,
-	march: 3,
-	april: 4,
-	mai: 5,
-	may: 5,
-	juni: 6,
-	june: 6,
-	juli: 7,
-	july: 7,
-	august: 8,
-	september: 9,
-	oktober: 10,
-	october: 10,
-	november: 11,
-	dezember: 12,
-	december: 12
-};
+const MONTH =
+	'(?:januar|january|februar|february|märz|march|april|mai|may|juni|june|juli|july|august|september|oktober|october|november|dezember|december)';
 
 /** A moment holding this plays a model slower than the timeout, so the demo and e2e can show that failure. */
 export const DEMO_TOO_SLOW_CUE = '[demo: too slow]';
 
 const GIFT = /(?:wünscht sich|wishes for|would love)\s+(.+)/i;
-const BIRTHDAY =
-	/(\d{1,2})\.\s?(\d{1,2})\.?.*(?:geburtstag|birthday)|(?:geburtstag|birthday).*?(\d{1,2})\.\s?(\d{1,2})\./i;
-const BIRTHDAY_NAMED =
-	/(?:am\s+(\d{1,2})\.\s*([a-zä]+)\s+geburtstag|birthday\s+on\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+))/i;
+/** The day beside *Geburtstag* or *birthday*, before or after it. */
+const BIRTHDAY = /\b(?:geburtstag|birthday)\b/i;
+const DAY = new RegExp(
+	`(?:am\\s+)?\\d{1,2}\\.\\s?\\d{1,2}\\.|(?:am\\s+|on\\s+)(?:the\\s+)?\\d{1,2}(?:\\.|st|nd|rd|th)?\\s*${MONTH}\\b`,
+	'i'
+);
 const AGE = /(?:ist|is)\s+(?:jetzt\s+|now\s+)?(\d{1,3})\s+(?:jahre alt|years old)/i;
 const SCHOOL =
 	/\b(\d{1,2}\.\s?(?:kindergartenjahr|klasse|schuljahr)|(?:first|second|third|fourth|\d{1,2}(?:st|nd|rd|th))\s+(?:kindergarten year|grade|school year))\b/i;
 const TODO = /^(?:erinnern|remind me|todo)\s*:\s*(.+)/i;
-const PLAN = /\b(?:im|in)\s+([a-zä]+)\b.*\b(?:zoo|kino|cinema|ausflug|trip|museum)\b/i;
+const PLAN = new RegExp(
+	`\\b((?:im|in)\\s+${MONTH})\\b.*\\b(?:zoo|kino|cinema|ausflug|trip|museum)\\b`,
+	'i'
+);
 const NOTE = /\b(?:zieht|moves|arbeitet|works|ist allergisch|is allergic)\b/i;
+/** A change the assistant cannot make yet: *Lea heisst jetzt Meier*. */
+const RENAME = /\b(?:heisst|heißt|is called)\s+(?:jetzt|now)\s+(.+)/i;
 
 // A gift handed over, and the product lines of a pasted order: *Teapot (1)*.
 const GIVEN = /\b(?:schenken wir|schenke ich|geschenkt|we give|we gave|i gave)\b/i;
@@ -55,160 +39,96 @@ const ORDER_LINE = /^\s*(.+?)\s*\(\d+\)\s*$/;
 /** The words of time of a gift, handed over as the text says them. */
 const GIFT_WHEN = /\b(?:gestern|yesterday|heute|today)\b/i;
 // Gifts a person received, listed in one sentence: *hat @Lea ein Buch und eine Tasse erhalten*.
-const RECEIVED = /\bhat\s+@?\p{L}+\s+(.+?)\s+(?:erhalten|bekommen)\b/iu;
+const RECEIVED = /\bhat\s+(@?\p{L}+)\s+(.+?)\s+(?:erhalten|bekommen)\b/iu;
 // A gift one person handed another: *hat @Alex dem @Ben Karten geschenkt*.
-const HANDED = /\bhat\s+@?\p{L}+\s+(?:dem|der|den)\s+@?\p{L}+\s+(.+?)\s+geschenkt\b/iu;
+const HANDED = /\bhat\s+(@?\p{L}+)\s+(?:dem|der|den)\s+(@?\p{L}+)\s+(.+?)\s+geschenkt\b/iu;
 // A gift for an occasion, both people named without an @: *Clara Muster hat zu Weihnachten Leo das Buch Momo geschenkt*.
 const FOR_OCCASION =
 	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+hat\s+(zu Weihnachten|zum Geburtstag)\s+(\p{Lu}\p{L}+)\s+(?:das Buch\s+)?(.+?)\s+geschenkt$/u;
 const LIST_SEPARATOR = /\s*,\s*|\s+und\s+/i;
 const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
-const OCCASION_CUES: readonly (readonly [RegExp, GiftOccasionPreset])[] = [
-	[/geburtstag|birthday/i, 'birthday'],
-	[/weihnacht|christmas/i, 'christmas']
+
+/** Where a sentence says a name: an @, a subject before its verb, or the word after *mit*, *heute*, *gave*. */
+const NAMES = [
+	/(@\p{L}[\p{L}\p{N}]*)/gu,
+	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|wünscht|wishes|would|heisst|heißt)\b/gu,
+	/\b(?:[Mm]it|[Ww]ith|heute|[Gg]ave|[Cc]all|has|hat)\s+(\p{Lu}\p{L}+)/gu
 ];
 
-/** A sentence's subject when it opens on a name and a cue, known or not: *Lea zieht nach Bern*. */
-const SUBJECT =
-	/^(\p{Lu}\p{Ll}+)\s+(?:zieht|moves|arbeitet|works|ist allergisch|is allergic|wünscht sich|wishes for)\b/u;
+const namesIn = (text: string) =>
+	NAMES.flatMap((pattern) => [...text.matchAll(pattern)])
+		.sort((a, b) => a.index - b.index)
+		.flatMap((match) => match[1] ?? []);
 
-const two = (n: number) => String(n).padStart(2, '0');
-
-function monthAfter(today: string, month: number): string {
-	const [year, now] = today.split('-').map(Number);
-	return `${month < now ? year + 1 : year}-${two(month)}`;
-}
+const change = (action: ActionWord, fields: Partial<RawChange>): RawChange => ({
+	person: null,
+	other: null,
+	relation: null,
+	text: null,
+	when: null,
+	...fields,
+	action
+});
 
 const giftWhenOf = (text: string) => GIFT_WHEN.exec(text)?.[0] ?? null;
 
 /** A moment that gives a gift: one given gift per product line of the order, each once. */
-function givenGiftsOf(moment: string, name: string) {
+function givenGiftsOf(moment: string, person: string | null): RawChange[] {
 	if (!GIVEN.test(moment)) return [];
 	const titles = new Set(moment.split('\n').flatMap((line) => ORDER_LINE.exec(line)?.[1] ?? []));
-	const when = giftWhenOf(moment);
-	const occasion = OCCASION_CUES.find(([cue]) => cue.test(moment))?.[1] ?? null;
-	return [...titles].map((text) => ({
-		name,
-		ref: null,
-		kind: 'gift',
-		text,
-		when,
-		given: true,
-		occasion
-	}));
+	return [...titles].map((text) =>
+		change('gift_given', { person, text, when: giftWhenOf(moment) })
+	);
 }
 
-/** A sentence listing gifts a person received: one given gift each, its words kept (a *von …* too). */
-function receivedGiftsOf(sentence: string, name: string) {
-	const list = RECEIVED.exec(sentence)?.[1];
-	if (!list) return [];
-	const when = giftWhenOf(sentence);
-	return list
+const listed = (list: string) =>
+	list
 		.split(LIST_SEPARATOR)
 		.map((part) => part.replace(ARTICLE, '').trim())
-		.filter(Boolean)
-		.map((text) => ({
-			name,
-			ref: null,
-			kind: 'gift',
-			text,
-			when,
-			given: true,
-			occasion: null
-		}));
-}
+		.filter(Boolean);
 
-/** A gift one person handed another, put on the first name the sentence says, as a small live model did (2026-12-21); Stella's role check moves it. */
-function handedGiftsOf(sentence: string, name: string) {
-	const list = HANDED.exec(sentence)?.[1];
-	if (!list) return [];
+/** Gifts a sentence tells of: received, handed from one to another, or given for an occasion. */
+function toldGiftsOf(sentence: string): RawChange[] {
 	const when = giftWhenOf(sentence);
-	return list
-		.split(LIST_SEPARATOR)
-		.map((part) => part.replace(ARTICLE, '').trim())
-		.filter(Boolean)
-		.map((text) => ({
-			name,
-			ref: null,
-			kind: 'gift',
-			text,
-			when,
-			given: true,
-			occasion: null,
-			from: null
-		}));
-}
-
-/** A gift for an occasion, giver and recipient named as the sentence writes them. */
-function occasionGiftsOf(sentence: string) {
-	const [, from, when, name, text] = FOR_OCCASION.exec(sentence) ?? [];
-	if (!from || !when || !name || !text) return [];
-	return [
-		{
-			name,
-			ref: null,
-			kind: 'gift',
-			text,
-			when,
-			given: true,
-			occasion: null,
-			from: { name: from, ref: null }
-		}
-	];
+	const received = RECEIVED.exec(sentence);
+	if (received)
+		return listed(received[2] ?? '').map((text) =>
+			change('gift_given', { person: received[1] ?? null, text, when })
+		);
+	const handed = HANDED.exec(sentence);
+	if (handed)
+		return listed(handed[3] ?? '').map((text) =>
+			change('gift_given', { person: handed[2] ?? null, other: handed[1] ?? null, text, when })
+		);
+	const [, other, occasion, person, text] = FOR_OCCASION.exec(sentence) ?? [];
+	return other && occasion && person && text
+		? [change('gift_given', { person, other, text, when: occasion })]
+		: [];
 }
 
 /** The person facts a sentence states: a birthday (with the age said), a school stage. */
-function factsOf(sentence: string, base: Record<string, unknown>) {
-	const named = BIRTHDAY_NAMED.exec(sentence);
-	const dotted = named ? null : BIRTHDAY.exec(sentence);
-	const age = AGE.exec(sentence);
-	const [day, month] = named
-		? [Number(named[1] ?? named[3]), MONTHS[(named[2] ?? named[4]).toLowerCase()]]
-		: dotted
-			? (dotted[1] ? [dotted[1], dotted[2]] : [dotted[3], dotted[4]]).map(Number)
-			: [null, null];
-	const facts = [];
-	if (month || age)
-		facts.push({
-			...base,
-			kind: 'birthday',
-			text: '',
-			day: month && day ? `--${two(month)}-${two(day)}` : null,
-			age: age ? Number(age[1]) : null
-		});
-	const school = SCHOOL.exec(sentence);
-	if (school) facts.push({ ...base, kind: 'school', text: school[1] });
-	return facts;
+function factsOf(sentence: string, person: string): RawChange[] {
+	const day = BIRTHDAY.test(sentence) ? (DAY.exec(sentence)?.[0] ?? null) : null;
+	const age = AGE.exec(sentence)?.[1] ?? null;
+	const school = SCHOOL.exec(sentence)?.[1];
+	return [
+		...(day || age ? [change('birthday_set', { person, when: day, text: age })] : []),
+		...(school ? [change('school_set', { person, text: school })] : [])
+	];
 }
 
-function itemsOf(sentence: string, name: string, today: string) {
-	const base = {
-		name,
-		ref: null,
-		day: null,
-		month: null,
-		dateKind: null,
-		given: false,
-		occasion: null
-	};
+function changesOf(sentence: string, person: string): RawChange[] {
 	const gift = GIFT.exec(sentence);
-	if (gift) return [{ ...base, kind: 'gift', text: gift[1] }];
-	const facts = factsOf(sentence, base);
+	if (gift) return [change('gift_wish', { person, text: gift[1] ?? null })];
+	const facts = factsOf(sentence, person);
 	if (facts.length > 0) return facts;
+	const renamed = RENAME.exec(sentence);
+	if (renamed) return [change('rename', { person, text: renamed[1] ?? null })];
 	const todo = TODO.exec(sentence);
-	if (todo) return [{ ...base, kind: 'todo', text: todo[1] }];
+	if (todo) return [change('todo_add', { person, text: todo[1] ?? null })];
 	const plan = PLAN.exec(sentence);
-	if (plan && MONTHS[plan[1].toLowerCase()])
-		return [
-			{
-				...base,
-				kind: 'plan',
-				text: sentence,
-				month: monthAfter(today, MONTHS[plan[1].toLowerCase()])
-			}
-		];
-	if (NOTE.test(sentence)) return [{ ...base, kind: 'note', text: sentence }];
-	return [];
+	if (plan) return [change('outing_add', { person, text: sentence, when: plan[1] ?? null })];
+	return NOTE.test(sentence) ? [change('note_add', { person, text: sentence })] : [];
 }
 
 const UPCOMING_CUE = /birthday|geburtstag|coming up|upcoming|demnächst|bald/i;
@@ -246,72 +166,38 @@ function answerQuestion(user: string, mayLookUp: boolean) {
 	};
 }
 
-/** What the demo reads out of a moment: who it is about and what to propose. */
-function sortingOf(user: string) {
-	const today = /Today is \w+, (\d{4}-\d{2}-\d{2})\./.exec(user)?.[1] ?? '2000-01-01';
-	const firstNames = [...user.matchAll(/^P\d+: (\S+)/gm)].map((m) => m[1]);
-	const moment = /<moment>\n([\s\S]*)\n<\/moment>$/.exec(user)?.[1] ?? '';
-	if (moment.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
-	// A mention reads `@FirstLast`, so a first name right after an @ counts too.
-	const says = (text: string, first: string) => new RegExp(`\\b${first}\\b|@${first}`).test(text);
-	const named = (text: string) => firstNames.find((first) => says(text, first));
-	/** The name the text says first, by where it stands. */
-	const firstSaid = (text: string) =>
-		firstNames
-			.filter((first) => first !== undefined && says(text, first))
-			.sort((a, b) => text.search(new RegExp(`@?${a}`)) - text.search(new RegExp(`@?${b}`)))[0];
-	const known = firstNames.filter((first) => says(moment, first));
-	const sentences = moment
+/** What the demo reads out of a text, in the shape the product asks a model for. */
+function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
+	const text = /<text>\n([\s\S]*)\n<\/text>$/.exec(user)?.[1] ?? '';
+	if (text.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
+	const sentences = text
 		// A full stop after a digit is a date's (14.6.) or an ordinal's (1. Klasse), not a sentence's end.
 		.split(/(?<=[^\d.]\.)\s+/)
 		.map((sentence) => sentence.replace(/\.$/, '').trim());
-	const strangers = sentences.flatMap((sentence) => SUBJECT.exec(sentence)?.[1] ?? []);
-	const people = [...new Set([...known, ...strangers])];
-	const items = sentences.flatMap((sentence) => {
-		const name = named(sentence) ?? SUBJECT.exec(sentence)?.[1] ?? people[0];
-		return name
-			? [
-					...itemsOf(sentence, name, today),
-					...receivedGiftsOf(sentence, name),
-					...handedGiftsOf(sentence, firstSaid(sentence) ?? name),
-					...occasionGiftsOf(sentence)
-				]
-			: [];
-	});
-	const giver = named(moment) ?? people[0];
-	const given = giver ? givenGiftsOf(moment, giver) : [];
-	return { people: people.map((name) => ({ name, ref: null })), items: [...items, ...given] };
-}
-
-/** The sorting as the calls a model makes through the shared tools. */
-function callsOf({ people, items }: ReturnType<typeof sortingOf>): ToolCall[] {
-	const calls = [
-		...(people.length > 0 ? [{ name: MOMENT_PEOPLE_TOOL, arguments: { people } }] : []),
-		...items.map(({ kind, ...item }) => ({ name: `${PROPOSE_PREFIX}${kind}`, arguments: item }))
+	const gifts = sentences.flatMap(toldGiftsOf);
+	const names = [
+		...new Set([
+			...namesIn(text),
+			...gifts.flatMap(({ person, other }) => [person, other]).filter((name) => name !== null)
+		])
 	];
-	return calls.map((call, index) => ({ id: `demo_${index}`, ...call }));
+	const changes = sentences.flatMap((sentence) => {
+		const told = toldGiftsOf(sentence);
+		if (told.length > 0) return told;
+		const person =
+			namesIn(sentence)[0] ?? names.find((name) => sentence.includes(name)) ?? names[0];
+		return person ? changesOf(sentence, person) : [];
+	});
+	const all = [...changes, ...givenGiftsOf(text, names[0] ?? null)];
+	return { intent: all.length > 0 ? 'change' : 'moment', changes: all };
 }
-
-const contentOf = (request: ConversationRequest, role: 'system' | 'user') =>
-	request.messages.find((message) => message.role === role)?.content ?? '';
 
 export function createDemoModel(): LanguageModel {
 	return {
 		async complete({ system, user, schema }: CompletionRequest) {
-			if (!system.startsWith(ASK_MARKER)) throw new Error('The demo sorts through converse.');
-			return answerQuestion(user, JSON.stringify(schema).includes('"lookups"'));
-		},
-		async converse(request): Promise<ModelTurn> {
-			// Like the live model (recorded 2026-12-20): the people alone first, the items once that call
-			// is answered; it never looks anything up.
-			const calls = callsOf(sortingOf(contentOf(request, 'user')));
-			const answered = request.messages.some((message) => message.role === 'tool');
-			const naming = (call: ToolCall) => call.name === MOMENT_PEOPLE_TOOL;
-			const firstTurn = calls.some(naming) ? calls.filter(naming) : calls;
-			return {
-				content: '',
-				toolCalls: answered ? calls.filter((call) => !naming(call)) : firstTurn
-			};
+			return system.startsWith(ASK_MARKER)
+				? answerQuestion(user, JSON.stringify(schema).includes('"lookups"'))
+				: readingOf(user);
 		}
 	};
 }

@@ -6,7 +6,7 @@ are invented. Nothing here runs in `bun run test` or in CI; `bun test scripts/as
 that the runner never prints the endpoint.
 
 ```sh
-bun scripts/assistant-eval/run.ts --variants json-intent-first,baseline --set all --runs 3 --out /tmp/eval.json
+bun scripts/assistant-eval/run.ts --variants product --set all --runs 3 --out /tmp/eval.json
 ```
 
 The runner needs two values:
@@ -24,7 +24,7 @@ The runner sends one request at a time, since the household shares the model.
 
 | Option | Meaning |
 |---|---|
-| `--variants a,b` | names from `VARIANTS` in `variants.ts`; default `baseline` (the product's own prompt, a gift's day worked out with the household's birthdays) |
+| `--variants a,b` | names from `VARIANTS` in `variants.ts`; default `product` (the shipped `sortItOut`: its prompt, its reader and its settling) |
 | `--set` | `tuned` (default, `cases.ts`), `holdout` (`holdout.ts`) or `all` |
 | `--cases` | only these case ids or categories, comma-separated; one that is not in the set is an error |
 | `--runs n` | runs per case |
@@ -35,8 +35,8 @@ The runner sends one request at a time, since the household shares the model.
 | `household.ts` | an invented household of 150 people |
 | `cases.ts` | the texts the prompts were tuned on, with the changes expected |
 | `holdout.ts` | texts written afterwards; fix general rules with them, never the prompt's wording for one case |
-| `variants.ts` | the prompts and answer shapes compared |
-| `settle.ts` | prototype of the rules Stella decides itself (concept §4); names and days come from the app's own `src/lib/assistant/people.ts` and `when.ts` |
+| `variants.ts` | the product and the other prompts and answer shapes compared; every one is settled by the product's rules |
+| `settle.ts` | the invented household behind the shipped `sortItOut`, and its result as `score.ts` compares it; it holds no rule of its own |
 | `model.ts` | the app's adapter, with the endpoint kept out of everything printed |
 | `score.ts` | right, missed (something absent, nothing wrong) or wrong (anything that should not be there) |
 

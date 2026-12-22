@@ -272,8 +272,8 @@ Stella speaks the OpenAI-compatible `/v1/chat/completions` standard, so either k
   STELLA_ASSISTANT_API_KEY=sk-or-…
   ```
 
-  The model must support tool calling (*Sort it out*) and structured output (*Ask*) — on
-  OpenRouter the *tools* and *structured outputs* filters.
+  The model must support structured output (a JSON schema) — on OpenRouter the *structured
+  outputs* filter. Tool calling is not needed.
 
 The settings:
 
@@ -296,13 +296,13 @@ Run `./deploy.sh` again. *Sort it out* now stands beside *Save* on Home, the com
 *Ask* tab, and Settings shows an *Assistant* section.
 
 *Ask* asks the model up to five times per question, each time with what Stella looked up so far,
-so it leans harder on structured output than *Sort it out* does on tool calling: a model that keeps the JSON schema
-reliably (`gemma4:26b-a4b`, Qwen3 14B or larger) answers best; a small one may answer *couldn't
+so it leans harder on structured output than *Sort it out*, which asks once: a model that keeps
+the JSON schema reliably (`gemma4:26b-a4b`, Qwen3 14B or larger) answers best; a small one may answer *couldn't
 be read*.
 
-**What leaves Stella.** The moment's text, today's date and the names of the people the
-text may mean, among those the member may see — nothing else about them — go to that address, and nowhere else; private
-moments too, if their author sorts them. For *Ask*, the question and what Stella looked up for
+**What leaves Stella.** For *Sort it out*, only the moment's text goes to that address, and nowhere
+else; Stella adds no name and nothing else it has on record. Private moments go too, if their
+author sorts them. For *Ask*, the question, today's date and what Stella looked up for
 it — the records the member may open, their own private entries included — go there too.
 Stella logs neither the text nor the answer. With a hosted provider all of that leaves the house and is subject to the provider's terms: choose one
 only if the household agrees.

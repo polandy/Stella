@@ -1,3 +1,4 @@
+import { ISO_DAY } from '../commands/payload-fields';
 import { isRealCalendarDay } from '../dates/calendar';
 import { birthYearFromAge, estimateFromAge } from '../dates/field';
 import { foldName } from '../immich/match';
@@ -39,6 +40,34 @@ export function birthdayFromAge(yearless: string, age: number, today: string): s
 /** The birth year an age alone gives: this year less the age, as the person page estimates it. */
 export const birthYearOfAge = (age: number, today: string): string | null =>
 	estimateFromAge(String(age), today) || null;
+
+/** `--MM-DD`; a small model often drops the dashes, which says the same. */
+const YEARLESS_DAY = /^(?:--)?(\d{2}-\d{2})$/;
+
+/** The day as written, or null when it is no day; `yearless` allows `--MM-DD` (or `MM-DD`), checked in a leap year. */
+export function readDay(raw: string | null, yearless: boolean): string | null {
+	const text = raw?.trim() ?? '';
+	if (ISO_DAY.test(text)) return isRealCalendarDay(text) ? text : null;
+	const bare = yearless ? YEARLESS_DAY.exec(text)?.[1] : undefined;
+	return bare && isRealCalendarDay(`2000-${bare}`) ? `--${bare}` : null;
+}
+
+/** The oldest age read; beyond it the model misread something. */
+const MAX_AGE = 150;
+
+/** A birthday's day, an age with it dating the year, or the birth year of an age alone; a full day wins over an age, a day later than today loses its year. */
+export function readBirthday(rawDay: string | null, rawAge: number | null, today: string) {
+	const isAge = rawAge !== null && Number.isInteger(rawAge) && rawAge >= 0 && rawAge <= MAX_AGE;
+	const age = isAge ? rawAge : null;
+	const read = readDay(rawDay, true);
+	const day = read && !read.startsWith('--') && read > today ? `--${read.slice(5)}` : read;
+	if (day) {
+		const dated = age !== null && day.startsWith('--') && birthdayFromAge(day, age, today);
+		return { day: dated || day, age, birthYear: null };
+	}
+	const birthYear = age === null ? null : birthYearOfAge(age, today);
+	return birthYear ? { day: null, age, birthYear } : null;
+}
 
 /** What is on record of the person, as the member sees it. */
 export interface RecordedFacts {

@@ -283,7 +283,7 @@ the sheet is never empty while the model thinks:
 
 ### The assistant
 
-- **Proposals only.** The model answers with tool calls, one per suggestion; Stella turns each
+- **Proposals only.** The model gives one structured answer listing its suggestions; Stella turns each
   into a card with *Assign*; nothing is written until the member taps *Assign* **and** confirms
   the sheet (the same sheet as by hand, prefilled). The model never calls a write. (§2.28.5's
   rule, kept.)
@@ -291,8 +291,8 @@ the sheet is never empty while the model thinks:
   never in the background, never on page load: a local model is slow and the household's GPU is
   shared. (Alternative: precomputed suggestions — a model call per page view.)
 - **The use-case** `suggestForStock` in `src/lib/server/domain/assistant/`, on the existing
-  `LanguageModel` port and tool loop (§2.28.4: temperature 0, thinking off,
-  `STELLA_ASSISTANT_TIMEOUT`, at most 3 rounds), two directions:
+  `LanguageModel` port, one `complete` call (§2.28.4, ADR-148: temperature 0, thinking off,
+  `STELLA_ASSISTANT_TIMEOUT`), two directions:
   - **item → people**: the item (title, note, ages, value) and the shortlist's people **plus**
     up to 12 more the household gives to (anyone with a gift record in the last three years),
     capped at **20** people — never the whole roster, which made *Sort it out*'s prompt grow with
@@ -307,7 +307,7 @@ the sheet is never empty while the model thinks:
   repeats; the person's **school** stage; and their notes — the newest 5, each cut to 200
   characters — as interests. Not sent: addresses, phone numbers, moments' full text, other
   people's names in those notes beyond the first name, photos.
-- **Its answer**: `propose_stock_match` `{ person: "P4", item: "S2", reason, occasion? }` —
+- **Its answer**: a list of matches `{ person: "P4", item: "S2", reason, occasion? }` —
   a reason of at most 140 characters in the member's interface language (*Wants a fire station
   since the summer; 6+ fits her 7*). A ref Stella never gave out is dropped; a pair the shortlist
   already rules out (age, already has one) is dropped and counted. At most 5 cards, in the
@@ -318,7 +318,7 @@ the sheet is never empty while the model thinks:
   reason to whoever looks at the screen with them). A surprise for a member (§2.25.10) is never
   the model's subject for that member: a member's own person is never a candidate in their own
   sheet. With a hosted provider the facts leave the house, as `docs/user/install.md` already
-  says for *Sort it out*. Neither the prompt nor the answer is logged or stored; a sheet closed
+  says for *Ask*. Neither the prompt nor the answer is logged or stored; a sheet closed
   forgets them.
 - **Slow or down**: the shortlist is shown at once; below it the assistant section says *The
   assistant is reading…*, from 5 s on *Still reading · 7 s. A local model can take up to a
@@ -326,14 +326,14 @@ the sheet is never empty while the model thinks:
   *couldn't be read* are §2.28.4's messages with *Try again*; the shortlist and *Assign* keep
   working in every case. Offline the button reads *Needs a connection* and is disabled. No
   health polling.
-- **Reuse**: the prompt pieces beside `ask-prompt.ts` (`stock-prompt.ts`), the answer read by
-  the same tool-call reader (`answerOfCalls`), the person facts by the `person` read tool's
+- **Reuse**: the prompt pieces beside `ask-prompt.ts` (`stock-prompt.ts`), the answer asked
+  for as a JSON schema and checked like *Sort it out*'s (`reading.ts`), the person facts by the `person` read tool's
   handler cut down, the failures mapped by `assistant-failure.ts`.
 
 ### MCP tools
 
-New tools in the shared layer (`src/lib/assistant/tools.ts`, §2.28.10), so *Sort it out*, the
-in-app suggestions and `/api/v1/mcp` speak one vocabulary:
+New tools in the shared layer (`src/lib/assistant/tools.ts`, §2.28.10), for
+`/api/v1/mcp`:
 
 | Tool | Kind | Arguments | Does |
 |---|---|---|---|
@@ -345,9 +345,8 @@ in-app suggestions and `/api/v1/mcp` speak one vocabulary:
 In the approved plan (`docs/dev/concepts/assistant-actions.md` §8) the two write tools are the changes
 `stock_add` and `stock_give` of `propose_changes`, with the same arguments; the two reads stay tools.
 
-A `read` token lists and calls the read tools only (§2.28.10). Inside Stella the model gets the
-propose tools `propose_stock_item` (*Sort it out*) and `propose_stock_match` (suggestions),
-never the write tools.
+A `read` token lists and calls the read tools only (§2.28.10). Inside Stella the model gets no
+tools: it gives a structured answer (ADR-148), and Stella proposes.
 
 ### *Sort it out* (*einsortieren*)
 
@@ -381,7 +380,7 @@ smaller one where the pattern is set.
 | 3 | `feat(gifts): pick from the stock on a person's card` | ⋯ *From the stock…*, the quiet line on *Ideas*, the picker, the deterministic shortlist `stock-fit.ts` for both directions | Sonnet | pure function + UI on an established card pattern |
 | 4 | `feat(gifts): a photo for a stock item` | `photo.gift_stock_item_id`, upload with `capture` on the phone, thumbnail on the stock card and the gift row, archive | Sonnet | follows the existing photo pipeline closely |
 | 5 | `feat(assistant): sort a purchase into the stock` | `propose_stock_item`, the *Stock* review row, the moment unticked for stock-only texts, demo stand-in | Sonnet | a new propose kind in a well-tested loop; the recorded prompts are the risk, not the code |
-| 6 | `feat(assistant): who could this present suit` | `suggestForStock` (both directions), `stock-prompt.ts`, `propose_stock_match`, the suggestion sheets with waiting/failure states | Opus | prompt design, privacy of what is sent, ref validation — judgement-heavy |
+| 6 | `feat(assistant): who could this present suit` | `suggestForStock` (both directions), `stock-prompt.ts` with its answer schema, the suggestion sheets with waiting/failure states | Opus | prompt design, privacy of what is sent, ref validation — judgement-heavy |
 | 7 | `feat(api): stock tools on the MCP endpoint` | `list_stock`, `suggest_stock`, `add_stock_item`, `assign_stock_item`, read-token refusal tests | Sonnet | the endpoint and token scopes exist; mapping tools onto commands is mechanical |
 
 Phases 1–2 are the feature without the assistant and are worth shipping alone; 3–4 can go in
