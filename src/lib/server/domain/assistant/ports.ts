@@ -9,6 +9,8 @@ export interface CompletionRequest {
 	user: string;
 	/** The JSON schema the answer is asked to follow, as structured output. */
 	schema: object;
+	/** Ends the call: the request's deadline, or the browser giving up. */
+	signal: AbortSignal;
 }
 
 /** One message of a tool-calling conversation, in the order the model reads them. */
@@ -20,6 +22,7 @@ export type ChatMessage =
 export interface ConversationRequest {
 	messages: readonly ChatMessage[];
 	tools: readonly ToolDefinition[];
+	signal: AbortSignal;
 }
 
 /** The model's turn: the tools it calls, and whatever it says beside them. */
@@ -51,6 +54,14 @@ export class AssistantTimedOutError extends AssistantUnreachableError {
 	constructor() {
 		super('timed out', phrase('assistant.error.timedOut'), 'AssistantTimedOutError');
 	}
+}
+
+/** What an aborted `signal` ends a call with: the deadline is a timeout, the browser's abort stays itself. */
+export function abortFailure(signal: AbortSignal): unknown {
+	const reason: unknown = signal.reason;
+	return reason instanceof DOMException && reason.name === 'TimeoutError'
+		? new AssistantTimedOutError()
+		: reason;
 }
 
 /** The model answered, but nothing that reads as suggestions. */

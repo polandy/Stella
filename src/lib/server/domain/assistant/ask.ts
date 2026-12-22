@@ -17,7 +17,7 @@ import {
 	type AskRecord
 } from '../../../assistant/ask-records';
 import type { Locale } from '../../../i18n/locales';
-import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
+import { abortFailure, AssistantAnswerUnreadableError, type LanguageModel } from './ports';
 
 // *Ask* (docs/dev/02 §2.28.8): the model only asks for lookups, run as the member through the access layer; nothing is written, stored or logged.
 
@@ -31,6 +31,8 @@ export interface AskLookups {
 export interface AskDeps {
 	model: LanguageModel;
 	lookups: AskLookups;
+	/** A new signal that fires when one request's time is up. */
+	deadline: () => AbortSignal;
 }
 
 export interface AskInput {
@@ -39,6 +41,8 @@ export interface AskInput {
 	today: string;
 	/** The member's interface language, the one the answer is written in. */
 	language: Locale;
+	/** Fires when the browser gives the request up. */
+	signal: AbortSignal;
 }
 
 /** How far ahead *upcoming* looks when the model gives no number, and at most. */
@@ -72,17 +76,20 @@ const sameLookup = (a: Lookup, b: Lookup) =>
 export async function ask(
 	deps: AskDeps,
 	viewer: Viewer,
-	{ question, today, language }: AskInput
+	{ question, today, language, signal: browser }: AskInput
 ): Promise<AskAnswer | null> {
 	const asked = askable(question);
 	if (!asked) return null;
+	// One deadline for the whole answer, however many rounds it takes.
+	const signal = AbortSignal.any([browser, deps.deadline()]);
 	const refs = new RecordRefs();
 	const findings: Finding[] = [];
 	let final = false;
 	for (let round = 1; round <= MAX_ROUNDS; round++) {
 		final ||= round === MAX_ROUNDS;
 		const prompt = buildAskPrompt({ question: asked, today, findings, final, language });
-		const step = readAskStep(await deps.model.complete(prompt));
+		if (signal.aborted) throw abortFailure(signal);
+		const step = readAskStep(await deps.model.complete({ ...prompt, signal }));
 		if (!step) throw new AssistantAnswerUnreadableError();
 		const fresh: Lookup[] = [];
 		for (const lookup of step.lookups.map(asRun)) {

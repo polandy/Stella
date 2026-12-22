@@ -33,6 +33,8 @@ export interface ToolRecord {
 	person: string;
 	text: string;
 	day: string | null;
+	/** The member's own private entry; left off a shared one. */
+	private?: true;
 	/** Asked for with `ids`: the person's id, which a write tool names them by. */
 	personId?: string;
 	/** Asked for with `ids`: the record's own id, which an edit names it by; null for a person or a date. */
@@ -80,6 +82,7 @@ const recordOf = (record: AskRecord, options: ReadOptions): ToolRecord => ({
 	person: record.person,
 	text: cut(record.text, TEXT_LIMIT),
 	day: record.day,
+	...(record.private ? { private: true as const } : {}),
 	...(options.ids ? { personId: record.personId, id: idOf(record) } : {})
 });
 

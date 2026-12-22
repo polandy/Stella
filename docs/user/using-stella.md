@@ -202,6 +202,8 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
 - Nothing is saved that you did not tick, and the suggestions follow the moment's *Shared* or
   *Private*. Your text goes only to the model your household configured — its own, or a hosted
   one if the household chose that. Settings, *Assistant*, shows which.
+- *Sort it out* takes at most 4,000 characters. Over that, Stella says so and keeps your text;
+  shorten it and try again.
 - While the assistant reads, the button says *Sorting it out…* and a line under the field says
   so; after a few seconds it adds that a local model can take up to a minute, with the seconds
   so far. You can keep writing, and *Cancel* stops waiting.

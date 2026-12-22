@@ -69,11 +69,14 @@ interface Row extends Score {
 }
 
 let calls: Call[] = [];
+/** The server answered 500 because it could not read the tool call the model wrote. */
+let brokenToolCall = false;
 /** The app's own adapter over a fetch that keeps each call's time and token counts. */
 const measured = (async (input: string | URL | Request, init?: RequestInit) => {
 	const start = performance.now();
 	const response = await fetch(input, init);
 	const body = await response.text();
+	brokenToolCall ||= response.status === 500 && body.includes('invalid arguments in call to tool');
 	const usage = (
 		JSON.parse(body) as {
 			usage?: {
@@ -120,12 +123,18 @@ async function measuredScore(
 ): Promise<Score> {
 	for (let attempt = 1; ; attempt++) {
 		calls = [];
+		brokenToolCall = false;
 		try {
-			const result = score(test, await variant.read(model, test.text, test.today ?? TODAY));
+			// The case's whole time, as one request has it in the app.
+			const signal = AbortSignal.timeout(TIMEOUT_MS);
+			const read = await variant.read(model, test.text, test.today ?? TODAY, signal);
+			const result = score(test, read);
 			timeouts = 0;
 			return result;
 		} catch (error) {
 			if (error instanceof AssistantAnswerUnreadableError) return missed('unreadable answer');
+			// The same prompt gets the same broken call, so trying again is pointless.
+			if (brokenToolCall) return missed('the model wrote a tool call the server could not read');
 			if (error instanceof AssistantTimedOutError && ++timeouts < TIMEOUTS_IN_A_ROW) {
 				calls = [{ ms: TIMEOUT_MS, prompt: 0, cached: 0, completion: 0 }];
 				return missed('timed out');
@@ -148,7 +157,6 @@ for (const name of chosen) {
 		throw new Error(`No variant ${name}; there are ${Object.keys(VARIANTS).join(', ')}.`);
 	const model = createEvalModel(endpoint, {
 		reasoningEffort: variant.reasoning ?? 'none',
-		timeoutMs: TIMEOUT_MS,
 		fetch: measured
 	});
 	for (let run = 1; run <= runs; run++)

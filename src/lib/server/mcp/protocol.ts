@@ -74,12 +74,15 @@ const success = (id: Id, result: object): McpReply => ({
 	body: { jsonrpc: '2.0', id, result }
 });
 
-/** A tool as MCP lists it; a read never changes anything, a write only adds or changes. */
+/** The writes that replace a value on record instead of adding one. */
+const REPLACES: ReadonlySet<string> = new Set(['set_birthday', 'set_school']);
+
+/** A tool as MCP lists it; `destructiveHint` marks what may overwrite. */
 const listed = (tool: ToolDefinition, readOnly: boolean) => ({
 	name: tool.name,
 	description: tool.description,
 	inputSchema: tool.parameters,
-	annotations: { readOnlyHint: readOnly, destructiveHint: false }
+	annotations: { readOnlyHint: readOnly, destructiveHint: REPLACES.has(tool.name) }
 });
 
 /** The tools `access` may call: every token reads, only a full one writes. */

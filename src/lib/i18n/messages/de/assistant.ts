@@ -5,6 +5,7 @@ export const assistant: AssistantMessages = {
 	'assistant.error.unreachable': 'Der Assistent ist gerade nicht erreichbar.',
 	'assistant.error.timedOut': 'Der Assistent hat zu lange für eine Antwort gebraucht.',
 	'assistant.error.unreadable': 'Die Antwort des Assistenten war nicht lesbar. Nochmals versuchen.',
+	'assistant.error.tooLong': 'Stella kann höchstens 4.000 Zeichen einsortieren. Kürze den Text.',
 	'assistant.error.failed': 'Einsortieren hat nicht geklappt. Nochmals versuchen.',
 	'assistant.sortItOut': 'Einsortieren',
 	'assistant.sorting': 'Wird einsortiert…',

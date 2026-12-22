@@ -1,6 +1,6 @@
 # Concept: every change through the assistant
 
-Status: **approved by the owner on 2026-12-22, slices 1 and 2 built.** Concept and mockup are approved
+Status: **approved by the owner on 2026-12-22, slices 1 to 3 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -37,21 +37,21 @@ Checked by: **run** = executed against the product code, **measured** = seen in 
 |---|---|---|---|---|---|---|
 | F1 | high | A given gift with a coming day turns into an idea and loses day and occasion | the Christmas sentence on 21 Dec 2026 → a gift idea on Leo | `src/lib/assistant/answer.ts:124`; MCP refuses it, `src/lib/assistant/writes.ts:171` | built, slice 1 | run |
 | F2 | high | An open giver is shown on the row, the row can be saved, and the giver is dropped silently; no way to settle it, although §2.28.2 says there is | *Anna hat Leo … geschenkt* with two Annas → *from Anna* on the row, filed as from the member | `proposals.ts:93`, `review.ts:89` (both `src/lib/assistant/`) | built, slice 1 | run |
-| F3 | high | MCP replaces a birthday or a school stage without showing the old value, and calls the tool not destructive | `set_birthday` over a known birthday → old value gone, answer names only the new id | `src/lib/server/mcp/protocol.ts:82`, `src/lib/server/domain/dates/important-dates.ts:114` | slices 3, 12 | run (label), read (loss) |
+| F3 | high | MCP replaces a birthday or a school stage without showing the old value, and calls the tool not destructive | `set_birthday` over a known birthday → old value gone, answer names only the new id | `src/lib/server/mcp/protocol.ts:82`, `src/lib/server/domain/dates/important-dates.ts:114` | label built, slice 3; loss: slice 12 | run (label), read (loss) |
 | F4 | high | A preview that has gone stale overwrites silently: the filed command carries no old value to compare | A sees *was: 3 May*, B saves 4 May, A saves → 4 May is gone | `commandOf` in `src/lib/assistant/proposals.ts` | slice 6 | read |
 | F5 | high | No undo after saving suggestions; §2.28.5 promises *the same undo* | *3 items filed* has no Undo | `src/lib/components/stream/MomentComposer.svelte:178` | slice 6 | read |
-| F6 | medium | Private records lose their mark on the way to the model in *Sort it out* and to MCP clients; Ask marks them | private note on Leo → sent as any other | `src/lib/server/domain/assistant/tools.ts:72` | slice 3 | run |
-| F7 | medium | The text is not fenced against its own closing tag; Ask's is | `</moment>` in the text ends the data block | `src/lib/assistant/prompt.ts:113` | slice 3 | run |
-| F8 | medium | Stored notes are read into the conversation that proposes writes, unlabelled | a note reading like an order can shape a row; a private note can end up in a shared one | `src/lib/server/domain/assistant/sort-it-out.ts:89` | slices 3, 4 | run (it is sent), unverified (that the model obeys) |
+| F6 | medium | Private records lose their mark on the way to the model in *Sort it out* and to MCP clients; Ask marks them | private note on Leo → sent as any other | `src/lib/server/domain/assistant/tools.ts:72` | built, slice 3 | run |
+| F7 | medium | The text is not fenced against its own closing tag; Ask's is | `</moment>` in the text ends the data block | `src/lib/assistant/prompt.ts:113` | built, slice 3 | run |
+| F8 | medium | Stored notes are read into the conversation that proposes writes, unlabelled | a note reading like an order can shape a row; a private note can end up in a shared one | `src/lib/server/domain/assistant/sort-it-out.ts:89` | fenced and marked: built, slice 3; no records read: slice 4 | run (it is sent), unverified (that the model obeys) |
 | F9 | medium | A mistyped name has no candidates at all | *Calra Mustr* → open, empty list | `src/lib/assistant/people.ts:90` | built, slice 2 | run |
-| F10 | medium | *Cancel* stops the browser's request, the model works on | cancel after 2 s → the model stays busy for the household | `src/lib/server/assistant/openai-compatible.ts:95` | slice 3 | read |
-| F11 | medium | The time limit counts per round, so a wait can take 3 × 60 s, for Ask 5 × 60 s | a slow model, three rounds | same line; `sort-it-out.ts:67`, `ask.ts:82` | slice 3 | read |
-| F12 | medium | No length limit on the text sent; Ask has one | a pasted mail thread | `src/routes/(app)/sort-it-out.ts` | slice 3 | read |
+| F10 | medium | *Cancel* stops the browser's request, the model works on | cancel after 2 s → the model stays busy for the household | `src/lib/server/assistant/openai-compatible.ts:95` | built, slice 3 | read |
+| F11 | medium | The time limit counts per round, so a wait can take 3 × 60 s, for Ask 5 × 60 s | a slow model, three rounds | same line; `sort-it-out.ts:67`, `ask.ts:82` | built, slice 3 | read |
+| F12 | medium | No length limit on the text sent; Ask has one | a pasted mail thread | `src/routes/(app)/sort-it-out.ts` | built, slice 3 | read |
 | F13 | medium | What the assistant cannot do comes out as something plausible | *Lea heisst jetzt Meier* → a note; *delete the phone number* → a to-do | the fixed kinds in `src/lib/assistant/tools.ts` | slice 4 | measured |
 | F14 | medium | Namesakes are offered by name alone, and a settled person cannot be changed, only unticked | two *Anna* → two chips to guess from | `src/lib/components/stream/ProposalPerson.svelte:29`, `:44` | built, slice 2 | read |
 | F15 | low | Words that merely begin like a name send that person to the model | *evaluieren* → Eva | `src/lib/assistant/people.ts:44` | built, slice 2 | run |
 | F16 | low | An MCP write gets its id on the server, so a client that retries writes twice; everything it writes is shared | a timeout and a retry → two gifts | `src/lib/server/domain/assistant/writes.ts:48`, `src/lib/assistant/writes.ts:129` | slice 12 | read |
-| F17 | low | Docs disagree with the code: §2.28 says MCP is not built; `assistant.md` calls slice 3 design only; the model named is not the one in use | – | `docs/dev/features/2.28-assistant.md`, `docs/dev/concepts/assistant.md` | slice 3 | read |
+| F17 | low | Docs disagree with the code: §2.28 says MCP is not built; `assistant.md` calls slice 3 design only; the model named is not the one in use | – | `docs/dev/features/2.28-assistant.md`, `docs/dev/concepts/assistant.md` | built, slice 3 | read |
 | F18 | medium | **Rest of the app:** a death can only come in by an import; no screen and no command records it | *Rosa ist am Freitag gestorben* → a yearly date | only `src/lib/server/db/import-repository.ts:54` and `contact-merge.ts:237` write it | slice 7 | read |
 | F19 | medium | **Rest of the app:** most edits of a person are form actions without a command, so neither the assistant nor MCP reaches them, and they have no undo | rename, job, edit a relationship, edit a note | `src/routes/(app)/contacts/[id]/actions/` | slices 7 to 9, 13, 15 | read |
 | F20 | low | About two calls per text, and the last round changes the tool list, which throws away the runtime's cached prompt | – | `sort-it-out.ts:71` | slice 4 | measured (calls), read (cache) |
@@ -317,12 +317,10 @@ it is not ticked. It is a row like the others, so it can be saved while another 
 person; the moment then stands with the persons already settled. A moment still needs a person, as
 today: with none settled the row is blocked, and with a new person it depends on that row.
 
-**The time limit** is 60 seconds in all for one answer, however many rounds it takes, from the
-request until the preview or the answer stands there; `STELLA_ASSISTANT_TIMEOUT` changes it. After 5
-seconds the status line names it: *This is taking longer than usual. Stella gives up after 60
-seconds.* A question is two answers, the reading and then *Ask*: each has its own limit, and the
-status line starts afresh. When the time is up, today's *The assistant took too long to answer*
-stands there with the text kept, *Try again* and *Save as a moment*.
+**The time limit** of §2.28.4 covers each answer. After 5 seconds the status line names it: *This
+is taking longer than usual. Stella gives up after 60 seconds.* A question is two answers, the
+reading and then *Ask*: each has its own limit, and the status line starts afresh. When the time is
+up, *Try again* and *Save as a moment* stand under today's message.
 
 **After saving** the list says what was done, with *Undo everything* (*Alles rückgängig machen*).
 
@@ -392,7 +390,7 @@ The client passes person ids and real days: a large outside model reads those fr
 |---|---|
 | 1 | built: §2.28.2 *A gift given* and the open giver, §2.28.4 the table of days |
 | 2 | built: §2.28.3 slips, namesakes, changing a settled person |
-| 3 | §2.28 intro, §2.28.4 time limit and Cancel, §2.28.10 private mark and annotations |
+| 3 | built: §2.28 intro, §2.28.4 text limit, time limit and fences, §2.28.1 Cancel, §2.28.10 private mark and annotations |
 | 4 | §2.28.4 structured answer; §2.28.9 lookups for Ask and MCP only; an ADR |
 | 5 | §2.28.1, §2.28.2 table with *before*; `design/screens/home.md` |
 | 6 | §2.28.1, §2.28.5 undo; docs/dev/03 change sets; an ADR |
@@ -414,7 +412,7 @@ spec as §10 says.
 |---|---|---|---|---|
 | 1 | Christmas first: days, occasions and the giver (built) | – | `claude-opus-5-6` | The date rules decide what is filed, and the change crosses prompt, reader, row and MCP. |
 | 2 | Names with a typing slip lead to the right person or a visible choice (built) | 1 | `claude-sonnet-5-6` | The matching rules are prototyped and measured; what remains is careful porting and one component. |
-| 3 | Close the safety gaps in the running assistant | 2 | `claude-sonnet-5-6` | Several small, well located fixes; abort and deadline need care with async code. |
+| 3 | Close the safety gaps in the running assistant (built) | 2 | `claude-sonnet-5-6` | Several small, well located fixes; abort and deadline need care with async code. |
 | 4 | One structured reading instead of tool calls | 3 | `claude-opus-5-6` | It replaces the core of the assistant; a small slip in prompt or settling costs measured quality. |
 | 5 | The preview: before and after, editable in place | 4 | `claude-sonnet-5-6` | UI work against a finished mockup and an existing review model. |
 | 6 | Change sets: all or nothing, never over a newer value, undo for all | 5 | `claude-opus-5-6` | Transactions, a migration, concurrency and inverse operations; mistakes here lose data. |

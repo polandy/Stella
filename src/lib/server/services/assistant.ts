@@ -1,5 +1,5 @@
 import type { AssistantSummary } from '../../assistant/settings';
-import { assistantSummary } from '../assistant/config';
+import { assistantSummary, DEFAULT_ASSISTANT_TIMEOUT_SECONDS } from '../assistant/config';
 import { createDemoModel } from '../assistant/demo-model';
 import { createOpenAiCompatibleModel } from '../assistant/openai-compatible';
 import type { Config } from '../config';
@@ -29,6 +29,8 @@ export type AssistantWiringConfig = Pick<Config, 'assistant'>;
 
 export interface AssistantWiring {
 	config: AssistantWiringConfig;
+	/** Overridable for tests; defaults to `AbortSignal.timeout`. */
+	timeout?: (ms: number) => AbortSignal;
 	/** The people context's lists, which the model may name people from. */
 	directory: ContactDirectoryReads;
 	/** The links and circles that tell people apart in *Sort it out*. */
@@ -63,7 +65,8 @@ export function createAssistantServices({
 	config,
 	directory,
 	contextReads,
-	reads
+	reads,
+	timeout = (ms) => AbortSignal.timeout(ms)
 }: AssistantWiring): AssistantServices | null {
 	const { assistant } = config;
 	if (!assistant) return null;
@@ -76,14 +79,16 @@ export function createAssistantServices({
 					model: assistant.model,
 					apiKey: assistant.apiKey,
 					temperature: assistant.temperature,
-					reasoningEffort: assistant.reasoningEffort,
-					timeoutMs: assistant.timeoutSeconds * MS_PER_SECOND
+					reasoningEffort: assistant.reasoningEffort
 				});
+	const seconds =
+		assistant.mode === 'demo' ? DEFAULT_ASSISTANT_TIMEOUT_SECONDS : assistant.timeoutSeconds;
+	const deadline = () => timeout(seconds * MS_PER_SECOND);
 	// One tool layer for both: *Ask*'s lookups are the read tools *Sort it out* calls (docs/dev/02 §2.28.10).
 	const { lookups, tools } = createAssistantToolLayer({ directory, reads });
 	return {
-		sortItOutDeps: { directory, model, tools, contextReads },
-		askDeps: { model, lookups },
+		sortItOutDeps: { directory, model, tools, contextReads, deadline },
+		askDeps: { model, lookups, deadline },
 		summary: assistantSummary(assistant)
 	};
 }

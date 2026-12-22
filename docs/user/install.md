@@ -250,12 +250,12 @@ Stella speaks the OpenAI-compatible `/v1/chat/completions` standard, so either k
 
 - **Your own model** (recommended — nothing leaves the house). Any server that speaks it:
   Ollama, llama.cpp, LM Studio, vLLM. With Ollama on a machine with a GPU:
-  `ollama pull gemma4:26b-a4b`. Smaller models work but miss more; the model needs structured
+  `ollama pull gemma4:26b-mlx` (an Apple Silicon build; elsewhere `gemma4:26b-a4b`). Smaller models work but miss more; the model needs structured
   output (JSON schema), which Ollama provides.
 
   ```
   STELLA_ASSISTANT_URL=http://gpu-box:11434/v1
-  STELLA_ASSISTANT_MODEL=gemma4:26b-a4b
+  STELLA_ASSISTANT_MODEL=gemma4:26b-mlx
   ```
 
 - **A hosted provider**, with its API key:
@@ -283,8 +283,9 @@ The settings:
 - `STELLA_ASSISTANT_TEMPERATURE` — `0` by default, so a moment sorts the same way twice.
 - `STELLA_ASSISTANT_REASONING_EFFORT` — `none` by default, so a thinking model answers in
   seconds rather than thinking past the timeout.
-- `STELLA_ASSISTANT_TIMEOUT` — how many seconds Stella waits for one answer, `60` by default,
-  whole seconds from 1 to 600. A local model on modest hardware may need more for a long text.
+- `STELLA_ASSISTANT_TIMEOUT` — how many seconds Stella waits for one whole answer of *Sort it
+  out* or *Ask*, however often it asks the model for it; `60` by default, whole seconds from 1
+  to 600. A local model on modest hardware may need more for a long text.
 
 Either of the last two set to `default` is not sent at all, and the provider's own default
 holds. When the assistant only ever says it isn't reachable, look at Stella's log: a line such
@@ -311,8 +312,7 @@ gives up after `STELLA_ASSISTANT_TIMEOUT` seconds (60 unless set) and says the a
 long to answer. Raise it if your model regularly needs longer; Ollama's `keep_alive` keeps the
 model loaded longer. A thinking model that ignores `reasoning_effort: none` spends much of that
 time thinking — check that your server honours it. A reverse proxy in front of Stella must allow
-a request that long too: raise its read timeout to at least the value you set, and to a few times that if members use
-*Ask*, which may call the model up to five times in one request.
+a request that long too: raise its read timeout to at least the value you set.
 
 ## Backups
 

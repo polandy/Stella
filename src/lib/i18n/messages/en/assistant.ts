@@ -7,6 +7,7 @@ export const assistant = {
 	'assistant.error.timedOut': 'The assistant took too long to answer.',
 	// It answered, but nothing that reads as suggestions.
 	'assistant.error.unreadable': 'The assistant’s answer couldn’t be read. Try again.',
+	'assistant.error.tooLong': 'Stella can sort at most 4,000 characters. Shorten the text.',
 	'assistant.error.failed': 'Sorting it out didn’t work. Try again.',
 	// The button beside Save, and while the model reads.
 	'assistant.sortItOut': 'Sort it out',
