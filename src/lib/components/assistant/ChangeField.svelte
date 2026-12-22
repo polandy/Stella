@@ -86,7 +86,9 @@
 	}
 
 	async function open() {
-		restoreValue = edit?.type === 'day' ? onopen('days') : onopen('edits');
+		// A choice changes nothing until it is made, so Escape there has nothing to put back.
+		if (edit?.type === 'day') restoreValue = onopen('days');
+		else if (edit?.type === 'text') restoreValue = onopen('edits');
 		editing = true;
 		await tick();
 		document
