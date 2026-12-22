@@ -2,7 +2,8 @@
 
 Measures how well a prompt and answer shape read free text for the assistant, against a real
 model. Results and conclusions: `docs/dev/concepts/assistant-actions.md` §5. All people and texts
-are invented. Nothing here runs in `bun run test` or in CI.
+are invented. Nothing here runs in `bun run test` or in CI; `bun test scripts/assistant-eval` checks
+that the runner never prints the endpoint.
 
 ```sh
 bun scripts/assistant-eval/run.ts --variants json-intent-first,baseline --set all --runs 3 --out /tmp/eval.json
@@ -17,13 +18,15 @@ It reads each from the environment and, when unset, from `~/.config/stella/assis
 (`NAME=value` lines), so a build worker needs no set-up. Never print, copy or commit that file's
 content, and never write the address into a file of the repo or a PR.
 
+What the runner prints leaves out the address and the model's name, on an error too.
+
 The runner sends one request at a time, since the household shares the model.
 
 | Option | Meaning |
 |---|---|
 | `--variants a,b` | names from `VARIANTS` in `variants.ts`; default `baseline` (the product's own prompt) |
 | `--set` | `tuned` (default, `cases.ts`), `holdout` (`holdout.ts`) or `all` |
-| `--cases` | only these case ids or categories, comma-separated |
+| `--cases` | only these case ids or categories, comma-separated; one that is not in the set is an error |
 | `--runs n` | runs per case |
 | `--out file` | every single result as JSON |
 
@@ -34,6 +37,7 @@ The runner sends one request at a time, since the household shares the model.
 | `holdout.ts` | texts written afterwards; fix general rules with them, never the prompt's wording for one case |
 | `variants.ts` | the prompts and answer shapes compared |
 | `when.ts`, `names.ts`, `settle.ts` | prototypes of the rules Stella decides itself (concept §4) |
+| `model.ts` | the app's adapter, with the endpoint kept out of everything printed |
 | `score.ts` | right, missed (something absent, nothing wrong) or wrong (anything that should not be there) |
 
 A *plausible wrong write* is a wrong change that looks like a real one in the preview.

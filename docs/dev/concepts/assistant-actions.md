@@ -327,14 +327,25 @@ the rows: *Save 3 items*.
 | Contradiction with the record | the row is unticked and says what stands against it |
 | Already known | no row; if nothing is left: *There is nothing to change here* |
 | Changed meanwhile | nothing is written; the row shows the new current value and is unticked |
-| Removing | a group of its own at the end, red, **never ticked** |
+| Removing | a group of its own at the end, red, **never ticked**; the moment row stands before it, unticked if nothing else changes |
 | Delete, merge | the same, saved alone, the button names the person, the row says there is no undo |
-| Waiting | the text stays readable, status line, *Cancel*; after 5 s *This is taking longer than usual* |
+| Waiting | the text stays readable, status line, *Cancel*; after 5 s *This is taking longer than usual*, with the time limit |
 | Not reachable | the text stays, *Try again* and *Save as a moment* |
 
-**The moment row** is ticked when the text tells something that happened (a gift, a fact, a visit),
-and unticked when it only corrects or removes, or when every other row is a contact log or a stock
-item. A moment still needs a person, as today.
+**The moment row** (*Keep the moment*) is part of every preview, with one exception: deleting or
+merging a person stands alone. Its place is fixed: the last row of the first group, after every
+other row that adds or changes and before the removing group. It is ticked, unless every other row
+corrects or removes something, or every other row is a contact log or a stock item; the row says why
+it is not ticked. It is a row like the others, so it can be saved while another row still has an open
+person; the moment then stands with the persons already settled. A moment still needs a person, as
+today: with none settled the row is blocked, and with a new person it depends on that row.
+
+**The time limit** is 60 seconds in all for one answer, however many rounds it takes, from the
+request until the preview or the answer stands there; `STELLA_ASSISTANT_TIMEOUT` changes it. After 5
+seconds the status line names it: *This is taking longer than usual. Stella gives up after 60
+seconds.* A question is two answers, the reading and then *Ask*: each has its own limit, and the
+status line starts afresh. When the time is up, today's *The assistant took too long to answer*
+stands there with the text kept, *Try again* and *Save as a moment*.
 
 **After saving** the list says what was done, with *Undo everything* (*Alles rückgängig machen*).
 
@@ -533,3 +544,9 @@ Decided on 2026-12-22, with the approval of concept and mockup.
   gift-stock.md if its phase 3 has not (alternative: wait for phase 3)
 - Where does the evaluation get its address? → from the environment, else from a file in the home folder of
   the worker's account, never from the repo (alternative: whoever starts a slice sets it each time)
+- Where does the moment row stand, and when is it missing? → last of the rows that add or change, before the
+  removing group; missing only beside a delete or a merge (the changes are what the member checks, and a
+  fixed place is found without looking; alternative: first, as the text itself)
+- How long may an answer take? → 60 seconds in all, the default of today's setting (a model that is not
+  loaded needs 10 s and a slower graphics card more; alternative: 25 seconds, which such a household
+  would run into)

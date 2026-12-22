@@ -1,6 +1,5 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { createOpenAiCompatibleModel } from '../../src/lib/server/assistant/openai-compatible';
 import {
 	AssistantAnswerUnreadableError,
 	AssistantTimedOutError,
@@ -8,6 +7,7 @@ import {
 } from '../../src/lib/server/domain/assistant/ports';
 import { CASES, TODAY, type Category, type EvalCase } from './cases';
 import { HOLDOUT } from './holdout';
+import { createEvalModel, withoutEndpoint, type Endpoint } from './model';
 import { score, type Score } from './score';
 import { VARIANTS, type Variant } from './variants';
 
@@ -33,16 +33,25 @@ const option = (name: string) => {
 	return at < 0 ? null : (process.argv[at + 1] ?? null);
 };
 
-const url = need('EVAL_URL').replace(/\/+$/, '');
-const modelName = need('EVAL_MODEL');
+const endpoint: Endpoint = {
+	url: need('EVAL_URL').replace(/\/+$/, ''),
+	model: need('EVAL_MODEL')
+};
 const chosen = (option('variants') ?? 'baseline').split(',');
 const runs = Number(option('runs') ?? 1);
+if (!Number.isInteger(runs) || runs < 1) throw new Error('--runs is a whole number from 1.');
 const only = option('cases')?.split(',') ?? null;
 const out = option('out');
 const cases = { tuned: CASES, holdout: HOLDOUT, all: [...CASES, ...HOLDOUT] }[
 	option('set') ?? 'tuned'
 ];
 if (!cases) throw new Error('--set is tuned, holdout or all.');
+const named = (test: EvalCase, name: string) => test.id === name || test.category === name;
+// Each name must match: a mistyped one would leave its cases out unseen.
+const unknown = only?.filter((name) => !cases.some((test) => named(test, name))) ?? [];
+if (unknown.length)
+	throw new Error(`--cases: no case or category "${unknown.join('", "')}" in this set.`);
+const picked = cases.filter((test) => !only || only.some((name) => named(test, name)));
 
 interface Call {
 	ms: number;
@@ -121,8 +130,13 @@ async function measuredScore(
 				calls = [{ ms: TIMEOUT_MS, prompt: 0, cached: 0, completion: 0 }];
 				return missed('timed out');
 			}
-			if (attempt === ATTEMPTS) throw error;
-			console.log(`${test.id}: ${String(error)} Trying again.`);
+			const said = withoutEndpoint(endpoint, String(error));
+			if (attempt === ATTEMPTS) {
+				// Ended here, not thrown: an uncaught error is printed with its properties, address and all.
+				console.error(said);
+				process.exit(1);
+			}
+			console.log(`${test.id}: ${said} Trying again.`);
 			await Bun.sleep(PAUSE_MS);
 		}
 	}
@@ -132,19 +146,13 @@ for (const name of chosen) {
 	const variant = VARIANTS[name];
 	if (!variant)
 		throw new Error(`No variant ${name}; there are ${Object.keys(VARIANTS).join(', ')}.`);
-	const model = createOpenAiCompatibleModel({
-		url,
-		model: modelName,
-		apiKey: null,
-		temperature: 0,
+	const model = createEvalModel(endpoint, {
 		reasoningEffort: variant.reasoning ?? 'none',
 		timeoutMs: TIMEOUT_MS,
 		fetch: measured
 	});
 	for (let run = 1; run <= runs; run++)
-		for (const test of cases.filter(
-			(c) => !only || only.includes(c.id) || only.includes(c.category)
-		)) {
+		for (const test of picked) {
 			const result = await measuredScore(variant, model, test);
 			rows.push({
 				variant: name,
