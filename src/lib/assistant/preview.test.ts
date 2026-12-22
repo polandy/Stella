@@ -239,6 +239,45 @@ describe('the moment row', () => {
 		expect(moment(off)).toMatchObject({ ticked: false, effects: [] });
 	});
 
+	const onRecordForLeo = () => {
+		const guessed = {
+			status: 'known' as const,
+			id: 'leo',
+			said: 'Leon',
+			candidateIds: ['leo', 'lea']
+		};
+		const known = proposal('0', { kind: 'birthday', text: '', day: '2021-10-17', person: guessed });
+		return review([{ ...known, byCandidate: { leo: null, lea: known } }]);
+	};
+
+	it('is unticked again when a nothing-new row moves to a person for whom the fact is new', () => {
+		const first = onRecordForLeo();
+		expect(moment(previewOf(first, context())).ticked).toBe(true);
+		const moved = previewOf(settledAs(first, 'Leon', 'lea'), context());
+		expect(moved[0]?.blockedBy).toBeNull();
+		expect(moment(moved).ticked).toBe(false);
+	});
+
+	it('keeps the member’s own tick through a later pick', () => {
+		const chosen = momentToggled(onRecordForLeo(), false);
+		const moved = previewOf(settledAs(chosen, 'Leon', 'lea'), context());
+		expect(moved[0]?.blockedBy).toBeNull();
+		expect(moment(moved).ticked).toBe(true);
+	});
+
+	it('no longer counts a row left out, and counts it again once ticked', () => {
+		const both = review([proposal('0'), { ...birthday, key: '1' }]);
+		const without = toggled(both, '0');
+		expect(moment(previewOf(without, context())).ticked).toBe(false);
+		expect(moment(previewOf(toggled(without, '0'), context())).ticked).toBe(true);
+	});
+
+	it('goes by every row once all of them are left out', () => {
+		expect(moment(previewOf(toggled(review([birthday]), '0'), context())).ticked).toBe(false);
+		const both = review([proposal('0'), { ...birthday, key: '1' }]);
+		expect(moment(previewOf(toggled(toggled(both, '0'), '1'), context())).ticked).toBe(true);
+	});
+
 	it('is held ticked while photos ride along', () => {
 		const row = moment(previewOf(momentToggled(review([birthday]), true), context({ photos: 1 })));
 		expect(row).toMatchObject({ ticked: true, locked: true });

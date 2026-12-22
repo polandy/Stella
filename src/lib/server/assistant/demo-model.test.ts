@@ -40,6 +40,18 @@ describe('createDemoModel', () => {
 		expect(await changesOf(text)).toEqual([{ action: 'gift_given', ...gift }]);
 	});
 
+	it('reads a birthday told of a mistyped whole name', async () => {
+		expect(await changesOf('Uqill Sortr hat am 17. Oktober Geburtstag')).toEqual([
+			{ action: 'birthday_set', person: 'Uqill Sortr', when: 'am 17. Oktober' }
+		]);
+	});
+
+	it('reads a gift whose receiver is named by a last name alone', async () => {
+		expect(await changesOf('Anna hat Brunner gestern ein Puzzle geschenkt')).toEqual([
+			{ action: 'gift_given', person: 'Brunner', other: 'Anna', text: 'Puzzle', when: 'gestern' }
+		]);
+	});
+
 	it.each([
 		[
 			'Kaffee mit Sophie. Sie zieht im Februar nach Basel, wünscht sich ein Fondue-Set, und ich soll ihr bis Freitag das Rezept schicken',

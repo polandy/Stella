@@ -260,7 +260,10 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 	const personIds = [
 		...new Set([...(anchorId ? [anchorId] : []), ...at.referenced, ...subjectIds])
 	];
-	const risks = changes.filter((row) => row.blockedBy !== 'onRecord').map((row) => row.risk);
+	const stated = changes.filter((row) => row.blockedBy !== 'onRecord');
+	const kept = stated.filter((row) => row.ticked);
+	// With every row left out, what the text states still decides.
+	const risks = (kept.length > 0 ? kept : stated).map((row) => row.risk);
 	const byDefault = momentDefault(risks);
 	const ticked = at.photos > 0 || (review.momentChoice ?? byDefault);
 	const open = openNames(review);
