@@ -151,15 +151,17 @@ A few things worth knowing:
 If your household's server is set up with a language model (install.md, *An assistant*),
 **Sort it out** stands beside *Save*; without one the button is not there. Write the moment the way you would tell it — *Coffee with Anna,
 she's moving to Bern in March, wishes for a fondue set, I should send her the recipe* — and
-tap it. After a few seconds a list of suggestions opens under the field: the moment itself,
-then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue set*) and a
-*To-do* (*Send her the recipe*), each with whom it is about.
+tap it. After a few seconds *What Stella would change* opens under the field: for example
+*Note a fact* (*Moving to Bern in March*), *Note a gift idea* (*Fondue set*), *Add a to-do*
+(*Send her the recipe*) and *Keep the moment*, each with whom it is about. Nothing is saved yet.
 
-- Everything starts ticked. Untick what you don't want, or correct a suggestion's words right
-  in its row. **Take all** saves the moment and every suggestion; once you untick one, the
-  button reads *Save 3 items*, and *Tick all* ticks them all again.
+- Each row shows what it would write, and where something is replaced, the old value struck
+  through before the new one. Tap a value, a name or a date to correct it; Enter or *Keep* takes
+  it, Escape puts back what was there.
+- The rows are ticked. Untick what you don't want; the button counts the rest (*Save 3 items*).
+  Anything that would be removed stands apart at the end and is never ticked for you.
 - A gift you tell of as given — *We're giving @Lea these books today for her birthday*, with the
-  shop's order pasted under it — is suggested as a **gift given** (*Gift · Birthday*), one per
+  shop's order pasted under it — is suggested as a **gift given** (*Record a gift*), one per
   product, without the shop's delivery and return lines. The row shows the day it will be saved on
   and how far off that is: *Thu, 24 December 2026 · in 3 days*. When the text says no day, that is
   today. A gift
@@ -167,25 +169,27 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   the same way, one row per gift.
 - *For Christmas* or *for her birthday* means the one nearest to today, before or after, so a
   Christmas present you write down on 21 December is saved for this 24 December. If another year is
-  meant, tap it beside the day; the calendar button takes any other day. A year you count in
+  meant, tap it under the day; the calendar button takes any other day. A year you count in
   words is taken as said: *last year at Christmas* or *two years ago at Christmas*. *Christmas*
   alone is Christmas Eve; *Christmas Day* is the 25th and *second Christmas Day* the 26th. A
   weekday you name with a birthday (*on Saturday for her birthday*) is the day saved.
 - Facts about a person — *@Noah has his birthday on 17 October, is 5 years old now and in his
   first kindergarten year* — are suggested as a **Birthday** (with the year worked out from the
   age) and a **School** stage on Noah. What Noah's page already says is not suggested again; a
-  different value shows the old one under the row (*was: …*) and replaces it when saved. When
-  the text only states such facts, the moment starts unticked: Save then files only the facts.
+  different value shows the old one struck through and replaces it when saved. When
+  the text only states such facts or corrects something, the moment starts unticked and the row says
+  why: Save then files only the facts.
   Tick the moment to keep it as well. With photos attached the moment is always kept.
 - Some things Stella understands but cannot change from here yet: a new name, a phone number, a
-  relationship, something to remove or tick off. Each is one line under the suggestions — *Not
+  relationship, something to remove or tick off. Each is one line under the rows — *Not
   possible here yet: change the name of Lea Muster* — with a link to that person's page, where you
-  can do it yourself; *Back* returns to your text and the suggestions. It is not saved as a fact or
+  can do it yourself; *Back* returns to your text and the rows. It is not saved as a fact or
   a to-do.
 - A small typing slip in a whole name (*Calra Mustr*) still finds the person; the row says *You
   wrote "Calra Mustr"*. A first name with a slip is offered as a choice instead.
 - A name the assistant could not place, or one that fits two people, shows as **? Anna**: tap
-  it and pick who is meant. Until then that row cannot be saved. Under each name a line says who
+  it and pick who is meant. Until then that row cannot be saved, and the bar says how many
+  questions are open. Under each name a line says who
   that is (*Sibling of Sabine Keller*, or a circle; for two of one name with neither, their
   description or where you met). Two namesakes are told apart this way, and
   when the text also names someone one of them is linked to (*Noah und Mia*), that one is taken.
@@ -200,11 +204,12 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both
   file the cards on Ben, *from Alex*. A gift you give yourself (*wir*, *ich*) names no giver.
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
-  these* to save the gift without a giver. Until then that row cannot be saved.
-- Suggestions are saved together with the moment, once it is saved (or on their own when you
+  these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
+  someone). Until then that row cannot be saved.
+- The rows are saved together with the moment, once it is saved (or on their own when you
   unticked the moment). Change the
-  text afterwards and they grey out: *Sort it out again* asks anew.
-- On a phone the suggestions are a second page of the sheet; *‹ Text* takes you back to what you
+  text afterwards and they grey out: *Read again* asks anew.
+- On a phone the rows are a second page of the sheet; *‹ Text* takes you back to what you
   wrote.
 - Nothing is saved that you did not tick, and the suggestions follow the moment's *Shared* or
   *Private*. Your text goes only to the model your household configured — its own, or a hosted

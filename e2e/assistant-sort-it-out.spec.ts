@@ -29,12 +29,23 @@ const sortButton = (page: Page) => page.getByTestId('sort-it-out');
 const proposals = (page: Page) => page.getByTestId('composer-proposals');
 const row = (page: Page, kind: string) => proposals(page).locator(`[data-proposal="${kind}"]`);
 const composer = (page: Page) => page.locator('form', { has: sortButton(page) });
-const primary = (page: Page) => composer(page).getByRole('button', { name: /^(Take all|Save)/ });
+const primary = (page: Page) =>
+	composer(page).getByRole('button', { name: /^(Save|Nothing ticked)/ });
 const keep = (page: Page, text: string) =>
 	proposals(page).getByRole('checkbox', { name: `Save: ${text}` });
 
-/** The field holding a row's title. */
-const titleOf = (of: Locator) => of.getByRole('textbox', { name: 'Text of the suggestion' });
+/** A row's words, as the button that opens them for editing. */
+const titleOf = (of: Locator) =>
+	of
+		.locator(
+			['title', 'fact', 'task', 'label', 'school'].map((name) => `[data-field="${name}"]`).join()
+		)
+		.locator('[data-value]');
+
+const fieldOf = (of: Locator, name: string) => of.locator(`[data-field="${name}"]`);
+/** What a row lets the member tap to correct. */
+const valuesOf = (of: Locator) =>
+	of.locator('[data-value], [data-proposal-from], [data-proposal-person]');
 
 /** The whole title shows: nothing of it is cut off sideways or below. */
 const readsInFull = (title: Locator) =>
@@ -66,8 +77,8 @@ async function sortOnHome(page: Page, text: string): Promise<void> {
 }
 
 /** *Moment saved* comes once the rows are kept on the device, so a later page load cannot cut their keeping short. */
-async function takeAll(page: Page): Promise<void> {
-	await expect(primary(page)).toHaveText(/^\s*Take all/);
+async function saveAll(page: Page): Promise<void> {
+	await expect(primary(page)).toHaveText(/^\s*Save \d+ items?/);
 	await primary(page).click();
 	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
 	await expect(proposals(page)).toHaveCount(0);
@@ -160,7 +171,7 @@ test.beforeEach(async ({ page }) => {
 	await signIn(page);
 });
 
-test('Take all files the moment and a gift, a to-do and a fact on the person it names', async ({
+test('Save files the moment and a gift, a to-do and a fact on the person it names', async ({
 	page
 }) => {
 	const { first, url } = await addOwnPerson(page);
@@ -172,15 +183,15 @@ test('Take all files the moment and a gift, a to-do and a fact on the person it 
 	);
 
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(3);
-	await expect(titleOf(row(page, 'gift'))).toHaveValue(gift);
-	await expect(titleOf(row(page, 'todo'))).toHaveValue(todo);
-	await expect(titleOf(row(page, 'note'))).toHaveValue(`${first} zieht nach Bern`);
+	await expect(titleOf(row(page, 'gift'))).toHaveText(gift);
+	await expect(titleOf(row(page, 'todo'))).toHaveText(todo);
+	await expect(titleOf(row(page, 'note'))).toHaveText(`${first} zieht nach Bern`);
 	// Everyone is known: each row names the person, none waits for a pick.
 	await expect(proposals(page).locator('[data-proposal-person]')).toHaveCount(3);
 	await expect(proposals(page).locator('[data-proposal-open]')).toHaveCount(0);
 
 	// The moment links nobody with @, yet Save is not held back: it goes to the person recognised.
-	await takeAll(page);
+	await saveAll(page);
 
 	await expectOnPage(page, url, [
 		['[data-testid="gift-ideas"]', gift],
@@ -192,7 +203,7 @@ test('Take all files the moment and a gift, a to-do and a fact on the person it 
 
 test('a pasted shop order given today files one given gift per book, for the birthday, and nothing of the shop’s lines', async ({
 	page
-}, testInfo) => {
+}) => {
 	const { first, url } = await addOwnPerson(page);
 	const books = twoBooks();
 	await page.goto('/');
@@ -208,13 +219,13 @@ test('a pasted shop order given today files one given gift per book, for the bir
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(2);
 	await expect(given).toHaveCount(2);
 	for (const [at, book] of books.entries()) {
-		await expect(titleOf(given.nth(at))).toHaveValue(book);
-		await expect(given.nth(at)).toContainText('Gift · Birthday');
+		await expect(titleOf(given.nth(at))).toHaveText(book);
+		await expect(given.nth(at)).toContainText('Record a gift');
+		await expect(fieldOf(given.nth(at), 'occasion')).toContainText('Birthday');
 		await expect(dayOf(given.nth(at))).toContainText(GIVEN_TODAY);
 	}
-	await composer(page).screenshot({ path: testInfo.outputPath('desktop-given-gifts.png') });
 
-	await takeAll(page);
+	await saveAll(page);
 	await expect(async () => {
 		await page.goto(url);
 		await appReady(page);
@@ -234,7 +245,7 @@ test('a pasted shop order given today files one given gift per book, for the bir
 
 test('a journal line listing gifts a person received files each as given today, the amount and the giver kept in its title', async ({
 	page
-}, testInfo) => {
+}) => {
 	const { first, url } = await addOwnPerson(page);
 	const titles = ['YB-Tshirt', '50.- Metro Gutschein', 'YB Autogrammkarte von Spielername'];
 	await page.goto('/');
@@ -251,14 +262,13 @@ test('a journal line listing gifts a person received files each as given today, 
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(3);
 	await expect(given).toHaveCount(3);
 	for (const [at, title] of titles.entries()) {
-		await expect(titleOf(given.nth(at))).toHaveValue(title);
+		await expect(titleOf(given.nth(at))).toHaveText(title);
 		await expect(dayOf(given.nth(at))).toContainText(GIVEN_TODAY);
 		await expect(given.nth(at).locator('[data-proposal-person]')).toContainText(first);
 	}
 	await expect(proposals(page).locator('[data-proposal-open]')).toHaveCount(0);
-	await composer(page).screenshot({ path: testInfo.outputPath('desktop-received-gifts.png') });
 
-	await takeAll(page);
+	await saveAll(page);
 	await expect(async () => {
 		await page.goto(url);
 		await appReady(page);
@@ -271,7 +281,7 @@ test('a journal line listing gifts a person received files each as given today, 
 
 test('a gift one person gave another files on the one who got it, with the other as its giver', async ({
 	page
-}, testInfo) => {
+}) => {
 	const recipient = await addOwnPerson(page);
 	const giver = await addOwnPerson(page);
 	const cards = `Pokemon-Karten ${runLetters()}`;
@@ -287,14 +297,15 @@ test('a gift one person gave another files on the one who got it, with the other
 
 	const gift = proposals(page).locator('[data-proposal="gift"][data-given]');
 	await expect(gift).toHaveCount(1);
-	await expect(titleOf(gift)).toHaveValue(cards);
+	await expect(titleOf(gift)).toHaveText(cards);
 	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
 	await expect(gift.locator('[data-proposal-person]')).not.toContainText(giver.first);
-	await expect(gift.locator('[data-proposal-from]')).toContainText(`from ${giver.first} Sorter`);
+	await expect(gift.locator('[data-proposal-from]')).toContainText(`${giver.first} Sorter`);
 	await expect(dayOf(gift)).toContainText(/Tue,? 14 June 2050 · yesterday/);
-	await composer(page).screenshot({ path: testInfo.outputPath('desktop-handed-gift.png') });
+	// No occasion is a choice, not a value left to fill in.
+	await expect(fieldOf(gift, 'occasion').locator('[data-value]')).toHaveText('None');
 
-	await takeAll(page);
+	await saveAll(page);
 	await expect(async () => {
 		await page.goto(recipient.url);
 		await appReady(page);
@@ -311,7 +322,7 @@ test('a gift one person gave another files on the one who got it, with the other
 
 test('a gift for Christmas files on the nearest Christmas from the giver named, its year put right by a chip and its day by the field', async ({
 	page
-}, testInfo) => {
+}) => {
 	const recipient = await addOwnPerson(page);
 	const giver = await addOwnPerson(page);
 	const title = `Die unendliche Geschichte ${runLetters()}`;
@@ -322,18 +333,16 @@ test('a gift for Christmas files on the nearest Christmas from the giver named, 
 
 	const gift = proposals(page).locator('[data-proposal="gift"][data-given]');
 	await expect(gift).toHaveCount(1);
-	await expect(titleOf(gift)).toHaveValue(title);
+	await expect(titleOf(gift)).toHaveText(title);
 	await expect(gift.locator('[data-proposal-person]')).toContainText(recipient.first);
-	await expect(gift).toContainText('Gift · Christmas');
-	await expect(gift.locator('[data-proposal-from]')).toHaveText(
-		`from ${giver.first} ${giver.last}`
-	);
+	await expect(fieldOf(gift, 'occasion')).toContainText('Christmas');
+	await expect(gift.locator('[data-proposal-from]')).toHaveText(`${giver.first} ${giver.last}`);
+	await expect(gift).toContainText(`Appears under “Given” on ${recipient.first}’s page.`);
 	// 24 December 2049 is 173 days gone, the next one 192 days off.
 	await expect(dayOf(gift)).toContainText(/Fri,? 24 December 2049 · 6 months ago/);
 	const years = gift.getByRole('group', { name: 'Year' }).getByRole('button');
 	await expect(years).toHaveText(['2048', '2049', '2050']);
 	await expect(years.nth(1)).toHaveAttribute('aria-pressed', 'true');
-	await composer(page).screenshot({ path: testInfo.outputPath('desktop-christmas-gift.png') });
 
 	await years.nth(2).click();
 	await expect(dayOf(gift)).toContainText(/Sat,? 24 December 2050 · in 192 days/);
@@ -345,7 +354,7 @@ test('a gift for Christmas files on the nearest Christmas from the giver named, 
 	await picker.getByLabel('Day', { exact: true }).fill('26');
 	await expect(dayOf(gift)).toContainText(/Mon,? 26 December 2050/);
 
-	await takeAll(page);
+	await saveAll(page);
 	const panel = await givenTab(page, recipient.url, title);
 	// A coming day is given all the same, in the words the card always uses.
 	await expect(panel).toContainText('26 December 2050');
@@ -355,7 +364,7 @@ test('a gift for Christmas files on the nearest Christmas from the giver named, 
 
 test('a gift whose giver could be two people waits for the pick, then files from the one picked', async ({
 	page
-}, testInfo) => {
+}) => {
 	const recipient = await addOwnPerson(page);
 	const one = await addOwnPerson(page);
 	const other = await addOwnPerson(page, one.first);
@@ -366,15 +375,19 @@ test('a gift whose giver could be two people waits for the pick, then files from
 	);
 
 	const open = proposals(page).locator('[data-proposal-giver]');
-	await expect(open).toHaveText(new RegExp(`from ${one.first}`));
+	await expect(open).toContainText(one.first);
 	await expect(keep(page, title)).toBeDisabled();
 	await expect(keep(page, title)).not.toBeChecked();
-	await expect(proposals(page).getByText('Pick who is meant first')).toBeVisible();
+	await expect(row(page, 'gift').getByText('Pick who is meant first.')).toBeVisible();
 	// The moment and the to-do: the gift is not counted while its giver is open.
 	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
+	await expect(page.getByTestId('open-questions')).toHaveText('1 question open');
+	await expect(page.getByTestId('proposal-moment')).toBeChecked();
+	await expect(page.getByTestId('proposal-moment-row')).toContainText(
+		`and with ${one.first} once you have picked them.`
+	);
 
 	await open.click();
-	await composer(page).screenshot({ path: testInfo.outputPath('desktop-open-giver.png') });
 	// The one who gets the gift is not offered as its giver, or the giver would vanish.
 	const whoGives = composer(page);
 	await whoGives.getByRole('button', { name: 'Find someone else' }).click();
@@ -385,10 +398,11 @@ test('a gift whose giver could be two people waits for the pick, then files from
 		.getByRole('button', { name: `${other.first} ${other.last}`, exact: true })
 		.click();
 	await expect(open).toHaveCount(0);
-	await expect(row(page, 'gift')).toContainText(`from ${other.first} ${other.last}`);
+	await expect(fieldOf(row(page, 'gift'), 'from')).toContainText(`${other.first} ${other.last}`);
 	await expect(keep(page, title)).toBeChecked();
+	await expect(page.getByTestId('open-questions')).toHaveCount(0);
 
-	await takeAll(page);
+	await saveAll(page);
 	const panel = await givenTab(page, recipient.url, title);
 	await expect(panel).toContainText(other.first);
 });
@@ -405,16 +419,19 @@ test('None of these files the gift without a giver', async ({ page }) => {
 	await proposals(page).locator(`[data-proposal-open="${stranger}"]`).click();
 	await proposals(page).getByRole('button', { name: 'None of these' }).click();
 	await expect(proposals(page).locator('[data-proposal-open]')).toHaveCount(0);
-	await expect(row(page, 'gift')).not.toContainText('from');
+	await expect(fieldOf(row(page, 'gift'), 'from')).toContainText('Nobody');
+	// Ruled out, somebody can still be picked.
+	await fieldOf(row(page, 'gift'), 'from').getByRole('button', { name: 'Nobody' }).click();
+	await expect(proposals(page).getByRole('searchbox', { name: 'Find someone' })).toBeVisible();
 
-	await takeAll(page);
+	await saveAll(page);
 	const panel = await givenTab(page, recipient.url, title);
 	await expect(panel).not.toContainText(stranger);
 });
 
 test('a text of person facts proposes a birthday and a school stage with the moment unticked, and Save files only them', async ({
 	page
-}, testInfo) => {
+}) => {
 	const { first, url } = await addOwnPerson(page);
 	await sortOnHome(
 		page,
@@ -423,12 +440,11 @@ test('a text of person facts proposes a birthday and a school stage with the mom
 
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(2);
 	// 15 June 2050, the birthday still to come: five years old means born in 2044.
-	await expect(row(page, 'birthday')).toContainText('Birthday');
+	await expect(row(page, 'birthday')).toContainText('Record a birthday');
 	await expect(row(page, 'birthday')).toContainText('17 October 2044');
-	await expect(titleOf(row(page, 'school'))).toHaveValue('1. Kindergartenjahr (2049/50)');
+	await expect(titleOf(row(page, 'school'))).toHaveText('1. Kindergartenjahr (2049/50)');
 	await expect(page.getByTestId('proposal-moment')).not.toBeChecked();
 	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
-	await composer(page).screenshot({ path: testInfo.outputPath('desktop-person-facts.png') });
 
 	await primary(page).click();
 	await expect(
@@ -447,15 +463,15 @@ test('a text of person facts proposes a birthday and a school stage with the mom
 	// Told again a year on, the known birthday is not proposed and the school stage shows what it replaces.
 	await sortOnHome(page, `${first} ist jetzt 5 Jahre alt und in der 2. Klasse.`);
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
+	await expect(row(page, 'school')).toContainText('Change the school');
 	await expect(row(page, 'school').getByTestId('proposal-previous')).toHaveText(
-		'was: 1. Kindergartenjahr (2049/50)'
+		'was 1. Kindergartenjahr (2049/50)'
 	);
-	await composer(page).screenshot({
-		path: testInfo.outputPath('desktop-person-facts-replaces.png')
-	});
-	// Ticking the moment brings back Take all.
+	await expect(page.getByTestId('proposal-moment-row')).toContainText(
+		'A correction only, so this is not ticked.'
+	);
 	await page.getByTestId('proposal-moment').check();
-	await expect(primary(page)).toHaveText(/^\s*Take all/);
+	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
 });
 
 test('an open name cannot be filed until it is settled, then it files on the person picked', async ({
@@ -468,9 +484,11 @@ test('an open name cannot be filed until it is settled, then it files on the per
 	const open = proposals(page).locator(`[data-proposal-open="${stranger}"]`);
 	await expect(open).toBeVisible();
 	await expect(keep(page, `${stranger} zieht nach Thun`)).toBeDisabled();
-	await expect(proposals(page).getByText('Pick who is meant first')).toBeVisible();
+	await expect(row(page, 'note').getByText('Pick who is meant first.')).toBeVisible();
 	// Nobody is named yet, so the moment has no one to go to.
+	await expect(page.getByTestId('proposal-moment')).toBeDisabled();
 	await expect(primary(page)).toBeDisabled();
+	await expect(primary(page)).toHaveText(/^\s*Nothing ticked/);
 
 	await open.click();
 	await proposals(page).getByRole('searchbox', { name: 'Find someone' }).fill(first);
@@ -481,7 +499,7 @@ test('an open name cannot be filed until it is settled, then it files on the per
 	await expect(open).toHaveCount(0);
 	await expect(proposals(page).locator('[data-proposal-person]')).toHaveCount(1);
 	await expect(keep(page, `${stranger} zieht nach Thun`)).toBeChecked();
-	await takeAll(page);
+	await saveAll(page);
 
 	await expectOnPage(page, url, [['#section-notes', `${stranger} zieht nach Thun`]]);
 });
@@ -500,8 +518,8 @@ test('a mistyped whole name finds the person, says what was written, and can be 
 	);
 
 	const chip = row(page, 'gift').locator('[data-proposal-from]');
-	await expect(chip).toContainText(`from ${giver.first} ${giver.last}`);
-	await expect(chip).toContainText(`You wrote “${written}”`);
+	await expect(chip).toContainText(`${giver.first} ${giver.last}`);
+	await expect(fieldOf(row(page, 'gift'), 'from')).toContainText(`You wrote “${written}”`);
 	await expect(keep(page, title)).toBeChecked();
 
 	await chip.click();
@@ -510,9 +528,9 @@ test('a mistyped whole name finds the person, says what was written, and can be 
 	await proposals(page)
 		.getByRole('button', { name: `${other.first} ${other.last}`, exact: true })
 		.click();
-	await expect(chip).toHaveText(`from ${other.first} ${other.last}`);
+	await expect(chip).toHaveText(`${other.first} ${other.last}`);
 
-	await takeAll(page);
+	await saveAll(page);
 	const panel = await givenTab(page, recipient.url, title);
 	await expect(panel).toContainText(other.first);
 	await expect(panel).not.toContainText(giver.first);
@@ -547,7 +565,7 @@ test('two people of one first name are told apart by their lines, and a settled 
 	await option(two).click();
 	await expect(chip).toContainText(`${two.first} ${two.last}`);
 
-	await takeAll(page);
+	await saveAll(page);
 	await expectOnPage(page, two.url, [['#section-notes', note]]);
 	await page.goto(one.url);
 	await appReady(page);
@@ -569,7 +587,7 @@ test('a change the assistant cannot make yet is said with a link to the person, 
 	);
 	// Neither a note nor a to-do stands in for it, and the preview does not claim there was nothing.
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
-	await expect(proposals(page).getByText('Nothing to sort out')).toHaveCount(0);
+	await expect(proposals(page).getByText('There is nothing to change here')).toHaveCount(0);
 
 	await notYet(page)
 		.getByRole('link', { name: `change the name of ${first} ${last}` })
@@ -600,8 +618,7 @@ test('Back from the link brings the text and the suggestions back as they were',
 	await expect(day).toHaveAccessibleName('Day: Yesterday');
 	await expect(keep(page, 'ein Klavier')).toBeChecked();
 	await expect(proposals(page).getByTestId('proposal-moment')).not.toBeChecked();
-	// One item, so the button counts nothing.
-	await expect(primary(page)).toHaveText(/^\s*Save(?! \d)/);
+	await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
 
 	await primary(page).click();
 	await expect(field(page)).toHaveValue('');
@@ -656,17 +673,17 @@ test('a change not possible yet for somebody unknown names them without a link',
 	await expect(notYet(page).getByRole('link')).toHaveCount(0);
 });
 
-test('the primary counts what is ticked, and Tick all brings back Take all', async ({ page }) => {
+test('the primary counts what is ticked, down to nothing', async ({ page }) => {
 	await sortOnHome(page, 'Sandra wünscht sich ein Klavier. Erinnern: Notenbuch schicken.');
-	await expect(primary(page)).toHaveText(/^\s*Take all/);
-	await expect(proposals(page).getByRole('button', { name: 'Tick all' })).toHaveCount(0);
+	await expect(primary(page)).toHaveText(/^\s*Save 3 items/);
 
 	await keep(page, 'ein Klavier').uncheck();
-	// The moment and the to-do.
 	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
-	await proposals(page).getByRole('button', { name: 'Tick all' }).click();
-	await expect(keep(page, 'ein Klavier')).toBeChecked();
-	await expect(primary(page)).toHaveText(/^\s*Take all/);
+	await keep(page, 'Notenbuch schicken').uncheck();
+	await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+	await page.getByTestId('proposal-moment').uncheck();
+	await expect(primary(page)).toHaveText(/^\s*Nothing ticked/);
+	await expect(primary(page)).toBeDisabled();
 });
 
 test('editing the text marks the suggestions stale until they are sorted again', async ({
@@ -684,14 +701,245 @@ test('editing the text marks the suggestions stale until they are sorted again',
 	await field(page).fill('Sandra wünscht sich eine Geige.');
 	await expect(stale).toHaveText(/The text changed/);
 	await expect(keep(page, 'ein Klavier')).toBeDisabled();
+	await expect(titleOf(row(page, 'gift'))).toBeDisabled();
 	// What is stale is never filed: the primary counts the moment alone.
 	await expect(primary(page)).toHaveText(/^\s*Save/);
-	await expect(primary(page)).not.toHaveText(/Take all|items/);
+	await expect(primary(page)).not.toHaveText(/item/);
 
-	await stale.getByRole('button', { name: 'Sort it out again' }).click();
+	await stale.getByRole('button', { name: 'Read again' }).click();
 	await expect(stale).toHaveCount(0);
 	await expect(keep(page, 'eine Geige')).toBeChecked();
 	await expect(keep(page, 'ein Klavier')).toHaveCount(0);
+});
+
+/** A text with a fact, a wish and a to-do due on Friday, all about `first`. */
+const severalAbout = (first: string) =>
+	`Kaffee mit ${first}. Sie zieht im Februar nach Basel, wünscht sich ein Fondue-Set, und ich soll ihr bis Freitag das Rezept schicken`;
+
+test('a title, a day and a person are edited in place, a row is left out, and Save files what the rows then say', async ({
+	page
+}) => {
+	const one = await addOwnPerson(page);
+	const other = await addOwnPerson(page);
+	const gift = `Raclette ${runLetters()}`;
+	await sortOnHome(page, severalAbout(one.first));
+	await expect(primary(page)).toHaveText(/^\s*Save 4 items/);
+
+	const title = titleOf(row(page, 'gift'));
+	const titleInput = row(page, 'gift').getByRole('textbox', { name: 'Title' });
+	await title.click();
+	await titleInput.fill('Verworfen');
+	// Escape puts back what stood there and leaves the composer as it was.
+	await titleInput.press('Escape');
+	await expect(title).toHaveText('ein Fondue-Set');
+
+	await title.click();
+	await titleInput.fill('');
+	await expect(row(page, 'gift').getByText('Fill this in')).toBeVisible();
+	await expect(row(page, 'gift').getByRole('checkbox')).toBeDisabled();
+	await expect(primary(page)).toHaveText(/^\s*Save 3 items/);
+	await titleInput.fill(gift);
+	await row(page, 'gift').getByRole('button', { name: 'Keep' }).click();
+	await expect(title).toHaveText(gift);
+
+	const due = fieldOf(row(page, 'todo'), 'due');
+	await expect(due).toContainText(/Fri,? 17 June 2050/);
+	await due.locator('[data-value]').click();
+	await due.getByLabel('Day', { exact: true }).fill('20');
+	await due.getByRole('button', { name: 'Keep' }).click();
+	await expect(due).toContainText(/Mon,? 20 June 2050/);
+
+	await row(page, 'gift').locator('[data-proposal-person]').click();
+	await row(page, 'gift').getByRole('searchbox', { name: 'Find someone' }).fill(other.first);
+	await row(page, 'gift')
+		.getByRole('button', { name: `${other.first} ${other.last}`, exact: true })
+		.click();
+	// Every row that said the name moves with it.
+	for (const kind of ['gift', 'todo', 'note'])
+		await expect(row(page, kind).locator('[data-proposal-person]')).toContainText(other.first);
+
+	await keep(page, 'Zieht im Februar nach Basel').uncheck();
+	await expect(primary(page)).toHaveText(/^\s*Save 3 items/);
+	await saveAll(page);
+
+	await expectOnPage(page, other.url, [
+		['[data-testid="gift-ideas"]', gift],
+		['#section-todos', 'Rezept schicken']
+	]);
+	await expect(page.locator('#section-todos')).toContainText('Mon, 20 Jun');
+	await expect(page.locator('#section-notes')).not.toContainText('Basel');
+	await page.goto(one.url);
+	await appReady(page);
+	await expect(page.locator('#section-gifts')).not.toContainText(gift);
+	await expect(page.locator('#section-todos')).not.toContainText('Rezept schicken');
+});
+
+test('the occasion is chosen on the row, and the gift is filed with it', async ({ page }) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const title = `Momo ${runLetters()}`;
+	await sortOnHome(
+		page,
+		`${giver.first} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+	);
+
+	const occasion = fieldOf(row(page, 'gift'), 'occasion');
+	const value = occasion.locator('[data-value]');
+	// A mouse gets the 24 px of WCAG 2.5.8 on every value (docs/dev/05 §5.9).
+	for (const target of await valuesOf(row(page, 'gift')).all())
+		expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(24);
+	await value.click();
+	await occasion.getByRole('button', { name: 'Birthday' }).click();
+	await expect(value).toHaveText('Birthday');
+	await expect(value).toBeFocused();
+	await saveAll(page);
+
+	const given = await givenTab(page, recipient.url, title);
+	await expect(given).toContainText('Birthday');
+	await expect(given).not.toContainText('Christmas');
+});
+
+test('Escape in the occasion editor leaves a title corrected meanwhile as it was written', async ({
+	page
+}) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const title = `Momo ${runLetters()}`;
+	await sortOnHome(
+		page,
+		`${giver.first} hat zu Weihnachten ${recipient.first} das Buch Momo geschenkt`
+	);
+	const gift = row(page, 'gift');
+	const occasion = fieldOf(gift, 'occasion');
+
+	await occasion.locator('[data-value]').click();
+	await titleOf(gift).click();
+	await gift.getByRole('textbox', { name: 'Title' }).fill(title);
+	await gift.getByRole('textbox', { name: 'Title' }).press('Enter');
+	await occasion.getByRole('button', { name: 'Christmas' }).press('Escape');
+
+	await expect(occasion.getByRole('group')).toHaveCount(0);
+	await expect(titleOf(gift)).toHaveText(title);
+	await saveAll(page);
+	await expect(await givenTab(page, recipient.url, title)).toContainText('Christmas');
+});
+
+test('an editor left open does not come back with the next reading', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	await sortOnHome(page, `${first} wünscht sich ein Klavier.`);
+	await titleOf(row(page, 'gift')).click();
+	await expect(row(page, 'gift').getByRole('textbox')).toBeVisible();
+
+	await field(page).fill(`${first} wünscht sich eine Geige.`);
+	await proposals(page).getByRole('button', { name: 'Read again' }).click();
+
+	await expect(titleOf(row(page, 'gift'))).toHaveText('eine Geige');
+	await expect(proposals(page).getByRole('textbox')).toHaveCount(0);
+});
+
+test('a row about a private person is saved alone, as a shared moment cannot name them', async ({
+	page
+}) => {
+	const first = `Quill${runLetters()}`;
+	const last = `Sorter${runLetters()}`;
+	await page.goto('/contacts/new');
+	await appReady(page);
+	await page.getByLabel('First name').fill(first);
+	await page.getByLabel('Last name').fill(last);
+	// The switch's input is visually hidden; its pill takes the click, as a finger's would.
+	const share = page.getByRole('switch', { name: 'Share with household' });
+	await share.locator('xpath=..').click();
+	await expect(share).not.toBeChecked();
+	await page.getByRole('button', { name: 'Add person' }).click();
+	await expect(page.getByRole('heading', { name: `${first} ${last}` })).toBeVisible();
+	const url = page.url();
+	const gift = `Klavier ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+
+	await expect(page.getByTestId('proposal-moment')).toBeDisabled();
+	await expect(page.getByTestId('proposal-moment')).not.toBeChecked();
+	await expect(page.getByTestId('proposal-moment-row')).toContainText(
+		'Mention someone to keep the moment.'
+	);
+	await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('1 item saved', { exact: true })).toBeVisible();
+	await expect(field(page)).toHaveValue('');
+	await expectOnPage(page, url, [['[data-testid="gift-ideas"]', gift]]);
+});
+
+test.describe('by finger', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+	test('every value of a row and the person on it answer 44 px', async ({ page }) => {
+		const recipient = await addOwnPerson(page);
+		const giver = await addOwnPerson(page);
+		const namesake = await addOwnPerson(page, giver.first);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`${namesake.first} hat zu Weihnachten ${recipient.first} das Buch Momo geschenkt`
+		);
+		await sortButton(page).click();
+		await expect(row(page, 'gift')).toBeVisible();
+		expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+
+		// The person, the title, the open giver and the occasion.
+		const targets = row(page, 'gift').locator(
+			'[data-value], [data-proposal-person], [data-proposal-giver]'
+		);
+		await expect(targets).toHaveCount(4);
+		for (const target of await targets.all()) {
+			const box = await target.boundingBox();
+			expect(box?.height).toBeGreaterThanOrEqual(44);
+			expect(box?.width).toBeGreaterThanOrEqual(44);
+		}
+	});
+});
+
+test.describe('by keyboard, in the sheet', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	test('a value is opened, kept and restored, a row left out and a question closed without leaving the sheet', async ({
+		page
+	}) => {
+		const { first } = await addOwnPerson(page);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(severalAbout(first));
+		await sortButton(page).press('Enter');
+		const title = titleOf(row(page, 'gift'));
+		await expect(title).toBeVisible();
+
+		await title.press('Enter');
+		const input = row(page, 'gift').getByRole('textbox', { name: 'Title' });
+		await expect(input).toBeFocused();
+		await input.press('ControlOrMeta+a');
+		await page.keyboard.type('Schal');
+		await page.keyboard.press('Enter');
+		await expect(title).toHaveText('Schal');
+		await expect(title).toBeFocused();
+
+		await page.keyboard.press('Enter');
+		await page.keyboard.type(' rot');
+		await page.keyboard.press('Escape');
+		await expect(title).toHaveText('Schal');
+		await expect(title).toBeFocused();
+		await expect(page.getByTestId('compose-sheet')).toBeVisible();
+
+		await keep(page, 'Schal').press('Space');
+		await expect(keep(page, 'Schal')).not.toBeChecked();
+		await expect(primary(page)).toHaveText(/^\s*Save 3 items/);
+
+		const who = row(page, 'gift').locator('[data-proposal-person]');
+		await who.press('Enter');
+		await expect(who).toHaveAttribute('aria-expanded', 'true');
+		await page.keyboard.press('Escape');
+		await expect(who).toHaveAttribute('aria-expanded', 'false');
+		await expect(who).toBeFocused();
+		await expect(page.getByTestId('compose-sheet')).toBeVisible();
+		await expectFitsWidth(page);
+	});
 });
 
 test('a private moment files its suggestions privately, and the other member sees only the shared one', async ({
@@ -703,14 +951,14 @@ test('a private moment files its suggestions privately, and the other member see
 	const secret = `Uhr ${runLetters()}`;
 
 	await sortOnHome(page, `${first} wünscht sich ${shared}.`);
-	await takeAll(page);
+	await saveAll(page);
 	await sortOnHome(page, `${first} wünscht sich ${secret}.`);
 	// The switch's input is visually hidden; its pill takes the click, as a finger's would.
 	await composer(page).getByText('Shared', { exact: true }).click();
 	await expect(
 		composer(page).getByRole('switch', { name: 'Share with household' })
 	).not.toBeChecked();
-	await takeAll(page);
+	await saveAll(page);
 
 	await expectOnPage(page, url, [
 		['[data-testid="gift-ideas"]', shared],
@@ -767,7 +1015,7 @@ const SLOW_AFTER_MS = 5000;
 
 test('while Sort it out waits, the button is busy, the status line says so and later that a local model is slow, and a second tap sends nothing', async ({
 	page
-}, testInfo) => {
+}) => {
 	await page.clock.install();
 	const sorting = await holdSorting(page);
 	await page.goto('/');
@@ -787,7 +1035,6 @@ test('while Sort it out waits, the button is busy, the status line says so and l
 	await sortButton(page).click({ force: true });
 	await page.clock.runFor(SLOW_AFTER_MS);
 	await expect(sortStatus(page)).toHaveText(SLOW_HINT);
-	await composer(page).screenshot({ path: testInfo.outputPath('desktop-waiting.png') });
 
 	sorting.release();
 	await expect(keep(page, 'ein Klavier')).toBeChecked();
@@ -825,7 +1072,7 @@ test('Cancel stops waiting: the request is aborted, the text stays and nothing i
 
 test('a model too slow for the timeout says so, Try again asks again, and Save without suggestions saves the moment', async ({
 	page
-}, testInfo) => {
+}) => {
 	const { first, url } = await addOwnPerson(page);
 	await page.goto('/');
 	await appReady(page);
@@ -836,7 +1083,6 @@ test('a model too slow for the timeout says so, Try again asks again, and Save w
 
 	const failed = page.getByTestId('sort-failed');
 	await expect(failed.getByRole('alert')).toHaveText('The assistant took too long to answer.');
-	await composer(page).screenshot({ path: testInfo.outputPath('desktop-timed-out.png') });
 	const askedAgain = page.waitForRequest((request) => request.url().endsWith('?/sortItOut'));
 	await failed.getByRole('button', { name: 'Try again' }).click();
 	await askedAgain;
@@ -877,8 +1123,8 @@ test.describe('on a phone', () => {
 
 		await expect(sheet.getByTestId('composer-proposals')).toBeVisible();
 		await expect(field(page)).toBeHidden();
-		// The moment's row quotes the text.
-		await expect(sheet.getByTestId('composer-proposals')).toContainText('Sandra wünscht sich');
+		// The way back quotes the text.
+		await expect(sheet.getByText('Sandra wünscht sich ein Klavier')).toBeVisible();
 
 		await sheet.getByRole('button', { name: 'Text', exact: true }).click();
 		await expect(field(page)).toBeVisible();
@@ -928,7 +1174,7 @@ test.describe('on a 390 px phone', () => {
 
 		const given = sheet.locator('[data-proposal="gift"][data-given]');
 		await expect(given).toHaveCount(2);
-		await expect(given.first()).toContainText('Gift · Birthday');
+		await expect(fieldOf(given.first(), 'occasion')).toContainText('Birthday');
 		await expect(dayOf(given.first())).toContainText(GIVEN_TODAY);
 		await sheet.screenshot({ path: testInfo.outputPath('phone-given-gifts.png') });
 	});
@@ -956,11 +1202,13 @@ for (const viewport of [
 			await sortButton(page).click();
 			await expect(proposals(page)).toBeVisible();
 			const title = titleOf(row(page, 'gift')).first();
-			await expect(title).toHaveValue(/Die unendliche Geschichte/);
+			await expect(title).toHaveText(/Die unendliche Geschichte/);
 			expect(await readsInFull(title)).toBe(true);
 			await proposals(page).getByRole('button', { name: 'Pick another date' }).click();
 			await proposals(page).locator('[data-proposal-giver]').click();
 			await expect(proposals(page).getByRole('button', { name: 'None of these' })).toBeVisible();
+			await fieldOf(row(page, 'gift'), 'occasion').locator('[data-value]').click();
+			await title.click();
 
 			await expectFitsWidth(page);
 			await proposals(page).screenshot({
@@ -968,9 +1216,7 @@ for (const viewport of [
 			});
 		});
 
-		test('a change not possible yet, beside a suggestion, fits the width', async ({
-			page
-		}, testInfo) => {
+		test('a change not possible yet, beside a suggestion, fits the width', async ({ page }) => {
 			const { first, last } = await addOwnPerson(page);
 			await page.goto('/?compose');
 			await appReady(page);
@@ -981,9 +1227,6 @@ for (const viewport of [
 			);
 			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
 			await expectFitsWidth(page);
-			await proposals(page).screenshot({
-				path: testInfo.outputPath(`not-yet-${viewport.width}.png`)
-			});
 
 			await notYet(page).getByRole('link').click();
 			await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
@@ -1002,48 +1245,31 @@ for (const viewport of [
 			await field(page).fill(`${first} wünscht sich ${gift}.`);
 			await sortButton(page).click();
 			const title = titleOf(row(page, 'gift'));
-			await expect(title).toHaveValue(gift);
+			await expect(title).toHaveText(gift);
 			expect(await readsInFull(title)).toBe(true);
 			await expectFitsWidth(page);
+
+			await title.click();
+			const input = row(page, 'gift').getByRole('textbox', { name: 'Title' });
 			// The phone keyboard offers no line-break key.
-			await expect(title).toHaveAttribute('enterkeyhint', 'done');
-
+			await expect(input).toHaveAttribute('enterkeyhint', 'done');
 			// Typed or pasted longer, it grows along; a pasted line break becomes a space.
-			await title.fill(`${gift}\nund ${gift}`);
-			await expect(title).toHaveValue(`${gift} und ${gift}`);
-			expect(await readsInFull(title)).toBe(true);
+			await input.fill(`${gift}\nund ${gift}`);
+			await expect(input).toHaveValue(`${gift} und ${gift}`);
+			expect(await readsInFull(input)).toBe(true);
 			await expectFitsWidth(page);
-			await proposals(page).screenshot({
-				path: testInfo.outputPath(`long-title-${viewport.width}.png`)
-			});
-
-			// With everything unticked Save is off, and Enter submits nothing.
-			// A tick box sits under its label's tap target, so the tap goes to the label.
-			const moment = page.getByTestId('proposal-moment');
-			const kept = keep(page, `${gift} und ${gift}`);
-			for (const box of [moment, kept]) {
-				await box.locator('..').click();
-				await expect(box).not.toBeChecked();
-			}
-			await expect(primary(page)).toBeDisabled();
 			// The submit event fires within the key press, so no waiting is needed to count it.
 			await page.evaluate(() => {
 				document.addEventListener('submit', () => (document.body.dataset.submitted = 'yes'), true);
 			});
-			await title.press('Enter');
+			await input.press('Enter');
+			await expect(input).toHaveCount(0);
 			await expect(page.locator('body')).not.toHaveAttribute('data-submitted');
-			await expect(title).toHaveValue(`${gift} und ${gift}`);
-			for (const box of [moment, kept]) {
-				await box.locator('..').click();
-				await expect(box).toBeChecked();
-			}
-
-			// Enter saves, as it does from any one-line field.
-			await title.press('Enter');
-			await expect(
-				page.getByTestId('toasts').getByText('Moment saved', { exact: true })
-			).toBeVisible();
-			await expect(proposals(page)).toHaveCount(0);
+			await expect(title).toHaveText(`${gift} und ${gift}`);
+			expect(await readsInFull(title)).toBe(true);
+			await proposals(page).screenshot({
+				path: testInfo.outputPath(`long-title-${viewport.width}.png`)
+			});
 		});
 
 		test('a text over 4,000 characters says so, keeps the text and fits the width', async ({
@@ -1080,8 +1306,8 @@ for (const viewport of [
 			);
 			await sortButton(page).click();
 			const chip = proposals(page).locator('[data-proposal-from]');
-			await expect(chip).toContainText('You wrote');
-			await expect(chip).toContainText(`Knows ${friend.first}`);
+			await expect(fieldOf(row(page, 'gift'), 'from')).toContainText('You wrote');
+			await expect(fieldOf(row(page, 'gift'), 'from')).toContainText(`Knows ${friend.first}`);
 			await chip.click();
 			await proposals(page).getByRole('button', { name: 'Find someone else' }).click();
 

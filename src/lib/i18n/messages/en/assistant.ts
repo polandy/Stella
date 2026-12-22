@@ -26,21 +26,27 @@ export const assistant = {
 	'assistant.retry': 'Try again',
 	'assistant.saveWithout': 'Save without suggestions',
 	'assistant.needsConnection': 'Needs a connection',
-	// The list under the field; on a phone, the sheet's second step and the way back.
-	'assistant.suggestions': 'Suggestions',
+	// The preview under the field; on a phone, the sheet's second step and the way back.
+	'assistant.head': 'What Stella would change',
+	'assistant.headSub': 'Nothing is saved yet. Tap a value to correct it.',
 	'assistant.suggestionsCount': (p: { count: number }) => `Suggestions (${p.count})`,
 	'assistant.backToText': 'Text',
-	'assistant.tickAll': 'Tick all',
-	'assistant.takeAll': 'Take all',
+	'assistant.removing': 'Removing: please tick one by one',
+	'assistant.removingSub': 'These rows are never ticked for you.',
 	'assistant.saveItems': (p: { count: number }) =>
 		p.count === 1 ? 'Save 1 item' : `Save ${p.count} items`,
+	'assistant.nothingTicked': 'Nothing ticked',
+	'assistant.questionsOpen': (p: { count: number }) =>
+		p.count === 1 ? '1 question open' : `${p.count} questions open`,
 	'assistant.filed': (p: { count: number }) =>
 		p.count === 1 ? '1 item saved' : `${p.count} items saved`,
 	'assistant.stale': 'The text changed',
-	'assistant.sortAgain': 'Sort it out again',
-	'assistant.nothing': 'Nothing to sort out beside the moment.',
+	'assistant.sortAgain': 'Read again',
+	'assistant.nothing': 'There is nothing to change here.',
 	'assistant.unread': (p: { count: number }) =>
-		p.count === 1 ? '1 suggestion couldn’t be read.' : `${p.count} suggestions couldn’t be read.`,
+		p.count === 1
+			? 'One part couldn’t be read and is missing here. Please compare with your text.'
+			: `${p.count} parts couldn’t be read and are missing here. Please compare with your text.`,
 	// A change the text asks for that the assistant cannot make yet; what it is links to the person.
 	'assistant.notYet': 'Not possible here yet:',
 	'assistant.notYet.gift.received': (p: NotYetParams) => `gift from ${p.name}`,
@@ -78,33 +84,52 @@ export const assistant = {
 	'assistant.notYet.circle.leave': (p: NotYetParams) => `take ${p.name} out of a circle`,
 	'assistant.notYet.tag.add': (p: NotYetParams) => `add a tag to ${p.name}`,
 	'assistant.notYet.tag.remove': (p: NotYetParams) => `remove a tag from ${p.name}`,
-	// What each row becomes.
-	'assistant.kind.moment': 'Moment',
-	'assistant.kind.note': 'Fact',
-	'assistant.kind.gift': 'Gift idea',
-	'assistant.kind.giftGiven': 'Gift',
-	'assistant.kind.todo': 'To-do',
-	'assistant.kind.date': 'Date',
-	'assistant.kind.plan': 'Outing idea',
-	'assistant.kind.birthday': 'Birthday',
-	'assistant.kind.school': 'School',
-	'assistant.keepMoment': 'Save the moment',
-	// A birthday from an age alone, and the value a person fact replaces.
+	// What each row does.
+	'assistant.kind.moment': 'Keep the moment',
+	'assistant.kind.note': 'Note a fact',
+	'assistant.kind.gift': 'Note a gift idea',
+	'assistant.kind.giftGiven': 'Record a gift',
+	'assistant.kind.todo': 'Add a to-do',
+	'assistant.kind.date': 'Add a date',
+	'assistant.kind.plan': 'Note an outing idea',
+	'assistant.kind.birthday': 'Record a birthday',
+	'assistant.kind.birthdayChange': 'Change the birthday',
+	'assistant.kind.school': 'Record the school',
+	'assistant.kind.schoolChange': 'Change the school',
+	// The fields of a row, and the value one replaces.
+	'assistant.field.title': 'Title',
+	'assistant.field.from': 'From',
+	'assistant.field.occasion': 'Occasion',
+	'assistant.field.date': 'Date',
+	'assistant.field.fact': 'Fact',
+	'assistant.field.task': 'Task',
+	'assistant.field.due': 'Due',
+	'assistant.field.kind': 'Kind',
+	'assistant.field.label': 'Label',
+	'assistant.field.school': 'School',
+	'assistant.was': 'was',
+	'assistant.keepValue': 'Keep',
+	'assistant.fillIn': 'Fill this in',
+	'assistant.occasionNone': 'None',
+	'assistant.nobody': 'Nobody',
+	'assistant.effect.given': (p: { name: string }) => `Appears under “Given” on ${p.name}’s page.`,
+	// The moment row: whom it goes with, or why it is not ticked.
+	'assistant.moment.kept': (p: { also: boolean; names: string; open: string | null }) =>
+		`The text is ${p.also ? 'also ' : ''}kept as a moment with ${p.names}${p.open ? `, and with ${p.open} once you have picked them` : ''}.`,
+	'assistant.moment.onlyChanges': 'A correction only, so this is not ticked.',
+	'assistant.moment.onlyRemovals': 'The text only removes something, so this is not ticked.',
+	'assistant.moment.noPerson': 'Mention someone to keep the moment.',
+	'assistant.keepMoment': 'Keep the moment',
+	// A birthday from an age alone.
 	'assistant.bornIn': (p: { year: string }) => `born in ${p.year}`,
-	'assistant.replaces': (p: { previous: string }) => `was: ${p.previous}`,
-	'assistant.due': (p: { day: string }) => `due ${p.day}`,
 	// A given gift's day: the year chips and the field behind the calendar button.
-	'assistant.day': 'Date',
 	'assistant.year': 'Year',
 	'assistant.pickDay': 'Pick another date',
-	'assistant.rowText': 'Text of the suggestion',
 	'assistant.keep': (p: { text: string }) => `Save: ${p.text}`,
-	// A name the model could not place, or one that fits several people.
-	'assistant.whoIs': (p: { name: string }) => `Who is ${p.name}?`,
-	// The same for who gives a gift; nobody offered means the gift names no giver.
-	'assistant.whoGives': (p: { name: string }) => `Who gives it: who is ${p.name}?`,
+	// A name the model could not place, or one that fits several people; nobody offered means the gift names no giver.
+	'assistant.who': 'Who is meant?',
 	'assistant.noneOfThese': 'None of these',
-	'assistant.pickFirst': 'Pick who is meant first',
+	'assistant.pickFirst': 'Pick who is meant first.',
 	'assistant.findPerson': 'Find someone',
 	'assistant.findOther': 'Find someone else',
 	// A name with a typing slip Stella put right.

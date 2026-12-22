@@ -1,0 +1,267 @@
+<script lang="ts">
+	import DateField from '#lib/components/ui/DateField.svelte';
+	import { FIELD } from '#lib/components/ui/field.js';
+	import Icon from '#lib/components/ui/Icon.svelte';
+	import type { PreviewField } from '#lib/assistant/preview.js';
+	import { distanceOf, fullDay } from '#lib/assistant/when.js';
+	import { dayLabel } from '#lib/dates/labels.js';
+	import { GIFT_OCCASION_PRESETS, type GiftOccasionPreset } from '#lib/gifts/gifts.js';
+	import { occasionLabel } from '#lib/gifts/labels.js';
+	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import type { Distinction } from '#lib/people/namesakes.js';
+	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
+	import { monthLabel } from '#lib/when/labels.js';
+	import { tick } from 'svelte';
+	import PersonPick from './PersonPick.svelte';
+
+	// One *before → after* of a row, edited where it stands (docs/dev/02 §2.28.1): Enter or Keep closes, Escape restores.
+
+	interface Props {
+		field: PreviewField;
+		names: Readonly<Record<string, string>>;
+		context: Readonly<Record<string, Distinction>>;
+		candidates: readonly ComposerCandidate[];
+		disabled: boolean;
+		/** Called as an editor opens; what it returns puts the field back. */
+		onopen: (field: 'edits' | 'days') => () => void;
+		ontext: (text: string) => void;
+		onday: (day: string) => void;
+		onoccasion: (occasion: GiftOccasionPreset | null) => void;
+		onperson: (key: string, id: string) => void;
+		onnone: (key: string) => void;
+	}
+	let {
+		field,
+		names,
+		context,
+		candidates,
+		disabled,
+		onopen,
+		ontext,
+		onday,
+		onoccasion,
+		onperson,
+		onnone
+	}: Props = $props();
+
+	const i18n = useI18n();
+	const t = i18n.t;
+	const uid = $props.id();
+	let editing = $state(false);
+	/** What Escape does to the value. */
+	let restoreValue: (() => void) | undefined;
+	let trigger: HTMLButtonElement | undefined = $state();
+
+	const label = $derived(t(`assistant.field.${field.name}`));
+	const edit = $derived(field.edit);
+	/** A given gift's day keeps its distance and year chips on show. */
+	const told = $derived(edit?.type === 'day' && edit.today !== null ? edit : null);
+
+	const FULL_DAY = /^\d{4}-\d{2}-\d{2}$/;
+	const YEARLESS_DAY = /^--\d{2}-\d{2}$/;
+	const MONTH = /^\d{4}-\d{2}$/;
+	const YEAR = /^\d{4}$/;
+
+	function dateKindLabel(value: string): string {
+		if (value === 'birthday') return t('contact.dateKind.birthday');
+		return t(value === 'anniversary' ? 'contact.dateKind.anniversary' : 'contact.dateKind.custom');
+	}
+
+	// No occasion is a choice; only an emptied text or day is missing.
+	const missing = $derived(
+		(field.edit?.type === 'text' || field.edit?.type === 'day') && !field.after.trim()
+	);
+
+	function shown(value: string): string {
+		if (field.name === 'occasion')
+			return value ? occasionLabel(t, value) : t('assistant.occasionNone');
+		if (field.name === 'kind') return dateKindLabel(value);
+		if (field.name === 'date' || field.name === 'due') {
+			if (FULL_DAY.test(value)) return fullDay(i18n, value);
+			if (YEARLESS_DAY.test(value)) return dayLabel(i18n, value);
+			if (MONTH.test(value)) return monthLabel(i18n, value);
+			if (YEAR.test(value)) return t('assistant.bornIn', { year: value });
+		}
+		return value;
+	}
+
+	async function open() {
+		// A choice changes nothing until it is made, so Escape there has nothing to put back.
+		if (edit?.type === 'day') restoreValue = onopen('days');
+		else if (edit?.type === 'text') restoreValue = onopen('edits');
+		editing = true;
+		await tick();
+		document
+			.getElementById(`${uid}-editor`)
+			?.querySelector<HTMLElement>('textarea, input')
+			?.focus();
+	}
+
+	async function close() {
+		editing = false;
+		await tick();
+		trigger?.focus();
+	}
+
+	function restore() {
+		restoreValue?.();
+		void close();
+	}
+
+	// Neither key may reach the composer's form or the sheet around it.
+	function onkeydown(event: KeyboardEvent) {
+		if (!editing || event.isComposing) return;
+		const onButton = event.target instanceof HTMLButtonElement;
+		if (event.key === 'Escape') restore();
+		else if (event.key === 'Enter' && !onButton) void close();
+		else return;
+		event.preventDefault();
+		event.stopPropagation();
+	}
+
+	const VALUE =
+		'-ml-1 inline-block min-h-6 max-w-full rounded px-1 py-0.5 text-left font-semibold pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:py-3 break-words whitespace-pre-wrap underline decoration-border-input decoration-dashed underline-offset-4 hover:bg-primary-soft disabled:hover:bg-transparent';
+	const CHIP =
+		'tap-target inline-flex min-h-8 items-center rounded-full border px-3 text-xs text-fg hover:bg-primary-soft disabled:opacity-60';
+	const chipState = (on: boolean) =>
+		on ? 'border-primary bg-primary-soft font-semibold' : 'border-border bg-card';
+	const KEEP =
+		'tap-target mt-2 inline-flex min-h-8 items-center rounded-app border border-border bg-card px-3 text-sm font-semibold text-fg';
+</script>
+
+{#snippet was()}
+	{#if field.before !== null}
+		<span class="text-fg-muted line-through" data-testid="proposal-previous">
+			<span class="sr-only">{`${t('assistant.was')} `}</span>{shown(field.before)}
+		</span>
+		<span aria-hidden="true" class="mx-1 text-fg-subtle">→</span>
+	{/if}
+{/snippet}
+
+<dt class="pt-1 text-xs text-fg-muted">{label}</dt>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -- it only hears the keys of what it holds -->
+<dd class="min-w-0 py-1 text-sm break-words" data-field={field.name} {onkeydown}>
+	{#if edit?.type === 'person'}
+		<PersonPick
+			choice={edit.choice}
+			variant="value"
+			giver
+			{names}
+			{context}
+			{candidates}
+			{disabled}
+			exclude={edit.exclude}
+			onpick={(id) => onperson(edit.key, id)}
+			onnone={() => onnone(edit.key)}
+		/>
+	{:else if told}
+		<p data-testid="proposal-day">
+			{@render was()}<span class="font-semibold">{shown(field.after)}</span>
+			<span class="text-xs text-fg-muted">· {distanceOf(i18n, told.day, told.today ?? '')}</span>
+		</p>
+		<div class="mt-1 flex flex-wrap items-center gap-2">
+			{#if told.years.length > 0}
+				<div class="flex flex-wrap gap-2" role="group" aria-label={t('assistant.year')}>
+					{#each told.years as year (year)}
+						<button
+							type="button"
+							{disabled}
+							aria-pressed={year === told.day}
+							onclick={() => {
+								// The field keeps its own segments, so it closes rather than show the year left behind.
+								editing = false;
+								onday(year);
+							}}
+							class="{CHIP} {chipState(year === told.day)}"
+						>
+							{year.slice(0, 4)}
+						</button>
+					{/each}
+				</div>
+			{/if}
+			<button
+				bind:this={trigger}
+				type="button"
+				{disabled}
+				aria-label={t('assistant.pickDay')}
+				aria-expanded={editing}
+				onclick={() => (editing ? void close() : void open())}
+				class="{CHIP} border-border bg-card"
+			>
+				<Icon name="calendar" size={14} />
+			</button>
+		</div>
+	{:else if edit === null}
+		{@render was()}<span class="font-semibold">{shown(field.after)}</span>
+	{:else if !editing || disabled}
+		{@render was()}<button
+			bind:this={trigger}
+			type="button"
+			{disabled}
+			aria-label={`${label}: ${missing ? t('assistant.fillIn') : shown(field.after)}`}
+			onclick={() => void open()}
+			class="{VALUE} {missing ? 'text-danger' : ''}"
+			data-value
+		>
+			{missing ? t('assistant.fillIn') : shown(field.after)}
+		</button>
+	{:else}
+		{@render was()}
+	{/if}
+
+	{#if editing && !disabled && edit !== null && edit.type !== 'person'}
+		<div id={`${uid}-editor`} class="min-w-0">
+			{#if edit.type === 'text'}
+				<!-- The hidden copy gives the grid cell the height of the wrapped text. -->
+				<div class="grid min-w-0 text-base break-words">
+					<span
+						aria-hidden="true"
+						class="invisible col-start-1 row-start-1 min-w-0 border border-transparent px-2 py-1 whitespace-pre-wrap"
+					>
+						{field.after + ' '}
+					</span>
+					<textarea
+						rows="1"
+						value={field.after}
+						oninput={(event) => ontext(event.currentTarget.value)}
+						enterkeyhint="done"
+						aria-label={label}
+						class="{FIELD} col-start-1 row-start-1 min-w-0 resize-none overflow-hidden px-2 py-1 break-words"
+					></textarea>
+				</div>
+				{#if !field.after.trim()}
+					<p class="text-xs text-danger">{t('assistant.fillIn')}</p>
+				{/if}
+				<button type="button" onclick={() => void close()} class={KEEP}>
+					{t('assistant.keepValue')}
+				</button>
+			{:else if edit.type === 'day'}
+				<DateField
+					{label}
+					bind:value={() => edit.day, (picked) => picked && onday(picked)}
+					allowYearUnknown={edit.yearless}
+					required
+				/>
+				<button type="button" onclick={() => void close()} class={KEEP}>
+					{t('assistant.keepValue')}
+				</button>
+			{:else}
+				<div class="mt-1 flex flex-wrap gap-2" role="group" aria-label={label}>
+					{#each [...GIFT_OCCASION_PRESETS, null] as occasion (occasion)}
+						<button
+							type="button"
+							aria-pressed={(occasion ?? '') === field.after}
+							onclick={() => {
+								onoccasion(occasion);
+								void close();
+							}}
+							class="{CHIP} {chipState((occasion ?? '') === field.after)}"
+						>
+							{shown(occasion ?? '')}
+						</button>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	{/if}
+</dd>

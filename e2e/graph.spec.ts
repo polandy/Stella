@@ -85,7 +85,10 @@ test('expanding a person brings the connections of theirs the canvas did not hav
 
 	// Through the search field: a node under the peek panel cannot be clicked, and where the layout puts her is not this case's business.
 	await page.getByLabel('Find a person').fill('Sandra');
-	await page.getByTestId('graph-suggestions').getByRole('button', { name: 'Sandra' }).click();
+	await page
+		.getByTestId('graph-suggestions')
+		.getByRole('button', { name: 'Sandra Brunner-Keller' })
+		.click();
 	const peek = page.getByRole('complementary');
 	await expect(peek.getByText('Sandra Brunner-Keller')).toBeVisible();
 	await peek.getByRole('button', { name: 'Expand connections' }).click();
@@ -104,7 +107,10 @@ test('in Free, expanding moves nobody already on the map, and arranging it freel
 	expect(before.has('demo-c-peter')).toBe(false);
 
 	await page.getByLabel('Find a person').fill('Sandra');
-	await page.getByTestId('graph-suggestions').getByRole('button', { name: 'Sandra' }).click();
+	await page
+		.getByTestId('graph-suggestions')
+		.getByRole('button', { name: 'Sandra Brunner-Keller' })
+		.click();
 	const peek = page.getByRole('complementary');
 	await expect(peek.getByText('Sandra Brunner-Keller')).toBeVisible();
 	await peek.getByRole('button', { name: 'Expand connections' }).click();
@@ -229,7 +235,10 @@ test('expanding in the tree lays it out again, every name still drawn, the expan
 	expect(await stateOf(page, NICOLE)).toBe('absent');
 
 	await page.getByLabel('Find a person').fill('Sandra');
-	await page.getByTestId('graph-suggestions').getByRole('button', { name: 'Sandra' }).click();
+	await page
+		.getByTestId('graph-suggestions')
+		.getByRole('button', { name: 'Sandra Brunner-Keller' })
+		.click();
 	const peek = page.getByRole('complementary');
 	await expect(peek.getByText('Sandra Brunner-Keller')).toBeVisible();
 	await peek.getByRole('button', { name: 'Expand connections' }).click();
@@ -491,7 +500,10 @@ test('on a phone the peek panel is a one-row strip with short-worded actions', a
 
 	// Sandra still has connections to bring, so the strip offers Expand as well as Profile.
 	await page.getByLabel('Find a person').fill('Sandra');
-	await page.getByTestId('graph-suggestions').getByRole('button', { name: 'Sandra' }).click();
+	await page
+		.getByTestId('graph-suggestions')
+		.getByRole('button', { name: 'Sandra Brunner-Keller' })
+		.click();
 	const peek = page.getByRole('complementary');
 	const name = peek.getByText('Sandra Brunner-Keller', { exact: true });
 	// The full words stay the accessible names; the strip shows a word each.

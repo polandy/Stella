@@ -1,6 +1,6 @@
 # Concept: every change through the assistant
 
-Status: **approved by the owner on 2026-12-22, slices 1 to 4 built.** Concept and mockup are approved
+Status: **approved by the owner on 2026-12-22, slices 1 to 5 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -282,7 +282,7 @@ With thinking on, all 35 answers that came were right. It is not worth ten times
 The model names the kind of text and the changes, Stella applies the order. A wrong route never writes, and one tap
 switches it. *Save as a moment* works without the model and offline, as Save does today.
 
-**The preview row** (mockup): what kind of change; the person with the line that tells namesakes
+**The preview row** (built in slice 5: §2.28.1): what kind of change; the person with the line that tells namesakes
 apart; each field as *before → after*; the full date; what else changes with it. A value is edited
 where it stands, without asking the model again. The box is at the right end. The button counts
 the rows: *Save 3 items*.
@@ -385,7 +385,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | 2 | built: §2.28.3 slips, namesakes, changing a settled person |
 | 3 | built: §2.28 intro, §2.28.4 text limit, time limit and fences, §2.28.1 Cancel, §2.28.10 private mark and annotations |
 | 4 | built: §2.28.2 roles and *Not possible here yet*, §2.28.3 names the model copies, §2.28.4 structured answer and the days of the other kinds, §2.28.9 lookups for Ask and MCP only, §2.28.10; ADR-148 |
-| 5 | §2.28.1, §2.28.2 table with *before*; `design/screens/home.md` |
+| 5 | built: §2.28.1, §2.28.2 table with *before*; `design/screens/home.md` |
 | 6 | §2.28.1, §2.28.5 undo; docs/dev/03 change sets; an ADR |
 | 7 | §2.28.2: *the model never edits or removes* → *the model never writes; the member confirms*; §2.2, §2.3, §2.13 death |
 | 8, 9 | §2.28.2 new kinds; §2.4 the new type godparent; §2.13 and the note, gift, to-do and outing sections where a command is new |
@@ -407,7 +407,7 @@ spec as §10 says.
 | 2 | Names with a typing slip lead to the right person or a visible choice (built) | 1 | `claude-sonnet-5-6` | The matching rules are prototyped and measured; what remains is careful porting and one component. |
 | 3 | Close the safety gaps in the running assistant (built) | 2 | `claude-sonnet-5-6` | Several small, well located fixes; abort and deadline need care with async code. |
 | 4 | One structured reading instead of tool calls (built) | 3 | `claude-opus-5-6` | It replaces the core of the assistant; a small slip in prompt or settling costs measured quality. |
-| 5 | The preview: before and after, editable in place | 4 | `claude-sonnet-5-6` | UI work against a finished mockup and an existing review model. |
+| 5 | The preview: before and after, editable in place (built) | 4 | `claude-sonnet-5-6` | UI work against a finished mockup and an existing review model. |
 | 6 | Change sets: all or nothing, never over a newer value, undo for all | 5 | `claude-opus-5-6` | Transactions, a migration, concurrency and inverse operations; mistakes here lose data. |
 | 7 | Persons: names, contact fields, job and death | 6 | `claude-opus-5-6` | It adds commands for form-only actions and the first way at all to record a death. |
 | 8 | Relationships from both sides, circles and tags | 7 | `claude-opus-5-6` | Direction, inverse types and contradictions are where a wrong write looks right. |

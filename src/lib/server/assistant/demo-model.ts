@@ -14,7 +14,7 @@ const MONTH =
 /** A moment holding this plays a model slower than the timeout, so the demo and e2e can show that failure. */
 export const DEMO_TOO_SLOW_CUE = '[demo: too slow]';
 
-const GIFT = /(?:wünscht sich|wishes for|would love)\s+(.+)/i;
+const GIFT = /(?:wünscht sich|wishes for|would love|would like)\s+(.+)/i;
 /** The day beside *Geburtstag* or *birthday*, before or after it. */
 const BIRTHDAY = /\b(?:geburtstag|birthday)\b/i;
 const DAY = new RegExp(
@@ -29,7 +29,13 @@ const PLAN = new RegExp(
 	`\\b((?:im|in)\\s+${MONTH})\\b.*\\b(?:zoo|kino|cinema|ausflug|trip|museum)\\b`,
 	'i'
 );
-const NOTE = /\b(?:zieht|moves|arbeitet|works|ist allergisch|is allergic)\b/i;
+const NOTE = /\b(?:zieht|moves|is moving|arbeitet|works|ist allergisch|is allergic)\b/i;
+/** *Ich soll ihr bis Freitag das Rezept schicken*, *I need to send her the recipe by Friday*. */
+const SEND_DE = /\bich soll (?:ihr|ihm) (bis \p{L}+) das (.+?) schicken$/iu;
+const SEND_EN = /\bI need to send (?:her|him) (the .+?) (by \p{L}+)$/iu;
+/** Clauses of one sentence that each tell of a change of their own. */
+const CLAUSES = /,\s+(?:und\s+|and\s+)?(?=wünscht|would like|ich soll|I need)/;
+const PRONOUN = /^(?:Sie|Er|She|He)\s+/;
 /** A change the assistant cannot make yet: *Lea heisst jetzt Meier*. */
 const RENAME = /\b(?:heisst|heißt|is called)\s+(?:jetzt|now)\s+(.+)/i;
 
@@ -45,6 +51,11 @@ const HANDED = /\bhat\s+(@?\p{L}+)\s+(?:dem|der|den)\s+(@?\p{L}+)\s+(.+?)\s+gesc
 // A gift for an occasion, both people named without an @: *Clara Muster hat zu Weihnachten Leo das Buch Momo geschenkt*.
 const FOR_OCCASION =
 	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+hat\s+(zu Weihnachten|zum Geburtstag)\s+(\p{Lu}\p{L}+)\s+(?:das Buch\s+)?(.+?)\s+geschenkt$/u;
+// A gift handed to somebody on a day: *Anna hat Leo gestern einen Drachen geschenkt*.
+const HANDED_ON =
+	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+hat\s+(\p{Lu}\p{L}+)\s+(gestern|heute)\s+(?:ein|eine|einen)\s+(.+?)\s+geschenkt$/u;
+const GAVE =
+	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+gave\s+(\p{Lu}\p{L}+)\s+(?:a|an|the book)\s+(.+?)\s+(yesterday|today|for Christmas)$/u;
 const LIST_SEPARATOR = /\s*,\s*|\s+und\s+/i;
 const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
 
@@ -58,7 +69,8 @@ const NAMES = [
 const namesIn = (text: string) =>
 	NAMES.flatMap((pattern) => [...text.matchAll(pattern)])
 		.sort((a, b) => a.index - b.index)
-		.flatMap((match) => match[1] ?? []);
+		.flatMap((match) => match[1] ?? [])
+		.filter((name) => !PRONOUN.test(`${name} `));
 
 const change = (action: ActionWord, fields: Partial<RawChange>): RawChange => ({
 	person: null,
@@ -100,6 +112,20 @@ function toldGiftsOf(sentence: string): RawChange[] {
 		return listed(handed[3] ?? '').map((text) =>
 			change('gift_given', { person: handed[2] ?? null, other: handed[1] ?? null, text, when })
 		);
+	const handedOn = HANDED_ON.exec(sentence) ?? GAVE.exec(sentence);
+	if (handedOn) {
+		const [, other, person, first, second] = handedOn;
+		// German names the day before the thing, English after it.
+		const [said, text] = handedOn[0].includes(' gave ') ? [second, first] : [first, second];
+		return [
+			change('gift_given', {
+				person: person ?? null,
+				other: other ?? null,
+				text: text ?? null,
+				when: said ?? null
+			})
+		];
+	}
 	const [, other, occasion, person, text] = FOR_OCCASION.exec(sentence) ?? [];
 	return other && occasion && person && text
 		? [change('gift_given', { person, other, text, when: occasion })]
@@ -126,9 +152,18 @@ function changesOf(sentence: string, person: string): RawChange[] {
 	if (renamed) return [change('rename', { person, text: renamed[1] ?? null })];
 	const todo = TODO.exec(sentence);
 	if (todo) return [change('todo_add', { person, text: todo[1] ?? null })];
+	const send = SEND_DE.exec(sentence);
+	if (send)
+		return [change('todo_add', { person, text: `${send[2]} schicken`, when: send[1] ?? null })];
+	const toSend = SEND_EN.exec(sentence);
+	if (toSend)
+		return [change('todo_add', { person, text: `Send ${toSend[1]}`, when: toSend[2] ?? null })];
 	const plan = PLAN.exec(sentence);
 	if (plan) return [change('outing_add', { person, text: sentence, when: plan[1] ?? null })];
-	return NOTE.test(sentence) ? [change('note_add', { person, text: sentence })] : [];
+	if (!NOTE.test(sentence)) return [];
+	// The fact is filed on the person, so it needs no pronoun.
+	const fact = sentence.replace(PRONOUN, '');
+	return [change('note_add', { person, text: fact.charAt(0).toUpperCase() + fact.slice(1) })];
 }
 
 const UPCOMING_CUE = /birthday|geburtstag|coming up|upcoming|demnächst|bald/i;
@@ -173,6 +208,7 @@ function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 	const sentences = text
 		// A full stop after a digit is a date's (14.6.) or an ordinal's (1. Klasse), not a sentence's end.
 		.split(/(?<=[^\d.]\.)\s+/)
+		.flatMap((sentence) => sentence.split(CLAUSES))
 		.map((sentence) => sentence.replace(/\.$/, '').trim());
 	const gifts = sentences.flatMap(toldGiftsOf);
 	const names = [
