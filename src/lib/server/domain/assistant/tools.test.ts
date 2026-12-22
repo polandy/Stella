@@ -81,6 +81,29 @@ describe('createAssistantTools — read', () => {
 		});
 	});
 
+	it('marks a private record, and leaves the key off a shared one', async () => {
+		const tools = createAssistantTools({
+			lookups: {
+				person: async () => [
+					{ ...note, text: 'secret', private: true },
+					{ ...note, key: 'n2', text: 'open' }
+				],
+				upcoming: async () => [],
+				search: async () => []
+			},
+			facts: {
+				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null })
+			}
+		});
+		const result = await tools.read(viewer, { name: 'person', arguments: { name: 'Lea' } }, today);
+		expect(result).toStrictEqual({
+			records: [
+				{ kind: 'note', person: 'Lea Brunner', text: 'secret', day: '2026-03-02', private: true },
+				{ kind: 'note', person: 'Lea Brunner', text: 'open', day: '2026-03-02' }
+			]
+		});
+	});
+
 	it('hands a client that writes the ids to name the person and the record by, none for a date', async () => {
 		const gift: AskRecord = { ...note, key: 'gift:g7', kind: 'gift', text: 'Fondue set' };
 		const birthday: AskRecord = {

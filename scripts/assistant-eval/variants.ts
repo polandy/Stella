@@ -17,7 +17,7 @@ export interface Reading {
 export interface Variant {
 	describe: string;
 	reasoning?: 'low';
-	read(model: LanguageModel, text: string, today: string): Promise<Reading>;
+	read(model: LanguageModel, text: string, today: string, signal: AbortSignal): Promise<Reading>;
 }
 
 const VIEWER = { id: 'member', householdId: 'household' };
@@ -53,11 +53,17 @@ const KIND_ACTIONS: Record<string, Action> = {
 
 const baseline: Variant = {
 	describe: "Today's prompt, tools and reading, unchanged",
-	async read(model, text, today) {
+	async read(model, text, today, signal) {
 		const sorted = await sortItOut(
-			{ directory: DIRECTORY, model, tools: BIRTHDAYS_ONLY, contextReads: NO_CONTEXT },
+			{
+				directory: DIRECTORY,
+				model,
+				tools: BIRTHDAYS_ONLY,
+				contextReads: NO_CONTEXT,
+				deadline: () => signal
+			},
 			VIEWER,
-			{ text, named: [], selfContactId: null, today }
+			{ text, named: [], selfContactId: null, today, signal }
 		);
 		const match = (choice: (typeof sorted.proposals)[number]['person'] | null) =>
 			choice === null
@@ -268,7 +274,7 @@ function json(options: {
 	return {
 		describe: options.describe,
 		reasoning: options.reasoning,
-		async read(model, text, today) {
+		async read(model, text, today, signal) {
 			const people = options.people
 				? `People the text may mean: ${
 						peopleTheTextMayMean(PEOPLE, text, [])
@@ -278,6 +284,7 @@ function json(options: {
 				: '';
 			const lead = options.bust ? `Request ${crypto.randomUUID()}.\n\n` : '';
 			const answer = await model.complete({
+				signal,
 				system: lead + system(ALL_WORDS, options.examples),
 				user: people + userOf(text),
 				schema: answerSchema(ALL_WORDS)
@@ -289,8 +296,9 @@ function json(options: {
 
 const intentFirst: Variant = {
 	describe: 'As json-examples, but the answer names the intent before the changes',
-	async read(model, text, today) {
+	async read(model, text, today, signal) {
 		const answer = await model.complete({
+			signal,
 			system: [HEAD, INTENT, FIELDS, actionList(ALL_WORDS), RULES, EXAMPLES_INTENT_FIRST].join(
 				'\n\n'
 			),
@@ -304,7 +312,7 @@ const intentFirst: Variant = {
 // --- the model works the day out itself
 const modelDates: Variant = {
 	describe: 'As json (no examples), but the model works out the day (YYYY-MM-DD) from today',
-	async read(model, text, today) {
+	async read(model, text, today, signal) {
 		const weekday = new Date(`${today}T00:00:00Z`).toLocaleDateString('en', {
 			weekday: 'long',
 			timeZone: 'UTC'
@@ -314,6 +322,7 @@ const modelDates: Variant = {
 			'- when: the day as YYYY-MM-DD, worked out from today; YYYY-MM if only a month is said; --MM-DD for a yearly day without its year. An occasion without a year means the one nearest to today, before or after; Christmas is 24 December. null if no time is said.'
 		);
 		const answer = await model.complete({
+			signal,
 			system: prompt,
 			user: `Today is ${weekday}, ${today}.\n\n${userOf(text)}`,
 			schema: answerSchema(ALL_WORDS)
@@ -325,8 +334,9 @@ const modelDates: Variant = {
 // --- one tool that takes any change
 const oneTool: Variant = {
 	describe: 'One tool propose_change with the same fields, called once per change',
-	async read(model, text, today) {
+	async read(model, text, today, signal) {
 		const turn = await model.converse({
+			signal,
 			messages: [
 				{
 					role: 'system',
@@ -370,9 +380,10 @@ const oneTool: Variant = {
 // --- one tool per action
 const manyTools: Variant = {
 	describe: 'One tool per action (31 tools)',
-	async read(model, text, today) {
+	async read(model, text, today, signal) {
 		const { action: _, ...fields } = changeSchema(ALL_WORDS).properties;
 		const turn = await model.converse({
+			signal,
 			messages: [
 				{
 					role: 'system',
@@ -453,8 +464,9 @@ type Group = keyof typeof GROUPS;
 const twoSteps: Variant = {
 	describe:
 		'First call: intent and groups of actions; second call: only the actions of those groups',
-	async read(model, text, today) {
+	async read(model, text, today, signal) {
 		const route = await model.complete({
+			signal,
 			system: [
 				HEAD,
 				INTENT,
@@ -487,6 +499,7 @@ const twoSteps: Variant = {
 			.filter((g) => groups.includes(g))
 			.flatMap((g) => [...GROUPS[g]]);
 		const answer = await model.complete({
+			signal,
 			system: system(words, false),
 			user: userOf(text),
 			schema: answerSchema(words)

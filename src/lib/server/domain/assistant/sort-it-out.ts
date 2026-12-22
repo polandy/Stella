@@ -1,5 +1,6 @@
 import type { Viewer } from '../../access/visibility';
 import { answerOfCalls, readAnswer } from '../../../assistant/answer';
+import { fenced } from '../../../assistant/ask-records';
 import { withGiftRoles } from '../../../assistant/gift-roles';
 import { buildPrompt } from '../../../assistant/prompt';
 import {
@@ -25,7 +26,12 @@ import {
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { contextOfPeople, type PersonContextReads } from '../contacts/person-context';
 import { CURRENT_RELATIONSHIP_STATUS } from '../../../relationships/status';
-import { AssistantAnswerUnreadableError, type ChatMessage, type LanguageModel } from './ports';
+import {
+	abortFailure,
+	AssistantAnswerUnreadableError,
+	type ChatMessage,
+	type LanguageModel
+} from './ports';
 import type { AssistantTools } from './tools';
 
 // *Sort it out* (docs/dev/02 §2.28): the model reads and proposes through the shared tools; nothing is written here (§2.28.5).
@@ -36,6 +42,8 @@ export interface SortItOutDeps {
 	tools: AssistantTools;
 	/** Who is linked to whom and in which circle, as the viewer may see it. */
 	contextReads: PersonContextReads;
+	/** A new signal that fires when one request's time is up. */
+	deadline: () => AbortSignal;
 }
 
 export interface SortItOutInput {
@@ -46,6 +54,8 @@ export interface SortItOutInput {
 	selfContactId: string | null;
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
+	/** Fires when the browser gives the request up. */
+	signal: AbortSignal;
 }
 
 /** How many turns the model gets; the last may only propose, so the run always ends. */
@@ -56,6 +66,8 @@ export const MAX_SORT_LOOKUPS = 3;
 /** What the model is told of a propose call: it is a row now, nothing more. */
 const PROPOSED = JSON.stringify({ proposed: true });
 const TOO_MANY = JSON.stringify({ error: 'Too many lookups in one turn.' });
+/** A lookup's answer as data the model cannot mistake for an instruction. */
+const inRecords = (answer: object) => `<records>\n${fenced(JSON.stringify(answer))}\n</records>`;
 
 /** Whether a call proposes a row of its own; naming the moment's people does not. */
 const proposesItem = (call: ToolCall) => !isReadTool(call.name) && call.name !== MOMENT_PEOPLE_TOOL;
@@ -141,8 +153,10 @@ async function contextLines(
 export async function sortItOut(
 	deps: SortItOutDeps,
 	viewer: Viewer,
-	{ text, named, selfContactId, today }: SortItOutInput
+	{ text, named, selfContactId, today, signal: browser }: SortItOutInput
 ): Promise<SortedOut> {
+	// One deadline for the whole answer, however many rounds it takes.
+	const signal = AbortSignal.any([browser, deps.deadline()]);
 	if (!text.trim()) return { people: [], proposals: [], unread: 0, names: {}, context: {} };
 	const people = await deps.directory.listVisibleTo(viewer);
 	// Only the people the text may mean go to the model; the answer is still settled against everyone.
@@ -159,9 +173,11 @@ export async function sortItOut(
 	const proposed: ToolCall[] = [];
 	for (let round = 1; round <= MAX_SORT_ROUNDS; round++) {
 		const last = round === MAX_SORT_ROUNDS;
+		if (signal.aborted) throw abortFailure(signal);
 		const turn = await deps.model.converse({
 			messages,
-			tools: last ? PROPOSE_TOOLS : prompt.tools
+			tools: last ? PROPOSE_TOOLS : prompt.tools,
+			signal
 		});
 		if (!turn) throw new AssistantAnswerUnreadableError();
 		const reads = turn.toolCalls.filter((call) => isReadTool(call.name));
@@ -179,7 +195,7 @@ export async function sortItOut(
 				? PROPOSED
 				: ++looked > MAX_SORT_LOOKUPS
 					? TOO_MANY
-					: JSON.stringify(await deps.tools.read(viewer, call, today));
+					: inRecords(await deps.tools.read(viewer, call, today));
 			messages.push({ role: 'tool', toolCallId: call.id, content });
 		}
 	}

@@ -864,6 +864,26 @@ for (const viewport of [
 			});
 		});
 
+		test('a text over 4,000 characters says so, keeps the text and fits the width', async ({
+			page
+		}, testInfo) => {
+			await page.goto('/?compose');
+			await appReady(page);
+			const text = `Sandra wünscht sich ein Klavier. ${'und so weiter '.repeat(300)}`.trim();
+			expect(text.length).toBeGreaterThan(4000);
+			await field(page).fill(text);
+			await sortButton(page).click();
+
+			const failed = page.getByTestId('sort-failed');
+			await expect(failed.getByRole('alert')).toHaveText(
+				'Stella can sort at most 4,000 characters. Shorten the text.'
+			);
+			await expect(field(page)).toHaveValue(text);
+			await expect(proposals(page)).toHaveCount(0);
+			await expectFitsWidth(page);
+			await page.screenshot({ path: testInfo.outputPath(`too-long-${viewport.width}.png`) });
+		});
+
 		test('a corrected name, a line under a name and the question about it fit the width', async ({
 			page
 		}, testInfo) => {

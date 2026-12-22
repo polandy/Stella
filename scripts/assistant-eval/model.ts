@@ -25,10 +25,9 @@ export function withoutEndpoint(endpoint: Endpoint, text: string): string {
 
 export function createEvalModel(
 	endpoint: Endpoint,
-	options: Pick<
-		Parameters<typeof createOpenAiCompatibleModel>[0],
-		'reasoningEffort' | 'timeoutMs' | 'fetch'
-	> & { print?: (message: string) => void }
+	options: Pick<Parameters<typeof createOpenAiCompatibleModel>[0], 'reasoningEffort' | 'fetch'> & {
+		print?: (message: string) => void;
+	}
 ): LanguageModel {
 	const { print = (message: string) => console.warn(message), ...rest } = options;
 	return createOpenAiCompatibleModel({

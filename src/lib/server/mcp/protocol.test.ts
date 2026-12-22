@@ -127,6 +127,15 @@ describe('answerMcp', () => {
 			inputSchema: { type: 'object', required: ['personId', 'todoId'] },
 			annotations: { readOnlyHint: false, destructiveHint: false }
 		});
+		// The two writes that replace what is on record say so.
+		expect(
+			tools
+				.filter(
+					(tool) =>
+						(tool as { annotations: { destructiveHint: boolean } }).annotations.destructiveHint
+				)
+				.map((tool) => (tool as { name: string }).name)
+		).toEqual(['set_birthday', 'set_school']);
 	});
 
 	it('answers a call without a name or an arguments object as invalid params, and runs nothing', async () => {

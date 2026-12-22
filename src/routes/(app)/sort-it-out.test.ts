@@ -22,7 +22,9 @@ const directory = inMemoryContactDirectory([
 
 async function sortItOut(form: FormData, model: LanguageModel | null) {
 	const services = {
-		assistant: model && { sortItOutDeps: { directory, model, tools, contextReads } }
+		assistant: model && {
+			sortItOutDeps: { directory, model, tools, contextReads, deadline }
+		}
 	};
 	return answerOf(actions.sortItOut!(routeEvent({ services, form })));
 }
@@ -31,6 +33,8 @@ const contextReads: PersonContextReads = {
 	listTiesOfVisibleTo: async () => [],
 	listMembershipsOfVisibleTo: async () => []
 };
+
+const deadline = () => new AbortController().signal;
 
 /** Tools that look nothing up and weigh nothing away. */
 const tools: AssistantTools = {
@@ -120,6 +124,7 @@ describe('sortItOut', () => {
 					directory,
 					model: answering({ content: '', toolCalls: [] }),
 					tools,
+					deadline,
 					contextReads: { ...contextReads, listTiesOfVisibleTo: async () => [sibling] }
 				}
 			}
@@ -167,6 +172,55 @@ describe('sortItOut', () => {
 			status: 502,
 			data: { assistantError: t('assistant.error.unreadable') }
 		});
+	});
+
+	const quiet = () => answering({ content: '', toolCalls: [] });
+
+	it('sorts a text of 4,000 characters, the spaces around it and a browser’s line ends not counted', async () => {
+		const text = `  ${'x'.repeat(1999)}\r\n${'x'.repeat(2000)}  `;
+		const answer = await sortItOut(formOf({ text }), quiet());
+		expect(answer.kind).toBe('data');
+	});
+
+	it('refuses a text of 4,001 characters without asking the model', async () => {
+		const answer = await sortItOut(
+			formOf({ text: 'x'.repeat(4001) }),
+			failing(new Error('the model was asked'))
+		);
+		expect(answer).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { assistantError: t('assistant.error.tooLong') }
+		});
+		expect(t('assistant.error.tooLong')).toBe(
+			'Stella can sort at most 4,000 characters. Shorten the text.'
+		);
+		expect(createTranslator('de')('assistant.error.tooLong')).toBe(
+			'Stella kann höchstens 4.000 Zeichen einsortieren. Kürze den Text.'
+		);
+	});
+
+	it('ends a request the browser aborted with 499, the model call aborted with it', async () => {
+		const browser = new AbortController();
+		const seen: AbortSignal[] = [];
+		const model: LanguageModel = {
+			...quiet(),
+			converse: async ({ signal }) => {
+				seen.push(signal);
+				browser.abort();
+				throw signal.reason;
+			}
+		};
+		const event = routeEvent<Parameters<NonNullable<typeof actions.sortItOut>>[0]>({
+			services: {
+				assistant: { sortItOutDeps: { directory, model, tools, contextReads, deadline } }
+			},
+			form: formOf({ text: 'x' })
+		});
+		const request = new Request(event.request, { signal: browser.signal });
+		const answer = await answerOf(actions.sortItOut!({ ...event, request }));
+		expect(answer).toMatchObject({ kind: 'fail', status: 499 });
+		expect(seen[0]?.aborted).toBe(true);
 	});
 
 	it('is not there on an instance without an assistant', async () => {

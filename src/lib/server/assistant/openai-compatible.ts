@@ -1,5 +1,6 @@
 import type { ReasoningEffort } from '../../assistant/settings';
 import {
+	abortFailure,
 	AssistantTimedOutError,
 	AssistantUnreachableError,
 	type ChatMessage,
@@ -21,10 +22,6 @@ export interface OpenAiCompatibleOptions {
 	reasoningEffort: ReasoningEffort | null;
 	/** Overridable for tests; defaults to the platform's `fetch`. */
 	fetch?: typeof globalThis.fetch;
-	/** How long one request may take (`STELLA_ASSISTANT_TIMEOUT`). */
-	timeoutMs: number;
-	/** Overridable for tests; defaults to `AbortSignal.timeout`. */
-	timeout?: (ms: number) => AbortSignal;
 	/** Where a refusal is told to the operator; defaults to `console.warn`. */
 	log?: (message: string) => void;
 }
@@ -80,11 +77,10 @@ function wireOf(message: ChatMessage) {
 
 export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): LanguageModel {
 	const fetch = options.fetch ?? globalThis.fetch;
-	const timeout = options.timeout ?? ((ms: number) => AbortSignal.timeout(ms));
 	const log = options.log ?? ((message: string) => console.warn(message));
 
 	/** The first choice's message of one chat request, or null when the answer has none. */
-	async function chat(body: Record<string, unknown>) {
+	async function chat(body: Record<string, unknown>, signal: AbortSignal) {
 		const headers: Record<string, string> = { 'content-type': 'application/json' };
 		if (options.apiKey) headers.authorization = `Bearer ${options.apiKey}`;
 		let response: Response;
@@ -92,7 +88,7 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 			response = await fetch(`${options.url}/chat/completions`, {
 				method: 'POST',
 				headers,
-				signal: timeout(options.timeoutMs),
+				signal,
 				body: JSON.stringify({
 					model: options.model,
 					...body,
@@ -106,6 +102,7 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 				})
 			});
 		} catch (error) {
+			if (signal.aborted) throw abortFailure(signal);
 			if (error instanceof DOMException && error.name === 'TimeoutError')
 				throw new AssistantTimedOutError();
 			throw new AssistantUnreachableError(error instanceof Error ? error.message : String(error));
@@ -115,13 +112,16 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 			log(`Assistant: ${options.model} at ${options.url} answered HTTP ${response.status}.`);
 			throw new AssistantUnreachableError(`HTTP ${response.status}`);
 		}
-		const answer = (await response.json().catch(() => null)) as ChatAnswer | null;
+		const answer = (await response.json().catch(() => {
+			if (signal.aborted) throw abortFailure(signal);
+			return null;
+		})) as ChatAnswer | null;
 		return answer?.choices?.[0]?.message ?? null;
 	}
 
 	return {
-		async complete({ system, user, schema }: CompletionRequest) {
-			const message = await chat({
+		async complete({ system, user, schema, signal }: CompletionRequest) {
+			const body = {
 				messages: [
 					{ role: 'system', content: system },
 					{ role: 'user', content: user }
@@ -130,17 +130,19 @@ export function createOpenAiCompatibleModel(options: OpenAiCompatibleOptions): L
 					type: 'json_schema',
 					json_schema: { name: 'answer', schema, strict: true }
 				}
-			});
+			};
+			const message = await chat(body, signal);
 			const content = message?.content;
 			return typeof content === 'string' ? parsed(content) : undefined;
 		},
 
-		async converse({ messages, tools }: ConversationRequest) {
-			const message = await chat({
+		async converse({ messages, tools, signal }: ConversationRequest) {
+			const body = {
 				messages: messages.map(wireOf),
 				tools: tools.map((tool) => ({ type: 'function', function: tool })),
 				tool_choice: 'auto'
-			});
+			};
+			const message = await chat(body, signal);
 			if (!message) return null;
 			const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
 			return {

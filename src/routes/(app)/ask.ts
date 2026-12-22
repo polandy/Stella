@@ -15,10 +15,11 @@ export async function askAction({ request, locals }: RequestEvent) {
 		const answer = await ask(assistant.askDeps, viewer, {
 			question: String(form.get('question') ?? ''),
 			today: todayFor(systemClock),
-			language: locals.locale
+			language: locals.locale,
+			signal: request.signal
 		});
 		return { answer };
 	} catch (err) {
-		return assistantFailure(err, locals);
+		return assistantFailure(err, locals, request.signal);
 	}
 }
