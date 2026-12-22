@@ -4,10 +4,12 @@ import { reuseVerdict } from './ci-reuse';
 const REPO = 'acme/app';
 const SHA = 'a'.repeat(40);
 const HEAD = 'b'.repeat(40);
+const PARENT = 'd'.repeat(40);
 
 const PULLS = `repos/${REPO}/commits/${SHA}/pulls?per_page=100`;
 const COMMIT = `repos/${REPO}/git/commits/${SHA}`;
 const HEAD_COMMIT = `repos/${REPO}/git/commits/${HEAD}`;
+const COMPARE = `repos/${REPO}/compare/${PARENT}...${HEAD}?per_page=1`;
 const RUNS = `repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${HEAD}&event=pull_request&per_page=100`;
 const jobsOf = (id: number) => `repos/${REPO}/actions/runs/${id}/jobs?filter=latest&per_page=100`;
 
@@ -33,7 +35,8 @@ const GREEN_JOBS = jobs(job('verify'), job('image'), job('e2e (1)'));
 
 const ANSWERS: Record<string, unknown> = {
 	[PULLS]: [pull()],
-	[COMMIT]: { tree: { sha: 'tree1' } },
+	[COMMIT]: { tree: { sha: 'tree1' }, parents: [{ sha: PARENT }] },
+	[COMPARE]: { behind_by: 0 },
 	[HEAD_COMMIT]: { tree: { sha: 'tree1' } },
 	[RUNS]: { workflow_runs: [run(7)] },
 	[jobsOf(7)]: GREEN_JOBS
@@ -105,6 +108,12 @@ describe('reuseVerdict', () => {
 		);
 	});
 
+	it('the head lacked a commit of main before the merge: full', async () => {
+		expect(await verdict({ [COMPARE]: { behind_by: 2 } })).toEqual(
+			full(`head ${HEAD} was 2 commits behind main at the merge`)
+		);
+	});
+
 	const notOne = (count: number) =>
 		full(`${count} pull requests merged into main as ${SHA}, not exactly one`);
 
@@ -150,6 +159,7 @@ describe('reuseVerdict', () => {
 		['pulls', PULLS],
 		['commit', COMMIT],
 		['head commit', HEAD_COMMIT],
+		['compare', COMPARE],
 		['runs', RUNS],
 		['jobs', jobsOf(7)]
 	] as const) {
@@ -168,6 +178,10 @@ describe('reuseVerdict', () => {
 
 	it('a field is missing: full', async () => {
 		expect(await verdict({ [COMMIT]: {} })).toEqual(full('answer lacks the field tree'));
+		expect(await verdict({ [COMMIT]: { tree: { sha: 'tree1' }, parents: [] } })).toEqual(
+			full('answer lacks the field sha')
+		);
+		expect(await verdict({ [COMPARE]: {} })).toEqual(full('answer lacks the field behind_by'));
 		expect(await verdict({ [HEAD_COMMIT]: { tree: { sha: '' } } })).toEqual(
 			full('field sha is not a non-empty string')
 		);
