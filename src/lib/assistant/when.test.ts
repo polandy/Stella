@@ -369,6 +369,32 @@ describe('givenDay', () => {
 	});
 });
 
+describe('a weekday beside a birthday', () => {
+	// A known and a candidate recipient are dated with their birthday, a searched one waits for it.
+	it('dates the gift on the weekday for every kind of recipient', () => {
+		for (const words of [
+			'am Samstag zum Geburtstag',
+			'on Saturday for the birthday',
+			'am Samstag zum Geburtstag 2024'
+		]) {
+			for (const birthday of [null, '1995-01-08', '--12-19'])
+				expect({ words, birthday, ...givenDay(words, TODAY, birthday) }).toEqual({
+					words,
+					birthday,
+					day: '2026-12-19',
+					years: []
+				});
+			expect(awaitsBirthday(words, TODAY)).toBe(false);
+		}
+	});
+
+	it('leaves the day to the birthday where a year is counted', () => {
+		const words = 'letztes Jahr am Samstag zum Geburtstag';
+		expect(givenDay(words, TODAY, '1995-01-08').day).toBe('2025-01-08');
+		expect(awaitsBirthday(words, TODAY)).toBe(true);
+	});
+});
+
 describe('awaitsBirthday', () => {
 	it('is so only where the words name a birthday and no day of their own', () => {
 		const waits = (words: string | null) => awaitsBirthday(words, TODAY);
