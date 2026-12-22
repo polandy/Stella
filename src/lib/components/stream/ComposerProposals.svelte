@@ -4,12 +4,14 @@
 	import type { ItemKind } from '#lib/assistant/answer.js';
 	import {
 		allTicked,
+		datedAs,
 		edited,
 		giverNameOf,
 		momentToggled,
 		rowsOf,
 		settledAs,
 		toggled,
+		withoutGiver,
 		type Review,
 		type ReviewRow
 	} from '#lib/assistant/review.js';
@@ -18,6 +20,7 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import { monthLabel } from '#lib/when/labels.js';
+	import ProposalDay from './ProposalDay.svelte';
 	import ProposalPerson from './ProposalPerson.svelte';
 
 	// *Sort it out*'s proposals (docs/dev/02 §2.28.1): the moment first, ticked unless the text only states person facts; every change is a new review; Save files what is ticked.
@@ -91,14 +94,11 @@
 			: t('gifts.giver.gives.person', { name });
 	}
 
-	/** The day or month beside a row's text, in the member's words. */
+	/** The day or month beside a row's text, in the member's words; a given gift's day stands below it (`ProposalDay`). */
 	function whenOf(row: ReviewRow): string | null {
 		if (row.kind === 'birthday') return null;
 		if (row.kind === 'gift') {
-			const given =
-				row.given && row.day ? t('gifts.state.given', { day: dayLabel(i18n, row.day) }) : null;
 			const parts = [
-				given,
 				row.given ? row.occasion && occasionLabel(t, row.occasion) : null,
 				giverOf(row)
 			];
@@ -183,7 +183,7 @@
 							oninput={(event) => onchange(edited(review, row.key, event.currentTarget.value))}
 							aria-label={t('assistant.rowText')}
 							disabled={stale}
-							class="min-w-0 flex-1 rounded bg-transparent text-sm text-fg outline-none focus:ring-2 focus:ring-primary/40"
+							class="min-w-0 grow basis-52 rounded bg-transparent text-sm text-fg outline-none focus:ring-2 focus:ring-primary/40"
 						/>
 					{/if}
 					<ProposalPerson
@@ -192,6 +192,27 @@
 						{candidates}
 						onsettle={(said, id) => onchange(settledAs(review, said, id))}
 					/>
+					{#if row.giver?.status === 'open'}
+						<ProposalPerson
+							person={row.giver}
+							names={review.sorted.names}
+							{candidates}
+							onsettle={(said, id) => onchange(settledAs(review, said, id))}
+							onnone={(said) => onchange(withoutGiver(review, said))}
+						/>
+					{/if}
+					{#if row.person.status === 'open' || row.giver?.status === 'open'}
+						<p class="basis-full text-xs text-fg-muted">{t('assistant.pickFirst')}</p>
+					{/if}
+					{#if row.dated && row.day}
+						<ProposalDay
+							day={row.day}
+							years={row.dated.years}
+							today={row.dated.today}
+							disabled={stale}
+							onpick={(day) => onchange(datedAs(review, row.key, day))}
+						/>
+					{/if}
 					{#if row.previous}
 						<p class="basis-full text-xs text-fg-muted" data-testid="proposal-previous">
 							{t('assistant.replaces', { previous: factLabel(row.previous) })}
@@ -199,9 +220,6 @@
 					{/if}
 				</div>
 				<label class="tap-target flex cursor-pointer items-center gap-2">
-					{#if row.person.status === 'open'}
-						<span class="text-xs text-fg-muted">{t('assistant.pickFirst')}</span>
-					{/if}
 					<input
 						type="checkbox"
 						checked={row.ticked && row.savable}

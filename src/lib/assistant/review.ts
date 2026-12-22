@@ -22,6 +22,10 @@ export interface Review {
 	edits: Readonly<Record<string, string>>;
 	/** Open names the member settled: the folded name to the person's id. */
 	settled: Readonly<Record<string, string>>;
+	/** Open givers the member said are none of the people offered, folded: their gifts name no giver. */
+	noGivers: readonly string[];
+	/** Days the member picked for a given gift, by key. */
+	days: Readonly<Record<string, string>>;
 	/** Whether Save files the moment itself as well as the ticked rows. */
 	momentTicked: boolean;
 }
@@ -29,7 +33,7 @@ export interface Review {
 /** One proposal as the member sees it now. */
 export interface ReviewRow extends Proposal {
 	ticked: boolean;
-	/** Whether Save files it: its person known and its text not emptied (a birthday has none). */
+	/** Whether Save files it: its person known, no giver open, and its text not emptied (a birthday has none). */
 	savable: boolean;
 }
 
@@ -46,6 +50,8 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	unticked: [],
 	edits: {},
 	settled: {},
+	noGivers: [],
+	days: {},
 	momentTicked: !onlyFacts(sorted)
 });
 
@@ -56,7 +62,15 @@ function personOf(review: Review, choice: PersonChoice): PersonChoice {
 	return id ? { status: 'known', id } : choice;
 }
 
-/** A person fact settled onto a candidate takes that candidate's weighing; null when it tells them nothing new. */
+/** The giver as the member settled it; none once they said so, or when it turns out to be the one who gets the gift. */
+function giverIn(review: Review, proposal: Proposal, person: PersonChoice): PersonChoice | null {
+	if (!proposal.giver) return null;
+	const giver = personOf(review, proposal.giver);
+	if (giver.status === 'open') return review.noGivers.includes(foldName(giver.said)) ? null : giver;
+	return person.status === 'known' && person.id === giver.id ? null : giver;
+}
+
+/** A proposal settled onto a candidate takes that candidate's weighing; null when it tells them nothing new. */
 function weighedFor(proposal: Proposal, person: PersonChoice): WeighedFact | null {
 	if (person.status !== 'known' || !proposal.byCandidate || !(person.id in proposal.byCandidate))
 		return proposal;
@@ -69,24 +83,29 @@ export function rowsOf(review: Review): ReviewRow[] {
 		const proposal = weighedFor(original, person);
 		if (proposal === null) return [];
 		const text = review.edits[proposal.key] ?? proposal.text;
+		const giver = giverIn(review, proposal, person);
 		return {
 			...proposal,
 			text,
+			day: review.days[proposal.key] ?? proposal.day,
 			person,
-			giver: proposal.giver ? personOf(review, proposal.giver) : null,
+			giver,
 			ticked: !review.unticked.includes(proposal.key),
-			savable: person.status === 'known' && (proposal.kind === 'birthday' || text.trim() !== '')
+			savable:
+				person.status === 'known' &&
+				giver?.status !== 'open' &&
+				(proposal.kind === 'birthday' || text.trim() !== '')
 		};
 	});
 }
 
-/** The name a gift row shows for its giver: the shown name once known, else the name the text used; null without one. */
+/** The name a gift row shows for its giver, once known; an open one is asked for instead. */
 export function giverNameOf(
 	row: ReviewRow,
 	names: Readonly<Record<string, string>>
 ): string | null {
-	if (row.kind !== 'gift' || !row.giver) return null;
-	return row.giver.status === 'known' ? (names[row.giver.id] ?? null) : row.giver.said || null;
+	if (row.kind !== 'gift' || row.giver?.status !== 'known') return null;
+	return names[row.giver.id] ?? null;
 }
 
 export const toggled = (review: Review, key: string): Review => ({
@@ -120,6 +139,17 @@ export const edited = (review: Review, key: string, text: string): Review => ({
 export const settledAs = (review: Review, said: string, id: string): Review => ({
 	...review,
 	settled: { ...review.settled, [foldName(said)]: id }
+});
+
+/** `said` gives nothing here: every gift it was named on is filed without a giver. */
+export const withoutGiver = (review: Review, said: string): Review => ({
+	...review,
+	noGivers: [...review.noGivers, foldName(said)]
+});
+
+export const datedAs = (review: Review, key: string, day: string): Review => ({
+	...review,
+	days: { ...review.days, [key]: day }
 });
 
 export const isStale = (review: Review, body: string): boolean =>

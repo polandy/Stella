@@ -1,4 +1,7 @@
-// Prototype of the rules in docs/dev/concepts/assistant-actions.md §4: the model hands over the words of time, Stella works out the day.
+import { isRealCalendarDay } from '../dates/calendar';
+import { sinceLabel, type DateLanguage } from '../dates/labels';
+
+// The model hands over the words of time, Stella works out the day (docs/dev/02 §2.28.4).
 
 export type Occasion = 'birthday' | 'christmas' | 'anniversary';
 
@@ -227,4 +230,55 @@ export function resolveWhen(
 		return at(shifted(today, forward ? ahead : -back));
 	}
 	return at(null);
+}
+
+/** Whether the words name a birthday and no day of their own, so only the recipient's record can date them. */
+export function awaitsBirthday(words: string | null, today: string): boolean {
+	const { day, month, occasion } = resolveWhen(words, today, 'behind', null);
+	return occasion === 'birthday' && day === null && month === null;
+}
+
+/** No year is offered whose day lies further ahead than this. */
+const FURTHEST_AHEAD = 366;
+
+/** A given gift's day and the days a year before and after it, empty when the words leave no year open. */
+export interface GivenDay {
+	day: string;
+	years: string[];
+}
+
+/** The day a gift was given by its words of time: a bare month is its first day, the running one today; no words, and words that name no real day, are today. */
+export function givenDay(words: string | null, today: string, birthday: string | null): GivenDay {
+	const on = (said: string): string | null => {
+		const { day, month } = resolveWhen(said, today, 'behind', birthday);
+		const found = day ?? (month === today.slice(0, 7) ? today : month && `${month}-01`);
+		return found && isRealCalendarDay(found) ? found : null;
+	};
+	const day = on(words ?? '');
+	if (day === null) return { day: today, years: [] };
+	const year = Number(day.slice(0, 4));
+	// A year added to the words moves the day only where they leave the year open.
+	const days = [year - 1, year, year + 1].flatMap((y) => on(`${words} ${y}`) ?? []);
+	const open = new Set(days).size > 1;
+	const latest = shifted(today, FURTHEST_AHEAD);
+	return { day, years: open ? days.filter((other) => other <= latest) : [] };
+}
+
+/** The full date with its weekday: *Thu, 24 December 2026*. */
+export function fullDay({ intlLocale }: DateLanguage, day: string): string {
+	return new Date(day).toLocaleDateString(intlLocale, {
+		timeZone: 'UTC',
+		weekday: 'short',
+		day: 'numeric',
+		month: 'long',
+		year: 'numeric'
+	});
+}
+
+/** How far the day is from today: *in 3 days*, *yesterday*, *a year ago*. */
+export function distanceOf(lang: DateLanguage, day: string, today: string): string {
+	const ahead = Math.round((msOf(day) - msOf(today)) / DAY_MS);
+	if (ahead === 1) return lang.t('common.tomorrow');
+	if (ahead > 1) return lang.t('dates.inDays', { days: ahead });
+	return sinceLabel(lang, day, today) ?? '';
 }

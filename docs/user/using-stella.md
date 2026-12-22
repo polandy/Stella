@@ -159,11 +159,15 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   in its row. **Take all** saves the moment and every suggestion; once you untick one, the
   button reads *Save 3 items*, and *Tick all* ticks them all again.
 - A gift you tell of as given — *We're giving @Lea these books today for her birthday*, with the
-  shop's order pasted under it — is suggested as a **gift given** on that day (*Gift · Given on
-  20 December 2026 · Birthday*), one per product, without the shop's delivery and return lines.
-  When the text says no day, today is suggested; you see it in the row before you save. A gift
+  shop's order pasted under it — is suggested as a **gift given** (*Gift · Birthday*), one per
+  product, without the shop's delivery and return lines. The row shows the day it will be saved on
+  and how far off that is: *Thu, 24 December 2026 · in 3 days*. When the text says no day, that is
+  today. A gift
   somebody received — *Heute hat @Lea ein T-Shirt und einen Gutschein erhalten* — is suggested
   the same way, one row per gift.
+- *For Christmas* or *for her birthday* means the one nearest to today, before or after, so a
+  Christmas present you write down on 21 December is saved for this 24 December. If another year is
+  meant, tap it beside the day; the calendar button takes any other day.
 - Facts about a person — *@Noah has his birthday on 17 October, is 5 years old now and in his
   first kindergarten year* — are suggested as a **Birthday** (with the year worked out from the
   age) and a **School** stage on Noah. What Noah's page already says is not suggested again; a
@@ -178,6 +182,8 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
 - A gift one person gives another goes to the one who gets it, whichever name comes first:
   *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both
   file the cards on Ben, *from Alex*. A gift you give yourself (*wir*, *ich*) names no giver.
+  When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
+  these* to save the gift without a giver. Until then that row cannot be saved.
 - Suggestions are saved together with the moment, once it is saved (or on their own when you
   unticked the moment). Change the
   text afterwards and they grey out: *Sort it out again* asks anew.

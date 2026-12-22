@@ -1,8 +1,8 @@
 import { foldName } from '../../src/lib/immich/match';
 import type { Action, Expected } from './cases';
+import { resolveWhen, type Lies } from '../../src/lib/assistant/when';
 import { LINKS, PEOPLE, type Relation } from './household';
 import { matchName, type Match } from './names';
-import { resolveWhen, type Lies } from './when';
 
 // What Stella makes of the model's reading: people, days, occasions and add-or-change are worked out here, never by the model.
 

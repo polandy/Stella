@@ -2,6 +2,7 @@ import { sortItOut } from '../../src/lib/server/domain/assistant/sort-it-out';
 import type { LanguageModel } from '../../src/lib/server/domain/assistant/ports';
 import type { AssistantTools } from '../../src/lib/server/domain/assistant/tools';
 import { peopleTheTextMayMean } from '../../src/lib/assistant/people';
+import { datedGift } from '../../src/lib/assistant/proposals';
 import { PEOPLE, type Relation } from './household';
 import { ACTION_WORDS, settle, type Actual, type ActionWord, type RawChange } from './settle';
 import type { Action } from './cases';
@@ -22,9 +23,15 @@ export interface Variant {
 const VIEWER = { id: 'member', householdId: 'household' };
 
 // --- today's prompt and tools, unchanged
-const NO_RECORDS: AssistantTools = {
+/** Only the birthdays are on record: they date a gift, while a birthday told again still counts as a change here. */
+const BIRTHDAYS_ONLY: AssistantTools = {
 	read: async () => ({ records: [] }),
-	weigh: async (_viewer, proposals) => [...proposals]
+	weigh: async (_viewer, proposals, today) =>
+		proposals.map((proposal) => {
+			const { person } = proposal;
+			const known = person.status === 'known' ? PEOPLE.find((p) => p.id === person.id) : undefined;
+			return datedGift(proposal, known?.birthday ?? null, today);
+		})
 };
 const DIRECTORY = {
 	listVisibleTo: async () => [...PEOPLE]
@@ -42,7 +49,7 @@ const KIND_ACTIONS: Record<string, Action> = {
 const baseline: Variant = {
 	describe: "Today's prompt, tools and reading, unchanged",
 	async read(model, text, today) {
-		const sorted = await sortItOut({ directory: DIRECTORY, model, tools: NO_RECORDS }, VIEWER, {
+		const sorted = await sortItOut({ directory: DIRECTORY, model, tools: BIRTHDAYS_ONLY }, VIEWER, {
 			text,
 			named: [],
 			today

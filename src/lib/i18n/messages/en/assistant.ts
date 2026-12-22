@@ -49,10 +49,17 @@ export const assistant = {
 	'assistant.bornIn': (p: { year: string }) => `born in ${p.year}`,
 	'assistant.replaces': (p: { previous: string }) => `was: ${p.previous}`,
 	'assistant.due': (p: { day: string }) => `due ${p.day}`,
+	// A given gift's day: the year chips and the field behind the calendar button.
+	'assistant.day': 'Date',
+	'assistant.year': 'Year',
+	'assistant.pickDay': 'Pick another date',
 	'assistant.rowText': 'Text of the suggestion',
 	'assistant.keep': (p: { text: string }) => `Save: ${p.text}`,
 	// A name the model could not place, or one that fits several people.
 	'assistant.whoIs': (p: { name: string }) => `Who is ${p.name}?`,
+	// The same for who gives a gift; nobody offered means the gift names no giver.
+	'assistant.whoGives': (p: { name: string }) => `Who gives it: who is ${p.name}?`,
+	'assistant.noneOfThese': 'None of these',
 	'assistant.pickFirst': 'Pick who is meant first',
 	'assistant.findPerson': 'Find someone',
 	'assistant.noMatch': 'Nobody by that name',

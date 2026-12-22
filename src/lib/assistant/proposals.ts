@@ -2,6 +2,7 @@ import type { JsonCommand } from '../commands/commands';
 import { foldName } from '../immich/match';
 import type { AnswerItem, ReadAnswer } from './answer';
 import { resolvePerson, type NameablePerson, type PersonChoice } from './people';
+import { givenDay } from './when';
 
 // The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
 
@@ -10,15 +11,24 @@ export interface Proposal extends Omit<AnswerItem, 'name' | 'ref' | 'giver'> {
 	/** Stable within one answer, to tick and to key the row by. */
 	key: string;
 	person: PersonChoice;
-	/** Who gives a gift, when someone other than the member does (§2.28.2); filed only once known. */
+	/** What a given gift's day may be corrected with; null on every other proposal. */
+	dated: DayChoice | null;
+	/** Who gives a gift, when someone other than the member does (§2.28.2); the row waits while open. */
 	giver: PersonChoice | null;
 	/** The value on record a person fact replaces, shown as old → new; null when nothing is on record (§2.28.10). */
 	previous: string | null;
-	/** A person fact on an open person, weighed against each candidate: null where it says nothing new (§2.28.2). */
+	/** A person fact or a given gift on an open person, weighed for each candidate, a birthday gift for anyone with a birthday on record: null where it says nothing new (§2.28.4). */
 	byCandidate?: Readonly<Record<string, WeighedFact | null>>;
 }
 
-/** A person fact as weighed against one candidate's record. */
+/** The other years a given gift's day may fall in, and the household's today its distance is told from. */
+export interface DayChoice {
+	/** The day in the year found, the one before and the one after; empty when the words leave no year open. */
+	years: string[];
+	today: string;
+}
+
+/** A proposal as weighed against one candidate's record. */
 export type WeighedFact = Omit<Proposal, 'byCandidate'>;
 
 export interface Settled {
@@ -35,6 +45,13 @@ export interface SortedOut extends Settled {
 	names: Record<string, string>;
 }
 
+/** A given gift on the day its words of time name, `birthday` its recipient's; any other proposal as it is. */
+export function datedGift(proposal: Proposal, birthday: string | null, today: string): Proposal {
+	if (!proposal.given) return proposal;
+	const { day, years } = givenDay(proposal.when, today, birthday);
+	return { ...proposal, day, dated: { years, today } };
+}
+
 const sameChoice = (a: PersonChoice, b: PersonChoice) =>
 	a.status === 'known'
 		? b.status === 'known' && a.id === b.id
@@ -48,11 +65,15 @@ export function settleAnswer(
 ): Settled {
 	const resolve = (said: string, ref: string | null) =>
 		resolvePerson(people, refs, named, said, ref);
+	// A ref that fits nobody, without a name, leaves nobody to ask about.
+	const giverOf = (choice: PersonChoice) =>
+		choice.status === 'open' && choice.said === '' ? null : choice;
 	const proposals = answer.items.map(({ name, ref, giver, ...item }, index): Proposal => ({
 		key: String(index),
 		...item,
+		dated: null,
 		person: resolve(name, ref),
-		giver: giver ? resolve(giver.name, giver.ref) : null,
+		giver: giver ? giverOf(resolve(giver.name, giver.ref)) : null,
 		previous: null
 	}));
 	const everyone: PersonChoice[] = [];
@@ -89,7 +110,7 @@ export function commandOf(proposal: Proposal, contactId: string, frame: CommandF
 		case 'gift': {
 			// A given gift always has its day; see `readAnswer`.
 			const given = proposal.given && day !== null;
-			// A giver still open is left out: the gift is filed as the member's, never on a guess.
+			// The review holds a row back while its giver is open.
 			const giver =
 				proposal.giver?.status === 'known' && proposal.giver.id !== contactId
 					? { contactId: proposal.giver.id }
