@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.27](https://github.com/polandy/Stella/compare/v0.1.26...v0.1.27) (2026-12-22)
+
+
+### Features
+
+* **assistant:** file a Christmas gift on its day, from its giver ([#680](https://github.com/polandy/Stella/issues/680)) ([5a978e2](https://github.com/polandy/Stella/commit/5a978e224bd3febb573e81936182367acd332dba))
+* **assistant:** find a mistyped name, and tell namesakes apart ([#683](https://github.com/polandy/Stella/issues/683)) ([698f87b](https://github.com/polandy/Stella/commit/698f87b770938b064f7bcbb0f92ed5f6c9c74b71))
+
+
+### Bug Fixes
+
+* **assistant:** date spans and counted years in the words of time ([#682](https://github.com/polandy/Stella/issues/682)) ([10bc107](https://github.com/polandy/Stella/commit/10bc10741967a78b2bbaac065423591e7f5ebc0a))
+
 ## [0.1.26](https://github.com/polandy/Stella/compare/v0.1.25...v0.1.26) (2026-12-21)
 
 
