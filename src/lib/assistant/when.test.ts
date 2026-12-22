@@ -172,6 +172,55 @@ describe('resolveWhen: a named occasion', () => {
 		expect(day('on Christmas Day')).toBe('2026-12-25');
 	});
 
+	it.each([
+		'am zweiten Weihnachtstag',
+		'zweiter Weihnachtstag',
+		'am 2. Weihnachtstag',
+		'am zweiten Weihnachtsfeiertag',
+		'2. Weihnachtsfeiertag',
+		'on the second Christmas Day',
+		'2nd Christmas Day',
+		'on the second day of Christmas'
+	])('takes %p as the 26th', (words) => {
+		expect(resolveWhen(words, TODAY, 'behind', null)).toEqual({
+			day: '2026-12-26',
+			month: null,
+			occasion: 'christmas'
+		});
+	});
+
+	it.each([
+		'am Weihnachtsfeiertag',
+		'am ersten Weihnachtsfeiertag',
+		'1. Weihnachtsfeiertag',
+		'am 12. Weihnachtstag'
+	])('takes %p as the 25th', (words) => {
+		expect(resolveWhen(words, TODAY, 'behind', null)).toEqual({
+			day: '2026-12-25',
+			month: null,
+			occasion: 'christmas'
+		});
+	});
+
+	it.each([
+		'Heiligabend',
+		'Heiliger Abend',
+		'am Heiligen Abend',
+		'ein Heiliger Abend',
+		'am Heiligenabend',
+		'on Christmas Eve'
+	])('takes %p as Christmas Eve, a Christmas', (words) => {
+		expect(resolveWhen(words, TODAY, 'behind', null)).toEqual({
+			day: '2026-12-24',
+			month: null,
+			occasion: 'christmas'
+		});
+	});
+
+	it('counts the year said with the second day', () => {
+		expect(day('letztes Jahr am zweiten Weihnachtstag')).toBe('2025-12-26');
+	});
+
 	it('knows Easter, New Year and St Nicholas', () => {
 		expect(day('zu Ostern', 'behind', '2027-04-10')).toBe('2027-03-28');
 		expect(day('at Easter', 'behind', '2026-04-01')).toBe('2026-04-05');
