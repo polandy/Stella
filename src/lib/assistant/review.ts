@@ -147,9 +147,10 @@ export const momentToggled = (review: Review): Review => ({
 export const withPhotos = (review: Review, photoCount: number): Review =>
 	photoCount > 0 && !review.momentTicked ? { ...review, momentTicked: true } : review;
 
+/** A title is one line, though its field wraps. */
 export const edited = (review: Review, key: string, text: string): Review => ({
 	...review,
-	edits: { ...review.edits, [key]: text }
+	edits: { ...review.edits, [key]: text.replace(/[\r\n]+/g, ' ') }
 });
 
 /** `key` is `id` on every row and in the moment's people that carry it: a name as written, or whom Stella took it for. */

@@ -37,7 +37,8 @@ first to find somebody, so there the page opens on the person search.
   nothing to add.* A given gift's day stands below its title
   (`ProposalDay`): the full date and its distance, *Thu, 24 December 2026 · in 3 days*, then a
   chip per year where the words leave the year open, and a calendar button that unfolds a date
-  field. A title too long to share its line sends the chips below it, never itself out of sight.
+  field. A row's title is a field that wraps and grows with its text, so it always reads in full:
+  one too long to share its line sends the chips below it. It takes no line break; Enter saves.
   The primary then reads *Take all* or *Save N items*.
   On a phone the suggestions are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.

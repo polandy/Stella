@@ -21,6 +21,11 @@ describe('readAnswer', () => {
 		expect(read({ people: [], items: [] })).toEqual({ people: [], items: [], unread: 0 });
 	});
 
+	it('reads a title over several lines as one line', () => {
+		const answer = read({ items: [item({ kind: 'note', text: ' Zieht \r\n\n nach Bern\n' })] });
+		expect(answer?.items[0]?.text).toBe('Zieht nach Bern');
+	});
+
 	it('reads each kind with the fields it keeps', () => {
 		const answer = read({
 			people: [{ name: ' Anna ', ref: 'P1' }],

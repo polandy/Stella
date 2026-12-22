@@ -21,6 +21,7 @@
 	import { monthLabel } from '#lib/when/labels.js';
 	import ProposalDay from './ProposalDay.svelte';
 	import ProposalPerson from './ProposalPerson.svelte';
+	import ProposalTitle from './ProposalTitle.svelte';
 
 	// *Sort it out*'s proposals (docs/dev/02 §2.28.1): the moment first, ticked unless the text only states person facts; every change is a new review; Save files what is ticked.
 
@@ -33,8 +34,10 @@
 		candidates: readonly ComposerCandidate[];
 		onchange: (review: Review) => void;
 		onresort: () => void;
+		/** Enter in a title. */
+		onsave: () => void;
 	}
-	let { review, stale, momentHeld, candidates, onchange, onresort }: Props = $props();
+	let { review, stale, momentHeld, candidates, onchange, onresort, onsave }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -162,12 +165,11 @@
 					{#if row.kind === 'birthday'}
 						<p class="min-w-0 flex-1 text-sm text-fg">{birthdayOf(row)}</p>
 					{:else}
-						<input
-							value={row.text}
-							oninput={(event) => onchange(edited(review, row.key, event.currentTarget.value))}
-							aria-label={t('assistant.rowText')}
+						<ProposalTitle
+							text={row.text}
 							disabled={stale}
-							class="min-w-0 grow basis-52 rounded bg-transparent text-sm text-fg outline-none focus:ring-2 focus:ring-primary/40"
+							onedit={(text) => onchange(edited(review, row.key, text))}
+							{onsave}
 						/>
 					{/if}
 					<ProposalPerson

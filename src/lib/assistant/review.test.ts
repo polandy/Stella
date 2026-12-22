@@ -123,6 +123,11 @@ describe('the rows', () => {
 			'Rezept schicken'
 		]);
 	});
+
+	it('keeps an edited title on one line, a line break becoming one space', () => {
+		const pasted = edited(reviewOf(sorted(), text), '0', 'Raclette\r\n\nfür vier\n');
+		expect(rowsOf(pasted)[0]?.text).toBe('Raclette für vier ');
+	});
 });
 
 describe('the primary button', () => {
