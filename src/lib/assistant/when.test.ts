@@ -40,6 +40,75 @@ describe('resolveWhen: a relative day or span', () => {
 	});
 });
 
+describe('resolveWhen: a span counted from a relative day', () => {
+	it.each([
+		['heute vor einer Woche', '2026-12-14'],
+		['today a week ago', '2026-12-14'],
+		['gestern vor einer Woche', '2026-12-13'],
+		['heute in zwei Wochen', '2027-01-04'],
+		['morgen in einer Woche', '2026-12-29'],
+		['heute vor zwei Jahren', '2024-12-21'],
+		['one year ago yesterday', '2025-12-20']
+	])('adds both up for %p', (words, expected) => {
+		expect(day(words)).toBe(expected);
+	});
+
+	it('is today for a span it cannot count', () => {
+		for (const words of ['heute vor einem Monat', 'gestern vor ein paar Jahren'])
+			expect({ words, day: givenDay(words, TODAY, null).day }).toEqual({ words, day: TODAY });
+	});
+});
+
+describe('resolveWhen: a year counted from this one', () => {
+	it.each([
+		['vor zwei Jahren zu Weihnachten', TODAY, '2024-12-24'],
+		['Weihnachten vor 2 Jahren', TODAY, '2024-12-24'],
+		['two years ago at Christmas', TODAY, '2024-12-24'],
+		['vor einem Jahr zu Ostern', TODAY, '2025-04-20'],
+		['letztes Jahr zu Weihnachten', '2026-12-27', '2025-12-24'],
+		['im letzten Jahr an Weihnachten', '2026-12-27', '2025-12-24'],
+		['last year at Christmas', '2026-12-27', '2025-12-24'],
+		['vorletztes Jahr zu Weihnachten', '2026-12-27', '2024-12-24'],
+		['the year before last at Christmas', TODAY, '2024-12-24'],
+		['nächstes Jahr zu Weihnachten', TODAY, '2027-12-24'],
+		['in zwei Jahren zu Weihnachten', TODAY, '2028-12-24'],
+		['letztes Jahr am 14.11.', TODAY, '2025-11-14'],
+		['letztes Jahr am 3. Mai', TODAY, '2025-05-03']
+	])('dates %p, written on %p, in that year', (words, today, expected) => {
+		expect(day(words, 'behind', today)).toBe(expected);
+	});
+
+	it('holds for a birthday and a bare month', () => {
+		expect(day('vor zwei Jahren zum Geburtstag', 'behind', TODAY, '1995-01-08')).toBe('2024-01-08');
+		expect(resolveWhen('letztes Jahr im März', TODAY, 'behind', null).month).toBe('2025-03');
+	});
+
+	it('reads 29 February a year back as the 28th', () => {
+		expect(day('heute vor einem Jahr', 'behind', '2028-02-29')).toBe('2027-02-28');
+	});
+
+	it('leaves no year open', () => {
+		expect(givenDay('letztes Jahr zu Weihnachten', '2026-12-27', null)).toEqual({
+			day: '2025-12-24',
+			years: []
+		});
+	});
+
+	it('names no day without one, or without a number of years', () => {
+		for (const words of [
+			'letztes Jahr',
+			'vor zwei Jahren',
+			'vor vielen Jahren zu Weihnachten',
+			'letztes Jahr am Freitag'
+		])
+			expect({ words, day: day(words) }).toEqual({ words, day: null });
+	});
+
+	it('is not taken from a last wedding anniversary', () => {
+		expect(day('am letzten Jahrestag, 14.11.')).toBe('2026-11-14');
+	});
+});
+
 describe('resolveWhen: a year, letzte and nächste', () => {
 	it('takes the year said', () => {
 		expect(day('Weihnachten 2024')).toBe('2024-12-24');
