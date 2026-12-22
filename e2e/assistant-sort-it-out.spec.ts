@@ -577,6 +577,73 @@ test('a change the assistant cannot make yet is said with a link to the person, 
 	await expect(page.locator('#section-todos')).not.toContainText(newName);
 });
 
+test('Back from the link brings the text and the suggestions back as they were', async ({
+	page
+}) => {
+	const { first, last, url } = await addOwnPerson(page);
+	const text = `${first} heisst jetzt Neu. ${first} wünscht sich ein Klavier.`;
+	await sortOnHome(page, text);
+	await proposals(page).getByTestId('proposal-moment').uncheck();
+	const day = page.getByRole('button', { name: /^Day:/ });
+	await day.click();
+	await page.getByRole('menuitemradio', { name: /^Yesterday/ }).click();
+	await notYet(page)
+		.getByRole('link', { name: `change the name of ${first} ${last}` })
+		.click();
+	await expect(page).toHaveURL(new URL(url).pathname);
+
+	await page.goBack();
+	await expect(field(page)).toHaveValue(text);
+	await expect(day).toHaveAccessibleName('Day: Yesterday');
+	await expect(keep(page, 'ein Klavier')).toBeChecked();
+	await expect(proposals(page).getByTestId('proposal-moment')).not.toBeChecked();
+	// One item, so the button counts nothing.
+	await expect(primary(page)).toHaveText(/^\s*Save(?! \d)/);
+
+	await primary(page).click();
+	await expect(field(page)).toHaveValue('');
+	await expectOnPage(page, url, [['#section-gifts', 'ein Klavier']]);
+});
+
+test('Back does not reopen an edit of a kept moment, which the device still holds', async ({
+	page,
+	context
+}) => {
+	const text = `Schwäne gefüttert ${runLetters()}`;
+	await page.goto('/');
+	await appReady(page);
+	await context.setOffline(true);
+	await mention(page, 'Lena', /Lena Brunner/);
+	await field(page).pressSequentially(text);
+	await primary(page).click();
+	const kept = page.getByTestId('outbox').locator('article').filter({ hasText: text });
+	await kept.getByRole('button', { name: 'Edit' }).click();
+	await expect(field(page)).toHaveValue(new RegExp(text));
+	await context.setOffline(false);
+
+	await page.getByRole('link', { name: 'People' }).first().click();
+	await expect(page).toHaveURL(/\/contacts$/);
+	await page.goBack();
+	await expect(page.locator('article').filter({ hasText: text })).toBeVisible();
+	await expect(field(page)).toHaveValue('');
+});
+
+test('Back between two filters of Home keeps what was typed since', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill('Erster Satz.');
+	await page
+		.getByRole('navigation', { name: 'Filter the stream' })
+		.getByRole('link', { name: 'Moments', exact: true })
+		.click();
+	await expect(page).toHaveURL(/[?&]kind=moment/);
+	await field(page).fill('Erster Satz. Zweiter Satz.');
+
+	await page.goBack();
+	await expect(page).not.toHaveURL(/kind=/);
+	await expect(field(page)).toHaveValue('Erster Satz. Zweiter Satz.');
+});
+
 test('a change not possible yet for somebody unknown names them without a link', async ({
 	page
 }) => {
@@ -914,6 +981,12 @@ for (const viewport of [
 			await proposals(page).screenshot({
 				path: testInfo.outputPath(`not-yet-${viewport.width}.png`)
 			});
+
+			await notYet(page).getByRole('link').click();
+			await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
+			await page.goBack();
+			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
+			await expectFitsWidth(page);
 		});
 
 		test('a text over 4,000 characters says so, keeps the text and fits the width', async ({

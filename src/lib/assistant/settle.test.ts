@@ -185,6 +185,21 @@ describe('settle: days and doubles', () => {
 		expect(at('3. Mai', null)).toMatchObject({ day: '--05-03', age: null });
 	});
 
+	it('takes a birthday said twice, in the text and as its time, for no age', () => {
+		const text = 'Lea hat am 3. Mai Geburtstag';
+		const said = (fields: Partial<RawChange>) => {
+			const { changes } = settled(text, [raw('birthday_set', { when: 'am 3. Mai', ...fields })]);
+			return proposalsOf(changes, TODAY).proposals[0];
+		};
+		expect(said({ text: '3. Mai' })).toMatchObject({ day: '--05-03', age: null });
+		expect(said({ text: 'am 3. Mai' })).toMatchObject({ day: '--05-03', age: null });
+		// A real age beside the day still dates the year.
+		expect(said({ text: '7' })).toMatchObject({ day: '2019-05-03', age: 7 });
+		expect(said({ text: '7 Jahre' })).toMatchObject({ day: '2019-05-03', age: 7 });
+		expect(said({ text: 'wird heute 7' })).toMatchObject({ day: '2019-05-03', age: 7 });
+		expect(said({ text: '7 am 3. Mai' })).toMatchObject({ day: '2019-05-03', age: 7 });
+	});
+
 	it('keeps one of two changes alike, and a gift on another day or for someone else', () => {
 		const gift = (person: string, when: string) => raw('gift_given', { person, when });
 		const { changes } = settled('Lea und Ben', [
@@ -258,6 +273,14 @@ describe('proposalsOf', () => {
 			const made = row('Lea', raw(action, { when: 'am 3. Mai' }));
 			expect(made).toMatchObject({ kind, given: action === 'gift_given', person: known('lea') });
 		}
+	});
+
+	it('counts a change for a pronoun that names nobody as unread, never saying the pronoun as a name', () => {
+		expect(rows('Er heisst jetzt Meier', raw('rename', { person: 'Er' }))).toEqual({
+			proposals: [],
+			notYet: [],
+			unread: 1
+		});
 	});
 
 	it('turns no other action into a row, and says each', () => {
