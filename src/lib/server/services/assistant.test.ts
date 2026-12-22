@@ -13,23 +13,31 @@ import { createServices } from './app-services';
 
 const directory = inMemoryContactDirectory([somebody('t1', 'Tom Brunner', { firstName: 'Tom' })]);
 const viewer = { id: 'u', householdId: 'h' };
+const contextReads: AssistantWiring['contextReads'] = {
+	listTiesOfVisibleTo: async () => [],
+	listMembershipsOfVisibleTo: async () => []
+};
 /** Reads no test here calls: the unit cases only sort. */
 const reads = {} as AssistantWiring['reads'];
 
 describe('createAssistantServices', () => {
 	it('is null without a configured model', () => {
-		expect(createAssistantServices({ config: { assistant: null }, directory, reads })).toBeNull();
+		expect(
+			createAssistantServices({ config: { assistant: null }, directory, contextReads, reads })
+		).toBeNull();
 	});
 
 	it('sorts with the scripted stand-in in the demo', async () => {
 		const services = createAssistantServices({
 			config: { assistant: { mode: 'demo' } },
 			directory,
+			contextReads,
 			reads
 		});
 		const sorted = await sortItOut(services!.sortItOutDeps, viewer, {
 			text: 'Tom wishes for a scarf.',
 			named: [],
+			selfContactId: null,
 			today: '2026-12-01'
 		});
 		expect(sorted.proposals).toMatchObject([
@@ -51,6 +59,7 @@ describe('createAssistantServices', () => {
 				}
 			},
 			directory,
+			contextReads,
 			reads
 		});
 		expect(services?.summary).toEqual({
@@ -160,6 +169,7 @@ describe('Ask’s lookups over the demo household', () => {
 		const sorted = await sortItOut(sortItOutDeps, admin, {
 			text: 'Noah hat am 8.9. Geburtstag und ist in der 4. Klasse.',
 			named: ['demo-c-noah'],
+			selfContactId: null,
 			today
 		});
 		expect(sorted.proposals).toMatchObject([
@@ -181,6 +191,7 @@ describe('Ask’s lookups over the demo household', () => {
 		const sorted = await sortItOut(sortItOutDeps, admin, {
 			text: 'Noah ist 9 Jahre alt und in der 4. Klasse.',
 			named: ['demo-c-noah'],
+			selfContactId: null,
 			today
 		});
 		expect(sorted.proposals).toMatchObject([
@@ -198,5 +209,25 @@ describe('Ask’s lookups over the demo household', () => {
 		expect(answered?.lookedUp).toEqual([{ tool: 'person', argument: 'Noah' }]);
 		expect(answered?.text).toContain('Noah Brunner');
 		expect(answered?.sources[0]).toMatchObject({ kind: 'person', href: '/contacts/demo-c-noah' });
+	});
+
+	it('never offers another member’s private person for a mistyped name', async () => {
+		const { sortItOutDeps } = demoServices((sqlite) =>
+			sqlite.run(
+				"UPDATE contact SET visibility = 'private', created_by = ? WHERE id = 'demo-c-noah'",
+				[DEMO_THIRD_MEMBER_ID]
+			)
+		);
+		const input = {
+			text: 'Naoh Brunner hat zu Weihnachten Lena das Buch Momo geschenkt',
+			named: [],
+			selfContactId: null,
+			today
+		};
+		const forLukas = await sortItOut(sortItOutDeps, lukas, input);
+		expect(forLukas.proposals[0]?.giver).toMatchObject({ status: 'known', id: 'demo-c-noah' });
+		const forAdmin = await sortItOut(sortItOutDeps, admin, input);
+		expect(JSON.stringify(forAdmin)).not.toContain('demo-c-noah');
+		expect(JSON.stringify(forAdmin)).not.toContain('Noah Brunner');
 	});
 });

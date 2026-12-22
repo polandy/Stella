@@ -315,6 +315,20 @@ describe('createDemoModel', () => {
 		]);
 	});
 
+	it('copies a mistyped giver as written, the recipient being the only one it knows', async () => {
+		const answer = await ask('Alxe Brunr hat zu Weihnachten Tom das Buch Momo geschenkt');
+		expect(answer.items).toMatchObject([
+			{ kind: 'gift', name: 'Tom', text: 'Momo', from: { name: 'Alxe Brunr', ref: null } }
+		]);
+	});
+
+	it('proposes a move under the first name two people share', async () => {
+		const answer = await ask('Anna zieht nach Thun.');
+		expect(answer.items).toMatchObject([
+			{ kind: 'note', name: 'Anna', text: 'Anna zieht nach Thun' }
+		]);
+	});
+
 	it('plays a model slower than the timeout for a moment holding the cue', async () => {
 		expect(DEMO_TOO_SLOW_CUE).toBe('[demo: too slow]');
 		await expect(ask(`Tom wünscht sich Socken. ${DEMO_TOO_SLOW_CUE}`)).rejects.toBeInstanceOf(

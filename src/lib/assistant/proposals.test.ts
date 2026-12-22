@@ -139,6 +139,79 @@ const proposalOf = (fields: Partial<Proposal>): Proposal => ({
 	...fields
 });
 
+describe('settleAnswer – the link to the other person of the sentence', () => {
+	const roster = [
+		person('n1', 'Noah', 'Alt'),
+		person('n2', 'Noah', 'Neu'),
+		person('m', 'Mia', 'Neu')
+	];
+	const links = [{ a: 'n2', b: 'm' }];
+	const both = {
+		people: [
+			{ name: 'Noah', ref: null },
+			{ name: 'Mia', ref: null }
+		],
+		items: [],
+		unread: 0
+	};
+	const settle = (text: string) =>
+		settleAnswer(both, roster, new Map(), [], { text, links }).people;
+
+	it('takes the namesake linked to the one named in the same sentence', () => {
+		expect(settle('Noah und Mia waren da.')).toEqual([
+			{ status: 'known', id: 'n2', candidateIds: ['n1', 'n2'] },
+			{ status: 'known', id: 'm' }
+		]);
+	});
+
+	it('leaves the name open when the linked one is named in another sentence only', () => {
+		expect(settle('Noah war da. Mia kam am 3. Mai.')[0]).toEqual({
+			status: 'open',
+			said: 'Noah',
+			candidateIds: ['n1', 'n2']
+		});
+	});
+
+	it('ties a gift’s recipient to its giver', () => {
+		const settled = settleAnswer(
+			{
+				people: [],
+				items: [item({ name: 'Noah', ref: null, giver: { name: 'Mia', ref: null } })],
+				unread: 0
+			},
+			roster,
+			new Map(),
+			[],
+			{ text: 'Mia hat Noah etwas geschenkt', links }
+		);
+		expect(settled.proposals[0]?.person).toEqual({
+			status: 'known',
+			id: 'n2',
+			candidateIds: ['n1', 'n2']
+		});
+	});
+
+	it('keeps a corrected spelling apart from the same person written right', () => {
+		const settled = settleAnswer(
+			{
+				people: [
+					{ name: 'Noah Alt', ref: null },
+					{ name: 'Noha Alt', ref: null }
+				],
+				items: [],
+				unread: 0
+			},
+			roster,
+			new Map(),
+			[]
+		);
+		expect(settled.people.map((choice) => (choice.status === 'known' ? choice.said : ''))).toEqual([
+			undefined,
+			'Noha Alt'
+		]);
+	});
+});
+
 describe('datedGift', () => {
 	const TODAY = '2026-12-21';
 	const given = (fields: Partial<Proposal>) => proposalOf({ given: true, day: TODAY, ...fields });
