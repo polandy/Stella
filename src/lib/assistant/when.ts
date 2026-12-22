@@ -328,3 +328,9 @@ export function distanceOf(lang: DateLanguage, day: string, today: string): stri
 	if (ahead > 1) return lang.t('dates.inDays', { days: ahead });
 	return sinceLabel(lang, day, today) ?? '';
 }
+
+/** The last day of a `YYYY-MM`: something to do *im März* is due when March ends. */
+export function endOf(month: string): string {
+	const [year = 0, number = 0] = month.split('-').map(Number);
+	return new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10);
+}

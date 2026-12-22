@@ -56,6 +56,7 @@
 	} from '#lib/stream/composer-state.js';
 	import { subjectsUnfit, type HomeMembers } from '#lib/stream/composer-subjects.js';
 	import { ComposerController } from '#lib/stream/composer.svelte.js';
+	import { leftComposer, type LeftComposer } from '#lib/stream/left-composer.js';
 	import { tick, untrack } from 'svelte';
 	import { ulid } from 'ulid';
 
@@ -80,6 +81,8 @@
 		anchor?: Anchor | null;
 		/** A draft to start from, as `onDraft` or `onCancel` handed it over. */
 		held?: MomentDraft | null;
+		/** The composer as it was left, reopened on *Back*; it wins over any other start. */
+		left?: LeftComposer | null;
 		/** Stella took the moment; without it the composer goes back to the stream. */
 		onSaved?: () => void;
 		/** Cancel or Esc, with what was typed; without it the composer has no Cancel. */
@@ -115,6 +118,7 @@
 		onKept,
 		anchor = null,
 		held = null,
+		left = null,
 		onSaved,
 		onCancel,
 		onDraft,
@@ -139,16 +143,18 @@
 	// svelte-ignore state_referenced_locally -- the kept moment is only a starting value on purpose
 	const kept = editing?.command.payload ?? null;
 	const controller = new ComposerController(
-		untrack(() =>
-			composerAtOpen({
-				candidates,
-				// Plain objects: the payload is kept in IndexedDB, which cannot clone a state proxy.
-				kept: $state.snapshot(kept),
-				held: $state.snapshot(held),
-				draft,
-				anchorId: anchor?.id ?? null,
-				commandId: ulid()
-			})
+		untrack(
+			() =>
+				left?.state ??
+				composerAtOpen({
+					candidates,
+					// Plain objects: the payload is kept in IndexedDB, which cannot clone a state proxy.
+					kept: $state.snapshot(kept),
+					held: $state.snapshot(held),
+					draft,
+					anchorId: anchor?.id ?? null,
+					commandId: ulid()
+				})
 		),
 		{
 			async focusText(caret) {
@@ -195,9 +201,12 @@
 	// *From Immich* opens on the day the day field says now (docs/dev/02 §2.24.9).
 	let libraryOpen = $state(false);
 	let libraryDay = $state('');
-	function openLibrary() {
+	function dayChosen(): string {
 		const entryDate = composer ? new FormData(composer).get('entryDate') : null;
-		libraryDay = typeof entryDate === 'string' && entryDate !== '' ? entryDate : day;
+		return typeof entryDate === 'string' && entryDate !== '' ? entryDate : day;
+	}
+	function openLibrary() {
+		libraryDay = dayChosen();
 		libraryOpen = true;
 	}
 	const active = $derived(ui.active);
@@ -236,7 +245,12 @@
 	);
 	const unclear = $derived(reading.unclear);
 
-	const sorter = new Sorter();
+	const sorter = new Sorter(untrack(() => left));
+	/** What to reopen on *Back*; an edit of a kept moment is still on the device. */
+	export const leaving = (): LeftComposer | null =>
+		editing
+			? null
+			: leftComposer(ui, { day: dayChosen(), review, onSuggestions: sorter.onSuggestions });
 	// A composer that goes away mid-wait leaves no request or ticker behind.
 	$effect(() => () => sorter.cancel());
 	const review = $derived(sorter.review);

@@ -19,7 +19,7 @@ import {
 	type NotYetAction,
 	type RawChange
 } from './reading';
-import { awaitsBirthday, resolveWhen, type Lies } from './when';
+import { awaitsBirthday, endOf, resolveWhen, type Lies } from './when';
 import { readItem } from './writes';
 
 // What Stella makes of the model's reading: people, days, occasions and doubles are worked out here, never by the model (docs/dev/02 §2.28.2–2.28.4).
@@ -213,10 +213,14 @@ export function settle(
 		const named =
 			otherName && !isMe(otherName) && saidIn(own, otherName) ? resolve(otherName) : null;
 		const isBirthday = action === 'birthday.set';
-		const when = raw.when ?? (isBirthday && /\D/.test(raw.text ?? '') ? raw.text : null);
-		const { day, month, occasion } = resolveWhen(when, today, LIES[action] ?? 'behind', null);
-		// A day written where the age belongs holds a number that is no age.
-		const age = isBirthday && (raw.when !== null || day === null) ? AGE.exec(raw.text ?? '') : null;
+		const dayIn = (said: string | null) => resolveWhen(said, today, LIES[action] ?? 'behind', null);
+		// A bare number is an age, never a day.
+		const inText = isBirthday && /\D/.test(raw.text ?? '') ? raw.text : null;
+		const when = raw.when ?? inText;
+		const { day, month, occasion } = dayIn(when);
+		// A number the text's day does not stand without is part of that day, no age.
+		const inDay = dayIn(inText).day !== dayIn(inText?.replace(AGE, '') ?? null).day;
+		const age = isBirthday && !inDay ? AGE.exec(raw.text ?? '') : null;
 		return [
 			{
 				action: received ? 'gift.received' : action,
@@ -277,12 +281,9 @@ const KINDS: Record<FiledAction, ItemKind> = {
 const isFiled = (change: SettledChange): change is SettledChange<FiledAction> =>
 	Object.hasOwn(KINDS, change.action);
 const isNotYet = (change: SettledChange): change is SettledChange<NotYetAction> => !isFiled(change);
-
-/** The last day of a `YYYY-MM`: something to do *im März* is due when March ends. */
-function endOf(month: string): string {
-	const [year = 0, number = 0] = month.split('-').map(Number);
-	return new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10);
-}
+/** A pronoun that fits nobody is no name to say a change of. */
+const isNameless = (choice: PersonChoice | null) =>
+	choice?.status === 'open' && isPronoun(choice.said);
 
 /** A fact keeps its words of time, which the model takes out of it: *zieht nach Bern (im März)*. */
 const noteOf = ({ text, when }: SettledChange) =>
@@ -342,5 +343,7 @@ export function proposalsOf(
 			previous: null
 		});
 	}
-	return { proposals, notYet: changes.filter(isNotYet), unread };
+	const asked = changes.filter(isNotYet);
+	const notYet = asked.filter(({ person, other }) => !isNameless(person) && !isNameless(other));
+	return { proposals, notYet, unread: unread + asked.length - notYet.length };
 }
