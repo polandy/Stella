@@ -73,6 +73,61 @@ describe('resolveWhen: a span counted from a relative day', () => {
 		expect(givenDay(words, TODAY, null)).toEqual({ day: TODAY, years: [] });
 	});
 
+	it.each([
+		'vor einem Vierteljahr zu Weihnachten',
+		'vor einem viertel Jahr zu Weihnachten',
+		'vor einem Dreivierteljahr zu Weihnachten',
+		'a quarter of a year ago at Christmas',
+		'three quarters of a year ago at Christmas',
+		'a quarter year ago at Christmas',
+		'a year and a quarter ago at Christmas',
+		'vor anderthalb Jahr zu Weihnachten',
+		'vor eineinhalb Jahr zu Weihnachten',
+		'vor zweieinhalb Wochen zu Weihnachten',
+		'vor 1½ Jahr zu Weihnachten',
+		'vor einem Jahr und einem halben zu Weihnachten',
+		'vor einem Jahr und einem Viertel zu Weihnachten',
+		'vor einem Halbjahr zu Weihnachten',
+		'vor einer halben Woche zu Weihnachten',
+		'vor einem halben Tag zu Weihnachten',
+		'vor einer Viertelwoche zu Weihnachten',
+		'vor anderthalb Tagen zu Weihnachten',
+		'vor zweieinhalb Monaten zu Weihnachten',
+		'vor einer Woche und einer halben zu Weihnachten',
+		'vor einem Tag und einem halben zu Weihnachten',
+		'vor einem Vierteljahrhundert zu Weihnachten',
+		'vor 2,5 Wochen zu Weihnachten',
+		'half a week ago at Christmas',
+		'half of a week ago at Christmas',
+		'a week and a half ago at Christmas',
+		'a day and a quarter ago at Christmas',
+		'two and a half days ago at Christmas',
+		'a half day ago at Christmas',
+		'a quarter of a century ago at Christmas',
+		'1 1/2 weeks ago at Christmas',
+		'2.5 weeks ago at Christmas'
+	])('names no day for a part of a span, as in %p', (words) => {
+		expect(day(words)).toBeNull();
+		expect(givenDay(words, TODAY, null)).toEqual({ day: TODAY, years: [] });
+	});
+
+	it.each([
+		['gestern vor anderthalb Stunden', 'behind', '2026-12-20'],
+		['gestern vor einer halben Stunde', 'behind', '2026-12-20'],
+		['yesterday, an hour and a half ago', 'behind', '2026-12-20'],
+		['gestern vor einem Tag und einer halben Stunde', 'behind', '2026-12-19'],
+		['morgen für eineinhalb Stunden', 'ahead', '2026-12-22'],
+		['morgen für ½ Stunde', 'ahead', '2026-12-22'],
+		['gestern um halb drei', 'behind', '2026-12-20'],
+		['morgen halbtags', 'ahead', '2026-12-22']
+	] as const)('keeps the day beside a part of an hour in %p', (words, lies, expected) => {
+		expect(day(words, lies)).toBe(expected);
+	});
+
+	it('lets a year written beside a part of a span date it', () => {
+		expect(day('Weihnachten 2024, vor einem Vierteljahr')).toBe('2024-12-24');
+	});
+
 	it('lets a year written beside a span it cannot count date it', () => {
 		expect(day('Weihnachten 2024, vor ein paar Jahren')).toBe('2024-12-24');
 		expect(day('am 3.5.24, vor einem halben Jahr')).toBe('2024-05-03');
