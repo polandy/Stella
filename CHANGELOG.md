@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.28](https://github.com/polandy/Stella/compare/v0.1.27...v0.1.28) (2026-12-22)
+
+
+### Bug Fixes
+
+* **assistant:** close the safety gaps in the running assistant ([#684](https://github.com/polandy/Stella/issues/684)) ([744050e](https://github.com/polandy/Stella/commit/744050e50d6ad324368575a7a7c2c06dc5147b0c))
+* **assistant:** date a gift on the weekday said with a birthday, for every recipient ([#687](https://github.com/polandy/Stella/issues/687)) ([7c672bf](https://github.com/polandy/Stella/commit/7c672bfdad4eac313003d76c5937bb44c440fb9e))
+* **assistant:** the second day of Christmas is the 26th, and Heiliger Abend is Christmas ([#685](https://github.com/polandy/Stella/issues/685)) ([dbce37a](https://github.com/polandy/Stella/commit/dbce37a1e0efe0e5cbdfeda7f3347293ff2d024e))
+
 ## [0.1.27](https://github.com/polandy/Stella/compare/v0.1.26...v0.1.27) (2026-12-22)
 
 
