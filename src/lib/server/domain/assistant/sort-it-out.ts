@@ -2,8 +2,13 @@ import type { Viewer } from '../../access/visibility';
 import { answerOfCalls, readAnswer } from '../../../assistant/answer';
 import { withGiftRoles } from '../../../assistant/gift-roles';
 import { buildPrompt } from '../../../assistant/prompt';
-import { peopleTheTextMayMean, type PersonChoice } from '../../../assistant/people';
-import { settleAnswer, type SortedOut } from '../../../assistant/proposals';
+import { contextLineOf, type Distinction } from '../../../people/namesakes';
+import {
+	peopleTheTextMayMean,
+	type PersonChoice,
+	type PersonLink
+} from '../../../assistant/people';
+import { settleAnswer, type Proposal, type SortedOut } from '../../../assistant/proposals';
 import {
 	isReadTool,
 	MOMENT_PEOPLE_TOOL,
@@ -11,6 +16,8 @@ import {
 	type ToolCall
 } from '../../../assistant/tools';
 import type { ContactDirectoryReads } from '../contacts/directory';
+import { contextOfPeople, type PersonContextReads } from '../contacts/person-context';
+import { CURRENT_RELATIONSHIP_STATUS } from '../../../relationships/status';
 import { AssistantAnswerUnreadableError, type ChatMessage, type LanguageModel } from './ports';
 import type { AssistantTools } from './tools';
 
@@ -20,12 +27,16 @@ export interface SortItOutDeps {
 	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;
 	model: LanguageModel;
 	tools: AssistantTools;
+	/** Who is linked to whom and in which circle, as the viewer may see it. */
+	contextReads: PersonContextReads;
 }
 
 export interface SortItOutInput {
 	text: string;
 	/** Ids the member already linked: mentions, the anchor, the subjects. */
 	named: readonly string[];
+	/** The viewer's own person, whose links read *Your sibling*. */
+	selfContactId: string | null;
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
 }
@@ -43,14 +54,87 @@ const TOO_MANY = JSON.stringify({ error: 'Too many lookups in one turn.' });
 const proposesItem = (call: ToolCall) => !isReadTool(call.name) && call.name !== MOMENT_PEOPLE_TOOL;
 
 const idsOf = (choice: PersonChoice) =>
-	choice.status === 'known' ? [choice.id] : choice.candidateIds;
+	choice.status === 'known' ? [choice.id, ...(choice.candidateIds ?? [])] : choice.candidateIds;
+
+const pointedAt = (choices: readonly PersonChoice[]) => [...new Set(choices.flatMap(idsOf))];
+
+const choicesOf = (proposals: readonly Proposal[]) =>
+	proposals.flatMap((p) => (p.giver ? [p.person, p.giver] : [p.person]));
+
+/** The current links among `ids`, from either end. */
+async function linksOf(
+	deps: SortItOutDeps,
+	viewer: Viewer,
+	ids: readonly string[]
+): Promise<PersonLink[]> {
+	if (ids.length === 0) return [];
+	const ties = await deps.contextReads.listTiesOfVisibleTo(viewer, ids);
+	return ties
+		.filter((tie) => tie.status === CURRENT_RELATIONSHIP_STATUS)
+		.map((tie) => ({ a: tie.contactId, b: tie.otherId }));
+}
+
+/** The weighing with every known person's candidates weighed too, so the member may change them. */
+async function weighAll(
+	deps: SortItOutDeps,
+	viewer: Viewer,
+	proposals: readonly Proposal[],
+	today: string,
+	pickable: string[]
+): Promise<Proposal[]> {
+	const asOpen = proposals.map((proposal): Proposal => {
+		const { person } = proposal;
+		if (person.status !== 'known') return proposal;
+		const candidateIds = [...new Set(idsOf(person))];
+		return { ...proposal, person: { status: 'open', said: '', candidateIds } };
+	});
+	const weighed = await deps.tools.weigh(viewer, asOpen, today, pickable);
+	const originals = new Map(proposals.map((proposal) => [proposal.key, proposal.person]));
+	return weighed.flatMap((proposal) => {
+		const person = originals.get(proposal.key)!;
+		if (person.status !== 'known') return [proposal];
+		const own = proposal.byCandidate?.[person.id];
+		// Null: nothing new for the one Stella settled on, so there is no row.
+		if (own === null) return [];
+		return proposal.byCandidate
+			? [{ ...(own ?? proposal), person, byCandidate: proposal.byCandidate }]
+			: [{ ...proposal, person }];
+	});
+}
+
+/** The line that tells each person apart, everyone's: the member may pick anyone for a row. */
+async function contextLines(
+	deps: SortItOutDeps,
+	viewer: Viewer,
+	input: { selfContactId: string | null; today: string },
+	everyone: readonly { id: string; displayName: string }[]
+): Promise<Record<string, Distinction>> {
+	const sameName = (displayName: string) => displayName.trim().toLowerCase();
+	const counts = new Map<string, number>();
+	for (const { displayName } of everyone)
+		counts.set(sameName(displayName), (counts.get(sameName(displayName)) ?? 0) + 1);
+	const isShared = (displayName: string) => (counts.get(sameName(displayName)) ?? 0) > 1;
+	// Only id and name, so a typed description does not keep the links and circles back.
+	const people = everyone.map(({ id, displayName }) => ({ id, displayName }));
+	const context = await contextOfPeople(deps, viewer, {
+		people,
+		selfContactId: input.selfContactId,
+		today: input.today
+	});
+	return Object.fromEntries(
+		people.flatMap(({ id }) => {
+			const line = contextLineOf(context[id], isShared);
+			return line ? [[id, line]] : [];
+		})
+	);
+}
 
 export async function sortItOut(
 	deps: SortItOutDeps,
 	viewer: Viewer,
-	{ text, named, today }: SortItOutInput
+	{ text, named, selfContactId, today }: SortItOutInput
 ): Promise<SortedOut> {
-	if (!text.trim()) return { people: [], proposals: [], unread: 0, names: {} };
+	if (!text.trim()) return { people: [], proposals: [], unread: 0, names: {}, context: {} };
 	const people = await deps.directory.listVisibleTo(viewer);
 	// Only the people the text may mean go to the model; the answer is still settled against everyone.
 	const prompt = buildPrompt({
@@ -94,21 +178,21 @@ export async function sortItOut(
 	if (!read) throw new AssistantAnswerUnreadableError();
 	// A small model often files a gift on the first name it reads; the text's role words decide.
 	const answer = withGiftRoles(read, text);
-	const settled = settleAnswer(answer, people, prompt.refs, named);
-	const proposals = await deps.tools.weigh(
+	// Once without links to see whom the names could be, then again with the links between those.
+	const unlinked = settleAnswer(answer, people, prompt.refs, named);
+	const links = await linksOf(deps, viewer, pointedAt(unlinked.people));
+	const settled = settleAnswer(answer, people, prompt.refs, named, { text, links });
+	const proposals = await weighAll(
+		deps,
 		viewer,
 		settled.proposals,
 		today,
 		people.map((person) => person.id)
 	);
-	const pointedAt = new Set(
-		[
-			...settled.people,
-			...proposals.flatMap((p) => (p.giver ? [p.person, p.giver] : [p.person]))
-		].flatMap(idsOf)
-	);
+	const ids = pointedAt([...settled.people, ...choicesOf(proposals)]);
 	const names = Object.fromEntries(
-		people.filter((p) => pointedAt.has(p.id)).map((p) => [p.id, p.displayName])
+		people.filter((p) => ids.includes(p.id)).map((p) => [p.id, p.displayName])
 	);
-	return { people: settled.people, proposals, unread: answer.unread, names };
+	const context = await contextLines(deps, viewer, { selfContactId, today }, people);
+	return { people: settled.people, proposals, unread: answer.unread, names, context };
 }

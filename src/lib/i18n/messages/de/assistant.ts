@@ -51,6 +51,8 @@ export const assistant: AssistantMessages = {
 	'assistant.whoGives': (p) => `Wer schenkt es: Wer ist ${p.name}?`,
 	'assistant.noneOfThese': 'Niemand davon',
 	'assistant.pickFirst': 'Zuerst wählen, wer gemeint ist',
+	'assistant.findOther': 'Andere Person suchen',
+	'assistant.youWrote': (p: { name: string }) => `Du hast „${p.name}“ geschrieben`,
 	'assistant.findPerson': 'Person suchen',
 	'assistant.noMatch': 'Niemand mit diesem Namen',
 	'assistant.mode.label': 'Was tun',

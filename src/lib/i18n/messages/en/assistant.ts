@@ -62,6 +62,9 @@ export const assistant = {
 	'assistant.noneOfThese': 'None of these',
 	'assistant.pickFirst': 'Pick who is meant first',
 	'assistant.findPerson': 'Find someone',
+	'assistant.findOther': 'Find someone else',
+	// A name with a typing slip Stella put right.
+	'assistant.youWrote': (p: { name: string }) => `You wrote “${p.name}”`,
 	'assistant.noMatch': 'Nobody by that name',
 	// The composer's two modes: write a moment, or ask about the records (§2.28.8).
 	'assistant.mode.label': 'What to do',

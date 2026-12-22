@@ -16,7 +16,7 @@ export interface McpServices {
 	clock: Clock;
 }
 
-export interface McpWiring extends Omit<AssistantWiring, 'config'> {
+export interface McpWiring extends Pick<AssistantWiring, 'directory' | 'reads'> {
 	/** The offline context's command deps: a write applies as the page's form would. */
 	commandDeps: CommandDeps;
 	clock: Clock;

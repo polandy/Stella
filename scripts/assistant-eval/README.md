@@ -36,7 +36,7 @@ The runner sends one request at a time, since the household shares the model.
 | `cases.ts` | the texts the prompts were tuned on, with the changes expected |
 | `holdout.ts` | texts written afterwards; fix general rules with them, never the prompt's wording for one case |
 | `variants.ts` | the prompts and answer shapes compared |
-| `names.ts`, `settle.ts` | prototypes of the rules Stella decides itself (concept §4); the days come from the app's own `src/lib/assistant/when.ts` |
+| `settle.ts` | prototype of the rules Stella decides itself (concept §4); names and days come from the app's own `src/lib/assistant/people.ts` and `when.ts` |
 | `model.ts` | the app's adapter, with the endpoint kept out of everything printed |
 | `score.ts` | right, missed (something absent, nothing wrong) or wrong (anything that should not be there) |
 

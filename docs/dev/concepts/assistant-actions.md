@@ -1,6 +1,6 @@
 # Concept: every change through the assistant
 
-Status: **approved by the owner on 2026-12-22, slice 1 built.** Concept and mockup are approved
+Status: **approved by the owner on 2026-12-22, slices 1 and 2 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -43,13 +43,13 @@ Checked by: **run** = executed against the product code, **measured** = seen in 
 | F6 | medium | Private records lose their mark on the way to the model in *Sort it out* and to MCP clients; Ask marks them | private note on Leo → sent as any other | `src/lib/server/domain/assistant/tools.ts:72` | slice 3 | run |
 | F7 | medium | The text is not fenced against its own closing tag; Ask's is | `</moment>` in the text ends the data block | `src/lib/assistant/prompt.ts:113` | slice 3 | run |
 | F8 | medium | Stored notes are read into the conversation that proposes writes, unlabelled | a note reading like an order can shape a row; a private note can end up in a shared one | `src/lib/server/domain/assistant/sort-it-out.ts:89` | slices 3, 4 | run (it is sent), unverified (that the model obeys) |
-| F9 | medium | A mistyped name has no candidates at all | *Calra Mustr* → open, empty list | `src/lib/assistant/people.ts:90` | slice 2 | run |
+| F9 | medium | A mistyped name has no candidates at all | *Calra Mustr* → open, empty list | `src/lib/assistant/people.ts:90` | built, slice 2 | run |
 | F10 | medium | *Cancel* stops the browser's request, the model works on | cancel after 2 s → the model stays busy for the household | `src/lib/server/assistant/openai-compatible.ts:95` | slice 3 | read |
 | F11 | medium | The time limit counts per round, so a wait can take 3 × 60 s, for Ask 5 × 60 s | a slow model, three rounds | same line; `sort-it-out.ts:67`, `ask.ts:82` | slice 3 | read |
 | F12 | medium | No length limit on the text sent; Ask has one | a pasted mail thread | `src/routes/(app)/sort-it-out.ts` | slice 3 | read |
 | F13 | medium | What the assistant cannot do comes out as something plausible | *Lea heisst jetzt Meier* → a note; *delete the phone number* → a to-do | the fixed kinds in `src/lib/assistant/tools.ts` | slice 4 | measured |
-| F14 | medium | Namesakes are offered by name alone, and a settled person cannot be changed, only unticked | two *Anna* → two chips to guess from | `src/lib/components/stream/ProposalPerson.svelte:29`, `:44` | slice 2 | read |
-| F15 | low | Words that merely begin like a name send that person to the model | *evaluieren* → Eva | `src/lib/assistant/people.ts:44` | slice 2 | run |
+| F14 | medium | Namesakes are offered by name alone, and a settled person cannot be changed, only unticked | two *Anna* → two chips to guess from | `src/lib/components/stream/ProposalPerson.svelte:29`, `:44` | built, slice 2 | read |
+| F15 | low | Words that merely begin like a name send that person to the model | *evaluieren* → Eva | `src/lib/assistant/people.ts:44` | built, slice 2 | run |
 | F16 | low | An MCP write gets its id on the server, so a client that retries writes twice; everything it writes is shared | a timeout and a retry → two gifts | `src/lib/server/domain/assistant/writes.ts:48`, `src/lib/assistant/writes.ts:129` | slice 12 | read |
 | F17 | low | Docs disagree with the code: §2.28 says MCP is not built; `assistant.md` calls slice 3 design only; the model named is not the one in use | – | `docs/dev/features/2.28-assistant.md`, `docs/dev/concepts/assistant.md` | slice 3 | read |
 | F18 | medium | **Rest of the app:** a death can only come in by an import; no screen and no command records it | *Rosa ist am Freitag gestorben* → a yearly date | only `src/lib/server/db/import-repository.ts:54` and `contact-merge.ts:237` write it | slice 7 | read |
@@ -138,20 +138,11 @@ asked for only inside a longer quotation (four words or more) is dropped.
 
 ### 4.1 Names
 
-The first rule that fits decides. Folding ignores case and accents, as search does.
-
-1. Exactly one person has the name (first, last, nick, former or shown name): settled.
-2. The same without a genitive ending (*Annas*, *Hans's*).
-3. Several fit, and one of them is linked to the other person of the sentence (*Noah und Mia*):
-   that one. Otherwise **open**, with all of them.
-4. Nobody fits: near names. Names that sound the same are equal (*Sofie*, *Sophie*). Allowed slips
-   per word: none up to three letters, one up to five, two beyond; swapped neighbours count as one.
-   - A **whole name** with one nearest person: settled, and the row says *You wrote "Calra Mustr"*.
-   - A **first name alone**, or two equally near: **open**, at most five candidates.
-5. Nobody is near: a whole name offers *Add a new person*; a first name alone stays open.
-
-A pronoun stands for the person the answer names, if there is exactly one; else it stays open. A
-person renamed in the same text is also found by the new name.
+Built (slice 2): the rules, their order and limits are
+[§2.28.3](../features/2.28-assistant.md#2283-people). Left for later slices: a whole name nobody is
+near offers *Add a new person* (slice 10); a pronoun stands for the person the answer names, if there
+is exactly one, else it stays open; a person renamed in the same text is also found by the new name
+(both from slice 4 on).
 
 ### 4.2 Days
 
@@ -400,7 +391,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | Slice | §2.28 and others |
 |---|---|
 | 1 | built: §2.28.2 *A gift given* and the open giver, §2.28.4 the table of days |
-| 2 | §2.28.3: slips, namesakes, changing a settled person |
+| 2 | built: §2.28.3 slips, namesakes, changing a settled person |
 | 3 | §2.28 intro, §2.28.4 time limit and Cancel, §2.28.10 private mark and annotations |
 | 4 | §2.28.4 structured answer; §2.28.9 lookups for Ask and MCP only; an ADR |
 | 5 | §2.28.1, §2.28.2 table with *before*; `design/screens/home.md` |
@@ -422,7 +413,7 @@ spec as §10 says.
 | # | Slice | After | Model | Why this model |
 |---|---|---|---|---|
 | 1 | Christmas first: days, occasions and the giver (built) | – | `claude-opus-5-6` | The date rules decide what is filed, and the change crosses prompt, reader, row and MCP. |
-| 2 | Names with a typing slip lead to the right person or a visible choice | 1 | `claude-sonnet-5-6` | The matching rules are prototyped and measured; what remains is careful porting and one component. |
+| 2 | Names with a typing slip lead to the right person or a visible choice (built) | 1 | `claude-sonnet-5-6` | The matching rules are prototyped and measured; what remains is careful porting and one component. |
 | 3 | Close the safety gaps in the running assistant | 2 | `claude-sonnet-5-6` | Several small, well located fixes; abort and deadline need care with async code. |
 | 4 | One structured reading instead of tool calls | 3 | `claude-opus-5-6` | It replaces the core of the assistant; a small slip in prompt or settling costs measured quality. |
 | 5 | The preview: before and after, editable in place | 4 | `claude-sonnet-5-6` | UI work against a finished mockup and an existing review model. |

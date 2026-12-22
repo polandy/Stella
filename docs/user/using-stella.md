@@ -175,9 +175,15 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   different value shows the old one under the row (*was: …*) and replaces it when saved. When
   the text only states such facts, the moment starts unticked: Save then files only the facts.
   Tick the moment to keep it as well. With photos attached the moment is always kept.
+- A small typing slip in a whole name (*Calra Mustr*) still finds the person; the row says *You
+  wrote "Calra Mustr"*. A first name with a slip is offered as a choice instead.
 - A name the assistant could not place, or one that fits two people, shows as **? Anna**: tap
-  it and pick who is meant. Until then that row cannot be saved. Once you pick, a birthday or
-  school stage that person's page already holds drops out, and a different one shows the old.
+  it and pick who is meant. Until then that row cannot be saved. Under each name a line says who
+  that is (*Sibling of Sabine Keller*, or a circle). Two namesakes are told apart this way, and
+  when the text also names someone one of them is linked to (*Noah und Mia*), that one is taken.
+- Tap a name that is already filled in to change it: the same question opens, with a search.
+- Once you pick, a birthday or school stage that person's page already holds drops out, and a
+  different one shows the old.
 - A moment that names nobody with `@` goes to the first person the assistant recognised, and
   the others it recognised are added beside it.
 - A gift one person gives another goes to the one who gets it, whichever name comes first:

@@ -1,7 +1,7 @@
 import { foldName } from '../../src/lib/immich/match';
 import type { EvalCase, Expected, Who } from './cases';
 import type { Relation } from './household';
-import type { Match } from './names';
+import type { Match } from '../../src/lib/assistant/people';
 import type { Actual } from './settle';
 import type { Reading } from './variants';
 
