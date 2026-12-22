@@ -139,7 +139,16 @@ const RELATIVE_DAYS: readonly (readonly [RegExp, number])[] = [
 const SPAN = /(?:^|\s)(vor|in)?\s*(\S+)\s+(tag|woche|jahr|day|week|year)(?:en|e|s|n)?\b\s*(ago)?/;
 /** A month or year span without a number Stella can count; months are never counted. */
 const UNCOUNTED = /\b(vor|in)\s+(\S+\s+){0,3}?(monat(en)?|jahren)\b|\b(months?|years?) ago\b/;
-const HALF_SPAN = /\b(halb\w*\s+(jahr|monat)|half (a |an )?(year|month)|(year|month) and a half)/;
+/** A day or longer, in either language; a part of an hour does not move the day. */
+const UNIT = String.raw`(?:(?:tag|monat|jahr)(?:es|en|e|s|n)?|wochen?|jahr(?:hundert|zehnt)(?:es|en|e|s)?|(?:day|week|month|year|decade)s?|century|centuries)\b`;
+/** Halves and quarters, which Stella cannot count: before the unit (*eine halbe Woche*) or after it (*a week and a half*). */
+const PART_SPAN = new RegExp(
+	[
+		String.raw`(?:anderthalb[\s-]*|halb(?:e[mnrs]?)?[\s-]+|halb(?=jahr|monat)|viertel[\s-]*|(?:[½¼¾]|\b[13]\/[24]|\d[.,](?:5|25|75))[\s-]*)${UNIT}`,
+		String.raw`\b(?:half|quarters?)[\s-]+(?:of )?(?:(?:a|an) )?${UNIT}`,
+		String.raw`\b${UNIT} (?:and (?:a )?(?:half|quarter)|und (?:ein(?:e|em|en|er|es)? )?(?:halb|viertel)(?![\s-]*st[uü]nd)\w*)\b(?![\s-]*(?:an? )?(?:stunde|hour))`
+	].join('|')
+);
 /** A year written out, or closing a date: it dates the words whatever span stands beside it. */
 const SAID_YEAR = /\b(19|20)\d{2}\b|\b\d{1,2}\.\s?\d{1,2}\.\s?\d{2}\b/;
 
@@ -204,9 +213,9 @@ export function resolveWhen(
 
 	const iso = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(said);
 	if (iso) return at(iso[0]);
-	const half = HALF_SPAN.test(said);
-	const span = half ? null : spanOf(said);
-	if (!SAID_YEAR.test(said) && (half || (span === null && UNCOUNTED.test(said)))) return at(null);
+	const part = PART_SPAN.test(said);
+	const span = part ? null : spanOf(said);
+	if (!SAID_YEAR.test(said) && (part || (span === null && UNCOUNTED.test(said)))) return at(null);
 	const spanYears = span && 'years' in span ? span.years : null;
 	const spanDays = span && 'days' in span ? span.days : null;
 	const years = spanYears ?? NAMED_YEARS.find(([phrase]) => phrase.test(said))?.[1] ?? null;
