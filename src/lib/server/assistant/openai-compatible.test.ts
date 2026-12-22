@@ -130,7 +130,7 @@ describe('createOpenAiCompatibleModel', () => {
 	it('ends an aborted request with the abort itself, not as an unreachable model', async () => {
 		const { fetch, seen } = silent();
 		const browser = new AbortController();
-		const answer = model(fetch).converse({ messages: [], tools: [], signal: browser.signal });
+		const answer = model(fetch).complete({ ...request, signal: browser.signal });
 		browser.abort();
 		await expect(answer).rejects.toBe(browser.signal.reason);
 		expect(seen[0]?.init.signal?.aborted).toBe(true);
@@ -155,92 +155,5 @@ describe('createOpenAiCompatibleModel', () => {
 	it('says it took too long when the runtime itself gives the request up', async () => {
 		const { fetch } = fakeFetch(() => Promise.reject(new DOMException('idle', 'TimeoutError')));
 		await expect(model(fetch).complete(request)).rejects.toBeInstanceOf(AssistantTimedOutError);
-	});
-});
-
-describe('converse', () => {
-	const tool = { name: 'propose_note', description: 'A note.', parameters: { type: 'object' } };
-	const calling = (message: unknown) =>
-		new Response(JSON.stringify({ choices: [{ message }] }), {
-			headers: { 'content-type': 'application/json' }
-		});
-
-	it('offers the tools as functions and hands the conversation over in the chat API’s shape', async () => {
-		const { fetch, seen } = fakeFetch(() => calling({ role: 'assistant', content: 'ok' }));
-		await model(fetch).converse({
-			messages: [
-				{ role: 'system', content: 'S' },
-				{ role: 'user', content: 'U' },
-				{
-					role: 'assistant',
-					content: null,
-					toolCalls: [{ id: 'c1', name: 'person', arguments: { name: 'Lio' } }]
-				},
-				{ role: 'tool', toolCallId: 'c1', content: '{"records":[]}' }
-			],
-			tools: [tool],
-			signal: open
-		});
-		expect(JSON.parse(String(seen[0]?.init.body))).toEqual({
-			model: 'gemma4:26b-a4b',
-			messages: [
-				{ role: 'system', content: 'S' },
-				{ role: 'user', content: 'U' },
-				{
-					role: 'assistant',
-					content: null,
-					tool_calls: [
-						{
-							id: 'c1',
-							type: 'function',
-							function: { name: 'person', arguments: '{"name":"Lio"}' }
-						}
-					]
-				},
-				{ role: 'tool', tool_call_id: 'c1', content: '{"records":[]}' }
-			],
-			tools: [{ type: 'function', function: tool }],
-			tool_choice: 'auto',
-			temperature: 0,
-			reasoning_effort: 'none',
-			stream: false
-		});
-	});
-
-	it('reads each call, its arguments from a JSON string or an object, names one without an id, and keeps one without a name as nameless', async () => {
-		const { fetch } = fakeFetch(() =>
-			calling({
-				role: 'assistant',
-				content: null,
-				tool_calls: [
-					{
-						id: 'a',
-						type: 'function',
-						function: { name: 'propose_note', arguments: '{"text":"x"}' }
-					},
-					{ type: 'function', function: { name: 'propose_school', arguments: { text: 'y' } } },
-					{ id: 'c', type: 'function', function: { name: 'propose_note', arguments: 'not json' } },
-					{ id: 'd', type: 'function', function: {} }
-				]
-			})
-		);
-		expect(await model(fetch).converse({ messages: [], tools: [tool], signal: open })).toEqual({
-			content: null,
-			toolCalls: [
-				{ id: 'a', name: 'propose_note', arguments: { text: 'x' } },
-				{ id: 'call_1', name: 'propose_school', arguments: { text: 'y' } },
-				{ id: 'c', name: 'propose_note', arguments: 'not json' },
-				{ id: 'd', name: '', arguments: null }
-			]
-		});
-	});
-
-	it('is null when the answer holds no message, and refuses an error status as unreachable', async () => {
-		const empty = fakeFetch(() => new Response('{"choices":[]}'));
-		expect(await model(empty.fetch).converse({ messages: [], tools: [], signal: open })).toBeNull();
-		const failing = fakeFetch(() => new Response('nope', { status: 500 }));
-		await expect(
-			model(failing.fetch).converse({ messages: [], tools: [], signal: open })
-		).rejects.toThrow(AssistantUnreachableError);
 	});
 });

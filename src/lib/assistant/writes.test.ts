@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { ARGUMENTS_NOT_FITTING, WRITE_TOOLS } from './tools';
-import { writeCommandOf, type WriteFrame } from './writes';
+import { readItem, writeCommandOf, type WriteFrame } from './writes';
 
 const frame: WriteFrame = { id: 'CMD', issuedAt: 7, today: '2026-12-20' };
 const write = (name: string, args: unknown) => writeCommandOf({ name, arguments: args }, frame);
@@ -363,5 +363,204 @@ describe('writeCommandOf', () => {
 			expect(call(tool.name)).toEqual({ error: ARGUMENTS_NOT_FITTING });
 		expect(call('person')).toBeUndefined();
 		expect(call('propose_note')).toBeUndefined();
+	});
+});
+
+/** What an item sets beside its kind and text; everything else is empty. */
+const EMPTY = {
+	day: null,
+	month: null,
+	when: null,
+	dateKind: null,
+	given: false,
+	occasion: null,
+	age: null,
+	birthYear: null
+};
+
+describe('readItem', () => {
+	const item = (raw: Record<string, unknown>) => readItem({ text: 'x', ...raw }, frame.today);
+
+	it('reads each kind with the fields it keeps', () => {
+		expect(item({ kind: 'gift', text: ' Fondue-Set ', day: '2027-01-01' })).toEqual({
+			...EMPTY,
+			kind: 'gift',
+			text: 'Fondue-Set'
+		});
+		expect(item({ kind: 'note' })).toEqual({ ...EMPTY, kind: 'note', text: 'x' });
+		expect(item({ kind: 'todo', day: '2026-12-04' })).toEqual({
+			...EMPTY,
+			kind: 'todo',
+			text: 'x',
+			day: '2026-12-04'
+		});
+		expect(item({ kind: 'plan', month: '2027-03' })).toEqual({
+			...EMPTY,
+			kind: 'plan',
+			text: 'x',
+			month: '2027-03'
+		});
+	});
+
+	it('refuses an unknown kind, something that is no item, and an empty text', () => {
+		expect(item({ kind: 'relationship' })).toBeNull();
+		expect(item({ kind: 'gift', text: '   ' })).toBeNull();
+		expect(readItem('just a string', frame.today)).toBeNull();
+	});
+
+	it('drops a date without a real day, takes one without its dashes, and calls one without a kind custom', () => {
+		const date = (day: string | null) => item({ kind: 'date', day });
+		expect([null, '2026-02-30', '14.06.', '02-30'].map(date)).toEqual([null, null, null, null]);
+		expect(date('--02-29')).toMatchObject({ day: '--02-29', dateKind: 'custom' });
+		expect(date('06-14')?.day).toBe('--06-14');
+		expect(item({ kind: 'date', day: '2026-06-14', dateKind: 'anniversary' })?.dateKind).toBe(
+			'anniversary'
+		);
+	});
+
+	it('keeps a to-do whose day is no day, without the day', () => {
+		expect(item({ kind: 'todo', day: 'next Friday' })?.day).toBeNull();
+		expect(item({ kind: 'todo', day: '--05-01' })?.day).toBeNull();
+	});
+
+	it('keeps an outing’s day over its month, and drops a month that is no month', () => {
+		expect(item({ kind: 'plan', day: '2027-03-06', month: '2027-03' })).toMatchObject({
+			day: '2027-03-06',
+			month: null
+		});
+		expect(item({ kind: 'plan', month: '2027-13' })?.month).toBeNull();
+	});
+
+	it('reads a given gift on its day, a coming one too, and today without a readable one', () => {
+		const given = (raw: Record<string, unknown>) => item({ kind: 'gift', given: true, ...raw });
+		expect(given({ day: '2026-12-24', occasion: 'christmas' })).toMatchObject({
+			given: true,
+			day: '2026-12-24',
+			occasion: 'christmas'
+		});
+		expect(given({ day: '2026-02-30', occasion: 'Einweihung' })).toMatchObject({
+			day: frame.today,
+			occasion: null
+		});
+		expect(given({ when: ' zu Weihnachten ' })).toMatchObject({
+			when: 'zu Weihnachten',
+			occasion: 'christmas'
+		});
+	});
+
+	it('gives a wish and any other kind no day of giving and no occasion', () => {
+		const told = { day: '2026-12-01', occasion: 'birthday', when: 'gestern' };
+		expect(item({ kind: 'gift', given: false, ...told })).toEqual({
+			...EMPTY,
+			kind: 'gift',
+			text: 'x'
+		});
+		expect(item({ kind: 'note', given: true, ...told })).toEqual({
+			...EMPTY,
+			kind: 'note',
+			text: 'x'
+		});
+	});
+});
+
+/** Only the fields a person fact sets, the rest checked by the full-object tests above. */
+const factOf = (raw: Record<string, unknown>, today = frame.today) => {
+	const fact = readItem({ text: 'x', ...raw }, today);
+	return fact
+		? { kind: fact.kind, text: fact.text, day: fact.day, age: fact.age, birthYear: fact.birthYear }
+		: null;
+};
+
+describe('readItem — person facts', () => {
+	it('dates a yearless birthday by the age: already had it this year, so this year less the age', () => {
+		expect(factOf({ kind: 'birthday', text: '', day: '--10-17', age: 5 })).toEqual({
+			kind: 'birthday',
+			text: '',
+			day: '2021-10-17',
+			age: 5,
+			birthYear: null
+		});
+	});
+
+	it('dates a birthday still to come this year one year earlier', () => {
+		expect(factOf({ kind: 'birthday', day: '--10-17', age: 5 }, '2026-10-16')?.day).toBe(
+			'2020-10-17'
+		);
+	});
+
+	it('counts a birthday on today as had', () => {
+		expect(factOf({ kind: 'birthday', day: '--10-17', age: 5 }, '2026-10-17')?.day).toBe(
+			'2021-10-17'
+		);
+	});
+
+	it('reads the year edges: 31 December on New Year’s Eve has passed, on 1 January it is still to come', () => {
+		expect(factOf({ kind: 'birthday', day: '--12-31', age: 5 }, '2026-12-31')?.day).toBe(
+			'2021-12-31'
+		);
+		expect(factOf({ kind: 'birthday', day: '--12-31', age: 5 }, '2027-01-01')?.day).toBe(
+			'2021-12-31'
+		);
+		expect(factOf({ kind: 'birthday', day: '--01-01', age: 5 }, '2027-01-01')?.day).toBe(
+			'2022-01-01'
+		);
+		expect(factOf({ kind: 'birthday', day: '--01-01', age: 5 }, '2026-12-31')?.day).toBe(
+			'2021-01-01'
+		);
+	});
+
+	it('keeps 29 February yearless when the age lands on a common year', () => {
+		expect(factOf({ kind: 'birthday', day: '--02-29', age: 5 }, '2026-03-01')?.day).toBe('--02-29');
+		expect(factOf({ kind: 'birthday', day: '--02-29', age: 6 }, '2026-03-01')?.day).toBe(
+			'2020-02-29'
+		);
+	});
+
+	it('lets a full birth date win over the age', () => {
+		expect(factOf({ kind: 'birthday', day: '2019-10-17', age: 5 })?.day).toBe('2019-10-17');
+	});
+
+	it('drops the year of a birth date later than today', () => {
+		expect(factOf({ kind: 'birthday', day: '2027-10-17', age: null })?.day).toBe('--10-17');
+	});
+
+	it('estimates the birth year from an age alone', () => {
+		expect(factOf({ kind: 'birthday', day: null, age: 5 })).toEqual({
+			kind: 'birthday',
+			text: '',
+			day: null,
+			age: 5,
+			birthYear: '2021'
+		});
+	});
+
+	it('ignores an age that is no whole age and drops a birthday left with nothing', () => {
+		expect(factOf({ kind: 'birthday', day: '--10-17', age: 5.5 })?.day).toBe('--10-17');
+		expect(factOf({ kind: 'birthday', day: '--10-17', age: 151 })?.age).toBeNull();
+		expect(factOf({ kind: 'birthday', day: null, age: -1 })).toBeNull();
+		expect(factOf({ kind: 'birthday', day: '--02-30', age: null })).toBeNull();
+	});
+
+	it('reads a date the model calls a birthday as a birthday', () => {
+		expect(
+			factOf({ kind: 'date', text: 'Geburtstag', day: '--10-17', dateKind: 'birthday' })?.kind
+		).toBe('birthday');
+	});
+
+	it('dates a school stage by the school year it is said in', () => {
+		expect(factOf({ kind: 'school', text: ' 1. Kindergartenjahr ' })?.text).toBe(
+			'1. Kindergartenjahr (2026/27)'
+		);
+		expect(factOf({ kind: 'school', text: '2. Klasse' }, '2027-07-31')?.text).toBe(
+			'2. Klasse (2026/27)'
+		);
+		expect(factOf({ kind: 'school', text: '2. Klasse' }, '2027-08-01')?.text).toBe(
+			'2. Klasse (2027/28)'
+		);
+	});
+
+	it('drops a school stage without words, and any other kind without text', () => {
+		expect(factOf({ kind: 'school', text: ' ' })).toBeNull();
+		expect(factOf({ kind: 'note', text: '' })).toBeNull();
 	});
 });

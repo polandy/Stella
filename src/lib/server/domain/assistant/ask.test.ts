@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'bun:test';
-import { notConversing } from '../testing/models';
 import type { AskRecord } from '../../../assistant/ask-records';
 import { ask as askQuestion, type AskDeps, type AskInput, type AskLookups } from './ask';
 import {
@@ -51,7 +50,6 @@ const bern: AskRecord = {
 function scripted(...answers: unknown[]) {
 	const asked: CompletionRequest[] = [];
 	const model: LanguageModel = {
-		converse: notConversing,
 		complete: async (request) => {
 			asked.push(request);
 			return answers[asked.length - 1] ?? answers.at(-1);
@@ -260,7 +258,6 @@ describe('ask', () => {
 
 	it('passes the unreachable error on, so the question stays', async () => {
 		const model: LanguageModel = {
-			converse: notConversing,
 			complete: async () => {
 				throw new AssistantUnreachableError('timeout');
 			}

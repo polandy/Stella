@@ -270,6 +270,17 @@ describe('resolveWhen: a day and month, a bare month', () => {
 
 	it('keeps a yearly day without a year', () => {
 		expect(day('12. September', 'yearly')).toBe('--09-12');
+		expect(day('12. September 2009', 'yearly')).toBe('2009-09-12');
+	});
+
+	it('drops the year Stella would have added to a yearly day, but keeps one that is said', () => {
+		expect(day('heute', 'yearly')).toBe('--12-21');
+		expect(day('gestern', 'yearly')).toBe('--12-20');
+		expect(day('letzten Samstag', 'yearly')).toBe('--12-19');
+		expect(day('an Weihnachten', 'yearly')).toBe('--12-24');
+		expect(day('Weihnachten 2019', 'yearly')).toBe('2019-12-24');
+		// Easter is another day every year.
+		expect(day('an Ostern', 'yearly')).toBeNull();
 	});
 
 	it('reads 29 February as the 28th in a year without one', () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { DEMO_THIRD_MEMBER_ID } from '../db/demo-constants';
 import { ask } from '../domain/assistant/ask';
@@ -19,6 +19,12 @@ const contextReads: AssistantWiring['contextReads'] = {
 };
 /** Reads no test here calls: the unit cases only sort. */
 const reads = {} as AssistantWiring['reads'];
+
+let fetched: { mockRestore: () => void } | null = null;
+afterEach(() => {
+	fetched?.mockRestore();
+	fetched = null;
+});
 
 describe('createAssistantServices', () => {
 	it('is null without a configured model', () => {
@@ -44,6 +50,48 @@ describe('createAssistantServices', () => {
 		expect(sorted.proposals).toMatchObject([
 			{ kind: 'gift', text: 'a scarf', person: { status: 'known', id: 't1' } }
 		]);
+	});
+
+	it('sends one request per text, with no name of the household and no day in it', async () => {
+		const bodies: string[] = [];
+		const answer = {
+			intent: 'change',
+			changes: [{ action: 'gift_wish', person: 'Tom', text: 'a scarf' }]
+		};
+		const stub = async (_url: unknown, init?: RequestInit) => {
+			bodies.push(String(init?.body));
+			return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] });
+		};
+		fetched = spyOn(globalThis, 'fetch').mockImplementation(
+			Object.assign(stub, { preconnect: fetch.preconnect })
+		);
+		const services = createAssistantServices({
+			config: {
+				assistant: {
+					mode: 'http',
+					url: 'http://model/v1',
+					model: 'm',
+					apiKey: null,
+					temperature: 0,
+					reasoningEffort: 'none',
+					timeoutSeconds: 75
+				}
+			},
+			directory,
+			contextReads,
+			reads
+		});
+		const sorted = await sortItOut(services!.sortItOutDeps, viewer, {
+			text: 'Tom wishes for a scarf.',
+			named: ['t1'],
+			selfContactId: null,
+			today: '2026-12-01',
+			signal: new AbortController().signal
+		});
+		expect(sorted.proposals).toMatchObject([{ kind: 'gift', text: 'a scarf' }]);
+		expect(bodies).toHaveLength(1);
+		expect(bodies[0]).toContain('Tom wishes for a scarf.');
+		expect(bodies[0]).not.toMatch(/Brunner|2026-12-01|"tools"/);
 	});
 
 	it('gives each request one deadline of the configured seconds, the demo the default', () => {

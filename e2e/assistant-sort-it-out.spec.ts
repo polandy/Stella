@@ -272,7 +272,6 @@ test('a gift one person gave another files on the one who got it, with the other
 	const cards = `Pokemon-Karten ${runLetters()}`;
 	await page.goto('/');
 	await appReady(page);
-	// The giver is named first: the scripted model files it on the first name, as the reported small model did.
 	await field(page).fill('Gestern hat ');
 	await mention(page, giver.first, new RegExp(`^${giver.first} Sorter`));
 	await page.keyboard.insertText(' der ');
@@ -550,6 +549,41 @@ test('two people of one first name are told apart by their lines, and a settled 
 	await page.goto(one.url);
 	await appReady(page);
 	await expect(page.locator('#section-notes')).not.toContainText(note);
+});
+
+/** The line for a change the assistant cannot make yet. */
+const notYet = (page: Page) => proposals(page).getByTestId('proposal-not-yet');
+
+test('a change the assistant cannot make yet is said with a link to the person, and nothing is filed for it', async ({
+	page
+}) => {
+	const { first, last, url } = await addOwnPerson(page);
+	const newName = `Neu${runLetters()}`;
+	await sortOnHome(page, `${first} heisst jetzt ${newName}.`);
+
+	await expect(notYet(page)).toHaveText(
+		`Not possible here yet: change the name of ${first} ${last}`
+	);
+	// Neither a note nor a to-do stands in for it, and the preview does not claim there was nothing.
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
+	await expect(proposals(page).getByText('Nothing to sort out')).toHaveCount(0);
+
+	await notYet(page)
+		.getByRole('link', { name: `change the name of ${first} ${last}` })
+		.click();
+	await expect(page).toHaveURL(new URL(url).pathname);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
+	await expect(page.locator('#section-notes')).not.toContainText(newName);
+	await expect(page.locator('#section-todos')).not.toContainText(newName);
+});
+
+test('a change not possible yet for somebody unknown names them without a link', async ({
+	page
+}) => {
+	const stranger = `Zorb${runLetters()}`;
+	await sortOnHome(page, `${stranger} heisst jetzt Neu.`);
+	await expect(notYet(page)).toHaveText(`Not possible here yet: change the name of ${stranger}`);
+	await expect(notYet(page).getByRole('link')).toHaveCount(0);
 });
 
 test('the primary counts what is ticked, and Tick all brings back Take all', async ({ page }) => {
@@ -861,6 +895,24 @@ for (const viewport of [
 			await expectFitsWidth(page);
 			await proposals(page).screenshot({
 				path: testInfo.outputPath(`proposals-${viewport.width}.png`)
+			});
+		});
+
+		test('a change not possible yet, beside a suggestion, fits the width', async ({
+			page
+		}, testInfo) => {
+			const { first, last } = await addOwnPerson(page);
+			await page.goto('/?compose');
+			await appReady(page);
+			await field(page).fill(`${first} heisst jetzt Neu. ${first} wünscht sich ein Klavier.`);
+			await sortButton(page).click();
+			await expect(notYet(page)).toHaveText(
+				`Not possible here yet: change the name of ${first} ${last}`
+			);
+			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
+			await expectFitsWidth(page);
+			await proposals(page).screenshot({
+				path: testInfo.outputPath(`not-yet-${viewport.width}.png`)
 			});
 		});
 

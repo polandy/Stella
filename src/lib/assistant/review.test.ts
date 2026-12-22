@@ -39,6 +39,8 @@ const proposal = (key: string, fields: Partial<Proposal>): Proposal => ({
 });
 
 const sorted = (over: Partial<SortedOut> = {}): SortedOut => ({
+	intent: 'change',
+	notYet: [],
 	people: [{ status: 'known', id: 'anna' }],
 	proposals: [
 		proposal('0', {}),
@@ -545,6 +547,13 @@ describe('changing a settled person', () => {
 		expect(rowsOf(review)[0]?.previous).toBe('2. Klasse');
 		const back = settledAs(review, rowsOf(review)[0]!.personKey, 'anna');
 		expect(rowsOf(back)[0]?.previous).toBe('3. Klasse');
+	});
+
+	it('drops the day of a to-do told by a birthday for someone not weighed', () => {
+		const todo = proposal('0', { kind: 'todo', day: '2027-05-09', when: 'zum Geburtstag' });
+		const said = { ...todo, person: { status: 'known' as const, id: 'anna', written: 'Anna' } };
+		const review = settledAs(reviewOf(sorted({ proposals: [said] }), text), 'Anna', 'tom');
+		expect(rowsOf(review)[0]).toMatchObject({ person: { id: 'tom' }, day: null });
 	});
 
 	it('drops the old value and the old birthday’s day for someone not weighed', () => {
