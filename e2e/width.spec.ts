@@ -2,7 +2,7 @@ import { expect, test, type Page } from './test';
 import { signIn } from './app';
 import { atPhoneLooks, expectNoSidewaysScroll, PHONE_SIZES } from './width';
 
-// The width helper itself: it has to fail for a page that is too wide, or every spec using it is green for nothing.
+// The width helper (docs/dev/08 §8.4.2): it must fail for a too-wide page, or every spec using it is green for nothing.
 
 /** The whole message line, so a wrong width or a longer path fails. */
 const sideways = (width: number, path: string) =>
