@@ -152,7 +152,7 @@ describe('reuseVerdict', () => {
 		['head commit', HEAD_COMMIT],
 		['runs', RUNS],
 		['jobs', jobsOf(7)]
-	]) {
+	] as const) {
 		it(`API error: full (${call})`, async () => {
 			const error = new Error(`gh: HTTP 502\non ${call}`);
 			expect(await verdict({ [path]: error })).toEqual(full(`gh: HTTP 502 on ${call}`));
