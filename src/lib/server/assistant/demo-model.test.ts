@@ -19,6 +19,54 @@ const ask = async (text: string) => {
 const changesOf = async (text: string) => (await ask(text)).changes;
 
 describe('createDemoModel', () => {
+	it.each<[string, Record<string, string>]>([
+		[
+			'Calra Mustr hat Leo gestern ein Puzzle geschenkt',
+			{ person: 'Leo', other: 'Calra Mustr', text: 'Puzzle', when: 'gestern' }
+		],
+		[
+			'Anna hat Leo gestern einen Drachen geschenkt',
+			{ person: 'Leo', other: 'Anna', text: 'Drachen', when: 'gestern' }
+		],
+		[
+			'Calra Mustr gave Leo a puzzle yesterday',
+			{ person: 'Leo', other: 'Calra Mustr', text: 'puzzle', when: 'yesterday' }
+		],
+		[
+			'Clara Muster gave Leo the book The Neverending Story for Christmas',
+			{ person: 'Leo', other: 'Clara Muster', text: 'The Neverending Story', when: 'for Christmas' }
+		]
+	])('reads the gift handed over in %s', async (text, gift) => {
+		expect(await changesOf(text)).toEqual([{ action: 'gift_given', ...gift }]);
+	});
+
+	it.each([
+		[
+			'Kaffee mit Sophie. Sie zieht im Februar nach Basel, wünscht sich ein Fondue-Set, und ich soll ihr bis Freitag das Rezept schicken',
+			['Zieht im Februar nach Basel', 'ein Fondue-Set', 'Rezept schicken', 'bis Freitag']
+		],
+		[
+			'Coffee with Sophie. She is moving to Basel in February, would like a fondue set, and I need to send her the recipe by Friday',
+			['Is moving to Basel in February', 'a fondue set', 'Send the recipe', 'by Friday']
+		]
+	])(
+		'reads each of several changes about the one named: %s',
+		async (text, [fact, wish, task, when]) => {
+			expect(await changesOf(text)).toEqual([
+				{ action: 'note_add', person: 'Sophie', text: fact! },
+				{ action: 'gift_wish', person: 'Sophie', text: wish! },
+				{ action: 'todo_add', person: 'Sophie', text: task!, when: when! }
+			]);
+		}
+	);
+
+	it.each(['Mit Leo einen Schneemann gebaut', 'Built a snowman with Leo'])(
+		'finds nothing to change in %s',
+		async (text) => {
+			expect(await ask(text)).toEqual({ intent: 'moment', changes: [] });
+		}
+	);
+
 	it('sorts each sentence by its cue, onto the first person it names', async () => {
 		expect(
 			await ask(

@@ -61,6 +61,7 @@ const EXISTING = new Set([
 	'plans -> person',
 	'plans -> when',
 	'shell -> people',
+	'stream -> assistant',
 	'stream -> immich',
 	'stream -> journal',
 	'stream -> memories',
