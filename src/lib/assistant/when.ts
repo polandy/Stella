@@ -97,15 +97,20 @@ function easter(year: number): string {
 	return `${year}-${pad(month)}-${pad(((h + l - 7 * m + 114) % 31) + 1)}`;
 }
 
+const CHRISTMAS = /weihnacht|christmas|xmas|heilig(e[rnm]?)?\s*abend/;
+const SECOND_DAY =
+	/(\b(zweite[rnm]?|second)|\b2(\.|nd))\s*(weihnachts(feier)?tag|christmas day|day of christmas)/;
+
 /** Named days by the words that name them; Christmas is the 24th, the evening presents are given (docs/dev/02 §2.25.6). */
 const NAMED: readonly { words: RegExp; on: (year: number) => string; occasion: Occasion | null }[] =
 	[
-		{ words: /weihnachtstag|christmas day/, on: (y) => `${y}-12-25`, occasion: 'christmas' },
+		{ words: SECOND_DAY, on: (y) => `${y}-12-26`, occasion: 'christmas' },
 		{
-			words: /weihnacht|christmas|xmas|heiligabend|heiliger abend/,
-			on: (y) => `${y}-12-24`,
+			words: /weihnachts(feier)?tag|christmas day/,
+			on: (y) => `${y}-12-25`,
 			occasion: 'christmas'
 		},
+		{ words: CHRISTMAS, on: (y) => `${y}-12-24`, occasion: 'christmas' },
 		{ words: /nikolaus|samichlaus|st\.? nicholas/, on: (y) => `${y}-12-06`, occasion: null },
 		{ words: /silvester|new year.?s eve/, on: (y) => `${y}-12-31`, occasion: null },
 		{ words: /neujahr|new year/, on: (y) => `${y}-01-01`, occasion: null },
@@ -182,7 +187,7 @@ export function resolveWhen(
 ): ResolvedWhen {
 	const said = (words ?? '').toLowerCase().trim();
 	if (!said) return NOTHING;
-	const occasion: Occasion | null = /weihnacht|christmas|xmas|heiligabend/.test(said)
+	const occasion: Occasion | null = CHRISTMAS.test(said)
 		? 'christmas'
 		: /geburtstag|birthday/.test(said)
 			? 'birthday'
