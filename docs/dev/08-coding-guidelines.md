@@ -490,12 +490,14 @@ A change is done when:
   forever on "Approve and run" and is reported as a failure once the merge deletes the
   branch. There is no fallback: without the secrets the workflow fails loudly.
 - **A push to `main` does not test an already tested tree again.** Its `ci` run skips the `e2e`
-  shards and `image` when all four hold (`scripts/ci-reuse.sh`): exactly one pull request into
+  shards and `image` when all five hold (`scripts/ci-reuse.sh`): exactly one pull request into
   `main` was merged as that commit; the commit's git tree equals the tree of that pull request's
-  head; the newest `pull_request` run of `ci.yml` on that head completed green; and every job of
-  that run succeeded — only the skip of the push-only `reuse` job is accepted. `verify` always
-  runs: it keeps one real check on every main commit and refreshes the caches later pull requests
-  read (the browser cache too). Anything unproven, an API error included, is a full run.
+  head; that head already held the merge commit's parent (the run tests the head merged with
+  `main`, so a head that was behind proves nothing about its own tree); the newest
+  `pull_request` run of `ci.yml` on that head completed green; and every job of that run
+  succeeded — only the skip of the push-only `reuse` job is accepted. `verify` always runs: it
+  keeps one real check on every main commit and refreshes the caches later pull requests read
+  (the browser cache too). Anything unproven, an API error included, is a full run.
 
 ## 8.10 Working agreement
 

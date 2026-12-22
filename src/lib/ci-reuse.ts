@@ -44,8 +44,8 @@ function list(value: unknown): unknown[] {
 async function decide(repo: string, sha: string, read: Read): Promise<Verdict> {
 	const full = (reason: string): Verdict => ({ reuse: false, reason });
 	const api = `repos/${repo}`;
-	const tree = async (commit: string) =>
-		text(field(await read(`${api}/git/commits/${commit}`), 'tree'), 'sha');
+	const commit = (id: string) => read(`${api}/git/commits/${id}`);
+	const tree = (answer: unknown) => text(field(answer, 'tree'), 'sha');
 
 	const merged = list(await read(`${api}/commits/${sha}/pulls?per_page=100`)).filter((pull) => {
 		const mergedAt = textOrNull(pull, 'merged_at');
@@ -60,9 +60,14 @@ async function decide(repo: string, sha: string, read: Read): Promise<Verdict> {
 	}
 	const head = text(field(merged[0], 'head'), 'sha');
 
-	if ((await tree(sha)) !== (await tree(head))) {
+	const pushed = await commit(sha);
+	if (tree(pushed) !== tree(await commit(head))) {
 		return full(`tree differs from the pull request head ${head}`);
 	}
+	// The run tested the head merged with main, which is the head's tree only if it held all of main.
+	const parent = text(list(field(pushed, 'parents'))[0], 'sha');
+	const behind = count(await read(`${api}/compare/${parent}...${head}?per_page=1`), 'behind_by');
+	if (behind !== 0) return full(`head ${head} was ${behind} commits behind main at the merge`);
 
 	const runs = list(
 		field(
