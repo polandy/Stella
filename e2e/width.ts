@@ -8,21 +8,22 @@ export const PHONE_SIZES = [
 export const SCHEMES = ['light', 'dark'] as const;
 
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+	// Not innerWidth: a mobile browser zooms out, so that grows with the overflow.
 	const read = () =>
 		page.evaluate(() => ({
 			scrollWidth: document.documentElement.scrollWidth,
-			innerWidth: window.innerWidth
+			clientWidth: document.documentElement.clientWidth
 		}));
-	const { innerWidth } = await read();
+	const { clientWidth } = await read();
 	const path = new URL(page.url()).pathname;
 	// Polled, so a layout that settles a frame late passes.
 	await expect
 		.poll(
 			async () => {
 				const now = await read();
-				return now.scrollWidth - now.innerWidth;
+				return now.scrollWidth - now.clientWidth;
 			},
-			{ message: `scrolls sideways at ${innerWidth} px on ${path}` }
+			{ message: `scrolls sideways at ${clientWidth} px on ${path}` }
 		)
 		.toBeLessThanOrEqual(0);
 }
