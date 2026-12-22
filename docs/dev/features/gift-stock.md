@@ -2,7 +2,9 @@
 
 Status: **phases 1–2 built** (the stock itself: record, change, remove, list, search, archive;
 and *Assign…* with *Back to the stock*; their rules now live in docs/dev/02 §2.25.17, docs/dev/03
-`gift_stock_item` and docs/dev/05 §5.5.21); phases 3–7 below are still open. Mockups: `docs/dev/mockups/gift-stock/`
+`gift_stock_item` and docs/dev/05 §5.5.21); phases 3–7 below are still open. Phases 5 and 7 will be
+built as part of the approved plan in `docs/dev/concepts/assistant-actions.md` §11: slice 14 sorts a
+purchase into the stock and brings the MCP tools. Mockups: `docs/dev/mockups/gift-stock/`
 (phone first, desktop too; one HTML file per screen with its two PNGs beside it). Once the owner
 approves, the slices below are built one PR each; when a slice is built its rules move into
 docs/dev/02 §2.25 (a new §2.25.17 *The stock*), docs/dev/03, docs/dev/05 and §2.28, and this file
@@ -340,11 +342,18 @@ in-app suggestions and `/api/v1/mcp` speak one vocabulary:
 | `add_stock_item` | write | `title`, `count?`, `note?`, `place?`, `value?`, `ageFrom?`, `ageTo?`, `boughtOn?`, `boughtAt?` | `stock.add`, shared |
 | `assign_stock_item` | write | `stockId`, `personId`, `occasion?` (`birthday` \| `christmas` \| `now`) | `stock.assign` — the next birthday or Christmas Eve as the gift's when; a gift for a member's own person starts hidden from them |
 
+In the approved plan (`docs/dev/concepts/assistant-actions.md` §8) the two write tools are the changes
+`stock_add` and `stock_give` of `propose_changes`, with the same arguments; the two reads stay tools.
+
 A `read` token lists and calls the read tools only (§2.28.10). Inside Stella the model gets the
 propose tools `propose_stock_item` (*Sort it out*) and `propose_stock_match` (suggestions),
 never the write tools.
 
 ### *Sort it out* (*einsortieren*)
+
+To be built in slice 14 of `docs/dev/concepts/assistant-actions.md`, whose §4.3 and §6 win where they differ:
+one structured answer instead of `propose_stock_item`, place and value typed on the row, and a free
+piece can also be handed over by a sentence.
 
 - A new suggestion kind **Stock** (*Vorrat*, the box icon): `propose_stock_item` `{ title,
   count, place?, value? }` → `stock.add` when ticked. *Ich habe 3 Lego-Sets auf Vorrat
@@ -376,7 +385,9 @@ smaller one where the pattern is set.
 | 7 | `feat(api): stock tools on the MCP endpoint` | `list_stock`, `suggest_stock`, `add_stock_item`, `assign_stock_item`, read-token refusal tests | Sonnet | the endpoint and token scopes exist; mapping tools onto commands is mechanical |
 
 Phases 1–2 are the feature without the assistant and are worth shipping alone; 3–4 can go in
-either order; 5–7 need the assistant and come after 2.
+either order; 6 needs the assistant and comes after 2.
+Phases 5 and 7 are not PRs of their own any more: both are in slice 14 of
+`docs/dev/concepts/assistant-actions.md`.
 
 ## For the owner to look at with the mockups
 

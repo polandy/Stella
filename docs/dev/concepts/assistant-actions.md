@@ -1,8 +1,9 @@
 # Concept: every change through the assistant
 
-Status: **proposal, nothing built.** The owner approves concept and mockup first. When a slice is
-built, its rules move into docs/dev/02 §2.28 and this file shrinks; once all are built it is
-deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
+Status: **approved by the owner on 2026-12-22, nothing built yet.** Concept and mockup are approved
+with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
+S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
+shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
 
 Mockup: [`docs/dev/mockups/assistant-actions.html`](../mockups/assistant-actions.html), interactive,
 desktop and 390 px, light and dark, German and English.
@@ -17,7 +18,7 @@ included, with the household's small local model (`gemma4:26b-mlx`) as the only 
 *Clara Muster hat zu Weihnachten Leo das Buch Die unendliche Geschichte geschenkt* files a given
 gift: for Leo, from Clara Muster, title *Die unendliche Geschichte*, occasion Christmas, with its day.
 
-**The recommendation in five points**
+**The approach in five points**
 
 1. **The model reads, Stella decides.** One call per text. The model copies names and words of
    time as they stand; Stella works out persons, days, occasions, add or change, and duplicates.
@@ -75,7 +76,7 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | death | **none, import only** | – | – | – | C | slice 7 |
 | job | form | – | – | none | C | slice 7 |
 | contact field, address: add | `field.add` | school only | school only | none | A | slice 7 |
-| contact field, address: change, remove | form | – | – | remove 8 s | C, R | slice 7 |
+| contact field, address: change, remove; an address in a shared home | form | – | – | remove 8 s | C, R | slice 7 |
 | share an address, leave a home | form | – | – | none | C | page |
 | photo, avatar | `gallery.*`, form | – | – | remove 8 s | A, R | page |
 | archive, restore | form | – | – | restore is the way back | C | slice 13 |
@@ -99,6 +100,7 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | contact log (call, meeting) | `interaction.log` | – | – | none | A | slice 14 |
 | **Gift** idea, given | `gift.add` | yes | yes | none | A | slice 1 |
 | bought, given afterwards | `gift.markBought`, `.markGiven` | – | yes | none | C | slice 9 |
+| who gives an open idea | `gift.assign` | – | – | none | C | slice 14 |
 | edit, remove | `gift.edit`, `.remove` | – | – | remove 8 s | C, R | slices 14, 9 |
 | group gift, several givers | `giftGroup.*` | – | – | none | A, C | slice 14 |
 | stock, hand over from stock | `stock.*` | – | – | remove 8 s | A, C | slice 14 |
@@ -125,6 +127,7 @@ right and a wrong answer is Stella's, by fixed rules that a unit test can hold.
 | Who gives and who gets? | model (measured, §5) |
 | Which person is that? Which record? | Stella, §4.1 |
 | Which day is that? | Stella, §4.2 |
+| Which kind of contact detail, contact log or stock count? Which circle or tag? | Stella, §4.3 |
 | Add or change? Already known? | Stella: compared with the record |
 | Direction of a relationship, the other side | Stella, from the type |
 | Private or shared | the member, never the model |
@@ -183,6 +186,25 @@ without days more than 366 days ahead. They appear for an occasion and for a day
 
 **Edge cases.** *Zum Geburtstag* without a known birthday: today, occasion birthday. 29 February in
 a year without one: 28 February. Words that do not resolve: as if nothing was said.
+
+### 4.3 Other values
+
+- **Contact detail.** The value itself tells its kind, first rule that fits: mail, web address,
+  social name, phone (six digits or more), address (a word with a house number, or a postal code with
+  a place), else the job. *bei*, *at* or *for* before the value makes it the company. The kind can be
+  changed on the row.
+- **Address in a shared home.** *Only Jonas* is chosen first: this person moves out and the others
+  stay. *Everyone living there* changes it for all. Somebody the member may not see is never hinted
+  at. A text that only names a place (*zieht nach Bern*) stays a note.
+- **Circles and tags** are matched with those that exist, a slip allowed; the model gets no list of
+  them. An unknown one creates nothing and is said. Only slice 15 can create a circle, as a row.
+- **Bought.** The place it is kept at and its value are two empty fields on the row.
+- **One idea for several people** becomes one row and one group, however the model writes it. A gift
+  already given to several is one given gift each.
+- **Contact log.** The words of the text tell call, video, message, letter or visit; otherwise the
+  row asks. A visit is logged only when the member asks for it, since the moment already says it.
+- **Stock.** A number before the title is the count, else 1. A purchase that names a person is a gift
+  for that person, not stock.
 
 ## 5. What we measured
 
@@ -311,7 +333,8 @@ the rows: *Save 3 items*.
 | Not reachable | the text stays, *Try again* and *Save as a moment* |
 
 **The moment row** is ticked when the text tells something that happened (a gift, a fact, a visit),
-and unticked when it only corrects or removes. A moment still needs a person, as today.
+and unticked when it only corrects or removes, or when every other row is a contact log or a stock
+item. A moment still needs a person, as today.
 
 **After saving** the list says what was done, with *Undo everything* (*Alles rückgängig machen*).
 
@@ -348,6 +371,16 @@ only way through:
 a **full** token; a **read** token sees the read tools only. The direct write tools of today go
 (decision 3), since they write without showing anything. Delete and merge are not offered.
 
+What a client may propose is what the assistant can do, slice by slice: slice 12 opens the kinds
+built until then, slices 13 to 15 add theirs. That includes a new person, whom the other changes of
+the same proposal can name, givers and co-givers, place and value of a bought gift, a moment about
+several people, and the contact log, group, giver and stock changes of slice 14.
+
+For the ids, `person` also returns the person's dates, contact fields and job, relationships, circles
+and tags, and `circles` lists the circles (slice 12); `list_stock` and `suggest_stock` read the stock
+as docs/dev/features/gift-stock.md defines them (slice 14). They read as the member, and a **read**
+token may use them.
+
 The client passes person ids and real days: a large outside model reads those from the `person` and
 `search` tools. The word rules of §4 are for the household's own small model.
 
@@ -379,8 +412,8 @@ The client passes person ids and real days: a large outside model reads those fr
 | 8, 9 | §2.28.2 new kinds; §2.4 the new type godparent; §2.13 and the note, gift, to-do and outing sections where a command is new |
 | 10 | §2.28.3 new person |
 | 11 | §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
-| 12 | §2.28.10 propose and confirm; breaking for MCP clients |
-| 13, 14, 15 | §2.28.2, §2.2 |
+| 12 | §2.28.10 propose and confirm, more reads; breaking for MCP clients |
+| 13, 14, 15 | §2.28.2, §2.28.10, §2.2; for 14 also §2.6, §2.25, §2.27 and gift-stock.md |
 
 ## 11. Slice plan
 
@@ -407,40 +440,53 @@ spec as §10 says.
 | 14 | Contact log, group gifts, stock, changing gifts, to-dos and outings | 13 | `claude-sonnet-5-6` | The established pattern over existing commands; the prompt grows and is measured. |
 | 15 | Own moments, notes, descriptions and circles | 14 | `claude-sonnet-5-6` | The same pattern again, with commands for four form actions. |
 
-## 12. Decisions for the owner
+### 11.1 Taken over from the earlier plan
 
-These are all that is left to decide. The slices are written for the recommended answers; under *If
-not* stands what changes.
+The plan S2 to S11 is replaced. What it had and the slices lacked is now part of them:
 
-1. **One field without the *Moment* and *Ask* tabs?**
-   Recommended: yes. The reading tells a question from the rest reliably (§5), and a wrong route
-   costs one tap, never a write. The primary button then reads *Continue* and *Save as a moment*
-   stands beside it. If not: slice 11 is left out, everything else stays.
-2. **Delete and merge a person through the assistant?**
-   Recommended: yes, but alone, never ticked, with a button that names the person, and only for
-   admins as today. There is no undo, so *Archive instead* stands beside it. If not: the row
-   links to the person's page.
-3. **Replace the MCP write tools by propose and confirm?**
-   Recommended: yes. As long as `add_gift` and the others write at once, a change over MCP is
-   not visible before it happens. It breaks clients set up today; they pick up the new tools when
-   they reconnect. If not: the old tools stay beside the new ones, and the rule does not hold there.
-4. **Leave these actions out of the assistant?**
-   Recommended: yes, it only links to their pages.
+| From | Item | Slice |
+|---|---|---|
+| S2 | count from the text, place and value on a stock row; the moment unticked for a stock-only text | 14 |
+| S3 | `list_stock`, `suggest_stock`; adding and handing over stock over MCP | 14 |
+| S4 | a new person over MCP, with nickname | 12 |
+| S5 | relationships in the `person` read | 12 |
+| S6 | place and value of a bought gift | 9, 12 |
+| S7 | how a contact detail's kind is told | 7 |
+| S8 | the kind of a contact log told from the text; the moment unticked beside it; a moment about several people over MCP | 14, 12 |
+| S9 | only existing circles and tags; the `circles` read | 8, 12 |
+| S10 | the giver of an open idea, also over MCP | 14 |
+| S11 | an address in a shared home, for one or for all | 7 |
+
+Where the two disagreed, this concept holds: the model proposes removals and changes, too; it gets no
+short refs and no lists of types, circles or tags; propose and confirm replace one MCP tool per
+action; stock can be handed over by a sentence; a place alone stays a note.
+
+## 12. Decisions of the owner
+
+Decided on 2026-12-22, with the approval of concept and mockup.
+
+1. **One field, without the *Moment* and *Ask* tabs.** The reading tells a question from the rest
+   reliably (§5), and a wrong route costs one tap, never a write. The primary button reads
+   *Continue* and *Save as a moment* stands beside it (slice 11).
+2. **Delete and merge a person through the assistant: yes**, but alone, never ticked, with a button
+   that names the person, and only for admins as today. There is no undo, so *Archive instead*
+   stands beside it (slice 13).
+3. **Propose and confirm replace the MCP write tools.** As long as `add_gift` and the others write
+   at once, a change over MCP is not visible before it happens. It breaks clients set up today; they
+   pick up the new tools when they reconnect (slice 12).
+4. **These actions stay out of the assistant**; it only links to their pages.
    - Members, API tokens, calendar feeds, settings: they decide who gets in; a misread text must
      never touch them.
    - Imports, restores, Nextcloud and Immich: they need a file or a match by eye.
    - Photos: the model reads no pictures here.
    - Review pages, moving and arranging circles, sharing an address: many small choices that are
      quicker on the page than in a sentence.
-5. **To-dos and outings look ahead only?**
-   Your rule says *the nearest occasion, before or after*. Recommended exception: *Geschenk für
-   Weihnachten kaufen*, written on 3 March, means the coming Christmas, since a to-do in the past
-   makes no sense. Everything else follows your rule. If not: `when.ts` treats both alike (slice 1).
-6. **Does approving this mockup count as your OK for the browser tests?**
-   The house rule is that they are written after your hand test, and at three open debts the next UI
-   change is blocked; two are open today. Recommended: yes, so every slice brings its tests and none
-   waits for you; you still try each one on the preview. If not: slices 1, 2, 5 to 11 and 13 to 15 each
-   add a debt, and work stops after the first until you sign off.
+5. **To-dos and outings look ahead only**, the one exception to *the nearest occasion, before or
+   after*. *Geschenk für Weihnachten kaufen*, written on 3 March, means the coming Christmas, since a
+   to-do in the past makes no sense (§4.2, slice 1).
+6. **The approved mockup counts as the OK for the browser tests** (docs/dev/08 §8.4.1). Every slice
+   brings its e2e in its own PR and adds no row to `docs/dev/e2e-debt.md`; the owner still tries
+   each one on the preview.
 
 ## 13. Decisions (self)
 
@@ -470,3 +516,20 @@ not* stands what changes.
   the reading; Stella compares with the record afterwards)
 - Keep the runner in the repo? → yes, under `scripts/`, out of the normal tests (each slice that
   changes the reading must be measured)
+- Moment beside a contact log or a stock item? → unticked (the log is the record of the call, and a
+  stock item is about nobody; alternative: ticked, which records a call twice)
+- How is the kind of a contact detail or a contact log told? → fixed rules over value and text, a choice
+  on the row (the answer has no field for it, and the measured prompt stays as it is; alternative: one
+  action word per kind)
+- A new address in a shared home: for whom? → for this person, *everyone* one tap away (moving one too
+  few is easier to put right than moving people nobody named; alternative: everyone)
+- Unknown circle or tag? → said, nothing created (a slip would found a new circle; alternative: create it
+  as the page's own field does)
+- Which slice holds the stock reads for MCP? → 14, with the other stock changes (alternative: 12, which is
+  large enough)
+- When do later kinds reach MCP? → in their own slice from 13 on (alternative: one catch-up slice at the
+  end, which lets the two drift apart)
+- The suggestion over MCP without the sheet's shortlist? → slice 14 builds the shortlist rules of
+  gift-stock.md if its phase 3 has not (alternative: wait for phase 3)
+- Where does the evaluation get its address? → from the environment, else from a file in the home folder of
+  the worker's account, never from the repo (alternative: whoever starts a slice sets it each time)

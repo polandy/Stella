@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { createOpenAiCompatibleModel } from '../../src/lib/server/assistant/openai-compatible';
 import {
 	AssistantAnswerUnreadableError,
@@ -11,9 +13,19 @@ import { VARIANTS, type Variant } from './variants';
 
 // Measures prompt variants against a real model, one request at a time (README.md); nothing here runs in the normal tests.
 
+/** Holds `NAME=value` lines on the machine that runs the evaluation; its content is never printed. */
+const ENV_FILE = join(homedir(), '.config/stella/assistant-eval.env');
+const envFile = Bun.file(ENV_FILE);
+const kept = new Map(
+	((await envFile.exists()) ? await envFile.text() : '').split('\n').flatMap((line) => {
+		const [, name, value] = /^\s*(?:export\s+)?(\w+)\s*=\s*(.*?)\s*$/.exec(line) ?? [];
+		return name && value ? [[name, value.replace(/^(["'])(.*)\1$/, '$2')] as const] : [];
+	})
+);
+/** The environment wins over the file, so one run can point elsewhere. */
 const need = (name: string) => {
-	const value = process.env[name];
-	if (!value) throw new Error(`Set ${name}.`);
+	const value = process.env[name] || kept.get(name);
+	if (!value) throw new Error(`Set ${name}, in the environment or in ${ENV_FILE}.`);
 	return value;
 };
 const option = (name: string) => {

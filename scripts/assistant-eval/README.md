@@ -5,12 +5,19 @@ model. Results and conclusions: `docs/dev/concepts/assistant-actions.md` §5. Al
 are invented. Nothing here runs in `bun run test` or in CI.
 
 ```sh
-EVAL_URL=<OpenAI-compatible base URL, ending in /v1> EVAL_MODEL=<model name> \
-  bun scripts/assistant-eval/run.ts --variants json-intent-first,baseline --set all --runs 3 --out /tmp/eval.json
+bun scripts/assistant-eval/run.ts --variants json-intent-first,baseline --set all --runs 3 --out /tmp/eval.json
 ```
 
-The address comes from the environment only; never write it into a file of the repo. The runner
-sends one request at a time, since the household shares the model.
+The runner needs two values:
+
+- `EVAL_URL`: the OpenAI-compatible base URL, ending in `/v1`
+- `EVAL_MODEL`: the model's name
+
+It reads each from the environment and, when unset, from `~/.config/stella/assistant-eval.env`
+(`NAME=value` lines), so a build worker needs no set-up. Never print, copy or commit that file's
+content, and never write the address into a file of the repo or a PR.
+
+The runner sends one request at a time, since the household shares the model.
 
 | Option | Meaning |
 |---|---|

@@ -29,8 +29,9 @@ Three slices, each useful alone:
 
 ## 2. Slice 1 — Sort it out
 
-Built: docs/dev/02 §2.28, ADR-143. Open from it: *New person* from an open name's chip
-(§2.28.3), and `relationship.add` as a further kind once the slice has proven itself.
+Built: docs/dev/02 §2.28, ADR-143. What is open from it, a new person and
+relationships among them, is planned in [`assistant-actions.md`](assistant-actions.md) §11, approved on
+2026-12-22.
 
 ## 3. Slice 2 — Ask
 
