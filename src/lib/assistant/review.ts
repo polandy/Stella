@@ -2,7 +2,7 @@ import type { JsonCommand } from '../commands/commands';
 import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
 import { PERSON_FACT_KINDS } from './person-facts';
-import type { PersonChoice } from './people';
+import { isGuessed, type PersonChoice } from './people';
 import {
 	commandOf,
 	datedGift,
@@ -37,6 +37,8 @@ export interface ReviewRow extends Proposal {
 	personKey: string;
 	giverKey: string | null;
 	ticked: boolean;
+	/** The guessed person already holds this: the row stays so another can be picked. */
+	nothingNew: boolean;
 	/** Whether Save files it: its person known, no giver open, and its text not emptied (a birthday has none). */
 	savable: boolean;
 }
@@ -56,12 +58,17 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	settled: {},
 	noGivers: [],
 	days: {},
-	momentTicked: !onlyFacts(sorted)
+	momentTicked: !onlyFacts({
+		...sorted,
+		proposals: sorted.proposals.filter(
+			({ person, byCandidate }) => !(person.status === 'known' && byCandidate?.[person.id] === null)
+		)
+	})
 });
 
 /** What was written, else whom Stella took it for. */
 const choiceKey = (choice: PersonChoice) =>
-	choice.status === 'open' ? choice.said : (choice.said ?? choice.id);
+	choice.status === 'open' ? choice.said : (choice.said ?? choice.written ?? choice.id);
 
 /** The choice with the member's pick laid over it; a picked one is no longer a corrected spelling. */
 function personOf(review: Review, choice: PersonChoice): PersonChoice {
@@ -93,8 +100,10 @@ function weighedFor(proposal: Proposal, person: PersonChoice): WeighedFact | nul
 export function rowsOf(review: Review): ReviewRow[] {
 	return review.sorted.proposals.flatMap((original) => {
 		const person = personOf(review, original.person);
-		const proposal = weighedFor(original, person);
-		if (proposal === null) return [];
+		const weighed = weighedFor(original, person);
+		if (weighed === null && !isGuessed(original.person)) return [];
+		const nothingNew = weighed === null;
+		const proposal = weighed ?? { ...original, previous: null };
 		const text = review.edits[proposal.key] ?? proposal.text;
 		const giver = giverIn(review, original, person);
 		return {
@@ -106,7 +115,9 @@ export function rowsOf(review: Review): ReviewRow[] {
 			personKey: choiceKey(original.person),
 			giverKey: original.giver ? choiceKey(original.giver) : null,
 			ticked: !review.unticked.includes(proposal.key),
+			nothingNew,
 			savable:
+				!nothingNew &&
 				person.status === 'known' &&
 				giver?.status !== 'open' &&
 				(proposal.kind === 'birthday' || text.trim() !== '')
@@ -163,7 +174,7 @@ export const isStale = (review: Review, body: string): boolean =>
 
 /** *Take all* while everything would be filed, the moment too; otherwise how many items Save files, the moment one of them when ticked. */
 export function primaryOf(review: Review): Primary {
-	const rows = rowsOf(review);
+	const rows = rowsOf(review).filter((row) => !row.nothingNew);
 	const filed = rows.filter((row) => row.ticked && row.savable).length;
 	if (review.momentTicked && rows.length > 0 && filed === rows.length) return { kind: 'takeAll' };
 	return { kind: 'save', count: (review.momentTicked ? 1 : 0) + filed };

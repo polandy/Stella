@@ -2,8 +2,15 @@ import type { Viewer } from '../../access/visibility';
 import { answerOfCalls, readAnswer } from '../../../assistant/answer';
 import { withGiftRoles } from '../../../assistant/gift-roles';
 import { buildPrompt } from '../../../assistant/prompt';
-import { contextLineOf, type Distinction } from '../../../people/namesakes';
 import {
+	contextLineOf,
+	namesakesOn,
+	tellApart,
+	type Distinction,
+	type Distinguishable
+} from '../../../people/namesakes';
+import {
+	isGuessed,
 	peopleTheTextMayMean,
 	type PersonChoice,
 	type PersonLink
@@ -95,7 +102,7 @@ async function weighAll(
 		if (person.status !== 'known') return [proposal];
 		const own = proposal.byCandidate?.[person.id];
 		// Null: nothing new for the one Stella settled on, so there is no row.
-		if (own === null) return [];
+		if (own === null && !isGuessed(person)) return [];
 		return proposal.byCandidate
 			? [{ ...(own ?? proposal), person, byCandidate: proposal.byCandidate }]
 			: [{ ...proposal, person }];
@@ -107,23 +114,25 @@ async function contextLines(
 	deps: SortItOutDeps,
 	viewer: Viewer,
 	input: { selfContactId: string | null; today: string },
-	everyone: readonly { id: string; displayName: string }[]
+	everyone: readonly Distinguishable[]
 ): Promise<Record<string, Distinction>> {
-	const sameName = (displayName: string) => displayName.trim().toLowerCase();
-	const counts = new Map<string, number>();
-	for (const { displayName } of everyone)
-		counts.set(sameName(displayName), (counts.get(sameName(displayName)) ?? 0) + 1);
-	const isShared = (displayName: string) => (counts.get(sameName(displayName)) ?? 0) > 1;
+	const shared = new Set(
+		namesakesOn(everyone).map(({ displayName }) => displayName.trim().toLowerCase())
+	);
+	const isShared = (displayName: string) => shared.has(displayName.trim().toLowerCase());
 	// Only id and name, so a typed description does not keep the links and circles back.
-	const people = everyone.map(({ id, displayName }) => ({ id, displayName }));
 	const context = await contextOfPeople(deps, viewer, {
-		people,
+		people: everyone.map(({ id, displayName }) => ({ id, displayName })),
 		selfContactId: input.selfContactId,
 		today: input.today
 	});
+	// What was typed of a namesake, for those no link or circle tells apart.
+	const typed = tellApart(everyone);
 	return Object.fromEntries(
-		people.flatMap(({ id }) => {
-			const line = contextLineOf(context[id], isShared);
+		everyone.flatMap(({ id }) => {
+			const fallback = typed.get(id);
+			const line =
+				contextLineOf(context[id], isShared) ?? (fallback?.kind === 'nothing' ? null : fallback);
 			return line ? [[id, line]] : [];
 		})
 	);

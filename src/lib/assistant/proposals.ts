@@ -55,13 +55,16 @@ export function datedGift(proposal: Proposal, birthday: string | null, today: st
 	return { ...proposal, day, dated: { years, today } };
 }
 
+const wrote = (choice: PersonChoice) =>
+	foldName(choice.said ?? ('written' in choice ? choice.written : '') ?? '');
+
 const sameChoice = (a: PersonChoice, b: PersonChoice) =>
 	a.status === 'known'
-		? b.status === 'known' && a.id === b.id && foldName(a.said ?? '') === foldName(b.said ?? '')
-		: b.status === 'open' && foldName(a.said) === foldName(b.said);
+		? b.status === 'known' && a.id === b.id && wrote(a) === wrote(b)
+		: b.status === 'open' && wrote(a) === wrote(b);
 
 /** A full stop after a digit is a date's or an ordinal's, not a sentence's end. */
-const SENTENCE_END = /(?<=[^\d.][.!?])\s+|\n+/;
+const SENTENCE_END = /(?<=[!?;])\s+|(?<=(?<!\d)\.)\s+|\n+/;
 
 const isIn = (sentence: string, name: string) =>
 	name !== '' && ` ${foldName(sentence)} `.includes(` ${foldName(name)} `);

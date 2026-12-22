@@ -66,6 +66,7 @@ export const assistant = {
 	// A name with a typing slip Stella put right.
 	'assistant.youWrote': (p: { name: string }) => `You wrote “${p.name}”`,
 	'assistant.noMatch': 'Nobody by that name',
+	'assistant.onRecord': 'Already on record – nothing to add.',
 	// The composer's two modes: write a moment, or ask about the records (§2.28.8).
 	'assistant.mode.label': 'What to do',
 	'assistant.mode.moment': 'Moment',

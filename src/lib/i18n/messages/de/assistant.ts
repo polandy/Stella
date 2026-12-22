@@ -55,6 +55,7 @@ export const assistant: AssistantMessages = {
 	'assistant.youWrote': (p: { name: string }) => `Du hast „${p.name}“ geschrieben`,
 	'assistant.findPerson': 'Person suchen',
 	'assistant.noMatch': 'Niemand mit diesem Namen',
+	'assistant.onRecord': 'Schon eingetragen – nichts zu ergänzen.',
 	'assistant.mode.label': 'Was tun',
 	'assistant.mode.moment': 'Moment',
 	'assistant.mode.ask': 'Fragen',

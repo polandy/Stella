@@ -179,11 +179,14 @@ then for example a *Fact* (*Moving to Bern in March*), a *Gift idea* (*Fondue se
   wrote "Calra Mustr"*. A first name with a slip is offered as a choice instead.
 - A name the assistant could not place, or one that fits two people, shows as **? Anna**: tap
   it and pick who is meant. Until then that row cannot be saved. Under each name a line says who
-  that is (*Sibling of Sabine Keller*, or a circle). Two namesakes are told apart this way, and
+  that is (*Sibling of Sabine Keller*, or a circle; for two of one name with neither, their
+  description or where you met). Two namesakes are told apart this way, and
   when the text also names someone one of them is linked to (*Noah und Mia*), that one is taken.
 - Tap a name that is already filled in to change it: the same question opens, with a search.
+  The one who gets a gift is not offered as its giver.
 - Once you pick, a birthday or school stage that person's page already holds drops out, and a
-  different one shows the old.
+  different one shows the old. If the assistant only guessed who you meant and they already have
+  it, the row stays, reading *Already on record – nothing to add.*, so you can pick someone else.
 - A moment that names nobody with `@` goes to the first person the assistant recognised, and
   the others it recognised are added beside it.
 - A gift one person gives another goes to the one who gets it, whichever name comes first:

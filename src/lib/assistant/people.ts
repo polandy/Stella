@@ -19,10 +19,18 @@ export type PersonChoice =
 			id: string;
 			/** What was written, only when a slip was corrected. */
 			said?: string;
+			/** The name as written, when it is shared or no part of the shown one. */
+			written?: string;
+			/** A link to someone else in the sentence picked this namesake. */
+			tied?: true;
 			/** Whom else it could have been, offered when the member changes it. */
 			candidateIds?: string[];
 	  }
 	| { status: 'open'; said: string; candidateIds: string[] };
+
+/** Whether Stella settled on someone the words alone do not prove. */
+export const isGuessed = (choice: PersonChoice) =>
+	choice.status === 'known' && (choice.said !== undefined || choice.tied === true);
 
 /** A link between two people the member may see. */
 export interface PersonLink {
@@ -205,6 +213,12 @@ export function matchName(people: readonly NameablePerson[], raw: string, tie?: 
 const idsOfNearest = (ranked: readonly { id: string }[]) =>
 	ranked.slice(0, NEAR_CANDIDATES).map((row) => row.id);
 
+/** Whether `name` is the shown name, a run of its words, or its mention handle. */
+function isPartOf(name: string, shown: string) {
+	const [part, whole] = [foldName(name), foldName(shown)];
+	return ` ${whole} `.includes(` ${part} `) || part === whole.replaceAll(' ', '');
+}
+
 /** `refs` maps prompt refs to ids, and a ref counts only where the model gave no name; `named` are people already picked in the text, who come before every other rule for a name that fits several. */
 export function resolvePerson(
 	people: readonly NameablePerson[],
@@ -221,10 +235,21 @@ export function resolvePerson(
 			? { status: 'known', id: byRef.id }
 			: { status: 'open', said: '', candidateIds: [] };
 	}
-	const fits = exactFits(people, bare(written));
+	const name = bare(written);
+	const fits = exactFits(people, name);
 	const ids = fits.map((p) => p.id);
-	const known = (id: string): PersonChoice =>
-		ids.length > 1 ? { status: 'known', id, candidateIds: ids } : { status: 'known', id };
+	// The name the fits go by: the genitive ending dropped where only that fits.
+	const base = fits.some((p) => isCalled(p, name)) ? name : name.slice(0, -1);
+	const known = (id: string, tied = false): PersonChoice => {
+		const shown = fits.find((p) => p.id === id)?.displayName ?? '';
+		return {
+			status: 'known',
+			id,
+			...(ids.length === 1 && isPartOf(base, shown) ? {} : { written: base }),
+			...(tied ? { tied: true as const } : {}),
+			...(ids.length > 1 ? { candidateIds: ids } : {})
+		};
+	};
 	const picked = ids.filter((id) => named.includes(id));
 	if (picked.length === 1) return known(picked[0]!);
 	const match = matchName(people, written, tie);
@@ -235,7 +260,7 @@ export function resolvePerson(
 				status: 'known',
 				id: match.id,
 				said: written,
-				candidateIds: idsOfNearest(nearRanked(people, foldName(bare(written))))
+				candidateIds: idsOfNearest(nearRanked(people, foldName(name)))
 			}
-		: known(match.id);
+		: known(match.id, ids.length > 1);
 }

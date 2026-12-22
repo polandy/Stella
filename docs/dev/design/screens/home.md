@@ -27,10 +27,14 @@ first to find somebody, so there the page opens on the person search.
   `sparkle` icon left of *Save*, never a second primary: the bar keeps one. Its suggestions
   (`ComposerProposals`) lie under the field in a `--bg` box, the moment's row first; each row's
   box sits at the right end (§5.1), and an open person is a dashed `--warning` chip *? Anna*
-  that unfolds its question in the row. A gift row's muted line ends with its giver once
-  known, in the Gifts card's words: *Gift · Christmas · from Alex* on a given gift, *Alex is giving
-  it* on a wish; nothing when the member gives it. An open giver is a second dashed chip, *? from
-  Anna*, whose question also offers *None of these*. A given gift's day stands below its title
+  that unfolds its question in the row. A settled person is a `--primary-soft`
+  button with the name, under it the line that tells them apart and, for a corrected spelling,
+  *You wrote "…"*; it unfolds the same question, which offers the candidates and then *Find
+  someone else*. A gift's giver is a second such button, in the Gifts card's words (*from Alex*
+  on a given gift, *Alex is giving it* on a wish), none when the member gives it; open, it is a
+  second dashed chip, *? from Anna*. The giver's question also offers *None of these* (§2.28.3).
+  A fact the guessed person already holds keeps its row, unfilable, with *Already on record –
+  nothing to add.* A given gift's day stands below its title
   (`ProposalDay`): the full date and its distance, *Thu, 24 December 2026 · in 3 days*, then a
   chip per year where the words leave the year open, and a calendar button that unfolds a date
   field. A title too long to share its line sends the chips below it, never itself out of sight.

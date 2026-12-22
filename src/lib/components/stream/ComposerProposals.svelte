@@ -187,10 +187,14 @@
 							{candidates}
 							onsettle={(id) => onchange(settledAs(review, key, id))}
 							onnone={() => onchange(withoutGiver(review, key))}
+							exclude={row.person.status === 'known' ? row.person.id : undefined}
 						/>
 					{/if}
 					{#if row.person.status === 'open' || row.giver?.status === 'open'}
 						<p class="basis-full text-xs text-fg-muted">{t('assistant.pickFirst')}</p>
+					{/if}
+					{#if row.nothingNew}
+						<p class="basis-full text-xs text-fg-muted">{t('assistant.onRecord')}</p>
 					{/if}
 					{#if row.dated && row.day}
 						<ProposalDay

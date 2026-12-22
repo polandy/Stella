@@ -18,10 +18,21 @@
 		onsettle: (id: string) => void;
 		/** Given, the question is who gives the gift, and this answers that it is none of the people offered. */
 		onnone?: () => void;
+		/** Someone who cannot be picked: the gift's recipient, for its giver. */
+		exclude?: string | undefined;
 		/** Whether the gift has been handed over, which words its giver. */
 		given?: boolean;
 	}
-	let { person, names, context, candidates, onsettle, onnone, given = true }: Props = $props();
+	let {
+		person,
+		names,
+		context,
+		candidates,
+		onsettle,
+		onnone,
+		exclude,
+		given = true
+	}: Props = $props();
 
 	const t = useTranslate();
 	const uid = $props.id();
@@ -36,7 +47,9 @@
 		return line ? describeDistinction(t, line) : null;
 	};
 	const option = (id: string, name: string) => ({ id, name, line: lineOf(id) });
-	const offered = $derived((person.candidateIds ?? []).map((id) => option(id, nameOf(id))));
+	const offered = $derived(
+		(person.candidateIds ?? []).filter((id) => id !== exclude).map((id) => option(id, nameOf(id)))
+	);
 	/** With nobody to offer, the search is open at once. */
 	const searchOpen = $derived(searching || offered.length === 0);
 	const found = $derived.by(() => {
@@ -44,7 +57,7 @@
 		if (!folded || !searchOpen) return [];
 		return candidates
 			.filter((c) => foldName(c.displayName).includes(folded))
-			.filter((c) => !offered.some((o) => o.id === c.id))
+			.filter((c) => c.id !== exclude && !offered.some((o) => o.id === c.id))
 			.slice(0, 6)
 			.map((c) => option(c.id, c.displayName));
 	});
