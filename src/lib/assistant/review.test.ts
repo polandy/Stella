@@ -3,6 +3,7 @@ import type { Proposal, SortedOut } from './proposals';
 import {
 	datedAs,
 	edited,
+	fieldRestored,
 	isStale,
 	occasionAs,
 	momentPeople,
@@ -577,4 +578,30 @@ describe('a fact a guessed person already has', () => {
 			expect(rowsOf(back).map((r) => r.nothingNew)).toEqual([true]);
 		}
 	);
+});
+
+describe('an editor left with Escape', () => {
+	const said = { status: 'open' as const, said: 'Lea', candidateIds: ['lea-a', 'lea-b'] };
+	const gift = proposal('0', { given: true, day: '2026-12-21', person: said });
+	const weighed = {
+		...gift,
+		byCandidate: {
+			'lea-a': { ...gift, day: '2027-01-08' },
+			'lea-b': { ...gift, day: '2026-07-01' }
+		}
+	};
+	const opened = settledAs(reviewOf(sorted({ proposals: [weighed] }), text), 'Lea', 'lea-a');
+
+	it('leaves no day behind, so a person picked afterwards brings their own', () => {
+		const closed = fieldRestored(datedAs(opened, '0', '2027-01-08'), opened, '0', 'days');
+		expect(closed).toEqual(opened);
+		expect(rowsOf(settledAs(closed, 'Lea', 'lea-b'))[0]?.day).toBe('2026-07-01');
+	});
+
+	it('puts back what the member had written before, and keeps what else changed', () => {
+		const written = edited(opened, '0', 'Schal');
+		const closed = fieldRestored(toggled(edited(written, '0', 'Rot'), '0'), written, '0', 'edits');
+		expect(closed.edits).toEqual({ '0': 'Schal' });
+		expect(closed.unticked).toEqual(['0']);
+	});
 });

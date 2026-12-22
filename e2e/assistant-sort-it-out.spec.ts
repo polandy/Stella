@@ -43,6 +43,9 @@ const titleOf = (of: Locator) =>
 		.locator('[data-value]');
 
 const fieldOf = (of: Locator, name: string) => of.locator(`[data-field="${name}"]`);
+/** What a row lets the member tap to correct. */
+const valuesOf = (of: Locator) =>
+	of.locator('[data-value], [data-proposal-from], [data-proposal-person]');
 
 /** The whole title shows: nothing of it is cut off sideways or below. */
 const readsInFull = (title: Locator) =>
@@ -769,6 +772,104 @@ test('a title, a day and a person are edited in place, a row is left out, and Sa
 	await appReady(page);
 	await expect(page.locator('#section-gifts')).not.toContainText(gift);
 	await expect(page.locator('#section-todos')).not.toContainText('Rezept schicken');
+});
+
+test('the occasion is chosen on the row, and the gift is filed with it', async ({ page }) => {
+	const recipient = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const title = `Momo ${runLetters()}`;
+	await sortOnHome(
+		page,
+		`${giver.first} hat zu Weihnachten ${recipient.first} das Buch ${title} geschenkt`
+	);
+
+	const occasion = fieldOf(row(page, 'gift'), 'occasion');
+	const value = occasion.locator('[data-value]');
+	// A mouse gets the 24 px of WCAG 2.5.8 on every value (docs/dev/05 §5.9).
+	for (const target of await valuesOf(row(page, 'gift')).all())
+		expect((await target.boundingBox())?.height).toBeGreaterThanOrEqual(24);
+	await value.click();
+	await occasion.getByRole('button', { name: 'Birthday' }).click();
+	await expect(value).toHaveText('Birthday');
+	await expect(value).toBeFocused();
+	await saveAll(page);
+
+	const given = await givenTab(page, recipient.url, title);
+	await expect(given.getByRole('tabpanel')).toContainText('Birthday');
+	await expect(given.getByRole('tabpanel')).not.toContainText('Christmas');
+});
+
+test('an editor left open does not come back with the next reading', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	await sortOnHome(page, `${first} wünscht sich ein Klavier.`);
+	await titleOf(row(page, 'gift')).click();
+	await expect(row(page, 'gift').getByRole('textbox')).toBeVisible();
+
+	await field(page).fill(`${first} wünscht sich eine Geige.`);
+	await proposals(page).getByRole('button', { name: 'Read again' }).click();
+
+	await expect(titleOf(row(page, 'gift'))).toHaveText('eine Geige');
+	await expect(proposals(page).getByRole('textbox')).toHaveCount(0);
+});
+
+test('a row about a private person is saved alone, as a shared moment cannot name them', async ({
+	page
+}) => {
+	const first = `Quill${runLetters()}`;
+	const last = `Sorter${runLetters()}`;
+	await page.goto('/contacts/new');
+	await appReady(page);
+	await page.getByLabel('First name').fill(first);
+	await page.getByLabel('Last name').fill(last);
+	// The switch's input is visually hidden; its pill takes the click, as a finger's would.
+	const share = page.getByRole('switch', { name: 'Share with household' });
+	await share.locator('xpath=..').click();
+	await expect(share).not.toBeChecked();
+	await page.getByRole('button', { name: 'Add person' }).click();
+	await expect(page.getByRole('heading', { name: `${first} ${last}` })).toBeVisible();
+	const url = page.url();
+	const gift = `Klavier ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+
+	await expect(page.getByTestId('proposal-moment')).toBeDisabled();
+	await expect(page.getByTestId('proposal-moment')).not.toBeChecked();
+	await expect(page.getByTestId('proposal-moment-row')).toContainText(
+		'Mention someone to keep the moment.'
+	);
+	await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('1 item saved', { exact: true })).toBeVisible();
+	await expect(field(page)).toHaveValue('');
+	await expectOnPage(page, url, [['[data-testid="gift-ideas"]', gift]]);
+});
+
+test.describe('by finger', () => {
+	test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+	test('every value of a row and the person on it answer 44 px', async ({ page }) => {
+		const recipient = await addOwnPerson(page);
+		const giver = await addOwnPerson(page);
+		const namesake = await addOwnPerson(page, giver.first);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`${namesake.first} hat zu Weihnachten ${recipient.first} das Buch Momo geschenkt`
+		);
+		await sortButton(page).click();
+		await expect(row(page, 'gift')).toBeVisible();
+		expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+
+		// The person, the title, the open giver and the occasion.
+		const targets = row(page, 'gift').locator(
+			'[data-value], [data-proposal-person], [data-proposal-giver]'
+		);
+		await expect(targets).toHaveCount(4);
+		for (const target of await targets.all()) {
+			const box = await target.boundingBox();
+			expect(box?.height).toBeGreaterThanOrEqual(44);
+			expect(box?.width).toBeGreaterThanOrEqual(44);
+		}
+	});
 });
 
 test.describe('by keyboard, in the sheet', () => {

@@ -6,6 +6,7 @@ import {
 	momentDefault,
 	openQuestionsOf,
 	previewOf,
+	savesRowsAlone,
 	type PreviewContext,
 	type PreviewRow
 } from './preview';
@@ -354,5 +355,27 @@ describe('blocked rows and the count', () => {
 		expect(countOf(all)).toBe(3);
 		const none = toggled(toggled(toggled(review([proposal('0')]), '0'), 'none'), 'moment');
 		expect(countOf(previewOf(momentToggled(none, true), context()))).toBe(0);
+	});
+});
+
+describe('saving rows without the moment', () => {
+	const gift = [proposal('0')];
+	const unnamed = context({ allowed: () => false });
+
+	it('happens when the moment may name nobody and a row can be saved', () => {
+		const all = previewOf(review(gift), unnamed);
+		expect(moment(all).blockedBy).toBe('noPerson');
+		expect(savesRowsAlone(all, 0)).toBe(true);
+	});
+
+	it('happens when the member left the moment out', () => {
+		const left = momentToggled(review(gift), true);
+		expect(savesRowsAlone(previewOf(left, context()), 0)).toBe(true);
+	});
+
+	it('does not happen while the moment is saved, with photos, or with no row to save', () => {
+		expect(savesRowsAlone(previewOf(review(gift), context()), 0)).toBe(false);
+		expect(savesRowsAlone(previewOf(review(gift), unnamed), 1)).toBe(false);
+		expect(savesRowsAlone(previewOf(toggled(review(gift), '0'), unnamed), 0)).toBe(false);
 	});
 });
