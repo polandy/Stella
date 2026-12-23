@@ -12,8 +12,11 @@ most pressing first, without visiting a page per kind.
   this month* (day 8 to the month's last), *Later*, *No day*. Headings are `text-xs` uppercase
   with their count, *Overdue* in `--danger`; an empty bucket is left out. Within a bucket by
   day, then to-do, date, Christmas, outing.
-- It reads what Home reads, with dates for **90 days**, uncapped, and **every** dated outing.
-  An outing without a day is not listed; it stays on `/plans`.
+- It reads what Home reads, with dates for **90 days**, uncapped, and the dated outings, however
+  far ahead. A passed one is listed only while it asks (seven days, §2.27.7). An outing without a
+  day, or from an age already reached, is not listed; it stays on `/plans`.
+- An outing in a running month, or in the year of an estimated birth year, stands by that
+  period's **last** day, so it is not *Overdue* while the period runs.
 - A to-do is `HouseholdTodoRow` (`variant="list"`), struck while its toast stands, a tick kept
   offline as on `/todos`. A date is `AheadDateRow` with *Hide for good* behind it. An outing is
   `ComingUpPlan`, a passed one asking whether it happened. Christmas is `ChristmasRow`.

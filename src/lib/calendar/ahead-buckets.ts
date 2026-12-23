@@ -1,11 +1,11 @@
 // The sections of /coming (docs/dev/design/screens/coming-up.md).
 
-import type { AheadItem, AheadKind } from './this-week';
+import { KIND_ORDER, type AheadItem } from './this-week';
 
+/** A section of the list, by how pressing it is. */
 export type Bucket = 'overdue' | 'today' | 'week' | 'month' | 'later' | 'noDay';
 
 const ORDER: readonly Bucket[] = ['overdue', 'today', 'week', 'month', 'later', 'noDay'];
-const KIND_ORDER: Record<AheadKind, number> = { todo: 0, date: 1, occasion: 2, outing: 3 };
 
 function bucketOf(days: number | null, daysLeftInMonth: number): Bucket {
 	if (days === null) return 'noDay';
@@ -15,6 +15,7 @@ function bucketOf(days: number | null, daysLeftInMonth: number): Bucket {
 	return days <= daysLeftInMonth ? 'month' : 'later';
 }
 
+/** The non-empty sections in order, each sorted by day, then kind, then input order. */
 export function aheadBuckets<T>(
 	items: readonly AheadItem<T>[],
 	daysLeftInMonth: number

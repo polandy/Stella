@@ -47,7 +47,8 @@ the household at once, and to tick off what they bought without opening each per
   idea noted on a person's Gifts card shows up here.
 - The sidebar's *Gifts* entry, the palette's *All gift ideas*, a phone's empty Home field
   (docs/dev/02 §2.22.1) and the Gifts card's ⋯
-  menu lead here; on a phone the *Coming up* tab counts as current here but opens `/todos`.
+  menu lead here; on a phone the *Coming up* tab counts as current here and opens `/coming`
+  (`coming-up.md`).
 
 ### Why
 

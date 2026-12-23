@@ -17,6 +17,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import type { ActionData, PageData } from './$types';
+	import { refusalOf } from './refusal';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -53,14 +54,10 @@
 	const count = $derived(
 		items.filter((i) => !(i.item.kind === 'todo' && struck.has(i.item.todo.id))).length
 	);
-	/** The first refusal among the page's answers. */
-	const failed = $derived.by(() => {
-		if (!form) return null;
-		if ('todoTickError' in form) return String(form.todoTickError);
-		if ('planTickError' in form) return String(form.planTickError);
-		if ('planRowError' in form) return form.planRowError?.message ?? null;
-		return 'dateError' in form ? String(form.dateError) : null;
-	});
+	const failed = $derived(refusalOf(form));
+
+	/** The rule between rows, the one `HouseholdTodoRow` draws itself. */
+	const DIVIDED = 'border-t border-border-subtle first:border-t-0';
 
 	const HEADING = {
 		overdue: 'coming.bucket.overdue',
@@ -114,8 +111,8 @@
 						/>
 					{:else if item.kind === 'date'}
 						{@const date = item.date}
-						<li class="flex min-h-11 items-center gap-2">
-							<div class="min-w-0 flex-1">
+						<li class="flex min-h-11 items-center gap-2 {DIVIDED}">
+							<div class="-ml-1.5 min-w-0 flex-1">
 								<AheadDateRow row={{ ...row, item, tone: toneOf(row) }} />
 							</div>
 							<RemoveButton
@@ -133,10 +130,14 @@
 							/>
 						</li>
 					{:else if item.kind === 'occasion'}
-						<li><ChristmasRow christmas={item.christmas} tone={toneOf(row)} /></li>
+						<li class={DIVIDED}>
+							<div class="-mx-1.5">
+								<ChristmasRow christmas={item.christmas} tone={toneOf(row)} />
+							</div>
+						</li>
 					{:else}
 						<li
-							class="grid min-h-11 grid-cols-[28px_minmax(0,1fr)] gap-2.5 px-1.5 py-1.5 {row.asks
+							class="grid min-h-11 grid-cols-[28px_minmax(0,1fr)] gap-2.5 py-2.5 {DIVIDED} {row.asks
 								? 'items-start'
 								: 'items-center'}"
 						>
