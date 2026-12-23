@@ -28,6 +28,18 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
 		.toBeLessThanOrEqual(0);
 }
 
+/** Nothing scrolls sideways and nothing reaches past the viewport. */
+export async function expectFitsWidth(page: Page): Promise<void> {
+	await expectNoSidewaysScroll(page);
+	const past = await page.evaluate(() => {
+		const width = document.documentElement.clientWidth;
+		return [...document.body.querySelectorAll('*')]
+			.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > width + 1)
+			.map((el) => `${el.tagName} ${el.getAttribute('class') ?? ''}`);
+	});
+	expect(past).toEqual([]);
+}
+
 /** Shows the page at each phone size in each colour scheme and checks its width there. */
 export async function atPhoneLooks(
 	page: Page,

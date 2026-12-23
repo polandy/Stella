@@ -13,7 +13,7 @@ test('carries the person into the graph and offers the way back to their page', 
 	await openPerson(page, /Lena Brunner/);
 	const id = new URL(page.url()).pathname.split('/').pop()!;
 
-	await fromPeopleMenu(page, 'Open in the graph');
+	await fromPeopleMenu(page, 'Open in the map');
 
 	// She is the centre, which is what the link carried — the peek panel opens on her.
 	await expect(page).toHaveURL(`/graph?center=${id}`);

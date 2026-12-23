@@ -23,7 +23,13 @@ function streamLine(value: unknown): string {
 		{},
 		{
 			get: (_target, name) =>
-				name === 'self' || name === 'yours' ? false : name === 'count' ? 2 : 'Xy'
+				name === 'self' || name === 'yours'
+					? false
+					: name === 'count'
+						? 2
+						: name === 'names'
+							? ['Xy', 'Xy']
+							: 'Xy'
 		}
 	);
 	return (value as (p: object) => string)(params);
@@ -51,6 +57,15 @@ describe('message catalogues', () => {
 				de[key as keyof typeof de] === value
 		);
 		expect(copied).toEqual([]);
+	});
+
+	it('English calls the relationship view Map in the navigation', () => {
+		expect(en['nav.graph']).toBe('Map');
+	});
+
+	it('no English message says graph', () => {
+		const saying = Object.entries(en).filter(([, value]) => /\bgraph\b/i.test(streamLine(value)));
+		expect(saying.map(([key]) => key)).toEqual([]);
 	});
 
 	it('hold no message nothing says', () => {

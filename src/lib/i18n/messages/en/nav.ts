@@ -4,7 +4,7 @@ export const nav = {
 	'nav.home': 'Home',
 	'nav.people': 'People',
 	'nav.circles': 'Circles',
-	'nav.graph': 'Graph',
+	'nav.graph': 'Map',
 	'nav.settings': 'Settings',
 	'nav.search': 'Search',
 	'nav.tags': 'Tags',

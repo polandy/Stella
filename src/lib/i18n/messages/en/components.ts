@@ -66,7 +66,6 @@ export const components = {
 	// A typed question handed to the assistant's *Ask* (docs/dev/02 §2.28.8).
 	'components.palette.askStella': (p: { query: string }) => `Ask Stella: “${p.query}”`,
 	'components.palette.kindSearch': 'search',
-	'components.palette.kindAction': 'action',
 	'components.personSearch.placeholder': 'Search people…',
 	'components.personSearch.empty': 'No one found.',
 	'components.personSearch.matches': (p: { count: number }) => `${p.count} matches`,

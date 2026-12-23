@@ -93,7 +93,7 @@ its photos, and lets the household manage members in bulk.
 - Leaving select mode drops the bar and the selection.
 - On a phone the bar sits above the bottom tab bar (§5.4) and a step below a toast (§5.7).
 - The role field is a **Combobox** (§5.7), not a plain input.
-- The header carries *Open in the graph*; the explorer offers *Back to the <name> circle* in
+- The header carries *Open in the map*; the explorer offers *Back to the <name> circle* in
   return (docs/dev/02 §2.7).
 - Beside it a **⋯ menu** (*More actions*), the person page's `MenuButton` with the `button`
   look, holds *Edit circle* for everyone who sees the circle, and *Delete circle…* in the danger
@@ -183,7 +183,7 @@ its photos, and lets the household manage members in bulk.
 The cover strip on a card is decorative because the name already says what the circle is. The
 selection bar is fixed rather than in the card so it stays in reach in a long circle, and its
 place on a phone means neither it nor a toast ever hides the other. The role field is a Combobox
-because a plain input's suggestions do not show on Mobile Safari. *Open in the graph* is the same
+because a plain input's suggestions do not show on Mobile Safari. *Open in the map* is the same
 way out a person's People card offers (there in its ⋯), because a circle is a node like any
 other. Editing sits in a ⋯ rather than behind a pencil on the name because the circle's later
 actions (deleting) join it there, as on the person page; it turns the header itself into the
