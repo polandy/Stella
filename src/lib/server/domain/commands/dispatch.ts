@@ -85,6 +85,10 @@ export interface CommandResults {
 	'relationship.add': { relationshipId: string };
 	/** One id per picked person, in the order they were picked. */
 	'relationship.addMany': { relationshipIds: string[] };
+	'relationship.edit': { relationshipId: string };
+	'relationship.remove': { relationshipId: string };
+	'circle.leave': { circleId: string };
+	'tag.remove': { tagId: string };
 	'contact.add': { contactId: string };
 }
 
@@ -324,6 +328,14 @@ function apply(
 		case 'field.remove':
 			return handlers[command.type](actor, command.payload);
 		case 'home.changeLine':
+			return handlers[command.type](actor, command.payload);
+		case 'relationship.edit':
+			return handlers[command.type](actor, command.payload);
+		case 'relationship.remove':
+			return handlers[command.type](actor, command.payload);
+		case 'circle.leave':
+			return handlers[command.type](actor, command.payload);
+		case 'tag.remove':
 			return handlers[command.type](actor, command.payload);
 		case 'gallery.add':
 			return handlers[command.type](actor, command.payload);

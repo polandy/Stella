@@ -8,6 +8,7 @@ interface NotYetParams {
 
 export const assistant = {
 	// The model could not be asked: off, unloaded or too slow; the text stays.
+	'assistant.error.tagGone': 'That tag has changed in the meantime. Sort it again.',
 	'assistant.error.unreachable': 'The assistant isn’t reachable right now.',
 	// It was asked but did not answer within the server's timeout.
 	'assistant.error.timedOut': 'The assistant took too long to answer.',

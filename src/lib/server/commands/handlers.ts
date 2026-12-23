@@ -1,6 +1,7 @@
 import type { Viewer } from '../access/visibility';
 import { prepareCirclePhotoUpload } from '../domain/circles/circle-photos';
 import { joinCircleByName } from '../domain/circles/circles';
+import { removeMember } from '../domain/circles/members';
 import type {
 	CommandActor,
 	CommandHandlers,
@@ -54,7 +55,9 @@ import { captureMoment } from '../domain/moments/moments';
 import { writeNote } from '../domain/notes/write-note';
 import { addRelationshipChecked } from '../domain/relationships/add-checked';
 import { addRelationshipsOrRefuse } from '../domain/relationships/add-many';
-import { assignTagByName } from '../domain/tags/tags';
+import { editRelationshipChecked } from '../domain/relationships/edit';
+import { removeRelationship, RelationshipGoneError } from '../domain/relationships/relationships';
+import { assignTagByName, unassignTag } from '../domain/tags/tags';
 import { addTodo, editTodo, removeTodo, tickTodo, untickTodo } from '../domain/todos/todos';
 import { addPlan, answerPlanWhen, editPlan, removePlan } from '../domain/plans/plans';
 import { bookPlan, donePlan, reopenPlan, unbookPlan } from '../domain/plans/progress';
@@ -85,7 +88,7 @@ export interface HandlerRepositories {
 	entries: EntryOwnership;
 }
 
-function viewerOf(actor: CommandActor): Viewer {
+function viewerOf(actor: Pick<CommandActor, 'userId' | 'householdId'>): Viewer {
 	return { id: actor.userId, householdId: actor.householdId };
 }
 
@@ -157,7 +160,8 @@ export function createCommandHandlers(
 				actor.householdId,
 				payload.contactId,
 				payload.name,
-				payload.color
+				payload.color,
+				payload.tagId
 			)
 		})),
 		'circle.join': onVisibleContact(contacts, async (actor, payload) => ({
@@ -166,7 +170,8 @@ export function createCommandHandlers(
 				{ ...actor, defaultVisibility: 'shared' },
 				payload.contactId,
 				payload.circleName,
-				payload.role
+				payload.role,
+				payload.circleId
 			)
 		})),
 		'contact.add': (actor, payload) =>
@@ -269,6 +274,22 @@ export function createCommandHandlers(
 		'home.changeLine': async (actor, payload) => ({
 			homeId: payload.homeId,
 			...(await changeHomeLine(homeDeps, viewerOf(actor), payload))
+		}),
+		'relationship.edit': (actor, payload) =>
+			editRelationshipChecked(relationshipDeps, viewerOf(actor), payload),
+		'relationship.remove': async (actor, { relationshipId }) => {
+			if (!(await removeRelationship(relationshipDeps, viewerOf(actor), relationshipId)))
+				throw new RelationshipGoneError();
+			return { relationshipId };
+		},
+		// A membership the member cannot see is left alone, as re-roling leaves it (docs/dev/03 §3.7).
+		'circle.leave': onVisibleContact(contacts, async (actor, { contactId, circleId }) => {
+			await removeMember(circles.memberRemovalDeps, viewerOf(actor), circleId, contactId);
+			return { circleId };
+		}),
+		'tag.remove': onVisibleContact(contacts, async (actor, { contactId, tagId }) => {
+			await unassignTag(tagDeps, actor.householdId, contactId, tagId);
+			return { tagId };
 		}),
 		// Checks the person once; the photos following it land where it says (`photos.ts`).
 		'gallery.add': onVisibleContact(contacts, async (_actor, payload) => ({
