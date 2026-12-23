@@ -55,23 +55,34 @@ The stream shows forty entries at first; scroll to its end and the older ones lo
 themselves (*Show older* does the same by hand). Once nothing older is left it says *That is
 everything*. Open an entry far down and come *Back*: the stream is where you left it.
 
-Beside the stream sits a short list, **Coming up**: the next thirty days of birthdays and
+Beside the stream (on a phone above it, under the person search) Home says today's date and
+shows **This week**: what is overdue, due today or close, the most pressing first — to-dos of
+the next seven days, birthdays and anniversaries of the next fourteen, outings of the next
+seven and an outing that has passed and asks whether it happened. A phone shows four rows, a
+wider screen six, with *Show all* when there is more; the number beside the heading counts
+them all. Tick a to-do right there (*Undo* brings it back). A date says what is bought or
+noted for it, and *No gift* when it is close with nothing bought; tap it to open the person.
+When nothing is due it says so and names what comes next.
+
+**Everything ahead**, at the top of that card, opens the two full lists under it.
+
+The first, **Coming up**: the next thirty days of birthdays and
 anniversaries. Each name offers *Write a moment*, and *Hide for good* for a date you never want to see here. Someone with gift ideas noted
 also shows *2 ideas* under their name, which takes you to their Gifts card, and *Ready: …* for a
 present your household has bought and not yet given (one somebody else gives is *Done* and shows
 nothing). The next outings you have planned with a day join
-the list too (see *Outings* below). The list disappears when it has
-nothing to say, and on a wide screen the stream then takes its room. On a phone there is no room beside the stream, so it stands above it,
-under the person search; the stream below loads on as you scroll. It shows three people there, with *Show all* underneath when there are more.
+the list too (see *Outings* below). It shows three rows on a phone, with *Show all* underneath
+when there are more. Both lists and the card disappear when they have nothing to say, and on a
+wide screen the stream then takes their room. The stream below loads on as you scroll.
 
-Above it stands **To-dos**: up to three to-dos, for anyone, that are overdue or due within the
+Above *Coming up* stands **To-dos**: up to three to-dos, for anyone, that are overdue or due within the
 week, each with the person's face, whom it is for and when. Tick the box on the right when it
 is done, just as on their page. *Show all* opens **To-dos**, every open to-do of the
 household on one page, grouped into *Overdue*, *This week*, *Later* and *No day*; you can tick
 them off there too. Changing or removing one is done on the person's page. The band is only
 there while something is due that soon.
 
-Last in that list comes **On this day**: what the household wrote on today's date in earlier
+Last on that side comes **On this day**: what the household wrote on today's date in earlier
 years — moments, calls and visits, and the photos taken that day — grouped as *1 year ago*,
 *5 years ago*. With Immich set up, every photo of your Immich timeline taken that day joins
 in too (back to 1990 — older dates are usually a camera that lost its clock), marked *Immich*, after Stella's own. Tap one to open it: a moment on the person's
@@ -83,8 +94,8 @@ in full, where you can also step to the day before or after, or pick any day; ea
 twelve Immich photos at first, and *Show more* brings the next twelve. The palette's
 *On this day* opens it too. The band is only there when the day has something to remember.
 
-On a phone the three lists fold to one line each — *To-dos 2 · Call Rosa about the move* —
-so the stream stays near the top. Tap a line to open that list in place and again to fold it.
+On a phone **On this day** folds to one line, so the stream stays near the top. Tap it to open
+it in place and again to fold it.
 
 ### Writing a moment
 

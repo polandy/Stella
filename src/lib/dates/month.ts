@@ -89,3 +89,8 @@ export function inYear(month: string, year: number, lastMonth: string): string {
 	const moved = `${year}-${month.slice(5)}`;
 	return moved > lastMonth ? lastMonth : moved;
 }
+
+/** Whole calendar days from `from` to `to`; negative when `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+	return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS;
+}

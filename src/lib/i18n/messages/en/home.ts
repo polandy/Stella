@@ -10,6 +10,14 @@ export const home = {
 	'home.momentSaved.show': 'Show',
 	'home.atAGlance': 'At a glance',
 	'home.comingUp': 'Coming up',
+	'home.thisWeek': 'This week',
+	'home.everythingAhead': 'Everything ahead',
+	'home.nothingDue': 'Nothing is due this week',
+	'home.nextUp': (p: { what: string; when: string }) => `Next: ${p.what}, ${p.when}`,
+	'home.giftIdeasNothingBought': (p: { count: number }) =>
+		p.count === 1 ? '1 idea, nothing bought' : `${p.count} ideas, nothing bought`,
+	'home.giftNothingYet': 'Nothing yet',
+	'home.noGift': 'No gift',
 	'home.writeMoment': 'Write a moment',
 	// *Not again* on a *Coming up* entry mutes the date for good (docs/dev/02 §2.13.3).
 	'home.muteDate': 'Hide for good',

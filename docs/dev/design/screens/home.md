@@ -97,14 +97,45 @@ first to find somebody, so there the page opens on the person search.
   Mia · on Saturday* in `text-xs`. A passed one stands first and asks *Done? Still on?* in a
   `--warning-soft` group: *Done*, *Next year*, *Keep without a date* and *Delete*, all `sm`;
   on a phone it is never behind *Show all*, which counts the other rows.
-  The folded line names the first date or shared idea, never a private one or a surprise.
-- **To-dos** (docs/dev/02 §2.26.6) is a band of its own **above *Coming up*** in the same rail
-  (`TodoBand`): the to-do icon and *To-dos*, then up to three rows of what is overdue or due
-  within the week. Each row (`HouseholdTodoRow`, `variant="band"`) is a 28 px avatar, the line
-  as the checkbox's `<label>`, and under it in `text-xs` the person as a link to their To-dos
-  card · the day (`TodoDue`), the box at the right end (§5.1). *Show all N* beneath is a link
-  to `/todos`, N every open to-do, shown only when `/todos` holds more than the band. Bands in
-  the rail are `gap-6` apart. Mockup: https://claude.ai/artifact/5Lj9VzJEqR7My3sEL2vhjq
+- **To-dos** (docs/dev/02 §2.26.6, `TodoBand`): the to-do icon and *To-dos*, then up to three
+  rows of what is overdue or due within the week. Each row (`HouseholdTodoRow`,
+  `variant="band"`) is a 28 px avatar, the line as the checkbox's `<label>`, and under it in
+  `text-xs` the person as a link to their To-dos card · the day (`TodoDue`), the box at the
+  right end (§5.1). *Show all N* beneath is a link to `/todos`, N every open to-do, shown only
+  when `/todos` holds more than the band. Mockup:
+  https://claude.ai/artifact/5Lj9VzJEqR7My3sEL2vhjq
+- **The rail, top to bottom, at every width:** today's date in the reader's language (*Tuesday
+  22 December*, `text-sm` muted, the household's day), the card **This week**, under it what
+  *Everything ahead* opens, then *On this day*.
+- **This week** (`ThisWeek`) is one list by urgency, ranked by `thisWeek`
+  (`src/lib/calendar/this-week.ts`): **four rows below `lg`, six from `lg`** — the server sends
+  six and CSS hides the last two below `lg`, so nothing moves as the page comes alive. It ranks
+  every date and outing that is due, not only those *Coming up* lists. Due are to-dos
+  overdue or within 7 days, dates within 14 days, outings within 7 days and a passed outing
+  that asks. The head is *This week*, the number due in muted text (none when 0) and at the
+  right the text button *Everything ahead* (`aria-expanded`).
+  - A to-do row is `HouseholdTodoRow` (`variant="band"`), ticked in place with the toast and
+    *Undo*; the ticked row leaves the card and *Undo* brings it back. A tick kept on the device,
+    not sent yet, stays struck with its own *Undo* and is still counted.
+  - A date row (`AheadDateRow`) is one link to the person, ≥ 44 px: the 28 px avatar, *name
+    and occasion* in `text-sm font-medium`, under it in `text-xs` muted the distance · the
+    gift line (*Ready: Scarf*, else *2 ideas, nothing bought*, else *Nothing yet*), at the
+    right the chip *No gift* (danger when the day is today, warning within a week) and a
+    chevron.
+  - An outing row is `ComingUpPlan`; a passed one keeps its question and answers.
+  - An overdue to-do and a date today without a bought gift say their first line in `--danger`.
+  - More due than shown: a last row *Show all N* opens *Everything ahead*. Nothing due: one
+    row with a tick, *Nothing is due this week*, and *Next: what, when* for the nearest item
+    ahead. The card stands while there is an open to-do with a day, a date
+    or an outing, however far ahead; with only memories it is left out.
+  - A refused tick or *Done* is said under the list while the fold, which says it too, is
+    closed.
+  - A private to-do or outing is listed like any other, for its own author only; the outing
+    keeps its mark.
+- **Everything ahead** is closed at first and not remembered; open, it shows the full *To-dos*
+  and *Coming up* sections below the card, each with its heading and never folded to a line.
+  It opens and closes without motion. With nothing but later to-dos it holds the to-do band's
+  *Show all N* alone.
 - **On this day** (docs/dev/02 §2.12.1) is the **last** band of the rail (`MemoryBand`): the
   history icon and *On this day*, then one row of up to four square thumbnails (`MemoryPhotos`,
   `grid-cols-4`, the year in `text-[10px]` on each) — the gallery's first, then Immich's with the
@@ -120,18 +151,18 @@ first to find somebody, so there the page opens on the person search.
   https://claude.ai/artifact/DH3TemNZHmgoy6iBVfR17p, Immich: https://claude.ai/artifact/8VokZyK43zm7RYLXJHYrHU
 - From `lg` the bands stand in a **rail** on the right, a 17 rem column. Below `lg` it is the
   same vertical list at full width; nothing on the page scrolls sideways.
-- Below `lg` the rail is **one card** (`--bg-card`, divided rows) and each band **folds to one
-  line** (`RailSection`): its icon in `--primary`, the title, then in `--fg-muted`, truncated,
-  *how many · the first* — *2 · Call Rosa about the move*, *3 · Hilde birthday · in 4 days*,
-  *5 · Rosa's first steps, 2024* (`railSummary`, `src/lib/stream/rail-summary.ts`) — and a
-  chevron. Every band starts folded; a tap opens it in place (the band as above, the summary
-  gone), each band on its own, nothing remembered. A private entry is never the one named. The
-  line is a ≥ 48 px button with `aria-expanded` inside the band's heading. From `lg` the line
-  is not there and the band always stands open. Mockup:
-  https://claude.ai/artifact/9hayQj8bvDjxia6EPbZcsS
-- Each band stops after **three rows**, with *Show all N* beneath it.
-- Below `lg` the rail always stands **above** the stream, folded, under the person search.
-- Each band is **absent when empty**, and the rail with all of them; neither has an empty state. From `lg`
+- *This week* is a card of its own (`--bg-card`, bordered below `lg`). Below `lg` the open
+  sections and *On this day* share a second card (divided rows).
+- Below `lg` **On this day folds to one line** (`RailSection`): its icon in `--primary`, the
+  title, then in `--fg-muted`, truncated, *how many · the first* — *5 · Rosa's first steps,
+  2024* (`railSummary`, `src/lib/stream/rail-summary.ts`) — and a chevron. A tap opens it in
+  place, nothing remembered. A private entry is never the one named. The line is a ≥ 48 px
+  button with `aria-expanded` inside the band's heading. From `lg` it always stands open.
+  Mockup: https://claude.ai/artifact/9hayQj8bvDjxia6EPbZcsS
+- *Coming up* stops after **three rows** below `lg`, *To-dos* after three at every width,
+  each with *Show all N* beneath.
+- Below `lg` the rail always stands **above** the stream, under the person search.
+- Each band is **absent when empty**, and the rail with all of them. From `lg`
   its column goes too and the stream takes the page's width.
 - A moment's body keeps a 72ch measure (§5.3).
 - **The stream's foot** (`StreamMore`) loads the next page of 40 once it comes within 600px of
@@ -214,22 +245,17 @@ On a phone the chip rows would take several lines and push the stream past the f
 fold into the pill; the sheet holds the same links so the filter is one thing in two shapes.
 Nothing scrolls sideways because what lies off the right edge of a phone is not read.
 
-*Coming up* must not push the stream away, hence the three-row cap. It is absent rather than
-empty because a permanently empty panel teaches people to stop looking, and its rail column
-goes with it because a stable stream width was not worth a quarter of the screen standing
-blank most weeks. *To-dos* goes above *Coming up* because what the household owes is acted on
-now, a date is prepared for. Outing ideas share *Coming up* rather than a band of their own:
-they are dates the family looks forward to as well, and a fourth band would push the stream
-further down. *On this day* goes last: it is for enjoying, nothing in it asks
-to be acted on.
-
-On a phone the open bands still stood between the search field and the stream, three rows
-each, so the stream the page is for began a screen down. Folded, the rail costs three lines and
-still says what is waiting and the most pressing one; opening one band is a tap away. Folds are
-not remembered, so Home always opens on the stream. The rail once followed the stream while
-nothing was close; since the stream loads older pages as it is scrolled, nothing follows it any
-more, so the folded rail stays on top (the owner's choice, #503; mockup:
-https://claude.ai/artifact/Rs9EW821SE9wsKyeQff8LS).
+Home says without a tap what is overdue, due today and close: one list by urgency, capped, so it
+answers on a phone without pushing the stream a screen down. It replaced two folded lines that
+had to be tapped open to say anything. The full *To-dos* and *Coming up* stay one tap away, as
+muting a date, *Write a moment* and the gift and outing lines live there. The card may name a
+private item of the reader's own, as the open rail beside the stream always has. It is absent
+rather than empty while there is nothing at all, because a permanently empty panel teaches
+people to stop looking, and its rail column goes with it. *On this day* goes last and stays
+folded: it is for enjoying, nothing in it asks to be acted on. Folds are not remembered, so Home
+always opens on the stream. The rail once followed the stream while nothing was close; since
+the stream loads older pages as it is scrolled, nothing follows it any more, so the rail stays
+on top (the owner's choice, #503; mockup: https://claude.ai/artifact/Rs9EW821SE9wsKyeQff8LS).
 
 Older days need no time: their heading already says when. A moment names its people in its
 text, so an avatar row would say them twice; an interaction's participants are not in its
