@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { JsonCommand, MomentCapturePayload } from '#lib/commands/commands.js';
+import type { LibraryPhoto } from '#lib/immich/library.js';
 import type { KeptPhoto } from '#lib/pwa/outbox.js';
 import {
 	composerAfter,
@@ -256,16 +257,12 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		type: 'answered',
 		delivery: {
 			status: 'applied',
-			result: { entryId: 'e-1', anchorContactId: 'tom', linkSuggestion: null }
-		},
-		inPlace: false,
-		nextCommandId: 'cmd-2'
-	};
-	const appendedMoment: ComposerEvent = {
-		type: 'answered',
-		delivery: {
-			status: 'applied',
-			result: { entryId: 'e-1', anchorContactId: 'tom', linkSuggestion: null, appended: true }
+			result: {
+				entryId: 'e-1',
+				anchorContactId: 'tom',
+				linkSuggestion: null,
+				writtenDigest: 'd1'
+			}
 		},
 		inPlace: false,
 		nextCommandId: 'cmd-2'
@@ -275,7 +272,11 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		type: 'undoAnswered',
 		answer: { status: 'undone', kept: [] }
 	};
-	const removed = (gone: boolean): ComposerEvent => ({ type: 'momentRemoved', removed: gone });
+	const removed = (outcome: 'removed' | 'changed' | 'failed' = 'removed'): ComposerEvent => ({
+		type: 'momentRemoved',
+		outcome
+	});
+	const wrote = { digest: 'd1', photos: [], immichTokens: [] };
 	const refusedMoment: ComposerEvent = {
 		type: 'answered',
 		delivery: { status: 'refused', reason: 'Too long' },
@@ -392,7 +393,7 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 			state: 'saved',
 			entryId: 'e-1',
 			contactId: 'tom',
-			appended: false
+			written: { digest: 'd1', photos: [], immichTokens: [] }
 		});
 		expect(again.state.people).toBeNull();
 	});
@@ -425,10 +426,10 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		});
 		expect(asked.commands).toEqual([
 			{ kind: 'undoSet', id: 'set-1' },
-			{ kind: 'removeMoment', entryId: 'e-1', contactId: 'tom' }
+			{ kind: 'removeMoment', entryId: 'e-1', contactId: 'tom', written: wrote }
 		]);
 		expect(asked.state).toMatchObject({ body: '', result: { status: 'undoing' } });
-		const gone = run(asked.state, removed(true));
+		const gone = run(asked.state, removed());
 		expect(gone.commands).toEqual([{ kind: 'onSetSaved', href: null }]);
 		expect(gone.state.body).toBe(opened().body);
 		expect(gone.state.picks).toEqual(opened().picks);
@@ -444,23 +445,66 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		expect(run(asked.state, submitted).commands).toEqual([]);
 	});
 
-	it('keeps an entry the day held before, and says so', () => {
-		const state = run(opened(), extras(), done, prepared(true), appendedMoment, settled).state;
+	it('says when the entry holds more than the save wrote, and leaves it', () => {
+		const { state } = run(saved().state, undoAsked, undoDone, removed('changed'));
+		expect(state.result).toMatchObject({
+			status: 'undone',
+			momentLeft: { why: 'changed', contactId: 'tom' }
+		});
+		expect(state.body).toBe(opened().body);
+	});
+
+	it('keeps a moment whose save did not say what it wrote', () => {
+		const silent: ComposerEvent = {
+			type: 'answered',
+			delivery: {
+				status: 'applied',
+				result: { entryId: 'e-1', anchorContactId: 'tom', linkSuggestion: null }
+			},
+			inPlace: false,
+			nextCommandId: 'cmd-2'
+		};
+		const state = run(opened(), extras(), done, prepared(true), silent, settled).state;
 		const undone = run(state, undoAsked, undoDone);
 		expect(kinds(undone.commands)).toEqual(['undoSet', 'onSetSaved']);
-		expect(undone.state.result).toMatchObject({
-			status: 'undone',
-			momentLeft: { why: 'appended', contactId: 'tom' }
+		expect(undone.state.result?.momentLeft).toEqual({ why: 'changed', contactId: 'tom' });
+	});
+
+	it('names the photos of the save when it takes the moment back', () => {
+		const photos: ComposerEvent = {
+			type: 'photosPrepared',
+			photos: [processed],
+			reachable: true
+		};
+		const state = run(
+			opened(),
+			{ type: 'immichPhotosAdded', photos: [{ token: 't1' } as LibraryPhoto] },
+			extras(),
+			done,
+			photos,
+			savedMoment,
+			settled
+		).state;
+		expect(run(state, undoAsked, undoDone).commands.at(-1)).toMatchObject({
+			written: {
+				digest: 'd1',
+				photos: [{ sizeBytes: photo.size, width: 1, height: 1 }],
+				immichTokens: ['t1']
+			}
 		});
-		expect(undone.state.body).toBe(opened().body);
 	});
 
 	it('says when the moment could not be removed', () => {
-		const { state } = run(saved().state, undoAsked, undoDone, removed(false));
+		const { state } = run(saved().state, undoAsked, undoDone, removed('failed'));
 		expect(state.result).toMatchObject({
 			status: 'undone',
 			momentLeft: { why: 'failed', contactId: 'tom' }
 		});
+	});
+
+	it('keeps the list open while an undo runs', () => {
+		const asked = run(saved().state, undoAsked, { type: 'resultDismissed' });
+		expect(asked.state.result?.status).toBe('undoing');
 	});
 
 	it('keeps the suggestions on the list, to edit them again', () => {
@@ -475,7 +519,7 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		['a refused set', [extras(), answer({ status: 'refused', index: 0, reason: 'No' }), settled]],
 		[
 			'an undo',
-			[extras(), done, prepared(true), savedMoment, settled, undoAsked, undoDone, removed(true)]
+			[extras(), done, prepared(true), savedMoment, settled, undoAsked, undoDone, removed()]
 		]
 	])('after %s, saves a rewritten text about the people it names', (_, events) => {
 		const rewritten = run(
@@ -497,7 +541,7 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 			{ type: 'typed', text: 'New words', caret: 9 },
 			undoAsked,
 			undoDone,
-			removed(true)
+			removed()
 		);
 		expect(state.body).toBe('New words');
 	});

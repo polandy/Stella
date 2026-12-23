@@ -354,3 +354,26 @@ describe('journal writes are scoped to the household', () => {
 		expect(names).toEqual(['mine']);
 	});
 });
+
+describe('removing only as long as the entry is as expected', () => {
+	it('shows the check what the entry holds, and leaves it when refused', async () => {
+		const id = await saveJournalEntry(deps(), author1, {
+			contactId: 'kid',
+			entryDate: '2026-07-11',
+			body: 'first steps'
+		});
+		const seen: unknown[] = [];
+		const answer = await deps().journal.deleteRemovableBy(
+			{ id: U1, householdId: H, role: 'member' },
+			id,
+			null,
+			(held) => {
+				seen.push(held);
+				return false;
+			}
+		);
+		expect(answer).toBe('changed');
+		expect(seen).toEqual([{ title: null, body: 'first steps', photos: [], immichAssetIds: [] }]);
+		expect(await listJournalForContact(deps(), viewerU1, 'kid')).toHaveLength(1);
+	});
+});

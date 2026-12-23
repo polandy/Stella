@@ -1,3 +1,4 @@
+import { bodyDigest } from '../journal/journal';
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
 import type { Contact, ContactSummary, NewContact } from '../contacts/contacts';
@@ -177,12 +178,13 @@ describe('captureMoment', () => {
 		expect(f.mentions.get(result.entryId)).toEqual(['marco']);
 	});
 
-	it('says so when the moment joined an entry the day already held', async () => {
+	it('says by digest what it wrote, which an entry the day already held no longer matches', async () => {
 		const f = fakes([{ id: 'marco', displayName: 'Marco' }]);
 		const first = await captureMoment(f.deps, author, { ...base, body: '@Marco came' });
+		expect(first.writtenDigest).toBe(bodyDigest(f.entries[0]!.body));
 		const second = await captureMoment(f.deps, author, { ...base, body: '@Marco left' });
-		expect(first.appended).toBeUndefined();
-		expect(second).toMatchObject({ entryId: first.entryId, appended: true });
+		expect(second.writtenDigest).toBe(bodyDigest('@{contact:marco} left'));
+		expect(second.writtenDigest).not.toBe(bodyDigest(f.entries[0]!.body));
 	});
 
 	it('creates a name an older build queued by its handle, when it is a whole name', async () => {

@@ -79,6 +79,7 @@ async function sortOnHome(page: Page, text: string): Promise<void> {
 }
 
 const saved = (page: Page) => page.getByTestId('change-result');
+const MOMENT_STAYS = 'The moment stays: the journal entry holds more than this save wrote.';
 
 /** The list counts the moment only once Stella has it, so a later page load cannot cut the save short. */
 async function saveAll(page: Page): Promise<void> {
@@ -1411,7 +1412,7 @@ test('Undo everything keeps a journal entry the day already held, and says so', 
 	await saveAll(page);
 
 	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
-	await expect(saved(page)).toContainText('The moment stays: that day already had an entry.');
+	await expect(saved(page)).toContainText(MOMENT_STAYS);
 	await expect(saved(page).getByRole('link', { name: 'Open the journal' })).toBeVisible();
 	await expectOnPage(page, url, [
 		['#section-story', earlier],
@@ -1419,6 +1420,30 @@ test('Undo everything keeps a journal entry the day already held, and says so', 
 		['#section-gifts', earlier]
 	]);
 	await expect(page.locator('#section-gifts')).not.toContainText(later);
+});
+
+test('Undo everything keeps a moment somebody added to meanwhile', async ({ page, context }) => {
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	const added = `Nachtrag ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+
+	const elsewhere = await context.newPage();
+	await elsewhere.goto(`${new URL(url).pathname}/journal`);
+	await appReady(elsewhere);
+	await elsewhere.getByRole('button', { name: 'Write a moment' }).click();
+	await elsewhere.getByRole('textbox', { name: 'Moment', exact: true }).fill(added);
+	await elsewhere.getByRole('button', { name: 'Save moment' }).click();
+	await expect(elsewhere.getByText(added)).toBeVisible();
+	await elsewhere.close();
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page)).toContainText(MOMENT_STAYS);
+	await expectOnPage(page, url, [
+		['#section-story', added],
+		['#section-story', gift]
+	]);
 });
 
 test('Edit the suggestion still works after following a link and coming back', async ({ page }) => {

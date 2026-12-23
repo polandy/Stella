@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { MomentCapturePayload } from '#lib/commands/commands.js';
 import type { MentionCandidate } from '#lib/mentions/mentions.js';
 import { handleFor } from '#lib/mentions/picker.js';
-import { cleared, composerReading, setAnswerOf, undoAnswerOf } from './composer-reading';
+import { cleared, composerReading, removalOf, setAnswerOf, undoAnswerOf } from './composer-reading';
 import type { SetAnswer } from './composer-send';
 import { composerAtOpen } from './composer-state';
 import type { ComposerState } from './composer-state';
@@ -145,5 +145,16 @@ describe('reading a change set’s answers', () => {
 		const failure = { type: 'failure', data: { changeSetError: 'Too late' } };
 		expect(undoAnswerOf(failure)).toEqual({ status: 'refused', reason: 'Too late' });
 		expect(undoAnswerOf({ type: 'error' })).toEqual({ status: 'failed' });
+	});
+});
+
+describe('reading the answer to an undone moment’s removal', () => {
+	it.each([
+		['removed', { type: 'redirect', status: 303, location: '/' }],
+		['changed', { type: 'failure', status: 409, data: { kept: true } }],
+		['failed', { type: 'failure', status: 404, data: {} }],
+		['failed', { type: 'error', error: {} }]
+	] as const)('is %s', (outcome, answer) => {
+		expect(removalOf(answer)).toBe(outcome);
 	});
 });
