@@ -74,12 +74,16 @@ for (const [device, viewport] of [
 		await expect(page.getByTestId('coming-count')).toBeVisible();
 		await expect(page.getByTestId('coming-noDay')).toContainText(`Sort the attic ${device}`);
 
+		const count = page.getByTestId('coming-count');
+		const before = Number(await count.textContent());
 		const today = page.getByTestId('coming-today');
 		const tick = today.getByRole('checkbox', { name: `Done: Water the ferns ${device}` });
 		await tick.check();
 		await expect(tick).toBeChecked();
+		await expect(count).toHaveText(String(before - 1));
 		await page.getByTestId('toast-undo').getByRole('button', { name: 'Undo' }).click();
 		await expect(tick).not.toBeChecked();
+		await expect(count).toHaveText(String(before));
 
 		const birthday = page.getByTestId('coming-week').locator('li', { hasText: `Wanda ${name}` });
 		await expect(birthday).toContainText('in 2 days');
@@ -136,6 +140,35 @@ test('with nothing ahead it says so and offers two ways on', async ({ page }) =>
 		'href',
 		'/gifts'
 	);
+});
+
+test('Christmas near, it stands in the list with a way to the gifts', async ({ page }) => {
+	await page.route('**/coming/__data.json*', async (route) => {
+		const response = await route.fetch();
+		const [first, ...rest] = (await response.text()).split('\n');
+		const answer = JSON.parse(first!) as { nodes: ({ data?: unknown[] } | null)[] };
+		for (const node of answer.nodes) {
+			const data = node?.data;
+			const root = data?.[0] as Record<string, number> | undefined;
+			if (!data || !root || !('daysLeftInMonth' in root)) continue;
+			const at = (value: unknown) => data.push(value) - 1;
+			data[root.christmas!] = {
+				date: at('2050-12-24'),
+				daysUntil: at(3),
+				people: at(1),
+				ready: at(0),
+				toBuy: at(0),
+				nothing: at(1),
+				firstWithNothing: at('Cleo')
+			};
+		}
+		await route.fulfill({ response, body: [JSON.stringify(answer), ...rest].join('\n') });
+	});
+	await appReady(page);
+	await page.getByRole('link', { name: 'Coming up' }).click();
+	await expect(
+		page.getByTestId('coming-week').locator('a[href="/gifts?view=occasion"]')
+	).toBeVisible();
 });
 
 test('fits every width, light and dark, in English and German', async ({ page }) => {
