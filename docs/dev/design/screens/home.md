@@ -50,6 +50,12 @@ first to find somebody, so there the page opens on the person search.
 - The primary counts the rows (*Save 3 items*, *Nothing ticked*), and the bar says how many
   questions are open. On a phone the rows are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.
+- Under the field, a ticked set over 30 rows says so in the bar in `text-xs` `--danger`. A row
+  changed meanwhile or refused is followed by one `--warning-soft` line.
+- After Save the preview gives way to the saved list (`ChangeResult`), the same `--bg` box: the
+  count as its heading, one line per row with the `done` icon, then *Undo everything* (secondary)
+  and *Write something else* (ghost). Undone, it says so and offers *Edit the suggestion*. On a
+  phone the sheet stays open with it.
 - While *Sort it out* waits, its button keeps full strength with the `Spinner` and *Sorting it
   out…* (`aria-busy`, `aria-disabled`; a tap sends nothing), and a status line
   (`ComposerSortStatus`, `role="status"`) lies under the field in a `--primary-soft` tint:

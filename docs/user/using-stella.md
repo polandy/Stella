@@ -217,8 +217,16 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
   these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
   someone). Until then that row cannot be saved.
-- The rows are saved together with the moment, once it is saved (or on their own when you
-  unticked the moment). Change the
+- *Save* writes the ticked rows together, all or nothing, then the moment (or the rows alone when
+  you unticked it). This needs a connection, and one save takes at most 30 rows. If somebody
+  changed a value in the meantime, nothing is written: the row shows what is there now and is
+  unticked, so you decide whether to tick it again.
+- Stella then lists what was saved, with **Undo everything**. It takes the rows back and removes the
+  moment, and your text is in the field again. Note that the moment is removed with that day's whole
+  journal entry, also what it held before; the *Moment removed* message lets you undo that for a few
+  seconds. Changes somebody made since are left alone and named. After 24 hours *This can no longer
+  be undone*.
+- Change the
   text afterwards and they grey out: *Read again* asks anew.
 - On a phone the rows are a second page of the sheet; *‹ Text* takes you back to what you
   wrote.
