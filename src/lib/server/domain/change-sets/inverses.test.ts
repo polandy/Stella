@@ -6,7 +6,7 @@ import { writeCommandOf } from '../../../assistant/writes';
 import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
-import { applyChangeSet, undoChangeSet, type ChangeSetItem } from './change-sets';
+import { applyChangeSet, undoChangeSet, type ChangeSetItem, type UndoOutcome } from './change-sets';
 import { currentValue } from './expectations';
 import { isInvertible } from './inverses';
 
@@ -32,7 +32,7 @@ function undo() {
 	world.clock.advance(3_600_000);
 	return undoChangeSet(world.deps, actor, { id: 'set-1' });
 }
-const undone = { status: 'undone', kept: [] } as const;
+const undone: UndoOutcome = { status: 'undone', kept: [] };
 
 const all = {
 	note: () => world.db.select().from(note).all(),
@@ -173,8 +173,8 @@ describe('what takes a set back', () => {
 });
 
 const person = { personId: 'lea' };
-/** Arguments each write tool turns into a command; a new tool without an entry does not compile. */
-const CALLS: Record<(typeof WRITE_TOOLS)[number]['name'], Record<string, unknown>[]> = {
+/** Arguments each write tool turns into a command; a new tool without an entry fails the test. */
+const CALLS: Record<string, Record<string, unknown>[]> = {
 	add_moment: [{ ...person, text: 'Zoo' }],
 	add_note: [{ ...person, text: 'Cello' }],
 	add_gift: [{ ...person, title: 'Book', given: false }],
@@ -201,17 +201,23 @@ const NOT_IN_A_SET: CommandType[] = [
 describe('the tables', () => {
 	it('every command the assistant can write has an inverse and an expectation', async () => {
 		const frame = { id: 'c', issuedAt: 0, today: '2026-12-23' };
-		const commands = WRITE_TOOLS.flatMap(({ name }) =>
-			CALLS[name].map((args) => {
+		const commands = WRITE_TOOLS.flatMap(({ name }) => {
+			const calls = CALLS[name];
+			if (!calls) throw new Error(`${name} has no example arguments here`);
+			return calls.map((args) => {
 				const made = writeCommandOf({ name, arguments: args }, frame);
 				if (!made || 'error' in made) throw new Error(`${name} made no command`);
 				return made.command;
-			})
-		);
+			});
+		});
 		// One or more per proposal kind, and the four a client writes on its own.
 		expect(commands.length).toBeGreaterThanOrEqual(ITEM_KINDS.length + NOT_IN_A_SET.length);
 		for (const command of commands) {
-			const expected = await currentValue(world.deps.reads, { id: 'u1', householdId: 'h1' }, command);
+			const expected = await currentValue(
+				world.deps.reads,
+				{ id: 'u1', householdId: 'h1' },
+				command
+			);
 			const known = !NOT_IN_A_SET.includes(command.type);
 			expect([command.type, isInvertible(command), expected !== null]).toEqual([
 				command.type,

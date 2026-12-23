@@ -5,7 +5,7 @@ import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { CommandFailedError } from '../commands/dispatch';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
-import { applyChangeSet, undoChangeSet, type ChangeSetItem } from './change-sets';
+import { applyChangeSet, undoChangeSet, type ChangeSetItem, type UndoOutcome } from './change-sets';
 import { CHANGE_SET_RETENTION_MS } from './store';
 
 const actor = { userId: 'u1', householdId: 'h1', locale: 'en' as const };
@@ -148,7 +148,7 @@ describe('applyChangeSet', () => {
 describe('undoChangeSet', () => {
 	const undo = (as = actor, id = 'set-1') => undoChangeSet(world.deps, as, { id });
 	const other = { ...actor, userId: 'u2' };
-	const undone = { status: 'undone', kept: [] } as const;
+	const undone: UndoOutcome = { status: 'undone', kept: [] };
 
 	/** The answer as the member reads it. */
 	async function expectTooLate(run: ReturnType<typeof undo>) {
@@ -171,7 +171,9 @@ describe('undoChangeSet', () => {
 		const [{ id: todoId } = { id: '' }] = world.db.select().from(todo).all();
 		const edit = { contactId: 'lea', todoId, title: 'Send both', dueOn: null };
 		await world.deps.handlers['todo.edit'](other, { ...edit, visibility: 'shared' });
-		const kept = [{ index: 1, type: 'todo.add', contactId: 'lea', title: 'Send the recipe' }];
+		const kept = [
+			{ index: 1, type: 'todo.add' as const, contactId: 'lea', title: 'Send the recipe' }
+		];
 		expect(await undo()).toEqual({ status: 'undone', kept });
 		expect(rows()).toEqual([0, 0, 1, 0]);
 		expect(world.db.select().from(todo).all()).toMatchObject([{ id: todoId, title: 'Send both' }]);

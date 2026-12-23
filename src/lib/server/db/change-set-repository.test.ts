@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { ChangeSet } from '../domain/change-sets/store';
-import { createDrizzleChangeSetRepository } from './change-set-repository';
+import {
+	createDrizzleChangeSetRepository,
+	createDrizzleInverseKeeper
+} from './change-set-repository';
 import * as schema from './schema';
 import { testDb } from '../testing/test-db';
 
@@ -52,8 +55,9 @@ describe('change sets', () => {
 	it('keepInverse stores what takes that set back, in its household only', async () => {
 		await repo.insert(set());
 		await repo.insert(set('set2'));
-		await repo.keepInverse(H, 'set1', [{ type: 'note.add' }]);
-		await repo.keepInverse('household-2', 'set2', []);
+		const { keepInverse } = createDrizzleInverseKeeper(db);
+		await keepInverse(H, 'set1', [{ type: 'note.add' }]);
+		await keepInverse('household-2', 'set2', []);
 		expect(await repo.find(H, 'set1')).toEqual({ ...set(), inverse: [{ type: 'note.add' }] });
 		expect(await repo.find(H, 'set2')).toEqual(set('set2'));
 	});
