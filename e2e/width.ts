@@ -28,8 +28,17 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
 		.toBeLessThanOrEqual(0);
 }
 
+/** A map redraws a beat after its box changes, and says at which width (docs/dev/08 §8.2). */
+async function mapsRedrawn(page: Page): Promise<void> {
+	for (const map of await page.locator('[data-canvas-width]:visible').all()) {
+		const width = await map.evaluate((el) => String(el.clientWidth));
+		await expect(map).toHaveAttribute('data-canvas-width', width);
+	}
+}
+
 /** Nothing scrolls sideways and nothing reaches past the viewport. */
 export async function expectFitsWidth(page: Page): Promise<void> {
+	await mapsRedrawn(page);
 	await expectNoSidewaysScroll(page);
 	const past = await page.evaluate(() => {
 		const width = document.documentElement.clientWidth;
