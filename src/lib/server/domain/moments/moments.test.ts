@@ -177,6 +177,14 @@ describe('captureMoment', () => {
 		expect(f.mentions.get(result.entryId)).toEqual(['marco']);
 	});
 
+	it('says so when the moment joined an entry the day already held', async () => {
+		const f = fakes([{ id: 'marco', displayName: 'Marco' }]);
+		const first = await captureMoment(f.deps, author, { ...base, body: '@Marco came' });
+		const second = await captureMoment(f.deps, author, { ...base, body: '@Marco left' });
+		expect(first.appended).toBeUndefined();
+		expect(second).toMatchObject({ entryId: first.entryId, appended: true });
+	});
+
 	it('creates a name an older build queued by its handle, when it is a whole name', async () => {
 		const f = fakes([{ id: 'marco', displayName: 'Marco' }]);
 		const result = await captureMoment(f.deps, author, {

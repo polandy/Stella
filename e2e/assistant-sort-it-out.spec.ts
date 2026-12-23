@@ -1374,7 +1374,6 @@ test('Undo everything takes back the rows and the moment, and the text is still 
 	await expect(keep(page, gift)).toBeChecked();
 	await expect(saved(page)).toHaveCount(0);
 
-	// Leaving the page sends the held removal.
 	await expect(async () => {
 		await page.goto(url);
 		await appReady(page);
@@ -1382,6 +1381,70 @@ test('Undo everything takes back the rows and the moment, and the text is still 
 		await expect(page.locator('#section-gifts')).not.toContainText(gift, { timeout: 1000 });
 		await expect(page.locator('#section-todos')).not.toContainText(todo, { timeout: 1000 });
 	}).toPass();
+});
+
+test('saving again right after an undo keeps the new save', async ({ page }) => {
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await saved(page).getByRole('button', { name: 'Edit the suggestion' }).click();
+	await saveAll(page);
+
+	await expectOnPage(page, url, [
+		['#section-story', gift],
+		['#section-gifts', gift]
+	]);
+});
+
+test('Undo everything keeps a journal entry the day already held, and says so', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	const earlier = `Drachen ${runLetters()}`;
+	const later = `Kreide ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${earlier}.`);
+	await saveAll(page);
+	await sortOnHome(page, `${first} wünscht sich ${later}.`);
+	await saveAll(page);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page)).toContainText('The moment stays: that day already had an entry.');
+	await expect(saved(page).getByRole('link', { name: 'Open the journal' })).toBeVisible();
+	await expectOnPage(page, url, [
+		['#section-story', earlier],
+		['#section-story', later],
+		['#section-gifts', earlier]
+	]);
+	await expect(page.locator('#section-gifts')).not.toContainText(later);
+});
+
+test('Edit the suggestion still works after following a link and coming back', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await page.getByRole('link', { name: 'People', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/contacts/);
+	await page.goBack();
+	await saved(page).getByRole('button', { name: 'Edit the suggestion' }).click();
+	await expect(keep(page, gift)).toBeChecked();
+});
+
+test('out of reach, Save is off while a row is ticked', async ({ page, context }) => {
+	const { first } = await addOwnPerson(page);
+	await sortOnHome(page, `${first} wünscht sich Drachen ${runLetters()}.`);
+	const save = page.getByTestId('composer-save');
+	await expect(save).toBeEnabled();
+	await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+	await context.setOffline(true);
+	await expect(save).toBeDisabled();
+	await expect(save).toContainText('Needs a connection');
+	await context.setOffline(false);
+	await expect(save).toBeEnabled();
 });
 
 test('a birthday changed meanwhile is not overwritten: nothing is written and both are shown', async ({

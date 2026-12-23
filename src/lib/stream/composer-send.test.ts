@@ -8,6 +8,8 @@ import {
 	type ComposerEvent,
 	type ComposerState
 } from './composer-state';
+import { reviewOf } from '#lib/assistant/review.js';
+import type { SortedText } from '#lib/assistant/preview.js';
 import { linkHintHref } from './link-hint';
 import type { SaveExtras, SetAnswer, SetLine, UndoAnswer } from './composer-send';
 
@@ -233,6 +235,7 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		{ action: 'note.add', changes: false, name: 'Anna', value: 'Zieht nach Bern' },
 		{ action: 'moment', changes: false, name: null, value: null }
 	];
+	const review = reviewOf({ proposals: [], names: {} } as unknown as SortedText, 'tea');
 	const extras = (over: Partial<SaveExtras> = {}, id = 'set-1'): ComposerEvent => ({
 		type: 'submitted',
 		entryDate: '2026-10-05',
@@ -241,7 +244,7 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 			anchorId: 'tom',
 			subjectIds: ['lea'],
 			moment: true,
-			set: { id, items: [{ command: note, expect: null }], keys: ['0'], lines },
+			set: { id, items: [{ command: note, expect: null }], keys: ['0'], lines, review },
 			...over
 		}
 	});
@@ -256,6 +259,21 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		inPlace: false,
 		nextCommandId: 'cmd-2'
 	};
+	const appendedMoment: ComposerEvent = {
+		type: 'answered',
+		delivery: {
+			status: 'applied',
+			result: { entryId: 'e-1', anchorContactId: 'tom', linkSuggestion: null, appended: true }
+		},
+		inPlace: false,
+		nextCommandId: 'cmd-2'
+	};
+	const undoAsked: ComposerEvent = { type: 'undoAsked' };
+	const undoDone: ComposerEvent = {
+		type: 'undoAnswered',
+		answer: { status: 'undone', kept: [] }
+	};
+	const removed = (gone: boolean): ComposerEvent => ({ type: 'momentRemoved', removed: gone });
 	const refusedMoment: ComposerEvent = {
 		type: 'answered',
 		delivery: { status: 'refused', reason: 'Too long' },
@@ -296,7 +314,8 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 			id: 'set-3',
 			items: [{ command: note, expect: 'Zieht' }],
 			keys: ['0'],
-			lines
+			lines,
+			review
 		};
 		expect(run(lost.state, extras({ set: other })).commands[0]).toMatchObject({ id: 'set-3' });
 	});
@@ -396,31 +415,86 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		expect(undone.commands.at(-1)).toEqual({ kind: 'discardKept', id: 'cmd-1' });
 	});
 
-	it('takes back the set, then the moment, and gives the text back', () => {
-		const { state, commands } = run(
-			saved().state,
-			{ type: 'undoAsked' },
-			{ type: 'undoAnswered', answer: { status: 'undone', kept: [{ index: 0, title: 'Bern' }] } }
-		);
-		expect(commands).toEqual([
+	it('takes back the set, then the moment, and only then gives the text back', () => {
+		const asked = run(saved().state, undoAsked, {
+			type: 'undoAnswered',
+			answer: { status: 'undone', kept: [{ index: 0, title: 'Bern' }] }
+		});
+		expect(asked.commands).toEqual([
 			{ kind: 'undoSet', id: 'set-1' },
-			{ kind: 'onSetSaved', href: null },
 			{ kind: 'removeMoment', entryId: 'e-1', contactId: 'tom' }
 		]);
-		expect(state.body).toBe(opened().body);
-		expect(state.picks).toEqual(opened().picks);
-		expect(state.result).toMatchObject({
+		expect(asked.state).toMatchObject({ body: '', result: { status: 'undoing' } });
+		const gone = run(asked.state, removed(true));
+		expect(gone.commands).toEqual([{ kind: 'onSetSaved', href: null }]);
+		expect(gone.state.body).toBe(opened().body);
+		expect(gone.state.picks).toEqual(opened().picks);
+		expect(gone.state.result).toMatchObject({
 			status: 'undone',
+			momentLeft: null,
 			kept: [{ name: 'Anna', title: 'Bern' }]
 		});
+	});
+
+	it('takes no save while the moment is being removed', () => {
+		const asked = run(saved().state, { type: 'typed', text: 'x', caret: 1 }, undoAsked, undoDone);
+		expect(run(asked.state, submitted).commands).toEqual([]);
+	});
+
+	it('keeps an entry the day held before, and says so', () => {
+		const state = run(opened(), extras(), done, prepared(true), appendedMoment, settled).state;
+		const undone = run(state, undoAsked, undoDone);
+		expect(kinds(undone.commands)).toEqual(['undoSet', 'onSetSaved']);
+		expect(undone.state.result).toMatchObject({
+			status: 'undone',
+			momentLeft: { why: 'appended', contactId: 'tom' }
+		});
+		expect(undone.state.body).toBe(opened().body);
+	});
+
+	it('says when the moment could not be removed', () => {
+		const { state } = run(saved().state, undoAsked, undoDone, removed(false));
+		expect(state.result).toMatchObject({
+			status: 'undone',
+			momentLeft: { why: 'failed', contactId: 'tom' }
+		});
+	});
+
+	it('keeps the suggestions on the list, to edit them again', () => {
+		expect(saved().state.result?.review).toBe(review);
+	});
+
+	it.each<[string, ComposerEvent[]]>([
+		[
+			'a stale set',
+			[extras(), answer({ status: 'stale', items: [{ index: 0, current: 'Zieht' }] }), settled]
+		],
+		['a refused set', [extras(), answer({ status: 'refused', index: 0, reason: 'No' }), settled]],
+		[
+			'an undo',
+			[extras(), done, prepared(true), savedMoment, settled, undoAsked, undoDone, removed(true)]
+		]
+	])('after %s, saves a rewritten text about the people it names', (_, events) => {
+		const rewritten = run(
+			opened(),
+			...events,
+			{ type: 'typed', text: '@{contact:anna} left', caret: 0 },
+			submitted,
+			prepared(true)
+		);
+		const sent = rewritten.commands.filter((c) => c.kind === 'submit').at(-1);
+		expect(sent).toMatchObject({ payload: { body: '@{contact:anna} left' } });
+		expect(sent && 'payload' in sent && sent.payload).not.toHaveProperty('anchorId');
+		expect(sent && 'payload' in sent && sent.payload).not.toHaveProperty('subjectIds');
 	});
 
 	it('leaves what is being written when undoing', () => {
 		const { state } = run(
 			saved().state,
 			{ type: 'typed', text: 'New words', caret: 9 },
-			{ type: 'undoAsked' },
-			{ type: 'undoAnswered', answer: { status: 'undone', kept: [] } }
+			undoAsked,
+			undoDone,
+			removed(true)
 		);
 		expect(state.body).toBe('New words');
 	});
