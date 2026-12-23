@@ -5,6 +5,11 @@ import type { ComingMessages } from '../en/coming';
 export const coming: ComingMessages = {
 	'coming.title': 'Kommt bald',
 	'coming.pageTitle': 'Kommt bald · Stella',
+	'coming.views': 'Ansichten von Kommt bald',
+	'coming.views.all': 'Alles',
+	'coming.views.gifts': 'Geschenke',
+	'coming.views.todos': 'Todos',
+	'coming.views.outings': 'Unternehmungen',
 	'coming.bucket.overdue': 'Überfällig',
 	'coming.bucket.today': 'Heute',
 	'coming.bucket.week': 'Diese Woche',

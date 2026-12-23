@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ComingTabs from '#lib/components/coming/ComingTabs.svelte';
 	import HouseholdTodoRow from '#lib/components/todos/HouseholdTodoRow.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
@@ -31,49 +32,58 @@
 <svelte:head><title>{t('common.pageTitle', { page: t('todos.list.title') })}</title></svelte:head>
 
 <main class="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 py-6 md:px-6 md:py-10">
-	<header class="flex flex-col gap-1">
-		<h1 class="flex items-baseline gap-2 text-2xl font-semibold text-fg">
-			{t('todos.list.title')}
-			{#if open > 0}
-				<span class="text-sm font-normal text-fg-muted" data-testid="todo-list-open">
-					{t('todos.list.open', { count: open })}
-				</span>
-			{/if}
-		</h1>
-		<p class="text-sm text-fg-muted">{t('todos.list.intro')}</p>
-	</header>
+	<ComingTabs chosen="todos" />
 
-	<FormError message={form?.todoTickError ?? null} />
+	<div
+		id="coming-view-panel"
+		role="tabpanel"
+		aria-labelledby="coming-view-todos"
+		class="flex flex-col gap-4"
+	>
+		<header class="flex flex-col gap-1">
+			<h1 class="flex items-baseline gap-2 text-2xl font-semibold text-fg">
+				{t('todos.list.title')}
+				{#if open > 0}
+					<span class="text-sm font-normal text-fg-muted" data-testid="todo-list-open">
+						{t('todos.list.open', { count: open })}
+					</span>
+				{/if}
+			</h1>
+			<p class="text-sm text-fg-muted">{t('todos.list.intro')}</p>
+		</header>
 
-	{#if groups.length}
-		{#each groups as group (group.key)}
-			<section
-				class="rounded-app bg-card px-4 py-3 shadow-card"
-				aria-labelledby="todo-list-{group.key}"
-				data-testid="todo-list-group"
-			>
-				<h2
-					id="todo-list-{group.key}"
-					class="flex items-baseline gap-2 text-sm font-semibold text-fg"
+		<FormError message={form?.todoTickError ?? null} />
+
+		{#if groups.length}
+			{#each groups as group (group.key)}
+				<section
+					class="rounded-app bg-card px-4 py-3 shadow-card"
+					aria-labelledby="todo-list-{group.key}"
+					data-testid="todo-list-group"
 				>
-					{t(HEADING[group.key])}
-					<span class="text-xs font-normal text-fg-muted">{group.rows.length}</span>
-				</h2>
-				<ul class="mt-1">
-					{#each group.rows as row (row.todo.id)}
-						<HouseholdTodoRow
-							todo={row.todo}
-							variant="list"
-							today={data.today}
-							done={row.done}
-							{justDone}
-							keptTick={ticksKept.get(row.todo.id) ?? null}
-						/>
-					{/each}
-				</ul>
-			</section>
-		{/each}
-	{:else}
-		<EmptyState icon="todo" title={t('todos.list.empty')} hint={t('todos.list.emptyHint')} />
-	{/if}
+					<h2
+						id="todo-list-{group.key}"
+						class="flex items-baseline gap-2 text-sm font-semibold text-fg"
+					>
+						{t(HEADING[group.key])}
+						<span class="text-xs font-normal text-fg-muted">{group.rows.length}</span>
+					</h2>
+					<ul class="mt-1">
+						{#each group.rows as row (row.todo.id)}
+							<HouseholdTodoRow
+								todo={row.todo}
+								variant="list"
+								today={data.today}
+								done={row.done}
+								{justDone}
+								keptTick={ticksKept.get(row.todo.id) ?? null}
+							/>
+						{/each}
+					</ul>
+				</section>
+			{/each}
+		{:else}
+			<EmptyState icon="todo" title={t('todos.list.empty')} hint={t('todos.list.emptyHint')} />
+		{/if}
+	</div>
 </main>
