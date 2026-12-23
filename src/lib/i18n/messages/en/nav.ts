@@ -5,6 +5,7 @@ export const nav = {
 	'nav.people': 'People',
 	'nav.circles': 'Circles',
 	'nav.graph': 'Map',
+	'nav.coming': 'Coming up',
 	'nav.settings': 'Settings',
 	'nav.search': 'Search',
 	'nav.tags': 'Tags',

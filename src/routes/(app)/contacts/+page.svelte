@@ -80,6 +80,14 @@
 					)}{/if}
 			</p>
 		</div>
+		<!-- A phone's top bar has no room for it; from `md` it stands there. -->
+		{#if !selecting}
+			<span class="md:hidden">
+				<Button variant="secondary" size="sm" icon="addPerson" href={newPersonHref()}>
+					{t('nav.addPerson')}
+				</Button>
+			</span>
+		{/if}
 		<!-- Selecting's one use is setting a last name, so the menu says that. -->
 		{#if selecting}
 			<Button size="sm" onclick={stopSelecting}>{t('common.cancel')}</Button>

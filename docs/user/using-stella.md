@@ -129,8 +129,8 @@ A few things worth knowing:
   Tap the empty field and it lists the household's pages instead: **All gift ideas**,
   **Gift stock**, **All to-dos**, **All outings** and **On this day**.
   The last row, *Search everything*, also looks through notes. It works offline too, for
-  everyone Stella already showed you. Because that field is the search on Home, the top bar
-  there has no search button; every other page keeps it in the top bar. On a phone the top bar
+  everyone Stella already showed you. On every other page, **Search** in the bottom bar finds
+  people. The top bar
   of every other page shows only the way back — *‹ People* on a person's page — since the
   page's own name is right below it.
 - **Turned the tablet or resized the window while writing?** Your text moves along between
@@ -370,7 +370,8 @@ family knowing, the rest of the household sees *"… removed …"* in the stream
 
 ### Adding someone
 
-**Adding someone** takes a name and nothing else. Everything beyond that — gender,
+**Adding someone** starts with **Add person**: at the top of every page on a computer or tablet,
+and on a phone at the top of the **People** page. It takes a name and nothing else. Everything beyond that — gender,
 description, phone, email, address, birthday — is optional and can be filled in whenever.
 
 A **birthday** takes the day and the month, then either the year or, after *or*, how old the
@@ -1283,8 +1284,8 @@ does this in one tap.
 
 ## Circles
 
-**Circles** is in the sidebar, in the phone's bar, and one of the three views in the strip on
-**People**.
+**Circles** stands under **People** in the sidebar, and is one of the three views in the strip on
+**People** — on a phone that is the way there.
 
 A circle is a context people share: a school class, a football team, a choir, a street.
 Add someone to a circle with an optional role ("goalkeeper", "class teacher") and, if it
@@ -1643,7 +1644,7 @@ you can take it back with the same button, or with *None of them is me* in Setti
 
 ## The map
 
-**Family map** in the strip on **People**, or **Map** in the sidebar, draws everyone as the same disc you see next to their name
+**Family map** in the strip on **People**, or **Map** under **People** in the sidebar, draws everyone as the same disc you see next to their name
 everywhere else — their photo, or their initials on their colour — connected by the
 relationships and circles you have recorded. Alongside them run the **dotted lines of the
 family Stella worked out for itself** — grandparents, aunts, cousins, in-laws — the same ones
@@ -1794,6 +1795,11 @@ link to what changed — a line, not an interruption, and nothing to dismiss. St
 updates itself; that is the household admin's job.
 
 ## Stella on your phone
+
+The bar along the bottom has five places: **Home**, **People** (with its circles and family map
+behind the strip at the top of the page), the pencil for writing a moment, **Coming up**, which
+opens your to-dos, and **Search**, which opens the same palette as `⌘K`. Settings is the cog at
+the top.
 
 Stella can live on your home screen like any other app. Open **Settings → This device** and
 tap *Install* — after that Stella opens in its own window, without the browser's address bar
