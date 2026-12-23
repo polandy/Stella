@@ -17,7 +17,7 @@ const social = (a: string, b: string, typeKey: string) =>
 /** A tie as the Monica import stores it: its own romantic type, with a current status. */
 const imported = (a: string, b: string, typeKey: string) =>
 	line(a, b, typeKey, { category: 'romantic' });
-const kinded = (from: string, to: string, parentKind: GraphEdge['parentKind']) =>
+const kinded = (from: string, to: string, parentKind: NonNullable<GraphEdge['parentKind']>) =>
 	line(from, to, 'parent_child', { parentKind });
 /** Both orders of the same lines. */
 const bothWays = (edges: GraphEdge[]) => [graph(edges), graph([...edges].reverse())];
@@ -56,7 +56,7 @@ describe('phoneTree, who counts and how', () => {
 			social('me', 'fred', 'colleague'),
 			social('me', 'fred', 'friend')
 		])) {
-			expect(treeOf(model).outside[0].role?.term).toBe('friend');
+			expect(treeOf(model).outside[0]?.role?.term).toBe('friend');
 		}
 	});
 
