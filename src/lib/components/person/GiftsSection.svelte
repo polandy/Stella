@@ -28,6 +28,7 @@
 	import GiftsMenu from './GiftsMenu.svelte';
 	import GiftGroupPanel from '#lib/components/gifts/GiftGroupPanel.svelte';
 	import GiftRecordSheet from '#lib/components/gifts/GiftRecordSheet.svelte';
+	import { nextGiftDay } from '#lib/gifts/idea-list.js';
 	import { plannedOfPerson } from '#lib/gifts/record-given.js';
 	import { alsoFor, opensGiftGroup } from '#lib/gifts/group-panel.js';
 	import GiftIdeas from './GiftIdeas.svelte';
@@ -57,6 +58,8 @@
 		)
 	);
 	const birth = $derived(birthOf(c));
+	// Where a gift with no time at all is filed, the same day `/gifts` names (docs/dev/02 §2.25.13).
+	const nextDay = $derived(nextGiftDay(data.giftBirthday, today));
 	const estimateHref = $derived(datesEditorPath(c.id));
 	// Ideas waiting for an age or a day are folded away, and out of the count (docs/dev/02 §2.25.8).
 	const ideas = $derived(
@@ -233,6 +236,7 @@
 					name={c.displayName}
 					{today}
 					{birth}
+					{nextDay}
 					{estimateHref}
 					{rowError}
 					onGiven={() => (tab = 'given')}
@@ -263,6 +267,7 @@
 									gifts={shown}
 									{today}
 									{birth}
+									{nextDay}
 									{estimateHref}
 									error={rowError(gift.id)}
 									onGiven={() => (tab = 'given')}

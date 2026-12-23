@@ -75,6 +75,8 @@ export function readPersonPage(
 		lastContactedAt: lastContactedOn(story.interactionDeps, viewer, contactId),
 		notes: listNotesForContact(notes.noteDeps, viewer, contactId),
 		gifts: listGiftsForContact(gifts.giftDeps, viewer, contactId),
+		// Every date the viewer sees, for the next birthday `/gifts` files by (§2.25.13).
+		dateSources: records.importantDates.listSourcesVisibleTo(viewer),
 		// What they give others, children too (§2.25.15).
 		givenBy: listGiftsGivenBy(gifts.giftDeps, viewer, contactId),
 		// The ideas they share with others, each with all of it the viewer sees (§2.25.11).

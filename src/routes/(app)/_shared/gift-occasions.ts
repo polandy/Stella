@@ -12,6 +12,12 @@ const BIRTHDAY_HORIZON_DAYS = 366;
 export const birthdaysAhead = (sources: UpcomingSource[], today: string) =>
 	upcomingDates(sources, today, { horizonDays: BIRTHDAY_HORIZON_DAYS, limit: Infinity });
 
+/** The person's next birthday as `/gifts` counts it, a muted one left out. */
+export const giftBirthdayOf = (sources: UpcomingSource[], contactId: string, today: string) =>
+	birthdaysAhead(sources, today).find(
+		(date) => date.kind === 'birthday' && date.contactId === contactId
+	)?.date ?? null;
+
 export function giftOccasions(
 	planned: Awaited<ReturnType<typeof listPlanned>>,
 	ahead: readonly DateAhead[],

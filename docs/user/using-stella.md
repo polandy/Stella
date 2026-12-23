@@ -804,7 +804,8 @@ and a good idea is still there on the birthday it was meant for.
   it covered, with nothing to ask. **Not done yet** takes it back.
 - **By occasion.** Once an idea has a giver or a day, the card sorts the gifts by occasion —
   *Christmas 2026 · in 33 days*, then the next birthday, *Without an occasion* last — and each
-  says how far it is: *1 done · 2 assigned · 1 free*. An idea nobody gives yet says *still free*;
+  says how far it is: *1 done · 2 assigned · 1 free*. An idea you gave no time stands under the
+  person's next occasion, birthday or Christmas, as in the gift list. An idea nobody gives yet says *still free*;
   the ones already bought or done stand at the end of their occasion.
 - **Record given…** After Christmas or a birthday, write down everything that was given at
   once. Use **Record several…** in the Gifts card's **⋯** menu, or **Record what was given…**
