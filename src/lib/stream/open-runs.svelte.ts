@@ -1,8 +1,10 @@
 import { SvelteSet } from 'svelte/reactivity';
+import { isRunOpen, toggleRun } from './runs.js';
 
 /** The unfolded runs as one history entry keeps them. */
 export interface LeftRuns {
 	document: number;
+	/** The rows of the unfolded runs. */
 	ids: string[];
 }
 
@@ -10,11 +12,9 @@ export interface LeftRuns {
 export class OpenRuns {
 	#ids = new SvelteSet<string>();
 
-	has = (id: string): boolean => this.#ids.has(id);
+	has = (run: Parameters<typeof isRunOpen>[0]): boolean => isRunOpen(run, this.#ids);
 
-	toggle = (id: string): void => {
-		if (!this.#ids.delete(id)) this.#ids.add(id);
-	};
+	toggle = (run: Parameters<typeof isRunOpen>[0]): void => toggleRun(run, this.#ids);
 
 	capture = (): LeftRuns => ({ document: performance.timeOrigin, ids: [...this.#ids] });
 

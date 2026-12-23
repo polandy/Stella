@@ -45,3 +45,18 @@ export function foldDays<T extends Foldable>(
 ): StreamDay<T | StreamRun<T>>[] {
 	return days.map((day) => ({ ...day, items: foldRuns(day.items) }));
 }
+
+// A run is remembered by its rows, as its newest row, and so its id, may change.
+type RunRows = { items: readonly { id: string }[] };
+
+export function isRunOpen(run: RunRows, open: ReadonlySet<string>): boolean {
+	return run.items.some((item) => open.has(item.id));
+}
+
+export function toggleRun(run: RunRows, open: Set<string>): void {
+	const close = isRunOpen(run, open);
+	for (const { id } of run.items) {
+		if (close) open.delete(id);
+		else open.add(id);
+	}
+}

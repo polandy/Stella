@@ -254,8 +254,8 @@
 										who={who(item)}
 										when={stream.when}
 										members={data.members}
-										open={openRuns.has(item.id)}
-										ontoggle={() => openRuns.toggle(item.id)}
+										open={openRuns.has(item)}
+										ontoggle={() => openRuns.toggle(item)}
 									/>
 								{:else if item.kind === 'person'}
 									<StreamPersonAdded
