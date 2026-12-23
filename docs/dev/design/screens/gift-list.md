@@ -7,6 +7,9 @@ the household at once, and to tick off what they bought without opening each per
 
 ### Rules
 
+- The strip of *Coming up* (§5.4) stands above the header, *Gifts* chosen; the list's own tabs
+  stay below the header. The stock page and *several ideas* carry no strip. Where the heading and
+  *Record given…* do not fit on one line, the button goes below.
 - **`/gifts`** heads with *Gift ideas*, the count *6 open* beside it, and one line on what the
   page is. At the heading's right, the secondary button *Record given…* opens the Gifts card's
   sheet for everyone (docs/dev/02 §2.25.14). There, each row's *For* is a person search or the
@@ -45,7 +48,7 @@ the household at once, and to tick off what they bought without opening each per
   (`heldAnswer`); a card whose last idea went disappears with it.
 - With nothing open: `EmptyState` with the idea icon, *No open gift ideas.*, and the hint that an
   idea noted on a person's Gifts card shows up here.
-- The sidebar's *Gifts* entry, the palette's *All gift ideas*, a phone's empty Home field
+- The *Gifts* tab of *Coming up* (§5.4), the sidebar's *Gifts* entry, the palette's *All gift ideas*, a phone's empty Home field
   (docs/dev/02 §2.22.1) and the Gifts card's ⋯
   menu lead here; on a phone the *Coming up* tab counts as current here and opens `/coming`
   (`coming-up.md`).

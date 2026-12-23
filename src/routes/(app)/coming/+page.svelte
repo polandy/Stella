@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ComingTabs from '#lib/components/coming/ComingTabs.svelte';
 	import { aheadBuckets, type Bucket } from '#lib/calendar/ahead-buckets.js';
 	import { homeAheadItems, type HomeAhead } from '#lib/calendar/this-week-items.js';
 	import { toneOf, type AheadItem } from '#lib/calendar/this-week.js';
@@ -72,92 +73,101 @@
 <svelte:head><title>{t('coming.pageTitle')}</title></svelte:head>
 
 <main class="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 py-6 md:px-6 md:py-10">
-	<h1 class="flex items-baseline gap-2 text-2xl font-semibold text-fg">
-		{t('coming.title')}
-		{#if count > 0}
-			<span class="text-sm font-normal text-fg-muted" data-testid="coming-count">{count}</span>
-		{/if}
-	</h1>
+	<ComingTabs chosen="all" />
 
-	<FormError message={failed} />
+	<div
+		id="coming-view-panel"
+		role="tabpanel"
+		aria-labelledby="coming-view-all"
+		class="flex flex-col gap-4"
+	>
+		<h1 class="flex items-baseline gap-2 text-2xl font-semibold text-fg">
+			{t('coming.title')}
+			{#if count > 0}
+				<span class="text-sm font-normal text-fg-muted" data-testid="coming-count">{count}</span>
+			{/if}
+		</h1>
 
-	{#each sections as section (section.bucket)}
-		<section
-			class="rounded-app bg-card px-4 py-3 shadow-card"
-			aria-labelledby="coming-{section.bucket}"
-			data-testid="coming-{section.bucket}"
-		>
-			<h2
-				id="coming-{section.bucket}"
-				class="flex items-baseline gap-2 text-xs font-semibold tracking-wider uppercase {section.bucket ===
-				'overdue'
-					? 'text-danger'
-					: 'text-fg'}"
+		<FormError message={failed} />
+
+		{#each sections as section (section.bucket)}
+			<section
+				class="rounded-app bg-card px-4 py-3 shadow-card"
+				aria-labelledby="coming-{section.bucket}"
+				data-testid="coming-{section.bucket}"
 			>
-				{t(HEADING[section.bucket])}
-				<span class="font-normal text-fg-muted">{section.items.length}</span>
-			</h2>
-			<ul class="mt-1">
-				{#each section.items as row (row.key)}
-					{@const item = row.item}
-					{#if item.kind === 'todo'}
-						<HouseholdTodoRow
-							todo={item.todo}
-							variant="list"
-							today={data.today}
-							done={struck.has(item.todo.id)}
-							{justDone}
-							keptTick={ticksKept.get(item.todo.id) ?? null}
-						/>
-					{:else if item.kind === 'date'}
-						{@const date = item.date}
-						<li class="flex min-h-11 items-center gap-2 {DIVIDED}">
-							<div class="-ml-1.5 min-w-0 flex-1">
-								<AheadDateRow row={{ ...row, item, tone: toneOf(row) }} />
-							</div>
-							<RemoveButton
-								kind="date-mute"
-								id={muteId(date)}
-								action="?/muteDate"
-								fields={{ contactId: date.contactId, dateId: date.dateId ?? '' }}
-								label={t('home.muteDateFor', {
-									name: date.contactName,
-									occasion: occasionLabel(i18n, date)
-								})}
-								removed={t('home.dateMuted', { name: date.contactName })}
-								inline={t('home.muteDate')}
-								class="shrink-0 text-xs"
-							/>
-						</li>
-					{:else if item.kind === 'occasion'}
-						<li class={DIVIDED}>
-							<div class="-mx-1.5">
-								<ChristmasRow christmas={item.christmas} tone={toneOf(row)} />
-							</div>
-						</li>
-					{:else}
-						<li
-							class="grid min-h-11 grid-cols-[28px_minmax(0,1fr)] gap-2.5 py-2.5 {DIVIDED} {row.asks
-								? 'items-start'
-								: 'items-center'}"
-						>
-							<ComingUpPlan
-								row={item.plan}
-								asks={row.asks === true}
+				<h2
+					id="coming-{section.bucket}"
+					class="flex items-baseline gap-2 text-xs font-semibold tracking-wider uppercase {section.bucket ===
+					'overdue'
+						? 'text-danger'
+						: 'text-fg'}"
+				>
+					{t(HEADING[section.bucket])}
+					<span class="font-normal text-fg-muted">{section.items.length}</span>
+				</h2>
+				<ul class="mt-1">
+					{#each section.items as row (row.key)}
+						{@const item = row.item}
+						{#if item.kind === 'todo'}
+							<HouseholdTodoRow
+								todo={item.todo}
+								variant="list"
 								today={data.today}
-								error={null}
+								done={struck.has(item.todo.id)}
+								{justDone}
+								keptTick={ticksKept.get(item.todo.id) ?? null}
 							/>
-						</li>
-					{/if}
-				{/each}
-			</ul>
-		</section>
-	{:else}
-		<EmptyState icon="calendar" title={t('coming.empty')} hint={t('coming.emptyHint')}>
-			<div class="flex flex-wrap justify-center gap-2">
-				<Button variant="secondary" href="/contacts">{t('coming.addTodo')}</Button>
-				<Button variant="secondary" href="/gifts">{t('coming.noteIdea')}</Button>
-			</div>
-		</EmptyState>
-	{/each}
+						{:else if item.kind === 'date'}
+							{@const date = item.date}
+							<li class="flex min-h-11 items-center gap-2 {DIVIDED}">
+								<div class="-ml-1.5 min-w-0 flex-1">
+									<AheadDateRow row={{ ...row, item, tone: toneOf(row) }} />
+								</div>
+								<RemoveButton
+									kind="date-mute"
+									id={muteId(date)}
+									action="?/muteDate"
+									fields={{ contactId: date.contactId, dateId: date.dateId ?? '' }}
+									label={t('home.muteDateFor', {
+										name: date.contactName,
+										occasion: occasionLabel(i18n, date)
+									})}
+									removed={t('home.dateMuted', { name: date.contactName })}
+									inline={t('home.muteDate')}
+									class="shrink-0 text-xs"
+								/>
+							</li>
+						{:else if item.kind === 'occasion'}
+							<li class={DIVIDED}>
+								<div class="-mx-1.5">
+									<ChristmasRow christmas={item.christmas} tone={toneOf(row)} />
+								</div>
+							</li>
+						{:else}
+							<li
+								class="grid min-h-11 grid-cols-[28px_minmax(0,1fr)] gap-2.5 py-2.5 {DIVIDED} {row.asks
+									? 'items-start'
+									: 'items-center'}"
+							>
+								<ComingUpPlan
+									row={item.plan}
+									asks={row.asks === true}
+									today={data.today}
+									error={null}
+								/>
+							</li>
+						{/if}
+					{/each}
+				</ul>
+			</section>
+		{:else}
+			<EmptyState icon="calendar" title={t('coming.empty')} hint={t('coming.emptyHint')}>
+				<div class="flex flex-wrap justify-center gap-2">
+					<Button variant="secondary" href="/contacts">{t('coming.addTodo')}</Button>
+					<Button variant="secondary" href="/gifts">{t('coming.noteIdea')}</Button>
+				</div>
+			</EmptyState>
+		{/each}
+	</div>
 </main>

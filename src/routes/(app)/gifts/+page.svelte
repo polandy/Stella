@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ComingTabs from '#lib/components/coming/ComingTabs.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import OccasionOverview from '#lib/components/gifts/OccasionOverview.svelte';
@@ -111,120 +112,129 @@
 <svelte:head><title>{t('common.pageTitle', { page: t('gifts.list.title') })}</title></svelte:head>
 
 <main class="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 py-6 md:px-6 md:py-10">
-	<header class="flex flex-col gap-1">
-		<div class="flex items-start gap-2">
-			<h1 class="flex flex-1 items-baseline gap-2 text-2xl font-semibold text-fg">
-				{t('gifts.list.title')}
-				{#if open > 0}
-					<span class="text-sm font-normal text-fg-muted" data-testid="gift-list-open">
-						{t('gifts.list.open', { count: open })}
-					</span>
-				{/if}
-			</h1>
-			<Button
-				variant="secondary"
-				size="sm"
-				type="button"
-				icon="gift"
-				onclick={() => record(null)}
-				data-testid="gift-record-open"
-			>
-				{t('gifts.record.open')}
-			</Button>
-		</div>
-		<p class="text-sm text-fg-muted">{t('gifts.list.intro')}</p>
-		<GiftListTabs chosen={view} stockFree={data.stockFree} onchoose={chooseView} />
-		{#if hasWaiting && view === 'person'}
-			<button
-				type="button"
-				class="mt-1 inline-flex items-center gap-1 self-start text-xs font-semibold tracking-wide text-fg-subtle uppercase hover:text-fg"
-				aria-pressed={showWaiting}
-				onclick={toggleWaiting}
-				data-testid="gift-list-waiting"
-			>
-				<Icon name={showWaiting ? 'collapse' : 'expand'} size={12} />{t(
-					'gifts.list.waitingToggle',
-					{ count: folded.hidden }
-				)}
-			</button>
-		{/if}
-	</header>
+	<ComingTabs chosen="gifts" />
 
 	<div
-		id="gift-list-panel"
+		id="coming-view-panel"
 		role="tabpanel"
-		aria-labelledby="gift-list-view-{view}"
+		aria-labelledby="coming-view-gifts"
 		class="flex flex-col gap-4"
 	>
-		{#if view === 'occasion'}
-			{#if occasionPanel === 'days'}
-				<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />
-			{:else if occasionPanel === 'undated'}
-				<p class="py-2 text-sm text-fg-muted" data-testid="gift-list-undated">
-					{t('gifts.list.occasionsUndated')}
+		<header class="flex flex-col gap-1">
+			<div class="flex flex-wrap items-start gap-2">
+				<h1 class="flex flex-1 items-baseline gap-2 text-2xl font-semibold text-fg">
+					{t('gifts.list.title')}
+					{#if open > 0}
+						<span class="text-sm font-normal text-fg-muted" data-testid="gift-list-open">
+							{t('gifts.list.open', { count: open })}
+						</span>
+					{/if}
+				</h1>
+				<Button
+					variant="secondary"
+					size="sm"
+					type="button"
+					icon="gift"
+					onclick={() => record(null)}
+					data-testid="gift-record-open"
+				>
+					{t('gifts.record.open')}
+				</Button>
+			</div>
+			<p class="text-sm text-fg-muted">{t('gifts.list.intro')}</p>
+			<GiftListTabs chosen={view} stockFree={data.stockFree} onchoose={chooseView} />
+			{#if hasWaiting && view === 'person'}
+				<button
+					type="button"
+					class="mt-1 inline-flex items-center gap-1 self-start text-xs font-semibold tracking-wide text-fg-subtle uppercase hover:text-fg"
+					aria-pressed={showWaiting}
+					onclick={toggleWaiting}
+					data-testid="gift-list-waiting"
+				>
+					<Icon name={showWaiting ? 'collapse' : 'expand'} size={12} />{t(
+						'gifts.list.waitingToggle',
+						{ count: folded.hidden }
+					)}
+				</button>
+			{/if}
+		</header>
+
+		<div
+			id="gift-list-panel"
+			role="tabpanel"
+			aria-labelledby="gift-list-view-{view}"
+			class="flex flex-col gap-4"
+		>
+			{#if view === 'occasion'}
+				{#if occasionPanel === 'days'}
+					<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />
+				{:else if occasionPanel === 'undated'}
+					<p class="py-2 text-sm text-fg-muted" data-testid="gift-list-undated">
+						{t('gifts.list.occasionsUndated')}
+					</p>
+				{:else}
+					<EmptyState
+						icon="idea"
+						title={t('gifts.list.occasionsEmpty')}
+						hint={t('gifts.list.occasionsEmptyHint')}
+					/>
+				{/if}
+			{:else if groups.length}
+				{#each groups as group (group.contactId)}
+					<section
+						class="rounded-app bg-card p-4 shadow-card"
+						aria-labelledby="gift-list-{group.contactId}"
+						data-testid="gift-list-group"
+					>
+						<div class="flex items-center gap-3">
+							<Avatar
+								id={group.contactId}
+								name={group.contactName}
+								avatarPhotoId={group.avatarPhotoId}
+							/>
+							<div class="min-w-0 flex-1">
+								<h2 id="gift-list-{group.contactId}" class="font-semibold break-words text-fg">
+									<a href={contactSectionPath(group.contactId, 'gifts')} class="hover:underline">
+										{group.contactName}
+									</a>
+								</h2>
+								<p
+									class="mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs {group
+										.next.daysUntil <= SOON_DAYS
+										? 'bg-warning-soft font-medium text-fg'
+										: 'bg-bg-sunken text-fg-muted'}"
+									data-testid="gift-list-next"
+								>
+									<Icon name={group.next.kind === 'birthday' ? 'calendar' : 'gift'} size={11} />
+									{nextOccasionLabel(i18n, group.next)}
+								</p>
+							</div>
+							<span class="shrink-0 text-xs text-fg-muted">
+								{t('gifts.list.ideas', { count: group.ideas.length })}
+							</span>
+						</div>
+						<ul class="mt-2">
+							{#each group.ideas as idea (idea.id)}
+								<IdeaListRow
+									{idea}
+									next={group.next}
+									today={data.today}
+									error={rowError(idea.id)}
+									onSending={(giftId) => sending.add(giftId)}
+									onSettled={settled}
+								/>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			{:else if hasWaiting}
+				<p class="py-2 text-sm text-fg-muted" data-testid="gift-list-all-waiting">
+					{t('gifts.list.allWaiting')}
 				</p>
 			{:else}
-				<EmptyState
-					icon="idea"
-					title={t('gifts.list.occasionsEmpty')}
-					hint={t('gifts.list.occasionsEmptyHint')}
-				/>
+				<EmptyState icon="idea" title={t('gifts.list.empty')} hint={t('gifts.list.emptyHint')} />
 			{/if}
-		{:else if groups.length}
-			{#each groups as group (group.contactId)}
-				<section
-					class="rounded-app bg-card p-4 shadow-card"
-					aria-labelledby="gift-list-{group.contactId}"
-					data-testid="gift-list-group"
-				>
-					<div class="flex items-center gap-3">
-						<Avatar
-							id={group.contactId}
-							name={group.contactName}
-							avatarPhotoId={group.avatarPhotoId}
-						/>
-						<div class="min-w-0 flex-1">
-							<h2 id="gift-list-{group.contactId}" class="font-semibold break-words text-fg">
-								<a href={contactSectionPath(group.contactId, 'gifts')} class="hover:underline">
-									{group.contactName}
-								</a>
-							</h2>
-							<p
-								class="mt-0.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs {group
-									.next.daysUntil <= SOON_DAYS
-									? 'bg-warning-soft font-medium text-fg'
-									: 'bg-bg-sunken text-fg-muted'}"
-								data-testid="gift-list-next"
-							>
-								<Icon name={group.next.kind === 'birthday' ? 'calendar' : 'gift'} size={11} />
-								{nextOccasionLabel(i18n, group.next)}
-							</p>
-						</div>
-						<span class="shrink-0 text-xs text-fg-muted">
-							{t('gifts.list.ideas', { count: group.ideas.length })}
-						</span>
-					</div>
-					<ul class="mt-2">
-						{#each group.ideas as idea (idea.id)}
-							<IdeaListRow
-								{idea}
-								next={group.next}
-								today={data.today}
-								error={rowError(idea.id)}
-								onSending={(giftId) => sending.add(giftId)}
-								onSettled={settled}
-							/>
-						{/each}
-					</ul>
-				</section>
-			{/each}
-		{:else if hasWaiting}
-			<p class="py-2 text-sm text-fg-muted" data-testid="gift-list-all-waiting">
-				{t('gifts.list.allWaiting')}
-			</p>
-		{:else}
-			<EmptyState icon="idea" title={t('gifts.list.empty')} hint={t('gifts.list.emptyHint')} />
-		{/if}
+		</div>
 	</div>
 </main>
 

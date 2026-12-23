@@ -180,3 +180,154 @@ test('fits every width, light and dark, in English and German', async ({ page })
 		await chooseLanguage(page, 'English', 'Settings');
 	}
 });
+
+const VIEWS = [
+	{ path: '/coming', tab: 'All', deutsch: 'Alles' },
+	{ path: '/gifts', tab: 'Gifts', deutsch: 'Geschenke' },
+	{ path: '/todos', tab: 'To-dos', deutsch: 'Todos' },
+	{ path: '/plans', tab: 'Outings', deutsch: 'Unternehmungen' }
+];
+
+const strip = (page: Page) => page.getByTestId('coming-views');
+
+async function open(page: Page, path: string): Promise<void> {
+	await page.goto(path);
+	await appReady(page);
+}
+
+async function expectChosen(page: Page, name: string): Promise<void> {
+	await expect(strip(page)).toHaveAccessibleName('Coming up views');
+	await expect(strip(page).getByRole('tab')).toHaveText(VIEWS.map((view) => view.tab));
+	await expect(strip(page).getByRole('tab', { selected: true })).toHaveText(name);
+	await expect(page.getByRole('tabpanel', { name, exact: true })).toBeVisible();
+}
+
+for (const [device, viewport] of [
+	['a phone', { width: 412, height: 915 }],
+	['a desktop', { width: 1280, height: 800 }]
+] as const) {
+	test.describe(`the tabs on ${device}`, () => {
+		test.use({ viewport });
+
+		test('Coming up shows four tabs with All chosen', async ({ page }) => {
+			await open(page, '/coming');
+			await expectChosen(page, 'All');
+			const views = (await strip(page).boundingBox())!;
+			const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+			expect(views.y + views.height).toBeLessThanOrEqual(heading.y);
+		});
+
+		test('Gifts opens /gifts with Gifts chosen and the gift list’s own tabs below', async ({
+			page
+		}) => {
+			await open(page, '/coming');
+			await strip(page).getByRole('tab', { name: 'Gifts' }).click();
+			await expect(page).toHaveURL('/gifts');
+			await expectChosen(page, 'Gifts');
+			const views = (await strip(page).boundingBox())!;
+			const heading = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+			const own = (await page.getByRole('tablist', { name: 'View', exact: true }).boundingBox())!;
+			expect(views.y + views.height).toBeLessThanOrEqual(heading.y);
+			expect(heading.y + heading.height).toBeLessThanOrEqual(own.y);
+
+			await open(page, '/gifts?view=occasion');
+			await expectChosen(page, 'Gifts');
+		});
+
+		test('To-dos and Outings open their pages', async ({ page }) => {
+			await open(page, '/coming');
+			for (const [name, path, title] of [
+				['To-dos', '/todos', /^To-dos/],
+				['Outings', '/plans', /^Outings/],
+				['All', '/coming', /^Coming up/]
+			] as const) {
+				await strip(page).getByRole('tab', { name }).click();
+				await expect(page).toHaveURL(path);
+				await expectChosen(page, name);
+				await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+			}
+		});
+
+		test('the arrow keys move through the tabs', async ({ page }) => {
+			await open(page, '/coming');
+			await strip(page).getByRole('tab', { name: 'All' }).focus();
+			for (const [key, path, name] of [
+				['ArrowRight', '/gifts', 'Gifts'],
+				['ArrowRight', '/todos', 'To-dos'],
+				['ArrowRight', '/plans', 'Outings'],
+				['ArrowRight', '/coming', 'All'],
+				['ArrowLeft', '/plans', 'Outings']
+			] as const) {
+				await page.keyboard.press(key);
+				await expect(page).toHaveURL(path);
+				await expectChosen(page, name);
+				await expect(strip(page).getByRole('tab', { name })).toBeFocused();
+			}
+		});
+	});
+}
+
+test('the gift stock and several ideas at once have no strip', async ({ page }) => {
+	for (const path of ['/gifts/stock', '/gifts/several']) {
+		await open(page, path);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect(strip(page)).toHaveCount(0);
+	}
+});
+
+test.describe('the tabs on a touch screen', () => {
+	test.use({ hasTouch: true });
+
+	async function expectStripFits(page: Page, names: string[]): Promise<void> {
+		await expect(strip(page).getByRole('tab')).toHaveText(names);
+		for (const tab of await strip(page).getByRole('tab').all()) {
+			const box = (await tab.boundingBox())!;
+			expect(box.height).toBeGreaterThanOrEqual(44);
+			expect(box.width).toBeGreaterThanOrEqual(24);
+			// Whole, so none is cut off or waits behind a scroll inside the strip.
+			await expect(tab).toBeInViewport({ ratio: 1 });
+		}
+		await expectFitsWidth(page);
+	}
+
+	test('no sideways scroll and every tab is 44 px high, in English', async ({ page }) => {
+		for (const { path } of VIEWS) {
+			await open(page, path);
+			await atPhoneLooks(page, () =>
+				expectStripFits(
+					page,
+					VIEWS.map((view) => view.tab)
+				)
+			);
+		}
+	});
+
+	test('no sideways scroll and every tab is 44 px high, in German', async ({ page }) => {
+		await chooseLanguage(page, 'Deutsch', 'Einstellungen');
+		try {
+			for (const { path } of VIEWS) {
+				await page.goto(path);
+				await expect(strip(page)).toHaveAccessibleName('Ansichten von Kommt bald');
+				await atPhoneLooks(page, () =>
+					expectStripFits(
+						page,
+						VIEWS.map((view) => view.deutsch)
+					)
+				);
+			}
+		} finally {
+			await chooseLanguage(page, 'English', 'Settings');
+		}
+	});
+});
+
+for (const size of SIZES) {
+	test(`the tabbed pages fit a ${size.width}px viewport`, async ({ page }) => {
+		await page.setViewportSize(size);
+		for (const { path, tab } of VIEWS) {
+			await open(page, path);
+			await expectChosen(page, tab);
+			await expectFitsWidth(page);
+		}
+	});
+}
