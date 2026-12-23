@@ -236,7 +236,7 @@
 			{/if}
 			<!-- The actions wrap among themselves on the right, so a second action is never pushed off the card. -->
 			<div
-				class="flex flex-wrap items-center justify-end gap-2 max-sm:justify-start {line
+				class="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:justify-start {line
 					? 'shrink-0'
 					: ''}"
 			>

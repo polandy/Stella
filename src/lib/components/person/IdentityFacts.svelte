@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { dayLabel } from '#lib/dates/labels.js';
+	import type { Snippet } from 'svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { hasMessage } from '#lib/i18n/translate.js';
 	import type { BirthdayFact, IdentityFact } from '#lib/people/identity-card.js';
@@ -83,6 +84,21 @@
 	});
 </script>
 
+<!-- A "·" never starts or ends a line: `dot-line` clips the one that would. The pencil stays with the last part. -->
+{#snippet dotLine(main: string, aside: string | null, pencil?: Snippet)}
+	<span class="dot-line">
+		<span>
+			{#if aside === null}
+				<span class="whitespace-nowrap"><span>{main}</span>{@render pencil?.()}</span>
+			{:else}
+				<span>{main}</span>
+				<!-- The part itself is subtle: the dot takes its colour from it. -->
+				<span class="whitespace-nowrap text-fg-subtle">{aside}{@render pencil?.()}</span>
+			{/if}
+		</span>
+	</span>
+{/snippet}
+
 <dl
 	bind:this={element}
 	class="grid grid-cols-1 gap-x-5 gap-y-3 @min-[23rem]/facts:grid-cols-2 @min-[36rem]/facts:grid-cols-4"
@@ -105,31 +121,24 @@
 					key="dates"
 				/>
 			{:else}
-				{#snippet birthdayValue()}
+				{#snippet birthdayValue(pencil?: Snippet)}
 					{#if birthday?.kind === 'day'}
-						<!-- A "·" never starts or ends a line: `dot-line` clips the one that would. -->
-						<span class="dot-line">
-							<span>
-								<span>{dayLabel(i18n, birthday.date)}</span>
-								{#if birthday.age !== null}<span class="whitespace-nowrap text-fg-subtle">
-										{t('contact.facts.age', { age: birthday.age })}
-									</span>{:else if birthday.estimatedAge !== null}<span
-										class="whitespace-nowrap text-fg-subtle"
-									>
-										{t('contact.facts.estimatedAge', { age: birthday.estimatedAge })}
-									</span>{/if}
-							</span>
-						</span>
+						{@render dotLine(
+							dayLabel(i18n, birthday.date),
+							birthday.age !== null
+								? t('contact.facts.age', { age: birthday.age })
+								: birthday.estimatedAge !== null
+									? t('contact.facts.estimatedAge', { age: birthday.estimatedAge })
+									: null,
+							pencil
+						)}
 					{:else if birthday?.kind === 'estimate' && birthday.age !== null}
 						<!-- The age is what was asked; the year it works out to stays quiet beside it. -->
-						<span class="dot-line">
-							<span>
-								<span>{t('contact.facts.estimatedAge', { age: birthday.age })}</span>
-								<span class="whitespace-nowrap text-fg-subtle">
-									{t('contact.around', { year: birthday.year })}
-								</span>
-							</span>
-						</span>
+						{@render dotLine(
+							t('contact.facts.estimatedAge', { age: birthday.age }),
+							t('contact.around', { year: birthday.year }),
+							pencil
+						)}
 					{:else if birthday?.kind === 'estimate'}
 						{t('contact.around', { year: birthday.year })}
 					{/if}
@@ -143,27 +152,26 @@
 					icon="gift"
 					name="birthday"
 					value={birthdayValue}
+					pencilInValue={!(birthday.kind === 'estimate' && birthday.age === null)}
 					edit={editDates}
 				/>
 			{/if}
 		{:else if entry.name === 'dates'}
 			<!-- Every other date is its own fact, beside the birthday (docs/dev/02 §2.13). -->
 			{#each otherDates as date (date.id)}
-				{#snippet dateValue()}
-					<span class="dot-line">
-						<span>
-							<span>{dayLabel(i18n, date.date)}</span>
-							{#if date.years !== null}<span class="whitespace-nowrap text-fg-subtle">
-									{t('contact.facts.age', { age: date.years })}
-								</span>{/if}
-						</span>
-					</span>
+				{#snippet dateValue(pencil?: Snippet)}
+					{@render dotLine(
+						dayLabel(i18n, date.date),
+						date.years !== null ? t('contact.facts.age', { age: date.years }) : null,
+						pencil
+					)}
 				{/snippet}
 				<FactCell
 					label={date.label ?? dateKindLabel(date.kind)}
 					icon="calendar"
 					name="date-{date.id}"
 					value={dateValue}
+					pencilInValue
 					edit={editDates}
 				/>
 			{/each}

@@ -195,6 +195,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - Unfolding and folding glide (§5.11): the list's box grows over the rows that came, *Show
   more* rides on its lower edge, and after *Show fewer* the page follows the button if it
   went past the top. Edit mode unfolds everything and glides the same way.
+- At 320 px the card's actions stay inside the card: where they do not fit beside the title
+  they wrap under it, at their full size, as in every card's header.
 - The header holds three quiet controls: **Edit** (pencil; *Done* with a check while on), an
   icon-only **+** for *Add relationship* (`Section`'s `iconAdd`; the form opens under the
   header), and a framed **⋯** (`MenuButton`, `look="button"`) with **How are we connected?**,
