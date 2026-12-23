@@ -26,7 +26,7 @@ async function boxOf(locator: Locator) {
 
 /** The tab bar along the foot of a phone's screen. */
 const tabBar = (page: Page) =>
-	page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Circles' }) });
+	page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Coming up' }) });
 
 /** Asserts the panel is a strip along the bottom of the map, the tab bar covering none of it. */
 async function expectBottomStrip(page: Page, panel: Locator) {
