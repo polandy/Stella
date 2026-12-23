@@ -126,8 +126,9 @@ first to find somebody, so there the page opens on the person search.
   - An overdue to-do and a date today without a bought gift say their first line in `--danger`.
   - More due than shown: a last row *Show all N* opens *Everything ahead*. Nothing due: one
     row with a tick, *Nothing is due this week*, and *Next: what, when* for the nearest item
-    ahead. The card stands while there is an open to-do with a day, a date
-    or an outing, however far ahead; with only memories it is left out.
+    ahead. The card stands while there is an open to-do with a day or a dated
+    outing, however far ahead, or a date within the next 30 days; with only memories it is
+    left out.
   - A refused tick or *Done* is said under the list while the fold, which says it too, is
     closed.
   - A private to-do or outing is listed like any other, for its own author only; the outing

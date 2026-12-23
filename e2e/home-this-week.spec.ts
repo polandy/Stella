@@ -29,6 +29,8 @@ async function addTodo(page: Page, title: string, dueOn: string): Promise<void> 
 }
 
 interface DateShown {
+	/** Whose page the row leads to. */
+	contactId: string;
 	name: string;
 	daysUntil: number;
 	date: string;
@@ -74,6 +76,9 @@ function narrow(body: string, to: Narrowed): string {
 			const made = to.dates.map((date) =>
 				add({
 					...template,
+					contactId: add(date.contactId),
+					dateId: add(null),
+					avatarPhotoId: add(null),
 					contactName: add(date.name),
 					kind: add('birthday'),
 					turning: add(null),
@@ -106,6 +111,9 @@ async function openNarrowedHome(page: Page, to: Narrowed): Promise<void> {
 	await page.getByRole('link', { name: 'Home' }).filter({ visible: true }).first().click();
 	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeAttached();
 }
+
+/** The id of the person page in view. */
+const contactIdOf = (page: Page) => new URL(page.url()).pathname.split('/').pop()!;
 
 const week = (page: Page) => page.getByTestId('this-week');
 const todoRows = (page: Page) => week(page).getByTestId('todo-band-row');
@@ -188,9 +196,10 @@ for (const [device, viewport] of [
 			await expect(page.getByRole('heading', { name: `Wochina Ruhig${letters}` })).toBeVisible();
 
 			const name = `Wochina Ruhig${letters}`;
+			const contactId = contactIdOf(page);
 			await openNarrowedHome(page, {
 				todos: [],
-				dates: [{ name, daysUntil: 20, date: '2050-07-05' }]
+				dates: [{ contactId, name, daysUntil: 20, date: '2050-07-05' }]
 			});
 			await expect(week(page)).toContainText('Nothing is due this week');
 			await expect(week(page)).toContainText(new RegExp(`Next: ${name} .+, Tue,? 5 Jul`));
@@ -258,13 +267,19 @@ test.describe('on the card', () => {
 	}) => {
 		await page.setViewportSize(PHONE);
 		await addBirthday(page, 'Wochina', `Datum${runLetters()}`);
-		const person = new URL(page.url()).pathname;
+		const contactId = contactIdOf(page);
 		await openNarrowedHome(page, {
 			todos: [],
 			dates: [
-				{ name: 'Today Person', daysUntil: 0, date: TODAY },
-				{ name: 'Ideas Person', daysUntil: 2, date: '2050-06-17', giftIdeas: 2 },
-				{ name: 'Ready Person', daysUntil: 10, date: '2050-06-25', readyGifts: ['Scarf', 'Teapot'] }
+				{ contactId, name: 'Today Person', daysUntil: 0, date: TODAY },
+				{ contactId, name: 'Ideas Person', daysUntil: 2, date: '2050-06-17', giftIdeas: 2 },
+				{
+					contactId,
+					name: 'Ready Person',
+					daysUntil: 10,
+					date: '2050-06-25',
+					readyGifts: ['Scarf', 'Teapot']
+				}
 			]
 		});
 		const row = (name: string) => week(page).getByRole('link', { name: new RegExp(name) });
@@ -278,7 +293,7 @@ test.describe('on the card', () => {
 		await expect(row('Ready Person').getByText('No gift')).toHaveCount(0);
 
 		await row('Ideas Person').click();
-		await expect(page).toHaveURL((url) => url.pathname === person);
+		await expect(page).toHaveURL((url) => url.pathname === `/contacts/${contactId}`);
 	});
 
 	test('every date due stands in it, past the five Coming up lists', async ({ page }) => {
@@ -342,6 +357,16 @@ test.describe('on the card', () => {
 		await expect(week(page)).toContainText(new RegExp(`Next: ${title}, Sat,? 25 Jun`));
 		await openEverythingAhead(page);
 		await expect(page.getByTestId('todo-band-all')).toHaveText('Show all 1');
+	});
+
+	test('an overdue to-do stands in the danger colour', async ({ page }) => {
+		const letters = runLetters();
+		await addPerson(page, 'Wochina', `Verzug${letters}`);
+		const title = `Late errand ${letters}`;
+		await addTodo(page, title, '2050-06-10');
+
+		await openNarrowedHome(page, { todos: [title] });
+		await expect(todoRows(page).getByText(title, { exact: true })).toHaveClass(/text-danger/);
 	});
 
 	test('a refused tick is said under the list', async ({ page }) => {
