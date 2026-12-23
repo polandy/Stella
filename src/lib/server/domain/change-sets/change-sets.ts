@@ -1,10 +1,16 @@
-import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
+import type { Command, CommandType } from '../../../commands/commands';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
-import type { Clock } from '../../clock';
-import { CommandFailedError, type CommandActor, type CommandHandlers } from '../commands/dispatch';
+import { CommandFailedError, type CommandActor } from '../commands/dispatch';
 import type { UnitOfWork } from '../unit-of-work';
 import { currentValue, type ExpectationReads } from './expectations';
+import {
+	isInvertible,
+	readInverses,
+	takeBack,
+	writeWithInverse,
+	type InverseDeps
+} from './inverses';
 import { CHANGE_SET_RETENTION_MS, type ChangeSetRepository } from './store';
 
 // Several commands as one change (docs/dev/02 §2.28.5, ADR-145): the handlers run inside one unit of work, and the set's own key is the claim, so no receipts are written.
@@ -30,13 +36,31 @@ export type ChangeSetOutcome =
 	/** `index` is the first refused item; 0 when the set as a whole is refused for its id or for being empty. */
 	| { status: 'refused'; index: number; reason: Phrase };
 
-/** What `applyChangeSet` needs, injected by the composition root. */
-export interface ChangeSetDeps {
+/** A record or value of a set that says something else now, or is gone, so undo left it alone. */
+export interface KeptItem {
+	/** Its place in the set. */
+	index: number;
+	type: CommandType;
+	contactId: string;
+	/** The words the set wrote. */
+	title: string;
+}
+
+/** What became of taking a set back. */
+export type UndoOutcome =
+	{ status: 'undone'; kept: KeptItem[] } | { status: 'refused'; reason: Phrase };
+
+/** Writes a claimed set's inverse, known only once its items are written. */
+export interface InverseKeeper {
+	keepInverse(householdId: string, id: string, inverse: unknown): Promise<void>;
+}
+
+/** What `applyChangeSet` and `undoChangeSet` need, injected by the composition root. */
+export interface ChangeSetDeps extends InverseDeps {
 	changeSets: ChangeSetRepository;
-	handlers: CommandHandlers;
+	inverses: InverseKeeper;
 	reads: ExpectationReads;
 	uow: UnitOfWork;
-	clock: Clock;
 }
 
 /** Leaves the unit of work, so that the claim and every write go with it. */
@@ -50,23 +74,20 @@ class NothingWritten extends Error {
 const refuse = (index: number, reason: Phrase): NothingWritten =>
 	new NothingWritten({ status: 'refused', index, reason });
 
-/** Every item against the record, before the first write. */
+/** Every item against the record, before the first write; answers their commands. */
 async function requireAsExpected(reads: ExpectationReads, actor: CommandActor, items: Items) {
 	const viewer = { id: actor.userId, householdId: actor.householdId };
 	const stale: StaleItem[] = [];
+	const commands = [];
 	for (const [index, { command, expect }] of items.entries()) {
 		const read = await currentValue(reads, viewer, command);
-		if (!read) throw refuse(index, phrase('errors.command.malformed'));
+		if (!read || !isInvertible(command)) throw refuse(index, phrase('errors.command.malformed'));
+		commands.push(command);
 		if (read.current !== expect) stale.push({ index, current: read.current });
 	}
 	if (stale.length > 0) throw new NothingWritten({ status: 'stale', items: stale });
+	return commands;
 }
-
-const write = <T extends CommandType>(
-	handlers: CommandHandlers,
-	actor: CommandActor,
-	command: { type: T; payload: CommandPayloads[T] }
-) => handlers[command.type](actor, command.payload);
 
 /** Applies every item for `actor`, or none: a value changed meanwhile and a refused item are answers, an item failing otherwise is thrown as a `CommandFailedError`, and a failing read or claim as it is; a repeated id gets the first result, whatever its 1 to 30 items are. */
 export async function applyChangeSet(
@@ -74,7 +95,7 @@ export async function applyChangeSet(
 	actor: CommandActor,
 	{ id, items }: { id: string; items: Items }
 ): Promise<ChangeSetOutcome> {
-	const { changeSets, handlers, reads, uow, clock } = deps;
+	const { changeSets, reads, uow, clock } = deps;
 	const applied: ChangeSetOutcome = { status: 'applied', changeSetId: id };
 	if (items.length === 0 || items.length > MAX_CHANGE_SET_ITEMS) {
 		const index = Math.min(items.length, MAX_CHANGE_SET_ITEMS);
@@ -96,15 +117,16 @@ export async function applyChangeSet(
 				if (first?.memberId === actor.userId) return applied;
 				throw refuse(0, phrase('errors.command.idTaken'));
 			}
-			await requireAsExpected(reads, actor, items);
-			for (const [index, { command }] of items.entries()) {
+			const inverses = [];
+			for (const [index, command] of (await requireAsExpected(reads, actor, items)).entries()) {
 				try {
-					await write(handlers, actor, command);
+					inverses.push(await writeWithInverse(deps, actor, command));
 				} catch (err) {
 					if (err instanceof TranslatableError) throw refuse(index, err.phrase);
 					throw new CommandFailedError(command, err);
 				}
 			}
+			await deps.inverses.keepInverse(actor.householdId, id, inverses);
 			await changeSets.pruneBefore(now - CHANGE_SET_RETENTION_MS);
 			return applied;
 		});
@@ -112,4 +134,29 @@ export async function applyChangeSet(
 		if (err instanceof NothingWritten) return err.outcome;
 		throw err;
 	}
+}
+
+/** Takes back a set `actor` applied, last item first and all at once; what was changed since is left alone and named in `kept`, in the set's order. Anybody else's, an unknown, an undone and a day-old set are refused alike; a failing removal is thrown and takes nothing back. */
+export async function undoChangeSet(
+	deps: ChangeSetDeps,
+	actor: CommandActor,
+	{ id }: { id: string }
+): Promise<UndoOutcome> {
+	const { changeSets, uow, clock } = deps;
+	return uow.run(async () => {
+		const now = clock.now();
+		const set = await changeSets.find(actor.householdId, id);
+		const mine = set?.memberId === actor.userId && set.undoneAt === null;
+		if (!mine || now - set.createdAt > CHANGE_SET_RETENTION_MS) {
+			return { status: 'refused', reason: phrase('errors.changeSet.tooLate') };
+		}
+		const kept: KeptItem[] = [];
+		for (const [index, inverse] of [...readInverses(set.inverse).entries()].toReversed()) {
+			if (await takeBack(deps, actor, inverse)) continue;
+			const { type, contactId, title } = inverse;
+			kept.unshift({ index, type, contactId, title });
+		}
+		await changeSets.markUndone(actor.householdId, id, now);
+		return { status: 'undone', kept };
+	});
 }
