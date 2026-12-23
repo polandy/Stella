@@ -100,9 +100,8 @@ test.describe('on a phone', () => {
 		// Measured, not read from the classes: an inline link sat 3px above the buttons' middle.
 		const middle = async (box: { y: number; height: number } | null) => box!.y + box!.height / 2;
 		const mark = await middle(await logo.getByRole('img', { name: 'Stella' }).boundingBox());
-		// No search button on a phone's Home, so the logo is measured against *Add person*.
 		const button = await middle(
-			await page.getByRole('banner').getByRole('link', { name: 'Add person' }).boundingBox()
+			await page.getByRole('banner').getByRole('link', { name: 'Settings' }).boundingBox()
 		);
 		expect(Math.abs(mark - button)).toBeLessThanOrEqual(0.5);
 	});

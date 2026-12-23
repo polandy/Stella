@@ -94,10 +94,7 @@ test.describe('on a phone', () => {
 		await scrollBy(page, -60);
 		await expect(topBar(page)).toHaveAttribute('data-hidden', 'false');
 		expect(await settledBottom(topBar(page))).toBeGreaterThan(0);
-		// Home on a phone has no search button (its field is the search); *Add person* is there.
-		await expect(
-			page.getByRole('banner').getByRole('link', { name: 'Add person' })
-		).toBeInViewport();
+		await expect(page.getByRole('banner').getByRole('link', { name: 'Settings' })).toBeInViewport();
 	});
 
 	test('keeps the top bar away while the stream loads its next page', async ({ page }) => {

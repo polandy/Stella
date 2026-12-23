@@ -162,7 +162,9 @@ test('opens People and Circles offline without them ever having been read, and s
 	await expect.poll(() => isKept(page, '/circles')).toBe(true);
 	await context.setOffline(true);
 
-	await page.locator('a[href="/circles"]:visible').first().click();
+	// A phone reaches Circles through People's strip of views.
+	await peopleTab(page).click();
+	await page.getByRole('tab', { name: 'Circles' }).click();
 	await expect(page.getByRole('heading', { name: 'Circles', level: 1 })).toBeVisible();
 	// The exact wording (today, yesterday, a date) is `copy-age.test.ts`'s; here, that it is said.
 	await expect(page.getByTestId('offline-banner')).toHaveText(
