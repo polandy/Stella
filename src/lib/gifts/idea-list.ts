@@ -48,23 +48,27 @@ export function christmasFrom(today: string): Omit<NextOccasion, 'kind'> {
 	return { date: iso(eve), daysUntil: Math.round((eve - todayMs) / DAY_MS) };
 }
 
-/** Whoever's occasion comes next first, a shared day by name; `datesAhead` is nearest first, so the first birthday is the next. */
+/** One person's next occasion; `datesAhead` is nearest first, so their first birthday there is the next. */
+export function nextOccasionFor(
+	contactId: string,
+	datesAhead: readonly DateAhead[],
+	today: string
+): NextOccasion {
+	const christmas: NextOccasion = { kind: 'christmas', ...christmasFrom(today) };
+	const birthday = datesAhead.find(
+		(date) => date.kind === 'birthday' && date.contactId === contactId
+	);
+	return birthday && birthday.daysUntil < christmas.daysUntil
+		? { kind: 'birthday', date: birthday.date, daysUntil: birthday.daysUntil }
+		: christmas;
+}
+
+/** Whoever's occasion comes next first, a shared day by name. */
 export function ideaListGroups<I extends IdeaOnList>(
 	ideas: readonly I[],
 	datesAhead: readonly DateAhead[],
 	today: string
 ): IdeaGroup<I>[] {
-	const christmas: NextOccasion = { kind: 'christmas', ...christmasFrom(today) };
-	const birthdays = new Map<string, NextOccasion>();
-	for (const date of datesAhead) {
-		if (date.kind !== 'birthday' || birthdays.has(date.contactId)) continue;
-		birthdays.set(date.contactId, {
-			kind: 'birthday',
-			date: date.date,
-			daysUntil: date.daysUntil
-		});
-	}
-
 	const groups = new Map<string, IdeaGroup<I>>();
 	for (const idea of ideas) {
 		const group = groups.get(idea.contactId);
@@ -72,12 +76,11 @@ export function ideaListGroups<I extends IdeaOnList>(
 			group.ideas.push(idea);
 			continue;
 		}
-		const birthday = birthdays.get(idea.contactId);
 		groups.set(idea.contactId, {
 			contactId: idea.contactId,
 			contactName: idea.contactName,
 			avatarPhotoId: idea.avatarPhotoId,
-			next: birthday && birthday.daysUntil < christmas.daysUntil ? birthday : christmas,
+			next: nextOccasionFor(idea.contactId, datesAhead, today),
 			ideas: [idea]
 		});
 	}

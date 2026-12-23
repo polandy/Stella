@@ -180,9 +180,11 @@ export const gifts = {
 	'gifts.stock.back': 'Back to the stock',
 	'gifts.stock.backDone': (p: { title: string }) => `${p.title} goes back to the stock`,
 	'gifts.stock.freedAgain': (p: { title: string }) => `${p.title} is free again in the stock`,
-	'gifts.list.occasionsEmpty': 'Nothing planned for an occasion yet.',
+	'gifts.list.occasionsEmpty': 'No gift ideas yet',
 	'gifts.list.occasionsEmptyHint':
-		'Give an idea a day or a giver on a person’s Gifts card, and it shows up here.',
+		'Note an idea on a person’s Gifts card. It appears here under their next occasion.',
+	// Open ideas, none of them with a day (§2.25.6).
+	'gifts.list.occasionsUndated': 'No idea here names a day yet. You find them under By person.',
 	'gifts.list.empty': 'No open gift ideas.',
 	'gifts.list.emptyHint': 'Note one on a person’s Gifts card, and it shows up here.',
 

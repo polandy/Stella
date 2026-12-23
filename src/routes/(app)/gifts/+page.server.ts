@@ -1,7 +1,7 @@
 import { fromFormData } from '#lib/commands/form-data.js';
 import { GiftMarkGivenSchema } from '#lib/commands/gift-todo-payloads.js';
 import { todayFor } from '#lib/dates/today.js';
-import { ideaListGroups } from '#lib/gifts/idea-list.js';
+import { ideaListGroups, nextOccasionFor } from '#lib/gifts/idea-list.js';
 import { listViewOf } from '#lib/gifts/list-view-preference.js';
 import { withSomethingFree } from '#lib/gifts/stock.js';
 import { listStock } from '#lib/server/domain/gifts/stock.js';
@@ -74,9 +74,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				title: gift.title,
 				state: gift.state,
 				on: gift.on,
+				hasWhen: gift.when !== null,
 				giver: giverViewOf(gift),
 				hiddenFromRecipient: gift.hiddenFromRecipient
-			}))
+			})),
+			(contactId) => nextOccasionFor(contactId, ahead, today).date
 		),
 		groups: ideaListGroups(
 			ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups)),

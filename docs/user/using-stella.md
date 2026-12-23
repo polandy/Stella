@@ -839,8 +839,10 @@ and a good idea is still there on the birthday it was meant for.
 - The same page reads **By occasion** too (the switch under the heading, remembered on this
   device): the days soonest first, *Christmas 2026* on top, and under each day every person who
   gets something, a child or an adult — who gives what, what is still free, and what is already
-  done or bought, with a count for each person and for the day. It is for the question *is
-  everyone covered?*. Nothing is changed there; tap a name to open that person's Gifts card. On
+  done or bought, with a count for each person and for the day. An idea you gave no time stands
+  under that person's next occasion, birthday or Christmas. An idea for later that names no day
+  yet shows under **Without an occasion** only once someone is giving it or it is bought. It is
+  for the question *is everyone covered?*. Nothing is changed there; tap a name to open that person's Gifts card. On
   a day that went by, **Record what was given…** opens *Nachtragen…* for it.
 - When their birthday or another date comes up on Home, the number of open ideas is right
   there under their name.

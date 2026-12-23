@@ -162,9 +162,12 @@ export const gifts: GiftsMessages = {
 	'gifts.stock.backDone': (p: { title: string }) => `${p.title} geht zurück in den Vorrat`,
 	'gifts.stock.freedAgain': (p: { title: string }) => `${p.title} ist im Vorrat wieder frei`,
 	'gifts.stock.form.private': 'Nur du siehst es',
-	'gifts.list.occasionsEmpty': 'Noch nichts für einen Anlass geplant.',
+	'gifts.list.occasionsEmpty': 'Noch keine Geschenkideen',
 	'gifts.list.occasionsEmptyHint':
-		'Gib einer Idee auf der Geschenke-Karte einer Person einen Tag oder jemanden, der sie schenkt, dann steht sie hier.',
+		'Notiere eine Idee auf der Geschenke-Karte einer Person. Sie steht dann hier unter ihrem nächsten Anlass.',
+	// Open ideas, none of them with a day (§2.25.6).
+	'gifts.list.occasionsUndated':
+		'Noch nennt keine Idee hier einen Tag. Du findest sie unter „Nach Person“.',
 	'gifts.list.empty': 'Keine offenen Geschenkideen.',
 	'gifts.list.emptyHint': 'Notiere eine auf der Geschenke-Karte einer Person, dann steht sie hier.',
 

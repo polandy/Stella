@@ -20,8 +20,9 @@ the household at once, and to tick off what they bought without opening each per
   block per recipient (`Avatar`, the name as a link to their Gifts card, their tally) over rows
   of `GiftStateMark`, title and the giver's phrase or *still free*; bought rows at `opacity-70`.
   A passed day carries *… is over. Record what was given…*. The rows have no buttons: the card
-  is where a gift changes. With nothing planned: `EmptyState`, *Nothing planned for an occasion
-  yet.*
+  is where a gift changes. A gift with no time stands under its person's next occasion. With no
+  open gift at all: `EmptyState`, *No gift ideas yet*; with only ideas whose time names no day,
+  one muted line points to *By person*.
 - One card per person (`bg-card`, `shadow-card`): `Avatar`, the name as a link to their Gifts
   card, *2 ideas* to the right, and under the name a chip with the next occasion, *Birthday in
   3 days · 2 Nov* (*today* and *tomorrow* in words), behind the calendar icon for a birthday and
