@@ -143,6 +143,12 @@ function fakes(handler: () => Promise<CapturedMoment> = async () => captured) {
 			'field.add': async () => ({ fieldId: 'f' }),
 			'date.add': async () => ({ dateId: 'd' }),
 			'contact.birthEstimate': async () => ({ contactId: 'c' }),
+			'contact.editName': async () => ({ contactId: 'c' }),
+			'contact.setJob': async () => ({ contactId: 'c' }),
+			'contact.setDeath': async () => ({ contactId: 'c' }),
+			'field.edit': async () => ({ fieldId: 'f' }),
+			'field.remove': async () => ({ fieldId: 'f' }),
+			'home.changeLine': async () => ({ homeId: 'h', changedFor: 1 }),
 			'gallery.add': async () => ({ contactId: 'c', visibility: 'shared' as const }),
 			'gallery.photo': async () => 'photo',
 			'circleGallery.add': async () => ({

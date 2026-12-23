@@ -251,6 +251,23 @@ describe('setting a job', () => {
 	});
 });
 
+describe('a death', () => {
+	it('is read back with its day, without one, and taken off again', async () => {
+		await repo.insert(contactInput({ id: 'c-rosa', displayName: 'Rosa' }));
+		const rosa = async () => {
+			const found = await repo.findByIdVisibleTo(viewerU1, 'c-rosa');
+			return [found?.isDeceased, found?.deathDate];
+		};
+		expect(await rosa()).toEqual([false, null]);
+		await repo.setDeath(viewerU1, 'c-rosa', { isDeceased: true, deathDate: '2026-12-18' }, 5);
+		expect(await rosa()).toEqual([true, '2026-12-18']);
+		await repo.setDeath(viewerU1, 'c-rosa', { isDeceased: true, deathDate: null }, 6);
+		expect(await rosa()).toEqual([true, null]);
+		await repo.setDeath(viewerU1, 'c-rosa', { isDeceased: false, deathDate: null }, 7);
+		expect(await rosa()).toEqual([false, null]);
+	});
+});
+
 describe('archiving', () => {
 	beforeEach(async () => {
 		await repo.insert(contactInput({ id: 'c-old', displayName: 'Old Neighbour' }));
@@ -324,6 +341,7 @@ describe('a write to a person the writer cannot see (SV-06)', () => {
 		['a description', (v) => repo.updateProfile(v, 'c-priv', { description: 'x', updatedAt: 9 })],
 		['a gender', (v) => repo.setGender(v, 'c-priv', 'female', 9)],
 		['a job', (v) => repo.setJob(v, 'c-priv', { jobTitle: 'Teacher', company: null }, 9)],
+		['a death', (v) => repo.setDeath(v, 'c-priv', { isDeceased: true, deathDate: null }, 9)],
 		['an archive stamp', (v) => repo.setArchived(v, 'c-priv', 9)],
 		['no last name', (v) => repo.markWithoutLastName(v, 'c-priv', 9)],
 		['a name', (v) => repo.writeNames(v, [brunner('c-priv', 'Private Brunner')], null)]

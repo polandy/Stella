@@ -17,6 +17,7 @@ import {
 
 const nothing = {
 	birthday: false,
+	died: false,
 	otherDates: false,
 	address: false,
 	job: false,
@@ -27,6 +28,7 @@ const nothing = {
 };
 const everything = {
 	birthday: true,
+	died: true,
 	otherDates: true,
 	address: true,
 	job: true,
@@ -41,6 +43,7 @@ describe('identityLayout', () => {
 		const card = identityLayout(everything);
 		expect(card.facts).toEqual([
 			{ name: 'birthday', slot: false },
+			{ name: 'died', slot: false },
 			{ name: 'dates', slot: false },
 			{ name: 'address', slot: false },
 			{ name: 'job', slot: false },
@@ -164,6 +167,16 @@ describe('ageOn', () => {
 	});
 });
 
+describe('a death among the facts', () => {
+	it('keeps no empty birthday beside it while the dates are edited, and is no slot to fill', () => {
+		const names = (over: object, editingDates = false) =>
+			identityLayout({ ...nothing, ...over }, { editingDates }).facts.map(({ name }) => name);
+		expect(names({ died: true })).toEqual(['died']);
+		expect(names({ died: true }, true)).toEqual(['died']);
+		expect(names({}, true)).toEqual(['birthday']);
+	});
+});
+
 describe('birthdayFact', () => {
 	const today = '2026-10-05';
 	const record = (over: Partial<Parameters<typeof birthdayFact>[0]> = {}) => ({
@@ -211,6 +224,17 @@ describe('birthdayFact', () => {
 			year: '1940',
 			age: null
 		});
+	});
+
+	it('gives no age beside the birthday of someone who has died, with or without a year', () => {
+		const born = (derivedBirthday: string) =>
+			birthdayFact(
+				record({ derivedBirthday, estimatedBirthYear: '1940', isDeceased: true }),
+				today
+			);
+		const none = { kind: 'day' as const, age: null, estimatedAge: null };
+		expect(born('1940-03-04')).toEqual({ ...none, date: '1940-03-04' });
+		expect(born('--03-04')).toEqual({ ...none, date: '--03-04' });
 	});
 
 	it('lets a birthday with a year win over the estimate', () => {

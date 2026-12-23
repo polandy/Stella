@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { PersonChoice } from '../../../assistant/people';
-import type { RecordedFacts } from '../../../assistant/person-facts';
+import { NOBODY, type RecordedFacts, type RecordedPerson } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
 import { rowsOf, reviewOf, settledAs } from '../../../assistant/review';
 import { readingPrompt, type RawChange } from '../../../assistant/reading';
@@ -71,7 +71,10 @@ function answering(answer: unknown) {
 const changing = (...changes: unknown[]) => answering({ intent: 'change', changes });
 
 /** The shared weighing over a record per contact. */
-const toolsWith = (recorded: Record<string, Partial<RecordedFacts>> = {}) =>
+const toolsWith = (
+	recorded: Record<string, Partial<RecordedFacts>> = {},
+	people: Record<string, RecordedPerson> = {}
+) =>
 	createAssistantTools({
 		lookups: {
 			person: () => Promise.reject(new Error('sort it out looks nothing up')),
@@ -84,7 +87,8 @@ const toolsWith = (recorded: Record<string, Partial<RecordedFacts>> = {}) =>
 				birthYear: null,
 				school: null,
 				...recorded[contactId]
-			})
+			}),
+			recordedPerson: async (_viewer, contactId) => people[contactId] ?? null
 		}
 	});
 
@@ -147,17 +151,42 @@ describe('sortItOut', () => {
 	});
 
 	it('hands on a change Stella cannot make yet, with the person’s name, and files nothing for it', async () => {
-		const { model } = changing(change('rename', { person: 'Anna Müller', text: 'Meier' }));
+		const { model } = changing(change('person_archive', { person: 'Anna Müller' }));
 		const sorted = await sortItOut({ directory, model, tools: toolsWith() }, viewer, {
 			...input,
-			text: 'Anna Müller heisst jetzt Meier'
+			text: 'Anna Müller bitte archivieren'
 		});
 		expect(sorted).toMatchObject({
 			proposals: [],
-			notYet: [{ action: 'name.set', person: { status: 'known', id: 'a1' }, text: 'Meier' }],
+			notYet: [{ action: 'person.archive', person: { status: 'known', id: 'a1' } }],
 			unread: 0,
 			names: { a1: 'Anna Müller' }
 		});
+		expect(sorted).not.toHaveProperty('records');
+	});
+
+	it('sends the records once with a change to a person, for everyone the member may pick', async () => {
+		const people: Record<string, RecordedPerson> = {
+			a1: { ...NOBODY, displayName: 'Anna Müller', firstName: 'Anna', lastName: 'Müller' },
+			a2: { ...NOBODY, displayName: 'Anna Keller' },
+			hidden: { ...NOBODY, displayName: 'Hidden' }
+		};
+		const { model } = changing(
+			change('rename', { person: 'Anna Müller', text: 'Meier' }),
+			change('person_died', { person: 'Anna Müller', when: 'gestern' })
+		);
+		const sorted = await sortItOut({ directory, model, tools: toolsWith({}, people) }, viewer, {
+			...input,
+			text: 'Anna Müller heisst jetzt Meier. Anna Müller ist gestern gestorben.'
+		});
+		const { a1, a2 } = people;
+		expect(sorted.records).toEqual({ a1: a1!, a2: a2! });
+		expect(sorted.proposals.map(({ kind, day }) => [kind, day])).toEqual([
+			['name', null],
+			['death', '2026-11-30']
+		]);
+		for (const proposal of sorted.proposals) expect(proposal).not.toHaveProperty('records');
+		expect(rowsOf(reviewOf(sorted, ''))[0]?.change?.expect).toBe('Müller\n');
 	});
 
 	it('never settles on an archived person', async () => {

@@ -99,6 +99,19 @@ describe('the command vocabulary', () => {
 		}
 	});
 
+	it('changes a name, a job, a death, a field and an address only while Stella is in reach', () => {
+		for (const type of [
+			'contact.editName',
+			'contact.setJob',
+			'contact.setDeath',
+			'field.edit',
+			'home.changeLine'
+		] as const) {
+			expect([type, kindOf(type), isQueueable(type)]).toEqual([type, 'change', false]);
+		}
+		expect([kindOf('field.remove'), isQueueable('field.remove')]).toEqual(['remove', false]);
+	});
+
 	it('recognises its own types and nothing else', () => {
 		expect(isCommandType('moment.capture')).toBe(true);
 		expect(isCommandType('contact.delete')).toBe(false);

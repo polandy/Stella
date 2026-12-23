@@ -5,6 +5,7 @@ import {
 	commandOf,
 	datedProposal,
 	notYetLines,
+	type ItemProposal,
 	type Proposal,
 	type SettledChange
 } from './proposals';
@@ -31,7 +32,8 @@ const proposalOf = (fields: Partial<Proposal>): Proposal => ({
 
 describe('datedProposal', () => {
 	const TODAY = '2026-12-21';
-	const given = (fields: Partial<Proposal>) => proposalOf({ given: true, day: TODAY, ...fields });
+	const given = (fields: Partial<ItemProposal>) =>
+		proposalOf({ given: true, day: TODAY, ...fields });
 
 	it('dates a given gift by its words, a coming day too, with the years it may be corrected to', () => {
 		const gift = given({ when: 'zu Weihnachten', occasion: 'christmas' });
@@ -69,8 +71,12 @@ describe('datedProposal', () => {
 });
 
 describe('commandOf', () => {
-	const make = (fields: Partial<Proposal>, visibility: 'shared' | 'private' = 'shared') =>
-		commandOf(proposalOf(fields), 't1', { id: 'C1', issuedAt: 7, visibility });
+	const make = (fields: Partial<ItemProposal>, visibility: 'shared' | 'private' = 'shared') =>
+		commandOf({ ...proposalOf(fields), kind: fields.kind ?? 'gift' }, 't1', {
+			id: 'C1',
+			issuedAt: 7,
+			visibility
+		});
 
 	it('turns each kind into the command that already exists, in the composer’s visibility', () => {
 		expect(make({ kind: 'note', text: 'Zieht nach Bern' }, 'private')).toEqual({
@@ -200,7 +206,7 @@ describe('commandOf', () => {
 	});
 
 	it('builds payloads the command schemas take as they are', () => {
-		const kinds: Partial<Proposal>[] = [
+		const kinds: Partial<ItemProposal>[] = [
 			{ kind: 'note' },
 			{ kind: 'gift' },
 			{ kind: 'gift', given: true, day: '2026-12-20', occasion: 'christmas' },
@@ -272,6 +278,7 @@ describe('notYetLines', () => {
 		month: null,
 		occasion: null,
 		age: null,
+		said: '',
 		...fields,
 		action
 	});
@@ -279,8 +286,8 @@ describe('notYetLines', () => {
 		notYetLines({ notYet, names: { l1: 'Lea Muster', b1: 'Ben Muster' } });
 
 	it('names the person by their shown name and says whose page to link', () => {
-		expect(lines(change('name.set', { text: 'Meier' }))).toEqual([
-			{ action: 'name.set', name: 'Lea Muster', other: null, personId: 'l1' }
+		expect(lines(change('tag.add', { text: 'Chor' }))).toEqual([
+			{ action: 'tag.add', name: 'Lea Muster', other: null, personId: 'l1' }
 		]);
 	});
 
@@ -295,13 +302,13 @@ describe('notYetLines', () => {
 		const ben = { status: 'known' as const, id: 'b1' };
 		expect(
 			lines(
-				change('field.set', { text: '044 555 12 34' }),
-				change('field.set', { text: 'lea@example.org' }),
+				change('circle.join', { text: 'Chor' }),
+				change('circle.join', { text: 'Turnverein' }),
 				change('relationship.set'),
 				change('relationship.set', { other: ben })
 			).map(({ action, other }) => [action, other])
 		).toEqual([
-			['field.set', null],
+			['circle.join', null],
 			['relationship.set', null],
 			['relationship.set', 'Ben Muster']
 		]);

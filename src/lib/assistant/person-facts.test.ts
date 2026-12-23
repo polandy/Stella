@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { againstRecord, schoolYearOf, type FactProposal, type RecordedFacts } from './person-facts';
+import { againstRecord, type FactProposal, type RecordedFacts, schoolYearOf } from './person-facts';
 
 const TODAY = '2026-12-20';
 const nothing: RecordedFacts = { birthday: null, birthYear: null, school: null };

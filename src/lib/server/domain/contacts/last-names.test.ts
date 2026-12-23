@@ -50,6 +50,7 @@ function contact(
 		gender: null,
 		avatarPhotoId: null,
 		isDeceased: false,
+		deathDate: null,
 		archivedAt: null,
 		createdAt: 1,
 		updatedAt: 1,

@@ -38,6 +38,7 @@ function fakes() {
 						company: null,
 						avatarPhotoId: null,
 						isDeceased: false,
+						deathDate: null,
 						archivedAt: null
 					}
 				: null;

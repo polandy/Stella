@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import type { Proposal, SortedOut } from './proposals';
+import { contactRemovalOf, contactValueOf } from './contact-values';
+import { NOBODY, type RecordedPerson } from './person-facts';
 import {
+	chosenAs,
 	commandsOf,
 	datedAs,
 	edited,
+	fieldKey,
 	fieldRestored,
 	isStale,
 	occasionAs,
@@ -638,5 +642,144 @@ describe('a save that wrote nothing', () => {
 
 	it('forgets what was found on record once another person is picked', () => {
 		expect(settledAs(stale, 'anna', 'tom').current).toEqual({});
+	});
+});
+
+describe('a change to the person', () => {
+	const NEW = '044 555 12 34';
+	const rename = proposal('0', { kind: 'name', text: 'Meier', said: 'Anna heisst jetzt Meier' });
+	const number = proposal('1', {
+		...{ kind: 'contact', text: NEW, said: NEW },
+		contact: contactValueOf(NEW, NEW)!
+	});
+	const removal = proposal('2', {
+		...{ kind: 'contactRemove', text: 'die Nummer', said: '' },
+		removal: contactRemovalOf('die Nummer', '')
+	});
+	const died = proposal('3', {
+		...{ kind: 'death', text: '', day: '2026-12-18' },
+		dated: { years: [], today: '2026-12-23' }
+	});
+	const anna: RecordedPerson = {
+		...NOBODY,
+		...{ displayName: 'Anna Muster', firstName: 'Anna', lastName: 'Muster' },
+		fields: [{ id: 'p', kind: 'phone', label: null, value: '044 555 77 00' }]
+	};
+	const told = (
+		proposals: Proposal[],
+		records: Record<string, RecordedPerson> = { anna, ben: NOBODY }
+	) => reviewOf(sorted({ proposals, records }), text);
+	const changesIn = (review: ReturnType<typeof told>) =>
+		rowsOf(review).map((row) => [row.key, row.ticked, row.savable, row.change?.expect]);
+
+	it('is compared with the record, a removing row never ticked by itself', () => {
+		const review = told([rename, number, removal, died]);
+		expect(changesIn(review)).toEqual([
+			['0', true, true, 'Muster\n'],
+			['1', true, true, '044 555 77 00'],
+			['2', false, true, '044 555 77 00'],
+			['3', true, true, null]
+		]);
+		const types = (one: typeof review) => spinOffsOf(one, frame()).map(({ type }) => type);
+		expect(types(review)).toEqual(['contact.editName', 'field.edit', 'contact.setDeath']);
+		const picked = toggled(toggled(review, '2'), '0');
+		expect(types(picked)).toEqual(['field.edit', 'field.remove', 'contact.setDeath']);
+		expect(types(toggled(toggled(picked, '2'), '0'))).toEqual(types(review));
+	});
+
+	it('names the person and the frame in its command', () => {
+		expect(spinOffsOf(told([died]), frame())).toEqual([
+			{
+				...{ id: 'c1', issuedAt: 1000, type: 'contact.setDeath' },
+				payload: { contactId: 'anna', deceased: true, day: '2026-12-18' }
+			}
+		]);
+	});
+
+	it('is no row when it says nothing new, unless the person was a guess or the member made it so', () => {
+		const same = { ...rename, text: 'Muster' };
+		expect(rowsOf(told([same]))).toEqual([]);
+		const guessed = {
+			...same,
+			person: { status: 'known' as const, id: 'anna', said: 'Ana' }
+		};
+		expect(rowsOf(told([guessed]))).toMatchObject([{ nothingNew: true, savable: false }]);
+		const typed = edited(told([number]), fieldKey('1', 'phone'), '044 555 77 00');
+		expect(rowsOf(typed)).toMatchObject([{ nothingNew: true, savable: false }]);
+		expect(rowsOf(told([removal], { anna: { ...anna, fields: [] } }))).toEqual([]);
+	});
+
+	it('is worked out again for another person, and keeps what the member typed and chose', () => {
+		const open = { status: 'open' as const, said: 'Tom', candidateIds: ['anna', 'ben'] };
+		const waiting = told([{ ...number, person: open }]);
+		expect(rowsOf(waiting)).toMatchObject([{ savable: false, change: { expect: null } }]);
+		const typed = edited(settledAs(waiting, 'Tom', 'ben'), fieldKey('1', 'phone'), '1');
+		expect(rowsOf(typed)[0]?.change?.command).toMatchObject({
+			type: 'field.add',
+			payload: { contactId: 'ben', value: '1' }
+		});
+		expect(rowsOf(settledAs(waiting, 'Tom', 'anna'))[0]?.change?.command?.type).toBe('field.edit');
+		const asMail = chosenAs(typed, fieldKey('1', 'contactKind'), 'email');
+		expect(rowsOf(asMail)[0]?.change?.action).toBe('email.set');
+	});
+
+	it('takes its day from the member, none included', () => {
+		const day = (picked: string) => rowsOf(datedAs(told([died]), '3', picked))[0]?.change?.command;
+		expect(day('2026-12-17')).toMatchObject({ payload: { day: '2026-12-17' } });
+		expect(day('')).toMatchObject({ payload: { day: null } });
+	});
+
+	it('shows what a save found, whichever change it was, and is unticked', () => {
+		const review = toggled(told([rename, number, removal, died]), '2');
+		const stale = (key: string, current: string | null) =>
+			rowsOf(unwritten(review, { stale: [{ key, current }], refused: null })).find(
+				(row) => row.key === key
+			);
+		expect(stale('0', 'Keller\nHuber')).toMatchObject({
+			ticked: false,
+			change: {
+				fields: [
+					{ name: 'lastName', before: 'Keller' },
+					{ name: 'formerName', before: 'Huber', after: 'Keller' }
+				]
+			}
+		});
+		expect(stale('1', '1')).toMatchObject({ ticked: false, change: { expect: '1' } });
+		expect(stale('1', null)).toMatchObject({ change: { command: { type: 'field.add' } } });
+		expect(stale('2', '1')).toMatchObject({ ticked: false, change: { expect: '1' } });
+		expect(stale('2', null)).toMatchObject({ savable: false, change: { blocked: 'gone' } });
+		expect(stale('3', '2026-12-17')).toMatchObject({ change: { expect: '2026-12-17' } });
+		expect(stale('3', 'deceased')).toMatchObject({ change: { expect: 'deceased' } });
+		expect(stale('3', '2026-12-18')).toMatchObject({ change: { blocked: 'onRecord' } });
+	});
+
+	it('shows a value added meanwhile, a job and a shared home as a save found them', () => {
+		const job = proposal('4', {
+			kind: 'contact',
+			text: 'Koch',
+			contact: contactValueOf('Koch', '')!
+		});
+		const place = 'Rosenstrasse 4';
+		const address = proposal('5', {
+			...{ kind: 'contact', text: place },
+			contact: contactValueOf(place, '')!
+		});
+		const homes = [{ id: 'h', label: null, value: 'Seeweg 9', livesWith: ['Mia'] }];
+		const review = told([number, job, address], { anna: { ...NOBODY, homes } });
+		const stale = [
+			{ key: '1', current: NEW },
+			{ key: '4', current: 'Kellner' },
+			{ key: '5', current: 'Bergweg 1' }
+		];
+		expect(
+			rowsOf(unwritten(review, { stale, refused: null })).map(({ change }) => [
+				change?.blocked,
+				change?.expect
+			])
+		).toEqual([
+			['onRecord', NEW],
+			[null, 'Kellner'],
+			[null, 'Bergweg 1']
+		]);
 	});
 });

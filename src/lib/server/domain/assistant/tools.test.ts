@@ -40,7 +40,8 @@ function toolsOver(recorded: Record<string, RecordedFacts> = {}) {
 			recordedFacts: async (_v, contactId) => {
 				asked.push(`facts ${contactId}`);
 				return recorded[contactId] ?? { birthday: null, birthYear: null, school: null };
-			}
+			},
+			recordedPerson: async () => null
 		}
 	});
 	return { tools, asked };
@@ -92,7 +93,8 @@ describe('createAssistantTools — read', () => {
 				search: async () => []
 			},
 			facts: {
-				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null })
+				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }),
+				recordedPerson: async () => null
 			}
 		});
 		const result = await tools.read(viewer, { name: 'person', arguments: { name: 'Lea' } }, today);
@@ -119,7 +121,10 @@ describe('createAssistantTools — read', () => {
 				upcoming: async () => [],
 				search: async () => []
 			},
-			facts: { recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }) }
+			facts: {
+				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }),
+				recordedPerson: async () => null
+			}
 		});
 		const call = { name: 'person', arguments: { name: 'Lea' } };
 		expect(await tools.read(viewer, call, today, { ids: true })).toEqual({

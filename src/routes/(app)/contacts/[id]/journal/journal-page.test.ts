@@ -78,6 +78,7 @@ const ANNA: Contact = {
 	company: null,
 	avatarPhotoId: 'av1',
 	isDeceased: false,
+	deathDate: null,
 	archivedAt: null
 };
 

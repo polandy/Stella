@@ -126,7 +126,10 @@ describe('HomeReads.listMembersVisibleTo', () => {
 describe('HomeRepository', () => {
 	it('finds a home through a member the viewer may see, and says who of them they see', async () => {
 		const found = await repo.findForMemberVisibleTo(u2, 'home-1', 'tim');
-		expect(found?.members.sort((a, b) => a.contactId.localeCompare(b.contactId))).toEqual([
+		expect(found?.updatedAt).toEqual(expect.any(Number));
+		const seen = found?.members.map(({ contactId, visible }) => ({ contactId, visible }));
+		expect(found?.members[0]).toMatchObject({ createdBy: U1, createdAt: expect.any(Number) });
+		expect(seen?.sort((a, b) => a.contactId.localeCompare(b.contactId))).toEqual([
 			{ contactId: 'anna', visible: true },
 			{ contactId: 'lena', visible: false },
 			{ contactId: 'tim', visible: true }
@@ -153,6 +156,12 @@ describe('HomeRepository', () => {
 				meta: null
 			}
 		]);
+	});
+
+	it('reads the line of a home whoever lives there, in its own household only', async () => {
+		expect(await repo.lineOf(H, 'home-1')).toEqual({ label: 'Home', value: 'Lindenweg 4' });
+		expect(await repo.lineOf('other', 'home-1')).toBeNull();
+		expect(await repo.lineOf(H, 'gone')).toBeNull();
 	});
 
 	it('applies a change in one go: a new home, a field dropped, people joining', async () => {
