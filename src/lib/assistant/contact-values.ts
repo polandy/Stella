@@ -124,10 +124,11 @@ export interface ContactRemoval {
 	label: string | null;
 }
 
+/** *Arbeitsmail* is a mail, but *Ismail*, *Mailänder Strasse* and *Weber* are names. */
 const KIND_WORDS: readonly [RegExp, ContactKind][] = [
-	[/e-?mail|mail-?adress|(?<!\p{L})mails?(?!\p{L})/iu, 'email'],
+	[/e-?mail|mail-?adress|(?:(?<!\p{L})g?|\p{L}{3})mails?(?!\p{L})/iu, 'email'],
 	[
-		/(?<!\p{L})web(?:site|seite|page|link|-?ad|(?!\p{L}))|internet|homepage|\blink\b|\burl\b/iu,
+		/web(?:site|seite|page|link|-?ad)|(?<!\p{L})web(?!\p{L})|internet|homepage|\blink\b|\burl\b/iu,
 		'url'
 	],
 	[/nummer|number|telefon|phone|handy|natel|mobile/i, 'phone'],
