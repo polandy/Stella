@@ -252,6 +252,12 @@ test.describe('bar and filled buttons on a touch screen', () => {
 				for (const name of menus) {
 					await expectSquareAnswers(page.getByRole('button', { name, exact: true }));
 				}
+				// The icon-only add sits beside a ⋯, so neither square may take from the other.
+				if (path === '/contacts/demo-c-hans') {
+					await expectSquareAnswers(
+						page.getByRole('button', { name: 'Add relationship', exact: true })
+					);
+				}
 				await expectFitsWidth(page);
 			}
 		}

@@ -234,9 +234,9 @@
 			{:else}
 				<span class="flex-1"></span>
 			{/if}
-			<!-- The actions wrap among themselves on the right, so a second action is never pushed off the card. -->
+			<!-- Actions wrap on the right; the wider touch gap keeps an icon button’s square off the ⋯’s. -->
 			<div
-				class="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:justify-start {line
+				class="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:justify-start pointer-coarse:gap-3.5 {line
 					? 'ml-auto'
 					: ''}"
 			>
