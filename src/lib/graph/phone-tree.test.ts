@@ -1,42 +1,18 @@
 import { describe, expect, it } from 'bun:test';
 import { familyEdges, familyNodes } from './model/fixtures';
-import type { GraphEdge, GraphModel, GraphNode } from './model/types';
+import type { GraphEdge, GraphModel } from './model/types';
 import { NODE_RADIUS, phoneTree, SLOT_WIDTH, TREE_WIDTH } from './phone-tree';
-
-const person = (id: string, over: Partial<GraphNode> = {}): GraphNode => ({
-	id,
-	kind: 'person',
-	label: id,
-	...over
-});
-
-const line = (
-	source: string,
-	target: string,
-	typeKey: string,
-	over: Partial<GraphEdge> = {}
-): GraphEdge => ({
-	id: `${typeKey}:${source}:${target}`,
-	source,
-	target,
-	kind: 'relationship',
-	category: typeKey === 'partner' || typeKey === 'spouse' ? 'romantic' : 'family',
-	typeKey,
-	...over
-});
-
-const parent = (from: string, to: string) => line(from, to, 'parent_child');
-const partner = (a: string, b: string, over: Partial<GraphEdge> = {}) =>
-	line(a, b, 'partner', over);
-
-/** A graph of everybody its lines name, plus whoever is given on their own. */
-function graph(edges: GraphEdge[], people: GraphNode[] = []): GraphModel {
-	const known = new Map(people.map((n) => [n.id, n]));
-	for (const id of edges.flatMap((e) => [e.source, e.target])) {
-		if (!known.has(id)) known.set(id, person(id));
-	}
-	return { nodes: [...known.values()], edges };
-}
+import {
+	graph,
+	line,
+	linksOf,
+	parent,
+	partner,
+	person,
+	rowOf,
+	linesOf,
+	treeOf
+} from './phone-tree-testing';
 
 const numbered = (count: number) =>
 	Array.from({ length: count }, (_, i) => `kid${String(i + 1).padStart(2, '0')}`);
@@ -67,30 +43,12 @@ const manySiblings = graph([
 	partner('me', 'pat')
 ]);
 const sevenParents = graph(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => parent(id, 'me')));
-const fixtureFamily: GraphModel = { nodes: familyNodes, edges: familyEdges };
-
-const treeOf = (model: GraphModel, centreId = 'me') => {
-	const tree = phoneTree(model, centreId);
-	if (!tree) throw new Error(`no tree for ${centreId}`);
-	return tree;
+// The fixture's lines carry no type key; without one they are nobody's parent or partner here.
+const typed = (edge: GraphEdge): GraphEdge => {
+	if (edge.category === 'romantic') return { ...edge, typeKey: 'partner' };
+	return edge.category === 'family' ? { ...edge, typeKey: 'parent_child' } : edge;
 };
-
-/** Each line of the tree, top to bottom, as the ids from left to right. */
-const linesOf = (tree: ReturnType<typeof treeOf>) =>
-	[...new Set(tree.nodes.map((n) => n.y))]
-		.sort((a, b) => a - b)
-		.map((y) =>
-			tree.nodes
-				.filter((n) => n.y === y)
-				.sort((a, b) => a.x - b.x)
-				.map((n) => n.id)
-		);
-
-const rowOf = (tree: ReturnType<typeof treeOf>, row: 'parents' | 'own' | 'children') =>
-	tree.nodes.filter((n) => n.row === row).map((n) => n.id);
-
-const linksOf = (tree: ReturnType<typeof treeOf>) =>
-	tree.links.map((l) => `${l.kind} ${l.from} ${l.to}${l.former ? ' former' : ''}`).sort();
+const fixtureFamily: GraphModel = { nodes: familyNodes, edges: familyEdges.map(typed) };
 
 describe('phoneTree', () => {
 	it('a person alone is one node in the middle and nothing else', () => {
@@ -187,13 +145,6 @@ describe('phoneTree', () => {
 		expect(tree.height).toBe(40 + 3 * 104 + 64);
 	});
 
-	it('many siblings leave the centre and the current partner on the first own line', () => {
-		expect(linesOf(treeOf(manySiblings))).toEqual([
-			['dan', 'eve', 'me', 'pat'],
-			['ann', 'ben', 'cat']
-		]);
-	});
-
 	it('no two nodes on a line are closer than a slot and none leaves the box', () => {
 		const cases: [string, GraphModel, string, number][] = [
 			['alone', graph([], [person('me')]), 'me', 1],
@@ -203,7 +154,7 @@ describe('phoneTree', () => {
 			['twelve children', twelveChildren, 'me', 13],
 			['many siblings', manySiblings, 'me', 7],
 			['seven parents', sevenParents, 'me', 8],
-			['fixture family', fixtureFamily, 'mara', 1]
+			['fixture family', fixtureFamily, 'mara', 5]
 		];
 		for (const [name, model, centreId, count] of cases) {
 			const { nodes } = treeOf(model, centreId);
@@ -297,48 +248,18 @@ describe('phoneTree', () => {
 		expect(tree.links).toEqual([]);
 	});
 
-	it('a line between two parents, and a parent line, is former only when marked so', () => {
-		const tree = treeOf(
-			graph([
-				line('mum', 'me', 'parent_child', { former: true }),
-				parent('dad', 'me'),
-				line('dad', 'mum', 'spouse', { former: true })
-			])
-		);
-
-		expect(linksOf(tree)).toEqual([
-			'parent dad me',
-			'parent mum me former',
-			'partner dad mum former'
-		]);
-	});
-
-	it('a partner again after a former marriage is a current one', () => {
-		const tree = treeOf(
-			graph([line('me', 'pat', 'spouse', { former: true }), partner('pat', 'me')])
-		);
-
-		expect(linksOf(tree)).toEqual(['partner me pat']);
-	});
-
-	it('orders by born year where both have one, otherwise by name', () => {
-		const born = (id: string, year?: number) => person(id, year ? { born: year } : {});
-		const tree = treeOf(
-			graph(
-				['ada', 'bea', 'cyn'].map((id) => parent('me', id)),
-				[born('ada', 2014), born('bea'), born('cyn', 2010)]
-			)
-		);
-
-		expect(rowOf(tree, 'children')).toEqual(['cyn', 'bea', 'ada']);
-	});
-
 	it('the result is the same for shuffled input', () => {
 		const mixed = graph(
 			['zoe', 'mia', 'abe'].map((id) => parent('me', id)),
 			[person('zoe', { born: 2010 }), person('abe', { born: 2015 }), person('mia')]
 		);
-		for (const model of [household, exes, manySiblings, sevenParents, mixed]) {
+		const tiedTwice = graph([
+			line('me', 'pat', 'spouse'),
+			partner('me', 'pat'),
+			line('me', 'fred', 'friend', { category: 'social' }),
+			line('me', 'fred', 'colleague', { category: 'social' })
+		]);
+		for (const model of [household, exes, manySiblings, sevenParents, mixed, tiedTwice]) {
 			const reversed = { nodes: [...model.nodes].reverse(), edges: [...model.edges].reverse() };
 			const rotated = {
 				nodes: [...model.nodes.slice(2), ...model.nodes.slice(0, 2)],
