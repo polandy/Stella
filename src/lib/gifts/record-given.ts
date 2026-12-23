@@ -1,4 +1,5 @@
 import { dayParts } from '../dates/calendar';
+import { dayOfInstant } from '../dates/today';
 import type { PartialDate } from '../dates/partial-date';
 import { ageOn } from '../when/resolve';
 import type { When } from '../when/when';
@@ -16,9 +17,6 @@ export interface PastOccasion {
 	when: When | null;
 }
 
-/** How many occasions the sheet offers before *Another day…*. */
-const OFFERED = 4;
-
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The last birthday on or before `today`, for a birth date that names a day. */
@@ -35,11 +33,11 @@ function lastBirthday(birth: PartialDate | null, today: string): PastOccasion | 
 	return { on, occasion: 'birthday', when: age === null ? null : { kind: 'at_age', age } };
 }
 
-/** Latest first: the last Christmas Eve, the person's last known birthday, and every passed day a planned gift is for. */
+/** Latest first: the last Christmas Eve, the last birthday of the person or behind a gift with no time, and every passed day a planned gift is for. */
 export function pastOccasions(input: {
 	today: string;
 	birth: PartialDate | null;
-	planned: readonly { on: string | null; when: When | null }[];
+	planned: readonly Pick<PlannedGift, 'on' | 'when' | 'birthday'>[];
 }): PastOccasion[] {
 	const { today } = input;
 	const christmasYear =
@@ -50,8 +48,10 @@ export function pastOccasions(input: {
 		if (on === null || when === null || on > today || found.has(on)) continue;
 		found.set(on, { on, occasion: occasionOf(on, when), when });
 	}
-	const birthday = lastBirthday(input.birth, today);
-	if (birthday && !found.has(birthday.on)) found.set(birthday.on, birthday);
+	const birthdays = [lastBirthday(input.birth, today), ...input.planned.map((g) => g.birthday)];
+	for (const birthday of birthdays) {
+		if (birthday && !found.has(birthday.on)) found.set(birthday.on, birthday);
+	}
 	if (!found.has(christmas)) {
 		found.set(christmas, {
 			on: christmas,
@@ -59,9 +59,8 @@ export function pastOccasions(input: {
 			when: { kind: 'on_date', on: christmas }
 		});
 	}
-	return [...found.values()]
-		.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0))
-		.slice(0, OFFERED);
+	// Never cut: a day without a chip hides its planned gifts.
+	return [...found.values()].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
 }
 
 /** A gift the sheet may tick: open or bought, with whom it is for and its occasion's day. */
@@ -75,43 +74,63 @@ export interface PlannedGift {
 	when: When | null;
 	/** Its occasion's day, as `occasionDayOf` tells it; null for one without. */
 	on: string | null;
+	/** The day it was noted. */
+	notedOn: string;
+	/** For a gift with no time: its recipient's last birthday, if it was noted by then. */
+	birthday: PastOccasion | null;
 }
 
-/** A person's open and bought gifts as the sheet ticks them, each on its occasion's day. */
-export function plannedOfPerson(
-	gifts: readonly (OccasionGift & { id: string; title: string })[],
+/** One gift as the sheet reads it, for its recipient. */
+export function plannedGift(
+	gift: OccasionGift & { id: string; title: string; createdAt: number },
 	person: { id: string; name: string },
-	birth: PartialDate | null
+	birth: PartialDate | null,
+	today: string
+): PlannedGift {
+	const notedOn = dayOfInstant(gift.createdAt);
+	const birthday = gift.when === null ? lastBirthday(birth, today) : null;
+	return {
+		id: gift.id,
+		contactId: person.id,
+		contactName: person.name,
+		title: gift.title,
+		state: gift.state,
+		giver: gift.giver,
+		when: gift.when,
+		on: occasionDayOf(gift, birth),
+		notedOn,
+		birthday: birthday && birthday.on >= notedOn ? birthday : null
+	};
+}
+
+/** A person's open and bought gifts as the sheet ticks them. */
+export function plannedOfPerson(
+	gifts: readonly (OccasionGift & { id: string; title: string; createdAt: number })[],
+	person: { id: string; name: string },
+	birth: PartialDate | null,
+	today: string
 ): PlannedGift[] {
 	return gifts
 		.filter((gift) => gift.state === 'idea' || gift.state === 'bought')
-		.map((gift) => ({
-			id: gift.id,
-			contactId: person.id,
-			contactName: person.name,
-			title: gift.title,
-			state: gift.state,
-			giver: gift.giver,
-			when: gift.when,
-			on: occasionDayOf(gift, birth)
-		}));
+		.map((gift) => plannedGift(gift, person, birth, today));
 }
 
-/** The open and bought gifts that were for `on`. */
-export function plannedOn<T extends OccasionGift>(
-	gifts: readonly T[],
-	on: string,
-	birth: PartialDate | null
-): T[] {
-	return gifts.filter(
-		(gift) =>
-			(gift.state === 'idea' || gift.state === 'bought') && occasionDayOf(gift, birth) === on
+/** Whether the sheet can ever list it: its day has come, or it names no time. */
+export const recordable = (gift: Pick<PlannedGift, 'on' | 'when'>, today: string): boolean =>
+	gift.when === null || (gift.on !== null && gift.on <= today);
+
+/** The gifts for `on`; one with no time counts for a Christmas Eve or birthday it was noted by. */
+export function plannedOn(gifts: readonly PlannedGift[], on: string): PlannedGift[] {
+	return gifts.filter((gift) =>
+		gift.when === null
+			? gift.notedOn <= on && (on.endsWith('-12-24') || gift.birthday?.on === on)
+			: gift.on === on
 	);
 }
 
-/** Ticked when the sheet opens: somebody took it on, or it was bought — a free idea may not have been given. */
-export const tickedAtFirst = (gift: Pick<OccasionGift, 'state' | 'giver'>): boolean =>
-	gift.state === 'bought' || isAssigned(gift.giver);
+/** Ticked when the sheet opens: taken on or bought for this day; a free idea or one with no time may not have been given. */
+export const tickedAtFirst = (gift: Pick<OccasionGift, 'state' | 'giver' | 'when'>): boolean =>
+	gift.when !== null && (gift.state === 'bought' || isAssigned(gift.giver));
 
 /** What *Für* posts for a gift to the household itself: it is then received from its giver (D11). */
 export const RECORD_FOR_US = 'us';

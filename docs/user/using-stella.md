@@ -811,7 +811,8 @@ and a good idea is still there on the birthday it was meant for.
   once. Use **Record several…** in the Gifts card's **⋯** menu, or **Record what was given…**
   under an occasion that has passed. Pick the occasion, or **Another day…**. The ideas planned
   for it are listed; tick the ones that were given. Ideas that were bought or have a giver are
-  already ticked. Below that, add what else was given and whom it was from, one row each. On
+  already ticked. Ideas with no time are listed too, on Christmas and on the person's birthday,
+  if they were noted by then; tick those yourself. Below that, add what else was given and whom it was from, one row each. On
   the **Gift ideas** page the same button records gifts for everyone. There, each row also asks
   whom it was for: **Us (household)** notes a present you received, on the giver's card under
   **Received**. Everything recorded this way is shared with the household.

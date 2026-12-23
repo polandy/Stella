@@ -171,7 +171,7 @@
 		recordStart = on;
 		recording = true;
 	}
-	const planned = $derived(plannedOfPerson(shown, { id: c.id, name: c.displayName }, birth));
+	const planned = $derived(plannedOfPerson(shown, { id: c.id, name: c.displayName }, birth, today));
 </script>
 
 <Section
