@@ -51,7 +51,7 @@
 	import { subjectsUnfit, type HomeMembers } from '#lib/stream/composer-subjects.js';
 	import { ComposerController } from '#lib/stream/composer.svelte.js';
 	import { leftComposer, type LeftComposer } from '#lib/stream/left-composer.js';
-	import { tick, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { ulid } from 'ulid';
 
 	// "What happened?" (docs/dev/02 §2.22.1): posts natively; with script a named outbox command, kept on the device out of reach, and a lost answer's resend is recognised (ADR-076); picks save as id tokens; with an `anchor` it saves in place on that person's page; *Sort it out*'s ticked proposals are filed only once the moment is saved or kept.
@@ -77,6 +77,8 @@
 		held?: MomentDraft | null;
 		/** The composer as it was left, reopened on *Back*; it wins over any other start. */
 		left?: LeftComposer | null;
+		/** The composer has started from `left`. */
+		onStarted?: () => void;
 		/** Stella took the moment; without it the composer goes back to the stream. */
 		onSaved?: () => void;
 		/** Cancel or Esc, with what was typed; without it the composer has no Cancel. */
@@ -113,6 +115,7 @@
 		anchor = null,
 		held = null,
 		left = null,
+		onStarted,
 		onSaved,
 		onCancel,
 		onDraft,
@@ -240,9 +243,10 @@
 	const unclear = $derived(reading.unclear);
 
 	const sorter = new Sorter(untrack(() => left));
-	/** What to reopen on *Back*; an edit of a kept moment is still on the device. */
-	export const leaving = (): LeftComposer | null =>
-		editing
+	onMount(() => onStarted?.());
+	/** What the next composer starts from; on *Back* (not `remount`) a kept moment's edit is left to the device. */
+	export const leaving = (remount = false): LeftComposer | null =>
+		editing && !remount
 			? null
 			: leftComposer(ui, { day: dayChosen(), review, onSuggestions: sorter.onSuggestions });
 	// A composer that goes away mid-wait leaves no request or ticker behind.
@@ -615,7 +619,7 @@
 					onimmich={openLibrary}
 				/>
 			{/if}
-			<DayPill name="entryDate" value={kept?.entryDate ?? ui.startDay ?? day} today={day} />
+			<DayPill name="entryDate" value={ui.startDay ?? kept?.entryDate ?? day} today={day} />
 		{/key}
 		<ComposerSaveHint reading={saveReading} anchored={anchorId !== null} />
 		{#if questions > 0}

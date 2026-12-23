@@ -128,7 +128,8 @@
 			phone.current
 	);
 	/** A question the command palette sent to *Ask* (docs/dev/02 §2.28.8). */
-	const asked = $derived(askedIn(page.url.searchParams));
+	const asked = $derived(data.assistant ? askedIn(page.url.searchParams) : null);
+	back.followLayout(phone, () => ({ sheetOpen, asked }));
 	function closeSheet() {
 		if (editing) return void stopEditing();
 		if (page.state.compose) return history.back();
@@ -155,6 +156,7 @@
 		<MomentComposer
 			bind:this={back.composer}
 			left={back.left}
+			onStarted={back.carried}
 			candidates={data.people}
 			tags={data.entryTags}
 			immichLibrary={data.immichLibrary}
@@ -177,8 +179,8 @@
 	<HomeComposer
 		assistant={data.assistant}
 		editing={editing !== null}
-		{asked}
-		autofocus={data.compose || page.state.compose === true}
+		ask={back.ask}
+		autofocus={(data.compose || page.state.compose === true) && !asked}
 		moment={composer}
 	/>
 {/snippet}

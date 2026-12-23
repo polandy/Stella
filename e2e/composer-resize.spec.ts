@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { appReady } from './app';
+import { appReady, mention } from './app';
 import { expectFitsWidth } from './width';
 
 // Home's composer across the 48rem switch between inline and sheet (docs/dev/02 §2.22.1); nothing is saved.
@@ -20,7 +20,8 @@ test.describe('from a wide window', () => {
 		await page.goto('/');
 		await appReady(page);
 		await field(page).fill(TEXT);
-		await page.getByRole('switch', { name: 'Share with household' }).click();
+		// The input is visually hidden; its label is what is tapped.
+		await page.getByRole('switch', { name: 'Share with household' }).locator('xpath=..').click();
 		await expectFitsWidth(page);
 
 		await page.setViewportSize(PHONE);
@@ -35,6 +36,26 @@ test.describe('from a wide window', () => {
 		await expect(sheet(page)).toHaveCount(0);
 		await expect(field(page)).toHaveValue(`${TEXT} Im März.`);
 		await expect(page.locator('input[name="visibility"]')).toHaveValue('private');
+	});
+
+	test('a kept moment’s unsaved edit moves along', async ({ page, context }) => {
+		await page.goto('/');
+		await appReady(page);
+		// Never back in reach, so nothing is filed.
+		await context.setOffline(true);
+		await mention(page, 'Lena', /Lena Brunner/);
+		await field(page).pressSequentially(TEXT);
+		await page.getByRole('button', { name: /^Save/ }).click();
+		await page.getByTestId('outbox').getByRole('button', { name: 'Edit' }).click();
+		await expect(field(page)).toHaveValue(new RegExp(TEXT));
+		await field(page).press('End');
+		await field(page).pressSequentially(' Geändert.');
+		const edited = await field(page).inputValue();
+
+		await page.setViewportSize(PHONE);
+		await expect(sheet(page).getByLabel('What happened?')).toHaveValue(edited);
+		await page.setViewportSize(DESKTOP);
+		await expect(field(page)).toHaveValue(edited);
 	});
 
 	test('an empty composer opens no sheet', async ({ page }) => {
@@ -63,6 +84,18 @@ test.describe('from a wide window', () => {
 
 test.describe('from a phone', () => {
 	test.use({ viewport: PHONE, hasTouch: true });
+
+	test('a sheet closed with its text is not brought back by the switch', async ({ page }) => {
+		await page.goto('/');
+		await appReady(page);
+		await pencil(page).click();
+		await field(page).fill(TEXT);
+		await page.keyboard.press('Escape');
+		await expect(sheet(page)).toHaveCount(0);
+
+		await page.setViewportSize(DESKTOP);
+		await expect(field(page)).toHaveValue('');
+	});
 
 	test('the sheet’s draft shows inline once the window is wide', async ({ page }) => {
 		await page.goto('/');

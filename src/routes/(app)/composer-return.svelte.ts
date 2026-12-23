@@ -1,17 +1,21 @@
-import { afterNavigate } from '$app/navigation';
-import { tick } from 'svelte';
+import { afterNavigate, pushState } from '$app/navigation';
+import { tick, untrack } from 'svelte';
+import type { MediaQuery } from 'svelte/reactivity';
+import { AskHeld } from '#lib/components/stream/ask-held.svelte.js';
 import { LeftComposers, type LeftComposer } from '#lib/stream/left-composer.js';
 
 const composers = new LeftComposers();
 
-/** Home's composer across *Back*; call once from the page's script and pass `capture` and `restore` to its snapshot. */
+/** Home's composer across *Back* and the 48rem switch; call once from the page's script and pass `capture` and `restore` to its snapshot. */
 export class ComposerReturn {
 	/** The mounted composer, bound by the page. */
-	composer: { leaving(): LeftComposer | null } | undefined = $state.raw();
+	composer: { leaving(remount?: boolean): LeftComposer | null } | undefined = $state.raw();
 	/** What the composer mounted next starts from. */
 	left: LeftComposer | null = $state.raw(null);
 	/** Bumped to mount the composer anew from `left`. */
 	count = $state(0);
+	/** What *Ask* holds, outliving the composer's remounts. */
+	readonly ask = new AskHeld();
 	#fromElsewhere = false;
 
 	constructor(readonly userId: () => string) {
@@ -20,6 +24,34 @@ export class ComposerReturn {
 			this.#fromElsewhere = from?.route.id !== to?.route.id;
 		});
 	}
+
+	/** Asks the palette's question, and moves what is unsaved along when the layout switches (docs/dev/02 §2.22.1). */
+	followLayout(phone: MediaQuery, page: () => { sheetOpen: boolean; asked: string | null }): void {
+		const asked = $derived(page().asked);
+		$effect(() => {
+			const q = asked;
+			if (q) untrack(() => this.ask.take(q));
+		});
+		let wasPhone = phone.current;
+		// Before the DOM changes, while the composer being replaced is still mounted.
+		$effect.pre(() => {
+			const isPhone = phone.current;
+			untrack(() => {
+				if (isPhone === wasPhone) return;
+				wasPhone = isPhone;
+				this.left = this.composer?.leaving(true) ?? null;
+				const held = this.left !== null || this.ask.holdsSomething;
+				// A phone shows the composer only in the sheet, so it opens for what is held.
+				if (isPhone && held && !page().sheetOpen)
+					void tick().then(() => pushState('', { compose: true }));
+			});
+		});
+	}
+
+	/** The replacement has started from it; the next draft is a new one. */
+	carried = (): void => {
+		this.left = null;
+	};
 
 	capture = (): string | null => composers.leave(this.userId(), this.composer?.leaving() ?? null);
 
