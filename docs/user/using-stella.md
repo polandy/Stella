@@ -874,7 +874,7 @@ and a good idea is still there on the birthday it was meant for.
   nears, and *Mark as given…* on Mia's leaves Ben and Lea waiting. The Lego train for
   *Christmas at 6* for five children waits for each one's Christmas Eve at 6 (a child born on
   28 December is still 5 on that Eve, so theirs is a year later).
-- **All gift ideas** — in the `⌘K` / `Ctrl-K` palette, or in the Gifts card's **⋯** menu —
+- **All gift ideas** — the *Gifts* tab of **Coming up**, the `⌘K` / `Ctrl-K` palette, or the Gifts card's **⋯** menu —
   lists every open idea of the household on one page, for the shopping trip: one card per
   person, whoever's birthday or Christmas comes first on top, with how far off it is. **Mark as
   given…** works right there; the idea leaves the list, and *Undo* in the message brings it
@@ -955,7 +955,7 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
 - Once an idea's day has passed and it is not ticked, Home asks **Done? Still on?** for a week:
   **Done**, **Next year** (the same day a year later), **Keep without a date**, or **Delete**.
   After that week only its card still marks it.
-- **All outings** — in the card's **⋯** menu, or in the `⌘K` / `Ctrl-K` palette — lists every
+- **All outings** — the *Outings* tab of **Coming up**, the card's **⋯** menu, or the `⌘K` / `Ctrl-K` palette — lists every
   open idea of the household: *This month*, *Soon* and *Some time*. Ideas more than about three
   months away and not booked wait behind *Ideas beyond three months*; done ones stay on each card. Tick
   one off right there; everything else is changed on the person's card.
@@ -978,7 +978,8 @@ thing you read about them; with nothing open it is a single line at the end of t
 - Anyone who can see a to-do may tick, change or remove it — often whoever did it is not the
   one who wrote it down. It says who noted it; only that person can make it private.
 - From anywhere: `⌘K` / `Ctrl-K`, **To-do for …**, then the person's name and `Enter`.
-  **All to-dos** there opens the household's list of every open one.
+  **All to-dos** there, or the *To-dos* tab of **Coming up**, opens the household's list of every
+  open one.
 - Without a connection, noting and ticking a to-do are kept on your device and sent later;
   changing or removing one needs Stella to be reachable. Ticked one by mistake while offline?
   **Undo** on its row takes the tick back until it has been sent.
@@ -1002,6 +1003,10 @@ to-dos, the birthdays and other dates of the next 90 days with their gift state,
 planned with a day, and Christmas once it is two weeks away. Tick a to-do there, answer *Done?
 Still on?* for a passed outing, or choose *Hide for good* beside a date. On a phone it is the
 **Coming up** tab; on a wide screen it heads *To-dos*, *Gifts* and *Outings* in the sidebar.
+
+At the top of the page stand four tabs, *All · Gifts · To-dos · Outings*: *All* is this list, the
+others open the household's gift ideas, to-dos and outings. Each of those pages has the same
+tabs, so you move between them with one tap.
 
 ## Dates worth remembering
 

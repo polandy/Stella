@@ -7,6 +7,8 @@ most pressing first, without visiting a page per kind.
 
 ### Rules
 
+- The strip *All · Gifts · To-dos · Outings* (`ComingTabs`, §5.4) stands above the heading,
+  *All* chosen.
 - **`/coming`** heads with *Coming up* (*Kommt bald*) and the count of open items.
 - One card per **bucket** (`aheadBuckets`): *Overdue*, *Today*, *This week* (days 1–7), *Later
   this month* (day 8 to the month's last), *Later*, *No day*. Headings are `text-xs` uppercase
@@ -29,4 +31,5 @@ most pressing first, without visiting a page per kind.
 ### Why
 
 Time is the question, not the kind: what is overdue matters before what is a to-do. *No day*
-comes last since nothing presses there. The pages by kind stay for working on one kind.
+comes last since nothing presses there. The pages by kind stay for working on one kind, one tap
+away in the strip.
