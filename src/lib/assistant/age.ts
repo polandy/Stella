@@ -4,7 +4,7 @@ const NUMBER = /\b\d{1,3}\b/g;
 const AGE_UNIT = /^\s*(jahre?n?|years?|yrs?)(?!\p{L})/iu;
 const TO = String.raw`\s*(?:[-–—]|bis|to(?!\p{L}))\s*`;
 /** What makes the number before it a clock time: *14 Uhr*, *14h*, *14:30*, *2pm*. */
-const CLOCK = String.raw`(?:uhr|\d\s*h(?:\d{2})?|\d\s*[ap]\.m\.|\d\s*pm|\dam|o['’]clock|\d[.:]\d{2})`;
+const CLOCK = String.raw`(?:uhr|\d\s*h(?:\d{2})?|\d\s*[ap]\.m\.|\d\s*pm|\d\s*am|o['’]clock|\d[.:]\d{2})`;
 const leadingTo = (leads: string[]) => new RegExp(leads.map((lead) => `${lead}$`).join('|'), 'iu');
 /** What may lead up to an hour's digits: *halb*, *viertel nach*, *10 vor*, *kurz nach*. */
 const SPOKEN = [
@@ -16,22 +16,32 @@ const SPOKEN = [
 /** An hour however it is said: *14:30*, *2am*, *2 o'clock*, *halb 3*. */
 const HOUR = String.raw`(?:${SPOKEN.join('|')}){0,2}\d{1,2}(?:[.:h]\d{2})?(?:\s*(?:uhr|h|am|pm|[ap]\.m\.|o['’]clock))?`;
 const TIME_BEFORE = leadingTo([
-	String.raw`\b(?:um|at|gegen)\s+(?:\d{1,2}${TO})?`,
+	String.raw`\b(?:um|at|gegen)\s+`,
 	...SPOKEN,
 	// *und* joins two hours only here: a plain "and" may stand before an age.
 	String.raw`\b(?:zwischen|between)\s+(?:${HOUR}\s*(?:und|and)\s+)?`,
 	String.raw`\d[.:]`
 ]);
 /** The second end of a range, which an age unit overrules: *15 Uhr - 7 Jahre*. */
-const RANGE_END_BEFORE = leadingTo([`${CLOCK}${TO}`]);
+const RANGE_END_BEFORE = leadingTo([
+	`${CLOCK}${TO}`,
+	`(?:${SPOKEN.join('|')}){1,2}\\d{1,2}${TO}`,
+	String.raw`\b(?:um|at|gegen)\s+${HOUR}${TO}`
+]);
 /** The hour, the minutes from one, or the start of a range that ends in one: *14-16 Uhr*. */
 const TIME_AFTER = new RegExp(
 	[
 		String.raw`^(?:${TO}\d{1,2})?(?:[.:]\d|\s*(?:uhr|h|pm|[ap]\.m\.|o['’]clock)(?!\p{L}))`,
+		// A spaced *am* is German too, so it counts only where no date or word follows.
+		String.raw`^\s*am${TO}\d{1,2}(?![\d.])`,
+		String.raw`^${TO}\d{1,2}(?:am(?!\p{L})|\s+am(?!\s*[\p{L}\d]))`,
 		String.raw`^\s+(?:vor|nach|past)\s+(?:(?:halb|viertel)\s+)?\d{1,2}(?!\d)`
 	].join('|'),
 	'iu'
 );
+/** The end of *2 to 4 am*; alone, a number before *am* may be the age. */
+const AFTER_RANGE_DASH = leadingTo([String.raw`\d${TO}`]);
+const SPACED_AM = /^\s+am(?!\s*[\p{L}\d])/iu;
 /** Only before what is counted: any other word may start the next sentence. */
 const ORDINAL_AFTER = /^\.\s*(klasse|kindergartenjahr|schuljahr|lehrjahr|mal)(?!\p{L})/iu;
 
@@ -50,6 +60,7 @@ const isTimeOrOrdinal = (before: string, after: string): boolean =>
 	TIME_BEFORE.test(before) ||
 	(RANGE_END_BEFORE.test(before) && !AGE_UNIT.test(after)) ||
 	TIME_AFTER.test(after) ||
+	(AFTER_RANGE_DASH.test(before) && SPACED_AM.test(after)) ||
 	ORDINAL_AFTER.test(after);
 
 /** The age a birthday's words state: the first number their day reads the same without. */

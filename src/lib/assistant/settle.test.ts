@@ -299,6 +299,16 @@ describe('settle: days and doubles', () => {
 		expect(age('May 3, between half past 2 and 4')).toBeNull();
 		expect(age('May 3, between quarter to 3 and 4')).toBeNull();
 		expect(age('May 3, between shortly after 2 and 4')).toBeNull();
+		expect(age('3. Mai, um halb 3 bis 4')).toBeNull();
+		expect(age('3. Mai, gegen Viertel nach 3 bis 4')).toBeNull();
+		expect(age('May 3 at half past 2 to 4')).toBeNull();
+		expect(age('May 3, at 2 am to 4')).toBeNull();
+		expect(age('May 3, 2 am to 4')).toBeNull();
+		expect(age('3. Mai, halb 3 bis 4')).toBeNull();
+		expect(age("May 3, at 2 o'clock to 4")).toBeNull();
+		expect(age('May 3, 2-4am')).toBeNull();
+		expect(age('May 3, 2 to 4 am')).toBeNull();
+		expect(age('3. Mai, 7 - am Telefon')).toBe(7);
 		expect(age('3. Mai, 7, 14-16 Uhr')).toBe(7);
 	});
 
@@ -317,6 +327,9 @@ describe('settle: days and doubles', () => {
 
 	it('reads an age with its unit after a time and a dash, or a plain and', () => {
 		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3. Mai, um 15 Uhr - 7 Jahre')).toBe(7);
+		expect(age('3. Mai, um halb 3 - 7 Jahre')).toBe(7);
+		expect(age('3. Mai, halb 3 - 7 Jahre')).toBe(7);
 		expect(age('3. Mai, 15 Uhr - 7 Jahre')).toBe(7);
 		expect(age('3. Mai, 2 und 7')).toBe(2);
 	});
