@@ -186,6 +186,21 @@ first to find somebody, so there the page opens on the person search.
   primary reads *Waiting for your device…* and the others are disabled; set up, it becomes one
   `--success-text` line and *Done*; failed, a `--danger` line above the buttons. When it shows is
   `#lib/privacy/unlock-hint`; `DeviceUnlockHint` only draws it.
+- **This week** (`src/lib/calendar/this-week.ts`): one list of what is due, sorted by urgency. A
+  to-do is due when its day is seven days ahead or earlier, overdue ones included; a birthday or
+  occasion when its day is within fourteen days, today included; an outing when its day is within
+  seven days, or whenever it asks whether it happened, whatever its day; a to-do without a day is
+  never due. Due items order by days, most overdue first; on the same day a to-do stands before a
+  date, a date before an occasion, an occasion before an outing; among one kind on one day the
+  input order holds. An outing that asks with no day sorts after the dated items. A to-do past its
+  day is *bad*; a date is *bad* on its day without a ready gift, *warn* in one to seven days without
+  one, and *ok* with one, on any day; a date with no gift value reads as not ready. An occasion is
+  *bad* with more than two people and no gift, *warn* with one or two such people or gifts still to
+  buy, and *ok* when every gift is ready; an outing carries no tone. The screen shows the first
+  *cap* of them and counts all due ones, so it can say *Show all N*; a cap that is not at least one
+  is refused. *next* is the nearest item not due with a day ahead, whether or not anything is due;
+  the screen shows it when nothing is due. The screen itself follows in the next change; this rule
+  is the only part built so far.
 
 ### Why
 
