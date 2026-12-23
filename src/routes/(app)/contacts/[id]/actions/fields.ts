@@ -1,27 +1,28 @@
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { readCommand } from '#lib/server/commands/parse.js';
 import { fromFormData } from '#lib/commands/form-data.js';
-import { FieldAddSchema } from '#lib/commands/person-payloads.js';
+import {
+	FieldAddSchema,
+	FieldEditSchema,
+	FieldRemoveSchema
+} from '#lib/commands/person-payloads.js';
 import { ulidGenerator } from '#lib/server/id.js';
 import { systemClock } from '#lib/server/clock.js';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
-import * as v from 'valibot';
-import {
-	editContactField,
-	removeContactField
-} from '#lib/server/domain/contact-fields/contact-fields.js';
+import { ContactFieldGoneError } from '#lib/server/domain/contact-fields/contact-fields.js';
 import { getContact } from '#lib/server/domain/contacts/contacts.js';
 import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
 import { say, translator } from '#lib/server/i18n/say.js';
+import { applyCommandFromForm, type CommandFormEdge } from '../../../_shared/command-form';
 import type { Actions } from '../$types';
 
-/** An address rewritten where it is read; its kind stays (docs/dev/02 §2.2). */
-const EditFieldSchema = v.object({
-	fieldId: v.pipe(v.string(), v.minLength(1)),
-	label: v.optional(v.pipe(v.string(), v.trim())),
-	value: v.pipe(v.string(), v.trim(), v.minLength(1))
-});
+/** A blank value is the member's mistake; a person or a field gone meanwhile is a page not found. */
+const FIELD_FORM: CommandFormEdge = {
+	fieldErrors: { value: 'errors.field.needValue' },
+	couldNotSave: 'errors.field.couldNotAdd',
+	isGone: (err) => err instanceof ContactGoneError || err instanceof ContactFieldGoneError
+};
 
 /** The profile card's ways to reach someone (docs/dev/02 §2.2). */
 export const fieldActions = {
@@ -61,46 +62,37 @@ export const fieldActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	// Not a command: editing is not kept on the phone like adding (docs/dev/02 §2.18), so Save waits for a connection.
+	// A change waits for Stella (docs/dev/02 §2.18), so Save here needs a connection.
 	editField: async ({ request, params, locals }) => {
-		const viewer = requireViewer(locals);
-
 		const form = await request.formData();
-		const parsed = v.safeParse(EditFieldSchema, {
-			fieldId: form.get('fieldId'),
-			label: form.get('label') ?? undefined,
-			value: form.get('value')
-		});
-		if (!parsed.success) return fail(400, { fieldError: say(locals, 'errors.field.needValue') });
-
-		const contact = await getContact(locals.services.people.contactDeps, viewer, params.id);
-		if (!contact) throw error(404, say(locals, 'errors.contact.notFound'));
-
-		await editContactField(locals.services.records.contactFieldDeps, {
-			contactId: params.id,
-			fieldId: parsed.output.fieldId,
-			label: parsed.output.label ?? null,
-			value: parsed.output.value
-		});
-		throw redirect(303, `/contacts/${params.id}`);
+		const { label, ...change } = fromFormData(FieldEditSchema, form);
+		return applyCommandFromForm(
+			locals,
+			form,
+			'field.edit',
+			{ ...change, label: label ?? null },
+			FIELD_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, { fieldError: message });
+			}
+		);
 	},
 
 	removeField: async ({ request, params, locals }) => {
-		const viewer = requireViewer(locals);
-
 		const form = await request.formData();
-		const fieldId = form.get('fieldId');
-		if (typeof fieldId !== 'string') return fail(400, {});
-
-		try {
-			await removeContactField(locals.services.records.contactFieldDeps, viewer, {
-				contactId: params.id,
-				fieldId
-			});
-		} catch (err) {
-			if (err instanceof ContactGoneError) throw error(404, say(locals, 'errors.contact.notFound'));
-			throw err;
-		}
-		throw redirect(303, `/contacts/${params.id}`);
+		return applyCommandFromForm(
+			locals,
+			form,
+			'field.remove',
+			fromFormData(FieldRemoveSchema, form),
+			FIELD_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, {});
+			}
+		);
 	}
 } satisfies Actions;

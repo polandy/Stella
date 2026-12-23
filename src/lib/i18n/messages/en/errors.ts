@@ -68,6 +68,7 @@ export const errors = {
 	'errors.date.format': 'A date must be YYYY-MM-DD, or --MM-DD without a year.',
 	'errors.date.noSuchDay': (p: { day: string }) =>
 		`There is no such day in the calendar: ${p.day}.`,
+	'errors.date.checkDay': 'Please check the day',
 	'errors.date.noBirthday': 'This person has no birthday day to mute.',
 	'errors.date.needsLabel': 'Give the date a name so it means something later.',
 	'errors.date.couldNotAdd': 'Could not add the date.',
@@ -194,6 +195,7 @@ export const errors = {
 	'errors.todo.couldNotSave': 'Could not save the to-do.',
 	'errors.field.needKindAndValue': 'Please choose a type and enter a value.',
 	'errors.field.needValue': 'Write something, or remove it instead.',
+	'errors.field.gone': 'That entry has changed in the meantime. Please look again.',
 	'errors.field.couldNotAdd': 'Could not add the field.',
 	'errors.date.needKindAndDay': 'Please choose a kind and a day.',
 	'errors.interaction.needKindAndDay': 'Please choose what happened and on which day.',

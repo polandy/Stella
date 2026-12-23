@@ -27,6 +27,13 @@ export interface CommandResults {
 	'field.add': { fieldId: string };
 	'date.add': { dateId: string };
 	'contact.birthEstimate': { contactId: string };
+	'contact.editName': { contactId: string };
+	'contact.setJob': { contactId: string };
+	'contact.setDeath': { contactId: string };
+	'field.edit': { fieldId: string };
+	'field.remove': { fieldId: string };
+	/** `changedFor`: how many people the member sees whose address this changed. */
+	'home.changeLine': { homeId: string; changedFor: number };
 	/** Where the photos following it go. */
 	'gallery.add': { contactId: string; visibility: Visibility };
 	/** The stored photo's id. */
@@ -305,6 +312,18 @@ function apply(
 		case 'date.add':
 			return handlers[command.type](actor, command.payload);
 		case 'contact.birthEstimate':
+			return handlers[command.type](actor, command.payload);
+		case 'contact.editName':
+			return handlers[command.type](actor, command.payload);
+		case 'contact.setJob':
+			return handlers[command.type](actor, command.payload);
+		case 'contact.setDeath':
+			return handlers[command.type](actor, command.payload);
+		case 'field.edit':
+			return handlers[command.type](actor, command.payload);
+		case 'field.remove':
+			return handlers[command.type](actor, command.payload);
+		case 'home.changeLine':
 			return handlers[command.type](actor, command.payload);
 		case 'gallery.add':
 			return handlers[command.type](actor, command.payload);

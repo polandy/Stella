@@ -26,7 +26,8 @@ export interface HomeState {
 	label: string | null;
 	value: string;
 	meta: string | null;
-	members: { contactId: string; visible: boolean }[];
+	updatedAt: number;
+	members: { contactId: string; visible: boolean; createdBy: string; createdAt: number }[];
 }
 
 /** An address a person already has: one of their own fields, or a home they live in. */
@@ -71,7 +72,15 @@ export interface HomeRepository {
 	): Promise<HomeState | null>;
 	/** Every address the given people have, own fields and homes; the caller checked they are seen. */
 	addressesOf(contactIds: readonly string[]): Promise<HeldAddress[]>;
+	/** A home's line as it stands, whoever lives there; null when it is gone. */
+	lineOf(householdId: string, homeId: string): Promise<HomeLine | null>;
 	apply(change: HomeChange): Promise<void>;
+}
+
+/** What a home says: its label and its address. */
+export interface HomeLine {
+	label: string | null;
+	value: string;
 }
 
 export interface HomeReads {
@@ -112,7 +121,7 @@ export class HomeGoneError extends TranslatableError {
 	}
 }
 
-const emptyChange = (): HomeChange => ({
+export const emptyChange = (): HomeChange => ({
 	create: null,
 	update: null,
 	dropFields: [],
@@ -240,7 +249,8 @@ export async function shareAddress(
 export interface ChangeLineInput {
 	contactId: string;
 	homeId: string;
-	label: string | null;
+	/** Left out, the home's own label stays. */
+	label?: string | null | undefined;
 	value: string;
 	/** *For everyone here* rewrites the home; *Only for* moves this person out with the new line. */
 	scope: 'everyone' | 'only';
@@ -259,7 +269,7 @@ export async function changeHomeLine(
 	if (!home) throw new HomeGoneError();
 
 	const now = deps.clock.now();
-	const label = orNull(input.label);
+	const label = input.label === undefined ? home.label : orNull(input.label);
 	const change = emptyChange();
 	const someoneElse = home.members.some((m) => m.contactId !== input.contactId);
 

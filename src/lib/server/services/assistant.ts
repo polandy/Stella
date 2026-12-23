@@ -40,6 +40,7 @@ export interface AssistantWiring {
 		dates: AskLookupDeps['dates'] & PersonFactReadDeps['dates'];
 		/** The person's contact fields, where the school stage is on record. */
 		fields: PersonFactReadDeps['fields'];
+		homeReads: PersonFactReadDeps['homeReads'];
 	};
 }
 
@@ -54,7 +55,8 @@ export function createAssistantToolLayer({
 		facts: createPersonFactReads({
 			contacts: reads.contacts,
 			dates: reads.dates,
-			fields: reads.fields
+			fields: reads.fields,
+			homeReads: reads.homeReads
 		})
 	});
 	return { lookups, tools };

@@ -3,16 +3,21 @@ import * as v from 'valibot';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
 import {
-	changeHomeLine,
 	HomeGoneError,
 	leaveHome,
 	shareAddress,
 	type SharedAddress
 } from '#lib/server/domain/homes/homes.js';
+import { readCommand } from '#lib/server/commands/parse.js';
+import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
+import { fromFormData } from '#lib/commands/form-data.js';
+import { HomeChangeLineSchema } from '#lib/commands/person-payloads.js';
+import { systemClock } from '#lib/server/clock.js';
+import { ulidGenerator } from '#lib/server/id.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions, RequestEvent } from '../$types';
 
-// A shared home (docs/dev/02 §2.2): not commands, so like editing a field these wait for a connection (§2.18).
+// A shared home (docs/dev/02 §2.2): each waits for a connection, like editing a field (§2.18).
 
 /** `field:<id>` or `home:<id>` — which of the person's addresses is being shared. */
 const AddressSchema = v.pipe(
@@ -30,13 +35,6 @@ const ShareSchema = v.object({
 	// Present once the editor has asked about the addresses that differ.
 	decided: v.boolean(),
 	replace: v.array(v.string())
-});
-
-const ChangeLineSchema = v.object({
-	homeId: v.pipe(v.string(), v.minLength(1)),
-	label: v.optional(v.pipe(v.string(), v.trim())),
-	value: v.pipe(v.string(), v.trim(), v.minLength(1)),
-	scope: v.picklist(['everyone', 'only'])
 });
 
 const strings = (form: FormData, name: string) =>
@@ -81,23 +79,27 @@ export const homeActions = {
 	changeHomeLine: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
 		const form = await request.formData();
-		const parsed = v.safeParse(ChangeLineSchema, {
-			homeId: form.get('homeId'),
-			label: form.get('label') ?? undefined,
-			value: form.get('value'),
-			scope: form.get('scope') ?? 'everyone'
+		const { label, ...change } = fromFormData(HomeChangeLineSchema, form);
+		const reading = readCommand({
+			id: ulidGenerator.next(),
+			type: 'home.changeLine',
+			payload: { scope: 'everyone', ...change, label: label ?? null, contactId: params.id },
+			issuedAt: systemClock.now()
 		});
-		if (!parsed.success) return fail(400, { homeError: say(locals, 'errors.field.needValue') });
+		if (!reading.ok || reading.command.type !== 'home.changeLine')
+			return fail(400, { homeError: say(locals, 'errors.field.needValue') });
 
-		const { changedFor } = await changeHomeLine(locals.services.records.homeDeps, viewer, {
-			contactId: params.id,
-			homeId: parsed.output.homeId,
-			label: parsed.output.label ?? null,
-			value: parsed.output.value,
-			scope: parsed.output.scope
-		}).catch((err: unknown) => gone(locals, err));
+		const outcome = await dispatchCommand(
+			locals.services.offline.commandDeps,
+			{ userId: viewer.id, householdId: viewer.householdId, locale: locals.locale },
+			reading.command
+		);
+		if (outcome.status !== 'applied') {
+			if (outcome.status === 'refused' && outcome.error) return gone(locals, outcome.error);
+			return fail(400, { homeError: say(locals, 'errors.field.needValue') });
+		}
 		// The toast says how many people's address this changed.
-		return { homeChangedFor: changedFor };
+		return { homeChangedFor: outcome.result.changedFor };
 	},
 
 	/** *Moved out*, for this person or — from the × on their chip — for someone living with them. */

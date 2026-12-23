@@ -1,10 +1,19 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { IconName } from '#lib/components/ui/icons.js';
-	import type { Effect, PreviewRow } from '#lib/assistant/preview.js';
+	import {
+		dayOf,
+		titleOf,
+		wordsOf,
+		type Blocked,
+		type Effect,
+		type PreviewField,
+		type PreviewRow
+	} from '#lib/assistant/preview.js';
 	import { dayLabel } from '#lib/dates/labels.js';
 	import type { GiftOccasionPreset } from '#lib/gifts/gifts.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import type { MessageKey } from '#lib/i18n/translate.js';
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import ChangeField from './ChangeField.svelte';
@@ -20,8 +29,10 @@
 		/** The text changed since it was read, so nothing here is filed. */
 		disabled: boolean;
 		ontoggle: () => void;
-		onopen: (field: 'edits' | 'days') => () => void;
-		ontext: (text: string) => void;
+		onopen: (field: 'edits' | 'days', of: PreviewField) => () => void;
+		ontext: (text: string, of: PreviewField) => void;
+		/** One of a field's options, by its value. */
+		onchoice: (value: string, of: PreviewField) => void;
 		onday: (day: string) => void;
 		onoccasion: (occasion: GiftOccasionPreset | null) => void;
 		onperson: (key: string, id: string) => void;
@@ -36,6 +47,7 @@
 		ontoggle,
 		onopen,
 		ontext,
+		onchoice,
 		onday,
 		onoccasion,
 		onperson,
@@ -46,46 +58,66 @@
 	const t = i18n.t;
 
 	const KINDS = {
-		'gift.idea': { icon: 'gift', label: 'assistant.kind.gift', data: 'gift' },
-		'gift.given': { icon: 'gift', label: 'assistant.kind.giftGiven', data: 'gift' },
-		'todo.add': { icon: 'todo', label: 'assistant.kind.todo', data: 'todo' },
-		'note.add': { icon: 'note', label: 'assistant.kind.note', data: 'note' },
-		'plan.add': { icon: 'explore', label: 'assistant.kind.plan', data: 'plan' },
-		'date.add': { icon: 'calendar', label: 'assistant.kind.date', data: 'date' },
-		'birthday.set': { icon: 'birthday', label: 'assistant.kind.birthday', data: 'birthday' },
-		'school.set': { icon: 'school', label: 'assistant.kind.school', data: 'school' },
-		moment: { icon: 'journal', label: 'assistant.kind.moment', data: undefined }
-	} as const satisfies Partial<
-		Record<PreviewRow['action'], { icon: IconName; label: string; data: string | undefined }>
-	>;
-	const byAction: Partial<Record<PreviewRow['action'], (typeof KINDS)[keyof typeof KINDS]>> = KINDS;
+		'gift.idea': { icon: 'gift', data: 'gift' },
+		'gift.given': { icon: 'gift', data: 'gift' },
+		'todo.add': { icon: 'todo', data: 'todo' },
+		'note.add': { icon: 'note', data: 'note' },
+		'plan.add': { icon: 'explore', data: 'plan' },
+		'date.add': { icon: 'calendar', data: 'date' },
+		'birthday.set': { icon: 'birthday', data: 'birthday' },
+		'school.set': { icon: 'school', data: 'school' },
+		'name.set': { icon: 'rename', data: 'name' },
+		'person.died': { icon: 'calendar', data: 'death' },
+		'phone.set': { icon: 'call', data: 'phone' },
+		'phone.remove': { icon: 'call', data: 'phone' },
+		'email.set': { icon: 'letter', data: 'email' },
+		'email.remove': { icon: 'letter', data: 'email' },
+		'address.set': { icon: 'home', data: 'address' },
+		'address.remove': { icon: 'home', data: 'address' },
+		'url.set': { icon: 'link', data: 'url' },
+		'url.remove': { icon: 'link', data: 'url' },
+		'social.set': { icon: 'other', data: 'social' },
+		'social.remove': { icon: 'other', data: 'social' },
+		'job.set': { icon: 'work', data: 'job' },
+		'job.remove': { icon: 'work', data: 'job' },
+		moment: { icon: 'journal', data: undefined }
+	} as const satisfies Record<PreviewRow['action'], { icon: IconName; data: string | undefined }>;
 
-	// Every row `preview.ts` builds has its own entry.
-	const kind = $derived(byAction[row.action] ?? KINDS.moment);
-	const replaces = $derived(row.fields.some((field) => field.before !== null));
+	const kind = $derived(KINDS[row.action]);
 	const title = $derived(
-		replaces && row.action === 'birthday.set'
-			? t('assistant.kind.birthdayChange')
-			: replaces && row.action === 'school.set'
-				? t('assistant.kind.schoolChange')
-				: t(kind.label)
+		t(
+			titleOf(
+				row.action,
+				row.fields.some((field) => field.before !== null)
+			)
+		)
 	);
 	const isMoment = $derived(row.action === 'moment');
+	/** Why the row cannot be saved, where the row says so; `wrong` is the member's to put right. */
+	const BLOCKED = {
+		onRecord: { say: 'assistant.onRecord', wrong: false },
+		gone: { say: 'assistant.gone', wrong: false },
+		sharedHome: { say: 'assistant.sharedHome', wrong: false },
+		noName: { say: 'errors.contact.emptyName', wrong: true },
+		checkDay: { say: 'errors.date.checkDay', wrong: true },
+		person: null,
+		giver: null,
+		empty: null,
+		noPerson: null
+	} as const satisfies Record<Blocked, { say: MessageKey; wrong: boolean } | null>;
+	const blocked = $derived(row.blockedBy && BLOCKED[row.blockedBy]);
 	const checked = $derived(row.ticked && !row.blockedBy);
 	const waiting = $derived(row.blockedBy === 'person' || row.blockedBy === 'giver');
 	/** A row left out reads as such, one that asks something keeps its card. */
-	const off = $derived(
-		!checked && !waiting && row.blockedBy !== 'onRecord' && row.risk !== 'removes'
-	);
+	const off = $derived(!checked && !waiting && !blocked && row.risk !== 'removes');
 
 	/** What the box keeps, for its name. */
 	const summary = $derived.by(() => {
-		const words = row.fields.find((field) =>
-			['title', 'fact', 'task', 'label', 'school'].includes(field.name)
-		);
-		if (words) return words.after;
-		const day = row.fields.find((field) => field.name === 'date')?.after ?? '';
-		return /^\d{4}$/.test(day) ? t('assistant.bornIn', { year: day }) : day && dayLabel(i18n, day);
+		const words = wordsOf(row);
+		if (words) return words;
+		const day = dayOf(row);
+		if (!day) return row.action === 'person.died' ? title : '';
+		return /^\d{4}$/.test(day) ? t('assistant.bornIn', { year: day }) : dayLabel(i18n, day);
 	});
 
 	const firstName = (id: string) =>
@@ -97,6 +129,21 @@
 		switch (effect.type) {
 			case 'given':
 				return t('assistant.effect.given', { name: firstName(effect.personId) });
+			case 'stillFound':
+				return t('assistant.effect.stillFound', {
+					name: firstName(effect.personId),
+					former: effect.name
+				});
+			case 'livesWith': {
+				const others = listed(effect.names);
+				const { choice } = row.person ?? {};
+				const name = choice?.status === 'known' ? firstName(choice.id) : '';
+				return effect.scope === 'only'
+					? t('assistant.effect.livesWith.only', { name, others, count: effect.names.length })
+					: t('assistant.effect.livesWith.everyone', { others });
+			}
+			case 'died':
+				return t('dates.died.hint');
 			case 'keptWith':
 				return t('assistant.moment.kept', {
 					also: effect.also,
@@ -160,8 +207,9 @@
 					{context}
 					{candidates}
 					{disabled}
-					{onopen}
-					{ontext}
+					onopen={(what) => onopen(what, field)}
+					ontext={(text) => ontext(text, field)}
+					onchoice={(value) => onchoice(value, field)}
 					{onday}
 					{onoccasion}
 					{onperson}
@@ -173,8 +221,8 @@
 	{#if waiting}
 		<p class="mt-1 text-xs text-fg-muted">{t('assistant.pickFirst')}</p>
 	{/if}
-	{#if row.blockedBy === 'onRecord'}
-		<p class="mt-1 text-xs text-fg-muted">{t('assistant.onRecord')}</p>
+	{#if blocked}
+		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">{t(blocked.say)}</p>
 	{/if}
 	{#if row.effects.length > 0}
 		<ul

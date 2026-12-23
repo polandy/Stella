@@ -74,14 +74,21 @@ class NothingWritten extends Error {
 const refuse = (index: number, reason: Phrase): NothingWritten =>
 	new NothingWritten({ status: 'refused', index, reason });
 
-/** Every item against the record, before the first write; answers their commands. */
-async function requireAsExpected(reads: ExpectationReads, actor: CommandActor, items: Items) {
+/** Every item against the record, before the first write; answers their commands. A person out of the member's sight refuses the set rather than read as a changed value. */
+async function requireAsExpected(
+	{ reads, stores }: Pick<ChangeSetDeps, 'reads' | 'stores'>,
+	actor: CommandActor,
+	items: Items
+) {
 	const viewer = { id: actor.userId, householdId: actor.householdId };
 	const stale: StaleItem[] = [];
 	const commands = [];
 	for (const [index, { command, expect }] of items.entries()) {
+		if (!isInvertible(command)) throw refuse(index, phrase('errors.command.malformed'));
+		if (!(await stores.contacts.findByIdVisibleTo(viewer, command.payload.contactId)))
+			throw refuse(index, phrase('errors.contact.notFound'));
 		const read = await currentValue(reads, viewer, command);
-		if (!read || !isInvertible(command)) throw refuse(index, phrase('errors.command.malformed'));
+		if (!read) throw refuse(index, phrase('errors.command.malformed'));
 		commands.push(command);
 		if (read.current !== expect) stale.push({ index, current: read.current });
 	}
@@ -95,7 +102,7 @@ export async function applyChangeSet(
 	actor: CommandActor,
 	{ id, items }: { id: string; items: Items }
 ): Promise<ChangeSetOutcome> {
-	const { changeSets, reads, uow, clock } = deps;
+	const { changeSets, uow, clock } = deps;
 	const applied: ChangeSetOutcome = { status: 'applied', changeSetId: id };
 	if (items.length === 0 || items.length > MAX_CHANGE_SET_ITEMS) {
 		const index = Math.min(items.length, MAX_CHANGE_SET_ITEMS);
@@ -118,7 +125,7 @@ export async function applyChangeSet(
 				throw refuse(0, phrase('errors.command.idTaken'));
 			}
 			const inverses = [];
-			for (const [index, command] of (await requireAsExpected(reads, actor, items)).entries()) {
+			for (const [index, command] of (await requireAsExpected(deps, actor, items)).entries()) {
 				try {
 					inverses.push(await writeWithInverse(deps, actor, command));
 				} catch (err) {

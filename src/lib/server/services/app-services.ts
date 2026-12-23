@@ -162,6 +162,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		story: story.storyDeps,
 		dates: records.importantDates,
 		fields: records.contactFieldDeps.fields,
+		homeReads: records.homeListDeps.homeReads,
 		search: household.searchDeps
 	};
 	const assistant = createAssistantServices({
@@ -201,7 +202,9 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			todos: todos.todoDeps.todos,
 			plans: plans.planDeps.plans,
 			dates: records.importantDates,
-			fields: records.contactFieldDeps.fields
+			fields: records.contactFieldDeps.fields,
+			homeReads: records.homeListDeps.homeReads,
+			homes: records.homeDeps.homes
 		}
 	});
 	const mcp = createMcpServices({

@@ -3,6 +3,7 @@ import {
 	createDrizzleChangeSetRepository,
 	createDrizzleInverseKeeper
 } from '../db/change-set-repository';
+import { createDrizzlePersonValueStore } from '../db/contact-repository';
 import { createDrizzleBirthValueStore } from '../db/important-date-repository';
 import type * as schema from '../db/schema';
 import { createPersonFactReads, type PersonFactReadDeps } from '../domain/assistant/tools';
@@ -24,7 +25,7 @@ export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' 
 	/** The other contexts' repositories an item is compared, and taken back, through. */
 	reads: Omit<ExpectationReads, 'facts'> &
 		PersonFactReadDeps &
-		Omit<InverseStores, 'contacts' | 'births' | 'ids'>;
+		Omit<InverseStores, 'contacts' | 'births' | 'persons' | 'ids'>;
 }
 
 /** Wires the `changeSets` context. */
@@ -40,6 +41,7 @@ export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServi
 				...reads,
 				contacts: reads.contacts.contacts,
 				births: createDrizzleBirthValueStore(db),
+				persons: createDrizzlePersonValueStore(db),
 				ids
 			},
 			uow,

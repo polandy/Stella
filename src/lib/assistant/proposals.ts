@@ -2,7 +2,9 @@ import type { JsonCommand } from '../commands/commands';
 import type { ImportantDateKind } from '../dates/kinds';
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { Distinction } from '../people/namesakes';
+import type { ContactRemoval, ContactValue } from './contact-values';
 import type { PersonChoice } from './people';
+import type { RecordedPerson } from './person-facts';
 import type { Action, Intent, NotYetAction, Relation } from './reading';
 import { givenDay, resolveWhen } from './when';
 
@@ -11,6 +13,12 @@ import { givenDay, resolveWhen } from './when';
 /** What the model may propose, each onto a command that already exists (§2.28.2). */
 export const ITEM_KINDS = ['note', 'gift', 'todo', 'date', 'plan', 'birthday', 'school'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
+
+/** Changes to the person itself, shown and sent as `person-facts.ts` and `contact-values.ts` work them out. */
+export const PERSON_CHANGE_KINDS = ['name', 'contact', 'contactRemove', 'death'] as const;
+export type PersonChangeKind = (typeof PERSON_CHANGE_KINDS)[number];
+export const isPersonChange = (kind: ItemKind | PersonChangeKind): kind is PersonChangeKind =>
+	PERSON_CHANGE_KINDS.some((one) => one === kind);
 
 /** One proposal's own fields, before its person is settled. */
 export interface Item {
@@ -35,7 +43,8 @@ export interface Item {
 }
 
 /** One row of the proposal list. */
-export interface Proposal extends Item {
+export interface Proposal extends Omit<Item, 'kind'> {
+	kind: ItemKind | PersonChangeKind;
 	/** Stable within one answer, to tick and to key the row by. */
 	key: string;
 	person: PersonChoice;
@@ -47,7 +56,18 @@ export interface Proposal extends Item {
 	previous: string | null;
 	/** A person fact, a given gift or a day told by a birthday, weighed for each candidate, a birthday's for anyone with one on record: null where it says nothing new (§2.28.4). */
 	byCandidate?: Readonly<Record<string, WeighedFact | null>>;
+	/** Of a change to the person: the member's own sentence that says it. */
+	said?: string;
+	/** What a contact change sets, by its text (`contactValueOf`). */
+	contact?: ContactValue;
+	/** What a removal names (`contactRemovalOf`). */
+	removal?: ContactRemoval;
+	/** What is on record of everyone a change to the person may be about, as weighed; sent once, on `SortedOut`. */
+	records?: Record<string, RecordedPerson>;
 }
+
+/** A proposal a write command of its own exists for, one to one. */
+export type ItemProposal = Proposal & { kind: ItemKind };
 
 /** The other years a given gift's day may fall in, and the household's today its distance is told from. */
 export interface DayChoice {
@@ -75,6 +95,8 @@ export interface SettledChange<A extends Action = Action> {
 	occasion: Item['occasion'];
 	/** The age a birthday says the person is now. */
 	age: number | null;
+	/** The member's own sentence that says it, or the whole text. */
+	said: string;
 }
 
 /** What *Sort it out* hands the composer: the settled reading and what it needs to show it. */
@@ -92,6 +114,8 @@ export interface SortedOut {
 	names: Record<string, string>;
 	/** The line that tells a person apart, for everyone whose links or circles give one. */
 	context: Record<string, Distinction>;
+	/** What is on record of everyone the member may pick, read only for a change to a person. */
+	records?: Record<string, RecordedPerson>;
 }
 
 /** One *Not possible here yet* line: whom it is about, and their page when Stella knows it. */
@@ -138,7 +162,11 @@ export interface CommandFrame {
 }
 
 /** The command a ticked proposal becomes, for `contactId` — the person the member confirmed. */
-export function commandOf(proposal: Proposal, contactId: string, frame: CommandFrame): JsonCommand {
+export function commandOf(
+	proposal: ItemProposal,
+	contactId: string,
+	frame: CommandFrame
+): JsonCommand {
 	const { id, issuedAt, visibility } = frame;
 	const { text, day, month } = proposal;
 	switch (proposal.kind) {

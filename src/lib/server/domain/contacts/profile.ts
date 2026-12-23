@@ -3,7 +3,10 @@ import { phrase } from '../../../i18n/phrase';
 import type { Viewer } from '../../access/visibility';
 import { isGender, type Gender } from '../../../people/gender';
 import { JOB_FIELD_MAX_LENGTH, type Job } from '../../../people/job';
-import type { ContactDeps } from './contacts';
+import { isRealCalendarDay } from '../../../dates/calendar';
+import { namesADay } from '../../../dates/partial-date';
+import { todayFor } from '../../../dates/today';
+import type { Contact, ContactDeps } from './contacts';
 
 // Profile edits in place; each reads the contact through the viewer first, so a hidden one answers like a missing one.
 
@@ -87,21 +90,70 @@ function checkedJobField(value: string | null): string | null {
 	return trimmed;
 }
 
-/** Both job fields at once, each trimmed, an emptied one cleared; false when not visible. */
+/** The job fields given, each trimmed, an emptied one cleared, one left out kept; false when not visible. */
 export async function setJob(
 	deps: Pick<ContactDeps, 'contacts' | 'clock'>,
 	viewer: Viewer,
 	id: string,
-	job: Job
+	job: { [K in keyof Job]?: Job[K] | undefined }
 ): Promise<boolean> {
-	const checked: Job = {
-		jobTitle: checkedJobField(job.jobTitle),
-		company: checkedJobField(job.company)
+	const { jobTitle, company } = job;
+	const checked: Partial<Job> = {
+		...(jobTitle !== undefined && { jobTitle: checkedJobField(jobTitle) }),
+		...(company !== undefined && { company: checkedJobField(company) })
 	};
 	const contact = await deps.contacts.findByIdVisibleTo(viewer, id);
 	if (contact === null) return false;
 
-	return deps.contacts.setJob(viewer, id, checked, deps.clock.now());
+	const kept: Job = { jobTitle: contact.jobTitle, company: contact.company };
+	return deps.contacts.setJob(viewer, id, { ...kept, ...checked }, deps.clock.now());
+}
+
+/** Thrown when a day of death is no day, lies ahead, or lies before the birthday (docs/dev/02 §2.13.6). */
+export class InvalidDeathDayError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.date.checkDay'), 'InvalidDeathDayError');
+	}
+}
+
+/** The dates on record of a person, the birthday among them. */
+export interface PersonDates {
+	listForContactVisibleTo(
+		viewer: Viewer,
+		contactId: string
+	): Promise<{ kind: string; date: string }[]>;
+}
+
+/** The full birthday the person page shows, or null when the year or the day is not known. */
+async function fullBirthday(
+	dates: PersonDates,
+	viewer: Viewer,
+	contact: Contact
+): Promise<string | null> {
+	const rows = await dates.listForContactVisibleTo(viewer, contact.id);
+	const derived = namesADay(contact.birthDatePrecision) ? contact.birthDate : null;
+	const day = rows.find((row) => row.kind === 'birthday')?.date ?? derived;
+	return day === null || day.startsWith('--') ? null : day;
+}
+
+/** Records that someone died, or takes it back with its day; anyone who sees them may, false when not visible. */
+export async function setDeath(
+	deps: Pick<ContactDeps, 'contacts' | 'clock'> & {
+		dates: PersonDates;
+	},
+	viewer: Viewer,
+	id: string,
+	{ deceased, day }: { deceased: boolean; day: string | null }
+): Promise<boolean> {
+	const contact = await deps.contacts.findByIdVisibleTo(viewer, id);
+	if (contact === null) return false;
+	if (deceased && day !== null) {
+		const born = await fullBirthday(deps.dates, viewer, contact);
+		const isPast = isRealCalendarDay(day) && day <= todayFor(deps.clock);
+		if (!isPast || (born !== null && day < born)) throw new InvalidDeathDayError();
+	}
+	const death = { isDeceased: deceased, deathDate: deceased ? day : null };
+	return deps.contacts.setDeath(viewer, id, death, deps.clock.now());
 }
 
 export class EmptyDescriptionError extends TranslatableError {

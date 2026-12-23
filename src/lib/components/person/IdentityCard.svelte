@@ -135,6 +135,7 @@
 		identityLayout(
 			{
 				birthday: birthday !== null,
+				died: c.isDeceased,
 				otherDates: otherDates.length > 0,
 				address: addresses.length > 0 || homes.length > 0,
 				job: jobLine !== null,

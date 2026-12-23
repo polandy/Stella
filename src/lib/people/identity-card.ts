@@ -5,7 +5,8 @@ import { estimatedAge } from '#lib/dates/partial-date.js';
 import type { Translate } from '#lib/i18n/translate.js';
 
 /** A fact the card states, in the order it states them. */
-export type IdentityFact = 'birthday' | 'dates' | 'address' | 'job' | 'lastContact' | 'circles';
+export type IdentityFact =
+	'birthday' | 'died' | 'dates' | 'address' | 'job' | 'lastContact' | 'circles';
 
 /** A row below the facts: what has no fact of its own (*How we met* is the card's, not a rule's). */
 export type ProfileRow = 'contact' | 'tags';
@@ -18,6 +19,7 @@ export type Missing = 'address' | 'birthday' | 'job' | 'phone' | 'email' | 'tags
 
 const FACT_ORDER: readonly IdentityFact[] = [
 	'birthday',
+	'died',
 	'dates',
 	'address',
 	'job',
@@ -71,7 +73,8 @@ export function identityLayout(
 
 	const facts = FACT_ORDER.filter(
 		(name) =>
-			onCard(name) || (name === 'birthday' && editingDates && !holds.otherDates && !holds.birthday)
+			onCard(name) ||
+			(name === 'birthday' && editingDates && !holds.otherDates && !holds.birthday && !holds.died)
 	).map((name) => ({ name, slot: !held(name) }));
 	const rows = ROW_ORDER.filter(onCard);
 	const behindAddMore = revealed
@@ -107,7 +110,7 @@ export function ageOn(birthDate: string, today: string): number | null {
 	return age >= 0 ? age : null;
 }
 
-/** A day (with an age when the year is known), or an estimated year as an age; a deceased person's estimate gives no age. */
+/** A day (with an age when the year is known), or an estimated year as an age; a deceased person has no age. */
 export type BirthdayFact =
 	| { kind: 'day'; date: string; age: number | null; estimatedAge: number | null }
 	| { kind: 'estimate'; year: string; age: number | null }
@@ -129,7 +132,7 @@ export function birthdayFact(
 			? estimatedAge(record.estimatedBirthYear, today)
 			: null;
 	if (day) {
-		const age = ageOn(day, today);
+		const age = record.isDeceased ? null : ageOn(day, today);
 		return { kind: 'day', date: day, age, estimatedAge: dayParts(day)?.year ? null : estimate };
 	}
 	if (record.estimatedBirthYear) {

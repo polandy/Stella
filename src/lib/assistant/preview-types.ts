@@ -1,0 +1,161 @@
+import type { MessageKey } from '../i18n/translate';
+import type { PersonChoice } from './people';
+import type { PersonAction, PersonBlocked, PersonField, PersonOption } from './person-change';
+import { JOB_PARTS, NAME_PARTS } from './person-facts';
+import type { Action } from './reading';
+
+// What a row of the preview holds and what it is called (docs/dev/02 §2.28.1).
+
+/** Every change a row can be today. */
+export type SetAction =
+	| Extract<
+			Action,
+			| 'gift.given'
+			| 'gift.idea'
+			| 'note.add'
+			| 'todo.add'
+			| 'plan.add'
+			| 'date.add'
+			| 'birthday.set'
+			| 'school.set'
+	  >
+	| PersonAction;
+
+export type Risk = 'adds' | 'changes' | 'removes';
+/** Why a row cannot be saved: an open person or giver, nobody for the moment, or what the change itself says. */
+export type Blocked = 'person' | 'giver' | 'noPerson' | PersonBlocked;
+
+export type FieldName =
+	| 'title'
+	| 'from'
+	| 'occasion'
+	| 'date'
+	| 'fact'
+	| 'task'
+	| 'due'
+	| 'kind'
+	| 'label'
+	| 'school'
+	| 'shownAs'
+	| PersonField['name'];
+
+export type FieldEdit =
+	| { type: 'text' }
+	| {
+			type: 'day';
+			day: string;
+			/** The same day in the years offered; empty when no year is open. */
+			years: readonly string[];
+			/** The household's today, for a day whose distance is told. */
+			today: string | null;
+			/** A yearly day may leave its year open. */
+			yearless: boolean;
+			/** The day may be left out. */
+			optional: boolean;
+	  }
+	| {
+			type: 'person';
+			choice: PersonChoice | null;
+			/** What `settledAs` and `withoutGiver` know them by. */
+			key: string;
+			given: boolean;
+			exclude: string | undefined;
+	  }
+	| {
+			type: 'choice';
+			/** What can be chosen; absent for a gift's occasions. */
+			options?: readonly PersonOption[];
+	  };
+
+export interface PreviewField {
+	name: FieldName;
+	/** Where the review keeps what the member says of it; the row's own key when absent. */
+	key?: string;
+	/** Null when nothing is replaced. */
+	before: string | null;
+	/** As stored: text, a day, a year, an occasion or a person's id, empty for none. */
+	after: string;
+	/** Null when the value cannot be changed here. */
+	edit: FieldEdit | null;
+}
+
+export type Effect =
+	| { type: 'given'; personId: string }
+	| { type: 'stillFound'; personId: string; name: string }
+	| { type: 'livesWith'; scope: 'only' | 'everyone'; names: string[] }
+	| { type: 'died' }
+	| { type: 'keptWith'; personIds: string[]; open: string[]; also: boolean }
+	| { type: 'noPerson'; open: boolean }
+	| { type: 'onlyChanges' }
+	| { type: 'onlyRemovals' };
+
+export interface PreviewRow {
+	key: string;
+	action: SetAction | 'moment';
+	person: { choice: PersonChoice; key: string } | null;
+	fields: PreviewField[];
+	effects: Effect[];
+	risk: Risk;
+	/** The member's tick or the default; a blocked row shows none. */
+	ticked: boolean;
+	/** Its tick cannot be changed. */
+	locked: boolean;
+	blockedBy: Blocked | null;
+	/** What the server is to find for a change to the person; other rows compare one field (`COMPARED`). */
+	expect?: string | null;
+	/** A save found the value changed meanwhile, or why the last one refused this row. */
+	changed?: boolean;
+	refused?: string | null;
+}
+
+/** What a row and the saved list call each change: as it adds, and as it replaces a value. */
+const TITLES = {
+	moment: ['assistant.kind.moment'],
+	'note.add': ['assistant.kind.note'],
+	'gift.idea': ['assistant.kind.gift'],
+	'gift.given': ['assistant.kind.giftGiven'],
+	'todo.add': ['assistant.kind.todo'],
+	'date.add': ['assistant.kind.date'],
+	'plan.add': ['assistant.kind.plan'],
+	'birthday.set': ['assistant.kind.birthday', 'assistant.kind.birthdayChange'],
+	'school.set': ['assistant.kind.school', 'assistant.kind.schoolChange'],
+	'name.set': ['assistant.kind.name'],
+	'person.died': ['assistant.kind.died'],
+	'phone.set': ['assistant.kind.phone', 'assistant.kind.phoneChange'],
+	'email.set': ['assistant.kind.email', 'assistant.kind.emailChange'],
+	'address.set': ['assistant.kind.address', 'assistant.kind.addressChange'],
+	'url.set': ['assistant.kind.url', 'assistant.kind.urlChange'],
+	'social.set': ['assistant.kind.social', 'assistant.kind.socialChange'],
+	'job.set': ['assistant.kind.job', 'assistant.kind.jobChange'],
+	'phone.remove': ['assistant.kind.phoneRemove'],
+	'email.remove': ['assistant.kind.emailRemove'],
+	'address.remove': ['assistant.kind.addressRemove'],
+	'url.remove': ['assistant.kind.urlRemove'],
+	'social.remove': ['assistant.kind.socialRemove'],
+	'job.remove': ['assistant.kind.jobRemove']
+} as const satisfies Record<SetAction | 'moment', readonly MessageKey[]>;
+
+export function titleOf(action: SetAction | 'moment', changes: boolean) {
+	const [adds, replaces = adds] = TITLES[action];
+	return changes ? replaces : adds;
+}
+
+/** The fields that say in words what a row is about. */
+const WORDS: readonly FieldName[] = [
+	...(['title', 'fact', 'task', 'label', 'school', 'shownAs'] as const),
+	...(['phone', 'email', 'address', 'url', 'social'] as const),
+	...JOB_PARTS,
+	...NAME_PARTS
+];
+
+/** What a row is about, or what it takes off; empty for one told by its day alone. */
+export function wordsOf({ fields, risk }: Pick<PreviewRow, 'fields' | 'risk'>): string {
+	const told = fields.filter(({ name }) => WORDS.includes(name));
+	const values = told.map(({ before, after }) => (risk === 'removes' ? before : after) ?? '');
+	const shown = fields.find(({ name }) => name === 'shownAs');
+	return shown ? shown.after : values.filter(Boolean).join(', ');
+}
+
+/** The day a row is named by when it has no words. */
+export const dayOf = ({ fields }: Pick<PreviewRow, 'fields'>): string =>
+	fields.find(({ name }) => name === 'date' || name === 'died')?.after ?? '';

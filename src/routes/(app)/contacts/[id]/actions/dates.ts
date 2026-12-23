@@ -12,7 +12,15 @@ import { removeImportantDate } from '#lib/server/domain/dates/important-dates.js
 import { setBirthEstimate } from '#lib/server/domain/dates/birth-estimate.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import { dateRemindingActions } from '../../../_shared/date-reminding';
+import { applyCommandFromForm, textOf, type CommandFormEdge } from '../../../_shared/command-form';
 import type { Actions } from '../$types';
+
+/** A day that is none is the member's mistake; a person out of sight is a page not found. */
+const DEATH_FORM: CommandFormEdge = {
+	fieldErrors: { day: 'errors.date.checkDay' },
+	couldNotSave: 'errors.date.couldNotAdd',
+	isGone: (err) => err instanceof ContactGoneError
+};
 
 /** The profile card's dates (docs/dev/02 §2.13). */
 export const dateActions = {
@@ -78,6 +86,23 @@ export const dateActions = {
 			throw err;
 		}
 		throw redirect(303, `/contacts/${params.id}`);
+	},
+
+	/** *Died* with the day if it is known, and *Not deceased* (docs/dev/02 §2.13.6). */
+	setDeath: async ({ request, params, locals }) => {
+		const form = await request.formData();
+		return applyCommandFromForm(
+			locals,
+			form,
+			'contact.setDeath',
+			{ deceased: form.get('deceased') === 'yes', day: textOf(form, 'deathDay') || null },
+			DEATH_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, { deathError: message });
+			}
+		);
 	},
 
 	removeBirthEstimate: async ({ params, locals }) => {

@@ -23,7 +23,8 @@ export function createDrizzleHomeRepository(db: BunSQLiteDatabase<typeof schema>
 					householdId: home.householdId,
 					label: home.label,
 					value: home.value,
-					meta: home.meta
+					meta: home.meta,
+					updatedAt: home.updatedAt
 				})
 				.from(home)
 				.innerJoin(homeMember, eq(homeMember.homeId, home.id))
@@ -36,7 +37,9 @@ export function createDrizzleHomeRepository(db: BunSQLiteDatabase<typeof schema>
 			const members = db
 				.select({
 					contactId: homeMember.contactId,
-					visible: sql<number>`${contactVisibleTo(viewer)}`
+					visible: sql<number>`${contactVisibleTo(viewer)}`,
+					createdBy: homeMember.createdBy,
+					createdAt: homeMember.createdAt
 				})
 				.from(homeMember)
 				.innerJoin(contact, eq(contact.id, homeMember.contactId))
@@ -44,7 +47,7 @@ export function createDrizzleHomeRepository(db: BunSQLiteDatabase<typeof schema>
 				.all();
 			return {
 				...found,
-				members: members.map((m) => ({ contactId: m.contactId, visible: Boolean(m.visible) }))
+				members: members.map((m) => ({ ...m, visible: Boolean(m.visible) }))
 			};
 		},
 
@@ -79,6 +82,15 @@ export function createDrizzleHomeRepository(db: BunSQLiteDatabase<typeof schema>
 				.all()
 				.map((row) => ({ ...row, source: 'home' }));
 			return [...own, ...homes];
+		},
+
+		async lineOf(householdId, homeId) {
+			const line = db
+				.select({ label: home.label, value: home.value })
+				.from(home)
+				.where(and(eq(home.id, homeId), eq(home.householdId, householdId)))
+				.get();
+			return line ?? null;
 		},
 
 		async apply(change) {

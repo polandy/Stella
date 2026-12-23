@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { titleOf } from '#lib/assistant/preview.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
-	import type { SetLine, SetResult } from '#lib/stream/composer-send.js';
+	import type { SetResult } from '#lib/stream/composer-send.js';
 
 	// What a change set saved, with one undo for all of it (docs/dev/02 §2.28.1).
 
@@ -21,26 +22,6 @@
 	const lines = $derived(
 		result.lines.filter((line) => line.action !== 'moment' || result.moment?.state !== 'pending')
 	);
-
-	const KINDS = {
-		moment: 'assistant.kind.moment',
-		'note.add': 'assistant.kind.note',
-		'gift.idea': 'assistant.kind.gift',
-		'gift.given': 'assistant.kind.giftGiven',
-		'todo.add': 'assistant.kind.todo',
-		'date.add': 'assistant.kind.date',
-		'plan.add': 'assistant.kind.plan',
-		'birthday.set': 'assistant.kind.birthday',
-		'school.set': 'assistant.kind.school'
-	} as const;
-	const CHANGES = {
-		'birthday.set': 'assistant.kind.birthdayChange',
-		'school.set': 'assistant.kind.schoolChange'
-	} as const;
-	const kindOf = ({ action, changes }: SetLine) =>
-		changes && (action === 'birthday.set' || action === 'school.set')
-			? CHANGES[action]
-			: KINDS[action];
 </script>
 
 <section class="mx-3 mb-2 rounded-app bg-bg p-3" role="status" data-testid="change-result">
@@ -82,7 +63,9 @@
 				<li class="flex gap-2 text-sm text-fg">
 					<Icon name="done" size={14} class="mt-1 shrink-0" />
 					<span class="min-w-0 break-words">
-						{t(kindOf(line))}{#if line.name}: <b>{line.name}</b>{/if}{#if line.value}, {line.value}{/if}
+						{t(titleOf(line.action, line.changes))}{#if line.name}: <b>
+								{line.name}
+							</b>{/if}{#if line.value}, {line.value}{/if}
 					</span>
 				</li>
 			{/each}

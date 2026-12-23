@@ -20,6 +20,7 @@
 	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import { tick } from 'svelte';
+	import DeathEditor from './DeathEditor.svelte';
 	import FactEditor from './FactEditor.svelte';
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
@@ -225,6 +226,8 @@
 		<!-- A title is no hint on a phone, so the explanation is text (docs/dev/02 §2.13.2). -->
 		<p class="text-xs text-fg-subtle" data-testid="muted-hint">{t('contact.mutedHint')}</p>
 	{/if}
+
+	<DeathEditor {data} {form} {today} {onclose} />
 
 	{#if addOpen}
 		<!-- One column with one left and one right edge: the checkboxes share a line with their save button. -->

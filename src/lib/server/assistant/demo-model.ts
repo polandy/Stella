@@ -36,8 +36,15 @@ const SEND_EN = /\bI need to send (?:her|him) (the .+?) (by \p{L}+)$/iu;
 /** Clauses of one sentence that each tell of a change of their own. */
 const CLAUSES = /,\s+(?:und\s+|and\s+)?(?=wünscht|would like|ich soll|I need)/;
 const PRONOUN = /^(?:Sie|Er|She|He)\s+/;
-/** A change the assistant cannot make yet: *Lea heisst jetzt Meier*. */
-const RENAME = /\b(?:heisst|heißt|is called)\s+(?:jetzt|now)\s+(.+)/i;
+const RENAME = /\b(?:(?:heisst|heißt|is called)\s+(?:jetzt|now)|is now called)\s+(.+)/i;
+
+/** *Greta hat eine neue Nummer: 044 …*, *Jonas wohnt jetzt an der Rosenstrasse 4*. */
+const NEW_NUMBER = /\b(?:neue Nummer|new number)[:,]?\s+(.+)/i;
+const LIVES_AT = /\b(?:wohnt jetzt|now lives)\s+(?:an der|am|im|in der|at)\s+(.+)/i;
+const OLD_NUMBER = /\b(?:hat die Nummer|has the number)\s+(.+?)\s+(?:nicht mehr|no longer)$/i;
+const DIED = /\b(?:ist\s+(.*?)\s*gestorben|died\s*(.*))$/i;
+/** A change the assistant cannot make yet: *Lea ist die Schwester von Ben*. */
+const SISTER = /\b(?:ist die Schwester von|is the sister of)\s+(.+)/i;
 
 // A gift handed over, and the product lines of a pasted order: *Teapot (1)*.
 const GIVEN = /\b(?:schenken wir|schenke ich|geschenkt|we give|we gave|i gave)\b/i;
@@ -62,7 +69,7 @@ const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
 /** Where a sentence says a name: an @, a subject before its verb, or the word after *mit*, *heute*, *gave*. */
 const NAMES = [
 	/(@\p{L}[\p{L}\p{N}]*)/gu,
-	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|wünscht|wishes|would|heisst|heißt)\b/gu,
+	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|wünscht|wishes|would|heisst|heißt|wohnt|now lives|died)\b/gu,
 	/\b(?:[Mm]it|[Ww]ith|heute|[Gg]ave|[Cc]all|has|hat)\s+(\p{Lu}\p{L}+)/gu
 ];
 
@@ -150,6 +157,15 @@ function changesOf(sentence: string, person: string): RawChange[] {
 	if (facts.length > 0) return facts;
 	const renamed = RENAME.exec(sentence);
 	if (renamed) return [change('rename', { person, text: renamed[1] ?? null })];
+	const sibling = SISTER.exec(sentence);
+	if (sibling)
+		return [change('relation_set', { person, other: sibling[1] ?? null, relation: 'sibling' })];
+	const value = NEW_NUMBER.exec(sentence) ?? LIVES_AT.exec(sentence);
+	if (value) return [change('contact_set', { person, text: value[1] ?? null })];
+	const old = OLD_NUMBER.exec(sentence);
+	if (old) return [change('contact_remove', { person, text: old[1] ?? null })];
+	const died = DIED.exec(sentence);
+	if (died) return [change('person_died', { person, when: died[1] || died[2] || null })];
 	const todo = TODO.exec(sentence);
 	if (todo) return [change('todo_add', { person, text: todo[1] ?? null })];
 	const send = SEND_DE.exec(sentence);

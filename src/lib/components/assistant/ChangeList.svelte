@@ -3,6 +3,7 @@
 	import { MOMENT_KEY, type PreviewRow } from '#lib/assistant/preview.js';
 	import { notYetLines } from '#lib/assistant/proposals.js';
 	import {
+		chosenAs,
 		datedAs,
 		edited,
 		fieldRestored,
@@ -76,11 +77,12 @@
 					onchange(
 						row.key === MOMENT_KEY ? momentToggled(review, row.ticked) : toggled(review, row.key)
 					)}
-				onopen={(field) => {
+				onopen={(what, field) => {
 					const earlier = review;
-					return () => onchange(fieldRestored(review, earlier, row.key, field));
+					return () => onchange(fieldRestored(review, earlier, field.key ?? row.key, what));
 				}}
-				ontext={(text) => onchange(edited(review, row.key, text))}
+				ontext={(text, field) => onchange(edited(review, field.key ?? row.key, text))}
+				onchoice={(value, field) => onchange(chosenAs(review, field.key ?? row.key, value))}
 				onday={(day) => onchange(datedAs(review, row.key, day))}
 				onoccasion={(occasion) => onchange(occasionAs(review, row.key, occasion))}
 				onperson={(key, id) => onchange(settledAs(review, key, id))}

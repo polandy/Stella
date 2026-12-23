@@ -1,7 +1,10 @@
 import type { Command, CommandPayloads } from '../../../commands/commands';
+import { sameContact } from '../../../assistant/contact-values';
+import { deathValue, JOB_PARTS, joinedValues, NAME_PARTS } from '../../../assistant/person-facts';
 import type { Viewer } from '../../access/visibility';
 import type { PersonFactReads } from '../assistant/tools';
 import type { ContactSummary } from '../contacts/contacts';
+import { ContactGoneError } from '../contacts/require-visible';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import type { GiftRepository } from '../gifts/gifts';
@@ -23,6 +26,13 @@ export interface ExpectationReads {
 	todos: Pick<TodoRepository, 'listOpenForContactVisibleTo'>;
 	plans: Pick<PlanRepository, 'listForContactVisibleTo'>;
 	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
+}
+
+/** The person of an item; `applyChangeSet` has refused a set about somebody the member does not see. */
+async function personOf(reads: ExpectationReads, viewer: Viewer, contactId: string) {
+	const person = await reads.facts.recordedPerson(viewer, contactId);
+	if (!person) throw new ContactGoneError();
+	return person;
 }
 
 const same = (a: string | null, b: string | null): boolean =>
@@ -89,9 +99,40 @@ export async function currentValue(
 			return { current: facts.birthday ?? facts.birthYear };
 		}
 		case 'field.add': {
-			const { contactId, kind } = command.payload;
-			if (kind !== 'school') return null;
-			return { current: (await reads.facts.recordedFacts(viewer, contactId)).school };
+			const { contactId, kind, value } = command.payload;
+			if (kind === 'school')
+				return { current: (await reads.facts.recordedFacts(viewer, contactId)).school };
+			const { fields, homes } = await personOf(reads, viewer, contactId);
+			const alike = [
+				...fields.filter((field) => field.kind === kind),
+				...(kind === 'address' ? homes : [])
+			];
+			return { current: alike.find((one) => sameContact(kind, one.value, value))?.value ?? null };
+		}
+		case 'contact.editName': {
+			const { payload } = command;
+			const person = await personOf(reads, viewer, payload.contactId);
+			const named = NAME_PARTS.filter((part) => payload[part] !== undefined);
+			return { current: joinedValues(named.map((part) => person[part])) };
+		}
+		case 'contact.setJob': {
+			const { payload } = command;
+			const person = await personOf(reads, viewer, payload.contactId);
+			const named = JOB_PARTS.filter((part) => payload[part] !== undefined);
+			return { current: joinedValues(named.map((part) => person[part])) };
+		}
+		case 'contact.setDeath':
+			return { current: deathValue(await personOf(reads, viewer, command.payload.contactId)) };
+		case 'field.edit':
+		case 'field.remove': {
+			const { contactId, fieldId } = command.payload;
+			const { fields } = await personOf(reads, viewer, contactId);
+			return { current: fields.find(({ id }) => id === fieldId)?.value ?? null };
+		}
+		case 'home.changeLine': {
+			const { contactId, homeId } = command.payload;
+			const { homes } = await personOf(reads, viewer, contactId);
+			return { current: homes.find(({ id }) => id === homeId)?.value ?? null };
 		}
 		default:
 			return null;
