@@ -1,4 +1,5 @@
 import type { Unwritten } from '#lib/assistant/review.js';
+import type { MomentWritten, RemovalOutcome } from './composer-state';
 import { issueCommand } from '#lib/commands/issue.svelte.js';
 import { processImage } from '#lib/media/process-image.js';
 import type { MomentDraft } from '#lib/people/story-forms.js';
@@ -29,8 +30,7 @@ export interface ComposerHost {
 	setApplied(): void;
 	setUnwritten(unwritten: Unwritten): void;
 	onSetSaved(href: string | null): Promise<void>;
-	/** False when the entry is still there. */
-	removeMoment(entryId: string, contactId: string): Promise<boolean>;
+	removeMoment(entryId: string, contactId: string, written: MomentWritten): Promise<RemovalOutcome>;
 	/** A moment kept beside an undone set; `gone` is false when it is already on its way. */
 	keptDiscarded(gone: boolean): void;
 	onKept(): void;
@@ -126,7 +126,7 @@ export class ComposerController {
 			case 'removeMoment':
 				return this.dispatch({
 					type: 'momentRemoved',
-					removed: await host.removeMoment(command.entryId, command.contactId)
+					outcome: await host.removeMoment(command.entryId, command.contactId, command.written)
 				});
 			case 'discardKept':
 				return host.keptDiscarded(await outbox.discard(command.id));

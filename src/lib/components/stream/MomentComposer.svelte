@@ -36,10 +36,10 @@
 	import {
 		Sorter,
 		postChangeSet,
+		postRemoveMoment,
 		postUndoChangeSet
 	} from '#lib/components/stream/sort-it-out.svelte.js';
 	import type { SetLine } from '#lib/stream/composer-send.js';
-	import { deferredRemoval } from '#lib/undo/deferred-removal.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { fullDay } from '#lib/assistant/when.js';
 	import { dayLabel } from '#lib/dates/labels.js';
@@ -203,25 +203,13 @@
 				else await invalidateAll();
 			},
 			// Sent at once: held back, it would also take a moment saved in the meantime.
-			async removeMoment(entryId, contactId) {
-				const body = new FormData();
-				body.set('id', entryId);
-				try {
-					await deferredRemoval(
-						{
-							kind: 'journal',
-							id: entryId,
-							label: t('story.entryRemoved'),
-							action: `/contacts/${contactId}/journal?/delete`,
-							body
-						},
-						{ fetch, reload: invalidateAll }
-					).commit();
-				} catch {
-					return false;
+			async removeMoment(entryId, contactId, written) {
+				const outcome = await postRemoveMoment(entryId, contactId, written);
+				if (outcome === 'removed') {
+					removals.notify(t('story.entryRemoved'));
+					await invalidateAll();
 				}
-				removals.notify(t('story.entryRemoved'));
-				return true;
+				return outcome;
 			},
 			keptDiscarded(gone) {
 				if (!gone) removals.notify(t('assistant.momentOnItsWay'));

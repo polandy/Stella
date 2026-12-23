@@ -38,7 +38,8 @@ export const assistant: AssistantMessages = {
 	'assistant.writeMore': 'Weiteres schreiben',
 	'assistant.undoKept': 'So gelassen, weil es inzwischen geändert wurde:',
 	'assistant.undoFailed': 'Das Rückgängigmachen hat nicht geklappt. Versuche es nochmals.',
-	'assistant.momentStays': 'Der Moment bleibt: Für diesen Tag gab es schon einen Eintrag.',
+	'assistant.momentStays':
+		'Der Moment bleibt: Im Tagebucheintrag steht mehr, als jetzt gespeichert wurde.',
 	'assistant.momentNotRemoved': 'Der Moment liess sich nicht entfernen.',
 	'assistant.openJournal': 'Tagebuch öffnen',
 	'assistant.momentPending': 'Der Moment ist noch nicht gespeichert.',

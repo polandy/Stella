@@ -1,8 +1,9 @@
 import { OneAsk } from '#lib/assistant/one-ask.js';
+import type { MomentWritten, RemovalOutcome } from '#lib/stream/composer-state.js';
 import { reviewOf, type Review } from '#lib/assistant/review.js';
 import { sortWaiting, type SortWaiting } from '#lib/assistant/waiting.js';
 import { deviceClock } from '#lib/dates/device-clock.svelte.js';
-import { setAnswerOf, undoAnswerOf } from '#lib/stream/composer-reading.js';
+import { removalOf, setAnswerOf, undoAnswerOf } from '#lib/stream/composer-reading.js';
 import { type SetAnswer, type SetItems, type UndoAnswer } from '#lib/stream/composer-send.js';
 import { ACTION_HEADER } from '#lib/undo/submit-action.js';
 import { deserialize } from '$app/forms';
@@ -33,6 +34,20 @@ export async function postUndoChangeSet(id: string): Promise<UndoAnswer> {
 		return undoAnswerOf(await postAction('/?/undoChangeSet', { id }));
 	} catch {
 		return { status: 'failed' };
+	}
+}
+
+/** The journal page's removal, sent at once and only for what the save wrote. */
+export async function postRemoveMoment(
+	entryId: string,
+	contactId: string,
+	written: MomentWritten
+): Promise<RemovalOutcome> {
+	try {
+		const fields = { id: entryId, written: JSON.stringify(written) };
+		return removalOf(await postAction(`/contacts/${contactId}/journal?/delete`, fields));
+	} catch {
+		return 'failed';
 	}
 }
 

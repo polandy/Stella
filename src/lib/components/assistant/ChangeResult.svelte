@@ -50,7 +50,7 @@
 		{#if result.momentLeft}
 			<p class="mt-2 text-sm text-fg">
 				{t(
-					result.momentLeft.why === 'appended'
+					result.momentLeft.why === 'changed'
 						? 'assistant.momentStays'
 						: 'assistant.momentNotRemoved'
 				)}
@@ -105,7 +105,13 @@
 			>
 				{t('assistant.undoAll')}
 			</Button>
-			<Button type="button" variant="ghost" size="sm" onclick={ondismiss}>
+			<Button
+				type="button"
+				variant="ghost"
+				size="sm"
+				disabled={result.status === 'undoing'}
+				onclick={ondismiss}
+			>
 				{t('assistant.writeMore')}
 			</Button>
 		</div>

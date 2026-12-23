@@ -40,6 +40,15 @@ export interface Creating {
 	caret: number;
 }
 
+export type RemovalOutcome = 'removed' | 'changed' | 'failed';
+
+/** What the moment's save put into the journal, which alone an undo may take away. */
+export interface MomentWritten {
+	digest: string;
+	photos: readonly { sizeBytes: number; width: number; height: number }[];
+	immichTokens: readonly string[];
+}
+
 /** Why the last save did not go through; the component words it. */
 export type ComposerError =
 	| { kind: 'couldNotKeep' }
@@ -138,7 +147,7 @@ export type ComposerCommand =
 	/** Take the set back; answered by `undoAnswered`. */
 	| { kind: 'undoSet'; id: string }
 	/** The set is back: take the moment it made too; answered by `momentRemoved`. */
-	| { kind: 'removeMoment'; entryId: string; contactId: string }
+	| { kind: 'removeMoment'; entryId: string; contactId: string; written: MomentWritten }
 	| { kind: 'discardKept'; id: string }
 	/** Home again, `entryId` naming the journal entry the moment landed in. */
 	| { kind: 'backToStream'; href: string; entryId: string }
@@ -240,7 +249,8 @@ export function composerAfter(state: ComposerState, event: ComposerEvent): Compo
 		case 'immichPhotosAdded':
 			return only({ ...state, immichTokens: pickedTokens(state.immichTokens, event.photos) });
 		case 'resultDismissed':
-			return only({ ...state, result: null });
+			// An undo still running reports on the list.
+			return only(state.result?.status === 'undoing' ? state : { ...state, result: null });
 		case 'cancelled':
 			return only({ ...cleared(state, event.nextCommandId), result: null }, [
 				{ kind: 'onCancel', draft: draftOf(state) }

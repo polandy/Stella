@@ -5,7 +5,13 @@ import { toStored, type MentionPick } from '#lib/mentions/picks.js';
 import type { KeptPhoto } from '#lib/pwa/outbox.js';
 import type { Delivery } from '#lib/pwa/outbox-delivery.js';
 import { cleared, momentRemoved, undoAnswered } from './composer-reading';
-import type { ComposerCommand, ComposerState, ComposerStep } from './composer-state';
+import type {
+	ComposerCommand,
+	ComposerState,
+	ComposerStep,
+	MomentWritten,
+	RemovalOutcome
+} from './composer-state';
 import { linkHintHref } from './link-hint';
 
 // With JavaScript a moment always goes through the outbox under one name per draft, so a lost answer is recognised on resend; the name changes only once saved, kept or refused.
@@ -72,7 +78,8 @@ export type UndoAnswer =
 /** The moment that came with a set; `pending` until it is saved or kept. */
 export type ResultMoment =
 	| { state: 'pending' }
-	| { state: 'saved'; entryId: string; contactId: string; appended: boolean }
+	/** `written` is null when Stella did not say what the save wrote. */
+	| { state: 'saved'; entryId: string; contactId: string; written: MomentWritten | null }
 	| { state: 'kept'; commandId: string };
 
 export interface SetResult {
@@ -85,7 +92,9 @@ export interface SetResult {
 	people: MomentPeople;
 	review: Review | null;
 	/** An undone moment that is still in `contactId`'s journal. */
-	momentLeft: { why: 'appended' | 'failed'; contactId: string } | null;
+	momentLeft: { why: 'changed' | 'failed'; contactId: string } | null;
+	/** The device's photos sent with the moment. */
+	photos: MomentWritten['photos'];
 	status: 'saved' | 'undoing' | 'undone';
 	/** What an undo left alone. */
 	kept: readonly { name: string | null; title: string }[];
@@ -104,7 +113,7 @@ export type SendEvent =
 	| { type: 'setAnswered'; answer: SetAnswer }
 	| { type: 'undoAsked' }
 	| { type: 'undoAnswered'; answer: UndoAnswer }
-	| { type: 'momentRemoved'; removed: boolean }
+	| { type: 'momentRemoved'; outcome: RemovalOutcome }
 	/** The photos are processed; `reachable` is whether Stella answers right now. */
 	| { type: 'photosPrepared'; photos: KeptPhoto[]; reachable: boolean }
 	| { type: 'keptOnDevice'; nextCommandId: string }
@@ -160,8 +169,7 @@ function submitted(
 	state: ComposerState,
 	{ entryDate, editing, extras }: Extract<SendEvent, { type: 'submitted' }>
 ): ComposerStep {
-	// A second press while the first is on its way.
-	// Nor while an undo runs, which would take this moment with it.
+	// A second press while the first is on its way, or an undo that would take this moment along.
 	if (state.sending || state.result?.status === 'undoing') return only(state);
 	const people = peopleOf(state, extras);
 	const payload = payloadOf({ ...state, ...people }, entryDate);
@@ -176,8 +184,7 @@ function submitted(
 			[{ kind: 'applySet', id, items: set.items }]
 		);
 	}
-	// A moment still owed to a saved set joins it; any other save closes the list.
-	const result = state.result?.moment?.state === 'pending' ? state.result : null;
+	const result = state.result?.moment?.state === 'pending' ? state.result : null; // else the list closes
 	return only({ ...sending, result }, [prepare(state)]);
 }
 
@@ -218,6 +225,7 @@ function setAnswered(state: ComposerState, answer: SetAnswer): ComposerStep {
 				people: state.people ?? { anchorId: null, subjectIds: [] },
 				review: set.review,
 				momentLeft: null,
+				photos: [],
 				status: 'saved',
 				kept: [],
 				error: null
@@ -260,9 +268,9 @@ function answered(state: ComposerState, event: Extract<SendEvent, { type: 'answe
 	if (delivery.status === 'kept') return kept(state, event.nextCommandId);
 	const next = cleared(state, event.nextCommandId);
 	// Back to the stream, offering to link the first two people in it (§2.22.1).
-	const { entryId, linkSuggestion, anchorContactId, appended } = delivery.result as {
+	const { entryId, linkSuggestion, anchorContactId, writtenDigest } = delivery.result as {
 		entryId: string;
-		appended?: true;
+		writtenDigest?: string;
 		anchorContactId: string;
 		linkSuggestion: [string, string] | null;
 	};
@@ -271,7 +279,14 @@ function answered(state: ComposerState, event: Extract<SendEvent, { type: 'answe
 			state: 'saved',
 			entryId,
 			contactId: anchorContactId,
-			appended: appended === true
+			written:
+				writtenDigest === undefined
+					? null
+					: {
+							digest: writtenDigest,
+							photos: state.result?.photos ?? [],
+							immichTokens: state.sending?.immichTokens ?? []
+						}
 		};
 		return only(withMoment(next, saved), [
 			{ kind: 'onSetSaved', href: linkHintHref(linkSuggestion) }
@@ -297,11 +312,19 @@ export function sendingAfter(state: ComposerState, event: SendEvent): ComposerSt
 		case 'undoAnswered':
 			return undoAnswered(state, event.answer);
 		case 'momentRemoved':
-			return momentRemoved(state, event.removed);
+			return momentRemoved(state, event.outcome);
 		case 'photosPrepared': {
 			if (!state.sending) return only(state);
 			const command = { id: state.commandId, payload: state.sending, photos: event.photos };
-			return only(state, [{ kind: event.reachable ? 'submit' : 'keep', ...command }]);
+			const photos = event.photos.map(({ image, width, height }) => ({
+				sizeBytes: image.size,
+				width,
+				height
+			}));
+			const result = owed(state) ? state.result && { ...state.result, photos } : state.result;
+			return only({ ...state, result }, [
+				{ kind: event.reachable ? 'submit' : 'keep', ...command }
+			]);
 		}
 		case 'keptOnDevice':
 			return kept(state, event.nextCommandId);

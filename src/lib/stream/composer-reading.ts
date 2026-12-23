@@ -9,13 +9,14 @@ import { pickableBeside, suggest, type ActiveHandle } from '#lib/mentions/picker
 import { newPeopleAsCandidates, toStored } from '#lib/mentions/picks.js';
 import { unclearHandles, type UnclearHandle } from '#lib/mentions/unclear.js';
 import type { PersonContext } from '#lib/people/context.js';
-import type { SetAnswer, SetResult, UndoAnswer, KeptItem } from './composer-send';
+import type { KeptItem, SetAnswer, SetResult, UndoAnswer } from './composer-send';
 import type {
 	ComposerCandidate,
 	ComposerCommand,
 	ComposerState,
 	ComposerStep,
-	PickerRow
+	PickerRow,
+	RemovalOutcome
 } from './composer-state';
 
 // The people the text references, read the way the server will read it.
@@ -208,12 +209,14 @@ export function undoAnswered(state: ComposerState, answer: UndoAnswer): Composer
 	const { moment } = result;
 	const next: SetResult = { ...result, kept, error: null };
 	// Only an entry this save made is taken away; the text waits until it is gone.
-	if (moment?.state === 'saved' && !moment.appended)
+	if (moment?.state === 'saved' && moment.written) {
+		const { entryId, contactId, written } = moment;
 		return step({ ...state, result: { ...next, status: 'undoing' } }, [
-			{ kind: 'removeMoment', entryId: moment.entryId, contactId: moment.contactId }
+			{ kind: 'removeMoment', entryId, contactId, written }
 		]);
+	}
 	const momentLeft =
-		moment?.state === 'saved' ? { why: 'appended' as const, contactId: moment.contactId } : null;
+		moment?.state === 'saved' ? { why: 'changed' as const, contactId: moment.contactId } : null;
 	const commands: ComposerCommand[] = [{ kind: 'onSetSaved', href: null }];
 	if (moment?.state === 'kept') commands.push({ kind: 'discardKept', id: moment.commandId });
 	return step(undone(state, { ...next, momentLeft }), commands);
@@ -231,11 +234,16 @@ function undone(state: ComposerState, result: SetResult): ComposerState {
 	return { ...state, ...restored, result: { ...result, status: 'undone', moment: null } };
 }
 
-export function momentRemoved(state: ComposerState, removed: boolean): ComposerStep {
+export function momentRemoved(state: ComposerState, outcome: RemovalOutcome): ComposerStep {
 	const { result } = state;
 	if (result?.moment?.state !== 'saved') return step(state, []);
-	const momentLeft = removed
-		? null
-		: { why: 'failed' as const, contactId: result.moment.contactId };
+	const momentLeft =
+		outcome === 'removed' ? null : { why: outcome, contactId: result.moment.contactId };
 	return step(undone(state, { ...result, momentLeft }), [{ kind: 'onSetSaved', href: null }]);
+}
+
+/** What the journal's removal answered: it redirects once the entry is gone. */
+export function removalOf(answer: { type: string; data?: unknown }): RemovalOutcome {
+	if (answer.type === 'redirect' || answer.type === 'success') return 'removed';
+	return isRecord(answer.data) && answer.data.kept === true ? 'changed' : 'failed';
 }

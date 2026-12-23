@@ -51,7 +51,7 @@ export const assistant = {
 	'assistant.writeMore': 'Write something else',
 	'assistant.undoKept': 'Left as it is, because it was changed meanwhile:',
 	'assistant.undoFailed': 'Undoing didn’t work. Try again.',
-	'assistant.momentStays': 'The moment stays: that day already had an entry.',
+	'assistant.momentStays': 'The moment stays: the journal entry holds more than this save wrote.',
 	'assistant.momentNotRemoved': 'The moment could not be removed.',
 	'assistant.openJournal': 'Open the journal',
 	'assistant.momentPending': 'The moment is not saved yet.',
