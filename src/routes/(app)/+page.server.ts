@@ -30,6 +30,7 @@ import { dateRemindingActions } from './_shared/date-reminding';
 import { streamForView } from './_shared/stream-view';
 import { memoryBandForView } from './_shared/memories-view';
 import { askAction } from './ask';
+import { applyChangeSetAction, undoChangeSetAction } from './change-set';
 import { sortItOutAction } from './sort-it-out';
 import { memoriesOn } from '#lib/server/domain/memories/memories.js';
 import { MEMORY_BAND_CAP, MEMORY_STRIP_CAP } from '#lib/memories/memories.js';
@@ -157,6 +158,9 @@ export const actions: Actions = {
 	// The composer's *Sort it out*, which proposes and saves nothing (docs/dev/02 §2.28).
 	sortItOut: sortItOutAction,
 	ask: askAction,
+	// A previewed set of changes, saved and taken back (docs/dev/02 §2.28.5).
+	applyChangeSet: applyChangeSetAction,
+	undoChangeSet: undoChangeSetAction,
 	capture: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const author = {
