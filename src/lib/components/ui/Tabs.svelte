@@ -20,6 +20,8 @@
 		/** `small` sits inside a card's header row. */
 		size?: 'small' | 'normal';
 		class?: string;
+		/** Extra classes on every tab. */
+		itemClass?: string;
 		testid?: string;
 	}
 	let {
@@ -33,6 +35,7 @@
 		href,
 		size = 'normal',
 		class: extra = '',
+		itemClass = '',
 		testid
 	}: Props = $props();
 
@@ -61,7 +64,8 @@
 		{@const link = href?.(which) ?? null}
 		{@const look = [
 			'rounded-full whitespace-nowrap text-fg-muted transition-colors hover:text-fg aria-selected:bg-card aria-selected:font-medium aria-selected:text-fg aria-selected:shadow-card',
-			size === 'small' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm'
+			size === 'small' ? 'px-2.5 py-1 text-xs' : 'px-3.5 py-1.5 text-sm',
+			itemClass
 		]}
 		{#if link === null}
 			<button

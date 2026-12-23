@@ -315,6 +315,10 @@ behalf. If it isn't the moment for that, dismiss it; nothing is lost.
 
 ## People
 
+The People list, Circles and the family map are three views of the same people. A strip at
+the top of each, **List · Circles · Family map**, takes you from one to the others — on a
+phone too.
+
 ### The list
 
 **The list** is everyone you may see, grouped by surname, with a *Find someone* field at the
@@ -1264,6 +1268,9 @@ does this in one tap.
 
 ## Circles
 
+**Circles** is in the sidebar, in the phone's bar, and one of the three views in the strip on
+**People**.
+
 A circle is a context people share: a school class, a football team, a choir, a street.
 Add someone to a circle with an optional role ("goalkeeper", "class teacher") and, if it
 matters, the years they were part of it — so a circle stays truthful as people come and
@@ -1621,7 +1628,7 @@ you can take it back with the same button, or with *None of them is me* in Setti
 
 ## The map
 
-**Map** in the sidebar draws everyone as the same disc you see next to their name
+**Family map** in the strip on **People**, or **Map** in the sidebar, draws everyone as the same disc you see next to their name
 everywhere else — their photo, or their initials on their colour — connected by the
 relationships and circles you have recorded. Alongside them run the **dotted lines of the
 family Stella worked out for itself** — grandparents, aunts, cousins, in-laws — the same ones
