@@ -126,10 +126,12 @@ test.describe('bar and filled buttons on a touch screen', () => {
 		await openPerson(page, /Hans/);
 		await expectTappable(bar.getByRole('link', { name: 'Settings' }));
 		await expectTappable(bar.getByTestId('back-crumb'));
-		await expectTappable(bar.getByRole('button', { name: 'Search' }));
+		// On a phone Search is a tab and *Add person* is on the People page.
+		const tabs = page.getByRole('navigation', { name: 'Main' });
+		await expectTappable(tabs.getByRole('button', { name: 'Search' }));
 		await page.goto('/contacts');
 		await appReady(page);
-		await expectTappable(bar.getByRole('link', { name: 'Add person' }));
+		await expectTappable(page.getByRole('main').getByRole('link', { name: 'Add person' }));
 		await page.goto('/');
 		await appReady(page);
 		await expectTappable(bar.getByRole('link', { name: 'Stella home' }));
@@ -231,7 +233,9 @@ test.describe('bar and filled buttons on a touch screen', () => {
 			{
 				path: '/contacts/demo-c-hans',
 				content: page.getByRole('heading', { name: 'Hans Brunner' })
-			}
+			},
+			{ path: '/todos', content: page.getByRole('heading', { name: 'To-dos', level: 1 }) },
+			{ path: '/circles', content: page.getByRole('heading', { name: 'Circles', level: 1 }) }
 		];
 		for (const size of sizes) {
 			await page.setViewportSize(size);

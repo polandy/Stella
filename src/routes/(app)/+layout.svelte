@@ -8,7 +8,7 @@
 	import { useI18n, useTranslate } from '#lib/i18n/context.svelte.js';
 	import { provideGivenNames } from '#lib/surnames/given-names.svelte.js';
 	import { withGivenNames } from '#lib/surnames/given-names.js';
-	import { nav, phoneTabs, work } from './shell-nav';
+	import { nav, peopleViews, phoneTabs, settings, work, type NavItem } from './shell-nav';
 	import { PALETTE_COMMANDS, askHref } from './palette-commands.js';
 	import Logo from '#lib/components/shell/Logo.svelte';
 	import OfflineBanner from '#lib/components/pwa/OfflineBanner.svelte';
@@ -22,6 +22,7 @@
 	import { createDeviceUnlock } from '#lib/privacy/device-unlock.svelte.js';
 	import { provideVeil } from '#lib/privacy/veil.svelte.js';
 	import { reportNavigation } from '#lib/sync/pending.js';
+	import { newPersonHref } from '#lib/people/new-person.js';
 	import { followScroll, offersAddPerson, SHOWN_TOP_BAR } from '#lib/ui/top-bar.js';
 	import { breadcrumbs, type CrumbData } from '#lib/ui/breadcrumbs.js';
 	import { onMount, untrack, type Snippet } from 'svelte';
@@ -32,11 +33,8 @@
 
 	const t = useTranslate();
 
-	const isActive = (item: (typeof nav)[number]) => item.match(page.url.pathname);
-	const tabBar = phoneTabs;
+	const isActive = (item: { match: NavItem['match'] }) => item.match(page.url.pathname);
 
-	/** Home itself, where a phone's search is the field on the page rather than the top bar's. */
-	const onHome = $derived(page.route.id === '/(app)');
 	// The trail from the route id + merged page data (contact/circle names, a circle's ancestors).
 	const crumbs = $derived(breadcrumbs(page.route.id ?? '', page.data as CrumbData, page.params, t));
 
@@ -113,11 +111,44 @@
 		pushState('/?compose', { compose: true });
 	}
 
+	const SIDE =
+		'flex items-center gap-3 rounded-control py-2 pr-3 text-sm font-medium text-fg-muted transition-colors hover:bg-card hover:text-fg aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-fg aria-[current=page]:shadow-card [&_svg]:text-fg-subtle aria-[current=page]:[&_svg]:text-primary';
+
 	// The current tab is not told by colour alone (WCAG 1.4.1): semibold, under a bar along the top edge.
 	const TAB =
-		'relative flex flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium text-fg-subtle aria-[current=page]:font-semibold aria-[current=page]:text-primary';
+		'relative flex min-w-0 flex-1 flex-col items-center gap-1 py-2.5 text-xs font-medium text-fg-subtle aria-[current=page]:font-semibold aria-[current=page]:text-primary';
 	const TAB_MARK = 'absolute inset-x-1/4 top-0 h-0.5 rounded-b-full bg-primary';
 </script>
+
+{#snippet sideLink(item: NavItem, sub = false)}
+	<!-- A sub-entry has no icon; its words start where the parent's do. -->
+	<a
+		href={item.href}
+		aria-current={isActive(item) ? 'page' : undefined}
+		class="{SIDE} {sub ? 'pl-10.25' : 'pl-3'}"
+	>
+		{#if !sub}<Icon name={item.icon} size={17} />{/if}
+		{t(item.label)}
+	</a>
+{/snippet}
+
+{#snippet tabFace(item: (typeof phoneTabs)[number])}
+	{#if isActive(item)}<span class={TAB_MARK} aria-hidden="true"></span>{/if}
+	<Icon name={item.icon} size={20} />
+	<span class="w-full text-center whitespace-nowrap" data-testid="tab-label">{t(item.label)}</span>
+{/snippet}
+
+{#snippet tab(item: (typeof phoneTabs)[number])}
+	{#if item.kind === 'link'}
+		<a href={item.href} aria-current={isActive(item) ? 'page' : undefined} class={TAB}>
+			{@render tabFace(item)}
+		</a>
+	{:else}
+		<button type="button" onclick={() => (paletteOpen = true)} disabled={!paletteReady} class={TAB}>
+			{@render tabFace(item)}
+		</button>
+	{/if}
+{/snippet}
 
 <svelte:window onkeydown={onGlobalKeydown} />
 
@@ -155,14 +186,10 @@
 
 		<nav aria-label={t('nav.main')} class="flex flex-col gap-1">
 			{#each nav as item (item.href)}
-				<a
-					href={item.href}
-					aria-current={isActive(item) ? 'page' : undefined}
-					class="flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-fg-muted transition-colors hover:bg-card hover:text-fg aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-fg aria-[current=page]:shadow-card [&_svg]:text-fg-subtle aria-[current=page]:[&_svg]:text-primary"
-				>
-					<Icon name={item.icon} size={17} />
-					{t(item.label)}
-				</a>
+				{@render sideLink(item)}
+			{/each}
+			{#each peopleViews as item (item.href)}
+				{@render sideLink(item, true)}
 			{/each}
 		</nav>
 
@@ -171,15 +198,11 @@
 			class="mt-3 flex flex-col gap-1 border-t border-border-subtle pt-3"
 		>
 			{#each work as item (item.href)}
-				<a
-					href={item.href}
-					aria-current={isActive(item) ? 'page' : undefined}
-					class="flex items-center gap-3 rounded-control px-3 py-2 text-sm font-medium text-fg-muted transition-colors hover:bg-card hover:text-fg aria-[current=page]:bg-card aria-[current=page]:font-semibold aria-[current=page]:text-fg aria-[current=page]:shadow-card [&_svg]:text-fg-subtle aria-[current=page]:[&_svg]:text-primary"
-				>
-					<Icon name={item.icon} size={17} />
-					{t(item.label)}
-				</a>
+				{@render sideLink(item)}
 			{/each}
+			<div class="mt-2 flex flex-col border-t border-border-subtle pt-3">
+				{@render sideLink(settings)}
+			</div>
 		</nav>
 
 		<div class="flex-1"></div>
@@ -245,14 +268,12 @@
 
 			<div class="ml-auto flex items-center gap-2">
 				<VeilLock />
-				<!-- On a phone's Home the *Find a person* field is the search, so no second door (docs/dev/05 §5.4); ⌘K still opens the palette. -->
+				<!-- On a phone the tab bar's Search opens the palette (docs/dev/05 §5.4). -->
 				<button
 					type="button"
 					onclick={() => (paletteOpen = true)}
 					disabled={!paletteReady}
-					class="flex items-center justify-center gap-2 rounded-control bg-card px-3 py-2 text-sm text-fg-subtle shadow-card transition-colors hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11 {onHome
-						? 'max-md:hidden'
-						: ''}"
+					class="flex items-center justify-center gap-2 rounded-control bg-card px-3 py-2 text-sm text-fg-subtle shadow-card transition-colors hover:text-fg max-md:hidden pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 					aria-label={t('nav.search')}
 					aria-keyshortcuts="Meta+K Control+K"
 				>
@@ -265,14 +286,12 @@
 				</button>
 				<!-- Secondary: the one filled action on a screen is the page's own (docs/dev/05 §5.1, §5.4). -->
 				{#if offersAddPerson(page.route.id)}
-					<Button
-						variant="secondary"
-						icon="addPerson"
-						href="/contacts/new"
-						label={t('nav.addPerson')}
-					>
-						<span class="hidden md:inline">{t('nav.addPerson')}</span>
-					</Button>
+					<!-- On a phone the People page has it. -->
+					<span class="max-md:hidden">
+						<Button variant="secondary" icon="addPerson" href={newPersonHref()}>
+							{t('nav.addPerson')}
+						</Button>
+					</span>
 				{/if}
 				<!-- Wrapped: the button's own display rule would outrank a utility on the element. -->
 				<span class="md:hidden">
@@ -307,17 +326,13 @@
 		aria-label={t('nav.main')}
 		class="fixed inset-x-0 bottom-0 z-20 flex border-t border-border-subtle bg-card md:hidden print:hidden"
 	>
-		{#each tabBar.slice(0, 2) as item (item.href)}
-			<a href={item.href} aria-current={isActive(item) ? 'page' : undefined} class={TAB}>
-				{#if isActive(item)}<span class={TAB_MARK} aria-hidden="true"></span>{/if}
-				<Icon name={item.icon} size={20} />
-				{t(item.label)}
-			</a>
+		{#each phoneTabs.slice(0, 2) as item (item.label)}
+			{@render tab(item)}
 		{/each}
 		<a
 			href="/?compose"
 			onclick={openComposer}
-			class="flex flex-1 flex-col items-center py-2.5"
+			class="flex w-12 flex-none flex-col items-center py-2.5"
 			aria-label={t('nav.writeMoment')}
 		>
 			<span
@@ -326,12 +341,8 @@
 				<Icon name="write" size={21} />
 			</span>
 		</a>
-		{#each tabBar.slice(2) as item (item.href)}
-			<a href={item.href} aria-current={isActive(item) ? 'page' : undefined} class={TAB}>
-				{#if isActive(item)}<span class={TAB_MARK} aria-hidden="true"></span>{/if}
-				<Icon name={item.icon} size={20} />
-				{t(item.label)}
-			</a>
+		{#each phoneTabs.slice(2) as item (item.label)}
+			{@render tab(item)}
 		{/each}
 	</nav>
 </div>

@@ -27,26 +27,6 @@ async function openSheet(page: Page): Promise<void> {
 test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
 
-	test('keeps Add person as an icon in the top bar and leaves search to the page on Home', async ({
-		page
-	}) => {
-		await signIn(page);
-
-		// The icon carries the name; the word itself is for wider screens.
-		await expect(addPerson(page)).toBeVisible();
-		await expect(addPerson(page).getByText('Add person')).toBeHidden();
-		// The hidden search button is still there after mount, only not shown.
-		await expect(page.getByRole('combobox', { name: 'Find a person…' })).toBeVisible();
-		await expect(
-			topBar(page).getByRole('button', { name: 'Search', includeHidden: true })
-		).toBeEnabled();
-		await expect(searchButton(page)).toBeHidden();
-
-		await page.getByRole('link', { name: 'People' }).last().click();
-		await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
-		await expect(searchButton(page)).toBeVisible();
-	});
-
 	test('folds the chip rows into a Filter pill whose sheet narrows the stream', async ({
 		page
 	}) => {

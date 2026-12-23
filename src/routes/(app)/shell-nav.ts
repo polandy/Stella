@@ -12,21 +12,56 @@ export interface NavItem {
 
 const under = (prefix: string) => (path: string) => path.startsWith(prefix);
 
+const home: NavItem = { href: '/', label: 'nav.home', icon: 'home', match: (p) => p === '/' };
+const people: NavItem = {
+	href: '/contacts',
+	label: 'nav.people',
+	icon: 'people',
+	match: under('/contacts')
+};
+
 /** The desktop sidebar's first group. */
-export const nav: NavItem[] = [
-	{ href: '/', label: 'nav.home', icon: 'home', match: (p) => p === '/' },
-	{ href: '/contacts', label: 'nav.people', icon: 'people', match: under('/contacts') },
+export const nav: NavItem[] = [home, people];
+
+/** The other two views of People, which the sidebar indents under it. */
+export const peopleViews: NavItem[] = [
 	{ href: '/circles', label: 'nav.circles', icon: 'circles', match: under('/circles') },
-	{ href: '/graph', label: 'nav.graph', icon: 'graph', match: under('/graph') },
-	{ href: '/settings', label: 'nav.settings', icon: 'settings', match: under('/settings') }
+	{ href: '/graph', label: 'nav.graph', icon: 'graph', match: under('/graph') }
 ];
 
-/** The desktop sidebar's second group; a phone reaches these from Home and the person page. */
+export const settings: NavItem = {
+	href: '/settings',
+	label: 'nav.settings',
+	icon: 'settings',
+	match: under('/settings')
+};
+
+/** The desktop sidebar's second group; on a phone they share the *Coming up* place. */
 export const work: NavItem[] = [
 	{ href: '/todos', label: 'todos.title', icon: 'todo', match: under('/todos') },
 	{ href: '/gifts', label: 'gifts.title', icon: 'gift', match: under('/gifts') },
 	{ href: '/plans', label: 'plans.title', icon: 'calendar', match: under('/plans') }
 ];
 
-/** Settings moves to the phone's top bar: the pencil takes the tab bar's middle place. */
-export const phoneTabs = nav.filter((item) => item.href !== '/settings');
+/** A place on the phone's bar: a link, or the button that opens the palette. */
+export type PhoneTab = (NavItem & { kind: 'link' }) | (Omit<NavItem, 'href'> & { kind: 'search' });
+
+const anyOf =
+	(...items: NavItem[]) =>
+	(path: string) =>
+		items.some((item) => item.match(path));
+
+/** Settings is in the phone's top bar, and the pencil takes the middle, between the two pairs. */
+export const phoneTabs: PhoneTab[] = [
+	{ ...home, kind: 'link' },
+	{ ...people, kind: 'link', match: anyOf(people, ...peopleViews) },
+	// Opens the to-dos until the Coming up page exists, so the tab is never a dead end.
+	{
+		kind: 'link',
+		href: '/todos',
+		label: 'nav.coming',
+		icon: 'calendar',
+		match: anyOf(...work)
+	},
+	{ kind: 'search', label: 'nav.search', icon: 'search', match: () => false }
+];

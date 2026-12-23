@@ -6,6 +6,7 @@ export const nav: NavMessages = {
 	'nav.people': 'Menschen',
 	'nav.circles': 'Kreise',
 	'nav.graph': 'Netz',
+	'nav.coming': 'Kommt bald',
 	'nav.settings': 'Einstellungen',
 	'nav.search': 'Suche',
 	'nav.tags': '#Tags',
