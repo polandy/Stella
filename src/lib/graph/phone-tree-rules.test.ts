@@ -60,6 +60,56 @@ describe('phoneTree, who counts and how', () => {
 		}
 	});
 
+	it('a parent who is also an aunt or a grandparent is named as the parent', () => {
+		for (const other of ['aunt_uncle_niece_nephew', 'grandparent_grandchild']) {
+			for (const model of bothWays([kinded('ann', 'me', 'adoptive'), line('ann', 'me', other)])) {
+				expect(treeOf(model).nodes.find((n) => n.id === 'ann')?.role?.term).toBe('parent');
+			}
+		}
+	});
+
+	it("a second current partner's parents are not in the parents row", () => {
+		const tree = treeOf(
+			graph([partner('me', 'amy'), partner('me', 'bea'), parent('al', 'amy'), parent('bo', 'bea')])
+		);
+
+		expect(rowOf(tree, 'own')).toEqual(['me', 'amy', 'bea']);
+		expect(rowOf(tree, 'parents')).toEqual(['al']);
+	});
+
+	it('a partner who is also a sibling stands as the partner', () => {
+		const tree = treeOf(graph([partner('me', 'pat'), line('pat', 'me', 'sibling')]));
+
+		expect(rowOf(tree, 'own')).toEqual(['me', 'pat']);
+	});
+
+	it("a sibling who is also the partner's parent stands as the sibling", () => {
+		const tree = treeOf(
+			graph([partner('me', 'pat'), line('sam', 'me', 'sibling'), parent('sam', 'pat')])
+		);
+
+		expect(rowOf(tree, 'own')).toEqual(['sam', 'me', 'pat']);
+		expect(rowOf(tree, 'parents')).toEqual([]);
+	});
+
+	it('two people with the same name stand by their ids, whatever the order of the lines', () => {
+		for (const model of bothWays([parent('me', 'sam2'), parent('me', 'sam1')])) {
+			const named = model.nodes.map((n) => (n.id === 'me' ? n : { ...n, label: 'Sam' }));
+
+			expect(rowOf(treeOf({ ...model, nodes: named }), 'children')).toEqual(['sam1', 'sam2']);
+		}
+	});
+
+	it("two equal ties outside the fixed order are named by the role's name", () => {
+		const ties = [
+			{ ...social('me', 'fred', 'neighbor'), id: 'a' },
+			{ ...social('me', 'fred', 'acquaintance'), id: 'z' }
+		];
+		for (const model of bothWays(ties)) {
+			expect(treeOf(model).outside[0]?.role?.term).toBe('acquaintance');
+		}
+	});
+
 	it('step and foster siblings are outside the tree, not in the own row', () => {
 		const tree = treeOf(
 			graph([
