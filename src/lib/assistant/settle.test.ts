@@ -239,6 +239,49 @@ describe('settle: days and doubles', () => {
 		expect(age('am 3. Mai, zum 2. Mal')).toBeNull();
 	});
 
+	it('takes no ordinal after an article or possessive for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('am 3. Mai, unser 2. Kind')).toBeNull();
+		expect(age('am 3. Mai, Unsere 2. Tochter')).toBeNull();
+		expect(age('am 3. Mai, ihr 12. Enkelkind')).toBeNull();
+		expect(age('am 3. Mai, das 3. kind')).toBeNull();
+		expect(age('am 3. Mai, im 2. Semester')).toBeNull();
+		// A birthday's ordinal is the age, and a later number still counts.
+		expect(age('am 3. Mai, sein 7. Geburtstag')).toBe(7);
+		expect(age('am 3. Mai, ihr 7. Kindergeburtstag')).toBe(7);
+		expect(age('am 3. Mai, sein 7. Wiegenfest')).toBe(7);
+		expect(age('am 3. Mai, sein 7. Geburi')).toBe(7);
+		expect(age('am 3. Mai, unser 2. Kind, 7')).toBe(7);
+		// Without such a word before it, the full stop ends a sentence.
+		expect(age('am 3. Mai, Alexander 7. Toll')).toBe(7);
+	});
+
+	it('knows each German article and possessive before an ordinal', () => {
+		const words = [
+			...['der', 'die', 'das', 'des', 'dem', 'den', 'im', 'zum', 'zur', 'beim', 'vom'],
+			...['ein', 'eine', 'einem', 'einen', 'einer', 'eines'],
+			...[
+				'mein',
+				'dein',
+				'sein',
+				'ihr',
+				'unser',
+				'euer',
+				'eure',
+				'eurem',
+				'euren',
+				'eurer',
+				'eures'
+			]
+		];
+		for (const word of words) {
+			expect([
+				word,
+				only('Lea', raw('birthday_set', { text: `am 3. Mai, ${word} 2. Kind` })).age
+			]).toEqual([word, null]);
+		}
+	});
+
 	it('takes no hour said as a half, a quarter or minutes from it for an age', () => {
 		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
 		expect(age('am 3. Mai um halb 4')).toBeNull();
