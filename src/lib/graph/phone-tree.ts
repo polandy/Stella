@@ -1,5 +1,6 @@
 import { PARENT_CHILD_TYPE_KEY, PARTNER_TYPE_KEYS } from '../relationships/type-keys';
-import { rolesTowards, type TreeRole } from './model/tree-roles';
+import type { RoleTerm } from '../relationships/roles';
+import { roleBy, rolesTowards, type TreeRole } from './model/tree-roles';
 import type { GraphEdge, GraphModel, GraphNode } from './model/types';
 
 // The closest family as a fixed three-row tree for a phone, where the whole map's names are too small to read.
@@ -56,6 +57,44 @@ export interface PhoneTree {
 const byName = (a: GraphNode, b: GraphNode) =>
 	a.label.localeCompare(b.label) || a.id.localeCompare(b.id);
 
+/** Which role names a person where two of their ties rank the same, first wins; other terms follow by name. */
+const ROLE_PRECEDENCE: readonly RoleTerm[] = [
+	'spouse',
+	'partner',
+	'sibling',
+	'half-sibling',
+	'friend',
+	'colleague'
+];
+
+/** Imported types that say a partnership has ended, though their tie is stored as current. */
+const ENDED_TYPES: ReadonlyMap<string, string> = new Map([
+	['ex_spouse', 'spouse'],
+	['ex', 'partner']
+]);
+
+function asFormer(edge: GraphEdge): GraphEdge {
+	const typeKey = ENDED_TYPES.get(edge.typeKey ?? '');
+	return typeKey ? { ...edge, typeKey, category: 'romantic', former: true } : edge;
+}
+
+/** The lines in a fixed order, because {@link rolesTowards} keeps the first of two that rank the same. */
+function byPrecedence(edges: GraphEdge[], centreId: string): GraphEdge[] {
+	const keyed = edges.map((edge) => {
+		const term = roleBy(edge, centreId, 'neutral')?.term;
+		const at = term ? ROLE_PRECEDENCE.indexOf(term) : -1;
+		return { edge, at: at === -1 ? ROLE_PRECEDENCE.length : at, term: term ?? '' };
+	});
+	keyed.sort(
+		(a, b) => a.at - b.at || a.term.localeCompare(b.term) || a.edge.id.localeCompare(b.edge.id)
+	);
+	return keyed.map((k) => k.edge);
+}
+
+/** A step or foster line makes no sibling. */
+const makesSiblings = (line: GraphEdge) =>
+	line.parentKind !== 'step' && line.parentKind !== 'foster';
+
 /** By name, then the dated among themselves by birth year: a pairwise "year, else name" rule can run in circles. */
 function inOrder(people: GraphNode[]): GraphNode[] {
 	const named = [...people].sort(byName);
@@ -109,9 +148,10 @@ export function phoneTree(graph: GraphModel, centreId: string): PhoneTree | null
 	const centre = people.get(centreId);
 	if (!centre) return null;
 
-	const stored = graph.edges.filter((e) => e.kind === 'relationship');
+	const edges = byPrecedence(graph.edges.map(asFormer), centreId);
+	const stored = edges.filter((e) => e.kind === 'relationship');
 	const parentLines = stored.filter((e) => e.typeKey === PARENT_CHILD_TYPE_KEY);
-	const roles = rolesTowards(graph, centreId);
+	const roles = rolesTowards({ nodes: graph.nodes, edges }, centreId);
 	const withRole = (...terms: TreeRole['term'][]) =>
 		[...roles].filter(([, role]) => terms.includes(role.term)).map(([id]) => id);
 	const parentsOf = (id: string) => parentLines.filter((e) => e.target === id).map((e) => e.source);
@@ -131,8 +171,9 @@ export function phoneTree(graph: GraphModel, centreId: string): PhoneTree | null
 		return inOrder(taken);
 	};
 
-	const parents = take([...parentsOf(centreId), ...withRole('parent')]);
-	const children = take([...childrenOf(centreId), ...withRole('child')]);
+	// Parents and children only ever come from parent lines: no parent or child role is worked out.
+	const parents = take(parentsOf(centreId));
+	const children = take(childrenOf(centreId));
 
 	const centreTies = stored.filter((e) => e.source === centreId || e.target === centreId);
 	const otherEnd = (e: GraphEdge) => (e.source === centreId ? e.target : e.source);
@@ -143,10 +184,14 @@ export function phoneTree(graph: GraphModel, centreId: string): PhoneTree | null
 	const partners = [...current, ...take(partnerIds)];
 	const [firstCurrent] = current;
 
-	const siblings = take([
-		...parents.flatMap((p) => childrenOf(p.id)),
-		...withRole('sibling', 'half-sibling')
-	]);
+	// Everybody else a parent of the centre has a line to: a sibling, or a step or foster one listed outside.
+	const parentIds = new Set(parents.map((p) => p.id));
+	const fromParents = parentLines.filter((e) => parentIds.has(e.source));
+	const ownParentIds = new Set(
+		fromParents.filter((e) => e.target === centreId && makesSiblings(e)).map((e) => e.source)
+	);
+	const blood = fromParents.filter((e) => ownParentIds.has(e.source) && makesSiblings(e));
+	const siblings = take([...blood.map((e) => e.target), ...withRole('sibling', 'half-sibling')]);
 	const inLaws = firstCurrent ? take(parentsOf(firstCurrent.id)) : [];
 
 	const rows: [TreeRow, GraphNode[][]][] = [
@@ -187,12 +232,9 @@ export function phoneTree(graph: GraphModel, centreId: string): PhoneTree | null
 	for (const partnerNode of partners) {
 		link('partner', centreId, partnerNode.id, partnerships(partnerNode.id));
 	}
-	// Two parents of one person: the centre's, the partner's, and whoever shares a child in the tree.
-	const parentSets = [parents, inLaws].map((set) => set.map((p) => p.id));
+	// Two parents of one person, found from each child in the tree.
 	for (const child of nodes) {
-		parentSets.push(parentsOf(child.id).filter((id) => order.has(id)));
-	}
-	for (const set of parentSets) {
+		const set = parentsOf(child.id).filter((id) => order.has(id));
 		const ids = [...set].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
 		ids.forEach((a, index) => {
 			for (const b of ids.slice(index + 1)) {
@@ -206,7 +248,8 @@ export function phoneTree(graph: GraphModel, centreId: string): PhoneTree | null
 		});
 	}
 
-	const outside = [...new Set([...roles.keys(), ...centreTies.map(otherEnd)])]
+	const tied = [...centreTies.map(otherEnd), ...fromParents.map((e) => e.target)];
+	const outside = [...new Set([...roles.keys(), ...tied])]
 		.flatMap((id) => {
 			const found = people.get(id);
 			return found && !order.has(id) ? [found] : [];

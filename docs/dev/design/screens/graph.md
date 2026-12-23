@@ -126,21 +126,35 @@ closest family has a small fixed tree of its own, 320 px wide with every name at
 
 - Three rows. The centre's own row holds their partners and spouses, current ones before former
   ones, and their siblings and half-siblings: siblings stand left of the centre, partners right.
-  Above are the centre's parents, then the parents of the first current partner; below are the
-  centre's children. Grandparents and everybody else are not in the tree.
-- A row of more than four people goes on over further lines, each centred; the centre and the
-  first current partner stay on the first line of their row. An empty row takes no height.
+  Above are the centre's parents, then the parents of the first current partner (never those of a
+  former or a second one); below are the centre's children. Grandparents and everybody else are
+  not in the tree.
+- A partner is a `partner` or `spouse` tie, former only when every such tie between the two is
+  former. An `ex_spouse` or `ex` tie, also an imported one stored as current, is a former
+  spouse or partner tie.
+- Parents and children come from the entered parent lines alone. Siblings are the other children
+  of those parents and whoever is tied or worked out as a sibling or half-sibling. A step or
+  foster parent line makes no sibling: step and foster siblings are listed outside.
+- Each person stands once. Who would fit two places takes the first of: parent, child, partner,
+  sibling, parent of the partner.
+- A row of more than four people goes on over further lines, each centred. On the own row the
+  first line keeps the centre and the first current partner, then takes the siblings nearest the
+  centre, then further partners. An empty row takes no height.
 - The people of a line are centred, one slot of 80 px apart, so no two overlap and none leaves
   the box.
 - A line runs from each parent in the tree to each of their children in it, only where the
-  parent tie is entered, never worked out; one joins the centre and each partner, and two
-  parents of the same person where a romantic tie between them is entered. A former tie's line
-  is marked former, and no line is drawn twice.
-- Everybody else with a role towards the centre or an entered tie to it is listed outside the
-  tree, by name; circles are not listed.
+  parent tie is entered; one joins the centre and each partner, and two parents of the same
+  person in the tree where a romantic tie of any type between them is entered. A line is marked
+  former when every tie behind it is, and no line is drawn twice.
+- A person's role is their tie to the centre, a family tie before a romantic one before any
+  other, a current one before a former one. Between equals the order is spouse, partner,
+  sibling, half-sibling, friend, colleague, then by the role's name, so the order the ties were
+  read in never shows. Somebody with no tie of their own to the centre has no role.
+- Everybody else with a role towards the centre or an entered tie to it, and every step or
+  foster sibling, is listed outside the tree, by name; circles are not listed.
 - Within a group people stand by name, and those with a birth year on record take their places
   among themselves by it, so the same household always draws the same tree. A name over nine
-  characters is cut with an ellipsis; the full name is kept.
+  characters is cut to nine, the ellipsis included; the full name is kept.
 
 ### Why
 
