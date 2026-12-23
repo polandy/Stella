@@ -116,6 +116,7 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 	await atPhoneLooks(page, async () => {
 		await expect(ofBirthday).toBeVisible();
 	});
+	await page.emulateMedia({ colorScheme: 'light' });
 	for (const size of [
 		{ width: 360, height: 800 },
 		{ width: 390, height: 844 },
@@ -125,6 +126,8 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 		await expect(ofBirthday).toBeVisible();
 		await expectFitsWidth(page);
 		if (size.width === 390) {
+			// Centred, so the phone's bar does not cover it.
+			await ofBirthday.evaluate((group) => group.scrollIntoView({ block: 'center' }));
 			await ofBirthday.screenshot({ path: testInfo.outputPath('card-phone.png') });
 		}
 	}
