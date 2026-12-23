@@ -6,6 +6,7 @@
 	import { syncModal } from '#lib/components/ui/modal.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import {
+		paletteHint,
 		paletteLabels,
 		paletteRows,
 		paletteSections,
@@ -16,7 +17,7 @@
 	} from '#lib/ui/command-palette.js';
 	import { START, type PaletteCommand } from '#lib/ui/palette-registry.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
-	import { recentlyOpenedHere } from '#lib/people/recently-opened.svelte.js';
+	import { deviceStorage, openedHere } from '#lib/share/opened-here.js';
 	import { tick, untrack } from 'svelte';
 
 	// A native <dialog> for focus trap, Escape and backdrop (docs/dev/05 §5.4), filling a phone's screen; arrows move, Enter follows; resets on every open so a stale query never greets the next keystroke; *Gift idea for …* empties the field to list people, and Backspace in the empty field or the back arrow returns.
@@ -75,7 +76,7 @@
 			query = '';
 			selected = 0;
 			step = START;
-			recent = recentlyOpenedHere(userId).read();
+			recent = openedHere(deviceStorage, userId).load();
 			void tick().then(() => input?.focus());
 		});
 	});
@@ -214,7 +215,7 @@
 			<!-- Between the recently opened people and the commands. -->
 			{#if untyped && section.group === 'new'}
 				<li role="presentation" class="px-2.5 py-2 text-sm text-fg-muted">
-					{people.length === 0 ? t('components.palette.hintEmpty') : t('components.palette.hint')}
+					{t(paletteHint(people))}
 				</li>
 			{/if}
 			{#if section.group}

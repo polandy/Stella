@@ -2,7 +2,7 @@ import { expect, test, type Page } from './test';
 import { appReady, openPerson, signIn } from './app';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
-// The one finder (docs/dev/02 §2.9, §2.22.1; docs/dev/05 §5.4): the phone's Search tab and ⌘K, the people opened last on top; read-only.
+// The one finder (docs/dev/02 §2.9; docs/dev/05 §5.4): the phone's Search tab and ⌘K, the people opened last on top; read-only.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const LENA = 'demo-c-lena';
@@ -68,6 +68,16 @@ test.describe('on a phone', () => {
 		await expect(palette(page)).toBeHidden();
 	});
 
+	test('closes when the member goes back', async ({ page }) => {
+		await openLenaThenHome(page);
+		await openFinder(page);
+
+		await page.goBack();
+
+		await expect(page).toHaveURL(`/contacts/${LENA}`);
+		await expect(palette(page)).toBeHidden();
+	});
+
 	test('leaves Home without a search field of its own', async ({ page }) => {
 		// The neighbour first, so the absence is read on a drawn Home.
 		await expect(page.getByTestId('stream')).toBeVisible();
@@ -105,7 +115,7 @@ test.describe('on a phone', () => {
 		await expect(page).toHaveURL(second);
 	});
 
-	test('says under each name who they are, within the phone’s width (docs/dev/02 §2.22.1)', async ({
+	test('says under each name who they are, within the phone’s width (docs/dev/02 §2.9)', async ({
 		page
 	}) => {
 		await openFinder(page);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	paletteRows as rowsFor,
+	paletteHint,
+	PALETTE_RECENT_LIMIT,
 	paletteSections as sectionsFor,
 	personSearchRows,
 	PALETTE_PEOPLE_LIMIT,
@@ -123,7 +125,7 @@ describe('a person found by their job (docs/dev/02 §2.9)', () => {
 	});
 });
 
-describe('a person’s description on their row (docs/dev/02 §2.22.1)', () => {
+describe('a person’s description on their row (docs/dev/02 §2.9)', () => {
 	const lena = person('lena', 'Lena Brunner', {
 		lastName: 'Brunner',
 		description: '  Plays the piano  '
@@ -175,8 +177,18 @@ describe('a person’s description on their row (docs/dev/02 §2.22.1)', () => {
 	});
 });
 
+describe('the line that says what can be typed', () => {
+	it('invites a search once the household has anybody', () => {
+		expect(paletteHint(people)).toBe('components.palette.hint');
+	});
+
+	it('says there is nothing to search yet in a household without people', () => {
+		expect(paletteHint([])).toBe('components.palette.hintEmpty');
+	});
+});
+
 describe('paletteRows', () => {
-	it('leads with writing a moment on an empty query, so ⌘K then Enter is still the way to capture', () => {
+	it('leads with writing a moment before anyone was opened, so ⌘K then Enter captures', () => {
 		const rows = paletteRows('', people, labels);
 
 		expect(rows[0]).toMatchObject({ kind: 'action', id: 'write', href: '/?compose' });
@@ -209,6 +221,20 @@ describe('paletteRows', () => {
 
 		expect(rows.filter((r) => r.kind === 'person').map((r) => r.id)).toEqual(['oma']);
 		expect(rows[0]).toMatchObject({ id: 'oma' });
+	});
+
+	it('offers five of those still here, filling up past a removed one', () => {
+		const many = Array.from({ length: 8 }, (_, i) => person(`p${i}`, `Person ${i}`));
+		const rows = recentRows('', many, ['gone', 'p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
+
+		expect(PALETTE_RECENT_LIMIT).toBe(5);
+		expect(rows.filter((r) => r.kind === 'person').map((r) => r.id)).toEqual([
+			'p0',
+			'p1',
+			'p2',
+			'p3',
+			'p4'
+		]);
 	});
 
 	it('a typed query shows no recent section', () => {

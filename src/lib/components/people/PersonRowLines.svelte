@@ -5,7 +5,7 @@
 	import NamesakeLine from '#lib/components/ui/NamesakeLine.svelte';
 	import type { PaletteRow } from '#lib/ui/command-palette.js';
 
-	// A person's row in ⌘K: the name, then who they are, as the People list says it (docs/dev/02 §2.22.1).
+	// A person's row in ⌘K: the name, then who they are, as the People list says it (docs/dev/02 §2.9).
 
 	let { row }: { row: Extract<PaletteRow, { kind: 'person' }> } = $props();
 </script>

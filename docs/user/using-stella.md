@@ -119,8 +119,9 @@ first* if you have only added photos, *Mention at least one person with @* if no
 
 A few things worth knowing:
 
-- **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; its first row is *Write a
-  moment*, so `⌘K`, `Enter` puts the cursor in the field. **`⌘⏎` / `Ctrl-⏎`** saves.
+- **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; **Write a moment** in it puts the
+  cursor in the field (`Enter` alone opens the person you opened last, see *Finding things*).
+  **`⌘⏎` / `Ctrl-⏎`** saves.
 - **On a phone**, tap the pencil in the middle of the bottom bar; the composer slides up
   over the stream. After *Save*, *Moment saved* shows for a few seconds; tap *Show* to
   jump to it. To find somebody, tap **Search** in the bottom bar (see *Finding things*). The

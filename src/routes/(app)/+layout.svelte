@@ -38,7 +38,7 @@
 	// The trail from the route id + merged page data (contact/circle names, a circle's ancestors).
 	const crumbs = $derived(breadcrumbs(page.route.id ?? '', page.data as CrumbData, page.params, t));
 
-	// ⌘K / Ctrl+K opens the palette anywhere (docs/dev/05 §5.4); its first row is the capture field.
+	// ⌘K / Ctrl+K opens the palette anywhere (docs/dev/05 §5.4), on the person opened last, or on *Write a moment* before anyone was.
 	let paletteOpen = $state(false);
 	// Disabled until mounted: the palette does nothing without JavaScript, and a click in the first moments must not be swallowed.
 	let paletteReady = $state(false);
@@ -50,6 +50,8 @@
 	let scroller: HTMLDivElement | undefined = $state();
 	// A new page opens with its bar; the same page reloaded in place keeps the bar as it was.
 	afterNavigate(({ from, to }) => {
+		// Going back must not leave the finder, which fills a phone's screen, over the page it went back to.
+		paletteOpen = false;
 		if (from && from.url.pathname === to?.url.pathname) return;
 		topBar = { ...SHOWN_TOP_BAR, y: scroller?.scrollTop ?? 0 };
 	});

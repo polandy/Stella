@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { recentlyOpenedHere } from '#lib/people/recently-opened.svelte.js';
 	import GiftsSection from '#lib/components/person/GiftsSection.svelte';
 	import PlansSection from '#lib/components/person/PlansSection.svelte';
 	import IdentityCard from '#lib/components/person/IdentityCard.svelte';
@@ -62,7 +61,7 @@
 		void contactId;
 		photoView = { ...PHOTO_VIEW_AT_START };
 	});
-	// Who was opened here is who a share from another app is offered to first (docs/dev/02 §2.18.3).
+	// Who was opened here leads the finder (docs/dev/02 §2.9) and a share from another app (§2.18.3).
 	$effect(() => {
 		openedHere(deviceStorage, data.user.id).note(contactId);
 	});
@@ -88,12 +87,6 @@
 	const justDone = new JustDoneTodos<PageData['todos'][number]>(useRemovals());
 	const todoRows = $derived(justDone.rows(data.todos));
 	const todosFirst = $derived(todoRows.length > 0);
-
-	// The finder offers the people opened last (docs/dev/02 §2.9).
-	const shownId = $derived(data.contact.id);
-	$effect(() => {
-		recentlyOpenedHere(data.user.id).opened(shownId);
-	});
 </script>
 
 <svelte:head><title>{t('contact.title', { name: c.displayName })}</title></svelte:head>

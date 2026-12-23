@@ -185,7 +185,7 @@ test('opens a page offline that was only ever reached by tapping', async ({ page
 });
 
 test('finds a person with the Search tab offline and opens them', async ({ page, context }) => {
-	// The search reads the shell's people (docs/dev/02 §2.22.1); the page comes from the worker's cache.
+	// The search reads the shell's people (docs/dev/02 §2.9); the page comes from the worker's cache.
 	await tapToLena(page);
 	await homeTab(page).click();
 	await context.setOffline(true);

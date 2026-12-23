@@ -3,7 +3,7 @@ import { foundByJob, jobOf, type Job } from '#lib/people/job.js';
 import type { IconName } from '#lib/components/ui/icons.js';
 import { matchesQuery, startsWithQuery } from '#lib/people/directory.js';
 import type { PersonContext } from '#lib/people/context.js';
-import type { Translate } from '#lib/i18n/translate.js';
+import type { MessageKey, Translate } from '#lib/i18n/translate.js';
 import { tellApart, type Distinction } from '#lib/people/namesakes.js';
 import {
 	START,
@@ -14,7 +14,7 @@ import {
 
 export type { PaletteGroup, PaletteStep };
 
-// The first row on an empty query is always "Write a moment", so ⌘K then Enter lands in the capture field; notes are not searched; wording comes in as `PaletteLabels`.
+// On an empty query the recently opened people come first and Enter opens the first; before anyone was opened that row is "Write a moment". Notes are not searched; wording comes in as `PaletteLabels`.
 
 /** An action's label as typed: *to do*, *to-do* and *todo* all find *To-do for …*. */
 const foldAction = (text: string): string => text.toLowerCase().replace(/[\s-]+/g, '');
@@ -46,7 +46,7 @@ export type PaletteRow =
 			id: string;
 			label: string;
 			avatarPhotoId: string | null;
-			/** The line under the name that says who they are, or null when none is on record (docs/dev/02 §2.22.1). */
+			/** The line under the name that says who they are, or null when none is on record (docs/dev/02 §2.9). */
 			description: string | null;
 			/** The namesake line (docs/dev/02 §2.2.3), only where a shared name has no description to tell it apart. */
 			distinction: Distinction | null;
@@ -67,6 +67,14 @@ export type PersonSearchRow = Extract<PaletteRow, { kind: 'person' | 'search' }>
 
 /** Most people shown at once; the query narrows the rest. */
 export const PALETTE_PEOPLE_LIMIT = 6;
+
+/** Most recently opened people offered before anything is typed. */
+export const PALETTE_RECENT_LIMIT = 5;
+
+/** The muted line of an untyped palette. */
+export function paletteHint(people: readonly PalettePerson[]): MessageKey {
+	return people.length === 0 ? 'components.palette.hintEmpty' : 'components.palette.hint';
+}
 
 /** The rows Stella offers on top of the people, in the viewer's language. */
 export interface PaletteLabels {
@@ -192,10 +200,10 @@ function recentPersonRows(
 ): PersonRow[] {
 	const byId = new Map(people.map((p) => [p.id, p]));
 	const namesakes = tellApart(people, contexts);
-	return recent.flatMap((id) => {
-		const person = byId.get(id);
-		return person ? [personRow(person, '', namesakes)] : [];
-	});
+	return recent
+		.flatMap((id) => byId.get(id) ?? [])
+		.slice(0, PALETTE_RECENT_LIMIT)
+		.map((person) => personRow(person, '', namesakes));
 }
 
 function personRow(
