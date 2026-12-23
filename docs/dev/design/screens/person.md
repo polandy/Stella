@@ -437,7 +437,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   sections, each headed in the year-divider style by the occasion (`text-sm font-semibold`), how
   near it is (`text-xs`, `--fg-muted`) and, at the right, the tally *1 done · 2 assigned · 1 free*
   (`text-xs`, `--fg-muted`). The open rows first; the bought ones at the group's end at
-  `opacity-70`. A free idea says *still free* in the giver line's place. *Without an occasion*
+  `opacity-70`. A free idea says *still free* in the giver line's place. A gift with no time
+  stands under the person's next occasion, as on the gift list. *Without an occasion*
   comes last, without a tally; the *Later* fold stays below all groups. A passed group says
   *Christmas 2025 is over.* under its heading (`text-xs`, `--fg-muted`), followed by the link
   button *Record what was given…*.

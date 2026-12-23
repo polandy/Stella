@@ -63,6 +63,12 @@ export function nextOccasionFor(
 		: christmas;
 }
 
+/** The day of a person's next occasion by their next birthday; one a kept page has passed no longer counts. */
+export function nextGiftDay(birthday: string | null, today: string): string {
+	const eve = christmasFrom(today).date;
+	return birthday !== null && birthday >= today && birthday < eve ? birthday : eve;
+}
+
 /** Whoever's occasion comes next first, a shared day by name. */
 export function ideaListGroups<I extends IdeaOnList>(
 	ideas: readonly I[],
