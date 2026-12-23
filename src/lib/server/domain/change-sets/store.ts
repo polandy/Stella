@@ -1,4 +1,4 @@
-/** How long a change set is kept before the next start deletes it. */
+/** How long a change set is kept before the next written set or the next start deletes it. */
 export const CHANGE_SET_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 /** One applied change set, as stored. */

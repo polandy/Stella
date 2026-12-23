@@ -1218,8 +1218,8 @@ One applied change set of the assistant and what takes it back.
 | inverse | text | JSON: what takes the set back |
 | undone_at | integer null | when it was taken back |
 
-**Pruned at start once created more than 24 hours ago** (`CHANGE_SET_RETENTION_MS`), since it
-holds the old values. It is left out of the household export (§2.15).
+**Pruned at start and whenever a set is written, once created more than 24 hours ago**
+(`CHANGE_SET_RETENTION_MS`), since it holds the old values. It is left out of the household export (§2.15).
 
 ## 3.4 Partial & fuzzy dates
 
