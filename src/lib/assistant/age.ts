@@ -56,12 +56,20 @@ const isShortYear = (before: string, digits: string, after: string): boolean =>
 const isDayOfMonth = (after: string): boolean =>
 	monthOf(/^\.\s*(\p{L}+)/u.exec(after.toLowerCase())?.[1] ?? '') > 0;
 
+/** A German article or possessive before *2.* counts something, unless that is the birthday. */
+const COUNTING_BEFORE =
+	/(?<!\p{L})(der|die|das|des|dem|den|ein(e[mnrs]?)?|([mds]ein|ihr|unser|euer|eur)(e[mnrs]?)?|im|zum|zur|beim|vom)\s+$/iu;
+const COUNTED_AFTER = /^\.\s*(?!\p{L}*(?:geburtstag|wiegenfest|geburi))\p{L}/iu;
+
+const isOrdinal = (before: string, after: string): boolean =>
+	ORDINAL_AFTER.test(after) || (COUNTING_BEFORE.test(before) && COUNTED_AFTER.test(after));
+
 const isTimeOrOrdinal = (before: string, after: string): boolean =>
 	TIME_BEFORE.test(before) ||
 	(RANGE_END_BEFORE.test(before) && !AGE_UNIT.test(after)) ||
 	TIME_AFTER.test(after) ||
 	(AFTER_RANGE_DASH.test(before) && SPACED_AM.test(after)) ||
-	ORDINAL_AFTER.test(after);
+	isOrdinal(before, after);
 
 /** The age a birthday's words state: the first number their day reads the same without. */
 export function ageIn(text: string, dayOf: (said: string) => string | null): number | null {
