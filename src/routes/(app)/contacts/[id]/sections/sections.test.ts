@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
+import type { UpcomingSource } from '#lib/server/domain/dates/upcoming.js';
 import { giftsSection } from './gifts';
 import { headSection } from './head';
 import type { SectionInput } from './input';
@@ -17,6 +18,7 @@ const input = {
 		circleRolesByName: {},
 		gifts: [],
 		givenBy: [],
+		dateSources: [],
 		keepFrom: [],
 		giftGroups: [],
 		giftPlaces: [],
@@ -80,5 +82,33 @@ describe('person page sections', () => {
 		expect(gifts.gifts).toEqual([]);
 		expect(gifts.recipientIsMember).toBe(false);
 		expect(planningSection(input).todos).toEqual([]);
+	});
+});
+
+describe('giftsSection: the birthday a gift with no time is filed under (§2.25.13)', () => {
+	const birthday = (contactId: string, date: string): UpcomingSource => ({
+		dateId: null,
+		contactId,
+		contactName: contactId,
+		avatarPhotoId: null,
+		isDeceased: false,
+		kind: 'birthday',
+		label: null,
+		date,
+		recursYearly: true,
+		remind: true,
+		derived: false
+	});
+	const giftBirthday = (dateSources: UpcomingSource[]) =>
+		giftsSection({ ...input, read: { ...input.read, dateSources } }).giftBirthday;
+
+	// The section reads the real day, so only month and day are fixed.
+	test('is this person’s next one, not another’s', () => {
+		const found = giftBirthday([birthday('other', '1990-11-02'), birthday('c1', '1990-03-04')]);
+		expect(found?.slice(5)).toBe('03-04');
+	});
+
+	test('is none when only others have one', () => {
+		expect(giftBirthday([birthday('other', '1990-11-02')])).toBeNull();
 	});
 });

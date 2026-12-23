@@ -34,7 +34,13 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 }, testInfo) => {
 	await signIn(page);
 	const today = await serverToday(page);
-	const day = isoDaysAfter(today, 30);
+	// Never Christmas Eve, so the day and the next occasion stay two groups.
+	const year = Number(today.slice(0, 4));
+	const eve = `${today.slice(5) <= '12-24' ? year : year + 1}-12-24`;
+	const thirty = isoDaysAfter(today, 30);
+	const day = thirty === eve ? isoDaysAfter(today, 31) : thirty;
+	// Their birthday comes before the day and before Christmas.
+	const birthday = isoDaysAfter(today, 16);
 	const letters = runLetters();
 	const name = `Ottilie Anlass${letters}`;
 	const aunt = `Gesine Anlass${letters}`;
@@ -49,7 +55,7 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 		[],
 		[],
 		[],
-		{},
+		{ [name]: `1990${birthday.slice(4)}` },
 		{},
 		{},
 		{
@@ -64,15 +70,16 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 	await appReady(page);
 	const card = giftsCard(page);
 
-	// Grouped: the day's two ideas under it, both free; the socks without an occasion, last.
+	// Grouped: the day's two ideas, the socks, noted with no time, under the birthday as on `/gifts`.
 	const groups = card.getByTestId('gift-occasion');
 	await expect(groups).toHaveCount(2);
-	await expect(groups.first()).toContainText('in 30 days');
-	await expect(groups.first().getByTestId('gift-tally')).toHaveText('0 done · 0 assigned · 2 free');
-	await expect(rowOf(groups.first(), kite).getByTestId('gift-free')).toHaveText('still free');
-	await expect(groups.last()).toContainText('Without an occasion');
-	await expect(groups.last().getByTestId('gift-tally')).toHaveCount(0);
-	await expect(rowOf(groups.last(), socks)).toHaveCount(1);
+	const ofDay = groups.filter({ hasText: kite });
+	await expect(ofDay.getByTestId('gift-tally')).toHaveText('0 done · 0 assigned · 2 free');
+	await expect(rowOf(ofDay, kite).getByTestId('gift-free')).toHaveText('still free');
+	const ofBirthday = groups.filter({ hasText: socks });
+	await expect(ofBirthday.getByRole('heading')).toContainText('in 16 days');
+	await expect(ofBirthday.getByTestId('gift-tally')).toHaveText('0 done · 0 assigned · 1 free');
+	await expect(card.getByText('Without an occasion')).toHaveCount(0);
 
 	// The aunt gives the kite: assigned, and done in one tap — no place to ask for.
 	const kiteRow = rowOf(card, kite);
@@ -82,7 +89,7 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 	await giver.getByRole('combobox').fill(aunt);
 	await giver.getByRole('option').filter({ hasText: aunt }).first().click();
 	await assign.getByRole('button', { name: 'Assign', exact: true }).click();
-	await expect(groups.first().getByTestId('gift-tally')).toHaveText('0 done · 1 assigned · 1 free');
+	await expect(ofDay.getByTestId('gift-tally')).toHaveText('0 done · 1 assigned · 1 free');
 	await expect(kiteRow.getByTestId('gift-buy-open')).toHaveCount(0);
 
 	await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
@@ -99,12 +106,28 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 	await page.clock.resume();
 
 	// Both done, at the end of their group; the kite's undo says done, the book's bought.
-	await expect(groups.first().getByTestId('gift-tally')).toHaveText('2 done · 0 assigned · 0 free');
-	const ready = groups.first().getByTestId('gift-ready');
+	await expect(ofDay.getByTestId('gift-tally')).toHaveText('2 done · 0 assigned · 0 free');
+	const ready = ofDay.getByTestId('gift-ready');
 	await expect(rowOf(ready, kite).getByTestId('gift-not-bought')).toHaveText('Not done yet');
 	await expect(rowOf(ready, book).getByTestId('gift-not-bought')).toHaveText('Not bought yet');
 	await expect(rowOf(ready, book).getByTestId('gift-stored-at')).toContainText(`Attic ${letters}`);
 	await card.screenshot({ path: testInfo.outputPath('card-by-occasion.png') });
+
+	await atPhoneLooks(page, async () => {
+		await expect(ofBirthday).toBeVisible();
+	});
+	for (const size of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(size);
+		await expect(ofBirthday).toBeVisible();
+		await expectFitsWidth(page);
+		if (size.width === 390) {
+			await ofBirthday.screenshot({ path: testInfo.outputPath('card-phone.png') });
+		}
+	}
 
 	// The place is offered again on the next *Bought…*.
 	await rowOf(card, socks).getByTestId('gift-buy-open').click();
