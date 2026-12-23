@@ -1021,7 +1021,8 @@ same gesture.
 A birthday you do not care about can go: **Hide for good** (*Nicht mehr anzeigen*) on the entry
 mutes that date for every year to come. *Undo* is on offer for a few seconds. The date is not
 deleted: on the person's page it stays in the dates list marked *muted*, and **Show again**
-brings it back to Home. Your phone calendar link follows the same switch.
+brings it back to Home. Your phone calendar link follows the same switch. Gifts do not: that
+person's presents still count towards a muted birthday, on *All gift ideas* and on their page.
 
 Two small mercies: people who have died are left out, and a 29 February anniversary lands on
 1 March in the years that have no 29th, instead of quietly skipping.
