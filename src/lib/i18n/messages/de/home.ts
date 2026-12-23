@@ -151,6 +151,12 @@ export const home: HomeMessages = {
 	'home.stream.linked': (p) =>
 		`${p.actor} ${p.self ? 'verknüpftest' : 'verknüpfte'} ${p.from} → ${p.relation} ${p.to}`,
 	'home.stream.relationship': 'Beziehung',
+	'home.stream.linkedMany': (p) =>
+		`${p.actor} ${p.self ? 'verknüpftest' : 'verknüpfte'} ${p.count} Beziehungen`,
+	'home.stream.addedMany': (p) =>
+		`${p.actor} ${p.self ? 'legtest' : 'legte'} ${p.count} Personen an`,
+	'home.stream.showRun': 'Anzeigen',
+	'home.stream.hideRun': 'Ausblenden',
 	'home.stream.addedPhotoTo': (p) =>
 		`${p.actor} ${p.self ? 'fügtest' : 'fügte'} ${p.circle} ${
 			p.count === 1 ? 'ein Foto' : `${p.count} Fotos`

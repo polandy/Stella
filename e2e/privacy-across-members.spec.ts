@@ -106,11 +106,13 @@ test('the stream says "added" about the private person to the author only', asyn
 }) => {
 	const { shared: SHARED, secret: SECRET } = await seedPair(page);
 	const added = (p: Page, name: string) => main(p).getByRole('link', { name, exact: true });
-	await page.goto('/');
+	// Under the chip each new person has a row; unfiltered, a day's run folds them.
+	await page.goto('/?kind=person');
 	await expect(added(page, SHARED).first()).toBeVisible();
 	await expect(added(page, SECRET).first()).toBeVisible();
 
 	const nina = await signInAsNina(browser);
+	await nina.goto('/?kind=person');
 	await expect(added(nina, SHARED).first()).toBeVisible();
 	await expect(added(nina, SECRET)).toHaveCount(0);
 	await nina.context().close();

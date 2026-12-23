@@ -41,6 +41,11 @@ sentence starts with that. When another member of the household wrote it, their 
 face sits on the corner of the big one, so a glance down the stream tells whose news is
 whose. Your own items stay without it.
 
+When someone adds three or more relationships, or three or more people, on one day — after an
+import, or an evening of tidying — the stream shows one row for them, such as *You linked 12
+relationships*. **Show them** lists each one under it, **Hide** puts them away again. Choose
+*Relationships* or *New people* above the stream and they are listed one by one.
+
 Above the stream, two rows of chips narrow it down: **What** — only moments, only calls and
 visits, only relationships, only new people, or the notices — and **Who** — only what you did,
 or only what one other member did. They combine, so "Lena's moments" is two taps. The filter
