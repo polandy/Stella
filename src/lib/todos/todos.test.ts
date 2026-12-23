@@ -162,6 +162,7 @@ describe('the English wording', () => {
 	it('names the card, Home’s band and the page *To-dos* alike; one item is a *to-do*', () => {
 		expect(keysSaying(/\bTo do\b/)).toEqual([]);
 		expect(keysSaying(/^To-dos$/).sort()).toEqual([
+			'coming.views.todos',
 			'search.todos',
 			'todos.band.title',
 			'todos.list.title',
