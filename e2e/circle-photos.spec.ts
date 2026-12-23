@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Locator, type Page } from './test';
 import { readFileSync } from 'node:fs';
 import { addPerson, appReady, pickPerson, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
+import { expectNoSidewaysScroll } from './width';
 
 // A circle's photos by role (docs/dev/02 §2.4.2); tiles, cover and banners are told apart by photo id (`/media/<id>?view`).
 
@@ -498,11 +499,7 @@ test('On group photos wraps into rows on a phone instead of scrolling sideways',
 		.evaluateAll((items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size);
 	expect(rows).toBe(2);
 	expect(await list.evaluate((ul) => ul.scrollWidth <= ul.clientWidth)).toBe(true);
-	expect(
-		await page.evaluate(
-			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
-		)
-	).toBe(true);
+	await expectNoSidewaysScroll(page);
 });
 
 for (const [action, confirm, keeps, family] of [
