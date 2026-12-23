@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { AskRecord } from '../../../assistant/ask-records';
 import type { RecordedFacts } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
+import { relatedReads } from '../testing/related';
 import { createAssistantTools } from './tools';
 
 const viewer = { id: 'u', householdId: 'h' };
@@ -42,7 +43,8 @@ function toolsOver(recorded: Record<string, RecordedFacts> = {}) {
 				return recorded[contactId] ?? { birthday: null, birthYear: null, school: null };
 			},
 			recordedPerson: async () => null
-		}
+		},
+		related: relatedReads()
 	});
 	return { tools, asked };
 }
@@ -95,7 +97,8 @@ describe('createAssistantTools — read', () => {
 			facts: {
 				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }),
 				recordedPerson: async () => null
-			}
+			},
+			related: relatedReads()
 		});
 		const result = await tools.read(viewer, { name: 'person', arguments: { name: 'Lea' } }, today);
 		expect(result).toStrictEqual({
@@ -124,7 +127,8 @@ describe('createAssistantTools — read', () => {
 			facts: {
 				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }),
 				recordedPerson: async () => null
-			}
+			},
+			related: relatedReads()
 		});
 		const call = { name: 'person', arguments: { name: 'Lea' } };
 		expect(await tools.read(viewer, call, today, { ids: true })).toEqual({

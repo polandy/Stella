@@ -7,15 +7,22 @@ import {
 	type RecordedFacts,
 	type RecordedPerson
 } from '../../../assistant/person-facts';
-import { datedProposal, isPersonChange, type Proposal } from '../../../assistant/proposals';
+import {
+	datedProposal,
+	isPersonChange,
+	isRelated,
+	type Proposal
+} from '../../../assistant/proposals';
 import { ARGUMENTS_NOT_FITTING, type ToolCall } from '../../../assistant/tools';
 import { awaitsBirthday } from '../../../assistant/when';
+import { DEFAULT_LOCALE, type Locale } from '../../../i18n/locales';
 import { namesADay } from '../../../dates/partial-date';
 import { getContact, type ContactLookupDeps } from '../contacts/contacts';
 import type { ContactFieldRepository } from '../contact-fields/contact-fields';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import type { HomeReads } from '../homes/homes';
 import { daysOf, type AskLookups } from './ask';
+import { weighRelated, type RelatedReads } from './weigh-links';
 
 // The handlers behind the shared read tools (docs/dev/02 §2.28.10): each read runs as the member through the access layer, and nothing here writes; `writes.ts` does.
 
@@ -29,6 +36,8 @@ export interface PersonFactReads {
 export interface AssistantToolDeps {
 	lookups: AskLookups;
 	facts: PersonFactReads;
+	/** Links, circles and tags, and what today's guards judge a link by. */
+	related: RelatedReads;
 }
 
 /** A record as a read tool hands it back. */
@@ -61,12 +70,13 @@ export interface AssistantTools {
 		today: string,
 		options?: ReadOptions
 	): Promise<ToolResult>;
-	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name, and a change to the person what is on record of everyone it may be about. `pickable` is everyone the member may settle an open name on. */
+	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name, and a change to the person what is on record of everyone it may be about. A link gets the links on record and today's refusals in `locale`, a circle or a tag those its name may mean. `pickable` is everyone the member may settle an open name on. */
 	weigh(
 		viewer: Viewer,
 		proposals: readonly Proposal[],
 		today: string,
-		pickable?: readonly string[]
+		pickable?: readonly string[],
+		locale?: Locale
 	): Promise<Proposal[]>;
 }
 
@@ -127,7 +137,17 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				: { records: found.map((record) => recordOf(record, options)) };
 		},
 
-		async weigh(viewer, proposals, today, pickable = []) {
+		async weigh(viewer, proposals, today, pickable = [], locale = DEFAULT_LOCALE) {
+			const related = proposals.flatMap((one) => {
+				const { kind } = one;
+				return isRelated(kind) ? [{ ...one, kind }] : [];
+			});
+			const byKey = new Map(
+				(await weighRelated(deps.related, viewer, related, pickable, locale)).map((one) => [
+					one.key,
+					one
+				])
+			);
 			const recorded = new Map<string, Promise<RecordedFacts>>();
 			const factsOf = (id: string) => {
 				if (!recorded.has(id)) recorded.set(id, deps.facts.recordedFacts(viewer, id));
@@ -148,6 +168,7 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				proposals.map(async (proposal): Promise<Proposal | null> => {
 					if (isPersonChange(proposal.kind))
 						return { ...proposal, records: await recordsOf(proposal) };
+					if (isRelated(proposal.kind)) return byKey.get(proposal.key) ?? proposal;
 					const { when } = proposal;
 					const isFact = PERSON_FACT_KINDS.includes(proposal.kind);
 					if (when === null && !isFact) return datedProposal(proposal, null, today);

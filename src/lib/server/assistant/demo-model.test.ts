@@ -80,9 +80,35 @@ describe('createDemoModel', () => {
 		[
 			'Lea ist die Schwester von Ben.',
 			{ action: 'relation_set', person: 'Lea', other: 'Ben', relation: 'sibling' }
-		]
+		],
+		[
+			'Kaffee mit @Julia, sie ist die Schwester von @Marco',
+			{ action: 'relation_set', person: '@Julia', other: '@Marco', relation: 'sibling' }
+		],
+		[
+			'Lea hat sich gestern von Ben getrennt.',
+			{ action: 'relation_ended', person: 'Lea', other: 'Ben', when: 'gestern' }
+		],
+		['Lea hat sich von Ben getrennt.', { action: 'relation_ended', person: 'Lea', other: 'Ben' }],
+		['Lea ist jetzt im Kreis Chor.', { action: 'circle_join', person: 'Lea', text: 'Chor' }],
+		['Lea is now in the circle Choir', { action: 'circle_join', person: 'Lea', text: 'Choir' }],
+		['Lea bekommt den Tag velo.', { action: 'tag_add', person: 'Lea', text: 'velo' }],
+		['Lea gets the tag bike', { action: 'tag_add', person: 'Lea', text: 'bike' }],
+		['Lea ist dieselbe Person wie Ben.', { action: 'person_merge', person: 'Lea', other: 'Ben' }],
+		['Lea is the same person as Ben', { action: 'person_merge', person: 'Lea', other: 'Ben' }]
 	])('reads the change to the person in %s', async (text, change) => {
 		expect(await changesOf(text)).toEqual([change]);
+	});
+
+	it.each([
+		['Elias ist nicht der Onkel, sondern der Götti von Theo.'],
+		['Elias is not the uncle but the godfather of Theo']
+	])('reads the link taken back and the one in its place in %s', async (text) => {
+		const both = { person: 'Elias', other: 'Theo' };
+		expect(await changesOf(text)).toEqual([
+			{ action: 'relation_remove', ...both, relation: 'aunt_uncle' },
+			{ action: 'relation_set', ...both, relation: 'godparent' }
+		]);
 	});
 
 	it('reads a birthday told of a mistyped whole name', async () => {

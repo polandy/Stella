@@ -153,6 +153,14 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		media: media.store,
 		avatarDeps: media.avatarDeps
 	});
+	const related = {
+		kinship: relationships.kinship,
+		ties: relationships.relationshipDeps.ties,
+		types: relationships.relationshipTypes,
+		circles: circles.circleDirectoryDeps.directory,
+		memberships: circles.circleMembershipDeps.memberships,
+		tags: records.tagListDeps.tagLists
+	};
 	const assistantReads = {
 		contacts: people.contactDeps,
 		notes: notes.noteDeps,
@@ -169,7 +177,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		...wiring,
 		directory: people.directory,
 		contextReads: people.personContextDeps.contextReads,
-		reads: assistantReads
+		reads: { ...assistantReads, related }
 	});
 	const release = createReleaseServices(wiring);
 	const health = createHealthServices(wiring);
@@ -204,13 +212,15 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			dates: records.importantDates,
 			fields: records.contactFieldDeps.fields,
 			homeReads: records.homeListDeps.homeReads,
-			homes: records.homeDeps.homes
+			homes: records.homeDeps.homes,
+			related,
+			relationships: relationships.relationshipDeps
 		}
 	});
 	const mcp = createMcpServices({
 		...wiring,
 		directory: people.directory,
-		reads: assistantReads,
+		reads: { ...assistantReads, related },
 		commandDeps: offline.commandDeps
 	});
 	return {

@@ -11,6 +11,7 @@ import {
 	createPersonFactReads,
 	type PersonFactReadDeps
 } from '../domain/assistant/tools';
+import type { RelatedReads } from '../domain/assistant/weigh-links';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
 import type { PersonContextReads } from '../domain/contacts/person-context';
 
@@ -41,6 +42,8 @@ export interface AssistantWiring {
 		/** The person's contact fields, where the school stage is on record. */
 		fields: PersonFactReadDeps['fields'];
 		homeReads: PersonFactReadDeps['homeReads'];
+		/** Links, circles and tags, which *Sort it out* changes. */
+		related: RelatedReads;
 	};
 }
 
@@ -57,7 +60,8 @@ export function createAssistantToolLayer({
 			dates: reads.dates,
 			fields: reads.fields,
 			homeReads: reads.homeReads
-		})
+		}),
+		related: reads.related
 	});
 	return { lookups, tools };
 }

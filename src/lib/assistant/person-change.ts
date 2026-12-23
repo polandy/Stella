@@ -4,6 +4,7 @@ import { foldName } from '../immich/match';
 import { withNameEdit, type NamePartsChange, type StoredName } from '../people/display-name';
 import type { ContactKind } from './contact-values';
 import { slips } from './people';
+import type { WorkedOut } from './relations';
 import {
 	deathValue,
 	JOB_PARTS,
@@ -15,7 +16,16 @@ import {
 // What a change to the person itself shows and sends (docs/dev/02 §2.28.11), worked out from the raw reading, the record and the member's choices alone.
 
 export type PersonAction =
-	'name.set' | 'person.died' | `${ContactKind}.set` | `${ContactKind}.remove`;
+	'name.set' | 'person.died' | `${ContactKind}.set` | `${ContactKind}.remove` | RelatedAction;
+/** Changes to a link between two people, a circle or a tag. */
+export type RelatedAction =
+	| 'relationship.set'
+	| 'relationship.end'
+	| 'relationship.remove'
+	| 'circle.join'
+	| 'circle.leave'
+	| 'tag.add'
+	| 'tag.remove';
 
 /** A value of such a change; `text` fields and choices are the member's to change. */
 export interface PersonField {
@@ -26,10 +36,18 @@ export interface PersonField {
 		| 'contactKind'
 		| 'which'
 		| 'scope'
-		| 'died';
+		| 'died'
+		| 'atPerson'
+		| 'atOther'
+		| 'ended'
+		| 'circle'
+		| 'tag';
 	before: string | null;
 	after: string;
 	edit: 'text' | 'day' | readonly PersonOption[] | null;
+	/** Of a link: whose page the line is on, and whom it is about. */
+	page?: string;
+	about?: string;
 }
 
 /** One answer of a choice; `label` is said in place of the value or beside it. */
@@ -45,13 +63,34 @@ type PersonCommandType =
 	| 'field.add'
 	| 'field.edit'
 	| 'field.remove'
-	| 'home.changeLine';
+	| 'home.changeLine'
+	| 'relationship.add'
+	| 'relationship.edit'
+	| 'relationship.remove'
+	| 'circle.join'
+	| 'circle.leave'
+	| 'tag.assign'
+	| 'tag.remove';
 /** A command without its frame. */
 export type PersonCommand = {
 	[T in PersonCommandType]: { type: T; payload: CommandPayloads[T] };
 }[PersonCommandType];
 
-export type PersonBlocked = 'onRecord' | 'empty' | 'noName' | 'checkDay' | 'gone' | 'sharedHome';
+export type PersonBlocked =
+	| 'onRecord'
+	| 'empty'
+	| 'noName'
+	| 'checkDay'
+	| 'gone'
+	| 'sharedHome'
+	/** The other person of a link is open. */
+	| 'other'
+	/** Several links, circles or tags fit. */
+	| 'choose'
+	/** No link to end or to remove. */
+	| 'noLink'
+	/** Today's rules refuse the link; `link.refusal` says why. */
+	| 'refused';
 
 export interface PersonChange {
 	action: PersonAction;
@@ -63,6 +102,8 @@ export interface PersonChange {
 	blocked: PersonBlocked | null;
 	/** Whom of those the member sees else lives at the address that changes. */
 	livesWith: string[];
+	/** Of a link: what Stella works out between the two, whether that contradicts it, and why it is refused. */
+	link?: { workedOut: WorkedOut | null; doubtful: boolean; refusal: string | null };
 }
 
 /** The member's own words and picks laid over a change, by field name. */
