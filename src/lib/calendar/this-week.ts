@@ -49,7 +49,7 @@ const dateTone = (gift: AheadItem<unknown>['gift'], days: number | null): Tone =
 	return null;
 };
 
-const occasionTone = (occasion: AheadItem<unknown>['occasion']): Tone => {
+export const occasionTone = (occasion: AheadItem<unknown>['occasion']): Tone => {
 	if (occasion === undefined) return null;
 	const { ready, toBuy, nothing } = occasion;
 	if (nothing > 2) return 'bad';

@@ -67,6 +67,8 @@ seven and an outing that has passed and asks whether it happened. A phone shows 
 wider screen six, with *Show all* when there is more; the number beside the heading counts
 them all. Tick a to-do right there (*Undo* brings it back). A date says what is bought or
 noted for it, and *No gift* when it is close with nothing bought; tap it to open the person.
+From fourteen days before Christmas Eve a *Christmas* row says for how many people a gift is
+bought and how many are still to buy; tap it for the gifts by occasion.
 When nothing is due it says so and names what comes next.
 
 **Everything ahead**, at the top of that card, opens the two full lists under it.

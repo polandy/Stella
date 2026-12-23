@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { anyAhead } from '#lib/calendar/this-week-items.js';
+	import { occasionTone } from '#lib/calendar/this-week.js';
+	import ChristmasRow from '#lib/components/stream/ChristmasRow.svelte';
 	import ComingUp from '#lib/components/stream/ComingUp.svelte';
 	import RailSection from '#lib/components/stream/RailSection.svelte';
 	import ThisWeek from '#lib/components/stream/ThisWeek.svelte';
@@ -57,12 +60,7 @@
 
 	const uid = $props.id();
 	let everything = $state(false);
-	const hasAhead = $derived(
-		todos.some((row) => row.todo.dueOn !== null) ||
-			week.dates.length > 0 ||
-			week.outings.length > 0 ||
-			plans.asking.length > 0
-	);
+	const hasAhead = $derived(anyAhead(week, plans.asking, todos));
 	const hasComingUp = $derived(
 		upcoming.length > 0 || plans.asking.length > 0 || plans.coming.length > 0
 	);
@@ -112,6 +110,11 @@
 						<RailSection icon="todo" title={t('todos.band.title')} alwaysOpen testid="todo-band">
 							<TodoBand {band} {today} {justDone} {ticksKept} error={todoTickError} />
 						</RailSection>
+					{/if}
+					{#if week.christmas}
+						<div class="max-lg:px-3.5 max-lg:py-1.5" data-testid="ahead-christmas">
+							<ChristmasRow christmas={week.christmas} tone={occasionTone(week.christmas)} />
+						</div>
 					{/if}
 					{#if hasComingUp}
 						<ComingUp {upcoming} {plans} {today} {planRowError} {planTickError} />

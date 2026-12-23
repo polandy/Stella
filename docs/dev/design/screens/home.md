@@ -130,18 +130,30 @@ first to find somebody, so there the page opens on the person search.
     right the chip *No gift* (danger when the day is today, warning within a week) and a
     chevron.
   - An outing row is `ComingUpPlan`; a passed one keeps its question and answers.
+  - **Christmas** (`ChristmasRow`) stands from fourteen days before Christmas Eve to Christmas
+    Eve itself, ranked and capped like any date: one link to `/gifts?view=occasion`, ≥ 44 px, a
+    round 28 px badge with the gift icon in the tone's colour (more than two people without a
+    gift: danger; one or two, or gifts to buy: warning; all ready: success; no ideas: muted),
+    *Christmas · in 2 days*, at the right a chip and a chevron. The second line is one of five:
+    *No gift ideas yet* (nobody; no chip), *3 of 3 gifts ready* (chip *Ready*), *2 of 3 gifts
+    ready · 1 still to buy* (chip *1 to buy*), *2 of 3 gifts ready · Rosa has nothing yet* and
+    *1 of 3 gifts ready · 2 people have nothing yet* (chip *N missing*). The last two cannot
+    occur while only people with a gift are counted. For one person the line says
+    *1 of 1 gift ready*.
   - An overdue to-do and a date today without a bought gift say their first line in `--danger`.
   - More due than shown: a last row *Show all N* opens *Everything ahead*. Nothing due: one
     row with a tick, *Nothing is due this week*, and *Next: what, when* for the nearest item
     ahead. The card stands while there is an open to-do with a day or a dated
-    outing, however far ahead, or a date within the next 30 days; with only memories it is
-    left out.
+    outing, however far ahead, a date within the next 30 days, or the Christmas row; with only
+    memories it is left out.
   - A refused tick or *Done* is said under the list while the fold, which says it too, is
     closed.
   - A private to-do or outing is listed like any other, for its own author only; the outing
     keeps its mark.
 - **Everything ahead** is closed at first and not remembered; open, it shows the full *To-dos*
   and *Coming up* sections below the card, each with its heading and never folded to a line.
+  While the Christmas row stands, it is repeated above *Coming up*, so a capped card still
+  leads to it and the fold is never empty.
   It opens and closes without motion. With nothing but later to-dos it holds the to-do band's
   *Show all N* alone.
 - **On this day** (docs/dev/02 §2.12.1) is the **last** band of the rail (`MemoryBand`): the
