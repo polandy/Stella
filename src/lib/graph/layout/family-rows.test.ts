@@ -14,6 +14,14 @@ import {
 import { applyFilters } from '../model/graph-model';
 import type { GraphFilters, GraphModel } from '../model/types';
 
+/** Every order the map can list its people in; one `it` each, so no test runs more than one layout. */
+const arrivals = (model: GraphModel) =>
+	model.nodes.flatMap((_, k) => {
+		const rotated = [...model.nodes.slice(k), ...model.nodes.slice(0, k)];
+		return [rotated, [...rotated].reverse()];
+	});
+const listed = (nodes: GraphModel['nodes']) => nodes.map((n) => n.id).join(',');
+
 describe('arrangeFamily', () => {
 	describe('keeps each family together, so no bar crosses another', () => {
 		// Names of every length, as the canvas measures them, not one width for all.
@@ -30,18 +38,19 @@ describe('arrangeFamily', () => {
 			brunnerKellerWidened,
 			twoFamilies
 		})) {
-			it(`in ${name}, whatever order the map lists its people in`, () => {
-				// For every arrival order, since a map grows from whoever it is centred on.
-				const { positions } = familyTreeLayout(model);
-				expect(
-					barSpans(model.edges, positions, new Set(positions.keys()), defaultSizeOf).length
-				).toBeGreaterThan(1);
-				const orders = model.nodes.flatMap((_, k) => {
-					const rotated = [...model.nodes.slice(k), ...model.nodes.slice(0, k)];
-					return [rotated, [...rotated].reverse()];
+			describe(`in ${name}`, () => {
+				it('has bars that could cross', () => {
+					const { positions } = familyTreeLayout(model);
+					expect(
+						barSpans(model.edges, positions, new Set(positions.keys()), defaultSizeOf).length
+					).toBeGreaterThan(1);
 				});
-				const crossed = orders.filter((nodes) => crossings({ ...model, nodes }) > 0);
-				expect(crossed.map((nodes) => nodes.map((n) => n.id).join(','))).toEqual([]);
+
+				for (const nodes of arrivals(model)) {
+					it(`arriving as ${listed(nodes)}`, () => {
+						expect(crossings({ ...model, nodes })).toBe(0);
+					});
+				}
 			});
 		}
 	});
@@ -104,14 +113,9 @@ describe('arrangeFamily', () => {
 
 	describe('stands co-parents and the partners who married in where the bars stay clear', () => {
 		const measured: SizeOf = (id) => ({ width: 50 + 9 * id.length, height: 64 });
-		const arrivals = (model: GraphModel) =>
-			model.nodes.flatMap((_, k) => {
-				const rotated = [...model.nodes.slice(k), ...model.nodes.slice(0, k)];
-				return [rotated, [...rotated].reverse()];
-			});
-		const between = (model: GraphModel, ids: string[]) => {
-			const sizeOf = model.nodes.some((n) => n.id === 'leo') ? pollariSizeOf : measured;
-			const { positions } = familyTreeLayout(model, sizeOf);
+		const placed = (model: GraphModel, nodes: GraphModel['nodes'], sizeOf: SizeOf) =>
+			familyTreeLayout({ ...model, nodes }, sizeOf).positions;
+		const between = (positions: ReturnType<typeof placed>, ids: string[]) => {
 			const xs = ids.map((id) => positions.get(id)!.x);
 			const y = positions.get(ids[0])!.y;
 			return [...positions]
@@ -120,12 +124,15 @@ describe('arrangeFamily', () => {
 				.map(([id]) => id);
 		};
 
-		it('keeps two parents of the same children together without a partnership entered', () => {
-			const apart = arrivals(pollari).flatMap((nodes) => [
-				...between({ ...pollari, nodes }, ['francesco', 'wingkam']),
-				...between({ ...pollari, nodes }, ['pasquale', 'slotF'])
-			]);
-			expect(apart).toEqual([]);
+		describe('keeps two parents of the same children together without a partnership entered', () => {
+			for (const nodes of arrivals(pollari)) {
+				it(`arriving as ${listed(nodes)}`, () => {
+					const positions = placed(pollari, nodes, pollariSizeOf);
+
+					expect(between(positions, ['francesco', 'wingkam'])).toEqual([]);
+					expect(between(positions, ['pasquale', 'slotF'])).toEqual([]);
+				});
+			}
 		});
 
 		it('turns co-parents husband-left like any couple', () => {
@@ -134,30 +141,29 @@ describe('arrangeFamily', () => {
 			expect(x('francesco')).toBeLessThan(x('wingkam'));
 		});
 
-		it('sets a partner from outside at the edge of their partner’s siblings', () => {
-			const under = arrivals(pollari).flatMap((nodes) =>
-				between({ ...pollari, nodes }, ['linda', 'andy', 'steve', 'sebi'])
-			);
-			expect(under).toEqual([]);
-			const widened = arrivals(brunnerKellerWidened).flatMap((nodes) => [
-				...between({ ...brunnerKellerWidened, nodes }, ['daniel', 'markus']),
-				...between({ ...brunnerKellerWidened, nodes }, ['corinne', 'sandra'])
-			]);
-			expect(widened).toEqual([]);
+		describe('sets a partner from outside at the edge of their partner’s siblings', () => {
+			for (const nodes of arrivals(pollari)) {
+				it(`in pollari, arriving as ${listed(nodes)}`, () => {
+					const positions = placed(pollari, nodes, pollariSizeOf);
+
+					expect(between(positions, ['linda', 'andy', 'steve', 'sebi'])).toEqual([]);
+				});
+			}
+			for (const nodes of arrivals(brunnerKellerWidened)) {
+				it(`in brunnerKellerWidened, arriving as ${listed(nodes)}`, () => {
+					const positions = placed(brunnerKellerWidened, nodes, measured);
+
+					expect(between(positions, ['daniel', 'markus'])).toEqual([]);
+					expect(between(positions, ['corinne', 'sandra'])).toEqual([]);
+				});
+			}
 		});
 	});
 
 	describe('stands a lone parent’s children on that parent’s outer side', () => {
 		// The owner's screenshot: Sebi and Steve entered under Francesco alone, beside his wife.
-		const arrivals = loneParentOfCouple.nodes.flatMap((_, k) => {
-			const rotated = [
-				...loneParentOfCouple.nodes.slice(k),
-				...loneParentOfCouple.nodes.slice(0, k)
-			];
-			return [rotated, [...rotated].reverse()];
-		});
-		for (const nodes of arrivals) {
-			it(`arriving as ${nodes.map((n) => n.id).join(',')}`, () => {
+		for (const nodes of arrivals(loneParentOfCouple)) {
+			it(`arriving as ${listed(nodes)}`, () => {
 				const model = { ...loneParentOfCouple, nodes };
 				const { positions } = familyTreeLayout(model, pollariSizeOf);
 				const x = (id: string) => positions.get(id)!.x;

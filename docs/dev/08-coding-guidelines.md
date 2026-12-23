@@ -46,7 +46,8 @@ rule and pragmatism genuinely conflict, favor readability and testability.
     password hasher, so only the case that is about Argon2id pays for it. Where a test would
     otherwise wait and hope, the production code publishes the state instead: the explorer's
     canvas carries `data-layout="settled"` once its layout has stopped moving the nodes, so
-    a click can be aimed rather than retried.
+    a click can be aimed rather than retried. It also carries `data-canvas-width`, the width it
+    is drawn at, which trails a resize by Cytoscape's debounce: a width check waits for it.
 11. **Fail loud.** Validate at boundaries (Valibot) and throw on misconfiguration/invalid
     state rather than limping on with bad data. One shape, one schema: a form action that
     builds a command reads it with that command's schema (`fromFormData`, docs/dev/04 §4.11.2)
