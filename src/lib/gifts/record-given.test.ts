@@ -58,6 +58,20 @@ describe('the occasions offered', () => {
 		]);
 	});
 
+	it('offers every day with a gift to tick and Christmas Eve, however many there are', () => {
+		const birthdays = ['2026-10-01', '2026-09-01', '2026-08-01', '2026-07-01', '2026-06-01'];
+		const planned = [
+			...birthdays.map((on) => ({
+				on: null,
+				when: null,
+				birthday: { on, occasion: 'birthday' as const, when: null }
+			})),
+			{ on: '2025-03-01', when: { kind: 'on_date', on: '2025-03-01' } as When, birthday: null }
+		];
+		const days = pastOccasions({ today: '2026-12-23', birth: null, planned });
+		expect(days.map((day) => day.on)).toEqual([...birthdays, '2025-12-24', '2025-03-01']);
+	});
+
 	it('names a planned birthday or Christmas as such, each day once', () => {
 		const planned = [
 			{ on: '2026-03-04', when: { kind: 'at_age', age: 7 } as When, birthday: null },

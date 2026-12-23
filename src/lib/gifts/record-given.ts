@@ -17,9 +17,6 @@ export interface PastOccasion {
 	when: When | null;
 }
 
-/** How many occasions the sheet offers before *Another day…*. */
-const OFFERED = 4;
-
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** The last birthday on or before `today`, for a birth date that names a day. */
@@ -62,9 +59,8 @@ export function pastOccasions(input: {
 			when: { kind: 'on_date', on: christmas }
 		});
 	}
-	return [...found.values()]
-		.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0))
-		.slice(0, OFFERED);
+	// Never cut: a day without a chip hides its planned gifts.
+	return [...found.values()].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
 }
 
 /** A gift the sheet may tick: open or bought, with whom it is for and its occasion's day. */
