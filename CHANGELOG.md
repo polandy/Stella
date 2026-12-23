@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.1.29](https://github.com/polandy/Stella/compare/v0.1.28...v0.1.29) (2026-12-23)
+
+
+### Features
+
+* **assistant:** preview every change with before and after, editable in place ([#691](https://github.com/polandy/Stella/issues/691)) ([11e9c1e](https://github.com/polandy/Stella/commit/11e9c1e42f99069f72a7fe649e26924a1749b48e))
+* **assistant:** read a text with one structured answer instead of tool calls ([#689](https://github.com/polandy/Stella/issues/689)) ([2e1f7bd](https://github.com/polandy/Stella/commit/2e1f7bdcd4435059247489660431759a0ac6af36))
+* **assistant:** save the ticked suggestions as one change set with one undo for all ([#711](https://github.com/polandy/Stella/issues/711)) ([0f42444](https://github.com/polandy/Stella/commit/0f424445606a5253ed9f01700b9889b88d260103))
+* **change-sets:** apply several commands together or not at all ([#706](https://github.com/polandy/Stella/issues/706)) ([55f40b1](https://github.com/polandy/Stella/commit/55f40b19f5efee9d9593b016f9585d40780ad0bf))
+* **change-sets:** form actions apply a set and take it back ([#709](https://github.com/polandy/Stella/issues/709)) ([21f85f0](https://github.com/polandy/Stella/commit/21f85f0e6ae83c5e7a38330cdbffccde21a05f8a))
+* **change-sets:** store a change set and drop it after 24 hours ([#704](https://github.com/polandy/Stella/issues/704)) ([f2063fc](https://github.com/polandy/Stella/commit/f2063fc01a5b7727ca8a30313f4840204c7eca6a))
+* **change-sets:** take a whole set back ([#707](https://github.com/polandy/Stella/issues/707)) ([e17306d](https://github.com/polandy/Stella/commit/e17306dcd7e9a8b6eb6c7dfee79747b0c19db102))
+* **home:** one list "This week" by urgency replaces the To-dos and Coming up bands ([#708](https://github.com/polandy/Stella/issues/708)) ([611088b](https://github.com/polandy/Stella/commit/611088bfad18250e51487366fdcb5d163d844f56))
+* **home:** rank what is due this week in one pure rule ([#705](https://github.com/polandy/Stella/issues/705)) ([3e9269c](https://github.com/polandy/Stella/commit/3e9269cead0c49e0f8b398672d91da8e2e3f7bf7))
+* **stream:** fold a run of relationship or new-person rows into one row ([#710](https://github.com/polandy/Stella/issues/710)) ([5d07517](https://github.com/polandy/Stella/commit/5d07517d7641abe7ea50b6110ad1ffe83ad805be))
+
+
+### Bug Fixes
+
+* **assistant:** a suggestion left out no longer counts towards the moment's tick ([#696](https://github.com/polandy/Stella/issues/696)) ([cf29315](https://github.com/polandy/Stella/commit/cf293152bc2ef709c7ec1606261e79057e50097c))
+* **assistant:** name no day for a quarter-year, a German year and a half and other part spans ([#692](https://github.com/polandy/Stella/issues/692)) ([0a57456](https://github.com/polandy/Stella/commit/0a57456c9b9f9de988a949aec68e762f5952c977))
+* **assistant:** read a birthday's age written after the day ([#697](https://github.com/polandy/Stella/issues/697)) ([68c6d94](https://github.com/polandy/Stella/commit/68c6d947919b08d470017eb2c2160434c242816d))
+* **assistant:** show a suggested title in full, wrapping it instead of clipping it ([#688](https://github.com/polandy/Stella/issues/688)) ([92bb359](https://github.com/polandy/Stella/commit/92bb35968047c9e4d0500bd70347831e4456ca07))
+* **gifts:** file an idea without a day under its person's next occasion in both gift views ([#701](https://github.com/polandy/Stella/issues/701)) ([b3b5398](https://github.com/polandy/Stella/commit/b3b5398f6917e1906479f0f991cd0c9b180da19b))
+* **person:** a date's pencil stays on the date's line on a narrow phone ([#702](https://github.com/polandy/Stella/issues/702)) ([322df6c](https://github.com/polandy/Stella/commit/322df6ca3987665d8a73b3ecb1175c3b555f60bf))
+* **ui:** buttons of the top bar and filled buttons answer a 44 px tap on a touch screen ([#703](https://github.com/polandy/Stella/issues/703)) ([f0f9258](https://github.com/polandy/Stella/commit/f0f925824c0f0939805383076200073bce162d49))
+* **ui:** the navigation says Map and the palette drops the word action ([#698](https://github.com/polandy/Stella/issues/698)) ([7085fc9](https://github.com/polandy/Stella/commit/7085fc90e81de19c923ab31e8213c7f437bd1a4d))
+
 ## [0.1.28](https://github.com/polandy/Stella/compare/v0.1.27...v0.1.28) (2026-12-22)
 
 
