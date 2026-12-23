@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { migrate } from './migrate';
 import { createDrizzlePrivateEntryReads } from './private-entry-reads';
 import * as schema from './schema';
 
