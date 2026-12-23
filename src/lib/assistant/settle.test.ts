@@ -261,8 +261,8 @@ describe('settle: days and doubles', () => {
 		expect(age('3. Mai, 14-16:30')).toBeNull();
 		expect(age('3. Mai, 14 Uhr bis 16')).toBeNull();
 		expect(age('3. Mai um 14-16')).toBeNull();
-		expect(age('May 3, 3-5pm')).toBeNull();
-		expect(age('May 3, 3 to 5 p.m.')).toBeNull();
+		expect(age('May 3, 2-4pm')).toBeNull();
+		expect(age('May 3, 2 to 4 p.m.')).toBeNull();
 		expect(age('3. Mai, 7, 14-16 Uhr')).toBe(7);
 	});
 

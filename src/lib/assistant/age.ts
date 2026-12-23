@@ -2,8 +2,25 @@ import { monthOf } from './when';
 
 const NUMBER = /\b\d{1,3}\b/g;
 const AGE_UNIT = /^\s*(jahre?n?|years?|yrs?)(?!\p{L})/iu;
-const TIME_BEFORE = /(\b(um|at|gegen)\s+|\d[.:])$/i;
-const TIME_AFTER = /^([.:]\d|\s*(uhr|h|pm|[ap]\.m\.|o['’]clock)(?!\p{L}))/iu;
+const TO = String.raw`\s*(?:[-–—]|bis|to(?!\p{L}))\s*`;
+/** What may stand between a clock word and its hour: *um 14-*, *um 10 nach*. */
+const HOUR_LEAD = String.raw`(?:\d{1,2}(?:${TO}|\s*(?:vor|nach|past)\s+))?`;
+const TIME_BEFORE = new RegExp(
+	[
+		String.raw`\b(?:um|at|gegen)\s+${HOUR_LEAD}`,
+		String.raw`\b(?:(?:drei)?viertel(?:\s+(?:vor|nach))?|halb|half(?:\s+past)?|quarter\s+(?:past|to))\s+`,
+		String.raw`(?:uhr|\dh)${TO}`,
+		String.raw`\d[.:]`
+	]
+		.map((lead) => `${lead}$`)
+		.join('|'),
+	'iu'
+);
+/** The hour itself, or the start of a range that ends in one: *14-16 Uhr*. */
+const TIME_AFTER = new RegExp(
+	String.raw`^(?:${TO}\d{1,2})?(?:[.:]\d|\s*(?:uhr|h|pm|[ap]\.m\.|o['’]clock)(?!\p{L}))`,
+	'iu'
+);
 /** Only before what is counted: any other word may start the next sentence. */
 const ORDINAL_AFTER = /^\.\s*(klasse|kindergartenjahr|schuljahr|lehrjahr|mal)(?!\p{L})/iu;
 
