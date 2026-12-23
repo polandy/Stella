@@ -64,6 +64,8 @@ function narrow(body: string, to: Narrowed): string {
 			data[holder[list]!] = at<number[]>(holder[list]!).filter(wanted);
 		};
 		const week = at<Record<string, number>>(root.week!);
+		// A short stream would load its next page on its own, in the middle of the case.
+		root.morePages = add(false);
 		keep(root, 'todos', (i) => to.todos.includes(at<string>(field(i, 'title'))));
 		const titled = (i: number) =>
 			(to.outings ?? []).includes(at<string>(field(field(i, 'plan'), 'title')));
