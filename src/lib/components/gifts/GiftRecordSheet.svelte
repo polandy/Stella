@@ -81,7 +81,7 @@
 	function choose(next: PastOccasion | null) {
 		chosen = next;
 		ticked = next
-			? plannedOn(planned, next.on, birth)
+			? plannedOn(planned, next.on)
 					.filter(tickedAtFirst)
 					.map((g) => g.id)
 			: [];
@@ -96,7 +96,7 @@
 	});
 
 	const givenOn = $derived(chosen?.on ?? otherDay);
-	const listed = $derived(chosen ? plannedOn(planned, chosen.on, birth) : []);
+	const listed = $derived(chosen ? plannedOn(planned, chosen.on) : []);
 	const count = $derived(
 		listed.filter((gift) => ticked.includes(gift.id)).length + rows.filter(rowCounts).length
 	);

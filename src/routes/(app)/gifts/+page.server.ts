@@ -9,9 +9,9 @@ import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
 import { readGiftGroups } from '#lib/server/domain/gifts/gift-group-follow-up.js';
 import { listOpenIdeas } from '#lib/server/domain/gifts/gifts.js';
-import { listPlanned, passedOf } from '#lib/server/domain/gifts/planned.js';
+import { listPlanned } from '#lib/server/domain/gifts/planned.js';
 import { giverViewOf } from '#lib/gifts/giver.js';
-import type { PlannedGift } from '#lib/gifts/record-given.js';
+import { plannedGift, recordable } from '#lib/gifts/record-given.js';
 import { authorNames } from '#lib/server/domain/household/members.js';
 import { applyGiftCommand, boughtOf, occasionOf, textOf } from '../_shared/gift-commands';
 import { birthdaysAhead, giftOccasions } from '../_shared/gift-occasions';
@@ -46,17 +46,17 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		view: listViewOf(url.searchParams.get('view')),
 		// The Stock tab's number: items with a piece still free (§2.25.17).
 		stockFree: withSomethingFree(stock),
-		// What *Nachtragen…* may tick: the planned gifts whose day went by (§2.25.14).
-		planned: passedOf(planned, today).map((gift): PlannedGift => ({
-			id: gift.id,
-			contactId: gift.contactId,
-			contactName: gift.contactName,
-			title: gift.title,
-			state: gift.state,
-			giver: giverViewOf(gift),
-			when: gift.when,
-			on: gift.on
-		})),
+		// What *Nachtragen…* may tick (§2.25.14).
+		planned: planned
+			.map((gift) =>
+				plannedGift(
+					{ ...gift, giver: giverViewOf(gift) },
+					{ id: gift.contactId, name: gift.contactName },
+					gift.birth,
+					today
+				)
+			)
+			.filter((gift) => recordable(gift, today)),
 		// Every recipient under each occasion, bought ones too (§2.25.6).
 		occasions: giftOccasions(planned, ahead, today),
 		groups: ideaListGroups(
