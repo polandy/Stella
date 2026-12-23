@@ -131,6 +131,8 @@ activity_log  ───? (entity_type, entity_id)  polymorphic reference
 household 1───* suggestion_dismissal   (claims the household declined)  [M2]
 household 1───* command_receipt        (commands already applied)       [M3]
 user      1───* command_receipt        (member_id)
+household 1───* change_set             (applied change sets, for undo)
+user      1───* change_set             (member_id)
 ```
 
 ## 3.3 Tables
@@ -1203,6 +1205,21 @@ ids, not content, and is **pruned at start once claimed more than 90 days ago**
 have it applied again. It travels in the archive (§2.15, `command_receipts`) for the same reason: a household restored
 onto a new server still recognises what an unsent phone already delivered. Only an applied
 receipt is restored; one pending at the export is left out, so its resend is applied once.
+
+### change_set
+One applied change set of the assistant and what takes it back.
+
+| column | type | notes |
+|---|---|---|
+| id | text pk | the set's ULID; a second insert with it is refused |
+| household_id | text fk | removed with the household |
+| member_id | text fk → user.id | who saved it; removed with the member |
+| created_at | integer | milliseconds |
+| inverse | text | JSON: what takes the set back |
+| undone_at | integer null | when it was taken back |
+
+**Pruned at start once created more than 24 hours ago** (`CHANGE_SET_RETENTION_MS`), since it
+holds the old values. It is left out of the household export (§2.15).
 
 ## 3.4 Partial & fuzzy dates
 

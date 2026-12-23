@@ -499,6 +499,9 @@ the guard covers the wrong-database case, and a file a backup holds comes back w
 **Receipts.** At start, command receipts claimed more than 90 days ago are deleted
 (`RECEIPT_RETENTION_MS`, docs/dev/03 §3.3).
 
+**Change sets.** At start, change sets created more than 24 hours ago are deleted
+(`CHANGE_SET_RETENTION_MS`, docs/dev/03 §3.3).
+
 ## 7.10 Updates
 
 ```bash

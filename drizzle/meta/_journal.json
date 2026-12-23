@@ -386,6 +386,13 @@
       "when": 1797801697246,
       "tag": "0054_gift_stock_item",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "6",
+      "when": 1797993398417,
+      "tag": "0055_change_set",
+      "breakpoints": true
     }
   ]
 }

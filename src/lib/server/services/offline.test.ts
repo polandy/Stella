@@ -125,6 +125,34 @@ describe('createServices', () => {
 	});
 });
 
+describe('pruneChangeSets', () => {
+	it('deletes sets older than 24 hours and keeps the one on the line', async () => {
+		const day = 24 * 60 * 60 * 1000;
+		const made = (id: string, createdAt: number) =>
+			db
+				.insert(schema.changeSet)
+				.values({
+					id,
+					householdId: admin.householdId,
+					memberId: admin.id,
+					createdAt,
+					inverse: '[]'
+				})
+				.run();
+		made('too-old', clock.now() - day - 1);
+		made('on-the-line', clock.now() - day);
+
+		expect(await services.offline.pruneChangeSets()).toBe(1);
+		expect(
+			db
+				.select()
+				.from(schema.changeSet)
+				.all()
+				.map((row) => row.id)
+		).toEqual(['on-the-line']);
+	});
+});
+
 describe('pruneReceipts', () => {
 	it('deletes receipts claimed more than 90 days ago and keeps the rest', async () => {
 		const day = 24 * 60 * 60 * 1000;

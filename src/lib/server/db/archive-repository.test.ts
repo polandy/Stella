@@ -97,6 +97,7 @@ describe('the table list', () => {
 		// An invitation is a live token with a hash in it, not something a household remembers.
 		expect(Object.keys(EXCLUDED_TABLES).sort()).toEqual([
 			'api_token',
+			'change_set',
 			'entry_tag',
 			'identity',
 			'invitation',
@@ -119,6 +120,15 @@ describe('readHousehold', () => {
 		expect(await repo.readHousehold(OTHER).then((s) => s.tables.contact.map((c) => c.id))).toEqual([
 			'c-theirs'
 		]);
+	});
+
+	it('the export holds no change set', async () => {
+		db.insert(schema.changeSet)
+			.values({ id: 'set1', householdId: H, memberId: U, createdAt: 1, inverse: '[]' })
+			.run();
+		const snapshot = await repo.readHousehold(H);
+		expect(Object.keys(snapshot.tables)).not.toContain('change_set');
+		expect(EXCLUDED_TABLES.change_set).toContain('24 hours');
 	});
 
 	it('takes the private records too, because a backup that drops them is not one', async () => {
