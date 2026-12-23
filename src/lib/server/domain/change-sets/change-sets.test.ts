@@ -5,7 +5,7 @@ import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { CommandFailedError } from '../commands/dispatch';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
-import { applyChangeSet, type ChangeSetItem } from './change-sets';
+import { applyChangeSet, undoChangeSet, type ChangeSetItem } from './change-sets';
 import { CHANGE_SET_RETENTION_MS } from './store';
 
 const actor = { userId: 'u1', householdId: 'h1', locale: 'en' as const };
@@ -41,8 +41,11 @@ describe('applyChangeSet', () => {
 	it('three items are applied and all three records exist', async () => {
 		expect(await send(fresh(add.note(), add.gift(), add.todo()))).toEqual(applied);
 		expect(rows()).toEqual([1, 1, 1, 0]);
-		const row = { memberId: 'u1', createdAt: world.clock.now(), inverse: [] };
-		expect(await world.deps.changeSets.find('h1', 'set-1')).toMatchObject(row);
+		const row = { memberId: 'u1', createdAt: world.clock.now(), undoneAt: null };
+		const stored = await world.deps.changeSets.find('h1', 'set-1');
+		expect(stored).toMatchObject(row);
+		const order = [{ type: 'note.add' }, { type: 'gift.add' }, { type: 'todo.add' }];
+		expect(stored?.inverse).toMatchObject(order);
 		expect(world.db.select().from(commandReceipt).all()).toEqual([]);
 	});
 
@@ -139,5 +142,107 @@ describe('applyChangeSet', () => {
 		world.clock.advance(CHANGE_SET_RETENTION_MS);
 		await send(fresh(add.todo()), 'new');
 		expect(setIds().toSorted()).toEqual(['new', 'on-the-line']);
+	});
+});
+
+describe('undoChangeSet', () => {
+	const undo = (as = actor, id = 'set-1') => undoChangeSet(world.deps, as, { id });
+	const other = { ...actor, userId: 'u2' };
+	const undone = { status: 'undone', kept: [] } as const;
+
+	/** The answer as the member reads it. */
+	async function expectTooLate(run: ReturnType<typeof undo>) {
+		const outcome = await run;
+		if (outcome.status !== 'refused') throw new Error(`expected a refusal, got ${outcome.status}`);
+		expect(inEnglish(outcome.reason)).toBe('This can no longer be undone');
+	}
+
+	it('takes every item back and notes when', async () => {
+		await send(fresh(add.note(), add.gift(), add.todo(), add.date()));
+		world.clock.advance(5);
+		expect(await undo()).toEqual(undone);
+		expect(rows()).toEqual([0, 0, 0, 0]);
+		const stored = await world.deps.changeSets.find('h1', 'set-1');
+		expect(stored?.undoneAt).toBe(world.clock.now());
+	});
+
+	it("undo after another member's edit leaves that record and names it in kept", async () => {
+		await send(fresh(add.note(), add.todo(), add.gift()));
+		const [{ id: todoId } = { id: '' }] = world.db.select().from(todo).all();
+		const edit = { contactId: 'lea', todoId, title: 'Send both', dueOn: null };
+		await world.deps.handlers['todo.edit'](other, { ...edit, visibility: 'shared' });
+		const kept = [{ index: 1, type: 'todo.add', contactId: 'lea', title: 'Send the recipe' }];
+		expect(await undo()).toEqual({ status: 'undone', kept });
+		expect(rows()).toEqual([0, 0, 1, 0]);
+		expect(world.db.select().from(todo).all()).toMatchObject([{ id: todoId, title: 'Send both' }]);
+		await expectTooLate(undo());
+	});
+
+	it('a value changed or removed since is kept as it is, the one before not put back', async () => {
+		const before = '1. Klasse (2025/26)';
+		await world.deps.handlers['field.add'](actor, add.school(before).payload);
+		await world.deps.handlers['contact.birthEstimate'](actor, add.birthYear('2018').payload);
+		await send([
+			{ command: add.school(), expect: before },
+			{ command: add.birthYear('2019'), expect: '2018' }
+		]);
+		world.db.delete(contactField).run();
+		await world.deps.handlers['contact.birthEstimate'](other, add.birthYear('2020').payload);
+		expect(await undo()).toMatchObject({
+			status: 'undone',
+			kept: [
+				{ index: 0, type: 'field.add', title: '2. Klasse (2026/27)' },
+				{ index: 1, type: 'contact.birthEstimate', title: '2019' }
+			]
+		});
+		expect(world.db.select().from(contactField).all()).toEqual([]);
+		expect(world.db.select().from(schema.contact).all()).toMatchObject([{ birthDate: '2020' }]);
+	});
+
+	it('a birthday whose person got a birth year since is kept', async () => {
+		await world.deps.handlers['contact.birthEstimate'](actor, add.birthYear('2018').payload);
+		await send([{ command: add.birthday('2018-03-04'), expect: '2018' }]);
+		await world.deps.handlers['contact.birthEstimate'](other, add.birthYear('2019').payload);
+		expect(await undo()).toMatchObject({ kept: [{ type: 'date.add', title: '2018-03-04' }] });
+		expect(rows()).toEqual([0, 0, 0, 1]);
+		expect(world.db.select().from(schema.contact).all()).toMatchObject([{ birthDate: '2019' }]);
+	});
+
+	it('undo by another member is refused', async () => {
+		await send(fresh(add.note()));
+		await expectTooLate(undo(other));
+		expect(rows()).toEqual([1, 0, 0, 0]);
+		expect(await undo()).toEqual(undone);
+	});
+
+	it('undo twice is refused the second time', async () => {
+		await send(fresh(add.note()));
+		expect(await undo()).toEqual(undone);
+		await expectTooLate(undo());
+	});
+
+	it('a set older than 24 hours is refused with its message', async () => {
+		await send(fresh(add.note()));
+		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
+		await expectTooLate(undo());
+		expect(rows()).toEqual([1, 0, 0, 0]);
+	});
+
+	it('a set exactly 24 hours old is still taken back, an unknown one is refused', async () => {
+		await send(fresh(add.note()));
+		world.clock.advance(CHANGE_SET_RETENTION_MS);
+		await expectTooLate(undo(actor, 'nope'));
+		expect(await undo()).toEqual(undone);
+	});
+
+	it('a failing removal takes nothing back, and the set can be undone later', async () => {
+		await send(fresh(add.gift(), add.note()));
+		const remove = world.deps.handlers['gift.remove'];
+		world.deps.handlers['gift.remove'] = () => Promise.reject(new Error('disk full'));
+		await expect(undo()).rejects.toThrow('disk full');
+		expect(rows()).toEqual([1, 1, 0, 0]);
+		world.deps.handlers['gift.remove'] = remove;
+		expect(await undo()).toEqual(undone);
+		expect(rows()).toEqual([0, 0, 0, 0]);
 	});
 });

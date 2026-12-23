@@ -49,6 +49,15 @@ describe('change sets', () => {
 		expect(await repo.find('household-2', 'set1')).toBeNull();
 	});
 
+	it('keepInverse stores what takes that set back, in its household only', async () => {
+		await repo.insert(set());
+		await repo.insert(set('set2'));
+		await repo.keepInverse(H, 'set1', [{ type: 'note.add' }]);
+		await repo.keepInverse('household-2', 'set2', []);
+		expect(await repo.find(H, 'set1')).toEqual({ ...set(), inverse: [{ type: 'note.add' }] });
+		expect(await repo.find(H, 'set2')).toEqual(set('set2'));
+	});
+
 	it('markUndone stores the time', async () => {
 		await repo.insert(set());
 		await repo.insert(set('set2'));
