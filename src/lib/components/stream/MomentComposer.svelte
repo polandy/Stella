@@ -216,6 +216,7 @@
 	const anchorPerson = $derived(anchor ?? candidates.find((c) => c.id === anchorId) ?? null);
 
 	const day = $derived(writersDay(today, browser ? deviceDay() : null));
+	const startDay = $derived(ui.startDay ?? kept?.entryDate ?? day);
 	let textarea: HTMLTextAreaElement | undefined = $state();
 	let composer: HTMLFormElement | undefined = $state();
 
@@ -245,10 +246,12 @@
 	const sorter = new Sorter(untrack(() => left));
 	onMount(() => onStarted?.());
 	/** What the next composer starts from; on *Back* (not `remount`) a kept moment's edit is left to the device. */
-	export const leaving = (remount = false): LeftComposer | null =>
-		editing && !remount
-			? null
-			: leftComposer(ui, { day: dayChosen(), review, onSuggestions: sorter.onSuggestions });
+	export const leaving = (remount = false): LeftComposer | null => {
+		if (editing && !remount) return null;
+		// A day nobody picked stays unset, so it moves on past midnight.
+		const picked = dayChosen() === startDay ? null : dayChosen();
+		return leftComposer(ui, { day: picked, review, onSuggestions: sorter.onSuggestions });
+	};
 	// A composer that goes away mid-wait leaves no request or ticker behind.
 	$effect(() => () => sorter.cancel());
 	const review = $derived(sorter.review);
@@ -619,7 +622,7 @@
 					onimmich={openLibrary}
 				/>
 			{/if}
-			<DayPill name="entryDate" value={ui.startDay ?? kept?.entryDate ?? day} today={day} />
+			<DayPill name="entryDate" value={startDay} today={day} />
 		{/key}
 		<ComposerSaveHint reading={saveReading} anchored={anchorId !== null} />
 		{#if questions > 0}

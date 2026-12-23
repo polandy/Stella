@@ -2,7 +2,7 @@ import { afterNavigate, pushState } from '$app/navigation';
 import { tick, untrack } from 'svelte';
 import type { MediaQuery } from 'svelte/reactivity';
 import { AskHeld } from '#lib/components/stream/ask-held.svelte.js';
-import { LeftComposers, type LeftComposer } from '#lib/stream/left-composer.js';
+import { LeftComposers, holdsDraft, type LeftComposer } from '#lib/stream/left-composer.js';
 
 const composers = new LeftComposers();
 
@@ -39,16 +39,27 @@ export class ComposerReturn {
 			untrack(() => {
 				if (isPhone === wasPhone) return;
 				wasPhone = isPhone;
-				this.left = this.composer?.leaving(true) ?? null;
-				const held = this.left !== null || this.ask.holdsSomething;
-				// A phone shows the composer only in the sheet, so it opens for what is held.
-				if (isPhone && held && !page().sheetOpen)
+				// With no composer mounted, what an earlier switch carried is still waiting.
+				if (this.composer) this.left = this.composer.leaving(true);
+				if (!isPhone || page().sheetOpen) return;
+				// A phone shows the composer only in the sheet, so it opens for a draft or a question.
+				if ((this.left && holdsDraft(this.left.state)) || this.ask.holdsSomething)
 					void tick().then(() => pushState('', { compose: true }));
+				else this.ask.reset();
+			});
+		});
+		let wasOpen = false;
+		// A sheet closed on a phone forgets *Ask*, so the pencil opens on the moment.
+		$effect(() => {
+			const open = page().sheetOpen;
+			untrack(() => {
+				if (wasOpen && !open && phone.current) this.ask.reset();
+				wasOpen = open;
 			});
 		});
 	}
 
-	/** The replacement has started from it; the next draft is a new one. */
+	/** Lets go of it: the replacement has started from it, or another moment is being opened. */
 	carried = (): void => {
 		this.left = null;
 	};

@@ -11,15 +11,18 @@ export interface LeftComposer {
 	onSuggestions: boolean;
 }
 
-/** The composer as it can be opened again, or null when nothing in it would be lost. */
+/** Whether words or photos are in the composer: what a member would call a draft. */
+export function holdsDraft(state: ComposerState): boolean {
+	return state.body.trim() !== '' || state.photos.length > 0 || state.immichTokens.length > 0;
+}
+
+/** The composer as it can be opened again, or null while its moment is on its way to Stella. */
 export function leftComposer(
 	state: ComposerState,
 	{ day, ...beside }: Omit<LeftComposer, 'state'> & { day: string | null }
 ): LeftComposer | null {
-	const empty =
-		state.body.trim() === '' && state.photos.length === 0 && state.immichTokens.length === 0;
 	// One on its way to Stella would come back as a second draft of the same moment.
-	if (empty || state.sending) return null;
+	if (state.sending) return null;
 	return {
 		...beside,
 		state: {
@@ -39,7 +42,7 @@ export class LeftComposers {
 
 	/** Holds `left` and names it for the page's history entry; null when there is nothing to hold. */
 	leave(userId: string, left: LeftComposer | null): string | null {
-		if (!left) return null;
+		if (!left || !holdsDraft(left.state)) return null;
 		this.#last = { key: ulid(), userId, left };
 		return this.#last.key;
 	}
