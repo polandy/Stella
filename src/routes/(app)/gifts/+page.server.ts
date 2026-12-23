@@ -1,29 +1,25 @@
 import { fromFormData } from '#lib/commands/form-data.js';
 import { GiftMarkGivenSchema } from '#lib/commands/gift-todo-payloads.js';
 import { todayFor } from '#lib/dates/today.js';
-import { ideaListGroups, nextOccasionFor } from '#lib/gifts/idea-list.js';
+import { ideaListGroups } from '#lib/gifts/idea-list.js';
 import { listViewOf } from '#lib/gifts/list-view-preference.js';
 import { withSomethingFree } from '#lib/gifts/stock.js';
 import { listStock } from '#lib/server/domain/gifts/stock.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
-import { upcomingDates } from '#lib/server/domain/dates/upcoming.js';
 import { readGiftGroups } from '#lib/server/domain/gifts/gift-group-follow-up.js';
 import { listOpenIdeas } from '#lib/server/domain/gifts/gifts.js';
 import { listPlanned, passedOf } from '#lib/server/domain/gifts/planned.js';
 import { giverViewOf } from '#lib/gifts/giver.js';
-import { occasionOverview } from '#lib/gifts/occasion-overview.js';
 import type { PlannedGift } from '#lib/gifts/record-given.js';
 import { authorNames } from '#lib/server/domain/household/members.js';
 import { applyGiftCommand, boughtOf, occasionOf, textOf } from '../_shared/gift-commands';
+import { birthdaysAhead, giftOccasions } from '../_shared/gift-occasions';
 import { recordGivenFromForm } from '../_shared/gift-record';
 import { openIdeaView } from './idea-view';
 import type { Actions, PageServerLoad } from './$types';
 
 // Every open idea, one group per person, next occasion first (docs/dev/02 §2.25.6); only giving happens here, the rest stays on the Gifts card.
-
-/** Christmas Eve is never more than a year off, so no birthday further out can come first. */
-const BIRTHDAY_HORIZON_DAYS = 366;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const viewer = requireViewer(locals);
@@ -42,10 +38,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})
 	);
 	const today = todayFor(systemClock);
-	const ahead = upcomingDates(dateSources, today, {
-		horizonDays: BIRTHDAY_HORIZON_DAYS,
-		limit: Infinity
-	});
+	const ahead = birthdaysAhead(dateSources, today);
 	return {
 		today,
 		viewerId: viewer.id,
@@ -65,21 +58,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			on: gift.on
 		})),
 		// Every recipient under each occasion, bought ones too (§2.25.6).
-		occasions: occasionOverview(
-			planned.map((gift) => ({
-				id: gift.id,
-				contactId: gift.contactId,
-				contactName: gift.contactName,
-				avatarPhotoId: gift.avatarPhotoId,
-				title: gift.title,
-				state: gift.state,
-				on: gift.on,
-				hasWhen: gift.when !== null,
-				giver: giverViewOf(gift),
-				hiddenFromRecipient: gift.hiddenFromRecipient
-			})),
-			(contactId) => nextOccasionFor(contactId, ahead, today).date
-		),
+		occasions: giftOccasions(planned, ahead, today),
 		groups: ideaListGroups(
 			ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups)),
 			ahead,

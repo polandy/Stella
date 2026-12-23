@@ -25,6 +25,7 @@
 	import StreamInteraction from '#lib/components/stream/StreamInteraction.svelte';
 	import StreamRelationship from '#lib/components/stream/StreamRelationship.svelte';
 	import ComposeSheet from '#lib/components/stream/ComposeSheet.svelte';
+	import { anyAhead } from '#lib/calendar/this-week-items.js';
 	import HomeRail from '#lib/components/stream/HomeRail.svelte';
 	import AheadDateRow from '#lib/components/coming/AheadDateRow.svelte';
 	import KeptList from '#lib/components/pwa/KeptList.svelte';
@@ -107,13 +108,7 @@
 		return immichMemories.load(today);
 	});
 	const hasMemories = $derived(!data.memories.empty || immichMemories.years.length > 0);
-	const hasRail = $derived(
-		data.week.dates.length > 0 ||
-			data.week.outings.length > 0 ||
-			data.plans.asking.length > 0 ||
-			todoRows.some((row) => row.todo.dueOn !== null) ||
-			hasMemories
-	);
+	const hasRail = $derived(anyAhead(data.week, data.plans.asking, todoRows) || hasMemories);
 
 	// On a phone the composer is a sheet opened via `/?compose`, so the open state survives a reload; only one composer is mounted at a time.
 	let editing = $state<KeptOf<'moment.capture'> | null>(null);

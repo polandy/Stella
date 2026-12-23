@@ -29,6 +29,7 @@ import { householdPlanActions, readHomePlans } from './_shared/household-plans';
 import { dateRemindingActions } from './_shared/date-reminding';
 import { streamForView } from './_shared/stream-view';
 import { memoryBandForView } from './_shared/memories-view';
+import { readChristmas } from './_shared/christmas-summary';
 import { askAction } from './ask';
 import { applyChangeSetAction, undoChangeSetAction } from './change-set';
 import { sortItOutAction } from './sort-it-out';
@@ -91,14 +92,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const { every, comingUp } = datesForHome(dateSources, day);
 	// Open gift ideas and what is bought (§2.13.3), and outings booked or waiting (§2.27.7).
 	const coming = every.map((date) => date.contactId);
-	const [ideas, ready, plans] = await Promise.all([
+	const [ideas, ready, plans, christmas] = await Promise.all([
 		countOpenIdeas(locals.services.gifts.giftDeps, viewer, coming),
 		readyGifts(locals.services.gifts.giftDeps, viewer, coming),
 		readHomePlans(
 			locals,
 			comingUp.map((date) => date.contactId),
 			day
-		)
+		),
+		readChristmas(locals.services.gifts.giftDeps, viewer, dateSources, day)
 	]);
 	const dates = every.map((date) => ({
 		...date,
@@ -117,7 +119,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		upcoming: dates.slice(0, comingUp.length),
 		plans: { asking: plans.asking, coming: plans.coming },
 		// Uncapped: *This week* counts every one that is due.
-		week: { dates, outings: plans.every },
+		week: { dates, outings: plans.every, christmas },
 		todos,
 		memories: memoryBandForView(memories),
 		linkSuggestion: linkSuggestionAmong(named, onList),

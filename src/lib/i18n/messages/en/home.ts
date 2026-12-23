@@ -13,6 +13,20 @@ export const home = {
 	'home.thisWeek': 'This week',
 	'home.everythingAhead': 'Everything ahead',
 	'home.nothingDue': 'Nothing is due this week',
+	// Christmas under *This week* (docs/dev/features/2.25-gifts.md §2.25.5).
+	'home.christmas': (p: { when: string }) => `Christmas · ${p.when}`,
+	'home.occasion.noIdeas': 'No gift ideas yet',
+	'home.occasion.ready': (p: { ready: number; people: number }) =>
+		`${p.ready} of ${p.people} ${p.people === 1 ? 'gift' : 'gifts'} ready`,
+	'home.occasion.readyToBuy': (p: { ready: number; people: number; count: number }) =>
+		`${p.ready} of ${p.people} ${p.people === 1 ? 'gift' : 'gifts'} ready · ${p.count} still to buy`,
+	'home.occasion.readyOneNothing': (p: { ready: number; people: number; name: string }) =>
+		`${p.ready} of ${p.people} ${p.people === 1 ? 'gift' : 'gifts'} ready · ${p.name} has nothing yet`,
+	'home.occasion.readyManyNothing': (p: { ready: number; people: number; count: number }) =>
+		`${p.ready} of ${p.people} gifts ready · ${p.count} people have nothing yet`,
+	'home.occasion.chipMissing': (p: { count: number }) => `${p.count} missing`,
+	'home.occasion.chipToBuy': (p: { count: number }) => `${p.count} to buy`,
+	'home.occasion.chipReady': 'Ready',
 	'home.nextUp': (p: { what: string; when: string }) => `Next: ${p.what}, ${p.when}`,
 	'home.giftIdeasNothingBought': (p: { count: number }) =>
 		p.count === 1 ? '1 idea, nothing bought' : `${p.count} ideas, nothing bought`,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { homeAheadItems } from './this-week-items';
+import { anyAhead, homeAheadItems } from './this-week-items';
 
 const TODAY = '2050-06-15';
 
@@ -20,17 +20,29 @@ const date = (contactId: string, fields: { giftIdeas?: number; readyGifts?: stri
 
 const plan = (id: string, on: string) => ({ plan: { id }, on });
 
+const christmas = (daysUntil: number) => ({
+	date: '2050-12-24',
+	daysUntil,
+	people: 4,
+	ready: 1,
+	toBuy: 2,
+	nothing: 1,
+	firstWithNothing: 'Cleo'
+});
+
 const items = (input: {
 	todos?: ReturnType<typeof todo>[];
 	dates?: ReturnType<typeof date>[];
 	asking?: ReturnType<typeof plan>[];
 	coming?: ReturnType<typeof plan>[];
+	christmas?: ReturnType<typeof christmas> | null;
 }) =>
 	homeAheadItems(
 		input.todos ?? [],
 		input.dates ?? [],
 		input.asking ?? [],
 		input.coming ?? [],
+		input.christmas ?? null,
 		TODAY
 	);
 
@@ -81,7 +93,45 @@ describe('homeAheadItems', () => {
 		expect(found[1]?.asks).toBeUndefined();
 	});
 
+	test('Christmas in 14 days is an occasion item', () => {
+		const found = items({ christmas: christmas(14) });
+		expect(found).toEqual([
+			{
+				kind: 'occasion',
+				key: 'christmas',
+				days: 14,
+				occasion: { ready: 1, toBuy: 2, nothing: 1 },
+				item: { kind: 'occasion', christmas: christmas(14) }
+			}
+		]);
+	});
+
+	test('no Christmas data adds no item', () => {
+		expect(items({ todos: [todo('a', TODAY)] }).map((item) => item.kind)).toEqual(['todo']);
+	});
+
 	test('no data gives no items', () => {
 		expect(items({})).toEqual([]);
+	});
+});
+
+describe('anyAhead', () => {
+	const week = { dates: [], outings: [], christmas: null };
+
+	test('nothing dated is nothing ahead', () => {
+		expect(anyAhead(week, [], [todo('a', null)])).toBe(false);
+	});
+
+	test('Christmas alone is something ahead', () => {
+		expect(anyAhead({ ...week, christmas: christmas(3) }, [], [])).toBe(true);
+	});
+
+	test('a date, an outing, an asking outing or a to-do with a day each count', () => {
+		expect([
+			anyAhead({ ...week, dates: [date('a')] }, [], []),
+			anyAhead({ ...week, outings: [plan('o', TODAY)] }, [], []),
+			anyAhead(week, [plan('old', TODAY)], []),
+			anyAhead(week, [], [todo('a', TODAY)])
+		]).toEqual([true, true, true, true]);
 	});
 });

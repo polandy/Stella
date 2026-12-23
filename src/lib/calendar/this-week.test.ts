@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { thisWeek, type AheadItem } from './this-week';
+import { occasionTone, thisWeek, type AheadItem } from './this-week';
 
 const todo = (key: string, days: number | null): AheadItem<string> => ({
 	kind: 'todo',
@@ -212,5 +212,15 @@ describe('thisWeek', () => {
 		}
 		expect(caught).toBeInstanceOf(RangeError);
 		expect(caught instanceof Error && caught.message).toBe('cap must be at least 1');
+	});
+});
+
+describe('occasionTone', () => {
+	it('is the tone the card gives the same counts, and none with nobody', () => {
+		expect([
+			occasionTone({ ready: 1, toBuy: 1, nothing: 0 }),
+			occasionTone({ ready: 2, toBuy: 0, nothing: 0 }),
+			occasionTone({ ready: 0, toBuy: 0, nothing: 0 })
+		]).toEqual(['warn', 'ok', null]);
 	});
 });

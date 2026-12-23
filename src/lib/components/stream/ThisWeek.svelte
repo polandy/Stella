@@ -14,6 +14,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import type { PageData } from '../../../routes/(app)/$types';
+	import ChristmasRow from './ChristmasRow.svelte';
 	import ComingUpPlan from './ComingUpPlan.svelte';
 
 	// Home's one list by urgency (docs/dev/design/screens/home.md).
@@ -59,7 +60,8 @@
 	type Item = HomeAhead<
 		HouseholdTodoView,
 		PageData['upcoming'][number],
-		PageData['week']['outings'][number]
+		PageData['week']['outings'][number],
+		NonNullable<PageData['week']['christmas']>
 	>;
 	const week = $derived(
 		thisWeek<Item>(
@@ -73,6 +75,7 @@
 				),
 				asking.filter((row) => !removals.isPending(removalKey('plan', row.plan.id))),
 				ahead.outings.filter((row) => !removals.isPending(removalKey('plan', row.plan.id))),
+				ahead.christmas,
 				today
 			),
 			CAP_WIDE
@@ -98,6 +101,10 @@
 		if (item.kind === 'todo') {
 			const when = whenLabel(i18n, row.days!, item.todo.dueOn!);
 			return t('home.nextUp', { what: item.todo.title, when });
+		}
+		if (item.kind === 'occasion') {
+			const what = whenLabel(i18n, row.days!, item.christmas.date);
+			return t('home.christmas', { when: what });
 		}
 		const when = whenLabel(i18n, row.days!, item.plan.on);
 		return t('home.nextUp', { what: item.plan.plan.title, when });
@@ -144,6 +151,8 @@
 				/>
 			{:else if item.kind === 'date'}
 				<li class={folded}><DateRow row={{ ...row, item }} /></li>
+			{:else if item.kind === 'occasion'}
+				<li class={folded}><ChristmasRow christmas={item.christmas} tone={row.tone} /></li>
 			{:else}
 				<li
 					class="grid min-h-11 grid-cols-[28px_minmax(0,1fr)] gap-2.5 px-1.5 py-1.5 {row.asks
