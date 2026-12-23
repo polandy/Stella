@@ -120,6 +120,28 @@ card (§5.5.2); its styling is §5.8.
   claims it is not.
 - Where neither is available the button is absent.
 
+**The phone's family tree.** A phone cannot read the names on the whole network, so the
+closest family has a small fixed tree of its own, 320 px wide with every name at 15 px
+(`phone-tree.ts`); the screen follows in the next change.
+
+- Three rows. The centre's own row holds their partners and spouses, current ones before former
+  ones, and their siblings and half-siblings: siblings stand left of the centre, partners right.
+  Above are the centre's parents, then the parents of the first current partner; below are the
+  centre's children. Grandparents and everybody else are not in the tree.
+- A row of more than four people goes on over further lines, each centred; the centre and the
+  first current partner stay on the first line of their row. An empty row takes no height.
+- The people of a line are centred, one slot of 80 px apart, so no two overlap and none leaves
+  the box.
+- A line runs from each parent in the tree to each of their children in it, only where the
+  parent tie is entered, never worked out; one joins the centre and each partner, and two
+  parents of the same person where a romantic tie between them is entered. A former tie's line
+  is marked former, and no line is drawn twice.
+- Everybody else with a role towards the centre or an entered tie to it is listed outside the
+  tree, by name; circles are not listed.
+- Within a group people stand by name, and those with a birth year on record take their places
+  among themselves by it, so the same household always draws the same tree. A name over nine
+  characters is cut with an ellipsis; the full name is kept.
+
 ### Why
 
 A legend that *is* the filter can never disagree with the lines it toggles, and there is no

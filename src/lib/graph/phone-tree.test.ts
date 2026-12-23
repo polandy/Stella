@@ -66,9 +66,7 @@ const manySiblings = graph([
 	...['ann', 'ben', 'cat', 'dan', 'eve'].map((id) => line(id, 'me', 'sibling')),
 	partner('me', 'pat')
 ]);
-const sevenParents = graph([
-	...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => parent(id, 'me'))
-]);
+const sevenParents = graph(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => parent(id, 'me')));
 const fixtureFamily: GraphModel = { nodes: familyNodes, edges: familyEdges };
 
 const treeOf = (model: GraphModel, centreId = 'me') => {
@@ -128,9 +126,10 @@ describe('phoneTree', () => {
 
 	it('parents stand above, children below, the partner beside the centre', () => {
 		const tree = treeOf(
-			graph([parent('mum', 'me'), partner('me', 'pat'), parent('me', 'kid')], [
-				person('mum', { avatarPhotoId: 'photo-1', deceased: true })
-			])
+			graph(
+				[parent('mum', 'me'), partner('me', 'pat'), parent('me', 'kid')],
+				[person('mum', { avatarPhotoId: 'photo-1', deceased: true })]
+			)
 		);
 
 		expect(tree.nodes.map((n) => [n.id, n.row, n.x, n.y])).toEqual([
@@ -296,6 +295,30 @@ describe('phoneTree', () => {
 
 		expect(rowOf(tree, 'own')).toEqual(['sib', 'me']);
 		expect(tree.links).toEqual([]);
+	});
+
+	it('a line between two parents, and a parent line, is former only when marked so', () => {
+		const tree = treeOf(
+			graph([
+				line('mum', 'me', 'parent_child', { former: true }),
+				parent('dad', 'me'),
+				line('dad', 'mum', 'spouse', { former: true })
+			])
+		);
+
+		expect(linksOf(tree)).toEqual([
+			'parent dad me',
+			'parent mum me former',
+			'partner dad mum former'
+		]);
+	});
+
+	it('a partner again after a former marriage is a current one', () => {
+		const tree = treeOf(
+			graph([line('me', 'pat', 'spouse', { former: true }), partner('pat', 'me')])
+		);
+
+		expect(linksOf(tree)).toEqual(['partner me pat']);
 	});
 
 	it('orders by born year where both have one, otherwise by name', () => {
