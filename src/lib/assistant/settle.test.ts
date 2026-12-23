@@ -282,6 +282,23 @@ describe('settle: days and doubles', () => {
 		expect(age('May 3, between 9 a.m. and 11')).toBeNull();
 		expect(age('3. Mai, zwischen 14 Uhr und 16')).toBeNull();
 		expect(age('3. Mai, zwischen 14h und 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14:30 und 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14.30 Uhr und 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14h30 und 16')).toBeNull();
+		expect(age('May 3, between 2:30 and 4')).toBeNull();
+		expect(age('May 3, between 2:30pm and 4')).toBeNull();
+		expect(age('May 3, between 2am and 4')).toBeNull();
+		expect(age('May 3, between 2 am and 4')).toBeNull();
+		expect(age("May 3, between 2 o'clock and 4")).toBeNull();
+		expect(age('3. Mai, zwischen halb 3 und 4')).toBeNull();
+		expect(age('3. Mai, zwischen Viertel nach 3 und 4')).toBeNull();
+		expect(age('3. Mai, zwischen dreiviertel 3 und 4')).toBeNull();
+		expect(age('3. Mai, zwischen 10 vor 3 und 4')).toBeNull();
+		expect(age('3. Mai, zwischen 5 vor halb 4 und 5')).toBeNull();
+		expect(age('3. Mai, zwischen kurz nach 3 und 4')).toBeNull();
+		expect(age('May 3, between half past 2 and 4')).toBeNull();
+		expect(age('May 3, between quarter to 3 and 4')).toBeNull();
+		expect(age('May 3, between shortly after 2 and 4')).toBeNull();
 		expect(age('3. Mai, 7, 14-16 Uhr')).toBe(7);
 	});
 
