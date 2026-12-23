@@ -3,22 +3,27 @@ import { monthOf } from './when';
 const NUMBER = /\b\d{1,3}\b/g;
 const AGE_UNIT = /^\s*(jahre?n?|years?|yrs?)(?!\p{L})/iu;
 const TO = String.raw`\s*(?:[-–—]|bis|to(?!\p{L}))\s*`;
-/** What may stand between a clock word and its hour: *um 14-*, *um 10 nach*. */
-const HOUR_LEAD = String.raw`(?:\d{1,2}(?:${TO}|\s*(?:vor|nach|past)\s+))?`;
-const TIME_BEFORE = new RegExp(
-	[
-		String.raw`\b(?:um|at|gegen)\s+${HOUR_LEAD}`,
-		String.raw`\b(?:(?:drei)?viertel(?:\s+(?:vor|nach))?|halb|half(?:\s+past)?|quarter\s+(?:past|to))\s+`,
-		String.raw`(?:uhr|\dh)${TO}`,
-		String.raw`\d[.:]`
-	]
-		.map((lead) => `${lead}$`)
-		.join('|'),
-	'iu'
-);
-/** The hour itself, or the start of a range that ends in one: *14-16 Uhr*. */
+/** What makes the number before it a clock time: *14 Uhr*, *14h*, *14:30*, *2pm*. */
+const CLOCK = String.raw`(?:uhr|\d\s*h(?:\d{2})?|\d\s*[ap]\.m\.|\d\s*pm|\dam|o['’]clock|\d[.:]\d{2})`;
+const leadingTo = (leads: string[]) => new RegExp(leads.map((lead) => `${lead}$`).join('|'), 'iu');
+const TIME_BEFORE = leadingTo([
+	String.raw`\b(?:um|at|gegen)\s+(?:\d{1,2}${TO})?`,
+	String.raw`\b(?:(?:drei)?viertel(?:\s+(?:vor|nach))?|halb|half(?:\s+past)?|quarter\s+(?:past|to))\s+`,
+	String.raw`\b\d{1,2}\s+(?:vor|nach|past)\s+`,
+	String.raw`\b(?:kurz|gleich)\s+(?:vor|nach)\s+`,
+	String.raw`\bshortly\s+(?:before|after)\s+`,
+	// *und* joins two hours only here: a plain "and" may stand before an age.
+	String.raw`\b(?:zwischen|between)\s+(?:\d{1,2}(?:\s*(?:uhr|h|pm|[ap]\.m\.))?\s*(?:und|and)\s+)?`,
+	String.raw`\d[.:]`
+]);
+/** The second end of a range, which an age unit overrules: *15 Uhr - 7 Jahre*. */
+const RANGE_END_BEFORE = leadingTo([`${CLOCK}${TO}`]);
+/** The hour, the minutes from one, or the start of a range that ends in one: *14-16 Uhr*. */
 const TIME_AFTER = new RegExp(
-	String.raw`^(?:${TO}\d{1,2})?(?:[.:]\d|\s*(?:uhr|h|pm|[ap]\.m\.|o['’]clock)(?!\p{L}))`,
+	[
+		String.raw`^(?:${TO}\d{1,2})?(?:[.:]\d|\s*(?:uhr|h|pm|[ap]\.m\.|o['’]clock)(?!\p{L}))`,
+		String.raw`^\s+(?:vor|nach|past)\s+(?:(?:halb|viertel)\s+)?\d{1,2}(?!\d)`
+	].join('|'),
 	'iu'
 );
 /** Only before what is counted: any other word may start the next sentence. */
@@ -36,7 +41,10 @@ const isDayOfMonth = (after: string): boolean =>
 	monthOf(/^\.\s*(\p{L}+)/u.exec(after.toLowerCase())?.[1] ?? '') > 0;
 
 const isTimeOrOrdinal = (before: string, after: string): boolean =>
-	TIME_BEFORE.test(before) || TIME_AFTER.test(after) || ORDINAL_AFTER.test(after);
+	TIME_BEFORE.test(before) ||
+	(RANGE_END_BEFORE.test(before) && !AGE_UNIT.test(after)) ||
+	TIME_AFTER.test(after) ||
+	ORDINAL_AFTER.test(after);
 
 /** The age a birthday's words state: the first number their day reads the same without. */
 export function ageIn(text: string, dayOf: (said: string) => string | null): number | null {
