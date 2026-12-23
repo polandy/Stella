@@ -49,9 +49,8 @@
 	let topBarHeight = $state(0);
 	let scroller: HTMLDivElement | undefined = $state();
 	// A new page opens with its bar; the same page reloaded in place keeps the bar as it was.
-	afterNavigate(({ from, to }) => {
-		// Going back must not leave the finder, which fills a phone's screen, over the page it went back to.
-		paletteOpen = false;
+	afterNavigate(({ from, to, type }) => {
+		if (type === 'popstate') paletteOpen = false; // Back never leaves the finder, full-screen on a phone, open.
 		if (from && from.url.pathname === to?.url.pathname) return;
 		topBar = { ...SHOWN_TOP_BAR, y: scroller?.scrollTop ?? 0 };
 	});
@@ -216,7 +215,6 @@
 
 	<!-- Main column -->
 	<div class="flex min-w-0 flex-1 flex-col">
-		<!-- Top bar -->
 		<!-- Slid up out of the shell rather than taken out of the flow, so the page follows it
 		     smoothly; a keyboard reaching into it brings it back. -->
 		<header

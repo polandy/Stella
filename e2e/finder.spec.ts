@@ -78,6 +78,28 @@ test.describe('on a phone', () => {
 		await expect(palette(page)).toBeHidden();
 	});
 
+	test('stays open when a page that was still loading arrives', async ({ page }) => {
+		// Hold People's data, so the finder is opened while that navigation is under way.
+		let asked!: () => void;
+		const askedFor = new Promise<void>((resolve) => (asked = resolve));
+		let release!: () => void;
+		const released = new Promise<void>((resolve) => (release = resolve));
+		await page.route('**/contacts/__data.json*', async (route) => {
+			asked();
+			await released;
+			await route.continue();
+		});
+		await page.getByRole('navigation').getByRole('link', { name: 'People' }).click();
+		await askedFor;
+		await openFinder(page);
+
+		release();
+
+		await expect(page).toHaveURL('/contacts');
+		await expect(page.getByTestId('people-directory')).toBeAttached();
+		await expect(field(page)).toBeVisible();
+	});
+
 	test('leaves Home without a search field of its own', async ({ page }) => {
 		// The neighbour first, so the absence is read on a drawn Home.
 		await expect(page.getByTestId('stream')).toBeVisible();
