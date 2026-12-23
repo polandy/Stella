@@ -9,6 +9,8 @@ its photos, and lets the household manage members in bulk.
 
 #### The list
 
+- Under the header, above the list, stands the strip of People's three views, *Circles* chosen
+  (§5.4). A circle's own page has none.
 - A find-as-you-type field and kind chips over a grid of **cards**.
 - Each card: the circle's cover photo as a flat strip across the top when it has one (80 px,
   filled from the centre, decorative), then the colour dot, name, kind and member count, the
