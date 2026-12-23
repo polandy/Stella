@@ -11,6 +11,7 @@ import {
 	type PersonLink
 } from './people';
 import type { ItemKind, Proposal, SettledChange } from './proposals';
+import { ageIn } from './age';
 import {
 	ACTION_WORDS,
 	RELATIONS,
@@ -155,8 +156,6 @@ function resolverFor(
 	};
 }
 
-const AGE = /\b(\d{1,3})\b/;
-
 const wrote = (choice: PersonChoice) =>
 	foldName(choice.said ?? ('written' in choice ? choice.written : '') ?? '');
 
@@ -218,9 +217,7 @@ export function settle(
 		const inText = isBirthday && /\D/.test(raw.text ?? '') ? raw.text : null;
 		const when = raw.when ?? inText;
 		const { day, month, occasion } = dayIn(when);
-		// A number the text's day does not stand without is part of that day, no age.
-		const inDay = dayIn(inText).day !== dayIn(inText?.replace(AGE, '') ?? null).day;
-		const age = isBirthday && !inDay ? AGE.exec(raw.text ?? '') : null;
+		const age = isBirthday ? ageIn(raw.text ?? '', (said) => dayIn(said).day) : null;
 		return [
 			{
 				action: received ? 'gift.received' : action,
@@ -233,7 +230,7 @@ export function settle(
 				day,
 				month,
 				occasion: occasion ?? (action === 'gift.given' ? occasionIn(text) : null),
-				age: age ? Number(age[1]) : null
+				age
 			}
 		];
 	});

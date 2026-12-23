@@ -198,6 +198,45 @@ describe('settle: days and doubles', () => {
 		expect(said({ text: '7 Jahre' })).toMatchObject({ day: '2019-05-03', age: 7 });
 		expect(said({ text: 'wird heute 7' })).toMatchObject({ day: '2019-05-03', age: 7 });
 		expect(said({ text: '7 am 3. Mai' })).toMatchObject({ day: '2019-05-03', age: 7 });
+		expect(said({ text: 'am 3. Mai, 7' })).toMatchObject({ day: '2019-05-03', age: 7 });
+		expect(said({ text: '3.5., wird 12' })).toMatchObject({ day: '2014-05-03', age: 12 });
+		expect(said({ text: 'May 3 (10)' })).toMatchObject({ day: '2016-05-03', age: 10 });
+	});
+
+	it('reads the age after the day when the text alone gives the day', () => {
+		const made = only('Lea', raw('birthday_set', { text: 'am 3. Mai, 7' }));
+		expect(made).toMatchObject({ day: '--05-03', age: 7 });
+	});
+
+	it('takes no short year written after the day for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3. Mai 19')).toBeNull();
+		expect(age('3 März. 19')).toBeNull();
+		expect(age("3. Mai '19")).toBeNull();
+		expect(age('3.5.’19')).toBeNull();
+	});
+
+	it('takes an age after the day with its unit, or as one digit after the month', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3. Mai 12 Jahre')).toBe(12);
+		expect(age('May 3 12 years')).toBe(12);
+		expect(age('3. Mai 7')).toBe(7);
+		expect(age('am 3. Mai, 7. Geburtstag')).toBe(7);
+		expect(age('am 3. Mai um 15 Uhr, 7')).toBe(7);
+		expect(age('7. Am 3. Mai')).toBe(7);
+		expect(age('am 3. Mai, sie wird 7. Toll')).toBe(7);
+	});
+
+	it('takes no time and no ordinal after the day for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('am 3. Mai um 15 Uhr')).toBeNull();
+		expect(age('am 3. Mai, 15:30')).toBeNull();
+		expect(age('May 3 at 3 pm')).toBeNull();
+		expect(age('am 3. Mai, 1. Klasse')).toBeNull();
+		expect(age('am 3. Mai, 2. Kindergartenjahr')).toBeNull();
+		expect(age('am 3. Mai, 1. Schuljahr')).toBeNull();
+		expect(age('am 3. Mai, 3. Lehrjahr')).toBeNull();
+		expect(age('am 3. Mai, zum 2. Mal')).toBeNull();
 	});
 
 	it('keeps one of two changes alike, and a gift on another day or for someone else', () => {
