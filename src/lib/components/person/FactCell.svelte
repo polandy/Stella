@@ -1,6 +1,10 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { PENCIL_AT_VALUE_END, VALUE_WITH_PENCIL } from '#lib/components/ui/edit-pencil.js';
+	import {
+		PENCIL_AT_VALUE_END,
+		PENCIL_IN_ROW,
+		VALUE_WITH_PENCIL
+	} from '#lib/components/ui/edit-pencil.js';
 	import type { IconName } from '#lib/components/ui/icons.js';
 	import type { Snippet } from 'svelte';
 
@@ -11,16 +15,23 @@
 		name,
 		value,
 		edit,
-		links
+		links,
+		pencilInValue = false
 	}: {
 		label: string;
 		icon: IconName;
 		name: string;
-		value: Snippet;
+		value: Snippet<[Snippet?]>;
 		edit?: { what: string; open: () => void; key: string };
 		links?: Snippet;
+		/** The value lays the pencil into its own last line and is handed it to render. */
+		pencilInValue?: boolean;
 	} = $props();
 </script>
+
+{#snippet pencil()}
+	<Icon name="rename" size={12} class={PENCIL_IN_ROW} />
+{/snippet}
 
 <div
 	class="relative -mx-1.5 flex min-w-0 flex-col gap-0.5 rounded-control px-1.5 py-0.5 has-[button:hover]:bg-card-hover"
@@ -39,9 +50,11 @@
 				data-edit={edit.key}
 				onclick={edit.open}
 			>
-				<span class="sr-only">{edit.what}: </span><span class={VALUE_WITH_PENCIL}>
-					<Icon name="rename" size={12} class={PENCIL_AT_VALUE_END} />{@render value()}
-				</span>
+				<span class="sr-only">{edit.what}: </span>{#if pencilInValue}{@render value(
+						pencil
+					)}{:else}<span class={VALUE_WITH_PENCIL}>
+						<Icon name="rename" size={12} class={PENCIL_AT_VALUE_END} />{@render value()}
+					</span>{/if}
 			</button>
 		{:else}
 			{@render value()}

@@ -1,5 +1,6 @@
-import { expect, test } from './test';
-import { fillDate, openPerson, signIn } from './app';
+import { expect, test, type Locator, type Page } from './test';
+import { addPerson, fillDate, openPerson, signIn } from './app';
+import { atPhoneLooks } from './width';
 
 // The person page's landing view: one column of cards in a fixed order, no tabs (docs/dev/05 §5.5).
 
@@ -92,4 +93,118 @@ test('a bookmark still holding the old ?tab= is answered with the card it meant'
 
 	await expect(page).toHaveURL(`/contacts/${id}#section-photos`);
 	await expect(page.locator('#section-photos')).toBeVisible();
+});
+
+/** The pencil ends the value's last line rather than standing under it. */
+async function expectPencilOnLastLine(fact: Locator): Promise<void> {
+	const boxes = await fact.locator('[data-edit]').evaluate((button) => {
+		const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+		const lines: DOMRect[] = [];
+		for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+			if (!node.textContent?.trim() || node.parentElement?.closest('.sr-only')) continue;
+			const range = document.createRange();
+			range.selectNodeContents(node);
+			lines.push(...range.getClientRects());
+		}
+		const bottom = Math.max(...lines.map((line) => line.bottom));
+		const last = lines.filter((line) => bottom - line.bottom < 4);
+		const pencil = button.querySelector('.edit-pencil')!.getBoundingClientRect();
+		return {
+			textBottom: bottom,
+			lineStart: Math.min(...last.map((line) => line.left)),
+			pencilBottom: pencil.bottom,
+			pencilLeft: pencil.left
+		};
+	});
+	expect(Math.abs(boxes.pencilBottom - boxes.textBottom)).toBeLessThanOrEqual(6);
+	expect(boxes.pencilLeft).toBeGreaterThan(boxes.lineStart);
+}
+
+/** The "·" is drawn by the part behind it, so it must read as quietly as the fact's label. */
+async function expectQuietDot(fact: Locator): Promise<void> {
+	const label = await fact.locator('dt').evaluate((el) => getComputedStyle(el).color);
+	const dot = await fact
+		.locator('.dot-line > span > span:nth-child(2)')
+		.evaluate((el) => getComputedStyle(el, '::before').color);
+	expect(dot).toBe(label);
+}
+
+/** The card's dates editor, opened through the birthday slot of a person with no dates yet. */
+async function openFirstDate(page: Page, name: string): Promise<Locator> {
+	await addPerson(page, 'Pencil', name);
+	const card = page.getByTestId('identity-card');
+	await card.getByTestId('identity-add-more').click();
+	await card.locator('[data-fact="birthday"] button').click();
+	return card;
+}
+
+async function saveDate(card: Locator): Promise<void> {
+	await card.getByTestId('add-date').getByRole('button', { name: 'Add' }).click();
+	await expect(card.getByRole('button', { name: /^Remove / })).toBeVisible();
+	await card.getByRole('button', { name: 'Done' }).click();
+}
+
+test.describe('on a phone', () => {
+	test.use({ hasTouch: true });
+
+	test("the pencil of a date fact sits on the date's last line", async ({ page }) => {
+		await openPerson(page, /Hans/);
+		const facts = page
+			.getByTestId('identity-facts')
+			.locator('[data-fact="birthday"], [data-fact^="date-"]');
+		await expect(facts.first()).toContainText('years');
+		await expect(facts).not.toHaveCount(1);
+
+		await atPhoneLooks(page, async () => {
+			for (const fact of await facts.all()) {
+				await expectPencilOnLastLine(fact);
+				await expectQuietDot(fact);
+			}
+		});
+	});
+
+	test('a date without a year keeps the pencil after the date', async ({ page }) => {
+		const card = await openFirstDate(page, 'Yearless');
+		await card.getByLabel('Kind').selectOption({ label: 'Anniversary' });
+		const day = card.getByRole('group', { name: 'Day' });
+		await day.getByLabel('Month', { exact: true }).selectOption('6');
+		await day.getByLabel('Day', { exact: true }).fill('13');
+		await saveDate(card);
+
+		const fact = card.locator('[data-fact^="date-"]');
+		await expect(fact).toContainText('13 June');
+		await expect(fact).not.toContainText('years');
+		await atPhoneLooks(page, () => expectPencilOnLastLine(fact));
+	});
+
+	test('an estimated age keeps the pencil after its year', async ({ page }) => {
+		const card = await openFirstDate(page, 'Estimated');
+		await card.getByRole('group', { name: 'Day' }).getByLabel('Age', { exact: true }).fill('40');
+		await saveDate(card);
+
+		const fact = card.locator('[data-fact="birthday"]');
+		await expect(fact).toContainText('around 2010');
+		await atPhoneLooks(page, async () => {
+			await expectPencilOnLastLine(fact);
+			await expectQuietDot(fact);
+		});
+	});
+
+	test('no control of the People card reaches past the screen', async ({ page }) => {
+		await openPerson(page, /Hans/);
+
+		await atPhoneLooks(page, async () => {
+			// Every card built on `Section` shares the head; Gifts and To-dos carry the most beside it.
+			for (const card of ['relationships', 'gifts', 'todos']) {
+				const controls = page.locator(`#section-${card}`).locator('button:visible, a:visible');
+				await expect(controls.first()).toBeVisible();
+				const past = await controls.evaluateAll((all) =>
+					all
+						.filter((control) => control.getBoundingClientRect().right > window.innerWidth)
+						.map((control) => control.textContent?.trim() || control.getAttribute('aria-label'))
+				);
+				expect(past, card).toEqual([]);
+			}
+		});
+	});
 });
