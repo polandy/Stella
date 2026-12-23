@@ -9,6 +9,7 @@ import {
 	type ComposerState
 } from './composer-state';
 import { linkHintHref } from './link-hint';
+import type { SaveExtras, SetAnswer, SetLine, UndoAnswer } from './composer-send';
 
 // Online it waits for Stella, out of reach it is kept, a refusal keeps the draft, a save starts afresh.
 
@@ -221,101 +222,239 @@ describe('reset after saving', () => {
 	});
 });
 
-describe('saving what *Sort it out* proposed (§2.28.1)', () => {
-	const gift: JsonCommand = {
+describe('saving what Sort it out proposed (§2.28.1)', () => {
+	const note: JsonCommand = {
 		id: 'g-1',
 		issuedAt: 1,
 		type: 'note.add',
 		payload: { contactId: 'anna', body: 'Zieht nach Bern', visibility: 'shared', isPinned: false }
 	};
-	const withExtras: ComposerEvent = {
+	const lines: SetLine[] = [
+		{ action: 'note.add', changes: false, name: 'Anna', value: 'Zieht nach Bern' },
+		{ action: 'moment', changes: false, name: null, value: null }
+	];
+	const extras = (over: Partial<SaveExtras> = {}, id = 'set-1'): ComposerEvent => ({
 		type: 'submitted',
 		entryDate: '2026-10-05',
 		editing: null,
-		extras: { anchorId: 'tom', subjectIds: ['lea'], spinOffs: [gift], moment: true }
+		extras: {
+			anchorId: 'tom',
+			subjectIds: ['lea'],
+			moment: true,
+			set: { id, items: [{ command: note, expect: null }], keys: ['0'], lines },
+			...over
+		}
+	});
+	const answer = (said: SetAnswer): ComposerEvent => ({ type: 'setAnswered', answer: said });
+	const done = answer({ status: 'applied' });
+	const savedMoment: ComposerEvent = {
+		type: 'answered',
+		delivery: {
+			status: 'applied',
+			result: { entryId: 'e-1', anchorContactId: 'tom', linkSuggestion: null }
+		},
+		inPlace: false,
+		nextCommandId: 'cmd-2'
+	};
+	const refusedMoment: ComposerEvent = {
+		type: 'answered',
+		delivery: { status: 'refused', reason: 'Too long' },
+		inPlace: false,
+		nextCommandId: 'cmd-2'
 	};
 	const kinds = (commands: ComposerCommand[]) => commands.map((c) => c.kind);
+	const saved = () => run(opened(), extras(), done, prepared(true), savedMoment, settled);
+
+	it('sends the set before the moment', () => {
+		const first = run(opened(), extras());
+		expect(first.commands).toEqual([
+			{ kind: 'applySet', id: 'set-1', items: [{ command: note, expect: null }] }
+		]);
+		expect(kinds(run(first.state, done).commands)).toEqual(['setApplied', 'preparePhotos']);
+		expect(kinds(run(opened(), extras(), done, prepared(true)).commands).slice(-1)).toEqual([
+			'submit'
+		]);
+	});
 
 	it('saves the moment about the people it recognised', () => {
-		const { state } = run(opened(), withExtras);
+		const { state } = run(opened(), extras());
 		expect(state.sending).toEqual({ ...payload, anchorId: 'tom', subjectIds: ['lea'] });
 	});
 
-	it('keeps the page’s anchor and its chips, adding the recognised people beside them', () => {
-		const { state } = run(
-			opened('anna'),
-			{ type: 'subjectsAdded', ids: ['sandra'], anchorId: 'anna' },
-			{
-				...withExtras,
-				extras: { anchorId: 'anna', subjectIds: ['sandra', 'lea'], spinOffs: [], moment: true }
-			}
-		);
-		expect(state.sending).toMatchObject({ anchorId: 'anna', subjectIds: ['sandra', 'lea'] });
+	it('sends one id for a double press', () => {
+		const { commands } = run(opened(), extras(), extras({}, 'set-2'));
+		expect(commands.filter((c) => c.kind === 'applySet')).toHaveLength(1);
+		expect(commands[0]).toMatchObject({ id: 'set-1' });
 	});
 
-	it('files the proposals once the moment is saved, before going back to the stream', () => {
-		const { commands } = run(opened(), withExtras, prepared(true), applied(false));
-		expect(kinds(commands).slice(-2)).toEqual(['fileSpinOffs', 'backToStream']);
-		expect(commands.find((c) => c.kind === 'fileSpinOffs')).toEqual({
-			kind: 'fileSpinOffs',
-			commands: [gift]
+	it('sends the same rows again under the same id after a lost answer', () => {
+		const lost = run(opened(), extras(), answer({ status: 'failed', reason: null }), settled);
+		expect(lost.state.error).toEqual({ kind: 'saveFailed' });
+		expect(lost.state.body).not.toBe('');
+		expect(run(lost.state, extras({}, 'set-2')).commands[0]).toMatchObject({ id: 'set-1' });
+		const other: SaveExtras['set'] = {
+			id: 'set-3',
+			items: [{ command: note, expect: 'Zieht' }],
+			keys: ['0'],
+			lines
+		};
+		expect(run(lost.state, extras({ set: other })).commands[0]).toMatchObject({ id: 'set-3' });
+	});
+
+	it('says why when Stella could not read the set', () => {
+		const { state } = run(opened(), extras(), answer({ status: 'failed', reason: 'Unread' }));
+		expect(state.error).toEqual({ kind: 'refused', reason: 'Unread' });
+	});
+
+	it('tells the rows what changed meanwhile and saves nothing', () => {
+		const { state, commands } = run(
+			opened(),
+			extras(),
+			answer({ status: 'stale', items: [{ index: 0, current: 'Zieht' }] }),
+			settled
+		);
+		expect(commands.at(-1)).toEqual({
+			kind: 'setUnwritten',
+			unwritten: { stale: [{ key: '0', current: 'Zieht' }], refused: null }
+		});
+		expect(kinds(commands)).not.toContain('preparePhotos');
+		expect(state).toMatchObject({ result: null, sending: null, fresh: 0 });
+		expect(state.body).not.toBe('');
+	});
+
+	it('tells the refused row why and saves nothing', () => {
+		const { state, commands } = run(
+			opened(),
+			extras(),
+			answer({ status: 'refused', index: 0, reason: 'Too long' })
+		);
+		expect(commands.at(-1)).toEqual({
+			kind: 'setUnwritten',
+			unwritten: { stale: [], refused: { key: '0', reason: 'Too long' } }
+		});
+		expect(state.result).toBeNull();
+	});
+
+	it('names the saved moment on the list and clears the field', () => {
+		const { state, commands } = saved();
+		expect(commands.at(-1)).toEqual({ kind: 'onSetSaved', href: linkHintHref(null) });
+		expect(state.body).toBe('');
+		expect(state.result).toMatchObject({
+			id: 'set-1',
+			status: 'saved',
+			moment: { state: 'saved', entryId: 'e-1', contactId: 'tom' }
 		});
 	});
 
-	it('files them too when the moment was kept, in reach or not', () => {
-		const lost = run(opened(), withExtras, prepared(true), {
+	it('with the moment unticked, saves only the rows', () => {
+		const { state, commands } = run(opened(), extras({ moment: false }), done, settled);
+		expect(kinds(commands)).toEqual(['applySet', 'setApplied', 'onSetSaved']);
+		expect(state).toMatchObject({ body: '', sending: null, result: { moment: null } });
+	});
+
+	it('keeps the text and offers the undo when the moment is refused', () => {
+		const { state } = run(opened(), extras(), done, prepared(true), refusedMoment, settled);
+		expect(state.body).not.toBe('');
+		expect(state.error).toEqual({ kind: 'refused', reason: 'Too long' });
+		expect(state.result).toMatchObject({ status: 'saved', moment: { state: 'pending' } });
+		const undo = run(state, { type: 'undoAsked' });
+		expect(undo.commands).toEqual([{ kind: 'undoSet', id: 'set-1' }]);
+	});
+
+	it('saves the owed moment again about the same people, and names it on the list', () => {
+		const failed = run(opened(), extras(), done, prepared(true), refusedMoment, settled).state;
+		const again = run(failed, submitted, prepared(true), savedMoment);
+		expect(again.commands.find((c) => c.kind === 'submit')).toMatchObject({
+			payload: { anchorId: 'tom', subjectIds: ['lea'] }
+		});
+		expect(again.state.result?.moment).toEqual({
+			state: 'saved',
+			entryId: 'e-1',
+			contactId: 'tom'
+		});
+		expect(again.state.people).toBeNull();
+	});
+
+	it('remembers a kept moment and leaves the page open', () => {
+		const { state, commands } = run(opened(), extras(), done, prepared(true), {
 			type: 'answered',
 			delivery: { status: 'kept' },
 			inPlace: false,
 			nextCommandId: 'cmd-2'
 		});
-		expect(kinds(lost.commands).slice(-2)).toEqual(['fileSpinOffs', 'onKept']);
-		const away = run(opened(), withExtras, prepared(false), {
-			type: 'keptOnDevice',
-			nextCommandId: 'cmd-2'
-		});
-		expect(kinds(away.commands).slice(-2)).toEqual(['fileSpinOffs', 'onKept']);
+		expect(kinds(commands)).not.toContain('onKept');
+		expect(state.result?.moment).toEqual({ state: 'kept', commandId: 'cmd-1' });
+		const undone = run(
+			state,
+			settled,
+			{ type: 'undoAsked' },
+			{
+				type: 'undoAnswered',
+				answer: { status: 'undone', kept: [] }
+			}
+		);
+		expect(undone.commands.at(-1)).toEqual({ kind: 'discardKept', id: 'cmd-1' });
 	});
 
-	it('files nothing when Stella refuses the moment', () => {
-		const { commands } = run(opened(), withExtras, prepared(true), {
-			type: 'answered',
-			delivery: { status: 'refused', reason: 'Too long' },
-			inPlace: false,
-			nextCommandId: 'cmd-2'
-		});
-		expect(kinds(commands)).not.toContain('fileSpinOffs');
-	});
-
-	it('with the moment unticked, files only the proposals and saves no moment', () => {
-		const factsOnly: ComposerEvent = {
-			...withExtras,
-			extras: { ...withExtras.extras!, moment: false }
-		} as ComposerEvent;
-		const { state, commands } = run(opened(), factsOnly, settled);
+	it('takes back the set, then the moment, and gives the text back', () => {
+		const { state, commands } = run(
+			saved().state,
+			{ type: 'undoAsked' },
+			{ type: 'undoAnswered', answer: { status: 'undone', kept: [{ index: 0, title: 'Bern' }] } }
+		);
 		expect(commands).toEqual([
-			{ kind: 'fileSpinOffs', commands: [gift] },
-			{ kind: 'onFiled', count: 1 }
+			{ kind: 'undoSet', id: 'set-1' },
+			{ kind: 'onSetSaved', href: null },
+			{ kind: 'removeMoment', entryId: 'e-1', contactId: 'tom' }
 		]);
-		expect(state.sending).toBeNull();
-		expect(state.body).toBe('');
-		expect(state.spinOffs).toEqual([]);
-		expect(state.error).toBeNull();
+		expect(state.body).toBe(opened().body);
+		expect(state.picks).toEqual(opened().picks);
+		expect(state.result).toMatchObject({
+			status: 'undone',
+			kept: [{ name: 'Anna', title: 'Bern' }]
+		});
 	});
 
-	it('files nothing for a plain save, nor again for the next moment', () => {
-		expect(kinds(run(opened(), submitted, prepared(true), applied(false)).commands)).not.toContain(
-			'fileSpinOffs'
+	it('leaves what is being written when undoing', () => {
+		const { state } = run(
+			saved().state,
+			{ type: 'typed', text: 'New words', caret: 9 },
+			{ type: 'undoAsked' },
+			{ type: 'undoAnswered', answer: { status: 'undone', kept: [] } }
 		);
-		const after = run(opened(), withExtras, prepared(true), applied(true), settled).state;
-		const next = run(
-			after,
+		expect(state.body).toBe('New words');
+	});
+
+	it.each<[string, UndoAnswer, string]>([
+		['says why it can no longer be undone', { status: 'refused', reason: 'Too late' }, 'Too late'],
+		['offers it again after a failure', { status: 'failed' }, '']
+	])('%s, and keeps the moment', (_, said, error) => {
+		const { state, commands } = run(
+			saved().state,
+			{ type: 'undoAsked' },
+			{ type: 'undoAnswered', answer: said }
+		);
+		expect(kinds(commands)).toEqual(['undoSet']);
+		expect(state.result).toMatchObject({ status: 'saved', error });
+		expect(state.body).toBe('');
+	});
+
+	it('asks once for a double press on undo', () => {
+		const { commands } = run(saved().state, { type: 'undoAsked' }, { type: 'undoAsked' });
+		expect(commands).toHaveLength(1);
+	});
+
+	it('closes the list with the next plain save', () => {
+		const { state } = run(
+			saved().state,
 			{ type: 'typed', text: '@{contact:anna} again', caret: 0 },
-			submitted,
-			prepared(true),
-			applied(true)
+			submitted
 		);
-		expect(kinds(next.commands)).not.toContain('fileSpinOffs');
+		expect(state.result).toBeNull();
+	});
+
+	it('closes the list on request', () => {
+		expect(run(saved().state, { type: 'resultDismissed' }).state.result).toBeNull();
 	});
 });
 

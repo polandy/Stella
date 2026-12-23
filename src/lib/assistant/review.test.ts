@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Proposal, SortedOut } from './proposals';
 import {
+	commandsOf,
 	datedAs,
 	edited,
 	fieldRestored,
@@ -10,8 +11,8 @@ import {
 	reviewOf,
 	rowsOf,
 	settledAs,
-	spinOffsOf,
 	toggled,
+	unwritten,
 	withoutGiver,
 	withReviewAnchor
 } from './review';
@@ -56,6 +57,9 @@ const frame = (ids = ['c1', 'c2', 'c3']) => ({
 	issuedAt: 1000,
 	newId: () => ids.shift() ?? 'none'
 });
+
+const spinOffsOf = (...args: Parameters<typeof commandsOf>) =>
+	commandsOf(...args).map((one) => one.command);
 
 describe('the rows', () => {
 	it('starts with every row ticked, each savable once its person is known', () => {
@@ -260,7 +264,7 @@ describe('a person fact on an open person', () => {
 	});
 });
 
-describe('the spin-offs', () => {
+describe('the commands of the ticked rows', () => {
 	it('makes a command of each ticked, savable row, each under a name of its own', () => {
 		const review = edited(
 			toggled(
@@ -603,5 +607,36 @@ describe('an editor left with Escape', () => {
 		const closed = fieldRestored(toggled(edited(written, '0', 'Rot'), '0'), written, '0', 'edits');
 		expect(closed.edits).toEqual({ '0': 'Schal' });
 		expect(closed.unticked).toEqual(['0']);
+	});
+});
+
+describe('a save that wrote nothing', () => {
+	const review = reviewOf(sorted(), text);
+	const stale = unwritten(review, { stale: [{ key: '1', current: 'Rezept' }], refused: null });
+
+	it('unticks a row found changed and keeps the others', () => {
+		expect(rowsOf(stale).map((row) => [row.key, row.ticked])).toEqual([
+			['0', true],
+			['1', false]
+		]);
+		expect(stale.current).toEqual({ '1': 'Rezept' });
+		expect(commandsOf(stale, frame()).map((one) => one.key)).toEqual(['0']);
+	});
+
+	it('keeps a row unticked that is found changed twice', () => {
+		const again = unwritten(stale, { stale: [{ key: '1', current: null }], refused: null });
+		expect(again.unticked).toEqual(['1']);
+		expect(again.current).toEqual({ '1': null });
+	});
+
+	it('gives a refused row its reason and leaves it ticked, until the next answer', () => {
+		const refused = unwritten(review, { stale: [], refused: { key: '0', reason: 'Too long' } });
+		expect(refused.refused).toEqual({ '0': 'Too long' });
+		expect(rowsOf(refused).every((row) => row.ticked)).toBe(true);
+		expect(unwritten(refused, { stale: [], refused: null }).refused).toEqual({});
+	});
+
+	it('forgets what was found on record once another person is picked', () => {
+		expect(settledAs(stale, 'anna', 'tom').current).toEqual({});
 	});
 });

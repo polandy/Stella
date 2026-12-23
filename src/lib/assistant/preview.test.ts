@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'bun:test';
 import type { Proposal, SortedOut } from './proposals';
 import {
+	MAX_SET_ITEMS,
 	arranged,
 	countOf,
 	momentDefault,
 	openQuestionsOf,
 	previewOf,
 	savesRowsAlone,
+	setCountOf,
+	setItemsOf,
 	type PreviewContext,
 	type PreviewRow
 } from './preview';
@@ -18,8 +21,10 @@ import {
 	reviewOf,
 	settledAs,
 	toggled,
+	unwritten,
 	withoutGiver
 } from './review';
+import { MAX_CHANGE_SET_ITEMS } from '../server/domain/change-sets/change-sets';
 
 const proposal = (key: string, fields: Partial<Proposal> = {}): Proposal => ({
 	key,
@@ -416,5 +421,98 @@ describe('saving rows without the moment', () => {
 		expect(savesRowsAlone(previewOf(review(gift), context()), 0)).toBe(false);
 		expect(savesRowsAlone(previewOf(review(gift), unnamed), 1)).toBe(false);
 		expect(savesRowsAlone(previewOf(toggled(review(gift), '0'), unnamed), 0)).toBe(false);
+	});
+});
+
+const frame = () => {
+	let next = 0;
+	return { issuedAt: 1, visibility: 'shared' as const, newId: () => `c${next++}` };
+};
+const itemsOf = (of: ReturnType<typeof review>) =>
+	setItemsOf(of, previewOf(of, context()), frame());
+
+describe('the change set', () => {
+	it.each<[string, Partial<Proposal>, string, string | null]>([
+		['a gift idea', {}, 'gift.add', null],
+		['a given gift', { given: true, day: '2026-12-01' }, 'gift.add', null],
+		['a fact', { kind: 'note' }, 'note.add', null],
+		['a to-do', { kind: 'todo' }, 'todo.add', null],
+		['an outing', { kind: 'plan' }, 'plan.add', null],
+		['a date', { kind: 'date', day: '2026-06-01' }, 'date.add', null],
+		['a new birthday', { kind: 'birthday', day: '--03-02' }, 'date.add', null],
+		[
+			'a changed birthday',
+			{ kind: 'birthday', day: '2019-03-02', previous: '2018-03-02' },
+			'date.add',
+			'2018-03-02'
+		],
+		[
+			'a birth year over another',
+			{ kind: 'birthday', birthYear: '2021', previous: '2020' },
+			'contact.birthEstimate',
+			'2020'
+		],
+		['a new school stage', { kind: 'school', text: '2. Klasse' }, 'field.add', null],
+		[
+			'a changed school stage',
+			{ kind: 'school', text: '3. Klasse', previous: '2. Klasse' },
+			'field.add',
+			'2. Klasse'
+		]
+	])('gives %s its command and what it expects', (_, fields, type, expected) => {
+		const items = itemsOf(review([proposal('0', fields)]));
+		expect(items.map((one) => [one.key, one.command.type, one.expect])).toEqual([
+			['0', type, expected]
+		]);
+	});
+
+	it('holds no moment and no unticked or blocked row', () => {
+		const of = toggled(
+			review([proposal('0'), proposal('1'), proposal('2', { person: open })]),
+			'1'
+		);
+		expect(itemsOf(of).map((one) => one.key)).toEqual(['0']);
+	});
+
+	it('expects the value a save found on record, and shows it as what stands there', () => {
+		const of = unwritten(
+			review([proposal('0', { kind: 'birthday', day: '2019-03-02', previous: '2018-03-02' })]),
+			{ stale: [{ key: '0', current: '2017-01-01' }], refused: null }
+		);
+		const [row] = previewOf(of, context());
+		expect(row).toMatchObject({ ticked: false, changed: true });
+		expect(fields(row)).toEqual([['date', '2017-01-01', '2019-03-02', 'day']]);
+		expect(itemsOf(toggled(of, '0'))[0]?.expect).toBe('2017-01-01');
+	});
+
+	it('expects nothing once the value is gone', () => {
+		const of = unwritten(
+			review([proposal('0', { kind: 'school', text: '3. Klasse', previous: '2. Klasse' })]),
+			{ stale: [{ key: '0', current: null }], refused: null }
+		);
+		expect(itemsOf(toggled(of, '0'))[0]?.expect).toBeNull();
+	});
+
+	it('carries the refusal on its row', () => {
+		const of = unwritten(review([proposal('0'), proposal('1')]), {
+			stale: [],
+			refused: { key: '1', reason: 'Too long' }
+		});
+		expect(previewOf(of, context()).map((row) => row.refused ?? null)).toEqual([
+			null,
+			'Too long',
+			null
+		]);
+	});
+
+	it.each([30, 31])('counts %i ticked rows without the moment', (count) => {
+		const many = Array.from({ length: count }, (_, at) => proposal(String(at)));
+		const all = rows(many);
+		expect(setCountOf(all)).toBe(count);
+		expect(setCountOf(all) > MAX_SET_ITEMS).toBe(count === 31);
+	});
+
+	it('takes as many as the server does', () => {
+		expect(MAX_SET_ITEMS).toBe(MAX_CHANGE_SET_ITEMS);
 	});
 });
