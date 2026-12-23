@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { migrate } from '../../db/migrate';
 import type { Remover } from '../../access/visibility';
 import * as schema from '../../db/schema';
 import { ensureSearchIndex } from '../../db/search-index';

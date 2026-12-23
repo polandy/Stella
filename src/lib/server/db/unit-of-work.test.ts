@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { migrate } from './migrate';
 import { fixedClock, sequentialIds } from '../domain/testing';
 import { addToJournalDay, editJournalEntry, saveJournalEntry } from '../domain/journal/journal';
 import type { JournalRepository } from '../domain/journal/journal';

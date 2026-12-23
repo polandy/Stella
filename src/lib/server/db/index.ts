@@ -11,6 +11,7 @@ import { readEntryTagsOnce } from './entry-tags';
 import { ulidGenerator } from '../id';
 import { seedRelationshipTypes } from './seed';
 import { guardMigrations } from './pre-migration-backup';
+import { migrate } from './migrate';
 
 // Lazy: `bun:sqlite` exists only under Bun and would fail SvelteKit's Node build analysis; `createRequire` because Vite's SSR leaves a bare `require` undefined, and `getDb` stays synchronous for its callers.
 const requireAtRuntime = createRequire(import.meta.url);
@@ -25,9 +26,6 @@ export function getDb(): BunSQLiteDatabase<typeof schema> {
 	const { drizzle } = requireAtRuntime(
 		'drizzle-orm/bun-sqlite'
 	) as typeof import('drizzle-orm/bun-sqlite');
-	const { migrate } = requireAtRuntime(
-		'drizzle-orm/bun-sqlite/migrator'
-	) as typeof import('drizzle-orm/bun-sqlite/migrator');
 
 	const config = getConfig();
 	mkdirSync(dirname(config.databasePath), { recursive: true });
