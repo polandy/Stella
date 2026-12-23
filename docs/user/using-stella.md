@@ -994,6 +994,15 @@ lives — that is where it is edited, so nothing here can be changed by accident
 the card is exact. You only ever see references you could have read anyway: a private entry
 stays with whoever wrote it.
 
+## Coming up
+
+**Coming up** is one page with everything ahead, the most pressing first: *Overdue*, *Today*,
+*This week* (the next seven days), *Later this month*, *Later* and *No day*. It holds your open
+to-dos, the birthdays and other dates of the next 90 days with their gift state, the outings
+planned with a day, and Christmas once it is two weeks away. Tick a to-do there, answer *Done?
+Still on?* for a passed outing, or choose *Hide for good* beside a date. On a phone it is the
+**Coming up** tab; on a wide screen it heads *To-dos*, *Gifts* and *Outings* in the sidebar.
+
 ## Dates worth remembering
 
 **Birthdays come from the person's profile.** Put a birth date on someone and Stella works
@@ -1801,7 +1810,7 @@ updates itself; that is the household admin's job.
 
 The bar along the bottom has five places: **Home**, **People** (with its circles and family map
 behind the strip at the top of the page), the pencil for writing a moment, **Coming up**, which
-opens your to-dos, and **Search**, which opens the same palette as `⌘K`. Settings is the cog at
+opens everything ahead, and **Search**, which opens the same palette as `⌘K`. Settings is the cog at
 the top.
 
 Stella can live on your home screen like any other app. Open **Settings → This device** and

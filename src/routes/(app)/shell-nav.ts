@@ -36,7 +36,15 @@ export const settings: NavItem = {
 	match: under('/settings')
 };
 
-/** The desktop sidebar's second group; on a phone they share the *Coming up* place. */
+/** Heads the desktop sidebar's second group, and is the phone's *Coming up* place. */
+export const coming: NavItem = {
+	href: '/coming',
+	label: 'nav.coming',
+	icon: 'calendar',
+	match: under('/coming')
+};
+
+/** The three lists by kind, which the sidebar indents under it. */
 export const work: NavItem[] = [
 	{ href: '/todos', label: 'todos.title', icon: 'todo', match: under('/todos') },
 	{ href: '/gifts', label: 'gifts.title', icon: 'gift', match: under('/gifts') },
@@ -55,13 +63,6 @@ const anyOf =
 export const phoneTabs: PhoneTab[] = [
 	{ ...home, kind: 'link' },
 	{ ...people, kind: 'link', match: anyOf(people, ...peopleViews) },
-	// Opens the to-dos until the Coming up page exists, so the tab is never a dead end.
-	{
-		kind: 'link',
-		href: '/todos',
-		label: 'nav.coming',
-		icon: 'calendar',
-		match: anyOf(...work)
-	},
+	{ ...coming, kind: 'link', match: anyOf(coming, ...work) },
 	{ kind: 'search', label: 'nav.search', icon: 'search', match: () => false }
 ];

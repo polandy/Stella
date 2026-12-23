@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
-import { nav, peopleViews, phoneTabs, settings, work } from './shell-nav';
+import { coming, nav, peopleViews, phoneTabs, settings, work } from './shell-nav';
 
 describe('the shell navigation', () => {
 	it('puts Todos, Gifts and Outings in a second desktop group, in that order', () => {
@@ -29,7 +29,7 @@ describe('the shell navigation', () => {
 		expect(phoneTabs.map((tab) => (tab.kind === 'link' ? tab.href : null))).toEqual([
 			'/',
 			'/contacts',
-			'/todos',
+			'/coming',
 			null
 		]);
 	});
@@ -42,8 +42,9 @@ describe('the shell navigation', () => {
 			expect(currentTabs(path)).toEqual(['People']);
 	});
 
-	it('Coming up is current on /todos, /gifts and /plans', () => {
-		for (const path of ['/todos', '/gifts', '/gifts/several', '/plans'])
+	it('Coming up opens /coming and is current there and on /todos, /gifts, /plans', () => {
+		expect(phoneTabs[2]).toMatchObject({ kind: 'link', href: '/coming' });
+		for (const path of ['/coming', '/todos', '/gifts', '/gifts/several', '/plans'])
 			expect(currentTabs(path)).toEqual(['Coming up']);
 	});
 
@@ -69,12 +70,13 @@ describe('the shell navigation', () => {
 
 	it('marks exactly one sidebar entry active per path, nested paths included', () => {
 		const active = (path: string) =>
-			[...nav, ...peopleViews, ...work, settings]
+			[...nav, ...peopleViews, coming, ...work, settings]
 				.filter((item) => item.match(path))
 				.map((item) => item.href);
 		expect(active('/')).toEqual(['/']);
 		expect(active('/gifts/several')).toEqual(['/gifts']);
 		expect(active('/plans')).toEqual(['/plans']);
+		expect(active('/coming')).toEqual(['/coming']);
 		expect(active('/contacts/abc/journal')).toEqual(['/contacts']);
 		expect(active('/circles/abc')).toEqual(['/circles']);
 		expect(active('/graph')).toEqual(['/graph']);

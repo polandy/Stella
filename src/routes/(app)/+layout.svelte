@@ -8,7 +8,7 @@
 	import { useI18n, useTranslate } from '#lib/i18n/context.svelte.js';
 	import { provideGivenNames } from '#lib/surnames/given-names.svelte.js';
 	import { withGivenNames } from '#lib/surnames/given-names.js';
-	import { nav, peopleViews, phoneTabs, settings, work, type NavItem } from './shell-nav';
+	import { coming, nav, peopleViews, phoneTabs, settings, work, type NavItem } from './shell-nav';
 	import { PALETTE_COMMANDS, askHref } from './palette-commands.js';
 	import Logo from '#lib/components/shell/Logo.svelte';
 	import OfflineBanner from '#lib/components/pwa/OfflineBanner.svelte';
@@ -197,8 +197,9 @@
 			aria-label={t('nav.more')}
 			class="mt-3 flex flex-col gap-1 border-t border-border-subtle pt-3"
 		>
+			{@render sideLink(coming)}
 			{#each work as item (item.href)}
-				{@render sideLink(item)}
+				{@render sideLink(item, true)}
 			{/each}
 			<div class="mt-2 flex flex-col border-t border-border-subtle pt-3">
 				{@render sideLink(settings)}
