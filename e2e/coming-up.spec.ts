@@ -152,7 +152,7 @@ test('Christmas near, it stands in the list with a way to the gifts', async ({ p
 			const root = data?.[0] as Record<string, number> | undefined;
 			if (!data || !root || !('daysLeftInMonth' in root)) continue;
 			const at = (value: unknown) => data.push(value) - 1;
-			data[root.christmas!] = {
+			root.christmas = at({
 				date: at('2050-12-24'),
 				daysUntil: at(3),
 				people: at(1),
@@ -160,7 +160,7 @@ test('Christmas near, it stands in the list with a way to the gifts', async ({ p
 				toBuy: at(0),
 				nothing: at(1),
 				firstWithNothing: at('Cleo')
-			};
+			});
 		}
 		await route.fulfill({ response, body: [JSON.stringify(answer), ...rest].join('\n') });
 	});
