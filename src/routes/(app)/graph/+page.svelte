@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PeopleViewTabs from '#lib/components/people/PeopleViewTabs.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -18,13 +19,11 @@
 <main class="flex h-full flex-col">
 	<!-- The canvas is the page, so the heading is for screen readers; the sidebar says where you are. -->
 	<h1 class="sr-only">{t('nav.graph')}</h1>
-	<!-- Without a way back the phone bar would be an empty band, as its hint is left out. -->
 	<div
 		data-testid="graph-hint-bar"
-		class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-6 py-3 text-sm {data.cameFrom
-			? ''
-			: 'max-sm:hidden'}"
+		class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-4 py-2 text-sm sm:px-6 sm:py-3"
 	>
+		<PeopleViewTabs chosen="map" />
 		{#if data.cameFrom}
 			<!-- Back to the page this centre was opened from — a profile or a circle (docs/dev/05 §5.5). -->
 			<a
@@ -40,7 +39,12 @@
 	</div>
 
 	<!-- `min-h-0`: otherwise the flex item keeps Cytoscape's pixel height as its minimum, and the map stays screen-tall after full screen. -->
-	<div class="relative min-h-0 flex-1">
+	<div
+		id="people-view-panel"
+		role="tabpanel"
+		aria-labelledby="people-view-map"
+		class="relative min-h-0 flex-1"
+	>
 		{#if data.centerId}
 			<!-- Keyed on both ends, so a change of only the far end still rebuilds the canvas. -->
 			{#key `${data.centerId}:${data.pathTo}`}
