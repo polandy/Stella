@@ -47,9 +47,8 @@ describe('applyChangeSet', () => {
 	});
 
 	it('a third item refused leaves nothing of the first two', async () => {
-		const noSuchDay = 'There is no such day in the calendar: 2026-02-30.';
 		const run = send(fresh(add.note(), add.gift(), add.date('2026-02-30')));
-		await expectRefused(run, 2, noSuchDay);
+		await expectRefused(run, 2, 'There is no such day in the calendar: 2026-02-30.');
 		expectNothingWritten();
 		expect(await send(fresh(add.note(), add.date('2026-02-28')))).toEqual(applied);
 		expect(rows()).toEqual([1, 0, 0, 1]);
@@ -74,18 +73,18 @@ describe('applyChangeSet', () => {
 	it('every stale item is listed, a value gone meanwhile as null', async () => {
 		await world.deps.handlers['todo.add'](actor, add.todo().payload);
 		const school = { command: add.school(), expect: '1. Klasse (2025/26)' };
-		const gone = { index: 0, current: null };
 		const there = { index: 2, current: 'Send the recipe' };
 		const run = send([school, ...fresh(add.note(), add.todo())]);
-		expect(await run).toEqual({ status: 'stale', items: [gone, there] });
+		expect(await run).toEqual({ status: 'stale', items: [{ index: 0, current: null }, there] });
 	});
 
-	it('a value still as the preview showed it is replaced', async () => {
-		await world.deps.handlers['field.add'](actor, add.school('1. Klasse (2025/26)').payload);
-		const item = { command: add.school(), expect: '1. Klasse (2025/26)' };
-		expect((await send([item])).status).toBe('applied');
+	it('a value still as the preview showed it is replaced, by the later of two items', async () => {
+		const before = '1. Klasse (2025/26)';
+		await world.deps.handlers['field.add'](actor, add.school(before).payload);
+		const items = [add.school(), add.school('3. Klasse (2027/28)')];
+		expect(await send(items.map((command) => ({ command, expect: before })))).toEqual(applied);
 		const fields = world.db.select({ value: contactField.value }).from(contactField).all();
-		expect(fields).toEqual([{ value: '2. Klasse (2026/27)' }]);
+		expect(fields).toEqual([{ value: '3. Klasse (2027/28)' }]);
 	});
 
 	it('the same id twice returns the first result and writes once', async () => {
@@ -108,8 +107,10 @@ describe('applyChangeSet', () => {
 	it('a mention that could be two people is refused by its note, not thrown', async () => {
 		const twin = { id: 'lea2', householdId: 'h1', createdBy: 'u1', displayName: 'Lea' };
 		world.db.insert(schema.contact).values(twin).run();
-		const outcome = await send(fresh(add.gift(), add.note('Plays with @Lea')));
-		expect(outcome).toMatchObject({ status: 'refused', index: 1 });
+		const run = send(fresh(add.gift(), add.note('Plays with @Lea')));
+		const leas = 'Lea (Nothing yet to tell them apart), Lea (Nothing yet to tell them apart)';
+		const pick = 'Pick the one you mean from the list that opens when you type @.';
+		await expectRefused(run, 1, `@Lea could be 2 people: ${leas}. ${pick}`);
 		expectNothingWritten();
 	});
 
