@@ -93,7 +93,10 @@ describe('phoneTree, who counts and how', () => {
 	});
 
 	it('two people with the same name stand by their ids, whatever the order of the lines', () => {
-		for (const model of bothWays([parent('me', 'sam2'), parent('me', 'sam1')])) {
+		for (const model of bothWays([
+			{ ...parent('me', 'sam2'), id: 'a' },
+			{ ...parent('me', 'sam1'), id: 'z' }
+		])) {
 			const named = model.nodes.map((n) => (n.id === 'me' ? n : { ...n, label: 'Sam' }));
 
 			expect(rowOf(treeOf({ ...model, nodes: named }), 'children')).toEqual(['sam1', 'sam2']);

@@ -59,6 +59,8 @@ const byName = (a: GraphNode, b: GraphNode) =>
 
 /** Which role names a person where two of their ties rank the same, first wins; other terms follow by name. */
 const ROLE_PRECEDENCE: readonly RoleTerm[] = [
+	'parent',
+	'child',
 	'spouse',
 	'partner',
 	'sibling',

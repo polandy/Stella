@@ -147,9 +147,9 @@ closest family has a small fixed tree of its own, 320 px wide with every name at
   person in the tree where a romantic tie of any type between them is entered. A line is marked
   former when every tie behind it is, and no line is drawn twice.
 - A person's role is their tie to the centre, a family tie before a romantic one before any
-  other, a current one before a former one. Between equals the order is spouse, partner,
-  sibling, half-sibling, friend, colleague, then by the role's name, so the order the ties were
-  read in never shows. Somebody with no tie of their own to the centre has no role.
+  other, a current one before a former one. Between equals the order is parent, child, spouse,
+  partner, sibling, half-sibling, friend, colleague, then by the role's name, so the order the ties were
+  read in never shows. So an aunt or grandparent who adopted or fosters the centre is named as the parent. Somebody with no tie of their own to the centre has no role.
 - Everybody else with a role towards the centre or an entered tie to it, and every step or
   foster sibling, is listed outside the tree, by name; circles are not listed.
 - Within a group people stand by name, and those with a birth year on record take their places
