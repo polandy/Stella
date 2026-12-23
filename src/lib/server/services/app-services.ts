@@ -1,6 +1,7 @@
 import { createArchiveServices, type ArchiveServices, type ArchiveWiring } from './archive';
 import { createAssistantServices, type AssistantServices, type AssistantWiring } from './assistant';
 import { createAuthServices, type AuthServices, type AuthWiring } from './auth';
+import { createChangeSetServices, type ChangeSetServices } from './change-sets';
 import { createCircleServices, type CircleServices, type CircleWiring } from './circles';
 import {
 	createGiftServices,
@@ -50,6 +51,8 @@ export interface AppServices {
 	release: ReleaseServices;
 	health: HealthServices;
 	offline: OfflineServices;
+	/** Several commands applied together or not at all (docs/dev/02 §2.28.5). */
+	changeSets: ChangeSetServices;
 	/** The shared tools an MCP client calls (docs/dev/02 §2.28.10). */
 	mcp: McpServices;
 	gifts: GiftServices;
@@ -57,7 +60,7 @@ export interface AppServices {
 	plans: PlanServices;
 }
 
-/** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory and *Ask*'s reads; mcp: the same reads and offline's command deps; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
+/** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory and *Ask*'s reads; mcp: the same reads and offline's command deps; changeSets: offline's handlers and the records' reads; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
 export type ServicesWiring = AuthWiring &
 	RelationshipWiring &
 	MediaWiring &
@@ -186,6 +189,21 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			immich
 		}
 	});
+	const changeSets = createChangeSetServices({
+		...wiring,
+		uow,
+		handlers: offline.commandDeps.handlers,
+		reads: {
+			contacts: people.contactDeps,
+			directory: people.directory,
+			notes: notes.notes,
+			gifts: gifts.gifts,
+			todos: todos.todoDeps.todos,
+			plans: plans.planDeps.plans,
+			dates: records.importantDates,
+			fields: records.contactFieldDeps.fields
+		}
+	});
 	const mcp = createMcpServices({
 		...wiring,
 		directory: people.directory,
@@ -209,6 +227,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		release,
 		health,
 		offline,
+		changeSets,
 		mcp,
 		gifts,
 		todos,
