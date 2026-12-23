@@ -1436,8 +1436,8 @@ your removing it never quietly takes it off someone else's private contact.
 
 ## Finding things
 
-`⌘K` / `Ctrl-K` — or the search button at the top — opens a palette that jumps straight to a
-person as you type. Before you type, it lists its rows under three headings: **New** (*Write
+`⌘K` / `Ctrl-K` — or the search button at the top (*Search* in the bottom bar on a phone) —
+opens a palette that jumps straight to a person as you type. Before you type, it lists its rows under three headings: **New** (*Write
 a moment*, *Add person*, *Gift idea for …*, *Gift idea for several …*, *To-do for …*, *Outing
 with …*), **Lists** (*All gift ideas*, *All to-dos*, *All outings*, *On this day*, *Brief for …*)
 and **People**. Notes are
