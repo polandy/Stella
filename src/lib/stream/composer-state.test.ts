@@ -359,6 +359,7 @@ describe('the list of what a change set saved', () => {
 		status: 'saved' as const,
 		review: null,
 		momentLeft: null,
+		photos: [],
 		kept: [],
 		error: null
 	};

@@ -110,6 +110,7 @@ describe('the field emptied for the next moment', () => {
 			status: 'saved' as const,
 			review: null,
 			momentLeft: null,
+			photos: [],
 			kept: [],
 			error: null
 		};

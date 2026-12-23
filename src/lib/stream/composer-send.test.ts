@@ -276,7 +276,11 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		type: 'momentRemoved',
 		outcome
 	});
-	const wrote = { digest: 'd1', photos: [], immichTokens: [] };
+	const wrote = {
+		digest: 'd1',
+		photos: [{ sizeBytes: photo.size, width: 1, height: 1 }],
+		immichTokens: []
+	};
 	const refusedMoment: ComposerEvent = {
 		type: 'answered',
 		delivery: { status: 'refused', reason: 'Too long' },
@@ -393,7 +397,7 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 			state: 'saved',
 			entryId: 'e-1',
 			contactId: 'tom',
-			written: { digest: 'd1', photos: [], immichTokens: [] }
+			written: wrote
 		});
 		expect(again.state.people).toBeNull();
 	});
@@ -478,7 +482,18 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		};
 		const state = run(
 			opened(),
-			{ type: 'immichPhotosAdded', photos: [{ token: 't1' } as LibraryPhoto] },
+			{
+				type: 'immichPhotosAdded',
+				photos: [
+					{
+						id: 'a1',
+						token: 't1',
+						takenAt: null,
+						thumbnailUrl: '/media/immich/t1',
+						previewUrl: ''
+					} as LibraryPhoto
+				]
+			},
 			extras(),
 			done,
 			photos,

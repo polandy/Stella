@@ -364,7 +364,7 @@ describe('removing only as long as the entry is as expected', () => {
 		});
 		const seen: unknown[] = [];
 		const answer = await deps().journal.deleteRemovableBy(
-			{ id: U1, householdId: H, role: 'member' },
+			{ ...viewerU1, isAdmin: false },
 			id,
 			null,
 			(held) => {

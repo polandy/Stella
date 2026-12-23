@@ -542,7 +542,12 @@ describe('edit', () => {
 
 describe('delete', () => {
 	const remove = (form: FormData, journal = journalOver(), locale: Locale = 'en') =>
-		post(actions.delete!, { story: { journalDeps: journal.journalDeps } }, form, locale);
+		post(
+			actions.delete!,
+			{ story: { journalDeps: journal.journalDeps }, immich: null },
+			form,
+			locale
+		);
 
 	it('removes an own entry with the files of its photos, and goes back', async () => {
 		const journal = journalOver();
