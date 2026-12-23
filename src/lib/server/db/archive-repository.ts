@@ -92,6 +92,7 @@ export const EXPORTED_TABLES: readonly Scoped[] = [
 
 /** Tables an export deliberately leaves out, and why, as data so the completeness test can name them. */
 export const EXCLUDED_TABLES: Readonly<Record<string, string>> = {
+	change_set: 'the undo of an applied change set, deleted after 24 hours and of no use in a backup',
 	session: 'live logins; a restored archive should not resurrect somebody’s browser session',
 	invitation:
 		'a pending invite is a live token, not household memory — and its hash has no business in a file that gets copied around',
