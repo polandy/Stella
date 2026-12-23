@@ -81,13 +81,72 @@ describe('applyChangeSet', () => {
 		expect(await run).toEqual({ status: 'stale', items: [{ index: 0, current: null }, there] });
 	});
 
-	it('a value still as the preview showed it is replaced, by the later of two items', async () => {
+	const twice = 'Another row already changes this value. Save only one of them.';
+
+	it('a value still as the preview showed it is replaced', async () => {
 		const before = '1. Klasse (2025/26)';
 		await world.deps.handlers['field.add'](actor, add.school(before).payload);
-		const items = [add.school(), add.school('3. Klasse (2027/28)')];
-		expect(await send(items.map((command) => ({ command, expect: before })))).toEqual(applied);
+		expect(await send([{ command: add.school(), expect: before }])).toEqual(applied);
 		const fields = world.db.select({ value: contactField.value }).from(contactField).all();
-		expect(fields).toEqual([{ value: '3. Klasse (2027/28)' }]);
+		expect(fields).toEqual([{ value: '2. Klasse (2026/27)' }]);
+	});
+
+	const lea = { contactId: 'lea' };
+	const rename = (part: 'lastName' | 'formerName', name: string) =>
+		commandWith('contact.editName', { ...lea, keepFormerName: false, [part]: name });
+	const keepAsFormer = commandWith('contact.editName', {
+		...lea,
+		keepFormerName: true,
+		lastName: 'Muster'
+	});
+	const job = (company: string) => commandWith('contact.setJob', { ...lea, company });
+	const death = (day: string | null) =>
+		commandWith('contact.setDeath', { ...lea, deceased: true, day });
+	const fieldEdit = (fieldId: string) =>
+		commandWith('field.edit', { ...lea, fieldId, value: '+41 79 000 00 00' });
+	const fieldRemove = (fieldId: string) => commandWith('field.remove', { ...lea, fieldId });
+	const move = (contactId: string, scope: 'only' | 'everyone', homeId = 'home-1') =>
+		commandWith('home.changeLine', { contactId, homeId, value: 'Seeweg 1', scope });
+
+	it.each([
+		['two birthdays', add.birthday('2018-03-04'), add.birthday('--03-05')],
+		['two birth years', add.birthYear('2018'), add.birthYear('2019')],
+		['a birth year and a full birthday', add.birthYear(), add.birthday('2018-03-04')],
+		['a full birthday and a birth year', add.birthday('2018-03-04'), add.birthYear()],
+		['two school stages', add.school(), add.school('3. Klasse (2027/28)')],
+		['the same name part', rename('lastName', 'Muster'), rename('lastName', 'Meier')],
+		['the same job part', job('Acme'), job('Initech')],
+		['two deaths', death(null), death('2026-01-02')],
+		['a field edited and removed', fieldEdit('f1'), fieldRemove('f1')],
+		['a home moved twice', move('lea', 'only'), move('lea', 'only')],
+		['a home moved for one and for all', move('lea', 'only'), move('mia', 'everyone')],
+		['a home moved for all and for one', move('mia', 'everyone'), move('lea', 'only')],
+		['a school edited and added', fieldEdit('school-1'), add.school()],
+		['a school added and edited', add.school(), fieldEdit('school-1')],
+		['a school removed and added', fieldRemove('school-1'), add.school()],
+		['a school added and removed', add.school(), fieldRemove('school-1')],
+		['a kept former name and a typed one', keepAsFormer, rename('formerName', 'Meier')],
+		['a typed former name and a kept one', rename('formerName', 'Meier'), keepAsFormer]
+	])('%s are refused at the second row, and nothing is written', async (_, first, second) => {
+		const mia = { id: 'mia', householdId: 'h1', createdBy: 'u1', displayName: 'Mia' };
+		world.db.insert(schema.contact).values(mia).run();
+		const school = { id: 'school-1', contactId: 'lea', kind: 'school' as const, value: 'Old' };
+		world.db.insert(contactField).values(school).run();
+		await expectRefused(send(fresh(add.note(), first, second)), 2, twice);
+		expectNothingWritten();
+	});
+
+	it.each([
+		['a yearless birthday and a birth year', add.birthday('--03-04'), add.birthYear()],
+		['different name parts', rename('lastName', 'Muster'), rename('formerName', 'Meier')],
+		['two fields', fieldRemove('f1'), fieldRemove('f2')],
+		['two homes', move('lea', 'only'), move('lea', 'only', 'home-2')],
+		['one home moved by each on their own', move('lea', 'only'), move('mia', 'only')]
+	])('%s are two values, so the record decides', async (_, first, second) => {
+		const mia = { id: 'mia', householdId: 'h1', createdBy: 'u1', displayName: 'Mia' };
+		world.db.insert(schema.contact).values(mia).run();
+		const items = [first, second].map((command) => ({ command, expect: 'on no record' }));
+		expect((await send(items)).status).toBe('stale');
 	});
 
 	it('the same id twice returns the first result and writes once', async () => {

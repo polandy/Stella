@@ -167,11 +167,11 @@ describe('what takes a set back', () => {
 		expect(everything()).toEqual(before);
 	});
 
-	it('a value two items of one set replaced comes back to the first', async () => {
-		await world.deps.handlers['field.add'](actor, add.school('1. Klasse').payload);
+	it('a yearless birthday and a birth year are both written, and both undone', async () => {
 		const before = everything();
-		const items = [add.school('2. Klasse'), add.school('3. Klasse')];
-		await apply(...items.map((command) => ({ command, expect: '1. Klasse' })));
+		await apply(fresh(add.birthday('--03-04')), fresh(add.birthYear('2019')));
+		expect(all.date()).toMatchObject([{ date: '--03-04' }]);
+		expect(all.contact()).toMatchObject([{ birthDate: '2019', birthDatePrecision: 'age' }]);
 		expect(await undo()).toEqual(undone);
 		expect(everything()).toEqual(before);
 	});
@@ -460,6 +460,64 @@ describe('what takes a changed value back', () => {
 		]);
 		expect(await undo()).toEqual(undone);
 		expect(lea()).toMatchObject({ displayName: 'Lea Muster', jobTitle: 'Nurse', isDeceased: 0 });
+	});
+
+	it('two parts of one name are both written, and both undone', async () => {
+		const before = everything();
+		const former = { ...onLea, formerName: 'Gerber', keepFormerName: false };
+		await apply(
+			{ command: rename('Meier'), expect: 'Muster' },
+			{ command: commandWith('contact.editName', former), expect: 'Huber' }
+		);
+		expect(lea()).toMatchObject({ lastName: 'Meier', formerName: 'Gerber' });
+		expect(await undo()).toEqual(undone);
+		expect(everything()).toEqual(before);
+	});
+
+	it('two residents each changing their own line both move, and are undone last first', async () => {
+		const person = { householdId: 'h1', createdBy: 'u1' };
+		world.db
+			.insert(contact)
+			.values({ id: 'mia', ...person, displayName: 'Mia' })
+			.run();
+		world.db
+			.insert(home)
+			.values({ id: 'home-1', ...person, value: 'Lindenweg 4', ...oldTimes })
+			.run();
+		world.db
+			.insert(homeMember)
+			.values(
+				['lea', 'mia'].map((contactId) => ({
+					homeId: 'home-1',
+					contactId,
+					createdBy: 'u1',
+					createdAt: YESTERDAY
+				}))
+			)
+			.run();
+		const record = () => [
+			everything(),
+			world.db.select().from(home).all(),
+			world.db.select().from(homeMember).orderBy(homeMember.contactId).all()
+		];
+		const move = (contactId: string, value: string) => ({
+			command: commandWith('home.changeLine', {
+				contactId,
+				homeId: 'home-1',
+				value,
+				scope: 'only'
+			}),
+			expect: 'Lindenweg 4'
+		});
+		const before = record();
+		await apply(move('lea', 'Seeweg 1'), move('mia', 'Bergweg 2'));
+		// Lea moved out with a field; Mia, then alone, rewrote the home itself.
+		expect(all.field().filter(({ kind }) => kind === 'address')).toMatchObject([
+			{ contactId: 'lea', value: 'Seeweg 1' }
+		]);
+		expect(world.db.select().from(home).all()).toMatchObject([{ value: 'Bergweg 2' }]);
+		expect(await undo()).toEqual(undone);
+		expect(record()).toEqual(before);
 	});
 
 	it('undo of a new last name says so on Home, and gives *no last name* back', async () => {
