@@ -1,10 +1,10 @@
 import type { SetAction } from '#lib/assistant/preview.js';
-import type { Unwritten } from '#lib/assistant/review.js';
+import type { Review, Unwritten } from '#lib/assistant/review.js';
 import type { JsonCommand, MomentCapturePayload } from '#lib/commands/commands.js';
 import { toStored, type MentionPick } from '#lib/mentions/picks.js';
 import type { KeptPhoto } from '#lib/pwa/outbox.js';
 import type { Delivery } from '#lib/pwa/outbox-delivery.js';
-import { cleared } from './composer-reading';
+import { cleared, momentRemoved, undoAnswered } from './composer-reading';
 import type { ComposerCommand, ComposerState, ComposerStep } from './composer-state';
 import { linkHintHref } from './link-hint';
 
@@ -27,11 +27,18 @@ export interface SetExtras {
 	items: SetItems;
 	keys: readonly string[];
 	lines: readonly SetLine[];
+	/** The suggestions the rows came from, to edit again after an undo. */
+	review: Review | null;
 }
 
 export interface MomentPeople {
 	anchorId: string | null;
 	subjectIds: readonly string[];
+}
+
+/** People recognised in one text; another text names its own. */
+export interface PeopleOfText extends MomentPeople {
+	body: string;
 }
 
 /** *Sort it out*'s additions (docs/dev/02 §2.28.1): the moment's people and the ticked rows. */
@@ -65,7 +72,7 @@ export type UndoAnswer =
 /** The moment that came with a set; `pending` until it is saved or kept. */
 export type ResultMoment =
 	| { state: 'pending' }
-	| { state: 'saved'; entryId: string; contactId: string }
+	| { state: 'saved'; entryId: string; contactId: string; appended: boolean }
 	| { state: 'kept'; commandId: string };
 
 export interface SetResult {
@@ -76,6 +83,9 @@ export interface SetResult {
 	text: string;
 	picks: readonly MentionPick[];
 	people: MomentPeople;
+	review: Review | null;
+	/** An undone moment that is still in `contactId`'s journal. */
+	momentLeft: { why: 'appended' | 'failed'; contactId: string } | null;
 	status: 'saved' | 'undoing' | 'undone';
 	/** What an undo left alone. */
 	kept: readonly { name: string | null; title: string }[];
@@ -94,6 +104,7 @@ export type SendEvent =
 	| { type: 'setAnswered'; answer: SetAnswer }
 	| { type: 'undoAsked' }
 	| { type: 'undoAnswered'; answer: UndoAnswer }
+	| { type: 'momentRemoved'; removed: boolean }
 	/** The photos are processed; `reachable` is whether Stella answers right now. */
 	| { type: 'photosPrepared'; photos: KeptPhoto[]; reachable: boolean }
 	| { type: 'keptOnDevice'; nextCommandId: string }
@@ -132,9 +143,10 @@ function payloadOf(state: ComposerState, entryDate: string): MomentCapturePayloa
 /** Whom the moment goes to: what Save brought, else what a saved set left behind. */
 function peopleOf(state: ComposerState, extras: SaveExtras | undefined): MomentPeople {
 	if (extras) return { anchorId: extras.anchorId, subjectIds: extras.subjectIds };
+	const read = state.people?.body === state.body ? state.people : null;
 	return {
-		anchorId: state.people?.anchorId ?? state.anchorId,
-		subjectIds: [...new Set([...(state.people?.subjectIds ?? []), ...state.subjectIds])]
+		anchorId: read?.anchorId ?? state.anchorId,
+		subjectIds: [...new Set([...(read?.subjectIds ?? []), ...state.subjectIds])]
 	};
 }
 
@@ -149,7 +161,8 @@ function submitted(
 	{ entryDate, editing, extras }: Extract<SendEvent, { type: 'submitted' }>
 ): ComposerStep {
 	// A second press while the first is on its way.
-	if (state.sending) return only(state);
+	// Nor while an undo runs, which would take this moment with it.
+	if (state.sending || state.result?.status === 'undoing') return only(state);
 	const people = peopleOf(state, extras);
 	const payload = payloadOf({ ...state, ...people }, entryDate);
 	const sending = { ...state, sending: payload, error: null };
@@ -158,9 +171,10 @@ function submitted(
 		const { set, moment } = extras;
 		const signature = signatureOf(set.items);
 		const id = state.unanswered?.signature === signature ? state.unanswered.id : set.id;
-		return only({ ...sending, applying: { ...set, id, moment }, people }, [
-			{ kind: 'applySet', id, items: set.items }
-		]);
+		return only(
+			{ ...sending, applying: { ...set, id, moment }, people: { ...people, body: state.body } },
+			[{ kind: 'applySet', id, items: set.items }]
+		);
 	}
 	// A moment still owed to a saved set joins it; any other save closes the list.
 	const result = state.result?.moment?.state === 'pending' ? state.result : null;
@@ -202,6 +216,8 @@ function setAnswered(state: ComposerState, answer: SetAnswer): ComposerStep {
 				text: state.body,
 				picks: state.picks,
 				people: state.people ?? { anchorId: null, subjectIds: [] },
+				review: set.review,
+				momentLeft: null,
 				status: 'saved',
 				kept: [],
 				error: null
@@ -244,43 +260,25 @@ function answered(state: ComposerState, event: Extract<SendEvent, { type: 'answe
 	if (delivery.status === 'kept') return kept(state, event.nextCommandId);
 	const next = cleared(state, event.nextCommandId);
 	// Back to the stream, offering to link the first two people in it (§2.22.1).
-	const { entryId, linkSuggestion, anchorContactId } = delivery.result as {
+	const { entryId, linkSuggestion, anchorContactId, appended } = delivery.result as {
 		entryId: string;
+		appended?: true;
 		anchorContactId: string;
 		linkSuggestion: [string, string] | null;
 	};
 	if (owed(state)) {
-		const saved = { state: 'saved' as const, entryId, contactId: anchorContactId };
+		const saved: ResultMoment = {
+			state: 'saved',
+			entryId,
+			contactId: anchorContactId,
+			appended: appended === true
+		};
 		return only(withMoment(next, saved), [
 			{ kind: 'onSetSaved', href: linkHintHref(linkSuggestion) }
 		]);
 	}
 	if (event.inPlace) return only(next, [{ kind: 'onSaved' }]);
 	return only(next, [{ kind: 'backToStream', href: linkHintHref(linkSuggestion), entryId }]);
-}
-
-function undoAnswered(state: ComposerState, answer: UndoAnswer): ComposerStep {
-	const { result } = state;
-	if (!result) return only(state);
-	if (answer.status !== 'undone') {
-		const error = answer.status === 'refused' ? answer.reason : '';
-		return only({ ...state, result: { ...result, status: 'saved', error } });
-	}
-	const kept = answer.kept.map(({ index, title }) => ({
-		name: result.lines[index]?.name ?? null,
-		title
-	}));
-	const undone: SetResult = { ...result, status: 'undone', kept, error: null };
-	const { moment } = result;
-	const commands: ComposerCommand[] = [{ kind: 'onSetSaved', href: null }];
-	if (moment?.state === 'saved')
-		commands.push({ kind: 'removeMoment', entryId: moment.entryId, contactId: moment.contactId });
-	if (moment?.state === 'kept') commands.push({ kind: 'discardKept', id: moment.commandId });
-	// The text comes back unless something new is being written.
-	const restored = state.body.trim()
-		? {}
-		: { body: result.text, picks: result.picks, people: result.people };
-	return only({ ...state, ...restored, result: { ...undone, moment: null } }, commands);
 }
 
 export function sendingAfter(state: ComposerState, event: SendEvent): ComposerStep {
@@ -298,6 +296,8 @@ export function sendingAfter(state: ComposerState, event: SendEvent): ComposerSt
 		}
 		case 'undoAnswered':
 			return undoAnswered(state, event.answer);
+		case 'momentRemoved':
+			return momentRemoved(state, event.removed);
 		case 'photosPrepared': {
 			if (!state.sending) return only(state);
 			const command = { id: state.commandId, payload: state.sending, photos: event.photos };

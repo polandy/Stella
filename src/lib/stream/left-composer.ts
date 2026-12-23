@@ -25,6 +25,7 @@ export function leftComposer(
 		state: {
 			...state,
 			startDay: day ?? state.startDay,
+			result: state.result?.status === 'undoing' ? null : state.result,
 			fresh: 0,
 			active: null,
 			creating: null,

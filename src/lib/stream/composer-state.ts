@@ -13,7 +13,7 @@ import { cleared, draftOf } from './composer-reading';
 import {
 	sendingAfter,
 	type Applying,
-	type MomentPeople,
+	type PeopleOfText,
 	type SendEvent,
 	type SetResult,
 	type SetItems
@@ -78,7 +78,7 @@ export interface ComposerState {
 	/** The ticked rows while Stella applies them (§2.28.1). */
 	applying: Applying | null;
 	/** Whom the moment goes to once its rows are saved, should it have to be saved again. */
-	people: MomentPeople | null;
+	people: PeopleOfText | null;
 	/** A set sent without an answer: the same rows go out under the same id. */
 	unanswered: { id: string; signature: string } | null;
 	/** What the last change set saved, with its undo. */
@@ -137,7 +137,7 @@ export type ComposerCommand =
 	| { kind: 'onSetSaved'; href: string | null }
 	/** Take the set back; answered by `undoAnswered`. */
 	| { kind: 'undoSet'; id: string }
-	/** The set is back: take the moment it came with too. */
+	/** The set is back: take the moment it made too; answered by `momentRemoved`. */
 	| { kind: 'removeMoment'; entryId: string; contactId: string }
 	| { kind: 'discardKept'; id: string }
 	/** Home again, `entryId` naming the journal entry the moment landed in. */

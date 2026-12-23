@@ -29,7 +29,8 @@ export interface ComposerHost {
 	setApplied(): void;
 	setUnwritten(unwritten: Unwritten): void;
 	onSetSaved(href: string | null): Promise<void>;
-	removeMoment(entryId: string, contactId: string): void;
+	/** False when the entry is still there. */
+	removeMoment(entryId: string, contactId: string): Promise<boolean>;
 	/** A moment kept beside an undone set; `gone` is false when it is already on its way. */
 	keptDiscarded(gone: boolean): void;
 	onKept(): void;
@@ -123,7 +124,10 @@ export class ComposerController {
 			case 'undoSet':
 				return this.dispatch({ type: 'undoAnswered', answer: await host.undoSet(command.id) });
 			case 'removeMoment':
-				return host.removeMoment(command.entryId, command.contactId);
+				return this.dispatch({
+					type: 'momentRemoved',
+					removed: await host.removeMoment(command.entryId, command.contactId)
+				});
 			case 'discardKept':
 				return host.keptDiscarded(await outbox.discard(command.id));
 			case 'backToStream':

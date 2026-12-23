@@ -59,6 +59,8 @@ export interface CapturedMoment {
 	/** The other people referenced, in first-seen order. */
 	mentionedContactIds: string[];
 	createdContactIds: string[];
+	/** The day already had an entry, which the moment was added to. */
+	appended?: true;
 	/** The first two people in the moment, offered for linking afterwards (§2.22.1), or null. */
 	linkSuggestion: [string, string] | null;
 }
@@ -150,6 +152,13 @@ async function captureInOne(
 	const anchored = anchorAndMentions(resolved.ids, input.anchorId);
 	const { anchorContactId } = anchored;
 	const mentionedContactIds = mentionsOtherThan(anchored.mentionedContactIds, furtherSubjectIds);
+	const slot = {
+		authorId: author.userId,
+		subjectIds: [...new Set([anchorContactId, ...furtherSubjectIds])],
+		entryDate: input.entryDate,
+		visibility: input.visibility
+	};
+	const appended = (await deps.journal.findDay(slot)) !== null;
 	// A moment is an addition (§2.20): a day slot that already holds an entry gets it appended.
 	const entryId = await addToJournalDay(
 		{ journal: deps.journal, uow: deps.uow, ids: deps.ids, clock: deps.clock },
@@ -170,6 +179,7 @@ async function captureInOne(
 		anchorContactId,
 		mentionedContactIds,
 		createdContactIds,
+		...(appended ? { appended } : {}),
 		linkSuggestion:
 			mentionedContactIds.length > 0 ? [anchorContactId, mentionedContactIds[0]] : null
 	};

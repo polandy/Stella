@@ -47,6 +47,21 @@
 	{#if result.status === 'undone'}
 		<h2 class="text-sm font-bold text-fg">{t('assistant.undone')}</h2>
 		<p class="text-xs text-fg-muted">{t('assistant.undoneText')}</p>
+		{#if result.momentLeft}
+			<p class="mt-2 text-sm text-fg">
+				{t(
+					result.momentLeft.why === 'appended'
+						? 'assistant.momentStays'
+						: 'assistant.momentNotRemoved'
+				)}
+				<a
+					class="tap-target font-semibold text-link"
+					href="/contacts/{result.momentLeft.contactId}/journal"
+				>
+					{t('assistant.openJournal')}
+				</a>
+			</p>
+		{/if}
 		{#if result.kept.length > 0}
 			<p class="mt-2 text-sm text-fg">{t('assistant.undoKept')}</p>
 			<ul class="text-sm break-words text-fg-muted">

@@ -22,13 +22,7 @@
 	import { TagPicker } from '#lib/hashtags/tag-picker.svelte.js';
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import {
-		isStale,
-		momentPeople,
-		unwritten,
-		withReviewAnchor,
-		type Review
-	} from '#lib/assistant/review.js';
+	import { isStale, momentPeople, unwritten, withReviewAnchor } from '#lib/assistant/review.js';
 	import {
 		MAX_SET_ITEMS,
 		countOf,
@@ -46,7 +40,9 @@
 	} from '#lib/components/stream/sort-it-out.svelte.js';
 	import type { SetLine } from '#lib/stream/composer-send.js';
 	import { deferredRemoval } from '#lib/undo/deferred-removal.js';
-	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { fullDay } from '#lib/assistant/when.js';
+	import { dayLabel } from '#lib/dates/labels.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tellApart } from '#lib/people/namesakes.js';
 	import { isKnownByMoreThanAFirstName } from '#lib/people/new-person.js';
@@ -144,7 +140,8 @@
 		stepped = false
 	}: Props = $props();
 
-	const t = useTranslate();
+	const i18n = useI18n();
+	const t = i18n.t;
 	const removals = useRemovals();
 	const uid = $props.id();
 	const errorId = `${uid}-error`;
@@ -195,10 +192,7 @@
 			onSaved: () => onSaved?.(),
 			applySet: postChangeSet,
 			undoSet: postUndoChangeSet,
-			setApplied: () => {
-				savedReview = sorter.review;
-				sorter.reset();
-			},
+			setApplied: () => sorter.reset(),
 			setUnwritten(rows) {
 				if (sorter.review) sorter.review = unwritten(sorter.review, rows);
 				sorter.onSuggestions = stepped;
@@ -208,11 +202,12 @@
 				if (href && !stepped) await goto(href, { refreshAll: true });
 				else await invalidateAll();
 			},
-			removeMoment(entryId, contactId) {
+			// Sent at once: held back, it would also take a moment saved in the meantime.
+			async removeMoment(entryId, contactId) {
 				const body = new FormData();
 				body.set('id', entryId);
-				removals.remove(
-					deferredRemoval(
+				try {
+					await deferredRemoval(
 						{
 							kind: 'journal',
 							id: entryId,
@@ -221,8 +216,12 @@
 							body
 						},
 						{ fetch, reload: invalidateAll }
-					)
-				);
+					).commit();
+				} catch {
+					return false;
+				}
+				removals.notify(t('story.entryRemoved'));
+				return true;
 			},
 			keptDiscarded(gone) {
 				if (!gone) removals.notify(t('assistant.momentOnItsWay'));
@@ -290,8 +289,6 @@
 	const unclear = $derived(reading.unclear);
 
 	const sorter = new Sorter(untrack(() => left));
-	/** The suggestions the saved set came from, to edit again after an undo. */
-	let savedReview: Review | null = null;
 	/** What to reopen on *Back*; an edit of a kept moment is still on the device. */
 	export const leaving = (): LeftComposer | null =>
 		editing
@@ -322,14 +319,16 @@
 	const saveReading = $derived(
 		withReviewAnchor(
 			reading,
-			(takenPeople?.anchorId ?? ui.people?.anchorId ?? null) !== null || rowsAlone
+			(takenPeople?.anchorId ?? (ui.people?.body === body ? ui.people.anchorId : null)) !== null ||
+				rowsAlone
 		)
 	);
 	const setCount = $derived(taking && preview ? setCountOf(preview) : 0);
 	const tooMany = $derived(setCount > MAX_SET_ITEMS);
 	// A change set is applied while Stella answers; nothing of it waits on the device.
 	const offline = $derived(setCount > 0 && !reachability.reachable);
-	const canSave = $derived(saveReading.canSave && count !== 0 && !tooMany && !offline);
+	const undoing = $derived(ui.result?.status === 'undoing');
+	const canSave = $derived(saveReading.canSave && count !== 0 && !tooMany && !offline && !undoing);
 	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
 	const showText = $derived(!stepped || !sorter.onSuggestions || review === null);
 	const sortable = $derived(body.trim() !== '' && !saving);
@@ -345,6 +344,15 @@
 
 	const VALUE_FIELDS = ['title', 'fact', 'task', 'label', 'school'];
 
+	/** A row without words is named by its day, as a birthday is. */
+	function valueOf(row: PreviewRow): string | null {
+		const words = row.fields.find((field) => VALUE_FIELDS.includes(field.name))?.after;
+		if (words) return words;
+		const day = row.fields.find((field) => field.name === 'date')?.after ?? '';
+		if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return fullDay(i18n, day);
+		return /^--\d{2}-\d{2}$/.test(day) ? dayLabel(i18n, day) : day || null;
+	}
+
 	function lineOf(row: PreviewRow): SetLine {
 		const id = row.person?.choice.status === 'known' ? row.person.choice.id : null;
 		return {
@@ -353,7 +361,7 @@
 			name: id
 				? (review?.sorted.names[id] ?? candidates.find((c) => c.id === id)?.displayName ?? null)
 				: null,
-			value: row.fields.find((field) => VALUE_FIELDS.includes(field.name))?.after ?? null
+			value: valueOf(row)
 		};
 	}
 
@@ -378,14 +386,16 @@
 				id: ulid(),
 				items: items.map(({ command, expect }) => ({ command, expect })),
 				keys: items.map((item) => item.key),
-				lines
+				lines,
+				review: taking
 			}
 		};
 	}
 
 	function editAgain() {
+		const saved = ui.result?.review ?? null;
 		void dispatch({ type: 'resultDismissed' });
-		sorter.review = savedReview;
+		sorter.review = saved;
 		sorter.onSuggestions = stepped;
 	}
 
@@ -753,7 +763,7 @@
 							: t('assistant.needsConnection')}
 				</Button>
 			{/if}
-			<Button variant="primary" disabled={!canSave}>
+			<Button variant="primary" disabled={!canSave} data-testid="composer-save">
 				{saving
 					? t('common.saving')
 					: offline

@@ -9,8 +9,14 @@ import { pickableBeside, suggest, type ActiveHandle } from '#lib/mentions/picker
 import { newPeopleAsCandidates, toStored } from '#lib/mentions/picks.js';
 import { unclearHandles, type UnclearHandle } from '#lib/mentions/unclear.js';
 import type { PersonContext } from '#lib/people/context.js';
-import type { SetAnswer, UndoAnswer, KeptItem } from './composer-send';
-import type { ComposerCandidate, ComposerState, PickerRow } from './composer-state';
+import type { SetAnswer, SetResult, UndoAnswer, KeptItem } from './composer-send';
+import type {
+	ComposerCandidate,
+	ComposerCommand,
+	ComposerState,
+	ComposerStep,
+	PickerRow
+} from './composer-state';
 
 // The people the text references, read the way the server will read it.
 
@@ -181,4 +187,55 @@ export function undoAnswerOf(result: Answered): UndoAnswer {
 		return { status: 'undone', kept: result.data.kept };
 	const reason = changeSetError(result);
 	return reason === null ? { status: 'failed' } : { status: 'refused', reason };
+}
+
+const step = (state: ComposerState, commands: ComposerCommand[]): ComposerStep => ({
+	state,
+	commands
+});
+
+export function undoAnswered(state: ComposerState, answer: UndoAnswer): ComposerStep {
+	const { result } = state;
+	if (!result) return step(state, []);
+	if (answer.status !== 'undone') {
+		const error = answer.status === 'refused' ? answer.reason : '';
+		return step({ ...state, result: { ...result, status: 'saved', error } }, []);
+	}
+	const kept = answer.kept.map(({ index, title }) => ({
+		name: result.lines[index]?.name ?? null,
+		title
+	}));
+	const { moment } = result;
+	const next: SetResult = { ...result, kept, error: null };
+	// Only an entry this save made is taken away; the text waits until it is gone.
+	if (moment?.state === 'saved' && !moment.appended)
+		return step({ ...state, result: { ...next, status: 'undoing' } }, [
+			{ kind: 'removeMoment', entryId: moment.entryId, contactId: moment.contactId }
+		]);
+	const momentLeft =
+		moment?.state === 'saved' ? { why: 'appended' as const, contactId: moment.contactId } : null;
+	const commands: ComposerCommand[] = [{ kind: 'onSetSaved', href: null }];
+	if (moment?.state === 'kept') commands.push({ kind: 'discardKept', id: moment.commandId });
+	return step(undone(state, { ...next, momentLeft }), commands);
+}
+
+/** The text comes back unless something new is being written. */
+function undone(state: ComposerState, result: SetResult): ComposerState {
+	const restored = state.body.trim()
+		? {}
+		: {
+				body: result.text,
+				picks: result.picks,
+				people: { ...result.people, body: result.text }
+			};
+	return { ...state, ...restored, result: { ...result, status: 'undone', moment: null } };
+}
+
+export function momentRemoved(state: ComposerState, removed: boolean): ComposerStep {
+	const { result } = state;
+	if (result?.moment?.state !== 'saved') return step(state, []);
+	const momentLeft = removed
+		? null
+		: { why: 'failed' as const, contactId: result.moment.contactId };
+	return step(undone(state, { ...result, momentLeft }), [{ kind: 'onSetSaved', href: null }]);
 }
