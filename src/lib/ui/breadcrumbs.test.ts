@@ -111,6 +111,7 @@ describe('breadcrumbs', () => {
 	it('puts the pages reached from Home under Home, so a phone has a way back', () => {
 		for (const [route, label] of [
 			['/(app)/on-this-day', 'On this day'],
+			['/(app)/coming', 'Coming up'],
 			['/(app)/gifts', 'Gift ideas'],
 			['/(app)/todos', 'To-dos'],
 			['/(app)/plans', 'Outings'],

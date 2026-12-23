@@ -24,7 +24,8 @@ export interface AheadRow<T> extends AheadItem<T> {
 	tone: Tone;
 }
 
-const KIND_ORDER: Record<AheadKind, number> = { todo: 0, date: 1, occasion: 2, outing: 3 };
+/** The order of kinds on one day. */
+export const KIND_ORDER: Record<AheadKind, number> = { todo: 0, date: 1, occasion: 2, outing: 3 };
 
 const isDue = <T>(item: AheadItem<T>): boolean => {
 	const { kind, days } = item;
@@ -57,7 +58,8 @@ export const occasionTone = (occasion: AheadItem<unknown>['occasion']): Tone => 
 	return ready > 0 ? 'ok' : null;
 };
 
-const toneOf = <T>(item: AheadItem<T>): Tone => {
+/** The colour a row is marked with, or null. */
+export const toneOf = <T>(item: AheadItem<T>): Tone => {
 	if (item.kind === 'todo') return item.days !== null && item.days < 0 ? 'bad' : null;
 	if (item.kind === 'date') return dateTone(item.gift, item.days);
 	if (item.kind === 'occasion') return occasionTone(item.occasion);

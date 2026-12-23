@@ -5,6 +5,7 @@ import { assistant } from './assistant';
 import { auth } from './auth';
 import { brief } from './brief';
 import { circles } from './circles';
+import { coming } from './coming';
 import { common } from './common';
 import { components } from './components';
 import { contact } from './contact';
@@ -41,6 +42,7 @@ export const en = {
 	...auth,
 	...brief,
 	...circles,
+	...coming,
 	...common,
 	...components,
 	...contact,
