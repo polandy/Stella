@@ -8,6 +8,7 @@ import {
 	pastOccasions,
 	plannedOfPerson,
 	plannedOn,
+	recordable,
 	recordedCommands,
 	rowCounts,
 	tickedAtFirst,
@@ -46,9 +47,9 @@ describe('the occasions offered', () => {
 
 	it('adds the passed days planned gifts are for, never one still ahead', () => {
 		const planned = [
-			{ on: '2026-11-01', when: { kind: 'on_date', on: '2026-11-01' } as When },
-			{ on: '2027-01-05', when: { kind: 'on_date', on: '2027-01-05' } as When },
-			{ on: null, when: null }
+			{ on: '2026-11-01', when: { kind: 'on_date', on: '2026-11-01' } as When, birthday: null },
+			{ on: '2027-01-05', when: { kind: 'on_date', on: '2027-01-05' } as When, birthday: null },
+			{ on: null, when: null, birthday: null }
 		];
 		const days = pastOccasions({ today: '2026-11-20', birth: null, planned });
 		expect(days.map((day) => [day.on, day.occasion])).toEqual([
@@ -59,8 +60,8 @@ describe('the occasions offered', () => {
 
 	it('names a planned birthday or Christmas as such, each day once', () => {
 		const planned = [
-			{ on: '2026-03-04', when: { kind: 'at_age', age: 7 } as When },
-			{ on: '2025-12-24', when: { kind: 'christmas_at_age', age: 6 } as When }
+			{ on: '2026-03-04', when: { kind: 'at_age', age: 7 } as When, birthday: null },
+			{ on: '2025-12-24', when: { kind: 'christmas_at_age', age: 6 } as When, birthday: null }
 		];
 		const days = pastOccasions({ today: '2026-11-20', birth: BIRTH, planned });
 		expect(days.map((day) => [day.on, day.occasion])).toEqual([
@@ -75,7 +76,10 @@ interface Gift {
 	state: GiftState;
 	when: When | null;
 	giver: GiverView;
+	createdAt: number;
 }
+
+const NOTED = Date.UTC(2026, 9, 8, 9);
 const gift = (
 	id: string,
 	state: GiftState,
@@ -85,7 +89,8 @@ const gift = (
 	id,
 	state,
 	when,
-	giver
+	giver,
+	createdAt: NOTED
 });
 
 describe('what was planned for it', () => {
@@ -99,21 +104,37 @@ describe('what was planned for it', () => {
 		gift('now', 'idea', null)
 	];
 
-	it('lists the open and bought gifts for that day', () => {
-		expect(plannedOn(gifts, '2026-12-24', BIRTH).map((g) => g.id)).toEqual([
-			'free',
-			'taken',
-			'bought'
-		]);
+	const titled = gifts.map((g) => ({ ...g, title: g.id }));
+	const tomy = { id: 'tomy', name: 'Tomy' };
+	const listedOnDay = (on: string, today = '2027-03-10') =>
+		plannedOn(plannedOfPerson(titled, tomy, BIRTH, today), on).map((g) => g.id);
+
+	it('lists the open and bought gifts for that day, and on Christmas Eve those with no time', () => {
+		expect(listedOnDay('2026-12-24')).toEqual(['free', 'taken', 'bought', 'now']);
+		expect(listedOnDay('2026-12-25')).toEqual(['other']);
+	});
+
+	it('lists a gift with no time on the person’s last birthday too', () => {
+		expect(listedOnDay('2027-03-04')).toEqual(['now']);
+		expect(listedOnDay('2026-03-04')).toEqual([]);
+	});
+
+	it('leaves a gift with no time off a day that went by before it was noted', () => {
+		expect(listedOnDay('2025-12-24')).toEqual([]);
+		expect(listedOnDay('2026-03-04', '2026-11-20')).toEqual([]);
 	});
 
 	it('ticks the ones somebody took on or got, not a free idea', () => {
 		expect(gifts.filter(tickedAtFirst).map((g) => g.id)).toEqual(['taken', 'bought']);
 	});
 
+	it('never ticks a gift with no time, taken on or bought', () => {
+		expect(tickedAtFirst(gift('a', 'idea', null, SANDRA))).toBe(false);
+		expect(tickedAtFirst(gift('b', 'bought', null))).toBe(false);
+	});
+
 	it("puts a person's open and bought gifts on their occasion's day, for them", () => {
-		const titled = gifts.map((g) => ({ ...g, title: g.id }));
-		const planned = plannedOfPerson(titled, { id: 'tomy', name: 'Tomy' }, BIRTH);
+		const planned = plannedOfPerson(titled, tomy, BIRTH, '2027-03-10');
 		expect(planned.map((g) => [g.id, g.contactId, g.on])).toEqual([
 			['free', 'tomy', '2026-12-24'],
 			['taken', 'tomy', '2026-12-24'],
@@ -121,6 +142,30 @@ describe('what was planned for it', () => {
 			['other', 'tomy', '2026-12-25'],
 			['now', 'tomy', null]
 		]);
+	});
+
+	it('offers the birthday a gift with no time may be for, where the sheet has no birth date', () => {
+		const planned = plannedOfPerson(titled, tomy, BIRTH, '2027-03-10');
+		const days = pastOccasions({ today: '2027-03-10', birth: null, planned });
+		expect(days[0]).toEqual({
+			on: '2027-03-04',
+			occasion: 'birthday',
+			when: { kind: 'at_age', age: 8 }
+		});
+	});
+});
+
+describe('what the sheet can ever list', () => {
+	const dated: When = { kind: 'on_date', on: '2026-12-24' };
+
+	it('takes a gift whose day has come, and one with no time', () => {
+		expect(recordable({ on: '2026-12-24', when: dated }, '2026-12-24')).toBe(true);
+		expect(recordable({ on: null, when: null }, '2026-12-24')).toBe(true);
+	});
+
+	it('leaves out a day still ahead and a time that names no day', () => {
+		expect(recordable({ on: '2026-12-24', when: dated }, '2026-12-23')).toBe(false);
+		expect(recordable({ on: null, when: { kind: 'from_age', age: 8 } }, '2026-12-24')).toBe(false);
 	});
 });
 
