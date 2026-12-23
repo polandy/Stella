@@ -1,0 +1,69 @@
+import type { Command } from '../../../commands/commands';
+import { JOB_PARTS, NAME_PARTS } from '../../../assistant/person-facts';
+import { SINGLE_FIELD_KINDS, type ContactFieldKind } from '../../../people/contact-fields';
+
+// Which single values a command replaces (docs/dev/02 §2.28.5): a set takes each of them once.
+
+/** One value a command replaces. */
+export interface SingleValue {
+	key: string;
+	/** The one resident whose line of a shared home changes; null for the value as a whole. */
+	by: string | null;
+}
+
+const whole = (...key: string[]): SingleValue => ({ key: key.join(':'), by: null });
+
+/** What `command` replaces, `fieldKind` being that of the field it names; none for an addition, which lands beside what is there. */
+export function singleValuesOf(command: Command, fieldKind?: ContactFieldKind): SingleValue[] {
+	switch (command.type) {
+		case 'date.add': {
+			const { kind, contactId, date } = command.payload;
+			if (kind !== 'birthday') return [];
+			const birthday = whole('birthday', contactId);
+			// A full birthday also clears the estimated birth year.
+			return date.trim().startsWith('--') ? [birthday] : [birthday, whole('birthYear', contactId)];
+		}
+		case 'contact.birthEstimate':
+			return [whole('birthYear', command.payload.contactId)];
+		case 'field.add': {
+			const { kind, contactId } = command.payload;
+			return SINGLE_FIELD_KINDS.includes(kind) ? [whole(kind, contactId)] : [];
+		}
+		case 'contact.editName': {
+			const { payload } = command;
+			// Keeping the last name as former name replaces that one too.
+			const named = NAME_PARTS.filter(
+				(part) =>
+					payload[part] !== undefined ||
+					(part === 'formerName' && payload.keepFormerName && payload.lastName !== undefined)
+			);
+			return named.map((part) => whole(part, payload.contactId));
+		}
+		case 'contact.setJob': {
+			const { payload } = command;
+			const named = JOB_PARTS.filter((part) => payload[part] !== undefined);
+			return named.map((part) => whole(part, payload.contactId));
+		}
+		case 'contact.setDeath':
+			return [whole('death', command.payload.contactId)];
+		case 'field.edit':
+		case 'field.remove': {
+			const { contactId, fieldId } = command.payload;
+			const field = whole('field', fieldId);
+			// A school is also replaced by adding one, so it is that value as well.
+			return fieldKind && SINGLE_FIELD_KINDS.includes(fieldKind)
+				? [field, whole(fieldKind, contactId)]
+				: [field];
+		}
+		case 'home.changeLine': {
+			const { homeId, contactId, scope } = command.payload;
+			return [{ key: `home:${homeId}`, by: scope === 'only' ? contactId : null }];
+		}
+		default:
+			return [];
+	}
+}
+
+/** Whether two replaced values are one: two residents changing only their own line are not. */
+export const isSameValue = (a: SingleValue, b: SingleValue): boolean =>
+	a.key === b.key && (a.by === null || b.by === null || a.by === b.by);

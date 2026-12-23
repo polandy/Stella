@@ -91,6 +91,8 @@ export const errors: ErrorsMessages = {
 	'errors.command.notQueueable': 'Nur Hinzugefügtes kann auf das Senden warten.',
 	'errors.command.photoParentGone':
 		'Wozu dieses Foto gehört, ist nicht mehr da, um es hinzuzufügen.',
+	'errors.changeSet.sameValue':
+		'Eine andere Zeile ändert diesen Wert schon. Speichere nur eine davon.',
 	'errors.changeSet.tooLate': 'Das lässt sich nicht mehr zurücknehmen',
 	'errors.moment.needsPerson':
 		'Erwähne mit @ mindestens eine Person, damit der Moment einen Ort hat.',
