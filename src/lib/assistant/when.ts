@@ -39,7 +39,7 @@ const MONTHS: readonly RegExp[] = [
 	/^(november|nov)$/,
 	/^(dezember|december|dez|dec)$/
 ];
-const monthOf = (word: string) => MONTHS.findIndex((month) => month.test(word)) + 1;
+export const monthOf = (word: string) => MONTHS.findIndex((month) => month.test(word)) + 1;
 const WEEKDAYS: readonly RegExp[] = [
 	/^(sonntag|sunday)s?$/,
 	/^(montag|monday)s?$/,
