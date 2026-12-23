@@ -60,6 +60,14 @@ describe('createDemoModel', () => {
 			{ action: 'contact_set', person: 'Jonas', text: 'Rosenstrasse 4, 3000 Bern' }
 		],
 		[
+			'Jonas arbeitet jetzt bei der Post.',
+			{ action: 'contact_set', person: 'Jonas', text: 'bei der Post' }
+		],
+		[
+			'Jonas now works at the post office.',
+			{ action: 'contact_set', person: 'Jonas', text: 'at the post office' }
+		],
+		[
 			'Greta hat die Nummer 044 555 12 34 nicht mehr.',
 			{ action: 'contact_remove', person: 'Greta', text: '044 555 12 34' }
 		],

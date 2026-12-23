@@ -753,6 +753,19 @@ describe('a change to the person', () => {
 		expect(stale('3', '2026-12-18')).toMatchObject({ change: { blocked: 'onRecord' } });
 	});
 
+	it('adds another value beside one a save found, whose field nobody can name', () => {
+		const found = unwritten(told([number], { anna: NOBODY }), {
+			stale: [{ key: '1', current: NEW }],
+			refused: null
+		});
+		expect(rowsOf(found)).toMatchObject([{ nothingNew: true, savable: false }]);
+		const typed = edited(found, fieldKey('1', 'phone'), '044 555 77 00');
+		expect(rowsOf(typed)[0]?.change).toMatchObject({
+			expect: null,
+			command: { type: 'field.add', payload: { contactId: 'anna', value: '044 555 77 00' } }
+		});
+	});
+
 	it('shows a value added meanwhile, a job and a shared home as a save found them', () => {
 		const job = proposal('4', {
 			kind: 'contact',

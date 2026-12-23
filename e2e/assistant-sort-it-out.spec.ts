@@ -1772,6 +1772,38 @@ test('an address changed for one of two people in a home moves them out and leav
 	await expect(addressFact(page).locator('[data-lives-with]')).toHaveCount(0);
 });
 
+test('a job is put on record, and a number taken off, and undo takes each back', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	const undoAll = async () => {
+		await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+		await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	};
+	const other = await page.context().newPage();
+	const job = other.locator('[data-fact="job"]');
+
+	await saveRowsOf(page, `${first} arbeitet jetzt bei der Post.`);
+	await expect(saved(page).getByRole('listitem')).toContainText('Add a job');
+	await other.goto(url);
+	await expect(job).toContainText('Post');
+	await undoAll();
+	await other.goto(url);
+	await expect(other.getByRole('heading', { level: 1 })).toContainText(first);
+	await expect(job).toHaveCount(0);
+
+	await saveRowsOf(page, `${first} hat eine neue Nummer: 044 555 77 00.`);
+	await sortOnHome(page, `${first} hat die Nummer 044 555 77 00 nicht mehr.`);
+	await row(page, 'phone').getByRole('checkbox').check();
+	await primary(page).click();
+	await expect(saved(page).getByRole('listitem')).toContainText('Remove a phone number');
+	await other.goto(url);
+	await expect(other.getByRole('heading', { level: 1 })).toContainText(first);
+	await expect(other.locator('main')).not.toContainText('044 555 77 00');
+	await undoAll();
+	await expectOnPage(other, url, [['section[data-row="Contact"]', '044 555 77 00']]);
+});
+
 test('a death told in a text is recorded with its day', async ({ page }, testInfo) => {
 	const { first, url } = await addOwnPerson(page);
 	await page.setViewportSize(PIXEL_9_PRO);

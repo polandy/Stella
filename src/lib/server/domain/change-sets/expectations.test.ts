@@ -85,6 +85,15 @@ describe('currentValue', () => {
 		expect(await read(field('phone', '044 555 77 00'))).toBeNull();
 	});
 
+	it('field.add of a profile: the same handle at another service is another profile', async () => {
+		const profile = (label: string | null, value: string) =>
+			commandWith('field.add', { ...onLea, kind: 'social', label, value });
+		await store(profile('Instagram', '@greta'));
+		expect(await read(profile('Mastodon', '@greta'))).toBeNull();
+		expect(await read(profile(null, '@greta'))).toBeNull();
+		expect(await read(profile('instagram', 'greta'))).toBe('@greta');
+	});
+
 	it('contact.editName reads the parts it changes, a line each, and nothing of the others', async () => {
 		const rename = (change: object) =>
 			commandWith('contact.editName', { ...onLea, keepFormerName: false, ...change });
