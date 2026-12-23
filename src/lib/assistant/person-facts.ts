@@ -87,6 +87,8 @@ export interface RecordedField {
 	kind: ContactFieldKind;
 	label: string | null;
 	value: string;
+	/** Learnt from a save that found it, which does not tell its field: known, but not to be changed. */
+	unnamed?: boolean;
 }
 
 /** An address a person shares, with the names of those the member may see living there. */

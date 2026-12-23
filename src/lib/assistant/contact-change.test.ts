@@ -108,6 +108,21 @@ describe('contactChange', () => {
 		});
 	});
 
+	it('never changes or removes a value whose field is not known, and still counts it', () => {
+		const unnamed = { ...phone('found:1', '079 555 00 11'), unnamed: true };
+		const person = jonas({ fields: [phone('p', '044 555 77 00'), unnamed] });
+		const further = change(NEW, person);
+		expect(further.command?.type).toBe('field.add');
+		expect(further.fields[1]?.edit).toEqual([
+			{ value: 'p', label: '044 555 77 00' },
+			{ value: ADD_FURTHER, label: null }
+		]);
+		expect(change('079 555 00 11', person)).toMatchObject({ blocked: 'onRecord', command: null });
+		const removal = contactRemovalOf('die alte Nummer', '');
+		const only = contactRemovalChange(removal, jonas({ fields: [unnamed] }), picksOf());
+		expect(only).toMatchObject({ blocked: 'gone', command: null });
+	});
+
 	it('changes only the part of a job that is said', () => {
 		const person = jonas({ jobTitle: 'Koch', company: 'Krone' });
 		const title = change('Pflegerin', person);

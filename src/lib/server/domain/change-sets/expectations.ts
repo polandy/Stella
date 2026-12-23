@@ -1,5 +1,5 @@
 import type { Command, CommandPayloads } from '../../../commands/commands';
-import { sameContact } from '../../../assistant/contact-values';
+import { isSameService, sameContact } from '../../../assistant/contact-values';
 import { deathValue, JOB_PARTS, joinedValues, NAME_PARTS } from '../../../assistant/person-facts';
 import type { Viewer } from '../../access/visibility';
 import type { PersonFactReads } from '../assistant/tools';
@@ -99,12 +99,14 @@ export async function currentValue(
 			return { current: facts.birthday ?? facts.birthYear };
 		}
 		case 'field.add': {
-			const { contactId, kind, value } = command.payload;
+			const { contactId, kind, label, value } = command.payload;
 			if (kind === 'school')
 				return { current: (await reads.facts.recordedFacts(viewer, contactId)).school };
 			const { fields, homes } = await personOf(reads, viewer, contactId);
 			const alike = [
-				...fields.filter((field) => field.kind === kind),
+				...fields
+					.filter((field) => field.kind === kind)
+					.filter((field) => kind !== 'social' || isSameService(field.label, label)),
 				...(kind === 'address' ? homes : [])
 			];
 			return { current: alike.find((one) => sameContact(kind, one.value, value))?.value ?? null };

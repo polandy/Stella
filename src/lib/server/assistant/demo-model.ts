@@ -41,6 +41,8 @@ const RENAME = /\b(?:(?:heisst|heißt|is called)\s+(?:jetzt|now)|is now called)\
 /** *Greta hat eine neue Nummer: 044 …*, *Jonas wohnt jetzt an der Rosenstrasse 4*. */
 const NEW_NUMBER = /\b(?:neue Nummer|new number)[:,]?\s+(.+)/i;
 const LIVES_AT = /\b(?:wohnt jetzt|now lives)\s+(?:an der|am|im|in der|at)\s+(.+)/i;
+/** *Jonas arbeitet jetzt bei der Post*. */
+const WORKS = /\b(?:arbeitet jetzt|now works)\s+(.+)/i;
 const OLD_NUMBER = /\b(?:hat die Nummer|has the number)\s+(.+?)\s+(?:nicht mehr|no longer)$/i;
 const DIED = /\b(?:ist\s+(.*?)\s*gestorben|died\s*(.*))$/i;
 /** A change the assistant cannot make yet: *Lea ist die Schwester von Ben*. */
@@ -69,7 +71,7 @@ const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
 /** Where a sentence says a name: an @, a subject before its verb, or the word after *mit*, *heute*, *gave*. */
 const NAMES = [
 	/(@\p{L}[\p{L}\p{N}]*)/gu,
-	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|wünscht|wishes|would|heisst|heißt|wohnt|now lives|died)\b/gu,
+	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|wünscht|wishes|would|heisst|heißt|wohnt|now lives|now works|died)\b/gu,
 	/\b(?:[Mm]it|[Ww]ith|heute|[Gg]ave|[Cc]all|has|hat)\s+(\p{Lu}\p{L}+)/gu
 ];
 
@@ -160,7 +162,7 @@ function changesOf(sentence: string, person: string): RawChange[] {
 	const sibling = SISTER.exec(sentence);
 	if (sibling)
 		return [change('relation_set', { person, other: sibling[1] ?? null, relation: 'sibling' })];
-	const value = NEW_NUMBER.exec(sentence) ?? LIVES_AT.exec(sentence);
+	const value = NEW_NUMBER.exec(sentence) ?? LIVES_AT.exec(sentence) ?? WORKS.exec(sentence);
 	if (value) return [change('contact_set', { person, text: value[1] ?? null })];
 	const old = OLD_NUMBER.exec(sentence);
 	if (old) return [change('contact_remove', { person, text: old[1] ?? null })];

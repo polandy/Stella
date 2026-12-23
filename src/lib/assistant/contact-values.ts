@@ -37,8 +37,13 @@ const isPhone = (text: string) => PHONE.test(text) && digits(text).length >= PHO
 const isAddress = (text: string) =>
 	[HOUSE_NUMBER, HOUSE_NUMBER_FIRST, POSTAL_CODE].some((rule) => rule.test(text));
 
-export const serviceIn = (text: string): string | null =>
+const serviceIn = (text: string): string | null =>
 	SERVICES.find((service) => new RegExp(`\\b${service}\\b`, 'i').test(text)) ?? null;
+
+/** Whether two profiles are at the same service, told by their labels; two without one are alike. */
+export function isSameService(a: string | null, b: string | null): boolean {
+	return (a && serviceIn(a)) === (b && serviceIn(b));
+}
 
 /** The profile without the name of its service: *Instagram: greta_m*. */
 function profileOf(text: string): string {
@@ -120,8 +125,8 @@ export interface ContactRemoval {
 }
 
 const KIND_WORDS: readonly [RegExp, ContactKind][] = [
-	[/e-?mail|\bmails?\b/i, 'email'],
-	[/web|homepage|\blink\b|\burl\b/i, 'url'],
+	[/mail(?!and)/i, 'email'],
+	[/web|internet|homepage|\blink\b|\burl\b/i, 'url'],
 	[/nummer|number|telefon|phone|handy|natel|mobile/i, 'phone'],
 	[/adress|address|anschrift|wohnort/i, 'address'],
 	[/beruf|\bjob\b|arbeit|stelle|employer|firma|company|occupation/i, 'job']

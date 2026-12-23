@@ -1,7 +1,14 @@
 import { contactChange, contactRemovalChange } from './contact-change';
 import type { PersonChoice } from './people';
 import { deathChange, nameChange, type PersonChange, type Picks } from './person-change';
-import { DECEASED, JOB_PARTS, NAME_PARTS, NOBODY, type RecordedPerson } from './person-facts';
+import {
+	DECEASED,
+	JOB_PARTS,
+	NAME_PARTS,
+	NOBODY,
+	type RecordedField,
+	type RecordedPerson
+} from './person-facts';
 import type { Proposal } from './proposals';
 import type { Review } from './review';
 
@@ -55,7 +62,10 @@ export function recordNow(
 		case 'field.add': {
 			if (current === null) return person;
 			const { kind, label } = command.payload;
-			const found = { id: `found:${key}`, kind, label: label ?? null, value: current };
+			const found: RecordedField = {
+				...{ id: `found:${key}`, kind, label: label ?? null, value: current },
+				unnamed: true
+			};
 			return { ...person, fields: [...person.fields, found] };
 		}
 		case 'field.edit':

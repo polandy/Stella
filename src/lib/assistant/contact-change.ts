@@ -3,8 +3,8 @@ import type { Job } from '../people/job';
 import {
 	CONTACT_KINDS,
 	contactValueAs,
+	isSameService,
 	sameContact,
-	serviceIn,
 	type ContactKind,
 	type ContactRemoval,
 	type ContactValue
@@ -32,23 +32,22 @@ interface OnRecord {
 	kind: FieldKind;
 	/** The others the member sees there; null for a field of the person's own. */
 	livesWith: string[] | null;
+	unnamed?: boolean;
 }
 
 /** The *which* choice's answer that changes nothing on record. */
 export const ADD_FURTHER = 'add';
 export type HomeScope = 'only' | 'everyone';
 
-const own = ({ id, value, label, kind }: RecordedField): OnRecord[] =>
-	isReachable(kind) ? [{ id, value, label, kind, livesWith: null }] : [];
-
-const service = (label: string | null) => (label && serviceIn(label)) || '';
+const own = ({ id, value, label, kind, unnamed = false }: RecordedField): OnRecord[] =>
+	isReachable(kind) ? [{ id, value, label, kind, livesWith: null, unnamed }] : [];
 
 /** Every value of `kind` on record; only the profile of the same service answers to a social one. */
 function valuesOf(person: RecordedPerson, kind: FieldKind, label: string | null): OnRecord[] {
 	const fields = person.fields
 		.flatMap(own)
 		.filter((one) => one.kind === kind)
-		.filter((one) => kind !== 'social' || service(one.label) === service(label));
+		.filter((one) => kind !== 'social' || isSameService(one.label, label));
 	const homes = kind === 'address' ? person.homes : [];
 	return [
 		...fields,
@@ -57,10 +56,12 @@ function valuesOf(person: RecordedPerson, kind: FieldKind, label: string | null)
 }
 
 const optionsOf = (values: readonly OnRecord[]) =>
-	values.map(({ id, value, label }) => ({
-		value: id,
-		label: label ? `${label}: ${value}` : value
-	}));
+	values
+		.filter((one) => !one.unnamed)
+		.map(({ id, value, label }) => ({
+			value: id,
+			label: label ? `${label}: ${value}` : value
+		}));
 
 const same = (a: string, b: string | null) => sameContact('custom', a, b ?? '');
 
@@ -100,10 +101,14 @@ function jobChange(
 }
 
 /** Where a new value goes: over the one on record, over the one picked of several, or beside them. */
-function targetOf(values: readonly OnRecord[], picks: Picks): OnRecord | null {
-	if (values.length < 2) return values[0] ?? null;
+function targetOf(values: readonly OnRecord[], after: string, picks: Picks): OnRecord | null {
+	const seen = values.find((one) => one.unnamed && sameContact(one.kind, one.value, after));
+	// Only shown: the row then says that it is on record already.
+	if (seen) return seen;
+	const named = values.filter((one) => !one.unnamed);
+	if (values.length < 2) return named[0] ?? null;
 	const which = picks.choice('which');
-	return values.find((one) => one.id === which) ?? null;
+	return named.find((one) => one.id === which) ?? null;
 }
 
 /** A contact detail or a job told of a person. */
@@ -131,7 +136,7 @@ export function contactChange(
 	}
 	const after = picks.text(kind) ?? read.value;
 	const values = valuesOf(person, kind, label);
-	const target = targetOf(values, picks);
+	const target = targetOf(values, after, picks);
 	const fields: PersonField[] = [
 		{ name: kind, before: target?.value ?? null, after, edit: 'text' }
 	];
@@ -217,7 +222,9 @@ export function contactRemovalChange(
 		};
 	}
 	const all = kind ? valuesOf(person, kind, label) : person.fields.flatMap(own);
-	const named = value === null ? all : all.filter((one) => sameContact(one.kind, one.value, value));
+	const named = all
+		.filter((one) => !one.unnamed)
+		.filter((one) => value === null || sameContact(one.kind, one.value, value));
 	const removable = named.filter((one) => one.livesWith === null);
 	const target = removable.find((one) => one.id === picks.choice('which')) ?? removable[0];
 	if (!target) {
