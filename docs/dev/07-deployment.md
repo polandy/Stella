@@ -217,7 +217,9 @@ repository:
 cosign verify ghcr.io/polandy/stella@sha256:<digest> \
   --certificate-identity-regexp '^https://github.com/polandy/stella/\.github/workflows/publish\.yml@' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-``` CI runs the same build and scan on every pull request. Each Sunday night the
+```
+
+CI runs the same build and scan on every pull request. Each Sunday night the
 `rebuild` workflow rebuilds the **latest release** the same way, so its `X.Y.Z` tag moves to
 a new digest carrying the current security fixes — same code, same version. A rebuild whose
 scan still fails (a fix that needs a dependency bump or a newer Bun) pushes nothing.
@@ -226,7 +228,9 @@ scan still fails (a fix that needs a dependency bump or a newer Bun) pushes noth
 old tag by hand cannot roll `latest` back. The base image is pinned by digest (`BUN_DIGEST` in
 the `Dockerfile`, bumped together with `BUN_VERSION`; `apt-get upgrade` still refreshes the
 Debian packages on every build), and every third-party action runs from a commit SHA with its
-version in a trailing comment. `ci.yml` runs with `contents: read`.
+version in a trailing comment. `ci.yml` has read-only permissions: `contents: read` by default;
+the `reuse` job adds `actions: read` and `pull-requests: read`, the `pr-check` job
+`pull-requests: read`.
 
 Pin the **digest**, not a tag — a tag can be moved, a digest cannot:
 
