@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { migrate } from '../db/migrate';
 import * as schema from '../db/schema';
 import {
 	activityIdea,

@@ -1,7 +1,7 @@
 {
 	"bound": {
 		"double": 124,
-		"plain": 267
+		"plain": 266
 	},
 	"double": {
 		"e2e/expand-motion.spec.ts": 1,
@@ -171,7 +171,7 @@
 		"src/lib/server/db/cut-repository.ts": 2,
 		"src/lib/server/db/database-health.ts": 1,
 		"src/lib/server/db/held-gift-repository.ts": 1,
-		"src/lib/server/db/index.ts": 3,
+		"src/lib/server/db/index.ts": 2,
 		"src/lib/server/db/journal-photo-reads.ts": 1,
 		"src/lib/server/db/nextcloud-store.ts": 4,
 		"src/lib/server/db/pre-migration-backup.ts": 1,

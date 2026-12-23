@@ -570,6 +570,10 @@ A migration that only puts data right has no schema change to generate from:
 journal entry. Its test runs the migrator up to the step before it, writes the rows the old
 code could leave, then migrates the rest — `db/symmetric-link-order-migration.test.ts`.
 
+The app and every test migrate through `migrate` in `src/lib/server/db/migrate.ts`, never
+Drizzle's own: it turns `legacy_alter_table` off first. The SQLite macOS ships (which Bun uses
+there) starts with it on, and then refuses to rename a rebuilt table whose CHECK names itself.
+
 ## 8.12 Queued command payloads only grow
 
 A phone may hold a command for days and send it to a newer Stella, so the payload schemas in

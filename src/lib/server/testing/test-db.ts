@@ -1,6 +1,6 @@
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { migrate } from '../db/migrate';
 import * as schema from '../db/schema';
 
 // An empty in-memory database with every migration applied and foreign keys on; each call is a database of its own.
