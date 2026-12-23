@@ -270,8 +270,8 @@ The central person entity.
 | avatar_photo_id | text fk → photo.id null | |
 | birth_date | text null | ISO date; see 3.4 partial dates |
 | birth_date_precision | text | `'full' \| 'month_day' \| 'year' \| 'age'` |
-| is_deceased | int | 0/1 |
-| death_date | text null | |
+| is_deceased | int | 0/1; set and taken back by `setDeath` (docs/dev/02 §2.13.6), an import or a merge |
+| death_date | text null | full ISO day; null while the person lives or the day is not known, cleared with `is_deceased` |
 | job_title | text null | free text, trimmed, ≤ 200 chars (checked by the use-case `setJob`); indexed for search |
 | company | text null | free text, trimmed, ≤ 200 chars; indexed for search |
 | how_we_met | text null | free text |

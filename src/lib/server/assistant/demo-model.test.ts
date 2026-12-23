@@ -40,6 +40,51 @@ describe('createDemoModel', () => {
 		expect(await changesOf(text)).toEqual([{ action: 'gift_given', ...gift }]);
 	});
 
+	it.each<[string, Record<string, string>]>([
+		['Lea heisst jetzt Lea Meier.', { action: 'rename', person: 'Lea', text: 'Lea Meier' }],
+		['Lea is now called Meier.', { action: 'rename', person: 'Lea', text: 'Meier' }],
+		[
+			'Greta hat eine neue Nummer: 044 555 12 34.',
+			{ action: 'contact_set', person: 'Greta', text: '044 555 12 34' }
+		],
+		[
+			'Greta has a new number 044 555 12 34',
+			{ action: 'contact_set', person: 'Greta', text: '044 555 12 34' }
+		],
+		[
+			'Jonas wohnt jetzt an der Rosenstrasse 4, 3000 Bern.',
+			{ action: 'contact_set', person: 'Jonas', text: 'Rosenstrasse 4, 3000 Bern' }
+		],
+		[
+			'Jonas now lives at Rosenstrasse 4, 3000 Bern.',
+			{ action: 'contact_set', person: 'Jonas', text: 'Rosenstrasse 4, 3000 Bern' }
+		],
+		[
+			'Jonas arbeitet jetzt bei der Post.',
+			{ action: 'contact_set', person: 'Jonas', text: 'bei der Post' }
+		],
+		[
+			'Jonas now works at the post office.',
+			{ action: 'contact_set', person: 'Jonas', text: 'at the post office' }
+		],
+		[
+			'Greta hat die Nummer 044 555 12 34 nicht mehr.',
+			{ action: 'contact_remove', person: 'Greta', text: '044 555 12 34' }
+		],
+		[
+			'Rosa ist am Freitag gestorben.',
+			{ action: 'person_died', person: 'Rosa', when: 'am Freitag' }
+		],
+		['Rosa ist gestorben.', { action: 'person_died', person: 'Rosa' }],
+		['Rosa died on Friday.', { action: 'person_died', person: 'Rosa', when: 'on Friday' }],
+		[
+			'Lea ist die Schwester von Ben.',
+			{ action: 'relation_set', person: 'Lea', other: 'Ben', relation: 'sibling' }
+		]
+	])('reads the change to the person in %s', async (text, change) => {
+		expect(await changesOf(text)).toEqual([change]);
+	});
+
 	it('reads a birthday told of a mistyped whole name', async () => {
 		expect(await changesOf('Uqill Sortr hat am 17. Oktober Geburtstag')).toEqual([
 			{ action: 'birthday_set', person: 'Uqill Sortr', when: 'am 17. Oktober' }

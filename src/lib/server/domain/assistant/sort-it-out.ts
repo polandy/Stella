@@ -145,13 +145,11 @@ export async function sortItOut(
 	const links = await linksOf(deps, viewer, pointedAt(settleWith([]).people));
 	const settled = settleWith(links);
 	const { proposals: unweighed, notYet, unread } = proposalsOf(settled.changes, today);
-	const proposals = await weighAll(
-		deps,
-		viewer,
-		unweighed,
-		today,
-		people.map((person) => person.id)
-	);
+	const everyone = people.map((person) => person.id);
+	const weighed = await weighAll(deps, viewer, unweighed, today, everyone);
+	// The same for every change to a person, so it goes out once.
+	const records = weighed.find((proposal) => proposal.records)?.records;
+	const proposals = weighed.map(({ records: _once, ...proposal }) => proposal);
 	const ids = pointedAt([...settled.people, ...choicesOf(proposals)]);
 	const names = Object.fromEntries(
 		people.filter((p) => ids.includes(p.id)).map((p) => [p.id, p.displayName])
@@ -164,6 +162,7 @@ export async function sortItOut(
 		notYet,
 		unread: reading.unread + settled.unread + unread,
 		names,
-		context
+		context,
+		...(records && { records })
 	};
 }

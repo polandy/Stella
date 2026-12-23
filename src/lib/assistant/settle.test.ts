@@ -315,7 +315,7 @@ describe('proposalsOf', () => {
 	});
 
 	it('counts a change for a pronoun that names nobody as unread, never saying the pronoun as a name', () => {
-		expect(rows('Er heisst jetzt Meier', raw('rename', { person: 'Er' }))).toEqual({
+		expect(rows('Er ist jetzt im Chor', raw('circle_join', { person: 'Er' }))).toEqual({
 			proposals: [],
 			notYet: [],
 			unread: 1
@@ -323,10 +323,67 @@ describe('proposalsOf', () => {
 	});
 
 	it('turns no other action into a row, and says each', () => {
-		for (const action of ['rename', 'contact_remove', 'person_delete', 'todo_done', 'tag_add']) {
+		for (const action of [
+			'person_archive',
+			'relation_set',
+			'person_delete',
+			'todo_done',
+			'tag_add'
+		]) {
 			const { proposals, notYet, unread } = rows('Lea', raw(action));
 			expect([proposals, notYet.length, unread]).toEqual([[], 1, 0]);
 		}
+	});
+
+	it('makes a row of a change to the person, with the member’s own sentence', () => {
+		const text = 'Lea war da. Lea heisst jetzt Meier! Alles gut.';
+		expect(row(text, raw('rename', { text: 'Meier' }))).toMatchObject({
+			...{ kind: 'name', text: 'Meier', said: 'Lea heisst jetzt Meier!' },
+			person: known('lea')
+		});
+		const number = 'Lea hat eine neue Nummer: 044 555 12 34';
+		expect(row(number, raw('contact_set', { text: '044 555 12 34' }))).toMatchObject({
+			kind: 'contact',
+			contact: { kind: 'phone', value: '044 555 12 34' }
+		});
+		expect(
+			row('Lea hat die alte Nummer nicht mehr', raw('contact_remove', { text: 'die alte Nummer' }))
+		).toMatchObject({ kind: 'contactRemove', removal: { kind: 'phone', value: null } });
+		const died = row('Lea ist am Freitag gestorben', raw('person_died', { when: 'am Freitag' }));
+		expect(died).toMatchObject({ kind: 'death', day: '2026-12-18', dated: { today: TODAY } });
+		expect(row('Lea ist gestorben', raw('person_died'))?.day).toBeNull();
+	});
+
+	it('takes the sentence with the person where the value is not said word for word', () => {
+		const text = 'Ben war da. Lea arbeitet als Pflegerin.';
+		expect(row(text, raw('contact_set', { text: 'Krankenpflege' }))?.said).toBe(
+			'Lea arbeitet als Pflegerin.'
+		);
+	});
+
+	it('joins title and employer told apart into one job, for one person only', () => {
+		const text = 'Lea arbeitet als Pflegerin beim Inselspital. Ben auch.';
+		const job = (person: string, value: string) => raw('contact_set', { person, text: value });
+		const jobs = (...raws: RawChange[]) =>
+			proposalsOf(settled(text, raws).changes, TODAY).proposals.map(({ key, contact }) => [
+				key,
+				contact?.jobTitle,
+				contact?.company
+			]);
+		expect(jobs(job('Lea', 'Pflegerin'), job('Lea', 'Inselspital'))).toEqual([
+			['0', 'Pflegerin', 'Inselspital']
+		]);
+		expect(jobs(job('Lea', 'Pflegerin'), job('Ben', 'Inselspital'))).toEqual([
+			['0', 'Pflegerin', null],
+			['1', null, 'Inselspital']
+		]);
+		expect(jobs(job('Lea', 'Pflegerin'), job('Lea', 'Köchin'))).toHaveLength(2);
+	});
+
+	it('counts a rename and a contact detail without a value as unread', () => {
+		const unread = { proposals: [], notYet: [], unread: 1 };
+		expect(rows('Lea', raw('rename', { text: null }))).toEqual(unread);
+		expect(rows('Lea', raw('contact_set', { text: null }))).toEqual(unread);
 	});
 
 	it('counts a change without the text or day its kind needs', () => {

@@ -42,20 +42,20 @@ export interface NameDeps {
 	ids: IdGenerator;
 }
 
-/** What the profile's name editor sends (§3.4): the three parts and *Shown as*. */
+/** A name edit (§3.4): the three parts and *Shown as*; a part left out stays as it is on record. */
 export interface NamePartsEdit {
-	firstName: string | null;
-	lastName: string | null;
-	nickname: string | null;
+	firstName?: string | null | undefined;
+	lastName?: string | null | undefined;
+	nickname?: string | null | undefined;
 	/** *Shown as*; blank means follow the parts. */
-	displayName: string;
+	displayName?: string | null | undefined;
 	/** A maiden or other earlier name, as typed; blank takes it off. Never in the shown name. */
-	formerName: string | null;
+	formerName?: string | null | undefined;
 	/** Keep the last name being replaced as the former name (§6). */
 	keepFormerName: boolean;
 }
 
-/** The profile's name editor, the only hand rename; refuses no parts and no shown name; false when not visible. */
+/** The one rename by hand, from the name editor and *Sort it out* alike; refuses no parts and no shown name; false when not visible. */
 export async function editNameParts(
 	deps: NameDeps,
 	viewer: Viewer,
@@ -67,12 +67,19 @@ export async function editNameParts(
 	const contact = await deps.names.findByIdVisibleTo(viewer, id);
 	if (contact === null) return false;
 
-	const next = withNameEdit(contact, edit, edit.displayName, locale);
+	const { firstName, lastName, nickname, displayName = contact.displayName } = edit;
+	const parts = {
+		...(firstName !== undefined && { firstName }),
+		...(lastName !== undefined && { lastName }),
+		...(nickname !== undefined && { nickname })
+	};
+	const next = withNameEdit(contact, parts, displayName ?? '', locale);
 	if (next === null) throw new EmptyContactNameError();
 	const replacedLastName = contact.lastName !== null && contact.lastName !== next.lastName;
 	// Ticking *Keep … as former name* is the clearer statement, so it wins over the field.
+	const typedFormer = edit.formerName === undefined ? contact.formerName : edit.formerName;
 	const formerName =
-		edit.keepFormerName && replacedLastName ? contact.lastName : edit.formerName?.trim() || null;
+		edit.keepFormerName && replacedLastName ? contact.lastName : typedFormer?.trim() || null;
 
 	const now = deps.clock.now();
 	const changed =

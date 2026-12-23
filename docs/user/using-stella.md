@@ -200,9 +200,20 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   the text only states such facts or corrects something, the moment starts unticked and the row says
   why: Save then files only the facts.
   Tick the moment to keep it as well. With photos attached the moment is always kept.
-- Some things Stella understands but cannot change from here yet: a new name, a phone number, a
-  relationship, something to remove or tick off. Each is one line under the rows — *Not
-  possible here yet: change the name of Lea Muster* — with a link to that person's page, where you
+- **A new name, phone number, address or job** — *Lea Muster is now called Lea Meier*, *Greta has a new
+  number: 044 555 12 34*, *Jonas works at the post office* — becomes a row that shows the old value and the new
+  one. After a new last name Stella keeps the old one as former name, so searching for it still
+  finds the person; empty the field if you don't want that.
+  - If somebody has several numbers, *Which one* asks which is replaced; unless you choose, the new one is
+    added beside them. If Stella took the words for the wrong thing, change the *Kind*.
+  - For an address several people share, *For whom* asks whether only this person moves out or
+    it changes for everyone living there.
+  - *Greta's old number no longer works* offers to remove it. Such a row is never ticked for you.
+- **Somebody died**: *Rosa died on Friday* suggests recording it, with the day if you said one. From then on there
+  is no birthday reminder and no age for them.
+- Some things Stella understands but cannot change from here yet: a relationship, a tag, a gift or to-do to
+  remove or tick off. Each is one line under the rows — *Not
+  possible here yet: archive Lea Muster* — with a link to that person's page, where you
   can do it yourself; *Back* returns to your text and the rows. It is not saved as a fact or
   a to-do.
 - A small typing slip in a whole name (*Calra Mustr*) still finds the person; the row says *You
@@ -990,6 +1001,10 @@ date — at the top of their page and choose *Add a date*: a wedding anniversary
 the day the class trip leaves. Each one then stands at the top as a fact of its own. Each one can repeat every year
 or happen once, and each one has a switch for whether it should show up on Home. If the year
 is unknown, just leave the year box empty and Stella keeps the day without inventing a year.
+
+**When somebody has died**, open their dates and choose *Died …*. Give the day if you know it, or leave it empty and
+*Save*; you can add it later. Their page then shows *Died* instead of an age, and Home no longer
+reminds you of their birthday. *Not deceased* in the same place takes it back.
 
 **What is coming up appears on Home**, beside what already happened — the next 30 days,
 soonest first. Not a separate reminders page you have to remember to open, and no email: it

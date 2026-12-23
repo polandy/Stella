@@ -68,10 +68,9 @@
 
 	// The addresses they share with others, read beside their own.
 	const sharedHomes = $derived(homes.filter((home) => home.livesWith.length > 0));
+	const DATE_FACTS: readonly IdentityFact[] = ['birthday', 'died', 'dates'];
 	/** Where the dates' editor opens: in place of the first date the card states. */
-	const firstDateFact = $derived(
-		facts.find((f) => f.name === 'birthday' || f.name === 'dates')?.name
-	);
+	const firstDateFact = $derived(facts.find((f) => DATE_FACTS.includes(f.name))?.name);
 	/** A stored date kind in the viewer's language. */
 	const dateKindLabel = (kind: string): string => {
 		const key = `contact.dateKind.${kind}`;
@@ -105,7 +104,7 @@
 	data-testid="identity-facts"
 >
 	{#each facts as entry (entry.name)}
-		{#if (entry.name === 'birthday' || entry.name === 'dates') && editing === 'dates'}
+		{#if DATE_FACTS.includes(entry.name) && editing === 'dates'}
 			{#if entry.name === firstDateFact}
 				<div class="col-span-full" transition:reveal>
 					<DatesEditor {data} {form} onclose={onClose} />
@@ -156,6 +155,19 @@
 					edit={editDates}
 				/>
 			{/if}
+		{:else if entry.name === 'died'}
+			{#snippet diedValue()}
+				{data.contact.deathDate
+					? dayLabel(i18n, data.contact.deathDate)
+					: t('dates.died.dayNotKnown')}
+			{/snippet}
+			<FactCell
+				label={t('dates.died')}
+				icon="calendar"
+				name="died"
+				value={diedValue}
+				edit={editDates}
+			/>
 		{:else if entry.name === 'dates'}
 			<!-- Every other date is its own fact, beside the birthday (docs/dev/02 §2.13). -->
 			{#each otherDates as date (date.id)}

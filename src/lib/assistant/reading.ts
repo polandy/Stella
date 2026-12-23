@@ -50,7 +50,11 @@ export type FiledAction =
 	| 'plan.add'
 	| 'date.add'
 	| 'birthday.set'
-	| 'school.set';
+	| 'school.set'
+	| 'name.set'
+	| 'field.set'
+	| 'field.remove'
+	| 'person.died';
 export type NotYetAction = Exclude<Action, FiledAction>;
 
 /** What one person is to another, in the model's words. */

@@ -288,6 +288,7 @@ const existing: Contact = {
 	company: null,
 	avatarPhotoId: null,
 	isDeceased: false,
+	deathDate: null,
 	archivedAt: null,
 	createdAt: 1,
 	updatedAt: 1

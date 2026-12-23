@@ -53,6 +53,7 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   card's **only reading surface** and holds **only what the record has**:
   - the birthday with the age (from the dates, else the profile; *Age · about 34 years* with
     a quiet *· around 1992* for an estimated year, *Born · around 1940* once they have died);
+  - **Died** after the birthday, with the day or *Day not known*, and no age anywhere (docs/dev/02 §2.13.6);
   - **every other date** as a fact of its own with the years since (*Hochzeitstag · 13 June
     2009 · 17 years*);
   - the addresses among the contact details, one line each, each with a quiet *Map* link (OpenStreetMap, new tab), and each shared home's line with
@@ -87,6 +88,9 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   estimated birth year is listed as *about 34 years · estimated* with a remove of its own; the add
   form starts from that age, and an age alone sets it again (docs/dev/02 §2.13.1). There is
   no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).
+- Under the dates stands the quiet button *Died …*. It opens the day, which may be left out, over one line that says what
+  follows; once recorded, a line with the day carries *Change the day* and *Not deceased*, both
+  ghost buttons (docs/dev/02 §2.13.6).
 - Below the facts come the **rows** that have no fact (§5.7): Contact (without the addresses),
   Tags, How we met — two abreast at the same width
   as the four facts. A row folds and unfolds in place with the app's

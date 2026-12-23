@@ -4,6 +4,7 @@ import type { Contact } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
 import { fixedClock, sequentialIds } from '../testing';
 import { homeRepositoryWith, type HomeWorld } from '../testing/homes';
+import { undoHomeLine, watchHomeLine } from './home-undo';
 import {
 	changeHomeLine,
 	EmptyAddressLineError,
@@ -281,6 +282,15 @@ describe('changeHomeLine', () => {
 		]);
 	});
 
+	it('keeps the label of the home when none is sent', async () => {
+		const { deps, world: after } = depsOver(world());
+		const change = { contactId: 'tim', homeId: 'home-1', value: 'Seeweg 9' };
+		await changeHomeLine(deps, viewer, { ...change, scope: 'everyone' });
+		await changeHomeLine(deps, viewer, { ...change, value: 'Rosenstrasse 4', scope: 'only' });
+		expect(after.homes[0]).toMatchObject({ value: 'Seeweg 9', label: 'Home' });
+		expect(after.fields).toMatchObject([{ value: 'Rosenstrasse 4', label: 'Home' }]);
+	});
+
 	it('refuses a home the person does not live in', async () => {
 		const { deps } = depsOver(world());
 
@@ -307,6 +317,91 @@ describe('changeHomeLine', () => {
 				scope: 'everyone'
 			})
 		).rejects.toBeInstanceOf(EmptyAddressLineError);
+	});
+});
+
+describe('undoHomeLine', () => {
+	const joined = { createdBy: 'u-9', createdAt: 7 };
+	/** Lindenweg 4, where Lena lives too, whom the viewer does not see. */
+	const world = (...ids: string[]) => ({
+		homes: [aHome('home-1', 'Lindenweg 4', 'Home')],
+		members: livesIn('home-1', ...ids).map((one) => ({ ...one, ...joined }))
+	});
+	const seen = ['tim', 'anna'];
+	const byPerson = (one: { contactId: string }, other: { contactId: string }) =>
+		one.contactId.localeCompare(other.contactId);
+
+	async function changed(scope: 'everyone' | 'only', ...ids: string[]) {
+		const { deps, world: after } = depsOver(world(...ids), seen);
+		const home = { contactId: 'tim', homeId: 'home-1' };
+		const finish = await watchHomeLine(deps, viewer, home);
+		await changeHomeLine(deps, viewer, { ...home, value: 'Rosenstrasse 4', scope });
+		const undo = await finish();
+		return { after, undo, back: () => undoHomeLine(deps, viewer, undo) };
+	}
+
+	it.each([
+		['only', 'the person moves back in'],
+		['everyone', 'the line and an unseen member split off come back']
+	] as const)('%s: %s, with the old memberships', async (scope) => {
+		const { after, back } = await changed(scope, 'tim', 'anna', 'lena');
+		expect(after.fields).toHaveLength(1);
+		expect(await back()).toBe(true);
+		expect(after.homes).toEqual([aHome('home-1', 'Lindenweg 4', 'Home')]);
+		expect(after.fields).toEqual([]);
+		expect(after.members.toSorted(byPerson)).toEqual(
+			world('anna', 'lena', 'tim').members.toSorted(byPerson)
+		);
+	});
+
+	it('only, with nobody else there: the line itself comes back', async () => {
+		const { after, back } = await changed('only', 'tim');
+		expect(after.homes[0]?.value).toBe('Rosenstrasse 4');
+		expect(await back()).toBe(true);
+		expect(after.homes[0]?.value).toBe('Lindenweg 4');
+	});
+
+	it('leaves everything when the home is gone since', async () => {
+		const { after, back } = await changed('only', 'tim', 'anna');
+		after.members = [];
+		after.homes = [];
+		expect(await back()).toBe(false);
+		expect(after.fields).toMatchObject([{ contactId: 'tim', value: 'Rosenstrasse 4' }]);
+	});
+
+	it.each(['only', 'everyone'] as const)(
+		'%s: leaves everything when the line of the home says something else since',
+		async (scope) => {
+			const { after, back } = await changed(scope, 'tim', 'anna');
+			after.homes = [aHome('home-1', 'Seeweg 9', 'Home')];
+			expect(await back()).toBe(false);
+			expect(after.homes[0]?.value).toBe('Seeweg 9');
+		}
+	);
+
+	it('leaves everything when the own address was changed since, or the person left the home', async () => {
+		const only = await changed('only', 'tim', 'anna');
+		only.after.fields = only.after.fields.map((field) => ({ ...field, value: 'Seeweg 9' }));
+		expect(await only.back()).toBe(false);
+		expect(membersOf(only.after, 'home-1')).toEqual(['anna']);
+		const everyone = await changed('everyone', 'tim', 'anna');
+		everyone.after.members = livesIn('home-1', 'anna');
+		expect(await everyone.back()).toBe(false);
+		expect(everyone.after.homes[0]?.value).toBe('Rosenstrasse 4');
+	});
+
+	it('leaves an unseen member who changed their address since where they are, and says nothing of it', async () => {
+		const { after, back } = await changed('everyone', 'tim', 'lena');
+		after.fields = after.fields.map((field) => ({ ...field, value: 'Seeweg 9' }));
+		expect(await back()).toBe(true);
+		expect(membersOf(after, 'home-1')).toEqual(['tim']);
+		expect(after.fields).toMatchObject([{ contactId: 'lena', value: 'Seeweg 9' }]);
+	});
+
+	it('writes nothing for a person out of sight since', async () => {
+		const { undo } = await changed('only', 'tim', 'anna');
+		const { deps } = depsOver(world('anna'), ['anna']);
+		expect(await undoHomeLine(deps, viewer, undo)).toBe(false);
 	});
 });
 

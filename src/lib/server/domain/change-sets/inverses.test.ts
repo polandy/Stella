@@ -4,6 +4,8 @@ import type { Command, CommandType } from '../../../commands/commands';
 import { ITEM_KINDS } from '../../../assistant/proposals';
 import { WRITE_TOOLS } from '../../../assistant/tools';
 import { writeCommandOf } from '../../../assistant/writes';
+import { inEnglish } from '../../../i18n/phrase';
+import { ContactGoneError } from '../contacts/require-visible';
 import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
@@ -15,7 +17,7 @@ import { isInvertible } from './inverses';
 
 const actor = { userId: 'u1', householdId: 'h1', locale: 'en' as const };
 const { note, noteMention, gift, giftCoGiver, todo, importantDate, activityIdea } = schema;
-const { contactField, contact, activityLog } = schema;
+const { contactField, contact, activityLog, home, homeMember } = schema;
 
 let world: ReturnType<typeof changeSetDb>;
 beforeEach(() => {
@@ -43,7 +45,7 @@ const all = {
 	todo: () => world.db.select().from(todo).all(),
 	date: () => world.db.select().from(importantDate).all(),
 	plan: () => world.db.select().from(activityIdea).all(),
-	field: () => world.db.select().from(contactField).all(),
+	field: () => world.db.select().from(contactField).orderBy(contactField.id).all(),
 	contact: () => world.db.select().from(contact).all()
 };
 const everything = () => Object.values(all).map((read) => read());
@@ -240,7 +242,8 @@ describe('what was changed since', () => {
 	it('a school another member edits is kept', async () => {
 		await apply(fresh(add.school()));
 		const edit = { contactId: 'lea', fieldId: idIn('field'), label: null, value: '3. Klasse' };
-		await editContactField({ ...world.deps.stores, clock: world.clock }, edit);
+		const member = { id: 'u2', householdId: 'h1' };
+		await editContactField({ ...world.deps.stores, clock: world.clock }, member, edit);
 		expect(all.field()).toMatchObject([{ value: '3. Klasse' }]);
 		await expectKept('field', add.school(), '2. Klasse (2026/27)');
 	});
@@ -373,6 +376,273 @@ const NOT_IN_A_SET: CommandType[] = [
 	'gift.markBought',
 	'todo.tick'
 ];
+
+describe('what takes a changed value back', () => {
+	const onLea = { contactId: 'lea' };
+	const byU2 = { ...actor, userId: 'u2' };
+	const rename = (lastName: string, formerName?: string) =>
+		commandWith('contact.editName', {
+			...onLea,
+			lastName,
+			...(formerName !== undefined && { formerName }),
+			keepFormerName: false
+		});
+	const job = (jobTitle: string) => commandWith('contact.setJob', { ...onLea, jobTitle });
+	const death = (day: string | null) =>
+		commandWith('contact.setDeath', { ...onLea, deceased: true, day });
+	const renames = () => world.db.select().from(activityLog).all().length;
+	const lea = () => {
+		const [person] = all.contact();
+		if (!person) throw new Error('Lea is gone');
+		return person;
+	};
+
+	beforeEach(() => {
+		world.db
+			.update(contact)
+			.set({
+				displayName: 'Lea Muster',
+				firstName: 'Lea',
+				lastName: 'Muster',
+				formerName: 'Huber',
+				jobTitle: 'Nurse',
+				company: 'City hospital',
+				...oldTimes
+			})
+			.run();
+		world.db
+			.insert(contactField)
+			.values([
+				{ id: 'f1', ...onLea, kind: 'phone', label: 'Mobile', value: '079 555 00 11', ...oldTimes },
+				{ id: 'f2', ...onLea, kind: 'phone', label: 'Work', value: '044 555 77 00', ...oldTimes }
+			])
+			.run();
+	});
+
+	const edit = (value = '044 555 12 34') =>
+		commandWith('field.edit', { ...onLea, fieldId: 'f1', value });
+	const remove = commandWith('field.remove', { ...onLea, fieldId: 'f1' });
+
+	it.each([
+		['a name', rename('Meier', 'Muster'), 'Muster\nHuber'],
+		['a job', job('Doctor'), 'Nurse'],
+		['a death', death('2026-12-18'), null],
+		['a death without a day', death(null), null],
+		['one of two phone numbers', edit(), '079 555 00 11'],
+		['a removed phone number', remove, '079 555 00 11']
+	] as const)('undo of %s puts everything back as it was', async (_what, command, expect_) => {
+		const before = everything();
+		await apply({ command, expect: expect_ });
+		expect(everything()).not.toEqual(before);
+		expect(await undo()).toEqual(undone);
+		expect(everything()).toEqual(before);
+	});
+
+	it('writes what the command says, and leaves the other number alone', async () => {
+		await apply(
+			{ command: rename('Meier', 'Muster'), expect: 'Muster\nHuber' },
+			{ command: job('Doctor'), expect: 'Nurse' },
+			{ command: death('2026-12-18'), expect: null },
+			{ command: edit(), expect: '079 555 00 11' }
+		);
+		expect(lea()).toMatchObject({
+			displayName: 'Lea Meier',
+			lastName: 'Meier',
+			formerName: 'Muster',
+			jobTitle: 'Doctor',
+			company: 'City hospital',
+			isDeceased: 1,
+			deathDate: '2026-12-18'
+		});
+		expect(all.field().map(({ label, value }) => [label, value])).toEqual([
+			['Mobile', '044 555 12 34'],
+			['Work', '044 555 77 00']
+		]);
+		expect(await undo()).toEqual(undone);
+		expect(lea()).toMatchObject({ displayName: 'Lea Muster', jobTitle: 'Nurse', isDeceased: 0 });
+	});
+
+	it('undo of a new last name says so on Home, and gives *no last name* back', async () => {
+		world.db
+			.update(contact)
+			.set({ lastName: null, displayName: 'Lea', withoutLastNameAt: 5 })
+			.run();
+		await apply({ command: rename('Meier'), expect: null });
+		expect([lea().withoutLastNameAt, renames()]).toEqual([null, 1]);
+		expect(await undo()).toEqual(undone);
+		expect([lea().displayName, lea().withoutLastNameAt, renames()]).toEqual(['Lea', 5, 2]);
+	});
+
+	it('a change to the same value changes nothing, and undo leaves it so', async () => {
+		const before = lea();
+		await apply(
+			{ command: rename('Muster'), expect: 'Muster' },
+			{ command: job('Nurse'), expect: 'Nurse' }
+		);
+		const { updatedAt: _then, ...same } = before;
+		expect([lea(), renames()]).toMatchObject([same, 0]);
+		expect(await undo()).toEqual(undone);
+		expect([lea(), renames()]).toEqual([before, 0]);
+	});
+
+	it.each([
+		['a name', rename('Meier'), 'Muster', { lastName: 'Keller' }, 'Lea Meier'],
+		['a job', job('Doctor'), 'Nurse', { jobTitle: 'Chef' }, 'Doctor, City hospital'],
+		['a death', death(null), null, { isDeceased: 0 }, 'Lea Muster']
+	] as const)('%s changed since is kept', async (_what, command, expect_, since, title) => {
+		await apply({ command, expect: expect_ });
+		world.db.update(contact).set(since).run();
+		const edited = everything();
+		const kept = [{ index: 0, type: command.type, contactId: 'lea', title }];
+		expect(await undo()).toEqual({ status: 'undone', kept });
+		expect(everything()).toEqual(edited);
+	});
+
+	it('another part of the person changed since does not keep the name', async () => {
+		await apply({ command: rename('Meier'), expect: 'Muster' });
+		world.db.update(contact).set({ jobTitle: 'Chef', updatedAt: 9 }).run();
+		expect(await undo()).toEqual(undone);
+		expect(lea()).toMatchObject({
+			lastName: 'Muster',
+			jobTitle: 'Chef',
+			updatedAt: world.clock.now()
+		});
+	});
+
+	it('a number changed since is kept, a removed one is not put back over a new school', async () => {
+		await apply({ command: edit(), expect: '079 555 00 11' });
+		const later = { contactId: 'lea', fieldId: 'f1', value: '1' };
+		await world.deps.handlers['field.edit'](byU2, later);
+		const kept = [{ index: 0, type: 'field.edit' as const, ...onLea, title: '044 555 12 34' }];
+		expect(await undo()).toEqual({ status: 'undone', kept });
+		expect(all.field()[0]?.value).toBe('1');
+	});
+
+	it('a removed school is not put back beside the one noted since', async () => {
+		world.db
+			.update(contactField)
+			.set({ kind: 'school' })
+			.where(sql`id = 'f1'`)
+			.run();
+		await apply({ command: remove, expect: '079 555 00 11' });
+		await world.deps.handlers['field.add'](byU2, add.school('3. Klasse').payload);
+		expect(await undo()).toMatchObject({ kept: [{ type: 'field.remove' }] });
+		expect(all.field().filter(({ kind }) => kind === 'school')).toMatchObject([
+			{ value: '3. Klasse' }
+		]);
+	});
+
+	it('nothing is put back on a person out of sight since', async () => {
+		await apply(
+			{ command: rename('Meier'), expect: 'Muster' },
+			{ command: edit(), expect: '079 555 00 11' }
+		);
+		world.db.update(contact).set({ visibility: 'private', createdBy: 'u2' }).run();
+		const before = everything();
+		expect(await undo()).toMatchObject({ kept: [{ index: 0 }, { index: 1 }] });
+		expect(everything()).toEqual(before);
+	});
+
+	const commands: Command[] = [
+		rename('Meier'),
+		job('Doctor'),
+		death(null),
+		edit(),
+		remove,
+		commandWith('home.changeLine', { ...onLea, homeId: 'home-1', value: 'x', scope: 'only' })
+	];
+	it.each(commands.map((command) => ({ type: command.type, command })))(
+		'$type about a person private to somebody else, or gone, refuses the whole set',
+		async ({ command }) => {
+			const refused = async () => {
+				const outcome = await applyChangeSet(world.deps, byU2, {
+					id: 'set-2',
+					items: [fresh(command)]
+				});
+				if (outcome.status !== 'refused') return outcome.status;
+				return [outcome.index, inEnglish(outcome.reason)];
+			};
+			world.db.update(contact).set({ visibility: 'private' }).run();
+			const before = everything();
+			expect(await refused()).toEqual([0, 'Contact not found']);
+			const handler = world.deps.handlers[command.type] as (
+				by: typeof byU2,
+				payload: unknown
+			) => Promise<unknown>;
+			await expect(handler(byU2, command.payload)).rejects.toBeInstanceOf(ContactGoneError);
+			expect(everything()).toEqual(before);
+			world.db.delete(contact).run();
+			expect(await refused()).toEqual([0, 'Contact not found']);
+		}
+	);
+
+	describe('an address on a shared home', () => {
+		const lines = () => world.db.select().from(home).all();
+		const members = () => world.db.select().from(homeMember).all();
+		const change = (scope: 'only' | 'everyone') =>
+			commandWith('home.changeLine', { ...onLea, homeId: 'home-1', value: 'Seeweg 9', scope });
+		const own = () => all.field().filter(({ kind }) => kind === 'address');
+
+		beforeEach(() => {
+			const person = { householdId: 'h1', createdBy: 'u1' };
+			world.db
+				.insert(contact)
+				.values([
+					{ id: 'tom', ...person, displayName: 'Tom' },
+					// Seen by u2 alone.
+					{
+						id: 'eva',
+						householdId: 'h1',
+						createdBy: 'u2',
+						visibility: 'private',
+						displayName: 'Eva'
+					}
+				])
+				.run();
+			world.db
+				.insert(home)
+				.values({ id: 'home-1', ...person, value: 'Lindenweg 4', label: 'Home', ...oldTimes })
+				.run();
+			world.db
+				.insert(homeMember)
+				.values(
+					['lea', 'tom', 'eva'].map((contactId) => ({
+						homeId: 'home-1',
+						contactId,
+						createdBy: 'u2',
+						createdAt: YESTERDAY
+					}))
+				)
+				.run();
+		});
+		const homesNow = () => [
+			lines(),
+			members().toSorted((a, b) => a.contactId.localeCompare(b.contactId))
+		];
+
+		it.each(['only', 'everyone'] as const)('for %s, and undone', async (scope) => {
+			const before = [everything(), homesNow()];
+			await apply({ command: change(scope), expect: 'Lindenweg 4' });
+			const who = members().map(({ contactId }) => contactId);
+			expect([lines()[0]?.value, who.toSorted(), own().map((f) => [f.contactId, f.value])]).toEqual(
+				scope === 'only'
+					? ['Lindenweg 4', ['eva', 'tom'], [['lea', 'Seeweg 9']]]
+					: ['Seeweg 9', ['lea', 'tom'], [['eva', 'Lindenweg 4']]]
+			);
+			expect(await undo()).toEqual(undone);
+			expect([everything(), homesNow()]).toEqual(before);
+		});
+
+		it('a home gone since is kept', async () => {
+			await apply({ command: change('only'), expect: 'Lindenweg 4' });
+			world.db.delete(homeMember).run();
+			expect(lines()).toEqual([]);
+			const kept = [{ index: 0, type: 'home.changeLine' as const, ...onLea, title: 'Seeweg 9' }];
+			expect(await undo()).toEqual({ status: 'undone', kept });
+			expect(own().map(({ value }) => value)).toEqual(['Seeweg 9']);
+		});
+	});
+});
 
 describe('the tables', () => {
 	it('every command the assistant can write has an inverse and an expectation', async () => {

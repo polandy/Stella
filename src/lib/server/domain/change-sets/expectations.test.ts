@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
+import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
 import { currentValue } from './expectations';
@@ -69,10 +70,76 @@ describe('currentValue', () => {
 		expect(await read(note('Plays the cello'))).toBeNull();
 	});
 
-	it('has none for a contact field other than the school, nor for any other command', async () => {
-		const phone = { contactId: 'lea', kind: 'phone' as const, label: null, value: '079' };
-		expect(await read(commandWith('field.add', phone))).toBeUndefined();
+	it('has none for a command no set takes', async () => {
 		const todoRef = { contactId: 'lea', todoId: 't1' };
 		expect(await read(commandWith('todo.remove', todoRef))).toBeUndefined();
+	});
+
+	const onLea = { contactId: 'lea' };
+	const field = (kind: 'phone' | 'address', value: string) =>
+		commandWith('field.add', { ...onLea, kind, label: null, value });
+
+	it('field.add of a number: only the same number is there already', async () => {
+		await store(field('phone', '044 555 12 34'));
+		expect(await read(field('phone', '+41 44 555 12 34'))).toBe('044 555 12 34');
+		expect(await read(field('phone', '044 555 77 00'))).toBeNull();
+	});
+
+	it('field.add of a profile: the same handle at another service is another profile', async () => {
+		const profile = (label: string | null, value: string) =>
+			commandWith('field.add', { ...onLea, kind: 'social', label, value });
+		await store(profile('Instagram', '@greta'));
+		expect(await read(profile('Mastodon', '@greta'))).toBeNull();
+		expect(await read(profile(null, '@greta'))).toBeNull();
+		expect(await read(profile('instagram', 'greta'))).toBe('@greta');
+	});
+
+	it('contact.editName reads the parts it changes, a line each, and nothing of the others', async () => {
+		const rename = (change: object) =>
+			commandWith('contact.editName', { ...onLea, keepFormerName: false, ...change });
+		expect(await read(rename({ lastName: 'Meier', formerName: 'Muster' }))).toBeNull();
+		await store(rename({ firstName: 'Lea', lastName: 'Muster', nickname: 'Lele' }));
+		expect(await read(rename({ lastName: 'Meier' }))).toBe('Muster');
+		expect(await read(rename({ lastName: 'Meier', formerName: 'Muster' }))).toBe('Muster\n');
+		expect(await read(rename({ formerName: 'Muster', firstName: 'Leah' }))).toBe('Lea\n');
+	});
+
+	it('contact.setJob reads the parts it changes', async () => {
+		const job = (change: object) => commandWith('contact.setJob', { ...onLea, ...change });
+		expect(await read(job({ jobTitle: 'Nurse' }))).toBeNull();
+		await store(job({ jobTitle: 'Nurse', company: 'City hospital' }));
+		expect(await read(job({ company: 'Post' }))).toBe('City hospital');
+		expect(await read(job({ jobTitle: 'Doctor', company: null }))).toBe('Nurse\nCity hospital');
+	});
+
+	it('contact.setDeath reads the day, that it is not known, or nothing', async () => {
+		const died = (day: string | null) =>
+			commandWith('contact.setDeath', { ...onLea, deceased: true, day });
+		expect(await read(died(null))).toBeNull();
+		await store(died(null));
+		expect(await read(died('2026-12-18'))).toBe('deceased');
+		await store(died('2026-12-18'));
+		expect(await read(died(null))).toBe('2026-12-18');
+	});
+
+	it('field.edit, field.remove and home.changeLine read the very record they name', async () => {
+		const { fieldId } = await store(field('address', 'Lindenweg 4'));
+		await store(field('address', 'Seeweg 9'));
+		const edit = (id: string) => commandWith('field.edit', { ...onLea, fieldId: id, value: 'x' });
+		expect(await read(edit(fieldId))).toBe('Lindenweg 4');
+		expect(await read(edit('gone'))).toBeNull();
+		expect(await read(commandWith('field.remove', { ...onLea, fieldId }))).toBe('Lindenweg 4');
+		const { db } = world;
+		db.insert(schema.home)
+			.values({ id: 'home-1', householdId: 'h1', value: 'Bergweg 1', createdBy: 'u1' })
+			.run();
+		db.insert(schema.homeMember)
+			.values({ ...onLea, homeId: 'home-1', createdBy: 'u1' })
+			.run();
+		const line = (homeId: string) =>
+			commandWith('home.changeLine', { ...onLea, homeId, value: 'x', scope: 'only' });
+		expect(await read(line('home-1'))).toBe('Bergweg 1');
+		expect(await read(line('gone'))).toBeNull();
+		expect(await read(field('address', 'bergweg 1'))).toBe('Bergweg 1');
 	});
 });

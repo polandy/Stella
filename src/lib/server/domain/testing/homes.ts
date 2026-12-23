@@ -5,7 +5,7 @@ import type { HeldAddress, HomeChange, HomeRepository, NewHome } from '../homes/
 
 export interface HomeWorld {
 	homes: NewHome[];
-	members: { homeId: string; contactId: string }[];
+	members: { homeId: string; contactId: string; createdBy?: string; createdAt?: number }[];
 	// Seeded with the columns that matter; what the change adds is held whole.
 	fields: (Pick<NewContactField, 'id' | 'contactId' | 'kind' | 'label' | 'value' | 'meta'> &
 		Partial<NewContactField>)[];
@@ -27,9 +27,15 @@ export function homeRepositoryWith(
 				label: home.label,
 				value: home.value,
 				meta: home.meta,
+				updatedAt: home.updatedAt,
 				members: world.members
 					.filter((m) => m.homeId === homeId)
-					.map((m) => ({ contactId: m.contactId, visible: seen.has(m.contactId) }))
+					.map((m) => ({
+						contactId: m.contactId,
+						visible: seen.has(m.contactId),
+						createdBy: m.createdBy ?? home.createdBy,
+						createdAt: m.createdAt ?? 0
+					}))
 			};
 		},
 		async addressesOf(contactIds) {
@@ -56,6 +62,10 @@ export function homeRepositoryWith(
 				});
 			return [...own, ...homes];
 		},
+		async lineOf(householdId, homeId) {
+			const home = world.homes.find((h) => h.id === homeId && h.householdId === householdId);
+			return home ? { label: home.label, value: home.value } : null;
+		},
 		async apply(change: HomeChange) {
 			if (change.create) world.homes.push(change.create);
 			if (change.update) {
@@ -68,7 +78,7 @@ export function homeRepositoryWith(
 				);
 			}
 			world.fields.push(...change.addFields);
-			world.members.push(...change.join.map(({ homeId, contactId }) => ({ homeId, contactId })));
+			world.members.push(...change.join.map((membership) => ({ ...membership })));
 			for (const out of change.leave) {
 				world.members = world.members.filter(
 					(m) => !(m.homeId === out.homeId && m.contactId === out.contactId)

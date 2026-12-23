@@ -117,6 +117,20 @@ describe('applyChangeSet', () => {
 		expectNothingWritten();
 	});
 
+	it('a set about a person made private since is refused as a whole, not called changed', async () => {
+		const died = { contactId: 'lea', deceased: true, day: null };
+		const death = commandWith('contact.setDeath', died);
+		const isDead = () => world.db.select().from(schema.contact).get()?.isDeceased;
+		const hidden = { createdBy: 'u2', visibility: 'private' as const };
+		world.db.update(schema.contact).set(hidden).run();
+		await expectRefused(send(fresh(death, add.note())), 0, 'Contact not found');
+		expectNothingWritten();
+		expect(isDead()).toBe(0);
+		world.db.update(schema.contact).set({ visibility: 'shared' }).run();
+		expect(await send(fresh(death, add.note()))).toEqual(applied);
+		expect(isDead()).toBe(1);
+	});
+
 	it('30 items pass, 31 are refused', async () => {
 		await expectRefused(send([]), 0, unread);
 		const notes = (count: number) =>

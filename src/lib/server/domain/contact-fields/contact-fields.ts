@@ -114,15 +114,29 @@ export async function addContactField(
 	return id;
 }
 
-/** Rewrite a field's value and label; the kind stays, and an empty value is refused since taking a field off is removing it. The caller must have verified the contact is visible. */
+/** The field being rewritten is not (any longer) one this person has. */
+export class ContactFieldGoneError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.field.gone'), 'ContactFieldGoneError');
+	}
+}
+
+/** Rewrite a field's value and label, one left out kept; the kind stays, and an empty value is refused since taking a field off is removing it. An unseen person is refused with `ContactGoneError`, a field gone meanwhile with `ContactFieldGoneError`. */
 export async function editContactField(
-	deps: Pick<ContactFieldDeps, 'fields' | 'clock'>,
-	input: { contactId: string; fieldId: string; label: string | null; value: string }
+	deps: Pick<ContactFieldDeps, 'fields' | 'contacts' | 'clock'>,
+	viewer: Viewer,
+	input: { contactId: string; fieldId: string; label?: string | null | undefined; value: string }
 ): Promise<void> {
 	const value = input.value.trim();
 	if (value.length === 0) throw new InvalidContactFieldError(phrase('errors.field.needValue'));
+	if (!(await deps.contacts.findByIdVisibleTo(viewer, input.contactId))) {
+		throw new ContactGoneError();
+	}
+	const fields = await deps.fields.listForContactVisibleTo(viewer, input.contactId);
+	const field = fields.find(({ id }) => id === input.fieldId);
+	if (!field) throw new ContactFieldGoneError();
 	await deps.fields.update(input.contactId, input.fieldId, {
-		label: orNull(input.label),
+		label: input.label === undefined ? field.label : orNull(input.label),
 		value,
 		updatedAt: deps.clock.now()
 	});

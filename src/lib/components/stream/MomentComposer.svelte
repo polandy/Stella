@@ -26,11 +26,13 @@
 	import {
 		MAX_SET_ITEMS,
 		countOf,
+		dayOf,
 		openQuestionsOf,
 		previewOf,
 		savesRowsAlone,
 		setCountOf,
 		setItemsOf,
+		wordsOf,
 		type PreviewRow
 	} from '#lib/assistant/preview.js';
 	import {
@@ -299,6 +301,7 @@
 		anchorId,
 		referenced: reading.referenced.map((c) => c.id),
 		subjectIds,
+		locale: i18n.locale,
 		allowed: (id: string) => audience.some((c) => c.id === id)
 	});
 	const preview = $derived(review ? previewOf(review, { ...momentAt, photos: photoCount }) : null);
@@ -337,13 +340,11 @@
 		void sorter.run(body, [...new Set(named)], stepped);
 	}
 
-	const VALUE_FIELDS = ['title', 'fact', 'task', 'label', 'school'];
-
 	/** A row without words is named by its day, as a birthday is. */
 	function valueOf(row: PreviewRow): string | null {
-		const words = row.fields.find((field) => VALUE_FIELDS.includes(field.name))?.after;
+		const words = wordsOf(row);
 		if (words) return words;
-		const day = row.fields.find((field) => field.name === 'date')?.after ?? '';
+		const day = dayOf(row);
 		if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return fullDay(i18n, day);
 		return /^--\d{2}-\d{2}$/.test(day) ? dayLabel(i18n, day) : day || null;
 	}

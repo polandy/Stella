@@ -2,6 +2,9 @@ import { ISO_DAY } from '../commands/payload-fields';
 import { isRealCalendarDay } from '../dates/calendar';
 import { birthYearFromAge, estimateFromAge } from '../dates/field';
 import { foldName } from '../immich/match';
+import type { ContactFieldKind } from '../people/contact-fields';
+import type { StoredName } from '../people/display-name';
+import type { Job } from '../people/job';
 
 // A person fact (docs/dev/02 §2.28.10) is weighed against what is on record: the same value is no suggestion, a different one shows old → new.
 
@@ -77,6 +80,66 @@ export interface RecordedFacts {
 	birthYear: string | null;
 	school: string | null;
 }
+
+/** A way to reach a person, as it stands on record. */
+export interface RecordedField {
+	id: string;
+	kind: ContactFieldKind;
+	label: string | null;
+	value: string;
+	/** Learnt from a save that found it, which does not tell its field: known, but not to be changed. */
+	unnamed?: boolean;
+}
+
+/** An address a person shares, with the names of those the member may see living there. */
+export interface RecordedHome {
+	id: string;
+	label: string | null;
+	value: string;
+	livesWith: string[];
+}
+
+/** What a change to the person itself is compared with (docs/dev/02 §2.28.11), as the member sees it. */
+export interface RecordedPerson extends StoredName, Job {
+	formerName: string | null;
+	deceased: boolean;
+	deathDay: string | null;
+	/** `YYYY-MM-DD` or `--MM-DD`. */
+	birthday: string | null;
+	fields: RecordedField[];
+	homes: RecordedHome[];
+}
+
+/** What is known of somebody nobody picked yet. */
+export const NOBODY: RecordedPerson = {
+	displayName: '',
+	firstName: null,
+	lastName: null,
+	nickname: null,
+	formerName: null,
+	jobTitle: null,
+	company: null,
+	deceased: false,
+	deathDay: null,
+	birthday: null,
+	fields: [],
+	homes: []
+};
+
+/** The parts of a name and of a job a change is compared by, in this order. */
+export const NAME_PARTS = ['firstName', 'lastName', 'nickname', 'formerName'] as const;
+export const JOB_PARTS = ['jobTitle', 'company'] as const;
+
+/** Several values compared as one text, a line each; null when none is there. */
+export const joinedValues = (values: readonly (string | null)[]): string | null =>
+	values.some((value) => value) ? values.map((value) => value ?? '').join('\n') : null;
+
+/** A death whose day is not on record, as a text to compare. */
+export const DECEASED = 'deceased';
+
+/** What a death reads as when compared: null while alive, else the day, or that it is not known. */
+export const deathValue = (person: Pick<RecordedPerson, 'deceased' | 'deathDay'>): string | null =>
+	person.deceased ? (person.deathDay ?? DECEASED) : null;
 
 /** The person fact a proposal carries, as far as this weighing needs it. */
 export interface FactProposal {

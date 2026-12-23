@@ -24,5 +24,14 @@ export const dates: DatesMessages = {
 	'dates.feed.since': (p) => `Seit ${p.year}`,
 	'dates.unmute': 'Wieder zeigen',
 	'dates.unmuteFor': (p) => `${p.what} wieder auf der Startseite zeigen`,
-	'dates.unmuted': 'Wieder auf der Startseite'
+	'dates.unmuted': 'Wieder auf der Startseite',
+	// A death on the person's page (docs/dev/02 §2.13.6).
+	'dates.died': 'Gestorben',
+	'dates.died.record': 'Gestorben …',
+	'dates.died.day': 'Todestag, falls bekannt',
+	'dates.died.dayNotKnown': 'Tag nicht bekannt',
+	'dates.died.addDay': 'Tag ergänzen',
+	'dates.died.changeDay': 'Tag ändern',
+	'dates.died.not': 'Nicht gestorben',
+	'dates.died.hint': 'Ab jetzt keine Geburtstagserinnerung und kein Alter mehr.'
 };

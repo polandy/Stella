@@ -2,9 +2,16 @@ import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { JOB_FIELD_MAX_LENGTH } from '#lib/people/job.js';
 import type { Contact, ContactRepository } from '#lib/server/domain/contacts/contacts.js';
-import type { NameWrite } from '#lib/server/domain/contacts/name-parts.js';
+import {
+	editNameParts,
+	type NameDeps,
+	type NameWrite
+} from '#lib/server/domain/contacts/name-parts.js';
+import { setJob } from '#lib/server/domain/contacts/profile.js';
+import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
 import type { StoredPhoto } from '#lib/server/domain/media/avatars.js';
 import {
+	commandDepsWith,
 	contactRepositoryWith,
 	fixedClock,
 	sequentialIds
@@ -56,6 +63,7 @@ const ANNA: Contact = {
 	company: null,
 	avatarPhotoId: null,
 	isDeceased: false,
+	deathDate: null,
 	archivedAt: null
 };
 
@@ -157,20 +165,30 @@ describe('editNameParts', () => {
 	function renaming(person: Contact | null = ANNA, breakage?: Error) {
 		const names: NameWrite[] = [];
 		const genders: Written<'setGender'>[] = [];
+		const nameDeps: NameDeps = {
+			names: {
+				findByIdVisibleTo: async (_viewer, id) => (person?.id === id ? person : null),
+				writeNames: async (_viewer, writes) => {
+					if (breakage) throw breakage;
+					names.push(...writes);
+					return true;
+				}
+			},
+			ids: sequentialIds('a1'),
+			clock: fixedClock(NOW)
+		};
 		const services: FakeServices = {
+			offline: {
+				commandDeps: commandDepsWith({
+					'contact.editName': async (actor, { contactId, ...edit }) => {
+						const viewer = { id: actor.userId, householdId: actor.householdId };
+						if (!(await editNameParts(nameDeps, viewer, contactId, edit, actor.locale)))
+							throw new ContactGoneError();
+						return { contactId };
+					}
+				})
+			},
 			people: {
-				nameDeps: {
-					names: {
-						findByIdVisibleTo: async (_viewer, id) => (person?.id === id ? person : null),
-						writeNames: async (_viewer, writes) => {
-							if (breakage) throw breakage;
-							names.push(...writes);
-							return true;
-						}
-					},
-					ids: sequentialIds('a1'),
-					clock: fixedClock(NOW)
-				},
 				contactDeps: contactsOver(person, {
 					setGender: async (_viewer, ...write) => {
 						genders.push(write);
@@ -261,7 +279,10 @@ describe('editNameParts', () => {
 
 	it('lets a breakage of ours through, for handleError to log', async () => {
 		const { services } = renaming(ANNA, new Error('disk full'));
-		await expect(post(actions.editNameParts, services, formOf(name))).rejects.toThrow('disk full');
+		await expect(post(actions.editNameParts, services, formOf(name))).rejects.toMatchObject({
+			commandType: 'contact.editName',
+			cause: new Error('disk full')
+		});
 	});
 });
 
@@ -270,12 +291,19 @@ describe('setJob', () => {
 
 	function employing(person: Contact | null = ANNA) {
 		const jobs: Written<'setJob'>[] = [];
+		const contactDeps = contactsOver(person, {
+			setJob: async (_viewer, ...w) => {
+				jobs.push(w);
+				return true;
+			}
+		});
 		const services: FakeServices = {
-			people: {
-				contactDeps: contactsOver(person, {
-					setJob: async (_viewer, ...w) => {
-						jobs.push(w);
-						return true;
+			offline: {
+				commandDeps: commandDepsWith({
+					'contact.setJob': async (actor, { contactId, ...job }) => {
+						const viewer = { id: actor.userId, householdId: actor.householdId };
+						if (!(await setJob(contactDeps, viewer, contactId, job))) throw new ContactGoneError();
+						return { contactId };
 					}
 				})
 			}

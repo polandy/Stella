@@ -4,7 +4,7 @@ import { IMPORTANT_DATE_KINDS } from '../dates/kinds';
 import { GENDERS } from '../people/gender';
 import { CURRENT_RELATIONSHIP_STATUS, RELATIONSHIP_STATUSES } from '../relationships/status';
 import { TAG_COLORS } from '../design/tag-colors';
-import { nonEmpty, optionalText, requiredText, visibility } from './payload-fields';
+import { ISO_DAY, nonEmpty, optionalText, requiredText, visibility } from './payload-fields';
 
 /** A tag put on a person by name; a name the household has not used yet makes a new tag. */
 export const TagAssignSchema = v.object({
@@ -101,4 +101,62 @@ export const DateAddSchema = v.object({
 	date: requiredText,
 	recursYearly: v.optional(v.boolean(), true),
 	remind: v.optional(v.boolean(), true)
+});
+
+/** A text a change may leave out: left out it stays as it is, blank takes it off. */
+const changedText = v.optional(
+	v.nullable(
+		v.pipe(
+			v.string(),
+			v.trim(),
+			v.transform((text) => text || null)
+		)
+	)
+);
+
+/** The parts of a name that change (docs/dev/02 §2.2); a part left out stays as it is on record. */
+export const ContactEditNameSchema = v.object({
+	contactId: nonEmpty,
+	firstName: changedText,
+	lastName: changedText,
+	nickname: changedText,
+	/** *Shown as*; blank follows the parts. */
+	displayName: changedText,
+	formerName: changedText,
+	/** Keeps the replaced last name as the former one, whatever `formerName` says. */
+	keepFormerName: v.optional(v.boolean(), false)
+});
+
+/** What they do and where (docs/dev/02 §2.2); a part left out stays. */
+export const ContactSetJobSchema = v.object({
+	contactId: nonEmpty,
+	jobTitle: changedText,
+	company: changedText
+});
+
+/** That a person died, on which day if it is known, or that they did not (docs/dev/02 §2.13.6). */
+export const ContactSetDeathSchema = v.object({
+	contactId: nonEmpty,
+	deceased: v.boolean(),
+	day: v.optional(v.nullable(v.pipe(v.string(), v.regex(ISO_DAY))), null)
+});
+
+/** A field rewritten in place; its kind stays, and so does a label left out (docs/dev/02 §2.3). */
+export const FieldEditSchema = v.object({
+	contactId: nonEmpty,
+	fieldId: nonEmpty,
+	label: changedText,
+	value: requiredText
+});
+
+/** A field taken off a person (docs/dev/02 §2.3). */
+export const FieldRemoveSchema = v.object({ contactId: nonEmpty, fieldId: nonEmpty });
+
+/** A shared home's line, for everyone living there or for this person, who then moves out (docs/dev/02 §2.2). */
+export const HomeChangeLineSchema = v.object({
+	contactId: nonEmpty,
+	homeId: nonEmpty,
+	label: changedText,
+	value: requiredText,
+	scope: v.picklist(['everyone', 'only'])
 });
