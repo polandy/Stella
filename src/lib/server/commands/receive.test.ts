@@ -134,6 +134,10 @@ function fakes() {
 			'field.edit': async () => ({ fieldId: 'f' }),
 			'field.remove': async () => ({ fieldId: 'f' }),
 			'home.changeLine': async () => ({ homeId: 'h', changedFor: 1 }),
+			'relationship.edit': async () => ({ relationshipId: 'r' }),
+			'relationship.remove': async () => ({ relationshipId: 'r' }),
+			'circle.leave': async () => ({ circleId: 'k' }),
+			'tag.remove': async () => ({ tagId: 't' }),
 			'gallery.add': async () => ({ contactId: 'c', visibility: 'shared' as const }),
 			'gallery.photo': async () => 'photo',
 			'circleGallery.add': async () => ({

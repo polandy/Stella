@@ -8,10 +8,13 @@ import type { Viewer } from '#lib/server/access/visibility.js';
 import type { Contact } from '#lib/server/domain/contacts/contacts.js';
 import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import { CommandFailedError } from '#lib/server/domain/commands/dispatch.js';
+import { editRelationshipChecked } from '#lib/server/domain/relationships/edit.js';
 import { RelationshipsRefusedError } from '#lib/server/domain/relationships/add-many.js';
 import {
 	ContradictoryRelationshipError,
 	DuplicateRelationshipError,
+	RelationshipGoneError,
+	removeRelationship,
 	type RelationshipRepository,
 	type RelationshipType
 } from '#lib/server/domain/relationships/relationships.js';
@@ -49,18 +52,29 @@ const commanding = (handlers: Partial<CommandHandlers>, receipts = inMemoryRecei
 	offline: { commandDeps: commandDepsWith(handlers, receipts) }
 });
 
-const relating = (methods: Partial<RelationshipRepository>) => ({
-	relationships: {
-		relationshipDeps: {
-			relationships: relationshipRepositoryWith(methods),
-			kinship: inMemoryKinshipGraph(),
-			ties: inMemoryRelationshipTies(),
-			types: { getType: async () => null },
-			ids: { next: () => 'id-1' },
-			clock: { now: () => 42 }
-		}
-	}
-});
+/** The link commands over a stubbed repository, so an edit runs through the real use-case. */
+const relating = (methods: Partial<RelationshipRepository>) => {
+	const relationshipDeps = {
+		relationships: relationshipRepositoryWith(methods),
+		kinship: inMemoryKinshipGraph(),
+		ties: inMemoryRelationshipTies(),
+		types: { getType: async () => null },
+		ids: { next: () => 'id-1' },
+		clock: { now: () => 42 }
+	};
+	return {
+		relationships: { relationshipDeps },
+		...commanding({
+			'relationship.edit': (_actor, payload) =>
+				editRelationshipChecked(relationshipDeps, viewer, payload),
+			'relationship.remove': async (_actor, { relationshipId }) => {
+				if (!(await removeRelationship(relationshipDeps, viewer, relationshipId)))
+					throw new RelationshipGoneError();
+				return { relationshipId };
+			}
+		})
+	};
+};
 
 describe('addRelationship', () => {
 	const link = { commandId: COMMAND_ID, targetId: 'ben', typeChoice: CHOICE };
@@ -405,12 +419,53 @@ describe('editRelationship', () => {
 		});
 	}
 
+	it('says it could not save while the same command is still being applied', async () => {
+		const receipts = inMemoryReceipts();
+		await receipts.claim({
+			id: COMMAND_ID,
+			memberId: viewer.id,
+			householdId: viewer.householdId,
+			type: 'relationship.edit',
+			claimedAt: 0
+		});
+		const form = formOf({ ...edit, commandId: COMMAND_ID });
+		expect(await post(actions.editRelationship, commanding({}, receipts), form)).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { error: t('errors.relationship.couldNotSave') }
+		});
+	});
+
+	it('sends the edit as one command, about the page’s person whatever the form says', async () => {
+		const payloads: unknown[] = [];
+		const services = commanding({
+			'relationship.edit': async (_actor, payload) => {
+				payloads.push(payload);
+				return { relationshipId: 'r1' };
+			}
+		});
+		const form = formOf({ ...edit, typeChoice: CHOICE, contactId: 'someone-else' });
+		await post(actions.editRelationship, services, form);
+		expect(payloads).toEqual([
+			{
+				contactId: 'anna',
+				relationshipId: 'r1',
+				typeChoice: CHOICE,
+				description: 'since school',
+				sinceDate: null,
+				untilDate: null,
+				status: 'former',
+				parentKind: null
+			}
+		]);
+	});
+
 	it('lets any other failure through', async () => {
 		const services = saving(async () => {
 			throw new Error('disk full');
 		});
-		await expect(post(actions.editRelationship, services, formOf(edit))).rejects.toThrow(
-			'disk full'
+		await expect(post(actions.editRelationship, services, formOf(edit))).rejects.toBeInstanceOf(
+			CommandFailedError
 		);
 	});
 });

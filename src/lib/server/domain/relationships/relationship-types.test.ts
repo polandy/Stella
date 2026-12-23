@@ -167,8 +167,8 @@ describe('createRelationshipType', () => {
 	it('stores the type for this household, sorted after the built-in set', async () => {
 		const f = fakeRepo({ types: [...BUILT_IN_RELATIONSHIP_TYPES] });
 		const id = await createRelationshipType(f.deps, viewer, {
-			forwardLabel: 'Godparent of',
-			reverseLabel: 'Godchild of',
+			forwardLabel: 'Host parent of',
+			reverseLabel: 'Host child of',
 			category: 'family',
 			symmetric: false
 		});
@@ -177,9 +177,9 @@ describe('createRelationshipType', () => {
 			{
 				id: 'type-1',
 				householdId: 'h1',
-				key: 'godparent_of',
-				forwardLabel: 'Godparent of',
-				reverseLabel: 'Godchild of',
+				key: 'host_parent_of',
+				forwardLabel: 'Host parent of',
+				reverseLabel: 'Host child of',
 				category: 'family',
 				symmetric: false,
 				sortOrder: CUSTOM_TYPE_SORT_ORDER
