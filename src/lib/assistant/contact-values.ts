@@ -125,8 +125,11 @@ export interface ContactRemoval {
 }
 
 const KIND_WORDS: readonly [RegExp, ContactKind][] = [
-	[/mail(?!and)/i, 'email'],
-	[/web|internet|homepage|\blink\b|\burl\b/i, 'url'],
+	[/e-?mail|mail-?adress|(?<!\p{L})mails?(?!\p{L})/iu, 'email'],
+	[
+		/(?<!\p{L})web(?:site|seite|page|link|-?ad|(?!\p{L}))|internet|homepage|\blink\b|\burl\b/iu,
+		'url'
+	],
 	[/nummer|number|telefon|phone|handy|natel|mobile/i, 'phone'],
 	[/adress|address|anschrift|wohnort/i, 'address'],
 	[/beruf|\bjob\b|arbeit|stelle|employer|firma|company|occupation/i, 'job']
