@@ -222,9 +222,9 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   changed a value in the meantime, nothing is written: the row shows what is there now and is
   unticked, so you decide whether to tick it again.
 - Stella then lists what was saved, with **Undo everything**. It takes the rows back and removes the
-  moment, and your text is in the field again. Note that the moment is removed with that day's whole
-  journal entry, also what it held before; the *Moment removed* message lets you undo that for a few
-  seconds. Changes somebody made since are left alone and named. After 24 hours *This can no longer
+  moment, and your text is in the field again. If that day already had a journal entry, the moment
+  was added to it: the entry stays, Stella says so and links to the journal, where you can edit it.
+  Changes somebody made since are left alone and named. After 24 hours *This can no longer
   be undone*.
 - Change the
   text afterwards and they grey out: *Read again* asks anew.

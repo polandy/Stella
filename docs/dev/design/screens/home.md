@@ -54,7 +54,8 @@ first to find somebody, so there the page opens on the person search.
   changed meanwhile or refused is followed by one `--warning-soft` line.
 - After Save the preview gives way to the saved list (`ChangeResult`), the same `--bg` box: the
   count as its heading, one line per row with the `done` icon, then *Undo everything* (secondary)
-  and *Write something else* (ghost). Undone, it says so and offers *Edit the suggestion*. On a
+  and *Write something else* (ghost). Undone, it says so and offers *Edit the suggestion*. A moment still in the
+  journal is said in a `text-sm` line with a `--link` to that journal. On a
   phone the sheet stays open with it.
 - While *Sort it out* waits, its button keeps full strength with the `Spinner` and *Sorting it
   out…* (`aria-busy`, `aria-disabled`; a tap sends nothing), and a status line
