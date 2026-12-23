@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'bun:test';
+import * as v from 'valibot';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
-import { GiftGoneError } from '#lib/server/domain/gifts/gifts.js';
+import { addGift, GiftGoneError } from '#lib/server/domain/gifts/gifts.js';
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
-import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
-import { actions } from './+page.server';
+import { createServices } from '#lib/server/services/app-services.js';
+import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
+import {
+	answerOf,
+	formOf,
+	MEMBER,
+	routeEvent,
+	type FakeServices
+} from '#lib/server/testing/index.js';
+import { actions, load } from './+page.server';
 
 // The form names the person and the access layer checks it; a 404 tells a held post the idea is already gone (docs/dev/02 §2.23).
 
@@ -89,5 +98,54 @@ describe('markGiftBought on the list', () => {
 			{ contactId: 'anna', giftId: 'g1', bought: true },
 			{ contactId: 'anna', giftId: 'g1', bought: false }
 		]);
+	});
+});
+
+/** What this test reads of the load; parsing it keeps the assertions typed. */
+const byId = v.object({ id: v.string() });
+const Listed = v.object({
+	groups: v.array(v.object({ next: v.object({ date: v.string() }), ideas: v.array(byId) })),
+	occasions: v.array(
+		v.object({
+			on: v.nullable(v.string()),
+			recipients: v.array(v.object({ gifts: v.array(byId) }))
+		})
+	)
+});
+
+describe('load of the list', () => {
+	it('an idea without a day appears under the same day in both views', async () => {
+		const wiring = demoServicesWiring((sqlite) => sqlite.exec('DELETE FROM gift'));
+		const services = createServices(wiring);
+		const member = wiring.sqlite
+			.query<{ id: string; householdId: string; contactId: string }, []>(
+				`SELECT u.id, u.household_id AS householdId, c.id AS contactId FROM user u
+				JOIN contact c ON c.household_id = u.household_id
+				WHERE c.archived_at IS NULL AND c.visibility = 'shared' LIMIT 1`
+			)
+			.get()!;
+		const user = { ...MEMBER, id: member.id, householdId: member.householdId };
+		const { giftId } = await addGift(
+			services.gifts.giftDeps,
+			{ userId: user.id, householdId: user.householdId },
+			{
+				contactId: member.contactId,
+				state: 'idea',
+				title: 'Kite',
+				visibility: 'shared',
+				note: null,
+				url: null,
+				givenOn: null,
+				occasion: null
+			}
+		);
+
+		const data = v.parse(Listed, await load(routeEvent({ services, user, url: '/gifts' })));
+
+		const [group] = data.groups;
+		expect(group?.ideas.map((idea) => idea.id)).toEqual([giftId]);
+		expect(
+			data.occasions.map((o) => [o.on, o.recipients.map((r) => r.gifts.map((g) => g.id))])
+		).toEqual([[group!.next.date, [[giftId]]]]);
 	});
 });

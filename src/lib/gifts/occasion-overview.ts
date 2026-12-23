@@ -14,6 +14,8 @@ export interface OverviewGift {
 	state: GiftState;
 	/** The ISO day of its occasion; null without one. */
 	on: string | null;
+	/** Whether it names a time at all, with or without a day. */
+	hasWhen: boolean;
 	giver: GiverView;
 	hiddenFromRecipient: boolean;
 }
@@ -38,12 +40,22 @@ export interface OverviewOccasion {
 const rank = (gift: OverviewGift): number =>
 	gift.state === 'bought' ? 2 : isAssigned(gift.giver) ? 0 : 1;
 
-/** Soonest first; gifts without an occasion come last and only when someone gives them or they are done. */
-export function occasionOverview(gifts: readonly OverviewGift[]): OverviewOccasion[] {
+/** What *By occasion* shows: the empty state only with no open gift at all (§2.25.6). */
+export function occasionPanelOf(days: number, ideaGroups: number): 'days' | 'undated' | 'empty' {
+	if (days > 0) return 'days';
+	return ideaGroups > 0 ? 'undated' : 'empty';
+}
+
+/** Soonest first; a gift with a time but no day comes last, and only once someone gives it or it is done. */
+export function occasionOverview(
+	gifts: readonly OverviewGift[],
+	nextDayOf: (contactId: string) => string
+): OverviewOccasion[] {
 	const days = new Map<string | null, OverviewGift[]>();
 	for (const gift of gifts) {
-		if (gift.on === null && gift.state !== 'bought' && !isAssigned(gift.giver)) continue;
-		days.set(gift.on, [...(days.get(gift.on) ?? []), gift]);
+		const on = gift.hasWhen ? gift.on : nextDayOf(gift.contactId);
+		if (on === null && gift.state !== 'bought' && !isAssigned(gift.giver)) continue;
+		days.set(on, [...(days.get(on) ?? []), gift]);
 	}
 	return [...days.entries()]
 		.sort(([a], [b]) => (a === b ? 0 : a === null ? 1 : b === null ? -1 : a < b ? -1 : 1))

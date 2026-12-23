@@ -1,9 +1,11 @@
 import { expect, test, type Locator, type Page } from './test';
-import { appReady, isoDaysAfter, serverToday, signIn } from './app';
+import { addPerson, appReady, isoDaysAfter, serverToday, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
+import { atPhoneLooks, expectFitsWidth } from './width';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
-// The card by occasion (docs/dev/02 §2.25.13), *Done* vs *Bought…* with a place (§2.25.9).
+// The card by occasion (docs/dev/02 §2.25.13), *Done* vs *Bought…* with a place (§2.25.9),
+// and the list's *By occasion* (docs/dev/02 §2.25.6).
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -111,4 +113,40 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 			.getByTestId('gift-buy-places')
 			.getByRole('button', { name: `Attic ${letters}` })
 	).toBeVisible();
+});
+
+test('an idea added without a day shows under the person’s next occasion in By occasion', async ({
+	page
+}) => {
+	await signIn(page);
+	const letters = runLetters();
+	const last = `Anlass${letters}`;
+	const title = `Scooter ${letters}`;
+	await addPerson(page, 'Wendelin', last);
+	const card = giftsCard(page);
+	await card.getByRole('button', { name: 'Idea', exact: true }).click();
+	const form = card.getByTestId('gift-form');
+	await form.getByLabel('What?').fill(title);
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(rowOf(card, title)).toHaveCount(1);
+
+	// No birthday, so their next occasion is Christmas.
+	await page.goto('/gifts?view=occasion');
+	const christmas = page.getByRole('region', { name: /Christmas/ });
+	await expect(
+		christmas.getByTestId('gift-occasion-gift').filter({ hasText: title })
+	).toBeVisible();
+
+	await atPhoneLooks(page, async () => {
+		await expect(christmas.getByText(title)).toBeVisible();
+	});
+	for (const size of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(size);
+		await expect(christmas.getByText(title)).toBeVisible();
+		await expectFitsWidth(page);
+	}
 });
