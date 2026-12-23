@@ -90,6 +90,7 @@ export const errors = {
 	'errors.command.malformed': 'Stella could not read what was sent. Save it again as new.',
 	'errors.command.notQueueable': 'Only additions can wait to be sent.',
 	'errors.command.photoParentGone': 'What this photo belongs to is no longer there to add it to.',
+	'errors.changeSet.sameValue': 'Another row already changes this value. Save only one of them.',
 	'errors.changeSet.tooLate': 'This can no longer be undone',
 	'errors.moment.needsPerson':
 		'Mention at least one person with @ so the moment has a place to go.',

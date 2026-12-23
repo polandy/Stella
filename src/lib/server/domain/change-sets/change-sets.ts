@@ -11,6 +11,8 @@ import {
 	writeWithInverse,
 	type InverseDeps
 } from './inverses';
+import type { Viewer } from '../../access/visibility';
+import { isSameValue, singleValuesOf, type SingleValue } from './single-values';
 import { CHANGE_SET_RETENTION_MS, type ChangeSetRepository } from './store';
 
 // Several commands as one change (docs/dev/02 §2.28.5, ADR-145): the handlers run inside one unit of work, and the set's own key is the claim, so no receipts are written.
@@ -74,7 +76,19 @@ class NothingWritten extends Error {
 const refuse = (index: number, reason: Phrase): NothingWritten =>
 	new NothingWritten({ status: 'refused', index, reason });
 
-/** Every item against the record, before the first write; answers their commands. A person out of the member's sight refuses the set rather than read as a changed value. */
+/** The kind of the field `command` names; none for another command or a field not there. */
+async function namedFieldKind(
+	{ fields }: ChangeSetDeps['stores'],
+	viewer: Viewer,
+	command: Command
+) {
+	if (command.type !== 'field.edit' && command.type !== 'field.remove') return undefined;
+	const { contactId, fieldId } = command.payload;
+	const all = await fields.listForContactVisibleTo(viewer, contactId);
+	return all.find(({ id }) => id === fieldId)?.kind;
+}
+
+/** Every item against the record and the items before it, before the first write; answers their commands. A person out of the member's sight refuses the set rather than read as a changed value. */
 async function requireAsExpected(
 	{ reads, stores }: Pick<ChangeSetDeps, 'reads' | 'stores'>,
 	actor: CommandActor,
@@ -83,10 +97,15 @@ async function requireAsExpected(
 	const viewer = { id: actor.userId, householdId: actor.householdId };
 	const stale: StaleItem[] = [];
 	const commands = [];
+	const replaced: SingleValue[] = [];
 	for (const [index, { command, expect }] of items.entries()) {
 		if (!isInvertible(command)) throw refuse(index, phrase('errors.command.malformed'));
 		if (!(await stores.contacts.findByIdVisibleTo(viewer, command.payload.contactId)))
 			throw refuse(index, phrase('errors.contact.notFound'));
+		const values = singleValuesOf(command, await namedFieldKind(stores, viewer, command));
+		if (values.some((value) => replaced.some((earlier) => isSameValue(value, earlier))))
+			throw refuse(index, phrase('errors.changeSet.sameValue'));
+		replaced.push(...values);
 		const read = await currentValue(reads, viewer, command);
 		if (!read) throw refuse(index, phrase('errors.command.malformed'));
 		commands.push(command);
