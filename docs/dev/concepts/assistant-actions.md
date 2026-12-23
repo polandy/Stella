@@ -322,16 +322,16 @@ up, *Try again* and *Save as a moment* stand under today's message.
 The ticked rows are one **change set**, applied in one transaction as the member: same use-cases,
 same access checks, same history as the page.
 
-- **All or nothing.** If one row fails, none is written, and the row says why. At most 30 rows.
+Built: applying a set and taking it back on the server, [§2.28.5](../features/2.28-assistant.md#2285-why-it-only-proposes).
+Left: the preview saves through it and offers the undo.
+
+- **A row that fails** says why; none is written.
 - **The moment** is saved right after the set, on today's path, so its photos, Immich picks and the
   outbox work as before. *Undo everything* takes back the set, then the moment.
-- **No silent overwrite.** Each item carries the old value the preview showed. If the record says
-  something else now, nothing is written and the preview shows the current value.
-- **Undo for all.** The set stores the inverse of each command: added → removed, changed → the old
-  value back, removed → inserted again as it was. What somebody changed since is left alone and
-  named. Only the member who saved it can undo it, for 24 hours; then the stored values are deleted.
+- **No silent overwrite.** For a stale item the preview shows the current value.
+- **Undo for all.** What was left alone because somebody changed it since is named. The commands of
+  later slices follow the same rule: changed → the old value back, removed → inserted again as it was.
 - **Not in a set:** delete and merge of a person.
-- A repeated request with the same id changes nothing.
 
 Offline there is no preview, so no change set waits on a device. The outbox stays as it is.
 
@@ -386,7 +386,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | 3 | built: §2.28 intro, §2.28.4 text limit, time limit and fences, §2.28.1 Cancel, §2.28.10 private mark and annotations |
 | 4 | built: §2.28.2 roles and *Not possible here yet*, §2.28.3 names the model copies, §2.28.4 structured answer and the days of the other kinds, §2.28.9 lookups for Ask and MCP only, §2.28.10; ADR-148 |
 | 5 | built: §2.28.1, §2.28.2 table with *before*; `design/screens/home.md` |
-| 6 | §2.28.1, §2.28.5 undo; docs/dev/03 change sets; an ADR |
+| 6 | §2.28.5 change sets and undo, docs/dev/03 and ADR-145 built; left: §2.28.1 |
 | 7 | §2.28.2: *the model never edits or removes* → *the model never writes; the member confirms*; §2.2, §2.3, §2.13 death |
 | 8, 9 | §2.28.2 new kinds; §2.4 the new type godparent; §2.13 and the note, gift, to-do and outing sections where a command is new |
 | 10 | §2.28.3 new person |

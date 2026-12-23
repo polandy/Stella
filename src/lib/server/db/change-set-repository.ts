@@ -1,16 +1,17 @@
 import { and, eq, lt } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import type { InverseKeeper } from '../domain/change-sets/change-sets';
 import type { ChangeSet, ChangeSetRepository } from '../domain/change-sets/store';
 import type * as schema from './schema';
 import { changeSet } from './schema';
+
+const one = (householdId: string, id: string) =>
+	and(eq(changeSet.householdId, householdId), eq(changeSet.id, id));
 
 /** Drizzle adapter for the ChangeSetRepository port; the primary key is the claim. */
 export function createDrizzleChangeSetRepository(
 	db: BunSQLiteDatabase<typeof schema>
 ): ChangeSetRepository {
-	const one = (householdId: string, id: string) =>
-		and(eq(changeSet.householdId, householdId), eq(changeSet.id, id));
-
 	return {
 		async insert(row): Promise<boolean> {
 			const taken = db
@@ -37,6 +38,18 @@ export function createDrizzleChangeSetRepository(
 				.where(lt(changeSet.createdAt, at))
 				.returning({ id: changeSet.id })
 				.all().length;
+		}
+	};
+}
+
+/** Drizzle adapter for the InverseKeeper port. */
+export function createDrizzleInverseKeeper(db: BunSQLiteDatabase<typeof schema>): InverseKeeper {
+	return {
+		async keepInverse(householdId, id, inverse): Promise<void> {
+			db.update(changeSet)
+				.set({ inverse: JSON.stringify(inverse) })
+				.where(one(householdId, id))
+				.run();
 		}
 	};
 }

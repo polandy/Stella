@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, notInArray, or } from 'drizzle-orm
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { contactBrowsableBy, contactVisibleTo } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
+import type { BirthValueStore } from '../domain/change-sets/inverses';
 import type { ImportantDateRepository, NewImportantDate } from '../domain/dates/important-dates';
 import type { UpcomingSource } from '../domain/dates/upcoming';
 import type * as schema from './schema';
@@ -197,6 +198,20 @@ export function createDrizzleImportantDateRepository(
 					year: row.year!,
 					isDeceased: asBool(row.isDeceased)
 				}));
+		}
+	};
+}
+
+/** Drizzle adapter for the BirthValueStore port: the contact's birth columns as they were. */
+export function createDrizzleBirthValueStore(
+	db: BunSQLiteDatabase<typeof schema>
+): BirthValueStore {
+	return {
+		async putBack(viewer, contactId, { birthDate, birthDatePrecision, updatedAt }) {
+			db.update(contact)
+				.set({ birthDate, birthDatePrecision, updatedAt })
+				.where(and(eq(contact.id, contactId), contactVisibleTo(viewer)))
+				.run();
 		}
 	};
 }
