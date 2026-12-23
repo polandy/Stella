@@ -204,7 +204,11 @@
 		>
 			<!-- On Home a phone shows the logo instead of a trail that would only say "Home". -->
 			{#if crumbs.length <= 1}
-				<a href="/" class="flex items-center md:hidden" aria-label={t('nav.stellaHome')}>
+				<a
+					href="/"
+					class="flex items-center md:hidden pointer-coarse:min-h-11"
+					aria-label={t('nav.stellaHome')}
+				>
 					<Logo size={26} wordmark welcomeTarget />
 				</a>
 			{:else}
@@ -213,7 +217,7 @@
 				<nav aria-label={t('nav.breadcrumb')} class="min-w-0 text-sm md:hidden">
 					<a
 						href={parent.href}
-						class="-ml-1 flex min-w-0 items-center gap-0.5 rounded-control py-1 pr-1 text-fg-muted hover:text-fg"
+						class="-ml-1 flex min-w-0 items-center gap-0.5 rounded-control py-1 pr-1 text-fg-muted hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 						data-testid="back-crumb"
 					>
 						<Icon name="back" size={16} /><span class="truncate">{parent.label}</span>
@@ -226,7 +230,12 @@
 					{#each crumbs as crumb, i (i)}
 						{#if i > 0}<span class="text-fg-subtle/60" aria-hidden="true">/</span>{/if}
 						{#if crumb.href && i < crumbs.length - 1}
-							<a href={crumb.href} class="text-fg-muted hover:text-fg">{crumb.label}</a>
+							<a
+								href={crumb.href}
+								class="inline-flex items-center justify-center text-fg-muted hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+							>
+								{crumb.label}
+							</a>
 						{:else}
 							<span class="font-semibold text-fg" aria-current="page">{crumb.label}</span>
 						{/if}
@@ -241,7 +250,7 @@
 					type="button"
 					onclick={() => (paletteOpen = true)}
 					disabled={!paletteReady}
-					class="flex items-center gap-2 rounded-control bg-card px-3 py-2 text-sm text-fg-subtle shadow-card transition-colors hover:text-fg {onHome
+					class="flex items-center justify-center gap-2 rounded-control bg-card px-3 py-2 text-sm text-fg-subtle shadow-card transition-colors hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11 {onHome
 						? 'max-md:hidden'
 						: ''}"
 					aria-label={t('nav.search')}

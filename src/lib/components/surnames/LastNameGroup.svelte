@@ -100,7 +100,12 @@
 							<form method="POST" action="?/setLastNames" use:enhance={held}>
 								<input type="hidden" name="lastName" value={alternative} />
 								<input type="hidden" name="contactId" value={row.person.id} />
-								<Button variant="ghost" size="sm" class="w-full justify-start" {disabled}>
+								<Button
+									variant="ghost"
+									size="sm"
+									class="w-full justify-start pointer-coarse:min-h-11"
+									{disabled}
+								>
 									{t('surnames.instead', { name: alternative })}
 								</Button>
 							</form>

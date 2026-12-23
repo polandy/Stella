@@ -3,7 +3,7 @@
 	import Icon from './Icon.svelte';
 	import type { IconName } from './icons';
 
-	// The button family (docs/dev/05 §5.7): at most one `primary` per view; renders an `<a>` when `href` is set; an icon alone gets a finger-sized `tap-target` (§5.9).
+	// The button family (docs/dev/05 §5.7): at most one `primary` per view; renders an `<a>` when `href` is set; 44 px on touch (§5.9).
 	type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 	interface Props {
@@ -47,7 +47,7 @@
 		aria-label={label}
 		class="btn {variant} {size} {className}"
 		class:icon-only={iconOnly}
-		class:tap-target={iconOnly}
+		class:tap-target={iconOnly || variant === 'ghost'}
 		{...rest}
 	>
 		{@render content()}
@@ -58,7 +58,7 @@
 		aria-label={label}
 		class="btn {variant} {size} {className}"
 		class:icon-only={iconOnly}
-		class:tap-target={iconOnly}
+		class:tap-target={iconOnly || variant === 'ghost'}
 		{...rest}
 	>
 		{@render content()}
@@ -141,6 +141,17 @@
 	.danger:hover:not(:disabled) {
 		background: color-mix(in srgb, var(--danger) 12%, transparent);
 		color: var(--danger);
+	}
+
+	@media (pointer: coarse) {
+		.primary,
+		.secondary {
+			min-height: 2.75rem;
+		}
+		.primary.icon-only,
+		.secondary.icon-only {
+			min-width: 2.75rem;
+		}
 	}
 
 	.btn:disabled {
