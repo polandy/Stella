@@ -9,10 +9,15 @@ import type { listPlanned } from '#lib/server/domain/gifts/planned.js';
 /** Christmas Eve is never more than a year off, so no birthday further out can come first. */
 const BIRTHDAY_HORIZON_DAYS = 366;
 
+// Muting silences the reminder, not the occasion.
 export const birthdaysAhead = (sources: UpcomingSource[], today: string) =>
-	upcomingDates(sources, today, { horizonDays: BIRTHDAY_HORIZON_DAYS, limit: Infinity });
+	upcomingDates(
+		sources.map((source) => (source.kind === 'birthday' ? { ...source, remind: true } : source)),
+		today,
+		{ horizonDays: BIRTHDAY_HORIZON_DAYS, limit: Infinity }
+	);
 
-/** The person's next birthday as `/gifts` counts it, a muted one left out. */
+/** The person's next birthday as `/gifts` counts it, a muted one too. */
 export const giftBirthdayOf = (sources: UpcomingSource[], contactId: string, today: string) =>
 	birthdaysAhead(sources, today).find(
 		(date) => date.kind === 'birthday' && date.contactId === contactId
