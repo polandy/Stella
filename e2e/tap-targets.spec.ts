@@ -37,6 +37,26 @@ async function drawnSize(target: Locator): Promise<{ width: number; height: numb
 	});
 }
 
+/** Taps at the corners of the 44 px square around the control land on it, so no neighbour or clipping box takes them. */
+async function expectSquareAnswers(target: Locator): Promise<void> {
+	await expect(target).toBeVisible();
+	const missed = await target.evaluate((el, side) => {
+		el.scrollIntoView({ block: 'center' });
+		const box = el.getBoundingClientRect();
+		const reach = side / 2 - 0.5;
+		return [-reach, reach].flatMap((dx) =>
+			[-reach, reach].flatMap((dy) => {
+				const hit = document.elementFromPoint(
+					box.left + box.width / 2 + dx,
+					box.top + box.height / 2 + dy
+				);
+				return el.contains(hit) ? [] : [`${dx},${dy}: ${hit?.outerHTML.slice(0, 120)}`];
+			})
+		);
+	}, MIN_HIT);
+	expect(missed).toEqual([]);
+}
+
 async function addPrivateNote(page: Page, first: string): Promise<void> {
 	await addPerson(page, first, 'Button');
 	const notes = page.locator('#section-notes');
@@ -204,6 +224,37 @@ test.describe('bar and filled buttons on a touch screen', () => {
 			expect(height).toBeGreaterThanOrEqual(MIN_HIT);
 		}
 		await expectFitsWidth(page);
+	});
+
+	test('every ⋯ beside a screen’s actions answers a 44 px square', async ({ page }) => {
+		const screens = [
+			{
+				path: '/contacts/demo-c-hans',
+				menus: [
+					'More actions',
+					'More for these relationships',
+					'More for gifts',
+					'More for outings'
+				]
+			},
+			{ path: '/contacts', menus: ['More for people'] },
+			{ path: '/circles/demo-circle-turnverein', menus: ['More actions'] }
+		];
+		for (const size of [
+			{ width: 360, height: 800 },
+			{ width: 390, height: 844 },
+			{ width: 1194, height: 834 }
+		]) {
+			await page.setViewportSize(size);
+			for (const { path, menus } of screens) {
+				await page.goto(path);
+				await appReady(page);
+				for (const name of menus) {
+					await expectSquareAnswers(page.getByRole('button', { name, exact: true }));
+				}
+				await expectFitsWidth(page);
+			}
+		}
 	});
 
 	test('nothing scrolls sideways with the taller buttons', async ({ page }) => {
