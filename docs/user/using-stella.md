@@ -439,7 +439,7 @@ screen; leaving full screen brings you back to the page. The relatives Stella wo
 related**, with a dashed ring and quieter text. The card's header holds **Edit**, **+** and a
 **⋯**: *Edit* puts a pencil (correct the link) and a cross (remove it) on every person, and
 *Confirm* on every worked-out relative, until you press *Done*; **+** adds a relationship; the
-**⋯** holds *How are we connected?*, *Check relationships* and *Open in the graph*.
+**⋯** holds *How are we connected?*, *Check relationships* and *Open in the map*.
 
 After People come **Photos**, **Activity** and the **Notes** side by side (one under the other
 on a phone), then **Gifts** and **Outings**, and **Mentioned in** last. **To-dos** moves: it stands right under
@@ -1345,7 +1345,7 @@ first tells you how many wear it; they each keep their picture as a photo of the
 shared with the household when the group photo turns private).
 
 Circles are also the answer to "who else was there?", which is usually the question you
-have when you are trying to remember someone's name. **Open in the graph** on a circle's page
+have when you are trying to remember someone's name. **Open in the map** on a circle's page
 draws that answer: the circle in the middle, everyone in it around it, and their own links
 running on from there. The way back to the circle's page waits at the top of the map.
 
@@ -1591,7 +1591,7 @@ you can take it back with the same button, or with *None of them is me* in Setti
 
 ## The map
 
-**Graph** in the sidebar draws everyone as the same disc you see next to their name
+**Map** in the sidebar draws everyone as the same disc you see next to their name
 everywhere else — their photo, or their initials on their colour — connected by the
 relationships and circles you have recorded. Alongside them run the **dotted lines of the
 family Stella worked out for itself** — grandparents, aunts, cousins, in-laws — the same ones

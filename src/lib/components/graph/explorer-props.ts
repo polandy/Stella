@@ -8,7 +8,7 @@ export interface GraphExplorerProps {
 	compact?: boolean;
 	/** A node on the last ring cannot be expanded; its peek offers the full graph. `Infinity` on the explorer route. */
 	maxRings?: number;
-	/** Where "Open in the graph" leads from the peek panel; absent hides it. */
+	/** Where "Open in the map" leads from the peek panel; absent hides it. */
 	fullGraphHref?: (nodeId: string) => string;
 	/** Trace the chain to this person as soon as the canvas is up (docs/dev/05 §5.5). */
 	tracePathTo?: string | null;

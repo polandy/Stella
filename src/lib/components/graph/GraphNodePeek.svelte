@@ -20,7 +20,7 @@
 		chosenRoles: ReadonlySet<CircleRole>;
 		onToggleRole: (role: CircleRole) => void;
 		onExpand: (id: string) => void;
-		/** Where "Open in the graph" leads; absent hides it. */
+		/** Where "Open in the map" leads; absent hides it. */
 		fullGraphHref?: (nodeId: string) => string;
 		onClose: () => void;
 	}

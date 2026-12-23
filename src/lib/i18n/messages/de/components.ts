@@ -59,7 +59,6 @@ export const components: ComponentsMessages = {
 	'components.palette.searchEverything': (p) => `Überall nach „${p.query}“ suchen`,
 	'components.palette.askStella': (p) => `Stella fragen: „${p.query}“`,
 	'components.palette.kindSearch': 'Suche',
-	'components.palette.kindAction': 'Aktion',
 	'components.personSearch.placeholder': 'Personen suchen…',
 	'components.personSearch.empty': 'Niemand gefunden.',
 	'components.personSearch.matches': (p) => `${p.count} Treffer`,

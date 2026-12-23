@@ -132,10 +132,8 @@
 			{:else}
 				<span class="truncate">{row.label}</span>
 			{/if}
-			{#if row.kind !== 'person'}<span class="ml-auto text-xs text-fg-subtle">
-					{row.kind === 'search'
-						? t('components.palette.kindSearch')
-						: t('components.palette.kindAction')}
+			{#if row.kind === 'search'}<span class="ml-auto text-xs text-fg-subtle">
+					{t('components.palette.kindSearch')}
 				</span>{/if}
 		</a>
 	</li>

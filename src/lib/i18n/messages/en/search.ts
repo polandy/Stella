@@ -29,7 +29,7 @@ export const search = {
 		'A tag lives in the text of a moment: write #word into one, and it is found here.',
 	'search.tagAll': (p: { count: number; tag: string }) =>
 		p.count === 1 ? `The moment with #${p.tag}` : `All ${p.count} moments with #${p.tag}`,
-	'graph.title': 'Graph · Stella',
+	'graph.title': 'Map · Stella',
 	'graph.hint': 'Click to focus · click again to expand · trace a connection path',
 	'graph.empty.title': 'Nothing to explore yet',
 	'graph.empty.hint':
@@ -101,7 +101,7 @@ export const search = {
 		`Add an aunt or uncle — a parent of ${p.name}`,
 	'graph.arrange.circles': 'By circle',
 	'graph.arrange.circles.hint': 'Each circle with its members around it',
-	'graph.loading': 'Loading the graph…',
+	'graph.loading': 'Loading the map…',
 	// Walking the map from the keyboard (docs/dev/05 §5.8).
 	'graph.canvas': 'Relationship map',
 	'graph.keyboard.hint':
@@ -130,11 +130,11 @@ export const search = {
 	'graph.peek.tip':
 		'Tip: click a selected node to expand it, or use the connection path to see how two people are linked.',
 	// The way into the whole household, offered wherever a map stops (docs/dev/05 §5.5, §5.8).
-	'graph.openInGraph': 'Open in the graph',
+	'graph.openInGraph': 'Open in the map',
 	'graph.backToPerson': (p: { name: string }) => `Back to ${p.name}`,
 	'graph.backToCircle': (p: { name: string }) => `Back to the ${p.name} circle`,
 	'graph.peek.tipCompact': 'Tip: tap a selected person again to open up their own connections.',
-	'graph.peek.edgeOfMap': 'This is as far as this map goes. The graph carries the rest.',
+	'graph.peek.edgeOfMap': 'This is as far as this map goes. The full map carries the rest.',
 	'graph.peek.allShown': 'Everything linked here is already on the map.',
 	// A centre with no links at all (docs/dev/02 §2.7): an invitation instead of a lone dot.
 	'graph.alone.title': (p: { name: string }) => `${p.name} is not linked to anyone yet`,

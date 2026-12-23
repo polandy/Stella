@@ -112,7 +112,7 @@ export const ICONS = {
 	rename: Pencil,
 	journal: BookOpen,
 	explore: Waypoints,
-	// Its own glyph, as it sits next to "Open in the graph" (docs/dev/02 §2.7).
+	// Its own glyph, as it sits next to "Open in the map" (docs/dev/02 §2.7).
 	connectionPath: Route,
 	photo: Image,
 	remove: X,
