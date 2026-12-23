@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { foldDays, foldRuns } from './runs';
+import { foldDays, foldRuns, isRunOpen, toggleRun } from './runs';
 
 const row = (kind: string, id: string, name = 'Me', mine = name === 'Me', actorId = name) => ({
 	kind,
@@ -110,5 +110,48 @@ describe('foldDays', () => {
 			['Today', 'run:a[a b c]'],
 			['Yesterday', 'run:d[d e f]']
 		]);
+	});
+});
+
+describe('an unfolded run', () => {
+	const runOf = (...ids: string[]) => {
+		const [run] = foldRuns(ids.map((id) => link(id)));
+		if (!run || !('items' in run)) throw new Error('not a run');
+		return run;
+	};
+	const opened = () => {
+		const open = new Set<string>();
+		toggleRun(runOf('c', 'b', 'a'), open);
+		return open;
+	};
+
+	test('is closed until toggled, and toggled closed again', () => {
+		const run = runOf('c', 'b', 'a');
+		const open = new Set<string>();
+		expect(isRunOpen(run, open)).toBe(false);
+		toggleRun(run, open);
+		expect(isRunOpen(run, open)).toBe(true);
+		toggleRun(run, open);
+		expect(isRunOpen(run, open)).toBe(false);
+	});
+
+	test('stays open when a newer row joins it', () => {
+		expect(isRunOpen(runOf('d', 'c', 'b', 'a'), opened())).toBe(true);
+	});
+
+	test('stays open when its newest row goes', () => {
+		expect(isRunOpen(runOf('b', 'a', 'z'), opened())).toBe(true);
+	});
+
+	test('closes for good after rows joined it', () => {
+		const open = opened();
+		const grown = runOf('d', 'c', 'b', 'a');
+		toggleRun(grown, open);
+		expect(isRunOpen(grown, open)).toBe(false);
+		expect(isRunOpen(runOf('c', 'b', 'a'), open)).toBe(false);
+	});
+
+	test('leaves another run closed', () => {
+		expect(isRunOpen(runOf('x', 'y', 'z'), opened())).toBe(false);
 	});
 });
