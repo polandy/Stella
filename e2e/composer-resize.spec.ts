@@ -1,5 +1,13 @@
 import { expect, test, type Page } from './test';
-import { appReady, mention, mentionNew } from './app';
+import {
+	appReady,
+	isoDaysAfter,
+	mention,
+	mentionNew,
+	openEverythingAhead,
+	serverToday
+} from './app';
+import { seedHousehold } from './seed';
 import { expectFitsWidth } from './width';
 
 // Home's composer across the 48rem switch between inline and sheet (docs/dev/02 §2.22.1); nothing is saved.
@@ -159,6 +167,30 @@ test.describe('from a wide window', () => {
 		await page.getByTestId('outbox').getByRole('button', { name: 'Edit' }).click();
 		await expect(sheet(page).getByLabel('What happened?')).toHaveValue(new RegExp(TEXT));
 		await expect(page.locator('input[name="visibility"]')).toHaveValue('shared');
+	});
+
+	test('Write a moment with a person wins over choices held for an unopened composer', async ({
+		page
+	}) => {
+		const name = `Vera Umbruch${crypto.randomUUID().slice(0, 8)}`;
+		await page.goto('/');
+		await appReady(page);
+		// Tomorrow by the server's day, so the date stays in *Coming up* over midnight.
+		const birthday = isoDaysAfter(await serverToday(page), 1);
+		const dates = { [name]: `1990${birthday.slice(4)}` };
+		await seedHousehold(page, [name], [], {}, [], [], [], dates);
+		await page.goto('/');
+		await appReady(page);
+		await page.getByRole('switch', { name: 'Share with household' }).locator('xpath=..').click();
+
+		await page.setViewportSize(PHONE);
+		await openEverythingAhead(page);
+		const row = page.getByTestId('coming-up').locator('li', { hasText: name });
+		await expect(row).toBeAttached();
+		const showAll = page.getByTestId('coming-up').getByRole('button', { name: /^Show all/ });
+		if (await showAll.isVisible()) await showAll.click();
+		await row.getByRole('link', { name: 'Write a moment' }).click();
+		await expect(sheet(page).getByText(`Goes to ${name}’s journal`)).toBeVisible();
 	});
 
 	test('an empty composer opens no sheet', async ({ page }) => {

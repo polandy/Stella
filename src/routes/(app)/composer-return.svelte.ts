@@ -1,4 +1,4 @@
-import { afterNavigate, pushState } from '$app/navigation';
+import { afterNavigate, beforeNavigate, pushState } from '$app/navigation';
 import { tick, untrack } from 'svelte';
 import type { MediaQuery } from 'svelte/reactivity';
 import { AskHeld } from '#lib/components/stream/ask-held.svelte.js';
@@ -19,6 +19,11 @@ export class ComposerReturn {
 	#fromElsewhere = false;
 
 	constructor(readonly userId: () => string) {
+		// A person the address names wins over choices held without a draft.
+		beforeNavigate(({ to }) => {
+			if (to?.url.searchParams.has('about') && this.left && !holdsDraft(this.left.state))
+				this.left = null;
+		});
 		// SvelteKit calls this before it restores the snapshot.
 		afterNavigate(({ from, to }) => {
 			this.#fromElsewhere = from?.route.id !== to?.route.id;
