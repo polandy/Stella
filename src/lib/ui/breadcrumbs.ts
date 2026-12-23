@@ -19,6 +19,7 @@ type PlainKey = { [K in MessageKey]: Messages[K] extends string ? K : never }[Me
 /** Pages one step below Home that are not a tab of their own, named by their title. */
 const UNDER_HOME: Record<string, PlainKey> = {
 	'/(app)/on-this-day': 'memories.title',
+	'/(app)/coming': 'coming.title',
 	'/(app)/gifts': 'gifts.list.title',
 	'/(app)/todos': 'todos.list.title',
 	'/(app)/plans': 'plans.list.title',

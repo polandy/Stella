@@ -57,7 +57,7 @@ export const occasionTone = (occasion: AheadItem<unknown>['occasion']): Tone => 
 	return ready > 0 ? 'ok' : null;
 };
 
-const toneOf = <T>(item: AheadItem<T>): Tone => {
+export const toneOf = <T>(item: AheadItem<T>): Tone => {
 	if (item.kind === 'todo') return item.days !== null && item.days < 0 ? 'bad' : null;
 	if (item.kind === 'date') return dateTone(item.gift, item.days);
 	if (item.kind === 'occasion') return occasionTone(item.occasion);
