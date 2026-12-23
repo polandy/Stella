@@ -2,7 +2,7 @@
 	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import { browser } from '$app/env';
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import DayPill from '#lib/components/ui/DayPill.svelte';
@@ -22,9 +22,30 @@
 	import { TagPicker } from '#lib/hashtags/tag-picker.svelte.js';
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { isStale, momentPeople, spinOffsOf, withReviewAnchor } from '#lib/assistant/review.js';
-	import { countOf, openQuestionsOf, previewOf, savesRowsAlone } from '#lib/assistant/preview.js';
-	import { Sorter } from '#lib/components/stream/sort-it-out.svelte.js';
+	import {
+		isStale,
+		momentPeople,
+		unwritten,
+		withReviewAnchor,
+		type Review
+	} from '#lib/assistant/review.js';
+	import {
+		MAX_SET_ITEMS,
+		countOf,
+		openQuestionsOf,
+		previewOf,
+		savesRowsAlone,
+		setCountOf,
+		setItemsOf,
+		type PreviewRow
+	} from '#lib/assistant/preview.js';
+	import {
+		Sorter,
+		postChangeSet,
+		postUndoChangeSet
+	} from '#lib/components/stream/sort-it-out.svelte.js';
+	import type { SetLine } from '#lib/stream/composer-send.js';
+	import { deferredRemoval } from '#lib/undo/deferred-removal.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tellApart } from '#lib/people/namesakes.js';
@@ -54,7 +75,7 @@
 	import { tick, untrack } from 'svelte';
 	import { ulid } from 'ulid';
 
-	// "What happened?" (docs/dev/02 §2.22.1): posts natively; with script a named outbox command, kept on the device out of reach, and a lost answer's resend is recognised (ADR-076); picks save as id tokens; with an `anchor` it saves in place on that person's page; *Sort it out*'s ticked proposals are filed only once the moment is saved or kept.
+	// "What happened?" (docs/dev/02 §2.22.1): posts natively; with script a named outbox command, kept on the device out of reach, and a lost answer's resend is recognised (ADR-076); picks save as id tokens; with an `anchor` it saves in place on that person's page; *Sort it out*'s ticked proposals are applied as one change set, then the moment is saved.
 
 	interface Props {
 		/** People the author may see; the picker narrows to the moment's audience itself. */
@@ -172,10 +193,39 @@
 			},
 			savesInPlace: () => onSaved !== undefined,
 			onSaved: () => onSaved?.(),
-			async onFiled(count) {
-				if (onSaved) onSaved();
-				else await goto('/', { refreshAll: true });
-				removals.notify(t('assistant.filed', { count }));
+			applySet: postChangeSet,
+			undoSet: postUndoChangeSet,
+			setApplied: () => {
+				savedReview = sorter.review;
+				sorter.reset();
+			},
+			setUnwritten(rows) {
+				if (sorter.review) sorter.review = unwritten(sorter.review, rows);
+				sorter.onSuggestions = stepped;
+			},
+			async onSetSaved(href) {
+				// Going anywhere closes a phone's sheet, and the list with its undo.
+				if (href && !stepped) await goto(href, { refreshAll: true });
+				else await invalidateAll();
+			},
+			removeMoment(entryId, contactId) {
+				const body = new FormData();
+				body.set('id', entryId);
+				removals.remove(
+					deferredRemoval(
+						{
+							kind: 'journal',
+							id: entryId,
+							label: t('story.entryRemoved'),
+							action: `/contacts/${contactId}/journal?/delete`,
+							body
+						},
+						{ fetch, reload: invalidateAll }
+					)
+				);
+			},
+			keptDiscarded(gone) {
+				if (!gone) removals.notify(t('assistant.momentOnItsWay'));
 			},
 			onKept: () => onKept?.(),
 			onEditDone: () => onEditDone?.(),
@@ -240,6 +290,8 @@
 	const unclear = $derived(reading.unclear);
 
 	const sorter = new Sorter(untrack(() => left));
+	/** The suggestions the saved set came from, to edit again after an undo. */
+	let savedReview: Review | null = null;
 	/** What to reopen on *Back*; an edit of a kept moment is still on the device. */
 	export const leaving = (): LeftComposer | null =>
 		editing
@@ -268,9 +320,16 @@
 	// Rows filed without the moment need no person for it.
 	const rowsAlone = $derived(taking && preview ? savesRowsAlone(preview, photoCount) : false);
 	const saveReading = $derived(
-		withReviewAnchor(reading, (takenPeople?.anchorId ?? null) !== null || rowsAlone)
+		withReviewAnchor(
+			reading,
+			(takenPeople?.anchorId ?? ui.people?.anchorId ?? null) !== null || rowsAlone
+		)
 	);
-	const canSave = $derived(saveReading.canSave && count !== 0);
+	const setCount = $derived(taking && preview ? setCountOf(preview) : 0);
+	const tooMany = $derived(setCount > MAX_SET_ITEMS);
+	// A change set is applied while Stella answers; nothing of it waits on the device.
+	const offline = $derived(setCount > 0 && !reachability.reachable);
+	const canSave = $derived(saveReading.canSave && count !== 0 && !tooMany && !offline);
 	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
 	const showText = $derived(!stepped || !sorter.onSuggestions || review === null);
 	const sortable = $derived(body.trim() !== '' && !saving);
@@ -284,9 +343,55 @@
 		void sorter.run(body, [...new Set(named)], stepped);
 	}
 
+	const VALUE_FIELDS = ['title', 'fact', 'task', 'label', 'school'];
+
+	function lineOf(row: PreviewRow): SetLine {
+		const id = row.person?.choice.status === 'known' ? row.person.choice.id : null;
+		return {
+			action: row.action,
+			changes: row.fields.some((field) => field.before !== null),
+			name: id
+				? (review?.sorted.names[id] ?? candidates.find((c) => c.id === id)?.displayName ?? null)
+				: null,
+			value: row.fields.find((field) => VALUE_FIELDS.includes(field.name))?.after ?? null
+		};
+	}
+
+	/** What Save brings from the suggestions: the moment's people and the ticked rows as one set. */
+	function extrasOf() {
+		if (!taking || !takenPeople || !preview) return undefined;
+		const items = setItemsOf(taking, preview, {
+			visibility,
+			issuedAt: deviceClock.now(),
+			newId: ulid
+		});
+		const rowOf = (key: string) => preview.find((row) => row.key === key);
+		const lines = items.flatMap(({ key }) => {
+			const row = rowOf(key);
+			return row ? [lineOf(row)] : [];
+		});
+		if (momentSaved) lines.push({ action: 'moment', changes: false, name: null, value: null });
+		return {
+			...takenPeople,
+			moment: momentSaved,
+			set: {
+				id: ulid(),
+				items: items.map(({ command, expect }) => ({ command, expect })),
+				keys: items.map((item) => item.key),
+				lines
+			}
+		};
+	}
+
+	function editAgain() {
+		void dispatch({ type: 'resultDismissed' });
+		sorter.review = savedReview;
+		sorter.onSuggestions = stepped;
+	}
+
 	// A saved or kept moment starts the field afresh, and its proposals go with the old text.
 	$effect(() => {
-		if (ui.fresh > 0) untrack(() => sorter.reset());
+		if (fresh > 0) untrack(() => sorter.reset());
 	});
 
 	const ERRORS = {
@@ -407,19 +512,7 @@
 				type: 'submitted',
 				entryDate: String(data.get('entryDate') ?? day),
 				editing: editing?.command.id ?? null,
-				...(taking && takenPeople
-					? {
-							extras: {
-								...takenPeople,
-								moment: momentSaved,
-								spinOffs: spinOffsOf(taking, {
-									visibility,
-									issuedAt: deviceClock.now(),
-									newId: ulid
-								})
-							}
-						}
-					: {})
+				extras: extrasOf()
 			});
 		} catch {
 			failed = true;
@@ -588,10 +681,15 @@
 		oncancel={() => sorter.cancel()}
 		onretry={sortItOut}
 	/>
-	{#if review && preview && showProposals}
+	{#if ui.result || (review && preview && showProposals)}
 		<ChangeList
-			{review}
-			rows={preview}
+			review={showProposals ? review : null}
+			rows={preview ?? []}
+			result={ui.result}
+			busy={saving}
+			onundo={() => void dispatch({ type: 'undoAsked' })}
+			ondismiss={() => void dispatch({ type: 'resultDismissed' })}
+			onedit={editAgain}
 			{stale}
 			candidates={audience}
 			onchange={(next) => (sorter.review = next)}
@@ -621,6 +719,11 @@
 		{#if questions > 0}
 			<span class="text-xs text-fg-muted" data-testid="open-questions">
 				{t('assistant.questionsOpen', { count: questions })}
+			</span>
+		{/if}
+		{#if tooMany}
+			<span class="text-xs text-danger" role="status" data-testid="too-many-rows">
+				{t('assistant.tooMany', { count: setCount, max: MAX_SET_ITEMS })}
 			</span>
 		{/if}
 		<div class="ml-auto flex items-center gap-2">
@@ -653,13 +756,15 @@
 			<Button variant="primary" disabled={!canSave}>
 				{saving
 					? t('common.saving')
-					: !reachability.reachable
-						? t('composer.saveForLater')
-						: count === 0
-							? t('assistant.nothingTicked')
-							: count !== null
-								? t('assistant.saveItems', { count })
-								: t('common.save')}
+					: offline
+						? t('assistant.needsConnection')
+						: !reachability.reachable
+							? t('composer.saveForLater')
+							: count === 0
+								? t('assistant.nothingTicked')
+								: count !== null
+									? t('assistant.saveItems', { count })
+									: t('common.save')}
 				<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 				<kbd
 					class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"

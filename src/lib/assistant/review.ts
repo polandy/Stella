@@ -31,6 +31,16 @@ export interface Review {
 	occasions: Readonly<Record<string, GiftOccasionPreset | null>>;
 	/** The member's own tick on the moment row; null leaves it to `preview.ts`. */
 	momentChoice: boolean | null;
+	/** What the record says now, by key, for the rows a save found changed meanwhile; null is gone. */
+	current: Readonly<Record<string, string | null>>;
+	/** Why the last save refused a row, by key. */
+	refused: Readonly<Record<string, string>>;
+}
+
+/** What a save that wrote nothing says about the rows. */
+export interface Unwritten {
+	stale: readonly { key: string; current: string | null }[];
+	refused: { key: string; reason: string } | null;
 }
 
 /** One proposal as the member sees it now. */
@@ -54,7 +64,20 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	noGivers: [],
 	days: {},
 	occasions: {},
-	momentChoice: null
+	momentChoice: null,
+	current: {},
+	refused: {}
+});
+
+/** A changed row is unticked and shows what is there now; a refused one says why. */
+export const unwritten = (review: Review, { stale, refused }: Unwritten): Review => ({
+	...review,
+	unticked: [...new Set([...review.unticked, ...stale.map((item) => item.key)])],
+	current: {
+		...review.current,
+		...Object.fromEntries(stale.map(({ key, current }) => [key, current]))
+	},
+	refused: refused ? { [refused.key]: refused.reason } : {}
 });
 
 /** What was written, else whom Stella took it for. */
@@ -144,7 +167,10 @@ export const edited = (review: Review, key: string, text: string): Review => ({
 export const settledAs = (review: Review, key: string, id: string): Review => ({
 	...review,
 	settled: { ...review.settled, [foldName(key)]: id },
-	noGivers: review.noGivers.filter((none) => none !== foldName(key))
+	noGivers: review.noGivers.filter((none) => none !== foldName(key)),
+	// What was found on record was another person's.
+	current: {},
+	refused: {}
 });
 
 /** The giver known by `key` gives nothing here: their gifts are filed without a giver. */
@@ -214,19 +240,22 @@ export function momentPeople(
 	return { anchorId, subjectIds };
 }
 
-/** One command per ticked row Save can file, each named afresh by `newId`. */
-export function spinOffsOf(
+/** One command per ticked row Save can file, each named afresh by `newId`, under its row's key. */
+export function commandsOf(
 	review: Review,
 	frame: Omit<CommandFrame, 'id'> & { newId: () => string }
-): JsonCommand[] {
+): { key: string; command: JsonCommand }[] {
 	return rowsOf(review).flatMap((row) =>
 		row.ticked && row.savable && row.person.status === 'known'
 			? [
-					commandOf({ ...row, text: row.text.trim() }, row.person.id, {
-						id: frame.newId(),
-						issuedAt: frame.issuedAt,
-						visibility: frame.visibility
-					})
+					{
+						key: row.key,
+						command: commandOf({ ...row, text: row.text.trim() }, row.person.id, {
+							id: frame.newId(),
+							issuedAt: frame.issuedAt,
+							visibility: frame.visibility
+						})
+					}
 				]
 			: []
 	);

@@ -28,6 +28,18 @@ export const assistant: AssistantMessages = {
 	'assistant.questionsOpen': (p) => (p.count === 1 ? '1 Frage offen' : `${p.count} Fragen offen`),
 	'assistant.filed': (p) =>
 		p.count === 1 ? '1 Eintrag gespeichert' : `${p.count} Einträge gespeichert`,
+	'assistant.changedMeanwhile': 'Inzwischen geändert, deshalb wurde nichts gespeichert.',
+	'assistant.tooMany': (p: { count: number; max: number }) =>
+		`${p.count} Zeilen angehakt; Stella speichert höchstens ${p.max} auf einmal.`,
+	'assistant.undoAll': 'Alles rückgängig machen',
+	'assistant.undone': 'Alles zurückgenommen',
+	'assistant.undoneText': 'Dein Text ist noch da.',
+	'assistant.editAgain': 'Vorschlag bearbeiten',
+	'assistant.writeMore': 'Weiteres schreiben',
+	'assistant.undoKept': 'So gelassen, weil es inzwischen geändert wurde:',
+	'assistant.undoFailed': 'Das Rückgängigmachen hat nicht geklappt. Versuche es nochmals.',
+	'assistant.momentPending': 'Der Moment ist noch nicht gespeichert.',
+	'assistant.momentOnItsWay': 'Der Moment wird schon gesendet. Entferne ihn im Journal.',
 	'assistant.stale': 'Der Text hat sich geändert',
 	'assistant.sortAgain': 'Neu lesen',
 	'assistant.nothing': 'Hier gibt es nichts zu ändern.',

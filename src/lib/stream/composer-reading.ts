@@ -9,6 +9,7 @@ import { pickableBeside, suggest, type ActiveHandle } from '#lib/mentions/picker
 import { newPeopleAsCandidates, toStored } from '#lib/mentions/picks.js';
 import { unclearHandles, type UnclearHandle } from '#lib/mentions/unclear.js';
 import type { PersonContext } from '#lib/people/context.js';
+import type { SetAnswer, UndoAnswer, KeptItem } from './composer-send';
 import type { ComposerCandidate, ComposerState, PickerRow } from './composer-state';
 
 // The people the text references, read the way the server will read it.
@@ -142,6 +143,42 @@ export function cleared(state: ComposerState, nextCommandId: string): ComposerSt
 		startDay: null,
 		fresh: state.fresh + 1,
 		commandId: nextCommandId,
-		spinOffs: []
+		applying: null,
+		people: null,
+		unanswered: null
 	};
+}
+
+/** A form action's answer, as far as it is read. */
+interface Answered {
+	type: string;
+	data?: unknown;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null;
+
+const isSetAnswer = (value: unknown): value is SetAnswer =>
+	isRecord(value) && ['applied', 'stale', 'refused'].includes(String(value['status']));
+
+const isUndone = (value: unknown): value is { kept: KeptItem[] } =>
+	isRecord(value) && Array.isArray(value['kept']);
+
+const changeSetError = ({ type, data }: Answered): string | null => {
+	const said = type === 'failure' && isRecord(data) ? data['changeSetError'] : null;
+	return typeof said === 'string' ? said : null;
+};
+
+/** What `?/applyChangeSet` answered. */
+export function setAnswerOf(result: Answered): SetAnswer {
+	if (result.type === 'success' && isSetAnswer(result.data)) return result.data;
+	return { status: 'failed', reason: changeSetError(result) };
+}
+
+/** What `?/undoChangeSet` answered. */
+export function undoAnswerOf(result: Answered): UndoAnswer {
+	if (result.type === 'success' && isUndone(result.data))
+		return { status: 'undone', kept: result.data.kept };
+	const reason = changeSetError(result);
+	return reason === null ? { status: 'failed' } : { status: 'refused', reason };
 }

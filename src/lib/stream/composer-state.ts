@@ -1,15 +1,23 @@
-import type { JsonCommand, MomentCapturePayload, MomentNewPerson } from '#lib/commands/commands.js';
+import type { MomentCapturePayload, MomentNewPerson } from '#lib/commands/commands.js';
 import type { LibraryPhoto } from '#lib/immich/library.js';
 import { pickedTokens } from '#lib/immich/library-pick.js';
 import type { MentionAudience } from '#lib/mentions/audience.js';
 import type { MentionCandidate } from '#lib/mentions/mentions.js';
 import { handleFor, type ActiveHandle } from '#lib/mentions/picker.js';
+import type { Unwritten } from '#lib/assistant/review.js';
 import { newPeopleAsCandidates, toEditable, type MentionPick } from '#lib/mentions/picks.js';
 import type { Distinguishable } from '#lib/people/namesakes.js';
 import type { MomentDraft } from '#lib/people/story-forms.js';
 import type { KeptPhoto } from '#lib/pwa/outbox.js';
 import { cleared, draftOf } from './composer-reading';
-import { sendingAfter, type SendEvent } from './composer-send';
+import {
+	sendingAfter,
+	type Applying,
+	type MomentPeople,
+	type SendEvent,
+	type SetResult,
+	type SetItems
+} from './composer-send';
 import { addCreated, chosen, only, withPicker, withText } from './composer-mentions';
 import { subjectsAdded } from './composer-subjects';
 
@@ -67,8 +75,14 @@ export interface ComposerState {
 	creating: Creating | null;
 	/** The moment as Save found it, until the save has settled. */
 	sending: MomentCapturePayload | null;
-	/** What *Sort it out* proposed and the member ticked, filed once the moment is (§2.28.1). */
-	spinOffs: readonly JsonCommand[];
+	/** The ticked rows while Stella applies them (§2.28.1). */
+	applying: Applying | null;
+	/** Whom the moment goes to once its rows are saved, should it have to be saved again. */
+	people: MomentPeople | null;
+	/** A set sent without an answer: the same rows go out under the same id. */
+	unanswered: { id: string; signature: string } | null;
+	/** What the last change set saved, with its undo. */
+	result: SetResult | null;
 	error: ComposerError | null;
 }
 
@@ -96,6 +110,8 @@ export type ComposerEvent =
 	| { type: 'photosPicked'; files: readonly File[] }
 	| { type: 'immichPhotosAdded'; photos: readonly LibraryPhoto[] }
 	| { type: 'cancelled'; nextCommandId: string }
+	/** *Write something else*, or back to the suggestion. */
+	| { type: 'resultDismissed' }
 	| SendEvent;
 
 /** What the component carries out after an event, in order. */
@@ -111,13 +127,22 @@ export type ComposerCommand =
 	| { kind: 'submit'; id: string; payload: MomentCapturePayload; photos: KeptPhoto[] }
 	/** Save an edit into the kept moment `id`; answered by `revised`. */
 	| { kind: 'revise'; id: string; payload: MomentCapturePayload }
-	/** Put the ticked proposals in the outbox, once the moment they came from is saved or kept. */
-	| { kind: 'fileSpinOffs'; commands: readonly JsonCommand[] }
+	/** Apply the ticked rows together; answered by `setAnswered`. */
+	| { kind: 'applySet'; id: string; items: SetItems }
+	/** The set is written: the proposals are done with. */
+	| { kind: 'setApplied' }
+	/** Nothing of the set was written: tell the rows. */
+	| { kind: 'setUnwritten'; unwritten: Unwritten }
+	/** Records changed: show them, and `href`'s link hint when there is one. */
+	| { kind: 'onSetSaved'; href: string | null }
+	/** Take the set back; answered by `undoAnswered`. */
+	| { kind: 'undoSet'; id: string }
+	/** The set is back: take the moment it came with too. */
+	| { kind: 'removeMoment'; entryId: string; contactId: string }
+	| { kind: 'discardKept'; id: string }
 	/** Home again, `entryId` naming the journal entry the moment landed in. */
 	| { kind: 'backToStream'; href: string; entryId: string }
 	| { kind: 'onSaved' }
-	/** Only the ticked proposals were filed, `count` of them, and no moment (§2.28.1). */
-	| { kind: 'onFiled'; count: number }
 	| { kind: 'onKept' }
 	| { kind: 'onEditDone' }
 	| { kind: 'onCancel'; draft: MomentDraft };
@@ -166,7 +191,10 @@ export function composerAtOpen(at: ComposerOpening): ComposerState {
 		highlighted: 0,
 		creating: null,
 		sending: null,
-		spinOffs: [],
+		applying: null,
+		people: null,
+		unanswered: null,
+		result: null,
 		error: null
 	};
 }
@@ -211,8 +239,10 @@ export function composerAfter(state: ComposerState, event: ComposerEvent): Compo
 			return only({ ...state, photos: [...event.files] });
 		case 'immichPhotosAdded':
 			return only({ ...state, immichTokens: pickedTokens(state.immichTokens, event.photos) });
+		case 'resultDismissed':
+			return only({ ...state, result: null });
 		case 'cancelled':
-			return only(cleared(state, event.nextCommandId), [
+			return only({ ...cleared(state, event.nextCommandId), result: null }, [
 				{ kind: 'onCancel', draft: draftOf(state) }
 			]);
 		default:
