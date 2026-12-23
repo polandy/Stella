@@ -4,6 +4,7 @@ import { authoredRemovableBy, childRecordVisibleTo } from '../access/query-scopi
 import type { DeletedPhotoFiles } from '../domain/media/avatars';
 import type { Remover, Visibility, Viewer } from '../access/visibility';
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
+import type { HeldEntry } from '../domain/journal/written';
 import type {
 	JournalCursor,
 	JournalEntry,
@@ -19,6 +20,7 @@ import {
 	activityLog,
 	contact,
 	journalEntry,
+	journalImmichPhoto,
 	journalMention,
 	journalSubject,
 	photo,
@@ -248,8 +250,9 @@ export function createDrizzleJournalRepository(
 		async deleteRemovableBy(
 			remover: Remover,
 			id: string,
-			audit: ActivityOf<'record.removed'> | null
-		): Promise<DeletedPhotoFiles[] | null> {
+			audit: ActivityOf<'record.removed'> | null,
+			onlyIf?: (held: HeldEntry) => boolean
+		): Promise<DeletedPhotoFiles[] | 'changed' | null> {
 			return db.transaction((tx) => {
 				// SQLite's DELETE takes no join, so the rule — which needs the contact — picks the id.
 				const removable = tx
@@ -259,6 +262,22 @@ export function createDrizzleJournalRepository(
 					.where(and(eq(journalEntry.id, id), removableBy(remover)))
 					.get();
 				if (!removable) return null;
+				if (onlyIf) {
+					const text = tx
+						.select({ title: journalEntry.title, body: journalEntry.body })
+						.from(journalEntry)
+						.where(eq(journalEntry.id, id))
+						.get()!;
+					const shape = { sizeBytes: photo.sizeBytes, width: photo.width, height: photo.height };
+					const photos = tx.select(shape).from(photo).where(eq(photo.journalEntryId, id)).all();
+					const linked = tx
+						.select({ assetId: journalImmichPhoto.assetId })
+						.from(journalImmichPhoto)
+						.where(eq(journalImmichPhoto.journalEntryId, id))
+						.all();
+					const immichAssetIds = linked.map((row) => row.assetId);
+					if (!onlyIf({ ...text, photos, immichAssetIds })) return 'changed';
+				}
 
 				// The photos go first: `photo.journal_entry_id` has no cascade (docs/dev/03 §photo), so the entry's delete would be refused; their bytes go back to be unlinked.
 				const files = tx

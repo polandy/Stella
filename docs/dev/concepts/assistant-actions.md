@@ -1,6 +1,6 @@
 # Concept: every change through the assistant
 
-Status: **approved by the owner on 2026-12-22, slices 1 to 5 built.** Concept and mockup are approved
+Status: **approved by the owner on 2026-12-22, slices 1 to 6 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -38,8 +38,8 @@ Checked by: **run** = executed against the product code, **measured** = seen in 
 | F1 | high | A given gift with a coming day turns into an idea and loses day and occasion | the Christmas sentence on 21 Dec 2026 → a gift idea on Leo | `src/lib/assistant/answer.ts:124`; MCP refuses it, `src/lib/assistant/writes.ts:171` | built, slice 1 | run |
 | F2 | high | An open giver is shown on the row, the row can be saved, and the giver is dropped silently; no way to settle it, although §2.28.2 says there is | *Anna hat Leo … geschenkt* with two Annas → *from Anna* on the row, filed as from the member | `proposals.ts:93`, `review.ts:89` (both `src/lib/assistant/`) | built, slice 1 | run |
 | F3 | high | MCP replaces a birthday or a school stage without showing the old value, and calls the tool not destructive | `set_birthday` over a known birthday → old value gone, answer names only the new id | `src/lib/server/mcp/protocol.ts:82`, `src/lib/server/domain/dates/important-dates.ts:114` | label built, slice 3; loss: slice 12 | run (label), read (loss) |
-| F4 | high | A preview that has gone stale overwrites silently: the filed command carries no old value to compare | A sees *was: 3 May*, B saves 4 May, A saves → 4 May is gone | `commandOf` in `src/lib/assistant/proposals.ts` | slice 6 | read |
-| F5 | high | No undo after saving suggestions; §2.28.5 promises *the same undo* | *3 items filed* has no Undo | `src/lib/components/stream/MomentComposer.svelte:178` | slice 6 | read |
+| F4 | high | A preview that has gone stale overwrites silently: the filed command carries no old value to compare | A sees *was: 3 May*, B saves 4 May, A saves → 4 May is gone | `commandOf` in `src/lib/assistant/proposals.ts` | built, slice 6 | read |
+| F5 | high | No undo after saving suggestions; §2.28.5 promises *the same undo* | *3 items filed* has no Undo | `src/lib/components/stream/MomentComposer.svelte:178` | built, slice 6 | read |
 | F6 | medium | Private records lose their mark on the way to the model in *Sort it out* and to MCP clients; Ask marks them | private note on Leo → sent as any other | `src/lib/server/domain/assistant/tools.ts:72` | built, slice 3 | run |
 | F7 | medium | The text is not fenced against its own closing tag; Ask's is | `</moment>` in the text ends the data block | `src/lib/assistant/prompt.ts:113` | built, slice 3 | run |
 | F8 | medium | Stored notes are read into the conversation that proposes writes, unlabelled | a note reading like an order can shape a row; a private note can end up in a shared one | `src/lib/server/domain/assistant/sort-it-out.ts:89` | fenced and marked: built, slice 3; no records read: built, slice 4 | run (it is sent), unverified (that the model obeys) |
@@ -315,23 +315,15 @@ is taking longer than usual. Stella gives up after 60 seconds.* A question is tw
 reading and then *Ask*: each has its own limit, and the status line starts afresh. When the time is
 up, *Try again* and *Save as a moment* stand under today's message.
 
-**After saving** the list says what was done, with *Undo everything* (*Alles rückgängig machen*).
+**After saving** (built in slice 6: §2.28.1).
 
 ## 7. Applying: change sets
 
-The ticked rows are one **change set**, applied in one transaction as the member: same use-cases,
-same access checks, same history as the page.
-
-Built: applying a set and taking it back on the server, [§2.28.5](../features/2.28-assistant.md#2285-why-it-only-proposes).
-Left: the preview saves through it and offers the undo.
-
-- **A row that fails** says why; none is written.
-- **The moment** is saved right after the set, on today's path, so its photos, Immich picks and the
-  outbox work as before. *Undo everything* takes back the set, then the moment.
-- **No silent overwrite.** For a stale item the preview shows the current value.
-- **Undo for all.** What was left alone because somebody changed it since is named. The commands of
-  later slices follow the same rule: changed → the old value back, removed → inserted again as it was.
-- **Not in a set:** delete and merge of a person.
+Built: the change set, its undo and the preview's use of both,
+[§2.28.1](../features/2.28-assistant.md#2281-the-flow) and
+[§2.28.5](../features/2.28-assistant.md#2285-why-it-only-proposes). Left for later slices: their
+commands follow the same rule (changed → the old value back, removed → inserted again as it was).
+Delete and merge of a person are not in a set.
 
 Offline there is no preview, so no change set waits on a device. The outbox stays as it is.
 
@@ -386,7 +378,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | 3 | built: §2.28 intro, §2.28.4 text limit, time limit and fences, §2.28.1 Cancel, §2.28.10 private mark and annotations |
 | 4 | built: §2.28.2 roles and *Not possible here yet*, §2.28.3 names the model copies, §2.28.4 structured answer and the days of the other kinds, §2.28.9 lookups for Ask and MCP only, §2.28.10; ADR-148 |
 | 5 | built: §2.28.1, §2.28.2 table with *before*; `design/screens/home.md` |
-| 6 | §2.28.5 change sets and undo, docs/dev/03 and ADR-145 built; left: §2.28.1 |
+| 6 | built: §2.28.1, §2.28.5 change sets and undo, docs/dev/03, ADR-145; `design/screens/home.md`, `docs/user/using-stella.md` |
 | 7 | §2.28.2: *the model never edits or removes* → *the model never writes; the member confirms*; §2.2, §2.3, §2.13 death |
 | 8, 9 | §2.28.2 new kinds; §2.4 the new type godparent; §2.13 and the note, gift, to-do and outing sections where a command is new |
 | 10 | §2.28.3 new person |
@@ -408,7 +400,7 @@ spec as §10 says.
 | 3 | Close the safety gaps in the running assistant (built) | 2 | `claude-sonnet-5-6` | Several small, well located fixes; abort and deadline need care with async code. |
 | 4 | One structured reading instead of tool calls (built) | 3 | `claude-opus-5-6` | It replaces the core of the assistant; a small slip in prompt or settling costs measured quality. |
 | 5 | The preview: before and after, editable in place (built) | 4 | `claude-sonnet-5-6` | UI work against a finished mockup and an existing review model. |
-| 6 | Change sets: all or nothing, never over a newer value, undo for all | 5 | `claude-opus-5-6` | Transactions, a migration, concurrency and inverse operations; mistakes here lose data. |
+| 6 | Change sets: all or nothing, never over a newer value, undo for all (built) | 5 | `claude-opus-5-6` | Transactions, a migration, concurrency and inverse operations; mistakes here lose data. |
 | 7 | Persons: names, contact fields, job and death | 6 | `claude-opus-5-6` | It adds commands for form-only actions and the first way at all to record a death. |
 | 8 | Relationships from both sides, circles and tags | 7 | `claude-opus-5-6` | Direction, inverse types and contradictions are where a wrong write looks right. |
 | 9 | Records: done, bought and removed | 8 | `claude-sonnet-5-6` | Most commands exist; the work is finding the meant record and showing it. |

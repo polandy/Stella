@@ -5,6 +5,7 @@ import type { ActivityOf } from '../activity/activity';
 import type { RemovableRecord } from '../activity/removal';
 import type { DeletedPhotoFiles, MediaStore } from '../media/avatars';
 import type { UnitOfWork } from '../unit-of-work';
+import type { HeldEntry } from './written';
 
 export interface JournalAuthor {
 	userId: string;
@@ -80,8 +81,10 @@ export interface JournalRepository {
 	deleteRemovableBy(
 		remover: Remover,
 		id: string,
-		audit: ActivityOf<'record.removed'> | null
-	): Promise<DeletedPhotoFiles[] | null>;
+		audit: ActivityOf<'record.removed'> | null,
+		/** Decided in the same transaction on what the entry holds; false keeps it. */
+		onlyIf?: (held: HeldEntry) => boolean
+	): Promise<DeletedPhotoFiles[] | 'changed' | null>;
 	/** Replace an entry's @-mention links with exactly these contact ids (docs/dev/02 §2.20.1). */
 	replaceMentions(householdId: string, journalEntryId: string, contactIds: string[]): Promise<void>;
 	/** Contact ids an entry mentions. */

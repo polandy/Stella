@@ -7,6 +7,7 @@ import { listContacts } from '#lib/server/domain/contacts/directory.js';
 import { authorNames } from '#lib/server/domain/household/members.js';
 import {
 	removeJournalEntry,
+	removeUntouchedEntry,
 	editJournalEntry,
 	listJournalForContact
 } from '#lib/server/domain/journal/journal.js';
@@ -18,6 +19,7 @@ import { InvalidImageError } from '#lib/server/domain/media/journal-photos.js';
 import {
 	immichPhotosOfEntries,
 	linkImmichPhotosToOwnEntry,
+	sentImmichAssets,
 	unlinkImmichPhotoFromOwnEntry
 } from '#lib/server/domain/immich/entry-immich-photos.js';
 import { subjectsForAudience, withUnseenSubjects } from '#lib/server/domain/journal/subjects.js';
@@ -37,6 +39,17 @@ import { say, translator } from '#lib/server/i18n/say.js';
 import type { MessageKey } from '#lib/i18n/translate.js';
 import { todayFor } from '#lib/dates/today.js';
 import { activeTagsFor, journalEntriesFor } from './journal-view';
+
+const PhotoShapeSchema = v.object({ sizeBytes: v.number(), width: v.number(), height: v.number() });
+const WrittenSchema = v.pipe(
+	v.string(),
+	v.parseJson(),
+	v.object({
+		digest: v.string(),
+		photos: v.array(PhotoShapeSchema),
+		immichTokens: v.array(v.string())
+	})
+);
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const viewer = requireViewer(locals);
@@ -306,7 +319,27 @@ export const actions: Actions = {
 			return fail(400, { journalError: say(locals, 'errors.form.checkAndRetry') });
 		}
 
-		const deleted = await removeJournalEntry(locals.services.story.journalDeps, remover, id);
+		const deps = locals.services.story.journalDeps;
+		// Sent by the composer's undo (docs/dev/02 §2.28.1): only an entry that holds no more goes.
+		const written = form.get('written');
+		if (written !== null) {
+			const parsed = v.safeParse(WrittenSchema, written);
+			if (!parsed.success) {
+				return fail(400, { journalError: say(locals, 'errors.form.checkAndRetry') });
+			}
+			const { digest, photos, immichTokens } = parsed.output;
+			const signer = locals.services.immich?.signer ?? null;
+			const assets = await sentImmichAssets(signer, remover, immichTokens);
+			const immichAssetIds = typeof assets === 'string' ? [] : assets;
+			const was = { digest, photos, immichAssetIds };
+			const outcome = await removeUntouchedEntry(deps, remover, id, was);
+			if (outcome === 'changed') return fail(409, { kept: true });
+			if (outcome === 'gone')
+				return fail(404, { journalError: say(locals, 'errors.journal.gone') });
+			throw redirect(303, `/contacts/${params.id}/journal`);
+		}
+
+		const deleted = await removeJournalEntry(deps, remover, id);
 		// Gone meanwhile or not theirs to remove: said alike, so a foreign id reveals nothing.
 		if (!deleted) return fail(404, { journalError: say(locals, 'errors.journal.gone') });
 		throw redirect(303, `/contacts/${params.id}/journal`);
