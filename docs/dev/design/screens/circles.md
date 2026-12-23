@@ -48,7 +48,8 @@ its photos, and lets the household manage members in bulk.
 - Every circle shows a **Sub-circles · N** card between the header and the members — empty too,
   as one line, *No sub-circles yet.*, because it is where sub-circles are made. Its header holds
   *New sub-circle* (the card's disclosure, opening the create form in the card) and *Add
-  existing* (secondary, opening the circle picker). With children it is a **timeline** with one row per direct child — the dot and the name, *period · N
+  existing* (secondary, opening the circle picker). Where the two do not fit beside the title (a 360 px
+  phone), they stand on a row below it (§5.7). With children it is a **timeline** with one row per direct child — the dot and the name, *period · N
   members* as text, and a track (`--border`, which holds on Mocha's card where `--bg-sunken`
   fades) with a bar over the period. An open-ended bar has a square
   right edge and runs to the axis's end; a line marks today and the years stand below the

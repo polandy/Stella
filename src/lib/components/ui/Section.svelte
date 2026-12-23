@@ -221,8 +221,8 @@
 		data-empty-line={line || undefined}
 		class="scroll-mt-4 rounded-app bg-card shadow-card {line ? 'py-2 pr-2 pl-4' : 'p-4'}"
 	>
-		<!-- One line does not wrap: the sentence is cut so the add button stays beside the title. -->
-		<header class="flex items-center gap-x-2 gap-y-1 {line ? 'flex-nowrap' : 'mb-3 flex-wrap'}">
+		<!-- On one line the sentence is cut first; the actions drop below only when the title leaves them no room. -->
+		<header class="flex flex-wrap items-center gap-x-2 gap-y-1 {line ? '' : 'mb-3'}">
 			{#if title}
 				<h2 id={id ? `${id}-title` : undefined} class="shrink-0 text-sm font-semibold text-fg">
 					{title}
@@ -234,10 +234,10 @@
 			{:else}
 				<span class="flex-1"></span>
 			{/if}
-			<!-- The actions wrap among themselves on the right, so a second action is never pushed off the card. -->
+			<!-- Actions wrap on the right; the wider touch gap keeps an icon button’s square off the ⋯’s. -->
 			<div
-				class="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:justify-start {line
-					? 'shrink-0'
+				class="flex min-w-0 flex-wrap items-center justify-end gap-2 max-sm:justify-start pointer-coarse:gap-3.5 {line
+					? 'ml-auto'
 					: ''}"
 			>
 				{@render action?.()}

@@ -144,7 +144,7 @@
 
 	const FRAMED = {
 		button:
-			'grid size-9 place-items-center rounded-control border border-border bg-card text-fg shadow-card transition-colors hover:bg-card-hover',
+			'tap-target grid size-9 place-items-center rounded-control border border-border bg-card text-fg shadow-card transition-colors hover:bg-card-hover',
 		icon: 'relative grid size-8 place-items-center rounded-full text-fg-muted transition-colors hover:bg-card-hover hover:text-fg',
 		outline:
 			'inline-flex items-center gap-2 rounded-app border border-border px-3 py-2 text-sm text-fg-muted transition-colors hover:text-fg'
