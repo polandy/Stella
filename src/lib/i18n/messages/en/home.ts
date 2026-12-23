@@ -175,6 +175,12 @@ export const home = {
 		to: string;
 	}) => `${p.actor} linked ${p.from} → ${p.relation} ${p.to}`,
 	'home.stream.relationship': 'Relationship',
+	'home.stream.linkedMany': (p: { actor: string; self: boolean; count: number }) =>
+		`${p.actor} linked ${p.count} relationships`,
+	'home.stream.addedMany': (p: { actor: string; self: boolean; count: number }) =>
+		`${p.actor} added ${p.count} people`,
+	'home.stream.showRun': 'Show them',
+	'home.stream.hideRun': 'Hide',
 	'home.stream.addedPhotoTo': (p: {
 		actor: string;
 		self: boolean;
