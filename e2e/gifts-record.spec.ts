@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
 import { appReady, fillDate, isoDaysAfter, pickPerson, serverToday, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
+import { expectFitsWidth } from './width';
 
 // *Record given…* (docs/dev/02 §2.25.14) on the run's own people.
 
@@ -99,4 +100,54 @@ test('on /gifts a gift for us on another day is noted as received from its giver
 		.getByRole('tab', { name: /^Received/ })
 		.click();
 	await expect(giftsCard(page).getByText(book)).toBeVisible();
+});
+
+test('an idea with no time is offered on its person’s birthday, unticked, on /gifts', async ({
+	page
+}) => {
+	await signIn(page);
+	const letters = runLetters();
+	const name = `Balduin Zeitlos${letters}`;
+	const drum = `Drum ${letters}`;
+	const today = await serverToday(page);
+	await seedHousehold(
+		page,
+		[name],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{ [name]: `${Number(today.slice(0, 4)) - 8}${today.slice(4)}` },
+		{},
+		{},
+		{ [name]: [{ title: drum }] }
+	);
+	await page.goto('/gifts');
+	await appReady(page);
+
+	await page.getByTestId('gift-record-open').click();
+	const opened = sheet(page);
+	// Latest first, and no day is later than today's birthday.
+	await opened.getByTestId('gift-record-occasions').getByRole('button').first().click();
+	const planned = opened.getByRole('checkbox', { name: `“${drum}” was given` });
+	await expect(planned).not.toBeChecked();
+	for (const size of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(size);
+		await expect(planned).toBeVisible();
+		await expectFitsWidth(page);
+	}
+	await planned.check();
+	await opened.getByRole('button', { name: 'Record 1', exact: true }).click();
+
+	await expect(page.getByTestId('toast-notice')).toContainText('1 gift recorded');
+	await openCard(page, name);
+	await giftsCard(page)
+		.getByRole('tab', { name: /^Given/ })
+		.click();
+	await expect(giftsCard(page).getByText(drum)).toBeVisible();
 });
