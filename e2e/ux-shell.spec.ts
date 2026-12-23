@@ -218,10 +218,10 @@ test.describe('the phone’s five places', () => {
 		await expect(search).toBeEnabled();
 	});
 
-	test('Coming up opens the to-dos', async ({ page }) => {
+	test('Coming up opens its page', async ({ page }) => {
 		const tab = phoneBar(page).getByRole('link', { name: 'Coming up' });
 		await tab.click();
-		await expect(page).toHaveURL('/todos');
+		await expect(page).toHaveURL('/coming');
 		await expect(tab).toHaveAttribute('aria-current', 'page');
 	});
 
@@ -282,7 +282,7 @@ async function expectWholeLabels(page: Page, labels: string[]): Promise<void> {
 
 /** Every page that has a current tab of its own, at each phone size and scheme. */
 async function expectBarFits(page: Page, labels: string[]): Promise<void> {
-	for (const path of ['/', '/contacts', '/todos']) {
+	for (const path of ['/', '/contacts', '/coming']) {
 		await page.goto(path);
 		// Not `appReady`, which knows the English name only; the bar's one button is Search.
 		await expect(phoneBar(page).getByRole('button')).toBeEnabled();
@@ -351,6 +351,12 @@ test.describe('the desktop sidebar', () => {
 		await expect(people).not.toHaveAttribute('aria-current', 'page');
 
 		const more = page.getByRole('navigation', { name: 'More' });
-		await expect(more.getByRole('link')).toHaveText(['To-dos', 'Gifts', 'Outings', 'Settings']);
+		await expect(more.getByRole('link')).toHaveText([
+			'Coming up',
+			'To-dos',
+			'Gifts',
+			'Outings',
+			'Settings'
+		]);
 	});
 });
