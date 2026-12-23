@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
-	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -16,6 +15,11 @@
 	import StreamCirclePhoto from '#lib/components/stream/StreamCirclePhoto.svelte';
 	import { savedMomentAnchor } from '#lib/stream/saved-moment.js';
 	import { streamDays, streamTime } from '#lib/stream/days.js';
+	import { foldDays } from '#lib/stream/runs.js';
+	import { OpenRuns, type LeftRuns } from '#lib/stream/open-runs.svelte.js';
+	import { tick } from 'svelte';
+	import StreamRun from '#lib/components/stream/StreamRun.svelte';
+	import LinkSuggestionHint from '#lib/components/stream/LinkSuggestionHint.svelte';
 	import StreamMoment from '#lib/components/stream/StreamMoment.svelte';
 	import StreamPersonAdded from '#lib/components/stream/StreamPersonAdded.svelte';
 	import StreamInteraction from '#lib/components/stream/StreamInteraction.svelte';
@@ -36,7 +40,6 @@
 	import { JustDoneTodos } from '#lib/todos/just-done.svelte.js';
 	import { keptTicks } from '#lib/todos/kept-ticks.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
-	import { contactSectionPath } from '#lib/people/sections.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { isNarrowed, NO_FILTER, streamFilterHref } from '#lib/stream/filter.js';
 	import type { ActionData, PageData, Snapshot } from './$types';
@@ -48,9 +51,21 @@
 	// SvelteKit does not restore `#content`'s scroll on *Back*; the rows are back by then, as the page count is in the URL (docs/dev/02 §2.22.2).
 	const scroller = () => document.getElementById('content');
 	const back = new ComposerReturn(() => data.user.id);
-	export const snapshot: Snapshot<{ top: number; left: string | null }> = {
-		capture: () => ({ top: scroller()?.scrollTop ?? 0, left: back.capture() }),
-		restore: ({ top, left }) => void back.restore(left).then(() => scroller()?.scrollTo({ top }))
+	const openRuns = new OpenRuns();
+	export const snapshot: Snapshot<{ top: number; left: string | null; runs: LeftRuns }> = {
+		capture: () => ({
+			top: scroller()?.scrollTop ?? 0,
+			left: back.capture(),
+			runs: openRuns.capture()
+		}),
+		// The runs open first, so the page is tall enough for the scroll.
+		restore: ({ top, left, runs }) => {
+			openRuns.restore(runs);
+			void back
+				.restore(left)
+				.then(tick)
+				.then(() => scroller()?.scrollTo({ top }));
+		}
 	};
 
 	const i18n = useI18n();
@@ -64,12 +79,15 @@
 			when: (at: number) => streamTime(i18n, at, now, data.timeZone)
 		};
 	});
-	const days = $derived(stream.days);
+	// Under the chip for one of the folded kinds the member asked for exactly those rows.
+	const days = $derived(
+		data.filter.kind === 'relationship' || data.filter.kind === 'person'
+			? stream.days
+			: foldDays(stream.days)
+	);
 	/** Who did what a stream row reports: the actor, or *You*. */
 	const who = (item: { mine: boolean; actor: { name: string } }) =>
 		item.mine ? t('home.you') : item.actor.name;
-
-	let hintDismissed = $state(false);
 
 	const filtered = $derived(isNarrowed(data.filter));
 
@@ -196,37 +214,7 @@
 	<div class="flex min-w-0 flex-col gap-6 max-lg:order-3 lg:col-start-1 lg:row-start-3">
 		{#if data.welcome}<WelcomeCard steps={data.welcome} />{/if}
 		<DeviceUnlockHint userId={data.user.id} hasPrivateEntry={data.hasPrivateEntry} />
-		{#if data.linkSuggestion && !hintDismissed}
-			<div
-				transition:reveal
-				class="flex items-center gap-3 rounded-app border border-success/35 bg-success/10 px-4 py-2.5 text-sm text-fg"
-				role="status"
-			>
-				<div class="flex-1">
-					<b class="font-semibold">
-						{t('home.link.question', {
-							a: data.linkSuggestion.a.name,
-							b: data.linkSuggestion.b.name
-						})}
-					</b>
-					<span class="block text-xs text-fg-muted">{t('home.link.hint')}</span>
-				</div>
-				<Button
-					variant="primary"
-					size="sm"
-					href={contactSectionPath(
-						data.linkSuggestion.a.id,
-						'relationships',
-						`relate=${data.linkSuggestion.b.id}`
-					)}
-				>
-					{t('home.link.confirm')}
-				</Button>
-				<Button variant="ghost" size="sm" href="/" onclick={() => (hintDismissed = true)}>
-					{t('home.link.notNow')}
-				</Button>
-			</div>
-		{/if}
+		<LinkSuggestionHint suggestion={data.linkSuggestion} />
 
 		{#if days.length || filtered}
 			<StreamFilter
@@ -247,7 +235,7 @@
 						>
 							{day.label}<span class="h-px flex-1 bg-border"></span>
 						</div>
-						{#each day.items as item (item.kind + item.id)}
+						{#each day.items as item (item.kind === 'run' ? item.id : item.kind + item.id)}
 							<!-- A moment's row is the target of *Moment saved · Show* (`saved-moment.ts`). -->
 							<article
 								id={item.kind === 'moment' ? savedMomentAnchor(item.id) : undefined}
@@ -259,6 +247,15 @@
 										members={data.members}
 										when={stream.when(item.at)}
 										timeZone={data.timeZone}
+									/>
+								{:else if item.kind === 'run'}
+									<StreamRun
+										run={item}
+										who={who(item)}
+										when={stream.when}
+										members={data.members}
+										open={openRuns.has(item.id)}
+										ontoggle={() => openRuns.toggle(item.id)}
 									/>
 								{:else if item.kind === 'person'}
 									<StreamPersonAdded

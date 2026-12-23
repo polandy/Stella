@@ -179,6 +179,11 @@ first to find somebody, so there the page opens on the person search.
   (*08:41*), under *Today* and *Yesterday*; under an older day it ends with nothing. The full
   date and time are the time's tooltip. The grouping and that choice are the pure
   `streamDays` / `streamTime` (`src/lib/stream/days.ts`), handed the clock.
+- **A run of record changes is one row** (docs/dev/02 §2.22.2): the *people* icon in a muted
+  round badge where a face stands, the sentence with the count, the newest item's time, and under
+  it the text button *Show them* / *Hide* (`aria-expanded`, a tap target). Unfolded, the single
+  rows stand under the sentence, indented to its column, each drawn as it is on its own. No
+  type badge on the run's row: the sentence names the kind.
 - The stream keeps the order of **writing time**. A moment whose entry day is not the day it was written on names it before the time (*for Mon, 30 Nov*, `entryDayNote` in `src/lib/stream/days.ts`, both days in the household's zone), so a back-dated row does not look out of place.
 - A moment's people are the mention chips in its body and nothing more. An interaction keeps
   its row of participant avatar chips beneath it.
