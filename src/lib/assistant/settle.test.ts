@@ -223,6 +223,8 @@ describe('settle: days and doubles', () => {
 		expect(age('3. Mai 7')).toBe(7);
 		expect(age('am 3. Mai, 7. Geburtstag')).toBe(7);
 		expect(age('am 3. Mai um 15 Uhr, 7')).toBe(7);
+		expect(age('7. Am 3. Mai')).toBe(7);
+		expect(age('am 3. Mai, sie wird 7. Toll')).toBe(7);
 	});
 
 	it('takes no time and no ordinal after the day for an age', () => {
@@ -231,6 +233,10 @@ describe('settle: days and doubles', () => {
 		expect(age('am 3. Mai, 15:30')).toBeNull();
 		expect(age('May 3 at 3 pm')).toBeNull();
 		expect(age('am 3. Mai, 1. Klasse')).toBeNull();
+		expect(age('am 3. Mai, 2. Kindergartenjahr')).toBeNull();
+		expect(age('am 3. Mai, 1. Schuljahr')).toBeNull();
+		expect(age('am 3. Mai, 3. Lehrjahr')).toBeNull();
+		expect(age('am 3. Mai, zum 2. Mal')).toBeNull();
 	});
 
 	it('keeps one of two changes alike, and a gift on another day or for someone else', () => {
