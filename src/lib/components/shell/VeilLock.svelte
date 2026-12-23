@@ -15,7 +15,7 @@
 	<button
 		type="button"
 		onclick={() => veil.toggleAll()}
-		class="flex items-center gap-1.5 rounded-control bg-card px-3 py-2 text-sm font-medium text-primary shadow-card"
+		class="flex items-center justify-center gap-1.5 rounded-control bg-card px-3 py-2 text-sm font-medium text-primary shadow-card pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 		aria-label={t('privacy.lock.lockAgain', { time })}
 		data-testid="veil-lock"
 	>
@@ -27,7 +27,7 @@
 	<button
 		type="button"
 		onclick={() => veil.toggleAll()}
-		class="flex items-center gap-1.5 rounded-control bg-card px-3 py-2 text-sm text-fg-muted shadow-card transition-colors hover:text-fg"
+		class="flex items-center justify-center gap-1.5 rounded-control bg-card px-3 py-2 text-sm text-fg-muted shadow-card transition-colors hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11"
 		aria-label={t('privacy.lock.showAll', { n: veil.veiledCount })}
 		data-testid="veil-lock"
 	>
