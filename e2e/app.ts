@@ -219,3 +219,12 @@ export async function fillDate(scope: Locator, groupName: string, iso: string): 
 		await expect(month).toHaveValue(parts.month, { timeout: 1000 });
 	}).toPass();
 }
+
+/** Home's full *To-dos* and *Coming up* sections stand under *Everything ahead*, closed at first. */
+export async function openEverythingAhead(page: Page): Promise<void> {
+	// A press before hydration opens nothing.
+	await appReady(page);
+	const button = page.getByTestId('this-week').getByRole('button', { name: 'Everything ahead' });
+	if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+	await expect(button).toHaveAttribute('aria-expanded', 'true');
+}

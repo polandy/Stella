@@ -43,10 +43,11 @@ export async function readHomePlans(
 	today: string
 ) {
 	const open = await listOpenPlans(locals.services.plans.planDeps, requireViewer(locals));
-	const { asking, coming, lines } = homePlans(open, new Set(withLine), today);
+	const { asking, coming, every, lines } = homePlans(open, new Set(withLine), today);
 	return {
 		asking: asking.map(viewOf),
 		coming: coming.map(viewOf),
+		every: every.map(viewOf),
 		/** By person: the booked ideas' titles, and how many wait without a day. */
 		lines: new Map(
 			[...lines].map(([contactId, line]) => [

@@ -22,6 +22,7 @@
 	import StreamRelationship from '#lib/components/stream/StreamRelationship.svelte';
 	import ComposeSheet from '#lib/components/stream/ComposeSheet.svelte';
 	import HomeRail from '#lib/components/stream/HomeRail.svelte';
+	import AheadDateRow from '#lib/components/coming/AheadDateRow.svelte';
 	import KeptList from '#lib/components/pwa/KeptList.svelte';
 	import StreamFilter from '#lib/components/stream/StreamFilter.svelte';
 	import StreamMore from '#lib/components/stream/StreamMore.svelte';
@@ -74,7 +75,8 @@
 
 	// A ticked row stays, struck through, while its toast stands (docs/dev/02 §2.26.6).
 	const justDone = new JustDoneTodos<PageData['todos'][number]>(useRemovals());
-	const band = $derived(todoBand(justDone.rows(data.todos), data.today));
+	const todoRows = $derived(justDone.rows(data.todos));
+	const band = $derived(todoBand(todoRows, data.today));
 	const ticksKept = $derived(keptTicks());
 	// Asked for once Home is drawn; without Immich it stays idle and empty (docs/dev/02 §2.12.1).
 	const immichMemories = new ImmichMemories();
@@ -87,12 +89,11 @@
 		return immichMemories.load(today);
 	});
 	const hasMemories = $derived(!data.memories.empty || immichMemories.years.length > 0);
-	/** The rail stands while a date, a to-do or a memory is close; without any it is absent. */
 	const hasRail = $derived(
-		data.upcoming.length > 0 ||
+		data.week.dates.length > 0 ||
+			data.week.outings.length > 0 ||
 			data.plans.asking.length > 0 ||
-			data.plans.coming.length > 0 ||
-			band.rows.length > 0 ||
+			todoRows.some((row) => row.todo.dueOn !== null) ||
 			hasMemories
 	);
 
@@ -325,20 +326,22 @@
 		{/if}
 	</div>
 
-	<!-- Absent when empty, as a permanently empty box teaches people to stop looking; from lg the stream takes its column. -->
+	<!-- Absent when empty; from lg the stream takes its column, below lg it stands above the stream (docs/dev/05 §5.5.1). -->
 	{#if hasRail}
-		<!-- Below `lg` the folded rail stands above the stream, which loads on without end (docs/dev/05 §5.5.1). -->
 		<HomeRail
 			class="max-lg:order-2"
 			{band}
+			todos={todoRows}
 			today={data.today}
 			{justDone}
 			{ticksKept}
 			todoTickError={form && 'todoTickError' in form ? (form.todoTickError ?? null) : null}
 			upcoming={data.upcoming}
 			plans={data.plans}
+			week={data.week}
 			planRowError={form && 'planRowError' in form ? (form.planRowError ?? null) : null}
 			planTickError={form && 'planTickError' in form ? (form.planTickError ?? null) : null}
+			DateRow={AheadDateRow}
 			memories={data.memories}
 			{immichMemories}
 			{hasMemories}

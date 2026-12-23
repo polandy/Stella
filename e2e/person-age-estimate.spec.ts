@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { appReady, fillDate, recordAction, serverToday, signIn } from './app';
+import { appReady, fillDate, recordAction, serverToday, signIn, openEverythingAhead } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 
 // An estimated birth year (docs/dev/02 §2.13.1); each case seeds its own people, and ages hang on the server's year, never the runner's clock.
@@ -88,7 +88,8 @@ test('takes an age alone as the estimate, sets it again and removes it with undo
 
 	// No day, so nothing for Coming up (F5).
 	await page.goto('/');
-	await appReady(page);
+	await openEverythingAhead(page);
+	await expect(page.getByTestId('coming-up').locator('li').first()).toBeVisible();
 	await expect(page.locator('[data-testid="coming-up"] li', { hasText: last })).toHaveCount(0);
 
 	await page.goto(personUrl);

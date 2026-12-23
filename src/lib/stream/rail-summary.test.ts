@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { memoryRail, railSummary, todoRailFirst } from './rail-summary';
+import { memoryRail, railSummary } from './rail-summary';
 
 // How many and the first, never words a veil would hide.
 
@@ -10,27 +10,6 @@ describe('railSummary', () => {
 
 	it('reads the count alone when there is no first item to name', () => {
 		expect(railSummary(3, null)).toBe('3');
-	});
-});
-
-describe('todoRailFirst', () => {
-	const todo = (title: string, visibility: 'shared' | 'private' = 'shared', done = false) => ({
-		todo: { title, visibility },
-		done
-	});
-
-	it('names the first open shared to-do', () => {
-		expect(todoRailFirst([todo('Ticked', 'shared', true), todo('Call Rosa')])).toBe('Call Rosa');
-	});
-
-	it('skips a private one, which is veiled in the list', () => {
-		expect(todoRailFirst([todo('Secret', 'private'), todo('Book the venue')])).toBe(
-			'Book the venue'
-		);
-	});
-
-	it('names none when every open one is private', () => {
-		expect(todoRailFirst([todo('Secret', 'private')])).toBeNull();
 	});
 });
 

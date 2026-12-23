@@ -1,5 +1,5 @@
 import { expect, FIXED_NOW, test, type Page } from './test';
-import { appReady, isoDaysAfter, serverToday, signIn } from './app';
+import { appReady, isoDaysAfter, serverToday, signIn, openEverythingAhead } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
@@ -15,12 +15,10 @@ function runLetters(): string {
 	).join('');
 }
 
-const PIXEL_9_PRO = { width: 412, height: 915 };
-
 const comingUp = (page: Page) => page.getByTestId('coming-up');
 const row = (page: Page, text: string) => comingUp(page).locator('li', { hasText: text });
 const ask = (page: Page, title: string) =>
-	page.getByRole('group', { name: `Did “${title}” happen?` });
+	comingUp(page).getByRole('group', { name: `Did “${title}” happen?` });
 
 /** Seeds Mia, whose birthday is today, and her ideas; gives back the titles and her name. */
 async function seedMia(page: Page) {
@@ -82,7 +80,7 @@ test('the dated ideas join Coming up, and a passed one asks until answered', asy
 	await signIn(page);
 	const { today, name, titles } = await seedMia(page);
 	await page.goto('/');
-	await appReady(page);
+	await openEverythingAhead(page);
 
 	// The three passed within the week ask first, the longest gone on top; the old one does not.
 	for (const title of [titles.run, titles.swim, titles.walk])
@@ -145,7 +143,7 @@ test('a passed idea deleted from Home is gone once the undo window closes', asyn
 	await signIn(page);
 	const { titles } = await seedMia(page);
 	await page.goto('/');
-	await appReady(page);
+	await openEverythingAhead(page);
 
 	await ask(page, titles.swim).getByRole('button', { name: 'Delete' }).click();
 	await expect(page.getByTestId('toast-undo').filter({ hasText: 'Idea removed' })).toBeVisible();
@@ -153,7 +151,7 @@ test('a passed idea deleted from Home is gone once the undo window closes', asyn
 	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
 	await expect(page.getByTestId('toast-undo')).toHaveCount(0);
 	await page.reload();
-	await appReady(page);
+	await openEverythingAhead(page);
 	await expect(comingUp(page)).not.toContainText(titles.swim);
 	// The others answered too, so no later case finds them asking.
 	for (const title of [titles.walk, titles.run])
@@ -174,7 +172,7 @@ test('the other member sees the shared ideas on Home, never a private one', asyn
 	await nina.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
 	await nina.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
 	await nina.getByRole('button', { name: 'Sign in', exact: true }).click();
-	await appReady(nina);
+	await openEverythingAhead(nina);
 
 	await expect(row(nina, titles.concert)).toContainText('Outing with');
 	await expect(ask(nina, titles.walk)).toBeVisible();
@@ -184,39 +182,4 @@ test('the other member sees the shared ideas on Home, never a private one', asyn
 		await ask(nina, title).getByRole('button', { name: 'Keep without a date' }).click();
 	await expect(comingUp(nina).getByTestId('plan-ask')).toHaveCount(0);
 	await context.close();
-});
-
-test.describe('on a phone', () => {
-	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
-
-	test('the folded line never names a private idea', async ({ page }, testInfo) => {
-		await page.clock.install({ time: new Date(FIXED_NOW) });
-		await signIn(page);
-		const { titles } = await seedMia(page);
-		await page.goto('/');
-		await appReady(page);
-		const toggle = page.getByTestId('coming-up-toggle');
-		await toggle.click();
-		// With the passed ones answered, a private month idea is the first row.
-		for (const title of [titles.walk, titles.swim, titles.run])
-			await ask(page, title).getByRole('button', { name: 'Keep without a date' }).click();
-		await expect(comingUp(page).getByTestId('plan-ask')).toHaveCount(0);
-		// Read the nameable row off the settled list: the shared DB has other birthdays before Mia.
-		const veiled = page.locator(
-			'[role="img"][aria-label="private"], [role="img"][aria-label^="hidden from "]'
-		);
-		const rows = comingUp(page).locator('li');
-		await expect(rows.first().locator(veiled)).toHaveCount(1);
-		const nameable = rows.filter({ hasNot: veiled }).first();
-		const named = (await nameable.locator('a').first().textContent())?.trim() ?? '';
-		expect(named).not.toBe('');
-
-		// Folded, it names that row instead.
-		await toggle.click();
-		await expect(toggle).not.toContainText('Secret');
-		await expect(toggle).toContainText(named);
-		await page
-			.getByTestId('coming-up')
-			.screenshot({ path: testInfo.outputPath('phone-folded.png') });
-	});
 });

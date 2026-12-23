@@ -4,7 +4,6 @@ import type { When } from '../when/when';
 import {
 	ASK_DAYS,
 	COMING_PLANS,
-	comingUpFirst,
 	comingUpRows,
 	homePlans,
 	nextYearWhen,
@@ -81,6 +80,26 @@ describe('homePlans — the coming ideas', () => {
 		['a done one', plan('done', { when: on('2026-12-01'), doneOn: '2026-11-10' })]
 	])('never lists %s among the coming', (_, idea) => {
 		expect(homePlans([idea], none, TODAY).coming).toEqual([]);
+	});
+});
+
+describe('homePlans — every dated idea', () => {
+	it('holds all of them, past the three coming and one booked on a date line', () => {
+		const { every, coming } = homePlans(
+			[
+				plan('booked', { when: on('2026-11-18'), bookedAt: 1 }),
+				plan('a', { when: on('2026-11-19') }),
+				plan('b', { when: on('2026-11-20') }),
+				plan('c', { when: on('2026-11-21') }),
+				plan('d', { when: on('2026-11-22') }),
+				plan('undated'),
+				plan('passed', { when: on('2026-11-16') })
+			],
+			new Set(['mia']),
+			TODAY
+		);
+		expect(ids(every)).toEqual(['booked', 'a', 'b', 'c', 'd']);
+		expect(ids(coming)).toEqual(['a', 'b', 'c']);
 	});
 });
 
@@ -202,29 +221,6 @@ describe('comingUpRows', () => {
 			'dec'
 		]);
 		expect(rows.map((row) => row.kind)).toEqual(['ask', 'date', 'plan', 'date', 'plan']);
-	});
-});
-
-describe('comingUpFirst', () => {
-	const rows = (...ideas: HomePlan[]) => comingUpRows([], [], homePlans(ideas, none, TODAY).coming);
-
-	it.each([
-		['a private idea', { visibility: 'private' as const }],
-		['a surprise', { hiddenFromPerson: true }]
-	])('never names %s, but the next shared row', (_, over) => {
-		const first = comingUpFirst(
-			rows(
-				plan('secret', { when: on('2026-11-20'), ...over }),
-				plan('zoo', { when: on('2026-12-01') })
-			)
-		);
-		expect(first?.kind === 'plan' && first.plan.id).toBe('zoo');
-	});
-
-	it('names nothing when every row is kept close', () => {
-		expect(
-			comingUpFirst(rows(plan('secret', { when: on('2026-11-20'), visibility: 'private' })))
-		).toBe(null);
 	});
 });
 
