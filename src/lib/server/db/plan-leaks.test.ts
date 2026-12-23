@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { openIdeaCount, splitPlans } from '../../plans/card';
-import { comingUpFirst, comingUpRows, homePlans } from '../../plans/home';
+import { homePlans } from '../../plans/home';
 import { planListGroups } from '../../plans/list';
 import { createTranslator } from '../../i18n/translate';
 import { planEvents } from '../domain/dates/calendar-feed';
@@ -128,7 +128,7 @@ describe.each<[string, Kept]>([
 		const open = await listOpenPlans(services.planDeps, viewer(JULIA));
 		const home = homePlans(open, new Set(['julia-self']), TODAY);
 		expect([home.asking, home.coming, home.lines.size]).toEqual([[], [], 0]);
-		// Its author still has it, but the folded line never names it.
+		// Its author still has it.
 		const own = homePlans(
 			await listOpenPlans(services.planDeps, viewer(ANDY)),
 			new Set(['julia-self']),
@@ -136,7 +136,6 @@ describe.each<[string, Kept]>([
 		);
 		expect(own.coming.map((row) => row.plan.title)).toEqual(['Surprise trip to the sea']);
 		expect(own.lines.get('julia-self')?.undated).toBe(1);
-		expect(comingUpFirst(comingUpRows([], own.asking, own.coming))).toBeNull();
 	});
 
 	it('is not on their list of outings, nor in its hidden count', async () => {

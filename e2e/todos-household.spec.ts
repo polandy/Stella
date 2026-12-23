@@ -1,5 +1,5 @@
-import { expect, test, type Page } from './test';
-import { addPerson, appReady, fillDate, signIn } from './app';
+import { expect, test, type Locator, type Page } from './test';
+import { addPerson, appReady, fillDate, openEverythingAhead, signIn } from './app';
 
 // The household's to-dos (docs/dev/02 §2.26.6–7); each case has its own person, and the band's case dates its to-do 1990 so it is among the band's oldest three; no case reads the clock.
 
@@ -24,7 +24,7 @@ async function addTodo(page: Page, title: string, dueOn?: string): Promise<void>
 	await expect(page.getByTestId('todos').locator('li', { hasText: title })).toHaveCount(1);
 }
 
-const tickBox = (page: Page, title: string) =>
+const tickBox = (page: Page | Locator, title: string) =>
 	page.getByRole('checkbox', { name: `Done: ${title}` });
 
 const undo = (page: Page) => page.getByTestId('toast-undo').getByRole('button', { name: 'Undo' });
@@ -51,13 +51,14 @@ test('an overdue to-do stands in Home’s To-dos band, its box on the right', as
 	await addTodo(page, title, '1990-01-05');
 
 	await openHome(page);
+	await openEverythingAhead(page);
 	const row = page.getByTestId('todo-band').getByTestId('todo-band-row').filter({ hasText: title });
 	await expect(row).toContainText(`Bandolin ${last}`);
 	await expect(row.getByTestId('todo-due')).toHaveText('was due Fri, 5 Jan 1990');
 
 	// Under the right thumb (docs/dev/05 §5.1): the box ends the row, after the line.
 	const line = await row.getByText(title).boundingBox();
-	const box = await tickBox(page, title).boundingBox();
+	const box = await tickBox(row, title).boundingBox();
 	expect(box!.x).toBeGreaterThan(line!.x + line!.width);
 });
 
@@ -70,14 +71,17 @@ test('a to-do ticked in the band stays struck while the toast does, and Undo ope
 	await addTodo(page, title, '1990-01-06');
 
 	await openHome(page);
-	await tickBox(page, title).check();
+	await openEverythingAhead(page);
+	const band = page.getByTestId('todo-band');
+	await tickBox(band, title).check();
 	await expect(page.getByText(`Done: ${title}`)).toBeVisible();
-	await expect(tickBox(page, title)).toBeChecked();
+	await expect(tickBox(band, title)).toBeChecked();
 
 	await undo(page).click();
-	await expect(tickBox(page, title)).not.toBeChecked();
+	await expect(tickBox(band, title)).not.toBeChecked();
 	await page.reload();
-	await expect(tickBox(page, title)).not.toBeChecked();
+	await openEverythingAhead(page);
+	await expect(tickBox(band, title)).not.toBeChecked();
 });
 
 test('Show all leads to /todos, which groups every open one by its day', async ({ page }) => {
@@ -89,6 +93,7 @@ test('Show all leads to /todos, which groups every open one by its day', async (
 	await addTodo(page, noDay);
 
 	await openHome(page);
+	await openEverythingAhead(page);
 	const all = page.getByTestId('todo-band-all');
 	await expect(all).toHaveText(/^Show all \d+$/);
 	const shown = Number((await all.textContent())!.replace(/\D/g, ''));
