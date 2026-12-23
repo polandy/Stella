@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { appReady, fillDate, isoDaysAfter, serverToday, signIn, openEverythingAhead } from './app';
+import { expectNoSidewaysScroll } from './width';
 
 // Home's rail, the People directory and the ⌘K palette (docs/dev/02 §2.12, §2.2, §2.22.1; docs/dev/05 §5.4), on the demo; Xenia Quillford is absent from the seed.
 
@@ -109,14 +110,12 @@ test.describe('on a phone', () => {
 		await openEverythingAhead(page);
 		await expect(page.getByTestId('coming-up')).toBeVisible();
 
-		const sideways = await page.evaluate(() => {
-			const scrolls = (el: Element) => el.scrollWidth > el.clientWidth + 1;
-			return {
-				page: document.documentElement.scrollWidth > window.innerWidth + 1,
-				bands: [...document.querySelectorAll('[data-testid="coming-up"] ul')].some(scrolls)
-			};
-		});
-		expect(sideways).toEqual({ page: false, bands: false });
+		await expectNoSidewaysScroll(page);
+		const bandScrolls = await page
+			.getByTestId('coming-up')
+			.locator('ul')
+			.evaluateAll((bands) => bands.some((el) => el.scrollWidth > el.clientWidth + 1));
+		expect(bandScrolls).toBe(false);
 	});
 
 	test('stops a band after three people and shows the rest on request', async ({ page }) => {
