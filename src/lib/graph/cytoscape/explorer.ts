@@ -1,4 +1,5 @@
 import type { Core, CytoscapeOptions, ElementDefinition, NodeCollection } from 'cytoscape';
+import { publishCanvasWidth } from './canvas-width';
 import type { ControllerOptions, ExplorerController, ExplorerOptions } from './explorer-api';
 import { familyIn } from '../layout/geometry';
 import { DEFAULT_DENSITY, spacingFor } from '../layout/density';
@@ -38,6 +39,7 @@ export function explorerFromCore(cy: Core, opts: ControllerOptions): ExplorerCon
 	const duration = opts.reducedMotion ? 0 : 350;
 	let spacing = opts.spacing ?? spacingFor(DEFAULT_DENSITY);
 
+	publishCanvasWidth(cy);
 	const motion = trackMotion(cy);
 	const framing = frameOn(cy, motion, {
 		topInset: opts.topInset ?? 0,
