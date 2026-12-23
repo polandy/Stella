@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { recentlyOpenedHere } from '#lib/people/recently-opened.svelte.js';
 	import GiftsSection from '#lib/components/person/GiftsSection.svelte';
 	import PlansSection from '#lib/components/person/PlansSection.svelte';
 	import IdentityCard from '#lib/components/person/IdentityCard.svelte';
@@ -87,6 +88,12 @@
 	const justDone = new JustDoneTodos<PageData['todos'][number]>(useRemovals());
 	const todoRows = $derived(justDone.rows(data.todos));
 	const todosFirst = $derived(todoRows.length > 0);
+
+	// The finder offers the people opened last (docs/dev/02 §2.9).
+	const shownId = $derived(data.contact.id);
+	$effect(() => {
+		recentlyOpenedHere(data.user.id).opened(shownId);
+	});
 </script>
 
 <svelte:head><title>{t('contact.title', { name: c.displayName })}</title></svelte:head>

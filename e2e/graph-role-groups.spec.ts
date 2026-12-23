@@ -350,7 +350,7 @@ test('counts no derived kinship line the map leaves off in a bundle between two 
 	const uncleOfCla = kinshipLineId(personIdOf(ARNOLD), personIdOf(CLA));
 	const uncleOfDario = kinshipLineId(personIdOf(ARNOLD), personIdOf(DARIO));
 	expect(await lineShown(page, uncleOfCla)).toBe(false);
-	await page.getByLabel('Find a person').fill(ARNOLD);
+	await page.getByLabel('Find a person', { exact: true }).fill(ARNOLD);
 	await page.getByTestId('graph-suggestions').getByRole('button', { name: ARNOLD }).click();
 	await expect(peek.getByText(ARNOLD)).toBeVisible();
 	await expect.poll(() => lineShown(page, uncleOfCla)).toBe(true);

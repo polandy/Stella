@@ -137,7 +137,8 @@ test.describe('from a wide window', () => {
 		await tab(page, 'Ask').click();
 
 		await page.setViewportSize(PHONE);
-		await expect(page.getByRole('combobox', { name: 'Find a person…' })).toBeVisible();
+		// The inline composer leaving says the page took the phone layout.
+		await expect(page.getByLabel('What happened?')).toHaveCount(0);
 		await expect(sheet(page)).toHaveCount(0);
 		// And back again with the composer never opened.
 		await page.setViewportSize(DESKTOP);
@@ -198,7 +199,8 @@ test.describe('from a wide window', () => {
 		await appReady(page);
 
 		await page.setViewportSize(PHONE);
-		await expect(page.getByRole('combobox', { name: 'Find a person…' })).toBeVisible();
+		// The inline composer leaving says the page took the phone layout.
+		await expect(page.getByLabel('What happened?')).toHaveCount(0);
 		await expect(sheet(page)).toHaveCount(0);
 	});
 

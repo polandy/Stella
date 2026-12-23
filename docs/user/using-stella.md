@@ -60,7 +60,7 @@ The stream shows forty entries at first; scroll to its end and the older ones lo
 themselves (*Show older* does the same by hand). Once nothing older is left it says *That is
 everything*. Open an entry far down and come *Back*: the stream is where you left it.
 
-Beside the stream (on a phone above it, under the person search) Home says today's date and
+Beside the stream (on a phone above it, at the top of Home) Home says today's date and
 shows **This week**: what is overdue, due today or close, the most pressing first — to-dos of
 the next seven days, birthdays and anniversaries of the next fourteen, outings of the next
 seven and an outing that has passed and asks whether it happened. A phone shows four rows, a
@@ -123,16 +123,9 @@ A few things worth knowing:
   moment*, so `⌘K`, `Enter` puts the cursor in the field. **`⌘⏎` / `Ctrl-⏎`** saves.
 - **On a phone**, tap the pencil in the middle of the bottom bar; the composer slides up
   over the stream. After *Save*, *Moment saved* shows for a few seconds; tap *Show* to
-  jump to it. The top of a phone's Home is a search field for people instead: start
-  typing a name and the people who match appear right under it; tap one to open their page.
-  Accents don't matter: *geraud* finds Géraud, and *géraud* finds Geraud.
-  Tap the empty field and it lists the household's pages instead: **All gift ideas**,
-  **Gift stock**, **All to-dos**, **All outings** and **On this day**.
-  The last row, *Search everything*, also looks through notes. It works offline too, for
-  everyone Stella already showed you. On every other page, **Search** in the bottom bar finds
-  people. The top bar
-  of every other page shows only the way back — *‹ People* on a person's page — since the
-  page's own name is right below it.
+  jump to it. To find somebody, tap **Search** in the bottom bar (see *Finding things*). The
+  top bar of every page but Home shows only the way back — *‹ People* on a person's page —
+  since the page's own name is right below it.
 - **Turned the tablet or resized the window while writing?** Your text moves along between
   the field and the sheet, with its photos and everything you set.
 - **Two people with the same name?** The suggestion list says which is which (their
@@ -396,7 +389,7 @@ search, ⌘K and wherever you pick someone — which helps tell two Annas apart.
 
 If you only know a first name — the family you met at the mountain hut — Stella asks for a
 line to know them by, such as *SAC hut, Aug 2026* — a first name alone is not enough to add
-someone. It pays off: in the ⌘K search and the person search on a phone's Home, everyone's
+someone. It pays off: in the ⌘K / *Search* palette, everyone's
 description stands under their name; wherever you pick a person, two people with the same name show a
 second line with their description, or where and when you met them, so you can tell which
 Thomas is which. If you wrote neither, the line says how they are linked to someone you know —
@@ -1449,11 +1442,17 @@ your removing it never quietly takes it off someone else's private contact.
 ## Finding things
 
 `⌘K` / `Ctrl-K` — or the search button at the top (*Search* in the bottom bar on a phone) —
-opens a palette that jumps straight to a person as you type. Before you type, it lists its rows under three headings: **New** (*Write
-a moment*, *Add person*, *Gift idea for …*, *Gift idea for several …*, *To-do for …*, *Outing
-with …*), **Lists** (*All gift ideas*, *All to-dos*, *All outings*, *On this day*, *Brief for …*)
-and **People**. Notes are
-not in it; the last row, *Search everything*, opens the full search, which looks through
+opens a palette that jumps straight to a person as you type; accents don't matter (*geraud*
+finds Géraud, and *géraud* finds Geraud). On a phone it fills the screen, and **Close** beside
+the field puts it away.
+
+Before you type, it offers **Recently opened**, the five people you opened last on this device,
+newest first — `Enter` opens the first. Under them a line says what can be typed, then come
+**New** (*Write a moment*, *Add person*, *Gift idea for …*, *Gift idea for several …*, *To-do
+for …*, *Outing with …*) and **Lists** (*All gift ideas*, *Gift stock*, *All to-dos*, *All
+outings*, *On this day*, *Brief for …*). The recently opened people work offline too.
+
+Notes are not in the palette; the last row, *Search everything*, opens the full search, which looks through
 people, notes, gifts, to-dos, outing ideas and moments at once — a done to-do or outing too, marked as done — matches partial words, and only ever returns what you are
 allowed to see — a private gift only to whoever noted it. When it finds nothing it offers *Add "…"*, which opens *Add person* with what you typed
 already filled in as the name — and so does the filter on the People page.

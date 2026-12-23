@@ -16,7 +16,6 @@ export const planPaletteCommands: readonly PaletteCommand[] = [
 		label: (t) => t('plans.allIdeas'),
 		icon: 'explore',
 		href: '/plans',
-		group: 'lists',
-		finder: true
+		group: 'lists'
 	}
 ];

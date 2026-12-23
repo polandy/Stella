@@ -26,16 +26,14 @@ export const giftPaletteCommands: readonly PaletteCommand[] = [
 		label: (t) => t('components.palette.giftIdeas'),
 		icon: 'idea',
 		href: '/gifts',
-		group: 'lists',
-		finder: true
+		group: 'lists'
 	},
 	{
 		id: 'gift-stock',
 		label: (t) => t('components.palette.giftStock'),
 		icon: 'stored',
 		href: '/gifts/stock',
-		group: 'lists',
-		finder: true
+		group: 'lists'
 	},
 	{
 		id: 'stock-add',

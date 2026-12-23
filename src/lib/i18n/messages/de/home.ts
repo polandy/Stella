@@ -41,7 +41,6 @@ export const home: HomeMessages = {
 	'home.giftIdeasFor': (p) =>
 		p.count === 1 ? `1 Geschenkidee für ${p.name}` : `${p.count} Geschenkideen für ${p.name}`,
 	'home.ready': (p) => `Bereit: ${p.titles}`,
-	'home.findPerson': 'Person suchen…',
 	'home.plan': 'Vorhaben',
 	'home.planWith': (p) => `Vorhaben mit ${p.name}`,
 	'home.planInMonth': (p) => `im ${p.month}`,

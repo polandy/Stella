@@ -208,7 +208,7 @@ describe('paletteRows', () => {
 		const rows = recentRows('', people, ['gone', 'oma']);
 
 		expect(rows.filter((r) => r.kind === 'person').map((r) => r.id)).toEqual(['oma']);
-		expect(rows[0].id).toBe('oma');
+		expect(rows[0]).toMatchObject({ id: 'oma' });
 	});
 
 	it('a typed query shows no recent section', () => {

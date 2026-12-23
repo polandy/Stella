@@ -73,7 +73,7 @@ test('the tree offers a slot for each missing parent, walked to by keyboard, tha
 	await expect.poll(() => slotsOnCanvas(page)).toHaveLength(1);
 
 	// The keyboard walk steps onto the slot like onto a person and reads it as a button.
-	await page.getByLabel('Find a person').focus();
+	await page.getByLabel('Find a person', { exact: true }).focus();
 	await page.keyboard.press('Shift+Tab');
 	await expect(canvasOf(page)).toBeFocused();
 	await expect(announcement(page)).toHaveText('Annalena Gadient, selected');

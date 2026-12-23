@@ -184,14 +184,21 @@ test('opens a page offline that was only ever reached by tapping', async ({ page
 	await tapToLena(page);
 });
 
-test('finds a person from Home offline and opens them', async ({ page, context }) => {
+test('finds a person with the Search tab offline and opens them', async ({ page, context }) => {
 	// The search reads the shell's people (docs/dev/02 §2.22.1); the page comes from the worker's cache.
 	await tapToLena(page);
 	await homeTab(page).click();
 	await context.setOffline(true);
 
-	await page.getByRole('combobox', { name: 'Find a person…' }).pressSequentially('lena');
-	await page.getByRole('option', { name: 'Lena Brunner' }).click();
+	await page.getByRole('navigation').getByRole('button', { name: 'Search' }).click();
+	// The recently opened section is the device's own, so it is there offline too.
+	await expect(
+		page.getByRole('group', { name: 'Recently opened' }).getByRole('option').first()
+	).toHaveAccessibleName(/^Lena Brunner/);
+	await page
+		.getByRole('combobox', { name: 'Find a person or anything written' })
+		.pressSequentially('lena');
+	await page.getByRole('option', { name: /^Lena Brunner/ }).click();
 	await expect(page.getByRole('heading', { name: 'Lena Brunner' })).toBeVisible();
 });
 

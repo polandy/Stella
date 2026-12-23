@@ -94,7 +94,7 @@ async function openMap(page: Page): Promise<Locator> {
 
 /** From the control after it, so the canvas sees `:focus-visible` rather than a script's focus. */
 async function tabOntoMap(page: Page, canvas: Locator): Promise<void> {
-	await page.getByLabel('Find a person').focus();
+	await page.getByLabel('Find a person', { exact: true }).focus();
 	await page.keyboard.press('Shift+Tab');
 	await expect(canvas).toBeFocused();
 }
@@ -122,7 +122,7 @@ test('the map is one tab stop, and the keyboard arrives on the selected person',
 
 	// One stop: the next Tab leaves the map for the toolbar, not for somebody on it.
 	await page.keyboard.press('Tab');
-	await expect(page.getByLabel('Find a person')).toBeFocused();
+	await expect(page.getByLabel('Find a person', { exact: true })).toBeFocused();
 	// Leaving takes the ring away with the focus.
 	await expect.poll(() => ringed(page)).toBeNull();
 });

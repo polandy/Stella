@@ -80,6 +80,10 @@ test.describe('tight room below, as with the on-screen keyboard', () => {
 		const form = await openForm(page);
 		const field = form.getByLabel('Person');
 		await field.click();
+		// Stated, not left to where the click scrolled: the top bar may or may not have slid away, and 100px of room is tight either way.
+		await field.evaluate((el) => {
+			document.getElementById('content')!.scrollTop += el.getBoundingClientRect().bottom - 400;
+		});
 		await field.fill('a');
 
 		const open = panel(page);

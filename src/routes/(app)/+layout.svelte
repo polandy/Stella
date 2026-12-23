@@ -158,6 +158,7 @@
 	people={palettePeople}
 	commands={PALETTE_COMMANDS}
 	bind:open={paletteOpen}
+	userId={data.user.id}
 	ask={data.assistant ? { href: askHref } : undefined}
 />
 <Toast />
