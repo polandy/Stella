@@ -8,6 +8,9 @@ card (§5.5.2); its styling is §5.8.
 
 ### Rules
 
+- Above the map a bar, shown at every width, starts with the strip of People's three views,
+  *Family map* chosen (§5.4); the way back and the hint follow it, the hint only from `sm`. On a phone the bar's padding is tighter,
+  which limits the height it takes from the map.
 - A full-screen canvas under one slim toolbar row: search-to-focus, a **Filter** menu, an
   **Arrange** menu and the connection path (§5.8), plus a **peek panel** with the selected
   person's avatar, name and two actions.
@@ -91,7 +94,7 @@ card (§5.5.2); its styling is §5.8.
   search field takes whatever the rest leave, and Filter, Arrange and the connection path are
   round icon buttons (their accessible names still read *Filter: …*, *Arrange: …*,
   *Connection path*); a narrowed filter shows a dot. Export (in the tree), Shrink (on a person's
-  page) and Full screen become the same round pills; wider screens keep them ghost buttons. The page's hint bar above the map is left out unless it carries the way back.
+  page) and Full screen become the same round pills; wider screens keep them ghost buttons.
 - Below `lg` (1024 px: a phone, a tablet) the peek panel is a one-row strip along the bottom,
   on the full map and a person's map alike: avatar and name side by side,
   then Expand and Profile (on a phone a word each, the full words their accessible names) and close. A
@@ -124,8 +127,8 @@ second box to keep in sync. Former links are a switch rather than a seventh chip
 former link already has a kind and a category; the switch cuts across them. They are shown by
 default because an ex-partner is still part of how a family hangs together. On a phone both menu pills stand at the right, so a menu opening
 from there would run off the screen unless it moves. The peek panel has no room beside the map
-on a phone, hence the bottom strip — kept to one row, because a second toolbar row, an empty
-hint bar and a tall card together left a 412 px phone a map the size of a stamp. A tablet takes
+on a phone, hence the bottom strip — kept to one row, because a second toolbar row and a tall card
+together left a 412 px phone a map the size of a stamp. A tablet takes
 the strip too: at 820 px a full-height panel covered the right half of the map, so the person
 just tapped was often underneath it, while a strip leaves the whole width to the map. A phone frames
 a whole family far below full zoom, so the names around the selected person grow with it; the

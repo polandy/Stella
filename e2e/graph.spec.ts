@@ -543,7 +543,7 @@ test('on a phone a narrowed filter shows a dot on its icon', async ({ page }) =>
 	await expect(dot).toBeVisible();
 });
 
-test('on a phone the bar above the map is there only to carry the way back', async ({ page }) => {
+test('on a phone the bar above the map carries the views and the way back', async ({ page }) => {
 	await page.setViewportSize({ width: 412, height: 915 });
 	const bar = page.getByTestId('graph-hint-bar');
 
@@ -551,8 +551,9 @@ test('on a phone the bar above the map is there only to carry the way back', asy
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await expect(bar.getByRole('link', { name: /Hans Brunner/ })).toBeVisible();
 
-	// Opened without a centre the reader has nowhere to go back to, so no empty band.
+	// Opened without a centre the reader has nowhere to go back to; the views stay.
 	await page.goto('/graph');
 	await expect(page.locator('canvas').first()).toBeVisible();
-	await expect(bar).toBeHidden();
+	await expect(bar.getByRole('tab', { name: 'Family map' })).toBeVisible();
+	await expect(bar.getByRole('link')).toHaveCount(0);
 });

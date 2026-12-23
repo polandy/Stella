@@ -7,6 +7,8 @@ the person is there. It is a place to find people, not a to-do list.
 
 ### Rules
 
+- Under the header stands the strip of People's three views, *List* chosen (§5.4); the archived
+  and tag-filtered lists keep it.
 - A find-as-you-type field, tag chips, then **letter groups** by surname, each under a sticky
   letter heading.
 - Each row is the avatar, the name (a lock for a private person), the description, the job on
