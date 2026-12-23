@@ -131,6 +131,8 @@ A few things worth knowing:
   there has no search button; every other page keeps it in the top bar. On a phone the top bar
   of every other page shows only the way back — *‹ People* on a person's page — since the
   page's own name is right below it.
+- **Turned the tablet or resized the window while writing?** Your text moves along between
+  the field and the sheet, with its photos and everything you set.
 - **Two people with the same name?** The suggestion list says which is which (their
   description, or where and when you met), and the one you pick is the one it means, even
   though both read `@Thomas` in the text. A `@Thomas` typed without picking is not guessed:
