@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { sql } from 'drizzle-orm';
 import type { Command, CommandType } from '../../../commands/commands';
 import { ITEM_KINDS } from '../../../assistant/proposals';
 import { WRITE_TOOLS } from '../../../assistant/tools';
@@ -7,6 +8,8 @@ import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
 import { applyChangeSet, undoChangeSet, type ChangeSetItem, type UndoOutcome } from './change-sets';
+import { editContactField } from '../contact-fields/contact-fields';
+import { setDateReminding } from '../dates/important-dates';
 import { currentValue } from './expectations';
 import { isInvertible } from './inverses';
 
@@ -101,6 +104,17 @@ describe('what takes a set back', () => {
 		expect([links(), all.note(), all.gift()]).toEqual([[0, 0, 0], [], []]);
 	});
 
+	it('a main giver renamed since does not keep the gift', async () => {
+		const tom = { id: 'tom', householdId: 'h1', createdBy: 'u1', displayName: 'Tom' };
+		world.db.insert(contact).values(tom).run();
+		const { payload } = add.gift('Book', '2026-12-24');
+		await apply(fresh(commandWith('gift.add', { ...payload, giver: { contactId: 'tom' } })));
+		expect(all.gift()).toMatchObject([{ giverContactId: 'tom' }]);
+		world.db.update(contact).set({ displayName: 'Thomas' }).run();
+		expect(await undo()).toEqual(undone);
+		expect(all.gift()).toEqual([]);
+	});
+
 	it.each(['year', 'age'] as const)(
 		'contact.birthEstimate over a birth year (%s): undo puts the old value back with its id, author, times and visibility',
 		async (precision) => {
@@ -170,6 +184,168 @@ describe('what takes a set back', () => {
 		const now = { displayName: 'Lea M.', birthDate: '2018', updatedAt: world.clock.now() };
 		expect(all.contact()).toMatchObject([now]);
 	});
+});
+
+describe('what was changed since', () => {
+	const other = { ...actor, userId: 'u2' };
+	const onLea = { contactId: 'lea', visibility: 'shared' as const };
+	const idIn = (kind: 'gift' | 'date' | 'plan' | 'field' | 'note') => {
+		const [row] = all[kind]();
+		if (!row) throw new Error(`the set wrote no ${kind}`);
+		return row.id;
+	};
+
+	/** Undoes the set, whose one record has to stay exactly as it stands. */
+	async function expectKept(kind: keyof typeof all, command: Command, title: string) {
+		const edited = everything();
+		expect(all[kind]()).toHaveLength(1);
+		const kept = [{ index: 0, type: command.type, contactId: 'lea', title }];
+		expect(await undo()).toEqual({ status: 'undone', kept });
+		expect(everything()).toEqual(edited);
+	}
+
+	// The clock stands still between set and edit, so the time alone does not tell them apart.
+	it('a gift another member edits is kept', async () => {
+		await apply(fresh(add.gift()));
+		const edit = { ...onLea, giftId: idIn('gift'), title: 'Raclette set', note: null, url: null };
+		await world.deps.handlers['gift.edit'](other, { ...edit, givenOn: null, occasion: null });
+		expect(all.gift()).toMatchObject([{ title: 'Raclette set' }]);
+		await expectKept('gift', add.gift(), 'Fondue set');
+	});
+
+	it('an outing another member edits is kept', async () => {
+		await apply(fresh(add.plan()));
+		const edit = { ...onLea, planId: idIn('plan'), title: 'Go to the lake', note: null, url: null };
+		await world.deps.handlers['plan.edit'](other, edit);
+		expect(all.plan()).toMatchObject([{ title: 'Go to the lake' }]);
+		await expectKept('plan', add.plan(), 'Go to the zoo');
+	});
+
+	it('an outing another member ticks is kept', async () => {
+		await apply(fresh(add.plan()));
+		await world.deps.handlers['plan.done'](other, { contactId: 'lea', planId: idIn('plan') });
+		expect(all.plan()).toMatchObject([{ doneBy: 'u2' }]);
+		await expectKept('plan', add.plan(), 'Go to the zoo');
+	});
+
+	it('a date another member mutes is kept', async () => {
+		await apply(fresh(add.date()));
+		const { stores, clock } = world.deps;
+		const muted = { contactId: 'lea', dateId: idIn('date'), remind: false };
+		await setDateReminding({ ...stores, clock }, { id: 'u2', householdId: 'h1' }, muted);
+		expect(all.date()).toMatchObject([{ remind: 0 }]);
+		await expectKept('date', add.date(), 'Name day');
+	});
+
+	it('a school another member edits is kept', async () => {
+		await apply(fresh(add.school()));
+		const edit = { contactId: 'lea', fieldId: idIn('field'), label: null, value: '3. Klasse' };
+		await editContactField({ ...world.deps.stores, clock: world.clock }, edit);
+		expect(all.field()).toMatchObject([{ value: '3. Klasse' }]);
+		await expectKept('field', add.school(), '2. Klasse (2026/27)');
+	});
+
+	// Only its author may edit a note, so here the edit is their own.
+	it('a note its author edits is kept', async () => {
+		await apply(fresh(add.note()));
+		const edit = { id: idIn('note'), title: null, body: 'Plays the harp' };
+		const written = { ...edit, visibility: 'shared' as const, updatedAt: world.clock.now() };
+		const author = { id: 'u1', householdId: 'h1' };
+		expect(await world.deps.stores.notes.updateOwn(author, written)).toBe(true);
+		await expectKept('note', add.note(), 'Plays the cello');
+	});
+
+	it('a gift that got another giver is kept', async () => {
+		await apply(fresh(add.gift()));
+		const second = { giftId: idIn('gift'), position: 1, contactId: 'lea' };
+		world.db.insert(giftCoGiver).values(second).run();
+		await expectKept('gift', add.gift(), 'Fondue set');
+		expect(world.db.select().from(giftCoGiver).all()).toHaveLength(1);
+	});
+
+	/** Each column an edit can change on its own, by its name in the database. */
+	const COLUMNS = [
+		{
+			kind: 'note' as const,
+			command: add.note(),
+			title: 'Plays the cello',
+			table: note,
+			values: { title: 'Music', body: 'Harp', is_pinned: 1, visibility: 'private', updated_at: 1 }
+		},
+		{
+			kind: 'gift' as const,
+			command: add.gift(),
+			title: 'Fondue set',
+			table: gift,
+			values: {
+				title: 'Raclette set',
+				note: 'Red',
+				url: 'https://a.test',
+				state: 'bought',
+				given_on: '2026-12-24',
+				occasion: 'christmas',
+				when_checked_on: '2026-12-23',
+				giver_contact_id: 'lea',
+				giver_is_household: 1,
+				giver_left_name: 'Tom',
+				stored_at: 'Attic',
+				value: 20,
+				hidden_from_recipient: 1,
+				visibility: 'private',
+				updated_at: 1
+			}
+		},
+		{
+			kind: 'plan' as const,
+			command: add.plan(),
+			title: 'Go to the zoo',
+			table: activityIdea,
+			values: {
+				title: 'Go to the lake',
+				note: 'By train',
+				url: 'https://a.test',
+				booked_at: 1,
+				booked_by: 'u2',
+				hidden_from_person: 1,
+				visibility: 'private',
+				updated_at: 1
+			}
+		},
+		{
+			kind: 'date' as const,
+			command: add.date(),
+			title: 'Name day',
+			table: importantDate,
+			values: {
+				kind: 'anniversary',
+				label: 'Party',
+				date: '--06-13',
+				recurs_yearly: 0,
+				remind: 0,
+				updated_at: 1
+			}
+		},
+		{
+			kind: 'field' as const,
+			command: add.school(),
+			title: '2. Klasse (2026/27)',
+			table: contactField,
+			values: { label: 'Primar', value: '3. Klasse', meta: 'm', sort_order: 1, updated_at: 1 }
+		}
+	].flatMap(({ values, ...rest }) =>
+		Object.entries(values).map(([column, value]) => ({ ...rest, column, value }))
+	);
+
+	it.each(COLUMNS)(
+		'a $kind whose $column alone changed is kept',
+		async ({ kind, command, title, table, column, value }) => {
+			await apply(fresh(command));
+			const written = everything();
+			world.db.run(sql`update ${table} set ${sql.identifier(column)} = ${value}`);
+			expect(everything()).not.toEqual(written);
+			await expectKept(kind, command, title);
+		}
+	);
 });
 
 const person = { personId: 'lea' };

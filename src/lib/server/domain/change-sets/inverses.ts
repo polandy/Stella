@@ -39,6 +39,7 @@ export interface InverseStores {
 	ids: IdGenerator;
 }
 
+/** What writing a command with its inverse, and taking it back, need. */
 export interface InverseDeps {
 	stores: InverseStores;
 	/** Writes the command; a gift, a to-do and an outing are removed through theirs. */
