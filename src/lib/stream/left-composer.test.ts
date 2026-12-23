@@ -34,6 +34,11 @@ describe('leftComposer', () => {
 		});
 	});
 
+	it('drops the list of an undo still under way, which would never finish on the way back', () => {
+		const result = { status: 'undoing' } as ComposerState['result'];
+		expect(leftComposer(state({ body: 'x', result }), beside)?.state.result).toBeNull();
+	});
+
 	it('keeps photos without a word', () => {
 		const photos = [new File(['x'], 'a.jpg')];
 		expect(leftComposer(state({ photos }), beside)?.state.photos).toEqual(photos);

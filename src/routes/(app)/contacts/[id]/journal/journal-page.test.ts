@@ -1,3 +1,4 @@
+import { bodyDigest } from '#lib/server/domain/journal/journal.js';
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { TranslatableError } from '#lib/i18n/translatable.js';
@@ -541,7 +542,12 @@ describe('edit', () => {
 
 describe('delete', () => {
 	const remove = (form: FormData, journal = journalOver(), locale: Locale = 'en') =>
-		post(actions.delete!, { story: { journalDeps: journal.journalDeps } }, form, locale);
+		post(
+			actions.delete!,
+			{ story: { journalDeps: journal.journalDeps }, immich: null },
+			form,
+			locale
+		);
 
 	it('removes an own entry with the files of its photos, and goes back', async () => {
 		const journal = journalOver();
@@ -565,6 +571,34 @@ describe('delete', () => {
 		expect(await remove(formOf({}), journalOver(), 'de')).toEqual(
 			refused(400, de('errors.form.checkAndRetry'))
 		);
+	});
+
+	const written = JSON.stringify({
+		digest: bodyDigest('as saved'),
+		photos: [],
+		immichTokens: []
+	});
+
+	it('removes for an undo only an entry that still holds what its save wrote', async () => {
+		const held = (body: string) =>
+			journalOver(undefined, {
+				deleteRemovableBy: async (_remover, _id, _audit, onlyIf) =>
+					onlyIf?.({ title: null, body, photos: [], immichAssetIds: [] }) ? [] : 'changed'
+			});
+		expect(await remove(formOf({ id: 'e1', written }), held('as saved'))).toEqual(BACK);
+		expect(await remove(formOf({ id: 'e1', written }), held('as saved, and more'))).toEqual({
+			kind: 'fail',
+			status: 409,
+			data: { kept: true }
+		});
+	});
+
+	it('refuses an undo it cannot read, removing nothing', async () => {
+		const journal = journalOver();
+		expect(await remove(formOf({ id: 'e1', written: '{' }), journal)).toEqual(
+			refused(400, en('errors.form.checkAndRetry'))
+		);
+		expect(journal.unlinked).toEqual([]);
 	});
 
 	it('sends somebody not signed in to log in', async () => {

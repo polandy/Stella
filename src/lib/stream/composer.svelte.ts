@@ -1,3 +1,5 @@
+import type { Unwritten } from '#lib/assistant/review.js';
+import type { MomentWritten, RemovalOutcome } from './composer-state';
 import { issueCommand } from '#lib/commands/issue.svelte.js';
 import { processImage } from '#lib/media/process-image.js';
 import type { MomentDraft } from '#lib/people/story-forms.js';
@@ -12,6 +14,7 @@ import {
 	type ComposerEvent,
 	type ComposerState
 } from './composer-state';
+import type { SetAnswer, SetItems, UndoAnswer } from './composer-send';
 
 /** What the composer on the page does when a step asks for it. */
 export interface ComposerHost {
@@ -22,8 +25,14 @@ export interface ComposerHost {
 	/** Whether a save stays on this page (an `onSaved` is given) rather than going home. */
 	savesInPlace(): boolean;
 	onSaved(): void;
-	/** Only proposals were filed, no moment: `count` of them. */
-	onFiled(count: number): Promise<void>;
+	applySet(id: string, items: SetItems): Promise<SetAnswer>;
+	undoSet(id: string): Promise<UndoAnswer>;
+	setApplied(): void;
+	setUnwritten(unwritten: Unwritten): void;
+	onSetSaved(href: string | null): Promise<void>;
+	removeMoment(entryId: string, contactId: string, written: MomentWritten): Promise<RemovalOutcome>;
+	/** A moment kept beside an undone set; `gone` is false when it is already on its way. */
+	keptDiscarded(gone: boolean): void;
 	onKept(): void;
 	onEditDone(): void;
 	onCancel(draft: MomentDraft): void;
@@ -101,15 +110,30 @@ export class ComposerController {
 				const saved = await outbox.revise(command.id, command.payload, ulid());
 				return this.dispatch({ type: 'revised', saved, nextCommandId: ulid() });
 			}
-			case 'fileSpinOffs':
-				// Each its own command, as if filed on the person's page: one refused leaves the others.
-				return outbox.addAll(command.commands);
+			case 'applySet':
+				return this.dispatch({
+					type: 'setAnswered',
+					answer: await host.applySet(command.id, command.items)
+				});
+			case 'setApplied':
+				return host.setApplied();
+			case 'setUnwritten':
+				return host.setUnwritten(command.unwritten);
+			case 'onSetSaved':
+				return host.onSetSaved(command.href);
+			case 'undoSet':
+				return this.dispatch({ type: 'undoAnswered', answer: await host.undoSet(command.id) });
+			case 'removeMoment':
+				return this.dispatch({
+					type: 'momentRemoved',
+					outcome: await host.removeMoment(command.entryId, command.contactId, command.written)
+				});
+			case 'discardKept':
+				return host.keptDiscarded(await outbox.discard(command.id));
 			case 'backToStream':
 				return host.backToStream(command.href, command.entryId);
 			case 'onSaved':
 				return host.onSaved();
-			case 'onFiled':
-				return host.onFiled(command.count);
 			case 'onKept':
 				return host.onKept();
 			case 'onEditDone':

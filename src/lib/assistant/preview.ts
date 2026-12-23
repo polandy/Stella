@@ -2,7 +2,9 @@ import { foldName } from '../immich/match';
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { PersonChoice } from './people';
 import type { Action } from './reading';
-import { momentPeople, personOf, rowsOf, type Review, type ReviewRow } from './review';
+import type { JsonCommand } from '../commands/commands';
+import type { CommandFrame } from './proposals';
+import { commandsOf, momentPeople, personOf, rowsOf, type Review, type ReviewRow } from './review';
 
 // What each change shows before anything is written (docs/dev/02 §2.28.1): rows in their order, what each replaces and what blocks it.
 
@@ -54,7 +56,7 @@ export type Effect =
 
 export interface PreviewRow {
 	key: string;
-	action: Action | 'moment';
+	action: SetAction | 'moment';
 	person: { choice: PersonChoice; key: string } | null;
 	fields: PreviewField[];
 	effects: Effect[];
@@ -64,6 +66,9 @@ export interface PreviewRow {
 	/** Its tick cannot be changed. */
 	locked: boolean;
 	blockedBy: Blocked | null;
+	/** A save found the value changed meanwhile, or why the last one refused this row. */
+	changed?: boolean;
+	refused?: string | null;
 }
 
 export interface PreviewContext {
@@ -75,7 +80,23 @@ export interface PreviewContext {
 	allowed: (id: string) => boolean;
 }
 
+/** Every change a row can be today, with the field the server compares with the record (§2.28.5). */
+const COMPARED = {
+	'gift.given': 'title',
+	'gift.idea': 'title',
+	'note.add': 'fact',
+	'todo.add': 'task',
+	'plan.add': 'title',
+	'date.add': 'date',
+	'birthday.set': 'date',
+	'school.set': 'school'
+} as const satisfies Partial<Record<Action, FieldName>>;
+export type SetAction = keyof typeof COMPARED;
+
 export const MOMENT_KEY = 'moment';
+
+/** The most rows one save takes, the moment not counted; the server's limit (§2.28.5). */
+export const MAX_SET_ITEMS = 30;
 
 /** Unticked once every other row corrects or removes something. */
 export const momentDefault = (risks: readonly Risk[]): boolean =>
@@ -100,11 +121,40 @@ export const savesRowsAlone = (rows: readonly PreviewRow[], photos: number): boo
 	countOf(rows) > 0 &&
 	!rows.some((row) => row.action === 'moment' && row.ticked && !row.blockedBy);
 
+/** The ticked rows that go into the change set. */
+export const setCountOf = (rows: readonly PreviewRow[]): number =>
+	countOf(rows.filter((row) => row.action !== 'moment'));
+
+/** `expect` is the *before* the row showed; null when nothing is replaced. */
+export interface SetItem {
+	key: string;
+	command: JsonCommand;
+	expect: string | null;
+}
+
+const expected = ({ action, fields }: PreviewRow): string | null =>
+	action === 'moment'
+		? null
+		: (fields.find((one) => one.name === COMPARED[action])?.before ?? null);
+
+/** Each ticked row's command with what it expects to find. */
+export function setItemsOf(
+	review: Review,
+	rows: readonly PreviewRow[],
+	frame: Omit<CommandFrame, 'id'> & { newId: () => string }
+): SetItem[] {
+	return commandsOf(review, frame).map(({ key, command }) => {
+		const row = rows.find((one) => one.key === key);
+		if (!row) throw new Error(`No preview row for ${key}`);
+		return { key, command, expect: expected(row) };
+	});
+}
+
 /** The rows waiting for a member to say who is meant. */
 export const openQuestionsOf = (rows: readonly PreviewRow[]): number =>
 	rows.filter((row) => row.blockedBy === 'person' || row.blockedBy === 'giver').length;
 
-const actionOf = (row: ReviewRow): Action => {
+const actionOf = (row: ReviewRow): SetAction => {
 	switch (row.kind) {
 		case 'gift':
 			return row.given ? 'gift.given' : 'gift.idea';
@@ -230,7 +280,11 @@ function rowOf(review: Review, row: ReviewRow): PreviewRow {
 		key: row.key,
 		action,
 		person: { choice: row.person, key: row.personKey },
-		fields: fieldsOf(review, row),
+		fields: fieldsOf(review, row).map((one) =>
+			one.name === COMPARED[action] && row.key in review.current
+				? { ...one, before: review.current[row.key] ?? null }
+				: one
+		),
 		effects:
 			action === 'gift.given' && row.person.status === 'known'
 				? [{ type: 'given', personId: row.person.id }]
@@ -238,7 +292,9 @@ function rowOf(review: Review, row: ReviewRow): PreviewRow {
 		risk,
 		ticked: row.ticked,
 		locked: false,
-		blockedBy: blockedBy(row)
+		blockedBy: blockedBy(row),
+		changed: row.key in review.current,
+		refused: review.refused[row.key] ?? null
 	};
 }
 

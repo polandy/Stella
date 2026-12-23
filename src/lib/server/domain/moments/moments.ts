@@ -20,6 +20,7 @@ import { requireVisibleContact } from '../contacts/require-visible';
 import { isWholeDay } from '../../../dates/calendar';
 import {
 	addToJournalDay,
+	bodyDigest,
 	InvalidJournalDayError,
 	type JournalAuthor,
 	type JournalRepository
@@ -59,6 +60,8 @@ export interface CapturedMoment {
 	/** The other people referenced, in first-seen order. */
 	mentionedContactIds: string[];
 	createdContactIds: string[];
+	/** Digest of the text this capture wrote, for its undo (docs/dev/02 §2.28.1). */
+	writtenDigest?: string;
 	/** The first two people in the moment, offered for linking afterwards (§2.22.1), or null. */
 	linkSuggestion: [string, string] | null;
 }
@@ -170,6 +173,7 @@ async function captureInOne(
 		anchorContactId,
 		mentionedContactIds,
 		createdContactIds,
+		writtenDigest: bodyDigest(resolved.body.trim()),
 		linkSuggestion:
 			mentionedContactIds.length > 0 ? [anchorContactId, mentionedContactIds[0]] : null
 	};

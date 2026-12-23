@@ -40,6 +40,22 @@ export const assistant = {
 		p.count === 1 ? '1 question open' : `${p.count} questions open`,
 	'assistant.filed': (p: { count: number }) =>
 		p.count === 1 ? '1 item saved' : `${p.count} items saved`,
+	// Saving the ticked rows together, and taking them back.
+	'assistant.changedMeanwhile': 'Changed meanwhile, so nothing was saved.',
+	'assistant.tooMany': (p: { count: number; max: number }) =>
+		`${p.count} rows ticked; Stella saves at most ${p.max} at once.`,
+	'assistant.undoAll': 'Undo everything',
+	'assistant.undone': 'Everything undone',
+	'assistant.undoneText': 'Your text is still here.',
+	'assistant.editAgain': 'Edit the suggestion',
+	'assistant.writeMore': 'Write something else',
+	'assistant.undoKept': 'Left as it is, because it was changed meanwhile:',
+	'assistant.undoFailed': 'Undoing didn’t work. Try again.',
+	'assistant.momentStays': 'The moment stays: the journal entry holds more than this save wrote.',
+	'assistant.momentNotRemoved': 'The moment could not be removed.',
+	'assistant.openJournal': 'Open the journal',
+	'assistant.momentPending': 'The moment is not saved yet.',
+	'assistant.momentOnItsWay': 'The moment is already being sent. Remove it in the journal.',
 	'assistant.stale': 'The text changed',
 	'assistant.sortAgain': 'Read again',
 	'assistant.nothing': 'There is nothing to change here.',

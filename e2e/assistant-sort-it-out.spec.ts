@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from './test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
+import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import { addPerson, appReady, mention, pickPerson, signIn } from './app';
 import { expectFitsWidth } from './width';
 
@@ -77,16 +78,22 @@ async function sortOnHome(page: Page, text: string): Promise<void> {
 	await expect(proposals(page)).toBeVisible();
 }
 
-/** *Moment saved* comes once the rows are kept on the device, so a later page load cannot cut their keeping short. */
+const saved = (page: Page) => page.getByTestId('change-result');
+const MOMENT_STAYS = 'The moment stays: the journal entry holds more than this save wrote.';
+
+/** The list counts the moment only once Stella has it, so a later page load cannot cut the save short. */
 async function saveAll(page: Page): Promise<void> {
 	await expect(primary(page)).toHaveText(/^\s*Save \d+ items?/);
+	const label = await primary(page).innerText();
+	const count = /Save (\d+) items?/.exec(label)?.[1];
+	expect(count, label).toBeDefined();
 	await primary(page).click();
-	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+	await expect(saved(page).getByRole('heading')).toHaveText(new RegExp(`^${count} items? saved$`));
 	await expect(proposals(page)).toHaveCount(0);
 	await expect(field(page)).toHaveValue('');
 }
 
-/** The rows are filed through the outbox one after another; the page shows them all once the last is there. */
+/** A page load may come before the last write is shown; the page shows them all once it is there. */
 async function expectOnPage(
 	page: Page,
 	url: string,
@@ -433,9 +440,7 @@ test('a text of person facts proposes a birthday and a school stage with the mom
 	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
 
 	await primary(page).click();
-	await expect(
-		page.getByTestId('toasts').getByText('2 items saved', { exact: true })
-	).toBeVisible();
+	await expect(saved(page).getByRole('heading')).toHaveText('2 items saved');
 	await expect(proposals(page)).toHaveCount(0);
 	await expect(field(page)).toHaveValue('');
 
@@ -467,7 +472,7 @@ test('a birthday already on record for a mistyped name is shown unfiled, until a
 	const other = await addOwnPerson(page);
 	await sortOnHome(page, `${known.first} hat am 17. Oktober Geburtstag.`);
 	await primary(page).click();
-	await expect(page.getByTestId('toasts').getByText('1 item saved', { exact: true })).toBeVisible();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
 	await expectOnPage(page, known.url, [['main', '17 October']]);
 
 	await sortOnHome(page, `${mistyped(known)} hat am 17. Oktober Geburtstag.`);
@@ -890,7 +895,7 @@ test('a row about a private person is saved alone, as a shared moment cannot nam
 	);
 	await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
 	await primary(page).click();
-	await expect(page.getByTestId('toasts').getByText('1 item saved', { exact: true })).toBeVisible();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
 	await expect(field(page)).toHaveValue('');
 	await expectOnPage(page, url, [['[data-testid="gift-ideas"]', gift]]);
 });
@@ -1345,3 +1350,208 @@ for (const viewport of [
 		});
 	});
 }
+
+const TABLET = { width: 1194, height: 834 };
+
+test('Undo everything takes back the rows and the moment, and the text is still there', async ({
+	page
+}) => {
+	await page.setViewportSize(TABLET);
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	const todo = `Schnur kaufen ${runLetters()}`;
+	const text = `${first} wünscht sich ${gift}. Erinnern: ${todo}.`;
+	await sortOnHome(page, text);
+	await expect(primary(page)).toHaveText(/^\s*Save 3 items/);
+	await saveAll(page);
+	await expect(saved(page).getByRole('listitem')).toHaveCount(3);
+	await expectFitsWidth(page);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expect(field(page)).toHaveValue(text);
+	await expect(page.getByTestId('toasts').getByText('Moment removed')).toBeVisible();
+	await expectFitsWidth(page);
+	await saved(page).getByRole('button', { name: 'Edit the suggestion' }).click();
+	await expect(keep(page, gift)).toBeChecked();
+	await expect(saved(page)).toHaveCount(0);
+
+	await expect(async () => {
+		await page.goto(url);
+		await appReady(page);
+		await expect(page.locator('#section-story')).not.toContainText(gift, { timeout: 1000 });
+		await expect(page.locator('#section-gifts')).not.toContainText(gift, { timeout: 1000 });
+		await expect(page.locator('#section-todos')).not.toContainText(todo, { timeout: 1000 });
+	}).toPass();
+});
+
+test('saving again right after an undo keeps the new save', async ({ page }) => {
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await saved(page).getByRole('button', { name: 'Edit the suggestion' }).click();
+	await saveAll(page);
+
+	await expectOnPage(page, url, [
+		['#section-story', gift],
+		['#section-gifts', gift]
+	]);
+});
+
+test('Undo everything keeps a journal entry the day already held, and says so', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	const earlier = `Drachen ${runLetters()}`;
+	const later = `Kreide ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${earlier}.`);
+	await saveAll(page);
+	await sortOnHome(page, `${first} wünscht sich ${later}.`);
+	await saveAll(page);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page)).toContainText(MOMENT_STAYS);
+	await expect(saved(page).getByRole('link', { name: 'Open the journal' })).toBeVisible();
+	await expectOnPage(page, url, [
+		['#section-story', earlier],
+		['#section-story', later],
+		['#section-gifts', earlier]
+	]);
+	await expect(page.locator('#section-gifts')).not.toContainText(later);
+});
+
+test('Undo everything keeps a moment somebody added to meanwhile', async ({ page, context }) => {
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	const added = `Nachtrag ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+
+	const elsewhere = await context.newPage();
+	await elsewhere.goto(`${new URL(url).pathname}/journal`);
+	await appReady(elsewhere);
+	await elsewhere.getByRole('button', { name: 'Write a moment' }).click();
+	await elsewhere.getByRole('textbox', { name: 'Moment', exact: true }).fill(added);
+	await elsewhere.getByRole('button', { name: 'Save moment' }).click();
+	await expect(elsewhere.getByText(added)).toBeVisible();
+	await elsewhere.close();
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page)).toContainText(MOMENT_STAYS);
+	await expectOnPage(page, url, [
+		['#section-story', added],
+		['#section-story', gift]
+	]);
+});
+
+test('Edit the suggestion still works after following a link and coming back', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await page.getByRole('link', { name: 'People', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/contacts/);
+	await page.goBack();
+	await saved(page).getByRole('button', { name: 'Edit the suggestion' }).click();
+	await expect(keep(page, gift)).toBeChecked();
+});
+
+/** What the service worker tells the page; this project runs without one, so the case says it. */
+const reportReach = (page: Page, reachable: boolean) =>
+	page.evaluate(
+		(data) => {
+			navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data }));
+		},
+		{ type: REPORT_REACHABILITY, reachable }
+	);
+
+test('out of reach, Save is off while a row is ticked', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	await sortOnHome(page, `${first} wünscht sich Drachen ${runLetters()}.`);
+	const save = page.getByTestId('composer-save');
+	await expect(save).toBeEnabled();
+	await reportReach(page, false);
+	await expect(save).toBeDisabled();
+	await expect(save).toContainText('Needs a connection');
+	await reportReach(page, true);
+	await expect(save).toBeEnabled();
+});
+
+test('a birthday changed meanwhile is not overwritten: nothing is written and both are shown', async ({
+	page,
+	context
+}) => {
+	await page.setViewportSize(TABLET);
+	const { first, url } = await addOwnPerson(page);
+	await sortOnHome(page, `${first} hat am 17. Oktober Geburtstag.`);
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+
+	await sortOnHome(page, `${first} hat am 3. Mai Geburtstag.`);
+	const birthday = row(page, 'birthday');
+	await expect(birthday.getByTestId('proposal-previous')).toContainText('17 October');
+
+	const meanwhile = await context.newPage();
+	await sortOnHome(meanwhile, `${first} hat am 5. Juni Geburtstag.`);
+	await primary(meanwhile).click();
+	await expect(saved(meanwhile).getByRole('heading')).toHaveText('1 item saved');
+	await meanwhile.close();
+
+	await primary(page).click();
+	await expect(birthday.getByRole('checkbox')).not.toBeChecked();
+	await expect(birthday.getByTestId('proposal-previous')).toContainText('5 June');
+	await expect(birthday).toContainText('3 May');
+	await expect(proposals(page)).toContainText('Changed meanwhile, so nothing was saved.');
+	await expect(saved(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(`${first} hat am 3. Mai Geburtstag.`);
+	await expectFitsWidth(page);
+	await expectOnPage(page, url, [['main', '5 June']]);
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 }
+]) {
+	test.describe(`the saved list at ${viewport.width} px`, () => {
+		test.use({ viewport, hasTouch: true });
+
+		test('stays in the sheet, fits the width, and undoes', async ({ page }) => {
+			const { first } = await addOwnPerson(page);
+			const text = `${first} wünscht sich Buntstifte ${runLetters()}.`;
+			await page.goto('/?compose');
+			await appReady(page);
+			await field(page).fill(text);
+			await sortButton(page).click();
+			await saveAll(page);
+			await expectFitsWidth(page);
+
+			await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+			await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+			await expect(field(page)).toHaveValue(text);
+			await expectFitsWidth(page);
+		});
+	});
+}
+
+test('more than 30 ticked rows cannot be saved, and the bar says how many', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	const books = Array.from({ length: 31 }, (_, at) => `Band ${at + 1} (1)`);
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill('Folgende Bücher schenken wir heute ');
+	await mention(page, first, new RegExp(`^${first} Sorter`));
+	await page.keyboard.insertText(`\n${books.join('\n')}`);
+	await sortButton(page).click();
+
+	await expect(page.getByTestId('too-many-rows')).toHaveText(
+		'31 rows ticked; Stella saves at most 30 at once.'
+	);
+	await expect(primary(page)).toBeDisabled();
+	await keep(page, 'Band 31').uncheck();
+	await expect(page.getByTestId('too-many-rows')).toHaveCount(0);
+	await expect(primary(page)).toBeEnabled();
+});
