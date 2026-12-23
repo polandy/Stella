@@ -68,6 +68,34 @@ describe('phoneTree, who counts and how', () => {
 		}
 	});
 
+	it('a sibling who is also a cousin stays in the own row', () => {
+		for (const model of bothWays([line('sam', 'me', 'sibling'), line('sam', 'me', 'cousin')])) {
+			const tree = treeOf(model);
+
+			expect(rowOf(tree, 'own')).toEqual(['sam', 'me']);
+			expect(tree.nodes[0]?.role?.term).toBe('sibling');
+		}
+	});
+
+	it('a sibling also entered as a half-sibling is named a sibling', () => {
+		for (const model of bothWays([
+			line('sam', 'me', 'sibling'),
+			line('sam', 'me', 'half_sibling')
+		])) {
+			expect(treeOf(model).nodes[0]?.role?.term).toBe('sibling');
+		}
+	});
+
+	it("the centre's ex is named a partner, not a spouse", () => {
+		const tree = treeOf(graph([imported('me', 'alex', 'ex')]));
+
+		expect(tree.nodes.find((n) => n.id === 'alex')?.role).toEqual({
+			term: 'partner',
+			variant: 'neutral',
+			former: true
+		});
+	});
+
 	it("a second current partner's parents are not in the parents row", () => {
 		const tree = treeOf(
 			graph([partner('me', 'amy'), partner('me', 'bea'), parent('al', 'amy'), parent('bo', 'bea')])
