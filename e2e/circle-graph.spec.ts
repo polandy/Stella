@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
 test('carries a circle into the graph and offers the way back to its page', async ({ page }) => {
 	const id = await openCircle(page);
 
-	await page.getByRole('link', { name: 'Open in the graph' }).click();
+	await page.getByRole('link', { name: 'Open in the map' }).click();
 
 	// The route opens with its centre selected, so the panel says which node it was handed.
 	await expect(page).toHaveURL(`/graph?center=${id}`);
@@ -38,7 +38,7 @@ test('carries a circle into the graph and offers the way back to its page', asyn
 
 test('a circle node’s panel leads to the circle’s own page', async ({ page }) => {
 	const id = await openCircle(page);
-	await page.getByRole('link', { name: 'Open in the graph' }).click();
+	await page.getByRole('link', { name: 'Open in the map' }).click();
 	await expect(page.locator('canvas').first()).toBeVisible();
 
 	// The counterpart of "Open profile" on a person node — the exit a circle node owns.

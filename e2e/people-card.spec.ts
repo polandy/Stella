@@ -176,7 +176,7 @@ test('the ⋯ menu asks how two people are connected, reviews, and opens the gra
 		'href',
 		`/contacts/${MARKUS}?review#section-relationships`
 	);
-	await expect(page.getByRole('menuitem', { name: 'Open in the graph' })).toHaveAttribute(
+	await expect(page.getByRole('menuitem', { name: 'Open in the map' })).toHaveAttribute(
 		'href',
 		`/graph?center=${MARKUS}`
 	);

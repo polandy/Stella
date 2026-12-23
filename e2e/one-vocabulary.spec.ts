@@ -1,7 +1,8 @@
 import { expect, test, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
+import { atPhoneLooks, expectFitsWidth } from './width';
 
-// One vocabulary: moment, Activity, Journal (docs/dev/02 §2.20, §2.23); each case has its own person, and the German case hands the account back in English.
+// One vocabulary: moment, Activity, Journal, Map (docs/dev/02 §2.7, §2.20, §2.23; docs/dev/05 §5.4); each case has its own person, and the German case hands the account back in English.
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -57,6 +58,54 @@ test('the person page writes a moment, and the journal keeps it as one', async (
 		.locator('#section-story [data-story-item]')
 		.filter({ hasText: 'built a sandcastle taller than herself' });
 	await expect(item.getByText('Moment', { exact: true })).toBeVisible();
+});
+
+test('the navigation and the page title say Map', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await page.getByRole('navigation').getByRole('link', { name: 'Map', exact: true }).click();
+	await expect(page).toHaveTitle(/^Map/);
+});
+
+test('a palette row for an action has no trailing word', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await page.keyboard.press('Control+K');
+	const palette = page.getByRole('dialog', { name: 'Jump to' });
+	await expect(palette.getByRole('option', { name: 'Write a moment' })).toHaveText(
+		'Write a moment'
+	);
+
+	await atPhoneLooks(page, async () => {
+		await expect(palette).toBeVisible();
+	});
+});
+
+test('the palette row that searches everything keeps its trailing word', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await page.keyboard.press('Control+K');
+	const palette = page.getByRole('dialog', { name: 'Jump to' });
+	await palette.getByRole('combobox').fill('zzz');
+	await expect(palette.getByRole('option', { name: /^Search everything/ })).toHaveText(
+		/^\s*Search everything for “zzz”\s+search\s*$/
+	);
+});
+
+test('the renamed navigation and the palette fit every screen', async ({ page }) => {
+	for (const size of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(size);
+		await page.goto('/graph');
+		await appReady(page);
+		await expectFitsWidth(page);
+		await page.keyboard.press('Control+K');
+		await expect(page.getByRole('dialog', { name: 'Jump to' })).toBeVisible();
+		await expectFitsWidth(page);
+	}
 });
 
 test.describe('in German', () => {

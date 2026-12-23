@@ -145,7 +145,7 @@ test.describe('on a person’s page', () => {
 		const peek = map(page).getByRole('complementary');
 		const expand = peek.getByRole('button', { name: 'Expand connections' });
 		await expect(expand).toBeVisible();
-		await expect(peek.getByRole('link', { name: 'Open in the graph' })).toHaveCount(0);
+		await expect(peek.getByRole('link', { name: 'Open in the map' })).toHaveCount(0);
 
 		await expand.click();
 		await settled(page);
@@ -161,7 +161,7 @@ test.describe('on a person’s page', () => {
 		expect(edge, 'expanding should have reached two hops out').not.toBeNull();
 
 		await clickNode(page, edge!);
-		await expect(peek.getByRole('link', { name: 'Open in the graph' })).toBeVisible();
+		await expect(peek.getByRole('link', { name: 'Open in the map' })).toBeVisible();
 		await expect(peek.getByRole('button', { name: 'Expand connections' })).toHaveCount(0);
 		await expect(peek).toContainText('This is as far as this map goes.');
 	});

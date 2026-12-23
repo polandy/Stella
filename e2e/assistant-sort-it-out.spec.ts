@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Locator, type Page } from './test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { addPerson, appReady, mention, pickPerson, signIn } from './app';
+import { expectFitsWidth } from './width';
 
 // *Sort it out* (docs/dev/02 §2.28.1–§2.28.4) and its Settings section (§2.28.7) against the scripted stand-in; each saving case adds its own person.
 
@@ -147,21 +148,6 @@ async function knows(page: Page, url: string, other: string): Promise<void> {
 	await expect(
 		page.getByTestId('relationship-list').locator('li').filter({ hasText: other })
 	).toBeVisible();
-}
-
-/** Nothing scrolls sideways and nothing reaches past the viewport. */
-async function expectFitsWidth(page: Page): Promise<void> {
-	const { scrolls, past } = await page.evaluate(() => {
-		const width = document.documentElement.clientWidth;
-		return {
-			scrolls: document.documentElement.scrollWidth > width,
-			past: [...document.body.querySelectorAll('*')]
-				.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > width + 1)
-				.map((el) => `${el.tagName} ${el.getAttribute('class') ?? ''}`)
-		};
-	});
-	expect(scrolls).toBe(false);
-	expect(past).toEqual([]);
 }
 
 const giftIdea = (page: Page, title: string): Locator =>
