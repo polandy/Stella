@@ -357,6 +357,8 @@ describe('the list of what a change set saved', () => {
 		picks: [],
 		people: { anchorId: null, subjectIds: [] },
 		status: 'saved' as const,
+		review: null,
+		momentLeft: null,
 		kept: [],
 		error: null
 	};

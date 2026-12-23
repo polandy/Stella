@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Locator, type Page } from './test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
+import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import { addPerson, appReady, mention, pickPerson, signIn } from './app';
 import { expectFitsWidth } from './width';
 
@@ -1434,16 +1435,24 @@ test('Edit the suggestion still works after following a link and coming back', a
 	await expect(keep(page, gift)).toBeChecked();
 });
 
-test('out of reach, Save is off while a row is ticked', async ({ page, context }) => {
+/** What the service worker tells the page; this project runs without one, so the case says it. */
+const reportReach = (page: Page, reachable: boolean) =>
+	page.evaluate(
+		(data) => {
+			navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data }));
+		},
+		{ type: REPORT_REACHABILITY, reachable }
+	);
+
+test('out of reach, Save is off while a row is ticked', async ({ page }) => {
 	const { first } = await addOwnPerson(page);
 	await sortOnHome(page, `${first} wünscht sich Drachen ${runLetters()}.`);
 	const save = page.getByTestId('composer-save');
 	await expect(save).toBeEnabled();
-	await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-	await context.setOffline(true);
+	await reportReach(page, false);
 	await expect(save).toBeDisabled();
 	await expect(save).toContainText('Needs a connection');
-	await context.setOffline(false);
+	await reportReach(page, true);
 	await expect(save).toBeEnabled();
 });
 

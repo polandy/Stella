@@ -108,13 +108,15 @@ describe('the field emptied for the next moment', () => {
 			picks: [],
 			people: { anchorId: null, subjectIds: [] },
 			status: 'saved' as const,
+			review: null,
+			momentLeft: null,
 			kept: [],
 			error: null
 		};
 		const next = cleared(
 			{
 				...opened,
-				people: { anchorId: 'anna', subjectIds: [] },
+				people: { anchorId: 'anna', subjectIds: [], body: 'tea' },
 				unanswered: { id: 'set-1', signature: '[]' },
 				result
 			},

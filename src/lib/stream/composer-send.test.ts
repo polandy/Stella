@@ -9,7 +9,6 @@ import {
 	type ComposerState
 } from './composer-state';
 import { reviewOf } from '#lib/assistant/review.js';
-import type { SortedText } from '#lib/assistant/preview.js';
 import { linkHintHref } from './link-hint';
 import type { SaveExtras, SetAnswer, SetLine, UndoAnswer } from './composer-send';
 
@@ -235,7 +234,10 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		{ action: 'note.add', changes: false, name: 'Anna', value: 'Zieht nach Bern' },
 		{ action: 'moment', changes: false, name: null, value: null }
 	];
-	const review = reviewOf({ proposals: [], names: {} } as unknown as SortedText, 'tea');
+	const review = reviewOf(
+		{ intent: 'moment', people: [], proposals: [], notYet: [], unread: 0, names: {}, context: {} },
+		'tea'
+	);
 	const extras = (over: Partial<SaveExtras> = {}, id = 'set-1'): ComposerEvent => ({
 		type: 'submitted',
 		entryDate: '2026-10-05',
@@ -389,7 +391,8 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		expect(again.state.result?.moment).toEqual({
 			state: 'saved',
 			entryId: 'e-1',
-			contactId: 'tom'
+			contactId: 'tom',
+			appended: false
 		});
 		expect(again.state.people).toBeNull();
 	});
