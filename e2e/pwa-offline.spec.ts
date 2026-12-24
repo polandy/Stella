@@ -187,7 +187,9 @@ test('opens a page offline that was only ever reached by tapping', async ({ page
 test('finds a person with the Search tab offline and opens them', async ({ page, context }) => {
 	// The search reads the shell's people (docs/dev/02 §2.9); the page comes from the worker's cache.
 	await tapToLena(page);
-	await homeTab(page).click();
+	// Away to People, not Home: Home fetches its next page by itself, and failing offline that reloads under the finder.
+	await peopleTab(page).click();
+	await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeVisible();
 	await context.setOffline(true);
 
 	await page.getByRole('navigation').getByRole('button', { name: 'Search' }).click();
