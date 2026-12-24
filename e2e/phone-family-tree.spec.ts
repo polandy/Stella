@@ -1,9 +1,11 @@
 import { expect, test, type Page } from './test';
-import { releaseSelfClaim, signIn, pickPerson } from './app';
-import { atPhoneLooks } from './width';
+import { addPerson, factEditor, pickPerson, releaseSelfClaim, signIn } from './app';
+import { atPhoneLooks, expectFitsWidth } from './width';
+import { readFileSync } from 'node:fs';
 
 // The phone's family tree on /graph (docs/dev/design/screens/graph.md), with Markus said to be the member's own person.
 
+const PICTURE = readFileSync('e2e/fixtures/monica-photos/photos/ottilie-avatar.png');
 const ME = 'Markus Brunner';
 const ME_ID = 'demo-c-markus';
 
@@ -14,7 +16,7 @@ async function sayIAm(page: Page, name: string): Promise<void> {
 	await expect(page.getByText('Saved.')).toBeVisible();
 }
 
-const tree = (page: Page) => page.getByRole('img', { name: /^Family tree around / });
+const tree = (page: Page) => page.getByRole('group', { name: /^Family tree around / });
 const node = (page: Page, name: RegExp) => tree(page).getByRole('link', { name });
 const outside = (page: Page) => page.getByTestId('phone-tree-outside');
 const explorer = (page: Page) => page.locator('#people-view-panel canvas').first();
@@ -126,7 +128,91 @@ test.describe('on a phone', () => {
 		await atPhoneLooks(page, async () => {
 			await expect(tree(page)).toBeVisible();
 			await expect(page.getByRole('link', { name: 'Open the full map' })).toBeVisible();
+			await expectFitsWidth(page);
 		});
+	});
+
+	test('rings the centre alone in the primary token', async ({ page }) => {
+		const ring = 'circle[stroke="var(--primary)"]';
+		await expect(node(page, /^Markus Brunner$/).locator(ring)).toBeVisible();
+		await expect(tree(page).locator(ring)).toHaveCount(1);
+	});
+
+	test('rings a focused person around the name and both role lines', async ({ page }) => {
+		// Keyboard focus, so :focus-visible applies.
+		const inLaw = node(page, /, Father-in-law$/).first();
+		await page.keyboard.press('Shift');
+		await inLaw.focus();
+		const ring = inLaw.locator('rect.focus');
+		await expect(ring).not.toHaveCSS('stroke', 'none');
+		const frame = await ring.boundingBox();
+		if (!frame) throw new Error('the ring has no layout');
+		await expect(inLaw.locator('text.role')).toHaveCount(2);
+		for (const part of await inLaw.locator('circle, text.who, text.role').all()) {
+			const box = await part.boundingBox();
+			if (!box) throw new Error('a part of the person has no layout');
+			expect(box.y).toBeGreaterThanOrEqual(frame.y);
+			expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
+		}
+	});
+
+	test('shows initials, then the photo, fades a death and leaves out an empty list', async ({
+		page
+	}) => {
+		const first = `Ida${Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
+			String.fromCharCode(97 + (byte % 26))
+		).join('')}`;
+		await addPerson(page, first, 'Stammbaum');
+		const profile = page.url();
+		const id = new URL(profile).pathname.split('/').at(-1);
+		const person = node(page, new RegExp(`^${first} Stammbaum$`));
+
+		await page.goto(`/graph?center=${id}`);
+		await expect(person.locator('text.initial')).toHaveText('IS');
+		await expect(person.locator('image')).toHaveCount(0);
+		await expect(person.locator('g')).toHaveAttribute('opacity', '1');
+		await expect(page.getByRole('link', { name: 'Open the full map' })).toBeVisible();
+		await expect(outside(page)).toHaveCount(0);
+
+		await page.goto(profile);
+		const uploader = page.getByTestId('avatar-uploader');
+		await uploader
+			.locator('input[type=file]')
+			.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PICTURE });
+		await page.getByRole('button', { name: 'Use photo' }).click();
+		await expect(uploader.getByRole('button', { name: 'Change photo' })).toBeVisible();
+		const dates = await factEditor(page, 'dates');
+		await dates.getByRole('button', { name: 'Died …' }).click();
+		await dates.getByTestId('record-death').getByRole('button', { name: 'Save' }).click();
+		await expect(dates.getByTestId('death')).toBeVisible();
+
+		await page.goto(`/graph?center=${id}`);
+		await expect(person.locator('image')).toHaveAttribute('href', /^\/media\/[^?]+\?thumb$/);
+		await expect(person.locator('g')).toHaveAttribute('opacity', '0.7');
+	});
+
+	test('the server draws the tree on a phone and the explorer from 768 px', async ({
+		page,
+		browser,
+		baseURL
+	}) => {
+		const context = await browser.newContext({
+			baseURL,
+			javaScriptEnabled: false,
+			storageState: await page.context().storageState(),
+			viewport: { width: 412, height: 915 }
+		});
+		try {
+			const served = await context.newPage();
+			await served.goto(`/graph?center=${ME_ID}`);
+			await expect(tree(served)).toBeVisible();
+			await expect(served.getByTestId('graph-explorer')).toBeHidden();
+			await served.setViewportSize({ width: 1280, height: 800 });
+			await expect(served.getByTestId('graph-explorer')).toBeVisible();
+			await expect(tree(served)).toBeHidden();
+		} finally {
+			await context.close();
+		}
 	});
 
 	test.describe('in German', () => {
@@ -144,7 +230,22 @@ test.describe('on a phone', () => {
 			await atPhoneLooks(page, async () => {
 				await expect(page.getByRole('heading', { name: 'Rund um dich' })).toBeVisible();
 				await expect(page.getByRole('link', { name: 'Ganzes Netz öffnen' })).toBeVisible();
+				await expectFitsWidth(page);
 			});
+		});
+
+		test('squeezes a single long role into its place', async ({ page }) => {
+			await page.goto('/settings');
+			await page.getByRole('button', { name: 'Deutsch' }).click();
+			await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible();
+			await page.goto('/graph');
+			const role = page
+				.getByRole('group', { name: /^Stammbaum rund um / })
+				.locator('text.role')
+				.filter({ hasText: 'Schwiegervater' });
+			await expect(role).toHaveAttribute('textLength', '76');
+			const slot = await role.evaluate((el: SVGTextElement) => el.getBBox().width);
+			expect(slot).toBeLessThanOrEqual(78);
 		});
 	});
 });

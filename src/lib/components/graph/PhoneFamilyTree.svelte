@@ -84,7 +84,7 @@
 		<svg
 			viewBox="0 0 {tree.width} {tree.height}"
 			class="block h-auto w-full"
-			role="img"
+			role="group"
 			aria-label={t('graph.tree.label', { name: firstName })}
 		>
 			{#each links as link (`${link.kind}:${link.from.id}:${link.to.id}`)}
@@ -107,7 +107,7 @@
 							x={node.x - SLOT_WIDTH / 2 + 2}
 							y={node.y - NODE_RADIUS - 4}
 							width={SLOT_WIDTH - 4}
-							height="84"
+							height="106"
 							rx="8"
 							class="focus"
 						/>

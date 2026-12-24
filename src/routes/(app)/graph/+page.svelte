@@ -117,7 +117,7 @@
 			</div>
 		{/if}
 		{#if !browser || !drawsTree}
-			<div class="h-full" class:max-md:hidden={treeFits}>
+			<div class="h-full" class:max-md:hidden={treeFits} data-testid="graph-explorer">
 				{#if data.centerId}
 					<!-- Keyed on both ends, so a change of only the far end still rebuilds the canvas. -->
 					{#key `${data.centerId}:${data.pathTo}`}

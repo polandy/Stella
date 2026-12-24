@@ -13,14 +13,14 @@ export const NODE_RADIUS = 22;
 export const SLOT_WIDTH = 80;
 /** The most slots the box holds. */
 export const PER_LINE = TREE_WIDTH / SLOT_WIDTH;
-/** A 44 px disc, a name line, a role line and air. */
-export const LINE_HEIGHT = 104;
+/** A 44 px disc, a name line, two role lines and room for the line to the children. */
+export const LINE_HEIGHT = 116;
 /** The longest name a slot holds, its ellipsis included. */
 export const NAME_CHARS = 9;
 
 const FIRST_LINE_Y = 40;
 /** What the last line needs under its centre for the disc and both text lines. */
-const BELOW_LAST_LINE = 64;
+const BELOW_LAST_LINE = 82;
 
 export type TreeRow = 'parents' | 'own' | 'children';
 
