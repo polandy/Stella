@@ -79,7 +79,8 @@ function testFirstProblem(commits: readonly CommitChange[]): string | null {
 
 const FENCE = /```[\s\S]*?```/g;
 const CODE_SPAN = /`([^`\n]+)`/g;
-const REPO_PATH = /^(?:src|docs|e2e|scripts|eslint-rules|static|\.github|\.claude)\/[\w@.()+\-/\[\]]+\.\w+$/;
+const REPO_PATH =
+	/^(?:src|docs|e2e|scripts|eslint-rules|static|\.github|\.claude)\/[\w@.()+\-/[\]]+\.\w+$/;
 
 /** Repo files the body names in backticks that exist neither at the head nor among the PR's changed paths. */
 function missingNamedFiles(body: string, tracked: readonly string[], files: readonly string[]) {
