@@ -245,14 +245,20 @@ describe('monthEnd', () => {
 });
 
 describe('lastDay', () => {
-	it('is a month\'s last day for a running month, whatever its placed first day', () => {
-		expect(lastDay({ kind: 'in_month', on: '2028-02' }, { on: '2028-02-01', approximate: false })).toBe('2028-02-29');
+	it("is a month's last day for a running month, whatever its placed first day", () => {
+		expect(
+			lastDay({ kind: 'in_month', on: '2028-02' }, { on: '2028-02-01', approximate: false })
+		).toBe('2028-02-29');
 	});
-	it('is the year\'s end for an estimated year', () => {
-		expect(lastDay({ kind: 'on_date', on: '2026-03-04' }, { on: '2026-03-04', approximate: true })).toBe('2026-12-31');
+	it("is the year's end for an estimated year", () => {
+		expect(
+			lastDay({ kind: 'on_date', on: '2026-03-04' }, { on: '2026-03-04', approximate: true })
+		).toBe('2026-12-31');
 	});
 	it('is the day itself otherwise', () => {
-		expect(lastDay({ kind: 'on_date', on: '2026-03-04' }, { on: '2026-03-04', approximate: false })).toBe('2026-03-04');
+		expect(
+			lastDay({ kind: 'on_date', on: '2026-03-04' }, { on: '2026-03-04', approximate: false })
+		).toBe('2026-03-04');
 	});
 });
 

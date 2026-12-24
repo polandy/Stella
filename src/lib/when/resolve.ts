@@ -83,7 +83,10 @@ export function monthEnd(month: string): string {
 }
 
 /** The last day a placed when still holds: its day, a month's last, an estimated year's end. */
-export function lastDay(when: When, { on, approximate }: { on: string; approximate: boolean }): string {
+export function lastDay(
+	when: When,
+	{ on, approximate }: { on: string; approximate: boolean }
+): string {
 	if (when.kind === 'in_month') return monthEnd(when.on);
 	return approximate ? `${on.slice(0, 4)}-12-31` : on;
 }
