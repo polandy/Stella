@@ -2,7 +2,15 @@ import { expect, test, type Browser, type Locator, type Page } from './test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
-import { addPerson, appReady, factEditor, mention, pickPerson, signIn } from './app';
+import {
+	addPerson,
+	appReady,
+	factEditor,
+	mention,
+	pickPerson,
+	signIn,
+	chooseStreamFilter
+} from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
@@ -685,10 +693,7 @@ test('Back between two filters of Home keeps what was typed since', async ({ pag
 	await page.goto('/');
 	await appReady(page);
 	await field(page).fill('Erster Satz.');
-	await page
-		.getByRole('navigation', { name: 'Filter the stream' })
-		.getByRole('link', { name: 'Moments', exact: true })
-		.click();
+	await chooseStreamFilter(page, 'Moments');
 	await expect(page).toHaveURL(/[?&]kind=moment/);
 	await field(page).fill('Erster Satz. Zweiter Satz.');
 

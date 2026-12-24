@@ -186,6 +186,7 @@ export const home: HomeMessages = {
 	'home.filter.pill': 'Filter',
 	'home.filter.pillLabel': (p) =>
 		p.count === 0 ? 'Filter für den Verlauf' : `Filter für den Verlauf, ${p.count} aktiv`,
+	'home.filter.remove': (p: { name: string }) => `Filter ${p.name} entfernen`,
 	'home.filter.done': 'Fertig',
 	'home.today': 'Heute',
 	'home.yesterday': 'Gestern',

@@ -44,17 +44,21 @@ whose. Your own items stay without it.
 When someone adds three or more relationships, or three or more people, on one day — after an
 import, or an evening of tidying — the stream shows one row for them, such as *You linked 12
 relationships*. **Show them** lists each one under it, **Hide** puts them away again. Choose
-*Relationships* or *New people* above the stream and they are listed one by one.
+*Relationships* or *New people* in the **Filter** box and they are listed one by one.
 
-Above the stream, two rows of chips narrow it down: **What** — only moments, only calls and
-visits, only relationships, only new people, or the notices — and **Who** — only what you did,
-or only what one other member did. They combine, so "Lena's moments" is two taps. The filter
-is part of the address, so a reload keeps it and *Back* takes it off again; *Everything* and
-*Everyone* show the whole stream. Filtering never shows anything you could not see anyway —
-someone else's private moments stay theirs. On a phone the chips sit behind one **Filter**
-button above the stream: tap it and the same chips slide up from the bottom; the button
-shows how many filters are on and what they are, so a narrowed stream never looks like a
-quiet one. *Done*, or a tap outside, puts the chips away.
+One **Filter** button above the stream narrows it down. It opens a small box of choices:
+**What** — only moments, only calls and visits, only relationships, only new people, or the
+notices — **Who** — only what you did, or only what one other member did — and **Tags**. They
+combine, so "Lena's moments" is two choices. The button shows how many filters are on, with
+what they are beside it, so a narrowed stream never looks like a quiet one. The filter is part
+of the address, so a reload keeps it and *Back* takes it off again; *Show everything* brings
+the whole stream back. Filtering never shows anything you could not see anyway — someone
+else's private moments stay theirs.
+
+On a computer a choice closes the box again, and each active filter stands next to the button
+with a cross: click it to take that one off. *Done*, Escape or a click outside closes the box.
+On a phone the choices slide up from the bottom and stay open while you pick; *Done*, or a tap
+outside, puts them away.
 
 The stream shows forty entries at first; scroll to its end and the older ones load by
 themselves (*Show older* does the same by hand). Once nothing older is left it says *That is

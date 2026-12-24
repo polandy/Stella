@@ -69,24 +69,30 @@ household has written lately, to see whose date comes up next, and what is still
   serif text, source chips with the kind's icon, a muted *Looked up* line — inside an
   `aria-live` region, so a screen reader hears it arrive. `/?compose&ask=…` (the palette's *Ask
   Stella*) opens on *Ask* and asks once (docs/dev/02 §2.28.8).
-- From `md` the stream carries rows of filter chips, *What* and *Who*, in the Circles chip
-  style: links with `aria-current`, wrapping onto a second line, never scrolling sideways.
-- A third row, *Tags*, follows while the household has a tag: *All*, the **eight** most used
+- The stream is narrowed through **one Filter button** at every width: there are no chip rows
+  on the page. It opens a dialog holding three groups of chip links with `aria-current`, *What*,
+  *Who* and *Tags*, in the Circles chip style, wrapping and never scrolling sideways.
+- The third group, *Tags*, follows while the household has a tag: *All*, the **eight** most used
   tags as `TagChip`s in their own colours with their counts, and an *All tags* link to `/tags`.
   Tag chips toggle, so several can be chosen; the stream then holds the moments carrying them
-  all. A tag chosen from beyond the eight joins the row so the row always shows what is chosen
+  all. A tag chosen from beyond the eight joins the group so it always shows what is chosen
   (`homeTagChips`, `src/lib/hashtags/tag-pages.ts`). Narrowed by tags, a line over the stream
   says *5 moments with #crafts · Show all* (*2 moments with #crafts + #kids*); the pill counts
   each chosen tag and its summary names them as *#crafts · #kids*.
-- The rows, pill and sheet are one component, `StreamFilter`; a moment's row is `StreamMoment`,
+- The button, chips and dialog are one component, `StreamFilter`; a moment's row is `StreamMoment`,
   shared with a tag's page (§5.5.11).
-- Below `md` the rows fold into one **Filter pill**: the filter icon, *Filter*, the number of
-  narrowed groups in a `--primary` badge, the pill tinted `--primary-soft` while narrowed, and
-  the narrowed-to names beside it. What the pill says is the pure `filterPill`
-  (`src/lib/stream/filter-pill.ts`).
-- The pill opens a **bottom sheet** holding the same chip links, *Show everything* while
-  narrowed, and *Done*. The sheet is a native `popover`: it closes on a tap outside or Escape,
-  its chips work with JavaScript off, and a chip keeps it open over the narrowed stream.
+- The button is the **Filter pill**: the filter icon, *Filter*, the number of narrowed groups
+  in a `--primary` badge, the pill tinted `--primary-soft` while narrowed. What it says is the
+  pure `filterPill` (`src/lib/stream/filter-pill.ts`). Below `md` the narrowed-to names stand
+  beside it as one short line of text. From `md` the pill sits at the right end of its own line
+  over the stream, the active choices left of it as chips, each a link with a cross, named *Remove the filter …*, that takes
+  that one choice off (`withoutNarrowed`); taking off the kind takes the tags with it. From
+  `md` pill and chips are at least 32 px high with a mouse and 44 px on touch.
+- The dialog holds *Show everything* while narrowed, and *Done*. It is one native `popover`:
+  below `md` a **bottom sheet**, from `md` a centred box at most 32rem wide, rounded on all
+  corners. Escape, a click on the backdrop and *Done* close it and focus returns to the pill;
+  Tab cycles inside it. Its chips work with JavaScript off. From `md` a choice closes it; on a
+  phone it stays open over the narrowed stream, so several can be picked.
 - **Coming up** (docs/dev/02 §2.13.3) is one band; each row is an avatar, the person, one line of
   context and one action, *Write a moment*. A person with open gift ideas gets one more line
   beneath: the gift icon and *2 ideas* in `--link`, `text-xs`, to their Gifts card; its
@@ -258,12 +264,14 @@ household has written lately, to see whose date comes up next, and what is still
 Eight tags fill about one line beside *All* and *All tags*; the rest are a tap away, and a
 household's long tail of once-used tags would otherwise bury the row. Choosing a tag narrows to
 moments because nothing else carries one, so a tag beside *Calls & visits* could only be empty.
-Several tags combine with *and*, not *or*: each chip narrows further, as the What and Who rows
+Several tags combine with *and*, not *or*: each chip narrows further, as the What and Who groups
 do, so a filter only ever narrows (the owner's choice, PR #406).
 
-On a phone the chip rows would take several lines and push the stream past the fold, so they
-fold into the pill; the sheet holds the same links so the filter is one thing in two shapes.
-Nothing scrolls sideways because what lies off the right edge of a phone is not read.
+Chip rows on the page took several lines and pushed the stream down, on a desktop as much as
+past a phone's fold, so every width has the one button; what is narrowed stays in sight beside
+it, so a narrowed stream is never read as a quiet household. A desktop choice closes the box
+because it covers the stream it has just changed; the phone's sheet leaves the upper stream in
+view. Nothing scrolls sideways because what lies off the right edge of a phone is not read.
 
 Home says without a tap what is overdue, due today and close: one list by urgency, capped, so it
 answers on a phone without pushing the stream a screen down. It replaced two folded lines that

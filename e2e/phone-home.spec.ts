@@ -14,8 +14,9 @@ const pill = (page: Page) => page.getByRole('button', { name: /^Filter the strea
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Filter the stream' });
 const sheetChip = (page: Page, name: string) =>
 	sheet(page).getByRole('link', { name, exact: true });
-const pillSummary = (page: Page) => page.getByTestId('stream-filter-pill').locator('span.truncate');
-const chipRows = (page: Page) => page.getByRole('navigation', { name: 'Filter the stream' });
+const pillSummary = (page: Page) =>
+	page.getByTestId('stream-filter-pill').locator(':scope > span.truncate');
+const chipRows = (page: Page) => page.getByTestId('stream-filter');
 const streamItems = (page: Page) => page.getByTestId('stream').locator('article');
 
 /** Opens the sheet from the pill; the pill is a native popover button, so it answers before hydration too. */
@@ -27,12 +28,10 @@ async function openSheet(page: Page): Promise<void> {
 test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
 
-	test('folds the chip rows into a Filter pill whose sheet narrows the stream', async ({
-		page
-	}) => {
+	test('shows one Filter pill whose sheet narrows the stream', async ({ page }) => {
 		await signIn(page);
 		await expect(pill(page)).toHaveAccessibleName('Filter the stream');
-		await expect(chipRows(page)).toBeHidden();
+		await expect(chipRows(page)).toHaveCount(0);
 		await expect(sheet(page)).toBeHidden();
 
 		await openSheet(page);
@@ -133,14 +132,10 @@ test.describe('on a phone', () => {
 	});
 });
 
-test('keeps the chip rows and a labelled Add person on a desktop', async ({ page }) => {
+test('keeps a labelled Add person on a desktop', async ({ page }) => {
 	await signIn(page);
 
-	await expect(chipRows(page)).toBeVisible();
-	await expect(
-		chipRows(page).getByRole('link', { name: 'Everything', exact: true })
-	).toHaveAttribute('aria-current', 'true');
-	await expect(pill(page)).toBeHidden();
+	await expect(pill(page)).toBeVisible();
 	await expect(addPerson(page).getByText('Add person')).toBeVisible();
 	await expect(searchButton(page)).toBeVisible();
 });

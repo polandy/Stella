@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { appReady, mention, pickPerson, signIn } from './app';
+import { appReady, mention, pickPerson, signIn, chooseStreamFilter } from './app';
 
 // UX polish of #290 (docs/dev/05 §5.4, §5.5, §5.7; docs/dev/02 §2.22.2); only the cases' own items change, and *Yesterday* is left to `days.test.ts`, as a midnight run moves the seed's day.
 
@@ -260,10 +260,7 @@ test.describe('the stream on Home', () => {
 		await expect(time).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}T/);
 
 		// Narrowed to Nina, whom no spec writes as, so the seed's older days stay on the first page.
-		await page
-			.getByRole('navigation', { name: 'Filter the stream' })
-			.getByRole('link', { name: 'Nina Brunner', exact: true })
-			.click();
+		await chooseStreamFilter(page, 'Nina Brunner');
 		await expect(page).toHaveURL(/[?&]by=/);
 		const older = page.locator('article', { hasText: 'sharpened every knife' });
 		await expect(older).toHaveCount(1);

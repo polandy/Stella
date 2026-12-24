@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import TagChip from '#lib/components/journal/TagChip.svelte';
@@ -19,7 +20,7 @@
 		type StreamFilter,
 		type StreamKind
 	} from '#lib/stream/filter.js';
-	import { filterPill } from '#lib/stream/filter-pill.js';
+	import { filterPill, withoutNarrowed, type NarrowedAxis } from '#lib/stream/filter-pill.js';
 
 	// What, Who and Tags (docs/dev/02 §2.22.2); a moment must carry every chosen tag; plain links, so a filter survives reload and works before hydration.
 	interface Props {
@@ -45,28 +46,54 @@
 		notice: 'home.filter.kind.notice'
 	};
 	const filtered = $derived(isNarrowed(filter));
-	// The phone's pill: its count, highlight and the short summary beside it (docs/dev/05 §5.5).
+	// The pill's count and highlight, and what stands beside it (docs/dev/05 §5.5).
 	const pill = $derived(filterPill(filter));
-	const pillSummary = $derived(
-		pill.narrowedTo
-			.map((narrowed) => {
-				if (narrowed.axis === 'kind') return t(KIND_LABEL[narrowed.kind]);
-				if (narrowed.axis === 'tag') {
-					const i = filter.tags.indexOf(narrowed.tag);
-					return `#${tagLine?.names[i] ?? narrowed.tag}`;
-				}
-				return narrowed.memberId === userId
-					? t('home.you')
-					: (members.find((member) => member.id === narrowed.memberId)?.name ?? '');
-			})
-			.join(' · ')
-	);
+	function nameOf(narrowed: NarrowedAxis): string {
+		if (narrowed.axis === 'kind') return t(KIND_LABEL[narrowed.kind]);
+		if (narrowed.axis === 'tag') {
+			const i = filter.tags.indexOf(narrowed.tag);
+			return `#${tagLine?.names[i] ?? narrowed.tag}`;
+		}
+		return narrowed.memberId === userId
+			? t('home.you')
+			: (members.find((member) => member.id === narrowed.memberId)?.name ?? '');
+	}
+
+	// From md a choice closes the dialog; the phone's sheet stays open to pick more (docs/dev/05 §5.5).
+	const wide = new MediaQuery('(width >= 48rem)');
+	let trigger = $state<HTMLButtonElement>();
+	let sheet = $state<HTMLDivElement>();
+	function closeAfterChoice(event: MouseEvent) {
+		const newTab = event.ctrlKey || event.metaKey || event.shiftKey;
+		const onLink = event.target instanceof Element && event.target.closest('a') !== null;
+		if (!wide.current || newTab || !onLink) return;
+		sheet?.hidePopover();
+	}
+	// A popover does not trap Tab the way a modal dialog does.
+	function cycleTab(event: KeyboardEvent) {
+		if (event.key !== 'Tab' || !sheet) return;
+		const stops = [...sheet.querySelectorAll<HTMLElement>('a[href], button')].filter((stop) =>
+			stop.checkVisibility()
+		);
+		const [from, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
+		if (document.activeElement !== from) return;
+		event.preventDefault();
+		to?.focus();
+	}
+	// A backdrop click leaves the focus nowhere, so it goes back to the pill.
+	function returnFocus(event: ToggleEvent) {
+		if (event.newState !== 'closed') return;
+		const active = document.activeElement;
+		if (!active || active === document.body || sheet?.contains(active)) trigger?.focus();
+	}
 	const FILTER_SHEET = 'stream-filter-sheet';
 	// Whole looks only: a static utility beside a conditional one on the same property loses to stylesheet order.
-	const PILL =
-		'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors';
+	const PILL_BASE =
+		'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors';
+	const PILL = `${PILL_BASE} shrink-0`;
 	const PILL_OFF = 'border-border bg-card font-medium text-fg-muted hover:text-fg';
 	const PILL_ON = 'border-primary/45 bg-primary-soft font-semibold text-fg';
+	const REMOVE_CHIP = `${PILL_BASE} min-w-0 ${PILL_ON} min-h-8 pointer-coarse:min-h-11`;
 	const CHIP_ROW = 'flex flex-wrap items-center gap-1';
 	const CHIP =
 		'rounded-full px-3 py-1 text-sm font-medium text-fg-muted transition-colors hover:text-fg aria-[current=true]:bg-primary-soft aria-[current=true]:font-semibold aria-[current=true]:text-fg';
@@ -74,13 +101,31 @@
 	const CHIP_ROW_LABEL = 'mr-1 min-w-10 text-sm font-medium text-fg-muted';
 </script>
 
-<!-- Below md the rows fold into a pill and a native popover sheet, working without script (docs/dev/05 §5.5). -->
-<div class="flex min-w-0 items-center gap-2.5 md:hidden" data-testid="stream-filter-pill">
+<!-- One Filter pill at every width; a native popover, so it works without script (docs/dev/05 §5.5). -->
+<div class="flex min-w-0 items-center gap-2.5 md:justify-end" data-testid="stream-filter-pill">
+	{#if pill.narrowedTo.length}
+		<ul class="flex min-w-0 flex-wrap justify-end gap-1.5 max-md:hidden">
+			{#each pill.narrowedTo as narrowed (JSON.stringify(narrowed))}
+				<li class="flex min-w-0">
+					<a
+						href={streamFilterHref(withoutNarrowed(filter, narrowed))}
+						aria-label={t('home.filter.remove', { name: nameOf(narrowed) })}
+						class={REMOVE_CHIP}
+						data-sveltekit-reset="false"
+					>
+						<span class="truncate">{nameOf(narrowed)}</span>
+						<Icon name="remove" size={14} />
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 	<button
+		bind:this={trigger}
 		type="button"
 		popovertarget={FILTER_SHEET}
 		aria-label={t('home.filter.pillLabel', { count: pill.count })}
-		class="{PILL} {pill.highlighted ? PILL_ON : PILL_OFF}"
+		class="{PILL} {pill.highlighted ? PILL_ON : PILL_OFF} md:min-h-8 md:pointer-coarse:min-h-11"
 	>
 		<Icon name="filter" size={15} />
 		{t('home.filter.pill')}
@@ -93,16 +138,26 @@
 		{/if}
 	</button>
 	{#if pill.narrowedTo.length}
-		<span class="min-w-0 truncate text-[13px] text-fg-muted">{pillSummary}</span>
+		<span
+			class="min-w-0 truncate text-[13px] text-fg-muted md:hidden"
+			data-testid="stream-filter-names"
+		>
+			{pill.narrowedTo.map(nameOf).join(' · ')}
+		</span>
 	{/if}
 </div>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -- the click and keys come from the links and buttons inside. -->
 <div
+	bind:this={sheet}
 	id={FILTER_SHEET}
 	popover="auto"
 	role="dialog"
 	aria-labelledby="{FILTER_SHEET}-title"
-	data-sveltekit-noscroll
-	class="inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-[20px] bg-bg px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-[3px] md:hidden"
+	data-sveltekit-reset="false"
+	onclick={closeAfterChoice}
+	onkeydown={cycleTab}
+	ontoggle={returnFocus}
+	class="inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-[20px] bg-bg px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-[3px] md:top-0 md:m-auto md:h-fit md:max-w-lg md:rounded-[20px]"
 >
 	<h2 id="{FILTER_SHEET}-title" class="mb-3 text-base font-semibold">
 		{t('home.filter.label')}
@@ -126,14 +181,6 @@
 		</Button>
 	</div>
 </div>
-<nav
-	class="flex flex-col gap-1.5 max-md:hidden"
-	aria-label={t('home.filter.label')}
-	data-testid="stream-filter"
-	data-sveltekit-noscroll
->
-	{@render filterRows()}
-</nav>
 {#if tagLine}
 	<p class="text-sm text-fg-muted" aria-live="polite" data-testid="stream-tag-line">
 		{t('journal.tags.filtered', { count: tagLine.count, names: tagLine.names })}<span
@@ -144,7 +191,7 @@
 		</span><a
 			href={streamFilterHref(withoutTags(filter))}
 			class="text-link underline"
-			data-sveltekit-noscroll
+			data-sveltekit-reset="false"
 		>
 			{t('journal.tags.showAll')}
 		</a>
@@ -188,7 +235,12 @@
 					current={filter.tags.includes(tag.key)}
 				/>
 			{/each}
-			<a href={TAGS_PAGE} class="px-2 text-sm font-medium text-link hover:underline">
+			<!-- Another page, so not the dialog's no-reset. -->
+			<a
+				href={TAGS_PAGE}
+				class="px-2 text-sm font-medium text-link hover:underline"
+				data-sveltekit-reset="true"
+			>
 				{t('journal.tags.allTags')}
 			</a>
 		</div>
