@@ -6,30 +6,12 @@ export interface OccasionSummary {
 	ready: number;
 	/** People with ideas but nothing bought. */
 	toBuy: number;
-	nothing: number;
-	firstWithNothing: string | null;
 }
 
+/** The recipients of one occasion, each of whom has a gift. */
 export function occasionSummary(
-	recipients: readonly {
-		contactName: string;
-		tally: { done: number; assigned: number; free: number };
-	}[]
+	recipients: readonly { tally: { done: number } }[]
 ): OccasionSummary {
-	const summary: OccasionSummary = {
-		people: recipients.length,
-		ready: 0,
-		toBuy: 0,
-		nothing: 0,
-		firstWithNothing: null
-	};
-	for (const { contactName, tally } of recipients) {
-		if (tally.done > 0) summary.ready++;
-		else if (tally.assigned + tally.free > 0) summary.toBuy++;
-		else {
-			summary.nothing++;
-			summary.firstWithNothing ??= contactName;
-		}
-	}
-	return summary;
+	const ready = recipients.filter(({ tally }) => tally.done > 0).length;
+	return { people: recipients.length, ready, toBuy: recipients.length - ready };
 }

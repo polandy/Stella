@@ -25,9 +25,7 @@ const christmas = (daysUntil: number) => ({
 	daysUntil,
 	people: 4,
 	ready: 1,
-	toBuy: 2,
-	nothing: 1,
-	firstWithNothing: 'Cleo'
+	toBuy: 3
 });
 
 const items = (input: {
@@ -100,7 +98,7 @@ describe('homeAheadItems', () => {
 				kind: 'occasion',
 				key: 'christmas',
 				days: 14,
-				occasion: { ready: 1, toBuy: 2, nothing: 1 },
+				occasion: { ready: 1, toBuy: 3 },
 				item: { kind: 'occasion', christmas: christmas(14) }
 			}
 		]);

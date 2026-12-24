@@ -79,9 +79,7 @@ describe('readChristmas', () => {
 			daysUntil: 14,
 			people: 2,
 			ready: 1,
-			toBuy: 1,
-			nothing: 0,
-			firstWithNothing: null
+			toBuy: 1
 		});
 	});
 
@@ -123,9 +121,7 @@ describe('readChristmas', () => {
 			daysUntil: 0,
 			people: 0,
 			ready: 0,
-			toBuy: 0,
-			nothing: 0,
-			firstWithNothing: null
+			toBuy: 0
 		});
 	});
 

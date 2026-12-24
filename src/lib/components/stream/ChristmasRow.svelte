@@ -18,22 +18,16 @@
 	const t = i18n.t;
 
 	const badge = $derived(
-		tone === 'bad'
-			? 'bg-danger-soft text-danger'
-			: tone === 'warn'
-				? 'bg-warning-soft text-warning'
-				: tone === 'ok'
-					? 'bg-success/10 text-success-text'
-					: 'bg-bg-sunken text-fg-muted'
+		tone === 'warn'
+			? 'bg-warning-soft text-warning'
+			: tone === 'ok'
+				? 'bg-success/10 text-success-text'
+				: 'bg-bg-sunken text-fg-muted'
 	);
 
 	const wording = $derived(christmasWording(t, christmas));
 	const chipClass = $derived(
-		!wording.chip?.open
-			? 'bg-success/10 text-success-text'
-			: tone === 'bad'
-				? 'bg-danger-soft text-danger'
-				: 'bg-warning-soft text-fg'
+		wording.chip?.open ? 'bg-warning-soft text-fg' : 'bg-success/10 text-success-text'
 	);
 </script>
 

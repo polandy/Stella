@@ -157,18 +157,16 @@ test('Christmas near, it stands in the list with a way to the gifts', async ({ p
 				daysUntil: at(3),
 				people: at(1),
 				ready: at(0),
-				toBuy: at(0),
-				nothing: at(1),
-				firstWithNothing: at('Cleo')
+				toBuy: at(1)
 			});
 		}
 		await route.fulfill({ response, body: [JSON.stringify(answer), ...rest].join('\n') });
 	});
 	await appReady(page);
 	await page.getByRole('link', { name: 'Coming up' }).click();
-	await expect(
-		page.getByTestId('coming-week').locator('a[href="/gifts?view=occasion"]')
-	).toBeVisible();
+	const row = page.getByTestId('coming-week').locator('a[href="/gifts?view=occasion"]');
+	await expect(row).toContainText('0 of 1 gift ready · 1 still to buy');
+	await expect(row).toContainText('1 to buy');
 });
 
 test('fits every width, light and dark, in English and German', async ({ page }) => {
