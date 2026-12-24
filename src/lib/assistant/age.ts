@@ -4,7 +4,7 @@ const NUMBER = /\b\d{1,3}\b/g;
 const AGE_UNIT = /^\s*(jahre?n?|years?|yrs?)(?!\p{L})/iu;
 const TO = String.raw`\s*(?:[-–—]|bis|to(?!\p{L}))\s*`;
 /** The minutes of *3 Uhr 30*, unless an age unit or a birthday word claims the number. */
-const UHR_MINUTES = String.raw`[0-5]?\d(?!\d|[.:]\d|-?jährig|\s*(?:jahre?n?|years?|yrs?)(?!\p{L})|\.\s*\p{L}*(?:geburtstag|wiegenfest|geburi))`;
+const UHR_MINUTES = String.raw`[0-5]?\d(?!\d|-?jährig|\s*(?:jahre?n?|years?|yrs?)(?!\p{L})|\.\s*\p{L}*(?:geburtstag|wiegenfest|geburi))`;
 const UHR = String.raw`uhr(?:\s*${UHR_MINUTES})?`;
 /** What makes the number before it a clock time: *14 Uhr*, *14h*, *14:30*, *2pm*. */
 const CLOCK = String.raw`(?:${UHR}|\d\s*h(?:\d{2})?|\d\s*[ap]\.m\.|\d\s*pm|\d\s*am|o['’]clock|\d[.:]\d{2})`;

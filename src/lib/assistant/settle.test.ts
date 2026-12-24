@@ -393,7 +393,12 @@ describe('settle: days and doubles', () => {
 		expect(age('3. Mai, 15 Uhr 7 Jahre')).toBe(7);
 		expect(age('May 3, 15 Uhr 7 years')).toBe(7);
 		expect(age('3. Mai, 15 Uhr 7-jährig')).toBe(7);
+		expect(age('May 3, 15 Uhr 7 yrs')).toBe(7);
 		expect(age('3. Mai, 15 Uhr 7. Geburtstag')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Wiegenfest')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Geburi')).toBe(7);
+		// A longer word that only starts like a unit claims nothing.
+		expect(age('3. Mai, 3 Uhr 30 Jahrestreffen')).toBeNull();
 		expect(age('3. Mai, 15 Uhr 60')).toBe(60);
 		expect(age('3. Mai, die Uhr 7')).toBe(7);
 	});
