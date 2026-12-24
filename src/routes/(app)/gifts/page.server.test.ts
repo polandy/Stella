@@ -7,7 +7,7 @@ import { todayFor } from '#lib/dates/today.js';
 import { christmasFrom } from '#lib/gifts/idea-list.js';
 import { systemClock } from '#lib/server/clock.js';
 import { markGiftBought } from '#lib/server/domain/gifts/bought.js';
-import { addGift, GiftGoneError } from '#lib/server/domain/gifts/gifts.js';
+import { addGift, GiftGoneError, listOpenIdeas } from '#lib/server/domain/gifts/gifts.js';
 import { putOnOccasionList } from '#lib/server/domain/gifts/occasion-list.js';
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { createServices } from '#lib/server/services/app-services.js';
@@ -335,5 +335,81 @@ describe('load of the Christmas card', () => {
 		expect(data.christmas.people).toMatchObject([{ state: 'toBuy' }]);
 		// The Eve counts as a day, so the page does not call the ideas undated (docs/dev/02 §2.25.18).
 		expect(data.occasionPanel).toBe('days');
+	});
+});
+
+describe('the Christmas card quick idea', () => {
+	const setup = () => {
+		const wiring = demoServicesWiring((sqlite) => sqlite.exec('DELETE FROM gift'));
+		const services = createServices(wiring);
+		const member = wiring.sqlite
+			.query<{ id: string; householdId: string }, []>(
+				`SELECT u.id, u.household_id AS householdId FROM user u LIMIT 1`
+			)
+			.get()!;
+		const [anna] = wiring.sqlite
+			.query<{ id: string }, [string]>(
+				`SELECT id FROM contact WHERE household_id = ? AND archived_at IS NULL AND visibility = 'shared' ORDER BY id LIMIT 1`
+			)
+			.all(member.householdId);
+		const user = { ...MEMBER, id: member.id, householdId: member.householdId };
+		const viewer = { id: user.id, householdId: user.householdId };
+		const post = (action: 'addIdea' | 'removeIdea', fields: Record<string, string>) =>
+			answerOf(actions[action](routeEvent({ services, user, params: {}, form: formOf(fields) })));
+		const open = () => listOpenIdeas(services.gifts.giftDeps, viewer);
+		return { wiring, services, user, anna: anna!.id, post, open };
+	};
+
+	it('addIdea notes an idea for Christmas for that person', async () => {
+		const { anna, post, open } = setup();
+		const answer = await post('addIdea', { contactId: anna, title: '  Scarf ' });
+		expect(answer).toMatchObject({ kind: 'success', data: { ideaAdded: { contactId: anna } } });
+		const [idea, ...rest] = await open();
+		expect(rest).toEqual([]);
+		expect(idea).toMatchObject({ contactId: anna, title: 'Scarf', occasion: 'christmas' });
+		expect(idea!.id).toBe((answer as { data: { ideaAdded: { giftId: string } } }).data.ideaAdded.giftId);
+	});
+
+	it('addIdea without a title answers 400 with the message', async () => {
+		const { anna, post, open } = setup();
+		expect(await post('addIdea', { contactId: anna, title: '   ' })).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { ideaError: { contactId: anna, message: t('gifts.christmas.ideaMissing') } }
+		});
+		expect(await open()).toEqual([]);
+	});
+
+	it('addIdea for a person the member may not see is refused', async () => {
+		const { wiring, anna, post, open } = setup();
+		wiring.sqlite
+			.query(
+				`INSERT INTO user (id, household_id, email, name) SELECT 'other', household_id, 'other@x.test', 'Other' FROM contact WHERE id = ?`
+			)
+			.run(anna);
+		wiring.sqlite
+			.query(`UPDATE contact SET visibility = 'private', created_by = 'other' WHERE id = ?`)
+			.run(anna);
+		const answer = await post('addIdea', { contactId: anna, title: 'Scarf' });
+		expect(answer).toMatchObject({ kind: 'fail', status: 400 });
+		expect(await open()).toEqual([]);
+	});
+
+	it('removeIdea removes the idea it is given and nothing else', async () => {
+		const { anna, post, open } = setup();
+		const added = async (title: string) =>
+			(
+				(await post('addIdea', { contactId: anna, title })) as {
+					data: { ideaAdded: { giftId: string } };
+				}
+			).data.ideaAdded.giftId;
+		const scarf = await added('Scarf');
+		const kite = await added('Kite');
+		expect(await post('removeIdea', { contactId: anna, giftId: scarf })).toEqual({
+			kind: 'redirect',
+			status: 303,
+			location: '/gifts'
+		});
+		expect((await open()).map((idea) => idea.id)).toEqual([kite]);
 	});
 });
