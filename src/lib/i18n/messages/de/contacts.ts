@@ -64,7 +64,7 @@ export const contacts: ContactsMessages = {
 	'contacts.new.visibility': 'Sichtbarkeit',
 	'contacts.matchCount': (p: { count: number }) =>
 		p.count === 1 ? '1 Person gefunden' : `${p.count} Personen gefunden`,
-	'contact.actions.write': 'Schreiben',
+	'contact.actions.write': 'Festhalten',
 	'contact.actions.giftIdea': 'Geschenkidee',
 	'contact.actions.todo': 'Todo'
 };

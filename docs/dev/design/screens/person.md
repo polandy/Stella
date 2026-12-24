@@ -104,7 +104,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - A fact or row emptied during a visit stays where it was, as a slot.
 - Gender is not on the card; it is set in the name editor, or while adding someone behind
   *More*.
-- **Three actions** in one row: *Write* (primary, named *Write a moment* to a screen reader),
+- **Three actions** in one row: *Write* (primary, named *Write a moment* to a screen reader;
+  in German *Festhalten*, which its name *Moment festhalten* contains),
   *Gift idea* and *To-do* — what a member does most often with a person. None leaves the page:
   *Write* opens the moment composer at the top of the Activity card, the other two open the add
   form of the Gifts and To-dos card with the cursor in its title, and the page glides there. A
@@ -113,7 +114,7 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - Each is a link (the journal, `?gift=idea`, `?todo=new`), so without script the page comes
   back with the asked form open (the composer's link goes to the journal).
 - On the phone layout the three share the card's width, 44 px high and equally wide, unless a word needs more
-  than its third (*Geschenkidee*). Below 360 px the two quiet ones drop their icons.
+  than its third (*Geschenkidee*). Below 360 px all three drop their icons.
 - A framed **⋯** (`MenuButton` with `look="button"`) — in the card's top right corner on the
   phone layout, where the three need the whole row (below 360 px in a strip of its own above the
   name, so no word of it breaks), and after them on the wide one — holds, in order: *Log contact*,

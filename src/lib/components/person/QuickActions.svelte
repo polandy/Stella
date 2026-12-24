@@ -47,9 +47,9 @@
 		};
 	}
 	// Narrow sides and a full touch height while the card keeps its phone layout.
-	const ACTION = 'min-h-11 px-1! @min-[48rem]/identity:min-h-0 @min-[48rem]/identity:px-3.5!';
 	// Below 360 px the words need the icons' room.
-	const SECOND_ACTION = `${ACTION} max-[360px]:[&>svg]:hidden`;
+	const ACTION =
+		'min-h-11 px-1! max-[360px]:[&>svg]:hidden @min-[48rem]/identity:min-h-0 @min-[48rem]/identity:px-3.5!';
 </script>
 
 <Button
@@ -62,14 +62,9 @@
 >
 	{t('contact.actions.write')}
 </Button>
-<Button
-	icon="gift"
-	href={giftIdeaPath(contactId)}
-	onclick={inPlace(addGiftIdea)}
-	class={SECOND_ACTION}
->
+<Button icon="gift" href={giftIdeaPath(contactId)} onclick={inPlace(addGiftIdea)} class={ACTION}>
 	{t('contact.actions.giftIdea')}
 </Button>
-<Button icon="todo" href={newTodoPath(contactId)} onclick={inPlace(addTodo)} class={SECOND_ACTION}>
+<Button icon="todo" href={newTodoPath(contactId)} onclick={inPlace(addTodo)} class={ACTION}>
 	{t('contact.actions.todo')}
 </Button>

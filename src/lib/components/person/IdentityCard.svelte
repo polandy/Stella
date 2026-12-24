@@ -215,7 +215,7 @@
 <!-- Laid out by its own width, not the viewport's: beside the tablet sidebar the column is phone-narrow. -->
 <div class="@container/identity">
 	<section
-		class="relative grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 rounded-app bg-card p-4 shadow-card @max-[20rem]/identity:pt-16 @min-[48rem]/identity:grid-cols-[168px_minmax(0,1fr)_auto] @min-[48rem]/identity:items-start @min-[48rem]/identity:gap-x-7 @min-[48rem]/identity:gap-y-5 @min-[48rem]/identity:p-6"
+		class="relative grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 rounded-app bg-card p-4 shadow-card @max-[20.5rem]/identity:pt-16 @min-[48rem]/identity:grid-cols-[168px_minmax(0,1fr)_auto] @min-[48rem]/identity:items-start @min-[48rem]/identity:gap-x-7 @min-[48rem]/identity:gap-y-5 @min-[48rem]/identity:p-6"
 		data-testid="identity-card"
 	>
 		<div class="@min-[48rem]/identity:row-span-2">
@@ -232,7 +232,7 @@
 
 		<div class="min-w-0">
 			<!-- Room for ⋯ in this corner; on the narrowest cards it has a strip above instead. -->
-			<div class="pr-12 @max-[20rem]/identity:pr-0 @min-[48rem]/identity:pr-0">
+			<div class="pr-12 @max-[20.5rem]/identity:pr-0 @min-[48rem]/identity:pr-0">
 				<!-- Name and description are edited where they are read (docs/dev/02 §2.2). -->
 				<NameEditor
 					name={c}
