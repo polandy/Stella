@@ -340,7 +340,7 @@ the right of a row is when something was last written about that person, if anyt
 
 **Putting someone out of the way.** Not everyone in the list stays part of your life — the
 neighbour from two flats ago, the colleague from a job you left. On their page, the **⋯**
-button beside *Write a moment* has *Archive*; it says what that does and asks you to confirm.
+button on the card at the top has *Archive*; it says what that does and asks you to confirm.
 Archiving takes them out of the directory, out of the search, and out of Home's
 reminders, so they stop coming up. Nothing is deleted: their page, their activity and their
 photos stay exactly as they were, anything you wrote that mentions them still says their
@@ -462,8 +462,9 @@ how you met — each a row you can open and add to. A person has one **School** 
 is there you change it where it is, and adding a field no longer offers it. Whatever the record does not hold yet waits
 behind one quiet button that says what it is, such as **Add address, phone, email …**; press
 it and the missing facts appear as dashed boxes (*Address · + Add*) and the empty rows below,
-ready to fill. The card has one button, **Write a moment**, and a **⋯** beside it for the
-rarer things: logging a contact, *This is me*, *How are we connected?*, archiving, merging and
+ready to fill. The card has three buttons — **Write** for a moment, **Gift idea** and
+**To-do** — which open the matching form on this page with the cursor in it, and a **⋯** (top
+right on a phone) for the rarer things: logging a contact, *This is me*, *How are we connected?*, archiving, merging and
 deleting.
 
 Then **People** — everyone they are tied to, each as a face, a name and what they are to this
@@ -569,7 +570,7 @@ to be two separate lists and you had to merge them in your head. Older activity 
 ask for it with *Show earlier*. Gifts you gave them or received from them show here too, on
 their day (see *Gifts* below), and so does each to-do once it is done (see *To-dos*).
 
-**Write a moment** on a person's page does not take you away: the page glides down to their
+**Write** on a person's page does not take you away: the page glides down to their
 *Activity* card and the writing field opens at its top, with the cursor in it. A chip above the
 field shows whose moment it is (*Markus Brunner · goes to Markus's journal*), so you do not need
 to mention them with `@`; `@` is for anyone else who was there. *Save* (or ⌘/Ctrl+Enter) puts the

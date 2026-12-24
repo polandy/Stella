@@ -61,7 +61,10 @@ export const contacts = {
 	'contacts.new.birthday': 'Birthday',
 	'contacts.new.visibility': 'Visibility',
 	'contacts.matchCount': (p: { count: number }) =>
-		p.count === 1 ? '1 person found' : `${p.count} people found`
+		p.count === 1 ? '1 person found' : `${p.count} people found`,
+	'contact.actions.write': 'Write',
+	'contact.actions.giftIdea': 'Gift idea',
+	'contact.actions.todo': 'To-do'
 };
 
 /** The key set every translation of this area has to provide. */

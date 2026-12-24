@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { asksForGiftIdea } from '#lib/gifts/card.js';
+	import { asksForNewTodo } from '#lib/todos/todos.js';
 	import GiftsSection from '#lib/components/person/GiftsSection.svelte';
 	import PlansSection from '#lib/components/person/PlansSection.svelte';
 	import IdentityCard from '#lib/components/person/IdentityCard.svelte';
@@ -36,6 +39,14 @@
 	function writeMoment() {
 		void story?.writeMoment();
 	}
+
+	// Read from the address already, so the server renders the asked form; held here because the To-dos card moves.
+	let addingGift = $state(asksForGiftIdea(new URL(page.url.href)));
+	let addingTodo = $state(asksForNewTodo(new URL(page.url.href)));
+	let gifts: GiftsSection | undefined = $state();
+	let todos: TodosSection | undefined = $state();
+	const addGiftIdea = () => void gifts?.addIdea();
+	const addTodo = () => void todos?.add();
 
 	// The menu's "How are we connected?" asks on the relationships card, which holds the picker.
 	let tracingPath = $state(false);
@@ -101,13 +112,24 @@
 		{archived}
 		{logContact}
 		{writeMoment}
+		{addGiftIdea}
+		{addTodo}
 		{tracePath}
 	/>
 
 	<!-- Shows, sticking under the top bar, only once the identity card has gone by (docs/dev/05 §5.5). -->
 	<JumpBar {data} />
 
-	{#if todosFirst}<TodosSection {data} {form} rows={todoRows} {justDone} />{/if}
+	{#if todosFirst}
+		<TodosSection
+			bind:this={todos}
+			bind:open={addingTodo}
+			{data}
+			{form}
+			rows={todoRows}
+			{justDone}
+		/>
+	{/if}
 
 	<RelationshipsSection {data} {form} {otherContacts} {showTogether} bind:tracingPath />
 
@@ -120,10 +142,19 @@
 	</div>
 
 	<!-- Ideas, and what was given and received (docs/dev/02 §2.25). -->
-	<GiftsSection {data} {form} />
+	<GiftsSection bind:this={gifts} bind:open={addingGift} {data} {form} />
 	<PlansSection {data} {form} writeMoment={(draft) => void story?.writeMomentFrom(draft)} />
 
-	{#if !todosFirst}<TodosSection {data} {form} rows={todoRows} {justDone} />{/if}
+	{#if !todosFirst}
+		<TodosSection
+			bind:this={todos}
+			bind:open={addingTodo}
+			{data}
+			{form}
+			rows={todoRows}
+			{justDone}
+		/>
+	{/if}
 
 	<MentionsSection {data} />
 </main>
