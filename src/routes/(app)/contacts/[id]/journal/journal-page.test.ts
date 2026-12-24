@@ -8,6 +8,8 @@ import { mentionToken } from '#lib/mentions/mentions.js';
 import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import type { Contact } from '#lib/server/domain/contacts/contacts.js';
 import type { JournalRepository } from '#lib/server/domain/journal/journal.js';
+import type { HeldEntry } from '#lib/server/domain/journal/written.js';
+import { createImmichMediaSigner } from '#lib/server/domain/immich/signed-media.js';
 import {
 	commandDepsWith,
 	contactRepositoryWith,
@@ -593,6 +595,57 @@ describe('delete', () => {
 			kind: 'fail',
 			status: 409,
 			data: { kept: true }
+		});
+	});
+
+	describe('an undo of a moment with a device photo and an Immich photo', () => {
+		const ASSET = '11111111-1111-4111-8111-111111111111';
+		const DEVICE = { sizeBytes: 1200, width: 40, height: 30 };
+		// Read a day after signing: an expired token still names its photo.
+		const signer = createImmichMediaSigner({ secret: 's', clock: fixedClock(NOW) });
+		const later = createImmichMediaSigner({ secret: 's', clock: fixedClock(NOW + 86_400_000) });
+		const pick = () =>
+			signer.sign({ kind: 'library', householdId: 'h1', assetId: ASSET, size: 'thumbnail' });
+
+		/** The undo of a save that sent both, against an entry that now holds `held`. */
+		async function undo(held: Partial<HeldEntry> = {}) {
+			const journal = journalOver(undefined, {
+				deleteRemovableBy: async (_remover, _id, _audit, onlyIf) =>
+					onlyIf?.({
+						title: null,
+						body: 'as saved',
+						photos: [DEVICE],
+						immichAssetIds: [ASSET],
+						...held
+					})
+						? [{ filePath: 'lake.webp', thumbPath: 'lake-thumb.webp' }]
+						: 'changed'
+			});
+			const sent = { digest: bodyDigest('as saved'), photos: [DEVICE] };
+			const answer = await post(
+				actions.delete!,
+				{ story: { journalDeps: journal.journalDeps }, immich: { signer: later } },
+				formOf({ id: 'e1', written: JSON.stringify({ ...sent, immichTokens: [await pick()] }) })
+			);
+			return { answer, unlinked: journal.unlinked };
+		}
+
+		it('removes the entry, with the files of the device photo', async () => {
+			expect(await undo()).toEqual({ answer: BACK, unlinked: ['lake.webp', 'lake-thumb.webp'] });
+		});
+
+		const KEPT: { answer: EdgeAnswer; unlinked: string[] } = {
+			answer: { kind: 'fail', status: 409, data: { kept: true } },
+			unlinked: []
+		};
+
+		it('keeps an entry that got another device photo meanwhile', async () => {
+			expect(await undo({ photos: [DEVICE, { ...DEVICE, sizeBytes: 900 }] })).toEqual(KEPT);
+		});
+
+		it('keeps an entry that got another Immich photo meanwhile', async () => {
+			const other = '22222222-2222-4222-8222-222222222222';
+			expect(await undo({ immichAssetIds: [ASSET, other] })).toEqual(KEPT);
 		});
 	});
 
