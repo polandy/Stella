@@ -79,10 +79,10 @@ function testFirstProblem(commits: readonly CommitChange[]): string | null {
 }
 
 // A backtick run with more backticks on its line is an inline span, not a fence.
-// Indented 4+ columns it is a fence only when closed (a list item's fence); unclosed it is code.
+// Indented 4+ columns it is a fence only when its own indented block closes it; else it is code.
 const FENCE = new RegExp(
 	'^(?: {0,3}(`{3,}(?=[^`\\n]*$)|~{3,})[^\\n]*\\n[\\s\\S]*?(?:^[ \\t]*\\1[`~]*[ \\t]*$|(?![\\s\\S]))' +
-		'|[ \\t]*(`{3,}(?=[^`\\n]*$)|~{3,})[^\\n]*\\n[\\s\\S]*?^[ \\t]*\\2[`~]*[ \\t]*$)',
+		'|([ \\t]*)(`{3,}(?=[^`\\n]*$)|~{3,})[^\\n]*\\n(?:(?:\\2[^\\n]*|[ \\t]*)\\n)*?\\2 {0,3}\\3[`~]*[ \\t]*$)',
 	'gm'
 );
 const CODE_SPAN = /`([^`\n]+)`/g;

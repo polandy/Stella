@@ -189,6 +189,11 @@ describe('files the body names', () => {
 		expect(named('Example:\n\n    ```\n    code\n\nafter `src/missing.ts`')).toHaveLength(1);
 	});
 
+	it('are judged when a real fenced block follows an unclosed indented triple backtick', () => {
+		expect(named('    ```\nafter `src/missing.ts`\n\n```\ncode\n```\n')).toHaveLength(1);
+		expect(named('    ```\nafter `src/missing.ts`\n\n```ts\ncode\n```\n')).toHaveLength(1);
+	});
+
 	it('are judged after a tab-indented unclosed triple backtick', () => {
 		expect(named('\t```\n`src/missing.ts`')).toHaveLength(1);
 	});
