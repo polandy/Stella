@@ -177,6 +177,7 @@ describe('load of the Christmas card', () => {
 					contactId: v.string(),
 					firstName: v.string(),
 					state: v.string(),
+					byHand: v.boolean(),
 					readyTitles: v.array(v.string()),
 					lastYear: v.nullable(v.string())
 				})
@@ -288,6 +289,19 @@ describe('load of the Christmas card', () => {
 		expect(christmas.people).toMatchObject([
 			{ contactId: people[0]!.id, state: 'nothing', lastYear: null }
 		]);
+	});
+
+	it('a person put on by hand is listed with byHand true and state nothing', async () => {
+		const { services, user, people, given, eve, loaded } = setup();
+		await putOnOccasionList(services.gifts.occasionListDeps, user, {
+			occasion: 'christmas',
+			contactId: people[0]!.id
+		});
+		await given(people[1]!.id, addDays(eve, -365));
+		const { christmas } = await loaded();
+		const byHand = (id: string) => christmas.people.find((p) => p.contactId === id);
+		expect(byHand(people[0]!.id)).toMatchObject({ state: 'nothing', byHand: true });
+		expect(byHand(people[1]!.id)).toMatchObject({ state: 'nothing', byHand: false });
 	});
 
 	it('the people stand nothing first, then by first name', async () => {
