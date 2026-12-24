@@ -98,6 +98,7 @@ contact   1───* journal_entry    (per-person diary)      [M2]
 contact   1───* interaction
 contact   1───* important_date
 contact   1───* gift            (ideas, given and received)  [M3]
+contact   1───* gift_occasion_person (put on or taken off the Christmas list)  [M3]
 household 1───* gift_group 1───* gift   (one idea for several people)  [M3]
 household 1───* gift_stock_item 1───* gift   (presents bought ahead)  [M3]
 contact   1───* todo            (open or done)
@@ -671,6 +672,26 @@ Removing an item unlinks its gifts first (no `ON DELETE`, as `group_id`). Export
 archive's top-level `gift_stock`, each gift naming its `stock_item`; a restore brings a count
 into 1–99 and up to its gifts (never past 99), drops impossible ages or days, and an older archive restores without it.
 Found by search through `gift_stock_fts` (title and note). A merge of people does not touch it.
+
+### gift_occasion_person  [M3]
+Who the household put on an occasion's gift list by hand, or took off it (docs/dev/02 §2.25.18),
+so someone can be on the Christmas list before there is any idea for them.
+
+| column | type | notes |
+|---|---|---|
+| household_id | text fk → household.id | cascade delete; part of the primary key |
+| occasion | text | `'christmas'` only (check constraint); part of the primary key |
+| contact_id | text fk → contact.id | cascade delete; part of the primary key |
+| on_list | int | 1 put on the list by hand, 0 taken off (check constraint) |
+| updated_at | int | milliseconds |
+
+Indexed on `(household_id, occasion)`. One entry per person and occasion; *no entry* is a third
+state, not the same as taken off. There is **no author column**: the entry is the household's,
+and a column naming a member would have to be handled when that member is removed. There is
+**no visibility** of its own: an entry is read and written only for a person the reader may see
+(§3.7). Removing a person removes their entry; a merge hands the merged person's entry to a
+survivor that has none, and keeps the survivor's where both have one (`0056`). Not yet part of
+the archive (§2.15).
 
 ### gift  [M3]
 A present for one person (docs/dev/02 §2.25): an idea, a gift the household gave, or one it
@@ -1310,7 +1331,7 @@ from the member whose own record that person is, unless they noted it (`canViewG
 is visible too (`giverNameVisibleTo`); otherwise the gift reads *vergeben*, without the id. A surprise **for several people at once** (a `gift_group`
 with `hidden_from_recipients`) hides every gift of the group from each member whose own record
 any of them is for — Mama does not see Papa's gift of the joint idea either (ADR-134); an **outing** kept from its person
-(`hidden_from_person`) likewise — both are a *surprise* (`canViewSurprise` / `surpriseVisibleTo`, docs/dev/02 §2.27.4). A **stock item** (`gift_stock_item`) hangs off no contact: it is visible to its household when shared, to its author when private, and only while at least one of its pieces is not a gift hidden from the viewer by the gift rule above — a hidden piece is not counted for them either (`stockItemVisibleTo`, docs/dev/02 §2.25.17). Relationships require **both** endpoints visible. A **circle** follows the
+(`hidden_from_person`) likewise — both are a *surprise* (`canViewSurprise` / `surpriseVisibleTo`, docs/dev/02 §2.27.4). A **Christmas list entry** (`gift_occasion_person`) has no visibility of its own: it is read and written only for a person the viewer may see. A **stock item** (`gift_stock_item`) hangs off no contact: it is visible to its household when shared, to its author when private, and only while at least one of its pieces is not a gift hidden from the viewer by the gift rule above — a hidden piece is not counted for them either (`stockItemVisibleTo`, docs/dev/02 §2.25.17). Relationships require **both** endpoints visible. A **circle** follows the
 same contact-like rule (shared to the household, or private to its owner); a
 **circle_membership** — and any derived shared-context link — is visible only when both
 its circle and the member contact are visible. A **circle photo** is visible when its circle

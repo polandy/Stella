@@ -91,6 +91,38 @@ beforeEach(() => {
 });
 
 describe('what follows the person', () => {
+	it("the kept person takes the merged person's Christmas entry", () => {
+		db.insert(schema.giftOccasionPerson)
+			.values({ householdId: H, occasion: 'christmas', contactId: 'dup', onList: 0, updatedAt: 5 })
+			.run();
+
+		expect(merge()).toBe(true);
+
+		expect(db.select().from(schema.giftOccasionPerson).all()).toEqual([
+			{ householdId: H, occasion: 'christmas', contactId: 'keep', onList: 0, updatedAt: 5 }
+		]);
+	});
+
+	it("the kept person's own entry wins", () => {
+		db.insert(schema.giftOccasionPerson)
+			.values(
+				['keep', 'dup'].map((contactId) => ({
+					householdId: H,
+					occasion: 'christmas' as const,
+					contactId,
+					onList: contactId === 'keep' ? 1 : 0,
+					updatedAt: 5
+				}))
+			)
+			.run();
+
+		expect(merge()).toBe(true);
+
+		expect(db.select().from(schema.giftOccasionPerson).all()).toEqual([
+			{ householdId: H, occasion: 'christmas', contactId: 'keep', onList: 1, updatedAt: 5 }
+		]);
+	});
+
 	it('brings their fields, notes, dates, photos and interactions across', () => {
 		db.insert(schema.contactField)
 			.values({ id: 'f1', contactId: 'dup', kind: 'phone', value: '079' })

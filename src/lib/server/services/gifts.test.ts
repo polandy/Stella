@@ -9,6 +9,7 @@ import { createDrizzleContactRepository } from '../db/contact-repository';
 import * as schema from '../db/schema';
 import { createContact } from '../domain/contacts/create-contact';
 import { addGiftGroup } from '../domain/gifts/gift-groups';
+import { listOccasionEntries, putOnOccasionList } from '../domain/gifts/occasion-list';
 import { addGift, listGiftsForContact, markGiftGiven } from '../domain/gifts/gifts';
 import { listStoryPage } from '../domain/story/story';
 import type { IdGenerator } from '../id';
@@ -81,6 +82,20 @@ describe('createGiftServices', () => {
 		const gifts = createGiftServices(wiring);
 		expect(gifts.giftDeps.gifts).toBe(gifts.gifts);
 		expect(gifts.giftDeps.contacts).toBe(wiring.contacts);
+	});
+
+	it('reaches the Christmas list through the wired store (§2.25.18)', async () => {
+		const { occasionListDeps } = createGiftServices(wiring);
+		const annaId = await addPerson('Anna');
+
+		await putOnOccasionList(occasionListDeps, viewerOf(admin), {
+			occasion: 'christmas',
+			contactId: annaId
+		});
+
+		expect(await listOccasionEntries(occasionListDeps, viewerOf(admin), 'christmas')).toEqual([
+			{ contactId: annaId, onList: true }
+		]);
 	});
 
 	it('says what a gift is counted in, as wired (§2.25.16)', () => {

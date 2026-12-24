@@ -99,6 +99,7 @@ describe('the table list', () => {
 			'api_token',
 			'change_set',
 			'entry_tag',
+			'gift_occasion_person',
 			'identity',
 			'invitation',
 			'journal_entry_tag',

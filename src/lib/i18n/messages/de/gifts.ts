@@ -312,5 +312,6 @@ export const gifts: GiftsMessages = {
 	'gifts.record.done': (p) =>
 		`${p.count} ${p.count === 1 ? 'Geschenk' : 'Geschenke'} zu ${p.occasion} nachgetragen`,
 	'gifts.record.over': (p) => `${p.occasion} ist vorbei.`,
-	'gifts.record.overLink': 'Nachtragen…'
+	'gifts.record.overLink': 'Nachtragen…',
+	'gifts.occasionList.unknownOccasion': 'Für diesen Anlass gibt es keine Liste.'
 };
