@@ -27,7 +27,7 @@ export const giftsChristmas = {
 	'gifts.christmas.someoneElse': 'Someone else for Christmas',
 	'gifts.christmas.pick': 'Type a name…',
 	'gifts.christmas.takeOff': 'Take off the list',
-	'gifts.christmas.takeOffLabel': (p: { name: string }) => `Take ${p.name} off the Christmas list`,
+	'gifts.christmas.takeOffLabel': (p: { name: string }) => `Take off the list: ${p.name}`,
 	'gifts.christmas.isOn': (p: { name: string }) => `${p.name} is on the Christmas list`,
 	'gifts.christmas.isOff': (p: { name: string }) => `${p.name} is off the Christmas list`,
 	'gifts.christmas.toggle': (p: { name: string }) => `Gifts for ${p.name}`

@@ -14,7 +14,7 @@
 	import GiftStateMark from '#lib/components/person/GiftStateMark.svelte';
 	import { QUICK_IDEA_TITLE_MAX } from '#lib/gifts/quick-idea.js';
 	import type { GiftState } from '#lib/gifts/gifts.js';
-	import type { ListState } from '#lib/gifts/christmas-list.js';
+	import { entryBeforeTakeOff, undoListAction, type ListState } from '#lib/gifts/christmas-list.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { contactSectionPath } from '#lib/people/sections.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
@@ -96,7 +96,7 @@
 	const offline = $derived(!reachability.reachable);
 
 	async function putBack() {
-		const ok = await postListAction(row.byHand ? 'putOnList' : 'clearListEntry', row.contactId);
+		const ok = await postListAction(undoListAction(entryBeforeTakeOff(row)), row.contactId);
 		await invalidateAll();
 		if (!ok) removals.notify(t('errors.gift.couldNotSave'));
 	}

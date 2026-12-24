@@ -3,7 +3,10 @@ import {
 	christmasCounts,
 	christmasGiven,
 	christmasPeople,
-	sortChristmasRows
+	entryBeforePutOn,
+	entryBeforeTakeOff,
+	sortChristmasRows,
+	undoListAction
 } from './christmas-list';
 
 const EVE = '2050-12-24';
@@ -136,5 +139,20 @@ describe('sortChristmasRows', () => {
 		expect(names('de')).toEqual(['Örs', 'Zoe']);
 		// Swedish puts Ö after Z, so the order comes from the locale handed in.
 		expect(names('sv')).toEqual(['Zoe', 'Örs']);
+	});
+});
+
+describe('undoListAction', () => {
+	it('restores an on entry by putting on, an off entry by taking off, no entry by clearing', () => {
+		expect(undoListAction('on')).toBe('putOnList');
+		expect(undoListAction('off')).toBe('takeOffList');
+		expect(undoListAction('none')).toBe('clearListEntry');
+	});
+
+	it('names the entry a person had before a put-on or a take-off', () => {
+		expect(entryBeforePutOn(['a'], 'a')).toBe('off');
+		expect(entryBeforePutOn(['a'], 'b')).toBe('none');
+		expect(entryBeforeTakeOff({ byHand: true })).toBe('on');
+		expect(entryBeforeTakeOff({ byHand: false })).toBe('none');
 	});
 });

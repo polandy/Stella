@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ChristmasPersonRow from './ChristmasPersonRow.svelte';
 	import type { GiftState } from '#lib/gifts/gifts.js';
-	import type { ListState } from '#lib/gifts/christmas-list.js';
+	import { entryBeforePutOn, undoListAction, type ListState } from '#lib/gifts/christmas-list.js';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -37,6 +37,7 @@
 			eve: string;
 			daysUntil: number;
 			people: Row[];
+			offIds: string[];
 			counts: { ready: number; toBuy: number; nothing: number };
 		};
 	}
@@ -105,6 +106,10 @@
 	onkeydown={(event) => {
 		if (picking && event.key === 'Escape') picking = false;
 	}}
+	onpointerdown={(event) => {
+		if (picking && pickForm && event.target instanceof Node && !pickForm.contains(event.target))
+			picking = false;
+	}}
 />
 
 <section
@@ -161,7 +166,7 @@
 				const who = people.find((p) => p.id === contactId);
 				return async ({ result, update }) => {
 					if (result.type === 'failure') {
-						error = refusalOf(result.data);
+						error = refusalOf(result.data) ?? t('errors.gift.couldNotSave');
 						return;
 					}
 					picking = false;
@@ -171,7 +176,10 @@
 					removals.notify(
 						t('gifts.christmas.isOn', { name: who.firstName?.trim() || who.displayName }),
 						() =>
-							void postListAction('clearListEntry', contactId).then(async (ok) => {
+							void postListAction(
+								undoListAction(entryBeforePutOn(christmas.offIds, contactId)),
+								contactId
+							).then(async (ok) => {
 								await invalidateAll();
 								if (!ok) error = t('errors.gift.couldNotSave');
 							})

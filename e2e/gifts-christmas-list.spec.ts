@@ -422,34 +422,111 @@ test('somebody is put on the Christmas list by hand and taken off again, each wi
 	await appReady(page);
 	const row = personRow(page, first);
 	const toast = page.getByTestId('toast-undo');
+	const isOn = toast.filter({ hasText: `${first} is on the Christmas list` });
+	const isOff = toast.filter({ hasText: `${first} is off the Christmas list` });
+	const someone = page.getByRole('button', { name: 'Someone else for Christmas' });
+	const field = page.getByPlaceholder('Type a name…');
 	const putOn = async () => {
-		await page.getByRole('button', { name: 'Someone else for Christmas' }).click();
-		await page.getByPlaceholder('Type a name…').fill(`${first} ${last}`);
+		await someone.click();
+		await field.fill(`${first} ${last}`);
 		await page
 			.getByTestId('person-search-listbox')
 			.getByRole('option', { name: `${first} ${last}` })
 			.click();
 		await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
-		await expect(toast.filter({ hasText: `${first} is on the Christmas list` })).toBeVisible();
+		await expect(isOn).toBeVisible();
 	};
 
+	// Escape and a tap outside close the picker and change nothing.
+	await someone.click();
+	await expect(field).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(field).toHaveCount(0);
+	await expect(someone).toBeVisible();
+	await someone.click();
+	await page.getByTestId('gift-christmas').getByRole('heading').click();
+	await expect(field).toHaveCount(0);
+	await expect(row).toHaveCount(0);
+
+	// The picker offers nobody who is on the list already.
+	await someone.click();
+	await field.fill(ideaFirst);
+	await expect(page.getByTestId('person-search-listbox')).not.toContainText(ideaFirst);
+	await page.keyboard.press('Escape');
+
 	await putOn();
-	await toast.getByRole('button', { name: 'Undo' }).click();
+	await isOn.getByRole('button', { name: 'Undo' }).click();
 	await expect(row).toHaveCount(0);
 
 	await putOn();
 	await row.getByRole('button', { name: `Gifts for ${first}` }).click();
-	await row.getByRole('button', { name: 'Take off the list' }).click();
+	await row.getByRole('button', { name: `Take off the list: ${first}` }).click();
 	await expect(row).toHaveCount(0);
-	await expect(toast.filter({ hasText: `${first} is off the Christmas list` })).toBeVisible();
-	await toast.getByRole('button', { name: 'Undo' }).click();
+	await expect(isOff).toBeVisible();
+	await isOff.getByRole('button', { name: 'Undo' }).click();
 	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
 
 	// A person with an idea is on the list because of it: nothing to take off.
 	const withIdea = personRow(page, ideaFirst);
 	await withIdea.getByRole('button', { name: `Gifts for ${ideaFirst}` }).click();
 	await expect(withIdea.getByTestId('gift-christmas-panel')).toBeVisible();
-	await expect(withIdea.getByRole('button', { name: 'Take off the list' })).toHaveCount(0);
+	await expect(withIdea.getByRole('button', { name: /^Take off the list/ })).toHaveCount(0);
+});
+
+test('an Undo the network refuses stays on the list and says so', async ({ page }) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const letters = runLetters();
+	const first = `Isolde${letters}`;
+	const last = `Brandmoser${letters}`;
+	await addPerson(page, first, last);
+	await page.goto('/gifts?view=occasion');
+	await appReady(page);
+	const row = personRow(page, first);
+	await page.getByRole('button', { name: 'Someone else for Christmas' }).click();
+	await page.getByPlaceholder('Type a name…').fill(`${first} ${last}`);
+	await page
+		.getByTestId('person-search-listbox')
+		.getByRole('option', { name: `${first} ${last}` })
+		.click();
+	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
+	await page.route(/clearListEntry/, (route) => route.abort());
+	await page
+		.getByTestId('toast-undo')
+		.filter({ hasText: `${first} is on the Christmas list` })
+		.getByRole('button', { name: 'Undo' })
+		.click();
+	await expect(page.getByTestId('gift-christmas-error')).toHaveText('Could not save the gift.');
+	await expect(row).toHaveCount(1);
+});
+
+test('offline, both list buttons wait for the connection', async ({ page, context }) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const letters = runLetters();
+	const first = `Ottilie${letters}`;
+	const last = `Brandmoser${letters}`;
+	await addPerson(page, first, last);
+	await page.goto('/gifts?view=occasion');
+	await appReady(page);
+	const someone = page.getByRole('button', { name: 'Someone else for Christmas' });
+	await someone.click();
+	await page.getByPlaceholder('Type a name…').fill(`${first} ${last}`);
+	await page
+		.getByTestId('person-search-listbox')
+		.getByRole('option', { name: `${first} ${last}` })
+		.click();
+	const row = personRow(page, first);
+	await row.getByRole('button', { name: `Gifts for ${first}` }).click();
+	const takeOff = row.getByRole('button', { name: `Take off the list: ${first}` });
+	await expect(takeOff).toBeEnabled();
+	await context.setOffline(true);
+	await expect(takeOff).toBeDisabled();
+	await expect(takeOff).toHaveAttribute('title', 'Needs a connection');
+	await expect(someone).toBeDisabled();
+	await expect(someone).toHaveAttribute('title', 'Needs a connection');
+	await context.setOffline(false);
+	await expect(takeOff).toBeEnabled();
 });
 
 test.describe('the picker of the Christmas card fits the phone', () => {
@@ -475,7 +552,11 @@ test.describe('the picker of the Christmas card fits the phone', () => {
 					await page.setViewportSize(size);
 					await page.emulateMedia({ colorScheme: scheme });
 					await page.goto('/gifts?view=occasion');
-					await appReady(page);
+					await expect(
+						page
+							.getByTestId('top-bar')
+							.getByRole('button', { name: german ? 'Suche' : 'Search', includeHidden: true })
+					).toBeEnabled();
 					await page
 						.getByRole('button', {
 							name: german ? 'Noch jemand für Weihnachten' : 'Someone else for Christmas'

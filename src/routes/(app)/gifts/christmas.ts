@@ -93,6 +93,8 @@ export async function christmasOf(
 		eve,
 		daysUntil,
 		people: sortChristmasRows(rows, locale),
+		/** Who stands off the list: putting them on again is undone by taking them off. */
+		offIds: entries.filter((entry) => !entry.onList).map((entry) => entry.contactId),
 		counts: christmasCounts(rows)
 	};
 }
