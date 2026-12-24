@@ -53,7 +53,7 @@ Apply `CLAUDE.md` and `docs/dev/08` to the diff rather than re-deriving them. Fl
 
 ## 4. Test coverage
 
-Test-first is non-negotiable for unit and integration tests: every new behaviour has a driving test, every bug fix has a test that fails without the fix. The commit **order** is checked by the `pr-check` job (`docs/dev/08` §8.10), so do not judge it. (The **e2e** is the documented exception — see §5.)
+Test-first is non-negotiable for unit and integration tests: every new behaviour has a driving test, every bug fix has a test that fails without the fix. The `pr-check` job checks that the first unit test change precedes the first source change of a feat or fix (§8.10); do not re-check that. Still judge the order of later behaviours and fix rounds, of source outside its scope, and whether the first test drives the change. (The **e2e** is the documented exception — see §5.)
 
 §4.0 — the diff table — is in `SKILL.md`; build it before the checks below.
 
