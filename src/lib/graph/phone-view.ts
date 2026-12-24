@@ -21,8 +21,8 @@ export function showsTree(input: {
 /** A role on at most two lines: a former mark goes under it, a long hyphenated word breaks. */
 export function roleLines(words: string): string[] {
 	if (words === '') return [];
-	const marked = words.split(/ (?=·)/);
-	if (marked.length > 1) return [marked[0], marked.slice(1).join(' ')];
+	const mark = words.indexOf(' ·');
+	if (mark !== -1) return [words.slice(0, mark), words.slice(mark + 1)];
 	const hyphen = words.indexOf('-') + 1;
 	if (words.length <= ROLE_CHARS || hyphen === 0) return [words];
 	return [words.slice(0, hyphen), words.slice(hyphen)];

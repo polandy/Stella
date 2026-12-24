@@ -205,7 +205,7 @@
 							<Avatar
 								id={person.id}
 								name={person.fullName}
-								avatarPhotoId={people.find((p) => p.id === person.id)?.avatarPhotoId}
+								avatarPhotoId={people.find((p) => p.id === person.id)?.avatarPhotoId ?? null}
 								size={28}
 							/>
 							<span class="min-w-0 flex-1 break-words text-fg">{person.fullName}</span>
