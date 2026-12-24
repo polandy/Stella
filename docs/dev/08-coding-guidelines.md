@@ -545,6 +545,15 @@ magic literals, no timing-based tests) apply on top of this.
   Without a PR it judges the branch's commits, so run it
   before opening one. Editing the title or body re-runs the job; a screenshot comment
   posted afterwards needs a push or an edit of the body to be seen.
+- **A PR carries its screenshots on an assets branch**, never in its own commits: (1) take the
+  pictures at 412 px, light and dark, from the finished build (`shot-light.png`,
+  `shot-dark.png` are the usual names); (2) push them as one parentless commit
+  (`assets: images of PR #<n>`) to the branch `assets/pr-<n>-<slug>` and keep that branch —
+  `fanin_pr_images` does this for a worker without a browser upload; (3) link them in the PR
+  body as images through `raw.githubusercontent.com` with the full sha of that commit. The PR
+  head stays untouched, so no extra CI run and no stale review, and the links survive a rebase
+  and the deletion of the feature branch. Pictures show demo data only, and are taken last,
+  after the review findings are fixed, or taken again.
 - **Model by tier.** The implementer inherits its model; the orchestrator picks it per brief
   with the Agent tool's `model` parameter, using the review's tiers: `opus` for **Full** (a
   schema or `drizzle/` change, access or visibility rules, the offline command path, a new
