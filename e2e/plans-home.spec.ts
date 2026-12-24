@@ -180,6 +180,10 @@ test('the other member sees the shared ideas on Home, never a private one', asyn
 	// Answered here, so no later case finds them asking.
 	for (const title of [titles.walk, titles.swim, titles.run])
 		await ask(nina, title).getByRole('button', { name: 'Keep without a date' }).click();
-	await expect(comingUp(nina).getByTestId('plan-ask')).toHaveCount(0);
+	// The seeded outing is shared and keeps asking; only this run's own ideas must be gone.
+	for (const title of [titles.walk, titles.swim, titles.run])
+		await expect(
+			comingUp(nina).locator('li', { hasText: title }).getByTestId('plan-ask')
+		).toHaveCount(0);
 	await context.close();
 });

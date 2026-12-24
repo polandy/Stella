@@ -234,6 +234,11 @@ export const TODOS: readonly {
 	{ key: 'stove', person: 'beat', title: 'Return the camping stove', dueIn: 12 }
 ];
 
+/** Outings no form can make: a day already gone reaches Coming up's *Done? Still on?* (docs/dev/02 §2.27.7); `dueIn` counts days from today. */
+export const OUTINGS: readonly { key: string; person: string; title: string; dueIn: number }[] = [
+	{ key: 'skating', person: 'lena', title: 'Ice skating at the Dolder', dueIn: -2 }
+];
+
 export const mentionedBy = (row: { contactId: string; body: string }) =>
 	mentionsOtherThan(extractMentionIds(row.body), [row.contactId]);
 
