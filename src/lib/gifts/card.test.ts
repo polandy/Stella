@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { When } from '../when/when';
 import { asksForGiftIdea, byYear, giftIdeaPath, giftTabs, splitGives, splitIdeas } from './card';
+import { newTodoPath } from '../todos/todos';
 
 describe('giftTabs', () => {
 	const counts = { ideas: 0, given: 0, received: 0, gives: 0 };
@@ -124,5 +125,23 @@ describe('splitIdeas', () => {
 		const { open, waiting } = splitIdeas([idea('tenth', { kind: 'at_age', age: 10 })], null, today);
 		expect(open).toHaveLength(1);
 		expect(waiting).toHaveLength(0);
+	});
+});
+
+describe('the gift idea and to-do marks', () => {
+	it('the path for a new gift idea names the person and asks for the form', () => {
+		const url = new URL(giftIdeaPath('c2'), 'https://stella.test');
+
+		expect(url.pathname).toBe('/contacts/c2');
+		expect(asksForGiftIdea(url)).toBe(true);
+	});
+
+	it('an address without the mark does not ask', () => {
+		expect(asksForGiftIdea(new URL('https://stella.test/contacts/c1'))).toBe(false);
+		expect(asksForGiftIdea(new URL('https://stella.test/contacts/c1?gift=given'))).toBe(false);
+	});
+
+	it('the to-do mark does not open the gift form', () => {
+		expect(asksForGiftIdea(new URL(newTodoPath('c1'), 'https://stella.test'))).toBe(false);
 	});
 });
