@@ -120,9 +120,34 @@ card (§5.5.2); its styling is §5.8.
   claims it is not.
 - Where neither is available the button is absent.
 
-**The phone's family tree.** A phone cannot read the names on the whole network, so the
-closest family has a small fixed tree of its own, 320 px wide with every name at 15 px
-(`phone-tree.ts`); the screen follows in the next change.
+**The phone's family tree.** A phone cannot read the names on the whole network, so below
+`md` (768 px) the map opens on the closest family instead, as a small fixed tree (`phone-tree.ts`,
+drawn by `PhoneFamilyTree.svelte`): 320 units wide with every name at 15, never wider on screen
+than 26 rem.
+
+When the explorer shows instead (`phone-view.ts`): from 768 px, with `full=1` in the address,
+with a `path`, or with a circle as the centre. With nobody to centre on, the empty state.
+
+The screen is one scrolling column:
+
+- A card *Around Lena* (*Around you* for your own person) with a chip *Centre: Lena* that opens
+  the person search; a pick redraws the tree around that person (`?center=…`).
+- In it the tree. A parent line is solid in the family token and runs at right angles from
+  under the parent's texts to the child; a partner line is dashed in the romantic token; a
+  former one is at half opacity. A person is a 44-unit disc with their photo, or their initials
+  where there is none or it fails to load, the centre ringed in the primary token, then the name
+  and the role. A tap anywhere on a person opens their page; its accessible name is the full
+  name and the role. A deceased person is faded to 70%.
+- A role too long for its place breaks at a hyphen or before *· former*, and a single long word
+  is squeezed to fit.
+- Under the tree one line says how to read it. A centre with no family in the tree has *No
+  family is on record for Lena yet.* and *Add a relationship*, which leads to their People card.
+- A card *Outside the family* with the count, one row per person with avatar, full name and
+  role, not capped; left out when nobody is.
+- *Open the full map* (`?center=…&full=1`). The bar above the full map then offers *Family
+  tree* back, below `md` only.
+
+The tree's rules:
 
 - Three rows. The centre's own row holds their partners and spouses, current ones before former
   ones, and their siblings and half-siblings: siblings stand left of the centre, partners right.
@@ -158,6 +183,11 @@ closest family has a small fixed tree of its own, 320 px wide with every name at
   characters is cut to nine, the ellipsis included; the full name is kept.
 
 ### Why
+
+The names on the whole network came out about 5 px high on a phone and could not be read; a
+tree of the closest family fits a narrow screen at full size. The explorer stays one tap away
+for everything the tree leaves out. A path and a circle are questions the tree cannot answer,
+so they go to the explorer directly.
 
 A legend that *is* the filter can never disagree with the lines it toggles, and there is no
 second box to keep in sync. Former links are a switch rather than a seventh chip because a

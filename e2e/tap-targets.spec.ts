@@ -117,7 +117,7 @@ test.describe('on a phone', () => {
 	});
 
 	test('the map starts spacious on a phone', async ({ page }) => {
-		await page.goto('/graph?center=demo-c-hans');
+		await page.goto('/graph?center=demo-c-hans&full=1');
 		await expect(page.getByRole('application', { name: 'Relationship map' })).toBeVisible();
 		await page.getByRole('button', { name: 'Filter' }).click();
 		await expect(page.getByRole('menuitemradio', { name: 'Spacious' })).toHaveAttribute(

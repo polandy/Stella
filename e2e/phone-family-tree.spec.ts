@@ -35,7 +35,10 @@ test.describe('on a phone', () => {
 	test('shows the member’s own person in the middle and a parent above', async ({ page }) => {
 		await expect(page.getByRole('heading', { name: 'Around you' })).toBeVisible();
 		await expect(tree(page)).toBeVisible();
-		const me = await node(page, /^Markus Brunner$/).locator('circle').first().boundingBox();
+		const me = await node(page, /^Markus Brunner$/)
+			.locator('circle')
+			.first()
+			.boundingBox();
 		const parent = await node(page, /^Hans .*, Father$/)
 			.locator('circle')
 			.first()
@@ -46,6 +49,34 @@ test.describe('on a phone', () => {
 		expect(me.x).toBeGreaterThan(box.x);
 		expect(me.x + me.width).toBeLessThan(box.x + box.width);
 		await expect(explorer(page)).toHaveCount(0);
+	});
+
+	test('draws parent lines solid and partner lines dashed', async ({ page }) => {
+		await expect(tree(page)).toBeVisible();
+		await expect(tree(page).locator('path:not([stroke-dasharray])').first()).toBeAttached();
+		await expect(tree(page).locator('path[stroke-dasharray]').first()).toBeAttached();
+		await expect(page.getByText('Solid lines join parents and children')).toBeVisible();
+	});
+
+	test('offers to add a relationship where no family is on record', async ({ page }) => {
+		await page.goto('/graph?center=demo-c-vreni');
+		await expect(page.getByText(/^No family is on record for Vreni.* yet\.$/)).toBeVisible();
+		await expect(page.getByText('Solid lines join')).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Add a relationship' })).toHaveAttribute(
+			'href',
+			'/contacts/demo-c-vreni#section-relationships'
+		);
+	});
+
+	test('keeps the explorer for a path and for a circle as centre', async ({ page }) => {
+		for (const address of [
+			`/graph?center=${ME_ID}&path=demo-c-sandra`,
+			'/graph?center=demo-circle-turnverein'
+		]) {
+			await page.goto(address);
+			await expect(explorer(page)).toBeVisible();
+			await expect(tree(page)).toHaveCount(0);
+		}
 	});
 
 	test('a name in the tree is at least 12 px high', async ({ page }) => {
@@ -82,7 +113,10 @@ test.describe('on a phone', () => {
 
 	test('changes the centre through the picker', async ({ page }) => {
 		await page.getByRole('button', { name: 'Centre: Markus' }).tap();
-		await pickPerson(page.getByRole('combobox', { name: 'Find a person' }), 'Sandra Brunner-Keller');
+		await pickPerson(
+			page.getByRole('combobox', { name: 'Find a person' }),
+			'Sandra Brunner-Keller'
+		);
 		await expect(page).toHaveURL(/\/graph\?center=demo-c-sandra$/);
 		await expect(page.getByRole('heading', { name: 'Around Sandra' })).toBeVisible();
 		await expect(node(page, /^Sandra Brunner-Keller$/)).toBeVisible();
@@ -123,5 +157,8 @@ test.describe('on a desktop', () => {
 		await page.goto(`/graph?center=${ME_ID}`);
 		await expect(explorer(page)).toBeVisible();
 		await expect(tree(page)).toHaveCount(0);
+		await page.goto(`/graph?center=${ME_ID}&full=1`);
+		await expect(explorer(page)).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Family tree', exact: true })).toBeHidden();
 	});
 });

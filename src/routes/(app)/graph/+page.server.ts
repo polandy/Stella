@@ -32,5 +32,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			})
 		: false;
 
-	return { graph, centerId: center.id, cameFrom, pathTo, mayAddRelationships };
+	const centreIsSelf = center.id !== null && center.id === user.selfContactId;
+
+	return { graph, centerId: center.id, centreIsSelf, cameFrom, pathTo, mayAddRelationships };
 };

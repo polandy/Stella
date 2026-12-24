@@ -1661,6 +1661,14 @@ you can take it back with the same button, or with *None of them is me* in Setti
 
 ## The map
 
+On a phone the map opens on a **family tree** of the person in the middle: their parents and
+their partner's parents above, brothers, sisters and partner beside them, children below. Solid
+lines join parents and children, dashed lines partners. Tap a person to open their page, or
+*Centre* to draw the tree around somebody else. Everybody else tied to them is listed under
+*Outside the family*. *Open the full map* at the foot shows the whole map described below, and
+*Family tree* above it leads back. Asking how two people are connected, or opening a circle in
+the map, goes straight to the full map.
+
 **Family map** in the strip on **People**, or **Map** under **People** in the sidebar, draws everyone as the same disc you see next to their name
 everywhere else — their photo, or their initials on their colour — connected by the
 relationships and circles you have recorded. Alongside them run the **dotted lines of the

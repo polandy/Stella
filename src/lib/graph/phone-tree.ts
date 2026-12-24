@@ -5,7 +5,7 @@ import type { GraphEdge, GraphModel, GraphNode } from './model/types';
 
 // The closest family as a fixed three-row tree for a phone, where the whole map's names are too small to read.
 
-/** The narrowest phone in use, in CSS pixels; the tree is drawn at this size, never scaled down. */
+/** The narrowest phone in use, in CSS pixels, and so the width of the box the tree is laid out in. */
 export const TREE_WIDTH = 320;
 /** Half of a 44 px disc, the smallest target a thumb hits (docs/dev/05 §5.9). */
 export const NODE_RADIUS = 22;

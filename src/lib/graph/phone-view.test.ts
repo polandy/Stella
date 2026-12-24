@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { elbowPath, roleLines, ROLE_CHARS, showsTree } from './phone-view';
+import { elbowPath, linkStyle, roleLines, ROLE_CHARS, showsTree } from './phone-view';
 
 const phone = { phone: true, full: false, pathTo: null, centreIsPerson: true };
 
@@ -49,11 +49,41 @@ describe('roleLines', () => {
 });
 
 describe('elbowPath', () => {
-	it('drops from the parent, turns below its texts and ends on the child', () => {
-		expect(elbowPath({ x: 80, y: 40 }, { x: 160, y: 144 })).toBe('M80 40V114H160V144');
+	const parent = { x: 80, y: 40 };
+	const child = { x: 160, y: 144 };
+
+	it('starts under one role line, turns above the child and ends on it', () => {
+		expect(elbowPath(parent, child, 1)).toBe('M80 103V118H160V144');
+	});
+
+	it('starts lower under two role lines, and higher with none', () => {
+		expect(elbowPath(parent, child, 2)).toStartWith('M80 118V');
+		expect(elbowPath(parent, child, 0)).toStartWith('M80 88V');
 	});
 
 	it('turns just above a child several lines down', () => {
-		expect(elbowPath({ x: 80, y: 40 }, { x: 80, y: 248 })).toBe('M80 40V218H80V248');
+		expect(elbowPath(parent, { x: 80, y: 248 }, 1)).toBe('M80 103V222H80V248');
+	});
+});
+
+describe('linkStyle', () => {
+	it('draws a parent line solid in the family token', () => {
+		expect(linkStyle({ kind: 'parent', former: false })).toEqual({
+			stroke: 'var(--cat-family)',
+			dash: undefined,
+			opacity: 1
+		});
+	});
+
+	it('draws a partner line dashed in the romantic token', () => {
+		expect(linkStyle({ kind: 'partner', former: false })).toEqual({
+			stroke: 'var(--cat-romantic)',
+			dash: '6 4',
+			opacity: 1
+		});
+	});
+
+	it('halves a former line', () => {
+		expect(linkStyle({ kind: 'partner', former: true }).opacity).toBe(0.5);
 	});
 });

@@ -9,7 +9,7 @@ const KINDS = ['Family', 'Romantic', 'Social', 'Work', 'Circles', 'Kinship'];
 
 async function openGraph(page: Page): Promise<void> {
 	await signIn(page);
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 }
 

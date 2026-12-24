@@ -69,7 +69,7 @@ test('a wide tree frames the core family readably and counts who stands off scre
 	await relate(page, 'Child of', fullName(PARENT));
 	for (const cousin of COUSINS) await relate(page, 'Cousin of', fullName(cousin));
 
-	await page.goto(`/graph?center=${centre}`);
+	await page.goto(`/graph?center=${centre}&full=1`);
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await settled(page);
 	await arrangeBy(page, 'Tree');
