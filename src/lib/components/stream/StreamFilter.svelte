@@ -76,8 +76,7 @@
 			stop.checkVisibility()
 		);
 		const [from, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
-		const outside = document.activeElement === sheet && event.shiftKey;
-		if (document.activeElement !== from && !outside) return;
+		if (document.activeElement !== from) return;
 		event.preventDefault();
 		to?.focus();
 	}
@@ -143,20 +142,18 @@
 		</span>
 	{/if}
 </div>
-<!-- svelte-ignore a11y_click_events_have_key_events, a11y_autofocus -- the click is a link's own, Enter included; focus moves into the opened dialog. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -- the click and keys come from the links and buttons inside. -->
 <div
 	bind:this={sheet}
 	id={FILTER_SHEET}
 	popover="auto"
 	role="dialog"
-	tabindex="-1"
-	autofocus
 	aria-labelledby="{FILTER_SHEET}-title"
 	data-sveltekit-reset="false"
 	onclick={closeAfterChoice}
 	onkeydown={cycleTab}
 	ontoggle={returnFocus}
-	class="inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-[20px] bg-bg px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-fg shadow-pop outline-none backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-[3px] md:top-0 md:m-auto md:h-fit md:max-w-lg md:rounded-[20px]"
+	class="inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-[20px] bg-bg px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-[3px] md:top-0 md:m-auto md:h-fit md:max-w-lg md:rounded-[20px]"
 >
 	<h2 id="{FILTER_SHEET}-title" class="mb-3 text-base font-semibold">
 		{t('home.filter.label')}
