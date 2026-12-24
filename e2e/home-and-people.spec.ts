@@ -130,9 +130,11 @@ test.describe('on a phone', () => {
 		// `getByRole` skips `display: none`, so rows past the cap are counted through the DOM.
 		const rows = comingUp.locator('li');
 		const total = await rows.count();
-		expect(total).toBeGreaterThan(3);
+		// An asking row stays on top and does not count towards the cap.
+		const asking = await rows.filter({ has: page.getByTestId('plan-ask') }).count();
+		expect(total - asking).toBeGreaterThan(3);
 
-		await expect(rows.filter({ visible: true })).toHaveCount(3);
+		await expect(rows.filter({ visible: true })).toHaveCount(asking + 3);
 
 		await comingUp.getByRole('button', { name: `Show all ${total}` }).click();
 
