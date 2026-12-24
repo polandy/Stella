@@ -1390,6 +1390,44 @@ test('Undo everything takes back the rows and the moment, and the text is still 
 	}).toPass();
 });
 
+for (const { from, to } of [
+	{ from: TABLET, to: PIXEL_9_PRO },
+	{ from: PIXEL_9_PRO, to: TABLET }
+]) {
+	test(`an undo still running keeps its list from ${from.width} to ${to.width} px`, async ({
+		page
+	}, testInfo) => {
+		await page.setViewportSize(from);
+		const { first } = await addOwnPerson(page);
+		const text = `${first} wünscht sich Drachen ${runLetters()}.`;
+		await sortOnHome(page, text, from === TABLET ? '/' : '/?compose');
+		await saveAll(page);
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await page.route(
+			(url) => url.search === '?/undoChangeSet',
+			async (route) => {
+				await held;
+				await route.continue();
+			}
+		);
+		const undo = saved(page).getByRole('button', { name: 'Undo everything' });
+		await undo.click();
+		await expect(undo).toBeDisabled();
+
+		await page.setViewportSize(to);
+		await expect(undo).toBeDisabled();
+		await expectFitsWidth(page);
+		await page.screenshot({ path: testInfo.outputPath(`undoing-${to.width}.png`) });
+		release();
+
+		await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+		await expect(field(page)).toHaveValue(text);
+		await expect(page.getByTestId('toasts').getByText('Moment removed')).toBeVisible();
+		await expectFitsWidth(page);
+	});
+}
+
 const PIXEL = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
 	'base64'
