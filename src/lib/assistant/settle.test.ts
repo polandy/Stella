@@ -403,6 +403,26 @@ describe('settle: days and doubles', () => {
 		expect(age('May 3, 7 to 8 kids came')).toBe(7);
 	});
 
+	it('keeps the age before a date, a counted span or a longer word than a number', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const text of [
+			'3. Mai, sie ist 7 ab 3. Mai',
+			'3. Mai, wird 7 ab 1. September Schulkind',
+			'3. Mai, wird 7 ab 1.9. Schulkind',
+			'3. Mai, 7 nach zwei Jahren',
+			'3. Mai, 7 nach 2 Jahren',
+			'3. Mai, 7 nach drei Monaten',
+			'3. Mai, 7 vor zwei Wochen',
+			'3. Mai, 7 nach zehn Tagen',
+			'May 3, 7 past two years',
+			'May 3, 5 after two weeks',
+			'3. Mai, 7 nach dreimal Üben'
+		]) {
+			expect([text, age(text)]).toEqual([text, text.startsWith('May 3, 5') ? 5 : 7]);
+		}
+		expect(age('3. Mai, 10 nach 3. Dann Kuchen')).toBeNull();
+	});
+
 	it('reads an age with its unit after a time and a dash, or a plain and', () => {
 		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
 		expect(age('3. Mai, um 15 Uhr - 7 Jahre')).toBe(7);
