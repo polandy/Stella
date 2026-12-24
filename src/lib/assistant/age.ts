@@ -6,8 +6,14 @@ const TO = String.raw`\s*(?:[-–—]|bis|to(?!\p{L}))\s*`;
 /** The minutes of *3 Uhr 30*, unless an age unit or a birthday word claims the number. */
 const UHR_MINUTES = String.raw`[0-5]?\d(?!\d|-?jährig|\s*(?:jahre?n?|years?|yrs?)(?!\p{L})|\.\s*\p{L}*(?:geburtstag|wiegenfest|geburi))`;
 const UHR = String.raw`uhr(?:\s*${UHR_MINUTES})?`;
+/** *3.05* reads as a day and month, so only a word can make it a time. */
+const DAY_MONTH = String.raw`(?:0?[1-9]|[12]\d|3[01])\.(?:0[1-9]|1[0-2])(?!\d)`;
+/** *h* and the like after an hour; *am* is apart, being German too. */
+const TIME_WORD = String.raw`\s*(?:uhr|h|pm|[ap]\.m\.|o['’]clock)(?!\p{L})`;
+/** A spaced *am* is German too, so it counts only where no date or word follows. */
+const AM = String.raw`(?:am(?!\p{L})|\s+am(?!\s*[\p{L}\d]))`;
 /** What makes the number before it a clock time: *14 Uhr*, *14h*, *14:30*, *2pm*. */
-const CLOCK = String.raw`(?:${UHR}|\d\s*h(?:\d{2})?|\d\s*[ap]\.m\.|\d\s*pm|\d\s*am|o['’]clock|\d[.:]\d{2})`;
+const CLOCK = String.raw`(?:${UHR}|\d\s*h(?:\d{2})?|\d\s*[ap]\.m\.|\d\s*pm|\d\s*am|o['’]clock|\d:\d{2}|\b(?<!\d\.)(?!${DAY_MONTH})\d{1,2}\.\d{2})`;
 const leadingTo = (leads: string[]) => new RegExp(leads.map((lead) => `${lead}$`).join('|'), 'iu');
 const UNIT = String.raw`\s*min(?:uten|utes?|s)?\.?`;
 const FROM = String.raw`(?:vor|nach|ab|past)`;
@@ -35,15 +41,16 @@ const TIME_BEFORE = leadingTo([
 const RANGE_END_BEFORE = leadingTo([
 	`${CLOCK}${TO}`,
 	`(?:${SPOKEN.join('|')}){1,2}\\d{1,2}${TO}`,
-	String.raw`\b(?:um|at|gegen)\s+${HOUR}${TO}`
+	String.raw`\b(?:um|at|gegen|zwischen|between)\s+${HOUR}${TO}`
 ]);
 /** The hour, the minutes from one, or the start of a range that ends in one: *14-16 Uhr*. */
 const TIME_AFTER = new RegExp(
 	[
-		String.raw`^(?:${TO}\d{1,2})?(?:[.:]\d|\s*(?:uhr|h|pm|[ap]\.m\.|o['’]clock)(?!\p{L}))`,
-		// A spaced *am* is German too, so it counts only where no date or word follows.
+		String.raw`^[.:]\d`,
+		String.raw`^(?:${TO}\d{1,2})?${TIME_WORD}`,
+		String.raw`^${TO}(?!${DAY_MONTH}(?!${TIME_WORD}|${AM}))\d{1,2}[.:]\d`,
 		String.raw`^\s*am${TO}\d{1,2}(?![\d.])`,
-		String.raw`^${TO}\d{1,2}(?:am(?!\p{L})|\s+am(?!\s*[\p{L}\d]))`
+		String.raw`^${TO}\d{1,2}${AM}`
 	].join('|'),
 	'iu'
 );
@@ -58,7 +65,7 @@ const AFTER_UHR = /\d\s*uhr\s*$/iu;
 const IS_UHR_MINUTES = new RegExp(`^${UHR_MINUTES}`, 'iu');
 /** The end of *2 to 4 am*; alone, a number before *am* may be the age. */
 const AFTER_RANGE_DASH = leadingTo([String.raw`\d${TO}`]);
-const SPACED_AM = /^\s+am(?!\s*[\p{L}\d])/iu;
+const SPACED_AM = new RegExp(String.raw`^(?=\s)${AM}`, 'iu');
 /** Only before what is counted: any other word may start the next sentence. */
 const ORDINAL_AFTER = /^\.\s*(klasse|kindergartenjahr|schuljahr|lehrjahr|mal)(?!\p{L})/iu;
 
