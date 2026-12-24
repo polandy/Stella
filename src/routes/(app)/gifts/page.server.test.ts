@@ -476,3 +476,79 @@ describe('the Christmas card quick idea', () => {
 		expect((await open()).map((idea) => idea.id)).toEqual([kite]);
 	});
 });
+
+describe('whose hands a gift is in on the list and the Christmas card (D17)', () => {
+	const Hands = v.object({
+		groups: v.array(
+			v.object({ ideas: v.array(v.object({ title: v.string(), ours: v.boolean() })) })
+		),
+		christmas: v.object({
+			people: v.array(
+				v.object({ gifts: v.array(v.object({ title: v.string(), ours: v.boolean() })) })
+			)
+		})
+	});
+
+	/** A member whose own person has a child, a giver outside the household, and a recipient. */
+	const setup = () => {
+		const wiring = demoServicesWiring((sqlite) => sqlite.exec('DELETE FROM gift'));
+		const services = createServices(wiring);
+		const member = wiring.sqlite
+			.query<{ id: string; householdId: string }, []>(
+				`SELECT u.id, u.household_id AS householdId FROM user u LIMIT 1`
+			)
+			.get()!;
+		const [parent, child, outsider, recipient] = wiring.sqlite
+			.query<{ id: string }, [string]>(
+				`SELECT id FROM contact WHERE household_id = ? AND archived_at IS NULL AND visibility = 'shared'
+				AND id NOT IN (SELECT self_contact_id FROM user WHERE self_contact_id IS NOT NULL)
+				ORDER BY id LIMIT 4`
+			)
+			.all(member.householdId)
+			.map((row) => row.id);
+		wiring.sqlite.query(`UPDATE user SET self_contact_id = ? WHERE id = ?`).run(parent!, member.id);
+		wiring.sqlite
+			.query(
+				`INSERT INTO relationship (id, household_id, from_contact_id, to_contact_id, type_id, parent_kind, created_by)
+				VALUES ('rel-ours', ?, ?, ?, 'parent_child', 'biological', ?)`
+			)
+			.run(member.householdId, parent!, child!, member.id);
+		const user = { ...MEMBER, id: member.id, householdId: member.householdId };
+		const eve = christmasFrom(todayFor(systemClock)).date;
+		const note = (title: string, giver: { contactId: string } | null) =>
+			addGift(
+				services.gifts.giftDeps,
+				{ userId: user.id, householdId: user.householdId },
+				{
+					contactId: recipient!,
+					state: 'idea',
+					title,
+					visibility: 'shared',
+					note: null,
+					url: null,
+					givenOn: null,
+					occasion: null,
+					when: { kind: 'on_date', on: eve },
+					giver
+				}
+			);
+		const loaded = async () =>
+			v.parse(Hands, await load(routeEvent({ services, user, url: '/gifts' })));
+		return { parent: parent!, child: child!, outsider: outsider!, note, loaded };
+	};
+
+	const oursOf = (rows: { title: string; ours: boolean }[]) =>
+		Object.fromEntries(rows.map((row) => [row.title, row.ours]));
+
+	it('nobody named, a member’s own person and their child are ours; another giver is not', async () => {
+		const { parent, child, outsider, note, loaded } = setup();
+		await note('Nobody', null);
+		await note('Parent', { contactId: parent });
+		await note('Child', { contactId: child });
+		await note('Outsider', { contactId: outsider });
+		const data = await loaded();
+		const expected = { Nobody: true, Parent: true, Child: true, Outsider: false };
+		expect(oursOf(data.groups.flatMap((group) => group.ideas))).toEqual(expected);
+		expect(oursOf(data.christmas.people.flatMap((person) => person.gifts))).toEqual(expected);
+	});
+});

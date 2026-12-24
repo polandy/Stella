@@ -6,6 +6,7 @@ import {
 	sortChristmasRows,
 	type ListState
 } from '#lib/gifts/christmas-list.js';
+import { handsOver } from '#lib/gifts/occasions.js';
 import { christmasFrom } from '#lib/gifts/idea-list.js';
 import type { OverviewGift, OverviewOccasion } from '#lib/gifts/occasion-overview.js';
 import { addDays } from '#lib/dates/month.js';
@@ -24,7 +25,7 @@ export interface ChristmasRow {
 	firstName: string;
 	avatarPhotoId: string | null;
 	state: ListState;
-	gifts: OverviewGift[];
+	gifts: (OverviewGift & { ours: boolean })[];
 	/** Bought gifts and gifts already given for this Christmas. */
 	readyTitles: string[];
 	lastYear: string | null;
@@ -37,7 +38,8 @@ export async function christmasOf(
 	viewer: Viewer,
 	locale: Locale,
 	today: string,
-	occasions: readonly OverviewOccasion[]
+	occasions: readonly OverviewOccasion[],
+	householdGivers: ReadonlySet<string>
 ) {
 	const { date: eve, daysUntil } = christmasFrom(today);
 	const own = occasions.find((occasion) => occasion.on === eve);
@@ -80,7 +82,7 @@ export async function christmasOf(
 			firstName: contact.firstName?.trim() || contact.displayName,
 			avatarPhotoId: contact.avatarPhotoId,
 			state: person.state,
-			gifts: personGifts,
+			gifts: personGifts.map((gift) => ({ ...gift, ours: handsOver(gift.giver, householdGivers) })),
 			readyTitles: [
 				...personGifts.filter((gift) => gift.state === 'bought').map((gift) => gift.title),
 				...personGiven.thisYear
