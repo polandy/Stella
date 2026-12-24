@@ -553,7 +553,7 @@ test('on a phone the bar above the map carries the views and the way back', asyn
 
 	// Opened without a centre the reader has nowhere to go back to; the views stay.
 	await page.goto('/graph');
-	await expect(page.getByRole('img', { name: /^Family tree around / })).toBeVisible();
+	await expect(page.getByRole('group', { name: /^Family tree around / })).toBeVisible();
 	await expect(bar.getByRole('tab', { name: 'Family map' })).toBeVisible();
 	await expect(bar.getByRole('link')).toHaveCount(0);
 });

@@ -73,7 +73,7 @@ for (const [device, viewport] of [
 			// A phone opens on the family tree, a wider screen on the explorer.
 			await expect(
 				viewport.width < 768
-					? page.getByRole('img', { name: /^Family tree around / })
+					? page.getByRole('group', { name: /^Family tree around / })
 					: page.locator('canvas').first()
 			).toBeVisible();
 			const above = (await strip(page).boundingBox())!;
