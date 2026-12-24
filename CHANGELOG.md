@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.32](https://github.com/polandy/Stella/compare/v0.1.31...v0.1.32) (2026-12-24)
+
+
+### Features
+
+* **home:** the Christmas row counts everybody on the list ([#770](https://github.com/polandy/Stella/issues/770)) ([95ffd70](https://github.com/polandy/Stella/commit/95ffd70105ba6bb91928dbcbca6dc2d45d62a3f3))
+
 ## [0.1.31](https://github.com/polandy/Stella/compare/v0.1.30...v0.1.31) (2026-12-24)
 
 
