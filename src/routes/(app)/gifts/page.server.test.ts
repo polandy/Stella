@@ -2,6 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import * as v from 'valibot';
 import { createTranslator } from '#lib/i18n/translate.js';
 import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
+import { addDays } from '#lib/dates/month.js';
+import { todayFor } from '#lib/dates/today.js';
+import { christmasFrom } from '#lib/gifts/idea-list.js';
+import { systemClock } from '#lib/server/clock.js';
 import { addGift, GiftGoneError } from '#lib/server/domain/gifts/gifts.js';
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { createServices } from '#lib/server/services/app-services.js';
@@ -105,6 +109,7 @@ describe('markGiftBought on the list', () => {
 const byId = v.object({ id: v.string() });
 const Listed = v.object({
 	groups: v.array(v.object({ next: v.object({ date: v.string() }), ideas: v.array(byId) })),
+	christmas: v.object({ eve: v.string(), people: v.array(v.object({ gifts: v.array(byId) })) }),
 	occasions: v.array(
 		v.object({
 			on: v.nullable(v.string()),
@@ -144,8 +149,75 @@ describe('load of the list', () => {
 
 		const [group] = data.groups;
 		expect(group?.ideas.map((idea) => idea.id)).toEqual([giftId]);
-		expect(
-			data.occasions.map((o) => [o.on, o.recipients.map((r) => r.gifts.map((g) => g.id))])
-		).toEqual([[group!.next.date, [[giftId]]]]);
+		// Christmas Eve is the card's, every other day stays in the list.
+		const days: [string | null, string[][]][] = [
+			...data.occasions.map((o): [string | null, string[][]] => [
+				o.on,
+				o.recipients.map((r) => r.gifts.map((g) => g.id))
+			]),
+			...(data.christmas.people.length
+				? [[data.christmas.eve, [data.christmas.people.flatMap((p) => p.gifts.map((g) => g.id))]]]
+				: [])
+		] as [string | null, string[][]][];
+		expect(days).toEqual([[group!.next.date, [[giftId]]]]);
+	});
+});
+
+describe('load of the Christmas card', () => {
+	const Card = v.object({
+		christmas: v.object({
+			people: v.array(
+				v.object({ contactId: v.string(), state: v.string(), lastYear: v.nullable(v.string()) })
+			),
+			counts: v.object({ ready: v.number(), toBuy: v.number(), nothing: v.number() })
+		})
+	});
+
+	const setup = () => {
+		const wiring = demoServicesWiring((sqlite) => sqlite.exec('DELETE FROM gift'));
+		const services = createServices(wiring);
+		const member = wiring.sqlite
+			.query<{ id: string; householdId: string }, []>(
+				`SELECT u.id, u.household_id AS householdId FROM user u LIMIT 1`
+			)
+			.get()!;
+		const people = wiring.sqlite
+			.query<{ id: string }, [string]>(
+				`SELECT id FROM contact WHERE household_id = ? AND archived_at IS NULL AND visibility = 'shared' LIMIT 2`
+			)
+			.all(member.householdId);
+		const user = { ...MEMBER, id: member.id, householdId: member.householdId };
+		const actor = { userId: user.id, householdId: user.householdId };
+		const eve = christmasFrom(todayFor(systemClock)).date;
+		const lastYear = (contactId: string) =>
+			addGift(services.gifts.giftDeps, actor, {
+				contactId,
+				state: 'given',
+				title: 'Scarf',
+				visibility: 'shared',
+				note: null,
+				url: null,
+				givenOn: addDays(eve, -30),
+				occasion: 'christmas'
+			});
+		return { wiring, services, user, people, lastYear };
+	};
+
+	it('the load lists a person without any idea who was given a Christmas gift last year', async () => {
+		const { services, user, people, lastYear } = setup();
+		await lastYear(people[0]!.id);
+		const { christmas } = v.parse(Card, await load(routeEvent({ services, user, url: '/gifts' })));
+		expect(christmas.people).toEqual([
+			{ contactId: people[0]!.id, state: 'nothing', lastYear: 'Scarf' }
+		]);
+		expect(christmas.counts).toEqual({ ready: 0, toBuy: 0, nothing: 1 });
+	});
+
+	it('an archived person is left out', async () => {
+		const { wiring, services, user, people, lastYear } = setup();
+		await lastYear(people[0]!.id);
+		wiring.sqlite.query('UPDATE contact SET archived_at = 1 WHERE id = ?').run(people[0]!.id);
+		const { christmas } = v.parse(Card, await load(routeEvent({ services, user, url: '/gifts' })));
+		expect(christmas.people).toEqual([]);
 	});
 });
