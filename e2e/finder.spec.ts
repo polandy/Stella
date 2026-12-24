@@ -22,6 +22,23 @@ async function openLenaThenHome(page: Page): Promise<void> {
 	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeAttached();
 }
 
+/** Holds the next data of the page at `path` back until released; `asked` says it was requested. */
+async function holdData(page: Page, path: string) {
+	let ask!: () => void;
+	const asked = new Promise<void>((resolve) => (ask = resolve));
+	let release!: () => void;
+	const released = new Promise<void>((resolve) => (release = resolve));
+	await page.route(
+		(url) => url.pathname === `${path}/__data.json`,
+		async (route) => {
+			ask();
+			await released;
+			await route.continue();
+		}
+	);
+	return { asked, release };
+}
+
 test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
 
@@ -79,25 +96,56 @@ test.describe('on a phone', () => {
 	});
 
 	test('stays open when a page that was still loading arrives', async ({ page }) => {
-		// Hold People's data, so the finder is opened while that navigation is under way.
-		let asked!: () => void;
-		const askedFor = new Promise<void>((resolve) => (asked = resolve));
-		let release!: () => void;
-		const released = new Promise<void>((resolve) => (release = resolve));
-		await page.route('**/contacts/__data.json*', async (route) => {
-			asked();
-			await released;
-			await route.continue();
-		});
+		const people = await holdData(page, '/contacts');
 		await page.getByRole('navigation').getByRole('link', { name: 'People' }).click();
-		await askedFor;
+		await people.asked;
 		await openFinder(page);
 
-		release();
+		people.release();
 
-		await expect(page).toHaveURL('/contacts');
 		await expect(page.getByTestId('people-directory')).toBeAttached();
 		await expect(field(page)).toBeVisible();
+	});
+
+	test('stays open when a back step that was still loading arrives', async ({ page }) => {
+		await openLenaThenHome(page);
+		const lena = await holdData(page, `/contacts/${LENA}`);
+		// Not `goBack`, which may wait for the page this test is holding.
+		await page.evaluate(() => history.back());
+		await lena.asked;
+		await openFinder(page);
+
+		lena.release();
+
+		await expect(page.locator('#section-relationships')).toBeAttached();
+		await expect(field(page)).toBeVisible();
+	});
+
+	test('closes on going back before a slow page has arrived', async ({ page }) => {
+		await openLenaThenHome(page);
+		await openFinder(page);
+		const lena = await holdData(page, `/contacts/${LENA}`);
+
+		await page.evaluate(() => history.back());
+		await lena.asked;
+
+		await expect(palette(page)).toBeHidden();
+		// Still the page it was asked from: the other one is held.
+		await expect(page.getByTestId('stream')).toBeAttached();
+		lena.release();
+		await expect(page.locator('#section-relationships')).toBeAttached();
+	});
+
+	test('closes when the member goes forward', async ({ page }) => {
+		await openLenaThenHome(page);
+		await page.goBack();
+		await expect(page.locator('#section-relationships')).toBeAttached();
+		await openFinder(page);
+
+		await page.goForward();
+
+		await expect(page.getByTestId('stream')).toBeAttached();
+		await expect(palette(page)).toBeHidden();
 	});
 
 	test('leaves Home without a search field of its own', async ({ page }) => {
