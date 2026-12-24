@@ -4,7 +4,7 @@ import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
 import { refreshPeopleIfChanged, shellReloads } from '#lib/sync/people-freshness.js';
 import type { Removals } from '#lib/undo/context.svelte.js';
-import { navigationTurns } from '#lib/undo/navigation-turns.js';
+import { navigationTurns, repeatedSteps } from '#lib/undo/navigation-turns.js';
 import { onMount, untrack } from 'svelte';
 
 // Called once while the layout initialises, so the navigation hooks register with it.
@@ -15,9 +15,11 @@ export interface ShellLifecycle {
 	removals: Removals;
 	/** The outbox's messages, in the viewer's language. */
 	outboxPhrases: { photoTooLarge: string; earlierVersion: string };
+	/** Called as a back or forward step starts, not on arrival: a slow page would sit behind the open finder, and one opened meanwhile would be shut. */
+	onStep(): void;
 }
 
-export function keepShellCurrent({ data, removals, outboxPhrases }: ShellLifecycle): void {
+export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: ShellLifecycle): void {
 	// Reloaded after a navigation and when the tab returns, if anyone changed them (docs/dev/04 §4.9).
 	const refreshPeople = () =>
 		void refreshPeopleIfChanged(
@@ -40,6 +42,15 @@ export function keepShellCurrent({ data, removals, outboxPhrases }: ShellLifecyc
 
 	// Leaving ends the undo window (docs/dev/04 §4.9): a navigation waits for the requests; an unload or native form post (never replayed as a GET) sends them with keepalive.
 	const turns = navigationTurns();
+	const steps = repeatedSteps();
+	// The window's own event, since SvelteKit's navigation hooks stay silent while another page is loading.
+	onMount(() => {
+		const onPopState = () => {
+			if (!steps.wasRepeat()) onStep();
+		};
+		window.addEventListener('popstate', onPopState);
+		return () => window.removeEventListener('popstate', onPopState);
+	});
 	beforeNavigate((navigation) => {
 		// Taken for every navigation, so a newer one retires any held back below.
 		const stillLatest = turns.take();
@@ -53,7 +64,7 @@ export function keepShellCurrent({ data, removals, outboxPhrases }: ShellLifecyc
 		navigation.cancel();
 		void removals.flush().then(() => {
 			if (!stillLatest()) return;
-			if (delta) history.go(delta);
+			if (delta) steps.repeat(() => history.go(delta));
 			else void goto(to.url);
 		});
 	});

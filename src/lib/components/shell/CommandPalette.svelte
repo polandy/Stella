@@ -120,9 +120,6 @@
 	}
 </script>
 
-<!-- A back or forward step closes it as the step starts: judged on arrival, a slow page would sit behind it, and one opened meanwhile would be shut. The window's own event, since SvelteKit's navigation hooks stay silent while another page is loading. -->
-<svelte:window onpopstate={() => (open = false)} />
-
 {#snippet option(row: PaletteRow, i: number)}
 	<!-- The link itself is the option: an option may not hold an interactive child. -->
 	<li role="none">

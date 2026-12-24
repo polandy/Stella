@@ -96,6 +96,7 @@
 		if (from?.url.pathname !== to?.url.pathname) veil.leftPage();
 	});
 	keepShellCurrent({
+		onStep: () => (paletteOpen = false),
 		data: () => ({ userId: data.user.id, people: data.people, peopleStamp: data.peopleStamp }),
 		removals,
 		outboxPhrases: {
