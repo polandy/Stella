@@ -362,7 +362,7 @@ describe('the Christmas card quick idea', () => {
 	};
 
 	it('addIdea notes an idea for Christmas for that person', async () => {
-		const { anna, post, open } = setup();
+		const { wiring, anna, post, open } = setup();
 		const answer = await post('addIdea', { contactId: anna, title: '  Scarf ' });
 		expect(answer).toMatchObject({ kind: 'data', data: { ideaAdded: { contactId: anna } } });
 		const [idea, ...rest] = await open();
@@ -375,6 +375,11 @@ describe('the Christmas card quick idea', () => {
 		expect(idea!.id).toBe(
 			(answer as { data: { ideaAdded: { giftId: string } } }).data.ideaAdded.giftId
 		);
+		expect(
+			wiring.sqlite
+				.query(`SELECT visibility, hidden_from_recipient AS hidden, state FROM gift WHERE id = ?`)
+				.get(idea!.id)
+		).toEqual({ visibility: 'shared', hidden: 0, state: 'idea' });
 	});
 
 	it('addIdea without a title answers 400 with the message', async () => {

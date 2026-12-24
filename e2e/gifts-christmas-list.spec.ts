@@ -1,5 +1,5 @@
 import { expect, FIXED_NOW, test, type Page } from './test';
-import { addPerson, appReady, pickPerson, releaseSelfClaim, signIn } from './app';
+import { addPerson, appReady, fillDate, pickPerson, releaseSelfClaim, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { expectFitsWidth, PHONE_SIZES, SCHEMES } from './width';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
@@ -178,6 +178,7 @@ for (const viewport of VIEWPORTS) {
 		await mittensLine.getByRole('button', { name: 'Given' }).click();
 		await toastOf(`“${mittens}” given today`).getByRole('button', { name: 'Change day' }).click();
 		await expect(form).toBeVisible();
+		await fillDate(form, 'On', '2050-06-12');
 		await form.getByRole('button', { name: 'Mark as given', exact: true }).click();
 		await expect(form).toHaveCount(0);
 		await expect(mittensLine).toHaveCount(0);
@@ -187,10 +188,14 @@ for (const viewport of VIEWPORTS) {
 		const card = page.locator('#section-gifts');
 		await card.getByRole('tab', { name: /^Given/ }).click();
 		const given = card.getByTestId('gift-year');
-		for (const title of [gloves, mittens, scarf]) {
+		for (const [title, day] of [
+			[gloves, '15 June 2050'],
+			[mittens, '12 June 2050'],
+			[scarf, '15 June 2050']
+		] as const) {
 			const row = given.locator('li', { hasText: title });
 			await expect(row).toContainText('Christmas');
-			await expect(row).toContainText('15 June 2050');
+			await expect(row).toContainText(day);
 		}
 	});
 }
@@ -216,6 +221,46 @@ test('a person without a gift shows the field and the link, and the idea stops a
 	await expect(person.getByPlaceholder(`Idea for ${first}…`)).toHaveAttribute('maxlength', '200');
 	const link = person.getByRole('link', { name: `Open ${first}’s page` });
 	await expect(link).toHaveAttribute('href', new URL(personPage).pathname + '#section-gifts');
+});
+
+test('Change day once the card is gone keeps the answer held, and it is given today', async ({
+	page
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const letters = runLetters();
+	const first = `Waltraud${letters}`;
+	const kite = `Kite ${letters}`;
+	const personPage = await listedPerson(page, first, `Brandmoser${letters}`, kite);
+	await page.goto('/gifts?view=occasion');
+	await appReady(page);
+	const person = personRow(page, first);
+	await person.getByRole('button', { name: `Gifts for ${first}` }).click();
+	await freeze(page);
+	await person
+		.getByTestId('gift-christmas-gift')
+		.filter({ hasText: kite })
+		.getByRole('button', { name: 'Given' })
+		.click();
+	await page.getByRole('tab', { name: 'By person' }).click();
+	await expect(person).toHaveCount(0);
+	const toast = page.getByTestId('toast-undo').filter({ hasText: `“${kite}” given today` });
+	await toast.getByRole('button', { name: 'Change day' }).click();
+	await expect(page.getByTestId('mark-given')).toHaveCount(0);
+	await expect(toast).toHaveCount(1);
+	// The toast holds its window while pointed at or focused; the reader moves on.
+	await page.mouse.move(0, 0);
+	await page.evaluate(() => {
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+	});
+	await letWindowPass(page, 'markGiftGiven');
+
+	await page.goto(personPage);
+	const card = page.locator('#section-gifts');
+	await card.getByRole('tab', { name: /^Given/ }).click();
+	const row = card.getByTestId('gift-year').locator('li', { hasText: kite });
+	await expect(row).toContainText('Christmas');
+	await expect(row).toContainText('15 June 2050');
 });
 
 test('a surprise line says who it is hidden from', async ({ page, browser }) => {
