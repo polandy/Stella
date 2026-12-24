@@ -29,6 +29,8 @@ export interface ChristmasRow {
 	/** Bought gifts and gifts already given for this Christmas. */
 	readyTitles: string[];
 	lastYear: string | null;
+	/** Put on the list by hand: its undo is putting on again, not clearing. */
+	byHand: boolean;
 }
 
 export async function christmasOf(
@@ -85,13 +87,16 @@ export async function christmasOf(
 				...personGifts.filter((gift) => gift.state === 'bought').map((gift) => gift.title),
 				...personGiven.thisYear
 			],
-			lastYear: personGiven.lastYear
+			lastYear: personGiven.lastYear,
+			byHand: entries.some((entry) => entry.onList && entry.contactId === person.contactId)
 		});
 	}
 	return {
 		eve,
 		daysUntil,
 		people: sortChristmasRows(rows, locale),
+		/** Who stands off the list: putting them on again is undone by taking them off. */
+		offIds: entries.filter((entry) => !entry.onList).map((entry) => entry.contactId),
 		counts: christmasCounts(rows)
 	};
 }

@@ -79,8 +79,12 @@ function testFirstProblem(commits: readonly CommitChange[]): string | null {
 }
 
 // A backtick run with more backticks on its line is an inline span, not a fence.
-const FENCE =
-	/^[ \t]*(`{3,}(?=[^`\n]*$)|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|(?![\s\S]))/gm;
+// Indented 4+ columns it is a fence only when its own indented block closes it; else it is code.
+const FENCE = new RegExp(
+	'^(?: {0,3}(`{3,}(?=[^`\\n]*$)|~{3,})[^\\n]*\\n[\\s\\S]*?(?:^[ \\t]*\\1[`~]*[ \\t]*$|(?![\\s\\S]))' +
+		'|([ \\t]*)(`{3,}(?=[^`\\n]*$)|~{3,})[^\\n]*\\n(?:(?:\\2[^\\n]*|[ \\t]*)\\n)*?\\2 {0,3}\\3[`~]*[ \\t]*$)',
+	'gm'
+);
 const CODE_SPAN = /`([^`\n]+)`/g;
 const REPO_PATH =
 	/^(?:src|docs|e2e|scripts|drizzle|eslint-rules|static|\.github|\.claude)\/[\w@.()+\-/[\]]+\.\w+$/;

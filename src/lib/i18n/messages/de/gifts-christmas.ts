@@ -23,5 +23,11 @@ export const giftsChristmas: GiftsChristmasMessages = {
 	'gifts.christmas.ideaMissing': 'Schreib zuerst die Idee.',
 	'gifts.christmas.ideaNoted': (p) => `Idee für ${p.name} notiert`,
 	'gifts.christmas.openPage': (p) => `Seite von ${p.name} öffnen`,
+	'gifts.christmas.someoneElse': 'Noch jemand für Weihnachten',
+	'gifts.christmas.pick': 'Namen tippen…',
+	'gifts.christmas.takeOff': 'Von der Liste nehmen',
+	'gifts.christmas.takeOffLabel': (p) => `Von der Liste nehmen: ${p.name}`,
+	'gifts.christmas.isOn': (p) => `${p.name} steht auf der Weihnachtsliste`,
+	'gifts.christmas.isOff': (p) => `${p.name} steht nicht mehr auf der Weihnachtsliste`,
 	'gifts.christmas.toggle': (p) => `Geschenke für ${p.name}`
 };

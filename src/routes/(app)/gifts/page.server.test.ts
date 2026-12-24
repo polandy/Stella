@@ -9,7 +9,7 @@ import { christmasFrom } from '#lib/gifts/idea-list.js';
 import { systemClock } from '#lib/server/clock.js';
 import { markGiftBought } from '#lib/server/domain/gifts/bought.js';
 import { addGift, GiftGoneError, listOpenIdeas } from '#lib/server/domain/gifts/gifts.js';
-import { putOnOccasionList } from '#lib/server/domain/gifts/occasion-list.js';
+import { putOnOccasionList, takeOffOccasionList } from '#lib/server/domain/gifts/occasion-list.js';
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { createServices } from '#lib/server/services/app-services.js';
 import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
@@ -177,10 +177,12 @@ describe('load of the Christmas card', () => {
 					contactId: v.string(),
 					firstName: v.string(),
 					state: v.string(),
+					byHand: v.boolean(),
 					readyTitles: v.array(v.string()),
 					lastYear: v.nullable(v.string())
 				})
 			),
+			offIds: v.array(v.string()),
 			counts: v.object({ ready: v.number(), toBuy: v.number(), nothing: v.number() })
 		})
 	});
@@ -237,6 +239,7 @@ describe('load of the Christmas card', () => {
 		expect(data.christmas).toEqual({
 			eve,
 			people: [],
+			offIds: [],
 			counts: { ready: 0, toBuy: 0, nothing: 0 }
 		});
 		expect(data.occasions).toEqual([]);
@@ -288,6 +291,31 @@ describe('load of the Christmas card', () => {
 		expect(christmas.people).toMatchObject([
 			{ contactId: people[0]!.id, state: 'nothing', lastYear: null }
 		]);
+	});
+
+	it('a person put on by hand is listed with byHand true and state nothing', async () => {
+		const { services, user, people, given, eve, loaded } = setup();
+		await putOnOccasionList(services.gifts.occasionListDeps, user, {
+			occasion: 'christmas',
+			contactId: people[0]!.id
+		});
+		await given(people[1]!.id, addDays(eve, -365));
+		const { christmas } = await loaded();
+		const byHand = (id: string) => christmas.people.find((p) => p.contactId === id);
+		expect(byHand(people[0]!.id)).toMatchObject({ state: 'nothing', byHand: true });
+		expect(byHand(people[1]!.id)).toMatchObject({ state: 'nothing', byHand: false });
+	});
+
+	it('a person taken off is named in offIds and not listed, also with a gift last year', async () => {
+		const { services, user, people, given, eve, loaded } = setup();
+		await given(people[0]!.id, addDays(eve, -365));
+		await takeOffOccasionList(services.gifts.occasionListDeps, user, {
+			occasion: 'christmas',
+			contactId: people[0]!.id
+		});
+		const { christmas } = await loaded();
+		expect(christmas.offIds).toEqual([people[0]!.id]);
+		expect(christmas.people.map((p) => p.contactId)).not.toContain(people[0]!.id);
 	});
 
 	it('the people stand nothing first, then by first name', async () => {
