@@ -612,6 +612,7 @@ describe('delete', () => {
 			const journal = journalOver(undefined, {
 				deleteRemovableBy: async (_remover, _id, _audit, onlyIf) =>
 					onlyIf?.({
+						subjectKey: 'c1',
 						title: null,
 						body: 'as saved',
 						photos: [DEVICE],
@@ -621,7 +622,7 @@ describe('delete', () => {
 						? [{ filePath: 'lake.webp', thumbPath: 'lake-thumb.webp' }]
 						: 'changed'
 			});
-			const sent = { digest: bodyDigest('as saved'), photos: [DEVICE] };
+			const sent = { digest: entryDigest('as saved', ['c1']), photos: [DEVICE] };
 			const answer = await post(
 				actions.delete!,
 				{ story: { journalDeps: journal.journalDeps }, immich: { signer: later } },
