@@ -6,12 +6,18 @@ const TO = String.raw`\s*(?:[-–—]|bis|to(?!\p{L}))\s*`;
 /** What makes the number before it a clock time: *14 Uhr*, *14h*, *14:30*, *2pm*. */
 const CLOCK = String.raw`(?:uhr|\d\s*h(?:\d{2})?|\d\s*[ap]\.m\.|\d\s*pm|\d\s*am|o['’]clock|\d[.:]\d{2})`;
 const leadingTo = (leads: string[]) => new RegExp(leads.map((lead) => `${lead}$`).join('|'), 'iu');
+const UNIT = String.raw`\s*min(?:uten|utes?|s)?\.?`;
+const FROM = String.raw`(?:vor|nach|ab|past)`;
+/** *10 to 8 kids* is a range, so these need a usual count of minutes or their unit. */
+const TOWARDS = String.raw`(?:(?:5|10|20|25|five|ten|twenty(?:-five)?)(?:${UNIT})?|\d{1,2}${UNIT})\s+(?:to|before|after)`;
+const HOUR_WORD = String.raw`(?:eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L})`;
 /** What may lead up to an hour's digits: *halb*, *viertel nach*, *10 vor*, *kurz nach*. */
 const SPOKEN = [
-	String.raw`\b(?:(?:drei)?viertel(?:\s+(?:vor|nach))?|halb|half(?:\s+past)?|quarter\s+(?:past|to))\s+`,
-	String.raw`\b\d{1,2}\s+(?:vor|nach|past)\s+`,
-	String.raw`\b(?:kurz|gleich)\s+(?:vor|nach)\s+`,
-	String.raw`\bshortly\s+(?:before|after)\s+`
+	String.raw`\b(?:(?:drei)?viertel(?:\s+(?:vor|nach|ab))?|halb|half(?:\s+past)?|quarter\s+(?:past|to))\s+`,
+	String.raw`\b(?:\d{1,2}|fünf|zehn|zwanzig|five|ten|twenty(?:-five)?)(?:${UNIT})?\s+${FROM}\s+`,
+	String.raw`\b${TOWARDS}\s+`,
+	String.raw`\b(?:kurz|gleich|knapp)\s+(?:vor|nach)\s+`,
+	String.raw`\b(?:shortly|just)\s+(?:before|after)\s+`
 ];
 /** An hour however it is said: *14:30*, *2am*, *2 o'clock*, *halb 3*. */
 const HOUR = String.raw`(?:${SPOKEN.join('|')}){0,2}\d{1,2}(?:[.:h]\d{2})?(?:\s*(?:uhr|h|am|pm|[ap]\.m\.|o['’]clock))?`;
@@ -34,9 +40,13 @@ const TIME_AFTER = new RegExp(
 		String.raw`^(?:${TO}\d{1,2})?(?:[.:]\d|\s*(?:uhr|h|pm|[ap]\.m\.|o['’]clock)(?!\p{L}))`,
 		// A spaced *am* is German too, so it counts only where no date or word follows.
 		String.raw`^\s*am${TO}\d{1,2}(?![\d.])`,
-		String.raw`^${TO}\d{1,2}(?:am(?!\p{L})|\s+am(?!\s*[\p{L}\d]))`,
-		String.raw`^\s+(?:vor|nach|past)\s+(?:(?:halb|viertel)\s+)?\d{1,2}(?!\d)`
+		String.raw`^${TO}\d{1,2}(?:am(?!\p{L})|\s+am(?!\s*[\p{L}\d]))`
 	].join('|'),
+	'iu'
+);
+/** Minutes from an hour, read from their own digits on. */
+const MINUTES = new RegExp(
+	String.raw`^(?:\d{1,2}(?:${UNIT})?\s+${FROM}|${TOWARDS})\s+(?:(?:halb|viertel)\s+)?(?:\d{1,2}(?!\d)|${HOUR_WORD})`,
 	'iu'
 );
 /** The end of *2 to 4 am*; alone, a number before *am* may be the age. */
@@ -64,7 +74,8 @@ const COUNTED_AFTER = /^\.\s*(?!\p{L}*(?:geburtstag|wiegenfest|geburi))\p{L}/iu;
 const isOrdinal = (before: string, after: string): boolean =>
 	ORDINAL_AFTER.test(after) || (COUNTING_BEFORE.test(before) && COUNTED_AFTER.test(after));
 
-const isTimeOrOrdinal = (before: string, after: string): boolean =>
+const isTimeOrOrdinal = (before: string, digits: string, after: string): boolean =>
+	MINUTES.test(digits + after) ||
 	TIME_BEFORE.test(before) ||
 	(RANGE_END_BEFORE.test(before) && !AGE_UNIT.test(after)) ||
 	TIME_AFTER.test(after) ||
@@ -78,7 +89,7 @@ export function ageIn(text: string, dayOf: (said: string) => string | null): num
 		const before = text.slice(0, index);
 		const after = text.slice(index + digits.length);
 		if (isShortYear(before, digits, after) || isDayOfMonth(after)) return false;
-		if (isTimeOrOrdinal(before, after)) return false;
+		if (isTimeOrOrdinal(before, digits, after)) return false;
 		return dayOf(before + after) === day;
 	});
 	return found ? Number(found[0]) : null;
