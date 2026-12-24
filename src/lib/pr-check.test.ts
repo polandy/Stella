@@ -20,6 +20,7 @@ const base: PrFacts = {
 	body: 'Rejects expired sessions at the edge.',
 	commitMessages: ['fix(auth): reject expired sessions'],
 	files: ['src/lib/server/auth/session.ts'],
+	tracked: ['src/lib/server/auth/session.ts', 'docs/dev/08-coding-guidelines.md'],
 	comments: [],
 	commits: []
 };
@@ -123,6 +124,72 @@ describe('UI changes', () => {
 
 	it('are not asked of a non-UI diff', () => {
 		expect(problems({ body: 'Server only.' })).toEqual([]);
+	});
+});
+
+describe('files the body names', () => {
+	const named = (body: string, more: Partial<PrFacts> = {}) => problems({ body, ...more });
+
+	it('pass when they exist in the head tree', () => {
+		expect(named('Documented in `docs/dev/08-coding-guidelines.md`.')).toEqual([]);
+	});
+
+	it('fail when a named file does not exist', () => {
+		expect(named('Tests live in `src/lib/server/auth/gone.test.ts`.')).toEqual([
+			'The PR body names `src/lib/server/auth/gone.test.ts`, which is not in the repository at the PR head; fix the claim or add the file.'
+		]);
+	});
+
+	it('name each missing file once, even when repeated', () => {
+		expect(named('`e2e/a.spec.ts` and again `e2e/a.spec.ts`, plus `docs/dev/nope.md`.')).toEqual([
+			'The PR body names `e2e/a.spec.ts`, which is not in the repository at the PR head; fix the claim or add the file.',
+			'The PR body names `docs/dev/nope.md`, which is not in the repository at the PR head; fix the claim or add the file.'
+		]);
+	});
+
+	it('pass for a file the PR itself deletes', () => {
+		expect(named('Removes `src/old.ts`.', { files: ['src/old.ts'] })).toEqual([]);
+	});
+
+	it('ignore globs, placeholders, URLs and names outside the repo folders', () => {
+		expect(
+			named(
+				'See `src/**/*.test.ts`, `docs/dev/<n>.md`, `src/{a,b}.ts`, `https://x.org/src/a.ts`, `node_modules/x/y.js`, `package.json` and `foo.ts`.'
+			)
+		).toEqual([]);
+	});
+
+	it('are not judged inside a tilde fence', () => {
+		expect(named('~~~\n`src/missing.ts`\n~~~\nafter')).toEqual([]);
+	});
+
+	it('are judged again after a fence closes', () => {
+		expect(named('```\nx\n```\n`src/missing.ts`')).toHaveLength(1);
+	});
+
+	it('are judged after a line that opens with an inline triple-backtick span', () => {
+		expect(named('```a``` is inline\n`src/missing.ts`')).toHaveLength(1);
+	});
+
+	it('are not judged inside a fence indented under a nested list item', () => {
+		expect(
+			named('- a\n  - b\n\n        ```\n        `src/missing.ts`\n        ```\nafter')
+		).toEqual([]);
+	});
+
+	it('cover drizzle migrations', () => {
+		expect(named('Adds `drizzle/0099_gone.sql`.')).toEqual([
+			'The PR body names `drizzle/0099_gone.sql`, which is not in the repository at the PR head; fix the claim or add the file.'
+		]);
+	});
+
+	it('are not judged without a PR body or in code fences', () => {
+		expect(named('x', { body: null })).toEqual([]);
+		expect(named('```\n`src/missing.ts`\n```')).toEqual([]);
+	});
+
+	it('are not judged when the tree is unknown', () => {
+		expect(named('`src/missing.ts`', { tracked: null })).toEqual([]);
 	});
 });
 

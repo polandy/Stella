@@ -532,7 +532,9 @@ magic literals, no timing-based tests) apply on top of this.
   the full log.
 - **The PR's title, body and test-first order are checked before review.** `scripts/pr-check.sh [<pr>]` (rules in
   `src/lib/pr-check.ts`) runs as the `pr-check` CI job and by hand: the title is a Conventional
-  Commit with a lower-case summary, the body is not empty, no commit or body carries a
+  Commit with a lower-case summary, the body is not empty, every repo file the body names in
+  backticks (under `src/`, `docs/`, `e2e/`, `scripts/`, `drizzle/`, …; code fences at any indent, globs and placeholders
+  are skipped; a line opening with an inline triple-backtick span is not a fence) exists at the PR head or is a path the PR changes (both sides of a rename), no commit or body carries a
   `Co-Authored-By` or "Generated with" line, and a PR that changes UI paths (`*.svelte`,
   `src/app.css`, `src/lib/design/`) has a "How to test by hand" section plus a screenshot (image or
   htmlpreview link) in the body or a comment. The **test-first order** (§8.4) of a `feat` or `fix`
