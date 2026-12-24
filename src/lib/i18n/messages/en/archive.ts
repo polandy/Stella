@@ -50,6 +50,8 @@ export const archive = {
 	'archive.table.gift': (p: { count: number }): string => (p.count === 1 ? 'gift' : 'gifts'),
 	'archive.table.gift_stock_item': (p: { count: number }): string =>
 		p.count === 1 ? 'stock item' : 'stock items',
+	'archive.table.gift_occasion_person': (p: { count: number }): string =>
+		p.count === 1 ? 'Christmas list entry' : 'Christmas list entries',
 	'archive.table.todo': (p: { count: number }): string => (p.count === 1 ? 'to-do' : 'to-dos'),
 	'archive.table.activity_idea': (p: { count: number }): string =>
 		p.count === 1 ? 'outing idea' : 'outing ideas',

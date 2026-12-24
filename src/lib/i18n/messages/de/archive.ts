@@ -43,6 +43,8 @@ export const archive: ArchiveMessages = {
 	'archive.table.gift': (p) => (p.count === 1 ? 'Geschenk' : 'Geschenke'),
 	'archive.table.gift_stock_item': (p) =>
 		p.count === 1 ? 'Eintrag im Vorrat' : 'Einträge im Vorrat',
+	'archive.table.gift_occasion_person': (p) =>
+		p.count === 1 ? 'Eintrag auf der Weihnachtsliste' : 'Einträge auf der Weihnachtsliste',
 	'archive.table.todo': (p) => (p.count === 1 ? 'Todo' : 'Todos'),
 	'archive.table.activity_idea': (p) =>
 		p.count === 1 ? 'Unternehmungsidee' : 'Unternehmungsideen',

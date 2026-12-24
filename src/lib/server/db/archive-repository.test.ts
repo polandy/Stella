@@ -99,7 +99,6 @@ describe('the table list', () => {
 			'api_token',
 			'change_set',
 			'entry_tag',
-			'gift_occasion_person',
 			'identity',
 			'invitation',
 			'journal_entry_tag',
@@ -130,6 +129,24 @@ describe('readHousehold', () => {
 		const snapshot = await repo.readHousehold(H);
 		expect(Object.keys(snapshot.tables)).not.toContain('change_set');
 		expect(EXCLUDED_TABLES.change_set).toContain('24 hours');
+	});
+
+	it('reads the Christmas list, the household’s own entries only', async () => {
+		db.insert(schema.giftOccasionPerson)
+			.values([
+				{ householdId: H, occasion: 'christmas', contactId: 'c-mine', onList: 0, updatedAt: 7 },
+				{
+					householdId: OTHER,
+					occasion: 'christmas',
+					contactId: 'c-theirs',
+					onList: 1,
+					updatedAt: 8
+				}
+			])
+			.run();
+		expect((await repo.readHousehold(H)).tables.gift_occasion_person).toEqual([
+			{ household_id: H, occasion: 'christmas', contact_id: 'c-mine', on_list: 0, updated_at: 7 }
+		]);
 	});
 
 	it('takes the private records too, because a backup that drops them is not one', async () => {

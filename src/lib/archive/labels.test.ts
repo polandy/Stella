@@ -51,6 +51,15 @@ describe('summariseRestore', () => {
 		expect(countLabel(de, 'gift_stock_item', 2)).toBe('2 Einträge im Vorrat');
 	});
 
+	it('the Christmas list has a label in both languages', () => {
+		const lines = summariseRestore({ gift_occasion_person: 2, gift_stock_item: 1 }, {});
+		expect(lines.map((l) => l.table)).toEqual(['gift_stock_item', 'gift_occasion_person']);
+		expect(countLabel(en, 'gift_occasion_person', 1)).toBe('1 Christmas list entry');
+		expect(countLabel(en, 'gift_occasion_person', 2)).toBe('2 Christmas list entries');
+		expect(countLabel(de, 'gift_occasion_person', 1)).toBe('1 Eintrag auf der Weihnachtsliste');
+		expect(countLabel(de, 'gift_occasion_person', 2)).toBe('2 Einträge auf der Weihnachtsliste');
+	});
+
 	it('leaves out a kind the archive had none of', () => {
 		expect(summariseRestore({ contact: 1 }, { contact: 0 }).map((l) => l.table)).toEqual([
 			'contact'
