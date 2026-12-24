@@ -1,4 +1,4 @@
-import { afterNavigate, beforeNavigate, goto, invalidate, invalidateAll } from '$app/navigation';
+import { afterNavigate, beforeNavigate, goto, invalidate, refreshAll } from '$app/navigation';
 import { announceMember } from '#lib/pwa/member-binding.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
@@ -29,7 +29,7 @@ export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: Shel
 					if (!answer.ok) throw new Error(`people stamp: ${answer.status}`);
 					return ((await answer.json()) as { stamp: string }).stamp;
 				},
-				reload: () => invalidate('app:people')
+				reload: () => invalidate('app:people', true)
 			},
 			data().peopleStamp
 		);
@@ -87,7 +87,7 @@ export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: Shel
 	});
 	onMount(() => {
 		void outbox
-			.start(data().userId, () => void invalidateAll(), outboxPhrases)
+			.start(data().userId, () => void refreshAll(), outboxPhrases)
 			.catch(() => {
 				// No IndexedDB (a private window in some browsers): nothing can have been kept.
 			});
