@@ -14,7 +14,7 @@ import {
 	removalDb,
 	type RemovalDb
 } from '../testing/removal-db';
-import { bodyDigest, removeJournalEntry, removeUntouchedEntry, type Written } from './journal';
+import { entryDigest, removeJournalEntry, removeUntouchedEntry, type Written } from './journal';
 
 // Wired to the real adapter, because the photos, mentions and the activity entry in the same transaction live there.
 
@@ -189,7 +189,7 @@ describe('removeJournalEntry: what goes with it', () => {
 describe('removeUntouchedEntry: only what one save wrote', () => {
 	const shape = { sizeBytes: 10, width: 4, height: 3 };
 	const written = (over: Partial<Written> = {}): Written => ({
-		digest: bodyDigest('as saved'),
+		digest: entryDigest('as saved', ['c-kurt']),
 		photos: [shape],
 		immichAssetIds: ['asset-1'],
 		...over
@@ -242,10 +242,7 @@ describe('removeUntouchedEntry: only what one save wrote', () => {
 				addPhoto('p2', 10);
 			}
 		],
-		[
-			'a person added since',
-			() => addEntry('j', { body: 'as saved', subjectKey: 'c-kurt,c-lea' })
-		],
+		['a person added since', () => addEntry('j', { body: 'as saved', subjectKey: 'c-kurt,c-lea' })],
 		[
 			'another person than saved',
 			() => addEntry('j', { body: 'as saved', contactId: 'c-lea', subjectKey: 'c-lea' })

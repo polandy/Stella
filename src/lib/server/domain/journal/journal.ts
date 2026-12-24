@@ -28,7 +28,7 @@ export type {
 	NewJournalEntry
 } from './journal-port';
 
-export { bodyDigest, type Written } from './written';
+export { entryDigest, type Written } from './written';
 
 // An entry's slot is (people, author, day, visibility), its people the subjects anchor first (docs/dev/02 §2.20.3): saving the same slot again edits it, while a member may keep a private (only theirs to see) and a shared entry for the day.
 

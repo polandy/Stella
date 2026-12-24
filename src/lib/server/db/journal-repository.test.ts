@@ -373,7 +373,9 @@ describe('removing only as long as the entry is as expected', () => {
 			}
 		);
 		expect(answer).toBe('changed');
-		expect(seen).toEqual([{ title: null, body: 'first steps', photos: [], immichAssetIds: [] }]);
+		expect(seen).toEqual([
+			{ subjectKey: 'kid', title: null, body: 'first steps', photos: [], immichAssetIds: [] }
+		]);
 		expect(await listJournalForContact(deps(), viewerU1, 'kid')).toHaveLength(1);
 	});
 });
