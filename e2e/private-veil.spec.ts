@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { addPerson, appReady, signIn } from './app';
+import { addPerson, appReady, mention, signIn } from './app';
 
 // Private entries veiled for their author (docs/dev/02 §2.10.1) and a note's visibility changed later (§2.5); the Settings switch is put back, as other specs read through the veil.
 
@@ -30,6 +30,23 @@ async function setVisibility(page: Page, item: Locator, visibility: 'Shared' | '
 	await item.getByText(visibility, { exact: true }).click();
 	await item.getByRole('button', { name: 'Save' }).click();
 	await expect(item.getByRole('button', { name: 'Save' })).toHaveCount(0);
+}
+
+/** A moment about `first`, written from Home. */
+async function writeMoment(
+	page: Page,
+	first: string,
+	body: string,
+	visibility: 'Shared' | 'Private'
+) {
+	await page.goto('/');
+	await appReady(page);
+	if (visibility === 'Private') await page.getByText('Shared', { exact: true }).click();
+	await expect(page.getByText(visibility, { exact: true })).toBeVisible();
+	await mention(page, first, new RegExp(`^${first}`));
+	await page.getByLabel('What happened?').pressSequentially(body);
+	await page.getByRole('button', { name: /^Save/ }).click();
+	await expect(page.getByLabel('What happened?')).toHaveValue('');
 }
 
 /** What the browser does when Stella is left for another app or tab. */
@@ -143,4 +160,54 @@ test('with the Settings switch off a private note reads like any other, and on a
 	await appReady(page);
 	await expect(veiledNote(page)).toHaveCount(1);
 	await expect(page.getByText(SECRET)).toHaveCount(0);
+});
+
+test('the finder veils a private moment’s words like the search page, and shows them with the switch off', async ({
+	page
+}) => {
+	// A word of its own, so a repeated run meets only its own two moments.
+	const word = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+		String.fromCharCode(97 + (byte % 26))
+	).join('');
+	const secret = `${word} hides under the cellar stairs`;
+	const open = `${word} is on the kitchen table`;
+	const first = 'Fiordiligi';
+	const finder = page.getByRole('dialog', { name: 'Jump to' });
+	const hits = finder.getByRole('group', { name: 'In gifts, to-dos and moments' });
+	const privateHit = hits
+		.getByRole('option')
+		.filter({ has: page.getByTitle('Only you can see this') });
+	const find = async () => {
+		await page.goto('/circles');
+		await appReady(page);
+		await page.keyboard.press('Control+k');
+		await finder.getByRole('combobox').fill(word);
+		// Both hits are in before anything is said about the private one's words.
+		await expect(hits.getByRole('option')).toHaveCount(2);
+		await expect(hits.getByRole('option', { name: open })).toBeVisible();
+		await expect(privateHit).toHaveCount(1);
+	};
+
+	await signIn(page);
+	await addPerson(page, first, `Fund${word}`);
+	await writeMoment(page, first, open, 'Shared');
+	await writeMoment(page, first, secret, 'Private');
+
+	await find();
+	await expect(privateHit).toHaveAccessibleName(/^Private, hidden/);
+	await expect(finder).not.toContainText(secret);
+
+	try {
+		await setBlur(page, false);
+		await find();
+		await expect(privateHit).toContainText(secret);
+	} finally {
+		await setBlur(page, true);
+	}
+
+	// Veiled again, the row still opens its entry.
+	await find();
+	await expect(finder).not.toContainText(secret);
+	await privateHit.click();
+	await expect(page).toHaveURL(/\/journal#entry-/);
 });

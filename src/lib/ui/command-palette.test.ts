@@ -652,6 +652,10 @@ describe('the command registry', () => {
 
 describe('gifts, to-dos and moments in the finder, and adding a new person', () => {
 	const hit = (id: string, title: string) => ({ id, href: `/x/${id}`, title, line: 'line' });
+	const moment = (id: string, title: string, visibility: 'shared' | 'private' = 'shared') => ({
+		...hit(id, title),
+		visibility
+	});
 	const ready = (q: string, hits: Partial<QuickState['hits']> = {}): QuickState => ({
 		q,
 		status: 'ready',
@@ -670,7 +674,7 @@ describe('gifts, to-dos and moments in the finder, and adding a new person', () 
 
 	it('hits follow the people in the order gifts, to-dos, moments', () => {
 		const quick = ready('lena', {
-			moments: [hit('m1', 'Moment')],
+			moments: [moment('m1', 'Moment')],
 			gifts: [hit('g1', 'Gift')],
 			todos: [hit('t1', 'Todo')]
 		});
@@ -689,9 +693,27 @@ describe('gifts, to-dos and moments in the finder, and adding a new person', () 
 			label: 'Gift',
 			line: 'line',
 			icon: 'gift',
-			href: '/x/g1'
+			href: '/x/g1',
+			veilId: null
 		});
 		expect(rows.slice(2, 4).map((r) => r.kind === 'hit' && r.icon)).toEqual(['todo', 'note']);
+	});
+
+	it('a private moment carries the veil it has on every other page, a shared one, a gift and a to-do none (docs/dev/02 §2.10.1)', () => {
+		const quick = ready('lena', {
+			gifts: [hit('g1', 'Gift')],
+			todos: [hit('t1', 'Todo')],
+			moments: [moment('m1', 'Secret', 'private'), moment('m2', 'Open')]
+		});
+		const veils = withQuick('lena', quick).flatMap((r) =>
+			r.kind === 'hit' ? [[r.id, r.veilId]] : []
+		);
+		expect(veils).toEqual([
+			['gift-g1', null],
+			['todo-t1', null],
+			['moment-m1', 'journal:m1'],
+			['moment-m2', null]
+		]);
 	});
 
 	it('shows no hit while the request runs or after it failed', () => {

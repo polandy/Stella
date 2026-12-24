@@ -304,7 +304,8 @@ until you ask for them. What kind of entry it is, its day and its *Private* mark
 - **Switching away** from Stella — another app, the phone locked, another tab — blurs
   everything straight away.
 - **Editing** a private entry shows it; you are writing it anyway.
-- **Search** still finds your private notes; their snippet is blurred.
+- **Search** still finds your private notes and moments, on the search page and in the
+  `⌘K` / *Search* palette; their text is blurred.
 
 **Device unlock.** In **Settings → Privacy** you can set up device unlock on each phone or
 computer: showing private entries then asks for your fingerprint, face or PIN first, and shows
@@ -1470,8 +1471,9 @@ outings*, *On this day*, *Brief for …*). The recently opened people work offli
 As you type two or more letters, the palette also shows up to three **gifts**, three **to-dos**
 and three **moments** that match, under the people (*Gift for Lena · Idea*, *To-do · Lena*, a
 moment's day); open one and you land on that person's card. Only what you are allowed to see
-shows. If the search cannot be reached, a line says so and people are still found. When nobody
-matches the name you typed, *Add "…" as a new person* opens *Add person* with the name filled in.
+shows, and the text of your own private moments stays blurred. If the search cannot be reached,
+a line says so and people are still found. When nobody matches the name you typed, *Add "…" as a
+new person* opens *Add person* with the name filled in.
 
 Notes and outing ideas are not in the palette; the last row, *Search everything*, opens the full search, which looks through
 people, notes, gifts, to-dos, outing ideas and moments at once — a done to-do or outing too, marked as done — matches partial words, and only ever returns what you are
