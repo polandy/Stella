@@ -18,6 +18,8 @@ export const giftsChristmas = {
 	'gifts.christmas.empty':
 		'Nobody is on the Christmas list yet. It fills when you note an idea for Christmas.',
 	'gifts.christmas.ideaFor': (p: { name: string }) => `Idea for ${p.name}…`,
+	'gifts.christmas.ideaTooLong': (p: { max: number }) =>
+		`An idea can be at most ${p.max} characters.`,
 	'gifts.christmas.add': 'Add',
 	'gifts.christmas.ideaMissing': 'Write the idea first.',
 	'gifts.christmas.ideaNoted': (p: { name: string }) => `Idea noted for ${p.name}`,

@@ -18,6 +18,7 @@ export const giftsChristmas: GiftsChristmasMessages = {
 	'gifts.christmas.empty':
 		'Auf der Weihnachtsliste steht noch niemand. Sie füllt sich, sobald du eine Idee für Weihnachten notierst.',
 	'gifts.christmas.ideaFor': (p) => `Idee für ${p.name}…`,
+	'gifts.christmas.ideaTooLong': (p) => `Eine Idee darf höchstens ${p.max} Zeichen lang sein.`,
 	'gifts.christmas.add': 'Hinzufügen',
 	'gifts.christmas.ideaMissing': 'Schreib zuerst die Idee.',
 	'gifts.christmas.ideaNoted': (p) => `Idee für ${p.name} notiert`,

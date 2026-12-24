@@ -4,6 +4,7 @@ import { createTranslator } from '#lib/i18n/translate.js';
 import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import { addDays } from '#lib/dates/month.js';
 import { todayFor } from '#lib/dates/today.js';
+import { QUICK_IDEA_TITLE_MAX } from '#lib/gifts/quick-idea.js';
 import { christmasFrom } from '#lib/gifts/idea-list.js';
 import { systemClock } from '#lib/server/clock.js';
 import { markGiftBought } from '#lib/server/domain/gifts/bought.js';
@@ -386,6 +387,25 @@ describe('the Christmas card quick idea', () => {
 		expect(await open()).toEqual([]);
 	});
 
+	it('addIdea with a title over the limit answers 400 with the length message, not the empty one', async () => {
+		const { anna, post, open } = setup();
+		const answer = await post('addIdea', {
+			contactId: anna,
+			title: 'a'.repeat(QUICK_IDEA_TITLE_MAX + 1)
+		});
+		expect(answer).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: {
+				ideaError: {
+					contactId: anna,
+					message: t('gifts.christmas.ideaTooLong', { max: QUICK_IDEA_TITLE_MAX })
+				}
+			}
+		});
+		expect(await open()).toEqual([]);
+	});
+
 	it('addIdea for a person the member may not see is refused', async () => {
 		const { wiring, anna, post, open } = setup();
 		wiring.sqlite
@@ -397,7 +417,11 @@ describe('the Christmas card quick idea', () => {
 			.query(`UPDATE contact SET visibility = 'private', created_by = 'other' WHERE id = ?`)
 			.run(anna);
 		const answer = await post('addIdea', { contactId: anna, title: 'Scarf' });
-		expect(answer).toMatchObject({ kind: 'fail', status: 400 });
+		expect(answer).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: { giftError: t('errors.contact.notFound') }
+		});
 		expect(await open()).toEqual([]);
 	});
 

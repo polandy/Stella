@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { fromFormData } from '#lib/commands/form-data.js';
 import { GiftMarkGivenSchema } from '#lib/commands/gift-todo-payloads.js';
-import { readQuickIdea } from '#lib/gifts/quick-idea.js';
+import { QUICK_IDEA_TITLE_MAX, readQuickIdea } from '#lib/gifts/quick-idea.js';
 import { say } from '#lib/server/i18n/say.js';
 import { fail } from '@sveltejs/kit';
 import { todayFor } from '#lib/dates/today.js';
@@ -103,10 +103,12 @@ export const actions = {
 		const form = await request.formData();
 		const idea = readQuickIdea(form);
 		if (!idea.ok) {
-			const message = say(
-				locals,
-				idea.error === 'title' ? 'gifts.christmas.ideaMissing' : 'errors.gift.needRecipient'
-			);
+			const message =
+				idea.error === 'person'
+					? say(locals, 'errors.gift.needRecipient')
+					: textOf(form, 'title')?.trim()
+						? say(locals, 'gifts.christmas.ideaTooLong', { max: QUICK_IDEA_TITLE_MAX })
+						: say(locals, 'gifts.christmas.ideaMissing');
 			return fail(400, { ideaError: { contactId: textOf(form, 'contactId') ?? '', message } });
 		}
 		return applyGiftCommand(

@@ -12,6 +12,7 @@
 	import GiftGivenButton from '#lib/components/person/GiftGivenButton.svelte';
 	import GiftGiveForm from '#lib/components/person/GiftGiveForm.svelte';
 	import GiftStateMark from '#lib/components/person/GiftStateMark.svelte';
+	import { QUICK_IDEA_TITLE_MAX } from '#lib/gifts/quick-idea.js';
 	import type { GiftState } from '#lib/gifts/gifts.js';
 	import type { ListState } from '#lib/gifts/christmas-list.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -50,6 +51,10 @@
 	let giveError = $state<string | null>(null);
 	let ideaError = $state<string | null>(null);
 	let field = $state<HTMLInputElement>();
+	let alive = true;
+	$effect(() => () => {
+		alive = false;
+	});
 	const panelId = $derived(`christmas-${row.contactId}`);
 
 	// A line in its undo window or on its way is gone; only a bought or open idea can be given.
@@ -61,8 +66,8 @@
 				!removals.isPending(removalKey('gift', gift.id))
 		)
 	);
-	const away_ = (id: string) => (gone: boolean) => (gone ? away.add(id) : away.delete(id));
-	const changing_ = $derived(row.gifts.find((gift) => gift.id === changing));
+	const setAway = (id: string) => (gone: boolean) => (gone ? away.add(id) : away.delete(id));
+	const changingGift = $derived(row.gifts.find((gift) => gift.id === changing));
 
 	const Refusal = v.object({
 		ideaError: v.optional(v.object({ message: v.string() })),
@@ -90,9 +95,10 @@
 		body.set('contactId', row.contactId);
 		try {
 			await submitAction((url, init) => window.fetch(url, init), '/gifts?/removeIdea', body);
-		} finally {
-			await invalidateAll();
+		} catch {
+			removals.notify(t('errors.gift.couldNotSave'));
 		}
+		await invalidateAll();
 	}
 </script>
 
@@ -101,16 +107,18 @@
 		type="button"
 		class="flex min-h-11 w-full items-center gap-2 py-1.5 text-left hover:bg-card-hover"
 		aria-expanded={open}
-		aria-controls={panelId}
+		aria-controls={open ? panelId : undefined}
 		aria-label={t('gifts.christmas.toggle', { name: row.firstName })}
+		aria-describedby="{panelId}-line {panelId}-chip"
 		onclick={() => (open = !open)}
 	>
 		<Avatar id={row.contactId} name={row.name} avatarPhotoId={row.avatarPhotoId} size={28} />
 		<span class="min-w-0 flex-1">
 			<span class="block truncate font-medium text-fg" title={row.name}>{row.firstName}</span>
-			<span class="block truncate text-sm text-fg-muted">{line}</span>
+			<span id="{panelId}-line" class="block truncate text-sm text-fg-muted">{line}</span>
 		</span>
 		<span
+			id="{panelId}-chip"
 			class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {chipClass}"
 			data-testid="gift-christmas-chip"
 		>
@@ -144,25 +152,33 @@
 						</span>
 						<span class="flex flex-wrap gap-2">
 							{#if gift.state === 'idea'}
-								<GiftBoughtButton {gift} bought contactId={row.contactId} onAway={away_(gift.id)} />
+								<GiftBoughtButton
+									{gift}
+									bought
+									contactId={row.contactId}
+									onAway={setAway(gift.id)}
+								/>
 							{/if}
 							<GiftGivenButton
 								{gift}
 								contactId={row.contactId}
 								{today}
-								onAway={away_(gift.id)}
+								onAway={setAway(gift.id)}
 								onChangeDay={() => {
+									if (!alive) return false;
 									giveError = null;
 									changing = gift.id;
+									open = true;
+									return true;
 								}}
 							/>
 						</span>
 					</li>
 				{/each}
 			</ul>
-			{#if changing_}
+			{#if changingGift}
 				<GiftGiveForm
-					gift={changing_}
+					gift={changingGift}
 					day={today}
 					occasion="christmas"
 					error={giveError}
@@ -212,6 +228,7 @@
 					<input
 						bind:this={field}
 						name="title"
+						maxlength={QUICK_IDEA_TITLE_MAX}
 						type="text"
 						autocomplete="off"
 						class="min-h-11 w-full rounded-control border border-border bg-bg px-3 text-fg"

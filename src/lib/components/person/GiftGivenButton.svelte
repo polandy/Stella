@@ -15,8 +15,8 @@
 		today: string;
 		/** The row is away (held or on its way), or back. */
 		onAway: (away: boolean) => void;
-		/** *Change day* in the toast: the held answer is dropped and the give form is wanted. */
-		onChangeDay: () => void;
+		/** *Change day* in the toast: true once the give form is open; false where it cannot be, and the answer stays held. */
+		onChangeDay: () => boolean;
 	}
 	let { gift, contactId, today, onAway, onChangeDay }: Props = $props();
 
@@ -32,8 +32,7 @@
 				offer: {
 					label: t('gifts.changeDay'),
 					accept: () => {
-						removals.undo(key);
-						onChangeDay();
+						if (onChangeDay()) removals.undo(key);
 					}
 				},
 				onSending: () => onAway(true),
