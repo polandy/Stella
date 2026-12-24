@@ -147,6 +147,14 @@ export async function addTag(page: Page, name: string): Promise<void> {
 	await expect(tags).toContainText(name);
 }
 
+/** Takes one choice in Home's filter dialog on a desktop, which closes over it. */
+export async function chooseStreamFilter(page: Page, name: string): Promise<void> {
+	await page.getByRole('button', { name: /^Filter the stream/ }).click();
+	const dialog = page.getByRole('dialog', { name: 'Filter the stream' });
+	await dialog.getByRole('link', { name, exact: true }).click();
+	await expect(dialog).toBeHidden();
+}
+
 /** Types `@query` into the moment composer and picks the suggestion whose label matches. */
 export async function mention(page: Page, query: string, label: RegExp): Promise<void> {
 	await page.getByLabel('What happened?').pressSequentially(`@${query}`);
