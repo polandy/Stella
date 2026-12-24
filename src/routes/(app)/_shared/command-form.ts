@@ -43,19 +43,21 @@ export function formErrorOf(
 }
 
 /** Whose thing it is, and where the member lands once it worked. */
-export interface CommandFormTarget {
+export interface CommandFormTarget<Reply = never> {
 	contactId: string;
 	back: string;
+	/** Answers with this instead of redirecting, for a form that stays on the page. */
+	reply?: (result: unknown) => Reply;
 }
 
 /** Back to `target.back` on success, `failure(message, status)` when refused. */
-export async function applyCommandFromForm<R>(
+export async function applyCommandFromForm<R, Reply = never>(
 	locals: RequestEvent['locals'],
 	form: FormData,
 	type: JsonCommand['type'],
 	payload: Record<string, unknown>,
 	edge: CommandFormEdge,
-	target: CommandFormTarget,
+	target: CommandFormTarget<Reply>,
 	failure: (message: string, status: number) => R
 ) {
 	const viewer = requireViewer(locals);
@@ -77,5 +79,6 @@ export async function applyCommandFromForm<R>(
 		return failure(outcome.reason(translator(locals)), edge.isGone(outcome.error) ? 404 : 400);
 	}
 	if (outcome.status !== 'applied') return failure(say(locals, edge.couldNotSave), 400);
+	if (target.reply) return target.reply(outcome.result);
 	throw redirect(303, target.back);
 }
