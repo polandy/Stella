@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function openPeek(page: Page) {
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	// The panel of the person, not the other aside the explorer carries (the legend).
 	const peek = page

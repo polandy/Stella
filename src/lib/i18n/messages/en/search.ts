@@ -79,6 +79,18 @@ export const search = {
 	'graph.arrange.force.hint': 'Let the connections pull the map into shape',
 	'graph.arrange.tree': 'Tree',
 	'graph.arrange.tree.hint': 'One row per generation, the oldest at the top',
+	'graph.tree.around': (p: { name: string }) => `Around ${p.name}`,
+	'graph.tree.aroundYou': 'Around you',
+	'graph.tree.centre': (p: { name: string }) => `Centre: ${p.name}`,
+	'graph.tree.label': (p: { name: string }) => `Family tree around ${p.name}`,
+	'graph.tree.hint':
+		'Tap a person to open them. Solid lines join parents and children, dashed lines partners.',
+	'graph.tree.alone': (p: { name: string }) => `No family is on record for ${p.name} yet.`,
+	'graph.tree.addRelationship': 'Add a relationship',
+	'graph.tree.outside': 'Outside the family',
+	'graph.tree.openFull': 'Open the full map',
+	'graph.tree.back': 'Family tree',
+	'graph.tree.node': (p: { name: string; role: string }) => `${p.name}, ${p.role}`,
 	'graph.tree.outsideFamily': 'Outside the family',
 	// At the edge of the framed tree: how many stand off screen that way; a tap pans there.
 	'graph.tree.offScreen': (p: { count: number }) => `${p.count} more`,
