@@ -99,7 +99,7 @@ describe('UI changes', () => {
 
 	it('need a screenshot or preview link in the body or a comment', () => {
 		expect(problems({ ...ui, body: BODY })).toEqual([
-			'UI paths changed: add a screenshot (image or htmlpreview link) to the PR body or a comment.'
+			'UI paths changed: add a screenshot (image or htmlpreview link) to the PR body or a comment; pictures go to an assets/pr-<n>-<slug> branch, see 08-coding-guidelines §8.10.'
 		]);
 	});
 

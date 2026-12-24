@@ -114,7 +114,7 @@ export function checkPr(facts: PrFacts): string[] {
 		}
 		if (![body, ...facts.comments].some((text) => SCREENSHOT.test(text))) {
 			problems.push(
-				'UI paths changed: add a screenshot (image or htmlpreview link) to the PR body or a comment.'
+				'UI paths changed: add a screenshot (image or htmlpreview link) to the PR body or a comment; pictures go to an assets/pr-<n>-<slug> branch, see 08-coding-guidelines §8.10.'
 			);
 		}
 	}
