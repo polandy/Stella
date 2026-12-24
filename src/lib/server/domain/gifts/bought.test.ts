@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { fakeOwnPeople } from '../shared/idea-on-person.fixture';
+import { fakeKinship, fakeOwnPeople } from '../shared/idea-on-person.fixture';
 import { inEnglish } from '../../../i18n/phrase';
 import { giftPlaces, markGiftBought, readyGifts } from './bought';
 import { fakeGifts } from './gifts.fixture';
@@ -15,6 +15,7 @@ import {
 const ANDY = { userId: 'andy', householdId: 'h1' };
 const JULIA = { userId: 'julia', householdId: 'h1' };
 const HILDE = 'hilde';
+
 const VIEWER = { id: 'julia', householdId: 'h1' };
 
 let gifts: ReturnType<typeof fakeGifts>;
@@ -29,6 +30,7 @@ beforeEach(() => {
 	deps = {
 		gifts,
 		ownPeople: fakeOwnPeople(),
+		kinship: fakeKinship(),
 		contacts: {
 			async findByIdVisibleTo(_viewer, id) {
 				return { id, birthDate: '2018-03-14', birthDatePrecision: 'full' } as never;
@@ -302,6 +304,67 @@ describe('a bought gift leaves the list and the counts, and shows as ready', () 
 			...grandma,
 			coGivers: [{ contactId: 'uncle', name: 'Uncle', leftName: null }]
 		});
+		expect(await readyGifts(deps, VIEWER, [HILDE])).toEqual(new Map([[HILDE, ['Bike']]]));
+	});
+
+	it('counts what a member’s child hands over, as the Gifts card does, not a stranger’s child', async () => {
+		deps = {
+			...deps,
+			ownPeople: fakeOwnPeople(new Map([['julia-person', JULIA.userId]])),
+			kinship: fakeKinship([
+				{ parentId: 'julia-person', childId: 'mia' },
+				{ parentId: 'grandma', childId: 'cousin' }
+			])
+		};
+		const byChild = await noteIdea('Bike');
+		const byCousin = await noteIdea('Skates');
+		await bought(byChild);
+		await bought(byCousin);
+		gifts.rows.set(byChild, {
+			...gifts.rows.get(byChild)!,
+			giverContactId: 'mia',
+			giverName: 'Mia'
+		});
+		gifts.rows.set(byCousin, {
+			...gifts.rows.get(byCousin)!,
+			giverContactId: 'cousin',
+			giverName: 'Cousin'
+		});
+		expect(await readyGifts(deps, VIEWER, [HILDE])).toEqual(new Map([[HILDE, ['Bike']]]));
+	});
+
+	it('leaves out a deceased child and a deceased member’s person, as the Gifts card does', async () => {
+		const gone = new Set(['dead-child', 'dead-member']);
+		deps = {
+			...deps,
+			ownPeople: fakeOwnPeople(
+				new Map([
+					['julia-person', JULIA.userId],
+					['dead-member', 'papa']
+				])
+			),
+			kinship: fakeKinship([
+				{ parentId: 'julia-person', childId: 'dead-child' },
+				{ parentId: 'julia-person', childId: 'mia' },
+				{ parentId: 'dead-member', childId: 'orphan' }
+			]),
+			contacts: {
+				async findByIdVisibleTo(_viewer, id) {
+					return { id, isDeceased: gone.has(id) } as never;
+				}
+			}
+		};
+		const givers: [string, string][] = [
+			['dead-child', 'Kite'],
+			['dead-member', 'Hat'],
+			['orphan', 'Ball'],
+			['mia', 'Bike']
+		];
+		for (const [giver, title] of givers) {
+			const id = await noteIdea(title);
+			await bought(id);
+			gifts.rows.set(id, { ...gifts.rows.get(id)!, giverContactId: giver, giverName: giver });
+		}
 		expect(await readyGifts(deps, VIEWER, [HILDE])).toEqual(new Map([[HILDE, ['Bike']]]));
 	});
 

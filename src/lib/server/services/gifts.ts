@@ -63,10 +63,11 @@ export function createGiftServices({
 }: GiftWiring): GiftServices {
 	const gifts = createDrizzleGiftRepository(db);
 	const ownPeople = createDrizzleOwnPersonReads(db);
+	const kinship = createDrizzleKinshipGraphReads(db);
 	return {
 		gifts,
 		currency,
-		giftDeps: { gifts, ownPeople, contacts, ids, clock },
+		giftDeps: { gifts, ownPeople, kinship, contacts, ids, clock },
 		giftGroupDeps: {
 			groups: createDrizzleGiftGroupRepository(db),
 			ownPeople,
@@ -78,7 +79,7 @@ export function createGiftServices({
 		stockDeps: { stock: createDrizzleStockRepository(db), ids, clock },
 		occasionListDeps: { occasionList: createDrizzleOccasionListStore(db), contacts, clock },
 		giftGroupShortcutDeps: {
-			kinship: createDrizzleKinshipGraphReads(db),
+			kinship,
 			homeReads: createDrizzleHomeReads(db),
 			memberships: createDrizzleCircleMembershipReads(db)
 		},

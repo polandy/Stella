@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { fakeOwnPeople } from '#lib/server/domain/shared/idea-on-person.fixture.js';
+import { fakeKinship, fakeOwnPeople } from '#lib/server/domain/shared/idea-on-person.fixture.js';
 import { fakeGifts } from '#lib/server/domain/gifts/gifts.fixture.js';
 import { markGiftBought } from '#lib/server/domain/gifts/bought.js';
 import { addGift, type GiftDeps } from '#lib/server/domain/gifts/gifts.js';
@@ -26,6 +26,7 @@ beforeEach(() => {
 	deps = {
 		gifts,
 		ownPeople: fakeOwnPeople(),
+		kinship: fakeKinship(),
 		contacts: {
 			async findByIdVisibleTo(_viewer, id) {
 				return { id, birthDate: BIRTH.value, birthDatePrecision: BIRTH.precision } as never;
