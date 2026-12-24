@@ -100,7 +100,7 @@ describe('the Christmas list', () => {
 		expect(await listOccasionEntries(deps, ANDY, 'christmas')).toEqual([]);
 		expect(await listOccasionEntries(deps, JULIA, 'christmas')).toHaveLength(1);
 		for (const write of [putOnOccasionList, takeOffOccasionList, clearOccasionEntry]) {
-			expect(write(deps, ANDY, christmas('secret'))).rejects.toThrow(ContactGoneError);
+			await expect(write(deps, ANDY, christmas('secret'))).rejects.toThrow(ContactGoneError);
 		}
 		expect(stored().map((row) => row.onList)).toEqual([1]);
 	});
