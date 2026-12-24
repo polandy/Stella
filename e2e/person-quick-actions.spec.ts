@@ -99,11 +99,12 @@ for (const [device, size] of [
 	});
 }
 
-test('Gift idea turns a form open for a given gift into the idea form', async ({ page }) => {
+test('Gift idea turns a form open for a received gift into the idea form', async ({ page }) => {
 	await openLena(page);
 	const card = page.locator('#section-gifts');
-	await card.getByRole('button', { name: 'Given', exact: true }).click();
-	await expect(card.getByRole('heading', { name: 'Given to Lena Brunner' })).toBeVisible();
+	await card.getByRole('button', { name: 'More for gifts' }).click();
+	await page.getByRole('menuitem', { name: 'Received' }).click();
+	await expect(card.getByRole('heading', { name: 'Received from Lena Brunner' })).toBeVisible();
 
 	await gift(page).click();
 
@@ -139,6 +140,26 @@ test.describe('without JavaScript', () => {
 	});
 });
 
+/** The words of the name that are wrapped across two lines. */
+function brokenWords(page: Page): Promise<string[]> {
+	return page
+		.getByTestId('identity-card')
+		.getByRole('heading')
+		.evaluate((heading) => {
+			const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+			const broken: string[] = [];
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				for (const match of node.textContent!.matchAll(/\S+/g)) {
+					const range = document.createRange();
+					range.setStart(node, match.index);
+					range.setEnd(node, match.index + match[0].length);
+					if (range.getClientRects().length > 1) broken.push(match[0]);
+				}
+			}
+			return broken;
+		});
+}
+
 /** Each button's box; one row, 44 px high, inside the card and no label cut off. */
 async function expectOneRow(page: Page): Promise<void> {
 	const card = await page.getByTestId('identity-card').boundingBox();
@@ -157,6 +178,13 @@ async function expectOneRow(page: Page): Promise<void> {
 		expect(box.right).toBeLessThanOrEqual(card!.x + card!.width);
 		expect(box.cut).toBe(false);
 	}
+	const menu = (await actions(page).locator('button').first().boundingBox())!;
+	const name = (await page.getByTestId('identity-card').getByRole('heading').boundingBox())!;
+	expect(menu.x + menu.width).toBeLessThanOrEqual(card!.x + card!.width);
+	// In the corner above the three, beside the name or over it.
+	expect(menu.y + menu.height).toBeLessThanOrEqual(boxes[0]!.top);
+	expect(name.x + name.width <= menu.x || menu.y + menu.height <= name.y).toBe(true);
+	expect(await brokenWords(page)).toEqual([]);
 }
 
 test('the three buttons are at least 44 px high and share one row at 320 and 412 px', async ({
@@ -191,7 +219,6 @@ test.describe('in German', () => {
 		await expect(actions(page).getByText('Schreiben', { exact: true })).toBeVisible();
 		await expect(actions(page).getByText('Geschenkidee', { exact: true })).toBeVisible();
 		await expect(actions(page).getByText('Todo', { exact: true })).toBeVisible();
-		await appReady(page);
 
 		await atPhoneLooks(page, () => expectOneRow(page));
 	});

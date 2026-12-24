@@ -28,9 +28,9 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 #### Identity card
 
 - `IdentityCard` lays itself out by **its own width**, not the viewport's (§5.4): narrower
-  than 48 rem it keeps the phone layout — the portrait beside the name, *Write a moment*
+  than 48 rem it keeps the phone layout — the portrait beside the name, the actions
   across the width under them — and from 48 rem it is the wide one, the portrait in a column
-  of its own and *Write a moment* top right. A tablet held upright, its sidebar shown, gets
+  of its own and the actions top right. A tablet held upright, its sidebar shown, gets
   the phone layout; a landscape one too, since the name column there would be too narrow.
 - It opens with the portrait: the avatar uploader as a square with rounded corners, 168 px
   in the wide layout, 88 px in the narrow one. It is the way to change the picture.
@@ -104,9 +104,19 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - A fact or row emptied during a visit stays where it was, as a slot.
 - Gender is not on the card; it is set in the name editor, or while adding someone behind
   *More*.
-- **One action**: *Write a moment* (primary). It does not leave the page: it opens the moment
-  composer at the top of the Activity card and the page glides there.
-- Beside it a framed **⋯** (`MenuButton` with `look="button"`) holds, in order: *Log contact*,
+- **Three actions** in one row: *Write* (primary, named *Write a moment* to a screen reader),
+  *Gift idea* and *To-do* — what a member does most often with a person. None leaves the page:
+  *Write* opens the moment composer at the top of the Activity card, the other two open the add
+  form of the Gifts and To-dos card with the cursor in its title, and the page glides there. A
+  form already open keeps what was typed and takes the cursor again; a Gifts form open for
+  another kind becomes the idea form.
+- Each is a link (the journal, `?gift=idea`, `?todo=new`), so without script the page comes
+  back with the asked form open (the composer's link goes to the journal).
+- On the phone layout the three share the card's width, 44 px high and equally wide, unless a word needs more
+  than its third (*Geschenkidee*). Below 360 px the two quiet ones drop their icons.
+- A framed **⋯** (`MenuButton` with `look="button"`) — in the card's top right corner on the
+  phone layout, where the three need the whole row (below 360 px in a strip of its own above the
+  name, so no word of it breaks), and after them on the wide one — holds, in order: *Log contact*,
   *Brief before a visit* (§5.5.17), a divider, *This is me* / *This is not me*, *How are we connected?* (opening the People
   card's picker), *Archive* / *Bring back into the lists*, and, for an admin only, *Merge
   someone into this person* and *Delete for good* (last, in the danger colour).
@@ -117,12 +127,12 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   a shared person cannot be merged into a private one (docs/dev/02 §2.2), and the sentence names
   both and what to change.
 - The name and the job glide into their editors and back the same way.
-- On a phone the actions span the card under the portrait and name.
+- On a phone the three actions span the card under the portrait and name.
 
 #### Record keeping (the ⋯ menu)
 
 - **Archive** (docs/dev/02 §2.2) is only a ⋯ entry, its consequence said in its confirm step;
-  never a button beside *Write a moment*.
+  never a button beside the three actions.
 - **This is me** (docs/dev/02 §2.1.3) reads *This is not me* once set; it marks the same person
   as Settings' *You* section (§5.5.7). Exactly one person in the household can wear the
   **You** chip — here and beside their name in the People directory.
@@ -611,8 +621,9 @@ breakpoint the sidebar appears too, and on an upright tablet the wide layout lef
 column so narrow it stood one letter a line and the facts broke inside words. The first thing
 the page shows has to read on every device it is opened on.
 
-*Write a moment* is the thing people came for, so it is the one visible action and it keeps the
-reader on the page. *Log contact* is rare, so it is a ghost button on the card it belongs to and
+A moment, a gift idea and a to-do are what people come to a person's page to add, and the last
+two sat on cards far down it. *Write* stays the one primary and all three keep the reader on the
+page. *Log contact* is rare, so it is a ghost button on the card it belongs to and
 an entry in the ⋯. Archiving, "this is me", merging and deleting are quiet, rare and about the
 record rather than the person, so they live in the ⋯ and say their consequence in a confirm step
 rather than as prose on the page. *Keep them* takes the cursor so a second Enter never deletes

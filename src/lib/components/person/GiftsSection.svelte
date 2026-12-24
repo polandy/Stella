@@ -9,7 +9,15 @@
 	import { cardShape } from '#lib/people/empty-cards.js';
 	import { datesEditorPath } from '#lib/people/identity-card.js';
 	import { sectionAnchor } from '#lib/people/sections.js';
-	import { asksForGiftIdea, byYear, giftTabs, splitIdeas, type GiftTab } from '#lib/gifts/card.js';
+	import { refocusOpenForm, type OpenableCardProps } from './QuickActions.svelte';
+	import {
+		GIFT_FORM_HEADING,
+		asksForGiftIdea,
+		byYear,
+		giftTabs,
+		splitIdeas,
+		type GiftTab
+	} from '#lib/gifts/card.js';
 	import type { AddableGiftState } from '#lib/gifts/gifts.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { keepable } from '#lib/pwa/keepable.js';
@@ -21,6 +29,7 @@
 	import { birthOf } from '#lib/when/resolve.js';
 	import { giftAddCommand } from './gift-add-command';
 	import { giverChoicesOf } from './giver-choices';
+	import { tick } from 'svelte';
 	import GiftForm from './GiftForm.svelte';
 	import GiftGives from './GiftGives.svelte';
 	import GiftGivesForm from './GiftGivesForm.svelte';
@@ -33,10 +42,10 @@
 	import { alsoFor, opensGiftGroup } from '#lib/gifts/group-panel.js';
 	import GiftIdeas from './GiftIdeas.svelte';
 	import GiftRow from './GiftRow.svelte';
-	import type { GroupLink, PersonForm, PersonPageData } from './types';
+	import type { GroupLink, PersonPageData } from './types';
 
 	// The Gifts card (docs/dev/02 §2.25), one tab per kind; with nothing noted it is one line (docs/dev/05 §5.5) and *+ Given* joins the ⋯ menu.
-	let { data, form }: { data: PersonPageData; form: PersonForm } = $props();
+	let { data, form, open = $bindable() }: OpenableCardProps = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -103,7 +112,6 @@
 	const line = $derived(cardShape('gifts', holdsSomething) === 'line');
 
 	// Which form the card's one form slot holds; *+ Idea* is its own button, so it is the rest.
-	let open = $state(false);
 	let adding = $state<AddableGiftState | 'gives'>('idea');
 	$effect(() => {
 		if (!open) adding = 'idea';
@@ -112,6 +120,12 @@
 		close?.();
 		adding = kind;
 		open = true;
+	}
+	/** Opens the idea form and brings the reader to it (docs/dev/05 §5.5). */
+	export async function addIdea() {
+		startAdding('idea');
+		await tick();
+		refocusOpenForm(document.getElementById(sectionAnchor('gifts')), 'form[action="?/addGift"]');
 	}
 	// The palette's *Gift idea for …* opens the idea form (docs/dev/05 §5.4), on a navigation only, so a save's reload does not reopen it.
 	afterNavigate(({ to }) => {
@@ -124,13 +138,6 @@
 	function showTabOf(kind: AddableGiftState) {
 		tab = kind === 'idea' ? 'ideas' : kind;
 	}
-
-	const HEADING = {
-		idea: 'gifts.form.ideaFor',
-		given: 'gifts.form.givenTo',
-		received: 'gifts.form.receivedFrom'
-	} as const;
-
 	const closeAdding = () => (open = false);
 
 	// Noting a gift saves through the outbox, keeping it when Stella cannot take it (docs/dev/02 §2.18).
@@ -159,7 +166,6 @@
 		if (!group) return null;
 		return { names: alsoFor(group.members, c.id), open: () => (openGroupId = group.id) };
 	}
-
 	const rowError = (giftId: string): string | null =>
 		form?.giftRowError && form.giftRowError.giftId === giftId ? form.giftRowError.message : null;
 
@@ -313,7 +319,7 @@
 				<GiftForm
 					kind={adding}
 					gifts={shown}
-					heading={t(HEADING[adding], { name: c.displayName })}
+					heading={t(GIFT_FORM_HEADING[adding], { name: c.displayName })}
 					action="?/addGift"
 					submit={keepGift}
 					{today}
