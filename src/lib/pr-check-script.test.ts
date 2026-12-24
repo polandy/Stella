@@ -72,21 +72,46 @@ describe('pr-check.sh on a test-first breach', () => {
 		expect(prCheck(repo)).toEqual({ code: 0, stderr: '' });
 	});
 
-	it("judges the PR's head and base, not what is checked out", () => {
+	const prOf = (baseRefName: string, headRefOid: string) => ({
+		title: 'fix(when): a day',
+		body: 'Reads the day.',
+		files: [],
+		commits: [],
+		comments: [],
+		baseRefName,
+		headRefOid
+	});
+
+	it("judges the PR's head, not what is checked out", () => {
 		const { repo, head, git } = branch([[TEST, SOURCE]]);
 		git('checkout', '-q', 'refs/remotes/origin/main');
 
-		const result = prCheck(repo, {
-			title: 'fix(when): a day',
-			body: 'Reads the day.',
-			files: [],
-			commits: [],
-			comments: [],
-			baseRefName: 'main',
-			headRefOid: head
-		});
+		const result = prCheck(repo, prOf('main', head));
 
 		expect(result.code).toBe(1);
 		expect(result.stderr).toContain('pr-check: Test-first order:');
+	});
+
+	it("judges only the commits ahead of the PR's own base", () => {
+		const { repo, head, git } = branch([[TEST], [TEST, SOURCE]]);
+		// Stacked on the test commit: from main the order holds, from this base it does not.
+		git('update-ref', 'refs/remotes/origin/stack', 'HEAD~1');
+
+		const result = prCheck(repo, prOf('stack', head));
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain('pr-check: Test-first order:');
+	});
+
+	it('fails loud on a head it cannot read', () => {
+		const { repo } = branch([[TEST]]);
+		const unknown = '0'.repeat(40);
+
+		const result = prCheck(repo, prOf('main', unknown));
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain(
+			`error: pr-check: cannot read the commits of origin/main..${unknown}; fetch them\n`
+		);
 	});
 });

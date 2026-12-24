@@ -141,7 +141,7 @@ describe('test-first order', () => {
 	const TEST = 'src/lib/when/day.test.ts';
 	const SOURCE = 'src/lib/when/day.ts';
 	const BREACH =
-		'Test-first order: abc1234 "fix(when): a day" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.4).';
+		'Test-first order: abc1234 "fix(when): a day" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.10).';
 
 	it('rejects a test and its source in one commit', () => {
 		expect(problems({ commits: [commit('fix(when): a day', TEST, SOURCE)] })).toEqual([BREACH]);
@@ -183,6 +183,13 @@ describe('test-first order', () => {
 			commit('fix(when): read it', SOURCE)
 		];
 		expect(problems({ commits })).toEqual([]);
+	});
+
+	it('takes no test change of a refactor or style commit as the failing test', () => {
+		for (const prep of ['refactor(when): move the parser', 'style: format']) {
+			const commits = [commit(prep, SOURCE, TEST), commit('fix(when): a day', SOURCE, TEST)];
+			expect(problems({ commits })).toEqual([BREACH]);
+		}
 	});
 
 	it('has nothing to order without both a unit test and source', () => {
