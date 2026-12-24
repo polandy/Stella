@@ -1,6 +1,12 @@
-// Checks a PR's title, body, trailers and screenshots (docs/dev/08 §8.10); run by pr-check.sh, locally and in CI.
+// Checks a PR's title, body, trailers, screenshots and test-first order (docs/dev/08 §8.10); run by pr-check.sh, locally and in CI.
 
-import { checkPr, type PrFacts } from '../src/lib/pr-check';
+import {
+	checkPr,
+	LOG_ARGS,
+	parseCommitLog,
+	type CommitChange,
+	type PrFacts
+} from '../src/lib/pr-check';
 
 const BASE = 'origin/main';
 
@@ -16,6 +22,14 @@ interface GhPr {
 	files: { path: string }[];
 	commits: { messageHeadline: string; messageBody: string }[];
 	comments: { body: string }[];
+	baseRefName: string;
+	headRefOid: string;
+}
+
+async function commitsIn(range: string): Promise<CommitChange[]> {
+	const log = await run(['git', ...LOG_ARGS, range]);
+	if (log === null) throw new Error(`pr-check: cannot read the commits of ${range}; fetch them`);
+	return parseCommitLog(log);
 }
 
 async function fromPullRequest(number: string | undefined): Promise<PrFacts | null> {
@@ -25,7 +39,7 @@ async function fromPullRequest(number: string | undefined): Promise<PrFacts | nu
 		'view',
 		...(number ? [number] : []),
 		'--json',
-		'title,body,files,commits,comments'
+		'title,body,files,commits,comments,baseRefName,headRefOid'
 	]);
 	if (out === null) return null;
 	const pr: GhPr = JSON.parse(out);
@@ -34,7 +48,8 @@ async function fromPullRequest(number: string | undefined): Promise<PrFacts | nu
 		body: pr.body,
 		commitMessages: pr.commits.map((c) => `${c.messageHeadline}\n\n${c.messageBody}`),
 		files: pr.files.map((f) => f.path),
-		comments: pr.comments.map((c) => c.body)
+		comments: pr.comments.map((c) => c.body),
+		commits: await commitsIn(`origin/${pr.baseRefName}..${pr.headRefOid}`)
 	};
 }
 
@@ -53,7 +68,8 @@ async function fromBranch(): Promise<PrFacts> {
 		body: null,
 		commitMessages,
 		files: files.split('\n').filter(Boolean),
-		comments: []
+		comments: [],
+		commits: await commitsIn(`${BASE}..HEAD`)
 	};
 }
 
