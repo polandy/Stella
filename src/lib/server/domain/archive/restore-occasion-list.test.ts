@@ -4,6 +4,7 @@ import type { IdGenerator } from '../../id';
 import type { HouseholdSnapshot } from './archive';
 import { buildArchiveDocument } from './document';
 import { planRestore, type RestoreTarget } from './restore';
+import type { RestoreWarning } from './restore-context';
 
 // The hand-made Christmas list through an archive and back (docs/dev/02 §2.15, §2.25.18).
 
@@ -58,7 +59,7 @@ const restored = (contact_id: string, on_list = 1) => ({
 	updated_at: UPDATED
 });
 
-const skipped = (count: number) => [
+const skipped = (count: number): RestoreWarning[] => [
 	{ code: 'rowsWithoutParent', table: 'gift_occasion_person', count }
 ];
 

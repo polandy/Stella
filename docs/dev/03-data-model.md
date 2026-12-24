@@ -690,8 +690,8 @@ state, not the same as taken off. There is **no author column**: the entry is th
 and a column naming a member would have to be handled when that member is removed. There is
 **no visibility** of its own: an entry is read and written only for a person the reader may see
 (§3.7). Removing a person removes their entry; a merge hands the merged person's entry to a
-survivor that has none, and keeps the survivor's where both have one (`0056`). Not yet part of
-the archive (§2.15).
+survivor that has none, and keeps the survivor's where both have one (`0056`). Written to the
+archive's top-level `occasionPeople` (§2.15); a restore keeps an entry already here.
 
 ### gift  [M3]
 A present for one person (docs/dev/02 §2.25): an idea, a gift the household gave, or one it

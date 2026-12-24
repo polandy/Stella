@@ -1609,9 +1609,9 @@ called `household.yaml`, and a folder of every photo.
 
 The text file is meant to be read. Each person is a block with their details, their notes, their
 journal, the times you were in touch and their photos; relationships, circles and tags follow as
-their own lists. Everybody carries an id, and everything that points at a person points at that
-id — because two people really can be called Peter Keller, and a file that told them apart by
-name would fuse them.
+their own lists, as is who you put on or took off the Christmas list by hand. Everybody carries
+an id, and everything that points at a person points at that id — because two people really can be
+called Peter Keller, and a file that told them apart by name would fuse them.
 
 Everything is in there, including the private records, each marked with whether it was shared or
 private. That is why only the admin can take the archive, and why the household sees a line in
