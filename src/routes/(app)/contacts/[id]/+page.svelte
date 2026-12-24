@@ -2,11 +2,13 @@
 	import { page } from '$app/state';
 	import { asksForGiftIdea } from '#lib/gifts/card.js';
 	import { asksForNewTodo } from '#lib/todos/todos.js';
+	import AheadDateRow from '#lib/components/coming/AheadDateRow.svelte';
 	import GiftsSection from '#lib/components/person/GiftsSection.svelte';
 	import PlansSection from '#lib/components/person/PlansSection.svelte';
 	import IdentityCard from '#lib/components/person/IdentityCard.svelte';
 	import JumpBar from '#lib/components/person/JumpBar.svelte';
 	import MentionsSection from '#lib/components/person/MentionsSection.svelte';
+	import NextWith from '#lib/components/person/NextWith.svelte';
 	import NotesSection from '#lib/components/person/NotesSection.svelte';
 	import PhotosSection from '#lib/components/person/PhotosSection.svelte';
 	import type { PhotoView } from '#lib/components/person/photo-card-state.svelte.js';
@@ -40,7 +42,7 @@
 		void story?.writeMoment();
 	}
 
-	// Read from the address already, so the server renders the asked form; held here because the To-dos card moves.
+	// Read from the address already, so the server renders the asked form; held here so the server renders it.
 	let addingGift = $state(asksForGiftIdea(new URL(page.url.href)));
 	let addingTodo = $state(asksForNewTodo(new URL(page.url.href)));
 	let gifts: GiftsSection | undefined = $state();
@@ -94,10 +96,9 @@
 	/** This record is the viewer's own person (docs/dev/02 §2.1.3). */
 	const isSelf = $derived(data.user.selfContactId === c.id);
 
-	// One just ticked counts while its toast stands, so the last one does not move the card away under the thumb (docs/dev/02 §2.26).
+	// One just ticked stays while its toast stands, on the card and in *Next with …* (docs/dev/02 §2.26).
 	const justDone = new JustDoneTodos<PageData['todos'][number]>(useRemovals());
 	const todoRows = $derived(justDone.rows(data.todos));
-	const todosFirst = $derived(todoRows.length > 0);
 </script>
 
 <svelte:head><title>{t('contact.title', { name: c.displayName })}</title></svelte:head>
@@ -120,16 +121,11 @@
 	<!-- Shows, sticking under the top bar, only once the identity card has gone by (docs/dev/05 §5.5). -->
 	<JumpBar {data} />
 
-	{#if todosFirst}
-		<TodosSection
-			bind:this={todos}
-			bind:open={addingTodo}
-			{data}
-			{form}
-			rows={todoRows}
-			{justDone}
-		/>
-	{/if}
+	<NextWith {data} {form} rows={todoRows} {justDone}>
+		{#snippet dateRow(row, what, href)}
+			<AheadDateRow {row} {what} {href} avatar={false} />
+		{/snippet}
+	</NextWith>
 
 	<RelationshipsSection {data} {form} {otherContacts} {showTogether} bind:tracingPath />
 
@@ -145,16 +141,7 @@
 	<GiftsSection bind:this={gifts} bind:open={addingGift} {data} {form} />
 	<PlansSection {data} {form} writeMoment={(draft) => void story?.writeMomentFrom(draft)} />
 
-	{#if !todosFirst}
-		<TodosSection
-			bind:this={todos}
-			bind:open={addingTodo}
-			{data}
-			{form}
-			rows={todoRows}
-			{justDone}
-		/>
-	{/if}
+	<TodosSection bind:this={todos} bind:open={addingTodo} {data} {form} rows={todoRows} {justDone} />
 
 	<MentionsSection {data} />
 </main>

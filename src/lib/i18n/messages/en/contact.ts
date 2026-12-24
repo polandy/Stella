@@ -1,6 +1,9 @@
 // One person's page: the profile beside their story (docs/dev/02 §2.2, docs/dev/05 §5.5).
 
 export const contact = {
+	// The block under the identity card (docs/dev/design/screens/person.md).
+	'contact.next.title': (p: { name: string }) => `Next with ${p.name}`,
+	'contact.next.more': (p: { count: number }) => `and ${p.count} more further down`,
 	'contact.title': (p: { name: string }) => `${p.name} · Stella`,
 	'contact.editName': 'Edit name',
 	'contact.editDescription': 'Edit description',

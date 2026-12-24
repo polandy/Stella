@@ -23,15 +23,15 @@
 	import TodoRow from './TodoRow.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	// The To-dos card (docs/dev/02 §2.26), dated first; under the identity card while one is open, else one line at the end (docs/dev/05 §5.5).
+	// The To-dos card (docs/dev/02 §2.26), dated first; one line while nothing is open (docs/dev/05 §5.5).
 	type Todo = PersonPageData['todos'][number];
 	interface Props {
 		data: PersonPageData;
 		form: PersonForm;
-		/** The open to-dos and those just ticked, from the page, which places the card by them. */
+		/** The open to-dos and those just ticked, from the page, which *Next with …* reads too. */
 		rows: CardTodo<Todo>[];
 		justDone: JustDoneTodos<Todo>;
-		/** Whether the add form is open; the page holds it, as this card moves. */
+		/** Whether the add form is open; the page holds it, as the server renders an asked one. */
 		open: boolean;
 	}
 	let { data, form, rows, justDone, open = $bindable() }: Props = $props();
@@ -69,13 +69,6 @@
 	});
 
 	const closeAdding = () => (open = false);
-	/** The first to-do moves the card up; the reader is taken along. */
-	async function followTheCard() {
-		closeAdding();
-		await tick();
-		document.getElementById(sectionAnchor('todos'))?.scrollIntoView({ block: 'nearest' });
-	}
-
 	const text = (formData: FormData, key: string): string | null => {
 		const value = String(formData.get(key) ?? '').trim();
 		return value.length > 0 ? value : null;
@@ -103,7 +96,7 @@
 				errorKey: 'todoError',
 				onApplied: () => {
 					removals.notify(t('components.saved'));
-					void followTheCard();
+					closeAdding();
 				},
 				onKept: closeAdding
 			},

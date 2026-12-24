@@ -4,6 +4,7 @@ import { parseProposePairs } from '#lib/people/propose.js';
 import { getContact } from '#lib/server/domain/contacts/contacts.js';
 import { contactSectionPath, sectionForLegacyTab } from '#lib/people/sections.js';
 import { say, translator } from '#lib/server/i18n/say.js';
+import { aheadSection } from './ahead-section';
 import { nameLookup } from './story-view';
 import { peopleNamedIn, type PersonViewContext } from './person-view';
 import { REVIEW_PARAM } from './review-path';
@@ -61,10 +62,11 @@ export const load = (async ({ locals, params, url }) => {
 	const t = translator(locals);
 	const { services } = locals;
 
-	const [story, photos, relationships] = await Promise.all([
+	const [story, photos, relationships, ahead] = await Promise.all([
 		storySection(input, services),
 		photosSection(input, services),
-		relationshipsSection(input, { url, reviewOpen, proposeFor }, t)
+		relationshipsSection(input, { url, reviewOpen, proposeFor }, t),
+		aheadSection(input, services)
 	]);
 
 	return {
@@ -72,6 +74,7 @@ export const load = (async ({ locals, params, url }) => {
 		...story,
 		...giftsSection(input),
 		...planningSection(input),
+		...ahead,
 		...photos,
 		...relationships,
 		...mentionsSection(services, viewer, params.id, ctx)

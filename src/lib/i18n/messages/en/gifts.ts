@@ -338,7 +338,8 @@ export const gifts = {
 	'gifts.record.done': (p: { count: number; occasion: string }) =>
 		`${p.count} ${p.count === 1 ? 'gift' : 'gifts'} recorded for ${p.occasion}`,
 	'gifts.record.over': (p: { occasion: string }) => `${p.occasion} is over.`,
-	'gifts.record.overLink': 'Record what was given…'
+	'gifts.record.overLink': 'Record what was given…',
+	'gifts.occasionList.unknownOccasion': 'This occasion has no list.'
 };
 
 /** The key set every translation of this area has to provide. */

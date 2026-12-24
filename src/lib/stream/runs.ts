@@ -47,16 +47,21 @@ export function foldDays<T extends Foldable>(
 }
 
 // A run is remembered by its rows, as its newest row, and so its id, may change.
-type RunRows = { items: readonly { id: string }[] };
+type RunRows = { id: string; items: readonly { id: string }[] };
 
-export function isRunOpen(run: RunRows, open: ReadonlySet<string>): boolean {
+/** Each remembered row, with the id its run had when it was unfolded. */
+type OpenRows = Map<string, string>;
+
+export function isRunOpen(run: RunRows, open: ReadonlyMap<string, string>): boolean {
 	return run.items.some((item) => open.has(item.id));
 }
 
-export function toggleRun(run: RunRows, open: Set<string>): void {
-	const close = isRunOpen(run, open);
-	for (const { id } of run.items) {
-		if (close) open.delete(id);
-		else open.add(id);
+export function toggleRun(run: RunRows, open: OpenRows): void {
+	if (!isRunOpen(run, open)) {
+		for (const { id } of run.items) open.set(id, run.id);
+		return;
 	}
+	// Rows unfolded together are forgotten together, also one that is gone just now.
+	const unfolded = new Set(run.items.map((item) => open.get(item.id)));
+	for (const [id, group] of open) if (unfolded.has(group)) open.delete(id);
 }

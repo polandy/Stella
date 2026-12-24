@@ -5,6 +5,7 @@ export * from './people';
 export * from './relationships';
 export * from './notes';
 export * from './story';
+export * from './gift-occasions';
 export * from './media';
 export * from './circles';
 export * from './suggestions';
