@@ -2,7 +2,7 @@
 
 import type { PartialDate } from '../dates/partial-date';
 import { addDays } from '../dates/month';
-import { monthEnd, whenDay } from '../when/resolve';
+import { lastDay, whenDay } from '../when/resolve';
 import type { When } from '../when/when';
 import { planState, type PlanTiming } from './card';
 
@@ -44,12 +44,6 @@ export interface HomePlans<T> {
 	every: PlacedPlan<T>[];
 	/** By person, for those who have a date line only. */
 	lines: Map<string, PlanLine<T>>;
-}
-
-/** The last day a placed when still holds: its day, a month's last, an estimated year's end. */
-function lastDay(when: When, { on, approximate }: { on: string; approximate: boolean }): string {
-	if (when.kind === 'in_month') return monthEnd(when.on);
-	return approximate ? `${on.slice(0, 4)}-12-31` : on;
 }
 
 /** Divide the open ideas for Home; `withLine` holds the people who have a date in *Coming up*. */
