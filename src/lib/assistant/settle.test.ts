@@ -372,6 +372,37 @@ describe('settle: days and doubles', () => {
 		expect(age('May 3, just before 3')).toBeNull();
 	});
 
+	it('takes the minutes said after Uhr for a time, alone or in a range', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const time of [
+			'3. Mai, 3 Uhr 30',
+			'3. Mai, 15 Uhr 5',
+			'3. Mai, 15 Uhr30',
+			'3. Mai um 3 Uhr 30.',
+			'3. Mai, zwischen 3 Uhr 30 und 4',
+			'3. Mai, zwischen 3 und 4 Uhr 30',
+			'3. Mai, um 3 Uhr 30 bis 4',
+			'3. Mai, 3 Uhr 30 bis 4',
+			'3. Mai, 14 Uhr 30-16',
+			'3. Mai, 14-16 Uhr 30',
+			'3. Mai, halb 3 Uhr 30'
+		]) {
+			expect([time, age(time)]).toEqual([time, null]);
+		}
+		expect(age('3. Mai, 3 Uhr 30, wird 7')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7 Jahre')).toBe(7);
+		expect(age('May 3, 15 Uhr 7 years')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7-jährig')).toBe(7);
+		expect(age('May 3, 15 Uhr 7 yrs')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Geburtstag')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Wiegenfest')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Geburi')).toBe(7);
+		// A longer word that only starts like a unit claims nothing.
+		expect(age('3. Mai, 3 Uhr 30 Jahrestreffen')).toBeNull();
+		expect(age('3. Mai, 15 Uhr 60')).toBe(60);
+		expect(age('3. Mai, die Uhr 7')).toBe(7);
+	});
+
 	it('takes minutes said in other words or before an hour in words for no age', () => {
 		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
 		for (const time of [
