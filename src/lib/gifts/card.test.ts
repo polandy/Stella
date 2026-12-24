@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { When } from '../when/when';
 import { asksForGiftIdea, byYear, giftIdeaPath, giftTabs, splitGives, splitIdeas } from './card';
+import { newTodoPath } from '../todos/todos';
 
 describe('giftTabs', () => {
 	const counts = { ideas: 0, given: 0, received: 0, gives: 0 };
@@ -72,6 +73,8 @@ describe('giftIdeaPath', () => {
 
 	it('is not asked for by a plain link to the person', () => {
 		expect(asksForGiftIdea(new URL('https://stella.test/contacts/c1#section-gifts'))).toBe(false);
+		expect(asksForGiftIdea(new URL('https://stella.test/contacts/c1?gift=given'))).toBe(false);
+		expect(asksForGiftIdea(new URL(newTodoPath('c1'), 'https://stella.test'))).toBe(false);
 	});
 });
 
