@@ -157,7 +157,8 @@ test('Christmas near, it stands in the list with a way to the gifts', async ({ p
 				daysUntil: at(3),
 				people: at(1),
 				ready: at(0),
-				toBuy: at(1)
+				toBuy: at(1),
+				nothing: at(0)
 			});
 		}
 		await route.fulfill({ response, body: [JSON.stringify(answer), ...rest].join('\n') });

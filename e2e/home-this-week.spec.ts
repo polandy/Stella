@@ -79,9 +79,11 @@ function narrow(body: string, to: Narrowed): string {
 			week.christmas = add({
 				date: add('2050-12-24'),
 				daysUntil: add(3),
-				people: add(1),
+				people: add(2),
 				ready: add(0),
-				toBuy: add(1)
+				toBuy: add(1),
+				nothing: add(1),
+				firstWithNothing: add('Hilde')
 			});
 		}
 		if (to.dates) {

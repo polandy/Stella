@@ -13,18 +13,16 @@ import { listStock } from '#lib/server/domain/gifts/stock.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
 import { readGiftGroups } from '#lib/server/domain/gifts/gift-group-follow-up.js';
-import { membersOwnPeopleOf } from '#lib/server/domain/gifts/giver.js';
 import { listOpenIdeas } from '#lib/server/domain/gifts/gifts.js';
 import { listPlanned } from '#lib/server/domain/gifts/planned.js';
 import { giverViewOf } from '#lib/gifts/giver.js';
-import { householdGivers } from '#lib/gifts/giver-suggestions.js';
 import { plannedGift, recordable } from '#lib/gifts/record-given.js';
 import { authorNames } from '#lib/server/domain/household/members.js';
 import { applyGiftCommand, boughtOf, occasionOf, textOf } from '../_shared/gift-commands';
+import { householdGiverIds, readChristmasList } from '../_shared/christmas-list';
 import { birthdaysAhead, giftOccasions } from '../_shared/gift-occasions';
 import { recordGivenFromForm } from '../_shared/gift-record';
 import { occasionListActions } from '../_shared/occasion-list';
-import { christmasOf } from './christmas';
 import { openIdeaView } from './idea-view';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -47,25 +45,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})
 	);
 	// The Gifts card's set: the members' own people and their children (§2.25.12).
-	const [memberPeople, { graph }] = await Promise.all([
-		membersOwnPeopleOf(locals.services.gifts.giftDeps, {
-			userId: viewer.id,
-			householdId: viewer.householdId
-		}),
-		locals.services.relationships.familyReadDeps.family.loadVisibleGraphWithKinship(viewer)
-	]);
-	const householdIds = new Set(householdGivers(memberPeople, graph).map((giver) => giver.id));
+	const householdIds = await householdGiverIds(locals);
 	const today = todayFor(systemClock);
 	const ahead = birthdaysAhead(dateSources, today);
 	const occasions = giftOccasions(planned, ahead, today);
-	const christmas = await christmasOf(
-		locals.services,
-		viewer,
-		locals.locale,
-		today,
-		occasions,
-		householdIds
-	);
+	const christmas = await readChristmasList(locals, today, { occasions, householdIds });
 	const ideaGroups = ideaListGroups(
 		ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups, householdIds)),
 		ahead,

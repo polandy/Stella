@@ -2,13 +2,12 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { Tone } from '#lib/calendar/this-week.js';
 	import { whenLabel } from '#lib/dates/labels.js';
-	import { christmasWording } from '#lib/gifts/christmas-wording.js';
-	import type { OccasionSummary } from '#lib/gifts/occasion-summary.js';
+	import { christmasWording, type ChristmasCounts } from '#lib/gifts/christmas-wording.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
 	// Christmas in the *This week* card as one link to the gifts by occasion (docs/dev/design/screens/home.md).
 	interface Props {
-		christmas: OccasionSummary & { date: string; daysUntil: number };
+		christmas: ChristmasCounts & { date: string; daysUntil: number };
 		tone: Tone;
 		class?: string;
 	}

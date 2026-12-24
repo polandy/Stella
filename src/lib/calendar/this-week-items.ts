@@ -28,6 +28,7 @@ interface AheadChristmasSource {
 	daysUntil: number;
 	ready: number;
 	toBuy: number;
+	nothing: number;
 }
 
 const giftOf = ({ readyGifts, giftIdeas }: AheadDateSource) =>
@@ -56,7 +57,7 @@ export function homeAheadItems<
 						days: christmas.daysUntil,
 						occasion: {
 							ready: christmas.ready,
-							toBuy: christmas.toBuy
+							toBuy: christmas.toBuy + christmas.nothing
 						},
 						item: { kind: 'occasion', christmas }
 					}

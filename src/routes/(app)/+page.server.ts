@@ -100,7 +100,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			comingUp.map((date) => date.contactId),
 			day
 		),
-		readChristmas(locals.services.gifts.giftDeps, viewer, dateSources, day)
+		readChristmas(locals, day)
 	]);
 	const dates = every.map((date) => ({
 		...date,

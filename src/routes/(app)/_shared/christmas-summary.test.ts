@@ -1,134 +1,90 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
-import { fakeKinship, fakeOwnPeople } from '#lib/server/domain/shared/idea-on-person.fixture.js';
-import { fakeGifts } from '#lib/server/domain/gifts/gifts.fixture.js';
-import { markGiftBought } from '#lib/server/domain/gifts/bought.js';
-import { addGift, type GiftDeps } from '#lib/server/domain/gifts/gifts.js';
-import type { UpcomingSource } from '#lib/server/domain/dates/upcoming.js';
+import { describe, expect, it } from 'bun:test';
+import { addDays } from '#lib/dates/month.js';
+import { christmasFrom } from '#lib/gifts/idea-list.js';
+import { addGift } from '#lib/server/domain/gifts/gifts.js';
+import { createServices } from '#lib/server/services/app-services.js';
+import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
+import { MEMBER, routeEvent } from '#lib/server/testing/index.js';
 import { readChristmas } from './christmas-summary';
 
-const ANDY = { userId: 'andy', householdId: 'h1' };
-const VIEWER = { id: 'andy', householdId: 'h1' };
-const BIRTH = { value: '2018-03-14', precision: 'full' } as const;
+// Home's Christmas row counts everybody on the list, from fourteen days before Christmas Eve.
 
-let deps: GiftDeps;
-let counter: number;
-let reads: number;
-
-beforeEach(() => {
-	counter = 0;
-	reads = 0;
-	const gifts = fakeGifts(() => BIRTH);
-	const listPlannedVisibleTo = gifts.listPlannedVisibleTo.bind(gifts);
-	gifts.listPlannedVisibleTo = async (viewer) => {
+function setup() {
+	const wiring = demoServicesWiring((sqlite) => sqlite.exec('DELETE FROM gift'));
+	const services = createServices(wiring);
+	const member = wiring.sqlite
+		.query<{ id: string; householdId: string }, []>(
+			`SELECT u.id, u.household_id AS householdId FROM user u LIMIT 1`
+		)
+		.get()!;
+	const people = wiring.sqlite
+		.query<{ id: string; firstName: string }, [string]>(
+			`SELECT id, COALESCE(NULLIF(TRIM(first_name), ''), display_name) AS firstName FROM contact WHERE household_id = ? AND archived_at IS NULL AND visibility = 'shared' ORDER BY id LIMIT 2`
+		)
+		.all(member.householdId);
+	const user = { ...MEMBER, id: member.id, householdId: member.householdId };
+	let reads = 0;
+	const listOccasionEntries = services.gifts.occasionListDeps.occasionList.entries;
+	services.gifts.occasionListDeps.occasionList.entries = async (...args) => {
 		reads++;
-		return listPlannedVisibleTo(viewer);
+		return listOccasionEntries.apply(services.gifts.occasionListDeps.occasionList, args);
 	};
-	deps = {
-		gifts,
-		ownPeople: fakeOwnPeople(),
-		kinship: fakeKinship(),
-		contacts: {
-			async findByIdVisibleTo(_viewer, id) {
-				return { id, birthDate: BIRTH.value, birthDatePrecision: BIRTH.precision } as never;
-			}
-		},
-		ids: { next: () => `gift-${++counter}` },
-		clock: { now: () => Date.UTC(2050, 11, 1, 9) }
-	};
-});
-
-const idea = (contactId: string, extra: Record<string, unknown> = {}) =>
-	addGift(deps, ANDY, {
-		contactId,
-		state: 'idea',
-		title: `Sled ${contactId}`,
-		note: null,
-		url: null,
-		givenOn: null,
-		occasion: null,
-		visibility: 'shared',
-		...extra
-	});
-
-const birthday = (contactId: string, value: string): UpcomingSource => ({
-	dateId: null,
-	contactId,
-	contactName: contactId,
-	avatarPhotoId: null,
-	isDeceased: false,
-	kind: 'birthday',
-	label: null,
-	date: value,
-	recursYearly: true,
-	remind: true,
-	derived: true
-});
-
-describe('readChristmas', () => {
-	it('reads nothing and is null fifteen days before Christmas Eve', async () => {
-		await idea('hilde');
-		expect(await readChristmas(deps, VIEWER, [], '2050-12-09')).toBeNull();
-		expect(reads).toBe(0);
-	});
-
-	it('counts the recipients of this Christmas Eve from fourteen days before', async () => {
-		await idea('hilde');
-		const { giftId } = await idea('otto');
-		await markGiftBought(deps, ANDY, { contactId: 'otto', giftId, bought: true });
-		expect(await readChristmas(deps, VIEWER, [], '2050-12-10')).toEqual({
-			date: '2050-12-24',
-			daysUntil: 14,
-			people: 2,
-			ready: 1,
-			toBuy: 1
-		});
-	});
-
-	it('does not count a gift another member keeps private', async () => {
-		await idea('hilde');
-		await addGift(
-			deps,
-			{ userId: 'sam', householdId: 'h1' },
+	const givenLastYear = (contactId: string, eve: string) =>
+		addGift(
+			services.gifts.giftDeps,
+			{ userId: user.id, householdId: user.householdId },
 			{
-				contactId: 'otto',
-				state: 'idea',
-				title: 'Secret',
+				contactId,
+				state: 'given',
+				title: 'Scarf',
+				visibility: 'shared',
 				note: null,
 				url: null,
-				givenOn: null,
-				occasion: null,
-				visibility: 'private'
+				givenOn: addDays(eve, -365),
+				occasion: 'christmas'
 			}
 		);
-		expect(await readChristmas(deps, VIEWER, [], '2050-12-10')).toMatchObject({
+	const read = (today: string) => {
+		const { locals } = routeEvent<{ locals: App.Locals }>({ services, user });
+		return readChristmas(locals, today);
+	};
+	return { people, givenLastYear, read, reads: () => reads };
+}
+
+describe('readChristmas', () => {
+	it('fifteen days before Christmas Eve the list is not read', async () => {
+		const { read, reads } = setup();
+		expect(await read('2050-12-09')).toBeNull();
+		expect(reads()).toBe(0);
+	});
+
+	it('is null on 25 December', async () => {
+		expect(await setup().read('2050-12-25')).toBeNull();
+	});
+
+	it('counts a person without any idea and names the first with nothing', async () => {
+		const { people, givenLastYear, read } = setup();
+		await givenLastYear(people[0]!.id, christmasFrom('2050-12-10').date);
+		expect(await read('2050-12-10')).toMatchObject({
+			date: '2050-12-24',
+			daysUntil: 14,
 			people: 1,
-			toBuy: 1
+			ready: 0,
+			toBuy: 0,
+			nothing: 1,
+			firstWithNothing: people[0]!.firstName
 		});
-		expect(
-			await readChristmas(deps, { id: 'sam', householdId: 'h1' }, [], '2050-12-10')
-		).toMatchObject({ people: 2, toBuy: 2 });
 	});
 
-	it('leaves out a person whose birthday comes first', async () => {
-		await idea('hilde');
-		await idea('otto');
-		const found = await readChristmas(deps, VIEWER, [birthday('otto', '1990-12-15')], '2050-12-10');
-		expect(found).toMatchObject({ people: 1, toBuy: 1 });
-	});
-
-	it('has daysUntil 0 on Christmas Eve', async () => {
-		expect(await readChristmas(deps, VIEWER, [], '2050-12-24')).toEqual({
+	it('nobody on the list gives zeros and no name, on Christmas Eve itself', async () => {
+		expect(await setup().read('2050-12-24')).toEqual({
 			date: '2050-12-24',
 			daysUntil: 0,
 			people: 0,
 			ready: 0,
-			toBuy: 0
+			toBuy: 0,
+			nothing: 0,
+			firstWithNothing: null
 		});
-	});
-
-	it('is null on 25 December', async () => {
-		await idea('hilde');
-		expect(await readChristmas(deps, VIEWER, [], '2050-12-25')).toBeNull();
-		expect(reads).toBe(0);
 	});
 });

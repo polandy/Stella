@@ -25,7 +25,8 @@ const christmas = (daysUntil: number) => ({
 	daysUntil,
 	people: 4,
 	ready: 1,
-	toBuy: 3
+	toBuy: 2,
+	nothing: 1
 });
 
 const items = (input: {
