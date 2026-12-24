@@ -170,8 +170,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - `JumpBar` is a row of five links, *People · Photos · Activity · Notes · Gifts*, each with its
   card's count where it has one (none for the paged Activity, none for Gifts — whose count is
   on its *Ideas* tab — none for a count of nothing). *Mentioned in* is not in it, nor is *To-dos*:
-  a sixth link does not fit a phone's row, and while a to-do is open its card already stands
-  first. The five it
+  a sixth link does not fit a phone's row, and an open to-do with a day already shows in *Next
+  with …* under the identity card. The five it
   links stay at zero — as one line, at the least —
   since that is where their *+ Add* is; the bar's tests hold it to the empty-card rule.
 - It shows **only once it sticks**: it hangs from a zero-height sticky slot that takes no room

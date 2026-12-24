@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { addPerson, appReady, factEditor, fillDate, signIn } from './app';
+import { personIdOf, seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
 // *Next with …* on the person page (docs/dev/design/screens/person.md); the clock stands at 2050-06-15, so every day below is fixed.
@@ -96,10 +97,43 @@ for (const [device, size] of [
 			.check();
 		const toast = page.getByTestId('toast-undo');
 		await expect(toast).toContainText(`Done: ${title}`);
+		await expect(block(page).getByRole('checkbox', { name: `Done: ${title}` })).toBeChecked();
+		await expect(block(page).getByText(title, { exact: true })).toHaveCSS(
+			'text-decoration-line',
+			'line-through'
+		);
 		await toast.getByRole('button', { name: 'Undo' }).click();
 		await expect(block(page).getByRole('checkbox', { name: `Done: ${title}` })).not.toBeChecked();
 	});
 }
+
+test('a passed outing that asks carries its chip in the block', async ({ page }) => {
+	const letters = runLetters();
+	const name = `Askia Ahead${letters}`;
+	const zoo = `Zoo ${letters}`;
+	// The form refuses a past day, so the passed outing is seeded.
+	await seedHousehold(
+		page,
+		[name],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{},
+		{
+			[name]: [{ title: zoo, when: { kind: 'on_date', on: '2050-06-13' } }]
+		}
+	);
+	await page.goto(`/contacts/${await personIdOf(name)}`);
+
+	const row = block(page).getByRole('listitem').filter({ hasText: zoo });
+	await expect(row.getByTestId('when-chip')).toHaveAttribute('data-state', 'passed');
+	await expect(row.getByRole('link')).toHaveAttribute('href', /#section-plans$/);
+});
 
 test('a refused tick says so in the block', async ({ page }) => {
 	const letters = runLetters();
