@@ -77,7 +77,9 @@ function testFirstProblem(commits: readonly CommitChange[]): string | null {
 	return `Test-first order: ${source.sha.slice(0, 7)} "${source.subject}" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.10).`;
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm;
+// A backtick run with more backticks on its line is an inline span, not a fence.
+const FENCE =
+	/^[ \t]*(`{3,}(?=[^`\n]*$)|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|(?![\s\S]))/gm;
 const CODE_SPAN = /`([^`\n]+)`/g;
 const REPO_PATH =
 	/^(?:src|docs|e2e|scripts|drizzle|eslint-rules|static|\.github|\.claude)\/[\w@.()+\-/[\]]+\.\w+$/;
