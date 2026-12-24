@@ -20,4 +20,4 @@ is added once the owner has done that test; it does not count towards the cap.
 
 | PR | Section | Hand-tested by the owner | Cases signed off |
 |---|---|---|---|
-| #720 | §5.4, §5.5.3 | 2026-12-24, all OK, on demo previews of the branch based on `c40b0eca` | `e2e/ux-shell.spec.ts`, the cases #720 added: the phone bar, its tabs and labels, the sidebar and *Add person* |
+| #720 | §5.4, §5.5.3 | 2026-12-24, all OK, on demo previews built from `main` at `c40b0eca` | `e2e/ux-shell.spec.ts`, the cases #720 added: the phone bar, its tabs and labels, the sidebar and *Add person*. Since #728 the *Coming up* tab opens `/coming`, not the to-dos the checklist still named; for that case the sign-off covers the tab opening its page and being marked, not the page's content |
