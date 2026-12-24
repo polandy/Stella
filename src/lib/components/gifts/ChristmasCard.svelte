@@ -1,8 +1,18 @@
 <script lang="ts">
 	import ChristmasPersonRow from './ChristmasPersonRow.svelte';
 	import type { GiftState } from '#lib/gifts/gifts.js';
-	import type { ListState } from '#lib/gifts/christmas-list.js';
+	import { entryBeforePutOn, undoListAction, type ListState } from '#lib/gifts/christmas-list.js';
+	import { enhance } from '#lib/forms/enhance.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import Button from '#lib/components/ui/Button.svelte';
+	import FormError from '#lib/components/ui/FormError.svelte';
+	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
+	import { reachability } from '#lib/pwa/reachability.svelte.js';
+	import type { SelectablePerson } from '#lib/people/select.js';
+	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { invalidateAll } from '$app/navigation';
+	import { tick } from 'svelte';
+	import { postListAction, refusalOf } from '#lib/gifts/christmas-list-post.svelte.js';
 
 	// The household's working list of who gets what for Christmas (docs/dev/02 §2.25.18).
 	interface Row {
@@ -14,21 +24,44 @@
 		gifts: { id: string; title: string; state: GiftState; hiddenFromRecipient: boolean }[];
 		readyTitles: string[];
 		lastYear: string | null;
+		byHand: boolean;
 	}
 	interface Props {
 		/** The writer's today: the day *Given* records. */
 		today: string;
+		/** Everybody the viewer may see; the picker offers those not on the list. */
+		people: SelectablePerson[];
+		/** What a post without script was refused with. */
+		formError?: string | null;
 		christmas: {
 			eve: string;
 			daysUntil: number;
 			people: Row[];
+			offIds: string[];
 			counts: { ready: number; toBuy: number; nothing: number };
 		};
 	}
-	let { christmas, today }: Props = $props();
+	let { christmas, today, people, formError = null }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
+
+	const removals = useRemovals();
+	const offline = $derived(!reachability.reachable);
+	let picking = $state(false);
+	let pickedIds = $state<string[]>([]);
+	let error = $state<string | null>(null);
+	let pickForm = $state<HTMLFormElement>();
+	const pickId = $props.id();
+	const pool = $derived(
+		people.filter((p) => !christmas.people.some((row) => row.contactId === p.id))
+	);
+
+	async function openPicker() {
+		picking = true;
+		await tick();
+		document.getElementById(pickId)?.focus();
+	}
 
 	const day = $derived(
 		new Date(christmas.eve).toLocaleDateString(i18n.intlLocale, {
@@ -69,11 +102,22 @@
 	}
 </script>
 
+<svelte:window
+	onkeydown={(event) => {
+		if (picking && event.key === 'Escape') picking = false;
+	}}
+	onpointerdown={(event) => {
+		if (picking && pickForm && event.target instanceof Node && !pickForm.contains(event.target))
+			picking = false;
+	}}
+/>
+
 <section
 	class="rounded-app bg-card p-4 shadow-card"
 	data-testid="gift-christmas"
 	aria-label={t('gifts.christmas.title')}
 >
+	<FormError message={error ?? formError} class="mb-2" data-testid="gift-christmas-error" />
 	<h2 class="border-b border-border-subtle pb-1">
 		<span class="block font-semibold text-fg">{t('gifts.christmas.title')}</span>
 		<span class="block text-xs text-fg-muted">{day} · {distance}</span>
@@ -105,8 +149,63 @@
 					chipClass={chip[row.state]}
 					chipText={t(`gifts.christmas.state.${row.state}`)}
 					{today}
+					onError={(message) => (error = message)}
 				/>
 			{/each}
 		</ul>
+	{/if}
+	{#if picking}
+		<form
+			bind:this={pickForm}
+			method="POST"
+			action="?/putOnList"
+			class="mt-2"
+			use:enhance={({ formData }) => {
+				error = null;
+				const contactId = String(formData.get('contactId') ?? '');
+				const who = people.find((p) => p.id === contactId);
+				const before = entryBeforePutOn(christmas.offIds, contactId);
+				return async ({ result, update }) => {
+					if (result.type === 'failure') {
+						error = refusalOf(result.data) ?? t('errors.gift.couldNotSave');
+						return;
+					}
+					picking = false;
+					pickedIds = [];
+					await update();
+					if (result.type !== 'redirect' || !who) return;
+					removals.notify(
+						t('gifts.christmas.isOn', { name: who.firstName?.trim() || who.displayName }),
+						() =>
+							void postListAction(undoListAction(before), contactId).then(async (ok) => {
+								await invalidateAll();
+								if (!ok) error = t('errors.gift.couldNotSave');
+							})
+					);
+				};
+			}}
+		>
+			<PersonSearchSelect
+				id={pickId}
+				people={pool}
+				name="contactId"
+				bind:selectedIds={pickedIds}
+				placeholder={t('gifts.christmas.pick')}
+				onPick={() => void tick().then(() => pickForm?.requestSubmit())}
+			/>
+		</form>
+	{:else}
+		<Button
+			variant="ghost"
+			size="sm"
+			icon="add"
+			class="mt-2"
+			disabled={offline}
+			title={offline ? t('share.blocked.offline') : undefined}
+			data-testid="gift-christmas-someone"
+			onclick={() => void openPicker()}
+		>
+			{t('gifts.christmas.someoneElse')}
+		</Button>
 	{/if}
 </section>

@@ -96,3 +96,16 @@ export function christmasCounts(people: readonly Pick<ChristmasPerson, 'state'>[
 	const count = (state: ListState) => people.filter((p) => p.state === state).length;
 	return { ready: count('ready'), toBuy: count('toBuy'), nothing: count('nothing') };
 }
+
+/** What a person's entry was before a put-on or take-off: on, off, or none (listed by a gift, or not at all). */
+export type EntryBefore = 'on' | 'off' | 'none';
+
+export const entryBeforePutOn = (offIds: readonly string[], contactId: string): EntryBefore =>
+	offIds.includes(contactId) ? 'off' : 'none';
+
+export const entryBeforeTakeOff = (row: { byHand: boolean }): EntryBefore =>
+	row.byHand ? 'on' : 'none';
+
+/** The action that restores the entry a person had before. */
+export const undoListAction = (before: EntryBefore) =>
+	before === 'on' ? 'putOnList' : before === 'off' ? 'takeOffList' : 'clearListEntry';
