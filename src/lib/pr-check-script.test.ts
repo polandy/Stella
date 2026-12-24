@@ -16,7 +16,11 @@ function branch(commits: readonly (readonly string[])[]) {
 		const identity = ['-c', 'user.name=t', '-c', 'user.email=t@example.org'];
 		const run = Bun.spawnSync(['git', ...identity, '-c', 'commit.gpgsign=false', ...args], {
 			cwd: repo,
-			env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null' }
+			env: {
+				PATH: process.env.PATH,
+				GIT_CONFIG_GLOBAL: '/dev/null',
+				GIT_CONFIG_SYSTEM: '/dev/null'
+			}
 		});
 		if (run.exitCode !== 0) throw new Error(run.stderr.toString());
 		return run.stdout.toString().trim();

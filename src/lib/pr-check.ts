@@ -5,6 +5,46 @@ export interface PrFacts {
 	readonly commitMessages: readonly string[];
 	readonly files: readonly string[];
 	readonly comments: readonly string[];
+	/** The branch's own commits, oldest first. */
+	readonly commits: readonly CommitChange[];
+}
+
+export interface CommitChange {
+	readonly sha: string;
+	readonly subject: string;
+	/** Paths the commit writes; deletions and unchanged renames are left out. */
+	readonly paths: readonly string[];
+}
+
+// -z keeps paths unquoted; %x01 starts each commit.
+export const LOG_ARGS = [
+	'log',
+	'--reverse',
+	'--topo-order',
+	'--no-merges',
+	'--name-status',
+	'-M',
+	'-z',
+	'--format=%x01%H%x00%s'
+] as const;
+
+/** Reads the output of `git` run with `LOG_ARGS`. */
+export function parseCommitLog(log: string): CommitChange[] {
+	return log
+		.split('\x01')
+		.filter(Boolean)
+		.map((entry) => {
+			const [sha = '', subject = '', ...fields] = entry.split('\0');
+			const rest = fields.map((field) => field.replace(/^\n/, '')).filter(Boolean);
+			const paths: string[] = [];
+			while (rest.length > 0) {
+				const status = rest.shift() ?? '';
+				if (status.startsWith('R') || status.startsWith('C')) rest.shift();
+				const path = rest.shift();
+				if (path !== undefined && status !== 'D' && status !== 'R100') paths.push(path);
+			}
+			return { sha, subject, paths };
+		});
 }
 
 const TYPES = 'feat|fix|docs|refactor|test|chore|build|ci|perf|revert|style';
@@ -16,6 +56,24 @@ const SCREENSHOT = /!\[[^\]]*\]\([^)\s]+\)|<img\s[^>]*src=|htmlpreview\.github\.
 /** Paths whose change a person can see, so the PR owes a screenshot and a hand test. */
 export function isUiPath(path: string): boolean {
 	return path.endsWith('.svelte') || path === 'src/app.css' || path.startsWith('src/lib/design/');
+}
+
+const BEHAVIOUR_TITLE = /^(?:feat|fix)\b/;
+const BEHAVIOUR_KEEPING_COMMIT = /^(?:refactor|style)\b/;
+const UNIT_TEST = /^(?:src|eslint-rules)\/.*\.test\.ts$/;
+const SOURCE = /^(?:src\/.*\.ts|eslint-rules\/.*\.(?:js|ts))$/;
+const NOT_SOURCE = /\.(?:test|d)\.ts$|\/testing\/|^src\/lib\/i18n\/messages\//;
+
+const isSource = (path: string) => SOURCE.test(path) && !NOT_SOURCE.test(path);
+
+/** The breach when source first changes no later than the unit tests do (docs/dev/08 §8.4). */
+function testFirstProblem(commits: readonly CommitChange[]): string | null {
+	const firstTest = commits.findIndex((c) => c.paths.some((p) => UNIT_TEST.test(p)));
+	const source = commits.find(
+		(c) => !BEHAVIOUR_KEEPING_COMMIT.test(c.subject) && c.paths.some(isSource)
+	);
+	if (firstTest === -1 || source === undefined || firstTest < commits.indexOf(source)) return null;
+	return `Test-first order: ${source.sha.slice(0, 7)} "${source.subject}" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.4).`;
 }
 
 const ATTRIBUTION_PROBLEM = 'attribution line (Co-Authored-By / "Generated with").';
@@ -31,6 +89,11 @@ export function checkPr(facts: PrFacts): string[] {
 		);
 	} else if (summary !== summary.charAt(0).toLowerCase() + summary.slice(1)) {
 		problems.push(`Title summary must start lower-case, got "${summary}".`);
+	}
+
+	if (BEHAVIOUR_TITLE.test(facts.title)) {
+		const breach = testFirstProblem(facts.commits);
+		if (breach !== null) problems.push(breach);
 	}
 
 	facts.commitMessages.forEach((message, index) => {

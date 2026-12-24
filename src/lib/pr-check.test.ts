@@ -186,7 +186,11 @@ describe('test-first order', () => {
 	});
 
 	it('has nothing to order without both a unit test and source', () => {
-		for (const paths of [[TEST], [SOURCE], ['src/lib/components/ui/Button.svelte', 'e2e/a.spec.ts']]) {
+		for (const paths of [
+			[TEST],
+			[SOURCE],
+			['src/lib/components/ui/Button.svelte', 'e2e/a.spec.ts']
+		]) {
 			expect(problems({ commits: [commit('fix(when): a day', ...paths)] })).toEqual([]);
 		}
 		expect(problems({ commits: [] })).toEqual([]);
@@ -208,7 +212,11 @@ describe('test-first order', () => {
 
 	it('counts the lint rules and their tests', () => {
 		const commits = [
-			commit('fix(when): a day', 'eslint-rules/magic-strings.js', 'eslint-rules/magic-strings.test.ts')
+			commit(
+				'fix(when): a day',
+				'eslint-rules/magic-strings.js',
+				'eslint-rules/magic-strings.test.ts'
+			)
 		];
 		expect(problems({ commits })).toEqual([BREACH]);
 	});
