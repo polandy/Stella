@@ -1390,6 +1390,58 @@ test('Undo everything takes back the rows and the moment, and the text is still 
 	}).toPass();
 });
 
+const PIXEL = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+	'base64'
+);
+
+/** One photo from this device and one Immich keeps, onto the moment being written. */
+async function addBothPhotos(page: Page): Promise<void> {
+	const addPhotos = composer(page).getByRole('button', { name: 'Add photos' });
+	await addPhotos.click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('menuitem', { name: 'From this device' }).click();
+	await (await chooser).setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
+	await expect(page.getByTestId('photo-count')).toHaveText('1');
+	await addPhotos.click();
+	await page.getByRole('menuitem', { name: 'From Immich' }).click();
+	const sheet = page.getByTestId('immich-library').filter({ visible: true });
+	await sheet.getByRole('button', { name: 'An earlier day with photos' }).click();
+	await sheet.getByTestId('immich-library-photos').getByRole('button').first().click();
+	await sheet.getByRole('button', { name: 'Add 1 photo', exact: true }).click();
+	await expect(page.getByTestId('photo-count')).toHaveText('2');
+}
+
+test('Undo everything takes a moment with a device photo and an Immich photo back', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(`${first} wünscht sich ${gift}.`);
+	await addBothPhotos(page);
+	await sortButton(page).click();
+	await saveAll(page);
+	// Both photos are on the entry before it is taken back.
+	const entry = page.locator('article', { hasText: gift });
+	await expect(async () => {
+		const journal = await page.context().newPage();
+		await journal.goto(`${new URL(url).pathname}/journal`);
+		const photos = journal.locator('article', { hasText: gift }).locator('img[src^="/media/"]');
+		await expect(photos).toHaveCount(2, { timeout: 1000 });
+		await journal.close();
+	}).toPass();
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expect(page.getByTestId('toasts').getByText('Moment removed')).toBeVisible();
+	await page.goto(`${new URL(url).pathname}/journal`);
+	await appReady(page);
+	await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible();
+	await expect(entry).toHaveCount(0);
+});
+
 test('saving again right after an undo keeps the new save', async ({ page }) => {
 	const { first, url } = await addOwnPerson(page);
 	const gift = `Drachen ${runLetters()}`;
