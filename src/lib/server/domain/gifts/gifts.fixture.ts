@@ -65,6 +65,9 @@ export function fakeGifts(
 				.sort((a, b) => b.createdAt - a.createdAt)
 				.map((g) => ({ ...g, contactName: g.contactId }));
 		},
+		async listGivenForOccasionVisibleTo() {
+			throw new Error('not faked: listGivenForOccasionVisibleTo');
+		},
 		async listBoughtVisibleTo(viewer, contactIds) {
 			return [...rows.values()]
 				.filter(

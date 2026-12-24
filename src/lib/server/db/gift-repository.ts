@@ -8,6 +8,7 @@ import { whenColumns, whenOfColumns, type When, type WhenColumns } from '../../w
 import type { DatePrecision } from '../../dates/partial-date';
 import type * as schema from './schema';
 import { withCoGivers, storeCoGivers } from './gift-co-givers';
+import { givenForOccasionIn } from './gift-given-for-occasion';
 import { inHousehold, movedWithin } from './gift-household';
 import { contact, gift, giftCoGiver } from './schema';
 
@@ -298,6 +299,8 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 					.map(giftOf)
 			);
 		},
+
+		listGivenForOccasionVisibleTo: givenForOccasionIn(db),
 
 		async listBoughtVisibleTo(viewer, contactIds) {
 			if (contactIds.length === 0) return [];
