@@ -190,3 +190,34 @@ describe('pr-check.sh on a body that names a missing file', () => {
 		expect(result).toEqual({ code: 0, stderr: '' });
 	});
 });
+
+describe('pr-check.sh on a UI change without a screenshot', () => {
+	const UI = 'src/lib/components/ui/Button.svelte';
+	const prWith = (comments: string[], head: string) => ({
+		title: 'fix(ui): a button',
+		body: 'Restyles it.\n\n## How to test by hand\n\nOpen it.',
+		files: [{ path: UI }],
+		commits: [],
+		comments: comments.map((body) => ({ body })),
+		baseRefName: 'main',
+		headRefOid: head
+	});
+
+	it('fails when no image is linked', () => {
+		const { repo, head } = branch([[UI]]);
+
+		const result = prCheck(repo, prWith(['![shot](TODO)'], head));
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain('pr-check: UI paths changed: add a screenshot');
+	});
+
+	it('passes with a linked image', () => {
+		const { repo, head } = branch([[UI]]);
+
+		expect(prCheck(repo, prWith(['![shot](https://example.org/a.png)'], head))).toEqual({
+			code: 0,
+			stderr: ''
+		});
+	});
+});

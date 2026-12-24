@@ -118,6 +118,14 @@ describe('UI changes', () => {
 		).toHaveLength(1);
 	});
 
+	it('a placeholder or relative image is no screenshot', () => {
+		const message =
+			'UI paths changed: add a screenshot (image or htmlpreview link) to the PR body or a comment; pictures go to an assets/pr-<n>-<slug> branch, see 08-coding-guidelines §8.10.';
+		for (const text of ['![shot](TODO)', '![shot](shot-light.png)', '<img src="shot.png">']) {
+			expect(problems({ ...ui, body: `${BODY}\n${text}` })).toEqual([message]);
+		}
+	});
+
 	it('are not asked of a body-less local run, only of a PR', () => {
 		expect(problems({ ...ui, body: null })).toEqual([]);
 	});
