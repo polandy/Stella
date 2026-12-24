@@ -1,7 +1,7 @@
 import type { Removals } from '#lib/undo/context.svelte.js';
 import { cardTodos, type CardTodo, type JustDone } from './todos';
 
-// Held until their toast is gone; the person page owns it, as the card's place on the page counts them too (docs/dev/02 §2.26.2).
+// Held until their toast is gone; the person page owns it, as two places on it show them (docs/dev/02 §2.26.2).
 
 type CardTodoShape = { id: string; dueOn: string | null; createdAt: number };
 
