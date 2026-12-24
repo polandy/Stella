@@ -47,8 +47,9 @@ export class ComposerReturn {
 				// With no composer mounted, what an earlier switch carried is still waiting.
 				if (this.composer) this.left = this.composer.leaving(true);
 				if (!isPhone || page().sheetOpen) return;
-				// A phone shows the composer only in the sheet, so it opens for a draft or a question.
-				if ((this.left && holdsDraft(this.left.state)) || this.ask.holdsSomething)
+				// A phone shows the composer only in the sheet, so it opens for what would be missed.
+				const left = this.left;
+				if ((left && (holdsDraft(left.state) || left.undo)) || this.ask.holdsSomething)
 					void tick().then(() => pushState('', { compose: true }));
 				else this.ask.reset();
 			});

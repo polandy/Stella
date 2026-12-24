@@ -7,6 +7,7 @@ import type { KeptPhoto } from '#lib/pwa/outbox.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
 import { untrack } from 'svelte';
+import { HandOver } from './left-composer';
 import { ulid } from 'ulid';
 import {
 	composerAfter,
@@ -42,14 +43,18 @@ export class ComposerController {
 	// Raw, read through one derived per field, so an event re-runs only what reads the changed field.
 	state: ComposerState;
 	readonly #host: ComposerHost;
+	readonly undo = new HandOver(() => untrack(() => this.state));
 
-	constructor(start: ComposerState, host: ComposerHost) {
-		this.state = $state.raw(start);
+	/** `from`: the undo the composer this one replaces left running. */
+	constructor(start: ComposerState, host: ComposerHost, from: HandOver | null = null) {
+		this.state = $state.raw(from ? from.handOver(start, (e) => this.dispatch(e)) : start);
 		this.#host = host;
 	}
 
 	/** Moves the state on, then carries out what it asks for; settles once all of it has. */
 	dispatch = async (event: ComposerEvent): Promise<void> => {
+		const forwarded = this.undo.forward(event);
+		if (forwarded) return forwarded;
 		// Untracked: the effect must not depend on the state it writes or what a command reads.
 		const step = composerAfter(
 			untrack(() => this.state),

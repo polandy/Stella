@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { composerAfter, composerAtOpen, type ComposerState } from './composer-state';
+import {
+	composerAfter,
+	composerAtOpen,
+	type ComposerEvent,
+	type ComposerState
+} from './composer-state';
 import type { SetResult } from './composer-send';
 import { HandOver, LeftComposers, holdsDraft, leftComposer } from './left-composer';
 
@@ -15,20 +20,20 @@ const state = (more: Partial<ComposerState> = {}): ComposerState => ({
 	...more
 });
 const beside = { day: null, review: null, onSuggestions: false, undo: null };
-const listed = (status: SetResult['status']) =>
-	({
-		id: 'set-1',
-		status,
-		lines: [],
-		moment: null,
-		text: 'Lea',
-		picks: [],
-		people: { anchorId: null, subjectIds: [], newPeople: [] },
-		kept: [],
-		momentLeft: null,
-		review: null,
-		error: null
-	}) as unknown as SetResult;
+const listed = (status: SetResult['status']): SetResult => ({
+	id: 'set-1',
+	status,
+	lines: [],
+	moment: null,
+	text: 'Lea',
+	picks: [],
+	people: { anchorId: null, subjectIds: [] },
+	photos: [],
+	kept: [],
+	momentLeft: null,
+	review: null,
+	error: null
+});
 
 describe('leftComposer', () => {
 	it('keeps what is typed, with the day chosen, and drops what belongs to the moment of leaving', () => {
@@ -85,11 +90,16 @@ describe('leftComposer', () => {
 
 describe('HandOver', () => {
 	/** A composer as `ComposerController` drives it, without the page. */
-	function composer(start: ComposerState) {
-		const self = {
+	interface Driven {
+		state: ComposerState;
+		undo: HandOver;
+		dispatch(event: ComposerEvent): Promise<void>;
+	}
+	function composer(start: ComposerState): Driven {
+		const self: Driven = {
 			state: start,
 			undo: new HandOver(() => self.state),
-			dispatch: async (event: Parameters<typeof composerAfter>[1]): Promise<void> => {
+			dispatch: async (event) => {
 				const forwarded = self.undo.forward(event);
 				if (forwarded) return forwarded;
 				self.state = composerAfter(self.state, event).state;
