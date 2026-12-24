@@ -2,6 +2,8 @@ import { foundByFormerName } from '#lib/people/former-name.js';
 import { foundByJob, jobOf, type Job } from '#lib/people/job.js';
 import type { IconName } from '#lib/components/ui/icons.js';
 import { matchesQuery, startsWithQuery } from '#lib/people/directory.js';
+import { newPersonHref, isNameWorthCreating } from '#lib/people/new-person.js';
+import type { QuickHit, QuickState } from '#lib/search/quick-hits.js';
 import type { PersonContext } from '#lib/people/context.js';
 import type { MessageKey, Translate } from '#lib/i18n/translate.js';
 import { tellApart, type Distinction } from '#lib/people/namesakes.js';
@@ -58,7 +60,9 @@ export type PaletteRow =
 			foundByJob: boolean;
 			href: string;
 	  }
-	| { kind: 'search'; id: 'search'; label: string; icon: IconName; href: string };
+	| { kind: 'search'; id: 'search'; label: string; icon: IconName; href: string }
+	/** A gift, to-do or moment the search found (docs/dev/02 §2.9); `line` is its second line. */
+	| { kind: 'hit'; id: string; label: string; line: string; icon: IconName; href: string };
 
 type PersonRow = Extract<PaletteRow, { kind: 'person' }>;
 
@@ -82,6 +86,8 @@ export interface PaletteLabels {
 	commands: Readonly<Record<string, string>>;
 	/** The last row of a non-empty query: "Search everything for …". */
 	searchEverything: (query: string) => string;
+	/** *Add “…” as a new person*, offered where nobody matches the typed name. */
+	addAsPerson: (name: string) => string;
 	/** *Ask Stella: “…”*, only where the household has an assistant (docs/dev/02 §2.28.8). */
 	ask?: { label: (query: string) => string; href: (query: string) => string };
 }
@@ -95,24 +101,54 @@ export function paletteLabels(
 	return {
 		commands: Object.fromEntries(commands.map((command) => [command.id, command.label(t)])),
 		searchEverything: (q) => t('components.palette.searchEverything', { query: q }),
+		addAsPerson: (name) => t('components.palette.addAsPerson', { name }),
 		ask: ask && { label: (q) => t('components.palette.askStella', { query: q }), href: ask.href }
 	};
 }
 
+/** The heading a run of rows sits under; *records* are the gifts, to-dos and moments the search found, *nomatch* the offers when nothing matched. */
+export type SectionGroup = PaletteGroup | 'records' | 'nomatch';
+
 /** A run of rows under one heading; `group` is null where the palette shows no headings. */
 export interface PaletteSection {
-	group: PaletteGroup | null;
+	group: SectionGroup | null;
 	rows: PaletteRow[];
+	/** The line under the *records* heading while the search runs or could not run. */
+	notice?: 'searching' | 'failed' | null;
 }
 
-/** Only an empty palette at its start is grouped, its people being the recently opened ones; a typed query is one ranked list, a second step lists people alone. */
+/** Ask, Add and the full search: what a typed query always offers after the matches. */
+const isOffer = (row: PaletteRow): boolean =>
+	row.kind === 'search' || (row.kind === 'action' && (row.id === 'ask' || row.id === ADD_ID));
+
+/** The typed query's rows as the finder shows them: matches, then what the search found, then the offers; or only the offers once nothing matched at all. */
+function typedSections(rows: PaletteRow[], quick: QuickState): PaletteSection[] {
+	const hits = rows.filter((row) => row.kind === 'hit');
+	const lead = rows.filter((row) => row.kind !== 'hit' && !isOffer(row));
+	const offers = rows.filter(isOffer);
+	if (hits.length === 0 && lead.length === 0 && quick.status === 'ready') {
+		return [{ group: 'nomatch', rows: offers }];
+	}
+	const notice =
+		quick.status === 'loading' ? 'searching' : quick.status === 'failed' ? 'failed' : null;
+	if (hits.length === 0 && notice === null) return [{ group: null, rows }];
+	return [
+		...(lead.length ? [{ group: null, rows: lead }] : []),
+		{ group: 'records' as const, rows: hits, notice },
+		...(offers.length ? [{ group: null, rows: offers }] : [])
+	];
+}
+
+/** Only an empty palette at its start is grouped, its people being the recently opened ones; a typed query is one ranked list, with the finder's hits under their own heading, a second step lists people alone. */
 export function paletteSections(
 	rows: PaletteRow[],
 	commands: readonly PaletteCommand[],
 	query: string,
-	step: PaletteStep = START
+	step: PaletteStep = START,
+	quick?: QuickState
 ): PaletteSection[] {
 	const groupOf = new Map(commands.map((command) => [command.id, command.group]));
+	if (query.trim() !== '' && step === START && quick) return typedSections(rows, quick);
 	if (query.trim() !== '' || step !== START) return rows.length ? [{ group: null, rows }] : [];
 	const sections: PaletteSection[] = [];
 	for (const row of rows) {
@@ -144,7 +180,9 @@ export function paletteRows(
 	contexts: ReadonlyMap<string, PersonContext> = new Map(),
 	step: PaletteStep = START,
 	/** Whom the member opened last, newest first; shown before anything is typed. */
-	recent: readonly string[] = []
+	recent: readonly string[] = [],
+	/** What the search found for the typed query, once asked. */
+	quick?: QuickState
 ): PaletteRow[] {
 	const q = query.trim();
 	if (step !== START) {
@@ -184,12 +222,50 @@ export function paletteRows(
 					}
 				]
 			: [];
+	const matched = found.filter((r) => r.kind === 'person');
+	// Nobody matched: the typed name may be somebody new.
+	const add: PaletteRow[] =
+		q && matched.length === 0 && isNameWorthCreating(q)
+			? [
+					{
+						kind: 'action',
+						id: ADD_ID,
+						label: labels.addAsPerson(q),
+						icon: 'add',
+						href: newPersonHref({ name: q })
+					}
+				]
+			: [];
 	rows.push(
-		...found.filter((r) => r.kind === 'person'),
+		...matched,
+		...(quick?.status === 'ready' ? hitRows(quick.hits) : []),
 		...ask,
+		...add,
 		...found.filter((r) => r.kind === 'search')
 	);
 	return rows;
+}
+
+const ADD_ID = 'add-as-person';
+
+const HIT_ICONS = { gift: 'gift', todo: 'todo', moment: 'note' } as const;
+
+/** Gifts, then to-dos, then moments, each with its own icon. */
+function hitRows(hits: QuickState['hits']): PaletteRow[] {
+	const rowsOf = (type: 'gift' | 'todo' | 'moment', list: QuickHit[]): PaletteRow[] =>
+		list.map((hit) => ({
+			kind: 'hit',
+			id: `${type}-${hit.id}`,
+			label: hit.title,
+			line: hit.line,
+			icon: HIT_ICONS[type],
+			href: hit.href
+		}));
+	return [
+		...rowsOf('gift', hits.gifts),
+		...rowsOf('todo', hits.todos),
+		...rowsOf('moment', hits.moments)
+	];
 }
 
 /** The recently opened people still among `people`: a removed or archived one is skipped. */

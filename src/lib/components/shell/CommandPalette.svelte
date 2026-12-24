@@ -16,6 +16,7 @@
 		type PaletteStep
 	} from '#lib/ui/command-palette.js';
 	import { START, type PaletteCommand } from '#lib/ui/palette-registry.js';
+	import { quickHits, quickState, type QuickState } from '#lib/search/quick-hits.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { deviceStorage, openedHere } from '#lib/share/opened-here.js';
 	import { tick, untrack } from 'svelte';
@@ -40,6 +41,25 @@
 	let selected = $state(0);
 	let step = $state<PaletteStep>(START);
 	let recent = $state<string[]>([]);
+	let quick = $state<QuickState>(quickState('', 'idle'));
+
+	// The newest typed query is the only one asked; offline nothing is sent (docs/dev/02 §2.9).
+	const finder = quickHits({
+		fetch: (url, init) => fetch(url, init),
+		onChange: (state) => (quick = state)
+	});
+	function lookUp() {
+		const q = query.trim();
+		if (step !== START || typeof navigator === 'undefined' || navigator.onLine) {
+			return step === START ? finder.ask(q) : stopLooking();
+		}
+		finder.cancel();
+		quick = quickState(q, q.length < 2 ? 'idle' : 'failed');
+	}
+	function stopLooking() {
+		finder.cancel();
+		quick = quickState('', 'idle');
+	}
 
 	const t = useTranslate();
 	const peopleContext = usePeopleContext();
@@ -51,10 +71,13 @@
 			paletteLabels(t, commands, ask),
 			peopleContext(),
 			step,
-			recent
+			recent,
+			step === START ? quick : undefined
 		)
 	);
-	const sections = $derived(paletteSections(rows, commands, query, step));
+	const sections = $derived(
+		paletteSections(rows, commands, query, step, step === START ? quick : undefined)
+	);
 	/** Nothing typed yet: the palette says what can be typed. */
 	const untyped = $derived(query.trim() === '' && step === START);
 
@@ -76,6 +99,7 @@
 			query = '';
 			selected = 0;
 			step = START;
+			stopLooking();
 			recent = openedHere(deviceStorage, userId).load();
 			void tick().then(() => input?.focus());
 		});
@@ -91,6 +115,7 @@
 
 	function goTo(next: PaletteStep) {
 		step = next;
+		stopLooking();
 		query = '';
 		selected = 0;
 		input?.focus();
@@ -145,6 +170,11 @@
 			{/if}
 			{#if row.kind === 'person'}
 				<PersonRowLines {row} />
+			{:else if row.kind === 'hit'}
+				<span class="flex min-w-0 flex-col">
+					<span class="truncate">{row.label}</span>
+					<span class="truncate text-xs text-fg-muted">{row.line}</span>
+				</span>
 			{:else}
 				<span class="truncate">{row.label}</span>
 			{/if}
@@ -157,7 +187,10 @@
 
 <dialog
 	bind:this={dialog}
-	onclose={() => (open = false)}
+	onclose={() => {
+		stopLooking();
+		open = false;
+	}}
 	onclick={(e) => e.target === dialog && (open = false)}
 	aria-label={t('components.palette.jumpTo')}
 	class="m-0 w-full max-w-lg self-start justify-self-center rounded-app border border-border bg-card p-0 text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-sm max-md:inset-0 max-md:h-dvh max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:border-0 max-md:open:flex max-md:open:flex-col md:mt-[12vh]"
@@ -178,7 +211,10 @@
 		<input
 			bind:this={input}
 			bind:value={query}
-			oninput={() => (selected = 0)}
+			oninput={() => {
+				selected = 0;
+				lookUp();
+			}}
 			onkeydown={onKeydown}
 			type="text"
 			role="combobox"
@@ -211,14 +247,49 @@
 		role="listbox"
 		class="max-h-[60vh] overflow-y-auto p-1.5 max-md:max-h-none max-md:min-h-0 max-md:flex-1"
 	>
-		{#each sections as section (section.group ?? 'all')}
+		{#each sections as section, i (section.group ?? `rows-${i}`)}
 			<!-- Between the recently opened people and the commands. -->
 			{#if untyped && section.group === 'new'}
 				<li role="presentation" class="px-2.5 py-2 text-sm text-fg-muted">
 					{t(paletteHint(people))}
 				</li>
 			{/if}
-			{#if section.group}
+			{#if section.group === 'nomatch'}
+				<li role="presentation" class="px-2.5 pt-2 text-sm break-words text-fg-muted">
+					{t('components.palette.noMatch', { query: query.trim() })}
+				</li>
+				<li role="presentation" class="px-2.5 pb-1 text-sm text-fg-muted">
+					{t('components.palette.noMatchHint')}
+				</li>
+				{#each section.rows as row (row.kind + row.id)}
+					{@render option(row, rows.indexOf(row))}
+				{/each}
+			{:else if section.group === 'records'}
+				<li role="none">
+					<ul role="group" aria-labelledby="palette-group-records">
+						<li
+							role="presentation"
+							id="palette-group-records"
+							class="px-2.5 pt-2 pb-1 text-xs font-medium text-fg-muted"
+						>
+							{t('components.palette.inRecords')}
+						</li>
+						{#if section.notice}
+							<li
+								role="presentation"
+								class="flex min-h-9 items-center px-2.5 text-sm text-fg-muted"
+							>
+								{section.notice === 'searching'
+									? t('components.palette.searching')
+									: t('components.palette.searchFailed')}
+							</li>
+						{/if}
+						{#each section.rows as row (row.kind + row.id)}
+							{@render option(row, rows.indexOf(row))}
+						{/each}
+					</ul>
+				</li>
+			{:else if section.group}
 				<li role="none">
 					<ul role="group" aria-labelledby="palette-group-{section.group}">
 						<li

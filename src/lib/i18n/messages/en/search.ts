@@ -27,6 +27,10 @@ export const search = {
 	'search.tagNone': (p: { tag: string }) => `No moment carries #${p.tag}.`,
 	'search.tagNoneHint':
 		'A tag lives in the text of a moment: write #word into one, and it is found here.',
+	// The finder's hits under the people (docs/dev/02 §2.9).
+	'search.quick.giftLine': (p: { name: string; state: string }) =>
+		`Gift for ${p.name} · ${p.state}`,
+	'search.quick.todoLine': (p: { name: string }) => `To-do · ${p.name}`,
 	'search.tagAll': (p: { count: number; tag: string }) =>
 		p.count === 1 ? `The moment with #${p.tag}` : `All ${p.count} moments with #${p.tag}`,
 	'graph.title': 'Map · Stella',

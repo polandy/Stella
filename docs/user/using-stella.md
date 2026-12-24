@@ -1467,7 +1467,13 @@ newest first — `Enter` opens the first. Under them a line says what can be typ
 for …*, *Outing with …*) and **Lists** (*All gift ideas*, *Gift stock*, *All to-dos*, *All
 outings*, *On this day*, *Brief for …*). The recently opened people work offline too.
 
-Notes are not in the palette; the last row, *Search everything*, opens the full search, which looks through
+As you type two or more letters, the palette also shows up to three **gifts**, three **to-dos**
+and three **moments** that match, under the people (*Gift for Lena · Idea*, *To-do · Lena*, a
+moment's day); open one and you land on that person's card. Only what you are allowed to see
+shows. If the search cannot be reached, a line says so and people are still found. When nobody
+matches the name you typed, *Add "…" as a new person* opens *Add person* with the name filled in.
+
+Notes and outing ideas are not in the palette; the last row, *Search everything*, opens the full search, which looks through
 people, notes, gifts, to-dos, outing ideas and moments at once — a done to-do or outing too, marked as done — matches partial words, and only ever returns what you are
 allowed to see — a private gift only to whoever noted it. When it finds nothing it offers *Add "…"*, which opens *Add person* with what you typed
 already filled in as the name — and so does the filter on the People page.
