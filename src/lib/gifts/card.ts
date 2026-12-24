@@ -83,3 +83,10 @@ export function giftIdeaPath(contactId: string): string {
 export function asksForGiftIdea(url: URL): boolean {
 	return url.searchParams.get(GIFT_PARAM) === 'idea';
 }
+
+/** The heading of the card's gift form, by what is being noted. */
+export const GIFT_FORM_HEADING = {
+	idea: 'gifts.form.ideaFor',
+	given: 'gifts.form.givenTo',
+	received: 'gifts.form.receivedFrom'
+} as const;
