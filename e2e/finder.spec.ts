@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './test';
+import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { addPerson, addTag, appReady, openPerson, profileRow, signIn } from './app';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
@@ -306,4 +307,192 @@ test('keeps the composer at the top of Home on a desktop, with no person search'
 
 	await expect(page.getByLabel('What happened?')).toBeVisible();
 	await expect(page.locator('#content').getByRole('search')).toHaveCount(0);
+});
+
+test.describe('gifts, to-dos and moments under the people (docs/dev/02 §2.9)', () => {
+	test.beforeEach(async ({ page }) => {
+		await signIn(page);
+	});
+
+	const openFinder = async (page: Page) => {
+		await page.goto('/circles');
+		await appReady(page);
+		await page.keyboard.press('Control+k');
+		await expect(field(page)).toBeFocused();
+	};
+
+	test('finds a gift idea by its title, and Enter opens the person’s Gifts', async ({ page }) => {
+		const letters = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+			String.fromCharCode(97 + (byte % 26))
+		).join('');
+		await addPerson(page, 'Quirin', `Finder${letters}`);
+		const card = page.locator('#section-gifts');
+		await card.getByRole('button', { name: 'Idea', exact: true }).click();
+		const form = card.getByTestId('gift-form');
+		await form.getByLabel('What?').fill(`Telescope ${letters}`);
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(card.getByTestId('gift-ideas').locator('li', { hasText: letters })).toHaveCount(1);
+
+		await openFinder(page);
+		await field(page).fill(letters.slice(0, 6));
+		const row = palette(page).getByRole('option', { name: /Gift for Quirin · Idea/ });
+		await expect(row).toBeVisible();
+		await expect(row).toContainText(`Telescope ${letters}`);
+		await expect(palette(page).getByText('In gifts, to-dos and moments')).toBeVisible();
+		await field(page).press('Enter');
+
+		await expect(palette(page)).toBeHidden();
+		await expect(page.getByRole('heading', { name: `Quirin Finder${letters}` })).toBeVisible();
+		await expect(page).toHaveURL(/\/contacts\/[^/#]+(#section-gifts)?$/);
+	});
+
+	test('another member finds a shared gift in the finder, never a private one', async ({
+		page,
+		browser
+	}) => {
+		const letters = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+			String.fromCharCode(97 + (byte % 26))
+		).join('');
+		await addPerson(page, 'Odette', `Finder${letters}`);
+		const card = page.locator('#section-gifts');
+		for (const [title, isPrivate] of [
+			[`Shared ${letters}`, false],
+			[`Secret ${letters}`, true]
+		] as const) {
+			await card.getByRole('button', { name: 'Idea', exact: true }).click();
+			const form = card.getByTestId('gift-form');
+			await form.getByLabel('What?').fill(title);
+			if (isPrivate) await form.getByText('Private', { exact: true }).click();
+			await form.getByRole('button', { name: 'Save' }).click();
+			await expect(card.getByTestId('gift-ideas')).toContainText(title);
+		}
+
+		await openFinder(page);
+		await field(page).fill(letters);
+		await expect(palette(page).getByRole('option', { name: /Gift for Odette/ })).toHaveCount(2);
+
+		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+		const nina = await context.newPage();
+		await nina.goto('/login');
+		await nina.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
+		await nina.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
+		await nina.getByRole('button', { name: 'Sign in', exact: true }).click();
+		await expect(nina.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+		await appReady(nina);
+		await openFinder(nina);
+		await field(nina).fill(letters);
+		// Positive control: the shared one is listed, so the private one's absence is the rule.
+		const rows = palette(nina).getByRole('option', { name: /Gift for Odette/ });
+		await expect(rows).toHaveCount(1);
+		await expect(rows).toContainText(`Shared ${letters}`);
+		await expect(palette(nina)).not.toContainText(`Secret ${letters}`);
+		await context.close();
+	});
+
+	test('offers to add a name nobody has, and opens the form with it filled', async ({ page }) => {
+		await openFinder(page);
+		await field(page).fill('Zoltan Quuxbert');
+		const add = palette(page).getByRole('option', {
+			name: 'Add “Zoltan Quuxbert” as a new person'
+		});
+		await expect(add).toBeVisible();
+		await expect(
+			palette(page).getByText('Nobody and nothing matches “Zoltan Quuxbert”.')
+		).toBeVisible();
+		await add.click();
+
+		await expect(page).toHaveURL(/\/contacts\/new\?name=Zoltan\+Quuxbert$/);
+		await expect(page.getByLabel('First name')).toHaveValue('Zoltan');
+		await expect(page.getByLabel('Last name')).toHaveValue('Quuxbert');
+	});
+
+	test('says so when the search cannot be reached, and still finds people', async ({ page }) => {
+		await page.route('**/search/quick?*', (route) => route.abort());
+		await openFinder(page);
+		await field(page).fill('Lena');
+		await expect(
+			palette(page).getByText('Search is not reachable right now. People are still found.')
+		).toBeVisible();
+		await expect(palette(page).getByRole('option', { name: /^Lena Brunner/ })).toBeVisible();
+	});
+
+	test('the top row stays highlighted when hits arrive, so Enter opens the first hit', async ({
+		page
+	}) => {
+		let release!: () => void;
+		const released = new Promise<void>((resolve) => (release = resolve));
+		await page.route('**/search/quick?*', async (route) => {
+			await released;
+			await route.fulfill({
+				json: {
+					gifts: [
+						{ id: 'g1', href: '/circles', title: 'Quuxbert kettle', line: 'Gift for X · Idea' }
+					],
+					todos: [],
+					moments: []
+				}
+			});
+		});
+		await openFinder(page);
+		await field(page).fill('Zoltan Quuxbert');
+		const top = palette(page).getByRole('option').first();
+		await expect(
+			palette(page).getByRole('option', { name: /Add “Zoltan Quuxbert”/ })
+		).toBeVisible();
+		await expect(top).toHaveAttribute('aria-selected', 'true');
+		release();
+		const hit = palette(page).getByRole('option', { name: /Quuxbert kettle/ });
+		await expect(hit).toHaveAttribute('aria-selected', 'true');
+		await expect(palette(page).getByRole('option', { selected: true })).toHaveCount(1);
+	});
+
+	test('offline sends no request and says so, people are still found', async ({
+		page,
+		context
+	}) => {
+		let asked = 0;
+		await page.route('**/search/quick?*', (route) => {
+			asked += 1;
+			return route.continue();
+		});
+		await openFinder(page);
+		await context.setOffline(true);
+		await field(page).fill('Lena');
+		await expect(
+			palette(page).getByText('Search is not reachable right now. People are still found.')
+		).toBeVisible();
+		await expect(palette(page).getByRole('option', { name: /^Lena Brunner/ })).toBeVisible();
+		expect(asked).toBe(0);
+		await context.setOffline(false);
+	});
+
+	test('nine long hits fit the phone, light and dark', async ({ page }) => {
+		const hit = (kind: string, n: number) => ({
+			id: `${kind}${n}`,
+			href: '/',
+			title: `A very long ${kind} title that keeps going and going ${'word'.repeat(12)}`,
+			line: `${kind} line that is also long enough to need cutting ${'x'.repeat(40)}`
+		});
+		await page.route('**/search/quick?*', (route) =>
+			route.fulfill({
+				json: {
+					gifts: [1, 2, 3].map((n) => hit('gift', n)),
+					todos: [1, 2, 3].map((n) => hit('todo', n)),
+					moments: [1, 2, 3].map((n) => hit('moment', n))
+				}
+			})
+		);
+		await openFinder(page);
+		await field(page).fill('long');
+		await expect(
+			palette(page).getByRole('option', { name: /A very long moment title/ })
+		).toHaveCount(3);
+
+		await atPhoneLooks(page, async () => {
+			await expect(
+				palette(page).getByRole('option', { name: /A very long gift title/ })
+			).toHaveCount(3);
+			await expectFitsWidth(page);
+		});
+	});
 });

@@ -70,6 +70,13 @@ export const components = {
 	// A typed question handed to the assistant's *Ask* (docs/dev/02 §2.28.8).
 	'components.palette.askStella': (p: { query: string }) => `Ask Stella: “${p.query}”`,
 	'components.palette.kindSearch': 'search',
+	'components.palette.inRecords': 'In gifts, to-dos and moments',
+	'components.palette.searching': 'Searching…',
+	'components.palette.searchFailed': 'Search is not reachable right now. People are still found.',
+	'components.palette.noMatch': (p: { query: string }) =>
+		`Nobody and nothing matches “${p.query}”.`,
+	'components.palette.noMatchHint': 'Check the spelling, or use one of these:',
+	'components.palette.addAsPerson': (p: { name: string }) => `Add “${p.name}” as a new person`,
 	'components.personSearch.placeholder': 'Search people…',
 	'components.personSearch.empty': 'No one found.',
 	'components.personSearch.matches': (p: { count: number }) => `${p.count} matches`,

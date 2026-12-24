@@ -15,7 +15,9 @@ import { memoryPaletteCommands } from '#lib/memories/palette.js';
 import { peoplePaletteCommands } from '#lib/people/palette.js';
 import { planPaletteCommands } from '#lib/plans/palette.js';
 import { todoPaletteCommands } from '#lib/todos/palette.js';
+import type { QuickState } from '#lib/search/quick-hits.js';
 import { askPath } from '#lib/assistant/ask-link.js';
+import { keepSelection } from './palette-selection';
 import { corePaletteCommands } from './palette-core';
 import { orderedCommands } from './palette-registry';
 
@@ -54,7 +56,8 @@ const labels: PaletteLabels = {
 		'on-this-day': 'On this day',
 		'add-person': 'Add person'
 	},
-	searchEverything: (query) => `Search everything for “${query}”`
+	searchEverything: (query) => `Search everything for “${query}”`,
+	addAsPerson: (name) => `Add “${name}” as a new person`
 };
 
 const commands = orderedCommands([
@@ -72,12 +75,13 @@ const paletteRows = (
 	lbl: PaletteLabels,
 	contexts?: Parameters<typeof rowsFor>[4],
 	step?: string,
-	recent?: readonly string[]
-) => rowsFor(query, ppl, commands, lbl, contexts, step, recent);
+	recent?: readonly string[],
+	quick?: QuickState
+) => rowsFor(query, ppl, commands, lbl, contexts, step, recent, quick);
 const recentRows = (query: string, ppl: PalettePerson[], recent: readonly string[]) =>
 	paletteRows(query, ppl, labels, undefined, undefined, recent);
-const paletteSections = (rows: PaletteRow[], query: string, step?: string) =>
-	sectionsFor(rows, commands, query, step);
+const paletteSections = (rows: PaletteRow[], query: string, step?: string, quick?: QuickState) =>
+	sectionsFor(rows, commands, query, step, quick);
 
 const people = [
 	person('lena', 'Lena Brunner', { lastName: 'Brunner' }),
@@ -269,12 +273,12 @@ describe('paletteRows', () => {
 	it('finds an action by what it does', () => {
 		expect(
 			paletteRows('add', people, labels)
-				.filter((r) => r.kind === 'action')
+				.filter((r) => r.kind === 'action' && r.id !== 'add-as-person')
 				.map((r) => r.id)
 		).toEqual(['add-person', 'stock-add']);
 		expect(
 			paletteRows('moment', people, labels)
-				.filter((r) => r.kind === 'action')
+				.filter((r) => r.kind === 'action' && r.id !== 'add-as-person')
 				.map((r) => r.id)
 		).toEqual(['write']);
 	});
@@ -315,14 +319,15 @@ describe('paletteRows', () => {
 				'on-this-day': 'An diesem Tag',
 				'add-person': 'Person hinzufügen'
 			},
-			searchEverything: (query) => `Überall nach „${query}“ suchen`
+			searchEverything: (query) => `Überall nach „${query}“ suchen`,
+			addAsPerson: (name) => `„${name}“ als neue Person anlegen`
 		};
 
 		const rows = paletteRows('moment', people, german);
 
-		expect(rows.filter((r) => r.kind === 'action').map((r) => r.label)).toEqual([
-			'Moment festhalten'
-		]);
+		expect(
+			rows.filter((r) => r.kind === 'action' && r.id !== 'add-as-person').map((r) => r.label)
+		).toEqual(['Moment festhalten']);
 		expect(paletteRows('lake', people, german).at(-1)?.label).toBe('Überall nach „lake“ suchen');
 	});
 
@@ -537,7 +542,7 @@ describe('paletteSections', () => {
 		const sections = paletteSections(paletteRows('', people, labels), '');
 
 		expect(sections.map((s) => s.group)).toEqual(['new', 'lists']);
-		expect(sections[0].rows.map((r) => r.id)).toEqual([
+		expect(sections[0]?.rows.map((r) => r.id)).toEqual([
 			'write',
 			'add-person',
 			'gift-idea',
@@ -546,7 +551,7 @@ describe('paletteSections', () => {
 			'todo',
 			'plan'
 		]);
-		expect(sections[1].rows.map((r) => r.id)).toEqual([
+		expect(sections[1]?.rows.map((r) => r.id)).toEqual([
 			'gift-ideas',
 			'gift-stock',
 			'all-todos',
@@ -560,7 +565,7 @@ describe('paletteSections', () => {
 		const sections = paletteSections(recentRows('', people, ['oma', 'lena']), '');
 
 		expect(sections.map((s) => s.group)).toEqual(['recent', 'new', 'lists']);
-		expect(sections[0].rows.map((r) => r.id)).toEqual(['oma', 'lena']);
+		expect(sections[0]?.rows.map((r) => r.id)).toEqual(['oma', 'lena']);
 	});
 
 	it('no people at all: no recent section', () => {
@@ -597,7 +602,7 @@ describe('asking Stella from the palette (docs/dev/02 §2.28.8)', () => {
 
 	it('offers the typed question to the assistant, before the full search', () => {
 		const rows = paletteRows(' What does Lena wish for? ', people, asking);
-		expect(rows.map((r) => r.id)).toEqual(['ask', 'search']);
+		expect(rows.map((r) => r.id)).toEqual(['ask', 'add-as-person', 'search']);
 		expect(rows[0]).toEqual({
 			kind: 'action',
 			id: 'ask',
@@ -642,5 +647,191 @@ describe('the command registry', () => {
 		expect(steps.map((c) => c.id)).toEqual(['gift-idea', 'gift-several', 'todo', 'plan', 'brief']);
 		for (const command of steps)
 			expect('personPath' in command && command.personPath('x')).toMatch(/x/);
+	});
+});
+
+describe('gifts, to-dos and moments in the finder, and adding a new person', () => {
+	const hit = (id: string, title: string) => ({ id, href: `/x/${id}`, title, line: 'line' });
+	const ready = (q: string, hits: Partial<QuickState['hits']> = {}): QuickState => ({
+		q,
+		status: 'ready',
+		hits: { gifts: [], todos: [], moments: [], ...hits }
+	});
+	const state = (q: string, status: QuickState['status']): QuickState => ({
+		...ready(q),
+		status
+	});
+	const withQuick = (q: string, quick: QuickState, lbl: PaletteLabels = labels) =>
+		paletteRows(q, people, lbl, undefined, undefined, undefined, quick);
+	const asking: PaletteLabels = {
+		...labels,
+		ask: { label: (q) => `Ask Stella: “${q}”`, href: askPath }
+	};
+
+	it('hits follow the people in the order gifts, to-dos, moments', () => {
+		const quick = ready('lena', {
+			moments: [hit('m1', 'Moment')],
+			gifts: [hit('g1', 'Gift')],
+			todos: [hit('t1', 'Todo')]
+		});
+		const rows = withQuick('lena', quick, asking);
+		expect(rows.map((r) => r.id)).toEqual([
+			'lena',
+			'gift-g1',
+			'todo-t1',
+			'moment-m1',
+			'ask',
+			'search'
+		]);
+		expect(rows[1]).toEqual({
+			kind: 'hit',
+			id: 'gift-g1',
+			label: 'Gift',
+			line: 'line',
+			icon: 'gift',
+			href: '/x/g1'
+		});
+		expect(rows.slice(2, 4).map((r) => r.kind === 'hit' && r.icon)).toEqual(['todo', 'note']);
+	});
+
+	it('shows no hit while the request runs or after it failed', () => {
+		const stale = { ...ready('lena', { gifts: [hit('g1', 'Gift')] }) };
+		expect(withQuick('lena', { ...stale, status: 'loading' }).some((r) => r.kind === 'hit')).toBe(
+			false
+		);
+		expect(withQuick('lena', { ...stale, status: 'failed' }).some((r) => r.kind === 'hit')).toBe(
+			false
+		);
+	});
+
+	it('Add as a new person appears only when no person matches', () => {
+		const none = withQuick('Anna Berger', ready('Anna Berger'));
+		expect(none.map((r) => r.id)).toEqual(['add-as-person', 'search']);
+		expect(none[0]).toMatchObject({
+			kind: 'action',
+			label: 'Add “Anna Berger” as a new person',
+			icon: 'add',
+			href: '/contacts/new?name=Anna+Berger'
+		});
+		expect(withQuick('lena', ready('lena')).some((r) => r.id === 'add-as-person')).toBe(false);
+	});
+
+	it('Add comes after Ask and before the full search', () => {
+		expect(withQuick('Anna', ready('Anna'), asking).map((r) => r.id)).toEqual([
+			'ask',
+			'add-as-person',
+			'search'
+		]);
+	});
+
+	it('a one-letter query offers no Add row', () => {
+		expect(paletteRows('q', people, labels).some((r) => r.id === 'add-as-person')).toBe(false);
+		expect(paletteRows('qq', people, labels).some((r) => r.id === 'add-as-person')).toBe(true);
+	});
+
+	it('an empty or untyped palette offers no Add row, nor a second step', () => {
+		expect(paletteRows('', people, labels).some((r) => r.id === 'add-as-person')).toBe(false);
+		expect(
+			paletteRows('qq', people, labels, new Map(), 'todo').some((r) => r.id === 'add-as-person')
+		).toBe(false);
+	});
+
+	it('with nothing found the three offers remain, under the no-match lines', () => {
+		const quick = ready('Zzyx');
+		const sections = paletteSections(withQuick('Zzyx', quick, asking), 'Zzyx', undefined, quick);
+		expect(sections.map((s) => s.group)).toEqual(['nomatch']);
+		expect(sections[0]?.rows.map((r) => r.id)).toEqual(['ask', 'add-as-person', 'search']);
+	});
+
+	it('is no no-match while the search runs, failed, or a person was found', () => {
+		for (const quick of [state('Zzyx', 'loading'), state('Zzyx', 'failed')]) {
+			expect(
+				paletteSections(withQuick('Zzyx', quick), 'Zzyx', undefined, quick).map((s) => s.group)
+			).not.toContain('nomatch');
+		}
+		const found = ready('lena');
+		expect(
+			paletteSections(withQuick('lena', found), 'lena', undefined, found).map((s) => s.group)
+		).not.toContain('nomatch');
+	});
+
+	it('heads the hits between the people and the offers, with a notice while searching or failed', () => {
+		const quick = ready('lena', { gifts: [hit('g1', 'Gift')] });
+		const sections = paletteSections(withQuick('lena', quick), 'lena', undefined, quick);
+		expect(sections.map((s) => s.group)).toEqual([null, 'records', null]);
+		expect(sections[1]).toMatchObject({ notice: null });
+		const loading = state('lena', 'loading');
+		const waiting = paletteSections(withQuick('lena', loading), 'lena', undefined, loading);
+		expect(waiting.map((s) => s.group)).toEqual([null, 'records', null]);
+		expect(waiting[1]).toMatchObject({ rows: [], notice: 'searching' });
+		const failed = state('lena', 'failed');
+		expect(paletteSections(withQuick('lena', failed), 'lena', undefined, failed)[1]).toMatchObject({
+			rows: [],
+			notice: 'failed'
+		});
+	});
+
+	it('keeps one list when the search found nothing and nothing is pending', () => {
+		const quick = ready('lena');
+		const rows = withQuick('lena', quick);
+		expect(paletteSections(rows, 'lena', undefined, quick)).toEqual([{ group: null, rows }]);
+	});
+
+	it('keeps every row, in order, whatever the sections', () => {
+		const quick = ready('lena', { todos: [hit('t1', 'Todo')] });
+		const rows = withQuick('lena', quick, asking);
+		expect(paletteSections(rows, 'lena', undefined, quick).flatMap((s) => s.rows)).toEqual(rows);
+	});
+
+	it('a command row that matches is no no-match', () => {
+		const quick = ready('gift');
+		const rows = withQuick('gift', quick, asking);
+		expect(rows.some((r) => r.id === 'gift-idea')).toBe(true);
+		expect(paletteSections(rows, 'gift', undefined, quick).map((s) => s.group)).not.toContain(
+			'nomatch'
+		);
+	});
+});
+
+describe('keepSelection', () => {
+	const row = (id: string): PaletteRow => ({
+		kind: 'action',
+		id,
+		label: id,
+		icon: 'search',
+		href: `/${id}`
+	});
+	const hitRow = (id: string): PaletteRow => ({ ...row(id), kind: 'hit', line: 'l' }) as PaletteRow;
+
+	it('keeps the same row highlighted when hits arrive before it', () => {
+		const before = [row('lena'), row('ask'), row('search')];
+		const after = [row('lena'), hitRow('gift-g1'), hitRow('todo-t1'), row('ask'), row('search')];
+		const at = keepSelection(before, 2, after);
+		expect(at).toBe(4);
+		expect(after[at]?.id).toBe('search');
+	});
+
+	it('moves back when rows before it go', () => {
+		const before = [row('a'), hitRow('h'), row('search')];
+		expect(keepSelection(before, 2, [row('a'), row('search')])).toBe(1);
+	});
+
+	it('falls on the nearest real row when the highlighted one is gone', () => {
+		expect(keepSelection([row('a'), row('b'), row('c')], 2, [row('a')])).toBe(0);
+		expect(keepSelection([], 0, [])).toBe(0);
+	});
+
+	it('an untouched highlight stays on its position, so the first hit is the one Enter opens', () => {
+		const before = [row('ask'), row('search')];
+		const after = [hitRow('gift-g1'), row('ask'), row('search')];
+		expect(keepSelection(before, 0, after, false)).toBe(0);
+		expect(keepSelection(before, 0, after, true)).toBe(1);
+		expect(keepSelection(before, 1, [row('ask')], false)).toBe(0);
+	});
+
+	it('tells a hit from an action of the same id', () => {
+		const before = [row('x'), row('y')];
+		const after = [hitRow('x'), row('x'), row('y')];
+		expect(keepSelection(before, 0, after)).toBe(1);
 	});
 });

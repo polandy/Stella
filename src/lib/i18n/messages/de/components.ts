@@ -63,6 +63,13 @@ export const components: ComponentsMessages = {
 	'components.palette.searchEverything': (p) => `Überall nach „${p.query}“ suchen`,
 	'components.palette.askStella': (p) => `Stella fragen: „${p.query}“`,
 	'components.palette.kindSearch': 'Suche',
+	'components.palette.inRecords': 'In Geschenken, Todos und Momenten',
+	'components.palette.searching': 'Suche läuft…',
+	'components.palette.searchFailed':
+		'Die Suche ist gerade nicht erreichbar. Personen werden weiterhin gefunden.',
+	'components.palette.noMatch': (p) => `Niemand und nichts passt zu „${p.query}“.`,
+	'components.palette.noMatchHint': 'Prüfe die Schreibweise oder nimm eines davon:',
+	'components.palette.addAsPerson': (p) => `„${p.name}“ als neue Person anlegen`,
 	'components.personSearch.placeholder': 'Personen suchen…',
 	'components.personSearch.empty': 'Niemand gefunden.',
 	'components.personSearch.matches': (p) => `${p.count} Treffer`,

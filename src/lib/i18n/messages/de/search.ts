@@ -27,6 +27,9 @@ export const search: SearchMessages = {
 	'search.tagNone': (p) => `Kein Moment trägt #${p.tag}.`,
 	'search.tagNoneHint':
 		'Ein Schlagwort steht im Text eines Moments: Schreib #Wort hinein, dann findest du es hier.',
+	// The finder's hits under the people (docs/dev/02 §2.9).
+	'search.quick.giftLine': (p) => `Geschenk für ${p.name} · ${p.state}`,
+	'search.quick.todoLine': (p) => `Todo · ${p.name}`,
 	'search.tagAll': (p) =>
 		p.count === 1 ? `Der Moment mit #${p.tag}` : `Alle ${p.count} Momente mit #${p.tag}`,
 	'graph.title': 'Netz · Stella',
