@@ -120,14 +120,14 @@ describe('an unfolded run', () => {
 		return run;
 	};
 	const opened = () => {
-		const open = new Set<string>();
+		const open = new Map<string, string>();
 		toggleRun(runOf('c', 'b', 'a'), open);
 		return open;
 	};
 
 	test('is closed until toggled, and toggled closed again', () => {
 		const run = runOf('c', 'b', 'a');
-		const open = new Set<string>();
+		const open = new Map<string, string>();
 		expect(isRunOpen(run, open)).toBe(false);
 		toggleRun(run, open);
 		expect(isRunOpen(run, open)).toBe(true);
@@ -149,6 +149,19 @@ describe('an unfolded run', () => {
 		toggleRun(grown, open);
 		expect(isRunOpen(grown, open)).toBe(false);
 		expect(isRunOpen(runOf('c', 'b', 'a'), open)).toBe(false);
+	});
+
+	test('stays closed when a row that had left it comes back after hiding', () => {
+		const open = opened();
+		toggleRun(runOf('b', 'a', 'z'), open);
+		expect(isRunOpen(runOf('c', 'b', 'a', 'z'), open)).toBe(false);
+	});
+
+	test('hiding it leaves another unfolded run open', () => {
+		const open = opened();
+		toggleRun(runOf('x', 'y', 'z'), open);
+		toggleRun(runOf('c', 'b', 'a'), open);
+		expect(isRunOpen(runOf('x', 'y', 'z'), open)).toBe(true);
 	});
 
 	test('leaves another run closed', () => {
