@@ -19,6 +19,7 @@ beforeEach(() => {
 	deps = {
 		gifts: fakeGifts(() => null),
 		ownPeople: fakeOwnPeople(),
+		kinship: fakeKinship(),
 		contacts: {
 			async findByIdVisibleTo(_viewer, id) {
 				return { id, birthDate: null, birthDatePrecision: null } as never;
