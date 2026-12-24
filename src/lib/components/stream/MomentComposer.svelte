@@ -2,7 +2,7 @@
 	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import { browser } from '$app/env';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import DayPill from '#lib/components/ui/DayPill.svelte';
@@ -205,14 +205,14 @@
 			async onSetSaved(href) {
 				// Going anywhere closes a phone's sheet, and the list with its undo.
 				if (href && !stepped) await goto(href, { refreshAll: true });
-				else await invalidateAll();
+				else await refreshAll();
 			},
 			// Sent at once: held back, it would also take a moment saved in the meantime.
 			async removeMoment(entryId, contactId, written) {
 				const outcome = await postRemoveMoment(entryId, contactId, written);
 				if (outcome === 'removed') {
 					removals.notify(t('story.entryRemoved'));
-					await invalidateAll();
+					await refreshAll();
 				}
 				return outcome;
 			},
@@ -222,7 +222,8 @@
 			onKept: () => onKept?.(),
 			onEditDone: () => onEditDone?.(),
 			onCancel: (held) => onCancel?.(held)
-		}
+		},
+		untrack(() => left?.undo ?? null)
 	);
 	const ui = $derived(controller.state);
 	const dispatch = controller.dispatch;
@@ -289,7 +290,8 @@
 		if (editing && !remount) return null;
 		// A day nobody picked stays unset, so it moves on past midnight.
 		const picked = dayChosen() === startDay ? null : dayChosen();
-		return leftComposer(ui, { day: picked, review, onSuggestions: sorter.onSuggestions });
+		const undo = remount ? controller.undo : null;
+		return leftComposer(ui, { day: picked, review, onSuggestions: sorter.onSuggestions, undo });
 	};
 	// A composer that goes away mid-wait leaves no request or ticker behind.
 	$effect(() => () => sorter.cancel());

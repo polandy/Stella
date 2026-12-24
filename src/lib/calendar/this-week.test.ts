@@ -15,7 +15,7 @@ const date = (
 const occasion = (
 	key: string,
 	days: number | null,
-	counts: { ready: number; toBuy: number; nothing: number }
+	counts: { ready: number; toBuy: number }
 ): AheadItem<string> => ({ kind: 'occasion', key, days, occasion: counts, item: key });
 const outing = (key: string, days: number | null, asks?: boolean): AheadItem<string> => ({
 	kind: 'outing',
@@ -56,7 +56,7 @@ describe('thisWeek', () => {
 		const { rows } = thisWeek(
 			[
 				outing('outing', 0),
-				occasion('occasion', 0, { ready: 1, toBuy: 0, nothing: 0 }),
+				occasion('occasion', 0, { ready: 1, toBuy: 0 }),
 				date('date', 0, 'ready'),
 				todo('todo', 0)
 			],
@@ -112,18 +112,17 @@ describe('thisWeek', () => {
 		expect(tones).toEqual({ today: 'bad', soon: 'warn', ready: 'ok' });
 	});
 
-	it('an occasion with three people without a gift is bad, with one it warns, with only gifts to buy it warns, with everything ready it is ok', () => {
+	it('an occasion with gifts to buy warns, however many, with everything ready it is ok', () => {
 		const { rows } = thisWeek(
 			[
-				occasion('three', 1, { ready: 0, toBuy: 0, nothing: 3 }),
-				occasion('one', 1, { ready: 2, toBuy: 0, nothing: 1 }),
-				occasion('toBuy', 1, { ready: 1, toBuy: 2, nothing: 0 }),
-				occasion('ready', 1, { ready: 3, toBuy: 0, nothing: 0 })
+				occasion('many', 1, { ready: 0, toBuy: 12 }),
+				occasion('toBuy', 1, { ready: 1, toBuy: 2 }),
+				occasion('ready', 1, { ready: 3, toBuy: 0 })
 			],
 			5
 		);
 		const tones = Object.fromEntries(rows.map((row) => [row.key, row.tone]));
-		expect(tones).toEqual({ three: 'bad', one: 'warn', toBuy: 'warn', ready: 'ok' });
+		expect(tones).toEqual({ many: 'warn', toBuy: 'warn', ready: 'ok' });
 	});
 
 	it('a cap of 0 throws RangeError: cap must be at least 1', () => {
@@ -152,7 +151,7 @@ describe('thisWeek', () => {
 
 	it('a date or occasion already passed is not due', () => {
 		const { rows, due, next } = thisWeek(
-			[date('past', -1, 'ready'), occasion('past', -1, { ready: 1, toBuy: 0, nothing: 0 })],
+			[date('past', -1, 'ready'), occasion('past', -1, { ready: 1, toBuy: 0 })],
 			5
 		);
 		expect(rows).toEqual([]);
@@ -185,18 +184,6 @@ describe('thisWeek', () => {
 		expect(rows[0]?.tone).toBe('ok');
 	});
 
-	it('an occasion with two people without a gift warns, one with nothing left has no tone', () => {
-		const { rows } = thisWeek(
-			[
-				occasion('two', 1, { ready: 1, toBuy: 0, nothing: 2 }),
-				occasion('done', 1, { ready: 0, toBuy: 0, nothing: 0 })
-			],
-			5
-		);
-		const tones = Object.fromEntries(rows.map((row) => [row.key, row.tone]));
-		expect(tones).toEqual({ two: 'warn', done: null });
-	});
-
 	it('a day-less outing that asks is due and sorts after the dated items', () => {
 		const { rows, due } = thisWeek([outing('asks', null, true), todo('dated', 3)], 5);
 		expect(keys(rows)).toEqual(['dated', 'asks']);
@@ -218,9 +205,9 @@ describe('thisWeek', () => {
 describe('occasionTone', () => {
 	it('is the tone the card gives the same counts, and none with nobody', () => {
 		expect([
-			occasionTone({ ready: 1, toBuy: 1, nothing: 0 }),
-			occasionTone({ ready: 2, toBuy: 0, nothing: 0 }),
-			occasionTone({ ready: 0, toBuy: 0, nothing: 0 })
+			occasionTone({ ready: 1, toBuy: 1 }),
+			occasionTone({ ready: 2, toBuy: 0 }),
+			occasionTone({ ready: 0, toBuy: 0 })
 		]).toEqual(['warn', 'ok', null]);
 	});
 });

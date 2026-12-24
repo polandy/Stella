@@ -20,11 +20,6 @@ export const home = {
 		`${p.ready} of ${p.people} ${p.people === 1 ? 'gift' : 'gifts'} ready`,
 	'home.occasion.readyToBuy': (p: { ready: number; people: number; count: number }) =>
 		`${p.ready} of ${p.people} ${p.people === 1 ? 'gift' : 'gifts'} ready · ${p.count} still to buy`,
-	'home.occasion.readyOneNothing': (p: { ready: number; people: number; name: string }) =>
-		`${p.ready} of ${p.people} ${p.people === 1 ? 'gift' : 'gifts'} ready · ${p.name} has nothing yet`,
-	'home.occasion.readyManyNothing': (p: { ready: number; people: number; count: number }) =>
-		`${p.ready} of ${p.people} gifts ready · ${p.count} people have nothing yet`,
-	'home.occasion.chipMissing': (p: { count: number }) => `${p.count} missing`,
 	'home.occasion.chipToBuy': (p: { count: number }) => `${p.count} to buy`,
 	'home.occasion.chipReady': 'Ready',
 	'home.nextUp': (p: { what: string; when: string }) => `Next: ${p.what}, ${p.when}`,

@@ -1,6 +1,6 @@
 import type { Review } from '#lib/assistant/review.js';
 import { ulid } from 'ulid';
-import type { ComposerState } from './composer-state';
+import type { ComposerEvent, ComposerState } from './composer-state';
 
 // What a member had in Home's composer when a link led away from it, handed back on *Back* (docs/dev/02 §2.22.1); held in memory only, never in the browser's storage.
 
@@ -9,6 +9,34 @@ export interface LeftComposer {
 	review: Review | null;
 	/** On a phone: the sheet showed the suggestions rather than the field. */
 	onSuggestions: boolean;
+	/** An undo still running, for the next composer to take over; only across the width switch. */
+	undo: HandOver | null;
+}
+
+type Dispatch = (event: ComposerEvent) => Promise<void>;
+
+/** What a composer's undo still has to say goes to the composer that replaced it. */
+export class HandOver {
+	#next: Dispatch | null = null;
+
+	constructor(private readonly current: () => ComposerState) {}
+
+	/** Null while this composer is still the one to answer. */
+	forward(event: ComposerEvent): Promise<void> | null {
+		return this.#next?.(event) ?? null;
+	}
+
+	/** Sends what is still to come to `next`, and says how the composer stands by now. */
+	handOver(carried: ComposerState, next: Dispatch): ComposerState {
+		this.#next = next;
+		// The undo may have answered before `next` was there.
+		return { ...betweenComposers(this.current()), startDay: carried.startDay };
+	}
+}
+
+/** Without what belongs to the moment of leaving. */
+function betweenComposers(state: ComposerState): ComposerState {
+	return { ...state, fresh: 0, active: null, creating: null, error: null };
 }
 
 /** Whether words or photos are in the composer: what a member would call a draft. */
@@ -19,20 +47,19 @@ export function holdsDraft(state: ComposerState): boolean {
 /** The composer as it can be opened again, or null while its moment is on its way to Stella. */
 export function leftComposer(
 	state: ComposerState,
-	{ day, ...beside }: Omit<LeftComposer, 'state'> & { day: string | null }
+	{ day, undo, ...beside }: Omit<LeftComposer, 'state'> & { day: string | null }
 ): LeftComposer | null {
 	// One on its way to Stella would come back as a second draft of the same moment.
 	if (state.sending) return null;
+	const undoing = state.result?.status === 'undoing';
 	return {
 		...beside,
+		undo: undoing ? undo : null,
 		state: {
-			...state,
+			...betweenComposers(state),
 			startDay: day ?? state.startDay,
-			result: state.result?.status === 'undoing' ? null : state.result,
-			fresh: 0,
-			active: null,
-			creating: null,
-			error: null
+			// Without its answer the list would say *undoing* for good.
+			result: undoing && !undo ? null : state.result
 		}
 	};
 }

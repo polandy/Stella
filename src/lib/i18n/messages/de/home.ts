@@ -21,11 +21,6 @@ export const home: HomeMessages = {
 		`${p.ready} von ${p.people} ${p.people === 1 ? 'Geschenk' : 'Geschenken'} bereit`,
 	'home.occasion.readyToBuy': (p) =>
 		`${p.ready} von ${p.people} ${p.people === 1 ? 'Geschenk' : 'Geschenken'} bereit · ${p.count} noch zu besorgen`,
-	'home.occasion.readyOneNothing': (p) =>
-		`${p.ready} von ${p.people} ${p.people === 1 ? 'Geschenk' : 'Geschenken'} bereit · ${p.name} hat noch nichts`,
-	'home.occasion.readyManyNothing': (p) =>
-		`${p.ready} von ${p.people} Geschenken bereit · ${p.count} Personen haben noch nichts`,
-	'home.occasion.chipMissing': (p) => (p.count === 1 ? '1 fehlt' : `${p.count} fehlen`),
 	'home.occasion.chipToBuy': (p) => `${p.count} zu besorgen`,
 	'home.occasion.chipReady': 'Bereit',
 	'home.nextUp': (p: { what: string; when: string }) => `Als Nächstes: ${p.what}, ${p.when}`,

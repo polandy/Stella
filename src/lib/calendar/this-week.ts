@@ -14,7 +14,7 @@ export interface AheadItem<T> {
 	/** An outing whose day passed and that asks whether it happened. */
 	asks?: boolean;
 	/** Occasions only. */
-	occasion?: { ready: number; toBuy: number; nothing: number };
+	occasion?: { ready: number; toBuy: number };
 	item: T;
 }
 
@@ -52,9 +52,8 @@ const dateTone = (gift: AheadItem<unknown>['gift'], days: number | null): Tone =
 
 export const occasionTone = (occasion: AheadItem<unknown>['occasion']): Tone => {
 	if (occasion === undefined) return null;
-	const { ready, toBuy, nothing } = occasion;
-	if (nothing > 2) return 'bad';
-	if (nothing >= 1 || toBuy > 0) return 'warn';
+	const { ready, toBuy } = occasion;
+	if (toBuy > 0) return 'warn';
 	return ready > 0 ? 'ok' : null;
 };
 

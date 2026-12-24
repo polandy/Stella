@@ -45,7 +45,7 @@ test('keeps a note offline at the top of the notes, edits it, and sends it when 
 	await appReady(page);
 	await expect(page.getByTestId('outbox')).toContainText('note on Lena Brunner');
 	await expect(page.getByTestId('outbox')).toContainText(orchard);
-	// Left, then closed: closing alone hands a sending still held at the shut way to Stella, which makes the next one `busy`. Leaving the page drops it.
+	// Left before it is closed: closing drops the route and lets a still-held sending through to Stella; leaving cancels it.
 	await page.goto('about:blank');
 	await page.close();
 

@@ -63,6 +63,8 @@ export const EXPORTED_TABLES: readonly Scoped[] = [
 		table: 'gift_co_giver',
 		where: `t.gift_id IN (SELECT g.id FROM gift g JOIN contact c ON c.id = g.contact_id WHERE c.household_id = ?)`
 	},
+	// Who was put on or taken off the Christmas list by hand (docs/dev/02 §2.25.18).
+	{ table: 'gift_occasion_person', where: 't.household_id = ?' },
 	// What the household still owes a person, open or ticked (docs/dev/02 §2.26).
 	{ table: 'todo', where: viaContact() },
 	// What the household wants to do with a person, open, booked or done (docs/dev/02 §2.27).
@@ -92,8 +94,6 @@ export const EXPORTED_TABLES: readonly Scoped[] = [
 
 /** Tables an export deliberately leaves out, and why, as data so the completeness test can name them. */
 export const EXCLUDED_TABLES: Readonly<Record<string, string>> = {
-	gift_occasion_person:
-		'the hand-made Christmas list, stored since 2.25.18 and not yet part of the archive format',
 	change_set: 'the undo of an applied change set, deleted after 24 hours and of no use in a backup',
 	session: 'live logins; a restored archive should not resurrect somebody’s browser session',
 	invitation:

@@ -129,14 +129,11 @@ household has written lately, to see whose date comes up next, and what is still
   - An outing row is `ComingUpPlan`; a passed one keeps its question and answers.
   - **Christmas** (`ChristmasRow`) stands from fourteen days before Christmas Eve to Christmas
     Eve itself, ranked and capped like any date: one link to `/gifts?view=occasion`, ≥ 44 px, a
-    round 28 px badge with the gift icon in the tone's colour (more than two people without a
-    gift: danger; one or two, or gifts to buy: warning; all ready: success; no ideas: muted),
-    *Christmas · in 2 days*, at the right a chip and a chevron. The second line is one of five:
-    *No gift ideas yet* (nobody; no chip), *3 of 3 gifts ready* (chip *Ready*), *2 of 3 gifts
-    ready · 1 still to buy* (chip *1 to buy*), *2 of 3 gifts ready · Rosa has nothing yet* and
-    *1 of 3 gifts ready · 2 people have nothing yet* (chip *N missing*). The last two cannot
-    occur while only people with a gift are counted. For one person the line says
-    *1 of 1 gift ready*.
+    round 28 px badge with the gift icon in the tone's colour (gifts to buy: warning; all ready:
+    success; no ideas: muted; never danger), *Christmas · in 2 days*, at the right a chip and a
+    chevron. It counts only people with a gift. The second line is one of three: *No gift ideas
+    yet* (nobody; no chip), *3 of 3 gifts ready* (chip *Ready*) and *2 of 3 gifts ready · 1 still
+    to buy* (chip *1 to buy*). For one person the line says *1 of 1 gift ready*.
   - An overdue to-do and a date today without a bought gift say their first line in `--danger`.
   - More due than shown: a last row *Show all N* opens *Everything ahead*. Nothing due: one
     row with a tick, *Nothing is due this week*, and *Next: what, when* for the nearest item
@@ -150,7 +147,8 @@ household has written lately, to see whose date comes up next, and what is still
 - **Everything ahead** is closed at first and not remembered; open, it shows the full *To-dos*
   and *Coming up* sections below the card, each with its heading and never folded to a line.
   While the Christmas row stands, it is repeated above *Coming up*, so a capped card still
-  leads to it and the fold is never empty.
+  leads to it and the fold is never empty. From `lg` it stands on the page itself, so there its
+  hover is `--card`, as on the *Coming up* rows.
   It opens and closes without motion. With nothing but later to-dos it holds the to-do band's
   *Show all N* alone.
 - **On this day** (docs/dev/02 §2.12.1) is the **last** band of the rail (`MemoryBand`): the

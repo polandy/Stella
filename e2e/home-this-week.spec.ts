@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './test';
 import { addPerson, appReady, fillDate, openEverythingAhead, signIn } from './app';
 import { seedHousehold } from './seed';
-import { atPhoneLooks, expectFitsWidth } from './width';
+import { atPhoneLooks, expectFitsWidth, SCHEMES } from './width';
 
 // Home's *This week* (docs/dev/design/screens/home.md). The specs share one database, so a case that counts rows narrows Home's loaded data to what it made itself.
 
@@ -47,6 +47,8 @@ interface Narrowed {
 	dates?: readonly DateShown[];
 	/** The outings kept, by title. */
 	outings?: readonly string[];
+	/** Puts Christmas three days ahead. */
+	christmas?: boolean;
 }
 
 /** `__data.json` is devalue's flat array: an object's values are indexes into it. */
@@ -73,6 +75,15 @@ function narrow(body: string, to: Narrowed): string {
 		keep(plans, 'asking', titled);
 		keep(plans, 'coming', titled);
 		keep(week, 'outings', titled);
+		if (to.christmas) {
+			week.christmas = add({
+				date: add('2050-12-24'),
+				daysUntil: add(3),
+				people: add(1),
+				ready: add(0),
+				toBuy: add(1)
+			});
+		}
 		if (to.dates) {
 			const template = at<Record<string, number>>(at<number[]>(week.dates!)[0]!);
 			const made = to.dates.map((date) =>
@@ -494,3 +505,32 @@ test('fits every width with Everything ahead open', async ({ page }, testInfo) =
 			await page.screenshot({ path: testInfo.outputPath('home-desktop.png') });
 	}
 });
+
+// From lg the fold stands on the page itself, so the hover needs the card's colour.
+for (const scheme of SCHEMES) {
+	test(`in the wide fold the Christmas row's hover shows, ${scheme}`, async ({ page }) => {
+		await page.setViewportSize(DESKTOP);
+		await page.emulateMedia({ colorScheme: scheme });
+		await signIn(page);
+		await openNarrowedHome(page, { todos: [], people: [], christmas: true });
+		await openEverythingAhead(page);
+		const row = page.getByTestId('ahead-christmas').getByRole('link');
+		const colour = (el: Element) => getComputedStyle(el).backgroundColor;
+		const behind = await page.locator('body').evaluate(colour);
+		const card = await week(page).evaluate(colour);
+		expect(card).not.toBe(behind);
+		for (const size of [DESKTOP, { width: 1194, height: 834 }]) {
+			await page.setViewportSize(size);
+			await row.hover();
+			await expect(row).toHaveCSS('background-color', card);
+		}
+		for (const size of [
+			{ width: 360, height: 800 },
+			{ width: 390, height: 844 },
+			{ width: 1194, height: 834 }
+		]) {
+			await page.setViewportSize(size);
+			await expectFitsWidth(page);
+		}
+	});
+}

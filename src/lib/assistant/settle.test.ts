@@ -366,6 +366,92 @@ describe('settle: days and doubles', () => {
 		expect(age('3. Mai, gleich vor 3')).toBeNull();
 		expect(age('May 3, shortly after 3')).toBeNull();
 		expect(age('May 3, shortly before 3')).toBeNull();
+		expect(age('3. Mai, knapp nach 3')).toBeNull();
+		expect(age('3. Mai, knapp vor 3')).toBeNull();
+		expect(age('May 3, just after 3')).toBeNull();
+		expect(age('May 3, just before 3')).toBeNull();
+	});
+
+	it('takes the minutes said after Uhr for a time, alone or in a range', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const time of [
+			'3. Mai, 3 Uhr 30',
+			'3. Mai, 15 Uhr 5',
+			'3. Mai, 15 Uhr30',
+			'3. Mai um 3 Uhr 30.',
+			'3. Mai, zwischen 3 Uhr 30 und 4',
+			'3. Mai, zwischen 3 und 4 Uhr 30',
+			'3. Mai, um 3 Uhr 30 bis 4',
+			'3. Mai, 3 Uhr 30 bis 4',
+			'3. Mai, 14 Uhr 30-16',
+			'3. Mai, 14-16 Uhr 30',
+			'3. Mai, halb 3 Uhr 30'
+		]) {
+			expect([time, age(time)]).toEqual([time, null]);
+		}
+		expect(age('3. Mai, 3 Uhr 30, wird 7')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7 Jahre')).toBe(7);
+		expect(age('May 3, 15 Uhr 7 years')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7-jährig')).toBe(7);
+		expect(age('May 3, 15 Uhr 7 yrs')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Geburtstag')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Wiegenfest')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Geburi')).toBe(7);
+		// A longer word that only starts like a unit claims nothing.
+		expect(age('3. Mai, 3 Uhr 30 Jahrestreffen')).toBeNull();
+		expect(age('3. Mai, 15 Uhr 60')).toBe(60);
+		expect(age('3. Mai, die Uhr 7')).toBe(7);
+	});
+
+	it('takes minutes said in other words or before an hour in words for no age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const time of [
+			'3. Mai, 10 Minuten nach 3',
+			'3. Mai, 10 Min. vor 3',
+			'3. Mai, 10 ab 3',
+			'3. Mai, Viertel ab 3',
+			'3. Mai, fünf nach 3',
+			'3. Mai, zehn vor 3',
+			'3. Mai, zwanzig ab 3',
+			'3. Mai, 10 nach drei',
+			'3. Mai, 10 nach halb drei',
+			'3. Mai, 5 vor Viertel zwölf',
+			'May 3, 10 minutes past 3',
+			'May 3, 7 mins to 3',
+			'May 3, 1 minute after 3',
+			'May 3, 5 to 4',
+			'May 3, 10 before 3',
+			'May 3, 20 after 3',
+			'May 3, 25 to four',
+			'May 3, five to 4',
+			'May 3, ten past 3',
+			'May 3, twenty-five past 3'
+		]) {
+			expect([time, age(time)]).toEqual([time, null]);
+		}
+		expect(age('3. Mai, 7, zehn nach 3')).toBe(7);
+		expect(age('May 3, 7 after 3 weeks of waiting')).toBe(7);
+		expect(age('May 3, 7 to 8 kids came')).toBe(7);
+	});
+
+	it('keeps the age before a date, a counted span or a longer word than a number', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const text of [
+			'3. Mai, sie ist 7 ab 3. Mai',
+			'3. Mai, wird 7 ab 1. September Schulkind',
+			'3. Mai, wird 7 ab 1.9. Schulkind',
+			'3. Mai, 7 nach zwei Jahren',
+			'3. Mai, 7 nach 2 Jahren',
+			'3. Mai, 7 nach drei Monaten',
+			'3. Mai, 7 vor zwei Wochen',
+			'3. Mai, 7 nach zehn Tagen',
+			'May 3, 7 past two years',
+			'May 3, 5 after two weeks',
+			'3. Mai, 7 nach dreimal Üben'
+		]) {
+			expect([text, age(text)]).toEqual([text, text.startsWith('May 3, 5') ? 5 : 7]);
+		}
+		expect(age('3. Mai, 10 nach 3. Dann Kuchen')).toBeNull();
 	});
 
 	it('reads an age with its unit after a time and a dash, or a plain and', () => {
