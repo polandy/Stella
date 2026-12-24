@@ -243,6 +243,14 @@ describe('removeUntouchedEntry: only what one save wrote', () => {
 			}
 		],
 		[
+			'a person added since',
+			() => addEntry('j', { body: 'as saved', subjectKey: 'c-kurt,c-lea' })
+		],
+		[
+			'another person than saved',
+			() => addEntry('j', { body: 'as saved', contactId: 'c-lea', subjectKey: 'c-lea' })
+		],
+		[
 			'another Immich photo',
 			() => {
 				addEntry('j', { body: 'as saved' });
