@@ -10,12 +10,14 @@ import { createDrizzleImportantDateRepository } from '../db/important-date-repos
 import { createDrizzleCircleMembershipReads } from '../db/circle-membership-reads';
 import { createDrizzleHomeReads } from '../db/home-repository';
 import { createDrizzleKinshipGraphReads } from '../db/kinship-graph-read';
+import { createDrizzleOccasionListStore } from '../db/occasion-list-repository';
 import { createDrizzleOwnPersonReads } from '../db/own-person-reads';
 import { createDrizzleStockRepository } from '../db/stock-repository';
 import type * as schema from '../db/schema';
 import type { GiftGroupDeps } from '../domain/gifts/gift-groups';
 import type { GiftDeps, GiftRepository } from '../domain/gifts/gifts';
 import type { GroupShortcutDeps } from '../domain/gifts/group-shortcuts';
+import type { OccasionListDeps } from '../domain/gifts/occasion-list';
 import type { StockDeps } from '../domain/gifts/stock';
 import { convertHeldGifts, type HeldGiftsReport } from '../domain/gifts/held-gifts';
 import type { IdGenerator } from '../id';
@@ -31,6 +33,8 @@ export interface GiftServices {
 	giftGroupShortcutDeps: GroupShortcutDeps;
 	/** The household's presents bought ahead (docs/dev/02 §2.25.17), on `/gifts/stock`. */
 	stockDeps: StockDeps;
+	/** Who was put on or taken off the household's Christmas list by hand (docs/dev/02 §2.25.18). */
+	occasionListDeps: OccasionListDeps;
 	/** What a gift's value is counted in (docs/dev/02 §2.25.16); empty, the number alone. */
 	currency: string;
 	/** Converts gifts still held as Monica notes or touchpoints (docs/dev/02 §2.25.4); run at start and after a restore, logging what it did. */
@@ -72,6 +76,7 @@ export function createGiftServices({
 			clock
 		},
 		stockDeps: { stock: createDrizzleStockRepository(db), ids, clock },
+		occasionListDeps: { occasionList: createDrizzleOccasionListStore(db), contacts, clock },
 		giftGroupShortcutDeps: {
 			kinship: createDrizzleKinshipGraphReads(db),
 			homeReads: createDrizzleHomeReads(db),

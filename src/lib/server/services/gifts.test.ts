@@ -86,15 +86,15 @@ describe('createGiftServices', () => {
 
 	it('reaches the Christmas list through the wired store (§2.25.18)', async () => {
 		const { occasionListDeps } = createGiftServices(wiring);
-		const anna = await addPerson('Anna');
+		const annaId = await addPerson('Anna');
 
 		await putOnOccasionList(occasionListDeps, viewerOf(admin), {
 			occasion: 'christmas',
-			contactId: anna.id
+			contactId: annaId
 		});
 
 		expect(await listOccasionEntries(occasionListDeps, viewerOf(admin), 'christmas')).toEqual([
-			{ contactId: anna.id, onList: true }
+			{ contactId: annaId, onList: true }
 		]);
 	});
 

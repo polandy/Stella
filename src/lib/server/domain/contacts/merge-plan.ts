@@ -83,6 +83,8 @@ export const MERGE_PLAN: readonly MergeStep[] = [
 	// The givers beside the first follow the survivor as well.
 	repoint('gift_co_giver', 'contact_id', 'cannot-collide'),
 	settle('drop-repeated-co-givers', 'gift_co_giver'),
+	// A survivor with an entry of their own keeps it; the merged record's goes with it (§2.25.18).
+	repoint('gift_occasion_person', 'contact_id', 'survivor-keeps'),
 	repoint('todo', 'contact_id', 'cannot-collide'),
 	repoint('activity_idea', 'contact_id', 'cannot-collide'),
 	repoint('photo', 'contact_id', 'cannot-collide'),
