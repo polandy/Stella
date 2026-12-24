@@ -10,8 +10,9 @@
 	interface Props {
 		christmas: OccasionSummary & { date: string; daysUntil: number };
 		tone: Tone;
+		class?: string;
 	}
-	let { christmas, tone }: Props = $props();
+	let { christmas, tone, class: className = '' }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -32,7 +33,7 @@
 
 <a
 	href="/gifts?view=occasion"
-	class="flex min-h-11 items-center gap-2.5 rounded-app px-1.5 py-1.5 hover:bg-bg"
+	class="flex min-h-11 items-center gap-2.5 rounded-app px-1.5 py-1.5 hover:bg-bg {className}"
 >
 	<span class="flex size-7 shrink-0 items-center justify-center rounded-full {badge}">
 		<Icon name="gift" size={16} />

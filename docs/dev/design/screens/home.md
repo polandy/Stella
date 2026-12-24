@@ -150,7 +150,8 @@ first to find somebody, so there the page opens on the person search.
 - **Everything ahead** is closed at first and not remembered; open, it shows the full *To-dos*
   and *Coming up* sections below the card, each with its heading and never folded to a line.
   While the Christmas row stands, it is repeated above *Coming up*, so a capped card still
-  leads to it and the fold is never empty.
+  leads to it and the fold is never empty. From `lg` it stands on the page itself, so there its
+  hover is `--card`, as on the *Coming up* rows.
   It opens and closes without motion. With nothing but later to-dos it holds the to-do band's
   *Show all N* alone.
 - **On this day** (docs/dev/02 §2.12.1) is the **last** band of the rail (`MemoryBand`): the
