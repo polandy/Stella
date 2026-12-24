@@ -224,6 +224,13 @@ describe('removeUntouchedEntry: only what one save wrote', () => {
 		expect(files).toEqual(['p1.webp', 'p1-thumb.webp']);
 	});
 
+	it('removes an entry about the same people, in whatever order the save named them', async () => {
+		addEntry('j', { body: 'as saved', subjectKey: 'c-kurt,c-lea' });
+		const digest = entryDigest('as saved', ['c-lea', 'c-kurt']);
+		expect(await removeUntouchedEntry(deps, author, 'j', written({ digest }))).toBe('removed');
+		expect(entryIds()).toEqual([]);
+	});
+
 	it.each<[string, () => void]>([
 		['text added since', () => addEntry('j', { body: 'as saved\n\nand more' })],
 		['a title given since', () => addEntry('j', { body: 'as saved', title: 'Day' })],
