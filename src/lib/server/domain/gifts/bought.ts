@@ -73,18 +73,30 @@ export const giftPlaces = (deps: Pick<GiftDeps, 'gifts'>, viewer: Viewer): Promi
 
 /** The bought gifts the viewer may see per person, by title, a person with none left out; only those the household hands over itself (D17), never someone else's. */
 export async function readyGifts(
-	deps: Pick<GiftDeps, 'gifts' | 'ownPeople'>,
+	deps: Pick<GiftDeps, 'gifts' | 'ownPeople' | 'kinship'>,
 	viewer: Viewer,
 	contactIds: readonly string[]
 ): Promise<Map<string, string[]>> {
 	const ready = new Map<string, string[]>();
 	if (contactIds.length === 0) return ready;
-	const ours = new Set(
-		(await deps.ownPeople.membersOwnPeople(viewer.householdId)).map((owner) => owner.contactId)
-	);
+	const ours = await householdGiverIds(deps, viewer);
 	for (const gift of await deps.gifts.listBoughtVisibleTo(viewer, [...new Set(contactIds)])) {
 		if (!handsOver(giverViewOf(gift), ours)) continue;
 		ready.set(gift.contactId, [...(ready.get(gift.contactId) ?? []), gift.title]);
 	}
 	return ready;
+}
+
+/** The members' own people and their children the viewer sees: the household's givers, as the Gifts card counts them. */
+async function householdGiverIds(
+	deps: Pick<GiftDeps, 'ownPeople' | 'kinship'>,
+	viewer: Viewer
+): Promise<Set<string>> {
+	const members = new Set(
+		(await deps.ownPeople.membersOwnPeople(viewer.householdId)).map((owner) => owner.contactId)
+	);
+	const { parentEdges } = await deps.kinship.loadKinshipGraphVisibleTo(viewer);
+	const ours = new Set(members);
+	for (const edge of parentEdges) if (members.has(edge.parentId)) ours.add(edge.childId);
+	return ours;
 }

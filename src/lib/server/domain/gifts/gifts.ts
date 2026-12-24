@@ -18,6 +18,7 @@ import type { Visibility, Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import type { ContactLookup } from '../contacts/contacts';
+import type { KinshipGraphReads } from '../relationships/suggestion-review';
 import {
 	birthOfVisible,
 	checkedWhen,
@@ -174,6 +175,8 @@ export interface GiftDeps {
 	gifts: GiftRepository;
 	/** Who may be kept from a surprise (§2.25.10). */
 	ownPeople: OwnPersonReads;
+	/** Whose children count as the household's (*Who gives?*, the Ready line). */
+	kinship: KinshipGraphReads;
 	contacts: ContactLookup;
 	ids: IdGenerator;
 	clock: Clock;
