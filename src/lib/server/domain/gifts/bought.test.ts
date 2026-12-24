@@ -354,12 +354,13 @@ describe('a bought gift leaves the list and the counts, and shows as ready', () 
 				}
 			}
 		};
-		for (const [giver, title] of [
+		const givers: [string, string][] = [
 			['dead-child', 'Kite'],
 			['dead-member', 'Hat'],
 			['orphan', 'Ball'],
 			['mia', 'Bike']
-		]) {
+		];
+		for (const [giver, title] of givers) {
 			const id = await noteIdea(title);
 			await bought(id);
 			gifts.rows.set(id, { ...gifts.rows.get(id)!, giverContactId: giver, giverName: giver });
