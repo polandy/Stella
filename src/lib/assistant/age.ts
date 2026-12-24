@@ -8,7 +8,7 @@ const CLOCK = String.raw`(?:uhr|\d\s*h(?:\d{2})?|\d\s*[ap]\.m\.|\d\s*pm|\d\s*am|
 const leadingTo = (leads: string[]) => new RegExp(leads.map((lead) => `${lead}$`).join('|'), 'iu');
 const UNIT = String.raw`\s*min(?:uten|utes?|s)?\.?`;
 const FROM = String.raw`(?:vor|nach|ab|past)`;
-/** *10 to 8 kids* is a range, so these need a usual count of minutes or their unit. */
+/** *7 to 8 kids* is a range, so these need a usual count of minutes or their unit. */
 const TOWARDS = String.raw`(?:(?:5|10|20|25|five|ten|twenty(?:-five)?)(?:${UNIT})?|\d{1,2}${UNIT})\s+(?:to|before|after)`;
 const HOUR_WORD = String.raw`(?:eins|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\p{L})`;
 /** What may lead up to an hour's digits: *halb*, *viertel nach*, *10 vor*, *kurz nach*. */
@@ -44,9 +44,11 @@ const TIME_AFTER = new RegExp(
 	].join('|'),
 	'iu'
 );
+/** *7 nach zwei Jahren* counts a span, not an hour. */
+const SPAN = String.raw`(?:jahre?n?|monate?n?|wochen?|tage?n?|stunden?|years?|months?|weeks?|days?|hours?)(?!\p{L})`;
 /** Minutes from an hour, read from their own digits on. */
 const MINUTES = new RegExp(
-	String.raw`^(?:\d{1,2}(?:${UNIT})?\s+${FROM}|${TOWARDS})\s+(?:(?:halb|viertel)\s+)?(?:\d{1,2}(?!\d)|${HOUR_WORD})`,
+	String.raw`^(?:\d{1,2}(?:${UNIT})?\s+${FROM}|${TOWARDS})\s+(?:(?:halb|viertel)\s+)?(?:\d{1,2}(?!\d)|${HOUR_WORD})(?!\s*${SPAN})`,
 	'iu'
 );
 /** The end of *2 to 4 am*; alone, a number before *am* may be the age. */
@@ -74,8 +76,16 @@ const COUNTED_AFTER = /^\.\s*(?!\p{L}*(?:geburtstag|wiegenfest|geburi))\p{L}/iu;
 const isOrdinal = (before: string, after: string): boolean =>
 	ORDINAL_AFTER.test(after) || (COUNTING_BEFORE.test(before) && COUNTED_AFTER.test(after));
 
+/** *7 ab 3. Mai* or *ab 1.9.* starts on a date, not at an hour. */
+const isMinutes = (said: string): boolean => {
+	const found = MINUTES.exec(said);
+	if (!found) return false;
+	const rest = said.slice(found[0].length);
+	return !isDayOfMonth(rest) && !/^\.\s*\d{1,2}\./.test(rest);
+};
+
 const isTimeOrOrdinal = (before: string, digits: string, after: string): boolean =>
-	MINUTES.test(digits + after) ||
+	isMinutes(digits + after) ||
 	TIME_BEFORE.test(before) ||
 	(RANGE_END_BEFORE.test(before) && !AGE_UNIT.test(after)) ||
 	TIME_AFTER.test(after) ||
