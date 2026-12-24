@@ -496,7 +496,7 @@ describe('settle: days and doubles', () => {
 
 	it('takes neither end of a range after zwischen or between for an age, however joined', () => {
 		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
-		for (const joiner of ['-', ' – ', ' bis ', ' to ']) {
+		for (const joiner of ['-', ' – ', ' — ', ' bis ', ' to ']) {
 			for (const time of [`3. Mai, zwischen 14${joiner}16`, `May 3, between 2${joiner}4`]) {
 				expect([time, age(time)]).toEqual([time, null]);
 				expect([time, age(`${time}, 7`)]).toEqual([time, 7]);
