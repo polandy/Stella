@@ -137,7 +137,8 @@ household has written lately, to see whose date comes up next, and what is still
     Eve itself, ranked and capped like any date: one link to `/gifts?view=occasion`, ≥ 44 px, a
     round 28 px badge with the gift icon in the tone's colour (gifts to buy: warning; all ready:
     success; no ideas: muted; never danger), *Christmas · in 2 days*, at the right a chip and a
-    chevron. It counts only people with a gift. The second line is one of three: *No gift ideas
+    chevron. It counts everybody on the Christmas list (§2.25.18), a person with no idea too: such a
+    person is still to buy. The second line is one of three: *No gift ideas
     yet* (nobody; no chip), *3 of 3 gifts ready* (chip *Ready*) and *2 of 3 gifts ready · 1 still
     to buy* (chip *1 to buy*). For one person the line says *1 of 1 gift ready*.
   - An overdue to-do and a date today without a bought gift say their first line in `--danger`.

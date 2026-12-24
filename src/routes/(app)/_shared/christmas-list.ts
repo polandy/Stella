@@ -11,10 +11,14 @@ import { christmasFrom } from '#lib/gifts/idea-list.js';
 import type { OverviewGift, OverviewOccasion } from '#lib/gifts/occasion-overview.js';
 import { addDays } from '#lib/dates/month.js';
 import type { Locale } from '#lib/i18n/locales.js';
-import type { Viewer } from '#lib/server/access/visibility.js';
+import { householdGivers } from '#lib/gifts/giver-suggestions.js';
+import { requireViewer } from '#lib/server/auth/guards.js';
+import { membersOwnPeopleOf } from '#lib/server/domain/gifts/giver.js';
 import { listGiftsGivenForOccasion } from '#lib/server/domain/gifts/gifts.js';
 import { listOccasionEntries } from '#lib/server/domain/gifts/occasion-list.js';
-import type { AppServices } from '#lib/server/services/app-services.js';
+import { listPlanned } from '#lib/server/domain/gifts/planned.js';
+import type { RequestEvent } from '@sveltejs/kit';
+import { birthdaysAhead, giftOccasions } from './gift-occasions';
 
 // The Christmas card of `By occasion` (docs/dev/02 §2.25.18): everybody the household gives to, those with nothing first.
 
@@ -33,14 +37,36 @@ export interface ChristmasRow {
 	byHand: boolean;
 }
 
-export async function christmasOf(
-	services: AppServices,
-	viewer: Viewer,
-	locale: Locale,
+/** The household's own people and their children, who count as "ours" as givers (§2.25.12). */
+export async function householdGiverIds(locals: RequestEvent['locals']): Promise<Set<string>> {
+	const viewer = requireViewer(locals);
+	const [memberPeople, { graph }] = await Promise.all([
+		membersOwnPeopleOf(locals.services.gifts.giftDeps, {
+			userId: viewer.id,
+			householdId: viewer.householdId
+		}),
+		locals.services.relationships.familyReadDeps.family.loadVisibleGraphWithKinship(viewer)
+	]);
+	return new Set(householdGivers(memberPeople, graph).map((giver) => giver.id));
+}
+
+/** Home and `/gifts` read the list here; `/gifts` hands in the occasions and givers it already has. */
+export async function readChristmasList(
+	locals: RequestEvent['locals'],
 	today: string,
-	occasions: readonly OverviewOccasion[],
-	householdGivers: ReadonlySet<string>
+	known?: { occasions: readonly OverviewOccasion[]; householdIds: ReadonlySet<string> }
 ) {
+	const viewer = requireViewer(locals);
+	const { services } = locals;
+	const occasions =
+		known?.occasions ??
+		giftOccasions(
+			await listPlanned(services.gifts.giftDeps, viewer),
+			birthdaysAhead(await services.records.importantDates.listSourcesVisibleTo(viewer), today),
+			today
+		);
+	const householdIds = known?.householdIds ?? (await householdGiverIds(locals));
+	const locale: Locale = locals.locale;
 	const { date: eve, daysUntil } = christmasFrom(today);
 	const own = occasions.find((occasion) => occasion.on === eve);
 	const gifts = (own?.recipients ?? []).flatMap((recipient) => recipient.gifts);
@@ -82,7 +108,7 @@ export async function christmasOf(
 			firstName: contact.firstName?.trim() || contact.displayName,
 			avatarPhotoId: contact.avatarPhotoId,
 			state: person.state,
-			gifts: personGifts.map((gift) => ({ ...gift, ours: handsOver(gift.giver, householdGivers) })),
+			gifts: personGifts.map((gift) => ({ ...gift, ours: handsOver(gift.giver, householdIds) })),
 			readyTitles: [
 				...personGifts.filter((gift) => gift.state === 'bought').map((gift) => gift.title),
 				...personGiven.thisYear

@@ -5,7 +5,12 @@ import { christmasWording } from './christmas-wording';
 const en = createTranslator('en');
 const de = createTranslator('de');
 
-const summary = (people: number, ready: number) => ({ people, ready, toBuy: people - ready });
+const summary = (people: number, ready: number, nothing = 0) => ({
+	people,
+	ready,
+	toBuy: people - ready - nothing,
+	nothing
+});
 
 const cases = [
 	{
@@ -25,6 +30,18 @@ const cases = [
 		counts: summary(3, 2),
 		en: ['2 of 3 gifts ready · 1 still to buy', '1 to buy'],
 		de: ['2 von 3 Geschenken bereit · 1 noch zu besorgen', '1 zu besorgen']
+	},
+	{
+		name: 'somebody without any idea is still to buy',
+		counts: summary(7, 4, 1),
+		en: ['4 of 7 gifts ready · 3 still to buy', '3 to buy'],
+		de: ['4 von 7 Geschenken bereit · 3 noch zu besorgen', '3 zu besorgen']
+	},
+	{
+		name: 'one person with nothing only',
+		counts: summary(1, 0, 1),
+		en: ['0 of 1 gift ready · 1 still to buy', '1 to buy'],
+		de: ['0 von 1 Geschenk bereit · 1 noch zu besorgen', '1 zu besorgen']
 	},
 	{
 		name: 'one person is one gift',

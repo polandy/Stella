@@ -30,7 +30,7 @@ export async function readComing(locals: RequestEvent['locals'], day: string) {
 	const [ideas, ready, christmas] = await Promise.all([
 		countOpenIdeas(locals.services.gifts.giftDeps, viewer, people),
 		readyGifts(locals.services.gifts.giftDeps, viewer, people),
-		readChristmas(locals.services.gifts.giftDeps, viewer, dateSources, day)
+		readChristmas(locals, day)
 	]);
 
 	return {

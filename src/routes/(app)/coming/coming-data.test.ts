@@ -65,9 +65,19 @@ function read(today: string, { dates = [], ideas = [], bought = [], plans = [] }
 		plans: {
 			planDeps: { plans: { listOpenVisibleTo: async () => plans.map(openPlan) } }
 		},
+		relationships: {
+			familyReadDeps: {
+				family: { loadVisibleGraphWithKinship: async () => ({ graph: { nodes: [], edges: [] } }) }
+			}
+		},
 		gifts: {
+			occasionListDeps: {
+				occasionList: { entries: async () => [] },
+				contacts: { findByIdVisibleTo: async () => null }
+			},
 			giftDeps: {
-				gifts,
+				gifts: { ...gifts, listGivenForOccasionVisibleTo: async () => [] },
+				contacts: { findByIdVisibleTo: async () => null },
 				ownPeople: { membersOwnPeople: async () => [] },
 				kinship: fakeKinship(),
 				clock: fixedClock(Date.parse(`${today}T12:00:00Z`))
