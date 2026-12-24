@@ -41,6 +41,8 @@
 	let query = $state('');
 	let selected = $state(0);
 	let shown: PaletteRow[] = [];
+	// Only a highlight the member moved is followed by row; an untouched one stays on top.
+	let moved = false;
 	let step = $state<PaletteStep>(START);
 	let recent = $state<string[]>([]);
 	let quick = $state<QuickState>(quickState('', 'idle'));
@@ -98,6 +100,7 @@
 			query = '';
 			selected = 0;
 			shown = [];
+			moved = false;
 			step = START;
 			stopLooking();
 			recent = openedHere(deviceStorage, userId).load();
@@ -109,7 +112,7 @@
 	$effect(() => {
 		const next = rows;
 		untrack(() => {
-			selected = keepSelection(shown, selected, next);
+			selected = keepSelection(shown, selected, next, moved);
 			shown = next;
 		});
 	});
@@ -120,6 +123,7 @@
 		query = '';
 		selected = 0;
 		shown = [];
+		moved = false;
 		input?.focus();
 	}
 
@@ -132,9 +136,11 @@
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key === 'ArrowDown') {
 			event.preventDefault();
+			moved = true;
 			selected = (selected + 1) % Math.max(1, rows.length);
 		} else if (event.key === 'ArrowUp') {
 			event.preventDefault();
+			moved = true;
 			selected = (selected - 1 + rows.length) % Math.max(1, rows.length);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
@@ -159,7 +165,10 @@
 				e.preventDefault();
 				follow(row);
 			}}
-			onpointerenter={() => (selected = i)}
+			onpointerenter={() => {
+				selected = i;
+				moved = true;
+			}}
 			tabindex="-1"
 			class="flex items-center gap-2.5 rounded-control px-2.5 py-2 text-sm text-fg aria-selected:bg-primary-soft"
 		>
@@ -216,6 +225,7 @@
 			oninput={() => {
 				selected = 0;
 				shown = [];
+				moved = false;
 				lookUp();
 			}}
 			onkeydown={onKeydown}

@@ -821,6 +821,14 @@ describe('keepSelection', () => {
 		expect(keepSelection([], 0, [])).toBe(0);
 	});
 
+	it('an untouched highlight stays on its position, so the first hit is the one Enter opens', () => {
+		const before = [row('ask'), row('search')];
+		const after = [hitRow('gift-g1'), row('ask'), row('search')];
+		expect(keepSelection(before, 0, after, false)).toBe(0);
+		expect(keepSelection(before, 0, after, true)).toBe(1);
+		expect(keepSelection(before, 1, [row('ask')], false)).toBe(0);
+	});
+
 	it('tells a hit from an action of the same id', () => {
 		const before = [row('x'), row('y')];
 		const after = [hitRow('x'), row('x'), row('y')];

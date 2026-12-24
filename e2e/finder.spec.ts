@@ -416,6 +416,56 @@ test.describe('gifts, to-dos and moments under the people (docs/dev/02 §2.9)', 
 		await expect(palette(page).getByRole('option', { name: /^Lena Brunner/ })).toBeVisible();
 	});
 
+	test('the top row stays highlighted when hits arrive, so Enter opens the first hit', async ({
+		page
+	}) => {
+		let release!: () => void;
+		const released = new Promise<void>((resolve) => (release = resolve));
+		await page.route('**/search/quick?*', async (route) => {
+			await released;
+			await route.fulfill({
+				json: {
+					gifts: [
+						{ id: 'g1', href: '/circles', title: 'Quuxbert kettle', line: 'Gift for X · Idea' }
+					],
+					todos: [],
+					moments: []
+				}
+			});
+		});
+		await openFinder(page);
+		await field(page).fill('Zoltan Quuxbert');
+		const top = palette(page).getByRole('option').first();
+		await expect(
+			palette(page).getByRole('option', { name: /Add “Zoltan Quuxbert”/ })
+		).toBeVisible();
+		await expect(top).toHaveAttribute('aria-selected', 'true');
+		release();
+		const hit = palette(page).getByRole('option', { name: /Quuxbert kettle/ });
+		await expect(hit).toHaveAttribute('aria-selected', 'true');
+		await expect(palette(page).getByRole('option', { selected: true })).toHaveCount(1);
+	});
+
+	test('offline sends no request and says so, people are still found', async ({
+		page,
+		context
+	}) => {
+		let asked = 0;
+		await page.route('**/search/quick?*', (route) => {
+			asked += 1;
+			return route.continue();
+		});
+		await openFinder(page);
+		await context.setOffline(true);
+		await field(page).fill('Lena');
+		await expect(
+			palette(page).getByText('Search is not reachable right now. People are still found.')
+		).toBeVisible();
+		await expect(palette(page).getByRole('option', { name: /^Lena Brunner/ })).toBeVisible();
+		expect(asked).toBe(0);
+		await context.setOffline(false);
+	});
+
 	test('nine long hits fit the phone, light and dark', async ({ page }) => {
 		const hit = (kind: string, n: number) => ({
 			id: `${kind}${n}`,

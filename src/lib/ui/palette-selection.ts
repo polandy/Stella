@@ -6,9 +6,12 @@ const rowKey = (row: PaletteRow): string => `${row.kind}:${row.id}`;
 export function keepSelection(
 	before: readonly PaletteRow[],
 	selected: number,
-	after: readonly PaletteRow[]
+	after: readonly PaletteRow[],
+	/** The member moved the highlight by arrow or pointer; otherwise it stays on its position. */
+	moved = true
 ): number {
 	const last = Math.max(0, after.length - 1);
+	if (!moved) return Math.min(selected, last);
 	const kept = before[selected];
 	if (kept) {
 		const key = rowKey(kept);
