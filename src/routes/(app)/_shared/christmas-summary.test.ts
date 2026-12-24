@@ -18,8 +18,8 @@ function setup() {
 		)
 		.get()!;
 	const people = wiring.sqlite
-		.query<{ id: string }, [string]>(
-			`SELECT id FROM contact WHERE household_id = ? AND archived_at IS NULL AND visibility = 'shared' ORDER BY id LIMIT 2`
+		.query<{ id: string; firstName: string }, [string]>(
+			`SELECT id, COALESCE(NULLIF(TRIM(first_name), ''), display_name) AS firstName FROM contact WHERE household_id = ? AND archived_at IS NULL AND visibility = 'shared' ORDER BY id LIMIT 2`
 		)
 		.all(member.householdId);
 	const user = { ...MEMBER, id: member.id, householdId: member.householdId };
@@ -52,9 +52,9 @@ function setup() {
 }
 
 describe('readChristmas', () => {
-	it('sixteen days before Christmas Eve the list is not read', async () => {
+	it('fifteen days before Christmas Eve the list is not read', async () => {
 		const { read, reads } = setup();
-		expect(await read('2050-12-08')).toBeNull();
+		expect(await read('2050-12-09')).toBeNull();
 		expect(reads()).toBe(0);
 	});
 
@@ -72,7 +72,7 @@ describe('readChristmas', () => {
 			ready: 0,
 			toBuy: 0,
 			nothing: 1,
-			firstWithNothing: expect.any(String)
+			firstWithNothing: people[0]!.firstName
 		});
 	});
 
