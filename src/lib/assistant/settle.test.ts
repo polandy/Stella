@@ -377,6 +377,55 @@ describe('settle: days and doubles', () => {
 		expect(age('3. Mai, 2 und 7')).toBe(2);
 	});
 
+	it('takes a day written as day.month for no clock time beside a range', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3.05 - 7')).toBe(7);
+		expect(age('03.05 – 7')).toBe(7);
+		expect(age('31.12 bis 7')).toBe(7);
+		expect(age('May 3.05 to 7')).toBe(7);
+		expect(age('7 - 3.05')).toBe(7);
+		expect(age('12 – 24.10')).toBe(12);
+		expect(age('3. Mai, 14.05-16')).toBe(16);
+	});
+
+	it('takes the day of a date with a two-digit year for no clock time', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3.05.19 - 7')).toBe(7);
+		expect(age('7 - 3.05.19')).toBe(7);
+	});
+
+	it('reads a German am after a day.month range end as no time word', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('12 – 24.10 am Samstag')).toBe(12);
+		expect(age('7 - 3.05 am Samstag')).toBe(7);
+		expect(age('7 - 3.05 am 3. Mai')).toBe(7);
+	});
+
+	it('takes neither end of a dotted range after zwischen or between for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3. Mai, zwischen 14.05 - 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14.05 bis 16')).toBeNull();
+		expect(age('May 3, between 2.05 to 4')).toBeNull();
+	});
+
+	it('keeps a dotted time that is no day.month, or says it is a time', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		// No day 0 or 32, no month 0 or 13.
+		for (const time of ['14.00', '14.13', '14.30', '0.05', '32.05']) {
+			expect([time, age(`3. Mai, ${time} - 7`)]).toEqual([time, null]);
+			expect([time, age(`3. Mai, 2 - ${time}`)]).toEqual([time, null]);
+		}
+		expect(age('3. Mai, 14:05 - 7')).toBeNull();
+		expect(age('3. Mai, 2 - 3:05')).toBeNull();
+		expect(age('3. Mai, 14.05 Uhr - 16')).toBeNull();
+		expect(age('3. Mai, um 14.05 - 16')).toBeNull();
+		expect(age('3. Mai, 14 - 16.05 Uhr')).toBeNull();
+		expect(age('May 3, 2 - 4.05pm')).toBeNull();
+		for (const word of ['h', ' h', 'am', ' am', ' a.m.', " o'clock"]) {
+			expect([word, age(`May 3, 2 - 4.05${word}`)]).toEqual([word, null]);
+		}
+	});
+
 	it('keeps one of two changes alike, and a gift on another day or for someone else', () => {
 		const gift = (person: string, when: string) => raw('gift_given', { person, when });
 		const { changes } = settled('Lea und Ben', [
