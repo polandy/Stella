@@ -19,9 +19,12 @@
 	interface Props {
 		row: AheadRow<{ date: DateOfPerson }>;
 		avatar?: boolean;
+		/** On the person's own page: the occasion alone, and where the row leads. */
+		what?: string;
+		href?: string;
 		end?: Snippet;
 	}
-	let { row, avatar = true, end }: Props = $props();
+	let { row, avatar = true, what, href, end }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -36,7 +39,7 @@
 </script>
 
 <a
-	href="/contacts/{date.contactId}"
+	href={href ?? `/contacts/${date.contactId}`}
 	class="flex min-h-11 items-center gap-2.5 rounded-app px-1.5 py-1.5 hover:bg-bg"
 >
 	{#if avatar}
@@ -49,8 +52,7 @@
 	{/if}
 	<span class="min-w-0 flex-1 break-words">
 		<span class="block text-sm font-medium {row.tone === 'bad' ? 'text-danger' : 'text-fg'}">
-			{date.contactName}
-			{occasionLabel(i18n, date)}
+			{what ?? `${date.contactName} ${occasionLabel(i18n, date)}`}
 		</span>
 		<span class="block text-xs text-fg-muted">
 			{whenLabel(i18n, date.daysUntil, date.date)}

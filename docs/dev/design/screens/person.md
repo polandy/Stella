@@ -13,17 +13,37 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 #### Layout
 
 - One column of full-width cards, at most `66.25rem` (about 1060 px), in a fixed order: the
-  identity card, then **People · Photos · Activity and Notes · Gifts · Outings · Mentioned in**.
+  identity card, then **People · Photos · Activity and Notes · Gifts · Outings · To-dos ·
+  Mentioned in**, with the *Next with …* block between the identity card and People.
   No page tabs (the Gifts and Outings cards have tabs of their own, inside them; Gifts ends with *Gives*, docs/dev/02 §2.25.15).
-- The **To-dos** card is the one card that moves: right under the identity card (above the jump
-  bar's slot and People) while a to-do is open, otherwise one line after Gifts (docs/dev/02
-  §2.26.2).
+- The cards keep one order on every person. What is pressing reaches the top through the
+  *Next with …* block, not by moving a card: a page whose order changes from person to person
+  has to be searched each time.
 - Activity (about 1.4 parts) and Notes (1 part) stand side by side from `lg`, and stack below
   it with Activity first.
 - Each card carries its own count where the count is exact, its own `+ Add` disclosure (§5.7),
   and an **anchor** (`#section-relationships` and friends). The passive references of docs/dev/02
   §2.20.1 link to them, and a form action redirects back to the card it acted on.
 - A bookmark holding the old `?tab=` is answered with the card it meant.
+
+#### Next with …
+
+- A card without a fold or an add button, directly under the identity card, headed *Next with
+  {first name}*. It stands only while something is ahead: no empty state.
+- It lists open to-dos with a day (however far off, overdue ones too), this person's dates
+  within 60 days (muted ones left out, as on Home) and outings with a day ahead, or passed
+  and still asking whether they happened (for a week, as on Home). The most pressing first:
+  by day, then to-do, date, outing (`personAhead`, `src/lib/calendar/person-ahead.ts`).
+- Four rows at most; the rest is one muted line, *and n more further down*.
+- A **to-do** shows its title and *today*, *tomorrow*, *by …* or *was due …* (overdue in
+  `--danger`), with the card's tick at the right end: the same action and *Undo* toast. A
+  ticked row stays struck while its toast stands, and a refusal is said here and on the card.
+  Changing and removing stay on the card.
+- A **date** is Home's date row without the face, titled by the occasion alone (*Birthday*,
+  or the date's own name), and leads to the Gifts card.
+- An **outing** shows its title and its day as Home words it, or, once passed, the Outings
+  card's chip, and leads to that card.
+- *Why:* what is ahead with somebody is the first question on opening their page.
 
 #### Identity card
 
@@ -484,7 +504,7 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   offered Shared/Private.
 - Arriving with `?todo=new` (the palette's *To-do for …*) opens the form, on a navigation only,
   as `?gift=idea` does.
-- When the first to-do is saved the card moves up, and the page scrolls it into view.
+- The card stands after Outings whether or not anything is open (see *Layout*).
 
 #### Outings card
 
