@@ -3,6 +3,7 @@ import { addPerson, appReady, fillDate, pickPerson, releaseSelfClaim, signIn } f
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { expectFitsWidth, PHONE_SIZES, SCHEMES } from './width';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
+import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 
 test.use({ shiftedDate: false });
 
@@ -500,7 +501,16 @@ test('an Undo the network refuses stays on the list and says so', async ({ page 
 	await expect(row).toHaveCount(1);
 });
 
-test('offline, both list buttons wait for the connection', async ({ page, context }) => {
+/** What the service worker tells the page; this project runs without one, so the case says it. */
+const reportReach = (page: Page, reachable: boolean) =>
+	page.evaluate(
+		(data) => {
+			navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data }));
+		},
+		{ type: REPORT_REACHABILITY, reachable }
+	);
+
+test('out of reach, both list buttons wait for the connection', async ({ page }) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
 	const letters = runLetters();
@@ -520,12 +530,12 @@ test('offline, both list buttons wait for the connection', async ({ page, contex
 	await row.getByRole('button', { name: `Gifts for ${first}` }).click();
 	const takeOff = row.getByRole('button', { name: `Take off the list: ${first}` });
 	await expect(takeOff).toBeEnabled();
-	await context.setOffline(true);
+	await reportReach(page, false);
 	await expect(takeOff).toBeDisabled();
 	await expect(takeOff).toHaveAttribute('title', 'Needs a connection');
 	await expect(someone).toBeDisabled();
 	await expect(someone).toHaveAttribute('title', 'Needs a connection');
-	await context.setOffline(false);
+	await reportReach(page, true);
 	await expect(takeOff).toBeEnabled();
 });
 
