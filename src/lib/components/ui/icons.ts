@@ -105,7 +105,7 @@ export const ICONS = {
 	subtract: Minus,
 	// A person added to the household — the top bar's quiet *Add person* (docs/dev/05 §5.4).
 	addPerson: UserPlus,
-	// The phone's Filter pill on Home (docs/dev/05 §5.5).
+	// The one Filter button over Home's stream (docs/dev/05 §5.5).
 	filter: ListFilter,
 	write: SquarePen,
 	// Change a name where it is read, e.g. a circle's role heading (docs/dev/02 §2.4.2).

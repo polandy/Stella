@@ -88,11 +88,12 @@
 	}
 	const FILTER_SHEET = 'stream-filter-sheet';
 	// Whole looks only: a static utility beside a conditional one on the same property loses to stylesheet order.
-	const PILL =
-		'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors';
+	const PILL_BASE =
+		'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors';
+	const PILL = `${PILL_BASE} shrink-0`;
 	const PILL_OFF = 'border-border bg-card font-medium text-fg-muted hover:text-fg';
 	const PILL_ON = 'border-primary/45 bg-primary-soft font-semibold text-fg';
-	const REMOVE_CHIP = `${PILL} ${PILL_ON} min-h-8 pointer-coarse:min-h-11`;
+	const REMOVE_CHIP = `${PILL_BASE} min-w-0 ${PILL_ON} min-h-8 pointer-coarse:min-h-11`;
 	const CHIP_ROW = 'flex flex-wrap items-center gap-1';
 	const CHIP =
 		'rounded-full px-3 py-1 text-sm font-medium text-fg-muted transition-colors hover:text-fg aria-[current=true]:bg-primary-soft aria-[current=true]:font-semibold aria-[current=true]:text-fg';
@@ -137,7 +138,10 @@
 		{/if}
 	</button>
 	{#if pill.narrowedTo.length}
-		<span class="min-w-0 truncate text-[13px] text-fg-muted md:hidden">
+		<span
+			class="min-w-0 truncate text-[13px] text-fg-muted md:hidden"
+			data-testid="stream-filter-names"
+		>
 			{pill.narrowedTo.map(nameOf).join(' · ')}
 		</span>
 	{/if}
@@ -231,7 +235,12 @@
 					current={filter.tags.includes(tag.key)}
 				/>
 			{/each}
-			<a href={TAGS_PAGE} class="px-2 text-sm font-medium text-link hover:underline">
+			<!-- Another page, so not the dialog's no-reset. -->
+			<a
+				href={TAGS_PAGE}
+				class="px-2 text-sm font-medium text-link hover:underline"
+				data-sveltekit-reset="true"
+			>
 				{t('journal.tags.allTags')}
 			</a>
 		</div>

@@ -44,7 +44,7 @@ whose. Your own items stay without it.
 When someone adds three or more relationships, or three or more people, on one day — after an
 import, or an evening of tidying — the stream shows one row for them, such as *You linked 12
 relationships*. **Show them** lists each one under it, **Hide** puts them away again. Choose
-*Relationships* or *New people* above the stream and they are listed one by one.
+*Relationships* or *New people* in the **Filter** box and they are listed one by one.
 
 One **Filter** button above the stream narrows it down. It opens a small box of choices:
 **What** — only moments, only calls and visits, only relationships, only new people, or the

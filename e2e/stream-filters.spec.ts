@@ -75,10 +75,59 @@ test('an active filter shows as a chip beside the button and its x clears it', a
 	expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(32);
 	expect((await remove.boundingBox())!.x).toBeLessThan((await pill(page).boundingBox())!.x);
 
+	// The chip says it here; the phone's line of names is not repeated.
+	await expect(page.getByTestId('stream-filter-names')).toBeHidden();
+
 	await remove.click();
 	await expect(page).toHaveURL((url) => url.pathname === '/' && url.search === '');
 	await expect(remove).toHaveCount(0);
 	await expect(pill(page)).toHaveAccessibleName('Filter the stream');
+});
+
+test('a narrowed phone says the names in a line, without removable chips', async ({ page }) => {
+	await page.setViewportSize({ width: 412, height: 915 });
+	await page.goto('/?kind=moment');
+	await expect(page.getByTestId('stream-filter-names')).toHaveText('Moments');
+	await expect(removeChip(page, 'Moments')).toHaveCount(0);
+});
+
+test('a long name is cut short inside its chip', async ({ page }) => {
+	const name = 'w'.repeat(80);
+	await page.goto(`/?tag=${name}`);
+	const remove = removeChip(page, `#${name}`);
+	await expect(remove).toBeVisible();
+	const box = (await remove.boundingBox())!;
+	const stream = (await page.getByTestId('stream-filter-pill').boundingBox())!;
+	expect(box.x).toBeGreaterThanOrEqual(stream.x);
+	expect(box.x + box.width).toBeLessThanOrEqual((await pill(page).boundingBox())!.x);
+	const cut = await remove
+		.locator('span')
+		.evaluate((label) => label.scrollWidth > label.clientWidth);
+	expect(cut).toBe(true);
+});
+
+test('a choice opened in a new tab leaves the box open', async ({ page, context }) => {
+	await openFilter(page);
+	const opened = context.waitForEvent('page');
+	await chip(page, 'Moments').click({ modifiers: ['ControlOrMeta'] });
+	await (await opened).close();
+	await expect(dialog(page)).toBeVisible();
+});
+
+test('a click in the box beside the choices leaves it open', async ({ page }) => {
+	await openFilter(page);
+	await dialog(page).getByRole('heading', { name: 'Filter the stream' }).click();
+	await expect(dialog(page)).toBeVisible();
+});
+
+test('All tags is a new page: Tab starts again at its top', async ({ page }) => {
+	await openFilter(page);
+	await dialog(page).getByRole('link', { name: 'All tags' }).click();
+	await expect(page).toHaveURL(/\/tags$/);
+	await expect(page.getByTestId('tag-list')).toBeVisible();
+
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
 });
 
 test('Escape closes the dialog and focus is back on the button', async ({ page }) => {
