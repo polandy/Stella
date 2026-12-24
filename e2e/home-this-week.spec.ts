@@ -81,9 +81,7 @@ function narrow(body: string, to: Narrowed): string {
 				daysUntil: add(3),
 				people: add(1),
 				ready: add(0),
-				toBuy: add(0),
-				nothing: add(1),
-				firstWithNothing: add('Cleo')
+				toBuy: add(1)
 			});
 		}
 		if (to.dates) {
