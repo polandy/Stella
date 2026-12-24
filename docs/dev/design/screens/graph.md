@@ -140,6 +140,8 @@ The screen is one scrolling column:
   where there is none or it fails to load, the centre ringed in the primary token, then the name
   and the role. A tap anywhere on a person opens their page; its accessible name is the full
   name and the role. A deceased person is faded to 70%.
+  To a screen reader the tree is a group named *Family tree around Lena*, not an image, so the
+  people in it stay links.
 - A role too long for its place breaks at a hyphen or before *· former*, and a single long word
   is squeezed to fit.
 - Under the tree one line says how to read it. A centre with no family in the tree has *No
