@@ -29,7 +29,7 @@ export interface AssignFromStockInput {
 }
 
 export type StockAssignDeps = Pick<StockDeps, 'stock' | 'ids' | 'clock'> &
-	Pick<GiftDeps, 'gifts' | 'contacts' | 'ownPeople'>;
+	Pick<GiftDeps, 'gifts' | 'contacts' | 'ownPeople' | 'kinship'>;
 
 /** Hand pieces of an item the member can see to people they can see; all are checked before any is stored. */
 export async function assignFromStock(

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { fakeOwnPeople } from '../shared/idea-on-person.fixture';
+import { fakeKinship, fakeOwnPeople } from '../shared/idea-on-person.fixture';
 import { fakeGifts } from './gifts.fixture';
 import { markGiftBought } from './bought';
 import { addGift, type GiftDeps } from './gifts';
@@ -16,6 +16,7 @@ beforeEach(() => {
 	deps = {
 		gifts: fakeGifts(() => ({ value: '2018-03-14', precision: 'full' })),
 		ownPeople: fakeOwnPeople(),
+		kinship: fakeKinship(),
 		contacts: {
 			async findByIdVisibleTo(_viewer, id) {
 				return { id, birthDate: '2018-03-14', birthDatePrecision: 'full' } as never;

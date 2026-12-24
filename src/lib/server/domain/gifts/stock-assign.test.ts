@@ -3,7 +3,7 @@ import type { PartialDate } from '../../../dates/partial-date';
 import { inEnglish } from '../../../i18n/phrase';
 import type { Viewer } from '../../access/visibility';
 import { ContactGoneError } from '../contacts/require-visible';
-import { fakeOwnPeople } from '../shared/idea-on-person.fixture';
+import { fakeKinship, fakeOwnPeople } from '../shared/idea-on-person.fixture';
 import { markGiftBought } from './bought';
 import { fakeGifts } from './gifts.fixture';
 import { InvalidGiftError, markGiftGiven } from './gifts';
@@ -67,6 +67,7 @@ beforeEach(() => {
 	deps = {
 		gifts,
 		ownPeople: fakeOwnPeople(own),
+		kinship: fakeKinship(),
 		contacts: {
 			async findByIdVisibleTo(viewer, id) {
 				if (!(id in BIRTHS) || (id === SECRET && viewer.id !== 'andy')) return null;

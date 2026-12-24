@@ -17,7 +17,11 @@ export async function aheadSection(
 		contact: { id: string };
 		viewer: SectionInput['viewer'];
 	},
-	{ gifts }: { gifts: { giftDeps: Pick<GiftDeps, 'gifts' | 'ownPeople' | 'clock'> } }
+	{
+		gifts
+	}: {
+		gifts: { giftDeps: Pick<GiftDeps, 'gifts' | 'ownPeople' | 'kinship' | 'contacts' | 'clock'> };
+	}
 ) {
 	const dates = upcomingDates(
 		read.dateSources.filter((source) => source.contactId === contact.id),

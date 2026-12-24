@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { addDays } from '#lib/dates/month.js';
 import type { UpcomingSource } from '#lib/server/domain/dates/upcoming.js';
+import { fakeKinship } from '#lib/server/domain/shared/idea-on-person.fixture.js';
 import { fixedClock } from '#lib/server/domain/testing/index.js';
 import { routeEvent } from '#lib/server/testing/index.js';
 import { readComing } from './coming-data';
@@ -68,6 +69,7 @@ function read(today: string, { dates = [], ideas = [], bought = [], plans = [] }
 			giftDeps: {
 				gifts,
 				ownPeople: { membersOwnPeople: async () => [] },
+				kinship: fakeKinship(),
 				clock: fixedClock(Date.parse(`${today}T12:00:00Z`))
 			}
 		}
