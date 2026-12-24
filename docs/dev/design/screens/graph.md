@@ -127,6 +127,8 @@ than 26 rem.
 
 When the explorer shows instead (`phone-view.ts`): from 768 px, with `full=1` in the address,
 with a `path`, or with a circle as the centre. With nobody to centre on, the empty state.
+The server knows no width, so for an address that shows the tree on a phone it renders both and
+CSS shows one; the browser then keeps only that one, and neither width flashes the other's view.
 
 The screen is one scrolling column:
 
