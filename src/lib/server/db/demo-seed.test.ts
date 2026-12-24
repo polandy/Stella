@@ -190,6 +190,30 @@ describe('seedDemoData', () => {
 		expect(done).toEqual(['2026-10-31']);
 	});
 
+	it('leaves one passed, still open outing on Lena, so Coming up has one that asks', () => {
+		seed(db);
+		const ideas = db
+			.select({
+				title: schema.activityIdea.title,
+				whenKind: schema.activityIdea.whenKind,
+				whenOn: schema.activityIdea.whenOn,
+				doneAt: schema.activityIdea.doneAt
+			})
+			.from(schema.activityIdea)
+			.where(eq(schema.activityIdea.contactId, 'demo-c-lena'))
+			.all();
+
+		// Seeded on 2026-11-06: two days gone, inside the seven days it asks.
+		expect(ideas).toEqual([
+			{
+				title: 'Ice skating at the Dolder',
+				whenKind: 'on_date',
+				whenOn: '2026-11-04',
+				doneAt: null
+			}
+		]);
+	});
+
 	it('is idempotent — reseeding does not duplicate rows', () => {
 		seed(db);
 		const firstContacts = db.select().from(schema.contact).all().length;
