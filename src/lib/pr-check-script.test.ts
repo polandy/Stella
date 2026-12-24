@@ -115,3 +115,30 @@ describe('pr-check.sh on a test-first breach', () => {
 		);
 	});
 });
+
+describe('pr-check.sh on a body that names a missing file', () => {
+	const prWith = (body: string, head: string) => ({
+		title: 'fix(when): a day',
+		body,
+		files: [],
+		commits: [],
+		comments: [],
+		baseRefName: 'main',
+		headRefOid: head
+	});
+
+	it('fails when the file is not in the PR head', () => {
+		const { repo, head } = branch([[TEST], [SOURCE]]);
+
+		const result = prCheck(repo, prWith('Fixes `src/gone.ts`.', head));
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain('pr-check: The PR body names `src/gone.ts`');
+	});
+
+	it('passes when the file is in the PR head', () => {
+		const { repo, head } = branch([[TEST], [SOURCE]]);
+
+		expect(prCheck(repo, prWith(`Fixes \`${SOURCE}\`.`, head))).toEqual({ code: 0, stderr: '' });
+	});
+});

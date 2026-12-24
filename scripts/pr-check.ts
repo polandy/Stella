@@ -32,6 +32,12 @@ async function commitsIn(range: string): Promise<CommitChange[]> {
 	return parseCommitLog(log);
 }
 
+async function trackedAt(ref: string): Promise<string[]> {
+	const out = await run(['git', 'ls-tree', '-r', '--name-only', ref]);
+	if (out === null) throw new Error(`pr-check: cannot list the files of ${ref}; fetch them`);
+	return out.split('\n').filter(Boolean);
+}
+
 async function fromPullRequest(number: string | undefined): Promise<PrFacts | null> {
 	const out = await run([
 		'gh',
@@ -49,7 +55,8 @@ async function fromPullRequest(number: string | undefined): Promise<PrFacts | nu
 		commitMessages: pr.commits.map((c) => `${c.messageHeadline}\n\n${c.messageBody}`),
 		files: pr.files.map((f) => f.path),
 		comments: pr.comments.map((c) => c.body),
-		commits: await commitsIn(`origin/${pr.baseRefName}..${pr.headRefOid}`)
+		commits: await commitsIn(`origin/${pr.baseRefName}..${pr.headRefOid}`),
+		tracked: await trackedAt(pr.headRefOid)
 	};
 }
 
@@ -68,6 +75,7 @@ async function fromBranch(): Promise<PrFacts> {
 		body: null,
 		commitMessages,
 		files: files.split('\n').filter(Boolean),
+		tracked: null,
 		comments: [],
 		commits: await commitsIn(`${BASE}..HEAD`)
 	};
