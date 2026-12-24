@@ -113,7 +113,11 @@
 					{/if}
 					{#if week.christmas}
 						<div class="max-lg:px-3.5 max-lg:py-1.5" data-testid="ahead-christmas">
-							<ChristmasRow christmas={week.christmas} tone={occasionTone(week.christmas)} />
+							<ChristmasRow
+								christmas={week.christmas}
+								tone={occasionTone(week.christmas)}
+								class="lg:hover:bg-card"
+							/>
 						</div>
 					{/if}
 					{#if hasComingUp}
