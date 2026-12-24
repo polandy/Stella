@@ -38,7 +38,7 @@
 	// The trail from the route id + merged page data (contact/circle names, a circle's ancestors).
 	const crumbs = $derived(breadcrumbs(page.route.id ?? '', page.data as CrumbData, page.params, t));
 
-	// ⌘K / Ctrl+K opens the palette anywhere (docs/dev/05 §5.4); its first row is the capture field.
+	// ⌘K / Ctrl+K opens the palette anywhere (docs/dev/05 §5.4), on the person opened last, or on *Write a moment* before anyone was.
 	let paletteOpen = $state(false);
 	// Disabled until mounted: the palette does nothing without JavaScript, and a click in the first moments must not be swallowed.
 	let paletteReady = $state(false);
@@ -96,6 +96,7 @@
 		if (from?.url.pathname !== to?.url.pathname) veil.leftPage();
 	});
 	keepShellCurrent({
+		onStep: () => (paletteOpen = false),
 		data: () => ({ userId: data.user.id, people: data.people, peopleStamp: data.peopleStamp }),
 		removals,
 		outboxPhrases: {
@@ -158,6 +159,7 @@
 	people={palettePeople}
 	commands={PALETTE_COMMANDS}
 	bind:open={paletteOpen}
+	userId={data.user.id}
 	ask={data.assistant ? { href: askHref } : undefined}
 />
 <Toast />
@@ -213,7 +215,6 @@
 
 	<!-- Main column -->
 	<div class="flex min-w-0 flex-1 flex-col">
-		<!-- Top bar -->
 		<!-- Slid up out of the shell rather than taken out of the flow, so the page follows it
 		     smoothly; a keyboard reaching into it brings it back. -->
 		<header

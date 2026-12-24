@@ -2,7 +2,7 @@ import type { IconName } from '#lib/components/ui/icons.js';
 import type { Translate } from '#lib/i18n/translate.js';
 
 /** The heading an empty palette files a row under (docs/dev/05 §5.4). */
-export type PaletteGroup = 'new' | 'lists' | 'people';
+export type PaletteGroup = 'new' | 'lists' | 'recent';
 
 /** What the palette is asking: anything (`start`), or whom a command with a step is for. */
 export type PaletteStep = string;
@@ -13,9 +13,7 @@ interface PaletteCommandBase {
 	id: string;
 	label: (t: Translate) => string;
 	icon: IconName;
-	group: Exclude<PaletteGroup, 'people'>;
-	/** Also offered by the home field while it is empty (docs/dev/02 §2.22.1). */
-	finder?: boolean;
+	group: Exclude<PaletteGroup, 'recent'>;
 }
 
 /** A command a feature module contributes; it leads to `href`, or to a second step that asks whom it is for. */

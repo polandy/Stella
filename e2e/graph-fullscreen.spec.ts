@@ -56,7 +56,7 @@ test('Escape on the map lets go of the selection first, and leaves full screen a
 	await expect(overlay).toHaveCSS('position', 'fixed');
 
 	// Tabbed onto, as a keyboard arrives; the explorer opens with the centre selected.
-	await page.getByLabel('Find a person').focus();
+	await page.getByLabel('Find a person', { exact: true }).focus();
 	await page.keyboard.press('Shift+Tab');
 	await expect(canvas).toBeFocused();
 	const announcement = page.locator('[role="application"] ~ p[aria-live="polite"]');

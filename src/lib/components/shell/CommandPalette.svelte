@@ -6,6 +6,7 @@
 	import { syncModal } from '#lib/components/ui/modal.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import {
+		paletteHint,
 		paletteLabels,
 		paletteRows,
 		paletteSections,
@@ -16,9 +17,10 @@
 	} from '#lib/ui/command-palette.js';
 	import { START, type PaletteCommand } from '#lib/ui/palette-registry.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
+	import { deviceStorage, openedHere } from '#lib/share/opened-here.js';
 	import { tick, untrack } from 'svelte';
 
-	// A native <dialog> for focus trap, Escape and backdrop (docs/dev/05 §5.4); arrows move, Enter follows; resets on every open so a stale query never greets the next keystroke; *Gift idea for …* empties the field to list people, and Backspace in the empty field or the back arrow returns.
+	// A native <dialog> for focus trap, Escape and backdrop (docs/dev/05 §5.4), filling a phone's screen; arrows move, Enter follows; resets on every open so a stale query never greets the next keystroke; *Gift idea for …* empties the field to list people, and Backspace in the empty field or the back arrow returns.
 
 	interface Props {
 		people: PalettePerson[];
@@ -27,27 +29,40 @@
 		commands: readonly PaletteCommand[];
 		/** The household has an assistant: a typed question may go to *Ask* (docs/dev/02 §2.28.8). */
 		ask?: { href: (query: string) => string };
+		/** Whose recently opened people an empty palette offers. */
+		userId: string;
 	}
-	let { people, commands, open = $bindable(), ask }: Props = $props();
+	let { people, commands, open = $bindable(), ask, userId }: Props = $props();
 
 	let dialog: HTMLDialogElement | undefined = $state();
 	let input: HTMLInputElement | undefined = $state();
 	let query = $state('');
 	let selected = $state(0);
 	let step = $state<PaletteStep>(START);
+	let recent = $state<string[]>([]);
 
 	const t = useTranslate();
 	const peopleContext = usePeopleContext();
 	const rows = $derived(
-		paletteRows(query, people, commands, paletteLabels(t, commands, ask), peopleContext(), step)
+		paletteRows(
+			query,
+			people,
+			commands,
+			paletteLabels(t, commands, ask),
+			peopleContext(),
+			step,
+			recent
+		)
 	);
 	const sections = $derived(paletteSections(rows, commands, query, step));
+	/** Nothing typed yet: the palette says what can be typed. */
+	const untyped = $derived(query.trim() === '' && step === START);
 
 	// An empty palette files its rows under headings (docs/dev/05 §5.4).
 	const GROUP_HEADING = $derived<Record<PaletteGroup, string>>({
 		new: t('components.palette.groupNew'),
 		lists: t('components.palette.groupLists'),
-		people: t('components.palette.groupPeople')
+		recent: t('components.palette.recent')
 	});
 
 	// A second step asks only whom it is for (docs/dev/05 §5.4).
@@ -61,6 +76,7 @@
 			query = '';
 			selected = 0;
 			step = START;
+			recent = openedHere(deviceStorage, userId).load();
 			void tick().then(() => input?.focus());
 		});
 	});
@@ -144,7 +160,7 @@
 	onclose={() => (open = false)}
 	onclick={(e) => e.target === dialog && (open = false)}
 	aria-label={t('components.palette.jumpTo')}
-	class="m-0 w-full max-w-lg self-start justify-self-center rounded-app border border-border bg-card p-0 text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-sm max-sm:max-w-none max-sm:rounded-b-none sm:mt-[12vh]"
+	class="m-0 w-full max-w-lg self-start justify-self-center rounded-app border border-border bg-card p-0 text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-sm max-md:inset-0 max-md:h-dvh max-md:max-h-none max-md:max-w-none max-md:rounded-none max-md:border-0 max-md:open:flex max-md:open:flex-col md:mt-[12vh]"
 >
 	<div class="flex items-center gap-2.5 border-b border-border-subtle px-3.5 py-3">
 		{#if step === START}
@@ -169,18 +185,39 @@
 			aria-expanded={rows.length > 0}
 			aria-autocomplete="list"
 			placeholder={step === START ? t('components.palette.placeholder') : stepQuestion}
-			aria-label={step === START ? t('components.palette.jumpTo') : stepQuestion}
+			aria-label={step === START ? t('components.palette.inputLabel') : stepQuestion}
 			aria-controls="palette-rows"
 			aria-activedescendant={rows[selected]
 				? `palette-${rows[selected].kind}-${rows[selected].id}`
 				: undefined}
 			autocomplete="off"
-			class="min-w-0 flex-1 bg-transparent text-[15px] text-fg placeholder:text-fg-subtle focus-visible:outline-none"
+			class="min-w-0 flex-1 bg-transparent text-base text-fg placeholder:text-fg-subtle focus-visible:outline-none md:text-[15px]"
 		/>
-		<kbd class="rounded border border-border px-1.5 text-xs font-medium text-fg-subtle"> esc </kbd>
+		<kbd
+			class="rounded border border-border px-1.5 text-xs font-medium text-fg-subtle max-md:hidden"
+		>
+			esc
+		</kbd>
+		<button
+			type="button"
+			onclick={() => (open = false)}
+			class="-my-2 rounded-control px-2 text-sm font-medium text-primary md:hidden pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+		>
+			{t('components.palette.close')}
+		</button>
 	</div>
-	<ul id="palette-rows" role="listbox" class="max-h-[60vh] overflow-y-auto p-1.5">
+	<ul
+		id="palette-rows"
+		role="listbox"
+		class="max-h-[60vh] overflow-y-auto p-1.5 max-md:max-h-none max-md:min-h-0 max-md:flex-1"
+	>
 		{#each sections as section (section.group ?? 'all')}
+			<!-- Between the recently opened people and the commands. -->
+			{#if untyped && section.group === 'new'}
+				<li role="presentation" class="px-2.5 py-2 text-sm text-fg-muted">
+					{t(paletteHint(people))}
+				</li>
+			{/if}
 			{#if section.group}
 				<li role="none">
 					<ul role="group" aria-labelledby="palette-group-{section.group}">

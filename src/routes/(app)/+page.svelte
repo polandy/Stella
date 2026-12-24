@@ -7,10 +7,8 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import MomentComposer from '#lib/components/stream/MomentComposer.svelte';
 	import HomeComposer from '#lib/components/stream/HomeComposer.svelte';
-	import { PALETTE_COMMANDS } from './palette-commands.js';
 	import { ComposerReturn } from './composer-return.svelte.js';
 	import { askedIn } from '#lib/assistant/ask-link.js';
-	import PersonFinder from '#lib/components/people/PersonFinder.svelte';
 	import StreamNotice from '#lib/components/stream/StreamNotice.svelte';
 	import StreamCirclePhoto from '#lib/components/stream/StreamCirclePhoto.svelte';
 	import { savedMomentAnchor } from '#lib/stream/saved-moment.js';
@@ -187,24 +185,28 @@
 		? 'lg:grid-cols-[minmax(0,1fr)_17rem]'
 		: 'lg:grid-cols-[minmax(0,1fr)]'}"
 >
-	<!-- A phone's Home opens on the person search, so the heading is for screen readers there. -->
+	<!-- A phone's Home opens on what is ahead, so the heading is for screen readers there. -->
 	<header class="max-md:sr-only lg:col-start-1 lg:row-start-1">
 		<h1 class="text-2xl font-semibold text-fg">{t('home.heading')}</h1>
 		<p class="text-sm text-fg-muted">{t('home.intro')}</p>
 	</header>
 
-	<div class="flex min-w-0 flex-col max-lg:order-1 lg:col-start-1 lg:row-start-2">
+	<!-- A phone has nothing in this column but the sheet and kept items; empty, it would still cost the grid's gap. -->
+	<div
+		class="flex min-w-0 flex-col max-lg:order-1 lg:col-start-1 lg:row-start-2 {sheetOpen ||
+		form?.momentError ||
+		outbox.mine.length
+			? ''
+			: 'max-md:hidden'}"
+	>
 		<div class="max-md:hidden">
 			{#if !phone.current}{@render home()}{/if}
 		</div>
-		<div class="md:hidden">
-			{#if sheetOpen || (form?.momentError && phone.current)}
+		{#if sheetOpen || (form?.momentError && phone.current)}
+			<div class="md:hidden">
 				<ComposeSheet onclose={closeSheet}>{@render home()}</ComposeSheet>
-			{:else}
-				<!-- The pencil in the tab bar writes; the top of a phone's Home finds a person. -->
-				<PersonFinder people={data.people} commands={PALETTE_COMMANDS} />
-			{/if}
-		</div>
+			</div>
+		{/if}
 
 		<KeptList people={data.people} onedit={edit} />
 	</div>

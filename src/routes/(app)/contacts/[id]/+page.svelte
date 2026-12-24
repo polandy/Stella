@@ -74,7 +74,7 @@
 		void contactId;
 		photoView = { ...PHOTO_VIEW_AT_START };
 	});
-	// Who was opened here is who a share from another app is offered to first (docs/dev/02 §2.18.3).
+	// Who was opened here leads the finder (docs/dev/02 §2.9) and a share from another app (§2.18.3).
 	$effect(() => {
 		openedHere(deviceStorage, data.user.id).note(contactId);
 	});

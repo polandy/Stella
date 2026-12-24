@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import {
 	paletteRows as rowsFor,
+	paletteHint,
+	PALETTE_RECENT_LIMIT,
 	paletteSections as sectionsFor,
-	personFinderRows as finderRowsFor,
 	personSearchRows,
 	PALETTE_PEOPLE_LIMIT,
 	type PaletteLabels,
@@ -70,12 +71,13 @@ const paletteRows = (
 	ppl: PalettePerson[],
 	lbl: PaletteLabels,
 	contexts?: Parameters<typeof rowsFor>[4],
-	step?: string
-) => rowsFor(query, ppl, commands, lbl, contexts, step);
+	step?: string,
+	recent?: readonly string[]
+) => rowsFor(query, ppl, commands, lbl, contexts, step, recent);
+const recentRows = (query: string, ppl: PalettePerson[], recent: readonly string[]) =>
+	paletteRows(query, ppl, labels, undefined, undefined, recent);
 const paletteSections = (rows: PaletteRow[], query: string, step?: string) =>
 	sectionsFor(rows, commands, query, step);
-const personFinderRows = (query: string, ppl: PalettePerson[], lbl: PaletteLabels) =>
-	finderRowsFor(query, ppl, commands, lbl);
 
 const people = [
 	person('lena', 'Lena Brunner', { lastName: 'Brunner' }),
@@ -123,7 +125,7 @@ describe('a person found by their job (docs/dev/02 §2.9)', () => {
 	});
 });
 
-describe('a person’s description on their row (docs/dev/02 §2.22.1)', () => {
+describe('a person’s description on their row (docs/dev/02 §2.9)', () => {
 	const lena = person('lena', 'Lena Brunner', {
 		lastName: 'Brunner',
 		description: '  Plays the piano  '
@@ -156,11 +158,11 @@ describe('a person’s description on their row (docs/dev/02 §2.22.1)', () => {
 		]);
 	});
 
-	it('gives the same line in the palette and the home field', () => {
-		const palette = paletteRows('lena', [lena], labels).find((r) => r.kind === 'person');
-		const finder = personFinderRows('lena', [lena], labels).find((r) => r.kind === 'person');
-		expect(palette).toMatchObject({ description: 'Plays the piano' });
-		expect(finder).toMatchObject({ description: 'Plays the piano' });
+	it('gives a recently opened row the same lines as a typed one', () => {
+		const typed = paletteRows('lena', [lena], labels).find((r) => r.kind === 'person');
+		const recent = recentRows('', [lena], ['lena']).find((r) => r.kind === 'person');
+		expect(recent).toEqual(typed);
+		expect(recent).toMatchObject({ description: 'Plays the piano' });
 	});
 
 	it('leaves the namesake line to a namesake without a description', () => {
@@ -175,8 +177,18 @@ describe('a person’s description on their row (docs/dev/02 §2.22.1)', () => {
 	});
 });
 
+describe('the line that says what can be typed', () => {
+	it('invites a search once the household has anybody', () => {
+		expect(paletteHint(people)).toBe('components.palette.hint');
+	});
+
+	it('says there is nothing to search yet in a household without people', () => {
+		expect(paletteHint([])).toBe('components.palette.hintEmpty');
+	});
+});
+
 describe('paletteRows', () => {
-	it('leads with writing a moment on an empty query, so ⌘K then Enter is still the way to capture', () => {
+	it('leads with writing a moment before anyone was opened, so ⌘K then Enter captures', () => {
 		const rows = paletteRows('', people, labels);
 
 		expect(rows[0]).toMatchObject({ kind: 'action', id: 'write', href: '/?compose' });
@@ -192,10 +204,49 @@ describe('paletteRows', () => {
 		]);
 	});
 
-	it('lists people on an empty query, so the palette doubles as a jump list', () => {
-		const rows = paletteRows('', people, labels);
+	it('an empty query lists recently opened people before the commands', () => {
+		const rows = recentRows('', people, ['markus', 'lena']);
 
-		expect(rows.filter((r) => r.kind === 'person')).toHaveLength(3);
+		expect(rows.slice(0, 3).map((r) => r.id)).toEqual(['markus', 'lena', 'write']);
+		expect(rows.filter((r) => r.kind === 'person')).toHaveLength(2);
+		expect(rows[0]).toMatchObject({ kind: 'person', href: '/contacts/markus' });
+	});
+
+	it('an empty query lists nobody before anyone was opened', () => {
+		expect(paletteRows('', people, labels).filter((r) => r.kind === 'person')).toEqual([]);
+	});
+
+	it('a recent id that is not among the people is skipped', () => {
+		const rows = recentRows('', people, ['gone', 'oma']);
+
+		expect(rows.filter((r) => r.kind === 'person').map((r) => r.id)).toEqual(['oma']);
+		expect(rows[0]).toMatchObject({ id: 'oma' });
+	});
+
+	it('offers five of those still here, filling up past a removed one', () => {
+		const many = Array.from({ length: 8 }, (_, i) => person(`p${i}`, `Person ${i}`));
+		const rows = recentRows('', many, ['gone', 'p0', 'p1', 'p2', 'p3', 'p4', 'p5']);
+
+		expect(PALETTE_RECENT_LIMIT).toBe(5);
+		expect(rows.filter((r) => r.kind === 'person').map((r) => r.id)).toEqual([
+			'p0',
+			'p1',
+			'p2',
+			'p3',
+			'p4'
+		]);
+	});
+
+	it('a typed query shows no recent section', () => {
+		expect(recentRows('len', people, ['markus', 'oma'])).toEqual(
+			paletteRows('len', people, labels)
+		);
+	});
+
+	it('a second step lists everybody, not the recent ones', () => {
+		expect(paletteRows('', people, labels, undefined, 'todo', ['markus'])).toEqual(
+			paletteRows('', people, labels, undefined, 'todo')
+		);
 	});
 
 	it('narrows people to the query and keeps only the actions the query names', () => {
@@ -238,7 +289,7 @@ describe('paletteRows', () => {
 	it('shows at most a handful of people, whatever the household size', () => {
 		const many = Array.from({ length: 30 }, (_, i) => person(`p${i}`, `Person ${i}`));
 
-		expect(paletteRows('', many, labels).filter((r) => r.kind === 'person')).toHaveLength(
+		expect(paletteRows('person', many, labels).filter((r) => r.kind === 'person')).toHaveLength(
 			PALETTE_PEOPLE_LIMIT
 		);
 	});
@@ -481,33 +532,11 @@ describe('personSearchRows', () => {
 	});
 });
 
-describe('personFinderRows', () => {
-	const searchEverything = labels.searchEverything;
-
-	it('offers the household lists when nothing is typed', () => {
-		const rows = personFinderRows('  ', people, labels);
-		expect(rows.map((r) => [r.id, r.kind])).toEqual([
-			['gift-ideas', 'action'],
-			['gift-stock', 'action'],
-			['all-todos', 'action'],
-			['all-plans', 'action'],
-			['on-this-day', 'action']
-		]);
-		expect(rows[0]).toMatchObject({ label: 'All gift ideas', href: '/gifts' });
-	});
-
-	it('is the people search as soon as something is typed', () => {
-		expect(personFinderRows('lena', people, labels)).toEqual(
-			personSearchRows('lena', people, searchEverything)
-		);
-	});
-});
-
 describe('paletteSections', () => {
-	it('files an empty palette under New, Lists and People, with Write a moment still first', () => {
+	it('files an empty palette under New and Lists, with Write a moment first', () => {
 		const sections = paletteSections(paletteRows('', people, labels), '');
 
-		expect(sections.map((s) => s.group)).toEqual(['new', 'lists', 'people']);
+		expect(sections.map((s) => s.group)).toEqual(['new', 'lists']);
 		expect(sections[0].rows.map((r) => r.id)).toEqual([
 			'write',
 			'add-person',
@@ -525,7 +554,19 @@ describe('paletteSections', () => {
 			'on-this-day',
 			'brief'
 		]);
-		expect(sections[2].rows.map((r) => r.id)).toEqual(['lena', 'oma', 'markus']);
+	});
+
+	it('heads the recently opened people, before New', () => {
+		const sections = paletteSections(recentRows('', people, ['oma', 'lena']), '');
+
+		expect(sections.map((s) => s.group)).toEqual(['recent', 'new', 'lists']);
+		expect(sections[0].rows.map((r) => r.id)).toEqual(['oma', 'lena']);
+	});
+
+	it('no people at all: no recent section', () => {
+		const sections = paletteSections(recentRows('', [], ['lena']), '');
+
+		expect(sections.map((s) => s.group)).toEqual(['new', 'lists']);
 	});
 
 	it('keeps every row, in the order paletteRows gave them', () => {

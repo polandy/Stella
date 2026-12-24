@@ -140,12 +140,13 @@ test.describe('on a phone', () => {
 		await expect(comingUp.getByRole('button', { name: /Show all/ })).toHaveCount(0);
 	});
 
-	test('keeps the person search above the rail', async ({ page }) => {
-		// The rail must not push the field off a phone's first screen; the birthdays make a rail to measure.
+	test('starts Home with the rail, right under the top bar', async ({ page }) => {
+		// An empty column left above it would cost the grid's gap a second time; the birthday makes a rail to measure.
 		await addBirthdaysSoon(page, ['Mara Aebi']);
-		const bar = await page.getByRole('combobox', { name: 'Find a person…' }).boundingBox();
-		const rail = await page.getByRole('complementary', { name: 'At a glance' }).boundingBox();
-		expect(bar!.y).toBeLessThan(rail!.y);
+		const bar = (await page.getByTestId('top-bar').boundingBox())!;
+		const rail = (await page.getByRole('complementary', { name: 'At a glance' }).boundingBox())!;
+		// The page's own top padding, and nothing else.
+		expect(rail.y - (bar.y + bar.height)).toBe(24);
 	});
 
 	test('puts the rail above the stream, which loads on without end', async ({ page }) => {

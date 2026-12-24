@@ -1,0 +1,309 @@
+import { expect, test, type Page } from './test';
+import { addPerson, addTag, appReady, openPerson, profileRow, signIn } from './app';
+import { atPhoneLooks, expectFitsWidth } from './width';
+
+// The one finder (docs/dev/02 §2.9; docs/dev/05 §5.4): the phone's Search tab and ⌘K, the people opened last on top; read-only.
+
+const PIXEL_9_PRO = { width: 412, height: 915 };
+const LENA = 'demo-c-lena';
+/** Lena's description in the demo household, the line the People list shows under her name. */
+const LENA_DESCRIPTION = '5. Klasse, spielt Klavier und turnt.';
+const HINT = 'Type a name, a gift, or a word from a note.';
+
+const palette = (page: Page) => page.getByRole('dialog', { name: 'Jump to' });
+const field = (page: Page) =>
+	palette(page).getByRole('combobox', { name: 'Find a person or anything written' });
+const recent = (page: Page) => palette(page).getByRole('group', { name: 'Recently opened' });
+
+/** Opens Lena's page, goes Home and leaves the palette to the caller. */
+async function openLenaThenHome(page: Page): Promise<void> {
+	await openPerson(page, /Lena Brunner/);
+	await page.getByRole('link', { name: 'Home' }).first().click();
+	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeAttached();
+}
+
+/** Holds the next data of the page at `path` back until released; `asked` says it was requested. */
+async function holdData(page: Page, path: string) {
+	let ask!: () => void;
+	const asked = new Promise<void>((resolve) => (ask = resolve));
+	let release!: () => void;
+	const released = new Promise<void>((resolve) => (release = resolve));
+	await page.route(
+		(url) => url.pathname === `${path}/__data.json`,
+		async (route) => {
+			ask();
+			await released;
+			await route.continue();
+		}
+	);
+	return { asked, release };
+}
+
+test.describe('on a phone', () => {
+	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
+
+	test.beforeEach(async ({ page }) => {
+		await signIn(page);
+	});
+
+	const openFinder = async (page: Page) => {
+		await page.getByRole('navigation').getByRole('button', { name: 'Search' }).click();
+		await expect(field(page)).toBeFocused();
+	};
+
+	test('offers the person opened last first, and Enter opens them', async ({ page }) => {
+		await openLenaThenHome(page);
+		await openFinder(page);
+
+		const first = palette(page).getByRole('option').first();
+		await expect(first).toHaveAccessibleName(/^Lena Brunner/);
+		await expect(first).toHaveAttribute('aria-selected', 'true');
+		await expect(recent(page).getByRole('option')).toHaveCount(1);
+		await expect(palette(page).getByText(HINT)).toBeVisible();
+		await expect(field(page)).toHaveAttribute('placeholder', 'Find a person, a gift, a note…');
+		await field(page).press('Enter');
+
+		await expect(page).toHaveURL(`/contacts/${LENA}`);
+		await expect(palette(page)).toBeHidden();
+	});
+
+	test('shows the hint and the commands alone before anyone was opened', async ({ page }) => {
+		await openFinder(page);
+
+		await expect(palette(page).getByText(HINT)).toBeVisible();
+		await expect(palette(page).getByRole('option').first()).toHaveAccessibleName('Write a moment');
+		await expect(recent(page)).toHaveCount(0);
+	});
+
+	test('fills the screen, and Close closes it', async ({ page }) => {
+		await openFinder(page);
+
+		expect(await palette(page).boundingBox()).toEqual({ x: 0, y: 0, ...PIXEL_9_PRO });
+		// Under 16 px a phone zooms into the field.
+		await expect(field(page)).toHaveCSS('font-size', '16px');
+		await palette(page).getByRole('button', { name: 'Close' }).click();
+		await expect(palette(page)).toBeHidden();
+	});
+
+	test('closes when the member goes back', async ({ page }) => {
+		await openLenaThenHome(page);
+		await openFinder(page);
+
+		await page.goBack();
+
+		await expect(page).toHaveURL(`/contacts/${LENA}`);
+		await expect(palette(page)).toBeHidden();
+	});
+
+	test('stays open when a page that was still loading arrives', async ({ page }) => {
+		const people = await holdData(page, '/contacts');
+		await page.getByRole('navigation').getByRole('link', { name: 'People' }).click();
+		await people.asked;
+		await openFinder(page);
+
+		people.release();
+
+		await expect(page.getByTestId('people-directory')).toBeAttached();
+		await expect(field(page)).toBeVisible();
+	});
+
+	test('stays open when a back step that was still loading arrives', async ({ page }) => {
+		await openLenaThenHome(page);
+		const lena = await holdData(page, `/contacts/${LENA}`);
+		// Not `goBack`, which may wait for the page this test is holding.
+		await page.evaluate(() => history.back());
+		await lena.asked;
+		await openFinder(page);
+
+		lena.release();
+
+		await expect(page.locator('#section-relationships')).toBeAttached();
+		await expect(field(page)).toBeVisible();
+	});
+
+	test('stays open when a back step waits for a removal to be sent', async ({ page }, testInfo) => {
+		// An invented person, so no other spec sees the tag come and go.
+		const last = `Undoer${testInfo.repeatEachIndex}`;
+		await addPerson(page, 'Ottilie', last);
+		await addTag(page, 'Zzz-finder-undo');
+		await page.goto('/');
+		await appReady(page);
+		await openPerson(page, new RegExp(`Ottilie ${last}`));
+		let ask!: () => void;
+		const asked = new Promise<void>((resolve) => (ask = resolve));
+		let release!: () => void;
+		const released = new Promise<void>((resolve) => (release = resolve));
+		await page.route(
+			(url) => url.search.startsWith('?/removeTag'),
+			async (route) => {
+				ask();
+				await released;
+				await route.continue();
+			}
+		);
+		const tags = await profileRow(page, 'Tags');
+		await tags.getByRole('button', { name: 'Remove tag Zzz-finder-undo' }).click();
+
+		// The shell takes the step back, sends the removal, then repeats the step itself.
+		await page.evaluate(() => history.back());
+		await asked;
+		await openFinder(page);
+		release();
+
+		await expect(page.getByTestId('people-directory')).toBeAttached();
+		await expect(field(page)).toBeVisible();
+	});
+
+	test('closes on going back before a slow page has arrived', async ({ page }) => {
+		await openLenaThenHome(page);
+		await openFinder(page);
+		const lena = await holdData(page, `/contacts/${LENA}`);
+
+		await page.evaluate(() => history.back());
+		await lena.asked;
+
+		await expect(palette(page)).toBeHidden();
+		// Still the page it was asked from: the other one is held.
+		await expect(page.getByTestId('stream')).toBeAttached();
+		lena.release();
+		await expect(page.locator('#section-relationships')).toBeAttached();
+	});
+
+	test('closes on going back while another page is still loading', async ({ page }) => {
+		await openLenaThenHome(page);
+		// SvelteKit tells a component nothing about a step taken during another navigation.
+		const people = await holdData(page, '/contacts');
+		await page.getByRole('navigation').getByRole('link', { name: 'People' }).click();
+		await people.asked;
+		await openFinder(page);
+
+		await page.evaluate(() => history.back());
+
+		await expect(page.locator('#section-relationships')).toBeAttached();
+		await expect(palette(page)).toBeHidden();
+		people.release();
+	});
+
+	test('closes when the member goes forward', async ({ page }) => {
+		await openLenaThenHome(page);
+		await page.goBack();
+		await expect(page.locator('#section-relationships')).toBeAttached();
+		await openFinder(page);
+
+		await page.goForward();
+
+		await expect(page.getByTestId('stream')).toBeAttached();
+		await expect(palette(page)).toBeHidden();
+	});
+
+	test('leaves Home without a search field of its own', async ({ page }) => {
+		// The neighbour first, so the absence is read on a drawn Home.
+		await expect(page.getByTestId('stream')).toBeVisible();
+
+		await expect(page.locator('#content').getByRole('combobox')).toHaveCount(0);
+		await expect(page.locator('#content').getByRole('search')).toHaveCount(0);
+	});
+
+	test('lists the people a typed name matches, and a tap opens one', async ({ page }) => {
+		await openFinder(page);
+		await field(page).pressSequentially('lena');
+
+		await expect(recent(page)).toHaveCount(0);
+		await expect(palette(page).getByText(HINT)).toHaveCount(0);
+		await palette(page)
+			.getByRole('option', { name: /^Lena Brunner/ })
+			.click();
+
+		await expect(page).toHaveURL(`/contacts/${LENA}`);
+	});
+
+	test('moves through the rows with the arrow keys and opens the highlighted one', async ({
+		page
+	}) => {
+		await openFinder(page);
+		await field(page).pressSequentially('brunner');
+		const options = palette(page).getByRole('option');
+		await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+
+		await field(page).press('ArrowDown');
+		await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+		const second = (await options.nth(1).getAttribute('href'))!;
+
+		await field(page).press('Enter');
+		await expect(page).toHaveURL(second);
+	});
+
+	test('says under each name who they are, within the phone’s width (docs/dev/02 §2.9)', async ({
+		page
+	}) => {
+		await openFinder(page);
+		await field(page).pressSequentially('lena');
+
+		const description = palette(page)
+			.getByRole('option', { name: /^Lena Brunner/ })
+			.getByTestId('person-description');
+		await expect(description).toHaveText(LENA_DESCRIPTION);
+		await expect(description).toBeInViewport({ ratio: 1 });
+	});
+
+	test('lists the household pages while empty, and a tap opens one', async ({ page }) => {
+		await openFinder(page);
+
+		for (const name of ['All gift ideas', 'All to-dos', 'All outings', 'On this day']) {
+			await expect(palette(page).getByRole('option', { name })).toBeAttached();
+		}
+		await palette(page).getByRole('option', { name: 'All gift ideas' }).click();
+
+		await expect(page).toHaveURL('/gifts');
+	});
+
+	test('ends with the full search, which also reads notes', async ({ page }) => {
+		await openFinder(page);
+		await field(page).pressSequentially('garden gate');
+
+		await palette(page)
+			.getByRole('option', { name: /^Search everything for “garden gate”/ })
+			.click();
+
+		await expect(page).toHaveURL('/search?q=garden%20gate');
+	});
+
+	test('fits 320 and 412 px, light and dark', async ({ page }) => {
+		await openLenaThenHome(page);
+		await openFinder(page);
+
+		await atPhoneLooks(page, async () => {
+			await expect(recent(page).getByRole('option')).toBeInViewport({ ratio: 1 });
+			await expect(palette(page).getByRole('button', { name: 'Close' })).toBeInViewport({
+				ratio: 1
+			});
+			await expectFitsWidth(page);
+		});
+	});
+});
+
+test('shows the recently opened people in ⌘K’s centred box on a desktop', async ({ page }) => {
+	await signIn(page);
+	await openLenaThenHome(page);
+	await appReady(page);
+
+	await page.keyboard.press('Control+k');
+
+	const lena = recent(page).getByRole('option', { name: /^Lena Brunner/ });
+	await expect(lena.getByTestId('person-description')).toHaveText(LENA_DESCRIPTION);
+	await expect(palette(page).getByRole('button', { name: 'Close' })).toBeHidden();
+	const box = (await palette(page).boundingBox())!;
+	const view = page.viewportSize()!;
+	expect(box.width).toBeLessThan(view.width);
+	expect(box.height).toBeLessThan(view.height);
+	expect(Math.abs(box.x - (view.width - box.width) / 2)).toBeLessThanOrEqual(1);
+});
+
+test('keeps the composer at the top of Home on a desktop, with no person search', async ({
+	page
+}) => {
+	await signIn(page);
+
+	await expect(page.getByLabel('What happened?')).toBeVisible();
+	await expect(page.locator('#content').getByRole('search')).toHaveCount(0);
+});

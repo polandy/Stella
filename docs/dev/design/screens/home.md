@@ -3,20 +3,17 @@
 ### Intent
 
 Where a member lands. They come to write down what just happened, to read what the
-household has written lately, to see whose date comes up next, and what is still to do. On a phone they come
-first to find somebody, so there the page opens on the person search.
+household has written lately, to see whose date comes up next, and what is still to do.
 
 ### Rules
 
-- The capture field sits over the household stream (docs/dev/02 §2.22). On a phone the top is the
-  person search instead: the *What happened?* heading is left to screen readers, and the
-  composer is a **sheet** opened from the tab-bar pencil. A save closes it with *Moment saved ·
-  Show* (five seconds); *Show* scrolls to the moment's row, which flashes once — the sheet
-  hid where the moment landed, so the toast points there (docs/dev/02 §2.22.1).
-- A row of the **person search** is the avatar, the name, then the person's description in
-  `text-xs` `--fg-muted`, truncated to one line, then the job line — the same
-  `PersonRowLines` as ⌘K (docs/dev/02 §2.22.1). A namesake without a description gets the
-  namesake line in its place; a person with neither stays one line.
+- The capture field sits over the household stream (docs/dev/02 §2.22). On a phone the
+  *What happened?* heading is left to screen readers, Home starts with the date line and *This
+  week*, and the composer is a **sheet** opened from the tab-bar pencil. A save closes it with
+  *Moment saved · Show* (five seconds); *Show* scrolls to the moment's row, which flashes once —
+  the sheet hid where the moment landed, so the toast points there (docs/dev/02 §2.22.1).
+- Home has no search field of its own: a phone's *Search* tab opens the one finder
+  (docs/dev/05 §5.4).
 - While *Save* is off and something is typed or a photo added, the composer's status line says
   why, in `--fg-muted` rather than the line's usual `--fg-subtle` (docs/dev/02 §2.22.1): a member
   who added a photo and words but no `@` must not take *Save* for broken.
@@ -179,7 +176,7 @@ first to find somebody, so there the page opens on the person search.
   Mockup: https://claude.ai/artifact/9hayQj8bvDjxia6EPbZcsS
 - *Coming up* stops after **three rows** below `lg`, *To-dos* after three at every width,
   each with *Show all N* beneath.
-- Below `lg` the rail always stands **above** the stream, under the person search.
+- Below `lg` the rail always stands **above** the stream.
 - Each band is **absent when empty**, and the rail with all of them. From `lg`
   its column goes too and the stream takes the page's width.
 - A moment's body keeps a 72ch measure (§5.3).
@@ -291,9 +288,3 @@ one-member household there is nobody else to tell apart. The sentence already na
 so the badge is hidden from screen readers. A removed person has no page left to link to.
 
 A done first-run step keeps its place so the list never shifts under the reader.
-
-The person search lists names a member may not place at once — *Daniel Brunner* says less than
-*Markus' younger brother, lives in Zürich* — and the People list already answers that with the
-description under the name, so the search does the same. Truncated, not wrapped: six rows
-stay on a phone's screen with the keyboard up. The description is shown, not searched; the
-full search reads it (owner report, 2026-12-20).
