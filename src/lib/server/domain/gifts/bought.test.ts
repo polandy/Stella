@@ -320,7 +320,11 @@ describe('a bought gift leaves the list and the counts, and shows as ready', () 
 		const byCousin = await noteIdea('Skates');
 		await bought(byChild);
 		await bought(byCousin);
-		gifts.rows.set(byChild, { ...gifts.rows.get(byChild)!, giverContactId: 'mia', giverName: 'Mia' });
+		gifts.rows.set(byChild, {
+			...gifts.rows.get(byChild)!,
+			giverContactId: 'mia',
+			giverName: 'Mia'
+		});
 		gifts.rows.set(byCousin, {
 			...gifts.rows.get(byCousin)!,
 			giverContactId: 'cousin',

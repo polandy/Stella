@@ -3,7 +3,7 @@ import { markGiftBought } from '#lib/server/domain/gifts/bought.js';
 import { fakeGifts } from '#lib/server/domain/gifts/gifts.fixture.js';
 import { addGift, type GiftDeps } from '#lib/server/domain/gifts/gifts.js';
 import type { UpcomingSource } from '#lib/server/domain/dates/upcoming.js';
-import { fakeOwnPeople } from '#lib/server/domain/shared/idea-on-person.fixture.js';
+import { fakeKinship, fakeOwnPeople } from '#lib/server/domain/shared/idea-on-person.fixture.js';
 import { aheadSection } from './ahead-section';
 
 const ACTOR = { userId: 'julia', householdId: 'h1' };
