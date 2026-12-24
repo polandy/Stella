@@ -213,6 +213,7 @@ export const home = {
 	'home.filter.pill': 'Filter',
 	'home.filter.pillLabel': (p: { count: number }) =>
 		p.count === 0 ? 'Filter the stream' : `Filter the stream, ${p.count} active`,
+	'home.filter.remove': (p: { name: string }) => `Remove the filter ${p.name}`,
 	'home.filter.done': 'Done',
 	'home.today': 'Today',
 	'home.yesterday': 'Yesterday',

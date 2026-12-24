@@ -1,4 +1,4 @@
-import type { StreamFilter, StreamKind } from './filter';
+import { toggleTag, withKind, type StreamFilter, type StreamKind } from './filter';
 
 /** One axis the stream is narrowed on, in the order the sheet lists the groups. */
 export type NarrowedAxis =
@@ -12,7 +12,7 @@ export interface FilterPill {
 	count: number;
 	/** Whether the pill stands out, so a narrowed stream is never read as a quiet household. */
 	highlighted: boolean;
-	/** What the stream is narrowed to, for the short summary beside the pill. */
+	/** What the stream is narrowed to, for the summary or chips beside the pill. */
 	narrowedTo: NarrowedAxis[];
 }
 
@@ -23,4 +23,11 @@ export function filterPill(filter: StreamFilter): FilterPill {
 	if (filter.memberId !== null) narrowedTo.push({ axis: 'member', memberId: filter.memberId });
 	for (const tag of filter.tags) narrowedTo.push({ axis: 'tag', tag });
 	return { count: narrowedTo.length, highlighted: narrowedTo.length > 0, narrowedTo };
+}
+
+/** `filter` with that one narrowing taken off. */
+export function withoutNarrowed(filter: StreamFilter, narrowed: NarrowedAxis): StreamFilter {
+	if (narrowed.axis === 'kind') return withKind(filter, null);
+	if (narrowed.axis === 'member') return { ...filter, memberId: null };
+	return toggleTag(filter, narrowed.tag);
 }
