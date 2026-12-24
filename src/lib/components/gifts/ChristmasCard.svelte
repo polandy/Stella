@@ -164,6 +164,7 @@
 				error = null;
 				const contactId = String(formData.get('contactId') ?? '');
 				const who = people.find((p) => p.id === contactId);
+				const before = entryBeforePutOn(christmas.offIds, contactId);
 				return async ({ result, update }) => {
 					if (result.type === 'failure') {
 						error = refusalOf(result.data) ?? t('errors.gift.couldNotSave');
@@ -176,10 +177,7 @@
 					removals.notify(
 						t('gifts.christmas.isOn', { name: who.firstName?.trim() || who.displayName }),
 						() =>
-							void postListAction(
-								undoListAction(entryBeforePutOn(christmas.offIds, contactId)),
-								contactId
-							).then(async (ok) => {
+							void postListAction(undoListAction(before), contactId).then(async (ok) => {
 								await invalidateAll();
 								if (!ok) error = t('errors.gift.couldNotSave');
 							})

@@ -474,6 +474,58 @@ test('somebody is put on the Christmas list by hand and taken off again, each wi
 	await expect(withIdea.getByRole('button', { name: /^Take off the list/ })).toHaveCount(0);
 });
 
+test('a person listed through a gift last year: Undo of take off, and of a put-on after it', async ({
+	page
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const letters = runLetters();
+	const first = `Gunhild${letters}`;
+	const last = `Brandmoser${letters}`;
+	const gloves = `Gloves ${letters}`;
+	await listedPerson(page, first, last, gloves);
+	await page.goto('/gifts?view=occasion');
+	await appReady(page);
+	const row = personRow(page, first);
+	await row.getByRole('button', { name: `Gifts for ${first}` }).click();
+	await row
+		.getByTestId('gift-christmas-gift')
+		.filter({ hasText: gloves })
+		.getByRole('button', { name: 'Given' })
+		.click();
+	await page
+		.getByTestId('toast-undo')
+		.filter({ hasText: `“${gloves}” given today` })
+		.getByRole('button', { name: 'Change day' })
+		.click();
+	const form = row.getByTestId('mark-given');
+	await fillDate(form, 'On', '2049-12-24');
+	await form.getByRole('button', { name: 'Mark as given', exact: true }).click();
+	await expect(form).toHaveCount(0);
+	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
+
+	const toast = page.getByTestId('toast-undo');
+	const isOff = toast.filter({ hasText: `${first} is off the Christmas list` });
+	const isOn = toast.filter({ hasText: `${first} is on the Christmas list` });
+	await row.getByRole('button', { name: `Take off the list: ${first}` }).click();
+	await expect(row).toHaveCount(0);
+	await isOff.getByRole('button', { name: 'Undo' }).click();
+	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
+
+	await row.getByRole('button', { name: `Gifts for ${first}` }).click();
+	await row.getByRole('button', { name: `Take off the list: ${first}` }).click();
+	await expect(row).toHaveCount(0);
+	await page.getByRole('button', { name: 'Someone else for Christmas' }).click();
+	await page.getByPlaceholder('Type a name…').fill(`${first} ${last}`);
+	await page
+		.getByTestId('person-search-listbox')
+		.getByRole('option', { name: `${first} ${last}` })
+		.click();
+	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
+	await isOn.getByRole('button', { name: 'Undo' }).click();
+	await expect(row).toHaveCount(0);
+});
+
 test('an Undo the network refuses stays on the list and says so', async ({ page }) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
 	await signIn(page);
