@@ -126,6 +126,8 @@ export interface ContactRemoval {
 
 /** *Arbeitsmail* is a mail, but *Ismail*, *Mailänder Strasse* and *Weber* are names. */
 const KIND_WORDS: readonly [RegExp, ContactKind][] = [
+	// Before email, whose words it holds; an *Invoicemail* is none.
+	[/(?<!in)voice[- ]?mail/i, 'phone'],
 	[/e-?mail|mail-?adress|(?:(?<!\p{L})g?|\p{L}{3})mails?(?!\p{L})/iu, 'email'],
 	[
 		/web(?:site|seite|page|link|-?ad)|(?<!\p{L})web(?!\p{L})|internet|homepage|\blink\b|\burl\b/iu,
