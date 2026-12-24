@@ -105,6 +105,34 @@ test.describe('signed in', () => {
 		});
 	}
 
+	test('keeps the phone sheet open, with what was typed, when a kept moment is sent meanwhile', async ({
+		page,
+		context
+	}) => {
+		const sentText = `sent while another sheet is open ${test.info().repeatEachIndex}`;
+		await page.setViewportSize({ width: 390, height: 844 });
+		await context.setOffline(true);
+		await page.locator('nav a[aria-label="Write a moment"]').click();
+		await keepMoment(page, sentText);
+
+		// The sheet is opened by shallow state; the send's page-data reload must not close it.
+		await page.locator('nav a[aria-label="Write a moment"]').click();
+		await expect(page.getByTestId('compose-sheet')).toBeVisible();
+		await page.getByLabel('What happened?').pressSequentially('typed meanwhile');
+
+		const sending = nextSending(page);
+		await context.setOffline(false);
+		await sending;
+		await expect(page.getByTestId('outbox')).toHaveCount(0);
+		await expect(page.getByTestId('compose-sheet')).toBeVisible();
+		await expect(page.getByLabel('What happened?')).toHaveValue('typed meanwhile');
+
+		// The reload that was held back runs once the sheet is closed.
+		await page.goBack();
+		await expect(page.getByTestId('compose-sheet')).toHaveCount(0);
+		await expect(inStream(page, sentText).first()).toBeVisible();
+	});
+
 	test('keeps a moment with its photo offline and sends both when the app opens again', async ({
 		page,
 		context
