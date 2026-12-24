@@ -231,6 +231,17 @@ describe('load of the Christmas card', () => {
 		return { wiring, services, user, actor, people, eve, given, ideaForEve, loaded };
 	};
 
+	it('nobody on the list gives no people and zero counts', async () => {
+		const { eve, loaded } = setup();
+		const data = await loaded();
+		expect(data.christmas).toEqual({
+			eve,
+			people: [],
+			counts: { ready: 0, toBuy: 0, nothing: 0 }
+		});
+		expect(data.occasions).toEqual([]);
+	});
+
 	it('the load lists a person without any idea who was given a Christmas gift last year', async () => {
 		const { people, given, eve, loaded } = setup();
 		await given(people[0]!.id, addDays(eve, -365));

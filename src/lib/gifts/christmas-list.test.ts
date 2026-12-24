@@ -135,11 +135,21 @@ describe('christmasGiven', () => {
 describe('sortChristmasRows', () => {
 	const row = (firstName: string, state: 'nothing' | 'toBuy' | 'ready') => ({ firstName, state });
 
-	it('puts nothing before to buy before ready, then sorts by first name in the language', () => {
+	it('puts nothing before to buy before ready, whatever the names', () => {
 		const sorted = sortChristmasRows(
-			[row('Zoe', 'nothing'), row('Ida', 'ready'), row('Örs', 'toBuy'), row('Anna', 'nothing')],
+			[row('Anna', 'ready'), row('Ida', 'toBuy'), row('Zoe', 'nothing')],
 			'de'
 		);
-		expect(sorted.map((r) => r.firstName)).toEqual(['Anna', 'Zoe', 'Örs', 'Ida']);
+		expect(sorted.map((r) => r.firstName)).toEqual(['Zoe', 'Ida', 'Anna']);
+	});
+
+	it('sorts one state by first name in the language, not by code point', () => {
+		const names = (locale: string) =>
+			sortChristmasRows([row('Zoe', 'nothing'), row('Örs', 'nothing')], locale).map(
+				(r) => r.firstName
+			);
+		expect(names('de')).toEqual(['Örs', 'Zoe']);
+		// Swedish puts Ö after Z, so the order comes from the locale handed in.
+		expect(names('sv')).toEqual(['Zoe', 'Örs']);
 	});
 });
