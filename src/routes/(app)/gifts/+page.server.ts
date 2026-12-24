@@ -21,6 +21,7 @@ import { authorNames } from '#lib/server/domain/household/members.js';
 import { applyGiftCommand, boughtOf, occasionOf, textOf } from '../_shared/gift-commands';
 import { birthdaysAhead, giftOccasions } from '../_shared/gift-occasions';
 import { recordGivenFromForm } from '../_shared/gift-record';
+import { occasionListActions } from '../_shared/occasion-list';
 import { christmasOf } from './christmas';
 import { openIdeaView } from './idea-view';
 import type { Actions, PageServerLoad } from './$types';
@@ -81,6 +82,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 };
 
 export const actions = {
+	...occasionListActions('/gifts?view=occasion'),
+
 	/** *Mark as given* on the list: the person comes with the form, the access layer checks it. */
 	markGiftGiven: async ({ request, locals }) => {
 		const form = await request.formData();

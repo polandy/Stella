@@ -405,3 +405,88 @@ test.describe('an open row fits the phone', () => {
 		}
 	});
 });
+
+test('somebody is put on the Christmas list by hand and taken off again, each with an Undo', async ({
+	page
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const letters = runLetters();
+	const first = `Cordula${letters}`;
+	const last = `Brandmoser${letters}`;
+	await addPerson(page, first, last);
+	const ideaFirst = `Dietlinde${letters}`;
+	await listedPerson(page, ideaFirst, last, `Gloves ${letters}`);
+
+	await page.goto('/gifts?view=occasion');
+	await appReady(page);
+	const row = personRow(page, first);
+	const toast = page.getByTestId('toast-undo');
+	const putOn = async () => {
+		await page.getByRole('button', { name: 'Someone else for Christmas' }).click();
+		await page.getByPlaceholder('Type a name…').fill(`${first} ${last}`);
+		await page
+			.getByTestId('person-search-listbox')
+			.getByRole('option', { name: `${first} ${last}` })
+			.click();
+		await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
+		await expect(toast.filter({ hasText: `${first} is on the Christmas list` })).toBeVisible();
+	};
+
+	await putOn();
+	await toast.getByRole('button', { name: 'Undo' }).click();
+	await expect(row).toHaveCount(0);
+
+	await putOn();
+	await row.getByRole('button', { name: `Gifts for ${first}` }).click();
+	await row.getByRole('button', { name: 'Take off the list' }).click();
+	await expect(row).toHaveCount(0);
+	await expect(toast.filter({ hasText: `${first} is off the Christmas list` })).toBeVisible();
+	await toast.getByRole('button', { name: 'Undo' }).click();
+	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
+
+	// A person with an idea is on the list because of it: nothing to take off.
+	const withIdea = personRow(page, ideaFirst);
+	await withIdea.getByRole('button', { name: `Gifts for ${ideaFirst}` }).click();
+	await expect(withIdea.getByTestId('gift-christmas-panel')).toBeVisible();
+	await expect(withIdea.getByRole('button', { name: 'Take off the list' })).toHaveCount(0);
+});
+
+test.describe('the picker of the Christmas card fits the phone', () => {
+	test.afterEach(async ({ page }) => {
+		await page.goto('/settings');
+		await page.getByRole('button', { name: 'English' }).click();
+		await expect(page.getByRole('heading', { name: /^Settings$/ })).toBeVisible();
+	});
+
+	test('at 320 and 412 px, light and dark, English and German', async ({ page }) => {
+		await page.clock.install({ time: new Date(FIXED_NOW) });
+		await signIn(page);
+		const letters = runLetters();
+		await addPerson(page, `Eulalia${letters}`, `Brandmoser${letters}`);
+		for (const german of [false, true]) {
+			if (german) {
+				await page.goto('/settings');
+				await page.getByRole('button', { name: 'Deutsch' }).click();
+				await expect(page.getByRole('heading', { name: /^Einstellungen$/ })).toBeVisible();
+			}
+			for (const size of PHONE_SIZES) {
+				for (const scheme of SCHEMES) {
+					await page.setViewportSize(size);
+					await page.emulateMedia({ colorScheme: scheme });
+					await page.goto('/gifts?view=occasion');
+					await appReady(page);
+					await page
+						.getByRole('button', {
+							name: german ? 'Noch jemand für Weihnachten' : 'Someone else for Christmas'
+						})
+						.click();
+					const field = page.getByPlaceholder(german ? 'Namen tippen…' : 'Type a name…');
+					await field.fill('Eulalia');
+					await expect(page.getByTestId('person-search-listbox')).toBeVisible();
+					await expectFitsWidth(page);
+				}
+			}
+		}
+	});
+});

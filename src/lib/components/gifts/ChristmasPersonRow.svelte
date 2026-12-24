@@ -20,6 +20,8 @@
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
+	import { reachability } from '#lib/pwa/reachability.svelte.js';
+	import { postListAction, refusalOf } from './christmas-list-post';
 	import { submitAction } from '#lib/undo/submit-action.js';
 
 	// One person of the Christmas card (docs/dev/02 §2.25.18): the row unfolds to their gifts, each given or bought in one tap, and one field for a new idea.
@@ -33,13 +35,15 @@
 			gifts: { id: string; title: string; state: GiftState; hiddenFromRecipient: boolean }[];
 			readyTitles: string[];
 			lastYear: string | null;
+			byHand: boolean;
 		};
 		line: string;
 		chipClass: string;
 		chipText: string;
 		today: string;
+		onError: (message: string | null) => void;
 	}
-	let { row, line, chipClass, chipText, today }: Props = $props();
+	let { row, line, chipClass, chipText, today, onError }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -88,6 +92,13 @@
 			null
 		);
 	};
+
+	const offline = $derived(!reachability.reachable);
+
+	async function putBack() {
+		const ok = await postListAction(row.byHand ? 'putOnList' : 'clearListEntry', row.contactId);
+		if (!ok) removals.notify(t('errors.gift.couldNotSave'));
+	}
 
 	async function takeBack(giftId: string) {
 		const body = new FormData();
@@ -241,6 +252,41 @@
 				</div>
 				<Button variant="secondary" size="sm">{t('gifts.christmas.add')}</Button>
 			</form>
+			{#if row.state === 'nothing'}
+				<form
+					method="POST"
+					action="?/takeOffList"
+					class="mt-2"
+					use:enhance={() => {
+						onError(null);
+						return async ({ result, update }) => {
+							if (result.type === 'failure') {
+								const message = refusalOf(result.data);
+								onError(message ?? t('errors.gift.couldNotSave'));
+								return;
+							}
+							await update();
+							if (result.type === 'redirect')
+								removals.notify(
+									t('gifts.christmas.isOff', { name: row.firstName }),
+									() => void putBack()
+								);
+						};
+					}}
+				>
+					<input type="hidden" name="contactId" value={row.contactId} />
+					<Button
+						variant="ghost"
+						size="sm"
+						class="pointer-coarse:min-h-11"
+						disabled={offline}
+						title={offline ? t('share.blocked.offline') : undefined}
+						aria-label={t('gifts.christmas.takeOffLabel', { name: row.firstName })}
+					>
+						{t('gifts.christmas.takeOff')}
+					</Button>
+				</form>
+			{/if}
 			<a
 				href={contactSectionPath(row.contactId, 'gifts')}
 				class="mt-2 inline-block text-sm text-link hover:underline"

@@ -24,6 +24,12 @@ export const giftsChristmas = {
 	'gifts.christmas.ideaMissing': 'Write the idea first.',
 	'gifts.christmas.ideaNoted': (p: { name: string }) => `Idea noted for ${p.name}`,
 	'gifts.christmas.openPage': (p: { name: string }) => `Open ${p.name}’s page`,
+	'gifts.christmas.someoneElse': 'Someone else for Christmas',
+	'gifts.christmas.pick': 'Type a name…',
+	'gifts.christmas.takeOff': 'Take off the list',
+	'gifts.christmas.takeOffLabel': (p: { name: string }) => `Take ${p.name} off the Christmas list`,
+	'gifts.christmas.isOn': (p: { name: string }) => `${p.name} is on the Christmas list`,
+	'gifts.christmas.isOff': (p: { name: string }) => `${p.name} is off the Christmas list`,
 	'gifts.christmas.toggle': (p: { name: string }) => `Gifts for ${p.name}`
 };
 
