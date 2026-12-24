@@ -2,7 +2,6 @@ import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, isoDaysAfter, serverToday, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth } from './width';
-import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 // The card by occasion (docs/dev/02 §2.25.13), *Done* vs *Bought…* with a place (§2.25.9),
@@ -181,9 +180,7 @@ test('an idea added without a day shows under the person’s next occasion in By
 });
 
 test('the Christmas card lists a person given a gift last Christmas, nothing yet, then to buy', async ({
-	page,
-	context,
-	baseURL
+	page
 }, testInfo) => {
 	await signIn(page);
 	const letters = runLetters();
@@ -237,13 +234,22 @@ test('the Christmas card lists a person given a gift last Christmas, nothing yet
 	};
 	// English, then German.
 	await atPhoneLooks(page, checkWidths);
-	await context.addCookies([{ name: LOCALE_COOKIE, value: 'de', url: baseURL! }]);
-	await page.goto('/gifts?view=occasion');
-	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Zu besorgen');
-	await expect(card.getByTestId('gift-christmas-counts')).toContainText('zu besorgen');
-	await atPhoneLooks(page, checkWidths);
-	await context.addCookies([{ name: LOCALE_COOKIE, value: 'en', url: baseURL! }]);
+	await chooseLanguage(page, 'Deutsch', 'Einstellungen');
+	try {
+		await page.goto('/gifts?view=occasion');
+		await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Zu besorgen');
+		await expect(card.getByTestId('gift-christmas-counts')).toContainText('zu besorgen');
+		await atPhoneLooks(page, checkWidths);
+	} finally {
+		await chooseLanguage(page, 'English', 'Settings');
+	}
 });
+
+async function chooseLanguage(page: Page, language: string, heading: string): Promise<void> {
+	await page.goto('/settings');
+	await page.getByRole('button', { name: language }).click();
+	await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+}
 
 /** The bar says what the counts line says. */
 async function expectBarMatchesCounts(card: Locator): Promise<void> {
