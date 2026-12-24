@@ -81,6 +81,23 @@ export const gifts = {
 	'gifts.byOccasion.none': 'Without an occasion',
 	'gifts.byOccasion.tally': (p: { done: number; assigned: number; free: number }) =>
 		`${p.done} done · ${p.assigned} assigned · ${p.free} free`,
+	// The Christmas card of *By occasion* (§2.25.18).
+	'gifts.christmas.title': 'Christmas',
+	'gifts.christmas.counts': (p: { ready: number; toBuy: number; nothing: number }) =>
+		`${p.ready} ready · ${p.toBuy} to buy · ${p.nothing} with nothing yet`,
+	'gifts.christmas.barLabel': (p: { ready: number; toBuy: number; nothing: number }) =>
+		`${p.ready} ready, ${p.toBuy} to buy, ${p.nothing} with nothing`,
+	'gifts.christmas.state.nothing': 'Nothing',
+	'gifts.christmas.state.toBuy': 'To buy',
+	'gifts.christmas.state.ready': 'Ready',
+	'gifts.christmas.nothingYet': 'Nothing yet',
+	'gifts.christmas.nothingLastYear': (p: { title: string }) =>
+		`Nothing yet · last year: ${p.title}`,
+	'gifts.christmas.ideasOnly': (p: { count: number }) =>
+		p.count === 1 ? '1 idea, nothing bought' : `${p.count} ideas, nothing bought`,
+	'gifts.christmas.readyLine': (p: { titles: string }) => `Ready: ${p.titles}`,
+	'gifts.christmas.empty':
+		'Nobody is on the Christmas list yet. It fills when you note an idea for Christmas.',
 	'gifts.free': 'still free',
 	'gifts.ideas.allBought': (p: { name: string }) => `Everything for ${p.name} is bought.`,
 	'gifts.surprise.choice': (p: { name: string }) => `Everyone but ${p.name}`,

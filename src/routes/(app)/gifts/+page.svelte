@@ -2,6 +2,7 @@
 	import ComingTabs from '#lib/components/coming/ComingTabs.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
+	import ChristmasCard from '#lib/components/gifts/ChristmasCard.svelte';
 	import OccasionOverview from '#lib/components/gifts/OccasionOverview.svelte';
 	import GiftRecordSheet from '#lib/components/gifts/GiftRecordSheet.svelte';
 	import IdeaListRow from '#lib/components/gifts/IdeaListRow.svelte';
@@ -166,13 +167,14 @@
 			class="flex flex-col gap-4"
 		>
 			{#if view === 'occasion'}
+				<ChristmasCard christmas={data.christmas} />
 				{#if occasionPanel === 'days'}
 					<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />
 				{:else if occasionPanel === 'undated'}
 					<p class="py-2 text-sm text-fg-muted" data-testid="gift-list-undated">
 						{t('gifts.list.occasionsUndated')}
 					</p>
-				{:else}
+				{:else if data.christmas.people.length === 0}
 					<EmptyState
 						icon="idea"
 						title={t('gifts.list.occasionsEmpty')}

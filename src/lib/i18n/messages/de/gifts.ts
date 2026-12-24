@@ -68,6 +68,21 @@ export const gifts: GiftsMessages = {
 	'gifts.storedAt': 'Wo es liegt',
 	'gifts.byOccasion.none': 'Ohne Anlass',
 	'gifts.byOccasion.tally': (p) => `${p.done} erledigt · ${p.assigned} vergeben · ${p.free} frei`,
+	'gifts.christmas.title': 'Weihnachten',
+	'gifts.christmas.counts': (p) =>
+		`${p.ready} bereit · ${p.toBuy} zu besorgen · ${p.nothing} noch ohne Geschenk`,
+	'gifts.christmas.barLabel': (p) =>
+		`${p.ready} bereit, ${p.toBuy} zu besorgen, ${p.nothing} ohne Geschenk`,
+	'gifts.christmas.state.nothing': 'Nichts',
+	'gifts.christmas.state.toBuy': 'Zu besorgen',
+	'gifts.christmas.state.ready': 'Bereit',
+	'gifts.christmas.nothingYet': 'Noch nichts',
+	'gifts.christmas.nothingLastYear': (p) => `Noch nichts · letztes Jahr: ${p.title}`,
+	'gifts.christmas.ideasOnly': (p) =>
+		p.count === 1 ? '1 Idee, nichts besorgt' : `${p.count} Ideen, nichts besorgt`,
+	'gifts.christmas.readyLine': (p) => `Bereit: ${p.titles}`,
+	'gifts.christmas.empty':
+		'Auf der Weihnachtsliste steht noch niemand. Sie füllt sich, sobald du eine Idee für Weihnachten notierst.',
 	'gifts.free': 'noch frei',
 	'gifts.ideas.allBought': (p) => `Für ${p.name} ist alles besorgt.`,
 	'gifts.surprise.choice': (p) => `Alle außer ${p.name}`,

@@ -16,6 +16,7 @@ import { authorNames } from '#lib/server/domain/household/members.js';
 import { applyGiftCommand, boughtOf, occasionOf, textOf } from '../_shared/gift-commands';
 import { birthdaysAhead, giftOccasions } from '../_shared/gift-occasions';
 import { recordGivenFromForm } from '../_shared/gift-record';
+import { christmasOf } from './christmas';
 import { openIdeaView } from './idea-view';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -39,7 +40,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	);
 	const today = todayFor(systemClock);
 	const ahead = birthdaysAhead(dateSources, today);
+	const occasions = giftOccasions(planned, ahead, today);
+	const christmas = await christmasOf(locals.services, viewer, locals.locale, today, occasions);
 	return {
+		// The coming Christmas Eve is the card's, not a day of the list below it.
+		christmas,
 		today,
 		viewerId: viewer.id,
 		// The view a tab link named (`?view=occasion`), else the member's habit decides in the browser.
@@ -58,7 +63,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			)
 			.filter((gift) => recordable(gift, today)),
 		// Every recipient under each occasion, bought ones too (§2.25.6).
-		occasions: giftOccasions(planned, ahead, today),
+		occasions: occasions.filter((occasion) => occasion.on !== christmas.eve),
 		groups: ideaListGroups(
 			ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups)),
 			ahead,
