@@ -77,15 +77,15 @@ function testFirstProblem(commits: readonly CommitChange[]): string | null {
 	return `Test-first order: ${source.sha.slice(0, 7)} "${source.subject}" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.10).`;
 }
 
-const FENCE = /```[\s\S]*?```/g;
+const FENCE = /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm;
 const CODE_SPAN = /`([^`\n]+)`/g;
 const REPO_PATH =
-	/^(?:src|docs|e2e|scripts|eslint-rules|static|\.github|\.claude)\/[\w@.()+\-/[\]]+\.\w+$/;
+	/^(?:src|docs|e2e|scripts|drizzle|eslint-rules|static|\.github|\.claude)\/[\w@.()+\-/[\]]+\.\w+$/;
 
 /** Repo files the body names in backticks that exist neither at the head nor among the PR's changed paths. */
 function missingNamedFiles(body: string, tracked: readonly string[], files: readonly string[]) {
 	const known = new Set([...tracked, ...files]);
-	const named = [...body.replace(FENCE, '').matchAll(CODE_SPAN)].map((m) => m[1].trim());
+	const named = [...body.replace(FENCE, '').matchAll(CODE_SPAN)].map((m) => (m[1] ?? '').trim());
 	return [...new Set(named)].filter((name) => REPO_PATH.test(name) && !known.has(name));
 }
 

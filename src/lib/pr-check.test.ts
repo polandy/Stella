@@ -159,6 +159,20 @@ describe('files the body names', () => {
 		).toEqual([]);
 	});
 
+	it('are not judged inside a tilde fence', () => {
+		expect(named('~~~\n`src/missing.ts`\n~~~\nafter')).toEqual([]);
+	});
+
+	it('are judged again after a fence closes', () => {
+		expect(named('```\nx\n```\n`src/missing.ts`')).toHaveLength(1);
+	});
+
+	it('cover drizzle migrations', () => {
+		expect(named('Adds `drizzle/0099_gone.sql`.')).toEqual([
+			'The PR body names `drizzle/0099_gone.sql`, which is not in the repository at the PR head; fix the claim or add the file.'
+		]);
+	});
+
 	it('are not judged without a PR body or in code fences', () => {
 		expect(named('x', { body: null })).toEqual([]);
 		expect(named('```\n`src/missing.ts`\n```')).toEqual([]);

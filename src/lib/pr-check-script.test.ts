@@ -141,4 +141,36 @@ describe('pr-check.sh on a body that names a missing file', () => {
 
 		expect(prCheck(repo, prWith(`Fixes \`${SOURCE}\`.`, head))).toEqual({ code: 0, stderr: '' });
 	});
+
+	it('reads the tree of the PR head, not the checked-out one', () => {
+		const { repo, head, git } = branch([[TEST], [SOURCE]]);
+		git('checkout', '-q', 'refs/remotes/origin/main');
+
+		expect(prCheck(repo, prWith(`Fixes \`${SOURCE}\`.`, head))).toEqual({ code: 0, stderr: '' });
+	});
+
+	it('rejects a file that exists only at the checked-out commit', () => {
+		const { repo, git } = branch([[TEST], [SOURCE]]);
+		const head = git('rev-parse', 'HEAD~1');
+
+		const result = prCheck(repo, prWith(`Fixes \`${SOURCE}\`.`, head));
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain(`pr-check: The PR body names \`${SOURCE}\``);
+	});
+
+	it('accepts both the old and the new path of a rename', () => {
+		const { repo, git } = branch([[SOURCE]]);
+		git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+		git('mv', SOURCE, 'src/moved.ts');
+		git('commit', '-q', '-m', 'fix(when): move');
+		const head = git('rev-parse', 'HEAD');
+
+		const result = prCheck(repo, {
+			...prWith(`Moves \`${SOURCE}\` to \`src/moved.ts\`.`, head),
+			files: [{ path: 'src/moved.ts' }]
+		});
+
+		expect(result).toEqual({ code: 0, stderr: '' });
+	});
 });
