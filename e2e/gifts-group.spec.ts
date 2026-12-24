@@ -138,10 +138,11 @@ test('an idea for several kept while Stella is out of reach waits on Home, then 
 	await expect(outbox).toContainText(`gift for ${ida} and ${ole}`);
 	await expect(outbox).toContainText(`Kite ${letters}`);
 
-	await page.unroute('**/api/commands');
+	// Listened for before the way opens: the app may send on its own the moment it does.
 	const sent = page.waitForResponse(
 		(response) => response.url().endsWith('/api/commands') && response.request().method() === 'POST'
 	);
+	await page.unroute('**/api/commands');
 	await page.reload();
 	await sent;
 	await expect(outbox).toHaveCount(0);

@@ -63,6 +63,9 @@ export const gifts = {
 	'gifts.markGiven.title': (p: { title: string }) => `“${p.title}” given`,
 	// Bought, waiting to be handed over (§2.25.9), and kept from the person it is for (§2.25.10).
 	'gifts.bought': 'Bought',
+	'gifts.given': 'Given',
+	'gifts.givenToday.title': (p: { title: string }) => `“${p.title}” given today`,
+	'gifts.changeDay': 'Change day',
 	'gifts.bought.title': (p: { title: string }) => `“${p.title}” bought`,
 	'gifts.notBought': 'Not bought yet',
 	'gifts.notBought.title': (p: { title: string }) => `“${p.title}” back to the ideas`,

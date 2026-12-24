@@ -73,16 +73,16 @@ const GIFT_FORM: CommandFormEdge = {
 };
 
 /** Whose gift it is, and where the member lands once it worked. */
-export type GiftTarget = CommandFormTarget;
+export type GiftTarget<Reply = never> = CommandFormTarget<Reply>;
 
 /** Back to `target.back` on success, the reason under `errorKey` when refused. */
-export async function applyGiftCommand(
+export async function applyGiftCommand<Reply = never>(
 	locals: RequestEvent['locals'],
 	form: FormData,
 	type: GiftCommand,
 	payload: Record<string, unknown>,
 	errorKey: GiftErrorKey,
-	target: GiftTarget
+	target: GiftTarget<Reply>
 ) {
 	const giftId = textOf(form, 'giftId');
 	const groupId = textOf(form, 'groupId');

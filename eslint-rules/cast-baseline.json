@@ -1,6 +1,6 @@
 {
 	"bound": {
-		"double": 124,
+		"double": 120,
 		"plain": 266
 	},
 	"double": {
@@ -49,7 +49,7 @@
 		"src/lib/server/testing/route-event.ts": 2,
 		"src/lib/sync/pending.test.ts": 2,
 		"src/lib/ui/leaving.ts": 2,
-		"src/lib/undo/held-answer.test.ts": 5,
+		"src/lib/undo/held-answer.test.ts": 1,
 		"src/routes/(app)/_shared/gift-record.test.ts": 1,
 		"src/routes/(app)/contacts/[id]/actions/relationships.test.ts": 1,
 		"src/routes/(app)/contacts/[id]/sections/mentions.test.ts": 1,

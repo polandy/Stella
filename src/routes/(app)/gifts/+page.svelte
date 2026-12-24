@@ -165,7 +165,7 @@
 			class="flex flex-col gap-4"
 		>
 			{#if view === 'occasion'}
-				<ChristmasCard christmas={data.christmas} />
+				<ChristmasCard christmas={data.christmas} today={data.today} />
 				{#if data.occasionPanel === 'days'}
 					{#if data.occasions.length > 0}
 						<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />

@@ -8,7 +8,7 @@ type EnhanceEvent = Parameters<ReturnType<typeof heldAnswer>>[0];
 
 /** A holder that records what it was handed, so a test can run the window by hand. */
 function recordingHolder() {
-	const held: { key: string; label: string; commit: () => Promise<void> }[] = [];
+	const held: Parameters<Holder['remove']>[0][] = [];
 	const holder: Holder = { remove: (removal) => void held.push(removal) };
 	return { holder, held };
 }
@@ -44,7 +44,22 @@ const submitEvent = (action: string, body: Record<string, string>) => {
 	};
 };
 
+const asEvent = (event: object) => event as unknown as EnhanceEvent;
+
 describe('heldAnswer', () => {
+	it('hands the toast the offer it was given, and none when it has none', () => {
+		const { holder, held } = recordingHolder();
+		const offer = { label: 'Change day', accept: () => {} };
+		const submit = (extra: { offer?: typeof offer }) =>
+			heldAnswer(
+				{ holder, fetch: fakeFetch({ ok: true }).fetch },
+				{ key: 'gift:1', label: 'Given', ...noCallbacks(), ...extra }
+			)(asEvent(submitEvent('/gifts?/markGiftGiven', {}).event));
+		submit({ offer });
+		submit({});
+		expect(held.map((removal) => removal.offer)).toEqual([offer, undefined]);
+	});
+
 	it('sends nothing when the button is pressed', async () => {
 		const { holder, held } = recordingHolder();
 		const { fetch, calls } = fakeFetch({ ok: true });
@@ -55,7 +70,7 @@ describe('heldAnswer', () => {
 		heldAnswer(
 			{ holder, fetch },
 			{ key: 'suggestion:parent|a b', label: 'Declined', ...noCallbacks() }
-		)(event as unknown as EnhanceEvent);
+		)(asEvent(event));
 
 		expect(wasCancelled()).toBe(true);
 		// Held, not sent: the positive control is that the removal *was* recorded.
@@ -78,7 +93,7 @@ describe('heldAnswer', () => {
 		heldAnswer(
 			{ holder, fetch },
 			{ key: 'k', label: 'Added', ...noCallbacks(), onCommitted: () => (committed += 1) }
-		)(event as unknown as EnhanceEvent);
+		)(asEvent(event));
 		await held[0]!.commit();
 
 		expect(calls).toHaveLength(1);
@@ -97,7 +112,7 @@ describe('heldAnswer', () => {
 		heldAnswer(
 			{ holder, fetch },
 			{ key: 'k', label: 'Declined', ...noCallbacks(), onCommitted: () => (committed += 1) }
-		)(event as unknown as EnhanceEvent);
+		)(asEvent(event));
 
 		await expect(held[0]!.commit()).rejects.toThrow();
 		expect(committed).toBe(0);
@@ -123,7 +138,7 @@ describe('heldAnswer', () => {
 				onCommitted: () => void order.push('committed'),
 				onFailed: () => void order.push('failed')
 			}
-		)(event as unknown as EnhanceEvent);
+		)(asEvent(event));
 
 		const commit = held[0]!.commit();
 		// Nothing awaited yet: the mark is already set, so no observer can mistake this for an undo.
@@ -148,7 +163,7 @@ describe('heldAnswer', () => {
 				onCommitted: () => void order.push('committed'),
 				onFailed: () => void order.push('failed')
 			}
-		)(event as unknown as EnhanceEvent);
+		)(asEvent(event));
 
 		await expect(held[0]!.commit()).rejects.toThrow();
 		expect(order).toEqual(['sending', 'failed']);

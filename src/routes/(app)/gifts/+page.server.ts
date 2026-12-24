@@ -1,7 +1,11 @@
+import * as v from 'valibot';
 import { fromFormData } from '#lib/commands/form-data.js';
 import { GiftMarkGivenSchema } from '#lib/commands/gift-todo-payloads.js';
+import { QUICK_IDEA_TITLE_MAX, readQuickIdea } from '#lib/gifts/quick-idea.js';
+import { say } from '#lib/server/i18n/say.js';
+import { fail } from '@sveltejs/kit';
 import { todayFor } from '#lib/dates/today.js';
-import { ideaListGroups } from '#lib/gifts/idea-list.js';
+import { christmasFrom, ideaListGroups } from '#lib/gifts/idea-list.js';
 import { listViewOf } from '#lib/gifts/list-view-preference.js';
 import { occasionPanelOf } from '#lib/gifts/occasion-overview.js';
 import { withSomethingFree } from '#lib/gifts/stock.js';
@@ -93,6 +97,57 @@ export const actions = {
 	/** *Nachtragen…* for everyone (§2.25.14): each gift names its person, the access layer checks each. */
 	recordGifts: async ({ request, locals }) =>
 		recordGivenFromForm(locals, await request.formData(), '/gifts'),
+
+	/** One field on the Christmas card (§2.25.18): an idea for Christmas, answered in place so its toast can take it back. */
+	addIdea: async ({ request, locals }) => {
+		const form = await request.formData();
+		const idea = readQuickIdea(form);
+		if (!idea.ok) {
+			const message =
+				idea.error === 'person'
+					? say(locals, 'errors.gift.needRecipient')
+					: textOf(form, 'title')?.trim()
+						? say(locals, 'gifts.christmas.ideaTooLong', { max: QUICK_IDEA_TITLE_MAX })
+						: say(locals, 'gifts.christmas.ideaMissing');
+			return fail(400, { ideaError: { contactId: textOf(form, 'contactId') ?? '', message } });
+		}
+		return applyGiftCommand(
+			locals,
+			form,
+			'gift.add',
+			{
+				state: 'idea',
+				title: idea.title,
+				visibility: 'shared',
+				// Filed under the coming Eve, so it stands on the card even where a birthday comes first.
+				when: { kind: 'on_date', on: christmasFrom(todayFor(systemClock)).date }
+			},
+			'giftError',
+			{
+				contactId: idea.contactId,
+				back: '/gifts',
+				reply: (result) => ({
+					ideaAdded: {
+						contactId: idea.contactId,
+						giftId: v.parse(v.object({ giftId: v.string() }), result).giftId
+					}
+				})
+			}
+		);
+	},
+
+	/** Undo of `addIdea`: the one idea it made leaves again. */
+	removeIdea: async ({ request, locals }) => {
+		const form = await request.formData();
+		return applyGiftCommand(
+			locals,
+			form,
+			'gift.remove',
+			{ giftId: textOf(form, 'giftId') ?? '' },
+			'giftRowError',
+			{ contactId: textOf(form, 'contactId') ?? '', back: '/gifts' }
+		);
+	},
 
 	/** *Bought* on the list (§2.25.9): the idea leaves it, and its toast takes it back. */
 	markGiftBought: async ({ request, locals }) => {
