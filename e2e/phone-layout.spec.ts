@@ -32,7 +32,7 @@ const tabBar = (page: Page) =>
 async function expectBottomStrip(page: Page, panel: Locator) {
 	const strip = await boxOf(panel);
 	const bar = await boxOf(tabBar(page));
-	const search = await boxOf(page.getByLabel('Find a person'));
+	const search = await boxOf(page.getByLabel('Find a person', { exact: true }));
 	// Spanning the width, not a side panel over half of it.
 	expect(strip.width).toBeGreaterThan(PIXEL_9_PRO.width * 0.9);
 	expect(strip.y + strip.height).toBeLessThanOrEqual(bar.y);
@@ -53,7 +53,7 @@ test('the map’s search, Filter and Arrange share one row, By circle included',
 		}
 		const row = await Promise.all(
 			[
-				page.getByLabel('Find a person'),
+				page.getByLabel('Find a person', { exact: true }),
 				page.getByRole('button', { name: /^Filter/ }),
 				arrange
 			].map(boxOf)

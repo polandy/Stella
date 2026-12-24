@@ -78,6 +78,34 @@ test.describe('on a phone', () => {
 		await expect(pillSummary(page)).toHaveCount(0);
 	});
 
+	test('shows the logo where the one-word breadcrumb would be, centred on the top bar buttons', async ({
+		page
+	}) => {
+		await signIn(page);
+		const logo = page.getByRole('banner').getByRole('link', { name: 'Stella home' });
+		await expect(logo).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+
+		// Measured, not read from the classes: an inline link sat 3px above the buttons' middle.
+		const middle = async (box: { y: number; height: number } | null) => box!.y + box!.height / 2;
+		const mark = await middle(await logo.getByRole('img', { name: 'Stella' }).boundingBox());
+		const button = await middle(
+			await page.getByRole('banner').getByRole('link', { name: 'Settings' }).boundingBox()
+		);
+		expect(Math.abs(mark - button)).toBeLessThanOrEqual(0.5);
+	});
+
+	test('keeps the breadcrumb, not the logo, everywhere but Home', async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('link', { name: 'People' }).last().click();
+
+		// A phone's trail is only the way back: on People that is Home (docs/dev/05 §5.4).
+		await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Home');
+		await expect(page.getByRole('banner').getByRole('link', { name: 'Stella home' })).toHaveCount(
+			0
+		);
+	});
+
 	test.describe('without JavaScript', () => {
 		test.use({ javaScriptEnabled: false });
 

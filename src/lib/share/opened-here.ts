@@ -1,6 +1,6 @@
 import { noteViewed } from './recent';
 
-// Per member and device, through the handed `Storage` slice (meaning in `recent.ts`); a preference, not a record, so losing it breaks nothing.
+// Per member and device, read by the finder and the share sheet, through the handed `Storage` slice (meaning in `recent.ts`); a preference, not a record, so losing it breaks nothing.
 
 /** The part of `localStorage` the list needs. */
 export type PreferenceStorage = Pick<Storage, 'getItem' | 'setItem'>;
@@ -17,7 +17,7 @@ export function openedHere(storage: PreferenceStorage, memberId: string): Opened
 			const stored: unknown = JSON.parse(storage.getItem(key) ?? '[]');
 			return Array.isArray(stored) ? stored.filter((id) => typeof id === 'string') : [];
 		} catch {
-			// Blocked or unreadable storage: the sheet falls back on the last touched.
+			// Blocked or unreadable storage reads as nobody opened.
 			return [];
 		}
 	}
@@ -27,7 +27,7 @@ export function openedHere(storage: PreferenceStorage, memberId: string): Opened
 			try {
 				storage.setItem(key, JSON.stringify(noteViewed(load(), contactId)));
 			} catch {
-				// Not remembered; the sheet still offers the last touched.
+				// Not remembered.
 			}
 		}
 	};

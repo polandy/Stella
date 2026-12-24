@@ -15,3 +15,26 @@ export function navigationTurns(): NavigationTurns {
 		}
 	};
 }
+
+/** A step the layout takes again itself, after sending removals, is the one the reader already took. */
+export interface RepeatedSteps {
+	/** Take the held step again. */
+	repeat(step: () => void): void;
+	/** Asked on every `popstate`: true once, for the repeated step. */
+	wasRepeat(): boolean;
+}
+
+export function repeatedSteps(): RepeatedSteps {
+	let due = false;
+	return {
+		repeat(step) {
+			due = true;
+			step();
+		},
+		wasRepeat() {
+			const was = due;
+			due = false;
+			return was;
+		}
+	};
+}
