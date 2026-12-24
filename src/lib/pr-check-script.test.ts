@@ -115,3 +115,78 @@ describe('pr-check.sh on a test-first breach', () => {
 		);
 	});
 });
+
+describe('pr-check.sh on a body that names a missing file', () => {
+	const prWith = (body: string, head: string) => ({
+		title: 'fix(when): a day',
+		body,
+		files: [],
+		commits: [],
+		comments: [],
+		baseRefName: 'main',
+		headRefOid: head
+	});
+
+	it('fails when the file is not in the PR head', () => {
+		const { repo, head } = branch([[TEST], [SOURCE]]);
+
+		const result = prCheck(repo, prWith('Fixes `src/gone.ts`.', head));
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain('pr-check: The PR body names `src/gone.ts`');
+	});
+
+	it('passes when the file is in the PR head', () => {
+		const { repo, head } = branch([[TEST], [SOURCE]]);
+
+		expect(prCheck(repo, prWith(`Fixes \`${SOURCE}\`.`, head))).toEqual({ code: 0, stderr: '' });
+	});
+
+	it('reads the tree of the PR head, not the checked-out one', () => {
+		const { repo, head, git } = branch([[TEST], [SOURCE]]);
+		git('checkout', '-q', 'refs/remotes/origin/main');
+
+		expect(prCheck(repo, prWith(`Fixes \`${SOURCE}\`.`, head))).toEqual({ code: 0, stderr: '' });
+	});
+
+	it('rejects a file that exists only at the checked-out commit', () => {
+		const { repo, git } = branch([[TEST], [SOURCE]]);
+		const head = git('rev-parse', 'HEAD~1');
+
+		const result = prCheck(repo, prWith(`Fixes \`${SOURCE}\`.`, head));
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain(`pr-check: The PR body names \`${SOURCE}\``);
+	});
+
+	it('fails loud when it cannot diff against the base', () => {
+		const { repo, head, git } = branch([[TEST], [SOURCE]]);
+		// A base with no common ancestor: the log reads, the three-dot diff cannot.
+		git('checkout', '-q', '--orphan', 'other');
+		git('rm', '-rq', '--cached', '.');
+		git('commit', '-q', '--allow-empty', '-m', 'chore: unrelated');
+		git('update-ref', 'refs/remotes/origin/stack', 'HEAD');
+
+		const result = prCheck(repo, { ...prWith('Reads the day.', head), baseRefName: 'stack' });
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain(
+			`error: pr-check: cannot diff origin/stack...${head}; fetch it\n`
+		);
+	});
+
+	it('accepts both the old and the new path of a rename', () => {
+		const { repo, git } = branch([[SOURCE]]);
+		git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+		git('mv', SOURCE, 'src/moved.ts');
+		git('commit', '-q', '-m', 'fix(when): move');
+		const head = git('rev-parse', 'HEAD');
+
+		const result = prCheck(repo, {
+			...prWith(`Moves \`${SOURCE}\` to \`src/moved.ts\`.`, head),
+			files: [{ path: 'src/moved.ts' }]
+		});
+
+		expect(result).toEqual({ code: 0, stderr: '' });
+	});
+});

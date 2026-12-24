@@ -4,6 +4,8 @@ export interface PrFacts {
 	readonly body: string | null;
 	readonly commitMessages: readonly string[];
 	readonly files: readonly string[];
+	/** Every path in the PR head's tree; null when unknown. */
+	readonly tracked: readonly string[] | null;
 	readonly comments: readonly string[];
 	/** The branch's own commits, oldest first. */
 	readonly commits: readonly CommitChange[];
@@ -75,6 +77,20 @@ function testFirstProblem(commits: readonly CommitChange[]): string | null {
 	return `Test-first order: ${source.sha.slice(0, 7)} "${source.subject}" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.10).`;
 }
 
+// A backtick run with more backticks on its line is an inline span, not a fence.
+const FENCE =
+	/^[ \t]*(`{3,}(?=[^`\n]*$)|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[`~]*[ \t]*$|(?![\s\S]))/gm;
+const CODE_SPAN = /`([^`\n]+)`/g;
+const REPO_PATH =
+	/^(?:src|docs|e2e|scripts|drizzle|eslint-rules|static|\.github|\.claude)\/[\w@.()+\-/[\]]+\.\w+$/;
+
+/** Repo files the body names in backticks that exist neither at the head nor among the PR's changed paths. */
+function missingNamedFiles(body: string, tracked: readonly string[], files: readonly string[]) {
+	const known = new Set([...tracked, ...files]);
+	const named = [...body.replace(FENCE, '').matchAll(CODE_SPAN)].map((m) => (m[1] ?? '').trim());
+	return [...new Set(named)].filter((name) => REPO_PATH.test(name) && !known.has(name));
+}
+
 const ATTRIBUTION_PROBLEM = 'attribution line (Co-Authored-By / "Generated with").';
 
 /** Every rule the PR breaks, as a sentence each; empty when it may go to review. */
@@ -106,6 +122,14 @@ export function checkPr(facts: PrFacts): string[] {
 		problems.push('The PR body is empty: say what changed and why.');
 	} else if (ATTRIBUTION.test(body)) {
 		problems.push(`The PR body carries an ${ATTRIBUTION_PROBLEM}`);
+	}
+
+	if (facts.tracked !== null) {
+		for (const name of missingNamedFiles(body, facts.tracked, facts.files)) {
+			problems.push(
+				`The PR body names \`${name}\`, which is not in the repository at the PR head; fix the claim or add the file.`
+			);
+		}
 	}
 
 	if (facts.files.some(isUiPath)) {

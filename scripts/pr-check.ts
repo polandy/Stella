@@ -32,6 +32,26 @@ async function commitsIn(range: string): Promise<CommitChange[]> {
 	return parseCommitLog(log);
 }
 
+async function trackedAt(ref: string): Promise<string[]> {
+	const out = await run(['git', 'ls-tree', '-r', '--name-only', ref]);
+	if (out === null) throw new Error(`pr-check: cannot list the files of ${ref}; fetch them`);
+	return out.split('\n').filter(Boolean);
+}
+
+/** Paths the range changes, both sides of a rename. */
+async function changedIn(range: string): Promise<string[]> {
+	const out = await run(['git', 'diff', '--name-status', '-M', '-z', range]);
+	if (out === null) throw new Error(`pr-check: cannot diff ${range}; fetch it`);
+	const fields = out.split('\0').filter(Boolean);
+	const paths: string[] = [];
+	while (fields.length > 0) {
+		const status = fields.shift() ?? '';
+		const count = /^[RC]/.test(status) ? 2 : 1;
+		paths.push(...fields.splice(0, count));
+	}
+	return paths;
+}
+
 async function fromPullRequest(number: string | undefined): Promise<PrFacts | null> {
 	const out = await run([
 		'gh',
@@ -43,13 +63,20 @@ async function fromPullRequest(number: string | undefined): Promise<PrFacts | nu
 	]);
 	if (out === null) return null;
 	const pr: GhPr = JSON.parse(out);
+	const commits = await commitsIn(`origin/${pr.baseRefName}..${pr.headRefOid}`);
 	return {
 		title: pr.title,
 		body: pr.body,
 		commitMessages: pr.commits.map((c) => `${c.messageHeadline}\n\n${c.messageBody}`),
-		files: pr.files.map((f) => f.path),
+		files: [
+			...new Set([
+				...pr.files.map((f) => f.path),
+				...(await changedIn(`origin/${pr.baseRefName}...${pr.headRefOid}`))
+			])
+		],
 		comments: pr.comments.map((c) => c.body),
-		commits: await commitsIn(`origin/${pr.baseRefName}..${pr.headRefOid}`)
+		commits,
+		tracked: await trackedAt(pr.headRefOid)
 	};
 }
 
@@ -68,6 +95,7 @@ async function fromBranch(): Promise<PrFacts> {
 		body: null,
 		commitMessages,
 		files: files.split('\n').filter(Boolean),
+		tracked: null,
 		comments: [],
 		commits: await commitsIn(`${BASE}..HEAD`)
 	};
