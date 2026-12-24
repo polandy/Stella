@@ -18,13 +18,13 @@ the household at once, and to tick off what they bought without opening each per
 - Under the intro the pill `Tabs` *By person* · *By occasion* (docs/dev/02 §2.25.6), the choice
   kept per member in this browser (`listViewPreference`), or asked for by `/gifts?view=occasion`;
   a third tab *Stock* with its count of items with something free links to the stock (§5.5.21). The waiting toggle belongs to *By
-  person* only. *By occasion* is one `bg-card` per day, soonest first: the heading with its
+  person* only. *By occasion* opens with the *Christmas* card (`ChristmasCard`, docs/dev/02 §2.25.18), always: title, *Thu 24 Dec · in 2 days*, an 8 px rounded bar (`bg-success`, `bg-warning`, `bg-danger` by share, `role="img"`), the counts line, then one row of at least 44 px per person (`Avatar` 28 px, first name, state line, chip) linking to their Gifts card; a long title is cut with an ellipsis. The coming Christmas Eve is not repeated below. Then one `bg-card` per day, soonest first: the heading with its
   nearness (`occasionHeading`) and the tally *1 done · 2 assigned · 1 free* at the right, then a
   block per recipient (`Avatar`, the name as a link to their Gifts card, their tally) over rows
   of `GiftStateMark`, title and the giver's phrase or *still free*; bought rows at `opacity-70`.
   A passed day carries *… is over. Record what was given…*. The rows have no buttons: the card
   is where a gift changes. A gift with no time stands under its person's next occasion. With no
-  open gift at all: `EmptyState`, *No gift ideas yet*; with only ideas whose time names no day,
+  open gift at all and nobody on the Christmas card: `EmptyState`, *No gift ideas yet*; with only ideas whose time names no day,
   one muted line points to *By person*.
 - One card per person (`bg-card`, `shadow-card`): `Avatar`, the name as a link to their Gifts
   card, *2 ideas* to the right, and under the name a chip with the next occasion, *Birthday in

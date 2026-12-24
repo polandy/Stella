@@ -13,6 +13,7 @@ import { contacts } from './contacts';
 import { dates } from './dates';
 import { errors } from './errors';
 import { gifts } from './gifts';
+import { giftsChristmas } from './gifts-christmas';
 import { home } from './home';
 import { immich } from './immich';
 import { importer } from './import';
@@ -50,6 +51,7 @@ export const de = {
 	...dates,
 	...errors,
 	...gifts,
+	...giftsChristmas,
 	...home,
 	...immich,
 	...importer,

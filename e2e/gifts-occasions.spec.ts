@@ -5,7 +5,7 @@ import { atPhoneLooks, expectFitsWidth } from './width';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 // The card by occasion (docs/dev/02 §2.25.13), *Done* vs *Bought…* with a place (§2.25.9),
-// and the list's *By occasion* (docs/dev/02 §2.25.6).
+// the list's *By occasion* (docs/dev/02 §2.25.6) and its Christmas card (§2.25.18).
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {
@@ -157,15 +157,16 @@ test('an idea added without a day shows under the person’s next occasion in By
 	await form.getByRole('button', { name: 'Save' }).click();
 	await expect(rowOf(card, title)).toHaveCount(1);
 
-	// No birthday, so their next occasion is Christmas.
+	// No birthday, so their next occasion is Christmas, which the Christmas card lists.
 	await page.goto('/gifts?view=occasion');
-	const christmas = page.getByRole('region', { name: /Christmas/ });
-	await expect(
-		christmas.getByTestId('gift-occasion-gift').filter({ hasText: title })
-	).toBeVisible();
+	const christmas = page.getByTestId('gift-christmas');
+	const row = christmas
+		.getByTestId('gift-christmas-person')
+		.filter({ has: page.getByTitle(`Wendelin ${last}`) });
+	await expect(row).toContainText('1 idea, nothing bought');
 
 	await atPhoneLooks(page, async () => {
-		await expect(christmas.getByText(title)).toBeVisible();
+		await expect(row).toBeVisible();
 	});
 	for (const size of [
 		{ width: 360, height: 800 },
@@ -173,7 +174,89 @@ test('an idea added without a day shows under the person’s next occasion in By
 		{ width: 1194, height: 834 }
 	]) {
 		await page.setViewportSize(size);
-		await expect(christmas.getByText(title)).toBeVisible();
+		await expect(row).toBeVisible();
 		await expectFitsWidth(page);
 	}
 });
+
+test('the Christmas card lists a person given a gift last Christmas, nothing yet, then to buy', async ({
+	page
+}, testInfo) => {
+	await signIn(page);
+	const letters = runLetters();
+	const last = `Weihnacht${letters}`;
+	const name = `Hedwig ${last}`;
+	const lastYear = `Scarf ${letters} with a very long title that has to be cut with an ellipsis inside its row`;
+	await addPerson(page, 'Hedwig', last);
+	const personUrl = page.url();
+
+	// Last Christmas, recorded through the sheet of the Gifts card.
+	await giftsCard(page).getByRole('button', { name: 'More for gifts' }).click();
+	await page.getByRole('menuitem', { name: 'Record several…' }).click();
+	const sheet = page.getByTestId('gift-record-sheet');
+	await sheet
+		.getByTestId('gift-record-occasions')
+		.getByRole('button', { name: /^Christmas/ })
+		.first()
+		.click();
+	await sheet.getByTestId('gift-record-row').first().getByPlaceholder('What?').fill(lastYear);
+	await sheet.getByRole('button', { name: 'Record 1', exact: true }).click();
+	await expect(page.getByTestId('toast-notice')).toContainText('1 gift recorded');
+
+	await page.goto('/gifts?view=occasion');
+	const card = page.getByTestId('gift-christmas');
+	const row = card.getByTestId('gift-christmas-person').filter({ has: page.getByTitle(name) });
+	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Nothing');
+	await expect(row).toContainText('Nothing yet · last year: Scarf');
+	await expectBarMatchesCounts(card);
+
+	// Noting an idea for Christmas moves them on.
+	await page.goto(personUrl);
+	await appReady(page);
+	await giftsCard(page).getByRole('button', { name: 'Idea', exact: true }).click();
+	const form = giftsCard(page).getByTestId('gift-form');
+	await form.getByLabel('What?').fill(`Gloves ${letters}`);
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(giftsCard(page).getByText(`Gloves ${letters}`)).toBeVisible();
+	await page.goto('/gifts?view=occasion');
+	await expect(row.getByTestId('gift-christmas-chip')).toHaveText('To buy');
+	await expect(row).toContainText('1 idea, nothing bought');
+	await expectBarMatchesCounts(card);
+	await card.screenshot({ path: testInfo.outputPath('christmas-card.png') });
+
+	const checkWidths = async () => {
+		await expect(row).toBeVisible();
+		await expectFitsWidth(page);
+		const overflow = await card
+			.getByTestId('gift-christmas-person')
+			.evaluateAll((rows) => rows.filter((r) => r.scrollWidth > r.clientWidth).length);
+		expect(overflow).toBe(0);
+	};
+	// English, then German.
+	await atPhoneLooks(page, checkWidths);
+	await chooseLanguage(page, 'Deutsch', 'Einstellungen');
+	try {
+		await page.goto('/gifts?view=occasion');
+		await expect(row.getByTestId('gift-christmas-chip')).toHaveText('Zu besorgen');
+		await expect(card.getByTestId('gift-christmas-counts')).toContainText('zu besorgen');
+		await atPhoneLooks(page, checkWidths);
+	} finally {
+		await chooseLanguage(page, 'English', 'Settings');
+	}
+});
+
+async function chooseLanguage(page: Page, language: string, heading: string): Promise<void> {
+	await page.goto('/settings');
+	await page.getByRole('button', { name: language }).click();
+	await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+}
+
+/** The bar says what the counts line says. */
+async function expectBarMatchesCounts(card: Locator): Promise<void> {
+	const counts = await card.getByTestId('gift-christmas-counts').innerText();
+	const [ready, toBuy, nothing] = [...counts.matchAll(/(\d+)/g)].map((m) => m[1]);
+	await expect(card.getByTestId('gift-christmas-bar')).toHaveAttribute(
+		'aria-label',
+		`${ready} ready, ${toBuy} to buy, ${nothing} with nothing`
+	);
+}

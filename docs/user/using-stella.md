@@ -809,6 +809,7 @@ and a good idea is still there on the birthday it was meant for.
   says how far it is: *1 done · 2 assigned · 1 free*. An idea you gave no time stands under the
   person's next occasion, birthday or Christmas, as in the gift list. An idea nobody gives yet says *still free*;
   the ones already bought or done stand at the end of their occasion.
+- **Christmas list.** *By occasion* on the Gifts page starts with a *Christmas* card: everyone you give to, those with nothing yet first, then those you still have to buy for, then those whose gift is ready. A bar and a line of counts show how far you are, and a person you gave a Christmas gift last year appears even before you note an idea. Tap a row to open their Gifts card.
 - **Record given…** After Christmas or a birthday, write down everything that was given at
   once. Use **Record several…** in the Gifts card's **⋯** menu, or **Record what was given…**
   under an occasion that has passed. Pick the occasion, or **Another day…**. The ideas planned
