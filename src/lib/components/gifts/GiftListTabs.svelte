@@ -39,6 +39,7 @@
 	idPrefix="gift-list-view"
 	panel="gift-list-panel"
 	class="mt-1"
+	itemClass="max-[26rem]:px-2"
 	testid="gift-list-view"
 >
 	{#snippet content(which)}

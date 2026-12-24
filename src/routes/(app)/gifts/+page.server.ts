@@ -3,6 +3,7 @@ import { GiftMarkGivenSchema } from '#lib/commands/gift-todo-payloads.js';
 import { todayFor } from '#lib/dates/today.js';
 import { ideaListGroups } from '#lib/gifts/idea-list.js';
 import { listViewOf } from '#lib/gifts/list-view-preference.js';
+import { occasionPanelOf } from '#lib/gifts/occasion-overview.js';
 import { withSomethingFree } from '#lib/gifts/stock.js';
 import { listStock } from '#lib/server/domain/gifts/stock.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
@@ -16,6 +17,7 @@ import { authorNames } from '#lib/server/domain/household/members.js';
 import { applyGiftCommand, boughtOf, occasionOf, textOf } from '../_shared/gift-commands';
 import { birthdaysAhead, giftOccasions } from '../_shared/gift-occasions';
 import { recordGivenFromForm } from '../_shared/gift-record';
+import { christmasOf } from './christmas';
 import { openIdeaView } from './idea-view';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -39,7 +41,18 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	);
 	const today = todayFor(systemClock);
 	const ahead = birthdaysAhead(dateSources, today);
+	const occasions = giftOccasions(planned, ahead, today);
+	const christmas = await christmasOf(locals.services, viewer, locals.locale, today, occasions);
+	const ideaGroups = ideaListGroups(
+		ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups)),
+		ahead,
+		today
+	);
 	return {
+		// The coming Christmas Eve is the card's, not a day of the list below it.
+		christmas,
+		// Judged on every day with a gift, the Eve too: an idea is undated only when no day holds it.
+		occasionPanel: occasionPanelOf(occasions.length, ideaGroups.length),
 		today,
 		viewerId: viewer.id,
 		// The view a tab link named (`?view=occasion`), else the member's habit decides in the browser.
@@ -58,12 +71,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			)
 			.filter((gift) => recordable(gift, today)),
 		// Every recipient under each occasion, bought ones too (§2.25.6).
-		occasions: giftOccasions(planned, ahead, today),
-		groups: ideaListGroups(
-			ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups)),
-			ahead,
-			today
-		)
+		occasions: occasions.filter((occasion) => occasion.on !== christmas.eve),
+		groups: ideaGroups
 	};
 };
 

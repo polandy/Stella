@@ -2,6 +2,7 @@
 	import ComingTabs from '#lib/components/coming/ComingTabs.svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
+	import ChristmasCard from '#lib/components/gifts/ChristmasCard.svelte';
 	import OccasionOverview from '#lib/components/gifts/OccasionOverview.svelte';
 	import GiftRecordSheet from '#lib/components/gifts/GiftRecordSheet.svelte';
 	import IdeaListRow from '#lib/components/gifts/IdeaListRow.svelte';
@@ -16,7 +17,6 @@
 		type ListViewPreference
 	} from '#lib/gifts/list-view-preference.js';
 	import { foldWaiting } from '#lib/gifts/idea-list.js';
-	import { occasionPanelOf } from '#lib/gifts/occasion-overview.js';
 	import { nextOccasionLabel } from '#lib/gifts/labels.js';
 	import { waitingPreference, type WaitingPreference } from '#lib/gifts/waiting-preference.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -51,7 +51,6 @@
 			// Merely reading `localStorage` throws where storage is blocked; they stay hidden.
 		}
 	});
-	const occasionPanel = $derived(occasionPanelOf(data.occasions.length, data.groups.length));
 	let view = $state<ListView>(untrack(() => data.view) ?? 'person');
 	let viewPreference: ListViewPreference | undefined;
 	onMount(() => {
@@ -166,13 +165,16 @@
 			class="flex flex-col gap-4"
 		>
 			{#if view === 'occasion'}
-				{#if occasionPanel === 'days'}
-					<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />
-				{:else if occasionPanel === 'undated'}
+				<ChristmasCard christmas={data.christmas} />
+				{#if data.occasionPanel === 'days'}
+					{#if data.occasions.length > 0}
+						<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />
+					{/if}
+				{:else if data.occasionPanel === 'undated'}
 					<p class="py-2 text-sm text-fg-muted" data-testid="gift-list-undated">
 						{t('gifts.list.occasionsUndated')}
 					</p>
-				{:else}
+				{:else if data.christmas.people.length === 0}
 					<EmptyState
 						icon="idea"
 						title={t('gifts.list.occasionsEmpty')}
