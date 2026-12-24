@@ -54,7 +54,7 @@ describe('phoneTree', () => {
 	it('a person alone is one node in the middle and nothing else', () => {
 		expect(phoneTree(graph([], [person('me')]), 'me')).toEqual({
 			width: 320,
-			height: 104,
+			height: 122,
 			nodes: [
 				{
 					id: 'me',
@@ -92,11 +92,11 @@ describe('phoneTree', () => {
 
 		expect(tree.nodes.map((n) => [n.id, n.row, n.x, n.y])).toEqual([
 			['mum', 'parents', 160, 40],
-			['me', 'own', 120, 144],
-			['pat', 'own', 200, 144],
-			['kid', 'children', 160, 248]
+			['me', 'own', 120, 156],
+			['pat', 'own', 200, 156],
+			['kid', 'children', 160, 272]
 		]);
-		expect(tree.height).toBe(312);
+		expect(tree.height).toBe(354);
 		expect(tree.nodes[0]).toMatchObject({
 			role: { term: 'parent', variant: 'neutral' },
 			avatarPhotoId: 'photo-1',
@@ -130,7 +130,7 @@ describe('phoneTree', () => {
 		const five = treeOf(fiveChildren);
 
 		expect(linesOf(five)).toEqual([['me'], ['kid01', 'kid02', 'kid03', 'kid04'], ['kid05']]);
-		expect(five.height - four.height).toBe(104);
+		expect(five.height - four.height).toBe(116);
 		expect(five.nodes.at(-1)).toMatchObject({ id: 'kid05', row: 'children', x: 160 });
 	});
 
@@ -142,7 +142,7 @@ describe('phoneTree', () => {
 			numbered(12).slice(4, 8),
 			numbered(12).slice(8)
 		]);
-		expect(tree.height).toBe(40 + 3 * 104 + 64);
+		expect(tree.height).toBe(40 + 3 * 116 + 82);
 	});
 
 	it('no two nodes on a line are closer than a slot and none leaves the box', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { LINE_HEIGHT } from './phone-tree';
 import { elbowPath, linkStyle, roleLines, ROLE_CHARS, showsTree } from './phone-view';
 
 const phone = { phone: true, full: false, pathTo: null, centreIsPerson: true };
@@ -50,10 +51,10 @@ describe('roleLines', () => {
 
 describe('elbowPath', () => {
 	const parent = { x: 80, y: 40 };
-	const child = { x: 160, y: 144 };
+	const child = { x: 160, y: 40 + LINE_HEIGHT };
 
 	it('starts under one role line, turns above the child and ends on it', () => {
-		expect(elbowPath(parent, child, 1)).toBe('M80 103V118H160V144');
+		expect(elbowPath(parent, child, 1)).toBe('M80 103V130H160V156');
 	});
 
 	it('starts lower under two role lines, and higher with none', () => {
@@ -61,8 +62,15 @@ describe('elbowPath', () => {
 		expect(elbowPath(parent, child, 0)).toStartWith('M80 88V');
 	});
 
+	it('leaves a visible drop from the parent before it turns, under up to two role lines', () => {
+		for (const lines of [0, 1, 2]) {
+			const [, start, turn] = /^M80 (\d+)V(\d+)H/.exec(elbowPath(parent, child, lines)) ?? [];
+			expect(Number(turn) - Number(start)).toBeGreaterThanOrEqual(8);
+		}
+	});
+
 	it('turns just above a child several lines down', () => {
-		expect(elbowPath(parent, { x: 80, y: 248 }, 1)).toBe('M80 103V222H80V248');
+		expect(elbowPath(parent, { x: 80, y: 272 }, 1)).toBe('M80 103V246H80V272');
 	});
 });
 
