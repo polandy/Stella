@@ -136,6 +136,21 @@ test.describe('on a phone', () => {
 		await expect(page.locator('#section-relationships')).toBeAttached();
 	});
 
+	test('closes on going back while another page is still loading', async ({ page }) => {
+		await openLenaThenHome(page);
+		// SvelteKit tells a component nothing about a step taken during another navigation.
+		const people = await holdData(page, '/contacts');
+		await page.getByRole('navigation').getByRole('link', { name: 'People' }).click();
+		await people.asked;
+		await openFinder(page);
+
+		await page.evaluate(() => history.back());
+
+		await expect(page.locator('#section-relationships')).toBeAttached();
+		await expect(palette(page)).toBeHidden();
+		people.release();
+	});
+
 	test('closes when the member goes forward', async ({ page }) => {
 		await openLenaThenHome(page);
 		await page.goBack();
