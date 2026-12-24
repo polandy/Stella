@@ -54,11 +54,14 @@ describe('openIdeaView', () => {
 	});
 
 	it('carries who gives it, nameless when the viewer may not see them', () => {
-		expect(openIdeaView({ ...idea, giverIsHousehold: true }, 'u-1', names, [], none).giver).toEqual({
-			kind: 'household'
-		});
+		expect(openIdeaView({ ...idea, giverIsHousehold: true }, 'u-1', names, [], none).giver).toEqual(
+			{
+				kind: 'household'
+			}
+		);
 		expect(
-			openIdeaView({ ...idea, giverContactId: 'c-9', giverName: null }, 'u-1', names, [], none).giver
+			openIdeaView({ ...idea, giverContactId: 'c-9', giverName: null }, 'u-1', names, [], none)
+				.giver
 		).toEqual({ kind: 'unseen' });
 	});
 
@@ -83,12 +86,15 @@ describe('openIdeaView', () => {
 	});
 
 	it('names nobody once the member who noted it has left', () => {
-		expect(openIdeaView({ ...idea, createdBy: 'u-gone' }, 'u-1', names, [], none).notedBy).toBeNull();
+		expect(
+			openIdeaView({ ...idea, createdBy: 'u-gone' }, 'u-1', names, [], none).notedBy
+		).toBeNull();
 	});
 
 	it('is ours when nobody is named or the giver is the household’s own, not when someone else gives (D17)', () => {
 		const ours = new Set(['c-7']);
-		const read = (fields: object) => openIdeaView({ ...idea, ...fields }, 'u-1', names, [], ours).ours;
+		const read = (fields: object) =>
+			openIdeaView({ ...idea, ...fields }, 'u-1', names, [], ours).ours;
 		expect(read({})).toBe(true);
 		expect(read({ giverContactId: 'c-7', giverName: 'Ann' })).toBe(true);
 		expect(read({ giverContactId: 'c-8', giverName: 'Aunt Mia' })).toBe(false);

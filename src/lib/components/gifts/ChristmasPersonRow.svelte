@@ -30,7 +30,13 @@
 			firstName: string;
 			avatarPhotoId: string | null;
 			state: ListState;
-			gifts: { id: string; title: string; state: GiftState; hiddenFromRecipient: boolean }[];
+			gifts: {
+				id: string;
+				title: string;
+				state: GiftState;
+				hiddenFromRecipient: boolean;
+				ours: boolean;
+			}[];
 			readyTitles: string[];
 			lastYear: string | null;
 		};
@@ -155,6 +161,7 @@
 								<GiftBoughtButton
 									{gift}
 									bought
+									word={gift.ours ? 'bought' : 'done'}
 									contactId={row.contactId}
 									onAway={setAway(gift.id)}
 								/>

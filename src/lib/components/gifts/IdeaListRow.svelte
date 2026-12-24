@@ -35,6 +35,8 @@
 			visibility: 'shared' | 'private';
 			hiddenFromRecipient: boolean;
 			mine: boolean;
+			/** The household hands it over itself (D17). */
+			ours: boolean;
 			notedBy: string | null;
 			when: When | null;
 			whenState: WhenState | null;
@@ -192,6 +194,7 @@
 				<GiftBoughtButton
 					gift={idea}
 					bought
+					word={idea.ours ? 'bought' : 'done'}
 					contactId={idea.contactId}
 					onAway={(away) => (away ? onSending(idea.id) : onSettled(idea.id, false))}
 				/>

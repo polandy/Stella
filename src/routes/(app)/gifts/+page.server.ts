@@ -43,12 +43,24 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			members: gifts.map((gift) => ({ contactId: gift.contactId, name: gift.contactName }))
 		})
 	);
+	const householdGivers = new Set(
+		(await locals.services.gifts.giftDeps.ownPeople.membersOwnPeople(viewer.householdId)).map(
+			(owner) => owner.contactId
+		)
+	);
 	const today = todayFor(systemClock);
 	const ahead = birthdaysAhead(dateSources, today);
 	const occasions = giftOccasions(planned, ahead, today);
-	const christmas = await christmasOf(locals.services, viewer, locals.locale, today, occasions);
+	const christmas = await christmasOf(
+		locals.services,
+		viewer,
+		locals.locale,
+		today,
+		occasions,
+		householdGivers
+	);
 	const ideaGroups = ideaListGroups(
-		ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups)),
+		ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups, householdGivers)),
 		ahead,
 		today
 	);
