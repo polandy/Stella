@@ -159,6 +159,22 @@ describe('pr-check.sh on a body that names a missing file', () => {
 		expect(result.stderr).toContain(`pr-check: The PR body names \`${SOURCE}\``);
 	});
 
+	it('fails loud when it cannot diff against the base', () => {
+		const { repo, head, git } = branch([[TEST], [SOURCE]]);
+		// A base with no common ancestor: the log reads, the three-dot diff cannot.
+		git('checkout', '-q', '--orphan', 'other');
+		git('rm', '-rq', '--cached', '.');
+		git('commit', '-q', '--allow-empty', '-m', 'chore: unrelated');
+		git('update-ref', 'refs/remotes/origin/stack', 'HEAD');
+
+		const result = prCheck(repo, { ...prWith('Reads the day.', head), baseRefName: 'stack' });
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain(
+			`error: pr-check: cannot diff origin/stack...${head}; fetch it\n`
+		);
+	});
+
 	it('accepts both the old and the new path of a rename', () => {
 		const { repo, git } = branch([[SOURCE]]);
 		git('update-ref', 'refs/remotes/origin/main', 'HEAD');

@@ -167,6 +167,16 @@ describe('files the body names', () => {
 		expect(named('```\nx\n```\n`src/missing.ts`')).toHaveLength(1);
 	});
 
+	it('are judged after a line that opens with an inline triple-backtick span', () => {
+		expect(named('```a``` is inline\n`src/missing.ts`')).toHaveLength(1);
+	});
+
+	it('are not judged inside a fence indented under a nested list item', () => {
+		expect(
+			named('- a\n  - b\n\n        ```\n        `src/missing.ts`\n        ```\nafter')
+		).toEqual([]);
+	});
+
 	it('cover drizzle migrations', () => {
 		expect(named('Adds `drizzle/0099_gone.sql`.')).toEqual([
 			'The PR body names `drizzle/0099_gone.sql`, which is not in the repository at the PR head; fix the claim or add the file.'
