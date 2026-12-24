@@ -3,7 +3,7 @@ import { foundByJob, jobOf, type Job } from '#lib/people/job.js';
 import type { IconName } from '#lib/components/ui/icons.js';
 import { matchesQuery, startsWithQuery } from '#lib/people/directory.js';
 import { newPersonHref, isNameWorthCreating } from '#lib/people/new-person.js';
-import type { QuickHit, QuickState } from '#lib/search/quick-hits.js';
+import type { QuickHit, QuickMoment, QuickState } from '#lib/search/quick-hits.js';
 import type { PersonContext } from '#lib/people/context.js';
 import type { MessageKey, Translate } from '#lib/i18n/translate.js';
 import { tellApart, type Distinction } from '#lib/people/namesakes.js';
@@ -61,8 +61,16 @@ export type PaletteRow =
 			href: string;
 	  }
 	| { kind: 'search'; id: 'search'; label: string; icon: IconName; href: string }
-	/** A gift, to-do or moment the search found (docs/dev/02 §2.9); `line` is its second line. */
-	| { kind: 'hit'; id: string; label: string; line: string; icon: IconName; href: string };
+	/** A gift, to-do or moment the search found (docs/dev/02 §2.9); `line` is its second line, `veilId` a private moment's veil (§2.10.1). */
+	| {
+			kind: 'hit';
+			id: string;
+			label: string;
+			line: string;
+			icon: IconName;
+			href: string;
+			veilId: string | null;
+	  };
 
 type PersonRow = Extract<PaletteRow, { kind: 'person' }>;
 
@@ -252,14 +260,18 @@ const HIT_ICONS = { gift: 'gift', todo: 'todo', moment: 'note' } as const;
 
 /** Gifts, then to-dos, then moments, each with its own icon. */
 function hitRows(hits: QuickState['hits']): PaletteRow[] {
-	const rowsOf = (type: 'gift' | 'todo' | 'moment', list: QuickHit[]): PaletteRow[] =>
+	const rowsOf = (
+		type: 'gift' | 'todo' | 'moment',
+		list: (QuickHit & Partial<QuickMoment>)[]
+	): PaletteRow[] =>
 		list.map((hit) => ({
 			kind: 'hit',
 			id: `${type}-${hit.id}`,
 			label: hit.title,
 			line: hit.line,
 			icon: HIT_ICONS[type],
-			href: hit.href
+			href: hit.href,
+			veilId: hit.visibility === 'private' ? `journal:${hit.id}` : null
 		}));
 	return [
 		...rowsOf('gift', hits.gifts),

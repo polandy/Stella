@@ -3,6 +3,8 @@
 	import { goto } from '$app/navigation';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
+	import PrivateMark from '#lib/components/ui/PrivateMark.svelte';
+	import Veil from '#lib/components/ui/Veil.svelte';
 	import { syncModal } from '#lib/components/ui/modal.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import {
@@ -183,8 +185,21 @@
 				<PersonRowLines {row} />
 			{:else if row.kind === 'hit'}
 				<span class="flex min-w-0 flex-col">
-					<span class="truncate">{row.label}</span>
-					<span class="truncate text-xs text-fg-muted">{row.line}</span>
+					<!-- A private moment's words stay blurred, as on the search page (docs/dev/02 §2.10.1). -->
+					<Veil
+						id={row.veilId ?? row.id}
+						isPrivate={row.veilId !== null}
+						label={t('privacy.veil.moment')}
+						text={row.label}
+						textClass="truncate"
+						passive
+					>
+						<span class="block truncate">{row.label}</span>
+					</Veil>
+					<span class="flex min-w-0 items-center gap-x-2 text-xs text-fg-muted">
+						<span class="truncate">{row.line}</span>
+						{#if row.veilId}<PrivateMark class="shrink-0" />{/if}
+					</span>
 				</span>
 			{:else}
 				<span class="truncate">{row.label}</span>

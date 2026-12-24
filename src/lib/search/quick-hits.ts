@@ -1,3 +1,5 @@
+import type { Visibility } from '#lib/server/access/visibility.js';
+
 // The finder's gifts, to-dos and moments while typing (docs/dev/02 §2.9): one request at a time, the newest query wins.
 
 export interface QuickHit {
@@ -7,10 +9,15 @@ export interface QuickHit {
 	line: string;
 }
 
+/** A moment says whether its words are veiled on screen (docs/dev/02 §2.10.1). */
+export interface QuickMoment extends QuickHit {
+	visibility: Visibility;
+}
+
 export interface QuickHitLists {
 	gifts: QuickHit[];
 	todos: QuickHit[];
-	moments: QuickHit[];
+	moments: QuickMoment[];
 }
 
 export interface QuickState {
