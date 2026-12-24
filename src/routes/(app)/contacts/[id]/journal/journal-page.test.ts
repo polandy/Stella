@@ -1,4 +1,4 @@
-import { bodyDigest } from '#lib/server/domain/journal/journal.js';
+import { entryDigest } from '#lib/server/domain/journal/journal.js';
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
 import { TranslatableError } from '#lib/i18n/translatable.js';
@@ -577,7 +577,7 @@ describe('delete', () => {
 	});
 
 	const written = JSON.stringify({
-		digest: bodyDigest('as saved'),
+		digest: entryDigest('as saved', ['c1']),
 		photos: [],
 		immichTokens: []
 	});
@@ -586,7 +586,9 @@ describe('delete', () => {
 		const held = (body: string) =>
 			journalOver(undefined, {
 				deleteRemovableBy: async (_remover, _id, _audit, onlyIf) =>
-					onlyIf?.({ title: null, body, photos: [], immichAssetIds: [] }) ? [] : 'changed'
+					onlyIf?.({ subjectKey: 'c1', title: null, body, photos: [], immichAssetIds: [] })
+						? []
+						: 'changed'
 			});
 		expect(await remove(formOf({ id: 'e1', written }), held('as saved'))).toEqual(BACK);
 		expect(await remove(formOf({ id: 'e1', written }), held('as saved, and more'))).toEqual({
@@ -610,6 +612,7 @@ describe('delete', () => {
 			const journal = journalOver(undefined, {
 				deleteRemovableBy: async (_remover, _id, _audit, onlyIf) =>
 					onlyIf?.({
+						subjectKey: 'c1',
 						title: null,
 						body: 'as saved',
 						photos: [DEVICE],
@@ -619,7 +622,7 @@ describe('delete', () => {
 						? [{ filePath: 'lake.webp', thumbPath: 'lake-thumb.webp' }]
 						: 'changed'
 			});
-			const sent = { digest: bodyDigest('as saved'), photos: [DEVICE] };
+			const sent = { digest: entryDigest('as saved', ['c1']), photos: [DEVICE] };
 			const answer = await post(
 				actions.delete!,
 				{ story: { journalDeps: journal.journalDeps }, immich: { signer: later } },
