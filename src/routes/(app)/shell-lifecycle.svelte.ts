@@ -1,4 +1,5 @@
 import { afterNavigate, beforeNavigate, goto, invalidate, invalidateAll } from '$app/navigation';
+import { page } from '$app/state';
 import { announceMember } from '#lib/pwa/member-binding.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
@@ -85,9 +86,20 @@ export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: Shel
 		worker.addEventListener('controllerchange', tell);
 		return () => worker.removeEventListener('controllerchange', tell);
 	});
+	// A reload resets shallow state and remounts the composer, so one asked for under the open phone sheet waits for it to close.
+	let reloadWaits = $state(false);
+	function reloadAfterSend() {
+		if (page.state.compose === true) reloadWaits = true;
+		else void invalidateAll();
+	}
+	$effect(() => {
+		if (!reloadWaits || page.state.compose === true) return;
+		reloadWaits = false;
+		void invalidateAll();
+	});
 	onMount(() => {
 		void outbox
-			.start(data().userId, () => void invalidateAll(), outboxPhrases)
+			.start(data().userId, () => void reloadAfterSend(), outboxPhrases)
 			.catch(() => {
 				// No IndexedDB (a private window in some browsers): nothing can have been kept.
 			});
