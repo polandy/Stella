@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the PR's title, body, trailers and screenshots (docs/dev/08 §8.10); without a PR it judges the branch's commits.
+# Checks the PR's title, body, trailers, screenshots and test-first order (docs/dev/08 §8.10); without a PR it judges the branch's commits.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

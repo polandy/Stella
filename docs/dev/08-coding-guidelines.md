@@ -530,12 +530,19 @@ magic literals, no timing-based tests) apply on top of this.
   specs `.claude/skills/feature-review/affected-specs.sh` lists, and pushes once they are green,
   so a fresh spec does not cost a CI round-trip to find out whether it works; and read a red run with `scripts/ci-failures.sh <PR>` before reaching for
   the full log.
-- **The PR's title and body are checked before review.** `scripts/pr-check.sh [<pr>]` (rules in
+- **The PR's title, body and test-first order are checked before review.** `scripts/pr-check.sh [<pr>]` (rules in
   `src/lib/pr-check.ts`) runs as the `pr-check` CI job and by hand: the title is a Conventional
   Commit with a lower-case summary, the body is not empty, no commit or body carries a
   `Co-Authored-By` or "Generated with" line, and a PR that changes UI paths (`*.svelte`,
   `src/app.css`, `src/lib/design/`) has a "How to test by hand" section plus a screenshot (image or
-  htmlpreview link) in the body or a comment. Without a PR it judges the branch's commits, so run it
+  htmlpreview link) in the body or a comment. The **test-first order** (§8.4) of a `feat` or `fix`
+  is checked from the branch's commits, merges left out: where the branch changes a unit test
+  (`*.test.ts` under `src/` or `eslint-rules/`), the first change to source must come in a later
+  commit than the first change to a test. Source is `src/**/*.ts` and the lint rules, without
+  tests, `testing/` helpers, message catalogues and `*.d.ts`. A commit typed `refactor` or `style`
+  is left out on both sides, test and source; deletions and unchanged renames do not count. A
+  branch that breaks the order is rebased so the test commit comes first; there is no waiver.
+  Without a PR it judges the branch's commits, so run it
   before opening one. Editing the title or body re-runs the job; a screenshot comment
   posted afterwards needs a push or an edit of the body to be seen.
 - **Model by tier.** The implementer inherits its model; the orchestrator picks it per brief

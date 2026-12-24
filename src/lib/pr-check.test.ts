@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { checkPr, isUiPath, type PrFacts } from './pr-check';
+import {
+	checkPr,
+	isUiPath,
+	LOG_ARGS,
+	parseCommitLog,
+	type CommitChange,
+	type PrFacts
+} from './pr-check';
 
 const BODY = `What changed.
 
@@ -13,7 +20,8 @@ const base: PrFacts = {
 	body: 'Rejects expired sessions at the edge.',
 	commitMessages: ['fix(auth): reject expired sessions'],
 	files: ['src/lib/server/auth/session.ts'],
-	comments: []
+	comments: [],
+	commits: []
 };
 
 const problems = (facts: Partial<PrFacts>) => checkPr({ ...base, ...facts });
@@ -121,5 +129,142 @@ describe('UI changes', () => {
 describe('attribution', () => {
 	it('does not mistake prose for a "Generated with" line', () => {
 		expect(problems({ body: 'The report is generated with the seed data.' })).toEqual([]);
+	});
+});
+
+describe('test-first order', () => {
+	const commit = (subject: string, ...paths: string[]): CommitChange => ({
+		sha: 'abc1234def',
+		subject,
+		paths
+	});
+	const TEST = 'src/lib/when/day.test.ts';
+	const SOURCE = 'src/lib/when/day.ts';
+	const BREACH =
+		'Test-first order: abc1234 "fix(when): a day" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.10).';
+
+	it('rejects a test and its source in one commit', () => {
+		expect(problems({ commits: [commit('fix(when): a day', TEST, SOURCE)] })).toEqual([BREACH]);
+	});
+
+	it('rejects source committed before the test', () => {
+		const commits = [commit('fix(when): a day', SOURCE), commit('test(when): a day', TEST)];
+		expect(problems({ commits })).toEqual([BREACH]);
+	});
+
+	it('accepts the test committed first, whatever later fix rounds change together', () => {
+		const commits = [
+			commit('fix(when): a day', TEST),
+			commit('fix(when): read it', SOURCE),
+			commit('fix(when): review round', TEST, SOURCE)
+		];
+		expect(problems({ commits })).toEqual([]);
+	});
+
+	it('asks it of feat titles too, with or without scope and bang', () => {
+		const commits = [commit('fix(when): a day', TEST, SOURCE)];
+		for (const title of ['feat: a day', 'feat(when)!: a day', 'fix!: a day']) {
+			expect(problems({ title, commits })).toEqual([BREACH]);
+		}
+	});
+
+	it('does not ask it of a change that adds no behaviour', () => {
+		const commits = [commit('fix(when): a day', TEST, SOURCE)];
+		for (const type of ['refactor', 'test', 'chore', 'ci', 'docs', 'build', 'perf', 'style']) {
+			expect(problems({ title: `${type}: a day`, commits })).toEqual([]);
+		}
+	});
+
+	it('lets a preparatory refactor or style commit come before the test', () => {
+		const commits = [
+			commit('refactor(when): split the parser', SOURCE),
+			commit('style: format', SOURCE),
+			commit('fix(when): a day', TEST),
+			commit('fix(when): read it', SOURCE)
+		];
+		expect(problems({ commits })).toEqual([]);
+	});
+
+	it('takes no test change of a refactor or style commit as the failing test', () => {
+		for (const prep of ['refactor(when): move the parser', 'style: format']) {
+			const commits = [commit(prep, SOURCE, TEST), commit('fix(when): a day', SOURCE, TEST)];
+			expect(problems({ commits })).toEqual([BREACH]);
+		}
+	});
+
+	it('has nothing to order without both a unit test and source', () => {
+		for (const paths of [
+			[TEST],
+			[SOURCE],
+			['src/lib/components/ui/Button.svelte', 'e2e/a.spec.ts']
+		]) {
+			expect(problems({ commits: [commit('fix(when): a day', ...paths)] })).toEqual([]);
+		}
+		expect(problems({ commits: [] })).toEqual([]);
+	});
+
+	it('counts neither test support, catalogues, declarations nor files outside src as source', () => {
+		const paths = [
+			'src/lib/server/testing/db.ts',
+			'src/lib/server/domain/testing/fake.ts',
+			'src/lib/i18n/messages/en/people.ts',
+			'src/app.d.ts',
+			'scripts/pr-check.ts',
+			'docs/dev/02-features.md',
+			'eslint-rules/cast-baseline.json'
+		];
+		const commits = [commit('fix(when): a day', ...paths), commit('fix(when): test', TEST)];
+		expect(problems({ commits })).toEqual([]);
+	});
+
+	it('counts the lint rules and their tests', () => {
+		const commits = [
+			commit(
+				'fix(when): a day',
+				'eslint-rules/magic-strings.js',
+				'eslint-rules/magic-strings.test.ts'
+			)
+		];
+		expect(problems({ commits })).toEqual([BREACH]);
+	});
+});
+
+describe('parseCommitLog', () => {
+	const entry = (sha: string, subject: string, ...changes: string[]) =>
+		`\x01${sha}\x00${subject}\x00\n${changes.map((c) => `${c}\x00`).join('')}`;
+
+	it('reads each commit with the paths it writes', () => {
+		const log =
+			entry('a1', 'fix: one', 'M\x00src/a.ts', 'A\x00src/a b.ts') +
+			entry('b2', 'test: two', 'R087\x00src/old.ts\x00src/new.ts');
+		expect(parseCommitLog(log)).toEqual([
+			{ sha: 'a1', subject: 'fix: one', paths: ['src/a.ts', 'src/a b.ts'] },
+			{ sha: 'b2', subject: 'test: two', paths: ['src/new.ts'] }
+		]);
+	});
+
+	it('leaves out deletions and unchanged renames, which write no behaviour', () => {
+		const log = entry('a1', 'fix: one', 'D\x00src/gone.ts', 'R100\x00src/old.ts\x00src/new.ts');
+		expect(parseCommitLog(log)).toEqual([{ sha: 'a1', subject: 'fix: one', paths: [] }]);
+	});
+
+	it('reads an empty log and an empty commit', () => {
+		expect(parseCommitLog('')).toEqual([]);
+		expect(parseCommitLog('\x01a1\x00chore: nothing\x00')).toEqual([
+			{ sha: 'a1', subject: 'chore: nothing', paths: [] }
+		]);
+	});
+
+	it('asks git for oldest first, without merges, with renames detected', () => {
+		expect(LOG_ARGS).toEqual([
+			'log',
+			'--reverse',
+			'--topo-order',
+			'--no-merges',
+			'--name-status',
+			'-M',
+			'-z',
+			'--format=%x01%H%x00%s'
+		]);
 	});
 });
