@@ -123,14 +123,11 @@ test.describe('signed in', () => {
 		const sending = nextSending(page);
 		await context.setOffline(false);
 		await sending;
+		// The reload lands while the sheet is open: the sent moment is in the stream beneath it.
+		await expect(inStream(page, sentText).first()).toBeAttached();
 		await expect(page.getByTestId('outbox')).toHaveCount(0);
 		await expect(page.getByTestId('compose-sheet')).toBeVisible();
 		await expect(page.getByLabel('What happened?')).toHaveValue('typed meanwhile');
-
-		// The reload that was held back runs once the sheet is closed.
-		await page.goBack();
-		await expect(page.getByTestId('compose-sheet')).toHaveCount(0);
-		await expect(inStream(page, sentText).first()).toBeVisible();
 	});
 
 	test('keeps a moment with its photo offline and sends both when the app opens again', async ({
