@@ -10,8 +10,9 @@
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { invalidateAll } from '$app/navigation';
 	import { tick } from 'svelte';
-	import { postListAction, refusalOf } from './christmas-list-post';
+	import { postListAction, refusalOf } from '#lib/gifts/christmas-list-post.svelte.js';
 
 	// The household's working list of who gets what for Christmas (docs/dev/02 §2.25.18).
 	interface Row {
@@ -170,7 +171,8 @@
 					removals.notify(
 						t('gifts.christmas.isOn', { name: who.firstName?.trim() || who.displayName }),
 						() =>
-							void postListAction('clearListEntry', contactId).then((ok) => {
+							void postListAction('clearListEntry', contactId).then(async (ok) => {
+								await invalidateAll();
 								if (!ok) error = t('errors.gift.couldNotSave');
 							})
 					);

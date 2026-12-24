@@ -21,7 +21,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
-	import { postListAction, refusalOf } from './christmas-list-post';
+	import { postListAction, refusalOf } from '#lib/gifts/christmas-list-post.svelte.js';
 	import { submitAction } from '#lib/undo/submit-action.js';
 
 	// One person of the Christmas card (docs/dev/02 §2.25.18): the row unfolds to their gifts, each given or bought in one tap, and one field for a new idea.
@@ -97,6 +97,7 @@
 
 	async function putBack() {
 		const ok = await postListAction(row.byHand ? 'putOnList' : 'clearListEntry', row.contactId);
+		await invalidateAll();
 		if (!ok) removals.notify(t('errors.gift.couldNotSave'));
 	}
 
