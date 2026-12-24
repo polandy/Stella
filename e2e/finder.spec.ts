@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { appReady, openPerson, signIn } from './app';
+import { addPerson, addTag, appReady, openPerson, profileRow, signIn } from './app';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
 // The one finder (docs/dev/02 §2.9; docs/dev/05 §5.4): the phone's Search tab and ⌘K, the people opened last on top; read-only.
@@ -118,6 +118,39 @@ test.describe('on a phone', () => {
 		lena.release();
 
 		await expect(page.locator('#section-relationships')).toBeAttached();
+		await expect(field(page)).toBeVisible();
+	});
+
+	test('stays open when a back step waits for a removal to be sent', async ({ page }, testInfo) => {
+		// An invented person, so no other spec sees the tag come and go.
+		const last = `Undoer${testInfo.repeatEachIndex}`;
+		await addPerson(page, 'Ottilie', last);
+		await addTag(page, 'Zzz-finder-undo');
+		await page.goto('/');
+		await appReady(page);
+		await openPerson(page, new RegExp(`Ottilie ${last}`));
+		let ask!: () => void;
+		const asked = new Promise<void>((resolve) => (ask = resolve));
+		let release!: () => void;
+		const released = new Promise<void>((resolve) => (release = resolve));
+		await page.route(
+			(url) => url.search.startsWith('?/removeTag'),
+			async (route) => {
+				ask();
+				await released;
+				await route.continue();
+			}
+		);
+		const tags = await profileRow(page, 'Tags');
+		await tags.getByRole('button', { name: 'Remove tag Zzz-finder-undo' }).click();
+
+		// The shell takes the step back, sends the removal, then repeats the step itself.
+		await page.evaluate(() => history.back());
+		await asked;
+		await openFinder(page);
+		release();
+
+		await expect(page.getByTestId('people-directory')).toBeAttached();
 		await expect(field(page)).toBeVisible();
 	});
 
