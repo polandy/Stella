@@ -205,7 +205,12 @@ describe('seedDemoData', () => {
 
 		// Seeded on 2026-11-06: two days gone, inside the seven days it asks.
 		expect(ideas).toEqual([
-			{ title: 'Ice skating at the Dolder', whenKind: 'on_date', whenOn: '2026-11-04', doneAt: null }
+			{
+				title: 'Ice skating at the Dolder',
+				whenKind: 'on_date',
+				whenOn: '2026-11-04',
+				doneAt: null
+			}
 		]);
 	});
 
