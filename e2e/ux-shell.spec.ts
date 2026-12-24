@@ -205,10 +205,10 @@ test.describe('the phone’s five places', () => {
 		await page.keyboard.press('Escape');
 		await expect(palette).toBeHidden();
 
-		// A tap on the backdrop, below the panel.
+		// A phone's palette fills the screen, so *Close* stands where the backdrop was.
 		await search.click();
 		await expect(palette).toBeVisible();
-		await page.mouse.click(PIXEL_9_PRO.width / 2, PIXEL_9_PRO.height - 10);
+		await palette.getByRole('button', { name: 'Close' }).click();
 		await expect(palette).toBeHidden();
 
 		await search.click();

@@ -16,7 +16,6 @@ export const todoPaletteCommands: readonly PaletteCommand[] = [
 		label: (t) => t('components.palette.allTodos'),
 		icon: 'todo',
 		href: '/todos',
-		group: 'lists',
-		finder: true
+		group: 'lists'
 	}
 ];

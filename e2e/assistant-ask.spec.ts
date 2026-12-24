@@ -74,7 +74,7 @@ test('the palette hands a typed question to Ask, which asks at once', async ({ p
 	await appReady(page);
 	await page.keyboard.press('ControlOrMeta+k');
 	const palette = page.getByRole('dialog', { name: 'Jump to' });
-	await page.getByRole('combobox', { name: 'Jump to' }).fill(QUESTION);
+	await page.getByRole('combobox', { name: 'Find a person or anything written' }).fill(QUESTION);
 	await palette.getByRole('option', { name: `Ask Stella: “${QUESTION}”` }).click();
 
 	await expect(page).toHaveURL(/\/\?compose&ask=What%20about%20Noah%3F$/);

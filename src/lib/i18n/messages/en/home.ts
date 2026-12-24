@@ -53,7 +53,6 @@ export const home = {
 	'home.planAsk.nextYear': 'Next year',
 	'home.planAsk.undated': 'Keep without a date',
 	'home.planAsk.remove': 'Delete',
-	'home.findPerson': 'Find a person…',
 	'home.showAll': (p: { count: number }) => `Show all ${p.count}`,
 	'home.outbox.label': 'Not sent yet',
 	'home.outbox.notSent': 'Not sent yet',
