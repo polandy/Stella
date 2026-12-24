@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PersonRowLines from '#lib/components/people/PersonRowLines.svelte';
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { syncModal } from '#lib/components/ui/modal.js';
@@ -81,11 +81,6 @@
 		});
 	});
 
-	// A back or forward step closes it as the step starts: judged on arrival, a slow page would sit behind it, and one opened meanwhile would be shut.
-	beforeNavigate(({ type }) => {
-		if (type === 'popstate') open = false;
-	});
-
 	// Keeps the highlight on a real row as the list shrinks; only the rows are watched: every other write to `selected` already lands on a row.
 	$effect(() => {
 		const last = Math.max(0, rows.length - 1);
@@ -124,6 +119,9 @@
 		}
 	}
 </script>
+
+<!-- A back or forward step closes it as the step starts: judged on arrival, a slow page would sit behind it, and one opened meanwhile would be shut. The window's own event, since SvelteKit's navigation hooks stay silent while another page is loading. -->
+<svelte:window onpopstate={() => (open = false)} />
 
 {#snippet option(row: PaletteRow, i: number)}
 	<!-- The link itself is the option: an option may not hold an interactive child. -->
