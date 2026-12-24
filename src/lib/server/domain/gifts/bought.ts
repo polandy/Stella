@@ -73,30 +73,38 @@ export const giftPlaces = (deps: Pick<GiftDeps, 'gifts'>, viewer: Viewer): Promi
 
 /** The bought gifts the viewer may see per person, by title, a person with none left out; only those the household hands over itself (D17), never someone else's. */
 export async function readyGifts(
-	deps: Pick<GiftDeps, 'gifts' | 'ownPeople' | 'kinship'>,
+	deps: Pick<GiftDeps, 'gifts' | 'ownPeople' | 'kinship' | 'contacts'>,
 	viewer: Viewer,
 	contactIds: readonly string[]
 ): Promise<Map<string, string[]>> {
 	const ready = new Map<string, string[]>();
 	if (contactIds.length === 0) return ready;
+	const boughtGifts = await deps.gifts.listBoughtVisibleTo(viewer, [...new Set(contactIds)]);
+	if (boughtGifts.length === 0) return ready;
 	const ours = await householdGiverIds(deps, viewer);
-	for (const gift of await deps.gifts.listBoughtVisibleTo(viewer, [...new Set(contactIds)])) {
+	for (const gift of boughtGifts) {
 		if (!handsOver(giverViewOf(gift), ours)) continue;
 		ready.set(gift.contactId, [...(ready.get(gift.contactId) ?? []), gift.title]);
 	}
 	return ready;
 }
 
-/** The members' own people and their children the viewer sees: the household's givers, as the Gifts card counts them. */
+/** The living members' own people and their living children the viewer sees: the household's givers, as the Gifts card counts them. */
 async function householdGiverIds(
-	deps: Pick<GiftDeps, 'ownPeople' | 'kinship'>,
+	deps: Pick<GiftDeps, 'ownPeople' | 'kinship' | 'contacts'>,
 	viewer: Viewer
 ): Promise<Set<string>> {
-	const members = new Set(
-		(await deps.ownPeople.membersOwnPeople(viewer.householdId)).map((owner) => owner.contactId)
-	);
+	const owners = await deps.ownPeople.membersOwnPeople(viewer.householdId);
 	const { parentEdges } = await deps.kinship.loadKinshipGraphVisibleTo(viewer);
+	const alive = async (id: string) => {
+		const person = await deps.contacts.findByIdVisibleTo(viewer, id);
+		return person !== null && !person.isDeceased;
+	};
+	const members = new Set<string>();
+	for (const { contactId } of owners) if (await alive(contactId)) members.add(contactId);
 	const ours = new Set(members);
-	for (const edge of parentEdges) if (members.has(edge.parentId)) ours.add(edge.childId);
+	for (const edge of parentEdges) {
+		if (members.has(edge.parentId) && (await alive(edge.childId))) ours.add(edge.childId);
+	}
 	return ours;
 }

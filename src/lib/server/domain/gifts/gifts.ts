@@ -175,7 +175,7 @@ export interface GiftDeps {
 	gifts: GiftRepository;
 	/** Who may be kept from a surprise (§2.25.10). */
 	ownPeople: OwnPersonReads;
-	/** Whose children count as the household's (*Who gives?*, the Ready line). */
+	/** Whose children count as the household's (the Ready line). */
 	kinship: KinshipGraphReads;
 	contacts: ContactLookup;
 	ids: IdGenerator;

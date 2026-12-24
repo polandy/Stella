@@ -333,6 +333,40 @@ describe('a bought gift leaves the list and the counts, and shows as ready', () 
 		expect(await readyGifts(deps, VIEWER, [HILDE])).toEqual(new Map([[HILDE, ['Bike']]]));
 	});
 
+	it('leaves out a deceased child and a deceased member’s person, as the Gifts card does', async () => {
+		const gone = new Set(['dead-child', 'dead-member']);
+		deps = {
+			...deps,
+			ownPeople: fakeOwnPeople(
+				new Map([
+					['julia-person', JULIA.userId],
+					['dead-member', 'papa']
+				])
+			),
+			kinship: fakeKinship([
+				{ parentId: 'julia-person', childId: 'dead-child' },
+				{ parentId: 'julia-person', childId: 'mia' },
+				{ parentId: 'dead-member', childId: 'orphan' }
+			]),
+			contacts: {
+				async findByIdVisibleTo(_viewer, id) {
+					return { id, isDeceased: gone.has(id) } as never;
+				}
+			}
+		};
+		for (const [giver, title] of [
+			['dead-child', 'Kite'],
+			['dead-member', 'Hat'],
+			['orphan', 'Ball'],
+			['mia', 'Bike']
+		]) {
+			const id = await noteIdea(title);
+			await bought(id);
+			gifts.rows.set(id, { ...gifts.rows.get(id)!, giverContactId: giver, giverName: giver });
+		}
+		expect(await readyGifts(deps, VIEWER, [HILDE])).toEqual(new Map([[HILDE, ['Bike']]]));
+	});
+
 	it('leaves out a gift whose giver has left, by the name they left (D17)', async () => {
 		const giftId = await noteIdea('Bike');
 		await bought(giftId);
