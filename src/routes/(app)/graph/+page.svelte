@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
 	import { browser } from '$app/env';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import PeopleViewTabs from '#lib/components/people/PeopleViewTabs.svelte';
+	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -32,6 +34,19 @@
 			pathTo: data.pathTo,
 			centreIsPerson: tree !== null
 		})
+	);
+	const pickable = $derived(
+		data.graph.nodes
+			.filter((n) => n.kind === 'person')
+			.map((p) => ({
+				id: p.id,
+				displayName: p.label,
+				firstName: null,
+				lastName: null,
+				nickname: null,
+				description: null,
+				avatarPhotoId: p.avatarPhotoId ?? null
+			}))
 	);
 </script>
 
@@ -84,7 +99,20 @@
 						{tree}
 						centerId={data.centerId}
 						mine={data.centreIsSelf}
-					/>
+					>
+						{#snippet picker(id, close)}
+							<PersonSearchSelect
+								{id}
+								name="center"
+								people={pickable}
+								placeholder={t('graph.findPlaceholder')}
+								onPick={(person) => {
+									close();
+									void goto(`/graph?center=${person.id}`);
+								}}
+							/>
+						{/snippet}
+					</PhoneFamilyTree>
 				{/key}
 			</div>
 		{/if}

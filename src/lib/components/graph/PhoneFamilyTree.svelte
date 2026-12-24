@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
+	import type { Snippet } from 'svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
@@ -27,8 +26,10 @@
 		centerId: string;
 		/** The centre is the member's own person. */
 		mine: boolean;
+		/** The person search the *Centre* chip opens, its field labelled by `id`; `close` puts it away. */
+		picker: Snippet<[id: string, close: () => void]>;
 	}
-	let { graph, tree, centerId, mine }: Props = $props();
+	let { graph, tree, centerId, mine, picker }: Props = $props();
 
 	const t = useTranslate();
 	const uid = $props.id();
@@ -44,18 +45,6 @@
 			return from && to ? [{ ...link, from, to }] : [];
 		})
 	);
-	const pickable = $derived(
-		people.map((p) => ({
-			id: p.id,
-			displayName: p.label,
-			firstName: null,
-			lastName: null,
-			nickname: null,
-			description: null,
-			avatarPhotoId: p.avatarPhotoId ?? null
-		}))
-	);
-
 	let picking = $state(false);
 
 	const roleOf = (node: Pick<TreeNode, 'role'>) =>
@@ -67,11 +56,6 @@
 	}
 
 	const focusSearch = (host: HTMLElement) => host.querySelector('input')?.focus();
-
-	function centreOn(id: string) {
-		picking = false;
-		void goto(`/graph?center=${id}`);
-	}
 </script>
 
 <div class="mx-auto flex w-full max-w-[26rem] flex-col gap-4 p-4">
@@ -92,13 +76,7 @@
 		{#if picking}
 			<div class="px-4 pt-2" {@attach focusSearch}>
 				<label class="sr-only" for="{uid}-centre">{t('graph.find')}</label>
-				<PersonSearchSelect
-					id="{uid}-centre"
-					name="center"
-					people={pickable}
-					placeholder={t('graph.findPlaceholder')}
-					onPick={(person) => centreOn(person.id)}
-				/>
+				{@render picker(`${uid}-centre`, () => (picking = false))}
 			</div>
 		{/if}
 
