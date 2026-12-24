@@ -177,7 +177,8 @@ test.describe('from a wide window', () => {
 		await appReady(page);
 		// Tomorrow by the server's day, so the date stays in *Coming up* over midnight.
 		const birthday = isoDaysAfter(await serverToday(page), 1);
-		const dates = { [name]: `1990${birthday.slice(4)}` };
+		// A leap year, so 29 February stays a real date.
+		const dates = { [name]: `1992${birthday.slice(4)}` };
 		await seedHousehold(page, [name], [], {}, [], [], [], dates);
 		await page.goto('/');
 		await appReady(page);
