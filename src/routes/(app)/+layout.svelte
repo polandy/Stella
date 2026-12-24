@@ -49,8 +49,7 @@
 	let topBarHeight = $state(0);
 	let scroller: HTMLDivElement | undefined = $state();
 	// A new page opens with its bar; the same page reloaded in place keeps the bar as it was.
-	afterNavigate(({ from, to, type }) => {
-		if (type === 'popstate') paletteOpen = false; // Back never leaves the finder, full-screen on a phone, open.
+	afterNavigate(({ from, to }) => {
 		if (from && from.url.pathname === to?.url.pathname) return;
 		topBar = { ...SHOWN_TOP_BAR, y: scroller?.scrollTop ?? 0 };
 	});

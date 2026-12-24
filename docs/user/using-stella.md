@@ -1450,7 +1450,7 @@ your removing it never quietly takes it off someone else's private contact.
 `⌘K` / `Ctrl-K` — or the search button at the top (*Search* in the bottom bar on a phone) —
 opens a palette that jumps straight to a person as you type; accents don't matter (*geraud*
 finds Géraud, and *géraud* finds Geraud). On a phone it fills the screen, and **Close** beside
-the field puts it away.
+the field puts it away, and so does going back or forward.
 
 Before you type, it offers **Recently opened**, the five people you opened last on this device,
 newest first — `Enter` opens the first. Under them a line says what can be typed, then come

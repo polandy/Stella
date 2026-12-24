@@ -1,6 +1,6 @@
 <script lang="ts">
 	import PersonRowLines from '#lib/components/people/PersonRowLines.svelte';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { syncModal } from '#lib/components/ui/modal.js';
@@ -79,6 +79,11 @@
 			recent = openedHere(deviceStorage, userId).load();
 			void tick().then(() => input?.focus());
 		});
+	});
+
+	// A back or forward step closes it as the step starts: judged on arrival, a slow page would sit behind it, and one opened meanwhile would be shut.
+	beforeNavigate(({ type }) => {
+		if (type === 'popstate') open = false;
 	});
 
 	// Keeps the highlight on a real row as the list shrinks; only the rows are watched: every other write to `selected` already lands on a row.
