@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { composerAtOpen, type ComposerState } from './composer-state';
-import { LeftComposers, holdsDraft, leftComposer } from './left-composer';
+import {
+	composerAfter,
+	composerAtOpen,
+	type ComposerEvent,
+	type ComposerState
+} from './composer-state';
+import type { SetResult } from './composer-send';
+import { HandOver, LeftComposers, holdsDraft, leftComposer } from './left-composer';
 
 const state = (more: Partial<ComposerState> = {}): ComposerState => ({
 	...composerAtOpen({
@@ -13,7 +19,21 @@ const state = (more: Partial<ComposerState> = {}): ComposerState => ({
 	}),
 	...more
 });
-const beside = { day: null, review: null, onSuggestions: false };
+const beside = { day: null, review: null, onSuggestions: false, undo: null };
+const listed = (status: SetResult['status']): SetResult => ({
+	id: 'set-1',
+	status,
+	lines: [],
+	moment: null,
+	text: 'Lea',
+	picks: [],
+	people: { anchorId: null, subjectIds: [] },
+	photos: [],
+	kept: [],
+	momentLeft: null,
+	review: null,
+	error: null
+});
 
 describe('leftComposer', () => {
 	it('keeps what is typed, with the day chosen, and drops what belongs to the moment of leaving', () => {
@@ -35,8 +55,23 @@ describe('leftComposer', () => {
 	});
 
 	it('drops the list of an undo still under way, which would never finish on the way back', () => {
-		const result = { status: 'undoing' } as ComposerState['result'];
-		expect(leftComposer(state({ body: 'x', result }), beside)?.state.result).toBeNull();
+		const left = leftComposer(state({ body: 'x', result: listed('undoing') }), beside);
+		expect(left?.state.result).toBeNull();
+		expect(left?.undo).toBeNull();
+	});
+
+	it('keeps the list of an undo whose answer the next composer can be handed', () => {
+		const result = listed('undoing');
+		const undo = new HandOver(() => state());
+		const left = leftComposer(state({ result }), { ...beside, undo });
+		expect(left?.state.result).toBe(result);
+		expect(left?.undo).toBe(undo);
+	});
+
+	it('hands nothing over once no undo is running', () => {
+		const undo = new HandOver(() => state());
+		const left = leftComposer(state({ result: listed('saved') }), { ...beside, undo });
+		expect(left?.undo).toBeNull();
 	});
 
 	it('keeps the choices made before anything is written', () => {
@@ -50,6 +85,66 @@ describe('leftComposer', () => {
 		expect(
 			leftComposer(state({ body: 'x', sending: sending as ComposerState['sending'] }), beside)
 		).toBeNull();
+	});
+});
+
+describe('HandOver', () => {
+	/** A composer as `ComposerController` drives it, without the page. */
+	interface Driven {
+		state: ComposerState;
+		undo: HandOver;
+		dispatch(event: ComposerEvent): Promise<void>;
+	}
+	function composer(start: ComposerState): Driven {
+		const self: Driven = {
+			state: start,
+			undo: new HandOver(() => self.state),
+			dispatch: async (event) => {
+				const forwarded = self.undo.forward(event);
+				if (forwarded) return forwarded;
+				self.state = composerAfter(self.state, event).state;
+			}
+		};
+		return self;
+	}
+	const answered = { type: 'undoAnswered', answer: { status: 'undone', kept: [] } } as const;
+	const undoing = () => state({ result: listed('undoing') });
+
+	it('sends the answer of the undo to the composer that replaced the one asking', async () => {
+		const old = composer(undoing());
+		const next = composer(undoing());
+		next.state = old.undo.handOver(next.state, next.dispatch);
+
+		await old.dispatch(answered);
+
+		expect(next.state.result?.status).toBe('undone');
+		expect(next.state.body).toBe('Lea');
+		expect(old.state.result?.status).toBe('undoing');
+	});
+
+	it('hands over what an undo answered before the next composer was there, keeping its day', async () => {
+		const old = composer(undoing());
+		const left = leftComposer(old.state, { ...beside, day: '2026-12-20', undo: old.undo })!;
+		await old.dispatch(answered);
+
+		const taken = old.undo.handOver(left.state, composer(left.state).dispatch);
+
+		expect(taken.result?.status).toBe('undone');
+		expect(taken.body).toBe('Lea');
+		expect(taken.startDay).toBe('2026-12-20');
+	});
+
+	it('follows a second switch to the composer mounted last', async () => {
+		const first = composer(undoing());
+		const second = composer(undoing());
+		second.state = first.undo.handOver(second.state, second.dispatch);
+		const third = composer(second.state);
+		third.state = second.undo.handOver(third.state, third.dispatch);
+
+		await first.dispatch(answered);
+
+		expect(third.state.result?.status).toBe('undone');
+		expect(second.state.result?.status).toBe('undoing');
 	});
 });
 
