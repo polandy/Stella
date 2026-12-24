@@ -53,7 +53,8 @@ const TYPES = 'feat|fix|docs|refactor|test|chore|build|ci|perf|revert|style';
 const TITLE = new RegExp(`^(?:${TYPES})(?:\\([^()\\s]+\\))?!?: (\\S.*)$`);
 const ATTRIBUTION = /^\s*(?:co-authored-by:|[^\w\n]*generated with\b)/im;
 const HAND_TEST = /^#{1,6}\s*how to test by hand\b/im;
-const SCREENSHOT = /!\[[^\]]*\]\([^)\s]+\)|<img\s[^>]*src=|htmlpreview\.github\.io/i;
+const SCREENSHOT =
+	/!\[[^\]]*\]\(https?:\/\/[^)\s]+\)|<img\s[^>]*src=["']?https?:\/\/|htmlpreview\.github\.io/i;
 
 /** Paths whose change a person can see, so the PR owes a screenshot and a hand test. */
 export function isUiPath(path: string): boolean {
