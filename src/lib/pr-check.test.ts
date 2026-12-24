@@ -185,6 +185,14 @@ describe('files the body names', () => {
 		).toEqual([]);
 	});
 
+	it('are judged after an unclosed triple backtick in a four-space indented code block', () => {
+		expect(named('Example:\n\n    ```\n    code\n\nafter `src/missing.ts`')).toHaveLength(1);
+	});
+
+	it('are judged after a tab-indented unclosed triple backtick', () => {
+		expect(named('\t```\n`src/missing.ts`')).toHaveLength(1);
+	});
+
 	it('cover drizzle migrations', () => {
 		expect(named('Adds `drizzle/0099_gone.sql`.')).toEqual([
 			'The PR body names `drizzle/0099_gone.sql`, which is not in the repository at the PR head; fix the claim or add the file.'
