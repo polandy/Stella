@@ -458,7 +458,7 @@ test('keeps the phone toolbar to the search field’s row, clear of the suggeste
 	page
 }) => {
 	await page.setViewportSize({ width: 320, height: 800 });
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 
 	const field = page.getByLabel('Find a person', { exact: true });
@@ -495,7 +495,7 @@ test('keeps the phone toolbar to the search field’s row, clear of the suggeste
 
 test('on a phone the peek panel is a one-row strip with short-worded actions', async ({ page }) => {
 	await page.setViewportSize({ width: 412, height: 915 });
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 
 	// Sandra still has connections to bring, so the strip offers Expand as well as Profile.
@@ -532,7 +532,7 @@ test('on a phone the peek panel is a one-row strip with short-worded actions', a
 
 test('on a phone a narrowed filter shows a dot on its icon', async ({ page }) => {
 	await page.setViewportSize({ width: 412, height: 915 });
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	const dot = page.getByTestId('menu-narrowed-dot');
 	await expect(dot).toHaveCount(0);
@@ -547,13 +547,13 @@ test('on a phone the bar above the map carries the views and the way back', asyn
 	await page.setViewportSize({ width: 412, height: 915 });
 	const bar = page.getByTestId('graph-hint-bar');
 
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await expect(bar.getByRole('link', { name: /Hans Brunner/ })).toBeVisible();
 
 	// Opened without a centre the reader has nowhere to go back to; the views stay.
 	await page.goto('/graph');
-	await expect(page.locator('canvas').first()).toBeVisible();
+	await expect(page.getByRole('group', { name: /^Family tree around / })).toBeVisible();
 	await expect(bar.getByRole('tab', { name: 'Family map' })).toBeVisible();
 	await expect(bar.getByRole('link')).toHaveCount(0);
 });

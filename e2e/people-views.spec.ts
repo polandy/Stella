@@ -70,7 +70,12 @@ for (const [device, viewport] of [
 			await strip(page).getByRole('tab', { name: 'Family map' }).click();
 			await expect(page).toHaveURL(/\/graph$/);
 			await expectChosen(page, 'Family map');
-			await expect(page.locator('canvas').first()).toBeVisible();
+			// A phone opens on the family tree, a wider screen on the explorer.
+			await expect(
+				viewport.width < 768
+					? page.getByRole('group', { name: /^Family tree around / })
+					: page.locator('canvas').first()
+			).toBeVisible();
 			const above = (await strip(page).boundingBox())!;
 			const map = (await page.getByRole('tabpanel').boundingBox())!;
 			expect(above.y + above.height).toBeLessThanOrEqual(map.y);

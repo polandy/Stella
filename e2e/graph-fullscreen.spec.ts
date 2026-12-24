@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 test('full screen on touch is an app overlay covering the viewport, not a modal dialog, and a pan does not leave it', async ({
 	page
 }) => {
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	const canvas = page.locator('canvas').first();
 	await expect(canvas).toBeVisible();
 
@@ -46,7 +46,7 @@ test('full screen on touch is an app overlay covering the viewport, not a modal 
 test('Escape on the map lets go of the selection first, and leaves full screen after', async ({
 	page
 }) => {
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	const canvas = page.getByRole('application', { name: 'Relationship map' });
 	await expect(canvas).toBeVisible();
 	await settled(page);

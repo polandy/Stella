@@ -41,7 +41,7 @@ async function expectBottomStrip(page: Page, panel: Locator) {
 }
 
 test('the map’s search, Filter and Arrange share one row, By circle included', async ({ page }) => {
-	await page.goto(`/graph?center=${LENA}`);
+	await page.goto(`/graph?center=${LENA}&full=1`);
 	await settled(page);
 	const arrange = page.getByRole('button', { name: /^Arrange:/ });
 
@@ -65,7 +65,7 @@ test('the map’s search, Filter and Arrange share one row, By circle included',
 });
 
 test('an open Filter or Arrange menu stays on the map', async ({ page }) => {
-	await page.goto(`/graph?center=${LENA}`);
+	await page.goto(`/graph?center=${LENA}&full=1`);
 	await settled(page);
 
 	for (const pill of [/^Filter/, /^Arrange:/]) {
@@ -83,7 +83,7 @@ test('an open Filter or Arrange menu stays on the map', async ({ page }) => {
 test('a selected person’s panel is a strip along the bottom, above the tab bar', async ({
 	page
 }) => {
-	await page.goto(`/graph?center=${LENA}`);
+	await page.goto(`/graph?center=${LENA}&full=1`);
 	await settled(page);
 
 	// Every link of hers is drawn, so no Expand and it says why (docs/dev/02 §2.7).
