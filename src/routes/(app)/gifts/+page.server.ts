@@ -13,9 +13,11 @@ import { listStock } from '#lib/server/domain/gifts/stock.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { systemClock } from '#lib/server/clock.js';
 import { readGiftGroups } from '#lib/server/domain/gifts/gift-group-follow-up.js';
+import { membersOwnPeopleOf } from '#lib/server/domain/gifts/giver.js';
 import { listOpenIdeas } from '#lib/server/domain/gifts/gifts.js';
 import { listPlanned } from '#lib/server/domain/gifts/planned.js';
 import { giverViewOf } from '#lib/gifts/giver.js';
+import { householdGivers } from '#lib/gifts/giver-suggestions.js';
 import { plannedGift, recordable } from '#lib/gifts/record-given.js';
 import { authorNames } from '#lib/server/domain/household/members.js';
 import { applyGiftCommand, boughtOf, occasionOf, textOf } from '../_shared/gift-commands';
@@ -43,11 +45,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			members: gifts.map((gift) => ({ contactId: gift.contactId, name: gift.contactName }))
 		})
 	);
-	const householdGivers = new Set(
-		(await locals.services.gifts.giftDeps.ownPeople.membersOwnPeople(viewer.householdId)).map(
-			(owner) => owner.contactId
-		)
-	);
+	// The Gifts card's set: the members' own people and their children (§2.25.12).
+	const [memberPeople, { graph }] = await Promise.all([
+		membersOwnPeopleOf(locals.services.gifts.giftDeps, {
+			userId: viewer.id,
+			householdId: viewer.householdId
+		}),
+		locals.services.relationships.familyReadDeps.family.loadVisibleGraphWithKinship(viewer)
+	]);
+	const householdIds = new Set(householdGivers(memberPeople, graph).map((giver) => giver.id));
 	const today = todayFor(systemClock);
 	const ahead = birthdaysAhead(dateSources, today);
 	const occasions = giftOccasions(planned, ahead, today);
@@ -57,10 +63,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		locals.locale,
 		today,
 		occasions,
-		householdGivers
+		householdIds
 	);
 	const ideaGroups = ideaListGroups(
-		ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups, householdGivers)),
+		ideas.map((idea) => openIdeaView(idea, viewer.id, nameOfAuthor, groups, householdIds)),
 		ahead,
 		today
 	);
