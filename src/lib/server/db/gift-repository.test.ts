@@ -504,6 +504,94 @@ describe('createDrizzleGiftRepository', () => {
 		});
 	});
 
+	describe('listGivenForOccasionVisibleTo', () => {
+		const SINCE = '2049-05-11';
+		const christmas = (over: Partial<Gift>) =>
+			gift({ state: 'given', occasion: 'christmas', givenOn: '2049-12-24', ...over });
+		const idsFor = async (viewer: Viewer) =>
+			(await repo.listGivenForOccasionVisibleTo(viewer, 'christmas', SINCE)).map((g) => g.id);
+
+		it("a given Christmas gift since the day is returned with its person's name", async () => {
+			const stored = christmas({
+				id: 'g-1',
+				coGivers: [{ contactId: 'c-shared', name: 'S', leftName: null }]
+			});
+			await repo.insert(stored);
+			expect(await repo.listGivenForOccasionVisibleTo(viewerU1, 'christmas', SINCE)).toEqual([
+				{ ...stored, contactName: 'S' }
+			]);
+		});
+
+		it('a gift given the day before since is not returned', async () => {
+			await repo.insert(christmas({ id: 'g-1', givenOn: '2049-05-10' }));
+			expect(await idsFor(viewerU1)).toEqual([]);
+		});
+
+		it('a gift given on the day itself is returned', async () => {
+			await repo.insert(christmas({ id: 'g-1', givenOn: SINCE }));
+			expect(await idsFor(viewerU1)).toEqual(['g-1']);
+		});
+
+		it('a birthday gift is not returned', async () => {
+			await repo.insert(christmas({ id: 'g-1', occasion: 'birthday' }));
+			expect(await idsFor(viewerU1)).toEqual([]);
+		});
+
+		it('an idea, a bought and a received gift are not returned', async () => {
+			await repo.insert(christmas({ id: 'idea', state: 'idea', givenOn: null }));
+			await repo.insert(christmas({ id: 'bought', state: 'bought', givenOn: null }));
+			await repo.insert(christmas({ id: 'received', state: 'received' }));
+			expect(await idsFor(viewerU1)).toEqual([]);
+		});
+
+		it("another member's private gift is not returned", async () => {
+			await repo.insert(christmas({ id: 'g-1', visibility: 'private' }));
+			expect(await idsFor(viewerU2)).toEqual([]);
+			expect(await idsFor(viewerU1)).toEqual(['g-1']);
+		});
+
+		it('a surprise kept from the viewer is not returned', async () => {
+			db.update(schema.user).set({ selfContactId: 'c-shared' }).where(eq(schema.user.id, U2)).run();
+			await repo.insert(christmas({ id: 'g-1', hiddenFromRecipient: true }));
+			expect(await idsFor(viewerU2)).toEqual([]);
+			expect(await idsFor(viewerU1)).toEqual(['g-1']);
+		});
+
+		it("an archived person's gift is not returned", async () => {
+			db.update(schema.contact)
+				.set({ archivedAt: 5 })
+				.where(eq(schema.contact.id, 'c-shared'))
+				.run();
+			await repo.insert(christmas({ id: 'g-1' }));
+			expect(await idsFor(viewerU1)).toEqual([]);
+		});
+
+		it("another household's gift is not returned", async () => {
+			db.insert(schema.household).values({ id: 'h-2', name: 'Other' }).run();
+			db.insert(schema.user)
+				.values({ id: 'u-3', householdId: 'h-2', email: 'u3@x.test', name: 'Three' })
+				.run();
+			db.insert(schema.contact)
+				.values({ id: 'c-other', householdId: 'h-2', createdBy: 'u-3', displayName: 'O' })
+				.run();
+			await repo.insert(christmas({ id: 'g-1', contactId: 'c-other', createdBy: 'u-3' }));
+			expect(await idsFor(viewerU1)).toEqual([]);
+			expect(await idsFor({ id: 'u-3', householdId: 'h-2' })).toEqual(['g-1']);
+		});
+
+		it('two gifts come newest day first', async () => {
+			await repo.insert(christmas({ id: 'older', givenOn: '2049-09-30', createdAt: 2 }));
+			await repo.insert(christmas({ id: 'newer', givenOn: '2049-10-02', createdAt: 1 }));
+			expect(await idsFor(viewerU1)).toEqual(['newer', 'older']);
+		});
+
+		it('two gifts of one day come newest noted first', async () => {
+			await repo.insert(christmas({ id: 'first', createdAt: 1 }));
+			await repo.insert(christmas({ id: 'second', createdAt: 2 }));
+			expect(await idsFor(viewerU1)).toEqual(['second', 'first']);
+		});
+	});
+
 	describe('in the calendar feed', () => {
 		// Christmas 2026 is 90 days off on 25 September: every idea below is near.
 		const near = { when: { kind: 'on_date', on: '2026-12-24' } } as const;
