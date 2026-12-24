@@ -26,7 +26,7 @@ already made — do not reopen them.
    `git fetch origin main && git worktree add -b <branch> ../Stella-<slug> origin/main`, then
    `bun install --frozen-lockfile` in it — and again after any `package.json` change on main,
    or the format hook has no Prettier to run. Stack on another branch only when the brief says so.
-2. Test-first (`docs/dev/08` §8.4): see each new test fail once, then make it pass. No test may race.
+2. Test-first (`docs/dev/08` §8.4): see each new test fail once, commit it on its own, then make it pass (`pr-check` judges the order, §8.10). No test may race.
 3. The PR is complete: domain/access change, the UI that exposes it, the matching `docs/`
    sections, `docs/user/using-stella.md` when a user can see it, en **and** de copy.
 4. `bun run check` (zero warnings) and `bun run test` before every push; `bun run build` once

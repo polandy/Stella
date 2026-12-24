@@ -540,8 +540,9 @@ magic literals, no timing-based tests) apply on top of this.
   (`*.test.ts` under `src/` or `eslint-rules/`), the first change to source must come in a later
   commit than the first change to a test. Source is `src/**/*.ts` and the lint rules, without
   tests, `testing/` helpers, message catalogues and `*.d.ts`. A commit typed `refactor` or `style`
-  may come first; deletions and unchanged renames do not count. A branch that breaks the order is
-  rebased so the test commit comes first; there is no waiver. Without a PR it judges the branch's commits, so run it
+  is left out on both sides, test and source; deletions and unchanged renames do not count. A
+  branch that breaks the order is rebased so the test commit comes first; there is no waiver.
+  Without a PR it judges the branch's commits, so run it
   before opening one. Editing the title or body re-runs the job; a screenshot comment
   posted afterwards needs a push or an edit of the body to be seen.
 - **Model by tier.** The implementer inherits its model; the orchestrator picks it per brief

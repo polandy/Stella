@@ -39,7 +39,7 @@ export function parseCommitLog(log: string): CommitChange[] {
 			const paths: string[] = [];
 			while (rest.length > 0) {
 				const status = rest.shift() ?? '';
-				if (status.startsWith('R') || status.startsWith('C')) rest.shift();
+				if (status.startsWith('R')) rest.shift();
 				const path = rest.shift();
 				if (path !== undefined && status !== 'D' && status !== 'R100') paths.push(path);
 			}
@@ -68,12 +68,11 @@ const isSource = (path: string) => SOURCE.test(path) && !NOT_SOURCE.test(path);
 
 /** The breach when source first changes no later than the unit tests do (docs/dev/08 §8.4). */
 function testFirstProblem(commits: readonly CommitChange[]): string | null {
-	const firstTest = commits.findIndex((c) => c.paths.some((p) => UNIT_TEST.test(p)));
-	const source = commits.find(
-		(c) => !BEHAVIOUR_KEEPING_COMMIT.test(c.subject) && c.paths.some(isSource)
-	);
-	if (firstTest === -1 || source === undefined || firstTest < commits.indexOf(source)) return null;
-	return `Test-first order: ${source.sha.slice(0, 7)} "${source.subject}" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.4).`;
+	const judged = commits.filter((c) => !BEHAVIOUR_KEEPING_COMMIT.test(c.subject));
+	const firstTest = judged.findIndex((c) => c.paths.some((p) => UNIT_TEST.test(p)));
+	const source = judged.find((c) => c.paths.some(isSource));
+	if (firstTest === -1 || source === undefined || firstTest < judged.indexOf(source)) return null;
+	return `Test-first order: ${source.sha.slice(0, 7)} "${source.subject}" changes source no later than the first unit test change; commit the failing test on its own first (docs/dev/08 §8.10).`;
 }
 
 const ATTRIBUTION_PROBLEM = 'attribution line (Co-Authored-By / "Generated with").';
