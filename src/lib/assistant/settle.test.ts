@@ -494,6 +494,16 @@ describe('settle: days and doubles', () => {
 		expect(age('May 3, between 2.05 to 4')).toBeNull();
 	});
 
+	it('takes neither end of a range after zwischen or between for an age, however joined', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const joiner of ['-', ' – ', ' — ', ' bis ', ' to ']) {
+			for (const time of [`3. Mai, zwischen 14${joiner}16`, `May 3, between 2${joiner}4`]) {
+				expect([time, age(time)]).toEqual([time, null]);
+				expect([time, age(`${time}, 7`)]).toEqual([time, 7]);
+			}
+		}
+	});
+
 	it('keeps a dotted time that is no day.month, or says it is a time', () => {
 		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
 		// No day 0 or 32, no month 0 or 13.
