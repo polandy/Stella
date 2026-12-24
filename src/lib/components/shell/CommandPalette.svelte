@@ -15,6 +15,7 @@
 		type PaletteRow,
 		type PaletteStep
 	} from '#lib/ui/command-palette.js';
+	import { keepSelection } from '#lib/ui/palette-selection.js';
 	import { START, type PaletteCommand } from '#lib/ui/palette-registry.js';
 	import { quickHits, quickState, type QuickState } from '#lib/search/quick-hits.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
@@ -39,6 +40,7 @@
 	let input: HTMLInputElement | undefined = $state();
 	let query = $state('');
 	let selected = $state(0);
+	let shown: PaletteRow[] = [];
 	let step = $state<PaletteStep>(START);
 	let recent = $state<string[]>([]);
 	let quick = $state<QuickState>(quickState('', 'idle'));
@@ -46,15 +48,12 @@
 	// The newest typed query is the only one asked; offline nothing is sent (docs/dev/02 §2.9).
 	const finder = quickHits({
 		fetch: (url, init) => fetch(url, init),
-		onChange: (state) => (quick = state)
+		onChange: (state) => (quick = state),
+		online: () => typeof navigator === 'undefined' || navigator.onLine
 	});
 	function lookUp() {
-		const q = query.trim();
-		if (step !== START || typeof navigator === 'undefined' || navigator.onLine) {
-			return step === START ? finder.ask(q) : stopLooking();
-		}
-		finder.cancel();
-		quick = quickState(q, q.length < 2 ? 'idle' : 'failed');
+		if (step === START) finder.ask(query);
+		else stopLooking();
 	}
 	function stopLooking() {
 		finder.cancel();
@@ -98,6 +97,7 @@
 		syncModal(dialog, open, () => {
 			query = '';
 			selected = 0;
+			shown = [];
 			step = START;
 			stopLooking();
 			recent = openedHere(deviceStorage, userId).load();
@@ -105,11 +105,12 @@
 		});
 	});
 
-	// Keeps the highlight on a real row as the list shrinks; only the rows are watched: every other write to `selected` already lands on a row.
+	// The highlight stays on the same row when others arrive around it, and on a real row as the list shrinks.
 	$effect(() => {
-		const last = Math.max(0, rows.length - 1);
+		const next = rows;
 		untrack(() => {
-			if (selected > last) selected = last;
+			selected = keepSelection(shown, selected, next);
+			shown = next;
 		});
 	});
 
@@ -118,6 +119,7 @@
 		stopLooking();
 		query = '';
 		selected = 0;
+		shown = [];
 		input?.focus();
 	}
 
@@ -213,6 +215,7 @@
 			bind:value={query}
 			oninput={() => {
 				selected = 0;
+				shown = [];
 				lookUp();
 			}}
 			onkeydown={onKeydown}

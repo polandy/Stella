@@ -37,8 +37,8 @@ const todo = (
 	contactName: 'Hans Muster',
 	owner
 });
-const moment = (body: string): MomentHit => ({
-	entryId: 'j1',
+const moment = (body: string, id = 'j1'): MomentHit => ({
+	entryId: id,
 	title: null,
 	body,
 	visibility: 'shared',
@@ -127,6 +127,19 @@ describe('GET /search/quick', () => {
 		expect(body.moments[0].title).toBe(`${'x'.repeat(70)}…`);
 		expect(body.moments[0].line).toBe('10 June 2050');
 		expect(body.moments[0].href).toBe('/contacts/c1/journal#entry-j1');
+	});
+
+	it('more than three to-dos and moments return three each', async () => {
+		const todos = [1, 2, 3, 4].map((n) => todo(`t${n}`, 'shared', 'u1'));
+		const moments = [1, 2, 3, 4].map((n) => moment(`Text ${n}`, `j${n}`));
+		const body = await (await ask('kettle', repo({ todos, moments }))).json();
+		expect(body.todos.map((t: { id: string }) => t.id)).toEqual(['t1', 't2', 't3']);
+		expect(body.moments.map((m: { id: string }) => m.id)).toEqual(['j1', 'j2', 'j3']);
+	});
+
+	it('the viewer’s own private to-do is returned', async () => {
+		const res = await ask('kettle', repo({ todos: [todo('t3', 'private', 'u1')] }));
+		expect((await res.json()).todos.map((t: { id: string }) => t.id)).toEqual(['t3']);
 	});
 
 	it('another member’s private to-do is not returned', async () => {

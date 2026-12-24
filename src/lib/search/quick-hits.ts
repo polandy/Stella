@@ -34,6 +34,8 @@ export interface QuickHitsDeps {
 	/** Injected so a test answers without a network. */
 	fetch: (url: string, init?: RequestInit) => Promise<Response>;
 	onChange: (state: QuickState) => void;
+	/** Whether the device is online; offline nothing is sent and the finder says so. */
+	online?: () => boolean;
 }
 
 export function quickHits(deps: QuickHitsDeps): { ask(q: string): void; cancel(): void } {
@@ -51,6 +53,7 @@ export function quickHits(deps: QuickHitsDeps): { ask(q: string): void; cancel()
 			stop();
 			const q = raw.trim();
 			if (q.length < QUICK_MIN_LENGTH) return deps.onChange(quickState(q, 'idle'));
+			if (deps.online && !deps.online()) return deps.onChange(quickState(q, 'failed'));
 			const mine = current;
 			const request = new AbortController();
 			controller = request;

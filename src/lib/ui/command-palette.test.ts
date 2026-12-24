@@ -17,6 +17,7 @@ import { planPaletteCommands } from '#lib/plans/palette.js';
 import { todoPaletteCommands } from '#lib/todos/palette.js';
 import type { QuickState } from '#lib/search/quick-hits.js';
 import { askPath } from '#lib/assistant/ask-link.js';
+import { keepSelection } from './palette-selection';
 import { corePaletteCommands } from './palette-core';
 import { orderedCommands } from './palette-registry';
 
@@ -780,5 +781,49 @@ describe('gifts, to-dos and moments in the finder, and adding a new person', () 
 		const quick = ready('lena', { todos: [hit('t1', 'Todo')] });
 		const rows = withQuick('lena', quick, asking);
 		expect(paletteSections(rows, 'lena', undefined, quick).flatMap((s) => s.rows)).toEqual(rows);
+	});
+
+	it('a command row that matches is no no-match', () => {
+		const quick = ready('gift');
+		const rows = withQuick('gift', quick, asking);
+		expect(rows.some((r) => r.id === 'gift-idea')).toBe(true);
+		expect(paletteSections(rows, 'gift', undefined, quick).map((s) => s.group)).not.toContain(
+			'nomatch'
+		);
+	});
+});
+
+describe('keepSelection', () => {
+	const row = (id: string): PaletteRow => ({
+		kind: 'action',
+		id,
+		label: id,
+		icon: 'search',
+		href: `/${id}`
+	});
+	const hitRow = (id: string): PaletteRow => ({ ...row(id), kind: 'hit', line: 'l' }) as PaletteRow;
+
+	it('keeps the same row highlighted when hits arrive before it', () => {
+		const before = [row('lena'), row('ask'), row('search')];
+		const after = [row('lena'), hitRow('gift-g1'), hitRow('todo-t1'), row('ask'), row('search')];
+		const at = keepSelection(before, 2, after);
+		expect(at).toBe(4);
+		expect(after[at]?.id).toBe('search');
+	});
+
+	it('moves back when rows before it go', () => {
+		const before = [row('a'), hitRow('h'), row('search')];
+		expect(keepSelection(before, 2, [row('a'), row('search')])).toBe(1);
+	});
+
+	it('falls on the nearest real row when the highlighted one is gone', () => {
+		expect(keepSelection([row('a'), row('b'), row('c')], 2, [row('a')])).toBe(0);
+		expect(keepSelection([], 0, [])).toBe(0);
+	});
+
+	it('tells a hit from an action of the same id', () => {
+		const before = [row('x'), row('y')];
+		const after = [hitRow('x'), row('x'), row('y')];
+		expect(keepSelection(before, 0, after)).toBe(1);
 	});
 });

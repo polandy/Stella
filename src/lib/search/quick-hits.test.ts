@@ -10,7 +10,7 @@ interface Pending {
 	fail: () => void;
 }
 
-function setup() {
+function setup(online?: () => boolean) {
 	const pending: Pending[] = [];
 	const states: QuickState[] = [];
 	const fakeFetch = (url: string, init?: RequestInit) =>
@@ -25,7 +25,11 @@ function setup() {
 				fail: () => reject(new TypeError('network'))
 			});
 		});
-	const hits = quickHits({ fetch: fakeFetch, onChange: (s) => states.push(s) });
+	const hits = quickHits({
+		fetch: fakeFetch,
+		onChange: (s) => states.push(s),
+		...(online ? { online } : {})
+	});
 	return { hits, pending, states, last: () => states.at(-1)! };
 }
 
@@ -119,5 +123,31 @@ describe('quickHits', () => {
 		await settle();
 		expect(request(pending, 0).signal.aborted).toBe(true);
 		expect(states).toHaveLength(before);
+	});
+
+	it('offline nothing is sent and the state says failed', () => {
+		const { hits, pending, last } = setup(() => false);
+		hits.ask('kettle');
+		expect(pending).toHaveLength(0);
+		expect(last()).toEqual({
+			q: 'kettle',
+			status: 'failed',
+			hits: { gifts: [], todos: [], moments: [] }
+		});
+	});
+
+	it('offline a short query is idle, not failed', () => {
+		const { hits, last } = setup(() => false);
+		hits.ask('k');
+		expect(last().status).toBe('idle');
+	});
+
+	it('online again, the next keystroke is sent', () => {
+		let online = false;
+		const { hits, pending } = setup(() => online);
+		hits.ask('kettle');
+		online = true;
+		hits.ask('kettles');
+		expect(pending).toHaveLength(1);
 	});
 });

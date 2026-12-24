@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './test';
+import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { addPerson, addTag, appReady, openPerson, profileRow, signIn } from './app';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
@@ -343,6 +344,49 @@ test.describe('gifts, to-dos and moments under the people (docs/dev/02 §2.9)', 
 		await expect(palette(page)).toBeHidden();
 		await expect(page.getByRole('heading', { name: `Quirin Finder${letters}` })).toBeVisible();
 		await expect(page).toHaveURL(/\/contacts\/[^/#]+(#section-gifts)?$/);
+	});
+
+	test('another member finds a shared gift in the finder, never a private one', async ({
+		page,
+		browser
+	}) => {
+		const letters = Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
+			String.fromCharCode(97 + (byte % 26))
+		).join('');
+		await addPerson(page, 'Odette', `Finder${letters}`);
+		const card = page.locator('#section-gifts');
+		for (const [title, isPrivate] of [
+			[`Shared ${letters}`, false],
+			[`Secret ${letters}`, true]
+		] as const) {
+			await card.getByRole('button', { name: 'Idea', exact: true }).click();
+			const form = card.getByTestId('gift-form');
+			await form.getByLabel('What?').fill(title);
+			if (isPrivate) await form.getByText('Private', { exact: true }).click();
+			await form.getByRole('button', { name: 'Save' }).click();
+			await expect(card.getByTestId('gift-ideas')).toContainText(title);
+		}
+
+		await openFinder(page);
+		await field(page).fill(letters);
+		await expect(palette(page).getByRole('option', { name: /Gift for Odette/ })).toHaveCount(2);
+
+		const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+		const nina = await context.newPage();
+		await nina.goto('/login');
+		await nina.getByLabel('Email').fill(DEMO_MEMBER_EMAIL);
+		await nina.getByLabel('Password').fill(DEMO_ADMIN_PASSWORD);
+		await nina.getByRole('button', { name: 'Sign in', exact: true }).click();
+		await expect(nina.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+		await appReady(nina);
+		await openFinder(nina);
+		await field(nina).fill(letters);
+		// Positive control: the shared one is listed, so the private one's absence is the rule.
+		const rows = palette(nina).getByRole('option', { name: /Gift for Odette/ });
+		await expect(rows).toHaveCount(1);
+		await expect(rows).toContainText(`Shared ${letters}`);
+		await expect(palette(nina)).not.toContainText(`Secret ${letters}`);
+		await context.close();
 	});
 
 	test('offers to add a name nobody has, and opens the form with it filled', async ({ page }) => {
