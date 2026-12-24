@@ -55,7 +55,8 @@ test('the card groups by occasion, a giver’s gift is done, and ours is bought 
 		[],
 		[],
 		[],
-		{ [name]: `1990${birthday.slice(4)}` },
+		// A leap year, so 29 February stays a real date.
+		{ [name]: `1992${birthday.slice(4)}` },
 		{},
 		{},
 		{
