@@ -52,7 +52,7 @@
 			// Merely reading `localStorage` throws where storage is blocked; they stay hidden.
 		}
 	});
-	const occasionPanel = $derived(occasionPanelOf(data.occasions.length, data.groups.length));
+	const occasionPanel = $derived(occasionPanelOf(data.occasionDays, data.groups.length));
 	let view = $state<ListView>(untrack(() => data.view) ?? 'person');
 	let viewPreference: ListViewPreference | undefined;
 	onMount(() => {
@@ -169,7 +169,9 @@
 			{#if view === 'occasion'}
 				<ChristmasCard christmas={data.christmas} />
 				{#if occasionPanel === 'days'}
-					<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />
+					{#if data.occasions.length > 0}
+						<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />
+					{/if}
 				{:else if occasionPanel === 'undated'}
 					<p class="py-2 text-sm text-fg-muted" data-testid="gift-list-undated">
 						{t('gifts.list.occasionsUndated')}

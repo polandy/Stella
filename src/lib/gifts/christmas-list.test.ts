@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'bun:test';
-import { christmasCounts, christmasPeople } from './christmas-list';
+import {
+	christmasCounts,
+	christmasGiven,
+	christmasPeople,
+	sortChristmasRows
+} from './christmas-list';
 
 const EVE = '2050-12-24';
 const base = { eve: EVE, entries: [], planned: [], lastGiven: [] };
@@ -85,5 +90,56 @@ describe('christmasPeople', () => {
 			state: 'bought' as const
 		}));
 		expect(christmasCounts(people({ planned }))).toEqual({ ready: 11, toBuy: 0, nothing: 0 });
+	});
+});
+
+describe('a gift given for this Christmas', () => {
+	it('makes the person ready from 1 October of the Eve year', () => {
+		expect(people({ lastGiven: [{ contactId: 'a', givenOn: '2050-10-01' }] })).toEqual([
+			{ contactId: 'a', state: 'ready', ideas: 0, bought: 1 }
+		]);
+		expect(people({ lastGiven: [{ contactId: 'a', givenOn: '2050-09-30' }] })).toEqual([
+			{ contactId: 'a', state: 'nothing', ideas: 0, bought: 0 }
+		]);
+	});
+
+	it('lists a person taken off, as a planned gift does', () => {
+		expect(
+			people({
+				entries: [{ contactId: 'a', onList: false }],
+				lastGiven: [{ contactId: 'a', givenOn: '2050-12-20' }]
+			})
+		).toEqual([{ contactId: 'a', state: 'ready', ideas: 0, bought: 1 }]);
+	});
+});
+
+describe('christmasGiven', () => {
+	const gift = (givenOn: string, title: string) => ({ givenOn, title });
+
+	it('splits this Christmas from the last one at 1 October', () => {
+		expect(
+			christmasGiven(EVE, [
+				gift('2050-12-20', 'Scarf'),
+				gift('2050-10-01', 'Book'),
+				gift('2050-09-30', 'Old'),
+				gift('2049-12-24', 'Older')
+			])
+		).toEqual({ thisYear: ['Scarf', 'Book'], lastYear: 'Old' });
+	});
+
+	it('has nothing for no gift', () => {
+		expect(christmasGiven(EVE, [])).toEqual({ thisYear: [], lastYear: null });
+	});
+});
+
+describe('sortChristmasRows', () => {
+	const row = (firstName: string, state: 'nothing' | 'toBuy' | 'ready') => ({ firstName, state });
+
+	it('puts nothing before to buy before ready, then sorts by first name in the language', () => {
+		const sorted = sortChristmasRows(
+			[row('Zoe', 'nothing'), row('Ida', 'ready'), row('Örs', 'toBuy'), row('Anna', 'nothing')],
+			'de'
+		);
+		expect(sorted.map((r) => r.firstName)).toEqual(['Anna', 'Zoe', 'Örs', 'Ida']);
 	});
 });

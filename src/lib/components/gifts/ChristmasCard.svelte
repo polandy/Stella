@@ -12,6 +12,7 @@
 		avatarPhotoId: string | null;
 		state: ListState;
 		gifts: { id: string; title: string; state: string }[];
+		readyTitles: string[];
 		lastYear: string | null;
 	}
 	interface Props {
@@ -57,8 +58,7 @@
 
 	function line(row: Row): string {
 		if (row.state === 'ready') {
-			const titles = row.gifts.filter((gift) => gift.state === 'bought').map((gift) => gift.title);
-			return t('gifts.christmas.readyLine', { titles: titles.join(', ') });
+			return t('gifts.christmas.readyLine', { titles: row.readyTitles.join(', ') });
 		}
 		if (row.state === 'toBuy') return t('gifts.christmas.ideasOnly', { count: row.gifts.length });
 		return row.lastYear === null
@@ -103,7 +103,7 @@
 				>
 					<a
 						href={contactSectionPath(row.contactId, 'gifts')}
-						class="hover:bg-surface-muted flex min-h-11 items-center gap-2 py-1.5"
+						class="flex min-h-11 items-center gap-2 py-1.5 hover:bg-card-hover"
 					>
 						<Avatar
 							id={row.contactId}

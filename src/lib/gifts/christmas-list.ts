@@ -22,9 +22,37 @@ export interface ChristmasInput {
 }
 
 /** A Christmas gift given this long before the eve still puts a person on the list. */
-const LAST_GIVEN_DAYS = 400;
+export const LAST_GIVEN_DAYS = 400;
 
-const order: Record<ListState, number> = { nothing: 0, toBuy: 1, ready: 2 };
+/** Nothing comes first, ready last. */
+export const STATE_ORDER: Record<ListState, number> = { nothing: 0, toBuy: 1, ready: 2 };
+
+/** From this day of the Eve's year a Christmas gift given belongs to this Christmas, not the last. */
+const thisChristmasFrom = (eve: string): string => `${eve.slice(0, 4)}-10-01`;
+
+/** The titles given for this Christmas, and the newest title given for an earlier one. */
+export function christmasGiven(
+	eve: string,
+	given: readonly { givenOn: string; title: string }[]
+): { thisYear: string[]; lastYear: string | null } {
+	const from = thisChristmasFrom(eve);
+	const newestFirst = [...given].sort((a, b) => b.givenOn.localeCompare(a.givenOn));
+	return {
+		thisYear: newestFirst.filter((g) => g.givenOn >= from).map((g) => g.title),
+		lastYear: newestFirst.find((g) => g.givenOn < from)?.title ?? null
+	};
+}
+
+/** Nothing before to buy before ready, then by first name in the reader's language. */
+export function sortChristmasRows<T extends { state: ListState; firstName: string }>(
+	rows: readonly T[],
+	locale: string
+): T[] {
+	return [...rows].sort(
+		(a, b) =>
+			STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.firstName.localeCompare(b.firstName, locale)
+	);
+}
 
 export function christmasPeople({
 	eve,
@@ -46,11 +74,17 @@ export function christmasPeople({
 	const takenOff = new Set(entries.filter((e) => !e.onList).map((e) => e.contactId));
 	for (const entry of entries) if (entry.onList) add(entry.contactId);
 	const since = addDays(eve, -LAST_GIVEN_DAYS);
-	for (const gift of lastGiven)
-		if (gift.givenOn >= since && !takenOff.has(gift.contactId)) add(gift.contactId);
+	const from = thisChristmasFrom(eve);
+	for (const gift of lastGiven) {
+		// A gift handed over for this Christmas counts as ready, taken off or not.
+		if (gift.givenOn >= from) {
+			add(gift.contactId);
+			people.get(gift.contactId)!.bought += 1;
+		} else if (gift.givenOn >= since && !takenOff.has(gift.contactId)) add(gift.contactId);
+	}
 	for (const person of people.values())
 		person.state = person.bought > 0 ? 'ready' : person.ideas > 0 ? 'toBuy' : 'nothing';
-	return [...people.values()].sort((a, b) => order[a.state] - order[b.state]);
+	return [...people.values()].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state]);
 }
 
 export function christmasCounts(people: readonly Pick<ChristmasPerson, 'state'>[]): {

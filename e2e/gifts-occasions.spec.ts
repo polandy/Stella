@@ -5,7 +5,7 @@ import { atPhoneLooks, expectFitsWidth } from './width';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 // The card by occasion (docs/dev/02 §2.25.13), *Done* vs *Bought…* with a place (§2.25.9),
-// and the list's *By occasion* (docs/dev/02 §2.25.6).
+// the list's *By occasion* (docs/dev/02 §2.25.6) and its Christmas card (§2.25.18).
 
 /** Six letters no other attempt shares. */
 function runLetters(): string {

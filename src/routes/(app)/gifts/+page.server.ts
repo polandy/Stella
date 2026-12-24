@@ -45,6 +45,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		// The coming Christmas Eve is the card's, not a day of the list below it.
 		christmas,
+		// Every day with a gift, the Eve too: the page calls an idea undated only when no day holds it.
+		occasionDays: occasions.length,
 		today,
 		viewerId: viewer.id,
 		// The view a tab link named (`?view=occasion`), else the member's habit decides in the browser.

@@ -1,4 +1,11 @@
-import { christmasCounts, christmasPeople, type ListState } from '#lib/gifts/christmas-list.js';
+import {
+	christmasCounts,
+	christmasGiven,
+	christmasPeople,
+	LAST_GIVEN_DAYS,
+	sortChristmasRows,
+	type ListState
+} from '#lib/gifts/christmas-list.js';
 import { christmasFrom } from '#lib/gifts/idea-list.js';
 import type { OverviewGift, OverviewOccasion } from '#lib/gifts/occasion-overview.js';
 import { addDays } from '#lib/dates/month.js';
@@ -18,10 +25,10 @@ export interface ChristmasRow {
 	avatarPhotoId: string | null;
 	state: ListState;
 	gifts: OverviewGift[];
+	/** Bought gifts and gifts already given for this Christmas. */
+	readyTitles: string[];
 	lastYear: string | null;
 }
-
-const STATE_ORDER: Record<ListState, number> = { nothing: 0, toBuy: 1, ready: 2 };
 
 export async function christmasOf(
 	services: AppServices,
@@ -33,14 +40,15 @@ export async function christmasOf(
 	const { date: eve, daysUntil } = christmasFrom(today);
 	const own = occasions.find((occasion) => occasion.on === eve);
 	const gifts = (own?.recipients ?? []).flatMap((recipient) => recipient.gifts);
-	// A gift given on or after this day still counts as last year's.
-	const since = addDays(eve, -400);
+	const since = addDays(eve, -LAST_GIVEN_DAYS);
 	const [entries, given] = await Promise.all([
 		listOccasionEntries(services.gifts.occasionListDeps, viewer, 'christmas'),
 		listGiftsGivenForOccasion(services.gifts.giftDeps, viewer, { occasion: 'christmas', since })
 	]);
 	const lastGiven = given.flatMap((gift) =>
-		gift.givenOn === null ? [] : [{ contactId: gift.contactId, givenOn: gift.givenOn }]
+		gift.givenOn === null
+			? []
+			: [{ contactId: gift.contactId, givenOn: gift.givenOn, title: gift.title }]
 	);
 	const listed = christmasPeople({
 		eve,
@@ -59,27 +67,29 @@ export async function christmasOf(
 			person.contactId
 		);
 		if (!contact || contact.archivedAt !== null) continue;
-		const newest = given
-			.filter((gift) => gift.contactId === person.contactId)
-			.sort((a, b) => (b.givenOn ?? '').localeCompare(a.givenOn ?? ''))[0];
+		const own = christmasGiven(
+			eve,
+			lastGiven.filter((gift) => gift.contactId === person.contactId)
+		);
+		const personGifts = gifts.filter((gift) => gift.contactId === person.contactId);
 		rows.push({
 			contactId: person.contactId,
 			name: contact.displayName,
 			firstName: contact.firstName?.trim() || contact.displayName,
 			avatarPhotoId: contact.avatarPhotoId,
 			state: person.state,
-			gifts: gifts.filter((gift) => gift.contactId === person.contactId),
-			lastYear: newest?.title ?? null
+			gifts: personGifts,
+			readyTitles: [
+				...personGifts.filter((gift) => gift.state === 'bought').map((gift) => gift.title),
+				...own.thisYear
+			],
+			lastYear: own.lastYear
 		});
 	}
-	rows.sort(
-		(a, b) =>
-			STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.firstName.localeCompare(b.firstName, locale)
-	);
 	return {
 		eve,
 		daysUntil,
-		people: rows,
+		people: sortChristmasRows(rows, locale),
 		counts: christmasCounts(rows)
 	};
 }

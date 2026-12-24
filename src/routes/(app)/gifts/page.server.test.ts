@@ -6,7 +6,9 @@ import { addDays } from '#lib/dates/month.js';
 import { todayFor } from '#lib/dates/today.js';
 import { christmasFrom } from '#lib/gifts/idea-list.js';
 import { systemClock } from '#lib/server/clock.js';
+import { markGiftBought } from '#lib/server/domain/gifts/bought.js';
 import { addGift, GiftGoneError } from '#lib/server/domain/gifts/gifts.js';
+import { putOnOccasionList } from '#lib/server/domain/gifts/occasion-list.js';
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { createServices } from '#lib/server/services/app-services.js';
 import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
@@ -110,6 +112,7 @@ const byId = v.object({ id: v.string() });
 const Listed = v.object({
 	groups: v.array(v.object({ next: v.object({ date: v.string() }), ideas: v.array(byId) })),
 	christmas: v.object({ eve: v.string(), people: v.array(v.object({ gifts: v.array(byId) })) }),
+	occasionDays: v.number(),
 	occasions: v.array(
 		v.object({
 			on: v.nullable(v.string()),
@@ -165,9 +168,18 @@ describe('load of the list', () => {
 
 describe('load of the Christmas card', () => {
 	const Card = v.object({
+		occasionDays: v.number(),
+		occasions: v.array(v.object({ on: v.nullable(v.string()) })),
 		christmas: v.object({
+			eve: v.string(),
 			people: v.array(
-				v.object({ contactId: v.string(), state: v.string(), lastYear: v.nullable(v.string()) })
+				v.object({
+					contactId: v.string(),
+					firstName: v.string(),
+					state: v.string(),
+					readyTitles: v.array(v.string()),
+					lastYear: v.nullable(v.string())
+				})
 			),
 			counts: v.object({ ready: v.number(), toBuy: v.number(), nothing: v.number() })
 		})
@@ -183,41 +195,134 @@ describe('load of the Christmas card', () => {
 			.get()!;
 		const people = wiring.sqlite
 			.query<{ id: string }, [string]>(
-				`SELECT id FROM contact WHERE household_id = ? AND archived_at IS NULL AND visibility = 'shared' LIMIT 2`
+				`SELECT id FROM contact WHERE household_id = ? AND archived_at IS NULL AND visibility = 'shared' ORDER BY id LIMIT 2`
 			)
 			.all(member.householdId);
 		const user = { ...MEMBER, id: member.id, householdId: member.householdId };
 		const actor = { userId: user.id, householdId: user.householdId };
 		const eve = christmasFrom(todayFor(systemClock)).date;
-		const lastYear = (contactId: string) =>
+		const gift = {
+			state: 'idea' as const,
+			title: 'Scarf',
+			visibility: 'shared' as const,
+			note: null,
+			url: null,
+			givenOn: null,
+			occasion: null
+		};
+		const given = (contactId: string, givenOn: string, title = 'Scarf') =>
 			addGift(services.gifts.giftDeps, actor, {
+				...gift,
 				contactId,
 				state: 'given',
-				title: 'Scarf',
-				visibility: 'shared',
-				note: null,
-				url: null,
-				givenOn: addDays(eve, -30),
+				title,
+				givenOn,
 				occasion: 'christmas'
 			});
-		return { wiring, services, user, people, lastYear };
+		const ideaForEve = (contactId: string, title = 'Gloves') =>
+			addGift(services.gifts.giftDeps, actor, {
+				...gift,
+				contactId,
+				title,
+				when: { kind: 'on_date', on: eve }
+			});
+		const loaded = async () =>
+			v.parse(Card, await load(routeEvent({ services, user, url: '/gifts' })));
+		return { wiring, services, user, actor, people, eve, given, ideaForEve, loaded };
 	};
 
 	it('the load lists a person without any idea who was given a Christmas gift last year', async () => {
-		const { services, user, people, lastYear } = setup();
-		await lastYear(people[0]!.id);
-		const { christmas } = v.parse(Card, await load(routeEvent({ services, user, url: '/gifts' })));
-		expect(christmas.people).toEqual([
-			{ contactId: people[0]!.id, state: 'nothing', lastYear: 'Scarf' }
+		const { people, given, eve, loaded } = setup();
+		await given(people[0]!.id, addDays(eve, -365));
+		const { christmas } = await loaded();
+		expect(christmas.people).toMatchObject([
+			{ contactId: people[0]!.id, state: 'nothing', readyTitles: [], lastYear: 'Scarf' }
 		]);
 		expect(christmas.counts).toEqual({ ready: 0, toBuy: 0, nothing: 1 });
 	});
 
-	it('an archived person is left out', async () => {
-		const { wiring, services, user, people, lastYear } = setup();
-		await lastYear(people[0]!.id);
+	it('a gift given for this Christmas makes the person ready, not last year', async () => {
+		const { people, given, eve, loaded } = setup();
+		await given(people[0]!.id, addDays(eve, -30));
+		const { christmas } = await loaded();
+		expect(christmas.people).toMatchObject([
+			{ contactId: people[0]!.id, state: 'ready', readyTitles: ['Scarf'], lastYear: null }
+		]);
+		expect(christmas.counts).toEqual({ ready: 1, toBuy: 0, nothing: 0 });
+	});
+
+	it('a bought gift is ready and its title stands in the ready line', async () => {
+		const { services, actor, people, ideaForEve, loaded } = setup();
+		const { giftId } = await ideaForEve(people[0]!.id, 'Kite');
+		await markGiftBought(services.gifts.giftDeps, actor, {
+			contactId: people[0]!.id,
+			giftId,
+			bought: true
+		});
+		const { christmas } = await loaded();
+		expect(christmas.people).toMatchObject([
+			{ contactId: people[0]!.id, state: 'ready', readyTitles: ['Kite'] }
+		]);
+		expect(christmas.counts).toEqual({ ready: 1, toBuy: 0, nothing: 0 });
+	});
+
+	it('a person put on the list by hand is listed with nothing', async () => {
+		const { services, user, people, loaded } = setup();
+		await putOnOccasionList(services.gifts.occasionListDeps, user, {
+			occasion: 'christmas',
+			contactId: people[0]!.id
+		});
+		const { christmas } = await loaded();
+		expect(christmas.people).toMatchObject([
+			{ contactId: people[0]!.id, state: 'nothing', lastYear: null }
+		]);
+	});
+
+	it('the people stand nothing first, then by first name', async () => {
+		const { wiring, services, user, people, ideaForEve, loaded } = setup();
+		wiring.sqlite.query(`UPDATE contact SET first_name = 'Zed' WHERE id = ?`).run(people[0]!.id);
+		wiring.sqlite.query(`UPDATE contact SET first_name = 'Abe' WHERE id = ?`).run(people[1]!.id);
+		for (const person of people)
+			await putOnOccasionList(services.gifts.occasionListDeps, user, {
+				occasion: 'christmas',
+				contactId: person.id
+			});
+		expect((await loaded()).christmas.people.map((p) => p.firstName)).toEqual(['Abe', 'Zed']);
+
+		await ideaForEve(people[1]!.id);
+		expect((await loaded()).christmas.people.map((p) => p.firstName)).toEqual(['Zed', 'Abe']);
+	});
+
+	it('an archived person is left out, an unarchived one stays', async () => {
+		const { wiring, people, given, eve, loaded } = setup();
+		for (const person of people) await given(person.id, addDays(eve, -365));
 		wiring.sqlite.query('UPDATE contact SET archived_at = 1 WHERE id = ?').run(people[0]!.id);
-		const { christmas } = v.parse(Card, await load(routeEvent({ services, user, url: '/gifts' })));
-		expect(christmas.people).toEqual([]);
+		const { christmas } = await loaded();
+		expect(christmas.people.map((p) => p.contactId)).toEqual([people[1]!.id]);
+	});
+
+	it("another member's private person is left out, a shared one stays", async () => {
+		const { wiring, people, given, eve, loaded } = setup();
+		for (const person of people) await given(person.id, addDays(eve, -365));
+		wiring.sqlite
+			.query(
+				`INSERT INTO user (id, household_id, email, name) SELECT 'other', household_id, 'other@x.test', 'Other' FROM contact WHERE id = ?`
+			)
+			.run(people[0]!.id);
+		wiring.sqlite
+			.query(`UPDATE contact SET visibility = 'private', created_by = 'other' WHERE id = ?`)
+			.run(people[0]!.id);
+		const { christmas } = await loaded();
+		expect(christmas.people.map((p) => p.contactId)).toEqual([people[1]!.id]);
+	});
+
+	it('the Eve is the card’s, whatever day the calendar has: only Christmas ideas leave no day card', async () => {
+		const { people, ideaForEve, eve, loaded } = setup();
+		await ideaForEve(people[0]!.id);
+		const data = await loaded();
+		expect(data.occasions.map((o) => o.on)).not.toContain(eve);
+		expect(data.christmas.people).toMatchObject([{ state: 'toBuy' }]);
+		// The page counts the day as a day, so it does not call the ideas undated (docs/dev/02 §2.25.18).
+		expect(data.occasionDays).toBe(data.occasions.length + 1);
 	});
 });
