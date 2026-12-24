@@ -67,7 +67,7 @@ export async function christmasOf(
 			person.contactId
 		);
 		if (!contact || contact.archivedAt !== null) continue;
-		const own = christmasGiven(
+		const personGiven = christmasGiven(
 			eve,
 			lastGiven.filter((gift) => gift.contactId === person.contactId)
 		);
@@ -81,9 +81,9 @@ export async function christmasOf(
 			gifts: personGifts,
 			readyTitles: [
 				...personGifts.filter((gift) => gift.state === 'bought').map((gift) => gift.title),
-				...own.thisYear
+				...personGiven.thisYear
 			],
-			lastYear: own.lastYear
+			lastYear: personGiven.lastYear
 		});
 	}
 	return {

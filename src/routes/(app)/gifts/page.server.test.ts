@@ -112,7 +112,6 @@ const byId = v.object({ id: v.string() });
 const Listed = v.object({
 	groups: v.array(v.object({ next: v.object({ date: v.string() }), ideas: v.array(byId) })),
 	christmas: v.object({ eve: v.string(), people: v.array(v.object({ gifts: v.array(byId) })) }),
-	occasionDays: v.number(),
 	occasions: v.array(
 		v.object({
 			on: v.nullable(v.string()),
@@ -168,7 +167,7 @@ describe('load of the list', () => {
 
 describe('load of the Christmas card', () => {
 	const Card = v.object({
-		occasionDays: v.number(),
+		occasionPanel: v.string(),
 		occasions: v.array(v.object({ on: v.nullable(v.string()) })),
 		christmas: v.object({
 			eve: v.string(),
@@ -240,6 +239,7 @@ describe('load of the Christmas card', () => {
 			counts: { ready: 0, toBuy: 0, nothing: 0 }
 		});
 		expect(data.occasions).toEqual([]);
+		expect(data.occasionPanel).toBe('empty');
 	});
 
 	it('the load lists a person without any idea who was given a Christmas gift last year', async () => {
@@ -333,7 +333,7 @@ describe('load of the Christmas card', () => {
 		const data = await loaded();
 		expect(data.occasions.map((o) => o.on)).not.toContain(eve);
 		expect(data.christmas.people).toMatchObject([{ state: 'toBuy' }]);
-		// The page counts the day as a day, so it does not call the ideas undated (docs/dev/02 §2.25.18).
-		expect(data.occasionDays).toBe(data.occasions.length + 1);
+		// The Eve counts as a day, so the page does not call the ideas undated (docs/dev/02 §2.25.18).
+		expect(data.occasionPanel).toBe('days');
 	});
 });

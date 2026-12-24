@@ -25,7 +25,7 @@ export interface ChristmasInput {
 export const LAST_GIVEN_DAYS = 400;
 
 /** Nothing comes first, ready last. */
-export const STATE_ORDER: Record<ListState, number> = { nothing: 0, toBuy: 1, ready: 2 };
+const STATE_ORDER: Record<ListState, number> = { nothing: 0, toBuy: 1, ready: 2 };
 
 /** From this day of the Eve's year a Christmas gift given belongs to this Christmas, not the last. */
 const thisChristmasFrom = (eve: string): string => `${eve.slice(0, 4)}-10-01`;
@@ -54,6 +54,7 @@ export function sortChristmasRows<T extends { state: ListState; firstName: strin
 	);
 }
 
+/** Everybody on the list, in no particular order: `sortChristmasRows` puts them in the card's. */
 export function christmasPeople({
 	eve,
 	entries,
@@ -84,7 +85,7 @@ export function christmasPeople({
 	}
 	for (const person of people.values())
 		person.state = person.bought > 0 ? 'ready' : person.ideas > 0 ? 'toBuy' : 'nothing';
-	return [...people.values()].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state]);
+	return [...people.values()];
 }
 
 export function christmasCounts(people: readonly Pick<ChristmasPerson, 'state'>[]): {

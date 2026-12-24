@@ -17,7 +17,6 @@
 		type ListViewPreference
 	} from '#lib/gifts/list-view-preference.js';
 	import { foldWaiting } from '#lib/gifts/idea-list.js';
-	import { occasionPanelOf } from '#lib/gifts/occasion-overview.js';
 	import { nextOccasionLabel } from '#lib/gifts/labels.js';
 	import { waitingPreference, type WaitingPreference } from '#lib/gifts/waiting-preference.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -52,7 +51,6 @@
 			// Merely reading `localStorage` throws where storage is blocked; they stay hidden.
 		}
 	});
-	const occasionPanel = $derived(occasionPanelOf(data.occasionDays, data.groups.length));
 	let view = $state<ListView>(untrack(() => data.view) ?? 'person');
 	let viewPreference: ListViewPreference | undefined;
 	onMount(() => {
@@ -168,11 +166,11 @@
 		>
 			{#if view === 'occasion'}
 				<ChristmasCard christmas={data.christmas} />
-				{#if occasionPanel === 'days'}
+				{#if data.occasionPanel === 'days'}
 					{#if data.occasions.length > 0}
 						<OccasionOverview occasions={data.occasions} today={data.today} onRecord={record} />
 					{/if}
-				{:else if occasionPanel === 'undated'}
+				{:else if data.occasionPanel === 'undated'}
 					<p class="py-2 text-sm text-fg-muted" data-testid="gift-list-undated">
 						{t('gifts.list.occasionsUndated')}
 					</p>

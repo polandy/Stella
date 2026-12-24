@@ -64,21 +64,6 @@ describe('christmasPeople', () => {
 		).toEqual([{ contactId: 'a', state: 'toBuy', ideas: 1, bought: 0 }]);
 	});
 
-	it('nothing comes before to buy before ready', () => {
-		const list = people({
-			planned: [
-				{ contactId: 'r', state: 'bought' },
-				{ contactId: 'b', state: 'idea' },
-				{ contactId: 'b2', state: 'idea' }
-			],
-			entries: [
-				{ contactId: 'n', onList: true },
-				{ contactId: 'n2', onList: true }
-			]
-		});
-		expect(list.map((p) => p.contactId)).toEqual(['n', 'n2', 'b', 'b2', 'r']);
-	});
-
 	it('nobody gives an empty list and zero counts', () => {
 		expect(people({})).toEqual([]);
 		expect(christmasCounts([])).toEqual({ ready: 0, toBuy: 0, nothing: 0 });
