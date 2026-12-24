@@ -13,6 +13,7 @@ import type {
 } from '../domain/journal/journal';
 import type { IdGenerator } from '../id';
 import { sweepEntryTags, writeEntryTags } from './entry-tags';
+import { heldBy } from './journal-held';
 import { insertFurtherSubjects, journalAbout, setEntrySubjects } from './journal-subjects';
 import { subjectKeyOf } from '../domain/journal/subjects';
 import type * as schema from './schema';
@@ -20,7 +21,6 @@ import {
 	activityLog,
 	contact,
 	journalEntry,
-	journalImmichPhoto,
 	journalMention,
 	journalSubject,
 	photo,
@@ -262,22 +262,7 @@ export function createDrizzleJournalRepository(
 					.where(and(eq(journalEntry.id, id), removableBy(remover)))
 					.get();
 				if (!removable) return null;
-				if (onlyIf) {
-					const text = tx
-						.select({ title: journalEntry.title, body: journalEntry.body })
-						.from(journalEntry)
-						.where(eq(journalEntry.id, id))
-						.get()!;
-					const shape = { sizeBytes: photo.sizeBytes, width: photo.width, height: photo.height };
-					const photos = tx.select(shape).from(photo).where(eq(photo.journalEntryId, id)).all();
-					const linked = tx
-						.select({ assetId: journalImmichPhoto.assetId })
-						.from(journalImmichPhoto)
-						.where(eq(journalImmichPhoto.journalEntryId, id))
-						.all();
-					const immichAssetIds = linked.map((row) => row.assetId);
-					if (!onlyIf({ ...text, photos, immichAssetIds })) return 'changed';
-				}
+				if (onlyIf && !onlyIf(heldBy(tx, id))) return 'changed';
 
 				// The photos go first: `photo.journal_entry_id` has no cascade (docs/dev/03 §photo), so the entry's delete would be refused; their bytes go back to be unlinked.
 				const files = tx
