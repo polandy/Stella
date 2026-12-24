@@ -487,8 +487,11 @@ related**, with a dashed ring and quieter text. The card's header holds **Edit**
 **⋯** holds *How are we connected?*, *Check relationships* and *Open in the map*.
 
 After People come **Photos**, **Activity** and the **Notes** side by side (one under the other
-on a phone), then **Gifts** and **Outings**, and **Mentioned in** last. **To-dos** moves: it stands right under
-the name while something is open, and at the end otherwise. Nothing is behind a tab, so nothing has to be found
+on a phone), then **Gifts**, **Outings** and **To-dos**, and **Mentioned in** last, in the same order
+for everyone. Right under the top card, **Next with …** shows what is ahead with this person: to-dos
+with a day, their dates in the next 60 days and planned outings, the most pressing first. Tick a
+to-do right there; a date leads to **Gifts**, an outing to **Outings**. At most four show, with
+*and … more further down* below them; with nothing ahead there is no such block. Nothing is behind a tab, so nothing has to be found
 before it can be read; each card says how many things are in it. A card with nothing in it yet
 keeps out of the way: empty **Photos**, **Notes**, **Gifts** and **Outings** are a single line with their
 **+ Add** button, an empty **Activity** says so in one sentence, and **Mentioned in** only appears once
@@ -967,8 +970,8 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
 ### To-dos
 
 The **To-dos** card holds what you still owe someone — *give the book back*, *ask how the
-surgery went*. While something is open it stands right under their name, so it is the first
-thing you read about them; with nothing open it is a single line at the end of the page.
+surgery went*. It stands after **Outings**, and with nothing open it is a single line. Open ones
+with a day also show in **Next with …** under their name, where you can tick them too.
 
 - **+ Add** asks only *what*. **By when?** adds a day if there is one; most things have none.
   Those with a day come first, soonest on top; one whose day has passed says *was due …*.
