@@ -37,7 +37,7 @@ const todo = (
 	contactName: 'Hans Muster',
 	owner
 });
-const moment = (body: string, id = 'j1'): MomentHit => ({
+const moment = (body: string, id = 'j1', over: Partial<MomentHit> = {}): MomentHit => ({
 	entryId: id,
 	title: null,
 	body,
@@ -45,7 +45,8 @@ const moment = (body: string, id = 'j1'): MomentHit => ({
 	entryDate: '2050-06-10',
 	contactId: 'c1',
 	contactName: 'Hans Muster',
-	otherNames: []
+	otherNames: [],
+	...over
 });
 
 function repo(
@@ -140,6 +141,20 @@ describe('GET /search/quick', () => {
 	it('the viewer’s own private to-do is returned', async () => {
 		const res = await ask('kettle', repo({ todos: [todo('t3', 'private', 'u1')] }));
 		expect((await res.json()).todos.map((t: { id: string }) => t.id)).toEqual(['t3']);
+	});
+
+	it('says which moment is private, so the finder can veil its words (docs/dev/02 §2.10.1)', async () => {
+		const moments = [
+			moment('Kettle hidden', 'j1', { visibility: 'private' }),
+			moment('Kettle on the stove', 'j2')
+		];
+		const body = await (await ask('kettle', repo({ moments }))).json();
+		expect(
+			body.moments.map((m: { id: string; visibility?: string }) => [m.id, m.visibility])
+		).toEqual([
+			['j1', 'private'],
+			['j2', 'shared']
+		]);
 	});
 
 	it('another member’s private to-do is not returned', async () => {

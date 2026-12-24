@@ -478,7 +478,7 @@ test.describe('gifts, to-dos and moments under the people (docs/dev/02 §2.9)', 
 				json: {
 					gifts: [1, 2, 3].map((n) => hit('gift', n)),
 					todos: [1, 2, 3].map((n) => hit('todo', n)),
-					moments: [1, 2, 3].map((n) => hit('moment', n))
+					moments: [1, 2, 3].map((n) => ({ ...hit('moment', n), visibility: 'shared' }))
 				}
 			})
 		);

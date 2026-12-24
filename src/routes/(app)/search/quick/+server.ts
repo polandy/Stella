@@ -4,7 +4,12 @@ import { dayLabel } from '#lib/dates/labels.js';
 import { stateLabel } from '#lib/gifts/labels.js';
 import { contactSectionPath, journalEntryHref } from '#lib/people/sections.js';
 import { cutForRow } from '#lib/search/quick-text.js';
-import { noQuickHits, QUICK_MIN_LENGTH, type QuickHit } from '#lib/search/quick-hits.js';
+import {
+	noQuickHits,
+	QUICK_MIN_LENGTH,
+	type QuickHit,
+	type QuickMoment
+} from '#lib/search/quick-hits.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { NOTHING_FOUND, search } from '#lib/server/domain/search/search.js';
@@ -53,11 +58,12 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		title: todo.title,
 		line: say(locals, 'search.quick.todoLine', { name: firstName(todo.contactName) })
 	}));
-	const moments: QuickHit[] = view.moments.slice(0, PER_KIND).map((m) => ({
+	const moments: QuickMoment[] = view.moments.slice(0, PER_KIND).map((m) => ({
 		id: m.entryId,
 		href: journalEntryHref(m.contactId, m.entryId, view.tag ?? undefined),
 		title: cutForRow(m.snippet),
-		line: dayLabel(lang, m.entryDate)
+		line: dayLabel(lang, m.entryDate),
+		visibility: m.visibility
 	}));
 	return json({ gifts, todos, moments }, { headers });
 };
