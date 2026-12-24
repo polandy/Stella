@@ -165,6 +165,10 @@ async function expectOneRow(page: Page): Promise<void> {
 	const card = await page.getByTestId('identity-card').boundingBox();
 	const buttons = actions(page).locator('a');
 	await expect(buttons).toHaveCount(3);
+	const inset = await page.getByTestId('identity-card').evaluate((node) => {
+		const style = getComputedStyle(node);
+		return { left: parseFloat(style.paddingLeft), right: parseFloat(style.paddingRight) };
+	});
 	const boxes = await buttons.evaluateAll((nodes) =>
 		nodes.map((node) => {
 			const { top, height, left, right } = node.getBoundingClientRect();
@@ -174,8 +178,8 @@ async function expectOneRow(page: Page): Promise<void> {
 	for (const box of boxes) {
 		expect(box.height).toBeGreaterThanOrEqual(44);
 		expect(box.top).toBe(boxes[0]!.top);
-		expect(box.left).toBeGreaterThanOrEqual(card!.x);
-		expect(box.right).toBeLessThanOrEqual(card!.x + card!.width);
+		expect(box.left).toBeGreaterThanOrEqual(card!.x + inset.left);
+		expect(box.right).toBeLessThanOrEqual(card!.x + card!.width - inset.right);
 		expect(box.cut).toBe(false);
 	}
 	const menu = (await actions(page).locator('button').first().boundingBox())!;
@@ -193,6 +197,17 @@ test('the three buttons are at least 44 px high and share one row at 320 and 412
 	await openLena(page);
 
 	await atPhoneLooks(page, () => expectOneRow(page));
+});
+
+test('the ⋯ gets a strip of its own only below 360 px', async ({ page }) => {
+	await openLena(page);
+	const card = page.getByTestId('identity-card');
+
+	await page.setViewportSize({ width: 359, height: 800 });
+	await expect(card).toHaveCSS('padding-top', '64px');
+
+	await page.setViewportSize({ width: 360, height: 800 });
+	await expect(card).toHaveCSS('padding-top', '16px');
 });
 
 test('the row fits on a phone and a tablet', async ({ page }) => {
@@ -216,7 +231,8 @@ test.describe('in German', () => {
 		await page.getByRole('button', { name: 'Deutsch' }).click();
 		await expect(page.getByRole('heading', { name: 'Einstellungen', exact: true })).toBeVisible();
 		await page.goto(`/contacts/${LENA}`);
-		await expect(actions(page).getByText('Schreiben', { exact: true })).toBeVisible();
+		const festhalten = actions(page).getByRole('link', { name: 'Moment festhalten' });
+		await expect(festhalten).toHaveText('Festhalten');
 		await expect(actions(page).getByText('Geschenkidee', { exact: true })).toBeVisible();
 		await expect(actions(page).getByText('Todo', { exact: true })).toBeVisible();
 
