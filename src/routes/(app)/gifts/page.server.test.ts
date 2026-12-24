@@ -363,11 +363,17 @@ describe('the Christmas card quick idea', () => {
 	it('addIdea notes an idea for Christmas for that person', async () => {
 		const { anna, post, open } = setup();
 		const answer = await post('addIdea', { contactId: anna, title: '  Scarf ' });
-		expect(answer).toMatchObject({ kind: 'success', data: { ideaAdded: { contactId: anna } } });
+		expect(answer).toMatchObject({ kind: 'data', data: { ideaAdded: { contactId: anna } } });
 		const [idea, ...rest] = await open();
 		expect(rest).toEqual([]);
-		expect(idea).toMatchObject({ contactId: anna, title: 'Scarf', occasion: 'christmas' });
-		expect(idea!.id).toBe((answer as { data: { ideaAdded: { giftId: string } } }).data.ideaAdded.giftId);
+		expect(idea).toMatchObject({
+			contactId: anna,
+			title: 'Scarf',
+			when: { kind: 'on_date', on: christmasFrom(todayFor(systemClock)).date }
+		});
+		expect(idea!.id).toBe(
+			(answer as { data: { ideaAdded: { giftId: string } } }).data.ideaAdded.giftId
+		);
 	});
 
 	it('addIdea without a title answers 400 with the message', async () => {

@@ -16,7 +16,13 @@ export const giftsChristmas = {
 		p.count === 1 ? '1 idea, nothing bought' : `${p.count} ideas, nothing bought`,
 	'gifts.christmas.readyLine': (p: { titles: string }) => `Ready: ${p.titles}`,
 	'gifts.christmas.empty':
-		'Nobody is on the Christmas list yet. It fills when you note an idea for Christmas.'
+		'Nobody is on the Christmas list yet. It fills when you note an idea for Christmas.',
+	'gifts.christmas.ideaFor': (p: { name: string }) => `Idea for ${p.name}…`,
+	'gifts.christmas.add': 'Add',
+	'gifts.christmas.ideaMissing': 'Write the idea first.',
+	'gifts.christmas.ideaNoted': (p: { name: string }) => `Idea noted for ${p.name}`,
+	'gifts.christmas.openPage': (p: { name: string }) => `Open ${p.name}’s page`,
+	'gifts.christmas.toggle': (p: { name: string }) => `Gifts for ${p.name}`
 };
 
 /** The key set every translation of this area has to provide. */

@@ -1,21 +1,23 @@
 <script lang="ts">
-	import Avatar from '#lib/components/ui/Avatar.svelte';
+	import ChristmasPersonRow from './ChristmasPersonRow.svelte';
+	import type { GiftState } from '#lib/gifts/gifts.js';
 	import type { ListState } from '#lib/gifts/christmas-list.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
-	import { contactSectionPath } from '#lib/people/sections.js';
 
-	// Read-only: the household's working list of who gets what for Christmas (docs/dev/02 §2.25.18).
+	// The household's working list of who gets what for Christmas (docs/dev/02 §2.25.18).
 	interface Row {
 		contactId: string;
 		name: string;
 		firstName: string;
 		avatarPhotoId: string | null;
 		state: ListState;
-		gifts: { id: string; title: string; state: string }[];
+		gifts: { id: string; title: string; state: GiftState; hiddenFromRecipient: boolean }[];
 		readyTitles: string[];
 		lastYear: string | null;
 	}
 	interface Props {
+		/** The writer's today: the day *Given* records. */
+		today: string;
 		christmas: {
 			eve: string;
 			daysUntil: number;
@@ -23,7 +25,7 @@
 			counts: { ready: number; toBuy: number; nothing: number };
 		};
 	}
-	let { christmas }: Props = $props();
+	let { christmas, today }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -97,34 +99,13 @@
 		</p>
 		<ul class="mt-1">
 			{#each christmas.people as row (row.contactId)}
-				<li
-					class="border-t border-border-subtle first:border-t-0"
-					data-testid="gift-christmas-person"
-				>
-					<a
-						href={contactSectionPath(row.contactId, 'gifts')}
-						class="flex min-h-11 items-center gap-2 py-1.5 hover:bg-card-hover"
-					>
-						<Avatar
-							id={row.contactId}
-							name={row.name}
-							avatarPhotoId={row.avatarPhotoId}
-							size={28}
-						/>
-						<span class="min-w-0 flex-1">
-							<span class="block truncate font-medium text-fg" title={row.name}>
-								{row.firstName}
-							</span>
-							<span class="block truncate text-sm text-fg-muted">{line(row)}</span>
-						</span>
-						<span
-							class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {chip[row.state]}"
-							data-testid="gift-christmas-chip"
-						>
-							{t(`gifts.christmas.state.${row.state}`)}
-						</span>
-					</a>
-				</li>
+				<ChristmasPersonRow
+					{row}
+					line={line(row)}
+					chipClass={chip[row.state]}
+					chipText={t(`gifts.christmas.state.${row.state}`)}
+					{today}
+				/>
 			{/each}
 		</ul>
 	{/if}
