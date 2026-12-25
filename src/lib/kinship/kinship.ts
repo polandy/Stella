@@ -9,8 +9,11 @@ export interface KinPerson {
 	id: string;
 	displayName: string;
 	gender?: string | null;
-	/** `YYYY-MM-DD`, a year, or a year-less `--MM-DD` (docs/dev/03 §3.4); read by rule L3 only. */
+	/** `YYYY-MM-DD`, a year, or a year-less `--MM-DD` (docs/dev/03 §3.4); read by rule L3 and the step terms of a widowed tie. */
 	birthDate?: string | null;
+	isDeceased?: boolean;
+	/** The day of death as stored; read only while `isDeceased`. */
+	deathDate?: string | null;
 }
 
 export interface ParentEdge {
@@ -29,6 +32,10 @@ export interface Pair {
 /** `former`: still on record, but nothing is derived through it any more (docs/dev/02 §2.4). */
 export interface PartnerEdge extends Pair {
 	former?: boolean;
+	/** Ended by a death: in-laws stay, step terms reach only children born by `endDay`. */
+	widowed?: boolean;
+	/** The day a widowed partnership ended, where known. */
+	endDay?: string | null;
 	/** The day the partnership began, where entered; tells a step-parent apart (rule L3). */
 	sinceDate?: string | null;
 }
@@ -72,6 +79,8 @@ export interface DerivedKin {
 	via: string[];
 	/** The same people's ids, in the same order, so each name can lead to that person. */
 	viaIds: string[];
+	/** Set only for a relative recorded as dead. */
+	deceased?: true;
 }
 
 /** Closeness, lowest first — the order relatives are shown in. */
@@ -200,9 +209,11 @@ class Inference {
 			// children — the ones sharing no parent with the subject — are step-siblings.
 			for (const stepParent of links.get(links.partners, parent)) {
 				if (parents.includes(stepParent)) continue;
+				if (links.bornAfterEnd(subjectId, parent, stepParent)) continue;
 				claim(stepParent, 'step-parent', [parent]);
 				for (const stepSibling of links.get(links.children, stepParent)) {
 					if (links.sharedParentIds(subjectId, stepSibling).length > 0) continue;
+					if (links.bornAfterEnd(stepSibling, parent, stepParent)) continue;
 					claim(stepSibling, 'step-sibling', [stepParent]);
 				}
 			}
@@ -265,6 +276,7 @@ class Inference {
 			}
 			for (const stepChild of links.get(links.children, partner)) {
 				if (children.includes(stepChild)) continue;
+				if (links.bornAfterEnd(stepChild, subjectId, partner)) continue;
 				claim(stepChild, 'step-child', [partner]);
 			}
 		}
@@ -279,7 +291,8 @@ class Inference {
 					term,
 					variant: variantFor(person),
 					via: via.map(nameOf),
-					viaIds: via
+					viaIds: via,
+					...(person.isDeceased ? { deceased: true as const } : {})
 				};
 			})
 			.sort(

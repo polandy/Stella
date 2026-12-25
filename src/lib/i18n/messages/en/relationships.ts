@@ -50,6 +50,10 @@ export const relationships = {
 
 	'relationships.status.current': 'current',
 	'relationships.status.former': 'former',
+	'relationships.status.widowed': 'widowed',
+
+	// Read out for a name the dagger follows.
+	'relationships.deceasedName': (p: { name: string }) => `${p.name} (deceased)`,
 
 	// The far end of a tie as a gendered noun; family terms the kinship engine shares are in `kinship.term.*`.
 

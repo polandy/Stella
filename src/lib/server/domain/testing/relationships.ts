@@ -30,6 +30,8 @@ export function someTie(
 		untilDate: null,
 		parentKind: fields.typeKey === 'parent_child' ? 'biological' : null,
 		status: 'current',
+		reading: fields.status ?? 'current',
+		endDay: null,
 		...fields
 	};
 }

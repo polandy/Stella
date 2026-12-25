@@ -82,6 +82,7 @@ export function createDrizzleGraphRepository(
 				symmetric: relationshipType.symmetric,
 				status: relationship.status,
 				sinceDate: relationship.sinceDate,
+				untilDate: relationship.untilDate,
 				parentKind: relationship.parentKind
 			})
 			.from(relationship)
@@ -146,7 +147,9 @@ export function createDrizzleGraphRepository(
 				id: r.id,
 				displayName: r.label,
 				gender: r.gender,
-				birthDate: r.birthDate
+				birthDate: r.birthDate,
+				isDeceased: r.deceased === 1,
+				deathDate: r.deathDate
 			})),
 			relRows.map((r) => ({
 				fromId: r.fromContactId,
@@ -154,6 +157,7 @@ export function createDrizzleGraphRepository(
 				key: r.typeKey,
 				status: r.status,
 				sinceDate: r.sinceDate,
+				untilDate: r.untilDate,
 				parentKind: r.parentKind
 			}))
 		);

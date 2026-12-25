@@ -334,7 +334,7 @@ describe('exclusionFor — which reason answers first', () => {
 });
 
 describe('exclusionFor — a godparent blocks no kinship', () => {
-	const godchildOfTheOther: ExclusionFacts = {
+	const godchildOfTheOther = facts({
 		subjectTies: [
 			{
 				relationshipId: 'r-god',
@@ -344,10 +344,8 @@ describe('exclusionFor — a godparent blocks no kinship', () => {
 				side: 'reverse',
 				label: 'Godchild of'
 			}
-		],
-		romanticPairs: [],
-		parentEdges: []
-	};
+		]
+	});
 
 	const askTheOther = (type: { key: string; category: 'family' | 'romantic' | 'professional' }) =>
 		exclusionFor(godchildOfTheOther, {

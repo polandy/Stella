@@ -1,5 +1,5 @@
 import { otherEndRole, type RoleTerm } from '../relationships/roles';
-import { FORMER_RELATIONSHIP_STATUS } from '../relationships/status';
+import { FORMER_RELATIONSHIP_STATUS, type TieStatus } from '../relationships/status';
 
 // Photos of two people together (docs/dev/02 §2.24.8); the server lists them for any two visible linked people, revealing nothing either strip would not.
 
@@ -16,12 +16,12 @@ interface TogetherTie {
 	otherContactId: string;
 	typeKey: string;
 	side?: 'forward' | 'reverse';
-	status?: string | null;
+	reading: TieStatus;
 }
 
-/** Not for an ended couple: their photos together are no one's to put forward. */
+/** Not for a former couple, but still for a widowed one: a former couple's photos together are no one's to put forward. */
 export function offersTogether(tie: TogetherTie): boolean {
-	if (tie.status === FORMER_RELATIONSHIP_STATUS) return false;
+	if (tie.reading === FORMER_RELATIONSHIP_STATUS) return false;
 	const role = otherEndRole(tie);
 	return role !== null && TOGETHER_ROLES.has(role);
 }

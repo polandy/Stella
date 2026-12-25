@@ -1,3 +1,4 @@
+import { fallsAfter } from '#lib/dates/partial-date.js';
 import type { KinPerson, ParentEdge, PartnerEdge } from '#lib/kinship/kinship.js';
 import { MAX_PARENTS } from '#lib/relationships/exclusions.js';
 import { parentThroughSibling, partnerOfParent } from '../reasons';
@@ -82,17 +83,6 @@ export interface CoParentGraph {
 	partnerEdges: readonly PartnerEdge[];
 }
 
-/** A date as far as it goes: `2015`, `2015-05` or `2015-05-20`. A year-less day says nothing. */
-const DATED = /^\d{4}(-\d{2}(-\d{2})?)?$/;
-
-/** Compared only as far as both dates go; the same year cannot say which came first, and unknown is not after. */
-function beganAfter(since: string | null | undefined, birth: string | null | undefined): boolean {
-	if (!since || !birth || !DATED.test(since) || !DATED.test(birth)) return false;
-	const length = Math.min(since.length, birth.length);
-	// Both are ISO prefixes of the same length, which sort as text.
-	return since.slice(0, length) > birth.slice(0, length);
-}
-
 /** L3 as a question: the parent's one current partner, or null when none or several, the partnership began after the birth, the parent cap or the generation guard would refuse; missing dates keep it `likely`. */
 export function likelyCoParent(
 	graph: CoParentGraph,
@@ -126,7 +116,7 @@ export function likelyCoParent(
 			(edge.a === parentId && edge.b === partnerId) || (edge.a === partnerId && edge.b === parentId)
 	);
 	const birth = graph.people.find((person) => person.id === childId)?.birthDate;
-	if (partnership.some((edge) => beganAfter(edge.sinceDate, birth))) return null;
+	if (partnership.some((edge) => fallsAfter(edge.sinceDate, birth))) return null;
 
 	return partnerId;
 }
