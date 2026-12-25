@@ -9,7 +9,8 @@ import {
 	type CircleColor,
 	type CircleDetails,
 	type CircleDetailsInput,
-	type CircleKind
+	type CircleKind,
+	CircleGoneError
 } from './circle-details';
 import type { CircleDeletionFacts, DeletedCirclePhotoFiles } from './delete-circle';
 import { addMember } from './members';
@@ -218,22 +219,27 @@ export async function createCircle(
 	return id;
 }
 
-/** Joins a contact to a visible circle by name, creating it if needed; idempotent. Returns the circle id. */
+/** Joins a contact to a visible circle by name, creating it if needed; idempotent. Returns the circle id. `circleId` names the one meant, which is then never created. */
 export async function joinCircleByName(
 	deps: CircleDeps,
 	creator: CircleCreator,
 	contactId: string,
 	circleName: string,
-	role?: string | null
+	role?: string | null,
+	circleId?: string
 ): Promise<string> {
 	const name = circleName.trim();
 	if (name === '') throw new BlankCircleNameError();
 
 	const viewer = { id: creator.userId, householdId: creator.householdId };
-	const existing = await deps.circles.findByNameVisibleTo(viewer, name);
-	const circleId = existing?.id ?? (await createCircle(deps, creator, { name }));
-	await addMember(deps, creator, circleId, contactId, role);
-	return circleId;
+	const existing =
+		circleId === undefined
+			? await deps.circles.findByNameVisibleTo(viewer, name)
+			: await deps.circles.getVisibleTo(viewer, circleId);
+	if (circleId !== undefined && !existing) throw new CircleGoneError();
+	const joined = existing?.id ?? (await createCircle(deps, creator, { name }));
+	await addMember(deps, creator, joined, contactId, role);
+	return joined;
 }
 
 export async function getCircle(

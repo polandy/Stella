@@ -37,6 +37,7 @@ export type FieldName =
 	| 'label'
 	| 'school'
 	| 'shownAs'
+	| 'with'
 	| PersonField['name'];
 
 export type FieldEdit =
@@ -77,6 +78,9 @@ export interface PreviewField {
 	after: string;
 	/** Null when the value cannot be changed here. */
 	edit: FieldEdit | null;
+	/** Of a link: whose page the line is on, and whom it is about. */
+	page?: string;
+	about?: string;
 }
 
 export type Effect =
@@ -85,6 +89,15 @@ export type Effect =
 	| { type: 'livesWith'; scope: 'only' | 'everyone'; names: string[] }
 	| { type: 'died' }
 	| { type: 'widows'; kind: 'marriage' | 'partnership'; name: string }
+	| { type: 'bothPages' }
+	/** What Stella works out itself; `differs` from what the row says. */
+	| {
+			type: 'worksOut';
+			personId: string;
+			role: string;
+			via: string[];
+			differs: boolean;
+	  }
 	| { type: 'keptWith'; personIds: string[]; open: string[]; also: boolean }
 	| { type: 'noPerson'; open: boolean }
 	| { type: 'onlyChanges' }
@@ -107,6 +120,8 @@ export interface PreviewRow {
 	/** A save found the value changed meanwhile, or why the last one refused this row. */
 	changed?: boolean;
 	refused?: string | null;
+	/** Why today's rules refuse the link the row would write. */
+	refusal?: string | null;
 }
 
 /** What a row and the saved list call each change: as it adds, and as it replaces a value. */
@@ -133,7 +148,14 @@ const TITLES = {
 	'address.remove': ['assistant.kind.addressRemove'],
 	'url.remove': ['assistant.kind.urlRemove'],
 	'social.remove': ['assistant.kind.socialRemove'],
-	'job.remove': ['assistant.kind.jobRemove']
+	'job.remove': ['assistant.kind.jobRemove'],
+	'relationship.set': ['assistant.kind.relationship', 'assistant.kind.relationshipChange'],
+	'relationship.end': ['assistant.kind.relationshipEnd'],
+	'relationship.remove': ['assistant.kind.relationshipRemove'],
+	'circle.join': ['assistant.kind.circleJoin'],
+	'circle.leave': ['assistant.kind.circleLeave'],
+	'tag.add': ['assistant.kind.tagAdd'],
+	'tag.remove': ['assistant.kind.tagRemove']
 } as const satisfies Record<SetAction | 'moment', readonly MessageKey[]>;
 
 export function titleOf(action: SetAction | 'moment', changes: boolean) {
@@ -144,15 +166,19 @@ export function titleOf(action: SetAction | 'moment', changes: boolean) {
 /** The fields that say in words what a row is about. */
 const WORDS: readonly FieldName[] = [
 	...(['title', 'fact', 'task', 'label', 'school', 'shownAs'] as const),
-	...(['phone', 'email', 'address', 'url', 'social'] as const),
+	...(['phone', 'email', 'address', 'url', 'social', 'atPerson', 'circle', 'tag'] as const),
 	...JOB_PARTS,
 	...NAME_PARTS
 ];
 
+/** The value, or how the option chosen for it reads. */
+const chosenIn = ({ edit, after }: PreviewField): string =>
+	(edit?.type === 'choice' && edit.options?.find(({ value }) => value === after)?.label) || after;
+
 /** What a row is about, or what it takes off; empty for one told by its day alone. */
 export function wordsOf({ fields, risk }: Pick<PreviewRow, 'fields' | 'risk'>): string {
 	const told = fields.filter(({ name }) => WORDS.includes(name));
-	const values = told.map(({ before, after }) => (risk === 'removes' ? before : after) ?? '');
+	const values = told.map((one) => (risk === 'removes' ? one.before : chosenIn(one)) ?? '');
 	const shown = fields.find(({ name }) => name === 'shownAs');
 	return shown ? shown.after : values.filter(Boolean).join(', ');
 }

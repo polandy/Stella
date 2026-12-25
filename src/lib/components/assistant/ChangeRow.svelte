@@ -3,6 +3,7 @@
 	import type { IconName } from '#lib/components/ui/icons.js';
 	import {
 		dayOf,
+		isWaiting,
 		titleOf,
 		wordsOf,
 		type Blocked,
@@ -80,6 +81,13 @@
 		'social.remove': { icon: 'other', data: 'social' },
 		'job.set': { icon: 'work', data: 'job' },
 		'job.remove': { icon: 'work', data: 'job' },
+		'relationship.set': { icon: 'link', data: 'relationship' },
+		'relationship.end': { icon: 'unlink', data: 'relationship' },
+		'relationship.remove': { icon: 'unlink', data: 'relationship' },
+		'circle.join': { icon: 'circles', data: 'circle' },
+		'circle.leave': { icon: 'circles', data: 'circle' },
+		'tag.add': { icon: 'other', data: 'tag' },
+		'tag.remove': { icon: 'other', data: 'tag' },
 		moment: { icon: 'journal', data: undefined }
 	} as const satisfies Record<PreviewRow['action'], { icon: IconName; data: string | undefined }>;
 
@@ -100,6 +108,11 @@
 		sharedHome: { say: 'assistant.sharedHome', wrong: false },
 		noName: { say: 'errors.contact.emptyName', wrong: true },
 		checkDay: { say: 'errors.date.checkDay', wrong: true },
+		choose: { say: 'assistant.chooseFirst', wrong: false },
+		noLink: { say: 'assistant.noLink', wrong: false },
+		// Today's own words, in the row.
+		refused: null,
+		other: null,
 		person: null,
 		giver: null,
 		empty: null,
@@ -107,9 +120,9 @@
 	} as const satisfies Record<Blocked, { say: MessageKey; wrong: boolean } | null>;
 	const blocked = $derived(row.blockedBy && BLOCKED[row.blockedBy]);
 	const checked = $derived(row.ticked && !row.blockedBy);
-	const waiting = $derived(row.blockedBy === 'person' || row.blockedBy === 'giver');
+	const waiting = $derived(isWaiting(row.blockedBy));
 	/** A row left out reads as such, one that asks something keeps its card. */
-	const off = $derived(!checked && !waiting && !blocked && row.risk !== 'removes');
+	const off = $derived(!checked && !waiting && !blocked && !row.refusal && row.risk !== 'removes');
 
 	/** What the box keeps, for its name. */
 	const summary = $derived.by(() => {
@@ -141,6 +154,17 @@
 				return effect.scope === 'only'
 					? t('assistant.effect.livesWith.only', { name, others, count: effect.names.length })
 					: t('assistant.effect.livesWith.everyone', { others });
+			}
+			case 'bothPages':
+				return t('assistant.effect.bothPages');
+			case 'worksOut': {
+				const { role, via, differs } = effect;
+				const name = firstName(effect.personId);
+				const params = { name, role, via: via.length ? listed(via) : null };
+				return t(
+					differs ? 'assistant.effect.worksOutDiffers' : 'assistant.effect.worksOut',
+					params
+				);
 			}
 			case 'died':
 				return t('dates.died.hint');
@@ -223,11 +247,14 @@
 			{/each}
 		</dl>
 	{/if}
-	{#if waiting}
+	{#if waiting && !blocked}
 		<p class="mt-1 text-xs text-fg-muted">{t('assistant.pickFirst')}</p>
 	{/if}
 	{#if blocked}
 		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">{t(blocked.say)}</p>
+	{/if}
+	{#if row.refusal}
+		<p class="mt-1 text-xs text-danger" data-testid="proposal-refusal">{row.refusal}</p>
 	{/if}
 	{#if row.effects.length > 0}
 		<ul
@@ -236,19 +263,24 @@
 				: 'mt-2 border-t border-border-subtle pt-1.5'}"
 		>
 			{#each row.effects as effect (effect.type)}
-				<li>{said(effect)}</li>
+				{@const differs = effect.type === 'worksOut' && effect.differs}
+				<li class={differs ? 'mt-1 rounded-app bg-warning-soft px-2 py-1 text-fg' : ''}>
+					{said(effect)}
+				</li>
 			{/each}
 		</ul>
 	{/if}
-	<label class="absolute top-0.5 right-0.5 grid size-11 cursor-pointer place-items-center">
-		<input
-			type="checkbox"
-			{checked}
-			disabled={disabled || row.locked || row.blockedBy !== null}
-			onchange={ontoggle}
-			aria-label={isMoment ? t('assistant.keepMoment') : t('assistant.keep', { text: summary })}
-			class="size-5"
-			data-testid={isMoment ? 'proposal-moment' : undefined}
-		/>
-	</label>
+	{#if row.blockedBy !== 'noLink'}
+		<label class="absolute top-0.5 right-0.5 grid size-11 cursor-pointer place-items-center">
+			<input
+				type="checkbox"
+				{checked}
+				disabled={disabled || row.locked || row.blockedBy !== null}
+				onchange={ontoggle}
+				aria-label={isMoment ? t('assistant.keepMoment') : t('assistant.keep', { text: summary })}
+				class="size-5"
+				data-testid={isMoment ? 'proposal-moment' : undefined}
+			/>
+		</label>
+	{/if}
 </li>

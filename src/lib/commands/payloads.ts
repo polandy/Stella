@@ -44,6 +44,7 @@ import {
 import {
 	BirthEstimateSchema,
 	CircleJoinSchema,
+	CircleLeaveSchema,
 	ContactAddSchema,
 	ContactEditNameSchema,
 	ContactSetDeathSchema,
@@ -55,7 +56,10 @@ import {
 	HomeChangeLineSchema,
 	RelationshipAddManySchema,
 	RelationshipAddSchema,
-	TagAssignSchema
+	RelationshipEditSchema,
+	RelationshipRemoveSchema,
+	TagAssignSchema,
+	TagRemoveSchema
 } from './person-payloads';
 
 // One Valibot schema per command, used by `POST /api/commands` and by the form action alike (docs/dev/04 §4.11.2); gift, to-do, plan and person schemas live in their own files.
@@ -201,6 +205,10 @@ export const COMMAND_PAYLOAD_SCHEMAS = {
 	'field.edit': FieldEditSchema,
 	'field.remove': FieldRemoveSchema,
 	'home.changeLine': HomeChangeLineSchema,
+	'relationship.edit': RelationshipEditSchema,
+	'relationship.remove': RelationshipRemoveSchema,
+	'circle.leave': CircleLeaveSchema,
+	'tag.remove': TagRemoveSchema,
 	'gallery.add': GalleryAddSchema,
 	'gallery.photo': PhotoWireSchema,
 	'circleGallery.add': CircleGalleryAddSchema,

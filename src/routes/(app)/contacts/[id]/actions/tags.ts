@@ -1,15 +1,22 @@
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { readCommand } from '#lib/server/commands/parse.js';
 import { fromFormData } from '#lib/commands/form-data.js';
-import { TagAssignSchema } from '#lib/commands/person-payloads.js';
+import { TagAssignSchema, TagRemoveSchema } from '#lib/commands/person-payloads.js';
 import { ulidGenerator } from '#lib/server/id.js';
 import { systemClock } from '#lib/server/clock.js';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
-import { getContact } from '#lib/server/domain/contacts/contacts.js';
-import { unassignTag } from '#lib/server/domain/tags/tags.js';
+import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
 import { say, translator } from '#lib/server/i18n/say.js';
+import { applyCommandFromForm, type CommandFormEdge } from '../../../_shared/command-form';
 import type { Actions } from '../$types';
+
+/** A person gone meanwhile is a page not found. */
+const REMOVE_FORM: CommandFormEdge = {
+	fieldErrors: {},
+	couldNotSave: 'errors.command.malformed',
+	isGone: (err) => err instanceof ContactGoneError
+};
 
 /** The profile card's tags (docs/dev/02 §2.8). */
 export const tagActions = {
@@ -45,16 +52,18 @@ export const tagActions = {
 	},
 
 	removeTag: async ({ request, params, locals }) => {
-		const viewer = requireViewer(locals);
-
 		const form = await request.formData();
-		const tagId = form.get('tagId');
-		if (typeof tagId !== 'string') return fail(400, {});
-
-		const contact = await getContact(locals.services.people.contactDeps, viewer, params.id);
-		if (!contact) throw error(404, say(locals, 'errors.contact.notFound'));
-
-		await unassignTag(locals.services.records.tagDeps, viewer.householdId, params.id, tagId);
-		throw redirect(303, `/contacts/${params.id}`);
+		return applyCommandFromForm(
+			locals,
+			form,
+			'tag.remove',
+			fromFormData(TagRemoveSchema, form),
+			REMOVE_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, {});
+			}
+		);
 	}
 } satisfies Actions;

@@ -65,6 +65,16 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		sortOrder: 5
 	},
 	{
+		id: 'godparent_godchild',
+		householdId: null,
+		key: 'godparent_godchild',
+		forwardLabel: 'Godparent of',
+		reverseLabel: 'Godchild of',
+		category: 'family',
+		symmetric: false,
+		sortOrder: 6
+	},
+	{
 		id: 'cousin',
 		householdId: null,
 		key: 'cousin',
@@ -72,7 +82,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Cousin of',
 		category: 'family',
 		symmetric: true,
-		sortOrder: 6
+		sortOrder: 7
 	},
 	{
 		id: 'parent_in_law_child_in_law',
@@ -82,7 +92,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Child-in-law of',
 		category: 'family',
 		symmetric: false,
-		sortOrder: 7
+		sortOrder: 8
 	},
 	{
 		id: 'sibling_in_law',
@@ -92,7 +102,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Sibling-in-law of',
 		category: 'family',
 		symmetric: true,
-		sortOrder: 8
+		sortOrder: 9
 	},
 	{
 		id: 'partner',
@@ -102,7 +112,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Partner of',
 		category: 'romantic',
 		symmetric: true,
-		sortOrder: 9
+		sortOrder: 10
 	},
 	{
 		id: 'spouse',
@@ -112,7 +122,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Spouse of',
 		category: 'romantic',
 		symmetric: true,
-		sortOrder: 10
+		sortOrder: 11
 	},
 	{
 		id: 'friend',
@@ -122,7 +132,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Friend of',
 		category: 'social',
 		symmetric: true,
-		sortOrder: 11
+		sortOrder: 12
 	},
 	{
 		id: 'colleague',
@@ -132,7 +142,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Colleague of',
 		category: 'professional',
 		symmetric: true,
-		sortOrder: 12
+		sortOrder: 13
 	},
 	{
 		id: 'mentor_mentee',
@@ -142,7 +152,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Mentee of',
 		category: 'professional',
 		symmetric: false,
-		sortOrder: 13
+		sortOrder: 14
 	},
 	{
 		id: 'neighbor',
@@ -152,7 +162,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Neighbor of',
 		category: 'social',
 		symmetric: true,
-		sortOrder: 14
+		sortOrder: 15
 	},
 	{
 		id: 'acquaintance',
@@ -162,7 +172,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Acquaintance of',
 		category: 'social',
 		symmetric: true,
-		sortOrder: 15
+		sortOrder: 16
 	},
 	{
 		id: 'knows',
@@ -172,7 +182,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Knows',
 		category: 'social',
 		symmetric: true,
-		sortOrder: 16
+		sortOrder: 17
 	},
 	{
 		id: 'cares_for',
@@ -182,7 +192,7 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Looked after by',
 		category: 'other',
 		symmetric: false,
-		sortOrder: 17
+		sortOrder: 18
 	},
 	{
 		id: 'other',
@@ -192,6 +202,6 @@ export const BUILT_IN_RELATIONSHIP_TYPES: readonly RelationshipType[] = [
 		reverseLabel: 'Connected to',
 		category: 'other',
 		symmetric: true,
-		sortOrder: 18
+		sortOrder: 19
 	}
 ];

@@ -2,6 +2,9 @@ import type { Command, CommandPayloads } from '../../../commands/commands';
 import { isSameService, sameContact } from '../../../assistant/contact-values';
 import { deathValue, JOB_PARTS, joinedValues, NAME_PARTS } from '../../../assistant/person-facts';
 import type { Viewer } from '../../access/visibility';
+import { linksBetween, linkValue } from '../../../assistant/relations';
+import { decodeRelationshipChoice } from '../../../relationships/type-options';
+import { recordedTiesOf, type RelatedReads } from '../assistant/weigh-links';
 import type { PersonFactReads } from '../assistant/tools';
 import type { ContactSummary } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
@@ -26,6 +29,8 @@ export interface ExpectationReads {
 	todos: Pick<TodoRepository, 'listOpenForContactVisibleTo'>;
 	plans: Pick<PlanRepository, 'listForContactVisibleTo'>;
 	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
+	/** Links, circles and tags, as the preview weighs them. */
+	related: RelatedReads;
 }
 
 /** The person of an item; `applyChangeSet` has refused a set about somebody the member does not see. */
@@ -135,6 +140,45 @@ export async function currentValue(
 			const { contactId, homeId } = command.payload;
 			const { homes } = await personOf(reads, viewer, contactId);
 			return { current: homes.find(({ id }) => id === homeId)?.value ?? null };
+		}
+		case 'relationship.add': {
+			const { contactId, targetId, typeChoice } = command.payload;
+			const choice = decodeRelationshipChoice(typeChoice);
+			const links = linksBetween(
+				await recordedTiesOf(reads.related, viewer, contactId),
+				contactId,
+				targetId
+			);
+			// A type that reads alike from both ends is stored from either.
+			const alike = links.find(
+				(link) =>
+					link.typeId === choice?.typeId &&
+					(link.side === choice.side || link.label === link.otherLabel)
+			);
+			return { current: alike ? linkValue(alike) : null };
+		}
+		case 'relationship.edit':
+		case 'relationship.remove': {
+			const { contactId, relationshipId } = command.payload;
+			const ties = await recordedTiesOf(reads.related, viewer, contactId);
+			const link = ties.find(({ id }) => id === relationshipId);
+			return { current: link ? linkValue(link) : null };
+		}
+		case 'circle.join':
+		case 'circle.leave': {
+			const { contactId, circleId } = command.payload;
+			const { circles, memberships } = reads.related;
+			const circle = (await circles.listVisibleTo(viewer)).find(({ id }) => id === circleId);
+			if (!circle) return { current: null };
+			const members = await memberships.listMembersVisibleTo(viewer, circle.id);
+			const isIn = members.some((one) => one.contactId === contactId);
+			return { current: isIn ? circle.name : null };
+		}
+		case 'tag.assign':
+		case 'tag.remove': {
+			const { contactId, tagId } = command.payload;
+			const carried = await reads.related.tags.listForContactVisibleTo(viewer, contactId);
+			return { current: carried.find(({ id }) => id === tagId)?.name ?? null };
 		}
 		default:
 			return null;

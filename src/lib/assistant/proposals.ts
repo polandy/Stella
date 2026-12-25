@@ -4,8 +4,10 @@ import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { Distinction } from '../people/namesakes';
 import type { ContactRemoval, ContactValue } from './contact-values';
 import type { PersonChoice } from './people';
+import type { Group } from './memberships';
 import type { RecordedPerson } from './person-facts';
 import type { Action, Intent, NotYetAction, Relation } from './reading';
+import type { LinkRecords, WeighedPair } from './relation-change';
 import { givenDay, resolveWhen } from './when';
 
 // The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
@@ -17,8 +19,32 @@ export type ItemKind = (typeof ITEM_KINDS)[number];
 /** Changes to the person itself, shown and sent as `person-facts.ts` and `contact-values.ts` work them out. */
 export const PERSON_CHANGE_KINDS = ['name', 'contact', 'contactRemove', 'death'] as const;
 export type PersonChangeKind = (typeof PERSON_CHANGE_KINDS)[number];
-export const isPersonChange = (kind: ItemKind | PersonChangeKind): kind is PersonChangeKind =>
+export const isPersonChange = (kind: ProposalKind): kind is PersonChangeKind =>
 	PERSON_CHANGE_KINDS.some((one) => one === kind);
+
+/** Changes to a link between two people, a circle or a tag (`relation-change.ts`, `memberships.ts`). */
+const LINK_KINDS = ['link', 'linkEnd', 'linkRemove'] as const;
+export type LinkKind = (typeof LINK_KINDS)[number];
+const MEMBERSHIP_KINDS = ['circleJoin', 'circleLeave', 'tagAdd', 'tagRemove'] as const;
+export type MembershipKind = (typeof MEMBERSHIP_KINDS)[number];
+export type RelatedKind = LinkKind | MembershipKind;
+export type ProposalKind = ItemKind | PersonChangeKind | RelatedKind;
+
+export const isLinkKind = (kind: ProposalKind): kind is LinkKind =>
+	LINK_KINDS.some((one) => one === kind);
+export const isMembership = (kind: ProposalKind): kind is MembershipKind =>
+	MEMBERSHIP_KINDS.some((one) => one === kind);
+export const isRelated = (kind: ProposalKind): kind is RelatedKind =>
+	isLinkKind(kind) || isMembership(kind);
+
+const REMOVING: readonly ProposalKind[] = [
+	'contactRemove',
+	'linkRemove',
+	'circleLeave',
+	'tagRemove'
+];
+/** Whether the row takes something off; such a row never starts ticked. */
+export const removes = ({ kind }: { kind: ProposalKind }) => REMOVING.includes(kind);
 
 /** One proposal's own fields, before its person is settled. */
 export interface Item {
@@ -44,7 +70,7 @@ export interface Item {
 
 /** One row of the proposal list. */
 export interface Proposal extends Omit<Item, 'kind'> {
-	kind: ItemKind | PersonChangeKind;
+	kind: ProposalKind;
 	/** Stable within one answer, to tick and to key the row by. */
 	key: string;
 	person: PersonChoice;
@@ -60,6 +86,17 @@ export interface Proposal extends Omit<Item, 'kind'> {
 	said?: string;
 	/** What a contact change sets, by its text (`contactValueOf`). */
 	contact?: ContactValue;
+	/** The other end of a link; the row waits while open. */
+	other?: PersonChoice;
+	/** What the person is to the other, and what the text says they are not. */
+	relation?: Relation | null;
+	instead?: Relation | null;
+	/** Of a link: what was weighed for the pairs the text may mean, by `pairKey`. */
+	pairs?: Record<string, WeighedPair>;
+	/** Of a link: every link on record, as weighed; sent once, on `SortedOut`. */
+	links?: LinkRecords;
+	/** Of a circle or a tag: those its name may mean. */
+	groups?: Group[];
 	/** What a removal names (`contactRemovalOf`). */
 	removal?: ContactRemoval;
 	/** What is on record of everyone a change to the person may be about, as weighed; sent once, on `SortedOut`. */
@@ -95,6 +132,8 @@ export interface SettledChange<A extends Action = Action> {
 	occasion: Item['occasion'];
 	/** The age a birthday says the person is now. */
 	age: number | null;
+	/** The link a corrected one replaces: *not the uncle*. */
+	instead?: Relation | null;
 	/** The member's own sentence that says it, or the whole text. */
 	said: string;
 }
@@ -116,6 +155,17 @@ export interface SortedOut {
 	context: Record<string, Distinction>;
 	/** What is on record of everyone the member may pick, read only for a change to a person. */
 	records?: Record<string, RecordedPerson>;
+	/** Every link the member may see, read only for a change to a link. */
+	links?: LinkRecords;
+	/** Circles and tags the text names that Stella does not know. */
+	unknown?: UnknownGroup[];
+}
+
+/** A circle or a tag nobody has, with whom the text names it. */
+export interface UnknownGroup {
+	kind: 'circle' | 'tag';
+	name: string;
+	personId: string | null;
 }
 
 /** One *Not possible here yet* line: whom it is about, and their page when Stella knows it. */

@@ -1,21 +1,25 @@
 import type { Locale } from '../i18n/locales';
-import { isContactAction, isRemoval } from './contact-change';
+import { isContactAction } from './contact-change';
 import { shownAfter, type PersonChange, type PersonField } from './person-change';
 import { NOBODY } from './person-facts';
 import type { Effect, FieldEdit, PreviewField, PreviewRow } from './preview-types';
+import { linkEffects, saidIn } from './preview-link';
+import { removes } from './proposals';
 import { fieldKey, type Review, type ReviewRow } from './review';
 
 // The row of a change to the person (docs/dev/02 §2.28.11).
 
 /** A field of a change to the person, its answers kept by name. */
-function personField(row: ReviewRow, { name, before, after, edit }: PersonField): PreviewField {
+function personField(row: ReviewRow, field: PersonField): PreviewField {
+	const { name, before, after, edit, page, about } = field;
+	const pages = { ...(page && { page }), ...(about && { about }) };
 	if (edit === 'day') {
 		const day = { type: 'day', day: after, years: [], today: null, yearless: false } as const;
 		return { name, before, after, edit: { ...day, optional: true } };
 	}
 	const how: FieldEdit | null =
 		edit === null ? null : edit === 'text' ? { type: 'text' } : { type: 'choice', options: edit };
-	return { name, before, after, edit: how, key: fieldKey(row.key, name) };
+	return { name, before, after, edit: how, key: fieldKey(row.key, name), ...pages };
 }
 
 function personEffects(change: PersonChange, personId: string): Effect[] {
@@ -52,30 +56,55 @@ function shownAsField(
 	return shown === before ? [] : [{ name: 'shownAs', before, after: shown, edit: null }];
 }
 
+/** Actions that put something new on record unless they replace a value. */
+const isAdding = (action: PersonChange['action']) =>
+	isContactAction(action) || ADDITIONS.some((one) => one === action);
+const ADDITIONS = ['relationship.set', 'circle.join', 'tag.add'] as const;
+
+/** Who is at the other end, shown only where the member has to say or may say otherwise. */
+function otherField(
+	{ otherEnd, person }: ReviewRow,
+	blocked: PersonChange['blocked']
+): PreviewField[] {
+	if (!otherEnd) return [];
+	const { choice, key } = otherEnd;
+	const isSure = choice.status === 'known' && !choice.said && !choice.candidateIds?.length;
+	const isSame = choice.status === 'known' && person.status === 'known' && choice.id === person.id;
+	if (isSure && !isSame && blocked !== 'noLink') return [];
+	const exclude = person.status === 'known' ? person.id : undefined;
+	const edit = { type: 'person', choice, key, given: false, exclude } as const;
+	return [
+		{ name: 'with', before: null, after: choice.status === 'known' ? choice.id : choice.said, edit }
+	];
+}
+
 export function personRowOf(
 	review: Review,
 	row: ReviewRow,
 	change: PersonChange,
 	locale: Locale
 ): PreviewRow {
-	const { action, fields, expect } = change;
+	const { action, expect } = change;
 	const known = row.person.status === 'known' ? row.person.id : null;
-	const adds = isContactAction(action) && fields.every((one) => one.before === null);
+	const fields = saidIn(locale, change.fields);
+	const adds = isAdding(action) && fields.every((one) => one.before === null);
 	return {
 		key: row.key,
 		action,
 		person: { choice: row.person, key: row.personKey },
 		fields: [
+			...otherField(row, change.blocked),
 			...fields.map((one) => personField(row, one)),
 			...(known ? shownAsField(review, known, change, locale) : [])
 		],
-		effects: known ? personEffects(change, known) : [],
-		risk: isRemoval(action) ? 'removes' : adds ? 'adds' : 'changes',
+		effects: known ? [...personEffects(change, known), ...linkEffects(row, change, locale)] : [],
+		risk: removes(row) ? 'removes' : adds ? 'adds' : 'changes',
 		ticked: row.ticked,
 		locked: false,
 		blockedBy: known ? change.blocked : 'person',
 		expect,
 		changed: row.key in review.current,
-		refused: review.refused[row.key] ?? null
+		refused: review.refused[row.key] ?? null,
+		refusal: change.link?.refusal ?? null
 	};
 }

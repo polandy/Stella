@@ -186,6 +186,12 @@ export interface CreateRelationshipInput extends RelationshipDetailsInput {
 	perspectiveContactId?: string;
 }
 
+export class RelationshipGoneError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.relationship.notFound'), 'RelationshipGoneError');
+	}
+}
+
 export class DuplicateRelationshipError extends TranslatableError {
 	constructor() {
 		super(phrase('errors.relationship.duplicate'), 'DuplicateRelationshipError');

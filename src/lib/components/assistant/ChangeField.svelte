@@ -58,7 +58,15 @@
 	let restoreValue: (() => void) | undefined;
 	let trigger: HTMLButtonElement | undefined = $state();
 
-	const label = $derived(t(`assistant.field.${field.name}`));
+	const nameOf = (id: string) => names[id] ?? candidates.find((c) => c.id === id)?.displayName;
+	const label = $derived.by(() => {
+		const { name, page = '' } = field;
+		if (name !== 'atPerson' && name !== 'atOther') return t(`assistant.field.${name}`);
+		const owner = candidates.find((c) => c.id === page)?.firstName ?? nameOf(page);
+		return t('assistant.field.onPage', { name: owner ?? '' });
+	});
+	/** Of a link: whom this page's line is about. */
+	const about = $derived(field.about && nameOf(field.about));
 	const edit = $derived(field.edit);
 	/** A given gift's day keeps its distance and year chips on show. */
 	const told = $derived(edit?.type === 'day' && edit.today !== null ? edit : null);
@@ -109,12 +117,18 @@
 		if (value === '') {
 			if (whenEmpty !== null) return whenEmpty;
 			if (edit === null) return t('assistant.removed');
+			if (options) return t('assistant.choose');
 		}
 		if (field.name === 'occasion')
 			return value ? occasionLabel(t, value) : t('assistant.occasionNone');
 		if (field.name === 'kind') return dateKindLabel(value);
 		if (field.name === 'died' && value === DECEASED) return t('dates.died.dayNotKnown');
-		if (field.name === 'date' || field.name === 'due' || field.name === 'died') {
+		if (
+			field.name === 'date' ||
+			field.name === 'due' ||
+			field.name === 'died' ||
+			field.name === 'ended'
+		) {
 			if (FULL_DAY.test(value)) return fullDay(i18n, value);
 			if (YEARLESS_DAY.test(value)) return dayLabel(i18n, value);
 			if (MONTH.test(value)) return monthLabel(i18n, value);
@@ -168,6 +182,7 @@
 </script>
 
 {#snippet was()}
+	{#if about}{`${about}: `}{/if}
 	{#if before !== null}
 		<span
 			class="text-fg-muted {field.before === null ? '' : 'line-through'}"
@@ -186,14 +201,14 @@
 		<PersonPick
 			choice={edit.choice}
 			variant="value"
-			giver
+			giver={field.name === 'from'}
 			{names}
 			{context}
 			{candidates}
 			{disabled}
 			exclude={edit.exclude}
 			onpick={(id) => onperson(edit.key, id)}
-			onnone={() => onnone(edit.key)}
+			onnone={field.name === 'from' ? () => onnone(edit.key) : undefined}
 		/>
 	{:else if told}
 		<p data-testid="proposal-day">
