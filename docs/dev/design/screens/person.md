@@ -110,7 +110,7 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).
 - Under the dates stands the quiet button *Died …*. It opens the day, which may be left out, over one line that says what
   follows; once recorded, a line with the day carries *Change the day* and *Not deceased*, both
-  ghost buttons (docs/dev/02 §2.13.6).
+  ghost buttons (docs/dev/02 §2.13.6). A refused *Not deceased* says why directly under that line.
 - Below the facts come the **rows** that have no fact (§5.7): Contact (without the addresses),
   Tags, How we met — two abreast at the same width
   as the four facts. A row folds and unfolds in place with the app's

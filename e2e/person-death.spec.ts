@@ -266,3 +266,49 @@ test('Died … takes the cursor to the form, also with the editor open, and does
 	await expect(page.getByTestId('record-death')).toBeVisible();
 	await expect(page.getByTestId('record-death').locator(':focus')).toHaveCount(1);
 });
+
+test('taking a death back is refused while the survivor has a new partner', async ({
+	page
+}, testInfo) => {
+	const tag = randomLetters();
+	const [anna, jonas, karl] = [`Anna${tag} Brunner`, `Jonas${tag} Keller`, `Karl${tag} Brunner`];
+	await addPerson(page, `Jonas${tag}`, 'Keller');
+	await addPerson(page, `Karl${tag}`, 'Brunner');
+	const karlUrl = page.url();
+	await addPerson(page, `Anna${tag}`, 'Brunner');
+	const annaUrl = page.url();
+	await linkTo(page, { type: 'Spouse of', person: karl });
+
+	await page.goto(karlUrl);
+	await appReady(page);
+	const dates = await openDiedFromMenu(page);
+	await dates.getByTestId('record-death').getByRole('button', { name: 'Save' }).click();
+	await expect(dates.getByTestId('death')).toBeVisible();
+
+	await page.goto(annaUrl);
+	await appReady(page);
+	await linkTo(page, { type: 'Partner of', person: jonas });
+
+	await page.goto(karlUrl);
+	await appReady(page);
+	await factEditor(page, 'dates');
+	await dates.getByRole('button', { name: 'Not deceased' }).click();
+	const refusal = dates.getByRole('alert');
+	await expect(refusal).toHaveText(
+		`${anna} is with ${jonas} by now, and that partnership still holds. Set one of the two to former first.`
+	);
+	// The recorded line stays: nothing was taken back, and no day form opened.
+	await expect(dates.getByTestId('death')).toBeVisible();
+	await expect(dates.getByTestId('record-death')).toHaveCount(0);
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expect(refusal).toBeVisible();
+		if (width === 412)
+			await page
+				.locator('[data-fact-editor="dates"]')
+				.screenshot({ path: testInfo.outputPath(`take-back-refused-${scheme}.png`) });
+	});
+	for (const viewport of [...PHONES, TABLET]) {
+		await page.setViewportSize(viewport);
+		await expectFitsWidth(page);
+	}
+});

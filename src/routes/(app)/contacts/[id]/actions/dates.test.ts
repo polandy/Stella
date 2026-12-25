@@ -5,7 +5,7 @@ import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
 import { InvalidDeathDayError } from '#lib/server/domain/contacts/profile.js';
-import { TakeBackRefusedError } from '#lib/server/domain/contacts/take-back-death.js';
+import { TakeBackRefusedError } from '#lib/server/domain/relationships/take-back-death.js';
 import { dateActions as actions } from './dates';
 
 const t = createTranslator('en');

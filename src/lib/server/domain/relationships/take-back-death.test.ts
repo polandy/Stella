@@ -63,8 +63,7 @@ function tie(
 		.run();
 }
 
-const lea = () =>
-	world.db.select().from(schema.contact).where(eq(schema.contact.id, 'lea')).get();
+const lea = () => world.db.select().from(schema.contact).where(eq(schema.contact.id, 'lea')).get();
 
 const setDeath = (deceased: boolean, day: string | null = null) =>
 	world.deps.handlers['contact.setDeath'](actor, { contactId: 'lea', deceased, day });
@@ -86,7 +85,7 @@ describe('taking a death back', () => {
 		expect(phrase(createTranslator('de'))).toBe(
 			'Anna ist inzwischen mit Jonas zusammen, und diese Partnerschaft besteht noch. Setze zuerst eine der beiden auf ehemalig.'
 		);
-		expect(lea()).toMatchObject({ isDeceased: true, deathDate: '2026-12-01' });
+		expect(lea()).toMatchObject({ isDeceased: 1, deathDate: '2026-12-01' });
 	});
 
 	it.each([
@@ -97,7 +96,7 @@ describe('taking a death back', () => {
 				tie('anna', 'jonas');
 				world.db
 					.update(schema.contact)
-					.set({ isDeceased: true })
+					.set({ isDeceased: 1 })
 					.where(eq(schema.contact.id, 'jonas'))
 					.run();
 			}
@@ -107,7 +106,7 @@ describe('taking a death back', () => {
 		await widow();
 		arrange();
 		await setDeath(false);
-		expect(lea()).toMatchObject({ isDeceased: false, deathDate: null });
+		expect(lea()).toMatchObject({ isDeceased: 0, deathDate: null });
 	});
 
 	it('is taken where the actor cannot see the new partner', async () => {
@@ -115,7 +114,7 @@ describe('taking a death back', () => {
 		person('otto', 'Otto', 'u2');
 		tie('anna', 'otto');
 		await setDeath(false);
-		expect(lea()?.isDeceased).toBe(false);
+		expect(lea()?.isDeceased).toBe(0);
 	});
 
 	it('is taken where the tie ended on the death day, which reads former again', async () => {
@@ -123,7 +122,7 @@ describe('taking a death back', () => {
 		await setDeath(true, '2026-12-01');
 		tie('anna', 'jonas');
 		await setDeath(false);
-		expect(lea()?.isDeceased).toBe(false);
+		expect(lea()?.isDeceased).toBe(0);
 	});
 
 	it('leaves the day of death free to change', async () => {
@@ -137,7 +136,7 @@ describe('taking a death back', () => {
 		tie('anna', 'lea');
 		tie('anna', 'jonas');
 		await setDeath(false);
-		expect(lea()?.isDeceased).toBe(false);
+		expect(lea()?.isDeceased).toBe(0);
 	});
 
 	it('is refused the same way when a change set is undone, and nothing is undone', async () => {
@@ -155,7 +154,7 @@ describe('taking a death back', () => {
 		const outcome = await undoChangeSet(world.deps, actor, { id: 'set-1' });
 		if (outcome.status !== 'refused') throw new Error('The undo was taken');
 		expect(inEnglish(outcome.reason)).toBe(REFUSAL);
-		expect(lea()).toMatchObject({ isDeceased: true, deathDate: '2026-12-01' });
+		expect(lea()).toMatchObject({ isDeceased: 1, deathDate: '2026-12-01' });
 
 		// Once one of the two is former, the same set is still there to undo.
 		world.db
@@ -167,6 +166,6 @@ describe('taking a death back', () => {
 			status: 'undone',
 			kept: []
 		});
-		expect(lea()?.isDeceased).toBe(false);
+		expect(lea()?.isDeceased).toBe(0);
 	});
 });

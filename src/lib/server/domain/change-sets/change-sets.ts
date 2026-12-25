@@ -11,6 +11,7 @@ import {
 	writeWithInverse,
 	type InverseDeps
 } from './inverses';
+import { TakeBackRefusedError } from '../relationships/take-back-death';
 import type { Viewer } from '../../access/visibility';
 import { isSameValue, singleValuesOf, type SingleValue } from './single-values';
 import { CHANGE_SET_RETENTION_MS, type ChangeSetRepository } from './store';
@@ -162,14 +163,14 @@ export async function applyChangeSet(
 	}
 }
 
-/** Takes back a set `actor` applied, last item first and all at once; what was changed since is left alone and named in `kept`, in the set's order. Anybody else's, an unknown, an undone and a day-old set are refused alike; a failing removal is thrown and takes nothing back. */
+/** Takes back a set `actor` applied, last item first and all at once; what was changed since is left alone and named in `kept`, in the set's order. Anybody else's, an unknown, an undone and a day-old set are refused alike, and a death that may not be taken back refuses the whole set; a failing removal is thrown and takes nothing back. */
 export async function undoChangeSet(
 	deps: ChangeSetDeps,
 	actor: CommandActor,
 	{ id }: { id: string }
 ): Promise<UndoOutcome> {
 	const { changeSets, uow, clock } = deps;
-	return uow.run(async () => {
+	const takeAll = async (): Promise<UndoOutcome> => {
 		const now = clock.now();
 		const set = await changeSets.find(actor.householdId, id);
 		const mine = set?.memberId === actor.userId && set.undoneAt === null;
@@ -184,5 +185,12 @@ export async function undoChangeSet(
 		}
 		await changeSets.markUndone(actor.householdId, id, now);
 		return { status: 'undone', kept };
-	});
+	};
+	try {
+		return await uow.run(takeAll);
+	} catch (err) {
+		// Thrown so that the transaction rolls back: the set stays, to be undone once a tie is former.
+		if (err instanceof TakeBackRefusedError) return { status: 'refused', reason: err.phrase };
+		throw err;
+	}
 }
