@@ -236,3 +236,13 @@ export async function openEverythingAhead(page: Page): Promise<void> {
 	if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
 	await expect(button).toHaveAttribute('aria-expanded', 'true');
 }
+
+/** Records on the open person's page that they have died, with the day where one is given. */
+export async function recordDeath(page: Page, day?: string): Promise<void> {
+	await recordAction(page, 'Died …');
+	const dates = page.locator('[data-fact-editor="dates"]');
+	const form = dates.getByTestId('record-death');
+	if (day) await fillDate(form, 'Day of death, if you know it', day);
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(dates.getByTestId('death')).toBeVisible();
+}

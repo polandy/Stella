@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { openPerson, pickPerson, signIn, unfoldPeople } from './app';
+import { openPerson, pickPerson, recordDeath, signIn, unfoldPeople } from './app';
 import { LINK, seedHousehold } from './seed';
 
 // Derived kinship and propagation suggestions (docs/dev/02 §2.4.1), on the demo's three-generation Brunner/Keller family.
@@ -94,4 +94,41 @@ test('offers the links a new parent implies, and writes only the one confirmed',
 	await expect(page.locator('#section-relationships')).toContainText('Vreni Zbinden');
 	await openPeopleTab(page, /Thea Gisler/);
 	await expect(page.locator('#section-relationships')).not.toContainText('Vreni Zbinden');
+});
+
+test('keeps the in-laws after a death, and marks whoever has died with a dagger', async ({
+	page
+}) => {
+	const [anna, karl, rosa] = ['Aita Planta', 'Duri Planta', 'Mengia Planta'];
+	await seedHousehold(
+		page,
+		[anna, karl, rosa],
+		[
+			{ from: anna, to: karl, type: LINK.spouseOf },
+			{ from: rosa, to: karl, type: LINK.parentOf }
+		],
+		{ [karl]: 'male', [rosa]: 'female' },
+		[],
+		[],
+		[rosa]
+	);
+	await openPeopleTab(page, /Duri Planta/);
+	await recordDeath(page);
+
+	await openPeopleTab(page, /Aita Planta/);
+	const derived = page.getByTestId('derived-kin');
+	const mother = derived.getByRole('link', { name: `${rosa} (deceased)` });
+	await expect(mother).toContainText('†');
+	await expect(mother).toContainText(`Mother-in-law · via ${karl}`);
+	const husband = page
+		.getByTestId('relationship-list')
+		.getByRole('link', { name: `${karl} (deceased)` });
+	await expect(husband).toContainText('†');
+	await expect(husband).toContainText('Husband · widowed');
+
+	// Their own page names the living without one.
+	await openPeopleTab(page, /Duri Planta/);
+	await expect(
+		page.getByTestId('relationship-list').getByRole('link', { name: anna, exact: true })
+	).not.toContainText('†');
 });

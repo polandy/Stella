@@ -12,6 +12,7 @@ export const LINK = {
 	siblingOf: 'sibling',
 	parentOf: 'parent_child',
 	partnerOf: 'partner',
+	spouseOf: 'spouse',
 	friendOf: 'friend',
 	colleagueOf: 'colleague',
 	connectedTo: 'other'
@@ -38,6 +39,8 @@ export interface SeedLink {
 	to: string;
 	/** A built-in by its id, or the id of one of the seeded `types`. */
 	type: (typeof LINK)[keyof typeof LINK] | SeedType['id'];
+	/** The day it began, in ISO. */
+	since?: string;
 }
 
 /** A gift idea and its when, or one given, as `gift` stores it (docs/dev/03 §gift); days in ISO. */
@@ -173,6 +176,7 @@ export async function seedHousehold(
 			from: idOf(link.from),
 			to: idOf(link.to),
 			type: link.type,
+			since: link.since ?? null,
 			// The status a link entered through the form gets (docs/dev/03 §relationship).
 			status: 'current' satisfies RelationshipStatus
 		})),
