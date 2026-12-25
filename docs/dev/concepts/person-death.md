@@ -157,7 +157,7 @@ Each slice: unit tests first, docs in the same PR, the e2e after the owner's OK 
 
 Built in S4:
 - The † is part of the name on the canvas, so it takes the name's colour, not `--fg-subtle`. The printed or
-  pictured tree writes none after names: its years line has it.
+  pictured tree writes none after names; its years line stays as it was (§5).
 - It also follows the name in the peek panel and the person-page preview picture; the keyboard cursor and the
   phone tree's accessible names say *(deceased)*. Names inside a shelf caption ("Friend of Hans") stay plain.
 - The phone tree keeps its dashed partner lines: a widowed one is dashed like a current one, only a former one is

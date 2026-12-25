@@ -38,7 +38,7 @@ card (§5.5.2); its styling is §5.8.
   ends in *· widowed* and so does the role under the name (*Husband · widowed*). A deceased
   person's name is followed by a † on the map, the tree, the peek panel and the preview on the
   person's page; the keyboard cursor and the phone tree say *(deceased)* instead. The exported
-  tree writes no † after names, since its years line has it.
+  tree writes no † after names; its years line stays as it was.
 - **Tree** draws the family as a paper family tree (§5.8): partner bars, one drop per couple to
   a bar just over their children — a former couple stays side by side on a dashed bar, the drop
   leaving from its middle, and the role under the name says *Wife · former*; children entered
