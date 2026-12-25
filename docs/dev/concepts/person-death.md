@@ -37,9 +37,9 @@ No migration. `docs/dev/03-data-model.md` gains one sentence under `relationship
 Rules of the function, in order:
 1. type not `partner`/`spouse` → stored status, unchanged;
 2. stored `former` and (`until_date` ≠ death day of either end, or nobody dead) → *former*;
-3. stored `former` and `until_date` = a death day (same stored value, no fuzzy match) → *widowed*, end = that day;
+3. stored `former` and `until_date` = the death day of either end (same stored value, no fuzzy match) → *widowed*, end as in rule 5;
 4. stored `current` and nobody dead → *current*;
-5. stored `current` and someone dead → *widowed*, end = earliest known death day, else none.
+5. stored `current` and someone dead → *widowed*, end = earliest known death day, else none (D3; rule 3 takes its end from here too).
 If the end would lie before `since_date`, the span is not shown (the word stays).
 
 ## 3. Where a death is recorded
@@ -61,7 +61,8 @@ If the end would lie before `since_date`, the span is not shown (the word stays)
 | Taken back | Tie reads *current* again; a D2 tie reads *former* again, as stored. |
 | Taken back while the survivor has a new partner | Refused (D8): DE "{survivor} ist inzwischen mit {new} zusammen, und diese Partnerschaft besteht noch. Setze zuerst eine der beiden auf ehemalig." EN "{survivor} is with {new} by now, and that partnership still holds. Set one of the two to former first." Scoped to ties the actor can see, like every exclusion refusal; a tie the actor cannot see does not block and is not named. |
 | Tie edited by hand in between | The stored row wins. Set to *former* (say, divorced before the death): reads *former*, kinship stops deriving, the death no longer matters to it. Set back to *current*: reads *widowed*. |
-| Edit form of a widowed tie | The status select shows **verwitwet / widowed** where *aktuell / current* stands (same stored value), *ehemalig / former* stays choosable. The until field is hidden while *widowed* is selected: the end is the death, changed on the person. |
+| Edit form of a widowed tie stored `current` | The status select shows **verwitwet / widowed** where *aktuell / current* stands (same stored value), *ehemalig / former* stays choosable. The until field is hidden while *widowed* is selected: the end is the death, changed on the person. |
+| Edit form of a D2 tie (stored `former`) | **verwitwet / widowed** labels the stored `former` value, where *ehemalig / former* stands; *aktuell / current* stays choosable. The until field is hidden while *widowed* is selected, and saving keeps status and until day as stored. |
 | Both partners dead | *widowed* on both pages, end = the earlier known day. |
 | Tie already *former* | Stays *former* (except D2). A divorce is not rewritten by a later death. |
 | Existing until day | A past until day already stores *former* today (§2.4), so it falls under the row above. |
@@ -78,7 +79,7 @@ If the end would lie before `since_date`, the span is not shown (the word stays)
 
 | View | Shows |
 |---|---|
-| Survivor's page, People card | Tile "Karl Brunner †", detail "Ehemann · verwitwet · 1988–2021" / "Husband · widowed · 1988–2021". Order within a group: current → widowed → former. The derived block ("Schwiegermutter · über Karl Brunner") stays. Dagger on every deceased person, entered or derived. |
+| Survivor's page, People card | Tile "Karl Brunner †", detail "Ehemann · verwitwet · 1988–2021" / "Husband · widowed · 1988–2021". Order within a group: a widowed tie ranks by its role like a current one, directly after a current partner; only *former* goes last. The derived block ("Schwiegermutter · über Karl Brunner") stays. Dagger on every deceased person, entered or derived. |
 | Late person's page | Unchanged identity card: *Gestorben / Died* fact, no age. No dagger on the page's own name. People card: "Anna Brunner", "Ehefrau · verwitwet · 1988–2021". |
 | Add form on the survivor | A new *Partner von* is accepted. While the partner lives, today's refusal stays. |
 | Map and tree | Line solid like a current one (dashed stays for *former* only); the *Former links* switch does not hide it. Role under the name "Ehemann · verwitwet" / "Husband · widowed"; line name "Ehepartner von · verwitwet" / "Spouse of · widowed". Dagger after the name; the existing desaturation stays. |
@@ -116,7 +117,7 @@ Each slice: unit tests first, docs in the same PR, the e2e after the owner's OK 
 
 **S2 — Widowed reading** (Opus: touches the exclusion and kinship invariants)
 - Code: new `src/lib/relationships/widowed.ts` (+ test); `src/lib/relationships/{status,period,labels,people-groups,exclusions}.ts`; `src/lib/server/domain/relationships/{exclusions,details,edit}.ts`; `src/lib/server/domain/import/api/plan-relationships.ts` (its own holding filter); `src/lib/immich/together.ts` (reads `status`); `src/lib/kinship/{graph-of,kin-links}.ts`; the relationship list query in `src/lib/server/db/` (death facts of both ends); `src/lib/components/person/{RelationshipList,RelationshipEditForm}.svelte`; `src/lib/people/brief.ts`; `src/lib/i18n/messages/{de,en}/relationships.ts`.
-- Tests: the five rules of §2 one by one; both dead; no day; day before since; non-partner type untouched; new partner accepted after a death and refused before; in-laws derived through widowed and not through former; step terms only for children born on or before the end day (unknown dates do not rule out); order current → widowed → former; dagger on entered and derived tiles; the tile box does not move when the label changes (`atPhoneLooks`).
+- Tests: the five rules of §2 one by one; both dead; no day; day before since; non-partner type untouched; new partner accepted after a death and refused before; in-laws derived through widowed and not through former; step terms only for children born on or before the end day (unknown dates do not rule out); order: widowed ranks by role like current, directly after a current partner, former last; dagger on entered and derived tiles; the tile box does not move when the label changes (`atPhoneLooks`).
 - Docs: `docs/dev/features/2.4-relationships.md`, `docs/dev/03-data-model.md`, `docs/dev/design/screens/person.md`, `docs/user/using-stella.md`. E2e: `e2e/former-partner-kinship.spec.ts`, `e2e/relationship-details.spec.ts`, `e2e/kinship.spec.ts`.
 
 **S3 — Taking back safely** (Sonnet)
