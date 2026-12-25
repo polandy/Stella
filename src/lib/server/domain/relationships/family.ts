@@ -73,7 +73,7 @@ export async function readFamilyOf(
 		reviewed: request.reviewOpen
 			? reviewPersonIn(family.kinship, dismissals, subjectId, { includeDismissed: true })
 			: [],
-		exclusionFacts: exclusionFactsFrom(family.kinship, ties)
+		exclusionFacts: exclusionFactsFrom(family.kinship, ties, subjectId)
 	};
 }
 

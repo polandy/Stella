@@ -83,13 +83,17 @@ export interface CoParentGraph {
 	partnerEdges: readonly PartnerEdge[];
 }
 
-/** L3 as a question: the parent's one current partner, or null when none or several, the partnership began after the birth, the parent cap or the generation guard would refuse; missing dates keep it `likely`. */
+/** L3 as a question: the parent's one current partner, or null when none or several, the partnership began after the birth (a late partner's death before it leaves them out), the parent cap or the generation guard would refuse; missing dates keep it `likely`. */
 export function likelyCoParent(
 	graph: CoParentGraph,
 	parentId: string,
 	childId: string
 ): string | null {
-	const current = graph.partnerEdges.filter((edge) => !edge.former);
+	const birth = graph.people.find((person) => person.id === childId)?.birthDate;
+	// A late partner counts only for a child born by the day of the death.
+	const current = graph.partnerEdges.filter(
+		(edge) => !edge.former && !fallsAfter(birth, edge.endDay)
+	);
 	const partners = new Set(
 		current.flatMap((edge) =>
 			edge.a === parentId ? [edge.b] : edge.b === parentId ? [edge.a] : []
@@ -115,7 +119,6 @@ export function likelyCoParent(
 		(edge) =>
 			(edge.a === parentId && edge.b === partnerId) || (edge.a === partnerId && edge.b === parentId)
 	);
-	const birth = graph.people.find((person) => person.id === childId)?.birthDate;
 	if (partnership.some((edge) => fallsAfter(edge.sinceDate, birth))) return null;
 
 	return partnerId;

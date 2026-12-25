@@ -129,8 +129,11 @@ export interface SecondParentOffer {
 export function secondParentOffer(input: {
 	choice: CapChoice | null;
 	pickedIds: readonly string[];
-	child: BirthDated & { id: string };
-	facts: Pick<ExclusionFacts, 'parentEdges' | 'romanticPairs' | 'widowedPairs'>;
+	child: { id: string };
+	facts: Pick<
+		ExclusionFacts,
+		'subjectBirthDate' | 'parentEdges' | 'romanticPairs' | 'widowedPairs'
+	>;
 	isRefused: (targetId: string) => boolean;
 	canOffer: (personId: string) => boolean;
 }): SecondParentOffer | null {
@@ -141,7 +144,7 @@ export function secondParentOffer(input: {
 	if (input.isRefused(parentId)) return null;
 	const partnerId = likelyCoParent(
 		{
-			people: [child],
+			people: [{ id: child.id, birthDate: facts.subjectBirthDate ?? null }],
 			parentEdges: facts.parentEdges,
 			partnerEdges: [...facts.romanticPairs, ...facts.widowedPairs]
 		},

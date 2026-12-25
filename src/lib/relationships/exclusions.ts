@@ -51,10 +51,14 @@ export interface ExclusionParentEdge {
 export interface RomanticPair extends ExclusionPair {
 	/** Not read by these rules; the form's second-parent offer (rule L3) tells a step-parent by it. */
 	sinceDate?: string | null;
+	/** Set on a widowed pair only: the day the death ended it, where known. */
+	endDay?: string | null;
 }
 
 /** What is on record, as the rules need it. Everything is scoped to one viewer already. */
 export interface ExclusionFacts {
+	/** The subject's birth date as the kinship read has it; rule L3 in the add form reads it. */
+	subjectBirthDate?: string | null;
 	/** Every link the subject carries, from their perspective. */
 	subjectTies: readonly SubjectTie[];
 	/** Partner and spouse links across the household — **only those that still hold**. */

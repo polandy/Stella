@@ -1233,7 +1233,8 @@ Adding a parent or a sibling usually implies more of them. Stella asks rather th
 say Vreni is Lena's parent and an **Also true?** panel offers her as a parent of Lena's
 brothers, one *Accept* at a time, each with the reason. Ignore them and nothing happens.
 Add Daniel as a parent of a new baby from Daniel's own page and the panel also asks whether
-Nadia, his wife, is the other parent — marked *likely*, because only you know. After saving
+Nadia, his wife, is the other parent — marked *likely*, because only you know. A husband, wife or partner who has
+died is asked about only for a child born by the day of death. After saving
 several people at once the panel covers all of them in one list, and where a few rows belong
 together — two parents for the same child, or one parent for several children — **Add all**
 takes them in one go, with one **Undo** for the lot.

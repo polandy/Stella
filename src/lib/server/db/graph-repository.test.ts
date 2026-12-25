@@ -7,6 +7,9 @@ import { inMemoryGraphSource } from '../../graph/model/in-memory-source';
 import { buildEgoNetwork } from '../../graph/model/ego-network';
 import { findConnectionPath } from '../../graph/model/connection-path';
 import type { Viewer } from '../access/visibility';
+import { secondParentOffer } from '../../relationships/multi-pick';
+import { likelyCoParent } from '../../suggestions/rules/links';
+import { exclusionFactsFrom } from '../domain/relationships/exclusions';
 import { createDrizzleGraphRepository } from './graph-repository';
 import { loadKinshipGraph } from './kinship-graph-read';
 import * as schema from './schema';
@@ -515,11 +518,47 @@ describe('a partnership that a death ended', () => {
 		expect(await lioBorn()).toEqual(['2015', '2015']);
 	});
 
+	it('offers no late partner for a child whose birthday row is dated after the death', async () => {
+		db.update(schema.contact)
+			.set({ isDeceased: 1, deathDate: '2014-01-01' })
+			.where(eq(schema.contact.id, 'jonas'))
+			.run();
+		const offered = async () => {
+			const kinship = loadKinshipGraph(db, viewerU1);
+			const form = secondParentOffer({
+				choice: { type: { key: 'parent_child' }, side: 'reverse' },
+				pickedIds: ['mara'],
+				child: { id: 'lio' },
+				facts: exclusionFactsFrom(kinship, [], 'lio'),
+				isRefused: () => false,
+				canOffer: () => true
+			});
+			return [likelyCoParent(kinship, 'mara', 'lio'), form?.partnerId ?? null];
+		};
+		expect(await offered()).toEqual(['jonas', 'jonas']);
+		birthdayRow('d-1', '2015-05-20');
+		expect(await offered()).toEqual([null, null]);
+	});
+
 	it('takes no other kind of date, nor another person’s birthday, for a birth date', async () => {
 		db.insert(schema.importantDate)
 			.values([
-				{ id: 'd-1', contactId: 'lio', kind: 'anniversary', date: '2015-05-20', createdAt: 1, updatedAt: 1 },
-				{ id: 'd-2', contactId: 'mara', kind: 'birthday', date: '1980-01-01', createdAt: 1, updatedAt: 1 }
+				{
+					id: 'd-1',
+					contactId: 'lio',
+					kind: 'anniversary',
+					date: '2015-05-20',
+					createdAt: 1,
+					updatedAt: 1
+				},
+				{
+					id: 'd-2',
+					contactId: 'mara',
+					kind: 'birthday',
+					date: '1980-01-01',
+					createdAt: 1,
+					updatedAt: 1
+				}
 			])
 			.run();
 		expect(await lioBorn()).toEqual([null, null]);

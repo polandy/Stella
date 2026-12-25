@@ -16,6 +16,7 @@ import { variantFor } from '../../kinship/kinship';
 import { FORMER_RELATIONSHIP_STATUS, WIDOWED_READING } from '../../relationships/status';
 import { tieReading } from '../../relationships/widowed';
 import type { ParentKind } from '../../relationships/parent-kinds';
+import { kinshipBirthDate } from './kinship-graph-read';
 import type * as schema from './schema';
 import { circle, circleMembership, contact, relationship, relationshipType } from './schema';
 
@@ -48,6 +49,7 @@ export function createDrizzleGraphRepository(
 				birthDate: contact.birthDate,
 				birthDatePrecision: contact.birthDatePrecision,
 				deathDate: contact.deathDate,
+				kinshipBirthDate,
 				visibility: contact.visibility,
 				firstName: contact.firstName
 			})
@@ -161,7 +163,7 @@ export function createDrizzleGraphRepository(
 				id: r.id,
 				displayName: r.label,
 				gender: r.gender,
-				birthDate: r.birthDate,
+				birthDate: r.kinshipBirthDate,
 				isDeceased: r.deceased === 1,
 				deathDate: r.deathDate
 			})),
