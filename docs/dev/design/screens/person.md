@@ -214,6 +214,7 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   has ended), cut short on one line. The face and the name are one link.
 - A quiet dagger (†, `--fg-subtle`, `DeceasedMark`) follows the name of somebody who has died,
   on entered and worked-out tiles alike; the link's name says *(deceased)* for a screen reader.
+  Their entered tile's avatar is paler, as on the map.
   The page's own name carries none. A widowed tie keeps its place, right after a current
   partner; the tile's box is the same whatever the line says.
 - The list takes the card's whole width under the map: two columns on a phone, three and then
