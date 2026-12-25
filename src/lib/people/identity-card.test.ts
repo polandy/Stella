@@ -12,7 +12,12 @@ import {
 	initialPanel,
 	otherDateFacts,
 	metLine,
-	recordMenu
+	recordMenu,
+	asksForDeath,
+	deathEditorPath,
+	datesEditorPath,
+	asksForDatesEditor,
+	holdingPartner
 } from './identity-card';
 
 const nothing = {
@@ -343,10 +348,22 @@ describe('recordMenu', () => {
 			'divider',
 			'thisIsMe',
 			'tracePath',
+			'died',
 			'archive',
 			'merge',
 			'delete'
 		]);
+	});
+
+	it('keeps Died directly above Archive or Restore, for every viewer and both states', () => {
+		for (const archived of [false, true]) {
+			for (const isAdmin of [false, true]) {
+				const menu = recordMenu({ ...viewer, isAdmin, archived });
+				const at = menu.indexOf('died');
+				expect(menu.filter((entry) => entry === 'died')).toHaveLength(1);
+				expect(menu[at + 1]).toBe(archived ? 'restore' : 'archive');
+			}
+		}
 	});
 
 	it('lets go of the self link and brings an archived person back', () => {
@@ -359,7 +376,7 @@ describe('recordMenu', () => {
 
 	it('keeps merging and deleting for admins, and the path for a household with others in it', () => {
 		const menu = recordMenu({ ...viewer, isAdmin: false, canTracePath: false });
-		expect(menu).toEqual(['logContact', 'brief', 'divider', 'thisIsMe', 'archive']);
+		expect(menu).toEqual(['logContact', 'brief', 'divider', 'thisIsMe', 'died', 'archive']);
 	});
 });
 
@@ -393,5 +410,56 @@ describe('datesEditorPath', () => {
 		expect(path).toBe('/contacts/c-1?edit=dates');
 		expect(asksForDatesEditor(new URL(path, 'https://stella.test'))).toBe(true);
 		expect(asksForDatesEditor(new URL('/contacts/c-1', 'https://stella.test'))).toBe(false);
+	});
+});
+
+describe('deathEditorPath', () => {
+	it('is the dates editor path with the death form asked for', () => {
+		const url = new URL(deathEditorPath('c1'), 'http://x');
+		expect(url.pathname).toBe('/contacts/c1');
+		expect(asksForDatesEditor(url)).toBe(true);
+		expect(asksForDeath(url)).toBe(true);
+	});
+
+	it('is not asked for by the plain dates editor path', () => {
+		const url = new URL(datesEditorPath('c1'), 'http://x');
+		expect(asksForDeath(url)).toBe(false);
+	});
+});
+
+describe('holdingPartner', () => {
+	const tie = (typeKey: string, status: 'current' | 'former', name = 'Anna Brunner') => ({
+		typeKey,
+		status,
+		otherDisplayName: name
+	});
+
+	it('is null without any partnership', () => {
+		expect(holdingPartner([])).toBeNull();
+		expect(holdingPartner([tie('parent_child', 'current')])).toBeNull();
+	});
+
+	it('is null when the only partnership is a former one', () => {
+		expect(holdingPartner([tie('spouse', 'former'), tie('partner', 'former')])).toBeNull();
+	});
+
+	it('names a spouse as a marriage and a partner as a partnership', () => {
+		expect(holdingPartner([tie('spouse', 'current')])).toEqual({
+			kind: 'marriage',
+			name: 'Anna Brunner'
+		});
+		expect(holdingPartner([tie('partner', 'current', 'Eva')])).toEqual({
+			kind: 'partnership',
+			name: 'Eva'
+		});
+	});
+
+	it('passes over a former tie to the one that holds, and prefers a marriage', () => {
+		expect(
+			holdingPartner([tie('spouse', 'former', 'Old'), tie('partner', 'current', 'Eva')])
+		).toEqual({ kind: 'partnership', name: 'Eva' });
+		expect(
+			holdingPartner([tie('partner', 'current', 'Eva'), tie('spouse', 'current', 'Anna')])
+		).toEqual({ kind: 'marriage', name: 'Anna' });
 	});
 });
