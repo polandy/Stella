@@ -56,6 +56,8 @@ Built in S5:
   born after it is offered the one new partner, as if the late one were not there.
 - The assistant's review card of a death carries the §3 hint sentence under its own effect line, for the person's
   holding partnership among the ties the member sees; none once a death is on record.
+- The brief reads who has died from the tie or the derived relative itself, so *died* stands there with or without a
+  birthday on record.
 - Import, merge and archive restore write nothing new; regression tests hold that each leaves a stored *current* tie
   to a dead person, which reads *widowed*.
 
