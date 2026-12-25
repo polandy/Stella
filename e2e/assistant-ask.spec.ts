@@ -213,16 +213,28 @@ test('when the reading works and Ask fails, Try again repeats only Ask and the t
 	expect(asks).toBe(2);
 });
 
-test('for a question the slow line starts afresh when Ask begins, and Cancel stops either', async ({
+test('for a question the slow line starts afresh when Ask begins, and Cancel aborts Ask', async ({
 	page
 }) => {
 	await page.clock.install();
-	let release = () => {};
-	const held = new Promise<void>((resolve) => (release = resolve));
+	let releaseReading = () => {};
+	const reading = new Promise<void>((resolve) => (releaseReading = resolve));
+	await page.route(
+		(url) => url.search === '?/sortItOut',
+		async (route) => {
+			await reading;
+			await route.continue();
+		}
+	);
+	let askBegun = () => {};
+	const asking = new Promise<void>((resolve) => (askBegun = resolve));
+	let releaseAsk = () => {};
+	const askHeld = new Promise<void>((resolve) => (releaseAsk = resolve));
 	await page.route(
 		(url) => url.search === '?/ask',
 		async (route) => {
-			await held;
+			askBegun();
+			await askHeld;
 			await route.continue().catch(() => {});
 		}
 	);
@@ -231,17 +243,115 @@ test('for a question the slow line starts afresh when Ask begins, and Cancel sto
 	await field(page).fill(QUESTION);
 	await continueButton(page).click();
 
-	await expect(status(page)).toHaveText(/Stella is looking it up\./);
+	await expect(status(page)).toBeVisible();
+	await page.clock.runFor(4000);
 	await expect(status(page)).not.toContainText('taking longer');
-	await page.clock.runFor(5000);
+	releaseReading();
+	await asking;
+	await expect(status(page)).toHaveText(/Stella is looking it up\./);
+	// Six seconds since the reading began, two since Ask began: not yet slow.
+	await page.clock.runFor(2000);
+	await expect(status(page)).not.toContainText('taking longer');
+	await page.clock.runFor(3000);
 	await expect(status(page)).toContainText(
 		'This is taking longer than usual. Stella gives up after 60 seconds.'
 	);
+	const aborted = page.waitForEvent('requestfailed', (r) => r.url().endsWith('?/ask'));
 	await status(page).getByRole('button', { name: 'Stop waiting for the assistant' }).click();
+	await aborted;
 	await expect(status(page)).toHaveCount(0);
 	await expect(field(page)).toHaveValue(QUESTION);
 	await expect(continueButton(page)).toBeEnabled();
-	release();
+	releaseAsk();
+});
+
+test('asking from the preview while a newer reading is in flight cancels that reading', async ({
+	page
+}) => {
+	let readings = 0;
+	let releaseSecond = () => {};
+	const second = new Promise<void>((resolve) => (releaseSecond = resolve));
+	await page.route(
+		(url) => url.search === '?/sortItOut',
+		async (route) => {
+			if (++readings === 2) await second;
+			await route.continue().catch(() => {});
+		}
+	);
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(CHANGE);
+	await continueButton(page).click();
+	await expect(proposals(page)).toBeVisible();
+
+	const edited = `${CHANGE} Er spielt jeden Tag.`;
+	await field(page).fill(edited);
+	await continueButton(page).click();
+	await expect.poll(() => readings).toBe(2);
+	const aborted = page.waitForEvent('requestfailed', (r) => r.url().endsWith('?/sortItOut'));
+	await page.getByRole('button', { name: 'Answer it as a question' }).click();
+	await aborted;
+	releaseSecond();
+	await expect(answer(page)).toBeVisible();
+	await expect(proposals(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(edited);
+});
+
+test('a palette question cancels a reading in flight', async ({ page }) => {
+	let releaseReading = () => {};
+	const reading = new Promise<void>((resolve) => (releaseReading = resolve));
+	await page.route(
+		(url) => url.search === '?/sortItOut',
+		async (route) => {
+			await reading;
+			await route.continue().catch(() => {});
+		}
+	);
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(CHANGE);
+	await continueButton(page).click();
+	await expect(status(page)).toBeVisible();
+
+	const aborted = page.waitForEvent('requestfailed', (r) => r.url().endsWith('?/sortItOut'));
+	await page.keyboard.press('ControlOrMeta+k');
+	const palette = page.getByRole('dialog', { name: 'Jump to' });
+	await page.getByRole('combobox', { name: 'Find a person or anything written' }).fill(QUESTION);
+	await palette.getByRole('option', { name: `Ask Stella: “${QUESTION}”` }).click();
+	await aborted;
+	await expectNoahAnswered(page);
+	await expect(field(page)).toHaveValue(QUESTION);
+	await expect(proposals(page)).toHaveCount(0);
+	releaseReading();
+});
+
+test('a question still waiting when the layout switches is answered after the switch', async ({
+	page
+}) => {
+	let releaseAsk = () => {};
+	const held = new Promise<void>((resolve) => (releaseAsk = resolve));
+	let askBegun = () => {};
+	const asking = new Promise<void>((resolve) => (askBegun = resolve));
+	await page.route(
+		(url) => url.search === '?/ask',
+		async (route) => {
+			askBegun();
+			await held;
+			await route.continue();
+		}
+	);
+	await page.setViewportSize({ width: 1194, height: 834 });
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(QUESTION);
+	await continueButton(page).click();
+	await asking;
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	const sheet = page.getByTestId('compose-sheet');
+	await expect(sheet.getByLabel('What happened?')).toHaveValue(QUESTION);
+	releaseAsk();
+	await expect(sheet.getByTestId('ask-answer')).toContainText('Noah Brunner');
 });
 
 for (const viewport of [

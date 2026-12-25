@@ -1325,7 +1325,7 @@ for (const viewport of [
 
 			const failed = page.getByTestId('sort-failed');
 			await expect(failed.getByRole('alert')).toHaveText(
-				'Stella can sort at most 4,000 characters. Shorten the text.'
+				'Stella can read at most 4,000 characters. Shorten the text.'
 			);
 			await expect(field(page)).toHaveValue(text);
 			await expect(proposals(page)).toHaveCount(0);
