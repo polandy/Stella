@@ -29,6 +29,10 @@ describe('createDemoModel', () => {
 			{ person: 'Leo', other: 'Anna', text: 'Drachen', when: 'gestern' }
 		],
 		[
+			'Wir haben Oskar gestern ein Teleskop geschenkt',
+			{ person: 'Oskar', text: 'Teleskop', when: 'gestern' }
+		],
+		[
 			'Calra Mustr gave Leo a puzzle yesterday',
 			{ person: 'Leo', other: 'Calra Mustr', text: 'puzzle', when: 'yesterday' }
 		],
