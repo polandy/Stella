@@ -3,17 +3,29 @@ import type { Logger } from '../log/logger';
 
 export interface StartUpTidyDeps {
 	pruneReceipts(): Promise<number>;
+	pruneChangeSets(): Promise<number>;
 	reconcileMedia(): Promise<ReconcileReport>;
 	log: Logger;
 }
 
 /** Each step on its own: one failing is logged and never keeps the other from running or the server from starting (docs/dev/07 §7.9.1). */
-export async function tidyAtStart({ pruneReceipts, reconcileMedia, log }: StartUpTidyDeps) {
+export async function tidyAtStart({
+	pruneReceipts,
+	pruneChangeSets,
+	reconcileMedia,
+	log
+}: StartUpTidyDeps) {
 	try {
 		const pruned = await pruneReceipts();
 		if (pruned > 0) log.info('pruned command receipts', { count: pruned });
 	} catch (error) {
 		log.error('pruning command receipts failed', {}, error);
+	}
+	try {
+		const pruned = await pruneChangeSets();
+		if (pruned > 0) log.info('pruned change sets', { count: pruned });
+	} catch (error) {
+		log.error('pruning change sets failed', {}, error);
 	}
 	try {
 		const { removed, missing, heldBack } = await reconcileMedia();

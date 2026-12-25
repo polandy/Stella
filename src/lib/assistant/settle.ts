@@ -10,7 +10,8 @@ import {
 	type PersonChoice,
 	type PersonLink
 } from './people';
-import type { ItemKind, Proposal, SettledChange } from './proposals';
+import { addPersonChange, isIn, SENTENCE_END, sentenceOf, whoIs } from './person-proposals';
+import { isPersonChange, type ItemKind, type Proposal, type SettledChange } from './proposals';
 import { ageIn } from './age';
 import {
 	ACTION_WORDS,
@@ -92,12 +93,6 @@ function perPerson(raw: RawChange): RawChange[] {
 		: [raw];
 }
 
-/** A full stop after a digit is a date's or an ordinal's, not a sentence's end. */
-const SENTENCE_END = /(?<=[!?;])\s+|(?<=(?<!\d)\.)\s+|\n+/;
-
-const isIn = (sentence: string, name: string) =>
-	name !== '' && ` ${foldName(sentence)} `.includes(` ${foldName(name)} `);
-
 /** The other people of the sentences that say `name`. */
 function othersBeside(text: string, name: string, sure: readonly NamedInText[]): string[] {
 	const sentences = text.split(SENTENCE_END).filter((sentence) => isIn(sentence, name));
@@ -164,8 +159,6 @@ const sameChoice = (a: PersonChoice, b: PersonChoice) =>
 		? b.status === 'known' && a.id === b.id && wrote(a) === wrote(b)
 		: b.status === 'open' && wrote(a) === wrote(b);
 
-const whoIs = (choice: PersonChoice | null) =>
-	choice && (choice.status === 'known' ? choice.id : `? ${foldName(choice.said)}`);
 const pairOf = ({ person, other }: SettledChange) =>
 	JSON.stringify([whoIs(person), whoIs(other)].sort());
 /** Two changes alike in this are one: a pasted order lists each product twice, a link is said from both ends. */
@@ -230,7 +223,8 @@ export function settle(
 				day,
 				month,
 				occasion: occasion ?? (action === 'gift.given' ? occasionIn(text) : null),
-				age
+				age,
+				said: sentenceOf(own, raw.text ?? '', personName)
 			}
 		];
 	});
@@ -264,7 +258,7 @@ function everyoneIn(
 }
 
 /** The kinds a member can file from here; every other action is said, never turned into one of them. */
-const KINDS: Record<FiledAction, ItemKind> = {
+const KINDS: Record<FiledAction, Proposal['kind']> = {
 	'gift.idea': 'gift',
 	'gift.given': 'gift',
 	'todo.add': 'todo',
@@ -272,7 +266,11 @@ const KINDS: Record<FiledAction, ItemKind> = {
 	'plan.add': 'plan',
 	'date.add': 'date',
 	'birthday.set': 'birthday',
-	'school.set': 'school'
+	'school.set': 'school',
+	'name.set': 'name',
+	'field.set': 'contact',
+	'field.remove': 'contactRemove',
+	'person.died': 'death'
 };
 
 const isFiled = (change: SettledChange): change is SettledChange<FiledAction> =>
@@ -309,6 +307,10 @@ export function proposalsOf(
 	for (const change of changes.filter(isFiled)) {
 		const { action, person, other, day, month, when, occasion, age } = change;
 		const kind = KINDS[action];
+		if (isPersonChange(kind)) {
+			if (!addPersonChange(proposals, kind, change, today)) unread++;
+			continue;
+		}
 		const given = action === 'gift.given';
 		const item = readItem(
 			{

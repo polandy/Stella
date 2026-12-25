@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { migrate } from './migrate';
 import * as schema from './schema';
 
 // A stock item keeps the visibility row rule (docs/dev/03 Row rules), like every other table with one.

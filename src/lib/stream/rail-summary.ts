@@ -1,18 +1,8 @@
-import type { CardTodo } from '#lib/todos/todos.js';
-
-// The phone's one line per rail section: a private item is skipped as the first, and with nothing else the count stands alone.
+// The phone's one line for *On this day*: a private item is skipped as the first, and with nothing else the count stands alone.
 
 /** *2 · Call Rosa about the move*, or *2* with nothing to name. */
 export function railSummary(count: number, first: string | null): string {
 	return first === null ? String(count) : `${count} · ${first}`;
-}
-
-/** The first open, shared to-do of the band, by its title. */
-export function todoRailFirst(
-	rows: readonly CardTodo<{ title: string; visibility: 'shared' | 'private' }>[]
-): string | null {
-	const first = rows.find((row) => !row.done && row.todo.visibility === 'shared');
-	return first?.todo.title ?? null;
 }
 
 interface MemoryYear {

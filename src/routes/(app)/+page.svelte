@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
-	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
@@ -8,20 +7,25 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import MomentComposer from '#lib/components/stream/MomentComposer.svelte';
 	import HomeComposer from '#lib/components/stream/HomeComposer.svelte';
-	import { PALETTE_COMMANDS } from './palette-commands.js';
 	import { ComposerReturn } from './composer-return.svelte.js';
 	import { askedIn } from '#lib/assistant/ask-link.js';
-	import PersonFinder from '#lib/components/people/PersonFinder.svelte';
 	import StreamNotice from '#lib/components/stream/StreamNotice.svelte';
 	import StreamCirclePhoto from '#lib/components/stream/StreamCirclePhoto.svelte';
 	import { savedMomentAnchor } from '#lib/stream/saved-moment.js';
 	import { streamDays, streamTime } from '#lib/stream/days.js';
+	import { foldDays } from '#lib/stream/runs.js';
+	import { OpenRuns, type LeftRuns } from '#lib/stream/open-runs.svelte.js';
+	import { tick } from 'svelte';
+	import StreamRun from '#lib/components/stream/StreamRun.svelte';
+	import LinkSuggestionHint from '#lib/components/stream/LinkSuggestionHint.svelte';
 	import StreamMoment from '#lib/components/stream/StreamMoment.svelte';
 	import StreamPersonAdded from '#lib/components/stream/StreamPersonAdded.svelte';
 	import StreamInteraction from '#lib/components/stream/StreamInteraction.svelte';
 	import StreamRelationship from '#lib/components/stream/StreamRelationship.svelte';
 	import ComposeSheet from '#lib/components/stream/ComposeSheet.svelte';
+	import { anyAhead } from '#lib/calendar/this-week-items.js';
 	import HomeRail from '#lib/components/stream/HomeRail.svelte';
+	import AheadDateRow from '#lib/components/coming/AheadDateRow.svelte';
 	import KeptList from '#lib/components/pwa/KeptList.svelte';
 	import StreamFilter from '#lib/components/stream/StreamFilter.svelte';
 	import StreamMore from '#lib/components/stream/StreamMore.svelte';
@@ -35,7 +39,6 @@
 	import { JustDoneTodos } from '#lib/todos/just-done.svelte.js';
 	import { keptTicks } from '#lib/todos/kept-ticks.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
-	import { contactSectionPath } from '#lib/people/sections.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { isNarrowed, NO_FILTER, streamFilterHref } from '#lib/stream/filter.js';
 	import type { ActionData, PageData, Snapshot } from './$types';
@@ -47,9 +50,21 @@
 	// SvelteKit does not restore `#content`'s scroll on *Back*; the rows are back by then, as the page count is in the URL (docs/dev/02 §2.22.2).
 	const scroller = () => document.getElementById('content');
 	const back = new ComposerReturn(() => data.user.id);
-	export const snapshot: Snapshot<{ top: number; left: string | null }> = {
-		capture: () => ({ top: scroller()?.scrollTop ?? 0, left: back.capture() }),
-		restore: ({ top, left }) => void back.restore(left).then(() => scroller()?.scrollTo({ top }))
+	const openRuns = new OpenRuns();
+	export const snapshot: Snapshot<{ top: number; left: string | null; runs: LeftRuns }> = {
+		capture: () => ({
+			top: scroller()?.scrollTop ?? 0,
+			left: back.capture(),
+			runs: openRuns.capture()
+		}),
+		// The runs open first, so the page is tall enough for the scroll.
+		restore: ({ top, left, runs }) => {
+			openRuns.restore(runs);
+			void back
+				.restore(left)
+				.then(tick)
+				.then(() => scroller()?.scrollTo({ top }));
+		}
 	};
 
 	const i18n = useI18n();
@@ -63,18 +78,22 @@
 			when: (at: number) => streamTime(i18n, at, now, data.timeZone)
 		};
 	});
-	const days = $derived(stream.days);
+	// Under the chip for one of the folded kinds the member asked for exactly those rows.
+	const days = $derived(
+		data.filter.kind === 'relationship' || data.filter.kind === 'person'
+			? stream.days
+			: foldDays(stream.days)
+	);
 	/** Who did what a stream row reports: the actor, or *You*. */
 	const who = (item: { mine: boolean; actor: { name: string } }) =>
 		item.mine ? t('home.you') : item.actor.name;
-
-	let hintDismissed = $state(false);
 
 	const filtered = $derived(isNarrowed(data.filter));
 
 	// A ticked row stays, struck through, while its toast stands (docs/dev/02 §2.26.6).
 	const justDone = new JustDoneTodos<PageData['todos'][number]>(useRemovals());
-	const band = $derived(todoBand(justDone.rows(data.todos), data.today));
+	const todoRows = $derived(justDone.rows(data.todos));
+	const band = $derived(todoBand(todoRows, data.today));
 	const ticksKept = $derived(keptTicks());
 	// Asked for once Home is drawn; without Immich it stays idle and empty (docs/dev/02 §2.12.1).
 	const immichMemories = new ImmichMemories();
@@ -87,14 +106,7 @@
 		return immichMemories.load(today);
 	});
 	const hasMemories = $derived(!data.memories.empty || immichMemories.years.length > 0);
-	/** The rail stands while a date, a to-do or a memory is close; without any it is absent. */
-	const hasRail = $derived(
-		data.upcoming.length > 0 ||
-			data.plans.asking.length > 0 ||
-			data.plans.coming.length > 0 ||
-			band.rows.length > 0 ||
-			hasMemories
-	);
+	const hasRail = $derived(anyAhead(data.week, data.plans.asking, todoRows) || hasMemories);
 
 	// On a phone the composer is a sheet opened via `/?compose`, so the open state survives a reload; only one composer is mounted at a time.
 	let editing = $state<KeptOf<'moment.capture'> | null>(null);
@@ -109,7 +121,8 @@
 			phone.current
 	);
 	/** A question the command palette sent to *Ask* (docs/dev/02 §2.28.8). */
-	const asked = $derived(askedIn(page.url.searchParams));
+	const asked = $derived(data.assistant ? askedIn(page.url.searchParams) : null);
+	back.followLayout(phone, () => ({ sheetOpen, asked }));
 	function closeSheet() {
 		if (editing) return void stopEditing();
 		if (page.state.compose) return history.back();
@@ -120,6 +133,7 @@
 	async function edit(item: KeptOf<'moment.capture'>) {
 		if (!(await outbox.hold(item.command.id))) return;
 		const held = outbox.mine.find((i) => i.command.id === item.command.id);
+		back.carried(); // a kept moment starts from itself
 		editing = held && isKept(held, 'moment.capture') ? held : null;
 	}
 	async function stopEditing() {
@@ -136,6 +150,7 @@
 		<MomentComposer
 			bind:this={back.composer}
 			left={back.left}
+			onStarted={back.carried}
 			candidates={data.people}
 			tags={data.entryTags}
 			immichLibrary={data.immichLibrary}
@@ -158,8 +173,8 @@
 	<HomeComposer
 		assistant={data.assistant}
 		editing={editing !== null}
-		{asked}
-		autofocus={data.compose || page.state.compose === true}
+		ask={back.ask}
+		autofocus={(data.compose || page.state.compose === true) && !asked}
 		moment={composer}
 	/>
 {/snippet}
@@ -170,24 +185,28 @@
 		? 'lg:grid-cols-[minmax(0,1fr)_17rem]'
 		: 'lg:grid-cols-[minmax(0,1fr)]'}"
 >
-	<!-- A phone's Home opens on the person search, so the heading is for screen readers there. -->
+	<!-- A phone's Home opens on what is ahead, so the heading is for screen readers there. -->
 	<header class="max-md:sr-only lg:col-start-1 lg:row-start-1">
 		<h1 class="text-2xl font-semibold text-fg">{t('home.heading')}</h1>
 		<p class="text-sm text-fg-muted">{t('home.intro')}</p>
 	</header>
 
-	<div class="flex min-w-0 flex-col max-lg:order-1 lg:col-start-1 lg:row-start-2">
+	<!-- A phone has nothing in this column but the sheet and kept items; empty, it would still cost the grid's gap. -->
+	<div
+		class="flex min-w-0 flex-col max-lg:order-1 lg:col-start-1 lg:row-start-2 {sheetOpen ||
+		form?.momentError ||
+		outbox.mine.length
+			? ''
+			: 'max-md:hidden'}"
+	>
 		<div class="max-md:hidden">
 			{#if !phone.current}{@render home()}{/if}
 		</div>
-		<div class="md:hidden">
-			{#if sheetOpen || (form?.momentError && phone.current)}
+		{#if sheetOpen || (form?.momentError && phone.current)}
+			<div class="md:hidden">
 				<ComposeSheet onclose={closeSheet}>{@render home()}</ComposeSheet>
-			{:else}
-				<!-- The pencil in the tab bar writes; the top of a phone's Home finds a person. -->
-				<PersonFinder people={data.people} commands={PALETTE_COMMANDS} />
-			{/if}
-		</div>
+			</div>
+		{/if}
 
 		<KeptList people={data.people} onedit={edit} />
 	</div>
@@ -195,37 +214,7 @@
 	<div class="flex min-w-0 flex-col gap-6 max-lg:order-3 lg:col-start-1 lg:row-start-3">
 		{#if data.welcome}<WelcomeCard steps={data.welcome} />{/if}
 		<DeviceUnlockHint userId={data.user.id} hasPrivateEntry={data.hasPrivateEntry} />
-		{#if data.linkSuggestion && !hintDismissed}
-			<div
-				transition:reveal
-				class="flex items-center gap-3 rounded-app border border-success/35 bg-success/10 px-4 py-2.5 text-sm text-fg"
-				role="status"
-			>
-				<div class="flex-1">
-					<b class="font-semibold">
-						{t('home.link.question', {
-							a: data.linkSuggestion.a.name,
-							b: data.linkSuggestion.b.name
-						})}
-					</b>
-					<span class="block text-xs text-fg-muted">{t('home.link.hint')}</span>
-				</div>
-				<Button
-					variant="primary"
-					size="sm"
-					href={contactSectionPath(
-						data.linkSuggestion.a.id,
-						'relationships',
-						`relate=${data.linkSuggestion.b.id}`
-					)}
-				>
-					{t('home.link.confirm')}
-				</Button>
-				<Button variant="ghost" size="sm" href="/" onclick={() => (hintDismissed = true)}>
-					{t('home.link.notNow')}
-				</Button>
-			</div>
-		{/if}
+		<LinkSuggestionHint suggestion={data.linkSuggestion} />
 
 		{#if days.length || filtered}
 			<StreamFilter
@@ -246,7 +235,7 @@
 						>
 							{day.label}<span class="h-px flex-1 bg-border"></span>
 						</div>
-						{#each day.items as item (item.kind + item.id)}
+						{#each day.items as item (item.kind === 'run' ? item.id : item.kind + item.id)}
 							<!-- A moment's row is the target of *Moment saved · Show* (`saved-moment.ts`). -->
 							<article
 								id={item.kind === 'moment' ? savedMomentAnchor(item.id) : undefined}
@@ -258,6 +247,15 @@
 										members={data.members}
 										when={stream.when(item.at)}
 										timeZone={data.timeZone}
+									/>
+								{:else if item.kind === 'run'}
+									<StreamRun
+										run={item}
+										who={who(item)}
+										when={stream.when}
+										members={data.members}
+										open={openRuns.has(item)}
+										ontoggle={() => openRuns.toggle(item)}
 									/>
 								{:else if item.kind === 'person'}
 									<StreamPersonAdded
@@ -325,20 +323,22 @@
 		{/if}
 	</div>
 
-	<!-- Absent when empty, as a permanently empty box teaches people to stop looking; from lg the stream takes its column. -->
+	<!-- Absent when empty; from lg the stream takes its column, below lg it stands above the stream (docs/dev/05 §5.5.1). -->
 	{#if hasRail}
-		<!-- Below `lg` the folded rail stands above the stream, which loads on without end (docs/dev/05 §5.5.1). -->
 		<HomeRail
 			class="max-lg:order-2"
 			{band}
+			todos={todoRows}
 			today={data.today}
 			{justDone}
 			{ticksKept}
 			todoTickError={form && 'todoTickError' in form ? (form.todoTickError ?? null) : null}
 			upcoming={data.upcoming}
 			plans={data.plans}
+			week={data.week}
 			planRowError={form && 'planRowError' in form ? (form.planRowError ?? null) : null}
 			planTickError={form && 'planTickError' in form ? (form.planTickError ?? null) : null}
+			DateRow={AheadDateRow}
 			memories={data.memories}
 			{immichMemories}
 			{hasMemories}

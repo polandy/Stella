@@ -5,6 +5,7 @@
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import Section from '#lib/components/ui/Section.svelte';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { refocusOpenForm } from './QuickActions.svelte';
 	import { cardShape } from '#lib/people/empty-cards.js';
 	import { sectionAnchor } from '#lib/people/sections.js';
 	import { keepable } from '#lib/pwa/keepable.js';
@@ -22,16 +23,18 @@
 	import TodoRow from './TodoRow.svelte';
 	import type { PersonForm, PersonPageData } from './types';
 
-	// The To-dos card (docs/dev/02 §2.26), dated first; under the identity card while one is open, else one line at the end (docs/dev/05 §5.5).
+	// The To-dos card (docs/dev/02 §2.26), dated first; one line while nothing is open (docs/dev/05 §5.5).
 	type Todo = PersonPageData['todos'][number];
 	interface Props {
 		data: PersonPageData;
 		form: PersonForm;
-		/** The open to-dos and those just ticked, from the page, which places the card by them. */
+		/** The open to-dos and those just ticked, from the page, which *Next with …* reads too. */
 		rows: CardTodo<Todo>[];
 		justDone: JustDoneTodos<Todo>;
+		/** Whether the add form is open; the page holds it, as the server renders an asked one. */
+		open: boolean;
 	}
-	let { data, form, rows, justDone }: Props = $props();
+	let { data, form, rows, justDone, open = $bindable() }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -54,20 +57,18 @@
 	const ticksKept = $derived(keptTicks());
 	const line = $derived(cardShape('todos', shown.length > 0 || kept.length > 0) === 'line');
 
-	let open = $state(false);
+	/** Opens the form for a new to-do and brings the reader to it (docs/dev/05 §5.5). */
+	export async function add() {
+		open = true;
+		await tick();
+		refocusOpenForm(document.getElementById(sectionAnchor('todos')), 'form[action="?/addTodo"]');
+	}
 	// The palette's *To-do for …* opens the form (docs/dev/05 §5.4) on a navigation only, so a save's reload does not reopen it.
 	afterNavigate(({ to }) => {
 		if (to && asksForNewTodo(to.url)) open = true;
 	});
 
 	const closeAdding = () => (open = false);
-	/** The first to-do moves the card up; the reader is taken along. */
-	async function followTheCard() {
-		closeAdding();
-		await tick();
-		document.getElementById(sectionAnchor('todos'))?.scrollIntoView({ block: 'nearest' });
-	}
-
 	const text = (formData: FormData, key: string): string | null => {
 		const value = String(formData.get(key) ?? '').trim();
 		return value.length > 0 ? value : null;
@@ -95,7 +96,7 @@
 				errorKey: 'todoError',
 				onApplied: () => {
 					removals.notify(t('components.saved'));
-					void followTheCard();
+					closeAdding();
 				},
 				onKept: closeAdding
 			},

@@ -18,6 +18,7 @@ const RESTORE_TABLES: readonly string[] = [
 	'interaction_participant',
 	'gift',
 	'gift_stock_item',
+	'gift_occasion_person',
 	'todo',
 	'activity_idea',
 	'photo',

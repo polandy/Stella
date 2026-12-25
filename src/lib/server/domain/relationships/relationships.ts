@@ -1,5 +1,6 @@
 import { TranslatableError } from '../../../i18n/translatable';
 import { FORMER_RELATIONSHIP_STATUS } from '../../../relationships/status';
+import type { TieReading } from '../../../relationships/widowed';
 import { phrase } from '../../../i18n/phrase';
 import type { Viewer } from '../../access/visibility';
 import type { RelationshipCategory } from '../../../relationships/categories';
@@ -87,10 +88,12 @@ export interface NewRelationship extends RelationshipDetails {
 }
 
 /** One relationship as shown on a contact's profile, already resolved to that perspective. */
-export interface RelationshipView extends RelationshipDetails {
+export interface RelationshipView extends RelationshipDetails, TieReading {
 	id: string;
 	otherContactId: string;
 	otherDisplayName: string;
+	/** Whether the other person is recorded as dead; unset on a tie not yet stored. */
+	otherIsDeceased?: boolean;
 	/** The label as stored on the type; a built-in one is translated at the edge by its key. */
 	label: string;
 	/** The type the link carries; the edit form offers the picker preset to it. */

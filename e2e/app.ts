@@ -147,6 +147,14 @@ export async function addTag(page: Page, name: string): Promise<void> {
 	await expect(tags).toContainText(name);
 }
 
+/** Takes one choice in Home's filter dialog on a desktop, which closes over it. */
+export async function chooseStreamFilter(page: Page, name: string): Promise<void> {
+	await page.getByRole('button', { name: /^Filter the stream/ }).click();
+	const dialog = page.getByRole('dialog', { name: 'Filter the stream' });
+	await dialog.getByRole('link', { name, exact: true }).click();
+	await expect(dialog).toBeHidden();
+}
+
 /** Types `@query` into the moment composer and picks the suggestion whose label matches. */
 export async function mention(page: Page, query: string, label: RegExp): Promise<void> {
 	await page.getByLabel('What happened?').pressSequentially(`@${query}`);
@@ -218,4 +226,23 @@ export async function fillDate(scope: Locator, groupName: string, iso: string): 
 		if ((await posted.count()) > 0) await expect(posted).toHaveValue(iso, { timeout: 1000 });
 		await expect(month).toHaveValue(parts.month, { timeout: 1000 });
 	}).toPass();
+}
+
+/** Home's full *To-dos* and *Coming up* sections stand under *Everything ahead*, closed at first. */
+export async function openEverythingAhead(page: Page): Promise<void> {
+	// A press before hydration opens nothing.
+	await appReady(page);
+	const button = page.getByTestId('this-week').getByRole('button', { name: 'Everything ahead' });
+	if ((await button.getAttribute('aria-expanded')) !== 'true') await button.click();
+	await expect(button).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** Records on the open person's page that they have died, with the day where one is given. */
+export async function recordDeath(page: Page, day?: string): Promise<void> {
+	await recordAction(page, 'Died …');
+	const dates = page.locator('[data-fact-editor="dates"]');
+	const form = dates.getByTestId('record-death');
+	if (day) await fillDate(form, 'Day of death, if you know it', day);
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(dates.getByTestId('death')).toBeVisible();
 }

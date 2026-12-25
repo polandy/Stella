@@ -4,7 +4,7 @@ import { encodeRelationshipChoice } from '../relationships/type-options';
 
 // Card ids are shared by redirects, *Mentioned in* links and anchors (docs/dev/05 §5.5); old `?tab=` links still resolve.
 
-/** Cards in page order; the To-dos card sits under the identity card while something is open, else before *Mentioned in*. */
+/** Cards in page order. */
 export const CONTACT_SECTIONS = [
 	'relationships',
 	'photos',

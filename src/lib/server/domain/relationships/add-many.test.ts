@@ -99,7 +99,9 @@ function household(rows: StoredRow[] = [], hidden: string[] = []) {
 							sinceDate: null,
 							untilDate: null,
 							parentKind: type.id === 'parent_child' ? 'biological' : null,
-							status: CURRENT_RELATIONSHIP_STATUS
+							status: CURRENT_RELATIONSHIP_STATUS,
+							reading: CURRENT_RELATIONSHIP_STATUS,
+							endDay: null
 						};
 					})
 		},

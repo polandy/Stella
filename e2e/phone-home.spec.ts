@@ -14,8 +14,9 @@ const pill = (page: Page) => page.getByRole('button', { name: /^Filter the strea
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Filter the stream' });
 const sheetChip = (page: Page, name: string) =>
 	sheet(page).getByRole('link', { name, exact: true });
-const pillSummary = (page: Page) => page.getByTestId('stream-filter-pill').locator('span.truncate');
-const chipRows = (page: Page) => page.getByRole('navigation', { name: 'Filter the stream' });
+const pillSummary = (page: Page) =>
+	page.getByTestId('stream-filter-pill').locator(':scope > span.truncate');
+const chipRows = (page: Page) => page.getByTestId('stream-filter');
 const streamItems = (page: Page) => page.getByTestId('stream').locator('article');
 
 /** Opens the sheet from the pill; the pill is a native popover button, so it answers before hydration too. */
@@ -27,32 +28,10 @@ async function openSheet(page: Page): Promise<void> {
 test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
 
-	test('keeps Add person as an icon in the top bar and leaves search to the page on Home', async ({
-		page
-	}) => {
-		await signIn(page);
-
-		// The icon carries the name; the word itself is for wider screens.
-		await expect(addPerson(page)).toBeVisible();
-		await expect(addPerson(page).getByText('Add person')).toBeHidden();
-		// The hidden search button is still there after mount, only not shown.
-		await expect(page.getByRole('combobox', { name: 'Find a person…' })).toBeVisible();
-		await expect(
-			topBar(page).getByRole('button', { name: 'Search', includeHidden: true })
-		).toBeEnabled();
-		await expect(searchButton(page)).toBeHidden();
-
-		await page.getByRole('link', { name: 'People' }).last().click();
-		await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
-		await expect(searchButton(page)).toBeVisible();
-	});
-
-	test('folds the chip rows into a Filter pill whose sheet narrows the stream', async ({
-		page
-	}) => {
+	test('shows one Filter pill whose sheet narrows the stream', async ({ page }) => {
 		await signIn(page);
 		await expect(pill(page)).toHaveAccessibleName('Filter the stream');
-		await expect(chipRows(page)).toBeHidden();
+		await expect(chipRows(page)).toHaveCount(0);
 		await expect(sheet(page)).toBeHidden();
 
 		await openSheet(page);
@@ -98,6 +77,34 @@ test.describe('on a phone', () => {
 		await expect(pillSummary(page)).toHaveCount(0);
 	});
 
+	test('shows the logo where the one-word breadcrumb would be, centred on the top bar buttons', async ({
+		page
+	}) => {
+		await signIn(page);
+		const logo = page.getByRole('banner').getByRole('link', { name: 'Stella home' });
+		await expect(logo).toBeVisible();
+		await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+
+		// Measured, not read from the classes: an inline link sat 3px above the buttons' middle.
+		const middle = async (box: { y: number; height: number } | null) => box!.y + box!.height / 2;
+		const mark = await middle(await logo.getByRole('img', { name: 'Stella' }).boundingBox());
+		const button = await middle(
+			await page.getByRole('banner').getByRole('link', { name: 'Settings' }).boundingBox()
+		);
+		expect(Math.abs(mark - button)).toBeLessThanOrEqual(0.5);
+	});
+
+	test('keeps the breadcrumb, not the logo, everywhere but Home', async ({ page }) => {
+		await signIn(page);
+		await page.getByRole('link', { name: 'People' }).last().click();
+
+		// A phone's trail is only the way back: on People that is Home (docs/dev/05 §5.4).
+		await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Home');
+		await expect(page.getByRole('banner').getByRole('link', { name: 'Stella home' })).toHaveCount(
+			0
+		);
+	});
+
 	test.describe('without JavaScript', () => {
 		test.use({ javaScriptEnabled: false });
 
@@ -125,14 +132,10 @@ test.describe('on a phone', () => {
 	});
 });
 
-test('keeps the chip rows and a labelled Add person on a desktop', async ({ page }) => {
+test('keeps a labelled Add person on a desktop', async ({ page }) => {
 	await signIn(page);
 
-	await expect(chipRows(page)).toBeVisible();
-	await expect(
-		chipRows(page).getByRole('link', { name: 'Everything', exact: true })
-	).toHaveAttribute('aria-current', 'true');
-	await expect(pill(page)).toBeHidden();
+	await expect(pill(page)).toBeVisible();
 	await expect(addPerson(page).getByText('Add person')).toBeVisible();
 	await expect(searchButton(page)).toBeVisible();
 });

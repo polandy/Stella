@@ -16,6 +16,8 @@
 		name: string;
 		today: string;
 		birth: PartialDate | null;
+		/** The day of the person's next occasion, for a gift with no time at all. */
+		nextDay: string;
 		estimateHref: string;
 		rowError: (giftId: string) => string | null;
 		onGiven: () => void;
@@ -35,6 +37,7 @@
 		name,
 		today,
 		birth,
+		nextDay,
 		estimateHref,
 		rowError,
 		onGiven,
@@ -48,7 +51,7 @@
 
 	const i18n = useI18n();
 	const t = i18n.t;
-	const occasions = $derived(byOccasion([...open, ...ready], birth));
+	const occasions = $derived(byOccasion([...open, ...ready], birth, nextDay));
 	let unfolded = $state(false);
 </script>
 
@@ -63,6 +66,7 @@
 				{gifts}
 				{today}
 				{birth}
+				{nextDay}
 				{estimateHref}
 				error={rowError(gift.id)}
 				{onGiven}

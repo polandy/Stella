@@ -1,5 +1,102 @@
 # Changelog
 
+## [0.1.32](https://github.com/polandy/Stella/compare/v0.1.31...v0.1.32) (2026-12-24)
+
+
+### Features
+
+* **home:** the Christmas row counts everybody on the list ([#770](https://github.com/polandy/Stella/issues/770)) ([95ffd70](https://github.com/polandy/Stella/commit/95ffd70105ba6bb91928dbcbca6dc2d45d62a3f3))
+
+## [0.1.31](https://github.com/polandy/Stella/compare/v0.1.30...v0.1.31) (2026-12-24)
+
+
+### Features
+
+* **archive:** the export carries the Christmas list ([#745](https://github.com/polandy/Stella/issues/745)) ([0989a2e](https://github.com/polandy/Stella/commit/0989a2e1e0324e0ece0b6595eb0edcd9bd76b448))
+* **gifts:** list everybody on the Christmas list under By occasion, those without a gift first ([#757](https://github.com/polandy/Stella/issues/757)) ([225439d](https://github.com/polandy/Stella/commit/225439df5d430a5a89b51530bb5c1dcba16cf692))
+* **gifts:** put somebody on the Christmas list or take them off ([#763](https://github.com/polandy/Stella/issues/763)) ([282c798](https://github.com/polandy/Stella/commit/282c79896a7a8b1b845c4c877659bb623e9a9dbf))
+* **gifts:** read the gifts a household gave for one occasion since a day ([#754](https://github.com/polandy/Stella/issues/754)) ([aeec689](https://github.com/polandy/Stella/commit/aeec6892e313528fbbcacf96f1c5d01398654b96))
+* **gifts:** store who is on the household's Christmas list ([#741](https://github.com/polandy/Stella/issues/741)) ([35bb7ed](https://github.com/polandy/Stella/commit/35bb7edd7a90a6ebed3d35061f2d2fa304514235))
+* **gifts:** unfold a Christmas list row to mark gifts bought or given and add an idea ([#761](https://github.com/polandy/Stella/issues/761)) ([b8a9eb4](https://github.com/polandy/Stella/commit/b8a9eb4db9e8ce30153cab007e90791acc800b47))
+* **graph:** a phone opens the map as a readable family tree ([#735](https://github.com/polandy/Stella/issues/735)) ([530246d](https://github.com/polandy/Stella/commit/530246dea9c7e77e73661253107ce7e1756c5af2))
+* **person:** a block "Next with …" shows what is ahead with this person ([#738](https://github.com/polandy/Stella/issues/738)) ([4d6d410](https://github.com/polandy/Stella/commit/4d6d410e8fcb12b9845de3f5c8aacfa08dfc29e3))
+* **person:** offer Write, Gift idea and To-do at the top of a person's page ([#736](https://github.com/polandy/Stella/issues/736)) ([d08eaf1](https://github.com/polandy/Stella/commit/d08eaf173feb5db32637a4cb6d068be5eef688db))
+* **search:** the finder also finds gifts, to-dos and moments while typing ([#769](https://github.com/polandy/Stella/issues/769)) ([f1dc8fa](https://github.com/polandy/Stella/commit/f1dc8fa663cb84016dd2ed28713ab17c4d9d4726))
+* **search:** the finder opens with the people you opened last ([#732](https://github.com/polandy/Stella/issues/732)) ([bfc28c1](https://github.com/polandy/Stella/commit/bfc28c1a90c622a70bc0d2a6af71b54c2dab5410))
+* **stream:** the desktop's stream filter is one Filter button, as on the phone ([#755](https://github.com/polandy/Stella/issues/755)) ([d6982ab](https://github.com/polandy/Stella/commit/d6982abc2ce7bb8d289d792b450fe489e45a8271))
+
+
+### Bug Fixes
+
+* **assistant:** keep an age beside a day written as day.month ([#750](https://github.com/polandy/Stella/issues/750)) ([8b49de0](https://github.com/polandy/Stella/commit/8b49de0f774adff4c7e22ea067aceabe8f85692c))
+* **assistant:** read a voicemail removal as a phone number ([#748](https://github.com/polandy/Stella/issues/748)) ([22bb4f4](https://github.com/polandy/Stella/commit/22bb4f4117817b03f7b67753ef9135101f07c98e))
+* **assistant:** read minutes said after Uhr as a time, not a birthday's age ([#751](https://github.com/polandy/Stella/issues/751)) ([6b16a50](https://github.com/polandy/Stella/commit/6b16a506259c0e4f291b3632906482997fa3206d))
+* **assistant:** take no further minute wordings for a birthday's age ([#749](https://github.com/polandy/Stella/issues/749)) ([02acb64](https://github.com/polandy/Stella/commit/02acb641ce77ae768a4d9d781ddd9008f937314b))
+* **demo:** seed a passed outing so Coming up's *Done? Still on?* can be reached by hand ([#759](https://github.com/polandy/Stella/issues/759)) ([ff9b798](https://github.com/polandy/Stella/commit/ff9b7981c5e2b5ee6f40484767d6ddd98801edaa))
+* **gifts:** another giver's gift reads Done on the list and the Christmas card ([#766](https://github.com/polandy/Stella/issues/766)) ([36ec8af](https://github.com/polandy/Stella/commit/36ec8afd23fd97aade23d9821f6f3cdd5370f9b6))
+* **gifts:** the Home Ready line counts what a member's child hands over ([#768](https://github.com/polandy/Stella/issues/768)) ([7febc5f](https://github.com/polandy/Stella/commit/7febc5f429de2870a589edbc6c00a0d109f25846))
+* **home:** show the Christmas row's hover in the wide fold ([#747](https://github.com/polandy/Stella/issues/747)) ([500e367](https://github.com/polandy/Stella/commit/500e36748a4a4f5c89bf980398aacc083e23f18b))
+* **journal:** undo keeps an entry whose people were changed after the save ([#740](https://github.com/polandy/Stella/issues/740)) ([73e4c36](https://github.com/polandy/Stella/commit/73e4c36671d7064a6c052f38a4390b83c2f28749))
+* **pr-check:** an unclosed triple backtick in an indented code block no longer hides the PR body ([#767](https://github.com/polandy/Stella/issues/767)) ([496ad06](https://github.com/polandy/Stella/commit/496ad061e5669365abf26a6f40495ef55dcad662))
+* **pwa:** keep the phone sheet open when a kept moment is sent meanwhile ([#764](https://github.com/polandy/Stella/issues/764)) ([0120c93](https://github.com/polandy/Stella/commit/0120c93ea3bbbabbefd5a8bc92c042716288e9ff))
+* **search:** blur private moments in the finder's quick hits ([#771](https://github.com/polandy/Stella/issues/771)) ([3399829](https://github.com/polandy/Stella/commit/339982915723c13df35f4f1a897e434eb6bff8d3))
+* **stream:** keep a hidden run closed when a removed row of it returns ([#739](https://github.com/polandy/Stella/issues/739)) ([3209b20](https://github.com/polandy/Stella/commit/3209b20647409a9e6058d3bffce84443eaa0e4fe))
+* **stream:** keep the list of a running undo across the width switch ([#744](https://github.com/polandy/Stella/issues/744)) ([0bb5c6f](https://github.com/polandy/Stella/commit/0bb5c6fde61226ecc0a7169d8e4626ce6ca68455))
+
+## [0.1.30](https://github.com/polandy/Stella/compare/v0.1.29...v0.1.30) (2026-12-23)
+
+
+### Features
+
+* **assistant:** change names, contact details, jobs and deaths from the suggestions ([#719](https://github.com/polandy/Stella/issues/719)) ([30e5ddd](https://github.com/polandy/Stella/commit/30e5ddd536301f6699f0e1ad7d9685ee77a93d80))
+* **coming:** a page Coming up lists everything ahead by urgency ([#728](https://github.com/polandy/Stella/issues/728)) ([a1a20b6](https://github.com/polandy/Stella/commit/a1a20b6bc4cc954574495d58b8d1d22ae640b5af))
+* **coming:** join All, Gifts, To-dos and Outings as four tabs of Coming up ([#730](https://github.com/polandy/Stella/issues/730)) ([276c875](https://github.com/polandy/Stella/commit/276c87527ec767a0f84c925f2fa51580f5bacb61))
+* **gifts:** record an idea with no time on the occasion it was listed under ([#723](https://github.com/polandy/Stella/issues/723)) ([a209b71](https://github.com/polandy/Stella/commit/a209b71218d133687b444d006e94df2cc3a94cf5))
+* **graph:** lay out the closest family as a small tree a phone can read ([#731](https://github.com/polandy/Stella/issues/731)) ([5bb253c](https://github.com/polandy/Stella/commit/5bb253c3877af7b6f799e6fc528bb31e24f6392d))
+* **home:** show Christmas with its gift state under "This week" ([#716](https://github.com/polandy/Stella/issues/716)) ([e4f7585](https://github.com/polandy/Stella/commit/e4f75854519b5b7d7a4126065a342a34c7f63ea6))
+* **people:** show List, Circles and Family map as three views of People ([#718](https://github.com/polandy/Stella/issues/718)) ([808ea0b](https://github.com/polandy/Stella/commit/808ea0b0b665c19ee25e26fb930fecf18e29e876))
+* **shell:** the phone's bar is Home, People, the pencil, Coming up, Search ([#720](https://github.com/polandy/Stella/issues/720)) ([b39d9cd](https://github.com/polandy/Stella/commit/b39d9cd4bd64d5329461fd0b09c95e17595f7dac))
+
+
+### Bug Fixes
+
+* **assistant:** refuse a second row that replaces the same single value in one change set ([#729](https://github.com/polandy/Stella/issues/729)) ([2383c0a](https://github.com/polandy/Stella/commit/2383c0a278696c162034ccc2f95db238197f7d81))
+* **assistant:** take no half, quarter or range of hours for a birthday's age ([#722](https://github.com/polandy/Stella/issues/722)) ([2fc4dcd](https://github.com/polandy/Stella/commit/2fc4dcdd183c7aba872c8fa239f46b160cc1cfe7))
+* **assistant:** take no ordinal after a German article or possessive for a birthday's age ([#725](https://github.com/polandy/Stella/issues/725)) ([515cf27](https://github.com/polandy/Stella/commit/515cf27041494579d83ccae16f3368accaeaca5c))
+* **db:** run the migrations on a SQLite that starts with legacy_alter_table on ([#733](https://github.com/polandy/Stella/issues/733)) ([90a6325](https://github.com/polandy/Stella/commit/90a6325f5c3af964c108d2f3c2f2fb20b07631d7))
+* **gifts:** file a gift with no time under the person's next occasion on the card too ([#724](https://github.com/polandy/Stella/issues/724)) ([0f7e9e9](https://github.com/polandy/Stella/commit/0f7e9e90c8d4378bc7d500aec7b224c0d13ff781))
+* **gifts:** keep a muted birthday as the person's gift occasion ([#726](https://github.com/polandy/Stella/issues/726)) ([227d73f](https://github.com/polandy/Stella/commit/227d73f57e67c4aca1f56cc6944e6b0b54a2681d))
+* **home:** keep the composer's draft when the window crosses 48rem ([#712](https://github.com/polandy/Stella/issues/712)) ([d9f5474](https://github.com/polandy/Stella/commit/d9f5474846ea0d8fa399ff0742eec286ed378a3f))
+* **ui:** framed ⋯ buttons answer a 44 px tap, empty cards' actions stay on the card ([#727](https://github.com/polandy/Stella/issues/727)) ([da390a3](https://github.com/polandy/Stella/commit/da390a37acdbd979ae36ae0502efa1a68f013c56))
+
+## [0.1.29](https://github.com/polandy/Stella/compare/v0.1.28...v0.1.29) (2026-12-23)
+
+
+### Features
+
+* **assistant:** preview every change with before and after, editable in place ([#691](https://github.com/polandy/Stella/issues/691)) ([11e9c1e](https://github.com/polandy/Stella/commit/11e9c1e42f99069f72a7fe649e26924a1749b48e))
+* **assistant:** read a text with one structured answer instead of tool calls ([#689](https://github.com/polandy/Stella/issues/689)) ([2e1f7bd](https://github.com/polandy/Stella/commit/2e1f7bdcd4435059247489660431759a0ac6af36))
+* **assistant:** save the ticked suggestions as one change set with one undo for all ([#711](https://github.com/polandy/Stella/issues/711)) ([0f42444](https://github.com/polandy/Stella/commit/0f424445606a5253ed9f01700b9889b88d260103))
+* **change-sets:** apply several commands together or not at all ([#706](https://github.com/polandy/Stella/issues/706)) ([55f40b1](https://github.com/polandy/Stella/commit/55f40b19f5efee9d9593b016f9585d40780ad0bf))
+* **change-sets:** form actions apply a set and take it back ([#709](https://github.com/polandy/Stella/issues/709)) ([21f85f0](https://github.com/polandy/Stella/commit/21f85f0e6ae83c5e7a38330cdbffccde21a05f8a))
+* **change-sets:** store a change set and drop it after 24 hours ([#704](https://github.com/polandy/Stella/issues/704)) ([f2063fc](https://github.com/polandy/Stella/commit/f2063fc01a5b7727ca8a30313f4840204c7eca6a))
+* **change-sets:** take a whole set back ([#707](https://github.com/polandy/Stella/issues/707)) ([e17306d](https://github.com/polandy/Stella/commit/e17306dcd7e9a8b6eb6c7dfee79747b0c19db102))
+* **home:** one list "This week" by urgency replaces the To-dos and Coming up bands ([#708](https://github.com/polandy/Stella/issues/708)) ([611088b](https://github.com/polandy/Stella/commit/611088bfad18250e51487366fdcb5d163d844f56))
+* **home:** rank what is due this week in one pure rule ([#705](https://github.com/polandy/Stella/issues/705)) ([3e9269c](https://github.com/polandy/Stella/commit/3e9269cead0c49e0f8b398672d91da8e2e3f7bf7))
+* **stream:** fold a run of relationship or new-person rows into one row ([#710](https://github.com/polandy/Stella/issues/710)) ([5d07517](https://github.com/polandy/Stella/commit/5d07517d7641abe7ea50b6110ad1ffe83ad805be))
+
+
+### Bug Fixes
+
+* **assistant:** a suggestion left out no longer counts towards the moment's tick ([#696](https://github.com/polandy/Stella/issues/696)) ([cf29315](https://github.com/polandy/Stella/commit/cf293152bc2ef709c7ec1606261e79057e50097c))
+* **assistant:** name no day for a quarter-year, a German year and a half and other part spans ([#692](https://github.com/polandy/Stella/issues/692)) ([0a57456](https://github.com/polandy/Stella/commit/0a57456c9b9f9de988a949aec68e762f5952c977))
+* **assistant:** read a birthday's age written after the day ([#697](https://github.com/polandy/Stella/issues/697)) ([68c6d94](https://github.com/polandy/Stella/commit/68c6d947919b08d470017eb2c2160434c242816d))
+* **assistant:** show a suggested title in full, wrapping it instead of clipping it ([#688](https://github.com/polandy/Stella/issues/688)) ([92bb359](https://github.com/polandy/Stella/commit/92bb35968047c9e4d0500bd70347831e4456ca07))
+* **gifts:** file an idea without a day under its person's next occasion in both gift views ([#701](https://github.com/polandy/Stella/issues/701)) ([b3b5398](https://github.com/polandy/Stella/commit/b3b5398f6917e1906479f0f991cd0c9b180da19b))
+* **person:** a date's pencil stays on the date's line on a narrow phone ([#702](https://github.com/polandy/Stella/issues/702)) ([322df6c](https://github.com/polandy/Stella/commit/322df6ca3987665d8a73b3ecb1175c3b555f60bf))
+* **ui:** buttons of the top bar and filled buttons answer a 44 px tap on a touch screen ([#703](https://github.com/polandy/Stella/issues/703)) ([f0f9258](https://github.com/polandy/Stella/commit/f0f925824c0f0939805383076200073bce162d49))
+* **ui:** the navigation says Map and the palette drops the word action ([#698](https://github.com/polandy/Stella/issues/698)) ([7085fc9](https://github.com/polandy/Stella/commit/7085fc90e81de19c923ab31e8213c7f437bd1a4d))
+
 ## [0.1.28](https://github.com/polandy/Stella/compare/v0.1.27...v0.1.28) (2026-12-22)
 
 

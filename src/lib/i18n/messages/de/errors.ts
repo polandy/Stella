@@ -68,6 +68,7 @@ export const errors: ErrorsMessages = {
 	'errors.date.unknownKind': (p) => `Unbekannte Art von Datum: ${p.kind}`,
 	'errors.date.format': 'Ein Datum muss JJJJ-MM-TT lauten – oder --MM-TT ohne Jahr.',
 	'errors.date.noSuchDay': (p) => `Diesen Tag gibt es im Kalender nicht: ${p.day}.`,
+	'errors.date.checkDay': 'Bitte prüfe den Tag',
 	'errors.date.noBirthday': 'Diese Person hat keinen Geburtstag, den man stummschalten könnte.',
 	'errors.date.needsLabel': 'Gib dem Datum einen Namen, damit es später etwas bedeutet.',
 	'errors.date.couldNotAdd': 'Das Datum konnte nicht hinzugefügt werden.',
@@ -90,6 +91,9 @@ export const errors: ErrorsMessages = {
 	'errors.command.notQueueable': 'Nur Hinzugefügtes kann auf das Senden warten.',
 	'errors.command.photoParentGone':
 		'Wozu dieses Foto gehört, ist nicht mehr da, um es hinzuzufügen.',
+	'errors.changeSet.sameValue':
+		'Eine andere Zeile ändert diesen Wert schon. Speichere nur eine davon.',
+	'errors.changeSet.tooLate': 'Das lässt sich nicht mehr zurücknehmen',
 	'errors.moment.needsPerson':
 		'Erwähne mit @ mindestens eine Person, damit der Moment einen Ort hat.',
 	'errors.mention.ambiguous': (p) =>
@@ -197,6 +201,7 @@ export const errors: ErrorsMessages = {
 	'errors.todo.couldNotSave': 'Das Todo konnte nicht gespeichert werden.',
 	'errors.field.needKindAndValue': 'Bitte wähle eine Art und gib einen Wert ein.',
 	'errors.field.needValue': 'Schreib etwas hinein, oder entferne die Angabe.',
+	'errors.field.gone': 'Dieser Eintrag wurde inzwischen geändert. Bitte schau nochmals.',
 	'errors.field.couldNotAdd': 'Die Angabe konnte nicht hinzugefügt werden.',
 	'errors.date.needKindAndDay': 'Bitte wähle eine Art und einen Tag.',
 	'errors.interaction.needKindAndDay': 'Bitte wähle, was passiert ist und an welchem Tag.',

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { appReady, signIn } from './app';
+import { appReady, signIn, chooseStreamFilter } from './app';
 import { personIdOf, seedHousehold } from './seed';
 
 // Rest of the UX review in #292 (docs/dev/05 §5.5, §5.7; docs/dev/02 §2.24); Nina's rows are stable, the one-member side is `actor-badge.test.ts`'s, and the pencil case seeds its own person.
@@ -19,8 +19,6 @@ function runLetters(): string {
 	).join('');
 }
 
-const filterBar = (page: Page) => page.getByRole('navigation', { name: 'Filter the stream' });
-const chip = (page: Page, name: string) => filterBar(page).getByRole('link', { name, exact: true });
 const streamItems = (page: Page) => page.getByTestId('stream').locator('article');
 
 test.describe('who wrote a stream row', () => {
@@ -32,8 +30,8 @@ test.describe('who wrote a stream row', () => {
 		page
 	}) => {
 		// Narrowed to Nina, so her rows are on the first page however much the suite has written.
-		await chip(page, NINA).click();
-		await expect(chip(page, NINA)).toHaveAttribute('aria-current', 'true');
+		await chooseStreamFilter(page, NINA);
+		await expect(page).toHaveURL(/[?&]by=/);
 
 		for (const text of [NINA_ENTRY, NINA_CALL]) {
 			const row = streamItems(page).filter({ hasText: text });
@@ -43,10 +41,10 @@ test.describe('who wrote a stream row', () => {
 	});
 
 	test('leaves the reader’s own rows without it', async ({ page }) => {
-		await chip(page, 'You').click();
-		await expect(chip(page, 'You')).toHaveAttribute('aria-current', 'true');
-		await chip(page, 'Moments').click();
-		await expect(chip(page, 'Moments')).toHaveAttribute('aria-current', 'true');
+		await chooseStreamFilter(page, 'You');
+		await expect(page).toHaveURL(/[?&]by=/);
+		await chooseStreamFilter(page, 'Moments');
+		await expect(page).toHaveURL(/[?&]kind=moment/);
 
 		// The rows must be there before their badges can be said to be missing (docs/dev/08 §8.4).
 		await expect(streamItems(page).first()).toBeVisible();

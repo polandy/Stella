@@ -1,7 +1,8 @@
 import { expect, test, type Browser, type Locator, type Page } from './test';
 import { readFileSync } from 'node:fs';
-import { addPerson, appReady, pickPerson, signIn } from './app';
+import { addPerson, appReady, pickPerson, signIn, chooseStreamFilter } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
+import { expectNoSidewaysScroll } from './width';
 
 // A circle's photos by role (docs/dev/02 §2.4.2); tiles, cover and banners are told apart by photo id (`/media/<id>?view`).
 
@@ -246,10 +247,7 @@ test('the other member may caption, re-role and pin a circle photo, but not hide
 		// Her stream has the shared upload, and only that: the private one stays its uploader's.
 		await nina.goto('/');
 		await appReady(nina);
-		await nina
-			.getByRole('navigation', { name: 'Filter the stream' })
-			.getByRole('link', { name: 'Circle photos' })
-			.click();
+		await chooseStreamFilter(nina, 'Circle photos');
 		const items = nina.getByTestId('stream').locator('article').filter({ hasText: circle });
 		await expect(items).toHaveCount(1);
 		await expect(items).toContainText('added a photo to');
@@ -277,8 +275,7 @@ test('the stream says who added how many photos to which circle, under the Circl
 
 	await page.goto('/');
 	await appReady(page);
-	const filter = page.getByRole('navigation', { name: 'Filter the stream' });
-	await filter.getByRole('link', { name: 'Circle photos', exact: true }).click();
+	await chooseStreamFilter(page, 'Circle photos');
 	await expect(page).toHaveURL(/[?&]kind=circlePhoto/);
 	const items = page.getByTestId('stream').locator('article');
 	const ours = items.filter({ hasText: circle });
@@ -498,11 +495,7 @@ test('On group photos wraps into rows on a phone instead of scrolling sideways',
 		.evaluateAll((items) => new Set(items.map((item) => item.getBoundingClientRect().top)).size);
 	expect(rows).toBe(2);
 	expect(await list.evaluate((ul) => ul.scrollWidth <= ul.clientWidth)).toBe(true);
-	expect(
-		await page.evaluate(
-			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
-		)
-	).toBe(true);
+	await expectNoSidewaysScroll(page);
 });
 
 for (const [action, confirm, keeps, family] of [

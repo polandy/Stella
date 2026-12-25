@@ -28,7 +28,21 @@ export const dates = {
 	// Turning a muted date back on from the person's page (docs/dev/02 §2.13.2).
 	'dates.unmute': 'Show again',
 	'dates.unmuteFor': (p: { what: string }) => `Show ${p.what} on Home again`,
-	'dates.unmuted': 'Shown on Home again'
+	'dates.unmuted': 'Shown on Home again',
+	// A death on the person's page (docs/dev/02 §2.13.6).
+	'dates.died': 'Died',
+	'dates.died.record': 'Died …',
+	'dates.died.menu': 'Died …',
+	'dates.died.day': 'Day of death, if you know it',
+	'dates.died.dayNotKnown': 'Day not known',
+	'dates.died.addDay': 'Add the day',
+	'dates.died.changeDay': 'Change the day',
+	'dates.died.not': 'Not deceased',
+	'dates.died.hint': 'No birthday reminder and no age from now on.',
+	'dates.died.widowsMarriage': (p: { name: string }) =>
+		`The marriage to ${p.name} ends with the death and reads as widowed.`,
+	'dates.died.widowsPartnership': (p: { name: string }) =>
+		`The partnership with ${p.name} ends with the death and reads as widowed.`
 };
 
 /** The key set every translation of this area has to provide. */

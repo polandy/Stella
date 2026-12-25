@@ -28,10 +28,11 @@ const idea: OpenIdea & { whenState: null } = {
 	updatedAt: 1
 };
 const names = (id: string) => (id === 'u-2' ? 'Sandra Brunner' : null);
+const none = new Set<string>();
 
 describe('openIdeaView', () => {
 	it('names who noted it by first name', () => {
-		expect(openIdeaView(idea, 'u-1', names)).toEqual({
+		expect(openIdeaView(idea, 'u-1', names, [], none)).toEqual({
 			id: 'g-1',
 			contactId: 'c-1',
 			contactName: 'Hilde Brunner',
@@ -47,16 +48,20 @@ describe('openIdeaView', () => {
 			giver: { kind: 'none' },
 			mine: false,
 			notedBy: 'Sandra',
-			group: null
+			group: null,
+			ours: true
 		});
 	});
 
 	it('carries who gives it, nameless when the viewer may not see them', () => {
-		expect(openIdeaView({ ...idea, giverIsHousehold: true }, 'u-1', names).giver).toEqual({
-			kind: 'household'
-		});
+		expect(openIdeaView({ ...idea, giverIsHousehold: true }, 'u-1', names, [], none).giver).toEqual(
+			{
+				kind: 'household'
+			}
+		);
 		expect(
-			openIdeaView({ ...idea, giverContactId: 'c-9', giverName: null }, 'u-1', names).giver
+			openIdeaView({ ...idea, giverContactId: 'c-9', giverName: null }, 'u-1', names, [], none)
+				.giver
 		).toEqual({ kind: 'unseen' });
 	});
 
@@ -69,18 +74,31 @@ describe('openIdeaView', () => {
 				{ contactId: 'c-2', name: 'Ben Brunner' }
 			]
 		};
-		expect(openIdeaView(grouped, 'u-1', names, [group]).group).toEqual({
+		expect(openIdeaView(grouped, 'u-1', names, [group], none).group).toEqual({
 			names: ['Ben Brunner'],
 			href: '/contacts/c-1?group=gg#section-gifts'
 		});
-		expect(openIdeaView(grouped, 'u-1', names, []).group).toBeNull();
+		expect(openIdeaView(grouped, 'u-1', names, [], none).group).toBeNull();
 	});
 
 	it('says nothing more of the viewer’s own idea than that it is theirs', () => {
-		expect(openIdeaView(idea, 'u-2', names)).toMatchObject({ mine: true, notedBy: null });
+		expect(openIdeaView(idea, 'u-2', names, [], none)).toMatchObject({ mine: true, notedBy: null });
 	});
 
 	it('names nobody once the member who noted it has left', () => {
-		expect(openIdeaView({ ...idea, createdBy: 'u-gone' }, 'u-1', names).notedBy).toBeNull();
+		expect(
+			openIdeaView({ ...idea, createdBy: 'u-gone' }, 'u-1', names, [], none).notedBy
+		).toBeNull();
+	});
+
+	it('is ours when nobody is named or the giver is the household’s own, not when someone else gives (D17)', () => {
+		const ours = new Set(['c-7']);
+		const read = (fields: object) =>
+			openIdeaView({ ...idea, ...fields }, 'u-1', names, [], ours).ours;
+		expect(read({})).toBe(true);
+		expect(read({ giverContactId: 'c-7', giverName: 'Ann' })).toBe(true);
+		expect(read({ giverContactId: 'c-8', giverName: 'Aunt Mia' })).toBe(false);
+		expect(read({ giverContactId: 'c-9', giverName: null })).toBe(false);
+		expect(read({ giverLeftName: 'Uncle Otto' })).toBe(false);
 	});
 });

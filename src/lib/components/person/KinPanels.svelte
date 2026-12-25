@@ -21,6 +21,7 @@
 	import { usePending } from '#lib/sync/context.svelte.js';
 	import { trackPending } from '#lib/sync/pending.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import DeceasedMark from './DeceasedMark.svelte';
 	import { announceSavedBatch, relationshipIdsOf } from './saved-batch';
 	import type { PersonPageData } from './types';
 
@@ -241,7 +242,9 @@
 				<li class="flex min-w-0 items-center gap-0.5">
 					<a
 						href="/contacts/{kin.personId}"
-						aria-label={kin.displayName}
+						aria-label={kin.deceased
+							? t('relationships.deceasedName', { name: kin.displayName })
+							: kin.displayName}
 						aria-describedby="kin-tile-{kin.personId}"
 						class="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1 py-1 hover:bg-card-hover"
 					>
@@ -257,8 +260,9 @@
 							/>
 						</span>
 						<span class="flex min-w-0 flex-col">
-							<span class="line-clamp-2 leading-tight break-words text-fg-muted">
-								{kin.displayName}
+							<!-- The padding reaches into the gap, where a dagger hangs. -->
+							<span class="-mr-3.5 line-clamp-2 pr-3.5 leading-tight break-words text-fg-muted">
+								{kin.displayName}{#if kin.deceased}<DeceasedMark />{/if}
 							</span>
 							<span
 								id="kin-tile-{kin.personId}"

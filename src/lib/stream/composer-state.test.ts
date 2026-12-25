@@ -347,3 +347,39 @@ describe('composerReading with a chip its audience may not name', () => {
 		expect(reading.unfitSubject).toBe('Sam Secret');
 	});
 });
+
+describe('the list of what a change set saved', () => {
+	const result = {
+		id: 'set-1',
+		lines: [],
+		moment: null,
+		text: 'tea',
+		picks: [],
+		people: { anchorId: null, subjectIds: [] },
+		status: 'saved' as const,
+		review: null,
+		momentLeft: null,
+		photos: [],
+		kept: [],
+		error: null
+	};
+
+	it('opens with neither a list nor a set on its way', () => {
+		expect(opened()).toMatchObject({
+			result: null,
+			applying: null,
+			people: null,
+			unanswered: null
+		});
+	});
+
+	it('goes with a cancelled draft and on request', () => {
+		const state = { ...opened(), result };
+		expect(run(state, { type: 'cancelled', nextCommandId: 'cmd-2' }).state.result).toBeNull();
+		expect(run(state, { type: 'resultDismissed' }).state.result).toBeNull();
+	});
+
+	it('stays while the next text is typed', () => {
+		expect(run({ ...opened(), result }, typed('More')).state.result).toEqual(result);
+	});
+});

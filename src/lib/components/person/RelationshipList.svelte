@@ -8,15 +8,16 @@
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { relationshipStatusLabel } from '#lib/relationships/labels.js';
 	import { foldPeople, groupPeople } from '#lib/relationships/people-groups.js';
-	import { yearSpan } from '#lib/relationships/period.js';
+	import { tieSpan } from '#lib/relationships/period.js';
 	import { otherEndRole, relationshipRoleLabel } from '#lib/relationships/roles.js';
-	import { FORMER_RELATIONSHIP_STATUS } from '#lib/relationships/status.js';
+	import { CURRENT_RELATIONSHIP_STATUS } from '#lib/relationships/status.js';
 	import { offersTogether } from '#lib/immich/together.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import { usePending } from '#lib/sync/context.svelte.js';
 	import { trackPending } from '#lib/sync/pending.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
+	import DeceasedMark from './DeceasedMark.svelte';
 	import RelationshipEditForm from './RelationshipEditForm.svelte';
 	import type { ExclusionOf, PersonPageData, RelationshipChoices } from './types';
 
@@ -116,20 +117,20 @@
 
 	/** Years when the link has both ends, else the one end it has, said in words. */
 	function spanLabel(rel: (typeof rows)[number]): string | null {
-		const years = yearSpan(rel.sinceDate, rel.untilDate);
-		if (years) return years;
-		if (rel.sinceDate)
-			return t('contact.relationships.since', { day: dayLabel(i18n, rel.sinceDate) });
-		if (rel.untilDate)
-			return t('contact.relationships.until', { day: dayLabel(i18n, rel.untilDate) });
-		return null;
+		const span = tieSpan(rel);
+		if (!span) return null;
+		if (span.kind === 'years') return span.text;
+		const day = dayLabel(i18n, span.day);
+		return span.kind === 'since'
+			? t('contact.relationships.since', { day })
+			: t('contact.relationships.until', { day });
 	}
 
 	/** What the line under a name says: the role first, then what else the link carries. */
 	const detailsOf = (rel: (typeof rows)[number]): string =>
 		[
 			rel.roleLabel,
-			rel.status === FORMER_RELATIONSHIP_STATUS ? relationshipStatusLabel(t, rel.status) : null,
+			rel.reading === CURRENT_RELATIONSHIP_STATUS ? null : relationshipStatusLabel(t, rel.reading),
 			rel.description,
 			spanLabel(rel)
 		]
@@ -164,12 +165,14 @@
 							<!-- The face and name are one link, named by the person and described by the line under it. -->
 							<a
 								href="/contacts/{rel.otherContactId}"
-								aria-label={rel.otherDisplayName}
+								aria-label={rel.otherIsDeceased
+									? t('relationships.deceasedName', { name: rel.otherDisplayName })
+									: rel.otherDisplayName}
 								aria-describedby="people-tile-{rel.id}"
 								class="flex min-w-0 flex-1 items-center gap-2.5 rounded-control px-1 py-1 hover:bg-card-hover"
 							>
 								<!-- The name follows, so the face is not read out a second time. -->
-								<span class="shrink-0" aria-hidden="true">
+								<span class={['shrink-0', rel.otherIsDeceased && 'opacity-70']} aria-hidden="true">
 									<Avatar
 										id={rel.otherContactId}
 										name={rel.otherDisplayName}
@@ -178,8 +181,11 @@
 									/>
 								</span>
 								<span class="flex min-w-0 flex-col">
-									<span class="line-clamp-2 leading-tight font-medium break-words text-fg">
-										{rel.otherDisplayName}
+									<!-- The padding reaches into the gap, where a dagger hangs. -->
+									<span
+										class="-mr-3.5 line-clamp-2 pr-3.5 leading-tight font-medium break-words text-fg"
+									>
+										{rel.otherDisplayName}{#if rel.otherIsDeceased}<DeceasedMark />{/if}
 									</span>
 									<!-- Cut short, never wrapped: the role is what the line is for. -->
 									<span

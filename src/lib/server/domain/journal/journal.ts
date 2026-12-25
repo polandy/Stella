@@ -6,6 +6,7 @@ import { removalAudit } from '../activity/removal';
 import { isWholeDay } from '../../../dates/calendar';
 import { mentionsOtherThan } from '../../../mentions/mentions';
 import { distinctSubjects, NoJournalSubjectError } from './subjects';
+import { holdsOnly, type HeldEntry, type Written } from './written';
 import type {
 	JournalAuthor,
 	JournalCursor,
@@ -26,6 +27,8 @@ export type {
 	JournalRepository,
 	NewJournalEntry
 } from './journal-port';
+
+export { entryDigest, type Written } from './written';
 
 // An entry's slot is (people, author, day, visibility), its people the subjects anchor first (docs/dev/02 §2.20.3): saving the same slot again edits it, while a member may keep a private (only theirs to see) and a shared entry for the day.
 
@@ -217,20 +220,43 @@ export async function setJournalMentions(
 
 /** Removes an entry (its author's always, an admin's when shared, docs/dev/03 §3.7) and its photos' bytes, rows first so a failure leaves only a harmless file; a removal by someone else is told to the household in the same transaction. */
 export async function removeJournalEntry(
-	deps: Pick<JournalDeps, 'journal' | 'media' | 'ids' | 'clock'>,
+	deps: RemovalDeps,
 	remover: Remover,
 	id: string
 ): Promise<boolean> {
+	return (await remove(deps, remover, id)) === 'removed';
+}
+
+/** The undo of one save: the entry goes only while it holds nothing but what that save wrote. */
+export function removeUntouchedEntry(
+	deps: RemovalDeps,
+	remover: Remover,
+	id: string,
+	written: Written
+): Promise<Removed> {
+	return remove(deps, remover, id, (held) => holdsOnly(held, written));
+}
+
+type RemovalDeps = Pick<JournalDeps, 'journal' | 'media' | 'ids' | 'clock'>;
+export type Removed = 'removed' | 'changed' | 'gone';
+
+async function remove(
+	deps: RemovalDeps,
+	remover: Remover,
+	id: string,
+	onlyIf?: (held: HeldEntry) => boolean
+): Promise<Removed> {
 	const found = await deps.journal.findRemovableBy(remover, id);
-	if (!found) return false;
+	if (!found) return 'gone';
 	const audit = removalAudit(deps, remover, 'journal_entry', found);
-	const files = await deps.journal.deleteRemovableBy(remover, id, audit);
-	if (files === null) return false;
+	const files = await deps.journal.deleteRemovableBy(remover, id, audit, onlyIf);
+	if (files === null) return 'gone';
+	if (files === 'changed') return 'changed';
 	for (const file of files) {
 		await deps.media.delete(file.filePath);
 		await deps.media.delete(file.thumbPath);
 	}
-	return true;
+	return 'removed';
 }
 
 /** Text for one day slot, its mentions already resolved to the people it names. */

@@ -1,12 +1,19 @@
 import { expect, test, type Locator, type Page } from './test';
 import { MAX_STREAM_PAGES } from '../src/lib/stream/pages';
-import { signIn } from './app';
+import { appReady, signIn } from './app';
 
 // A phone's top bar slides away on scrolling down and back on up (docs/dev/05 §5.4); thresholds are `top-bar.test.ts`'s; read-only.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 
 const topBar = (page: Page) => page.getByTestId('top-bar');
+
+/** A stream long enough to scroll, with a next page: under this chip nothing folds. */
+async function signInToLongStream(page: Page): Promise<void> {
+	await signIn(page);
+	await page.goto('/?kind=relationship');
+	await appReady(page);
+}
 
 /** Where the bar's foot sits once its slide has finished — measured, not read from classes. */
 async function settledBottom(bar: Locator): Promise<number> {
@@ -77,7 +84,7 @@ test.describe('on a phone', () => {
 	test('slides the top bar away while scrolling down and brings it back on the way up', async ({
 		page
 	}) => {
-		await signIn(page);
+		await signInToLongStream(page);
 		expect(await settledBottom(topBar(page))).toBeGreaterThan(0);
 
 		await scrollBy(page, 600);
@@ -87,14 +94,11 @@ test.describe('on a phone', () => {
 		await scrollBy(page, -60);
 		await expect(topBar(page)).toHaveAttribute('data-hidden', 'false');
 		expect(await settledBottom(topBar(page))).toBeGreaterThan(0);
-		// Home on a phone has no search button (its field is the search); *Add person* is there.
-		await expect(
-			page.getByRole('banner').getByRole('link', { name: 'Add person' })
-		).toBeInViewport();
+		await expect(page.getByRole('banner').getByRole('link', { name: 'Settings' })).toBeInViewport();
 	});
 
 	test('keeps the top bar away while the stream loads its next page', async ({ page }) => {
-		await signIn(page);
+		await signInToLongStream(page);
 		const flips = await recordFlips(page);
 
 		// Halfway down the bar has gone; the bottom zone only keeps whatever it found.
@@ -150,7 +154,7 @@ test.describe('on a phone', () => {
 });
 
 test('keeps the top bar on a desktop while scrolling down', async ({ page }) => {
-	await signIn(page);
+	await signInToLongStream(page);
 
 	await scrollBy(page, 600);
 	// The rule has seen the scroll — the positive signal — and only the phone acts on it.

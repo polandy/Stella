@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from './test';
 import { addPerson, appReady, pickPerson, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
+import { expectNoSidewaysScroll } from './width';
 
 // The relationship form with several people (docs/dev/02 §2.4); each case seeds its own family.
 
@@ -277,14 +278,7 @@ test.describe('on a phone', () => {
 				})
 				.toBe(true);
 		}
-		// Nothing pushes the page sideways.
-		await expect
-			.poll(() =>
-				page.evaluate(
-					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
-				)
-			)
-			.toBe(true);
+		await expectNoSidewaysScroll(page);
 
 		await form.getByRole('button', { name: 'Add 2 links' }).click();
 		await expect(storedRow(page, kim)).toContainText('since 14 February 2010');

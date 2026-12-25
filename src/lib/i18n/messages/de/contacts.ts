@@ -8,6 +8,10 @@ export const contacts: ContactsMessages = {
 	'contacts.count': (p) => (p.count === 1 ? '1 Person' : `${p.count} Menschen`),
 	'contacts.withThisTag': 'mit diesem Schlagwort',
 	'contacts.archivedSuffix': ', aus den Listen, aber nicht verloren',
+	'contacts.views': 'Ansichten der Menschen',
+	'contacts.views.list': 'Liste',
+	'contacts.views.circles': 'Kreise',
+	'contacts.views.map': 'Familiennetz',
 	'contacts.find': 'Jemanden finden',
 	'contacts.findPlaceholder': 'Jemanden finden…',
 	'contacts.all': 'Alle',
@@ -59,5 +63,8 @@ export const contacts: ContactsMessages = {
 	'contacts.new.birthday': 'Geburtstag',
 	'contacts.new.visibility': 'Sichtbarkeit',
 	'contacts.matchCount': (p: { count: number }) =>
-		p.count === 1 ? '1 Person gefunden' : `${p.count} Personen gefunden`
+		p.count === 1 ? '1 Person gefunden' : `${p.count} Personen gefunden`,
+	'contact.actions.write': 'Festhalten',
+	'contact.actions.giftIdea': 'Geschenkidee',
+	'contact.actions.todo': 'Todo'
 };

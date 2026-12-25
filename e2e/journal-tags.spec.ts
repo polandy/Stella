@@ -35,8 +35,12 @@ async function save(page: Page): Promise<void> {
 }
 
 const filter = (page: Page) => page.getByRole('navigation', { name: 'Filter by tag' });
-/** Home's desktop filter rows; the phone sheet holds a hidden copy of the same links. */
-const homeFilter = (page: Page) => page.getByTestId('stream-filter');
+/** Home's filter dialog, behind the Filter button. */
+const homeFilter = (page: Page) => page.getByRole('dialog', { name: 'Filter the stream' });
+const openHomeFilter = async (page: Page) => {
+	await page.getByRole('button', { name: /^Filter the stream/ }).click();
+	await expect(homeFilter(page)).toBeVisible();
+};
 const homeTags = (page: Page) => homeFilter(page).getByTestId('stream-filter-tags');
 const tagLine = (page: Page) => page.getByTestId('stream-tag-line');
 const streamMoments = (page: Page) => page.locator('article');
@@ -169,6 +173,7 @@ test("narrows Home's stream to moments carrying every chosen tag", async ({ page
 	// Both tags in the address: each joins the row even past the eight most used.
 	await page.goto('/?tag=aareschwumm&tag=velotour');
 	await appReady(page);
+	await openHomeFilter(page);
 	await expect(homeFilter(page).getByRole('link', { name: 'Moments' })).toHaveAttribute(
 		'aria-current',
 		'true'
@@ -186,6 +191,7 @@ test("narrows Home's stream to moments carrying every chosen tag", async ({ page
 	await expect(streamMoments(page)).toHaveCount(2);
 
 	// Another kind carries no tags, so choosing it takes them off.
+	await openHomeFilter(page);
 	await homeFilter(page).getByRole('link', { name: 'Calls & visits' }).click();
 	await expect(page).toHaveURL(/\/\?kind=interaction$/);
 	await expect(tagLine(page)).toHaveCount(0);

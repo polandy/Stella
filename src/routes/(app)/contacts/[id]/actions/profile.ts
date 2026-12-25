@@ -3,16 +3,14 @@ import { requireViewer } from '#lib/server/auth/guards.js';
 import * as v from 'valibot';
 import { GENDERS } from '#lib/people/gender.js';
 import { JOB_EDITOR_PLACES } from '#lib/people/job.js';
-import {
-	editProfile,
-	EmptyContactNameError,
-	JobFieldTooLongError,
-	setGender,
-	setJob
-} from '#lib/server/domain/contacts/profile.js';
+import { editProfile, setGender } from '#lib/server/domain/contacts/profile.js';
 import { getContact } from '#lib/server/domain/contacts/contacts.js';
 import { InvalidAvatarError, setContactAvatar } from '#lib/server/domain/media/avatars.js';
-import { editNameParts } from '#lib/server/domain/contacts/name-parts.js';
+import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
+import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
+import { systemClock } from '#lib/server/clock.js';
+import { ulidGenerator } from '#lib/server/id.js';
+import { applyCommandFromForm, type CommandFormEdge } from '../../../_shared/command-form';
 import { takenAtField } from '#lib/server/http/taken-at-field.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions } from '../$types';
@@ -40,6 +38,13 @@ const JobSchema = v.object({
 	jobTitle: v.string(),
 	company: v.string()
 });
+
+/** A person out of the member's sight is a page not found. */
+const PERSON_FORM: CommandFormEdge = {
+	fieldErrors: {},
+	couldNotSave: 'errors.form.checkAndRetry',
+	isGone: (err) => err instanceof ContactGoneError
+};
 
 /** The hero: name and gender, description, face, and the job among the facts (docs/dev/02 §2.2). */
 export const profileActions = {
@@ -80,29 +85,35 @@ export const profileActions = {
 			return fail(400, { namePartsError: say(locals, 'errors.contact.namePartsInvalid') });
 
 		const { gender, ...nameParts } = parsed.output;
-		try {
-			const saved = await editNameParts(
-				locals.services.people.nameDeps,
-				viewer,
-				params.id,
-				nameParts,
-				locals.locale
-			);
-			if (!saved) throw error(404, say(locals, 'errors.contact.notFound'));
-			// After the name, so a refused name leaves the gender as it was too.
-			if (gender !== undefined)
-				await setGender(locals.services.people.contactDeps, viewer, params.id, gender || null);
-		} catch (err) {
-			if (err instanceof EmptyContactNameError)
-				return fail(400, { namePartsError: err.phrase(translator(locals)) });
-			throw err;
+		const outcome = await dispatchCommand(
+			locals.services.offline.commandDeps,
+			{ userId: viewer.id, householdId: viewer.householdId, locale: locals.locale },
+			{
+				id: ulidGenerator.next(),
+				type: 'contact.editName',
+				payload: { contactId: params.id, ...nameParts },
+				issuedAt: systemClock.now()
+			}
+		);
+		if (outcome.status !== 'applied') {
+			if (outcome.status === 'refused' && outcome.error instanceof ContactGoneError)
+				throw error(404, say(locals, 'errors.contact.notFound'));
+			return fail(400, {
+				namePartsError:
+					outcome.status === 'refused'
+						? outcome.reason(translator(locals))
+						: say(locals, 'errors.contact.namePartsInvalid')
+			});
 		}
+		// After the name, so a refused name leaves the gender as it was too.
+		if (gender !== undefined)
+			await setGender(locals.services.people.contactDeps, viewer, params.id, gender || null);
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
 	// Job title and company from the profile's one job editor, saved together (docs/dev/02 §2.2).
 	setJob: async ({ request, params, locals }) => {
-		const viewer = requireViewer(locals);
+		requireViewer(locals);
 
 		const form = await request.formData();
 		const parsed = v.safeParse(JobSchema, {
@@ -115,21 +126,19 @@ export const profileActions = {
 				jobError: say(locals, 'errors.form.checkAndRetry'),
 				jobErrorAt: 'profile' as const
 			});
-		const { place, jobTitle, company } = parsed.output;
-
-		try {
-			const saved = await setJob(locals.services.people.contactDeps, viewer, params.id, {
-				jobTitle,
-				company
-			});
-			if (!saved) throw error(404, say(locals, 'errors.contact.notFound'));
-		} catch (err) {
-			if (err instanceof JobFieldTooLongError)
-				return fail(400, { jobError: err.phrase(translator(locals)), jobErrorAt: place });
-			throw err;
-		}
-
-		throw redirect(303, `/contacts/${params.id}`);
+		const { place, ...job } = parsed.output;
+		return applyCommandFromForm(
+			locals,
+			form,
+			'contact.setJob',
+			job,
+			PERSON_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, { jobError: message, jobErrorAt: place });
+			}
+		);
 	},
 
 	setAvatar: async ({ request, params, locals }) => {

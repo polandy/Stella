@@ -5,6 +5,7 @@ import { assistant } from './assistant';
 import { auth } from './auth';
 import { brief } from './brief';
 import { circles } from './circles';
+import { coming } from './coming';
 import { common } from './common';
 import { components } from './components';
 import { contact } from './contact';
@@ -12,6 +13,7 @@ import { contacts } from './contacts';
 import { dates } from './dates';
 import { errors } from './errors';
 import { gifts } from './gifts';
+import { giftsChristmas } from './gifts-christmas';
 import { home } from './home';
 import { immich } from './immich';
 import { importer } from './import';
@@ -41,6 +43,7 @@ export const en = {
 	...auth,
 	...brief,
 	...circles,
+	...coming,
 	...common,
 	...components,
 	...contact,
@@ -48,6 +51,7 @@ export const en = {
 	...dates,
 	...errors,
 	...gifts,
+	...giftsChristmas,
 	...home,
 	...immich,
 	...importer,

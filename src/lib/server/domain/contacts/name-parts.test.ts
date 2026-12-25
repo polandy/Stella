@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import type { Contact } from './contacts';
-import { editNameParts, type NameRepository, type NameWrite } from './name-parts';
+import {
+	editNameParts,
+	type NamePartsEdit,
+	type NameRepository,
+	type NameWrite
+} from './name-parts';
 import { EmptyContactNameError } from './profile';
 import type { ActivityOf } from '../activity/activity';
 
@@ -28,6 +33,7 @@ const thomas: Contact = {
 	gender: null,
 	avatarPhotoId: null,
 	isDeceased: false,
+	deathDate: null,
 	archivedAt: null,
 	createdAt: 1,
 	updatedAt: 1
@@ -98,6 +104,42 @@ describe('editNameParts', () => {
 				}
 			}
 		]);
+	});
+
+	it('leaves every part it is not given as it is on record', async () => {
+		const f = fakeNames({
+			...thomas,
+			displayName: 'Thomas „Tom“ Muster',
+			lastName: 'Muster',
+			nickname: 'Tom',
+			formerName: 'Huber'
+		});
+		const edit = (change: Partial<NamePartsEdit>) =>
+			editNameParts(f.deps, viewer, 'thomas', { keepFormerName: false, ...change }, 'de');
+		await edit({ lastName: 'Brunner' });
+		await edit({ formerName: null });
+		expect(f.batches.map(({ writes }) => writes[0])).toMatchObject([
+			{
+				displayName: 'Thomas „Tom“ Brunner',
+				firstName: 'Thomas',
+				lastName: 'Brunner',
+				nickname: 'Tom',
+				formerName: 'Huber'
+			},
+			{ displayName: 'Thomas „Tom“ Muster', lastName: 'Muster', formerName: null }
+		]);
+	});
+
+	it('writes no line on Home when nothing of the name changes', async () => {
+		const f = fakeNames(thomas);
+		await editNameParts(
+			f.deps,
+			viewer,
+			'thomas',
+			{ firstName: 'Thomas', keepFormerName: false },
+			'de'
+		);
+		expect(f.batches.map(({ audit }) => audit)).toEqual([null]);
 	});
 
 	it('keeps a shown name a member chose', async () => {

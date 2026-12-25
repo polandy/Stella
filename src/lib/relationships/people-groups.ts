@@ -1,4 +1,5 @@
 import type { RoleTerm } from './roles';
+import { FORMER_RELATIONSHIP_STATUS, WIDOWED_READING, type TieStatus } from './status';
 
 // The People card's ties grouped by entered category, family first, folded once photos would be pushed away (docs/dev/05 §5.5).
 
@@ -13,10 +14,13 @@ export function peopleGroupOf(category: string): PeopleGroup {
 	return 'other';
 }
 
+/** The couple's roles, listed once for those that hold and then again for the widowed ones. */
+const COUPLE_ROLES: readonly RoleTerm[] = ['spouse', 'partner'];
+
 /** Closer ties first; unranked roles keep their order after the ranked ones. */
 const ROLE_ORDER: readonly RoleTerm[] = [
-	'spouse',
-	'partner',
+	...COUPLE_ROLES,
+	...COUPLE_ROLES,
 	'parent',
 	'step-parent',
 	'child',
@@ -36,8 +40,9 @@ const ROLE_ORDER: readonly RoleTerm[] = [
 	'child-in-law',
 	'sibling-in-law'
 ];
-const rankOf = (role: RoleTerm | null) => {
-	const at = role === null ? -1 : ROLE_ORDER.indexOf(role);
+const rankOf = ({ role, reading }: Groupable) => {
+	const from = reading === WIDOWED_READING ? COUPLE_ROLES.length : 0;
+	const at = role === null ? -1 : ROLE_ORDER.indexOf(role, from);
 	return at === -1 ? ROLE_ORDER.length : at;
 };
 
@@ -45,8 +50,8 @@ const rankOf = (role: RoleTerm | null) => {
 interface Groupable {
 	category: string;
 	role: RoleTerm | null;
-	/** `former` lists the tie after the current ones of its group. */
-	status?: string;
+	/** `former` goes last in its group; `widowed` right after a current partner. */
+	reading?: TieStatus;
 }
 
 export interface PeopleGroupRows<T> {
@@ -62,8 +67,9 @@ export function groupPeople<T extends Groupable>(rows: readonly T[]): PeopleGrou
 		.map((row, index) => ({ row, index }))
 		.sort(
 			(a, b) =>
-				Number(a.row.status === 'former') - Number(b.row.status === 'former') ||
-				rankOf(a.row.role) - rankOf(b.row.role) ||
+				Number(a.row.reading === FORMER_RELATIONSHIP_STATUS) -
+					Number(b.row.reading === FORMER_RELATIONSHIP_STATUS) ||
+				rankOf(a.row) - rankOf(b.row) ||
 				a.index - b.index
 		)
 		.map(({ row }) => row);

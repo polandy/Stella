@@ -1,9 +1,11 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Clock } from '../clock';
 import { createCommandHandlers, type HandlerContexts } from '../commands/handlers';
+import { createDrizzleChangeSetRepository } from '../db/change-set-repository';
 import { createDrizzleCommandReceiptRepository } from '../db/command-receipt-repository';
 import { createDrizzleEntryOwnership } from '../db/entry-ownership';
 import type * as schema from '../db/schema';
+import { CHANGE_SET_RETENTION_MS } from '../domain/change-sets/store';
 import {
 	RECEIPT_RETENTION_MS,
 	type CommandDeps,
@@ -19,6 +21,8 @@ export interface OfflineServices {
 	commandDeps: CommandDeps;
 	/** Deletes the receipts older than `RECEIPT_RETENTION_MS`; run at start. Returns how many went. */
 	pruneReceipts(): Promise<number>;
+	/** Deletes the change sets older than `CHANGE_SET_RETENTION_MS`; run at start. Returns how many went. */
+	pruneChangeSets(): Promise<number>;
 }
 
 export interface OfflineWiring {
@@ -30,10 +34,12 @@ export interface OfflineWiring {
 export function createOfflineServices({ db, clock, contexts }: OfflineWiring): OfflineServices {
 	const receipts = createDrizzleCommandReceiptRepository(db);
 	const entries = createDrizzleEntryOwnership(db);
+	const changeSets = createDrizzleChangeSetRepository(db);
 	return {
 		receipts,
 		entries,
 		pruneReceipts: () => receipts.pruneBefore(clock.now() - RECEIPT_RETENTION_MS),
+		pruneChangeSets: () => changeSets.pruneBefore(clock.now() - CHANGE_SET_RETENTION_MS),
 		commandDeps: {
 			receipts,
 			clock,

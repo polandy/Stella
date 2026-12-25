@@ -82,6 +82,8 @@ export interface ArchiveDocument {
 	gift_groups: Record<string, unknown>[];
 	/** Presents bought ahead (docs/dev/02 §2.25.17); each gift taken from one names it. */
 	gift_stock: Record<string, unknown>[];
+	/** Who was put on or taken off the Christmas list by hand (docs/dev/02 §2.25.18). */
+	occasionPeople: Record<string, unknown>[];
 	people: Record<string, unknown>[];
 	relationships: Record<string, unknown>[];
 	activity: Record<string, unknown>[];
@@ -473,6 +475,14 @@ export function buildArchiveDocument(
 				visibility: text(s, 'visibility'),
 				author: text(s, 'created_by'),
 				created_at: moment(s, 'created_at')
+			})
+		),
+		occasionPeople: t('gift_occasion_person').map((row) =>
+			present({
+				occasion: text(row, 'occasion'),
+				contactId: id(row, 'contact_id'),
+				onList: flag(row, 'on_list'),
+				updatedAt: num(row, 'updated_at')
 			})
 		),
 		relationships: t('relationship').map((r) =>

@@ -52,3 +52,24 @@ test('finds a person added in another tab once this one is looked at again, with
 		page.getByTestId('person-search-listbox').getByRole('option', { name: new RegExp(first) })
 	).toHaveCount(1);
 });
+
+test('keeps the phone sheet and what is typed in it when the people are refreshed under it', async ({
+	page,
+	context
+}) => {
+	const first = `Zora${runLetters()}`;
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.locator('nav a[aria-label="Write a moment"]').click();
+	await expect(page.getByTestId('compose-sheet')).toBeVisible();
+	await page.getByLabel('What happened?').pressSequentially('typed while people changed');
+	await addPerson(await context.newPage(), first, 'Neuhaus');
+
+	await page.bringToFront();
+	await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+	// The new person arriving is the signal that the refresh has landed, in the same commit that would reset the sheet.
+	await expect(await paletteOffers(page, first)).toHaveCount(1);
+	await page.keyboard.press('Escape');
+	await expect(page.getByTestId('compose-sheet')).toBeVisible();
+	await expect(page.getByLabel('What happened?')).toHaveValue('typed while people changed');
+});

@@ -45,7 +45,8 @@ test('keeps a note offline at the top of the notes, edits it, and sends it when 
 	await appReady(page);
 	await expect(page.getByTestId('outbox')).toContainText('note on Lena Brunner');
 	await expect(page.getByTestId('outbox')).toContainText(orchard);
-	// Closed while the way is still shut: every sending of this page (on open, on reconnect) is refused, none reaches Stella to make the next one `busy`.
+	// Left before it is closed: closing drops the route and lets a still-held sending through to Stella; leaving cancels it.
+	await page.goto('about:blank');
 	await page.close();
 
 	const opened = await context.newPage();

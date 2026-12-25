@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
-import { appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
+import { appReady, fillDate, isoDaysAfter, serverToday, signIn, openEverythingAhead } from './app';
+import { expectNoSidewaysScroll } from './width';
 
 // Home's rail, the People directory and the ⌘K palette (docs/dev/02 §2.12, §2.2, §2.22.1; docs/dev/05 §5.4), on the demo; Xenia Quillford is absent from the seed.
 
@@ -30,13 +31,14 @@ async function addBirthdaysSoon(page: Page, names: string[]): Promise<void> {
 test('holds no band about who has gone quiet in the rail', async ({ page }) => {
 	// A birthday this week so the rail is there; the *To-dos* and *On this day* bands depend on other specs and are not asserted.
 	await addBirthdaysSoon(page, ['Mira Quadri']);
+	await openEverythingAhead(page);
 	const rail = page.getByRole('complementary', { name: 'At a glance' });
 	const comingUp = rail.getByRole('heading', { name: 'Coming up' });
 	await expect(comingUp).toBeVisible();
 
-	// The rendered text: a heading also holds the phone's folded line, hidden from `lg`.
+	// The rendered text: *On this day* also holds the phone's folded line, hidden from `lg`.
 	for (const heading of await rail.getByRole('heading', { level: 2 }).allInnerTexts()) {
-		expect(['To-dos', 'Coming up', 'On this day']).toContain(heading.trim());
+		expect(heading.trim()).toMatch(/^(This week( \d+)?|To-dos|Coming up|On this day)$/);
 	}
 	// A band's heading, not a divider inside a list: sentence case (docs/dev/05 §5.3).
 	await expect(comingUp).toHaveCSS('text-transform', 'none');
@@ -105,38 +107,15 @@ test.describe('on a phone', () => {
 	}) => {
 		// The band once scrolled sideways with most of it off screen (docs/dev/05 §5.5); an empty band could not overflow and would pass.
 		await addBirthdaysSoon(page, ['Ilona Weber', 'Jonas Xavier', 'Karin Yerly', 'Livio Zbinden']);
+		await openEverythingAhead(page);
 		await expect(page.getByTestId('coming-up')).toBeVisible();
 
-		const sideways = await page.evaluate(() => {
-			const scrolls = (el: Element) => el.scrollWidth > el.clientWidth + 1;
-			return {
-				page: document.documentElement.scrollWidth > window.innerWidth + 1,
-				bands: [...document.querySelectorAll('[data-testid="coming-up"] ul')].some(scrolls)
-			};
-		});
-		expect(sideways).toEqual({ page: false, bands: false });
-	});
-
-	test('folds each rail section to one line until it is tapped', async ({ page }) => {
-		await addBirthdaysSoon(page, ['Pirmin Quellet']);
-		const toggle = page.getByTestId('coming-up-toggle');
-		// The folded line names whoever leads the band, whatever other specs added.
-		const row = page.getByTestId('coming-up').locator('li').first().locator('a').first();
-		const first = (await row.textContent())!.trim();
-
-		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-		await expect(toggle).toContainText(/Coming up\s*\d+ · /);
-		await expect(toggle).toContainText(first);
-		await expect(row).toBeHidden();
-
-		await toggle.click();
-		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-		await expect(row).toBeVisible();
-		// Open, the line is the heading alone: the rows say the rest.
-		await expect(toggle).not.toContainText(first);
-
-		await toggle.click();
-		await expect(row).toBeHidden();
+		await expectNoSidewaysScroll(page);
+		const bandScrolls = await page
+			.getByTestId('coming-up')
+			.locator('ul')
+			.evaluateAll((bands) => bands.some((el) => el.scrollWidth > el.clientWidth + 1));
+		expect(bandScrolls).toBe(false);
 	});
 
 	test('stops a band after three people and shows the rest on request', async ({ page }) => {
@@ -147,14 +126,15 @@ test.describe('on a phone', () => {
 			'Dora Reinhardt'
 		]);
 		const comingUp = page.getByTestId('coming-up');
-		// A phone folds each rail section to one line; the cap is what shows once it is open.
-		await page.getByTestId('coming-up-toggle').click();
+		await openEverythingAhead(page);
 		// `getByRole` skips `display: none`, so rows past the cap are counted through the DOM.
 		const rows = comingUp.locator('li');
 		const total = await rows.count();
-		expect(total).toBeGreaterThan(3);
+		// An asking row stays on top and does not count towards the cap.
+		const asking = await rows.filter({ has: page.getByTestId('plan-ask') }).count();
+		expect(total - asking).toBeGreaterThan(3);
 
-		await expect(rows.filter({ visible: true })).toHaveCount(3);
+		await expect(rows.filter({ visible: true })).toHaveCount(asking + 3);
 
 		await comingUp.getByRole('button', { name: `Show all ${total}` }).click();
 
@@ -162,18 +142,19 @@ test.describe('on a phone', () => {
 		await expect(comingUp.getByRole('button', { name: /Show all/ })).toHaveCount(0);
 	});
 
-	test('keeps the person search above the rail', async ({ page }) => {
-		// The rail must not push the field off a phone's first screen; the birthdays make a rail to measure.
+	test('starts Home with the rail, right under the top bar', async ({ page }) => {
+		// An empty column left above it would cost the grid's gap a second time; the birthday makes a rail to measure.
 		await addBirthdaysSoon(page, ['Mara Aebi']);
-		const bar = await page.getByRole('combobox', { name: 'Find a person…' }).boundingBox();
-		const rail = await page.getByRole('complementary', { name: 'At a glance' }).boundingBox();
-		expect(bar!.y).toBeLessThan(rail!.y);
+		const bar = (await page.getByTestId('top-bar').boundingBox())!;
+		const rail = (await page.getByRole('complementary', { name: 'At a glance' }).boundingBox())!;
+		// The page's own top padding, and nothing else.
+		expect(rail.y - (bar.y + bar.height)).toBe(24);
 	});
 
 	test('puts the rail above the stream, which loads on without end', async ({ page }) => {
 		// Seeded dates drift, so this makes its own (docs/dev/05 §5.5.1).
 		await addBirthdaysSoon(page, ['Yannick Zwahlen']);
-		await page.getByTestId('coming-up-toggle').click();
+		await openEverythingAhead(page);
 
 		await expect(page.getByTestId('coming-up').locator('li').first()).toBeVisible();
 
@@ -195,6 +176,7 @@ test.describe('on a phone', () => {
 
 test('shows every row of the rail beside the stream on a desktop', async ({ page }) => {
 	await addBirthdaysSoon(page, ['Elia Sutter', 'Fabio Trachsel', 'Gina Ulrich', 'Hilde Vogt']);
+	await openEverythingAhead(page);
 	const comingUp = page.getByTestId('coming-up');
 	const rows = comingUp.locator('li');
 	const total = await rows.count();

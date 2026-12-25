@@ -46,7 +46,12 @@
 			>
 				<input type="hidden" name="lastName" value={name} />
 				<input type="hidden" name="contactId" value={person.id} />
-				<Button variant="ghost" size="sm" class="w-full justify-start" {disabled}>
+				<Button
+					variant="ghost"
+					size="sm"
+					class="w-full justify-start pointer-coarse:min-h-11"
+					{disabled}
+				>
 					{t('surnames.notThisName', { name })}
 				</Button>
 			</form>
@@ -58,7 +63,12 @@
 			use:enhance={answers.settle(person.displayName)}
 		>
 			<input type="hidden" name="contactId" value={person.id} />
-			<Button variant="ghost" size="sm" class="w-full justify-start" {disabled}>
+			<Button
+				variant="ghost"
+				size="sm"
+				class="w-full justify-start pointer-coarse:min-h-11"
+				{disabled}
+			>
 				{t('surnames.noLastName')}
 			</Button>
 			<p class="px-3 pb-1 text-xs text-fg-subtle">{t('surnames.noLastNameHint')}</p>

@@ -1,8 +1,18 @@
 import { expect, test, type Browser, type Locator, type Page } from './test';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
-import { addPerson, appReady, mention, pickPerson, signIn } from './app';
-import { expectFitsWidth } from './width';
+import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
+import {
+	addPerson,
+	appReady,
+	factEditor,
+	mention,
+	pickPerson,
+	signIn,
+	chooseStreamFilter
+} from './app';
+import { LINK, personIdOf, seedHousehold } from './seed';
+import { atPhoneLooks, expectFitsWidth } from './width';
 
 // *Sort it out* (docs/dev/02 §2.28.1–§2.28.4) and its Settings section (§2.28.7) against the scripted stand-in; each saving case adds its own person.
 
@@ -69,24 +79,30 @@ async function givenTab(page: Page, url: string, title: string): Promise<Locator
 }
 
 /** Writes the text on Home and asks the assistant to sort it. */
-async function sortOnHome(page: Page, text: string): Promise<void> {
-	await page.goto('/');
+async function sortOnHome(page: Page, text: string, at = '/'): Promise<void> {
+	await page.goto(at);
 	await appReady(page);
 	await field(page).fill(text);
 	await sortButton(page).click();
 	await expect(proposals(page)).toBeVisible();
 }
 
-/** *Moment saved* comes once the rows are kept on the device, so a later page load cannot cut their keeping short. */
+const saved = (page: Page) => page.getByTestId('change-result');
+const MOMENT_STAYS = 'The moment stays: the journal entry holds more than this save wrote.';
+
+/** The list counts the moment only once Stella has it, so a later page load cannot cut the save short. */
 async function saveAll(page: Page): Promise<void> {
 	await expect(primary(page)).toHaveText(/^\s*Save \d+ items?/);
+	const label = await primary(page).innerText();
+	const count = /Save (\d+) items?/.exec(label)?.[1];
+	expect(count, label).toBeDefined();
 	await primary(page).click();
-	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+	await expect(saved(page).getByRole('heading')).toHaveText(new RegExp(`^${count} items? saved$`));
 	await expect(proposals(page)).toHaveCount(0);
 	await expect(field(page)).toHaveValue('');
 }
 
-/** The rows are filed through the outbox one after another; the page shows them all once the last is there. */
+/** A page load may come before the last write is shown; the page shows them all once it is there. */
 async function expectOnPage(
 	page: Page,
 	url: string,
@@ -433,9 +449,7 @@ test('a text of person facts proposes a birthday and a school stage with the mom
 	await expect(primary(page)).toHaveText(/^\s*Save 2 items/);
 
 	await primary(page).click();
-	await expect(
-		page.getByTestId('toasts').getByText('2 items saved', { exact: true })
-	).toBeVisible();
+	await expect(saved(page).getByRole('heading')).toHaveText('2 items saved');
 	await expect(proposals(page)).toHaveCount(0);
 	await expect(field(page)).toHaveValue('');
 
@@ -467,7 +481,7 @@ test('a birthday already on record for a mistyped name is shown unfiled, until a
 	const other = await addOwnPerson(page);
 	await sortOnHome(page, `${known.first} hat am 17. Oktober Geburtstag.`);
 	await primary(page).click();
-	await expect(page.getByTestId('toasts').getByText('1 item saved', { exact: true })).toBeVisible();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
 	await expectOnPage(page, known.url, [['main', '17 October']]);
 
 	await sortOnHome(page, `${mistyped(known)} hat am 17. Oktober Geburtstag.`);
@@ -606,37 +620,37 @@ test('a change the assistant cannot make yet is said with a link to the person, 
 	page
 }) => {
 	const { first, last, url } = await addOwnPerson(page);
-	const newName = `Neu${runLetters()}`;
-	await sortOnHome(page, `${first} heisst jetzt ${newName}.`);
+	const sister = `Neu${runLetters()}`;
+	await sortOnHome(page, `${first} ist die Schwester von ${sister}.`);
 
 	await expect(notYet(page)).toHaveText(
-		`Not possible here yet: change the name of ${first} ${last}`
+		`Not possible here yet: change the relationship between ${first} ${last} and ${sister}`
 	);
 	// Neither a note nor a to-do stands in for it, and the preview does not claim there was nothing.
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
 	await expect(proposals(page).getByText('There is nothing to change here')).toHaveCount(0);
 
 	await notYet(page)
-		.getByRole('link', { name: `change the name of ${first} ${last}` })
+		.getByRole('link', { name: /^change the relationship between/ })
 		.click();
 	await expect(page).toHaveURL(new URL(url).pathname);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
-	await expect(page.locator('#section-notes')).not.toContainText(newName);
-	await expect(page.locator('#section-todos')).not.toContainText(newName);
+	await expect(page.locator('#section-notes')).not.toContainText(sister);
+	await expect(page.locator('#section-todos')).not.toContainText(sister);
 });
 
 test('Back from the link brings the text and the suggestions back as they were', async ({
 	page
 }) => {
-	const { first, last, url } = await addOwnPerson(page);
-	const text = `${first} heisst jetzt Neu. ${first} wünscht sich ein Klavier.`;
+	const { first, url } = await addOwnPerson(page);
+	const text = `${first} ist die Schwester von Neu. ${first} wünscht sich ein Klavier.`;
 	await sortOnHome(page, text);
 	await proposals(page).getByTestId('proposal-moment').uncheck();
 	const day = page.getByRole('button', { name: /^Day:/ });
 	await day.click();
 	await page.getByRole('menuitemradio', { name: /^Yesterday/ }).click();
 	await notYet(page)
-		.getByRole('link', { name: `change the name of ${first} ${last}` })
+		.getByRole('link', { name: /^change the relationship between/ })
 		.click();
 	await expect(page).toHaveURL(new URL(url).pathname);
 
@@ -679,10 +693,7 @@ test('Back between two filters of Home keeps what was typed since', async ({ pag
 	await page.goto('/');
 	await appReady(page);
 	await field(page).fill('Erster Satz.');
-	await page
-		.getByRole('navigation', { name: 'Filter the stream' })
-		.getByRole('link', { name: 'Moments', exact: true })
-		.click();
+	await chooseStreamFilter(page, 'Moments');
 	await expect(page).toHaveURL(/[?&]kind=moment/);
 	await field(page).fill('Erster Satz. Zweiter Satz.');
 
@@ -695,8 +706,10 @@ test('a change not possible yet for somebody unknown names them without a link',
 	page
 }) => {
 	const stranger = `Zorb${runLetters()}`;
-	await sortOnHome(page, `${stranger} heisst jetzt Neu.`);
-	await expect(notYet(page)).toHaveText(`Not possible here yet: change the name of ${stranger}`);
+	await sortOnHome(page, `${stranger} ist die Schwester von Neu.`);
+	await expect(notYet(page)).toHaveText(
+		`Not possible here yet: change the relationship between ${stranger} and Neu`
+	);
 	await expect(notYet(page).getByRole('link')).toHaveCount(0);
 });
 
@@ -890,7 +903,7 @@ test('a row about a private person is saved alone, as a shared moment cannot nam
 	);
 	await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
 	await primary(page).click();
-	await expect(page.getByTestId('toasts').getByText('1 item saved', { exact: true })).toBeVisible();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
 	await expect(field(page)).toHaveValue('');
 	await expectOnPage(page, url, [['[data-testid="gift-ideas"]', gift]]);
 });
@@ -1247,10 +1260,12 @@ for (const viewport of [
 			const { first, last } = await addOwnPerson(page);
 			await page.goto('/?compose');
 			await appReady(page);
-			await field(page).fill(`${first} heisst jetzt Neu. ${first} wünscht sich ein Klavier.`);
+			await field(page).fill(
+				`${first} ist die Schwester von Neu. ${first} wünscht sich ein Klavier.`
+			);
 			await sortButton(page).click();
 			await expect(notYet(page)).toHaveText(
-				`Not possible here yet: change the name of ${first} ${last}`
+				`Not possible here yet: change the relationship between ${first} ${last} and Neu`
 			);
 			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
 			await expectFitsWidth(page);
@@ -1343,5 +1358,587 @@ for (const viewport of [
 				path: testInfo.outputPath(`corrected-${viewport.width}.png`)
 			});
 		});
+	});
+}
+
+const TABLET = { width: 1194, height: 834 };
+
+test('Undo everything takes back the rows and the moment, and the text is still there', async ({
+	page
+}) => {
+	await page.setViewportSize(TABLET);
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	const todo = `Schnur kaufen ${runLetters()}`;
+	const text = `${first} wünscht sich ${gift}. Erinnern: ${todo}.`;
+	await sortOnHome(page, text);
+	await expect(primary(page)).toHaveText(/^\s*Save 3 items/);
+	await saveAll(page);
+	await expect(saved(page).getByRole('listitem')).toHaveCount(3);
+	await expectFitsWidth(page);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expect(field(page)).toHaveValue(text);
+	await expect(page.getByTestId('toasts').getByText('Moment removed')).toBeVisible();
+	await expectFitsWidth(page);
+	await saved(page).getByRole('button', { name: 'Edit the suggestion' }).click();
+	await expect(keep(page, gift)).toBeChecked();
+	await expect(saved(page)).toHaveCount(0);
+
+	await expect(async () => {
+		await page.goto(url);
+		await appReady(page);
+		await expect(page.locator('#section-story')).not.toContainText(gift, { timeout: 1000 });
+		await expect(page.locator('#section-gifts')).not.toContainText(gift, { timeout: 1000 });
+		await expect(page.locator('#section-todos')).not.toContainText(todo, { timeout: 1000 });
+	}).toPass();
+});
+
+for (const { from, to } of [
+	{ from: TABLET, to: PIXEL_9_PRO },
+	{ from: PIXEL_9_PRO, to: TABLET }
+]) {
+	test(`an undo still running keeps its list from ${from.width} to ${to.width} px`, async ({
+		page
+	}, testInfo) => {
+		await page.setViewportSize(from);
+		const { first } = await addOwnPerson(page);
+		const text = `${first} wünscht sich Drachen ${runLetters()}.`;
+		await sortOnHome(page, text, from === TABLET ? '/' : '/?compose');
+		await saveAll(page);
+		let release = () => {};
+		const held = new Promise<void>((resolve) => (release = resolve));
+		await page.route(
+			(url) => url.search === '?/undoChangeSet',
+			async (route) => {
+				await held;
+				await route.continue();
+			}
+		);
+		const undo = saved(page).getByRole('button', { name: 'Undo everything' });
+		await undo.click();
+		await expect(undo).toBeDisabled();
+
+		await page.setViewportSize(to);
+		await expect(undo).toBeDisabled();
+		await expectFitsWidth(page);
+		await page.screenshot({ path: testInfo.outputPath(`undoing-${to.width}.png`) });
+		release();
+
+		await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+		await expect(field(page)).toHaveValue(text);
+		await expect(page.getByTestId('toasts').getByText('Moment removed')).toBeVisible();
+		await expectFitsWidth(page);
+	});
+}
+
+const PIXEL = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+	'base64'
+);
+
+/** One photo from this device and one Immich keeps, onto the moment being written. */
+async function addBothPhotos(page: Page): Promise<void> {
+	const addPhotos = composer(page).getByRole('button', { name: 'Add photos' });
+	await addPhotos.click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('menuitem', { name: 'From this device' }).click();
+	await (await chooser).setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
+	await expect(page.getByTestId('photo-count')).toHaveText('1');
+	await addPhotos.click();
+	await page.getByRole('menuitem', { name: 'From Immich' }).click();
+	const sheet = page.getByTestId('immich-library').filter({ visible: true });
+	await sheet.getByRole('button', { name: 'An earlier day with photos' }).click();
+	await sheet.getByTestId('immich-library-photos').getByRole('button').first().click();
+	await sheet.getByRole('button', { name: 'Add 1 photo', exact: true }).click();
+	await expect(page.getByTestId('photo-count')).toHaveText('2');
+}
+
+test('Undo everything takes a moment with a device photo and an Immich photo back', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(`${first} wünscht sich ${gift}.`);
+	await addBothPhotos(page);
+	await sortButton(page).click();
+	await saveAll(page);
+	// Both photos are on the entry before it is taken back.
+	const entry = page.locator('article', { hasText: gift });
+	await expect(async () => {
+		const journal = await page.context().newPage();
+		await journal.goto(`${new URL(url).pathname}/journal`);
+		const photos = journal.locator('article', { hasText: gift }).locator('img[src^="/media/"]');
+		await expect(photos).toHaveCount(2, { timeout: 1000 });
+		await journal.close();
+	}).toPass();
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expect(page.getByTestId('toasts').getByText('Moment removed')).toBeVisible();
+	await page.goto(`${new URL(url).pathname}/journal`);
+	await appReady(page);
+	await expect(page.getByRole('heading', { name: 'Journal' })).toBeVisible();
+	await expect(entry).toHaveCount(0);
+});
+
+test('saving again right after an undo keeps the new save', async ({ page }) => {
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await saved(page).getByRole('button', { name: 'Edit the suggestion' }).click();
+	await saveAll(page);
+
+	await expectOnPage(page, url, [
+		['#section-story', gift],
+		['#section-gifts', gift]
+	]);
+});
+
+test('Undo everything keeps a journal entry the day already held, and says so', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	const earlier = `Drachen ${runLetters()}`;
+	const later = `Kreide ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${earlier}.`);
+	await saveAll(page);
+	await sortOnHome(page, `${first} wünscht sich ${later}.`);
+	await saveAll(page);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page)).toContainText(MOMENT_STAYS);
+	await expect(saved(page).getByRole('link', { name: 'Open the journal' })).toBeVisible();
+	await expectOnPage(page, url, [
+		['#section-story', earlier],
+		['#section-story', later],
+		['#section-gifts', earlier]
+	]);
+	await expect(page.locator('#section-gifts')).not.toContainText(later);
+});
+
+test('Undo everything keeps a moment somebody added to meanwhile', async ({ page, context }) => {
+	const { first, url } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	const added = `Nachtrag ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+
+	const elsewhere = await context.newPage();
+	await elsewhere.goto(`${new URL(url).pathname}/journal`);
+	await appReady(elsewhere);
+	await elsewhere.getByRole('button', { name: 'Write a moment' }).click();
+	await elsewhere.getByRole('textbox', { name: 'Moment', exact: true }).fill(added);
+	await elsewhere.getByRole('button', { name: 'Save moment' }).click();
+	await expect(elsewhere.getByText(added)).toBeVisible();
+	await elsewhere.close();
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page)).toContainText(MOMENT_STAYS);
+	await expectOnPage(page, url, [
+		['#section-story', added],
+		['#section-story', gift]
+	]);
+});
+
+test('Edit the suggestion still works after following a link and coming back', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	const gift = `Drachen ${runLetters()}`;
+	await sortOnHome(page, `${first} wünscht sich ${gift}.`);
+	await saveAll(page);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await page.getByRole('link', { name: 'People', exact: true }).first().click();
+	await expect(page).toHaveURL(/\/contacts/);
+	await page.goBack();
+	await saved(page).getByRole('button', { name: 'Edit the suggestion' }).click();
+	await expect(keep(page, gift)).toBeChecked();
+});
+
+/** What the service worker tells the page; this project runs without one, so the case says it. */
+const reportReach = (page: Page, reachable: boolean) =>
+	page.evaluate(
+		(data) => {
+			navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data }));
+		},
+		{ type: REPORT_REACHABILITY, reachable }
+	);
+
+test('out of reach, Save is off while a row is ticked', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	await sortOnHome(page, `${first} wünscht sich Drachen ${runLetters()}.`);
+	const save = page.getByTestId('composer-save');
+	await expect(save).toBeEnabled();
+	await reportReach(page, false);
+	await expect(save).toBeDisabled();
+	await expect(save).toContainText('Needs a connection');
+	await reportReach(page, true);
+	await expect(save).toBeEnabled();
+});
+
+test('a birthday changed meanwhile is not overwritten: nothing is written and both are shown', async ({
+	page,
+	context
+}) => {
+	await page.setViewportSize(TABLET);
+	const { first, url } = await addOwnPerson(page);
+	await sortOnHome(page, `${first} hat am 17. Oktober Geburtstag.`);
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+
+	await sortOnHome(page, `${first} hat am 3. Mai Geburtstag.`);
+	const birthday = row(page, 'birthday');
+	await expect(birthday.getByTestId('proposal-previous')).toContainText('17 October');
+
+	const meanwhile = await context.newPage();
+	await sortOnHome(meanwhile, `${first} hat am 5. Juni Geburtstag.`);
+	await primary(meanwhile).click();
+	await expect(saved(meanwhile).getByRole('heading')).toHaveText('1 item saved');
+	await meanwhile.close();
+
+	await primary(page).click();
+	await expect(birthday.getByRole('checkbox')).not.toBeChecked();
+	await expect(birthday.getByTestId('proposal-previous')).toContainText('5 June');
+	await expect(birthday).toContainText('3 May');
+	await expect(proposals(page)).toContainText('Changed meanwhile, so nothing was saved.');
+	await expect(saved(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(`${first} hat am 3. Mai Geburtstag.`);
+	await expectFitsWidth(page);
+	await expectOnPage(page, url, [['main', '5 June']]);
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 }
+]) {
+	test.describe(`the saved list at ${viewport.width} px`, () => {
+		test.use({ viewport, hasTouch: true });
+
+		test('stays in the sheet, fits the width, and undoes', async ({ page }) => {
+			const { first } = await addOwnPerson(page);
+			const text = `${first} wünscht sich Buntstifte ${runLetters()}.`;
+			await page.goto('/?compose');
+			await appReady(page);
+			await field(page).fill(text);
+			await sortButton(page).click();
+			await saveAll(page);
+			await expectFitsWidth(page);
+
+			await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+			await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+			await expect(field(page)).toHaveValue(text);
+			await expectFitsWidth(page);
+		});
+	});
+}
+
+test('more than 30 ticked rows cannot be saved, and the bar says how many', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	const books = Array.from({ length: 31 }, (_, at) => `Band ${at + 1} (1)`);
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill('Folgende Bücher schenken wir heute ');
+	await mention(page, first, new RegExp(`^${first} Sorter`));
+	await page.keyboard.insertText(`\n${books.join('\n')}`);
+	await sortButton(page).click();
+
+	await expect(page.getByTestId('too-many-rows')).toHaveText(
+		'31 rows ticked; Stella saves at most 30 at once.'
+	);
+	await expect(primary(page)).toBeDisabled();
+	await keep(page, 'Band 31').uncheck();
+	await expect(page.getByTestId('too-many-rows')).toHaveCount(0);
+	await expect(primary(page)).toBeEnabled();
+});
+
+// Changes to the person (docs/dev/02 §2.28.11).
+
+const contactRow = (page: Page) => page.locator('section[data-row="Contact"]');
+const addressFact = (page: Page) =>
+	page.getByTestId('identity-facts').locator('[data-fact="address"]');
+/** On a phone the composer is a sheet, which these cases stay in from the first step. */
+const SHEET = '/?compose';
+/** Sorts a text and saves the rows it ticks, the moment left out. */
+async function saveRowsOf(page: Page, text: string, at = '/'): Promise<void> {
+	await sortOnHome(page, text, at);
+	const moment = proposals(page).getByTestId('proposal-moment');
+	if (await moment.isChecked()) await moment.uncheck();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+}
+
+test('a new last name keeps the old one as former name, by which they are still found', async ({
+	page
+}, testInfo) => {
+	const { first, last, url } = await addOwnPerson(page);
+	const newLast = `Neuer${runLetters()}`;
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `${first} ${last} heisst jetzt ${first} ${newLast}.`, SHEET);
+
+	const name = row(page, 'name');
+	await expect(name).toContainText('Change the name');
+	await expect(fieldOf(name, 'lastName')).toContainText(last);
+	await expect(fieldOf(name, 'lastName').locator('[data-value]')).toHaveText(newLast);
+	await expect(fieldOf(name, 'formerName').locator('[data-value]')).toHaveText(last);
+	await expect(fieldOf(name, 'shownAs')).toContainText(`${first} ${newLast}`);
+	await expect(name).toContainText(`${first} can still be found as “${last}”.`);
+	await expect(proposals(page).getByTestId('proposal-moment')).not.toBeChecked();
+	await expect(proposals(page)).toContainText('A correction only, so this is not ticked.');
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expect(name).toBeVisible();
+		await expectFitsWidth(page);
+		if (width === 412)
+			await proposals(page).screenshot({ path: testInfo.outputPath(`rename-${scheme}.png`) });
+	});
+
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+	await expect(saved(page).getByRole('listitem')).toContainText(`${first} ${newLast}`);
+	await page.goto(url);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${newLast}`);
+	await page.goto('/contacts');
+	await appReady(page);
+	await page.getByRole('searchbox', { name: 'Find someone' }).fill(last);
+	await expect(page.getByRole('link', { name: new RegExp(`${first} ${newLast}`) })).toBeVisible();
+});
+
+test('a new phone number stands on the identity card, and undo takes it off again', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	await sortOnHome(page, `${first} hat eine neue Nummer: 044 555 12 34.`);
+	const phone = row(page, 'phone');
+	await expect(phone).toContainText('Add a phone number');
+	await expect(phone.getByTestId('proposal-previous')).toHaveCount(0);
+	await saveAll(page);
+
+	const other = await page.context().newPage();
+	await expectOnPage(other, url, [['section[data-row="Contact"]', '044 555 12 34']]);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await other.goto(url);
+	await expect(other.getByRole('heading', { level: 1 })).toContainText(first);
+	await expect(other.locator('main')).not.toContainText('044 555 12 34');
+});
+
+test('with two numbers on record the row asks which, and a further one is chosen first', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	await saveRowsOf(page, `${first} hat eine neue Nummer: 044 555 77 00.`);
+	await sortOnHome(page, `${first} hat eine neue Nummer: 079 555 00 11.`);
+	const phone = row(page, 'phone');
+	await expect(phone).toContainText('Change a phone number');
+	await phone.locator('[data-field="phone"] [data-value]').click();
+	await phone.getByRole('textbox', { name: 'Phone' }).fill('044 555 77 00');
+	await expect(phone).toContainText('Already on record');
+	await expect(phone.getByRole('checkbox')).toBeDisabled();
+	await phone.getByRole('textbox', { name: 'Phone' }).press('Escape');
+	await expect(phone.getByRole('checkbox')).toBeChecked();
+	await page.goto(url);
+	await appReady(page);
+	const contact = contactRow(page);
+	const toggle = contact.getByRole('button', { name: /^Contact/ });
+	if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+	await contact.getByRole('button', { name: 'Add' }).click();
+	await contact.getByPlaceholder('Value').fill('079 555 00 11');
+	await contact.getByRole('button', { name: 'Add', exact: true }).last().click();
+	await expect(contact).toContainText('079 555 00 11');
+
+	await sortOnHome(page, `${first} hat eine neue Nummer: 044 555 12 34.`);
+	await expect(phone).toContainText('Add a phone number');
+	const which = fieldOf(phone, 'which');
+	await expect(which.locator('[data-value]')).toHaveText('Add as a further one');
+	await which.locator('[data-value]').click();
+	await expect(which.getByRole('group').getByRole('button')).toHaveText([
+		'044 555 77 00',
+		'079 555 00 11',
+		'Add as a further one'
+	]);
+	await which.getByRole('button', { name: '044 555 77 00' }).click();
+	await expect(phone).toContainText('Change a phone number');
+	await saveAll(page);
+	await expectOnPage(page, url, [
+		['section[data-row="Contact"]', '044 555 12 34'],
+		['section[data-row="Contact"]', '079 555 00 11']
+	]);
+	await expect(contactRow(page)).not.toContainText('044 555 77 00');
+});
+
+test('a number changed meanwhile is not overwritten: nothing is written, the row shows both and is unticked', async ({
+	page,
+	context
+}, testInfo) => {
+	const { first, url } = await addOwnPerson(page);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await saveRowsOf(page, `${first} hat eine neue Nummer: 044 555 77 00.`, SHEET);
+	await sortOnHome(page, `${first} hat eine neue Nummer: 044 555 12 34.`, SHEET);
+	const phone = row(page, 'phone');
+	await expect(phone.getByTestId('proposal-previous')).toContainText('044 555 77 00');
+
+	const meanwhile = await context.newPage();
+	await saveRowsOf(meanwhile, `${first} hat eine neue Nummer: 079 555 00 11.`);
+	await meanwhile.close();
+
+	await primary(page).click();
+	await expect(phone.getByRole('checkbox')).not.toBeChecked();
+	await expect(phone.getByTestId('proposal-previous')).toContainText('079 555 00 11');
+	await expect(phone.locator('[data-field="phone"] [data-value]')).toHaveText('044 555 12 34');
+	await expect(proposals(page)).toContainText('Changed meanwhile, so nothing was saved.');
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await proposals(page).screenshot({ path: testInfo.outputPath(`stale-${scheme}.png`) });
+	});
+	await expectOnPage(page, url, [['section[data-row="Contact"]', '079 555 00 11']]);
+
+	await sortOnHome(page, `${first} hat die Nummer 079 555 00 11 nicht mehr.`, SHEET);
+	const removal = row(page, 'phone');
+	await expect(removal).toContainText('Remove a phone number');
+	await expect(removal).toContainText('removed');
+	await expect(removal.getByRole('checkbox')).not.toBeChecked();
+	await removal.getByRole('checkbox').check();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+	await page.goto(url);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText(first);
+	await expect(page.locator('main')).not.toContainText('079 555 00 11');
+});
+
+test('an address changed for one of two people in a home moves them out and leaves the other', async ({
+	page
+}, testInfo) => {
+	const [mover, stayer] = ['Fridolin Umzug', 'Sidonie Umzug'] as const;
+	await seedHousehold(
+		page,
+		[mover, stayer],
+		[{ from: mover, to: stayer, type: LINK.siblingOf }],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{ [mover]: 'Lindenweg 4, 3000 Bern' }
+	);
+	const open = async (name: string) => {
+		await page.goto(`/contacts/${personIdOf(name)}`);
+		await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+		await appReady(page);
+	};
+	await open(mover);
+	const editor = await factEditor(page, 'address');
+	await editor.getByRole('button', { name: 'Also lives here …' }).click();
+	const form = editor.getByTestId('share-home');
+	await pickPerson(form.getByRole('combobox'), stayer);
+	await form.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(addressFact(page).locator('[data-lives-with]')).toContainText(stayer);
+
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, 'Fridolin wohnt jetzt an der Rosenstrasse 4, 3000 Bern.', SHEET);
+	const address = row(page, 'address');
+	await expect(address.getByTestId('proposal-previous')).toContainText('Lindenweg 4, 3000 Bern');
+	const scope = fieldOf(address, 'scope');
+	await expect(scope.locator('[data-value]')).toHaveText('Only Fridolin');
+	await expect(address).toContainText(`${stayer} lives there too and stays`);
+	await scope.locator('[data-value]').click();
+	await scope.getByRole('button', { name: 'Everyone living there' }).click();
+	await expect(address).toContainText(`Also changes for ${stayer}.`);
+	await scope.locator('[data-value]').click();
+	await scope.getByRole('button', { name: 'Only Fridolin' }).click();
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await proposals(page).screenshot({ path: testInfo.outputPath(`address-${scheme}.png`) });
+	});
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+
+	await open(mover);
+	await expect(addressFact(page)).toContainText('Rosenstrasse 4, 3000 Bern');
+	await expect(addressFact(page)).not.toContainText('Lindenweg');
+	await open(stayer);
+	await expect(addressFact(page)).toContainText('Lindenweg 4, 3000 Bern');
+	await expect(addressFact(page).locator('[data-lives-with]')).toHaveCount(0);
+});
+
+test('a job is put on record, and a number taken off, and undo takes each back', async ({
+	page
+}) => {
+	const { first, url } = await addOwnPerson(page);
+	const undoAll = async () => {
+		await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+		await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	};
+	const other = await page.context().newPage();
+	const job = other.locator('[data-fact="job"]');
+
+	await saveRowsOf(page, `${first} arbeitet jetzt bei der Post.`);
+	await expect(saved(page).getByRole('listitem')).toContainText('Add a job');
+	await other.goto(url);
+	await expect(job).toContainText('Post');
+	await undoAll();
+	await other.goto(url);
+	await expect(other.getByRole('heading', { level: 1 })).toContainText(first);
+	await expect(job).toHaveCount(0);
+
+	await saveRowsOf(page, `${first} hat eine neue Nummer: 044 555 77 00.`);
+	await sortOnHome(page, `${first} hat die Nummer 044 555 77 00 nicht mehr.`);
+	await row(page, 'phone').getByRole('checkbox').check();
+	await primary(page).click();
+	await expect(saved(page).getByRole('listitem')).toContainText('Remove a phone number');
+	await other.goto(url);
+	await expect(other.getByRole('heading', { level: 1 })).toContainText(first);
+	await expect(other.locator('main')).not.toContainText('044 555 77 00');
+	await undoAll();
+	await expectOnPage(other, url, [['section[data-row="Contact"]', '044 555 77 00']]);
+});
+
+test('a death told in a text is recorded with its day', async ({ page }, testInfo) => {
+	const { first, url } = await addOwnPerson(page);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `${first} ist gestern gestorben.`, SHEET);
+	const death = row(page, 'death');
+	await expect(death).toContainText('Record a death');
+	await expect(fieldOf(death, 'died')).toContainText('14 June 2050');
+	await expect(death).toContainText('No birthday reminder and no age from now on');
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await proposals(page).screenshot({ path: testInfo.outputPath(`death-${scheme}.png`) });
+	});
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+	await page.goto(url);
+	await expect(page.locator('[data-fact="died"]')).toContainText('14 June 2050');
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test(`the changes to a person fit at ${viewport.width} px, their editors open`, async ({
+		page
+	}) => {
+		await page.setViewportSize(viewport);
+		const { first, last } = await addOwnPerson(page);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`${first} ${last} heisst jetzt ${first} Neuer. ${first} ist gestern gestorben. ${first} hat eine neue Nummer: 044 555 12 34.`
+		);
+		await sortButton(page).click();
+		await expect(proposals(page).locator('[data-proposal]')).toHaveCount(3);
+		await fieldOf(row(page, 'name'), 'lastName').locator('[data-value]').click();
+		await fieldOf(row(page, 'phone'), 'contactKind').locator('[data-value]').click();
+		await fieldOf(row(page, 'death'), 'died').locator('[data-value]').click();
+		await expect(row(page, 'phone').getByRole('button', { name: 'Job or employer' })).toBeVisible();
+		await expectFitsWidth(page);
 	});
 }

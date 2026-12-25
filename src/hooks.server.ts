@@ -39,6 +39,7 @@ export const init: ServerInit = async () => {
 	const { offline, media } = getServices();
 	await tidyAtStart({
 		pruneReceipts: offline.pruneReceipts,
+		pruneChangeSets: offline.pruneChangeSets,
 		reconcileMedia: media.reconcile,
 		log: getLogger()
 	});

@@ -1,4 +1,4 @@
-// People last opened on this device, then whoever the household last touched (docs/dev/02 §2.18.3); the device list is kept by `recent.svelte.ts`.
+// People last opened on this device, then whoever the household last touched (docs/dev/02 §2.18.3); the device list is kept by `opened-here.ts`.
 
 /** How many people the share sheet shows before a search. */
 export const RECENT_OFFERED = 8;

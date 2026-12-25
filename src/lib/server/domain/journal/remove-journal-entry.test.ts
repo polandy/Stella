@@ -14,7 +14,7 @@ import {
 	removalDb,
 	type RemovalDb
 } from '../testing/removal-db';
-import { removeJournalEntry } from './journal';
+import { entryDigest, removeJournalEntry, removeUntouchedEntry, type Written } from './journal';
 
 // Wired to the real adapter, because the photos, mentions and the activity entry in the same transaction live there.
 
@@ -183,5 +183,92 @@ describe('removeJournalEntry: what goes with it', () => {
 		await expect(removeJournalEntry(deps, admin, 'j-shared')).rejects.toThrow('no log');
 		expect(entryIds()).toEqual(['j-shared']);
 		expect(files).toEqual([]);
+	});
+});
+
+describe('removeUntouchedEntry: only what one save wrote', () => {
+	const shape = { sizeBytes: 10, width: 4, height: 3 };
+	const written = (over: Partial<Written> = {}): Written => ({
+		digest: entryDigest('as saved', ['c-kurt']),
+		photos: [shape],
+		immichAssetIds: ['asset-1'],
+		...over
+	});
+	const addPhoto = (id: string, sizeBytes: number) =>
+		t.db
+			.insert(schema.photo)
+			.values({
+				id,
+				householdId: H,
+				contactId: 'c-kurt',
+				journalEntryId: 'j',
+				createdBy: AUTHOR,
+				visibility: 'shared',
+				filePath: `${id}.webp`,
+				thumbPath: `${id}-thumb.webp`,
+				mime: 'image/webp',
+				width: 4,
+				height: 3,
+				sizeBytes
+			})
+			.run();
+	const link = (assetId: string) =>
+		t.db.insert(schema.journalImmichPhoto).values({ journalEntryId: 'j', assetId }).run();
+
+	it('removes the entry that holds just that, with its files', async () => {
+		addEntry('j', { body: 'as saved' });
+		addPhoto('p1', 10);
+		link('asset-1');
+		expect(await removeUntouchedEntry(deps, author, 'j', written())).toBe('removed');
+		expect(entryIds()).toEqual([]);
+		expect(files).toEqual(['p1.webp', 'p1-thumb.webp']);
+	});
+
+	it('removes an entry about the same people, in whatever order the save named them', async () => {
+		addEntry('j', { body: 'as saved', subjectKey: 'c-kurt,c-lea' });
+		const digest = entryDigest('as saved', ['c-lea', 'c-kurt']);
+		expect(await removeUntouchedEntry(deps, author, 'j', written({ digest }))).toBe('removed');
+		expect(entryIds()).toEqual([]);
+	});
+
+	it.each<[string, () => void]>([
+		['text added since', () => addEntry('j', { body: 'as saved\n\nand more' })],
+		['a title given since', () => addEntry('j', { body: 'as saved', title: 'Day' })],
+		[
+			'another photo',
+			() => {
+				addEntry('j', { body: 'as saved' });
+				addPhoto('p1', 11);
+			}
+		],
+		[
+			'a second photo like the first',
+			() => {
+				addEntry('j', { body: 'as saved' });
+				addPhoto('p1', 10);
+				addPhoto('p2', 10);
+			}
+		],
+		['a person added since', () => addEntry('j', { body: 'as saved', subjectKey: 'c-kurt,c-lea' })],
+		[
+			'another person than saved',
+			() => addEntry('j', { body: 'as saved', contactId: 'c-lea', subjectKey: 'c-lea' })
+		],
+		[
+			'another Immich photo',
+			() => {
+				addEntry('j', { body: 'as saved' });
+				link('asset-2');
+			}
+		]
+	])('keeps an entry with %s, and every file', async (_, arrange) => {
+		arrange();
+		expect(await removeUntouchedEntry(deps, author, 'j', written())).toBe('changed');
+		expect(entryIds()).toEqual(['j']);
+		expect(files).toEqual([]);
+	});
+
+	it('answers an entry that is not there as gone', async () => {
+		expect(await removeUntouchedEntry(deps, author, 'nope', written())).toBe('gone');
 	});
 });

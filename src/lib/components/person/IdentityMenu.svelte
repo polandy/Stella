@@ -2,7 +2,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import MenuButton from '#lib/components/ui/MenuButton.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
-	import type { RecordMenuEntry } from '#lib/people/identity-card.js';
+	import { deathEditorPath, type RecordMenuEntry } from '#lib/people/identity-card.js';
 	import { briefPath } from '#lib/people/sections.js';
 
 	// The identity card's ⋯ menu (docs/dev/05 §5.5): entries are `recordMenu`'s choice, the confirm steps the card's.
@@ -68,6 +68,17 @@
 				<button type="button" role="menuitem" class={ITEM} onclick={() => (close(), tracePath())}>
 					<Icon name="connectionPath" size={14} />{t('contact.relationships.howConnected')}
 				</button>
+			{:else if entry === 'died'}
+				<!-- The dates editor on the death form; one label whether or not a death is on record. -->
+				<a
+					href={deathEditorPath(contactId)}
+					role="menuitem"
+					class={ITEM}
+					onclick={close}
+					data-testid="open-died"
+				>
+					<Icon name="calendar" size={14} />{t('dates.died.menu')}
+				</a>
 			{:else if entry === 'archive' || entry === 'restore'}
 				<button
 					type="button"

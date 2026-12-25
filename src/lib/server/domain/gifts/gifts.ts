@@ -2,7 +2,12 @@ import { TranslatableError } from '../../../i18n/translatable';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
 import type { StoredCoGiver } from '../../../gifts/giver';
-import { hasGiftDay, type GiftState, type GiverChoice } from '../../../gifts/gifts';
+import {
+	hasGiftDay,
+	type GiftOccasionPreset,
+	type GiftState,
+	type GiverChoice
+} from '../../../gifts/gifts';
 import type { PartialDate } from '../../../dates/partial-date';
 import { todayFor } from '../../../dates/today';
 import { ideaState, ideaWaits as waitsOn } from '../../../gifts/idea-when';
@@ -13,6 +18,7 @@ import type { Visibility, Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import type { ContactLookup } from '../contacts/contacts';
+import type { KinshipGraphReads } from '../relationships/suggestion-review';
 import {
 	birthOfVisible,
 	checkedWhen,
@@ -144,6 +150,12 @@ export interface GiftRepository {
 	listOpenIdeasVisibleTo(viewer: Viewer): Promise<IdeaWithBirth<OpenIdea>[]>;
 	/** What `giverId` gives, newest noted first, through each gift's own visibility, so a surprise never shows by its giver (docs/dev/02 §2.25.15). */
 	listGivenByVisibleTo(viewer: Viewer, giverId: string): Promise<GivenGift[]>;
+	/** Gifts given for `occasion` on or after the ISO day `since`, newest day then latest noted, archived people out. */
+	listGivenForOccasionVisibleTo(
+		viewer: Viewer,
+		occasion: GiftOccasionPreset,
+		since: string
+	): Promise<GivenGift[]>;
 	/** As `listOpenIdeasVisibleTo`, with the bought ones too: what *Nachtragen…* may tick (§2.25.14). */
 	listPlannedVisibleTo(viewer: Viewer): Promise<IdeaWithBirth<OpenIdea>[]>;
 	/** One keyset page of given and received gifts, newest day then latest noted, the story's order (docs/dev/02 §2.23); never ideas. */
@@ -163,6 +175,8 @@ export interface GiftDeps {
 	gifts: GiftRepository;
 	/** Who may be kept from a surprise (§2.25.10). */
 	ownPeople: OwnPersonReads;
+	/** Whose children count as the household's (the Ready line). */
+	kinship: KinshipGraphReads;
 	contacts: ContactLookup;
 	ids: IdGenerator;
 	clock: Clock;
@@ -477,6 +491,15 @@ export async function listGiftsGivenBy(
 	giverId: string
 ): Promise<GivenGift[]> {
 	return deps.gifts.listGivenByVisibleTo(viewer, giverId);
+}
+
+/** The gifts given for an occasion since a day, `since` included, as the viewer may see them. */
+export async function listGiftsGivenForOccasion(
+	deps: Pick<GiftDeps, 'gifts'>,
+	viewer: Viewer,
+	{ occasion, since }: { occasion: GiftOccasionPreset; since: string }
+): Promise<GivenGift[]> {
+	return deps.gifts.listGivenForOccasionVisibleTo(viewer, occasion, since);
 }
 
 /** Whether an open idea still waits for its time, so only its person's card shows it (§2.25.8). */

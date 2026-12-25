@@ -1,5 +1,13 @@
 import { expect, test, type Page } from './test';
-import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
+import {
+	addPerson,
+	appReady,
+	fillDate,
+	isoDaysAfter,
+	serverToday,
+	signIn,
+	openEverythingAhead
+} from './app';
 
 // Hints before an occasion (docs/dev/02 §2.25.2, §2.25.5), each case on its own person.
 
@@ -69,6 +77,7 @@ test('a person coming up with open ideas says how many, linking to their gifts',
 
 	// No ideas yet: the row offers its one action and no hint.
 	await page.goto('/');
+	await openEverythingAhead(page);
 	const row = page.getByTestId('coming-up').locator('li', { hasText: name });
 	await expect(row).toHaveCount(1);
 	await expect(row.getByTestId('coming-up-gift-ideas')).toHaveCount(0);
@@ -83,6 +92,7 @@ test('a person coming up with open ideas says how many, linking to their gifts',
 	}
 
 	await page.goto('/');
+	await openEverythingAhead(page);
 	const hint = row.getByRole('link', { name: `2 gift ideas for ${name}` });
 	await expect(hint).toHaveText('2 ideas');
 	await hint.click();

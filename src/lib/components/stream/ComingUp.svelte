@@ -7,9 +7,7 @@
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import { glide } from '#lib/motion/motion.svelte.js';
 	import { contactSectionPath } from '#lib/people/sections.js';
-	import { comingUpFirst, comingUpRows } from '#lib/plans/home.js';
-	import { passedPlanLabel, planDayLabel } from '#lib/plans/home-labels.js';
-	import { railSummary } from '#lib/stream/rail-summary.js';
+	import { comingUpRows } from '#lib/plans/home.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import type { PageData } from '../../../routes/(app)/$types';
@@ -50,22 +48,6 @@
 	// A passed idea asks for a week only, so it is never folded away; the cap counts the rest.
 	const asking = $derived(rows.filter((row) => row.kind === 'ask').length);
 
-	/** The phone's folded line (docs/dev/05 §5.5.1); it never names a private idea nor a surprise. */
-	const summary = $derived.by(() => {
-		const first = comingUpFirst(rows);
-		if (!first) return railSummary(rows.length, null);
-		if (first.kind === 'date') {
-			const { date } = first;
-			const when = whenLabel(i18n, date.daysUntil, date.date);
-			return railSummary(rows.length, `${date.contactName} ${occasionLabel(i18n, date)} · ${when}`);
-		}
-		const when = first.plan.when!;
-		const day =
-			first.kind === 'ask'
-				? passedPlanLabel(i18n, when, first, today)
-				: planDayLabel(i18n, when, first, today);
-		return railSummary(rows.length, `${first.plan.title} · ${day}`);
-	});
 	const muteId = (date: { contactId: string; dateId: string | null }) =>
 		`${date.contactId}/${date.dateId ?? 'birthday'}`;
 	const rowKey = (row: (typeof rows)[number]) =>
@@ -74,7 +56,7 @@
 			: `plan:${row.plan.id}`;
 </script>
 
-<RailSection icon="calendar" title={t('home.comingUp')} {summary} testid="coming-up">
+<RailSection icon="calendar" title={t('home.comingUp')} alwaysOpen testid="coming-up">
 	<!-- *Show all* opens the rest of the list in place (docs/dev/05 §5.11). -->
 	<ul class={LIST} use:glide={{ key: showAll }}>
 		{#each rows as row, i (rowKey(row))}

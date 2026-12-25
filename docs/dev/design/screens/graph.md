@@ -8,6 +8,9 @@ card (§5.5.2); its styling is §5.8.
 
 ### Rules
 
+- Above the map a bar, shown at every width, starts with the strip of People's three views,
+  *Family map* chosen (§5.4); the way back and the hint follow it, the hint only from `sm`. On a phone the bar's padding is tighter,
+  which limits the height it takes from the map.
 - A full-screen canvas under one slim toolbar row: search-to-focus, a **Filter** menu, an
   **Arrange** menu and the connection path (§5.8), plus a **peek panel** with the selected
   person's avatar, name and two actions.
@@ -91,7 +94,7 @@ card (§5.5.2); its styling is §5.8.
   search field takes whatever the rest leave, and Filter, Arrange and the connection path are
   round icon buttons (their accessible names still read *Filter: …*, *Arrange: …*,
   *Connection path*); a narrowed filter shows a dot. Export (in the tree), Shrink (on a person's
-  page) and Full screen become the same round pills; wider screens keep them ghost buttons. The page's hint bar above the map is left out unless it carries the way back.
+  page) and Full screen become the same round pills; wider screens keep them ghost buttons.
 - Below `lg` (1024 px: a phone, a tablet) the peek panel is a one-row strip along the bottom,
   on the full map and a person's map alike: avatar and name side by side,
   then Expand and Profile (on a phone a word each, the full words their accessible names) and close. A
@@ -117,15 +120,86 @@ card (§5.5.2); its styling is §5.8.
   claims it is not.
 - Where neither is available the button is absent.
 
+**The phone's family tree.** A phone cannot read the names on the whole network, so below
+`md` (768 px) the map opens on the closest family instead, as a small fixed tree (`phone-tree.ts`,
+drawn by `PhoneFamilyTree.svelte`): 320 units wide with every name at 15, never wider on screen
+than 26 rem.
+
+When the explorer shows instead (`phone-view.ts`): from 768 px, with `full=1` in the address,
+with a `path`, or with a circle as the centre. With nobody to centre on, the empty state.
+The server knows no width, so for an address that shows the tree on a phone it renders both and
+CSS shows one; the browser then keeps only that one, and neither width flashes the other's view.
+
+The screen is one scrolling column:
+
+- A card *Around Lena* (*Around you* for your own person) with a chip *Centre: Lena* that opens
+  the person search; a pick redraws the tree around that person (`?center=…`).
+- In it the tree. A parent line is solid in the family token and runs at right angles from
+  under the parent's texts to the child; a partner line is dashed in the romantic token; a
+  former one is at half opacity. A person is a 44-unit disc with their photo, or their initials
+  where there is none or it fails to load, the centre ringed in the primary token, then the name
+  and the role. A tap anywhere on a person opens their page; its accessible name is the full
+  name and the role. A deceased person is faded to 70%.
+  To a screen reader the tree is a group named *Family tree around Lena*, not an image, so the
+  people in it stay links.
+- A role too long for its place breaks at a hyphen or before *· former*, and a single long word
+  is squeezed to fit.
+- Under the tree one line says how to read it. A centre with no family in the tree has *No
+  family is on record for Lena yet.* and *Add a relationship*, which leads to their People card.
+- A card *Outside the family* with the count, one row per person with avatar, full name and
+  role, not capped; left out when nobody is.
+- *Open the full map* (`?center=…&full=1`). The bar above the full map then offers *Family
+  tree* back, below `md` only.
+
+The tree's rules:
+
+- Three rows. The centre's own row holds their partners and spouses, current ones before former
+  ones, and their siblings and half-siblings: siblings stand left of the centre, partners right.
+  Above are the centre's parents, then the parents of the first current partner (never those of a
+  former or a second one); below are the centre's children. Grandparents and everybody else are
+  not in the tree.
+- A partner is a `partner` or `spouse` tie, former only when every such tie between the two is
+  former. An `ex_spouse` or `ex` tie, also an imported one stored as current, is a former
+  spouse or partner tie.
+- Parents and children come from the entered parent lines alone. Siblings are the other children
+  of those parents and whoever is tied or worked out as a sibling or half-sibling. A step or
+  foster parent line makes no sibling: step and foster siblings are listed outside.
+- Each person stands once. Who would fit two places takes the first of: parent, child, partner,
+  sibling, parent of the partner.
+- A row of more than four people goes on over further lines, each centred. On the own row the
+  first line keeps the centre and the first current partner, then takes the siblings nearest the
+  centre, then further partners. An empty row takes no height.
+- The people of a line are centred, one slot of 80 px apart, so no two overlap and none leaves
+  the box.
+- A line runs from each parent in the tree to each of their children in it, only where the
+  parent tie is entered; one joins the centre and each partner, and two parents of the same
+  person in the tree where a romantic tie of any type between them is entered. A line is marked
+  former when every tie behind it is, and no line is drawn twice.
+- A person's role is their tie to the centre, a family tie before a romantic one before any
+  other, a current one before a former one. Between equals the order is parent, child, spouse,
+  partner, sibling, half-sibling, friend, colleague, then by the role's name, so the order the
+  ties were read in never shows, and an aunt or grandparent who adopted or fosters the centre is
+  named as the parent. Somebody with no tie of their own to the centre has no role.
+- Everybody else with a role towards the centre or an entered tie to it, and every step or
+  foster sibling, is listed outside the tree, by name; circles are not listed.
+- Within a group people stand by name, and those with a birth year on record take their places
+  among themselves by it, so the same household always draws the same tree. A name over nine
+  characters is cut to nine, the ellipsis included; the full name is kept.
+
 ### Why
+
+The names on the whole network came out about 5 px high on a phone and could not be read; a
+tree of the closest family fits a narrow screen at full size. The explorer stays one tap away
+for everything the tree leaves out. A path and a circle are questions the tree cannot answer,
+so they go to the explorer directly.
 
 A legend that *is* the filter can never disagree with the lines it toggles, and there is no
 second box to keep in sync. Former links are a switch rather than a seventh chip because a
 former link already has a kind and a category; the switch cuts across them. They are shown by
 default because an ex-partner is still part of how a family hangs together. On a phone both menu pills stand at the right, so a menu opening
 from there would run off the screen unless it moves. The peek panel has no room beside the map
-on a phone, hence the bottom strip — kept to one row, because a second toolbar row, an empty
-hint bar and a tall card together left a 412 px phone a map the size of a stamp. A tablet takes
+on a phone, hence the bottom strip — kept to one row, because a second toolbar row and a tall card
+together left a 412 px phone a map the size of a stamp. A tablet takes
 the strip too: at 820 px a full-height panel covered the right half of the map, so the person
 just tapped was often underneath it, while a strip leaves the whole width to the map. A phone frames
 a whole family far below full zoom, so the names around the selected person grow with it; the

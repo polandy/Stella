@@ -2,7 +2,6 @@ import { fail, redirect } from '@sveltejs/kit';
 import { requireUser, requireViewer } from '#lib/server/auth/guards.js';
 import { listBrowsableNamesAmong } from '#lib/server/domain/contacts/contact-names.js';
 import { listPeopleEnoughForFirstRun } from '#lib/server/domain/contacts/directory.js';
-import { upcomingDates } from '#lib/server/domain/dates/upcoming.js';
 import { readyGifts } from '#lib/server/domain/gifts/bought.js';
 import { countOpenIdeas } from '#lib/server/domain/gifts/gifts.js';
 import { listHomeMembers } from '#lib/server/domain/homes/homes.js';
@@ -23,13 +22,16 @@ import type { MessageKey } from '#lib/i18n/translate.js';
 import { linkHintHref } from '#lib/stream/link-hint.js';
 import { welcomeSteps } from '#lib/stream/welcome.js';
 import { todayFor } from '#lib/dates/today.js';
+import { datesForHome } from './home-dates';
 import { composerFor, linkSuggestionAmong, peopleNamedBy, photosPosted } from './home-view';
 import { householdTodoActions, readHouseholdTodos } from './_shared/household-todos';
 import { householdPlanActions, readHomePlans } from './_shared/household-plans';
 import { dateRemindingActions } from './_shared/date-reminding';
 import { streamForView } from './_shared/stream-view';
 import { memoryBandForView } from './_shared/memories-view';
+import { readChristmas } from './_shared/christmas-summary';
 import { askAction } from './ask';
+import { applyChangeSetAction, undoChangeSetAction } from './change-set';
 import { sortItOutAction } from './sort-it-out';
 import { memoriesOn } from '#lib/server/domain/memories/memories.js';
 import { MEMORY_BAND_CAP, MEMORY_STRIP_CAP } from '#lib/memories/memories.js';
@@ -87,15 +89,20 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		items
 	);
 
-	const dates = upcomingDates(dateSources, day);
+	const { every, comingUp } = datesForHome(dateSources, day);
 	// Open gift ideas and what is bought (§2.13.3), and outings booked or waiting (§2.27.7).
-	const coming = dates.map((date) => date.contactId);
-	const [ideas, ready, plans] = await Promise.all([
+	const coming = every.map((date) => date.contactId);
+	const [ideas, ready, plans, christmas] = await Promise.all([
 		countOpenIdeas(locals.services.gifts.giftDeps, viewer, coming),
 		readyGifts(locals.services.gifts.giftDeps, viewer, coming),
-		readHomePlans(locals, coming, day)
+		readHomePlans(
+			locals,
+			comingUp.map((date) => date.contactId),
+			day
+		),
+		readChristmas(locals, day)
 	]);
-	const upcoming = dates.map((date) => ({
+	const dates = every.map((date) => ({
 		...date,
 		giftIdeas: ideas.get(date.contactId) ?? 0,
 		readyGifts: ready.get(date.contactId) ?? [],
@@ -109,8 +116,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		// *Sort it out* is offered only where the household runs a model (docs/dev/02 §2.28).
 		assistant: locals.services.assistant !== null,
 		...composerFor(url.searchParams, named, onList),
-		upcoming,
+		upcoming: dates.slice(0, comingUp.length),
 		plans: { asking: plans.asking, coming: plans.coming },
+		// Uncapped: *This week* counts every one that is due.
+		week: { dates, outings: plans.every, christmas },
 		todos,
 		memories: memoryBandForView(memories),
 		linkSuggestion: linkSuggestionAmong(named, onList),
@@ -151,6 +160,9 @@ export const actions: Actions = {
 	// The composer's *Sort it out*, which proposes and saves nothing (docs/dev/02 §2.28).
 	sortItOut: sortItOutAction,
 	ask: askAction,
+	// A previewed set of changes, saved and taken back (docs/dev/02 §2.28.5).
+	applyChangeSet: applyChangeSetAction,
+	undoChangeSet: undoChangeSetAction,
 	capture: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const author = {

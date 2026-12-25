@@ -1,13 +1,21 @@
 import { phrase } from '../../../i18n/phrase';
 import { relationshipPair } from '../../../relationships/endpoints';
 import type { ParentKind } from '../../../relationships/parent-kinds';
-import { FORMER_RELATIONSHIP_STATUS } from '../../../relationships/status';
+import {
+	CURRENT_RELATIONSHIP_STATUS,
+	FORMER_RELATIONSHIP_STATUS,
+	WIDOWED_READING
+} from '../../../relationships/status';
 import { endpointsForSide, type RelationshipSide } from '../../../relationships/type-options';
-import { GENERATION_TYPE_KEYS } from '../../../relationships/type-keys';
+import { GENERATION_TYPE_KEYS, PARTNER_TYPE_KEYS } from '../../../relationships/type-keys';
 import type { Viewer } from '../../access/visibility';
 import { todayFor } from '../../../dates/today';
 import type { Clock } from '../../clock';
-import { parseRelationshipDetails, type RelationshipDetailsInput } from './details';
+import {
+	parseRelationshipDetails,
+	type RelationshipDetails,
+	type RelationshipDetailsInput
+} from './details';
 import { guardExclusions, type ExclusionSource } from './exclusions';
 import {
 	InvalidRelationshipTypeError,
@@ -91,6 +99,25 @@ async function planRetype(
 	return { endpoints, typeId: type.id };
 }
 
+/** Whether the edit leaves a widowed tie as stored: the death ended it, so its own passed until day must not make it former. */
+async function staysWidowed(
+	deps: EditRelationshipDeps,
+	viewer: Viewer,
+	input: EditRelationshipInput,
+	details: RelationshipDetails,
+	typeKey: string
+): Promise<boolean> {
+	const asked = input.status?.trim() || CURRENT_RELATIONSHIP_STATUS;
+	if (asked === details.status || !PARTNER_TYPE_KEYS.includes(typeKey)) return false;
+	const ties = await deps.ties.listForContactVisibleTo(viewer, input.perspectiveContactId);
+	const stored = ties.find((tie) => tie.id === input.relationshipId);
+	return (
+		stored?.reading === WIDOWED_READING &&
+		stored.status === asked &&
+		stored.untilDate === details.untilDate
+	);
+}
+
 /** Corrects a link's specifics and type, re-running the creation guards; false when not visible, as for a missing one, so no private person is learnt of. */
 export async function editRelationship(
 	deps: EditRelationshipDeps,
@@ -105,11 +132,14 @@ export async function editRelationship(
 	}
 	// The kind belongs to the type the link carries once saved; unsaid keeps the stored one.
 	const sameType = !input.typeChoice || input.typeChoice.typeId === current.typeId;
-	const details = parseRelationshipDetails(
+	const parsed = parseRelationshipDetails(
 		{ ...input, parentKind: input.parentKind ?? (sameType ? current.parentKind : null) },
 		type?.key ?? '',
 		todayFor(deps.clock)
 	);
+	const details = (await staysWidowed(deps, viewer, input, parsed, type?.key ?? ''))
+		? { ...parsed, status: CURRENT_RELATIONSHIP_STATUS }
+		: parsed;
 	const parentKind = details.parentKind ?? undefined;
 
 	let retype: Retype | null = null;

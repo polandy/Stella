@@ -40,17 +40,18 @@ test('creates the people it mentions and offers to link the first two', async ({
 	await expect(moment).toContainText('at the market');
 	await expect(moment.getByRole('link', { name: 'Yorick' }).first()).toBeVisible();
 
-	// Both people were created inline and appear in the stream in their own right.
-	const added = page.locator('article', { hasText: 'New person' });
-	await expect(added.filter({ hasText: 'Zelda' })).toHaveCount(1);
-	await expect(added.filter({ hasText: 'Yorick' })).toHaveCount(1);
-
 	// The relationship is offered, never guessed: the hint links to the other person's page.
 	const hint = page.getByRole('status').filter({ hasText: 'Link Zelda and Yorick?' });
 	await expect(hint).toContainText('Link Zelda and Yorick?');
 	await hint.getByRole('link', { name: 'Link' }).click();
 	await expect(page).toHaveURL(/\/contacts\/[^/?]+\?relate=[^#]+#section-relationships$/);
 	await expect(page.locator('#section-relationships')).toBeInViewport();
+
+	// Both people were created inline and are in the stream in their own right; unfiltered, a day's run folds them.
+	await page.goto('/?kind=person');
+	const added = page.locator('article', { hasText: 'New person' });
+	await expect(added.filter({ hasText: 'Zelda' })).toHaveCount(1);
+	await expect(added.filter({ hasText: 'Yorick' })).toHaveCount(1);
 });
 
 test('keeps a private moment marked as private', async ({ page }) => {

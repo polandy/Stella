@@ -87,16 +87,21 @@ export function layoutNames(cy: Core): string[] {
 	return names;
 }
 
-/** Reads back the layout state the controller writes onto the container it was given. */
+/** Reads back what the controller writes onto the container it was given. */
 export function containerStub() {
 	const attributes: Record<string, string> = {};
+	const written: string[] = [];
 	return {
 		element: {
+			getAttribute: (name: string) => attributes[name] ?? null,
 			setAttribute: (name: string, value: string) => {
 				attributes[name] = value;
+				written.push(name);
 			}
 		} as unknown as HTMLElement,
-		layoutState: () => attributes['data-layout']
+		layoutState: () => attributes['data-layout'],
+		canvasWidth: () => attributes['data-canvas-width'],
+		writes: (name: string) => written.filter((each) => each === name).length
 	};
 }
 

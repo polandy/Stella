@@ -36,6 +36,8 @@
 		today: string;
 		/** The person's birth date, for an idea's age (§2.25.8). */
 		birth: PartialDate | null;
+		/** The day of the person's next occasion, for a gift with no time at all. */
+		nextDay: string;
 		/** Where their birth year can be estimated. */
 		estimateHref: string;
 		/** The refusal of this row's last save, if any. */
@@ -62,6 +64,7 @@
 		gifts,
 		today,
 		birth,
+		nextDay,
 		estimateHref,
 		error,
 		onGiven,
@@ -115,7 +118,7 @@
 	const ours = $derived(handsOver(gift.giver, householdGivers));
 	/** Where the idea stands against its when; a passed or yearly one asks whether it still stands. */
 	// With a giver, *Verschenkt* starts on the passed occasion it was given at (§2.25.13).
-	const given = $derived(givenDefaults(gift, birth, today));
+	const given = $derived(givenDefaults(gift, birth, today, nextDay));
 	const whenState = $derived(gift.state === 'idea' ? ideaState(gift, birth, today) : null);
 
 	/** When an idea was noted: *Added 3 October 2026*, in the reader's time zone. */

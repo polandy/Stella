@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from './test';
 import { appReady, factEditor, recordAction, signIn } from './app';
+import { expectNoSidewaysScroll } from './width';
 
 // The identity card and its ⋯ menu (docs/dev/05 §5.5), read-only: confirms are opened, never pressed; Markus has an address and job, Lena neither.
 
@@ -252,9 +253,6 @@ test.describe('on a narrow phone', () => {
 
 		// Inside the screen, not merely clipped by a card that hides what spills over.
 		expect(kindBox.x + kindBox.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-		const overflow = await page.evaluate(
-			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-		);
-		expect(overflow).toBe(0);
+		await expectNoSidewaysScroll(page);
 	});
 });

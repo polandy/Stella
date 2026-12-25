@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
+	import type { AskHeld } from './ask-held.svelte.js';
 	import AskComposer from './AskComposer.svelte';
 	import Tabs from '#lib/components/ui/Tabs.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
@@ -7,24 +8,20 @@
 	// Write or *Ask* under tabs (docs/dev/02 §2.28.8), both kept mounted so each keeps its text; editing a kept moment shows only the moment.
 	interface Props {
 		assistant: boolean;
-		/** A question from the command palette: opens *Ask* and asks it. */
-		asked: string | null;
+		/** The chosen tab and *Ask*'s question and answer. */
+		ask: AskHeld;
 		autofocus: boolean;
 		/** A kept moment is being edited: the moment shows, the tabs wait. */
 		editing: boolean;
 		moment: Snippet;
 	}
-	let { assistant, asked, autofocus, editing, moment }: Props = $props();
+	let { assistant, ask, autofocus, editing, moment }: Props = $props();
 
 	const t = useTranslate();
 	const MODES = ['moment', 'ask'] as const;
-	let chosen = $state<(typeof MODES)[number]>('moment');
-	$effect(() => {
-		if (asked) chosen = 'ask';
-	});
-	const shown = $derived(editing ? 'moment' : chosen);
+	const shown = $derived(editing ? 'moment' : ask.chosen);
 	// *Ask* mounts when first chosen, so a member who only writes meets one composer, not two.
-	let opened = $state(false);
+	let opened = $state(untrack(() => ask.chosen === 'ask'));
 	$effect(() => {
 		if (shown === 'ask') opened = true;
 	});
@@ -34,8 +31,8 @@
 	{#if !editing}
 		<Tabs
 			tabs={MODES}
-			{chosen}
-			onchoose={(mode) => (chosen = mode)}
+			chosen={ask.chosen}
+			onchoose={(mode) => (ask.chosen = mode)}
 			label={t('assistant.mode.label')}
 			idPrefix="composer-mode"
 			panel="composer-panel"
@@ -49,12 +46,12 @@
 	<div
 		id="composer-panel"
 		role={editing ? undefined : 'tabpanel'}
-		aria-labelledby={editing ? undefined : `composer-mode-${chosen}`}
+		aria-labelledby={editing ? undefined : `composer-mode-${ask.chosen}`}
 	>
 		<div hidden={shown !== 'moment'}>{@render moment()}</div>
 		{#if opened || shown === 'ask'}
 			<div hidden={shown !== 'ask'}>
-				<AskComposer {asked} autofocus={autofocus && shown === 'ask'} />
+				<AskComposer held={ask} autofocus={autofocus && shown === 'ask'} />
 			</div>
 		{/if}
 	</div>

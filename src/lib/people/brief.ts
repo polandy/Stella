@@ -2,7 +2,7 @@
 
 import type { KinTerm, KinVariant } from '../kinship/kinship';
 import { otherEndRole, type RoleTerm } from '../relationships/roles';
-import { FORMER_RELATIONSHIP_STATUS } from '../relationships/status';
+import { FORMER_RELATIONSHIP_STATUS, type TieStatus } from '../relationships/status';
 import { estimatedAge } from '../dates/partial-date';
 import { ageOn } from './identity-card';
 
@@ -15,7 +15,7 @@ export interface BriefTie {
 	otherDisplayName: string;
 	typeKey: string;
 	side: 'forward' | 'reverse';
-	status: string;
+	reading: TieStatus;
 }
 
 /** A relative the kinship engine worked out (docs/dev/02 §2.4.1). */
@@ -62,7 +62,7 @@ export interface FamilyMember {
 	deceased: boolean;
 }
 
-/** Partner and children with ages, a kinship stepchild included; an ended partnership is left out, a double tie named once by the closer word. */
+/** Partner and children with ages, a kinship stepchild included; a former partnership is left out, a widowed one kept, a double tie named once by the closer word. */
 export function closeFamily(
 	input: {
 		ties: readonly BriefTie[];
@@ -81,7 +81,7 @@ export function closeFamily(
 	};
 	for (const tie of input.ties) {
 		const role = otherEndRole(tie);
-		if (!isFamilyRole(role) || tie.status === FORMER_RELATIONSHIP_STATUS) continue;
+		if (!isFamilyRole(role) || tie.reading === FORMER_RELATIONSHIP_STATUS) continue;
 		add({
 			id: tie.otherContactId,
 			name: tie.otherDisplayName,

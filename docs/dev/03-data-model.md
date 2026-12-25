@@ -98,6 +98,7 @@ contact   1───* journal_entry    (per-person diary)      [M2]
 contact   1───* interaction
 contact   1───* important_date
 contact   1───* gift            (ideas, given and received)  [M3]
+contact   1───* gift_occasion_person (put on or taken off the Christmas list)  [M3]
 household 1───* gift_group 1───* gift   (one idea for several people)  [M3]
 household 1───* gift_stock_item 1───* gift   (presents bought ahead)  [M3]
 contact   1───* todo            (open or done)
@@ -131,6 +132,8 @@ activity_log  ───? (entity_type, entity_id)  polymorphic reference
 household 1───* suggestion_dismissal   (claims the household declined)  [M2]
 household 1───* command_receipt        (commands already applied)       [M3]
 user      1───* command_receipt        (member_id)
+household 1───* change_set             (applied change sets, for undo)
+user      1───* change_set             (member_id)
 ```
 
 ## 3.3 Tables
@@ -268,8 +271,8 @@ The central person entity.
 | avatar_photo_id | text fk → photo.id null | |
 | birth_date | text null | ISO date; see 3.4 partial dates |
 | birth_date_precision | text | `'full' \| 'month_day' \| 'year' \| 'age'` |
-| is_deceased | int | 0/1 |
-| death_date | text null | |
+| is_deceased | int | 0/1; set and taken back by `setDeath` (docs/dev/02 §2.13.6), an import or a merge |
+| death_date | text null | full ISO day; null while the person lives or the day is not known, cleared with `is_deceased` |
 | job_title | text null | free text, trimmed, ≤ 200 chars (checked by the use-case `setJob`); indexed for search |
 | company | text null | free text, trimmed, ≤ 200 chars; indexed for search |
 | how_we_met | text null | free text |
@@ -414,7 +417,7 @@ An instance connecting two contacts.
 | since_date | text null | full ISO day, validated against the calendar |
 | until_date | text null | full ISO day, never before `since_date`; a day before today stores the link as `former` whatever status was sent (§2.4) |
 | parent_kind | text null | `'biological' \| 'adoptive' \| 'foster' \| 'step'` on a `parent_child` link and only there (null on every other type); migration `0048` gave every parent link stored before `'biological'`. At most two parents of a child per kind for biological and adoptive (§2.4); foster and step parents derive one sibling kind only (§2.4.1) |
-| status | text not null, default `'current'` | `'current' \| 'former'` — there is no unset state: a link that is on record holds until someone ends it, so anything else reads as `current`. `former` on a partner link stops all kinship derivation through it (§2.4.1) |
+| status | text not null, default `'current'` | `'current' \| 'former'` — there is no unset state: a link that is on record holds until someone ends it, so anything else reads as `current`. `former` on a partner link stops all kinship derivation through it (§2.4.1). *Widowed* is a reading, not a value: a `partner` or `spouse` link with a dead end reads so from `contact.is_deceased` and `death_date` (§2.4) |
 | created_by | text fk → user.id | |
 | created_at / updated_at | int | |
 
@@ -669,6 +672,26 @@ Removing an item unlinks its gifts first (no `ON DELETE`, as `group_id`). Export
 archive's top-level `gift_stock`, each gift naming its `stock_item`; a restore brings a count
 into 1–99 and up to its gifts (never past 99), drops impossible ages or days, and an older archive restores without it.
 Found by search through `gift_stock_fts` (title and note). A merge of people does not touch it.
+
+### gift_occasion_person  [M3]
+Who the household put on an occasion's gift list by hand, or took off it (docs/dev/02 §2.25.18),
+so someone can be on the Christmas list before there is any idea for them.
+
+| column | type | notes |
+|---|---|---|
+| household_id | text fk → household.id | cascade delete; part of the primary key |
+| occasion | text | `'christmas'` only (check constraint); part of the primary key |
+| contact_id | text fk → contact.id | cascade delete; part of the primary key |
+| on_list | int | 1 put on the list by hand, 0 taken off (check constraint) |
+| updated_at | int | milliseconds |
+
+Indexed on `(household_id, occasion)`. One entry per person and occasion; *no entry* is a third
+state, not the same as taken off. There is **no author column**: the entry is the household's,
+and a column naming a member would have to be handled when that member is removed. There is
+**no visibility** of its own: an entry is read and written only for a person the reader may see
+(§3.7). Removing a person removes their entry; a merge hands the merged person's entry to a
+survivor that has none, and keeps the survivor's where both have one (`0056`). Written to the
+archive's top-level `occasionPeople` (§2.15); a restore keeps an entry already here.
 
 ### gift  [M3]
 A present for one person (docs/dev/02 §2.25): an idea, a gift the household gave, or one it
@@ -1204,6 +1227,21 @@ have it applied again. It travels in the archive (§2.15, `command_receipts`) fo
 onto a new server still recognises what an unsent phone already delivered. Only an applied
 receipt is restored; one pending at the export is left out, so its resend is applied once.
 
+### change_set
+One applied change set of the assistant and what takes it back.
+
+| column | type | notes |
+|---|---|---|
+| id | text pk | the set's ULID; a second insert with it is refused |
+| household_id | text fk | removed with the household |
+| member_id | text fk → user.id | who saved it; removed with the member |
+| created_at | integer | milliseconds |
+| inverse | text | JSON: what takes the set back |
+| undone_at | integer null | when it was taken back |
+
+**Pruned at start and whenever a set is written, once created more than 24 hours ago**
+(`CHANGE_SET_RETENTION_MS`), since it holds the old values. It is left out of the household export (§2.15).
+
 ## 3.4 Partial & fuzzy dates
 
 People often don't know a full birthdate. We store the ISO string plus a **precision**:
@@ -1293,7 +1331,7 @@ from the member whose own record that person is, unless they noted it (`canViewG
 is visible too (`giverNameVisibleTo`); otherwise the gift reads *vergeben*, without the id. A surprise **for several people at once** (a `gift_group`
 with `hidden_from_recipients`) hides every gift of the group from each member whose own record
 any of them is for — Mama does not see Papa's gift of the joint idea either (ADR-134); an **outing** kept from its person
-(`hidden_from_person`) likewise — both are a *surprise* (`canViewSurprise` / `surpriseVisibleTo`, docs/dev/02 §2.27.4). A **stock item** (`gift_stock_item`) hangs off no contact: it is visible to its household when shared, to its author when private, and only while at least one of its pieces is not a gift hidden from the viewer by the gift rule above — a hidden piece is not counted for them either (`stockItemVisibleTo`, docs/dev/02 §2.25.17). Relationships require **both** endpoints visible. A **circle** follows the
+(`hidden_from_person`) likewise — both are a *surprise* (`canViewSurprise` / `surpriseVisibleTo`, docs/dev/02 §2.27.4). A **Christmas list entry** (`gift_occasion_person`) has no visibility of its own: it is read and written only for a person the viewer may see. A **stock item** (`gift_stock_item`) hangs off no contact: it is visible to its household when shared, to its author when private, and only while at least one of its pieces is not a gift hidden from the viewer by the gift rule above — a hidden piece is not counted for them either (`stockItemVisibleTo`, docs/dev/02 §2.25.17). Relationships require **both** endpoints visible. A **circle** follows the
 same contact-like rule (shared to the household, or private to its owner); a
 **circle_membership** — and any derived shared-context link — is visible only when both
 its circle and the member contact are visible. A **circle photo** is visible when its circle

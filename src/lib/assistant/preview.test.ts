@@ -1,25 +1,35 @@
 import { describe, expect, it } from 'bun:test';
 import type { Proposal, SortedOut } from './proposals';
+import { contactRemovalOf, contactValueOf } from './contact-values';
+import { NOBODY, type RecordedPerson } from './person-facts';
 import {
+	MAX_SET_ITEMS,
 	arranged,
 	countOf,
 	momentDefault,
 	openQuestionsOf,
 	previewOf,
 	savesRowsAlone,
+	setCountOf,
+	setItemsOf,
+	titleOf,
+	wordsOf,
 	type PreviewContext,
 	type PreviewRow
 } from './preview';
 import {
 	datedAs,
+	chosenAs,
 	edited,
 	momentToggled,
 	occasionAs,
 	reviewOf,
 	settledAs,
 	toggled,
+	unwritten,
 	withoutGiver
 } from './review';
+import { MAX_CHANGE_SET_ITEMS } from '../server/domain/change-sets/change-sets';
 
 const proposal = (key: string, fields: Partial<Proposal> = {}): Proposal => ({
 	key,
@@ -57,6 +67,7 @@ const context = (over: Partial<PreviewContext> = {}): PreviewContext => ({
 	referenced: [],
 	subjectIds: [],
 	allowed: () => true,
+	locale: 'de',
 	...over
 });
 
@@ -183,7 +194,8 @@ describe('a row of each kind', () => {
 			day: '2026-12-24',
 			years: ['2025', '2026'],
 			today: '2026-12-21',
-			yearless: false
+			yearless: false,
+			optional: false
 		});
 		expect(row?.effects).toEqual([{ type: 'given', personId: 'leo' }]);
 	});
@@ -416,5 +428,216 @@ describe('saving rows without the moment', () => {
 		expect(savesRowsAlone(previewOf(review(gift), context()), 0)).toBe(false);
 		expect(savesRowsAlone(previewOf(review(gift), unnamed), 1)).toBe(false);
 		expect(savesRowsAlone(previewOf(toggled(review(gift), '0'), unnamed), 0)).toBe(false);
+	});
+});
+
+const frame = () => {
+	let next = 0;
+	return { issuedAt: 1, visibility: 'shared' as const, newId: () => `c${next++}` };
+};
+const itemsOf = (of: ReturnType<typeof review>) =>
+	setItemsOf(of, previewOf(of, context()), frame());
+
+describe('the change set', () => {
+	it.each<[string, Partial<Proposal>, string, string | null]>([
+		['a gift idea', {}, 'gift.add', null],
+		['a given gift', { given: true, day: '2026-12-01' }, 'gift.add', null],
+		['a fact', { kind: 'note' }, 'note.add', null],
+		['a to-do', { kind: 'todo' }, 'todo.add', null],
+		['an outing', { kind: 'plan' }, 'plan.add', null],
+		['a date', { kind: 'date', day: '2026-06-01' }, 'date.add', null],
+		['a new birthday', { kind: 'birthday', day: '--03-02' }, 'date.add', null],
+		[
+			'a changed birthday',
+			{ kind: 'birthday', day: '2019-03-02', previous: '2018-03-02' },
+			'date.add',
+			'2018-03-02'
+		],
+		[
+			'a birth year over another',
+			{ kind: 'birthday', birthYear: '2021', previous: '2020' },
+			'contact.birthEstimate',
+			'2020'
+		],
+		['a new school stage', { kind: 'school', text: '2. Klasse' }, 'field.add', null],
+		[
+			'a changed school stage',
+			{ kind: 'school', text: '3. Klasse', previous: '2. Klasse' },
+			'field.add',
+			'2. Klasse'
+		]
+	])('gives %s its command and what it expects', (_, fields, type, expected) => {
+		const items = itemsOf(review([proposal('0', fields)]));
+		expect(items.map((one) => [one.key, one.command.type, one.expect])).toEqual([
+			['0', type, expected]
+		]);
+	});
+
+	it('holds no moment and no unticked or blocked row', () => {
+		const of = toggled(
+			review([proposal('0'), proposal('1'), proposal('2', { person: open })]),
+			'1'
+		);
+		expect(itemsOf(of).map((one) => one.key)).toEqual(['0']);
+	});
+
+	it('expects the value a save found on record, and shows it as what stands there', () => {
+		const of = unwritten(
+			review([proposal('0', { kind: 'birthday', day: '2019-03-02', previous: '2018-03-02' })]),
+			{ stale: [{ key: '0', current: '2017-01-01' }], refused: null }
+		);
+		const [row] = previewOf(of, context());
+		expect(row).toMatchObject({ ticked: false, changed: true });
+		expect(fields(row)).toEqual([['date', '2017-01-01', '2019-03-02', 'day']]);
+		expect(itemsOf(toggled(of, '0'))[0]?.expect).toBe('2017-01-01');
+	});
+
+	it('expects nothing once the value is gone', () => {
+		const of = unwritten(
+			review([proposal('0', { kind: 'school', text: '3. Klasse', previous: '2. Klasse' })]),
+			{ stale: [{ key: '0', current: null }], refused: null }
+		);
+		expect(itemsOf(toggled(of, '0'))[0]?.expect).toBeNull();
+	});
+
+	it('carries the refusal on its row', () => {
+		const of = unwritten(review([proposal('0'), proposal('1')]), {
+			stale: [],
+			refused: { key: '1', reason: 'Too long' }
+		});
+		expect(previewOf(of, context()).map((row) => row.refused ?? null)).toEqual([
+			null,
+			'Too long',
+			null
+		]);
+	});
+
+	it.each([30, 31])('counts %i ticked rows without the moment', (count) => {
+		const many = Array.from({ length: count }, (_, at) => proposal(String(at)));
+		const all = rows(many);
+		expect(setCountOf(all)).toBe(count);
+		expect(setCountOf(all) > MAX_SET_ITEMS).toBe(count === 31);
+	});
+
+	it('takes as many as the server does', () => {
+		expect(MAX_SET_ITEMS).toBe(MAX_CHANGE_SET_ITEMS);
+	});
+});
+
+describe('a change to the person', () => {
+	const leo: RecordedPerson = {
+		...NOBODY,
+		...{ displayName: 'Leo Muster', firstName: 'Leo', lastName: 'Muster' },
+		homes: [{ id: 'h', label: null, value: 'Seeweg 9', livesWith: ['Mia Muster'] }]
+	};
+	const told = (fields: Partial<Proposal>, person = leo) =>
+		review([proposal('0', { text: '', said: '', ...fields })], { records: { leo: person } });
+	const rowIn = (one: ReturnType<typeof told>) => previewOf(one, context());
+	const rename = { kind: 'name', text: 'Meier' } as const;
+	const contact = (value: string) =>
+		({ kind: 'contact', text: value, contact: contactValueOf(value, value)! }) as const;
+	const died: Partial<Proposal> = {
+		...{ kind: 'death', day: '2026-12-18' },
+		dated: { years: [], today: '2026-12-23' }
+	};
+
+	it('shows a rename with the former name, how the person is then shown, and that they are still found', () => {
+		const all = rowIn(told(rename));
+		expect(fields(all[0])).toEqual([
+			['lastName', 'Muster', 'Meier', 'text'],
+			['formerName', null, 'Muster', 'text'],
+			['shownAs', 'Leo Muster', 'Leo Meier', null]
+		]);
+		expect(all[0]).toMatchObject({
+			...{ action: 'name.set', risk: 'changes', ticked: true, blockedBy: null },
+			effects: [{ type: 'stillFound', personId: 'leo', name: 'Muster' }]
+		});
+		expect(moment(all)).toMatchObject({ ticked: false, effects: [{ type: 'onlyChanges' }] });
+		expect(wordsOf(all[0]!)).toBe('Leo Meier');
+	});
+
+	it('says nothing of an emptied former name, and no shown name that stays', () => {
+		const [row] = rowIn(edited(told(rename), '0.formerName', ''));
+		expect(row?.effects).toEqual([]);
+		const chosen = { ...leo, displayName: 'Der Leo' };
+		expect(rowIn(told(rename, chosen))[0]?.fields.map(({ name }) => name)).toEqual([
+			'lastName',
+			'formerName'
+		]);
+	});
+
+	it('takes the quote marks of the reader for a nickname', () => {
+		const lele = told({ kind: 'name', text: 'Lele', said: 'Alle nennen ihn Lele' });
+		const shown = (locale: 'de' | 'en') =>
+			previewOf(lele, context({ locale }))[0]?.fields.find(({ name }) => name === 'shownAs')?.after;
+		expect([shown('de'), shown('en')]).toEqual(['Leo „Lele“ Muster', 'Leo “Lele” Muster']);
+	});
+
+	it('keeps each field’s answer apart, a new number adding and beside the moment', () => {
+		const all = rowIn(told(contact('044 555 12 34')));
+		expect(all[0]).toMatchObject({ action: 'phone.set', risk: 'adds' });
+		expect(all[0]?.fields.map(({ name, key }) => [name, key])).toEqual([
+			['phone', '0.phone'],
+			['contactKind', '0.contactKind']
+		]);
+		expect(moment(all).ticked).toBe(true);
+	});
+
+	it('says who else lives at an address that changes, for whom it is', () => {
+		const moved = told(contact('Rosenstrasse 4'));
+		const effect = (one: typeof moved) => rowIn(one)[0]?.effects;
+		const names = ['Mia Muster'];
+		expect(effect(moved)).toEqual([{ type: 'livesWith', scope: 'only', names }]);
+		expect(effect(chosenAs(moved, '0.scope', 'everyone'))).toEqual([
+			{ type: 'livesWith', scope: 'everyone', names }
+		]);
+		const unseen = { ...leo, homes: [{ ...leo.homes[0]!, livesWith: [] }] };
+		expect(effect(told(contact('Rosenstrasse 4'), unseen))).toEqual([]);
+	});
+
+	it('lists a removal last, unticked, by what it takes off', () => {
+		const phone = { id: 'p', kind: 'phone' as const, label: null, value: '044 1' };
+		const removal = told(
+			{ kind: 'contactRemove', text: 'Nummer', removal: contactRemovalOf('Nummer', '') },
+			{ ...leo, fields: [phone] }
+		);
+		const all = rowIn(removal);
+		expect(all.map(({ action, ticked }) => [action, ticked])).toEqual([
+			['moment', false],
+			['phone.remove', false]
+		]);
+		expect(fields(all[1])).toEqual([['phone', '044 1', '', null]]);
+		expect(wordsOf(all[1]!)).toBe('044 1');
+		expect(countOf(rowIn(toggled(removal, '0')))).toBe(1);
+	});
+
+	it('shows a death with a day that may be left out, and blocks one that cannot be', () => {
+		const [row] = rowIn(told(died));
+		expect(row).toMatchObject({
+			...{ action: 'person.died', risk: 'changes', effects: [{ type: 'died' }] },
+			fields: [{ name: 'died', before: null, after: '2026-12-18', edit: { optional: true } }]
+		});
+		expect(rowIn(datedAs(told(died), '0', '2026-12-24'))[0]?.blockedBy).toBe('checkDay');
+	});
+
+	it('asks who is meant before anything of the change', () => {
+		const [row] = rowIn(told({ ...rename, text: '', person: open }));
+		expect(row).toMatchObject({ blockedBy: 'person', effects: [] });
+	});
+
+	it('expects each value it shows, a line each', () => {
+		const one = told(rename);
+		const [item] = setItemsOf(one, rowIn(one), {
+			visibility: 'shared',
+			issuedAt: 1,
+			newId: () => 'c'
+		});
+		expect(item?.expect).toBe('Muster\n');
+	});
+
+	it('calls a row by what it does', () => {
+		expect(titleOf('phone.set', false)).toBe('assistant.kind.phone');
+		expect(titleOf('phone.set', true)).toBe('assistant.kind.phoneChange');
+		expect(titleOf('phone.remove', true)).toBe('assistant.kind.phoneRemove');
 	});
 });

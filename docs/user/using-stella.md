@@ -41,37 +41,59 @@ sentence starts with that. When another member of the household wrote it, their 
 face sits on the corner of the big one, so a glance down the stream tells whose news is
 whose. Your own items stay without it.
 
-Above the stream, two rows of chips narrow it down: **What** — only moments, only calls and
-visits, only relationships, only new people, or the notices — and **Who** — only what you did,
-or only what one other member did. They combine, so "Lena's moments" is two taps. The filter
-is part of the address, so a reload keeps it and *Back* takes it off again; *Everything* and
-*Everyone* show the whole stream. Filtering never shows anything you could not see anyway —
-someone else's private moments stay theirs. On a phone the chips sit behind one **Filter**
-button above the stream: tap it and the same chips slide up from the bottom; the button
-shows how many filters are on and what they are, so a narrowed stream never looks like a
-quiet one. *Done*, or a tap outside, puts the chips away.
+When someone adds three or more relationships, or three or more people, on one day — after an
+import, or an evening of tidying — the stream shows one row for them, such as *You linked 12
+relationships*. **Show them** lists each one under it, **Hide** puts them away again. Choose
+*Relationships* or *New people* in the **Filter** box and they are listed one by one.
+
+One **Filter** button above the stream narrows it down. It opens a small box of choices:
+**What** — only moments, only calls and visits, only relationships, only new people, or the
+notices — **Who** — only what you did, or only what one other member did — and **Tags**. They
+combine, so "Lena's moments" is two choices. The button shows how many filters are on, with
+what they are beside it, so a narrowed stream never looks like a quiet one. The filter is part
+of the address, so a reload keeps it and *Back* takes it off again; *Show everything* brings
+the whole stream back. Filtering never shows anything you could not see anyway — someone
+else's private moments stay theirs.
+
+On a computer a choice closes the box again, and each active filter stands next to the button
+with a cross: click it to take that one off. *Done*, Escape or a click outside closes the box.
+On a phone the choices slide up from the bottom and stay open while you pick; *Done*, or a tap
+outside, puts them away.
 
 The stream shows forty entries at first; scroll to its end and the older ones load by
 themselves (*Show older* does the same by hand). Once nothing older is left it says *That is
 everything*. Open an entry far down and come *Back*: the stream is where you left it.
 
-Beside the stream sits a short list, **Coming up**: the next thirty days of birthdays and
+Beside the stream (on a phone above it, at the top of Home) Home says today's date and
+shows **This week**: what is overdue, due today or close, the most pressing first — to-dos of
+the next seven days, birthdays and anniversaries of the next fourteen, outings of the next
+seven and an outing that has passed and asks whether it happened. A phone shows four rows, a
+wider screen six, with *Show all* when there is more; the number beside the heading counts
+them all. Tick a to-do right there (*Undo* brings it back). A date says what is bought or
+noted for it, and *No gift* when it is close with nothing bought; tap it to open the person.
+From fourteen days before Christmas Eve a *Christmas* row says for how many people a gift is
+bought and how many are still to buy; tap it for the gifts by occasion.
+When nothing is due it says so and names what comes next.
+
+**Everything ahead**, at the top of that card, opens the two full lists under it.
+
+The first, **Coming up**: the next thirty days of birthdays and
 anniversaries. Each name offers *Write a moment*, and *Hide for good* for a date you never want to see here. Someone with gift ideas noted
 also shows *2 ideas* under their name, which takes you to their Gifts card, and *Ready: …* for a
 present your household has bought and not yet given (one somebody else gives is *Done* and shows
 nothing). The next outings you have planned with a day join
-the list too (see *Outings* below). The list disappears when it has
-nothing to say, and on a wide screen the stream then takes its room. On a phone there is no room beside the stream, so it stands above it,
-under the person search; the stream below loads on as you scroll. It shows three people there, with *Show all* underneath when there are more.
+the list too (see *Outings* below). It shows three rows on a phone, with *Show all* underneath
+when there are more. Both lists and the card disappear when they have nothing to say, and on a
+wide screen the stream then takes their room. The stream below loads on as you scroll.
 
-Above it stands **To-dos**: up to three to-dos, for anyone, that are overdue or due within the
+Above *Coming up* stands **To-dos**: up to three to-dos, for anyone, that are overdue or due within the
 week, each with the person's face, whom it is for and when. Tick the box on the right when it
 is done, just as on their page. *Show all* opens **To-dos**, every open to-do of the
 household on one page, grouped into *Overdue*, *This week*, *Later* and *No day*; you can tick
 them off there too. Changing or removing one is done on the person's page. The band is only
 there while something is due that soon.
 
-Last in that list comes **On this day**: what the household wrote on today's date in earlier
+Last on that side comes **On this day**: what the household wrote on today's date in earlier
 years — moments, calls and visits, and the photos taken that day — grouped as *1 year ago*,
 *5 years ago*. With Immich set up, every photo of your Immich timeline taken that day joins
 in too (back to 1990 — older dates are usually a camera that lost its clock), marked *Immich*, after Stella's own. Tap one to open it: a moment on the person's
@@ -83,8 +105,8 @@ in full, where you can also step to the day before or after, or pick any day; ea
 twelve Immich photos at first, and *Show more* brings the next twelve. The palette's
 *On this day* opens it too. The band is only there when the day has something to remember.
 
-On a phone the three lists fold to one line each — *To-dos 2 · Call Rosa about the move* —
-so the stream stays near the top. Tap a line to open that list in place and again to fold it.
+On a phone **On this day** folds to one line, so the stream stays near the top. Tap it to open
+it in place and again to fold it.
 
 ### Writing a moment
 
@@ -101,20 +123,16 @@ first* if you have only added photos, *Mention at least one person with @* if no
 
 A few things worth knowing:
 
-- **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; its first row is *Write a
-  moment*, so `⌘K`, `Enter` puts the cursor in the field. **`⌘⏎` / `Ctrl-⏎`** saves.
+- **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; **Write a moment** in it puts the
+  cursor in the field (`Enter` alone opens the person you opened last, see *Finding things*).
+  **`⌘⏎` / `Ctrl-⏎`** saves.
 - **On a phone**, tap the pencil in the middle of the bottom bar; the composer slides up
   over the stream. After *Save*, *Moment saved* shows for a few seconds; tap *Show* to
-  jump to it. The top of a phone's Home is a search field for people instead: start
-  typing a name and the people who match appear right under it; tap one to open their page.
-  Accents don't matter: *geraud* finds Géraud, and *géraud* finds Geraud.
-  Tap the empty field and it lists the household's pages instead: **All gift ideas**,
-  **Gift stock**, **All to-dos**, **All outings** and **On this day**.
-  The last row, *Search everything*, also looks through notes. It works offline too, for
-  everyone Stella already showed you. Because that field is the search on Home, the top bar
-  there has no search button; every other page keeps it in the top bar. On a phone the top bar
-  of every other page shows only the way back — *‹ People* on a person's page — since the
-  page's own name is right below it.
+  jump to it. To find somebody, tap **Search** in the bottom bar (see *Finding things*). The
+  top bar of every page but Home shows only the way back — *‹ People* on a person's page —
+  since the page's own name is right below it.
+- **Turned the tablet or resized the window while writing?** Your text moves along between
+  the field and the sheet, with its photos and everything you set.
 - **Two people with the same name?** The suggestion list says which is which (their
   description, or where and when you met), and the one you pick is the one it means, even
   though both read `@Thomas` in the text. A `@Thomas` typed without picking is not guessed:
@@ -180,9 +198,20 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   the text only states such facts or corrects something, the moment starts unticked and the row says
   why: Save then files only the facts.
   Tick the moment to keep it as well. With photos attached the moment is always kept.
-- Some things Stella understands but cannot change from here yet: a new name, a phone number, a
-  relationship, something to remove or tick off. Each is one line under the rows — *Not
-  possible here yet: change the name of Lea Muster* — with a link to that person's page, where you
+- **A new name, phone number, address or job** — *Lea Muster is now called Lea Meier*, *Greta has a new
+  number: 044 555 12 34*, *Jonas works at the post office* — becomes a row that shows the old value and the new
+  one. After a new last name Stella keeps the old one as former name, so searching for it still
+  finds the person; empty the field if you don't want that.
+  - If somebody has several numbers, *Which one* asks which is replaced; unless you choose, the new one is
+    added beside them. If Stella took the words for the wrong thing, change the *Kind*.
+  - For an address several people share, *For whom* asks whether only this person moves out or
+    it changes for everyone living there.
+  - *Greta's old number no longer works* offers to remove it. Such a row is never ticked for you.
+- **Somebody died**: *Rosa died on Friday* suggests recording it, with the day if you said one. From then on there
+  is no birthday reminder and no age for them.
+- Some things Stella understands but cannot change from here yet: a relationship, a tag, a gift or to-do to
+  remove or tick off. Each is one line under the rows — *Not
+  possible here yet: archive Lea Muster* — with a link to that person's page, where you
   can do it yourself; *Back* returns to your text and the rows. It is not saved as a fact or
   a to-do.
 - A small typing slip in a whole name (*Calra Mustr*) still finds the person; the row says *You
@@ -206,8 +235,16 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
   these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
   someone). Until then that row cannot be saved.
-- The rows are saved together with the moment, once it is saved (or on their own when you
-  unticked the moment). Change the
+- *Save* writes the ticked rows together, all or nothing, then the moment (or the rows alone when
+  you unticked it). This needs a connection, and one save takes at most 30 rows. If somebody
+  changed a value in the meantime, nothing is written: the row shows what is there now and is
+  unticked, so you decide whether to tick it again.
+- Stella then lists what was saved, with **Undo everything**. It takes the rows back and removes the
+  moment, and your text is in the field again. If that day already had a journal entry, or somebody added
+  to it or changed whom it is about since, it stays as it is: Stella says so and links to the journal, where you can edit it.
+  Changes somebody made since are left alone and named. After 24 hours *This can no longer
+  be undone*.
+- Change the
   text afterwards and they grey out: *Read again* asks anew.
 - On a phone the rows are a second page of the sheet; *‹ Text* takes you back to what you
   wrote.
@@ -267,7 +304,8 @@ until you ask for them. What kind of entry it is, its day and its *Private* mark
 - **Switching away** from Stella — another app, the phone locked, another tab — blurs
   everything straight away.
 - **Editing** a private entry shows it; you are writing it anyway.
-- **Search** still finds your private notes; their snippet is blurred.
+- **Search** still finds your private notes and moments, on the search page and in the
+  `⌘K` / *Search* palette; their text is blurred.
 
 **Device unlock.** In **Settings → Privacy** you can set up device unlock on each phone or
 computer: showing private entries then asks for your fingerprint, face or PIN first, and shows
@@ -287,6 +325,10 @@ behalf. If it isn't the moment for that, dismiss it; nothing is lost.
 
 ## People
 
+The People list, Circles and the family map are three views of the same people. A strip at
+the top of each, **List · Circles · Family map**, takes you from one to the others — on a
+phone too.
+
 ### The list
 
 **The list** is everyone you may see, grouped by surname, with a *Find someone* field at the
@@ -297,7 +339,7 @@ the right of a row is when something was last written about that person, if anyt
 
 **Putting someone out of the way.** Not everyone in the list stays part of your life — the
 neighbour from two flats ago, the colleague from a job you left. On their page, the **⋯**
-button beside *Write a moment* has *Archive*; it says what that does and asks you to confirm.
+button on the card at the top has *Archive*; it says what that does and asks you to confirm.
 Archiving takes them out of the directory, out of the search, and out of Home's
 reminders, so they stop coming up. Nothing is deleted: their page, their activity and their
 photos stay exactly as they were, anything you wrote that mentions them still says their
@@ -327,7 +369,8 @@ family knowing, the rest of the household sees *"… removed …"* in the stream
 
 ### Adding someone
 
-**Adding someone** takes a name and nothing else. Everything beyond that — gender,
+**Adding someone** starts with **Add person**: at the top of every page on a computer or tablet,
+and on a phone at the top of the **People** page. It takes a name and nothing else. Everything beyond that — gender,
 description, phone, email, address, birthday — is optional and can be filled in whenever.
 
 A **birthday** takes the day and the month, then either the year or, after *or*, how old the
@@ -352,7 +395,7 @@ search, ⌘K and wherever you pick someone — which helps tell two Annas apart.
 
 If you only know a first name — the family you met at the mountain hut — Stella asks for a
 line to know them by, such as *SAC hut, Aug 2026* — a first name alone is not enough to add
-someone. It pays off: in the ⌘K search and the person search on a phone's Home, everyone's
+someone. It pays off: in the ⌘K / *Search* palette, everyone's
 description stands under their name; wherever you pick a person, two people with the same name show a
 second line with their description, or where and when you met them, so you can tell which
 Thomas is which. If you wrote neither, the line says how they are linked to someone you know —
@@ -418,8 +461,9 @@ how you met — each a row you can open and add to. A person has one **School** 
 is there you change it where it is, and adding a field no longer offers it. Whatever the record does not hold yet waits
 behind one quiet button that says what it is, such as **Add address, phone, email …**; press
 it and the missing facts appear as dashed boxes (*Address · + Add*) and the empty rows below,
-ready to fill. The card has one button, **Write a moment**, and a **⋯** beside it for the
-rarer things: logging a contact, *This is me*, *How are we connected?*, archiving, merging and
+ready to fill. The card has three buttons — **Write** for a moment, **Gift idea** and
+**To-do** — which open the matching form on this page with the cursor in it, and a **⋯** (top
+right on a phone) for the rarer things: logging a contact, *This is me*, *How are we connected?*, archiving, merging and
 deleting.
 
 Then **People** — everyone they are tied to, each as a face, a name and what they are to this
@@ -442,8 +486,11 @@ related**, with a dashed ring and quieter text. The card's header holds **Edit**
 **⋯** holds *How are we connected?*, *Check relationships* and *Open in the map*.
 
 After People come **Photos**, **Activity** and the **Notes** side by side (one under the other
-on a phone), then **Gifts** and **Outings**, and **Mentioned in** last. **To-dos** moves: it stands right under
-the name while something is open, and at the end otherwise. Nothing is behind a tab, so nothing has to be found
+on a phone), then **Gifts**, **Outings** and **To-dos**, and **Mentioned in** last, in the same order
+for everyone. Right under the top card, **Next with …** shows what is ahead with this person: to-dos
+with a day, their dates in the next 60 days and planned outings, the most pressing first. Tick a
+to-do right there; a date leads to **Gifts**, an outing to **Outings**. At most four show, with
+*and … more further down* below them; with nothing ahead there is no such block. Nothing is behind a tab, so nothing has to be found
 before it can be read; each card says how many things are in it. A card with nothing in it yet
 keeps out of the way: empty **Photos**, **Notes**, **Gifts** and **Outings** are a single line with their
 **+ Add** button, an empty **Activity** says so in one sentence, and **Mentioned in** only appears once
@@ -525,7 +572,7 @@ to be two separate lists and you had to merge them in your head. Older activity 
 ask for it with *Show earlier*. Gifts you gave them or received from them show here too, on
 their day (see *Gifts* below), and so does each to-do once it is done (see *To-dos*).
 
-**Write a moment** on a person's page does not take you away: the page glides down to their
+**Write** on a person's page does not take you away: the page glides down to their
 *Activity* card and the writing field opens at its top, with the cursor in it. A chip above the
 field shows whose moment it is (*Markus Brunner · goes to Markus's journal*), so you do not need
 to mention them with `@`; `@` is for anyone else who was there. *Save* (or ⌘/Ctrl+Enter) puts the
@@ -760,13 +807,16 @@ and a good idea is still there on the birthday it was meant for.
   it covered, with nothing to ask. **Not done yet** takes it back.
 - **By occasion.** Once an idea has a giver or a day, the card sorts the gifts by occasion —
   *Christmas 2026 · in 33 days*, then the next birthday, *Without an occasion* last — and each
-  says how far it is: *1 done · 2 assigned · 1 free*. An idea nobody gives yet says *still free*;
+  says how far it is: *1 done · 2 assigned · 1 free*. An idea you gave no time stands under the
+  person's next occasion, birthday or Christmas, as in the gift list. An idea nobody gives yet says *still free*;
   the ones already bought or done stand at the end of their occasion.
+- **Christmas list.** *By occasion* on the Gifts page starts with a *Christmas* card: everyone you give to, those with nothing yet first, then those you still have to buy for, then those whose gift is ready. A bar and a line of counts show how far you are, and a person you gave a Christmas gift last year appears even before you note an idea. Tap a row to unfold it: each gift of that person has a **Bought** and a **Given** button (a bought gift only **Given**), and one tap is enough. For a few seconds a message lets you take it back with **Undo**; on **Given** it also offers **Change day**, to give it on another day or for another occasion than today and Christmas. Type an idea into the field under the gifts and tap **Add** to note it for Christmas right there; **Undo** removes it again. **Open … page** leads to their Gifts card. **Someone else for Christmas** at the end of the card puts a person on the list before there is any idea for them: type a name and pick; **Undo** takes them off again. A person with nothing yet has **Take off the list** in their unfolded row, also with **Undo**; anybody with an idea or a gift cannot be taken off, because that gift keeps them on the list.
 - **Record given…** After Christmas or a birthday, write down everything that was given at
   once. Use **Record several…** in the Gifts card's **⋯** menu, or **Record what was given…**
   under an occasion that has passed. Pick the occasion, or **Another day…**. The ideas planned
   for it are listed; tick the ones that were given. Ideas that were bought or have a giver are
-  already ticked. Below that, add what else was given and whom it was from, one row each. On
+  already ticked. Ideas with no time are listed too, on Christmas and on the person's birthday,
+  if they were noted by then; tick those yourself. Below that, add what else was given and whom it was from, one row each. On
   the **Gift ideas** page the same button records gifts for everyone. There, each row also asks
   whom it was for: **Us (household)** notes a present you received, on the giver's card under
   **Received**. Everything recorded this way is shared with the household.
@@ -828,7 +878,7 @@ and a good idea is still there on the birthday it was meant for.
   nears, and *Mark as given…* on Mia's leaves Ben and Lea waiting. The Lego train for
   *Christmas at 6* for five children waits for each one's Christmas Eve at 6 (a child born on
   28 December is still 5 on that Eve, so theirs is a year later).
-- **All gift ideas** — in the `⌘K` / `Ctrl-K` palette, or in the Gifts card's **⋯** menu —
+- **All gift ideas** — the *Gifts* tab of **Coming up**, the `⌘K` / `Ctrl-K` palette, or the Gifts card's **⋯** menu —
   lists every open idea of the household on one page, for the shopping trip: one card per
   person, whoever's birthday or Christmas comes first on top, with how far off it is. **Mark as
   given…** works right there; the idea leaves the list, and *Undo* in the message brings it
@@ -839,8 +889,10 @@ and a good idea is still there on the birthday it was meant for.
 - The same page reads **By occasion** too (the switch under the heading, remembered on this
   device): the days soonest first, *Christmas 2026* on top, and under each day every person who
   gets something, a child or an adult — who gives what, what is still free, and what is already
-  done or bought, with a count for each person and for the day. It is for the question *is
-  everyone covered?*. Nothing is changed there; tap a name to open that person's Gifts card. On
+  done or bought, with a count for each person and for the day. An idea you gave no time stands
+  under that person's next occasion, birthday or Christmas. An idea for later that names no day
+  yet shows under **Without an occasion** only once someone is giving it or it is bought. It is
+  for the question *is everyone covered?*. Nothing is changed there; tap a name to open that person's Gifts card. On
   a day that went by, **Record what was given…** opens *Nachtragen…* for it.
 - When their birthday or another date comes up on Home, the number of open ideas is right
   there under their name.
@@ -907,7 +959,7 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
 - Once an idea's day has passed and it is not ticked, Home asks **Done? Still on?** for a week:
   **Done**, **Next year** (the same day a year later), **Keep without a date**, or **Delete**.
   After that week only its card still marks it.
-- **All outings** — in the card's **⋯** menu, or in the `⌘K` / `Ctrl-K` palette — lists every
+- **All outings** — the *Outings* tab of **Coming up**, the card's **⋯** menu, or the `⌘K` / `Ctrl-K` palette — lists every
   open idea of the household: *This month*, *Soon* and *Some time*. Ideas more than about three
   months away and not booked wait behind *Ideas beyond three months*; done ones stay on each card. Tick
   one off right there; everything else is changed on the person's card.
@@ -918,8 +970,8 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
 ### To-dos
 
 The **To-dos** card holds what you still owe someone — *give the book back*, *ask how the
-surgery went*. While something is open it stands right under their name, so it is the first
-thing you read about them; with nothing open it is a single line at the end of the page.
+surgery went*. It stands after **Outings**, and with nothing open it is a single line. Open ones
+with a day also show in **Next with …** under their name, where you can tick them too.
 
 - **+ Add** asks only *what*. **By when?** adds a day if there is one; most things have none.
   Those with a day come first, soonest on top; one whose day has passed says *was due …*.
@@ -930,7 +982,8 @@ thing you read about them; with nothing open it is a single line at the end of t
 - Anyone who can see a to-do may tick, change or remove it — often whoever did it is not the
   one who wrote it down. It says who noted it; only that person can make it private.
 - From anywhere: `⌘K` / `Ctrl-K`, **To-do for …**, then the person's name and `Enter`.
-  **All to-dos** there opens the household's list of every open one.
+  **All to-dos** there, or the *To-dos* tab of **Coming up**, opens the household's list of every
+  open one.
 - Without a connection, noting and ticking a to-do are kept on your device and sent later;
   changing or removing one needs Stella to be reachable. Ticked one by mistake while offline?
   **Undo** on its row takes the tick back until it has been sent.
@@ -946,6 +999,19 @@ lives — that is where it is edited, so nothing here can be changed by accident
 the card is exact. You only ever see references you could have read anyway: a private entry
 stays with whoever wrote it.
 
+## Coming up
+
+**Coming up** is one page with everything ahead, the most pressing first: *Overdue*, *Today*,
+*This week* (the next seven days), *Later this month*, *Later* and *No day*. It holds your open
+to-dos, the birthdays and other dates of the next 90 days with their gift state, the outings
+planned with a day, and Christmas once it is two weeks away. Tick a to-do there, answer *Done?
+Still on?* for a passed outing, or choose *Hide for good* beside a date. On a phone it is the
+**Coming up** tab; on a wide screen it heads *To-dos*, *Gifts* and *Outings* in the sidebar.
+
+At the top of the page stand four tabs, *All · Gifts · To-dos · Outings*: *All* is this list, the
+others open the household's gift ideas, to-dos and outings. Each of those pages has the same
+tabs, so you move between them with one tap.
+
 ## Dates worth remembering
 
 **Birthdays come from the person's profile.** Put a birth date on someone and Stella works
@@ -956,6 +1022,11 @@ date — at the top of their page and choose *Add a date*: a wedding anniversary
 the day the class trip leaves. Each one then stands at the top as a fact of its own. Each one can repeat every year
 or happen once, and each one has a switch for whether it should show up on Home. If the year
 is unknown, just leave the year box empty and Stella keeps the day without inventing a year.
+
+**When somebody has died**, open the **⋯** menu on their page and choose *Died …* (it is also under their dates).
+If they had a marriage or partnership that still holds, the form says it ends with the death and reads as widowed. Give the day if you know it, or leave it empty and
+*Save*; you can add it later. Their page then shows *Died* instead of an age, and Home no longer
+reminds you of their birthday. *Not deceased* in the same place takes it back.
 
 **What is coming up appears on Home**, beside what already happened — the next 30 days,
 soonest first. Not a separate reminders page you have to remember to open, and no email: it
@@ -969,7 +1040,8 @@ same gesture.
 A birthday you do not care about can go: **Hide for good** (*Nicht mehr anzeigen*) on the entry
 mutes that date for every year to come. *Undo* is on offer for a few seconds. The date is not
 deleted: on the person's page it stays in the dates list marked *muted*, and **Show again**
-brings it back to Home. Your phone calendar link follows the same switch.
+brings it back to Home. Your phone calendar link follows the same switch. Gifts do not: that
+person's presents still count towards a muted birthday, on *All gift ideas* and on their page.
 
 Two small mercies: people who have died are left out, and a 29 February anniversary lands on
 1 March in the years that have no 29th, instead of quietly skipping.
@@ -1106,7 +1178,9 @@ Family links themselves are never in each other's way. A godparent is often the 
 too, so write down both — Stella takes two kinship links about the same two people as two
 facts, not as a contradiction. If a
 marriage or a partnership has ended, set it to **former** on the row: it stays on both
-profiles, and the next one can then be entered as usual.
+profiles, and the next one can then be entered as usual. If one of the two has died, there is
+nothing to set: record the death on their page, the partnership then reads **widowed**, and a
+new one can be entered.
 
 ### How they connect
 
@@ -1120,6 +1194,13 @@ status stands on **current**, because a link you are entering is one that holds;
 Marking a partnership **former** keeps it on both profiles, but Stella stops working relatives
 out of it: an ex-partner is no longer named as a stepparent to the children, or as an in-law
 to the family.
+
+When a husband, wife or partner has died, their row reads, say, "Husband · widowed · 1988–2021",
+and a small † follows their name wherever they stand on somebody's *People* card. The years end with the day
+of death; without that day the row reads "1988–†". The in-laws stay, and so do stepchildren born
+before the death. With *Edit* on the row you can still set the partnership to **former**, for a
+couple that had separated before.
+
 For a family link, the **since** day fills itself in with the younger one's birthday as soon
 as you have picked the type and the person — a child gains a parent, a grandparent and a
 godparent the day they are born, and Stella has that day already. It works for a kind of link
@@ -1233,6 +1314,9 @@ and uncles itself, your own *Cousin of* and *Uncle/aunt of* show a **Merge into 
 does this in one tap.
 
 ## Circles
+
+**Circles** stands under **People** in the sidebar, and is one of the three views in the strip on
+**People** — on a phone that is the way there.
 
 A circle is a context people share: a school class, a football team, a choir, a street.
 Add someone to a circle with an optional role ("goalkeeper", "class teacher") and, if it
@@ -1383,12 +1467,25 @@ your removing it never quietly takes it off someone else's private contact.
 
 ## Finding things
 
-`⌘K` / `Ctrl-K` — or the search button at the top — opens a palette that jumps straight to a
-person as you type. Before you type, it lists its rows under three headings: **New** (*Write
-a moment*, *Add person*, *Gift idea for …*, *Gift idea for several …*, *To-do for …*, *Outing
-with …*), **Lists** (*All gift ideas*, *All to-dos*, *All outings*, *On this day*, *Brief for …*)
-and **People**. Notes are
-not in it; the last row, *Search everything*, opens the full search, which looks through
+`⌘K` / `Ctrl-K` — or the search button at the top (*Search* in the bottom bar on a phone) —
+opens a palette that jumps straight to a person as you type; accents don't matter (*geraud*
+finds Géraud, and *géraud* finds Geraud). On a phone it fills the screen, and **Close** beside
+the field puts it away, and so does going back or forward.
+
+Before you type, it offers **Recently opened**, the five people you opened last on this device,
+newest first — `Enter` opens the first. Under them a line says what can be typed, then come
+**New** (*Write a moment*, *Add person*, *Gift idea for …*, *Gift idea for several …*, *To-do
+for …*, *Outing with …*) and **Lists** (*All gift ideas*, *Gift stock*, *All to-dos*, *All
+outings*, *On this day*, *Brief for …*). The recently opened people work offline too.
+
+As you type two or more letters, the palette also shows up to three **gifts**, three **to-dos**
+and three **moments** that match, under the people (*Gift for Lena · Idea*, *To-do · Lena*, a
+moment's day); open one and you land on that person's card. Only what you are allowed to see
+shows, and the text of your own private moments stays blurred. If the search cannot be reached,
+a line says so and people are still found. When nobody matches the name you typed, *Add "…" as a
+new person* opens *Add person* with the name filled in.
+
+Notes and outing ideas are not in the palette; the last row, *Search everything*, opens the full search, which looks through
 people, notes, gifts, to-dos, outing ideas and moments at once — a done to-do or outing too, marked as done — matches partial words, and only ever returns what you are
 allowed to see — a private gift only to whoever noted it. When it finds nothing it offers *Add "…"*, which opens *Add person* with what you typed
 already filled in as the name — and so does the filter on the People page.
@@ -1591,7 +1688,15 @@ you can take it back with the same button, or with *None of them is me* in Setti
 
 ## The map
 
-**Map** in the sidebar draws everyone as the same disc you see next to their name
+On a phone the map opens on a **family tree** of the person in the middle: their parents and
+their partner's parents above, brothers, sisters and partner beside them, children below. Solid
+lines join parents and children, dashed lines partners. Tap a person to open their page, or
+*Centre* to draw the tree around somebody else. Everybody else tied to them is listed under
+*Outside the family*. *Open the full map* at the foot shows the whole map described below, and
+*Family tree* above it leads back. Asking how two people are connected, or opening a circle in
+the map, goes straight to the full map.
+
+**Family map** in the strip on **People**, or **Map** under **People** in the sidebar, draws everyone as the same disc you see next to their name
 everywhere else — their photo, or their initials on their colour — connected by the
 relationships and circles you have recorded. Alongside them run the **dotted lines of the
 family Stella worked out for itself** — grandparents, aunts, cousins, in-laws — the same ones
@@ -1742,6 +1847,11 @@ link to what changed — a line, not an interruption, and nothing to dismiss. St
 updates itself; that is the household admin's job.
 
 ## Stella on your phone
+
+The bar along the bottom has five places: **Home**, **People** (with its circles and family map
+behind the strip at the top of the page), the pencil for writing a moment, **Coming up**, which
+opens everything ahead, and **Search**, which opens the same palette as `⌘K`. Settings is the cog at
+the top.
 
 Stella can live on your home screen like any other app. Open **Settings → This device** and
 tap *Install* — after that Stella opens in its own window, without the browser's address bar

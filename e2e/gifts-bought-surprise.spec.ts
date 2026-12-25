@@ -1,5 +1,13 @@
 import { expect, FIXED_NOW, test, type Browser, type Page } from './test';
-import { appReady, isoDaysAfter, pickPerson, releaseSelfClaim, serverToday, signIn } from './app';
+import {
+	appReady,
+	isoDaysAfter,
+	pickPerson,
+	releaseSelfClaim,
+	serverToday,
+	signIn,
+	openEverythingAhead
+} from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
@@ -41,7 +49,7 @@ async function sayIAm(page: Page, name: string): Promise<void> {
 /** The person's row in Home's *Coming up*. */
 async function comingUpRow(page: Page, name: string) {
 	await page.goto('/');
-	await appReady(page);
+	await openEverythingAhead(page);
 	return page.getByTestId('coming-up').locator('li', { hasText: name });
 }
 

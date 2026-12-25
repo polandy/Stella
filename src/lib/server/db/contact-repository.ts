@@ -5,11 +5,13 @@ import type { Remover, Viewer } from '../access/visibility';
 import type {
 	Contact,
 	ContactRepository,
+	Death,
 	MergeSide,
 	NewContact,
 	ProfilePatch
 } from '../domain/contacts/contacts';
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
+import type { PersonValueStore } from '../domain/change-sets/change-inverses';
 import type { MergeableProfile } from '../domain/contacts/merge-profile';
 import { mergeContacts } from './contact-merge';
 import type { NameWrite } from '../domain/contacts/name-parts';
@@ -74,10 +76,52 @@ const contactColumns = {
 	jobTitle: contactTable.jobTitle,
 	company: contactTable.company,
 	isDeceased: contactTable.isDeceased,
+	deathDate: contactTable.deathDate,
 	archivedAt: contactTable.archivedAt,
 	createdAt: contactTable.createdAt,
 	updatedAt: contactTable.updatedAt
 };
+
+const personValues = {
+	displayName: contactTable.displayName,
+	firstName: contactTable.firstName,
+	lastName: contactTable.lastName,
+	nickname: contactTable.nickname,
+	formerName: contactTable.formerName,
+	withoutLastNameAt: contactTable.withoutLastNameAt,
+	jobTitle: contactTable.jobTitle,
+	company: contactTable.company,
+	isDeceased: contactTable.isDeceased,
+	deathDate: contactTable.deathDate,
+	updatedAt: contactTable.updatedAt
+};
+
+/** A person's own columns as they stood, for taking a change set back (docs/dev/02 §2.28.5). */
+export function createDrizzlePersonValueStore(
+	db: BunSQLiteDatabase<typeof schema>
+): PersonValueStore {
+	const seenAs = (viewer: Viewer, id: string) =>
+		and(eq(contactTable.id, id), contactVisibleTo(viewer));
+	return {
+		async valuesOf(viewer, contactId) {
+			const row = db.select(personValues).from(contactTable).where(seenAs(viewer, contactId)).get();
+			return row ? { ...row, isDeceased: row.isDeceased === 1 } : null;
+		},
+		async putBack(viewer, contactId, { isDeceased, ...values }, audit) {
+			db.transaction((tx) => {
+				const written = tx
+					.update(contactTable)
+					.set({ ...values, ...(isDeceased !== undefined && { isDeceased: isDeceased ? 1 : 0 }) })
+					.where(seenAs(viewer, contactId))
+					.returning({ id: contactTable.id })
+					.all();
+				if (audit && written.length > 0) {
+					tx.insert(activityLog).values(activityEntry(audit)).run();
+				}
+			});
+		}
+	};
+}
 
 export function createDrizzleContactRepository(
 	db: BunSQLiteDatabase<typeof schema>
@@ -251,6 +295,11 @@ export function createDrizzleContactRepository(
 
 		async setJob(viewer: Viewer, id: string, job: Job, updatedAt: number) {
 			return writeVisible(viewer, id, { ...job, updatedAt });
+		},
+
+		async setDeath(viewer: Viewer, id: string, death: Death, updatedAt: number) {
+			const { isDeceased, deathDate } = death;
+			return writeVisible(viewer, id, { isDeceased: isDeceased ? 1 : 0, deathDate, updatedAt });
 		},
 
 		async writeNames(

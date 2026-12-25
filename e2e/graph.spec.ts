@@ -84,7 +84,7 @@ test('expanding a person brings the connections of theirs the canvas did not hav
 	expect(await stateOf(page, 'demo-c-peter')).toBe('absent');
 
 	// Through the search field: a node under the peek panel cannot be clicked, and where the layout puts her is not this case's business.
-	await page.getByLabel('Find a person').fill('Sandra');
+	await page.getByLabel('Find a person', { exact: true }).fill('Sandra');
 	await page
 		.getByTestId('graph-suggestions')
 		.getByRole('button', { name: 'Sandra Brunner-Keller' })
@@ -106,7 +106,7 @@ test('in Free, expanding moves nobody already on the map, and arranging it freel
 	const before = await arrangement(page);
 	expect(before.has('demo-c-peter')).toBe(false);
 
-	await page.getByLabel('Find a person').fill('Sandra');
+	await page.getByLabel('Find a person', { exact: true }).fill('Sandra');
 	await page
 		.getByTestId('graph-suggestions')
 		.getByRole('button', { name: 'Sandra Brunner-Keller' })
@@ -234,7 +234,7 @@ test('expanding in the tree lays it out again, every name still drawn, the expan
 	await lenasTree(page);
 	expect(await stateOf(page, NICOLE)).toBe('absent');
 
-	await page.getByLabel('Find a person').fill('Sandra');
+	await page.getByLabel('Find a person', { exact: true }).fill('Sandra');
 	await page
 		.getByTestId('graph-suggestions')
 		.getByRole('button', { name: 'Sandra Brunner-Keller' })
@@ -317,7 +317,7 @@ test('draws the relatives nobody entered, and the Kinship filter takes them away
 
 /** Brings a person up through the search field, which selects them and opens their panel. */
 async function findPerson(page: Page, name: string) {
-	await page.getByLabel('Find a person').fill(name);
+	await page.getByLabel('Find a person', { exact: true }).fill(name);
 	await page.getByTestId('graph-suggestions').getByRole('button', { name }).click();
 	await expect(page.getByRole('complementary').getByText(name)).toBeVisible();
 }
@@ -458,10 +458,10 @@ test('keeps the phone toolbar to the search field’s row, clear of the suggeste
 	page
 }) => {
 	await page.setViewportSize({ width: 320, height: 800 });
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 
-	const field = page.getByLabel('Find a person');
+	const field = page.getByLabel('Find a person', { exact: true });
 	await field.fill('bru');
 	const list = page.getByTestId('graph-suggestions');
 	await expect(list.getByRole('button', { name: 'Hans Brunner' })).toBeVisible();
@@ -495,11 +495,11 @@ test('keeps the phone toolbar to the search field’s row, clear of the suggeste
 
 test('on a phone the peek panel is a one-row strip with short-worded actions', async ({ page }) => {
 	await page.setViewportSize({ width: 412, height: 915 });
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 
 	// Sandra still has connections to bring, so the strip offers Expand as well as Profile.
-	await page.getByLabel('Find a person').fill('Sandra');
+	await page.getByLabel('Find a person', { exact: true }).fill('Sandra');
 	await page
 		.getByTestId('graph-suggestions')
 		.getByRole('button', { name: 'Sandra Brunner-Keller' })
@@ -532,7 +532,7 @@ test('on a phone the peek panel is a one-row strip with short-worded actions', a
 
 test('on a phone a narrowed filter shows a dot on its icon', async ({ page }) => {
 	await page.setViewportSize({ width: 412, height: 915 });
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	const dot = page.getByTestId('menu-narrowed-dot');
 	await expect(dot).toHaveCount(0);
@@ -543,16 +543,17 @@ test('on a phone a narrowed filter shows a dot on its icon', async ({ page }) =>
 	await expect(dot).toBeVisible();
 });
 
-test('on a phone the bar above the map is there only to carry the way back', async ({ page }) => {
+test('on a phone the bar above the map carries the views and the way back', async ({ page }) => {
 	await page.setViewportSize({ width: 412, height: 915 });
 	const bar = page.getByTestId('graph-hint-bar');
 
-	await page.goto('/graph?center=demo-c-hans');
+	await page.goto('/graph?center=demo-c-hans&full=1');
 	await expect(page.locator('canvas').first()).toBeVisible();
 	await expect(bar.getByRole('link', { name: /Hans Brunner/ })).toBeVisible();
 
-	// Opened without a centre the reader has nowhere to go back to, so no empty band.
+	// Opened without a centre the reader has nowhere to go back to; the views stay.
 	await page.goto('/graph');
-	await expect(page.locator('canvas').first()).toBeVisible();
-	await expect(bar).toBeHidden();
+	await expect(page.getByRole('group', { name: /^Family tree around / })).toBeVisible();
+	await expect(bar.getByRole('tab', { name: 'Family map' })).toBeVisible();
+	await expect(bar.getByRole('link')).toHaveCount(0);
 });

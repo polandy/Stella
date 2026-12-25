@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { eq } from 'drizzle-orm';
 import { drizzle, type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { migrate } from 'drizzle-orm/bun-sqlite/migrator';
+import { migrate } from './migrate';
 import type { Viewer } from '../access/visibility';
 import {
 	saveJournalEntry,
@@ -352,5 +352,30 @@ describe('journal writes are scoped to the household', () => {
 			.map((t) => t.name);
 		expect(tags).toHaveLength(1);
 		expect(names).toEqual(['mine']);
+	});
+});
+
+describe('removing only as long as the entry is as expected', () => {
+	it('shows the check what the entry holds, and leaves it when refused', async () => {
+		const id = await saveJournalEntry(deps(), author1, {
+			contactId: 'kid',
+			entryDate: '2026-07-11',
+			body: 'first steps'
+		});
+		const seen: unknown[] = [];
+		const answer = await deps().journal.deleteRemovableBy(
+			{ ...viewerU1, isAdmin: false },
+			id,
+			null,
+			(held) => {
+				seen.push(held);
+				return false;
+			}
+		);
+		expect(answer).toBe('changed');
+		expect(seen).toEqual([
+			{ subjectKey: 'kid', title: null, body: 'first steps', photos: [], immichAssetIds: [] }
+		]);
+		expect(await listJournalForContact(deps(), viewerU1, 'kid')).toHaveLength(1);
 	});
 });

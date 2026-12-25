@@ -3,6 +3,7 @@
 	import { MOMENT_KEY, type PreviewRow } from '#lib/assistant/preview.js';
 	import { notYetLines } from '#lib/assistant/proposals.js';
 	import {
+		chosenAs,
 		datedAs,
 		edited,
 		fieldRestored,
@@ -15,32 +16,55 @@
 	} from '#lib/assistant/review.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
+	import type { SetResult } from '#lib/stream/composer-send.js';
+	import ChangeResult from './ChangeResult.svelte';
 	import ChangeRow from './ChangeRow.svelte';
 
 	// *Sort it out*'s preview (docs/dev/02 §2.28.1): every change is a new review; nothing is written from here.
 
 	interface Props {
-		review: Review;
+		/** Null once saved or before anything was read. */
+		review: Review | null;
 		rows: readonly PreviewRow[];
+		/** What the last change set saved. */
+		result?: SetResult | null;
+		/** A save is under way, so nothing may be taken back yet. */
+		busy?: boolean;
+		onundo?: () => void;
+		/** *Write something else*, and back to the suggestion after an undo. */
+		ondismiss?: () => void;
+		onedit?: () => void;
 		/** The field says something else than what was read. */
 		stale: boolean;
 		candidates: readonly ComposerCandidate[];
 		onchange: (review: Review) => void;
 		onresort: () => void;
 	}
-	let { review, rows, stale, candidates, onchange, onresort }: Props = $props();
+	let {
+		review,
+		rows,
+		result = null,
+		busy = false,
+		onundo,
+		ondismiss,
+		onedit,
+		stale,
+		candidates,
+		onchange,
+		onresort
+	}: Props = $props();
 
 	const t = useTranslate();
-	const notYet = $derived(notYetLines(review.sorted));
+	const notYet = $derived(review ? notYetLines(review.sorted) : []);
 	const changes = $derived(rows.filter((row) => row.action !== 'moment'));
 	const keeping = $derived(rows.filter((row) => row.risk !== 'removes'));
 	const removing = $derived(rows.filter((row) => row.risk === 'removes'));
 	// The same object through every change of the member's, a new one with each reading.
-	const reading = $derived(review.sorted);
+	const reading = $derived(review?.sorted);
 	const nothing = $derived(changes.length === 0 && notYet.length === 0);
 </script>
 
-{#snippet list(shown: readonly PreviewRow[])}
+{#snippet list(review: Review, shown: readonly PreviewRow[])}
 	<ul class="mt-2 flex flex-col gap-2">
 		{#each shown as row (row.key)}
 			<ChangeRow
@@ -53,75 +77,86 @@
 					onchange(
 						row.key === MOMENT_KEY ? momentToggled(review, row.ticked) : toggled(review, row.key)
 					)}
-				onopen={(field) => {
+				onopen={(what, field) => {
 					const earlier = review;
-					return () => onchange(fieldRestored(review, earlier, row.key, field));
+					return () => onchange(fieldRestored(review, earlier, field.key ?? row.key, what));
 				}}
-				ontext={(text) => onchange(edited(review, row.key, text))}
+				ontext={(text, field) => onchange(edited(review, field.key ?? row.key, text))}
+				onchoice={(value, field) => onchange(chosenAs(review, field.key ?? row.key, value))}
 				onday={(day) => onchange(datedAs(review, row.key, day))}
 				onoccasion={(occasion) => onchange(occasionAs(review, row.key, occasion))}
 				onperson={(key, id) => onchange(settledAs(review, key, id))}
 				onnone={(key) => onchange(withoutGiver(review, key))}
 			/>
+			{#if row.changed || row.refused}
+				<li class="rounded-app bg-warning-soft px-2 py-1.5 text-sm text-fg" role="alert">
+					{row.refused ?? t('assistant.changedMeanwhile')}
+				</li>
+			{/if}
 		{/each}
 	</ul>
 {/snippet}
 
-<section
-	class="mx-3 mb-2 rounded-app bg-bg p-3"
-	aria-label={t('assistant.head')}
-	aria-live="polite"
-	data-testid="composer-proposals"
->
-	<h2 class="text-sm font-bold text-fg">
-		{t(nothing ? 'assistant.nothing' : 'assistant.head')}
-	</h2>
-	{#if !nothing}
-		<p class="text-xs text-fg-muted">{t('assistant.headSub')}</p>
-	{/if}
+{#if result && onundo && ondismiss && onedit}
+	<ChangeResult {result} {busy} {onundo} {ondismiss} {onedit} />
+{/if}
+{#if review}
+	<section
+		class="mx-3 mb-2 rounded-app bg-bg p-3"
+		aria-label={t('assistant.head')}
+		aria-live="polite"
+		data-testid="composer-proposals"
+	>
+		<h2 class="text-sm font-bold text-fg">
+			{t(nothing ? 'assistant.nothing' : 'assistant.head')}
+		</h2>
+		{#if !nothing}
+			<p class="text-xs text-fg-muted">{t('assistant.headSub')}</p>
+		{/if}
 
-	{#if stale}
-		<p
-			class="mt-2 flex flex-wrap items-center gap-2 rounded-app bg-warning-soft px-2 py-1 text-sm text-fg"
-			role="status"
-		>
-			{t('assistant.stale')} ·
-			<button type="button" onclick={onresort} class="font-semibold text-link hover:underline">
-				{t('assistant.sortAgain')}
-			</button>
-		</p>
-	{/if}
+		{#if stale}
+			<p
+				class="mt-2 flex flex-wrap items-center gap-2 rounded-app bg-warning-soft px-2 py-1 text-sm text-fg"
+				role="status"
+			>
+				{t('assistant.stale')} ·
+				<button type="button" onclick={onresort} class="font-semibold text-link hover:underline">
+					{t('assistant.sortAgain')}
+				</button>
+			</p>
+		{/if}
 
-	<!-- A new reading starts with every editor and question closed. -->
-	{#key reading}
-		{@render list(keeping)}
-	{/key}
+		<!-- A new reading starts with every editor and question closed. -->
+		{#key reading}
+			{@render list(review, keeping)}
+		{/key}
 
-	{#if review.sorted.unread > 0}
-		<p class="mt-2 flex gap-2 rounded-app bg-warning-soft px-2 py-1.5 text-sm text-fg">
-			<Icon name="conflict" size={14} class="mt-1 shrink-0" />
-			{t('assistant.unread', { count: review.sorted.unread })}
-		</p>
-	{/if}
-	{#each notYet as line, index (index)}
-		{@const what = t(`assistant.notYet.${line.action}`, line)}
-		<p class="mt-2 text-sm break-words text-fg-muted" data-testid="proposal-not-yet">
-			{t('assistant.notYet')}
-			{#if line.personId}
-				<a href="/contacts/{line.personId}" class="text-link hover:underline">{what}</a>
-			{:else}
-				{what}
-			{/if}
-		</p>
-	{/each}
+		{#if review.sorted.unread > 0}
+			<p class="mt-2 flex gap-2 rounded-app bg-warning-soft px-2 py-1.5 text-sm text-fg">
+				<Icon name="conflict" size={14} class="mt-1 shrink-0" />
+				{t('assistant.unread', { count: review.sorted.unread })}
+			</p>
+		{/if}
+		{#each notYet as line, index (index)}
+			{@const what = t(`assistant.notYet.${line.action}`, line)}
+			<p class="mt-2 text-sm break-words text-fg-muted" data-testid="proposal-not-yet">
+				{t('assistant.notYet')}
+				{#if line.personId}
+					<a href="/contacts/{line.personId}" class="text-link hover:underline">{what}</a>
+				{:else}
+					{what}
+				{/if}
+			</p>
+		{/each}
 
-	{#if removing.length > 0}
-		<div class="mt-4 border-t border-border pt-3">
-			<h2 class="text-sm font-bold text-danger">{t('assistant.removing')}</h2>
-			<p class="text-xs text-fg-muted">{t('assistant.removingSub')}</p>
-			{#key reading}
-				{@render list(removing)}
-			{/key}
-		</div>
-	{/if}
-</section>
+		{#if removing.length > 0}
+			<div class="mt-4 border-t border-border pt-3">
+				<h2 class="text-sm font-bold text-danger">{t('assistant.removing')}</h2>
+				<p class="text-xs text-fg-muted">{t('assistant.removingSub')}</p>
+				{#key reading}
+					{@render list(review, removing)}
+				{/key}
+			</div>
+		{/if}
+	</section>
+{/if}

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import type { MomentCapturePayload } from '#lib/commands/commands.js';
 import type { MentionCandidate } from '#lib/mentions/mentions.js';
 import { handleFor } from '#lib/mentions/picker.js';
-import { composerReading } from './composer-reading';
+import { cleared, composerReading, removalOf, setAnswerOf, undoAnswerOf } from './composer-reading';
+import type { SetAnswer } from './composer-send';
+import { composerAtOpen } from './composer-state';
 import type { ComposerState } from './composer-state';
 
 // A moment needs words, a person (the page's or an @mention) and no open namesake; a photo alone is not one.
@@ -84,5 +86,76 @@ describe('the line beside Save', () => {
 	it('says nothing for a namesake or a moment on its way, which have their own words', () => {
 		expect(read({ body: '@Thomas came' }).saveHint).toBeNull();
 		expect(read({ body: 'tea', anchorId: 'anna', sending: onItsWay }).saveHint).toBeNull();
+	});
+});
+
+describe('the field emptied for the next moment', () => {
+	const opened = composerAtOpen({
+		candidates: [],
+		kept: null,
+		held: null,
+		draft: 'tea',
+		anchorId: null,
+		commandId: 'cmd-1'
+	});
+
+	it('forgets the set on its way and whom it was about, and keeps what was saved', () => {
+		const result = {
+			id: 'set-1',
+			lines: [],
+			moment: null,
+			text: 'tea',
+			picks: [],
+			people: { anchorId: null, subjectIds: [] },
+			status: 'saved' as const,
+			review: null,
+			momentLeft: null,
+			photos: [],
+			kept: [],
+			error: null
+		};
+		const next = cleared(
+			{
+				...opened,
+				people: { anchorId: 'anna', subjectIds: [], body: 'tea' },
+				unanswered: { id: 'set-1', signature: '[]' },
+				result
+			},
+			'cmd-2'
+		);
+		expect(next).toMatchObject({ body: '', people: null, unanswered: null, applying: null });
+		expect(next.result).toEqual(result);
+	});
+});
+
+describe('reading a change set’s answers', () => {
+	it('takes a successful answer as it is', () => {
+		const data: SetAnswer = { status: 'stale', items: [{ index: 1, current: null }] };
+		expect(setAnswerOf({ type: 'success', data })).toEqual(data);
+	});
+
+	it('reads the reason of a failure, and none of an error', () => {
+		const failure = { type: 'failure', data: { changeSetError: 'Unread' } };
+		expect(setAnswerOf(failure)).toEqual({ status: 'failed', reason: 'Unread' });
+		expect(setAnswerOf({ type: 'error' })).toEqual({ status: 'failed', reason: null });
+	});
+
+	it('reads an undo, its refusal and its error', () => {
+		const data = { undone: true, kept: [] };
+		expect(undoAnswerOf({ type: 'success', data })).toEqual({ status: 'undone', kept: [] });
+		const failure = { type: 'failure', data: { changeSetError: 'Too late' } };
+		expect(undoAnswerOf(failure)).toEqual({ status: 'refused', reason: 'Too late' });
+		expect(undoAnswerOf({ type: 'error' })).toEqual({ status: 'failed' });
+	});
+});
+
+describe('reading the answer to an undone moment’s removal', () => {
+	it.each([
+		['removed', { type: 'redirect', status: 303, location: '/' }],
+		['changed', { type: 'failure', status: 409, data: { kept: true } }],
+		['failed', { type: 'failure', status: 404, data: {} }],
+		['failed', { type: 'error', error: {} }]
+	] as const)('is %s', (outcome, answer) => {
+		expect(removalOf(answer)).toBe(outcome);
 	});
 });

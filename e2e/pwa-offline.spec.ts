@@ -162,7 +162,9 @@ test('opens People and Circles offline without them ever having been read, and s
 	await expect.poll(() => isKept(page, '/circles')).toBe(true);
 	await context.setOffline(true);
 
-	await page.locator('a[href="/circles"]:visible').first().click();
+	// A phone reaches Circles through People's strip of views.
+	await peopleTab(page).click();
+	await page.getByRole('tab', { name: 'Circles' }).click();
 	await expect(page.getByRole('heading', { name: 'Circles', level: 1 })).toBeVisible();
 	// The exact wording (today, yesterday, a date) is `copy-age.test.ts`'s; here, that it is said.
 	await expect(page.getByTestId('offline-banner')).toHaveText(
@@ -182,14 +184,23 @@ test('opens a page offline that was only ever reached by tapping', async ({ page
 	await tapToLena(page);
 });
 
-test('finds a person from Home offline and opens them', async ({ page, context }) => {
-	// The search reads the shell's people (docs/dev/02 §2.22.1); the page comes from the worker's cache.
+test('finds a person with the Search tab offline and opens them', async ({ page, context }) => {
+	// The search reads the shell's people (docs/dev/02 §2.9); the page comes from the worker's cache.
 	await tapToLena(page);
-	await homeTab(page).click();
+	// Away to People, not Home: Home fetches its next page by itself, and failing offline that reloads under the finder.
+	await peopleTab(page).click();
+	await expect(page.getByRole('heading', { name: 'People', level: 1 })).toBeVisible();
 	await context.setOffline(true);
 
-	await page.getByRole('combobox', { name: 'Find a person…' }).pressSequentially('lena');
-	await page.getByRole('option', { name: 'Lena Brunner' }).click();
+	await page.getByRole('navigation').getByRole('button', { name: 'Search' }).click();
+	// The recently opened section is the device's own, so it is there offline too.
+	await expect(
+		page.getByRole('group', { name: 'Recently opened' }).getByRole('option').first()
+	).toHaveAccessibleName(/^Lena Brunner/);
+	await page
+		.getByRole('combobox', { name: 'Find a person or anything written' })
+		.pressSequentially('lena');
+	await page.getByRole('option', { name: /^Lena Brunner/ }).click();
 	await expect(page.getByRole('heading', { name: 'Lena Brunner' })).toBeVisible();
 });
 

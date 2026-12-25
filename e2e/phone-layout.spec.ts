@@ -26,13 +26,13 @@ async function boxOf(locator: Locator) {
 
 /** The tab bar along the foot of a phone's screen. */
 const tabBar = (page: Page) =>
-	page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Circles' }) });
+	page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Coming up' }) });
 
 /** Asserts the panel is a strip along the bottom of the map, the tab bar covering none of it. */
 async function expectBottomStrip(page: Page, panel: Locator) {
 	const strip = await boxOf(panel);
 	const bar = await boxOf(tabBar(page));
-	const search = await boxOf(page.getByLabel('Find a person'));
+	const search = await boxOf(page.getByLabel('Find a person', { exact: true }));
 	// Spanning the width, not a side panel over half of it.
 	expect(strip.width).toBeGreaterThan(PIXEL_9_PRO.width * 0.9);
 	expect(strip.y + strip.height).toBeLessThanOrEqual(bar.y);
@@ -41,7 +41,7 @@ async function expectBottomStrip(page: Page, panel: Locator) {
 }
 
 test('the map’s search, Filter and Arrange share one row, By circle included', async ({ page }) => {
-	await page.goto(`/graph?center=${LENA}`);
+	await page.goto(`/graph?center=${LENA}&full=1`);
 	await settled(page);
 	const arrange = page.getByRole('button', { name: /^Arrange:/ });
 
@@ -53,7 +53,7 @@ test('the map’s search, Filter and Arrange share one row, By circle included',
 		}
 		const row = await Promise.all(
 			[
-				page.getByLabel('Find a person'),
+				page.getByLabel('Find a person', { exact: true }),
 				page.getByRole('button', { name: /^Filter/ }),
 				arrange
 			].map(boxOf)
@@ -65,7 +65,7 @@ test('the map’s search, Filter and Arrange share one row, By circle included',
 });
 
 test('an open Filter or Arrange menu stays on the map', async ({ page }) => {
-	await page.goto(`/graph?center=${LENA}`);
+	await page.goto(`/graph?center=${LENA}&full=1`);
 	await settled(page);
 
 	for (const pill of [/^Filter/, /^Arrange:/]) {
@@ -83,7 +83,7 @@ test('an open Filter or Arrange menu stays on the map', async ({ page }) => {
 test('a selected person’s panel is a strip along the bottom, above the tab bar', async ({
 	page
 }) => {
-	await page.goto(`/graph?center=${LENA}`);
+	await page.goto(`/graph?center=${LENA}&full=1`);
 	await settled(page);
 
 	// Every link of hers is drawn, so no Expand and it says why (docs/dev/02 §2.7).

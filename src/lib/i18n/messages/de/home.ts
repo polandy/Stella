@@ -12,6 +12,22 @@ export const home: HomeMessages = {
 	'home.you': 'Du',
 	'home.atAGlance': 'Auf einen Blick',
 	'home.comingUp': 'Kommt bald',
+	'home.thisWeek': 'Diese Woche',
+	'home.everythingAhead': 'Alles, was ansteht',
+	'home.nothingDue': 'Diese Woche steht nichts an',
+	'home.christmas': (p) => `Weihnachten · ${p.when}`,
+	'home.occasion.noIdeas': 'Noch keine Geschenkideen',
+	'home.occasion.ready': (p) =>
+		`${p.ready} von ${p.people} ${p.people === 1 ? 'Geschenk' : 'Geschenken'} bereit`,
+	'home.occasion.readyToBuy': (p) =>
+		`${p.ready} von ${p.people} ${p.people === 1 ? 'Geschenk' : 'Geschenken'} bereit · ${p.count} noch zu besorgen`,
+	'home.occasion.chipToBuy': (p) => `${p.count} zu besorgen`,
+	'home.occasion.chipReady': 'Bereit',
+	'home.nextUp': (p: { what: string; when: string }) => `Als Nächstes: ${p.what}, ${p.when}`,
+	'home.giftIdeasNothingBought': (p: { count: number }) =>
+		p.count === 1 ? '1 Idee, nichts besorgt' : `${p.count} Ideen, nichts besorgt`,
+	'home.giftNothingYet': 'Noch nichts',
+	'home.noGift': 'Kein Geschenk',
 	'home.writeMoment': 'Moment festhalten',
 	'home.muteDate': 'Nicht mehr anzeigen',
 	'home.muteDateFor': (p) => `${p.name} ${p.occasion} nie mehr auf der Startseite zeigen`,
@@ -20,7 +36,6 @@ export const home: HomeMessages = {
 	'home.giftIdeasFor': (p) =>
 		p.count === 1 ? `1 Geschenkidee für ${p.name}` : `${p.count} Geschenkideen für ${p.name}`,
 	'home.ready': (p) => `Bereit: ${p.titles}`,
-	'home.findPerson': 'Person suchen…',
 	'home.plan': 'Vorhaben',
 	'home.planWith': (p) => `Vorhaben mit ${p.name}`,
 	'home.planInMonth': (p) => `im ${p.month}`,
@@ -143,6 +158,12 @@ export const home: HomeMessages = {
 	'home.stream.linked': (p) =>
 		`${p.actor} ${p.self ? 'verknüpftest' : 'verknüpfte'} ${p.from} → ${p.relation} ${p.to}`,
 	'home.stream.relationship': 'Beziehung',
+	'home.stream.linkedMany': (p) =>
+		`${p.actor} ${p.self ? 'verknüpftest' : 'verknüpfte'} ${p.count} Beziehungen`,
+	'home.stream.addedMany': (p) =>
+		`${p.actor} ${p.self ? 'legtest' : 'legte'} ${p.count} Personen an`,
+	'home.stream.showRun': 'Anzeigen',
+	'home.stream.hideRun': 'Ausblenden',
 	'home.stream.addedPhotoTo': (p) =>
 		`${p.actor} ${p.self ? 'fügtest' : 'fügte'} ${p.circle} ${
 			p.count === 1 ? 'ein Foto' : `${p.count} Fotos`
@@ -165,6 +186,7 @@ export const home: HomeMessages = {
 	'home.filter.pill': 'Filter',
 	'home.filter.pillLabel': (p) =>
 		p.count === 0 ? 'Filter für den Verlauf' : `Filter für den Verlauf, ${p.count} aktiv`,
+	'home.filter.remove': (p: { name: string }) => `Filter ${p.name} entfernen`,
 	'home.filter.done': 'Fertig',
 	'home.today': 'Heute',
 	'home.yesterday': 'Gestern',

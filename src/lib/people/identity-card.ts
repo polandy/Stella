@@ -5,7 +5,8 @@ import { estimatedAge } from '#lib/dates/partial-date.js';
 import type { Translate } from '#lib/i18n/translate.js';
 
 /** A fact the card states, in the order it states them. */
-export type IdentityFact = 'birthday' | 'dates' | 'address' | 'job' | 'lastContact' | 'circles';
+export type IdentityFact =
+	'birthday' | 'died' | 'dates' | 'address' | 'job' | 'lastContact' | 'circles';
 
 /** A row below the facts: what has no fact of its own (*How we met* is the card's, not a rule's). */
 export type ProfileRow = 'contact' | 'tags';
@@ -18,6 +19,7 @@ export type Missing = 'address' | 'birthday' | 'job' | 'phone' | 'email' | 'tags
 
 const FACT_ORDER: readonly IdentityFact[] = [
 	'birthday',
+	'died',
 	'dates',
 	'address',
 	'job',
@@ -71,7 +73,8 @@ export function identityLayout(
 
 	const facts = FACT_ORDER.filter(
 		(name) =>
-			onCard(name) || (name === 'birthday' && editingDates && !holds.otherDates && !holds.birthday)
+			onCard(name) ||
+			(name === 'birthday' && editingDates && !holds.otherDates && !holds.birthday && !holds.died)
 	).map((name) => ({ name, slot: !held(name) }));
 	const rows = ROW_ORDER.filter(onCard);
 	const behindAddMore = revealed
@@ -107,7 +110,7 @@ export function ageOn(birthDate: string, today: string): number | null {
 	return age >= 0 ? age : null;
 }
 
-/** A day (with an age when the year is known), or an estimated year as an age; a deceased person's estimate gives no age. */
+/** A day (with an age when the year is known), or an estimated year as an age; a deceased person has no age. */
 export type BirthdayFact =
 	| { kind: 'day'; date: string; age: number | null; estimatedAge: number | null }
 	| { kind: 'estimate'; year: string; age: number | null }
@@ -129,7 +132,7 @@ export function birthdayFact(
 			? estimatedAge(record.estimatedBirthYear, today)
 			: null;
 	if (day) {
-		const age = ageOn(day, today);
+		const age = record.isDeceased ? null : ageOn(day, today);
 		return { kind: 'day', date: day, age, estimatedAge: dayParts(day)?.year ? null : estimate };
 	}
 	if (record.estimatedBirthYear) {
@@ -199,6 +202,7 @@ export type RecordMenuEntry =
 	| 'thisIsMe'
 	| 'notMe'
 	| 'tracePath'
+	| 'died'
 	| 'archive'
 	| 'restore'
 	| 'merge'
@@ -218,7 +222,8 @@ export function recordMenu(viewer: {
 		viewer.isSelf ? 'notMe' : 'thisIsMe'
 	];
 	if (viewer.canTracePath) entries.push('tracePath');
-	entries.push(viewer.archived ? 'restore' : 'archive');
+	// The label is the same whether or not a death is on record, so the menu never changes shape (docs/dev/concepts/person-death.md §3).
+	entries.push('died', viewer.archived ? 'restore' : 'archive');
 	if (viewer.isAdmin) entries.push('merge', 'delete');
 	return entries;
 }
@@ -231,6 +236,41 @@ export function datesEditorPath(contactId: string): string {
 }
 
 /** Whether a page address asks for the dates editor (`datesEditorPath`). */
-export function asksForDatesEditor(url: URL): boolean {
+export function asksForDatesEditor(url: { searchParams: Pick<URLSearchParams, 'get'> }): boolean {
 	return url.searchParams.get(EDIT_PARAM) === 'dates';
+}
+
+const DIED_PARAM = 'died';
+
+/** The dates editor with the death form open, or the recorded line in view when a death is on record. */
+export function deathEditorPath(contactId: string): string {
+	return `${datesEditorPath(contactId)}&${DIED_PARAM}=1`;
+}
+
+/** Whether a page address asks for the death form (`deathEditorPath`). */
+export function asksForDeath(url: { searchParams: Pick<URLSearchParams, 'get'> }): boolean {
+	return asksForDatesEditor(url) && url.searchParams.get(DIED_PARAM) === '1';
+}
+
+/** The partnership a death would end, as the hint on the death form names it. */
+export function holdingPartner(
+	ties: readonly {
+		typeKey: string;
+		status: string;
+		otherDisplayName: string;
+		otherIsDeceased?: boolean;
+	}[]
+): { kind: 'marriage' | 'partnership'; name: string } | null {
+	const holding = ties.filter(
+		(tie) =>
+			tie.status === 'current' &&
+			!tie.otherIsDeceased &&
+			(tie.typeKey === 'spouse' || tie.typeKey === 'partner')
+	);
+	const found = holding.find((tie) => tie.typeKey === 'spouse') ?? holding[0];
+	if (!found) return null;
+	return {
+		kind: found.typeKey === 'spouse' ? 'marriage' : 'partnership',
+		name: found.otherDisplayName
+	};
 }

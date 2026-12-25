@@ -238,7 +238,8 @@ describe('oneDateForAll', () => {
 describe('secondParentOffer', () => {
 	const facts = {
 		parentEdges: [] as { parentId: string; childId: string }[],
-		romanticPairs: [{ a: 'anna', b: 'bert' }]
+		romanticPairs: [{ a: 'anna', b: 'bert' }],
+		widowedPairs: [] as { a: string; b: string }[]
 	};
 	const offer = (over: Partial<Parameters<typeof secondParentOffer>[0]> = {}) =>
 		secondParentOffer({
@@ -273,6 +274,13 @@ describe('secondParentOffer', () => {
 	// Not someone the picker could take: out of sight, or ruled out by the exclusion rules.
 	it('offers nobody the field could not take', () => {
 		expect(offer({ canOffer: (id) => id !== 'bert' })).toBeNull();
+	});
+
+	it('still offers a late partner, and nobody when there is a new one beside them', () => {
+		const late = { ...facts, romanticPairs: [], widowedPairs: [{ a: 'anna', b: 'bert' }] };
+		expect(offer({ facts: late })).toEqual({ parentId: 'anna', partnerId: 'bert' });
+		const both = { ...late, romanticPairs: [{ a: 'anna', b: 'jonas' }] };
+		expect(offer({ facts: both })).toBeNull();
 	});
 
 	it('leaves the step-parent check and the free slot to rule L3', () => {

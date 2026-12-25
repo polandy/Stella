@@ -7,6 +7,7 @@ most pressing first, and to tick off what is done without opening each person.
 
 ### Rules
 
+- The strip of *Coming up* (§5.4) stands above the heading, *To-dos* chosen.
 - **`/todos`** heads with *To-dos* (*Todos*), the count *5 open* beside it, and one line on what
   the page is. Mockup: https://claude.ai/artifact/5Lj9VzJEqR7My3sEL2vhjq
 - One card per **day group** (`bg-card`, `shadow-card`): *Overdue*, *This week*, *Later*,
@@ -23,8 +24,8 @@ most pressing first, and to tick off what is done without opening each person.
 - No pencil and no remove: those stay on the person's card, where the name leads.
 - With nothing open: `EmptyState` with the to-do icon, *Nothing open.*, and the hint that a
   to-do noted on a person's page shows up here.
-- Nothing in the navigation leads here: Home's *Show all N* under the *To-dos* band, the
-  palette's *All to-dos* and a phone's empty Home field do.
+- The sidebar's *To-dos* leads here; so do the *To-dos* tab of *Coming up* (§5.4), Home's
+  *Show all N* under the *To-dos* band, the palette's *All to-dos* and a phone's empty Home field.
 
 ### Why
 

@@ -6,7 +6,6 @@ export const memoryPaletteCommands: readonly PaletteCommand[] = [
 		label: (t) => t('memories.title'),
 		icon: 'memories',
 		href: '/on-this-day',
-		group: 'lists',
-		finder: true
+		group: 'lists'
 	}
 ];

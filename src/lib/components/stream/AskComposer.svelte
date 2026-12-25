@@ -5,46 +5,35 @@
 	import { QUESTION_LIMIT } from '#lib/assistant/ask-link.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
-	import { untrack } from 'svelte';
 	import AskAnswer from './AskAnswer.svelte';
-	import { Asker } from './ask.svelte.js';
+	import type { AskHeld } from './ask-held.svelte.js';
 
 	// *Ask* (docs/dev/02 §2.28.8): answered from what the member may read; reads only, keeps nothing, and out of reach it waits.
 	interface Props {
-		/** A question handed over from the command palette, asked at once. */
-		asked?: string | null;
+		held: AskHeld;
 		autofocus?: boolean;
 	}
-	let { asked = null, autofocus = false }: Props = $props();
+	let { held, autofocus = false }: Props = $props();
 
 	const t = useTranslate();
-	const asker = new Asker();
-	let question = $state('');
+	const asker = $derived(held.asker);
 	let field: HTMLTextAreaElement | undefined = $state();
 
-	const canAsk = $derived(question.trim() !== '' && !asker.reading && reachability.reachable);
+	const canAsk = $derived(held.question.trim() !== '' && !asker.reading && reachability.reachable);
 
 	$effect(() => {
-		if (!asked) return;
-		// Only a new question asks: the asker's own state must not ask again.
-		untrack(() => {
-			question = asked;
-			void asker.run(asked);
-		});
-	});
-	$effect(() => {
-		if (autofocus && !asked) field?.focus();
+		if (autofocus) field?.focus();
 	});
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (canAsk) void asker.run(question);
+		if (canAsk) void asker.run(held.question);
 	}
 
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
 			event.preventDefault();
-			if (canAsk) void asker.run(question);
+			if (canAsk) void asker.run(held.question);
 		}
 	}
 </script>
@@ -62,7 +51,7 @@
 		</span>
 		<textarea
 			bind:this={field}
-			bind:value={question}
+			bind:value={held.question}
 			name="question"
 			maxlength={QUESTION_LIMIT}
 			rows="2"

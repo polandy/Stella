@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { christmasFrom, foldWaiting, ideaListGroups } from './idea-list';
+import {
+	christmasFrom,
+	foldWaiting,
+	ideaListGroups,
+	nextOccasionFor,
+	nextGiftDay
+} from './idea-list';
 
 const idea = (id: string, contactId: string, contactName = contactId) => ({
 	id,
@@ -19,6 +25,34 @@ describe('christmasFrom', () => {
 
 	it('is next year’s once it has passed', () => {
 		expect(christmasFrom('2026-12-25')).toEqual({ date: '2027-12-24', daysUntil: 364 });
+	});
+});
+
+describe('nextOccasionFor', () => {
+	const birthday = { contactId: 'hilde', kind: 'birthday', date: '2026-11-11', daysUntil: 12 };
+
+	it('nextOccasionFor is the birthday when it comes before Christmas Eve', () => {
+		expect(nextOccasionFor('hilde', [birthday], '2026-10-30')).toEqual({
+			kind: 'birthday',
+			date: '2026-11-11',
+			daysUntil: 12
+		});
+	});
+
+	it('nextOccasionFor is Christmas Eve without a birthday', () => {
+		expect(nextOccasionFor('tim', [birthday], '2026-10-30')).toEqual({
+			kind: 'christmas',
+			date: '2026-12-24',
+			daysUntil: 55
+		});
+	});
+
+	it('nextOccasionFor on 24 December is today', () => {
+		expect(nextOccasionFor('tim', [], '2026-12-24')).toEqual({
+			kind: 'christmas',
+			date: '2026-12-24',
+			daysUntil: 0
+		});
 	});
 });
 
@@ -115,5 +149,22 @@ describe('foldWaiting', () => {
 			['sled', 'bike', 'kite'],
 			['lego']
 		]);
+	});
+});
+
+describe('nextGiftDay (§2.25.13)', () => {
+	it('is the birthday that comes before Christmas Eve', () => {
+		expect(nextGiftDay('2026-11-02', '2026-10-30')).toBe('2026-11-02');
+		expect(nextGiftDay('2027-03-04', '2026-12-27')).toBe('2027-03-04');
+	});
+
+	it('is Christmas Eve when that comes first, with no birthday, or once a kept one went by', () => {
+		expect(nextGiftDay('2027-03-04', '2026-10-30')).toBe('2026-12-24');
+		expect(nextGiftDay(null, '2026-10-30')).toBe('2026-12-24');
+		expect(nextGiftDay('2026-10-29', '2026-10-30')).toBe('2026-12-24');
+	});
+
+	it('takes a birthday today', () => {
+		expect(nextGiftDay('2026-10-30', '2026-10-30')).toBe('2026-10-30');
 	});
 });

@@ -45,18 +45,17 @@ test.beforeEach(async ({ page }) => {
 	await signIn(page);
 });
 
-test('the first to-do moves the card from the end of the page to the top', async ({ page }) => {
+test('the first to-do opens the card where it already stands', async ({ page }) => {
 	const letters = runLetters();
 	await addPerson(page, 'Todolin', `Hagenbuch${letters}`);
 	const card = todoCard(page);
 	await expect(card).toHaveAttribute('data-empty-line', 'true');
 	await expect(card).toContainText('Nothing open.');
-	const atTheEnd = await cardPlace(page);
+	const before = await cardPlace(page);
 
 	await addTodo(page, `Return the drill ${letters}`);
 	await expect(card).not.toHaveAttribute('data-empty-line');
-	await expect.poll(() => cardPlace(page)).toBeLessThan(atTheEnd);
-	await expect(card).toBeInViewport();
+	expect(await cardPlace(page)).toBe(before);
 });
 
 test('a to-do with a day comes first and says when it was due', async ({ page }) => {

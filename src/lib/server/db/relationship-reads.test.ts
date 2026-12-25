@@ -125,6 +125,58 @@ describe('listForContactVisibleTo', () => {
 		}
 	});
 
+	it('says from either side whether the other person is recorded as dead', async () => {
+		const deadOf = async (id: string) =>
+			(await ties.listForContactVisibleTo(viewerU1, id)).map((r) => r.otherIsDeceased);
+		expect(await deadOf('bettina')).toEqual([false]);
+		db.update(schema.contact).set({ isDeceased: 1 }).where(eq(schema.contact.id, 'hans')).run();
+		expect(await deadOf('bettina')).toEqual([true]);
+		expect(await deadOf('hans')).toEqual([false]);
+	});
+
+	it('reads a partnership as widowed from either side once one of them has died', async () => {
+		seedContact('kurt', 'Kurt', 'shared');
+		const partnership = {
+			id: 'rel-partner',
+			householdId: H,
+			fromContactId: 'bettina',
+			toContactId: 'kurt',
+			typeId: 'partner',
+			description: null,
+			sinceDate: '1988-06-12',
+			untilDate: null,
+			parentKind: null,
+			status: CURRENT_RELATIONSHIP_STATUS,
+			createdBy: U1,
+			createdAt: 0,
+			updatedAt: 0
+		};
+		await repo.insert(partnership);
+		const readingOf = async (id: string) => {
+			const all = await ties.listForContactVisibleTo(viewerU1, id);
+			const found = all.find((r) => r.id === 'rel-partner');
+			return found && { status: found.status, reading: found.reading, endDay: found.endDay };
+		};
+		expect(await readingOf('bettina')).toEqual({
+			status: 'current',
+			reading: 'current',
+			endDay: null
+		});
+
+		db.update(schema.contact)
+			.set({ isDeceased: 1, deathDate: '2021-03-03' })
+			.where(eq(schema.contact.id, 'kurt'))
+			.run();
+		for (const id of ['bettina', 'kurt']) {
+			// The row itself is untouched: widowed is read, never stored.
+			expect(await readingOf(id)).toEqual({
+				status: 'current',
+				reading: 'widowed',
+				endDay: '2021-03-03'
+			});
+		}
+	});
+
 	it('reads a status the domain does not know as current', async () => {
 		// An older row or import can hold anything; a link on record holds until ended, so anything but `former` reads as current.
 		db.update(schema.relationship)
@@ -232,6 +284,64 @@ describe('loadKinshipGraphVisibleTo (docs/dev/02 §2.4.1)', () => {
 		expect(deriveKinship(graph, 'hans').map((k) => k.personId)).not.toContain('kurt');
 	});
 
+	it('marks a partnership with somebody who has died as widowed and derives on through it', async () => {
+		db.update(schema.contact)
+			.set({ isDeceased: 1, deathDate: '2021-03-03' })
+			.where(eq(schema.contact.id, 'kurt'))
+			.run();
+
+		const graph = await kinship.loadKinshipGraphVisibleTo(viewerU1);
+		expect(graph.partnerEdges).toEqual([
+			{
+				a: 'bettina',
+				b: 'kurt',
+				former: false,
+				sinceDate: null,
+				widowed: true,
+				endDay: '2021-03-03'
+			}
+		]);
+		expect(deriveKinship(graph, 'hans')).toContainEqual(
+			expect.objectContaining({ personId: 'kurt', term: 'step-parent', deceased: true })
+		);
+	});
+
+	it('reads a partnership marked former on the day of death as widowed, and any other day as former', async () => {
+		db.update(schema.contact)
+			.set({ isDeceased: 1, deathDate: '2021-03-03' })
+			.where(eq(schema.contact.id, 'kurt'))
+			.run();
+		const endedOn = (untilDate: string) =>
+			db
+				.update(schema.relationship)
+				.set({ status: FORMER_RELATIONSHIP_STATUS, untilDate })
+				.where(eq(schema.relationship.id, 'r-3'))
+				.run();
+
+		endedOn('2021-03-03');
+		const widowed = await kinship.loadKinshipGraphVisibleTo(viewerU1);
+		expect(widowed.partnerEdges).toEqual([
+			{
+				a: 'bettina',
+				b: 'kurt',
+				former: false,
+				sinceDate: null,
+				widowed: true,
+				endDay: '2021-03-03'
+			}
+		]);
+		expect(deriveKinship(widowed, 'hans')).toContainEqual(
+			expect.objectContaining({ personId: 'kurt', term: 'step-parent' })
+		);
+
+		endedOn('2021-03-02');
+		const divorced = await kinship.loadKinshipGraphVisibleTo(viewerU1);
+		expect(divorced.partnerEdges).toEqual([
+			{ a: 'bettina', b: 'kurt', former: true, sinceDate: null }
+		]);
+		expect(deriveKinship(divorced, 'hans').map((k) => k.personId)).not.toContain('kurt');
+	});
+
 	// Rule L3 tells a step-parent by these two dates (docs/dev/02 §2.4.1).
 	it('carries the birth dates and the day a partnership began', async () => {
 		db.update(schema.contact)
@@ -249,6 +359,22 @@ describe('loadKinshipGraphVisibleTo (docs/dev/02 §2.4.1)', () => {
 		expect(graph.partnerEdges).toEqual([
 			{ a: 'bettina', b: 'kurt', former: false, sinceDate: '2009-06-13' }
 		]);
+	});
+
+	it('tells nobody else of a late partner only their author sees', async () => {
+		db.update(schema.contact)
+			.set({ isDeceased: 1, visibility: 'private', createdBy: U2 })
+			.where(eq(schema.contact.id, 'kurt'))
+			.run();
+		const forU1 = await kinship.loadKinshipGraphVisibleTo(viewerU1);
+		expect(forU1.partnerEdges).toEqual([]);
+		expect(forU1.people.filter((person) => person.isDeceased)).toEqual([]);
+		expect(
+			(await ties.listForContactVisibleTo(viewerU1, 'bettina')).filter((r) => r.id === 'r-3')
+		).toEqual([]);
+		// Positive control: their author reads the same tie as widowed.
+		const forU2 = await kinship.loadKinshipGraphVisibleTo(viewerU2);
+		expect(forU2.partnerEdges[0]?.widowed).toBe(true);
 	});
 
 	it('hides a private person’s links from everyone but their author', async () => {

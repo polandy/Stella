@@ -9,6 +9,7 @@ import { int, ms, record, records, str, visibilityOf, type Row } from './restore
 import { planGiftGroups } from './restore-gift-groups';
 import { planGiftStock } from './restore-gift-stock';
 import { planCircles, planHomes, planTags } from './restore-groups';
+import { planOccasionList } from './restore-occasion-list';
 import { planImmichIgnores, planPeople } from './restore-people';
 import { photoPlan } from './restore-photos';
 import { planPersonRecords } from './restore-records';
@@ -132,6 +133,7 @@ export function planRestore(
 	const personRecords = planPersonRecords(people, knownPeople, photos, ctx);
 	const giftGroups = planGiftGroups(document, personRecords.gifts, ctx);
 	const giftStock = planGiftStock(document, giftGroups.gifts, ctx);
+	const occasionPeople = planOccasionList(document, knownPeople, ctx);
 	const { tags, contactTags } = planTags(document, people, knownPeople, target.tags, ctx);
 	const { circles, memberships } = planCircles(document, knownPeople, photos, ctx);
 	const { homes, homeMembers } = planHomes(document, knownPeople, ctx);
@@ -174,6 +176,7 @@ export function planRestore(
 			{ table: 'gift_group', rows: giftGroups.groups },
 			{ table: 'gift', rows: giftStock.gifts },
 			{ table: 'gift_co_giver', rows: personRecords.giftCoGivers },
+			{ table: 'gift_occasion_person', rows: occasionPeople },
 			{ table: 'todo', rows: personRecords.todos },
 			{ table: 'activity_idea', rows: personRecords.plans },
 			{ table: 'photo', rows: kept.photos },

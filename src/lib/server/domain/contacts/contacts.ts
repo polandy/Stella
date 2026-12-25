@@ -69,6 +69,8 @@ export interface Contact extends NewContact {
 	company: string | null;
 	avatarPhotoId: string | null;
 	isDeceased: boolean;
+	/** The day they died, `YYYY-MM-DD`; null while alive and when the day is not known (docs/dev/02 §2.13.6). */
+	deathDate: string | null;
 	/** When the household put them out of the way, or null while they are in it. */
 	archivedAt: number | null;
 }
@@ -119,6 +121,9 @@ export interface ProfilePatch {
 	updatedAt: number;
 }
 
+/** Whether a person died, and on which day if it is known; never a day without the death. */
+export type Death = Pick<Contact, 'isDeceased' | 'deathDate'>;
+
 /** The contact record's writes and the reads they rest on; it is also the `NameRepository` and `WithoutLastNameRepository`. */
 export interface ContactRepository extends NameRepository, WithoutLastNameRepository {
 	insert(contact: NewContact): Promise<void>;
@@ -130,6 +135,8 @@ export interface ContactRepository extends NameRepository, WithoutLastNameReposi
 	setGender(viewer: Viewer, id: string, gender: Gender | null, updatedAt: number): Promise<boolean>;
 	/** Write both job fields at once. */
 	setJob(viewer: Viewer, id: string, job: Job, updatedAt: number): Promise<boolean>;
+	/** Record that they died, with the day if known, or that they did not. */
+	setDeath(viewer: Viewer, id: string, death: Death, updatedAt: number): Promise<boolean>;
 	/** Stamp or clear `archived_at`. */
 	setArchived(viewer: Viewer, id: string, archivedAt: number | null): Promise<boolean>;
 	/** Deletes the contact and all hanging off it, writing `audit` in the same transaction; the files to unlink, or null when refused. */

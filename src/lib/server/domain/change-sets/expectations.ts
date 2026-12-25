@@ -1,0 +1,142 @@
+import type { Command, CommandPayloads } from '../../../commands/commands';
+import { isSameService, sameContact } from '../../../assistant/contact-values';
+import { deathValue, JOB_PARTS, joinedValues, NAME_PARTS } from '../../../assistant/person-facts';
+import type { Viewer } from '../../access/visibility';
+import type { PersonFactReads } from '../assistant/tools';
+import type { ContactSummary } from '../contacts/contacts';
+import { ContactGoneError } from '../contacts/require-visible';
+import type { ContactDirectoryReads } from '../contacts/directory';
+import type { ImportantDateRepository } from '../dates/important-dates';
+import type { GiftRepository } from '../gifts/gifts';
+import { AmbiguousMentionError, resolveForAudience } from '../mentions/resolve-for-audience';
+import type { NoteRepository } from '../notes/notes';
+import type { PlanRepository } from '../plans/plans';
+import type { TodoRepository } from '../todos/todos';
+
+// What a change set compares with the *before* the preview showed (docs/dev/02 §2.28.5), read as the member.
+
+/** The reads an item is compared through. */
+export interface ExpectationReads {
+	/** Whom a typed mention in a note can name. */
+	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;
+	/** Birthday, estimated birth year and school, as the preview weighs them. */
+	facts: PersonFactReads;
+	notes: Pick<NoteRepository, 'listForContactVisibleTo'>;
+	gifts: Pick<GiftRepository, 'listForContactVisibleTo'>;
+	todos: Pick<TodoRepository, 'listOpenForContactVisibleTo'>;
+	plans: Pick<PlanRepository, 'listForContactVisibleTo'>;
+	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
+}
+
+/** The person of an item; `applyChangeSet` has refused a set about somebody the member does not see. */
+async function personOf(reads: ExpectationReads, viewer: Viewer, contactId: string) {
+	const person = await reads.facts.recordedPerson(viewer, contactId);
+	if (!person) throw new ContactGoneError();
+	return person;
+}
+
+const same = (a: string | null, b: string | null): boolean =>
+	(a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+
+/** The first of `records` with that title. */
+const titled = (records: readonly { title: string }[], title: string) => ({
+	current: records.find((record) => same(record.title, title))?.title ?? null
+});
+
+/** The note's text as `writeNote` would store it; one it would refuse stays as typed, so the handler gives the reason. */
+function storedBody(people: ContactSummary[], note: CommandPayloads['note.add']): string {
+	try {
+		return resolveForAudience(people, note.visibility, note.body).body;
+	} catch (err) {
+		if (err instanceof AmbiguousMentionError) return note.body;
+		throw err;
+	}
+}
+
+/** What is on record where `command` would write: for a single value that value, for an addition the same record if it is there already; `current` is null for nothing, and the answer itself is null for a command no change set takes. */
+export async function currentValue(
+	reads: ExpectationReads,
+	viewer: Viewer,
+	command: Command
+): Promise<{ current: string | null } | null> {
+	switch (command.type) {
+		case 'note.add': {
+			const body = storedBody(await reads.directory.listVisibleTo(viewer), command.payload);
+			const notes = await reads.notes.listForContactVisibleTo(viewer, command.payload.contactId);
+			return { current: notes.find((note) => same(note.body, body))?.body ?? null };
+		}
+		case 'gift.add': {
+			const { contactId, state, title, givenOn } = command.payload;
+			const gifts = await reads.gifts.listForContactVisibleTo(viewer, contactId);
+			// An idea has no day, so its title alone tells it.
+			const sameDay = (day: string | null) => state === 'idea' || same(day, givenOn);
+			const alike = gifts.filter((gift) => gift.state === state && sameDay(gift.givenOn));
+			return titled(alike, title);
+		}
+		case 'todo.add': {
+			const { contactId, title } = command.payload;
+			return titled(await reads.todos.listOpenForContactVisibleTo(viewer, contactId), title);
+		}
+		case 'plan.add': {
+			const { contactId, title } = command.payload;
+			const plans = await reads.plans.listForContactVisibleTo(viewer, contactId);
+			const open = plans.filter((plan) => plan.doneAt === null);
+			return titled(open, title);
+		}
+		case 'date.add': {
+			const { contactId, kind, label, date } = command.payload;
+			if (kind === 'birthday') {
+				const { birthday, birthYear } = await reads.facts.recordedFacts(viewer, contactId);
+				// A yearless birthday leaves the estimated year in place, so it replaces nothing.
+				return { current: birthday ?? (date.trim().startsWith('--') ? null : birthYear) };
+			}
+			const dates = await reads.dates.listForContactVisibleTo(viewer, contactId);
+			const alike = dates.find((one) => one.kind === kind && same(one.label, label));
+			return { current: alike?.date ?? null };
+		}
+		case 'contact.birthEstimate': {
+			const facts = await reads.facts.recordedFacts(viewer, command.payload.contactId);
+			return { current: facts.birthday ?? facts.birthYear };
+		}
+		case 'field.add': {
+			const { contactId, kind, label, value } = command.payload;
+			if (kind === 'school')
+				return { current: (await reads.facts.recordedFacts(viewer, contactId)).school };
+			const { fields, homes } = await personOf(reads, viewer, contactId);
+			const alike = [
+				...fields
+					.filter((field) => field.kind === kind)
+					.filter((field) => kind !== 'social' || isSameService(field.label, label)),
+				...(kind === 'address' ? homes : [])
+			];
+			return { current: alike.find((one) => sameContact(kind, one.value, value))?.value ?? null };
+		}
+		case 'contact.editName': {
+			const { payload } = command;
+			const person = await personOf(reads, viewer, payload.contactId);
+			const named = NAME_PARTS.filter((part) => payload[part] !== undefined);
+			return { current: joinedValues(named.map((part) => person[part])) };
+		}
+		case 'contact.setJob': {
+			const { payload } = command;
+			const person = await personOf(reads, viewer, payload.contactId);
+			const named = JOB_PARTS.filter((part) => payload[part] !== undefined);
+			return { current: joinedValues(named.map((part) => person[part])) };
+		}
+		case 'contact.setDeath':
+			return { current: deathValue(await personOf(reads, viewer, command.payload.contactId)) };
+		case 'field.edit':
+		case 'field.remove': {
+			const { contactId, fieldId } = command.payload;
+			const { fields } = await personOf(reads, viewer, contactId);
+			return { current: fields.find(({ id }) => id === fieldId)?.value ?? null };
+		}
+		case 'home.changeLine': {
+			const { contactId, homeId } = command.payload;
+			const { homes } = await personOf(reads, viewer, contactId);
+			return { current: homes.find(({ id }) => id === homeId)?.value ?? null };
+		}
+		default:
+			return null;
+	}
+}

@@ -7,6 +7,10 @@ export const contacts = {
 	'contacts.count': (p: { count: number }) => (p.count === 1 ? '1 person' : `${p.count} people`),
 	'contacts.withThisTag': 'with this tag',
 	'contacts.archivedSuffix': ', out of the lists but not lost',
+	'contacts.views': 'People views',
+	'contacts.views.list': 'List',
+	'contacts.views.circles': 'Circles',
+	'contacts.views.map': 'Family map',
 	'contacts.find': 'Find someone',
 	'contacts.findPlaceholder': 'Find someone…',
 	'contacts.all': 'All',
@@ -57,7 +61,10 @@ export const contacts = {
 	'contacts.new.birthday': 'Birthday',
 	'contacts.new.visibility': 'Visibility',
 	'contacts.matchCount': (p: { count: number }) =>
-		p.count === 1 ? '1 person found' : `${p.count} people found`
+		p.count === 1 ? '1 person found' : `${p.count} people found`,
+	'contact.actions.write': 'Write',
+	'contact.actions.giftIdea': 'Gift idea',
+	'contact.actions.todo': 'To-do'
 };
 
 /** The key set every translation of this area has to provide. */

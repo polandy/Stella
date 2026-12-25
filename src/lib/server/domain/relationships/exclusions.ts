@@ -7,7 +7,8 @@ import {
 	MAX_PARENTS,
 	type Exclusion,
 	type ExclusionFacts,
-	type ExclusionReason
+	type ExclusionReason,
+	type RomanticPair
 } from '../../../relationships/exclusions';
 import { relationshipRowLabel } from '../../../relationships/labels';
 import type { ParentKind } from '../../../relationships/parent-kinds';
@@ -82,7 +83,22 @@ async function loadExclusionCheck(
 	};
 }
 
-/** The facts out of an already-read graph and ties; only partnerships still holding count, so a marriage marked former stops blocking the next. */
+/** The graph's partnerships as the rules tell them apart: holding, ended by a death, or former and left out. */
+export function partnershipFactsFrom(
+	graph: Pick<KinshipGraph, 'people' | 'partnerEdges'>
+): Pick<ExclusionFacts, 'romanticPairs' | 'widowedPairs' | 'deceasedIds'> {
+	const pairs = (widowed: boolean): RomanticPair[] =>
+		graph.partnerEdges
+			.filter((edge) => !edge.former && (edge.widowed ?? false) === widowed)
+			.map((edge) => ({ a: edge.a, b: edge.b, sinceDate: edge.sinceDate ?? null }));
+	return {
+		romanticPairs: pairs(false),
+		widowedPairs: pairs(true),
+		deceasedIds: graph.people.filter((person) => person.isDeceased).map((person) => person.id)
+	};
+}
+
+/** The facts out of an already-read graph and ties; only partnerships still holding count, so a former or widowed marriage never blocks the next. */
 export function exclusionFactsFrom(
 	graph: KinshipGraph,
 	ties: readonly RelationshipView[]
@@ -97,9 +113,7 @@ export function exclusionFactsFrom(
 			side: tie.side,
 			label: tie.label
 		})),
-		romanticPairs: graph.partnerEdges
-			.filter((edge) => !edge.former)
-			.map((edge) => ({ a: edge.a, b: edge.b, sinceDate: edge.sinceDate ?? null })),
+		...partnershipFactsFrom(graph),
 		parentEdges: graph.parentEdges.map((edge) => ({
 			parentId: edge.parentId,
 			childId: edge.childId,

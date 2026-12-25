@@ -129,7 +129,7 @@ test('the ⌘K palette points at its rows as options, and Enter follows the high
 	page
 }) => {
 	await page.keyboard.press('ControlOrMeta+k');
-	const field = page.getByRole('combobox', { name: 'Jump to' });
+	const field = page.getByRole('combobox', { name: 'Find a person or anything written' });
 	await expect(field).toBeFocused();
 	await field.fill('Lehmann');
 	const options = page.locator('#palette-rows').getByRole('option');
@@ -145,21 +145,18 @@ test('the ⌘K palette points at its rows as options, and Enter follows the high
 	await expect(page).toHaveURL(new RegExp(`${href}$`));
 });
 
-test('the empty ⌘K palette files its rows under New, Lists and People', async ({ page }) => {
+test('the empty ⌘K palette files its rows under New and Lists', async ({ page }) => {
 	await page.keyboard.press('ControlOrMeta+k');
 	const rows = page.locator('#palette-rows');
-	await expect(rows.getByRole('group')).toHaveCount(3);
+	await expect(rows.getByRole('group')).toHaveCount(2);
 	await expect(rows.getByRole('group', { name: 'New' }).getByRole('option').first()).toHaveText(
 		/Write a moment/
 	);
 	await expect(
 		rows.getByRole('group', { name: 'Lists' }).getByRole('option', { name: /All outings/ })
 	).toBeVisible();
-	await expect(
-		rows.getByRole('group', { name: 'People' }).getByRole('option').first()
-	).toBeVisible();
 
-	await page.getByRole('combobox', { name: 'Jump to' }).fill('Lehmann');
+	await page.getByRole('combobox', { name: 'Find a person or anything written' }).fill('Lehmann');
 	await expect(rows.getByRole('group')).toHaveCount(0);
 });
 

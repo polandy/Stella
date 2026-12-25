@@ -6,7 +6,10 @@ import { createTranslator } from '../../i18n/translate';
 import { calendarFeed } from '../domain/dates/calendar-feed';
 import type { NewImportantDate } from '../domain/dates/important-dates';
 import * as schema from './schema';
-import { createDrizzleImportantDateRepository } from './important-date-repository';
+import {
+	createDrizzleBirthValueStore,
+	createDrizzleImportantDateRepository
+} from './important-date-repository';
 import { testDb } from '../testing/test-db';
 
 const H = 'household-1';
@@ -315,5 +318,22 @@ describe('the calendar feed over SQLite', () => {
 		expect(theirs).not.toContain('Private');
 		expect(theirs).toContain("SUMMARY:Shared's birthday");
 		expect(mine).not.toContain('Gone');
+	});
+});
+
+describe('a birth value put back', () => {
+	const back = { birthDate: '1985', birthDatePrecision: 'year' as const, updatedAt: 7 };
+	const stored = (id: string) =>
+		db.select().from(schema.contact).where(eq(schema.contact.id, id)).get();
+
+	it('is written with its precision and time', async () => {
+		await createDrizzleBirthValueStore(db).putBack(viewerU2, 'c-shared', back);
+		expect(stored('c-shared')).toMatchObject(back);
+	});
+
+	it('is not written on a person the viewer does not see', async () => {
+		const before = stored('c-priv');
+		await createDrizzleBirthValueStore(db).putBack(viewerU2, 'c-priv', back);
+		expect(stored('c-priv')).toEqual(before!);
 	});
 });

@@ -13,11 +13,12 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 #### Layout
 
 - One column of full-width cards, at most `66.25rem` (about 1060 px), in a fixed order: the
-  identity card, then **People · Photos · Activity and Notes · Gifts · Outings · Mentioned in**.
+  identity card, then **People · Photos · Activity and Notes · Gifts · Outings · To-dos ·
+  Mentioned in**, with the *Next with …* block between the identity card and People.
   No page tabs (the Gifts and Outings cards have tabs of their own, inside them; Gifts ends with *Gives*, docs/dev/02 §2.25.15).
-- The **To-dos** card is the one card that moves: right under the identity card (above the jump
-  bar's slot and People) while a to-do is open, otherwise one line after Gifts (docs/dev/02
-  §2.26.2).
+- The cards keep one order on every person. What is pressing reaches the top through the
+  *Next with …* block, not by moving a card: a page whose order changes from person to person
+  has to be searched each time.
 - Activity (about 1.4 parts) and Notes (1 part) stand side by side from `lg`, and stack below
   it with Activity first.
 - Each card carries its own count where the count is exact, its own `+ Add` disclosure (§5.7),
@@ -25,12 +26,31 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   §2.20.1 link to them, and a form action redirects back to the card it acted on.
 - A bookmark holding the old `?tab=` is answered with the card it meant.
 
+#### Next with …
+
+- A card without a fold or an add button, directly under the identity card, headed *Next with
+  {first name}*. It stands only while something is ahead: no empty state.
+- It lists open to-dos with a day (however far off, overdue ones too), this person's dates
+  within 60 days (muted ones left out, as on Home) and outings with a day ahead, or passed
+  and still asking whether they happened (for a week, as on Home). The most pressing first:
+  by day, then to-do, date, outing (`personAhead`, `src/lib/calendar/person-ahead.ts`).
+- Four rows at most; the rest is one muted line, *and n more further down*.
+- A **to-do** shows its title and *today*, *tomorrow*, *by …* or *was due …* (overdue in
+  `--danger`), with the card's tick at the right end: the same action and *Undo* toast. A
+  ticked row stays struck while its toast stands, and a refusal is said here and on the card.
+  Changing and removing stay on the card.
+- A **date** is Home's date row without the face, titled by the occasion alone (*Birthday*,
+  or the date's own name), and leads to the Gifts card.
+- An **outing** shows its title and its day as Home words it, or, once passed, the Outings
+  card's chip, and leads to that card.
+- *Why:* what is ahead with somebody is the first question on opening their page.
+
 #### Identity card
 
 - `IdentityCard` lays itself out by **its own width**, not the viewport's (§5.4): narrower
-  than 48 rem it keeps the phone layout — the portrait beside the name, *Write a moment*
+  than 48 rem it keeps the phone layout — the portrait beside the name, the actions
   across the width under them — and from 48 rem it is the wide one, the portrait in a column
-  of its own and *Write a moment* top right. A tablet held upright, its sidebar shown, gets
+  of its own and the actions top right. A tablet held upright, its sidebar shown, gets
   the phone layout; a landscape one too, since the name column there would be too narrow.
 - It opens with the portrait: the avatar uploader as a square with rounded corners, 168 px
   in the wide layout, 88 px in the narrow one. It is the way to change the picture.
@@ -53,6 +73,7 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   card's **only reading surface** and holds **only what the record has**:
   - the birthday with the age (from the dates, else the profile; *Age · about 34 years* with
     a quiet *· around 1992* for an estimated year, *Born · around 1940* once they have died);
+  - **Died** after the birthday, with the day or *Day not known*, and no age anywhere (docs/dev/02 §2.13.6);
   - **every other date** as a fact of its own with the years since (*Hochzeitstag · 13 June
     2009 · 17 years*);
   - the addresses among the contact details, one line each, each with a quiet *Map* link (OpenStreetMap, new tab), and each shared home's line with
@@ -87,6 +108,9 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   estimated birth year is listed as *about 34 years · estimated* with a remove of its own; the add
   form starts from that age, and an age alone sets it again (docs/dev/02 §2.13.1). There is
   no reminders screen: upcoming dates are Home's *Coming up* band (§5.5.1).
+- Under the dates stands the quiet button *Died …*. It opens the day, which may be left out, over one line that says what
+  follows; once recorded, a line with the day carries *Change the day* and *Not deceased*, both
+  ghost buttons (docs/dev/02 §2.13.6).
 - Below the facts come the **rows** that have no fact (§5.7): Contact (without the addresses),
   Tags, How we met — two abreast at the same width
   as the four facts. A row folds and unfolds in place with the app's
@@ -100,9 +124,20 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - A fact or row emptied during a visit stays where it was, as a slot.
 - Gender is not on the card; it is set in the name editor, or while adding someone behind
   *More*.
-- **One action**: *Write a moment* (primary). It does not leave the page: it opens the moment
-  composer at the top of the Activity card and the page glides there.
-- Beside it a framed **⋯** (`MenuButton` with `look="button"`) holds, in order: *Log contact*,
+- **Three actions** in one row: *Write* (primary, named *Write a moment* to a screen reader;
+  in German *Festhalten*, which its name *Moment festhalten* contains),
+  *Gift idea* and *To-do* — what a member does most often with a person. None leaves the page:
+  *Write* opens the moment composer at the top of the Activity card, the other two open the add
+  form of the Gifts and To-dos card with the cursor in its title, and the page glides there. A
+  form already open keeps what was typed and takes the cursor again; a Gifts form open for
+  another kind becomes the idea form.
+- Each is a link (the journal, `?gift=idea`, `?todo=new`), so without script the page comes
+  back with the asked form open (the composer's link goes to the journal).
+- On the phone layout the three share the card's width, 44 px high and equally wide, unless a word needs more
+  than its third (*Geschenkidee*). Below 360 px all three drop their icons.
+- A framed **⋯** (`MenuButton` with `look="button"`) — in the card's top right corner on the
+  phone layout, where the three need the whole row (below 360 px in a strip of its own above the
+  name, so no word of it breaks), and after them on the wide one — holds, in order: *Log contact*,
   *Brief before a visit* (§5.5.17), a divider, *This is me* / *This is not me*, *How are we connected?* (opening the People
   card's picker), *Archive* / *Bring back into the lists*, and, for an admin only, *Merge
   someone into this person* and *Delete for good* (last, in the danger colour).
@@ -113,12 +148,16 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   a shared person cannot be merged into a private one (docs/dev/02 §2.2), and the sentence names
   both and what to change.
 - The name and the job glide into their editors and back the same way.
-- On a phone the actions span the card under the portrait and name.
+- On a phone the three actions span the card under the portrait and name.
 
 #### Record keeping (the ⋯ menu)
 
 - **Archive** (docs/dev/02 §2.2) is only a ⋯ entry, its consequence said in its confirm step;
-  never a button beside *Write a moment*.
+  never a button beside the three actions.
+- **Died …** (docs/dev/02 §2.13.6) stands directly above *Archive*, with one label whether or not a death is
+  recorded, so the menu never changes shape. It opens the dates editor on the death form, or on the recorded
+  line (*Change the day*, *Not deceased*) when a death is on record. The form names the marriage or
+  partnership that ends with the death, only when one still holds.
 - **This is me** (docs/dev/02 §2.1.3) reads *This is not me* once set; it marks the same person
   as Settings' *You* section (§5.5.7). Exactly one person in the household can wear the
   **You** chip — here and beside their name in the People directory.
@@ -135,8 +174,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - `JumpBar` is a row of five links, *People · Photos · Activity · Notes · Gifts*, each with its
   card's count where it has one (none for the paged Activity, none for Gifts — whose count is
   on its *Ideas* tab — none for a count of nothing). *Mentioned in* is not in it, nor is *To-dos*:
-  a sixth link does not fit a phone's row, and while a to-do is open its card already stands
-  first. The five it
+  a sixth link does not fit a phone's row, and an open to-do with a day already shows in *Next
+  with …* under the identity card. The five it
   links stay at zero — as one line, at the least —
   since that is where their *+ Add* is; the bar's tests hold it to the empty-card rule.
 - It shows **only once it sticks**: it hangs from a zero-height sticky slot that takes no room
@@ -171,8 +210,14 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   *Other* — each under a small uppercase heading with its count.
 - Every person is a tile: a 36 px avatar, the name (two lines at most) and, under it in the
   subtle colour, **what they are to this person** (*Wife*, *Son*; docs/dev/02 §2.4), then
-  *former*, *how they connect* and *since <day>*, cut short on one line. The face and the name
-  are one link.
+  *former* or *widowed*, *how they connect* and *since <day>* (the years, *1988–2021*, once it
+  has ended), cut short on one line. The face and the name are one link.
+- A quiet dagger (†, `--fg-subtle`, `DeceasedMark`) follows the name of somebody who has died,
+  on entered and worked-out tiles alike; the link's name says *(deceased)* for a screen reader.
+  Their entered tile's avatar is paler, as on the map.
+  The page's own name carries none. A widowed tie keeps its place, right after a current
+  partner; the tile's box is the same whatever the line says, and the
+  dagger takes no width: it hangs in the gap beside the name, so no name wraps because of it.
 - The list takes the card's whole width under the map: two columns on a phone, three and then
   four (from a 48 rem list) as its own width grows — container queries, not the viewport.
 - **The fold**: past six entered people the card shows the first six in group order, behind
@@ -195,6 +240,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - Unfolding and folding glide (§5.11): the list's box grows over the rows that came, *Show
   more* rides on its lower edge, and after *Show fewer* the page follows the button if it
   went past the top. Edit mode unfolds everything and glides the same way.
+- At 320 px the card's actions stay inside the card: where they do not fit beside the title
+  they wrap under it, at their full size, as in every card's header.
 - The header holds three quiet controls: **Edit** (pencil; *Done* with a check while on), an
   icon-only **+** for *Add relationship* (`Section`'s `iconAdd`; the form opens under the
   header), and a framed **⋯** (`MenuButton`, `look="button"`) with **How are we connected?**,
@@ -207,8 +254,9 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   the explorer, which traces the chain on arrival. The identity card's ⋯ opens the same picker.
 - **Edit mode** is the card's, not a row's: it unfolds the list and gives each row more width
   (one column on a phone). Every entered row gets a pencil — revealing the type, *how they
-  connect*, *since* and the status in place, across the grid under the tile, with *Save* and
-  *Cancel* — and the standard remove-with-undo; every worked-out row gets its *Confirm* /
+  connect*, *since*, the status and *until* in place, across the grid under the tile, with
+  *Save* and *Cancel*; a widowed tie shows no *until* while *widowed* is chosen, and
+  *how they connect* has a row of its own, so the field coming and going moves nothing — and the standard remove-with-undo; every worked-out row gets its *Confirm* /
   *Actually the child …* action. Outside edit mode the rows are quiet.
 - Below the list, **Also related · worked out, not entered** (docs/dev/02 §2.4.1) carries the
   derived relatives as tiles of the same shape, quieter: a divider and its own heading, a
@@ -431,7 +479,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   sections, each headed in the year-divider style by the occasion (`text-sm font-semibold`), how
   near it is (`text-xs`, `--fg-muted`) and, at the right, the tally *1 done · 2 assigned · 1 free*
   (`text-xs`, `--fg-muted`). The open rows first; the bought ones at the group's end at
-  `opacity-70`. A free idea says *still free* in the giver line's place. *Without an occasion*
+  `opacity-70`. A free idea says *still free* in the giver line's place. A gift with no time
+  stands under the person's next occasion, as on the gift list. *Without an occasion*
   comes last, without a tally; the *Later* fold stays below all groups. A passed group says
   *Christmas 2025 is over.* under its heading (`text-xs`, `--fg-muted`), followed by the link
   button *Record what was given…*.
@@ -466,7 +515,7 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   offered Shared/Private.
 - Arriving with `?todo=new` (the palette's *To-do for …*) opens the form, on a navigation only,
   as `?gift=idea` does.
-- When the first to-do is saved the card moves up, and the page scrolls it into view.
+- The card stands after Outings whether or not anything is open (see *Layout*).
 
 #### Outings card
 
@@ -604,8 +653,9 @@ breakpoint the sidebar appears too, and on an upright tablet the wide layout lef
 column so narrow it stood one letter a line and the facts broke inside words. The first thing
 the page shows has to read on every device it is opened on.
 
-*Write a moment* is the thing people came for, so it is the one visible action and it keeps the
-reader on the page. *Log contact* is rare, so it is a ghost button on the card it belongs to and
+A moment, a gift idea and a to-do are what people come to a person's page to add, and the last
+two sat on cards far down it. *Write* stays the one primary and all three keep the reader on the
+page. *Log contact* is rare, so it is a ghost button on the card it belongs to and
 an entry in the ⋯. Archiving, "this is me", merging and deleting are quiet, rare and about the
 record rather than the person, so they live in the ⋯ and say their consequence in a confirm step
 rather than as prose on the page. *Keep them* takes the cursor so a second Enter never deletes

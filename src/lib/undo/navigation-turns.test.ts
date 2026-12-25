@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { navigationTurns } from './navigation-turns';
+import { navigationTurns, repeatedSteps } from './navigation-turns';
 
 // Only the latest navigation may be reissued, or the reader is pulled back to where they no longer are.
 
@@ -24,5 +24,20 @@ describe('navigationTurns', () => {
 		const held = one.take();
 		other.take();
 		expect(held()).toBe(true);
+	});
+});
+
+describe('repeatedSteps', () => {
+	it('counts a step nothing repeated as the reader’s own', () => {
+		expect(repeatedSteps().wasRepeat()).toBe(false);
+	});
+
+	it('names the repeated step once, so the next one counts again', () => {
+		const steps = repeatedSteps();
+		let gone = 0;
+		steps.repeat(() => gone++);
+		expect(gone).toBe(1);
+		expect(steps.wasRepeat()).toBe(true);
+		expect(steps.wasRepeat()).toBe(false);
 	});
 });

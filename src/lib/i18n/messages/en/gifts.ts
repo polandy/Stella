@@ -63,6 +63,9 @@ export const gifts = {
 	'gifts.markGiven.title': (p: { title: string }) => `“${p.title}” given`,
 	// Bought, waiting to be handed over (§2.25.9), and kept from the person it is for (§2.25.10).
 	'gifts.bought': 'Bought',
+	'gifts.given': 'Given',
+	'gifts.givenToday.title': (p: { title: string }) => `“${p.title}” given today`,
+	'gifts.changeDay': 'Change day',
 	'gifts.bought.title': (p: { title: string }) => `“${p.title}” bought`,
 	'gifts.notBought': 'Not bought yet',
 	'gifts.notBought.title': (p: { title: string }) => `“${p.title}” back to the ideas`,
@@ -180,9 +183,11 @@ export const gifts = {
 	'gifts.stock.back': 'Back to the stock',
 	'gifts.stock.backDone': (p: { title: string }) => `${p.title} goes back to the stock`,
 	'gifts.stock.freedAgain': (p: { title: string }) => `${p.title} is free again in the stock`,
-	'gifts.list.occasionsEmpty': 'Nothing planned for an occasion yet.',
+	'gifts.list.occasionsEmpty': 'No gift ideas yet',
 	'gifts.list.occasionsEmptyHint':
-		'Give an idea a day or a giver on a person’s Gifts card, and it shows up here.',
+		'Note an idea on a person’s Gifts card. It appears here under their next occasion.',
+	// Open ideas, none of them with a day (§2.25.6).
+	'gifts.list.occasionsUndated': 'No idea here names a day yet. You find them under By person.',
 	'gifts.list.empty': 'No open gift ideas.',
 	'gifts.list.emptyHint': 'Note one on a person’s Gifts card, and it shows up here.',
 
@@ -336,7 +341,8 @@ export const gifts = {
 	'gifts.record.done': (p: { count: number; occasion: string }) =>
 		`${p.count} ${p.count === 1 ? 'gift' : 'gifts'} recorded for ${p.occasion}`,
 	'gifts.record.over': (p: { occasion: string }) => `${p.occasion} is over.`,
-	'gifts.record.overLink': 'Record what was given…'
+	'gifts.record.overLink': 'Record what was given…',
+	'gifts.occasionList.unknownOccasion': 'This occasion has no list.'
 };
 
 /** The key set every translation of this area has to provide. */

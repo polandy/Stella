@@ -1,5 +1,15 @@
 import { expect, test, type Locator, type Page } from './test';
-import { editPeople, fillDate, openPerson, pickPerson, signIn, unfoldPeople } from './app';
+import {
+	editPeople,
+	fillDate,
+	openPerson,
+	pickPerson,
+	recordDeath,
+	signIn,
+	unfoldPeople
+} from './app';
+import { LINK, seedHousehold } from './seed';
+import { atPhoneLooks, expectFitsWidth } from './width';
 
 // What a relationship carries and taking one back (docs/dev/02 §2.4), on unlinked Bettina Roth; each case enters its own link and the Brunners are put back.
 
@@ -276,4 +286,208 @@ test('refuses a type that would duplicate a link already there, and writes nothi
 	await expect(rows).toHaveCount(2);
 	await expect(rows.filter({ hasText: 'Neighbor' })).toContainText('two floors up');
 	await expect(rows.filter({ hasText: 'Acquainted' })).toHaveCount(1);
+});
+
+// A partnership a death ended (docs/dev/concepts/person-death.md); the Vonmoos are only here.
+
+const WIDTHS = [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+];
+
+/** Where the tiles of the entered people stand and how tall they are, at every phone look. */
+async function tileBoxes(page: Page, photograph?: (scheme: string) => Promise<void>) {
+	const boxes: string[] = [];
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		const list = page.getByTestId('relationship-list');
+		await expect(list).toBeVisible();
+		const top = (await list.boundingBox())!.y;
+		for (const tile of await list.locator('li > a').all()) {
+			const box = (await tile.boundingBox())!;
+			boxes.push([width, scheme, box.x, box.y - top, box.width, box.height].join(' '));
+		}
+		if (width === 412) await photograph?.(scheme);
+	});
+	return boxes;
+}
+
+test('a marriage reads as widowed after a death, in the same place, and lets a new partner in', async ({
+	page
+}, testInfo) => {
+	const [anna, karl, jonas] = ['Annetta Vonmoos', 'Karl Vonmoos', 'Jonas Vonmoos'];
+	await seedHousehold(
+		page,
+		[anna, karl, jonas, 'Lea Vonmoos'],
+		[
+			{ from: anna, to: karl, type: LINK.spouseOf, since: '1988-06-12' },
+			{ from: anna, to: 'Lea Vonmoos', type: LINK.parentOf }
+		],
+		{ [anna]: 'female', [karl]: 'male', [jonas]: 'male' }
+	);
+	const typeSelect = page.locator('form[action="?/addRelationship"] select[name=typeChoice]');
+	const askForJonas = async () => {
+		await page.getByRole('button', { name: 'Add relationship' }).click();
+		const form = page.locator('form[action="?/addRelationship"]');
+		await pickPerson(form.getByLabel('Person'), jonas);
+	};
+	const partnerOf = page.locator('option').filter({ hasText: /^\s*Partner of\s*$/ });
+	const partnerOption = typeSelect.locator(partnerOf);
+
+	await openPeopleTab(page, /Annetta Vonmoos/);
+	await expect(enteredRow(page, karl)).toContainText('Husband · since 12 June 1988');
+	const before = await tileBoxes(page);
+	await askForJonas();
+	await expect(partnerOption).toBeDisabled();
+	await expect(typeSelect.locator('optgroup').filter({ has: partnerOf })).toHaveAttribute(
+		'label',
+		new RegExp(`${anna} is already with ${karl}`)
+	);
+
+	await openPeopleTab(page, /Karl Vonmoos/);
+	await recordDeath(page, '2021-03-03');
+	await expect(enteredRow(page, anna)).toContainText('Wife · widowed · 1988–2021');
+
+	await openPeopleTab(page, /Annetta Vonmoos/);
+	await expect(enteredRow(page, karl)).toContainText('Husband · widowed · 1988–2021');
+	const card = page.locator('#section-relationships');
+	const after = await tileBoxes(page, async (scheme) => {
+		await enteredRow(page, karl).scrollIntoViewIfNeeded();
+		await page.screenshot({ path: testInfo.outputPath(`widowed-${scheme}.png`) });
+	});
+	expect(before).toHaveLength(8);
+	expect(after).toEqual(before);
+	for (const viewport of WIDTHS) {
+		await page.setViewportSize(viewport);
+		await expectFitsWidth(page);
+	}
+
+	await askForJonas();
+	await expect(partnerOption).toBeEnabled();
+	await typeSelect.selectOption({ label: 'Partner of' });
+	await page
+		.locator('form[action="?/addRelationship"]')
+		.getByRole('button', { name: 'Add', exact: true })
+		.click();
+	await expect(enteredRow(page, jonas)).toContainText('Partner');
+	// The new partner first, the late husband right after, the daughter behind them.
+	await expect(page.getByTestId('relationship-list').locator('li > a')).toHaveText([
+		new RegExp(jonas),
+		new RegExp(karl),
+		/Lea Vonmoos/
+	]);
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expect(enteredRow(page, jonas)).toBeVisible();
+		if (width === 412)
+			await card.screenshot({ path: testInfo.outputPath(`new-partner-${scheme}.png`) });
+	});
+
+	// Correcting the late husband's row beside the new partner is no second partnership.
+	await page.reload();
+	await expect(enteredRow(page, jonas)).toBeVisible();
+	const editor = await openEditor(page, enteredRow(page, karl));
+	const status = editor.locator('select[name=status]');
+	await expect(status.locator('option')).toHaveText(['widowed', 'former']);
+	await expect(status.locator('option:checked')).toHaveText('widowed');
+	const until = editor.getByRole('group', { name: 'Until' });
+	await expect(until).toHaveCount(0);
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expect(status).toBeVisible();
+		if (width === 412)
+			await editor.screenshot({ path: testInfo.outputPath(`edit-widowed-${scheme}.png`) });
+	});
+	for (const viewport of WIDTHS) {
+		await page.setViewportSize(viewport);
+		await expectFitsWidth(page);
+	}
+	const place = await status.boundingBox();
+	await status.selectOption('former');
+	await expect(until).toBeVisible();
+	const moved = await status.boundingBox();
+	expect([moved?.x, moved?.width]).toEqual([place?.x, place?.width]);
+	await status.selectOption('current');
+	await expect(until).toHaveCount(0);
+	await editor.locator('input[name=description]').fill(HOW);
+	await editor.getByRole('button', { name: 'Save' }).click();
+	await expect(enteredRow(page, karl)).toContainText(`Husband · widowed · ${HOW} · 1988–2021`);
+});
+
+test('a death without a day leaves the span open', async ({ page }) => {
+	const [anna, karl] = ['Bigna Caflisch', 'Reto Caflisch'];
+	await seedHousehold(
+		page,
+		[anna, karl],
+		[{ from: anna, to: karl, type: LINK.partnerOf, since: '1988-06-12' }],
+		{ [karl]: 'male' }
+	);
+	await openPeopleTab(page, /Reto Caflisch/);
+	await recordDeath(page);
+	await openPeopleTab(page, /Bigna Caflisch/);
+	await expect(enteredRow(page, karl)).toContainText('Partner · widowed · 1988–†');
+});
+
+test('correcting a widowed tie keeps the until day its form does not show', async ({ page }) => {
+	const [ursina, gian, madlaina, not] = [
+		'Ursina Camenisch',
+		'Gian Camenisch',
+		'Madlaina Derungs',
+		'Not Derungs'
+	];
+	const died = '2021-03-03';
+	const planned = '2099-05-05';
+	await seedHousehold(
+		page,
+		[ursina, gian, madlaina, not],
+		[
+			// Marked former on the day of death, by hand, before Stella knew widowed.
+			{
+				from: ursina,
+				to: gian,
+				type: LINK.spouseOf,
+				since: '1988-06-12',
+				until: died,
+				status: 'former'
+			},
+			{ from: madlaina, to: not, type: LINK.partnerOf, since: '1988-06-12', until: planned }
+		],
+		{ [gian]: 'male', [not]: 'male' }
+	);
+	for (const { survivor, late, reads, other, until } of [
+		{
+			survivor: ursina,
+			late: gian,
+			reads: 'Husband · widowed',
+			other: 'current',
+			until: died
+		},
+		{
+			survivor: madlaina,
+			late: not,
+			reads: 'Partner · widowed',
+			other: 'former',
+			until: planned
+		}
+	]) {
+		await openPeopleTab(page, new RegExp(late));
+		await recordDeath(page, died);
+		await openPeopleTab(page, new RegExp(survivor));
+		const row = enteredRow(page, late);
+		await expect(row).toContainText(`${reads} · 1988–2021`);
+
+		const editor = await openEditor(page, row);
+		const untilField = editor.getByRole('group', { name: 'Until' });
+		await expect(editor.locator('select[name=status] option:checked')).toHaveText('widowed');
+		await expect(untilField).toHaveCount(0);
+		await editor.locator('input[name=description]').fill(HOW);
+		await editor.getByRole('button', { name: 'Save' }).click();
+		await expect(row).toContainText(`${reads} · ${HOW} · 1988–2021`);
+
+		// Another status shows the field, and with it the day as it was stored.
+		await page.reload();
+		const reopened = await openEditor(page, enteredRow(page, late));
+		await reopened.locator('select[name=status]').selectOption(other);
+		await expect(
+			reopened.getByRole('group', { name: 'Until' }).locator('input[type="hidden"]')
+		).toHaveValue(until);
+	}
 });

@@ -1,3 +1,4 @@
+import { entryDigest } from '../journal/journal';
 import { describe, expect, it } from 'bun:test';
 import type { Viewer } from '../../access/visibility';
 import type { Contact, ContactSummary, NewContact } from '../contacts/contacts';
@@ -175,6 +176,15 @@ describe('captureMoment', () => {
 			'Met @{contact:julia} at the lake, she is @{contact:marco}’s sister'
 		);
 		expect(f.mentions.get(result.entryId)).toEqual(['marco']);
+	});
+
+	it('says by digest what it wrote, which an entry the day already held no longer matches', async () => {
+		const f = fakes([{ id: 'marco', displayName: 'Marco' }]);
+		const first = await captureMoment(f.deps, author, { ...base, body: '@Marco came' });
+		expect(first.writtenDigest).toBe(entryDigest(f.entries[0]!.body, ['marco']));
+		const second = await captureMoment(f.deps, author, { ...base, body: '@Marco left' });
+		expect(second.writtenDigest).toBe(entryDigest('@{contact:marco} left', ['marco']));
+		expect(second.writtenDigest).not.toBe(entryDigest(f.entries[0]!.body, ['marco']));
 	});
 
 	it('creates a name an older build queued by its handle, when it is a whole name', async () => {
@@ -490,6 +500,7 @@ describe('captureMoment with further subjects', () => {
 			subjectIds: ['markus', 'sandra', 'lea']
 		});
 		expect(result.mentionedContactIds).toEqual([]);
+		expect(result.writtenDigest).toBe(entryDigest('Raclette evening', ['markus', 'sandra', 'lea']));
 	});
 
 	it('takes the first mention as the anchor on Home, the chips beside it', async () => {

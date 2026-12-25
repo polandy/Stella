@@ -46,7 +46,8 @@ rule and pragmatism genuinely conflict, favor readability and testability.
     password hasher, so only the case that is about Argon2id pays for it. Where a test would
     otherwise wait and hope, the production code publishes the state instead: the explorer's
     canvas carries `data-layout="settled"` once its layout has stopped moving the nodes, so
-    a click can be aimed rather than retried.
+    a click can be aimed rather than retried. It also carries `data-canvas-width`, the width it
+    is drawn at, which trails a resize by Cytoscape's debounce: a width check waits for it.
 11. **Fail loud.** Validate at boundaries (Valibot) and throw on misconfiguration/invalid
     state rather than limping on with bad data. One shape, one schema: a form action that
     builds a command reads it with that command's schema (`fromFormData`, docs/dev/04 §4.11.2)
@@ -529,14 +530,32 @@ magic literals, no timing-based tests) apply on top of this.
   specs `.claude/skills/feature-review/affected-specs.sh` lists, and pushes once they are green,
   so a fresh spec does not cost a CI round-trip to find out whether it works; and read a red run with `scripts/ci-failures.sh <PR>` before reaching for
   the full log.
-- **The PR's title and body are checked before review.** `scripts/pr-check.sh [<pr>]` (rules in
+- **The PR's title, body and test-first order are checked before review.** `scripts/pr-check.sh [<pr>]` (rules in
   `src/lib/pr-check.ts`) runs as the `pr-check` CI job and by hand: the title is a Conventional
-  Commit with a lower-case summary, the body is not empty, no commit or body carries a
+  Commit with a lower-case summary, the body is not empty, every repo file the body names in
+  backticks (under `src/`, `docs/`, `e2e/`, `scripts/`, `drizzle/`, …; code fences at any indent, globs and placeholders
+  are skipped; a line opening with an inline triple-backtick span is not a fence) exists at the PR head or is a path the PR changes (both sides of a rename), no commit or body carries a
   `Co-Authored-By` or "Generated with" line, and a PR that changes UI paths (`*.svelte`,
-  `src/app.css`, `src/lib/design/`) has a "How to test by hand" section plus a screenshot (image or
-  htmlpreview link) in the body or a comment. Without a PR it judges the branch's commits, so run it
+  `src/app.css`, `src/lib/design/`) has a "How to test by hand" section plus a screenshot (an image
+  linked by an `http(s)` URL, so a placeholder or relative path does not count, or an htmlpreview link) in the body or a comment. The **test-first order** (§8.4) of a `feat` or `fix`
+  is checked from the branch's commits, merges left out: where the branch changes a unit test
+  (`*.test.ts` under `src/` or `eslint-rules/`), the first change to source must come in a later
+  commit than the first change to a test. Source is `src/**/*.ts` and the lint rules, without
+  tests, `testing/` helpers, message catalogues and `*.d.ts`. A commit typed `refactor` or `style`
+  is left out on both sides, test and source; deletions and unchanged renames do not count. A
+  branch that breaks the order is rebased so the test commit comes first; there is no waiver.
+  Without a PR it judges the branch's commits, so run it
   before opening one. Editing the title or body re-runs the job; a screenshot comment
   posted afterwards needs a push or an edit of the body to be seen.
+- **A PR carries its screenshots on an assets branch**, never in its own commits: (1) take the
+  pictures at 412 px, light and dark, from the finished build (`shot-light.png`,
+  `shot-dark.png` are the usual names); (2) push them as one parentless commit
+  (`assets: images of PR #<n>`) to the branch `assets/pr-<n>-<slug>` and keep that branch —
+  `fanin_pr_images` does this for a worker without a browser upload; (3) link them in the PR
+  body as images through `raw.githubusercontent.com` with the full sha of that commit. The PR
+  head stays untouched, so no extra CI run and no stale review, and the links survive a rebase
+  and the deletion of the feature branch. Pictures show demo data only, and are taken last,
+  after the review findings are fixed, or taken again.
 - **Model by tier.** The implementer inherits its model; the orchestrator picks it per brief
   with the Agent tool's `model` parameter, using the review's tiers: `opus` for **Full** (a
   schema or `drizzle/` change, access or visibility rules, the offline command path, a new
@@ -568,6 +587,10 @@ A migration that only puts data right has no schema change to generate from:
 `bunx drizzle-kit generate --custom --name <what_it_does>` gives it an empty file with its
 journal entry. Its test runs the migrator up to the step before it, writes the rows the old
 code could leave, then migrates the rest — `db/symmetric-link-order-migration.test.ts`.
+
+The app and every test migrate through `migrate` in `src/lib/server/db/migrate.ts`, never
+Drizzle's own: it turns `legacy_alter_table` off first. The SQLite macOS ships (which Bun uses
+there) starts with it on, and then refuses to rename a rebuilt table whose CHECK names itself.
 
 ## 8.12 Queued command payloads only grow
 

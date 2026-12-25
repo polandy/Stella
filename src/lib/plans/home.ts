@@ -2,7 +2,7 @@
 
 import type { PartialDate } from '../dates/partial-date';
 import { addDays } from '../dates/month';
-import { monthEnd, whenDay } from '../when/resolve';
+import { lastDay, whenDay } from '../when/resolve';
 import type { When } from '../when/when';
 import { planState, type PlanTiming } from './card';
 
@@ -40,14 +40,10 @@ export interface HomePlans<T> {
 	asking: PlacedPlan<T>[];
 	/** The next `COMING_PLANS` dated ones, soonest first. */
 	coming: PlacedPlan<T>[];
+	/** Every dated one ahead, booked ones on a date line included: what *This week* ranks. */
+	every: PlacedPlan<T>[];
 	/** By person, for those who have a date line only. */
 	lines: Map<string, PlanLine<T>>;
-}
-
-/** The last day a placed when still holds: its day, a month's last, an estimated year's end. */
-function lastDay(when: When, { on, approximate }: { on: string; approximate: boolean }): string {
-	if (when.kind === 'in_month') return monthEnd(when.on);
-	return approximate ? `${on.slice(0, 4)}-12-31` : on;
 }
 
 /** Divide the open ideas for Home; `withLine` holds the people who have a date in *Coming up*. */
@@ -58,6 +54,7 @@ export function homePlans<T extends HomePlan>(
 ): HomePlans<T> {
 	const asking: PlacedPlan<T>[] = [];
 	const dated: PlacedPlan<T>[] = [];
+	const every: PlacedPlan<T>[] = [];
 	const lines = new Map<string, PlanLine<T>>();
 	const lineOf = (contactId: string) => {
 		let line = lines.get(contactId);
@@ -76,15 +73,17 @@ export function homePlans<T extends HomePlan>(
 			continue;
 		}
 		const onLine = withLine.has(plan.contactId);
+		const row = undated ? null : { plan, on: day.on, approximate: day.approximate };
+		if (row) every.push(row);
 		if (plan.bookedAt !== null && onLine) lineOf(plan.contactId).booked.push(plan);
-		else if (undated) {
-			if (onLine && plan.bookedAt === null) lineOf(plan.contactId).undated++;
-		} else dated.push({ plan, on: day.on, approximate: day.approximate });
+		else if (row) dated.push(row);
+		else if (onLine && plan.bookedAt === null) lineOf(plan.contactId).undated++;
 	}
 	const soonest = (a: PlacedPlan<T>, b: PlacedPlan<T>) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0);
 	asking.sort(soonest);
 	dated.sort(soonest);
-	return { asking, coming: dated.slice(0, COMING_PLANS), lines };
+	every.sort(soonest);
+	return { asking, coming: dated.slice(0, COMING_PLANS), every, lines };
 }
 
 /** One row of *Coming up*: a date, an idea that asks, or an idea ahead. */
@@ -108,18 +107,6 @@ export function comingUpRows<D extends { date: string }, T>(
 	}
 	while (i < coming.length) ahead.push({ kind: 'plan', ...coming[i++] });
 	return [...asking.map((row) => ({ kind: 'ask' as const, ...row })), ...ahead];
-}
-
-/** The row the folded line names: never a private idea nor a surprise (docs/dev/05 §5.5.1). */
-export function comingUpFirst<D, T extends Pick<HomePlan, 'visibility' | 'hiddenFromPerson'>>(
-	rows: readonly ComingUpRow<D, T>[]
-): ComingUpRow<D, T> | null {
-	return (
-		rows.find(
-			(row) =>
-				row.kind === 'date' || (row.plan.visibility === 'shared' && !row.plan.hiddenFromPerson)
-		) ?? null
-	);
 }
 
 /** The same when, a year on: *Next year* on a passed idea; null for one that never passes. */

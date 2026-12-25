@@ -27,6 +27,10 @@ export const search = {
 	'search.tagNone': (p: { tag: string }) => `No moment carries #${p.tag}.`,
 	'search.tagNoneHint':
 		'A tag lives in the text of a moment: write #word into one, and it is found here.',
+	// The finder's hits under the people (docs/dev/02 §2.9).
+	'search.quick.giftLine': (p: { name: string; state: string }) =>
+		`Gift for ${p.name} · ${p.state}`,
+	'search.quick.todoLine': (p: { name: string }) => `To-do · ${p.name}`,
 	'search.tagAll': (p: { count: number; tag: string }) =>
 		p.count === 1 ? `The moment with #${p.tag}` : `All ${p.count} moments with #${p.tag}`,
 	'graph.title': 'Map · Stella',
@@ -79,6 +83,18 @@ export const search = {
 	'graph.arrange.force.hint': 'Let the connections pull the map into shape',
 	'graph.arrange.tree': 'Tree',
 	'graph.arrange.tree.hint': 'One row per generation, the oldest at the top',
+	'graph.tree.around': (p: { name: string }) => `Around ${p.name}`,
+	'graph.tree.aroundYou': 'Around you',
+	'graph.tree.centre': (p: { name: string }) => `Centre: ${p.name}`,
+	'graph.tree.label': (p: { name: string }) => `Family tree around ${p.name}`,
+	'graph.tree.hint':
+		'Tap a person to open them. Solid lines join parents and children, dashed lines partners.',
+	'graph.tree.alone': (p: { name: string }) => `No family is on record for ${p.name} yet.`,
+	'graph.tree.addRelationship': 'Add a relationship',
+	'graph.tree.outside': 'Outside the family',
+	'graph.tree.openFull': 'Open the full map',
+	'graph.tree.back': 'Family tree',
+	'graph.tree.node': (p: { name: string; role: string }) => `${p.name}, ${p.role}`,
 	'graph.tree.outsideFamily': 'Outside the family',
 	// At the edge of the framed tree: how many stand off screen that way; a tap pans there.
 	'graph.tree.offScreen': (p: { count: number }) => `${p.count} more`,

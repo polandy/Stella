@@ -24,15 +24,31 @@
 		justDone: JustDoneTodos<Todo>;
 		/** Ticked on this device while Stella was out of reach, and not sent yet. */
 		keptTick: KeptOf<'todo.tick'> | null;
+		/** Says the line in the danger colour. */
+		overdue?: boolean;
+		/** Keeps the box's id apart where one to-do stands twice on a page. */
+		idPrefix?: string;
+		/** Extra classes of the band's row. */
+		class?: string;
 	}
-	let { todo, variant, today, done, justDone, keptTick }: Props = $props();
+	let {
+		todo,
+		variant,
+		today,
+		done,
+		justDone,
+		keptTick,
+		overdue = false,
+		idPrefix = '',
+		class: className = ''
+	}: Props = $props();
 
 	const t = useI18n().t;
 	const removals = useRemovals();
 
 	let ticking = $state(false);
 	const ticked = $derived(ticking || done || keptTick !== null);
-	const checkboxId = $derived(`todo-tick-${todo.id}`);
+	const checkboxId = $derived(`${idPrefix}todo-tick-${todo.id}`);
 	const personHref = $derived(contactSectionPath(todo.contactId, 'todos'));
 </script>
 
@@ -42,7 +58,9 @@
 		for={checkboxId}
 		class="block break-words {textClass} {ticked
 			? 'text-fg-muted line-through'
-			: 'cursor-pointer text-fg'}"
+			: overdue
+				? 'cursor-pointer text-danger'
+				: 'cursor-pointer text-fg'}"
 	>
 		{todo.title}
 	</label>
@@ -72,7 +90,7 @@
 
 {#if variant === 'band'}
 	<li
-		class="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-2.5 rounded-app px-1.5 py-1.5"
+		class="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-2.5 rounded-app px-1.5 py-1.5 {className}"
 		data-testid="todo-band-row"
 	>
 		<Avatar

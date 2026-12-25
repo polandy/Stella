@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deathAsk } from '#lib/people/death-ask.svelte.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import AvatarUploader from '#lib/components/person/AvatarUploader.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -11,6 +12,7 @@
 	import {
 		addMoreLabel,
 		asksForDatesEditor,
+		asksForDeath,
 		addressLines,
 		birthdayFact,
 		identityLayout,
@@ -35,6 +37,7 @@
 	import IdentityRows from './IdentityRows.svelte';
 	import LastNameHelp from './LastNameHelp.svelte';
 	import NameEditor from './NameEditor.svelte';
+	import QuickActions from './QuickActions.svelte';
 	import RecordActions from './RecordActions.svelte';
 	import { refusedMergeOf, type PersonForm, type PersonPageData } from './types';
 
@@ -48,6 +51,8 @@
 		archived,
 		logContact,
 		writeMoment,
+		addGiftIdea,
+		addTodo,
 		tracePath
 	}: {
 		data: PersonPageData;
@@ -62,19 +67,16 @@
 		logContact: () => void;
 		/** Opens the moment composer at the top of the story card, and brings the reader there. */
 		writeMoment: () => void;
+		/** Opens the Gifts card's idea form and brings the reader there. */
+		addGiftIdea: () => void;
+		/** Opens the To-dos card's form for a new to-do and brings the reader there. */
+		addTodo: () => void;
 		/** Opens "How are we connected?" on the relationships card. */
 		tracePath: () => void;
 	} = $props();
 
 	const t = useTranslate();
 
-	// *Write a moment* opens the composer here (docs/dev/05 §5.5) but stays a link to the journal page for no-script or a new tab.
-	function writeInPlace(event: MouseEvent) {
-		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-			return;
-		event.preventDefault();
-		writeMoment();
-	}
 	const c = $derived(data.contact);
 
 	/** The viewer's day, for the age beside a birthday and the years since a date. */
@@ -135,6 +137,7 @@
 		identityLayout(
 			{
 				birthday: birthday !== null,
+				died: c.isDeceased,
 				otherDates: otherDates.length > 0,
 				address: addresses.length > 0 || homes.length > 0,
 				job: jobLine !== null,
@@ -181,7 +184,9 @@
 	}
 	// An age without a birth year links here to estimate it (docs/dev/02 §2.25.8).
 	afterNavigate(({ to }) => {
-		if (to && asksForDatesEditor(to.url)) openEditor('dates');
+		if (!to || !asksForDatesEditor(to.url)) return;
+		deathAsk.pending = asksForDeath(to.url);
+		openEditor('dates');
 	});
 	/** Closes the open editor and hands the cursor back to the fact it was opened from. */
 	async function closeEditor() {
@@ -214,7 +219,7 @@
 <!-- Laid out by its own width, not the viewport's: beside the tablet sidebar the column is phone-narrow. -->
 <div class="@container/identity">
 	<section
-		class="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 rounded-app bg-card p-4 shadow-card @min-[48rem]/identity:grid-cols-[168px_minmax(0,1fr)_auto] @min-[48rem]/identity:items-start @min-[48rem]/identity:gap-x-7 @min-[48rem]/identity:gap-y-5 @min-[48rem]/identity:p-6"
+		class="relative grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-4 rounded-app bg-card p-4 shadow-card @max-[20.5rem]/identity:pt-16 @min-[48rem]/identity:grid-cols-[168px_minmax(0,1fr)_auto] @min-[48rem]/identity:items-start @min-[48rem]/identity:gap-x-7 @min-[48rem]/identity:gap-y-5 @min-[48rem]/identity:p-6"
 		data-testid="identity-card"
 	>
 		<div class="@min-[48rem]/identity:row-span-2">
@@ -230,13 +235,16 @@
 		</div>
 
 		<div class="min-w-0">
-			<!-- Name and description are edited where they are read (docs/dev/02 §2.2). -->
-			<NameEditor
-				name={c}
-				gender={c.gender}
-				shownNameChosen={data.shownNameChosen}
-				error={form?.namePartsError ?? null}
-			/>
+			<!-- Room for ⋯ in this corner; on the narrowest cards it has a strip above instead. -->
+			<div class="pr-12 @max-[20.5rem]/identity:pr-0 @min-[48rem]/identity:pr-0">
+				<!-- Name and description are edited where they are read (docs/dev/02 §2.2). -->
+				<NameEditor
+					name={c}
+					gender={c.gender}
+					shownNameChosen={data.shownNameChosen}
+					error={form?.namePartsError ?? null}
+				/>
+			</div>
 			<!-- An earlier name, neutral on purpose: a maiden name and any other alike (docs/dev/02 §2.2). -->
 			{#if c.formerName}
 				<p class="text-sm text-fg-muted" data-testid="former-name">
@@ -267,27 +275,21 @@
 			<FormError message={form?.avatarError} variant="inline" size="xs" class="mt-1" />
 		</div>
 
-		<!-- The one thing to do here, and the rest behind ⋯ (docs/dev/05 §5.5). -->
+		<!-- What a member does most with a person; the rest is behind ⋯ (docs/dev/05 §5.5). -->
 		<div
-			class="col-span-2 flex items-center gap-2 @min-[48rem]/identity:col-span-1"
+			class="col-span-2 grid grid-cols-[repeat(3,minmax(max-content,1fr))] items-center gap-2 @min-[48rem]/identity:col-span-1 @min-[48rem]/identity:flex"
 			data-testid="identity-actions"
 		>
-			<Button
-				variant="primary"
-				icon="journal"
-				href="/contacts/{c.id}/journal"
-				onclick={writeInPlace}
-				class="flex-1 @min-[48rem]/identity:flex-none"
-			>
-				{t('contact.write')}
-			</Button>
-			<IdentityMenu
-				entries={menu}
-				contactId={c.id}
-				{logContact}
-				{tracePath}
-				openPanel={(next) => (panel = next)}
-			/>
+			<QuickActions contactId={c.id} {writeMoment} {addGiftIdea} {addTodo} />
+			<div class="absolute top-4 right-4 @min-[48rem]/identity:static">
+				<IdentityMenu
+					entries={menu}
+					contactId={c.id}
+					{logContact}
+					{tracePath}
+					openPanel={(next) => (panel = next)}
+				/>
+			</div>
 		</div>
 
 		<div

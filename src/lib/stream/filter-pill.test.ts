@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { NO_FILTER } from './filter';
-import { filterPill } from './filter-pill';
+import { filterPill, withoutNarrowed } from './filter-pill';
 
 // The pill must say whether and how the stream is narrowed, so a narrowed stream never passes for a quiet household.
 
@@ -56,5 +56,34 @@ describe('filterPill', () => {
 			{ axis: 'member', memberId: 'u1' },
 			{ axis: 'tag', tag: 'walk' }
 		]);
+	});
+});
+
+// The × of a chip beside the pill takes off that one narrowing and nothing else.
+describe('withoutNarrowed', () => {
+	const all = { kind: 'moment', memberId: 'u1', tags: ['walk', 'lake'] } as const;
+
+	it('takes the member off and keeps kind and tags', () => {
+		expect(withoutNarrowed(all, { axis: 'member', memberId: 'u1' })).toEqual({
+			kind: 'moment',
+			memberId: null,
+			tags: ['walk', 'lake']
+		});
+	});
+
+	it('takes one tag off and keeps the moments and the other tag', () => {
+		expect(withoutNarrowed(all, { axis: 'tag', tag: 'walk' })).toEqual({
+			kind: 'moment',
+			memberId: 'u1',
+			tags: ['lake']
+		});
+	});
+
+	it('takes the kind off together with the tags, which only moments carry', () => {
+		expect(withoutNarrowed(all, { axis: 'kind', kind: 'moment' })).toEqual({
+			kind: null,
+			memberId: 'u1',
+			tags: []
+		});
 	});
 });

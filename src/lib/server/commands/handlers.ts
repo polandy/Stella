@@ -14,9 +14,16 @@ import {
 } from '../domain/commands/photos';
 import { writeReferringToImmich } from '../domain/commands/immich-references';
 import { afterCommit } from '../domain/commands/partially-applied';
-import { addContactField } from '../domain/contact-fields/contact-fields';
+import {
+	addContactField,
+	editContactField,
+	removeContactField
+} from '../domain/contact-fields/contact-fields';
 import { addPerson } from '../domain/contacts/add-person';
-import { onVisibleContact } from '../domain/contacts/require-visible';
+import { editNameParts } from '../domain/contacts/name-parts';
+import { setDeath, setJob } from '../domain/contacts/profile';
+import { ContactGoneError, onVisibleContact } from '../domain/contacts/require-visible';
+import { changeHomeLine } from '../domain/homes/homes';
 import { addImportantDate } from '../domain/dates/important-dates';
 import { setBirthEstimate } from '../domain/dates/birth-estimate';
 import {
@@ -82,6 +89,12 @@ function viewerOf(actor: CommandActor): Viewer {
 	return { id: actor.userId, householdId: actor.householdId };
 }
 
+/** The person a use-case wrote to; one it could not see (any more) refuses the command. */
+function writtenTo(contactId: string, written: boolean) {
+	if (!written) throw new ContactGoneError();
+	return { contactId };
+}
+
 export function createCommandHandlers(
 	{
 		auth,
@@ -101,7 +114,7 @@ export function createCommandHandlers(
 ): CommandHandlers {
 	const { contacts, directory, contactNames, contactDeps, namesakeContextDeps } = people;
 	const { captureMomentDeps, interactionDeps, journalDeps } = story;
-	const { contactFieldDeps, importantDateDeps, tagDeps } = records;
+	const { contactFieldDeps, homeDeps, importantDateDeps, tagDeps } = records;
 	const relationshipDeps = { ...relationships.relationshipDeps, contacts };
 	const immichPhotoDeps = immich?.entryImmichPhotoDeps ?? null;
 	return {
@@ -228,6 +241,35 @@ export function createCommandHandlers(
 			await setBirthEstimate(importantDateDeps, viewerOf(actor), payload);
 			return { contactId: payload.contactId };
 		},
+		'contact.editName': async (actor, { contactId, ...edit }) =>
+			writtenTo(
+				contactId,
+				await editNameParts(people.nameDeps, viewerOf(actor), contactId, edit, actor.locale)
+			),
+		'contact.setJob': async (actor, { contactId, ...job }) =>
+			writtenTo(contactId, await setJob(contactDeps, viewerOf(actor), contactId, job)),
+		'contact.setDeath': async (actor, { contactId, ...death }) =>
+			writtenTo(
+				contactId,
+				await setDeath(
+					{ ...contactDeps, dates: importantDateDeps.dates },
+					viewerOf(actor),
+					contactId,
+					death
+				)
+			),
+		'field.edit': async (actor, payload) => {
+			await editContactField(contactFieldDeps, viewerOf(actor), payload);
+			return { fieldId: payload.fieldId };
+		},
+		'field.remove': async (actor, payload) => {
+			await removeContactField(contactFieldDeps, viewerOf(actor), payload);
+			return { fieldId: payload.fieldId };
+		},
+		'home.changeLine': async (actor, payload) => ({
+			homeId: payload.homeId,
+			...(await changeHomeLine(homeDeps, viewerOf(actor), payload))
+		}),
 		// Checks the person once; the photos following it land where it says (`photos.ts`).
 		'gallery.add': onVisibleContact(contacts, async (_actor, payload) => ({
 			contactId: payload.contactId,

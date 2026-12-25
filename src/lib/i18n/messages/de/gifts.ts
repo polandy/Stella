@@ -63,6 +63,9 @@ export const gifts: GiftsMessages = {
 	'gifts.buy.wherePlaceholder': 'z. B. Estrich, Box 3',
 	'gifts.buy.hint': 'Nur wer das Geschenk sieht, sieht auch, wo es liegt.',
 	'gifts.done': 'Erledigt',
+	'gifts.given': 'Verschenkt',
+	'gifts.givenToday.title': (p) => `„${p.title}“ heute verschenkt`,
+	'gifts.changeDay': 'Tag ändern',
 	'gifts.done.title': (p) => `„${p.title}“ erledigt`,
 	'gifts.notDone': 'Doch noch nicht erledigt',
 	'gifts.storedAt': 'Wo es liegt',
@@ -162,9 +165,12 @@ export const gifts: GiftsMessages = {
 	'gifts.stock.backDone': (p: { title: string }) => `${p.title} geht zurück in den Vorrat`,
 	'gifts.stock.freedAgain': (p: { title: string }) => `${p.title} ist im Vorrat wieder frei`,
 	'gifts.stock.form.private': 'Nur du siehst es',
-	'gifts.list.occasionsEmpty': 'Noch nichts für einen Anlass geplant.',
+	'gifts.list.occasionsEmpty': 'Noch keine Geschenkideen',
 	'gifts.list.occasionsEmptyHint':
-		'Gib einer Idee auf der Geschenke-Karte einer Person einen Tag oder jemanden, der sie schenkt, dann steht sie hier.',
+		'Notiere eine Idee auf der Geschenke-Karte einer Person. Sie steht dann hier unter ihrem nächsten Anlass.',
+	// Open ideas, none of them with a day (§2.25.6).
+	'gifts.list.occasionsUndated':
+		'Noch nennt keine Idee hier einen Tag. Du findest sie unter „Nach Person“.',
 	'gifts.list.empty': 'Keine offenen Geschenkideen.',
 	'gifts.list.emptyHint': 'Notiere eine auf der Geschenke-Karte einer Person, dann steht sie hier.',
 
@@ -309,5 +315,6 @@ export const gifts: GiftsMessages = {
 	'gifts.record.done': (p) =>
 		`${p.count} ${p.count === 1 ? 'Geschenk' : 'Geschenke'} zu ${p.occasion} nachgetragen`,
 	'gifts.record.over': (p) => `${p.occasion} ist vorbei.`,
-	'gifts.record.overLink': 'Nachtragen…'
+	'gifts.record.overLink': 'Nachtragen…',
+	'gifts.occasionList.unknownOccasion': 'Für diesen Anlass gibt es keine Liste.'
 };

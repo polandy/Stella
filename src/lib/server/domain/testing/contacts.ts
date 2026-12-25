@@ -85,6 +85,7 @@ const CONTACT_REPOSITORY_METHODS: Record<keyof ContactRepository, true> = {
 	updateProfile: true,
 	setGender: true,
 	setJob: true,
+	setDeath: true,
 	setArchived: true,
 	writeNames: true,
 	markWithoutLastName: true,

@@ -1,9 +1,10 @@
 import { expect, test, type Page } from './test';
-import { signIn } from './app';
+import { appReady, signIn } from './app';
 
-// Home's stream loads older pages on scroll (docs/dev/02 §2.22.2); the demo alone holds more than one page of 40 rows.
+// Home's stream loads older pages on scroll (docs/dev/02 §2.22.2); under this chip nothing folds, and the demo alone holds more than one page of 40 rows.
 
 const PAGE_SIZE = 40;
+const UNFOLDED = '/?kind=relationship';
 
 /** How far the shell's scroller stands; the document itself never scrolls. */
 const contentTop = (page: Page) =>
@@ -11,6 +12,8 @@ const contentTop = (page: Page) =>
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
+	await page.goto(UNFOLDED);
+	await appReady(page);
 });
 
 test('loads the next page when the foot of the stream comes into view', async ({ page }) => {
@@ -25,7 +28,7 @@ test('loads the next page when the foot of the stream comes into view', async ({
 });
 
 test('Show older loads the next page by keyboard', async ({ page }) => {
-	// No reload: the sign-in left Home hydrated, so Enter cannot fall through to the plain link.
+	// Hydrated by the set-up, so Enter cannot fall through to the plain link.
 	const foot = page.getByTestId('stream-foot');
 	await expect(foot).toHaveAttribute('data-pages', '1');
 	await expect(foot).toHaveAttribute('data-loading', 'false');
@@ -54,7 +57,7 @@ test('Show older loads the next page by keyboard', async ({ page }) => {
 });
 
 test('back from a row on the second page returns to the same rows and place', async ({ page }) => {
-	await page.goto('/?pages=2');
+	await page.goto(`${UNFOLDED}&pages=2`);
 	// A person link past the first page, not the row's cover link, whose middle a mention may sit over.
 	const personLink = page.locator('a[href^="/contacts/"]:not(.moment-open)');
 	const row = page

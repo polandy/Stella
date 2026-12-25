@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PeopleViewTabs from '#lib/components/people/PeopleViewTabs.svelte';
 	import { FIELD_FRAME } from '#lib/components/ui/field.js';
 	import FormerlyMark from '#lib/components/people/FormerlyMark.svelte';
 	import { foundByFormerName } from '#lib/people/former-name.js';
@@ -79,6 +80,14 @@
 					)}{/if}
 			</p>
 		</div>
+		<!-- A phone's top bar has no room for it; from `md` it stands there. -->
+		{#if !selecting}
+			<span class="md:hidden">
+				<Button variant="secondary" size="sm" icon="addPerson" href={newPersonHref()}>
+					{t('nav.addPerson')}
+				</Button>
+			</span>
+		{/if}
 		<!-- Selecting's one use is setting a last name, so the menu says that. -->
 		{#if selecting}
 			<Button size="sm" onclick={stopSelecting}>{t('common.cancel')}</Button>
@@ -99,183 +108,192 @@
 		{/if}
 	</header>
 
-	<NamesakeHints hints={namesakes} />
+	<PeopleViewTabs chosen="list" />
 
-	<label class="{FIELD_FRAME} flex items-center gap-2 bg-card px-3 py-2 shadow-card">
-		<Icon name="search" size={15} />
-		<span class="sr-only">{t('contacts.find')}</span>
-		<input
-			type="search"
-			bind:value={query}
-			placeholder={t('contacts.findPlaceholder')}
-			autocomplete="off"
-			class="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle"
-		/>
-	</label>
-	<!-- For a screen reader (WCAG 4.1.3): always in the page so it listens before the first keystroke; silent when empty or when "Nobody matches" says it. -->
-	<p class="sr-only" aria-live="polite" data-testid="people-match-count">
-		{query.trim() !== '' && found.length > 0
-			? t('contacts.matchCount', { count: found.length })
-			: ''}
-	</p>
+	<div
+		id="people-view-panel"
+		role="tabpanel"
+		aria-labelledby="people-view-list"
+		class="flex flex-col gap-5"
+	>
+		<NamesakeHints hints={namesakes} />
 
-	{#if data.tags.length > 0 || data.archivedCount > 0}
-		<!-- Named so a test asserts the row, not a link name that matches nothing between renders (#101). -->
-		<div class="flex flex-wrap items-center gap-2" data-testid="tag-chips">
-			<a
-				href="/contacts"
-				class="rounded-full px-3 py-1 text-sm font-medium transition-colors"
-				aria-current={!data.activeTag && !data.showArchived ? 'page' : undefined}
-				class:bg-primary-soft={!data.activeTag && !data.showArchived}
-				class:text-fg={!data.activeTag && !data.showArchived}
-				class:text-fg-muted={data.activeTag || data.showArchived}
-			>
-				{t('contacts.all')}
-			</a>
-			{#each data.tags as tag (tag.id)}
+		<label class="{FIELD_FRAME} flex items-center gap-2 bg-card px-3 py-2 shadow-card">
+			<Icon name="search" size={15} />
+			<span class="sr-only">{t('contacts.find')}</span>
+			<input
+				type="search"
+				bind:value={query}
+				placeholder={t('contacts.findPlaceholder')}
+				autocomplete="off"
+				class="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle"
+			/>
+		</label>
+		<!-- For a screen reader (WCAG 4.1.3): always in the page so it listens before the first keystroke; silent when empty or when "Nobody matches" says it. -->
+		<p class="sr-only" aria-live="polite" data-testid="people-match-count">
+			{query.trim() !== '' && found.length > 0
+				? t('contacts.matchCount', { count: found.length })
+				: ''}
+		</p>
+
+		{#if data.tags.length > 0 || data.archivedCount > 0}
+			<!-- Named so a test asserts the row, not a link name that matches nothing between renders (#101). -->
+			<div class="flex flex-wrap items-center gap-2" data-testid="tag-chips">
 				<a
-					href="/contacts?tag={tag.id}"
-					class="rounded-full px-3 py-1 text-sm font-medium"
-					aria-current={data.activeTag === tag.id ? 'page' : undefined}
-					style={accentChipStyle(tag.color, { active: data.activeTag === tag.id })}
+					href="/contacts"
+					class="rounded-full px-3 py-1 text-sm font-medium transition-colors"
+					aria-current={!data.activeTag && !data.showArchived ? 'page' : undefined}
+					class:bg-primary-soft={!data.activeTag && !data.showArchived}
+					class:text-fg={!data.activeTag && !data.showArchived}
+					class:text-fg-muted={data.activeTag || data.showArchived}
 				>
-					{tag.name}
+					{t('contacts.all')}
 				</a>
-			{/each}
-			<!-- The archive needs a door, or the only way back is to remember a name. -->
-			{#if data.archivedCount > 0}
-				<a
-					href="/contacts?archived"
-					class="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-colors"
-					aria-current={data.showArchived ? 'page' : undefined}
-					class:bg-primary-soft={data.showArchived}
-					class:text-fg={data.showArchived}
-					class:text-fg-muted={!data.showArchived}
-				>
-					<Icon name="archive" size={13} />{t('contacts.archivedChip', {
-						count: data.archivedCount
-					})}
-				</a>
-			{/if}
-		</div>
-	{/if}
-
-	{#if data.showArchived && data.contacts.length === 0}
-		<EmptyState
-			icon="archive"
-			title={t('contacts.emptyArchive.title')}
-			hint={t('contacts.emptyArchive.hint')}
-		>
-			<Button href="/contacts">{t('contacts.emptyArchive.back')}</Button>
-		</EmptyState>
-	{:else if data.contacts.length === 0}
-		<EmptyState icon="people" title={t('contacts.empty.title')} hint={t('contacts.empty.hint')}>
-			<Button variant="primary" icon="add" href="/contacts/new">{t('nav.addPerson')}</Button>
-		</EmptyState>
-	{:else if found.length === 0}
-		<!-- A status, so a screen reader hears the list emptied; the archive offers no new person. -->
-		<div role="status">
-			{#if data.showArchived}
-				<EmptyState icon="search" title={t('contacts.noMatch', { query })} />
-			{:else}
-				<EmptyState
-					icon="search"
-					title={t('contacts.noMatch', { query })}
-					hint={t('contacts.noMatchHint')}
-				>
-					<Button variant="primary" icon="add" href={newPersonHref({ name: query })}>
-						{t('contacts.addNamed', { name: query.trim() })}
-					</Button>
-				</EmptyState>
-			{/if}
-		</div>
-	{:else}
-		<div class="flex flex-col gap-4" data-testid="people-directory">
-			{#each groups as group (group.letter)}
-				<section>
-					<h2
-						class="sticky top-0 z-10 flex items-center gap-3 bg-bg py-1.5 text-xs font-semibold tracking-wider text-fg-muted uppercase"
+				{#each data.tags as tag (tag.id)}
+					<a
+						href="/contacts?tag={tag.id}"
+						class="rounded-full px-3 py-1 text-sm font-medium"
+						aria-current={data.activeTag === tag.id ? 'page' : undefined}
+						style={accentChipStyle(tag.color, { active: data.activeTag === tag.id })}
 					>
-						{group.letter}<span class="h-px flex-1 bg-border"></span>
-					</h2>
-					<ul class="flex flex-col">
-						{#each group.people as contact (contact.id)}
-							{@const since = sinceLabel(i18n, contact.lastTouchedOn, data.today)}
-							<li class="flex items-center">
-								{#if selecting}
-									<input
-										type="checkbox"
-										class="ml-2.5 size-5 shrink-0"
-										aria-label={t('surnames.choose', { name: contact.displayName })}
-										bind:checked={selected[contact.id]}
-									/>
-								{/if}
-								<!-- While selecting, a tap on the row ticks it rather than leaving the list. -->
-								<a
-									href="/contacts/{contact.id}"
-									onclick={(event) => {
-										if (!selecting) return;
-										event.preventDefault();
-										selected[contact.id] = !selected[contact.id];
-									}}
-									class="grid min-w-0 flex-1 grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-app px-2.5 py-2 transition-colors hover:bg-card"
-								>
-									<Avatar
-										id={contact.id}
-										name={contact.displayName}
-										avatarPhotoId={contact.avatarPhotoId}
-										size={36}
-									/>
-									<span class="min-w-0">
-										<span class="flex items-center gap-1.5">
-											<span class="truncate font-medium text-fg">
-												{contact.displayName}<FormerlyMark
-													name={foundByFormerName(contact, query)}
-												/><FoundByJobMark found={foundByJob(contact, query)} />
+						{tag.name}
+					</a>
+				{/each}
+				<!-- The archive needs a door, or the only way back is to remember a name. -->
+				{#if data.archivedCount > 0}
+					<a
+						href="/contacts?archived"
+						class="ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium transition-colors"
+						aria-current={data.showArchived ? 'page' : undefined}
+						class:bg-primary-soft={data.showArchived}
+						class:text-fg={data.showArchived}
+						class:text-fg-muted={!data.showArchived}
+					>
+						<Icon name="archive" size={13} />{t('contacts.archivedChip', {
+							count: data.archivedCount
+						})}
+					</a>
+				{/if}
+			</div>
+		{/if}
+
+		{#if data.showArchived && data.contacts.length === 0}
+			<EmptyState
+				icon="archive"
+				title={t('contacts.emptyArchive.title')}
+				hint={t('contacts.emptyArchive.hint')}
+			>
+				<Button href="/contacts">{t('contacts.emptyArchive.back')}</Button>
+			</EmptyState>
+		{:else if data.contacts.length === 0}
+			<EmptyState icon="people" title={t('contacts.empty.title')} hint={t('contacts.empty.hint')}>
+				<Button variant="primary" icon="add" href="/contacts/new">{t('nav.addPerson')}</Button>
+			</EmptyState>
+		{:else if found.length === 0}
+			<!-- A status, so a screen reader hears the list emptied; the archive offers no new person. -->
+			<div role="status">
+				{#if data.showArchived}
+					<EmptyState icon="search" title={t('contacts.noMatch', { query })} />
+				{:else}
+					<EmptyState
+						icon="search"
+						title={t('contacts.noMatch', { query })}
+						hint={t('contacts.noMatchHint')}
+					>
+						<Button variant="primary" icon="add" href={newPersonHref({ name: query })}>
+							{t('contacts.addNamed', { name: query.trim() })}
+						</Button>
+					</EmptyState>
+				{/if}
+			</div>
+		{:else}
+			<div class="flex flex-col gap-4" data-testid="people-directory">
+				{#each groups as group (group.letter)}
+					<section>
+						<h2
+							class="sticky top-0 z-10 flex items-center gap-3 bg-bg py-1.5 text-xs font-semibold tracking-wider text-fg-muted uppercase"
+						>
+							{group.letter}<span class="h-px flex-1 bg-border"></span>
+						</h2>
+						<ul class="flex flex-col">
+							{#each group.people as contact (contact.id)}
+								{@const since = sinceLabel(i18n, contact.lastTouchedOn, data.today)}
+								<li class="flex items-center">
+									{#if selecting}
+										<input
+											type="checkbox"
+											class="ml-2.5 size-5 shrink-0"
+											aria-label={t('surnames.choose', { name: contact.displayName })}
+											bind:checked={selected[contact.id]}
+										/>
+									{/if}
+									<!-- While selecting, a tap on the row ticks it rather than leaving the list. -->
+									<a
+										href="/contacts/{contact.id}"
+										onclick={(event) => {
+											if (!selecting) return;
+											event.preventDefault();
+											selected[contact.id] = !selected[contact.id];
+										}}
+										class="grid min-w-0 flex-1 grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 rounded-app px-2.5 py-2 transition-colors hover:bg-card"
+									>
+										<Avatar
+											id={contact.id}
+											name={contact.displayName}
+											avatarPhotoId={contact.avatarPhotoId}
+											size={36}
+										/>
+										<span class="min-w-0">
+											<span class="flex items-center gap-1.5">
+												<span class="truncate font-medium text-fg">
+													{contact.displayName}<FormerlyMark
+														name={foundByFormerName(contact, query)}
+													/><FoundByJobMark found={foundByJob(contact, query)} />
+												</span>
+												{#if contact.id === data.user.selfContactId}
+													<span
+														data-testid="self-marker"
+														class="rounded-full bg-primary-soft px-1.5 py-0.5 text-xs font-medium text-primary"
+													>
+														{t('common.you')}
+													</span>
+												{/if}
+												{#if contact.visibility === 'private'}
+													<Icon name="private" size={12} />
+													<span class="sr-only">{t('contacts.private')}</span>
+												{/if}
 											</span>
-											{#if contact.id === data.user.selfContactId}
-												<span
-													data-testid="self-marker"
-													class="rounded-full bg-primary-soft px-1.5 py-0.5 text-xs font-medium text-primary"
-												>
-													{t('common.you')}
+											{#if contact.description}
+												<span class="block truncate text-sm text-fg-muted">
+													{contact.description}
 												</span>
 											{/if}
-											{#if contact.visibility === 'private'}
-												<Icon name="private" size={12} />
-												<span class="sr-only">{t('contacts.private')}</span>
-											{/if}
+											<JobLine job={contact} />
 										</span>
-										{#if contact.description}
-											<span class="block truncate text-sm text-fg-muted">
-												{contact.description}
+										<!-- The "last written about" read leaves archived people out, so nothing is claimed here; a row never written about stays quiet. -->
+										{#if data.showArchived}
+											<span class="text-xs whitespace-nowrap text-fg-subtle">
+												{t('contacts.archived')}
+											</span>
+										{:else if since}
+											<span
+												class="text-xs whitespace-nowrap text-fg-muted tabular-nums"
+												title={t('contacts.lastWrittenAboutOn', {
+													date: contact.lastTouchedOn ?? ''
+												})}
+											>
+												{since}
 											</span>
 										{/if}
-										<JobLine job={contact} />
-									</span>
-									<!-- The "last written about" read leaves archived people out, so nothing is claimed here; a row never written about stays quiet. -->
-									{#if data.showArchived}
-										<span class="text-xs whitespace-nowrap text-fg-subtle">
-											{t('contacts.archived')}
-										</span>
-									{:else if since}
-										<span
-											class="text-xs whitespace-nowrap text-fg-muted tabular-nums"
-											title={t('contacts.lastWrittenAboutOn', {
-												date: contact.lastTouchedOn ?? ''
-											})}
-										>
-											{since}
-										</span>
-									{/if}
-								</a>
-							</li>
-						{/each}
-					</ul>
-				</section>
-			{/each}
-		</div>
-	{/if}
+									</a>
+								</li>
+							{/each}
+						</ul>
+					</section>
+				{/each}
+			</div>
+		{/if}
+	</div>
 </main>
 
 {#if selecting}

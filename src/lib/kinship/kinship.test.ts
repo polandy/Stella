@@ -166,6 +166,80 @@ describe('deriveKinship', () => {
 		expect(kinOf('Hans', step)).toContainEqual(['Timo', 'Stepbrother']);
 	});
 
+	it('keeps deriving in-laws and step-family through a widowed partnership', () => {
+		const widowed = family({
+			people: [...family().people, p('Timo', 'male')],
+			parentEdges: [...family().parentEdges, { parentId: 'Kurt', childId: 'Timo' }],
+			partnerEdges: [
+				{ a: 'Otto', b: 'Rosa' },
+				{ a: 'Bettina', b: 'Kurt', widowed: true, endDay: '2021-03-03' }
+			]
+		});
+		expect(kinOf('Kurt', widowed)).toEqual(
+			expect.arrayContaining([
+				['Otto', 'Father-in-law'],
+				['Peter', 'Brother-in-law'],
+				['Hans', 'Stepson']
+			])
+		);
+		expect(kinOf('Hans', widowed)).toEqual(
+			expect.arrayContaining([
+				['Kurt', 'Stepfather'],
+				['Timo', 'Stepbrother']
+			])
+		);
+	});
+
+	describe('step terms through a widowed partnership', () => {
+		/** Kurt died on 3 March 2021; Hans is Bettina's child and Timo is Kurt's. */
+		const after = (born: { Hans?: string; Timo?: string }, endDay: string | null = '2021-03-03') =>
+			family({
+				people: [...family().people, p('Timo', 'male')].map((person) => ({
+					...person,
+					birthDate: born[person.id as 'Hans' | 'Timo'] ?? null
+				})),
+				parentEdges: [...family().parentEdges, { parentId: 'Kurt', childId: 'Timo' }],
+				partnerEdges: [{ a: 'Bettina', b: 'Kurt', widowed: true, endDay }]
+			});
+		const names = (subject: string, graph: KinshipGraph) => kinOf(subject, graph).map(([id]) => id);
+
+		it('name a child born on or before the end day', () => {
+			for (const day of ['2010-05-05', '2021-03-03']) {
+				expect(names('Hans', after({ Hans: day }))).toEqual(
+					expect.arrayContaining(['Kurt', 'Timo'])
+				);
+				expect(names('Kurt', after({ Hans: day }))).toContain('Hans');
+			}
+		});
+
+		it('leave out a child born after it, from every side', () => {
+			const graph = after({ Hans: '2021-03-04' });
+			expect(names('Hans', graph)).not.toContain('Kurt');
+			expect(names('Hans', graph)).not.toContain('Timo');
+			expect(names('Kurt', graph)).not.toContain('Hans');
+			expect(names('Timo', graph)).not.toContain('Hans');
+			// Lisa's birth is not known and she keeps both, so the gap above is the day talking.
+			expect(names('Lisa', graph)).toEqual(expect.arrayContaining(['Kurt', 'Timo']));
+			expect(names('Timo', graph)).toEqual(expect.arrayContaining(['Bettina', 'Lisa']));
+		});
+
+		it('are not ruled out by an unknown or undecidable date', () => {
+			expect(names('Hans', after({}))).toContain('Kurt');
+			expect(names('Hans', after({ Hans: '--06-01' }))).toContain('Kurt');
+			expect(names('Hans', after({ Hans: '2021' }))).toContain('Kurt');
+			expect(names('Hans', after({ Hans: '2024-01-01' }, null))).toContain('Kurt');
+		});
+	});
+
+	it('says of a relative who has died that they have', () => {
+		const people = family().people.map((person) =>
+			person.id === 'Otto' ? { ...person, isDeceased: true } : person
+		);
+		const derived = deriveKinship(family({ people }), 'Hans');
+		expect(derived.find((kin) => kin.personId === 'Otto')?.deceased).toBe(true);
+		expect(derived.find((kin) => kin.personId === 'Rosa')?.deceased).toBeUndefined();
+	});
+
 	it('derives nothing at all behind a former partnership', () => {
 		// Bettina and Kurt have separated: he stops being Hans's stepfather, his son Timo
 		// stops being a stepbrother, and Bettina's family stops being Kurt's in-laws.

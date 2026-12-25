@@ -20,6 +20,7 @@ import {
 	IMPORTANT_DATES,
 	MEMORIES,
 	NOTES,
+	OUTINGS,
 	SEED_AGE_DAYS,
 	STORY,
 	SYMMETRIC_TYPES,
@@ -32,6 +33,7 @@ import {
 	withMentions
 } from './demo-story';
 import {
+	activityIdea,
 	circle,
 	circleMembership,
 	contact,
@@ -340,6 +342,22 @@ export function seedDemoData(
 				doneAt: t.doneDaysAgo === undefined ? null : now - t.doneDaysAgo * DAY_MS,
 				doneOn: t.doneDaysAgo === undefined ? null : dayBefore(now, t.doneDaysAgo),
 				doneBy: t.doneDaysAgo === undefined ? null : authorId,
+				createdAt: now - 20 * DAY_MS,
+				updatedAt: now - 20 * DAY_MS
+			}))
+		)
+		.onConflictDoNothing()
+		.run();
+
+	db.insert(activityIdea)
+		.values(
+			OUTINGS.map((o) => ({
+				id: `demo-outing-${o.key}`,
+				contactId: cid(o.person),
+				createdBy: authorId,
+				title: o.title,
+				whenKind: 'on_date' as const,
+				whenOn: dayBefore(now, -o.dueIn),
 				createdAt: now - 20 * DAY_MS,
 				updatedAt: now - 20 * DAY_MS
 			}))

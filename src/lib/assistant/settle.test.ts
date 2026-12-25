@@ -239,6 +239,289 @@ describe('settle: days and doubles', () => {
 		expect(age('am 3. Mai, zum 2. Mal')).toBeNull();
 	});
 
+	it('takes no ordinal after an article or possessive for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('am 3. Mai, unser 2. Kind')).toBeNull();
+		expect(age('am 3. Mai, Unsere 2. Tochter')).toBeNull();
+		expect(age('am 3. Mai, ihr 12. Enkelkind')).toBeNull();
+		expect(age('am 3. Mai, das 3. kind')).toBeNull();
+		expect(age('am 3. Mai, im 2. Semester')).toBeNull();
+		// A birthday's ordinal is the age, and a later number still counts.
+		expect(age('am 3. Mai, sein 7. Geburtstag')).toBe(7);
+		expect(age('am 3. Mai, ihr 7. Kindergeburtstag')).toBe(7);
+		expect(age('am 3. Mai, sein 7. Wiegenfest')).toBe(7);
+		expect(age('am 3. Mai, sein 7. Geburi')).toBe(7);
+		expect(age('am 3. Mai, unser 2. Kind, 7')).toBe(7);
+		// Without such a word before it, the full stop ends a sentence.
+		expect(age('am 3. Mai, Alexander 7. Toll')).toBe(7);
+	});
+
+	it('knows each German article and possessive before an ordinal', () => {
+		const words = [
+			...['der', 'die', 'das', 'des', 'dem', 'den', 'im', 'zum', 'zur', 'beim', 'vom'],
+			...['ein', 'eine', 'einem', 'einen', 'einer', 'eines'],
+			...[
+				'mein',
+				'dein',
+				'sein',
+				'ihr',
+				'unser',
+				'euer',
+				'eure',
+				'eurem',
+				'euren',
+				'eurer',
+				'eures'
+			]
+		];
+		for (const word of words) {
+			expect([
+				word,
+				only('Lea', raw('birthday_set', { text: `am 3. Mai, ${word} 2. Kind` })).age
+			]).toEqual([word, null]);
+		}
+	});
+
+	it('takes no hour said as a half, a quarter or minutes from it for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('am 3. Mai um halb 4')).toBeNull();
+		expect(age('am 3. Mai, viertel 4')).toBeNull();
+		expect(age('am 3. Mai, Dreiviertel 4')).toBeNull();
+		expect(age('am 3. Mai, viertel nach 3')).toBeNull();
+		expect(age('am 3. Mai, Viertel vor 5')).toBeNull();
+		expect(age('May 3, half past 3')).toBeNull();
+		expect(age('May 3, half 4')).toBeNull();
+		expect(age('May 3, quarter to 4')).toBeNull();
+		expect(age('May 3, quarter past 3')).toBeNull();
+		expect(age('am 3. Mai um 10 nach 3')).toBeNull();
+		expect(age('am 3. Mai um 10 vor 3')).toBeNull();
+		expect(age('May 3 at 10 past 3')).toBeNull();
+		expect(age('am 3. Mai, 7, um halb 4')).toBe(7);
+	});
+
+	it('takes neither end of a range of hours for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3. Mai, 14-16 Uhr')).toBeNull();
+		expect(age('3. Mai, 14 – 16 Uhr')).toBeNull();
+		expect(age('3. Mai, 14 bis 16 Uhr')).toBeNull();
+		expect(age('3. Mai, 14-16:30')).toBeNull();
+		expect(age('3. Mai, 14 Uhr bis 16')).toBeNull();
+		expect(age('3. Mai um 14-16')).toBeNull();
+		expect(age('May 3, 2-4pm')).toBeNull();
+		expect(age('May 3, 2 to 4 p.m.')).toBeNull();
+		expect(age('3. Mai, 14h-16')).toBeNull();
+		expect(age('3. Mai, 14 h bis 16')).toBeNull();
+		expect(age('3. Mai, 14:30-16')).toBeNull();
+		expect(age('3. Mai, 14.30 bis 16')).toBeNull();
+		expect(age('3. Mai, 14h30-16')).toBeNull();
+		expect(age('May 3, 2pm-4')).toBeNull();
+		expect(age('May 3, 2am-4')).toBeNull();
+		expect(age('May 3, 2 p.m. - 4')).toBeNull();
+		expect(age("May 3, 2 o'clock to 4")).toBeNull();
+		expect(age('3. Mai, zwischen 14 und 16 Uhr')).toBeNull();
+		expect(age('May 3, between 2 and 4 pm')).toBeNull();
+		expect(age('May 3, between 2pm and 4')).toBeNull();
+		expect(age('May 3, 2 pm - 4')).toBeNull();
+		expect(age('May 3, between 9 a.m. and 11')).toBeNull();
+		expect(age('3. Mai, zwischen 14 Uhr und 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14h und 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14:30 und 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14.30 Uhr und 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14h30 und 16')).toBeNull();
+		expect(age('May 3, between 2:30 and 4')).toBeNull();
+		expect(age('May 3, between 2:30pm and 4')).toBeNull();
+		expect(age('May 3, between 2am and 4')).toBeNull();
+		expect(age('May 3, between 2 am and 4')).toBeNull();
+		expect(age("May 3, between 2 o'clock and 4")).toBeNull();
+		expect(age('3. Mai, zwischen halb 3 und 4')).toBeNull();
+		expect(age('3. Mai, zwischen Viertel nach 3 und 4')).toBeNull();
+		expect(age('3. Mai, zwischen dreiviertel 3 und 4')).toBeNull();
+		expect(age('3. Mai, zwischen 10 vor 3 und 4')).toBeNull();
+		expect(age('3. Mai, zwischen 5 vor halb 4 und 5')).toBeNull();
+		expect(age('3. Mai, zwischen kurz nach 3 und 4')).toBeNull();
+		expect(age('May 3, between half past 2 and 4')).toBeNull();
+		expect(age('May 3, between quarter to 3 and 4')).toBeNull();
+		expect(age('May 3, between shortly after 2 and 4')).toBeNull();
+		expect(age('3. Mai, um halb 3 bis 4')).toBeNull();
+		expect(age('3. Mai, gegen Viertel nach 3 bis 4')).toBeNull();
+		expect(age('May 3 at half past 2 to 4')).toBeNull();
+		expect(age('May 3, at 2 am to 4')).toBeNull();
+		expect(age('May 3, 2 am to 4')).toBeNull();
+		expect(age('3. Mai, halb 3 bis 4')).toBeNull();
+		expect(age("May 3, at 2 o'clock to 4")).toBeNull();
+		expect(age('May 3, 2-4am')).toBeNull();
+		expect(age('May 3, 2 to 4 am')).toBeNull();
+		expect(age('3. Mai, 7 - am Telefon')).toBe(7);
+		expect(age('3. Mai, 7, 14-16 Uhr')).toBe(7);
+	});
+
+	it('takes no minutes and no hour shortly before or after for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3. Mai, 10 nach 3')).toBeNull();
+		expect(age('3. Mai, 5 vor 4')).toBeNull();
+		expect(age('3. Mai, 5 vor halb 4')).toBeNull();
+		expect(age('3. Mai, 5 nach viertel 4')).toBeNull();
+		expect(age('May 3, 10 past 3')).toBeNull();
+		expect(age('3. Mai, kurz nach 3')).toBeNull();
+		expect(age('3. Mai, gleich vor 3')).toBeNull();
+		expect(age('May 3, shortly after 3')).toBeNull();
+		expect(age('May 3, shortly before 3')).toBeNull();
+		expect(age('3. Mai, knapp nach 3')).toBeNull();
+		expect(age('3. Mai, knapp vor 3')).toBeNull();
+		expect(age('May 3, just after 3')).toBeNull();
+		expect(age('May 3, just before 3')).toBeNull();
+	});
+
+	it('takes the minutes said after Uhr for a time, alone or in a range', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const time of [
+			'3. Mai, 3 Uhr 30',
+			'3. Mai, 15 Uhr 5',
+			'3. Mai, 15 Uhr30',
+			'3. Mai um 3 Uhr 30.',
+			'3. Mai, zwischen 3 Uhr 30 und 4',
+			'3. Mai, zwischen 3 und 4 Uhr 30',
+			'3. Mai, um 3 Uhr 30 bis 4',
+			'3. Mai, 3 Uhr 30 bis 4',
+			'3. Mai, 14 Uhr 30-16',
+			'3. Mai, 14-16 Uhr 30',
+			'3. Mai, halb 3 Uhr 30'
+		]) {
+			expect([time, age(time)]).toEqual([time, null]);
+		}
+		expect(age('3. Mai, 3 Uhr 30, wird 7')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7 Jahre')).toBe(7);
+		expect(age('May 3, 15 Uhr 7 years')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7-jährig')).toBe(7);
+		expect(age('May 3, 15 Uhr 7 yrs')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Geburtstag')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Wiegenfest')).toBe(7);
+		expect(age('3. Mai, 15 Uhr 7. Geburi')).toBe(7);
+		// A longer word that only starts like a unit claims nothing.
+		expect(age('3. Mai, 3 Uhr 30 Jahrestreffen')).toBeNull();
+		expect(age('3. Mai, 15 Uhr 60')).toBe(60);
+		expect(age('3. Mai, die Uhr 7')).toBe(7);
+	});
+
+	it('takes minutes said in other words or before an hour in words for no age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const time of [
+			'3. Mai, 10 Minuten nach 3',
+			'3. Mai, 10 Min. vor 3',
+			'3. Mai, 10 ab 3',
+			'3. Mai, Viertel ab 3',
+			'3. Mai, fünf nach 3',
+			'3. Mai, zehn vor 3',
+			'3. Mai, zwanzig ab 3',
+			'3. Mai, 10 nach drei',
+			'3. Mai, 10 nach halb drei',
+			'3. Mai, 5 vor Viertel zwölf',
+			'May 3, 10 minutes past 3',
+			'May 3, 7 mins to 3',
+			'May 3, 1 minute after 3',
+			'May 3, 5 to 4',
+			'May 3, 10 before 3',
+			'May 3, 20 after 3',
+			'May 3, 25 to four',
+			'May 3, five to 4',
+			'May 3, ten past 3',
+			'May 3, twenty-five past 3'
+		]) {
+			expect([time, age(time)]).toEqual([time, null]);
+		}
+		expect(age('3. Mai, 7, zehn nach 3')).toBe(7);
+		expect(age('May 3, 7 after 3 weeks of waiting')).toBe(7);
+		expect(age('May 3, 7 to 8 kids came')).toBe(7);
+	});
+
+	it('keeps the age before a date, a counted span or a longer word than a number', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const text of [
+			'3. Mai, sie ist 7 ab 3. Mai',
+			'3. Mai, wird 7 ab 1. September Schulkind',
+			'3. Mai, wird 7 ab 1.9. Schulkind',
+			'3. Mai, 7 nach zwei Jahren',
+			'3. Mai, 7 nach 2 Jahren',
+			'3. Mai, 7 nach drei Monaten',
+			'3. Mai, 7 vor zwei Wochen',
+			'3. Mai, 7 nach zehn Tagen',
+			'May 3, 7 past two years',
+			'May 3, 5 after two weeks',
+			'3. Mai, 7 nach dreimal Üben'
+		]) {
+			expect([text, age(text)]).toEqual([text, text.startsWith('May 3, 5') ? 5 : 7]);
+		}
+		expect(age('3. Mai, 10 nach 3. Dann Kuchen')).toBeNull();
+	});
+
+	it('reads an age with its unit after a time and a dash, or a plain and', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3. Mai, um 15 Uhr - 7 Jahre')).toBe(7);
+		expect(age('3. Mai, um halb 3 - 7 Jahre')).toBe(7);
+		expect(age('3. Mai, halb 3 - 7 Jahre')).toBe(7);
+		expect(age('3. Mai, 15 Uhr - 7 Jahre')).toBe(7);
+		expect(age('3. Mai, 2 und 7')).toBe(2);
+	});
+
+	it('takes a day written as day.month for no clock time beside a range', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3.05 - 7')).toBe(7);
+		expect(age('03.05 – 7')).toBe(7);
+		expect(age('31.12 bis 7')).toBe(7);
+		expect(age('May 3.05 to 7')).toBe(7);
+		expect(age('7 - 3.05')).toBe(7);
+		expect(age('12 – 24.10')).toBe(12);
+		expect(age('3. Mai, 14.05-16')).toBe(16);
+	});
+
+	it('takes the day of a date with a two-digit year for no clock time', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3.05.19 - 7')).toBe(7);
+		expect(age('7 - 3.05.19')).toBe(7);
+	});
+
+	it('reads a German am after a day.month range end as no time word', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('12 – 24.10 am Samstag')).toBe(12);
+		expect(age('7 - 3.05 am Samstag')).toBe(7);
+		expect(age('7 - 3.05 am 3. Mai')).toBe(7);
+	});
+
+	it('takes neither end of a dotted range after zwischen or between for an age', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		expect(age('3. Mai, zwischen 14.05 - 16')).toBeNull();
+		expect(age('3. Mai, zwischen 14.05 bis 16')).toBeNull();
+		expect(age('May 3, between 2.05 to 4')).toBeNull();
+	});
+
+	it('takes neither end of a range after zwischen or between for an age, however joined', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		for (const joiner of ['-', ' – ', ' — ', ' bis ', ' to ']) {
+			for (const time of [`3. Mai, zwischen 14${joiner}16`, `May 3, between 2${joiner}4`]) {
+				expect([time, age(time)]).toEqual([time, null]);
+				expect([time, age(`${time}, 7`)]).toEqual([time, 7]);
+			}
+		}
+	});
+
+	it('keeps a dotted time that is no day.month, or says it is a time', () => {
+		const age = (text: string) => only('Lea', raw('birthday_set', { text })).age;
+		// No day 0 or 32, no month 0 or 13.
+		for (const time of ['14.00', '14.13', '14.30', '0.05', '32.05']) {
+			expect([time, age(`3. Mai, ${time} - 7`)]).toEqual([time, null]);
+			expect([time, age(`3. Mai, 2 - ${time}`)]).toEqual([time, null]);
+		}
+		expect(age('3. Mai, 14:05 - 7')).toBeNull();
+		expect(age('3. Mai, 2 - 3:05')).toBeNull();
+		expect(age('3. Mai, 14.05 Uhr - 16')).toBeNull();
+		expect(age('3. Mai, um 14.05 - 16')).toBeNull();
+		expect(age('3. Mai, 14 - 16.05 Uhr')).toBeNull();
+		expect(age('May 3, 2 - 4.05pm')).toBeNull();
+		for (const word of ['h', ' h', 'am', ' am', ' a.m.', " o'clock"]) {
+			expect([word, age(`May 3, 2 - 4.05${word}`)]).toEqual([word, null]);
+		}
+	});
+
 	it('keeps one of two changes alike, and a gift on another day or for someone else', () => {
 		const gift = (person: string, when: string) => raw('gift_given', { person, when });
 		const { changes } = settled('Lea und Ben', [
@@ -315,7 +598,7 @@ describe('proposalsOf', () => {
 	});
 
 	it('counts a change for a pronoun that names nobody as unread, never saying the pronoun as a name', () => {
-		expect(rows('Er heisst jetzt Meier', raw('rename', { person: 'Er' }))).toEqual({
+		expect(rows('Er ist jetzt im Chor', raw('circle_join', { person: 'Er' }))).toEqual({
 			proposals: [],
 			notYet: [],
 			unread: 1
@@ -323,10 +606,67 @@ describe('proposalsOf', () => {
 	});
 
 	it('turns no other action into a row, and says each', () => {
-		for (const action of ['rename', 'contact_remove', 'person_delete', 'todo_done', 'tag_add']) {
+		for (const action of [
+			'person_archive',
+			'relation_set',
+			'person_delete',
+			'todo_done',
+			'tag_add'
+		]) {
 			const { proposals, notYet, unread } = rows('Lea', raw(action));
 			expect([proposals, notYet.length, unread]).toEqual([[], 1, 0]);
 		}
+	});
+
+	it('makes a row of a change to the person, with the member’s own sentence', () => {
+		const text = 'Lea war da. Lea heisst jetzt Meier! Alles gut.';
+		expect(row(text, raw('rename', { text: 'Meier' }))).toMatchObject({
+			...{ kind: 'name', text: 'Meier', said: 'Lea heisst jetzt Meier!' },
+			person: known('lea')
+		});
+		const number = 'Lea hat eine neue Nummer: 044 555 12 34';
+		expect(row(number, raw('contact_set', { text: '044 555 12 34' }))).toMatchObject({
+			kind: 'contact',
+			contact: { kind: 'phone', value: '044 555 12 34' }
+		});
+		expect(
+			row('Lea hat die alte Nummer nicht mehr', raw('contact_remove', { text: 'die alte Nummer' }))
+		).toMatchObject({ kind: 'contactRemove', removal: { kind: 'phone', value: null } });
+		const died = row('Lea ist am Freitag gestorben', raw('person_died', { when: 'am Freitag' }));
+		expect(died).toMatchObject({ kind: 'death', day: '2026-12-18', dated: { today: TODAY } });
+		expect(row('Lea ist gestorben', raw('person_died'))?.day).toBeNull();
+	});
+
+	it('takes the sentence with the person where the value is not said word for word', () => {
+		const text = 'Ben war da. Lea arbeitet als Pflegerin.';
+		expect(row(text, raw('contact_set', { text: 'Krankenpflege' }))?.said).toBe(
+			'Lea arbeitet als Pflegerin.'
+		);
+	});
+
+	it('joins title and employer told apart into one job, for one person only', () => {
+		const text = 'Lea arbeitet als Pflegerin beim Inselspital. Ben auch.';
+		const job = (person: string, value: string) => raw('contact_set', { person, text: value });
+		const jobs = (...raws: RawChange[]) =>
+			proposalsOf(settled(text, raws).changes, TODAY).proposals.map(({ key, contact }) => [
+				key,
+				contact?.jobTitle,
+				contact?.company
+			]);
+		expect(jobs(job('Lea', 'Pflegerin'), job('Lea', 'Inselspital'))).toEqual([
+			['0', 'Pflegerin', 'Inselspital']
+		]);
+		expect(jobs(job('Lea', 'Pflegerin'), job('Ben', 'Inselspital'))).toEqual([
+			['0', 'Pflegerin', null],
+			['1', null, 'Inselspital']
+		]);
+		expect(jobs(job('Lea', 'Pflegerin'), job('Lea', 'Köchin'))).toHaveLength(2);
+	});
+
+	it('counts a rename and a contact detail without a value as unread', () => {
+		const unread = { proposals: [], notYet: [], unread: 1 };
+		expect(rows('Lea', raw('rename', { text: null }))).toEqual(unread);
+		expect(rows('Lea', raw('contact_set', { text: null }))).toEqual(unread);
 	});
 
 	it('counts a change without the text or day its kind needs', () => {

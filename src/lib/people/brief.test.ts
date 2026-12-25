@@ -14,7 +14,7 @@ const TODAY = '2026-11-02';
 const tie = (over: Partial<BriefTie> & Pick<BriefTie, 'otherContactId' | 'typeKey'>): BriefTie => ({
 	otherDisplayName: over.otherContactId,
 	side: 'forward',
-	status: 'current',
+	reading: 'current',
 	...over
 });
 
@@ -85,11 +85,35 @@ describe('closeFamily', () => {
 		expect(family[0].variant).toBe('neutral');
 	});
 
+	it('keeps a late spouse, as deceased and without an age', () => {
+		const family = closeFamily(
+			{
+				ties: [tie({ otherContactId: 'karl', typeKey: 'spouse', reading: 'widowed' })],
+				tieWording: { karl: 'male' },
+				derivedKin: [],
+				birthEstimates: [],
+				birthdays: [birthday('karl', '1958-05-04', { isDeceased: true })]
+			},
+			TODAY
+		);
+		expect(family).toEqual([
+			{
+				id: 'karl',
+				name: 'karl',
+				role: 'spouse',
+				variant: 'male',
+				age: null,
+				ageEstimated: false,
+				deceased: true
+			}
+		]);
+	});
+
 	it('leaves out an ended partnership, a parent, and anyone who is not family', () => {
 		const family = closeFamily(
 			{
 				ties: [
-					tie({ otherContactId: 'ex', typeKey: 'spouse', status: 'former' }),
+					tie({ otherContactId: 'ex', typeKey: 'spouse', reading: 'former' }),
 					// From this side Anna is the child: the other end is her parent.
 					tie({ otherContactId: 'mum', typeKey: 'parent_child', side: 'reverse' }),
 					tie({ otherContactId: 'pal', typeKey: 'friend' }),

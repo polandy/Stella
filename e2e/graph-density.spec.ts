@@ -126,7 +126,7 @@ async function openMap(page: Page, centre: string): Promise<void> {
 
 /** Selects a person through the search field and expands them from the peek panel. */
 async function expand(page: Page, person: NodeFacts): Promise<void> {
-	await page.getByLabel('Find a person').fill(person.label);
+	await page.getByLabel('Find a person', { exact: true }).fill(person.label);
 	await page
 		.getByTestId('graph-suggestions')
 		.getByRole('button', { name: person.label })

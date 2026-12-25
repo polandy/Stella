@@ -31,7 +31,10 @@
 			<p class="text-sm font-medium text-fg">{title}</p>
 			{#if hint}<p class="text-sm text-fg-muted">{hint}</p>{/if}
 		</div>
-		{#if children}<div class="shrink-0">{@render children()}</div>{/if}
+		<!-- A label naming somebody may outgrow a phone, so it wraps. -->
+		{#if children}<div class="max-w-full [&_.btn]:whitespace-normal!">
+				{@render children()}
+			</div>{/if}
 	</div>
 {:else}
 	<div

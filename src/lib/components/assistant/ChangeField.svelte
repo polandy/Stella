@@ -5,9 +5,12 @@
 	import type { PreviewField } from '#lib/assistant/preview.js';
 	import { distanceOf, fullDay } from '#lib/assistant/when.js';
 	import { dayLabel } from '#lib/dates/labels.js';
+	import type { PersonOption } from '#lib/assistant/person-change.js';
+	import { DECEASED } from '#lib/assistant/person-facts.js';
 	import { GIFT_OCCASION_PRESETS, type GiftOccasionPreset } from '#lib/gifts/gifts.js';
 	import { occasionLabel } from '#lib/gifts/labels.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { hasMessage } from '#lib/i18n/translate.js';
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import { monthLabel } from '#lib/when/labels.js';
@@ -27,6 +30,8 @@
 		ontext: (text: string) => void;
 		onday: (day: string) => void;
 		onoccasion: (occasion: GiftOccasionPreset | null) => void;
+		/** One of the field's own options. */
+		onchoice: (value: string) => void;
 		onperson: (key: string, id: string) => void;
 		onnone: (key: string) => void;
 	}
@@ -40,6 +45,7 @@
 		ontext,
 		onday,
 		onoccasion,
+		onchoice,
 		onperson,
 		onnone
 	}: Props = $props();
@@ -67,16 +73,48 @@
 		return t(value === 'anniversary' ? 'contact.dateKind.anniversary' : 'contact.dateKind.custom');
 	}
 
+	/** What may stay empty, and how it then reads. */
+	const whenEmpty = $derived(
+		field.name === 'formerName'
+			? t('assistant.none')
+			: edit?.type === 'day' && edit.optional
+				? t('dates.died.dayNotKnown')
+				: null
+	);
 	// No occasion is a choice; only an emptied text or day is missing.
 	const missing = $derived(
-		(field.edit?.type === 'text' || field.edit?.type === 'day') && !field.after.trim()
+		(edit?.type === 'text' || edit?.type === 'day') && whenEmpty === null && !field.after.trim()
 	);
+	/** A former name says that there was none. */
+	const before = $derived(field.before ?? (field.name === 'formerName' ? '' : null));
+	const options = $derived(edit?.type === 'choice' ? edit.options : undefined);
+
+	function optionLabel({ value, label }: PersonOption): string {
+		if (field.name === 'contactKind') return kindLabel(value);
+		if (field.name === 'scope')
+			return value === 'only'
+				? t('assistant.scope.only', { name: label ?? '' })
+				: t('assistant.scope.everyone');
+		return label ?? t('assistant.addFurther');
+	}
+
+	function kindLabel(value: string): string {
+		const key = `contact.fieldKind.${value}`;
+		return hasMessage(key) ? t(key) : t('assistant.job');
+	}
 
 	function shown(value: string): string {
+		const option = options?.find((one) => one.value === value);
+		if (option) return optionLabel(option);
+		if (value === '') {
+			if (whenEmpty !== null) return whenEmpty;
+			if (edit === null) return t('assistant.removed');
+		}
 		if (field.name === 'occasion')
 			return value ? occasionLabel(t, value) : t('assistant.occasionNone');
 		if (field.name === 'kind') return dateKindLabel(value);
-		if (field.name === 'date' || field.name === 'due') {
+		if (field.name === 'died' && value === DECEASED) return t('dates.died.dayNotKnown');
+		if (field.name === 'date' || field.name === 'due' || field.name === 'died') {
 			if (FULL_DAY.test(value)) return fullDay(i18n, value);
 			if (YEARLESS_DAY.test(value)) return dayLabel(i18n, value);
 			if (MONTH.test(value)) return monthLabel(i18n, value);
@@ -130,9 +168,12 @@
 </script>
 
 {#snippet was()}
-	{#if field.before !== null}
-		<span class="text-fg-muted line-through" data-testid="proposal-previous">
-			<span class="sr-only">{`${t('assistant.was')} `}</span>{shown(field.before)}
+	{#if before !== null}
+		<span
+			class="text-fg-muted {field.before === null ? '' : 'line-through'}"
+			data-testid="proposal-previous"
+		>
+			<span class="sr-only">{`${t('assistant.was')} `}</span>{shown(before)}
 		</span>
 		<span aria-hidden="true" class="mx-1 text-fg-subtle">→</span>
 	{/if}
@@ -229,7 +270,7 @@
 						class="{FIELD} col-start-1 row-start-1 min-w-0 resize-none overflow-hidden px-2 py-1 break-words"
 					></textarea>
 				</div>
-				{#if !field.after.trim()}
+				{#if missing}
 					<p class="text-xs text-danger">{t('assistant.fillIn')}</p>
 				{/if}
 				<button type="button" onclick={() => void close()} class={KEEP}>
@@ -238,13 +279,31 @@
 			{:else if edit.type === 'day'}
 				<DateField
 					{label}
-					bind:value={() => edit.day, (picked) => picked && onday(picked)}
+					bind:value={() => edit.day, (picked) => (picked || edit.optional) && onday(picked)}
 					allowYearUnknown={edit.yearless}
-					required
+					required={!edit.optional}
 				/>
 				<button type="button" onclick={() => void close()} class={KEEP}>
 					{t('assistant.keepValue')}
 				</button>
+			{:else if options}
+				<div class="mt-1 flex flex-wrap gap-2" role="group" aria-label={label}>
+					{#each options as option (option.value)}
+						<button
+							type="button"
+							aria-pressed={option.value === field.after}
+							onclick={() => {
+								onchoice(option.value);
+								void close();
+							}}
+							class="{CHIP} max-w-full text-left break-words {chipState(
+								option.value === field.after
+							)}"
+						>
+							{optionLabel(option)}
+						</button>
+					{/each}
+				</div>
 			{:else}
 				<div class="mt-1 flex flex-wrap gap-2" role="group" aria-label={label}>
 					{#each [...GIFT_OCCASION_PRESETS, null] as occasion (occasion)}

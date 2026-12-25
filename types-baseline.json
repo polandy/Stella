@@ -262,7 +262,6 @@
 	"src/lib/surnames/chip-give.test.ts": 4,
 	"src/lib/surnames/held-names.svelte.ts": 1,
 	"src/lib/ui/breadcrumbs.test.ts": 4,
-	"src/lib/ui/command-palette.test.ts": 3,
 	"src/lib/ui/command-palette.ts": 1,
 	"src/lib/undo/pending-removals.test.ts": 9,
 	"src/lib/undo/pending-removals.ts": 3,

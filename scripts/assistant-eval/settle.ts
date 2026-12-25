@@ -1,5 +1,6 @@
 import { type Proposal, type SettledChange } from '../../src/lib/assistant/proposals';
 import type { Match, PersonChoice } from '../../src/lib/assistant/people';
+import { NOBODY } from '../../src/lib/assistant/person-facts';
 import type { Intent } from '../../src/lib/assistant/reading';
 import type { LanguageModel } from '../../src/lib/server/domain/assistant/ports';
 import { sortItOut, type SortItOutDeps } from '../../src/lib/server/domain/assistant/sort-it-out';
@@ -62,7 +63,12 @@ const toolsWhereBirthday = (birthdayOf: (id: string) => string | null) =>
 				birthday: birthdayOf(id),
 				birthYear: null,
 				school: null
-			})
+			}),
+			// Nothing on record but the name, so every change said still counts as one.
+			recordedPerson: async (_viewer, id) => {
+				const found = PEOPLE.find((person) => person.id === id);
+				return found ? { ...NOBODY, ...found } : null;
+			}
 		}
 	});
 const recorded = toolsWhereBirthday((id) => PEOPLE.find((p) => p.id === id)?.birthday ?? null);
@@ -91,7 +97,11 @@ const KIND_ACTIONS: Record<Proposal['kind'], Action> = {
 	date: 'date.add',
 	plan: 'plan.add',
 	birthday: 'birthday.set',
-	school: 'school.set'
+	school: 'school.set',
+	name: 'name.set',
+	contact: 'field.set',
+	contactRemove: 'field.remove',
+	death: 'person.died'
 };
 const matchOf = (choice: PersonChoice): Match =>
 	choice.status === 'known'

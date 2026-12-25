@@ -9,7 +9,15 @@ import { pickableBeside, suggest, type ActiveHandle } from '#lib/mentions/picker
 import { newPeopleAsCandidates, toStored } from '#lib/mentions/picks.js';
 import { unclearHandles, type UnclearHandle } from '#lib/mentions/unclear.js';
 import type { PersonContext } from '#lib/people/context.js';
-import type { ComposerCandidate, ComposerState, PickerRow } from './composer-state';
+import type { KeptItem, SetAnswer, SetResult, UndoAnswer } from './composer-send';
+import type {
+	ComposerCandidate,
+	ComposerCommand,
+	ComposerState,
+	ComposerStep,
+	PickerRow,
+	RemovalOutcome
+} from './composer-state';
 
 // The people the text references, read the way the server will read it.
 
@@ -142,6 +150,100 @@ export function cleared(state: ComposerState, nextCommandId: string): ComposerSt
 		startDay: null,
 		fresh: state.fresh + 1,
 		commandId: nextCommandId,
-		spinOffs: []
+		applying: null,
+		people: null,
+		unanswered: null
 	};
+}
+
+/** A form action's answer, as far as it is read. */
+interface Answered {
+	type: string;
+	data?: unknown;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === 'object' && value !== null;
+
+const isSetAnswer = (value: unknown): value is SetAnswer =>
+	isRecord(value) && ['applied', 'stale', 'refused'].includes(String(value['status']));
+
+const isUndone = (value: unknown): value is { kept: KeptItem[] } =>
+	isRecord(value) && Array.isArray(value['kept']);
+
+const changeSetError = ({ type, data }: Answered): string | null => {
+	const said = type === 'failure' && isRecord(data) ? data['changeSetError'] : null;
+	return typeof said === 'string' ? said : null;
+};
+
+/** What `?/applyChangeSet` answered. */
+export function setAnswerOf(result: Answered): SetAnswer {
+	if (result.type === 'success' && isSetAnswer(result.data)) return result.data;
+	return { status: 'failed', reason: changeSetError(result) };
+}
+
+/** What `?/undoChangeSet` answered. */
+export function undoAnswerOf(result: Answered): UndoAnswer {
+	if (result.type === 'success' && isUndone(result.data))
+		return { status: 'undone', kept: result.data.kept };
+	const reason = changeSetError(result);
+	return reason === null ? { status: 'failed' } : { status: 'refused', reason };
+}
+
+const step = (state: ComposerState, commands: ComposerCommand[]): ComposerStep => ({
+	state,
+	commands
+});
+
+export function undoAnswered(state: ComposerState, answer: UndoAnswer): ComposerStep {
+	const { result } = state;
+	if (!result) return step(state, []);
+	if (answer.status !== 'undone') {
+		const error = answer.status === 'refused' ? answer.reason : '';
+		return step({ ...state, result: { ...result, status: 'saved', error } }, []);
+	}
+	const kept = answer.kept.map(({ index, title }) => ({
+		name: result.lines[index]?.name ?? null,
+		title
+	}));
+	const { moment } = result;
+	const next: SetResult = { ...result, kept, error: null };
+	// Only an entry this save made is taken away; the text waits until it is gone.
+	if (moment?.state === 'saved' && moment.written) {
+		const { entryId, contactId, written } = moment;
+		return step({ ...state, result: { ...next, status: 'undoing' } }, [
+			{ kind: 'removeMoment', entryId, contactId, written }
+		]);
+	}
+	const momentLeft =
+		moment?.state === 'saved' ? { why: 'changed' as const, contactId: moment.contactId } : null;
+	const commands: ComposerCommand[] = [{ kind: 'onSetSaved', href: null }];
+	if (moment?.state === 'kept') commands.push({ kind: 'discardKept', id: moment.commandId });
+	return step(undone(state, { ...next, momentLeft }), commands);
+}
+
+/** The text comes back unless something new is being written. */
+function undone(state: ComposerState, result: SetResult): ComposerState {
+	const restored = state.body.trim()
+		? {}
+		: {
+				body: result.text,
+				picks: result.picks,
+				people: { ...result.people, body: result.text }
+			};
+	return { ...state, ...restored, result: { ...result, status: 'undone', moment: null } };
+}
+
+export function momentRemoved(state: ComposerState, outcome: RemovalOutcome): ComposerStep {
+	const { result } = state;
+	if (result?.moment?.state !== 'saved') return step(state, []);
+	const momentLeft =
+		outcome === 'removed' ? null : { why: outcome, contactId: result.moment.contactId };
+	return step(undone(state, { ...result, momentLeft }), [{ kind: 'onSetSaved', href: null }]);
+}
+
+/** What the journal's removal answered: it redirects once the entry is gone. */
+export function removalOf(answer: { type: string; data?: unknown }): RemovalOutcome {
+	if (answer.type === 'redirect' || answer.type === 'success') return 'removed';
+	return isRecord(answer.data) && answer.data.kept === true ? 'changed' : 'failed';
 }

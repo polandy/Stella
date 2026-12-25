@@ -3,14 +3,21 @@ import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
 import { isGuessed, type PersonChoice } from './people';
+import type { PersonChange } from './person-change';
+import { NOBODY } from './person-facts';
 import {
 	commandOf,
 	datedProposal,
+	isPersonChange,
 	type CommandFrame,
+	type ItemProposal,
 	type Proposal,
 	type SortedOut,
 	type WeighedFact
 } from './proposals';
+import { changeOf, fieldKey, recordNow } from './review-records';
+
+export { fieldKey };
 
 // The model's answer is never changed, the member's choices lie over it (docs/dev/02 §2.28.1); what a row looks like is `preview.ts`.
 
@@ -19,22 +26,38 @@ export interface Review {
 	text: string;
 	sorted: SortedOut;
 	unticked: readonly string[];
-	/** Row texts the member changed, by key. */
+	/** Row texts the member changed, by key; a change to the person has one per field, by `fieldKey`. */
 	edits: Readonly<Record<string, string>>;
 	/** People the member picked: the folded `choiceKey` to the person's id. */
 	settled: Readonly<Record<string, string>>;
 	/** Givers the member said are none of the people offered, by folded `choiceKey`: their gifts name no giver. */
 	noGivers: readonly string[];
-	/** Days the member picked for a given gift, by key. */
+	/** The member's answers to a row's choices, by `fieldKey`. */
+	choices: Readonly<Record<string, string>>;
+	/** Removing rows the member ticked; they never start ticked. */
+	picked: readonly string[];
+	/** Days the member picked, by key; `''` for a death whose day they took out. */
 	days: Readonly<Record<string, string>>;
 	/** The occasion the member chose for a given gift, by key; null is none. */
 	occasions: Readonly<Record<string, GiftOccasionPreset | null>>;
 	/** The member's own tick on the moment row; null leaves it to `preview.ts`. */
 	momentChoice: boolean | null;
+	/** What the record says now, by key, for the rows a save found changed meanwhile; null is gone. */
+	current: Readonly<Record<string, string | null>>;
+	/** Why the last save refused a row, by key. */
+	refused: Readonly<Record<string, string>>;
+}
+
+/** What a save that wrote nothing says about the rows. */
+export interface Unwritten {
+	stale: readonly { key: string; current: string | null }[];
+	refused: { key: string; reason: string } | null;
 }
 
 /** One proposal as the member sees it now. */
 export interface ReviewRow extends Proposal {
+	/** What a change to the person shows and sends; null for every other kind. */
+	change: PersonChange | null;
 	/** What `settledAs` and `withoutGiver` know the person and the giver by. */
 	personKey: string;
 	giverKey: string | null;
@@ -53,8 +76,38 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	settled: {},
 	noGivers: [],
 	days: {},
+	choices: {},
+	picked: [],
 	occasions: {},
-	momentChoice: null
+	momentChoice: null,
+	current: {},
+	refused: {}
+});
+
+/** The records as the save found them, so a changed row shows what is there now. */
+function withRecordsNow(review: Review, stale: Unwritten['stale']): SortedOut {
+	const rows = rowsOf(review);
+	const records = { ...review.sorted.records };
+	for (const { key, current } of stale) {
+		const row = rows.find((one) => one.key === key);
+		if (!row?.change || row.person.status !== 'known') continue;
+		const { id } = row.person;
+		records[id] = recordNow(records[id] ?? NOBODY, key, row.change, current);
+	}
+	return { ...review.sorted, records };
+}
+
+/** A changed row is unticked and shows what is there now; a refused one says why. */
+export const unwritten = (review: Review, { stale, refused }: Unwritten): Review => ({
+	...review,
+	sorted: withRecordsNow(review, stale),
+	picked: review.picked.filter((key) => !stale.some((item) => item.key === key)),
+	unticked: [...new Set([...review.unticked, ...stale.map((item) => item.key)])],
+	current: {
+		...review.current,
+		...Object.fromEntries(stale.map(({ key, current }) => [key, current]))
+	},
+	refused: refused ? { [refused.key]: refused.reason } : {}
 });
 
 /** What was written, else whom Stella took it for. */
@@ -89,9 +142,45 @@ function weighedFor(proposal: Proposal, person: PersonChoice): WeighedFact | nul
 	return proposal.when === null ? unweighed : { ...unweighed, day: null };
 }
 
+const isTouched = (review: Review, key: string) =>
+	key in review.days ||
+	key in review.current ||
+	[...Object.keys(review.edits), ...Object.keys(review.choices)].some((one) =>
+		one.startsWith(fieldKey(key, ''))
+	);
+
+/** A change to the person: gone from the list when it says nothing new of whom Stella is sure of. */
+function personRow(
+	review: Review,
+	proposal: Proposal,
+	person: PersonChoice,
+	change: PersonChange
+): ReviewRow[] {
+	const { key } = proposal;
+	const nothingNew = change.blocked === 'onRecord' || change.blocked === 'gone';
+	if (nothingNew && person.status === 'known' && !isGuessed(proposal.person))
+		if (!isTouched(review, key)) return [];
+	return [
+		{
+			...proposal,
+			change,
+			person,
+			personKey: choiceKey(proposal.person),
+			giverKey: null,
+			ticked: removes(proposal) ? review.picked.includes(key) : !review.unticked.includes(key),
+			nothingNew,
+			savable: person.status === 'known' && change.command !== null
+		}
+	];
+}
+
+const removes = ({ kind }: Pick<Proposal, 'kind'>) => kind === 'contactRemove';
+
 export function rowsOf(review: Review): ReviewRow[] {
 	return review.sorted.proposals.flatMap((original) => {
 		const person = personOf(review, original.person);
+		const change = changeOf(review, original, person);
+		if (change) return personRow(review, original, person, change);
 		const weighed = weighedFor(original, person);
 		if (weighed === null && !isGuessed(original.person)) return [];
 		const nothingNew = weighed === null;
@@ -100,6 +189,7 @@ export function rowsOf(review: Review): ReviewRow[] {
 		const giver = giverIn(review, original, person);
 		return {
 			...proposal,
+			change: null,
 			text,
 			day: review.days[proposal.key] ?? proposal.day,
 			occasion:
@@ -121,11 +211,17 @@ export function rowsOf(review: Review): ReviewRow[] {
 	});
 }
 
-export const toggled = (review: Review, key: string): Review => ({
+const flipped = (keys: readonly string[], key: string) =>
+	keys.includes(key) ? keys.filter((one) => one !== key) : [...keys, key];
+
+export const toggled = (review: Review, key: string): Review =>
+	review.sorted.proposals.some((proposal) => proposal.key === key && removes(proposal))
+		? { ...review, picked: flipped(review.picked, key) }
+		: { ...review, unticked: flipped(review.unticked, key) };
+
+export const chosenAs = (review: Review, field: string, value: string): Review => ({
 	...review,
-	unticked: review.unticked.includes(key)
-		? review.unticked.filter((k) => k !== key)
-		: [...review.unticked, key]
+	choices: { ...review.choices, [field]: value }
 });
 
 /** `now` is what the row showed, which may be the default. */
@@ -144,7 +240,10 @@ export const edited = (review: Review, key: string, text: string): Review => ({
 export const settledAs = (review: Review, key: string, id: string): Review => ({
 	...review,
 	settled: { ...review.settled, [foldName(key)]: id },
-	noGivers: review.noGivers.filter((none) => none !== foldName(key))
+	noGivers: review.noGivers.filter((none) => none !== foldName(key)),
+	// What was found on record was another person's.
+	current: {},
+	refused: {}
 });
 
 /** The giver known by `key` gives nothing here: their gifts are filed without a giver. */
@@ -214,19 +313,31 @@ export function momentPeople(
 	return { anchorId, subjectIds };
 }
 
-/** One command per ticked row Save can file, each named afresh by `newId`. */
-export function spinOffsOf(
+const isItem = (row: Proposal): row is ItemProposal => !isPersonChange(row.kind);
+
+/** The command a savable row becomes for the person it is about. */
+function sentBy(row: ReviewRow, contactId: string, frame: CommandFrame): JsonCommand {
+	if (isItem(row)) return commandOf({ ...row, text: row.text.trim() }, contactId, frame);
+	if (!row.change?.command) throw new Error(`Row ${row.key} has nothing to send`);
+	return { id: frame.id, issuedAt: frame.issuedAt, ...row.change.command };
+}
+
+/** One command per ticked row Save can file, each named afresh by `newId`, under its row's key. */
+export function commandsOf(
 	review: Review,
 	frame: Omit<CommandFrame, 'id'> & { newId: () => string }
-): JsonCommand[] {
+): { key: string; command: JsonCommand }[] {
 	return rowsOf(review).flatMap((row) =>
 		row.ticked && row.savable && row.person.status === 'known'
 			? [
-					commandOf({ ...row, text: row.text.trim() }, row.person.id, {
-						id: frame.newId(),
-						issuedAt: frame.issuedAt,
-						visibility: frame.visibility
-					})
+					{
+						key: row.key,
+						command: sentBy(row, row.person.id, {
+							id: frame.newId(),
+							issuedAt: frame.issuedAt,
+							visibility: frame.visibility
+						})
+					}
 				]
 			: []
 	);

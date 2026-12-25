@@ -27,6 +27,9 @@ export const search: SearchMessages = {
 	'search.tagNone': (p) => `Kein Moment trägt #${p.tag}.`,
 	'search.tagNoneHint':
 		'Ein Schlagwort steht im Text eines Moments: Schreib #Wort hinein, dann findest du es hier.',
+	// The finder's hits under the people (docs/dev/02 §2.9).
+	'search.quick.giftLine': (p) => `Geschenk für ${p.name} · ${p.state}`,
+	'search.quick.todoLine': (p) => `Todo · ${p.name}`,
 	'search.tagAll': (p) =>
 		p.count === 1 ? `Der Moment mit #${p.tag}` : `Alle ${p.count} Momente mit #${p.tag}`,
 	'graph.title': 'Netz · Stella',
@@ -81,6 +84,18 @@ export const search: SearchMessages = {
 	'graph.arrange.force.hint': 'Die Verbindungen ziehen den Graphen in Form',
 	'graph.arrange.tree': 'Stammbaum',
 	'graph.arrange.tree.hint': 'Eine Zeile pro Generation, die Ältesten oben',
+	'graph.tree.around': (p: { name: string }) => `Rund um ${p.name}`,
+	'graph.tree.aroundYou': 'Rund um dich',
+	'graph.tree.centre': (p: { name: string }) => `Mitte: ${p.name}`,
+	'graph.tree.label': (p: { name: string }) => `Stammbaum rund um ${p.name}`,
+	'graph.tree.hint':
+		'Tippe auf eine Person, um sie zu öffnen. Durchgezogene Linien verbinden Eltern und Kinder, gestrichelte Linien Partner.',
+	'graph.tree.alone': (p: { name: string }) => `Für ${p.name} ist noch keine Familie eingetragen.`,
+	'graph.tree.addRelationship': 'Beziehung hinzufügen',
+	'graph.tree.outside': 'Außerhalb der Familie',
+	'graph.tree.openFull': 'Ganzes Netz öffnen',
+	'graph.tree.back': 'Stammbaum',
+	'graph.tree.node': (p: { name: string; role: string }) => `${p.name}, ${p.role}`,
 	'graph.tree.outsideFamily': 'Außerhalb der Familie',
 	'graph.tree.offScreen': (p) => `${p.count} weitere`,
 	'graph.tree.offScreenLeft': (p) =>

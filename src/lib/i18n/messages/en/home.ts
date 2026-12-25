@@ -10,6 +10,23 @@ export const home = {
 	'home.momentSaved.show': 'Show',
 	'home.atAGlance': 'At a glance',
 	'home.comingUp': 'Coming up',
+	'home.thisWeek': 'This week',
+	'home.everythingAhead': 'Everything ahead',
+	'home.nothingDue': 'Nothing is due this week',
+	// Christmas under *This week* (docs/dev/features/2.25-gifts.md §2.25.5).
+	'home.christmas': (p: { when: string }) => `Christmas · ${p.when}`,
+	'home.occasion.noIdeas': 'No gift ideas yet',
+	'home.occasion.ready': (p: { ready: number; people: number }) =>
+		`${p.ready} of ${p.people} ${p.people === 1 ? 'gift' : 'gifts'} ready`,
+	'home.occasion.readyToBuy': (p: { ready: number; people: number; count: number }) =>
+		`${p.ready} of ${p.people} ${p.people === 1 ? 'gift' : 'gifts'} ready · ${p.count} still to buy`,
+	'home.occasion.chipToBuy': (p: { count: number }) => `${p.count} to buy`,
+	'home.occasion.chipReady': 'Ready',
+	'home.nextUp': (p: { what: string; when: string }) => `Next: ${p.what}, ${p.when}`,
+	'home.giftIdeasNothingBought': (p: { count: number }) =>
+		p.count === 1 ? '1 idea, nothing bought' : `${p.count} ideas, nothing bought`,
+	'home.giftNothingYet': 'Nothing yet',
+	'home.noGift': 'No gift',
 	'home.writeMoment': 'Write a moment',
 	// *Not again* on a *Coming up* entry mutes the date for good (docs/dev/02 §2.13.3).
 	'home.muteDate': 'Hide for good',
@@ -36,7 +53,6 @@ export const home = {
 	'home.planAsk.nextYear': 'Next year',
 	'home.planAsk.undated': 'Keep without a date',
 	'home.planAsk.remove': 'Delete',
-	'home.findPerson': 'Find a person…',
 	'home.showAll': (p: { count: number }) => `Show all ${p.count}`,
 	'home.outbox.label': 'Not sent yet',
 	'home.outbox.notSent': 'Not sent yet',
@@ -167,6 +183,12 @@ export const home = {
 		to: string;
 	}) => `${p.actor} linked ${p.from} → ${p.relation} ${p.to}`,
 	'home.stream.relationship': 'Relationship',
+	'home.stream.linkedMany': (p: { actor: string; self: boolean; count: number }) =>
+		`${p.actor} linked ${p.count} relationships`,
+	'home.stream.addedMany': (p: { actor: string; self: boolean; count: number }) =>
+		`${p.actor} added ${p.count} people`,
+	'home.stream.showRun': 'Show them',
+	'home.stream.hideRun': 'Hide',
 	'home.stream.addedPhotoTo': (p: {
 		actor: string;
 		self: boolean;
@@ -191,6 +213,7 @@ export const home = {
 	'home.filter.pill': 'Filter',
 	'home.filter.pillLabel': (p: { count: number }) =>
 		p.count === 0 ? 'Filter the stream' : `Filter the stream, ${p.count} active`,
+	'home.filter.remove': (p: { name: string }) => `Remove the filter ${p.name}`,
 	'home.filter.done': 'Done',
 	'home.today': 'Today',
 	'home.yesterday': 'Yesterday',

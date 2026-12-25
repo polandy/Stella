@@ -56,3 +56,16 @@ export function comparePartialDates(a: PartialDate, b: PartialDate): number | nu
 	if (!x.day || !y.day) return null;
 	return compareMonthDay(x.day, y.day);
 }
+
+const DATED = /^\d{4}(-\d{2}(-\d{2})?)?$/;
+
+/** Whether `day` is surely later than `other`, compared only as far as both go; an unknown or year-less date never is. */
+export function fallsAfter(
+	day: string | null | undefined,
+	other: string | null | undefined
+): boolean {
+	if (!day || !other || !DATED.test(day) || !DATED.test(other)) return false;
+	const length = Math.min(day.length, other.length);
+	// Both are ISO prefixes of the same length, which sort as text.
+	return day.slice(0, length) > other.slice(0, length);
+}

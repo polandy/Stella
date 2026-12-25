@@ -8,6 +8,7 @@ import {
 	RELATIONSHIP_STATUSES,
 	type RelationshipStatus
 } from '../../relationships/status';
+import { tieReading } from '../../relationships/widowed';
 import {
 	describeRelationshipFor,
 	type RelationshipTieReads,
@@ -44,6 +45,10 @@ export function createDrizzleRelationshipTieReads(
 					toContactId: relationship.toContactId,
 					fromName: fromC.displayName,
 					toName: toC.displayName,
+					fromDeceased: fromC.isDeceased,
+					toDeceased: toC.isDeceased,
+					fromDeathDate: fromC.deathDate,
+					toDeathDate: toC.deathDate,
 					typeId: relationshipType.id,
 					typeKey: relationshipType.key,
 					forwardLabel: relationshipType.forwardLabel,
@@ -88,8 +93,17 @@ export function createDrizzleRelationshipTieReads(
 					untilDate: row.untilDate,
 					parentKind: row.parentKind,
 					status: toStatus(row.status),
+					...tieReading(
+						row,
+						{ isDeceased: row.fromDeceased === 1, deathDate: row.fromDeathDate },
+						{ isDeceased: row.toDeceased === 1, deathDate: row.toDeathDate }
+					),
 					otherContactId: description.otherContactId,
 					otherDisplayName,
+					otherIsDeceased:
+						(description.otherContactId === row.fromContactId
+							? row.fromDeceased
+							: row.toDeceased) === 1,
 					label: description.label,
 					typeId: row.typeId,
 					typeKey: row.typeKey,

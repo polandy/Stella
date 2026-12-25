@@ -16,7 +16,7 @@ export interface OccasionGift {
 /** One occasion's gifts, open first, bought last; `on` null is *Without an occasion*. */
 export interface OccasionGroup<T> {
 	on: string | null;
-	/** The when the group was first found under, for its label. */
+	/** For its label: the day's first stored when, else an `on_date` of the day. */
 	when: When | null;
 	gifts: T[];
 }
@@ -34,28 +34,40 @@ export function occasionDayOf(
 	return whenDay(when, birth)?.on ?? null;
 }
 
+/** The day a gift is listed under: its own, or with no time at all its person's next occasion. */
+function listedDayOf(
+	gift: Pick<OccasionGift, 'when'>,
+	birth: PartialDate | null,
+	nextDay: string
+): string | null {
+	return gift.when === null ? nextDay : occasionDayOf(gift, birth);
+}
+
 /** The occasion a planned gift's day was. */
-export function occasionOf(on: string, when: When): GiftOccasionPreset | null {
-	if (when.kind === 'christmas_at_age' || on.endsWith('-12-24')) return 'christmas';
-	return when.kind === 'at_age' || when.kind === 'from_age' ? 'birthday' : null;
+export function occasionOf(on: string, when: When | null): GiftOccasionPreset | null {
+	if (when?.kind === 'christmas_at_age' || on.endsWith('-12-24')) return 'christmas';
+	// With no when the day is the person's next occasion: not Christmas Eve, so their birthday.
+	return when === null || when.kind === 'at_age' || when.kind === 'from_age' ? 'birthday' : null;
 }
 
 /** Where *Verschenkt* starts: a gift somebody gives on its passed occasion's day, else today with none. */
 export function givenDefaults(
 	gift: Pick<OccasionGift, 'when' | 'giver'>,
 	birth: PartialDate | null,
-	today: string
+	today: string,
+	nextDay: string
 ): { on: string; occasion: GiftOccasionPreset | null } {
-	const on = isAssigned(gift.giver) ? occasionDayOf(gift, birth) : null;
+	const on = isAssigned(gift.giver) ? listedDayOf(gift, birth, nextDay) : null;
 	// Before the day it was handed over early, so the day is today's.
-	if (on === null || gift.when === null || on > today) return { on: today, occasion: null };
+	if (on === null || on > today) return { on: today, occasion: null };
 	return { on, occasion: occasionOf(on, gift.when) };
 }
 
 /** The gifts by occasion, soonest first, none last; null while no gift has a giver or a day. */
 export function byOccasion<T extends OccasionGift>(
 	gifts: readonly T[],
-	birth: PartialDate | null
+	birth: PartialDate | null,
+	nextDay: string
 ): OccasionGroup<T>[] | null {
 	if (!gifts.some((gift) => isAssigned(gift.giver) || occasionDayOf(gift, birth) !== null))
 		return null;
@@ -65,10 +77,17 @@ export function byOccasion<T extends OccasionGift>(
 		...gifts.filter((gift) => gift.state === 'bought')
 	];
 	for (const gift of ordered) {
-		const on = occasionDayOf(gift, birth);
+		const on = listedDayOf(gift, birth, nextDay);
 		const group = groups.get(on);
-		if (group) group.gifts.push(gift);
-		else groups.set(on, { on, when: on === null ? null : gift.when, gifts: [gift] });
+		if (!group) groups.set(on, { on, when: on === null ? null : gift.when, gifts: [gift] });
+		else {
+			group.gifts.push(gift);
+			if (on !== null) group.when ??= gift.when;
+		}
+	}
+	// A day only gifts with no time fall on is headed as `/gifts` heads it.
+	for (const group of groups.values()) {
+		if (group.on !== null) group.when ??= { kind: 'on_date', on: group.on };
 	}
 	return [...groups.values()].sort((a, b) =>
 		a.on === b.on ? 0 : a.on === null ? 1 : b.on === null ? -1 : a.on < b.on ? -1 : 1

@@ -6,7 +6,9 @@ import { ContactGoneError } from '../contacts/require-visible';
 import {
 	addContactField,
 	editContactField,
+	ContactFieldGoneError,
 	InvalidContactFieldError,
+	type ContactField,
 	fieldHref,
 	removeContactField,
 	type ContactFieldRepository,
@@ -38,6 +40,18 @@ const NOW = 1_700_000_000_000;
 const clock: Clock = { now: () => NOW };
 const idGen = (v: string): IdGenerator => ({ next: () => v });
 
+const onRecord: ContactField = {
+	id: 'field-1',
+	contactId: 'contact-1',
+	kind: 'phone',
+	label: 'Mobile',
+	value: '079 555 00 11',
+	meta: null,
+	sortOrder: 0,
+	createdAt: 1,
+	updatedAt: 1
+};
+
 function fakeRepo() {
 	let inserted: NewContactField | null = null;
 	let replacesKind: boolean | undefined;
@@ -48,7 +62,8 @@ function fakeRepo() {
 			inserted = f;
 			replacesKind = options?.replacesKind;
 		},
-		listForContactVisibleTo: async () => [],
+		listForContactVisibleTo: async (_viewer, contactId) =>
+			contactId === 'contact-1' ? [onRecord] : [],
 		remove: async (contactId, fieldId) => {
 			removed.push({ contactId, fieldId });
 		},
@@ -135,7 +150,7 @@ describe('addContactField', () => {
 describe('editContactField', () => {
 	it('rewrites the label and value, trimmed, a blank label as none', async () => {
 		const f = fakeRepo();
-		await editContactField(deps(f.repo), {
+		await editContactField(deps(f.repo), viewer, {
 			contactId: 'contact-1',
 			fieldId: 'field-1',
 			label: '   ',
@@ -155,8 +170,31 @@ describe('editContactField', () => {
 	it('refuses an empty value: taking a field off is removing it', async () => {
 		const f = fakeRepo();
 		await expect(
-			editContactField(deps(f.repo), { contactId: 'c', fieldId: 'f', label: null, value: ' ' })
+			editContactField(deps(f.repo), viewer, {
+				contactId: 'contact-1',
+				fieldId: 'field-1',
+				label: null,
+				value: ' '
+			})
 		).rejects.toBeInstanceOf(InvalidContactFieldError);
+		expect(f.updates).toEqual([]);
+	});
+});
+
+describe('editContactField on what is on record', () => {
+	it('keeps the label when none is sent', async () => {
+		const f = fakeRepo();
+		const change = { contactId: 'contact-1', fieldId: 'field-1', value: '044 555 12 34' };
+		await editContactField(deps(f.repo), viewer, change);
+		expect(f.updates).toMatchObject([{ label: 'Mobile', value: '044 555 12 34' }]);
+	});
+
+	it('refuses a field gone meanwhile and a person the viewer does not see, writing nothing', async () => {
+		const f = fakeRepo();
+		const edit = (contactId: string, fieldId: string) =>
+			editContactField(deps(f.repo), viewer, { contactId, fieldId, value: 'x' });
+		await expect(edit('contact-1', 'gone')).rejects.toBeInstanceOf(ContactFieldGoneError);
+		await expect(edit('hidden', 'field-1')).rejects.toBeInstanceOf(ContactGoneError);
 		expect(f.updates).toEqual([]);
 	});
 });

@@ -1,0 +1,323 @@
+import { beforeEach, describe, expect, it } from 'bun:test';
+import type { Command } from '../../../commands/commands';
+import { inEnglish } from '../../../i18n/phrase';
+import * as schema from '../../db/schema';
+import { createServices } from '../../services/app-services';
+import { CommandFailedError } from '../commands/dispatch';
+import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
+import { applyChangeSet, undoChangeSet, type ChangeSetItem, type UndoOutcome } from './change-sets';
+import { CHANGE_SET_RETENTION_MS } from './store';
+
+const actor = { userId: 'u1', householdId: 'h1', locale: 'en' as const };
+const unread = 'Stella could not read what was sent. Save it again as new.';
+
+let world: ReturnType<typeof changeSetDb>;
+beforeEach(() => {
+	world = changeSetDb(createServices);
+});
+
+/** Items that expect nothing on record. */
+const fresh = (...commands: Command[]): ChangeSetItem[] =>
+	commands.map((command) => ({ command, expect: null }));
+const send = (items: ChangeSetItem[], id = 'set-1', as = actor) =>
+	applyChangeSet(world.deps, as, { id, items });
+const applied = { status: 'applied', changeSetId: 'set-1' } as const;
+
+/** Compared as the member reads it, since two phrases never compare equal. */
+async function expectRefused(run: ReturnType<typeof send>, index: number, reason: string) {
+	const outcome = await run;
+	if (outcome.status !== 'refused') throw new Error(`expected a refusal, got ${outcome.status}`);
+	expect([outcome.index, inEnglish(outcome.reason)]).toEqual([index, reason]);
+}
+
+const { note, gift, todo, importantDate, contactField, changeSet, commandReceipt } = schema;
+const rows = () =>
+	[note, gift, todo, importantDate].map((table) => world.db.select().from(table).all().length);
+const setIds = () =>
+	Array.from(world.db.select({ id: changeSet.id }).from(changeSet).all(), ({ id }) => id);
+const expectNothingWritten = () => expect([rows(), setIds()]).toEqual([[0, 0, 0, 0], []]);
+
+describe('applyChangeSet', () => {
+	it('three items are applied and all three records exist', async () => {
+		expect(await send(fresh(add.note(), add.gift(), add.todo()))).toEqual(applied);
+		expect(rows()).toEqual([1, 1, 1, 0]);
+		const row = { memberId: 'u1', createdAt: world.clock.now(), undoneAt: null };
+		const stored = await world.deps.changeSets.find('h1', 'set-1');
+		expect(stored).toMatchObject(row);
+		const order = [{ type: 'note.add' }, { type: 'gift.add' }, { type: 'todo.add' }];
+		expect(stored?.inverse).toMatchObject(order);
+		expect(world.db.select().from(commandReceipt).all()).toEqual([]);
+	});
+
+	it('a third item refused leaves nothing of the first two', async () => {
+		const run = send(fresh(add.note(), add.gift(), add.date('2026-02-30')));
+		await expectRefused(run, 2, 'There is no such day in the calendar: 2026-02-30.');
+		expectNothingWritten();
+		expect(await send(fresh(add.note(), add.date('2026-02-28')))).toEqual(applied);
+		expect(rows()).toEqual([1, 0, 0, 1]);
+	});
+
+	it('a failure that is no refusal is thrown, names its command and writes nothing', async () => {
+		const cause = new Error('disk full');
+		world.deps.handlers['gift.add'] = () => Promise.reject(cause);
+		const err = await send(fresh(add.note(), add.gift())).catch((thrown: unknown) => thrown);
+		expect(err).toBeInstanceOf(CommandFailedError);
+		expect(err).toMatchObject({ commandType: 'gift.add', cause });
+		expectNothingWritten();
+	});
+
+	it('a stale birthday writes nothing and returns the current value', async () => {
+		await world.deps.handlers['contact.birthEstimate'](actor, add.birthYear('2019').payload);
+		const run = send(fresh(add.note(), add.birthday('2018-03-04')));
+		expect(await run).toEqual({ status: 'stale', items: [{ index: 1, current: '2019' }] });
+		expectNothingWritten();
+	});
+
+	it('every stale item is listed, a value gone meanwhile as null', async () => {
+		await world.deps.handlers['todo.add'](actor, add.todo().payload);
+		const school = { command: add.school(), expect: '1. Klasse (2025/26)' };
+		const there = { index: 2, current: 'Send the recipe' };
+		const run = send([school, ...fresh(add.note(), add.todo())]);
+		expect(await run).toEqual({ status: 'stale', items: [{ index: 0, current: null }, there] });
+	});
+
+	const twice = 'Another row already changes this value. Save only one of them.';
+
+	it('a value still as the preview showed it is replaced', async () => {
+		const before = '1. Klasse (2025/26)';
+		await world.deps.handlers['field.add'](actor, add.school(before).payload);
+		expect(await send([{ command: add.school(), expect: before }])).toEqual(applied);
+		const fields = world.db.select({ value: contactField.value }).from(contactField).all();
+		expect(fields).toEqual([{ value: '2. Klasse (2026/27)' }]);
+	});
+
+	const lea = { contactId: 'lea' };
+	const rename = (part: 'lastName' | 'formerName', name: string) =>
+		commandWith('contact.editName', { ...lea, keepFormerName: false, [part]: name });
+	const keepAsFormer = commandWith('contact.editName', {
+		...lea,
+		keepFormerName: true,
+		lastName: 'Muster'
+	});
+	const job = (company: string) => commandWith('contact.setJob', { ...lea, company });
+	const death = (day: string | null) =>
+		commandWith('contact.setDeath', { ...lea, deceased: true, day });
+	const fieldEdit = (fieldId: string) =>
+		commandWith('field.edit', { ...lea, fieldId, value: '+41 79 000 00 00' });
+	const fieldRemove = (fieldId: string) => commandWith('field.remove', { ...lea, fieldId });
+	const move = (contactId: string, scope: 'only' | 'everyone', homeId = 'home-1') =>
+		commandWith('home.changeLine', { contactId, homeId, value: 'Seeweg 1', scope });
+
+	it.each([
+		['two birthdays', add.birthday('2018-03-04'), add.birthday('--03-05')],
+		['two birth years', add.birthYear('2018'), add.birthYear('2019')],
+		['a birth year and a full birthday', add.birthYear(), add.birthday('2018-03-04')],
+		['a full birthday and a birth year', add.birthday('2018-03-04'), add.birthYear()],
+		['two school stages', add.school(), add.school('3. Klasse (2027/28)')],
+		['the same name part', rename('lastName', 'Muster'), rename('lastName', 'Meier')],
+		['the same job part', job('Acme'), job('Initech')],
+		['two deaths', death(null), death('2026-01-02')],
+		['a field edited and removed', fieldEdit('f1'), fieldRemove('f1')],
+		['a home moved twice', move('lea', 'only'), move('lea', 'only')],
+		['a home moved for one and for all', move('lea', 'only'), move('mia', 'everyone')],
+		['a home moved for all and for one', move('mia', 'everyone'), move('lea', 'only')],
+		['a school edited and added', fieldEdit('school-1'), add.school()],
+		['a school added and edited', add.school(), fieldEdit('school-1')],
+		['a school removed and added', fieldRemove('school-1'), add.school()],
+		['a school added and removed', add.school(), fieldRemove('school-1')],
+		['a kept former name and a typed one', keepAsFormer, rename('formerName', 'Meier')],
+		['a typed former name and a kept one', rename('formerName', 'Meier'), keepAsFormer]
+	])('%s are refused at the second row, and nothing is written', async (_, first, second) => {
+		const mia = { id: 'mia', householdId: 'h1', createdBy: 'u1', displayName: 'Mia' };
+		world.db.insert(schema.contact).values(mia).run();
+		const school = { id: 'school-1', contactId: 'lea', kind: 'school' as const, value: 'Old' };
+		world.db.insert(contactField).values(school).run();
+		await expectRefused(send(fresh(add.note(), first, second)), 2, twice);
+		expectNothingWritten();
+	});
+
+	it.each([
+		['a yearless birthday and a birth year', add.birthday('--03-04'), add.birthYear()],
+		['different name parts', rename('lastName', 'Muster'), rename('formerName', 'Meier')],
+		['two fields', fieldRemove('f1'), fieldRemove('f2')],
+		['two homes', move('lea', 'only'), move('lea', 'only', 'home-2')],
+		['one home moved by each on their own', move('lea', 'only'), move('mia', 'only')]
+	])('%s are two values, so the record decides', async (_, first, second) => {
+		const mia = { id: 'mia', householdId: 'h1', createdBy: 'u1', displayName: 'Mia' };
+		world.db.insert(schema.contact).values(mia).run();
+		const items = [first, second].map((command) => ({ command, expect: 'on no record' }));
+		expect((await send(items)).status).toBe('stale');
+	});
+
+	it('the same id twice returns the first result and writes once', async () => {
+		expect(await send(fresh(add.note()))).toEqual(applied);
+		expect(await send(fresh(add.note()))).toEqual(applied);
+		// Even past the day, before any later set has pruned it.
+		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
+		expect(await send(fresh(add.gift()))).toEqual(applied);
+		expect(rows()).toEqual([1, 0, 0, 0]);
+	});
+
+	it('an id another member used is refused, not answered with their set', async () => {
+		await send(fresh(add.note()));
+		const run = send(fresh(add.gift()), 'set-1', { ...actor, userId: 'u2' });
+		const taken = 'This was already sent as something else. Save it again as new.';
+		await expectRefused(run, 0, taken);
+		expect(rows()).toEqual([1, 0, 0, 0]);
+	});
+
+	it('a mention that could be two people is refused by its note, not thrown', async () => {
+		const twin = { id: 'lea2', householdId: 'h1', createdBy: 'u1', displayName: 'Lea' };
+		world.db.insert(schema.contact).values(twin).run();
+		const run = send(fresh(add.gift(), add.note('Plays with @Lea')));
+		const leas = 'Lea (Nothing yet to tell them apart), Lea (Nothing yet to tell them apart)';
+		const pick = 'Pick the one you mean from the list that opens when you type @.';
+		await expectRefused(run, 1, `@Lea could be 2 people: ${leas}. ${pick}`);
+		expectNothingWritten();
+	});
+
+	it('a set about a person made private since is refused as a whole, not called changed', async () => {
+		const died = { contactId: 'lea', deceased: true, day: null };
+		const death = commandWith('contact.setDeath', died);
+		const isDead = () => world.db.select().from(schema.contact).get()?.isDeceased;
+		const hidden = { createdBy: 'u2', visibility: 'private' as const };
+		world.db.update(schema.contact).set(hidden).run();
+		await expectRefused(send(fresh(death, add.note())), 0, 'Contact not found');
+		expectNothingWritten();
+		expect(isDead()).toBe(0);
+		world.db.update(schema.contact).set({ visibility: 'shared' }).run();
+		expect(await send(fresh(death, add.note()))).toEqual(applied);
+		expect(isDead()).toBe(1);
+	});
+
+	it('30 items pass, 31 are refused', async () => {
+		await expectRefused(send([]), 0, unread);
+		const notes = (count: number) =>
+			fresh(...Array.from({ length: count }, (_, i) => add.note(`Fact ${i}`)));
+		await expectRefused(send(notes(31)), 30, unread);
+		expectNothingWritten();
+		expect((await send(notes(30))).status).toBe('applied');
+		expect(rows()).toEqual([30, 0, 0, 0]);
+		// The size limit holds for a repeated id too.
+		await expectRefused(send(notes(31)), 30, unread);
+	});
+
+	it('a command type without an expectation is refused', async () => {
+		const remove = commandWith('todo.remove', { contactId: 'lea', todoId: 't1' });
+		await expectRefused(send(fresh(add.note(), remove)), 1, unread);
+		expectNothingWritten();
+	});
+
+	it('writing a set drops a day-old one', async () => {
+		await send(fresh(add.note()), 'old');
+		world.clock.advance(1);
+		await send(fresh(add.gift()), 'on-the-line');
+		world.clock.advance(CHANGE_SET_RETENTION_MS);
+		await send(fresh(add.todo()), 'new');
+		expect(setIds().toSorted()).toEqual(['new', 'on-the-line']);
+	});
+});
+
+describe('undoChangeSet', () => {
+	const undo = (as = actor, id = 'set-1') => undoChangeSet(world.deps, as, { id });
+	const other = { ...actor, userId: 'u2' };
+	const undone: UndoOutcome = { status: 'undone', kept: [] };
+
+	/** The answer as the member reads it. */
+	async function expectTooLate(run: ReturnType<typeof undo>) {
+		const outcome = await run;
+		if (outcome.status !== 'refused') throw new Error(`expected a refusal, got ${outcome.status}`);
+		expect(inEnglish(outcome.reason)).toBe('This can no longer be undone');
+	}
+
+	it('takes every item back and notes when', async () => {
+		await send(fresh(add.note(), add.gift(), add.todo(), add.date()));
+		world.clock.advance(5);
+		expect(await undo()).toEqual(undone);
+		expect(rows()).toEqual([0, 0, 0, 0]);
+		const stored = await world.deps.changeSets.find('h1', 'set-1');
+		expect(stored?.undoneAt).toBe(world.clock.now());
+	});
+
+	it("undo after another member's edit leaves that record and names it in kept", async () => {
+		await send(fresh(add.note(), add.todo(), add.gift()));
+		const [{ id: todoId } = { id: '' }] = world.db.select().from(todo).all();
+		const edit = { contactId: 'lea', todoId, title: 'Send both', dueOn: null };
+		await world.deps.handlers['todo.edit'](other, { ...edit, visibility: 'shared' });
+		const kept = [
+			{ index: 1, type: 'todo.add' as const, contactId: 'lea', title: 'Send the recipe' }
+		];
+		expect(await undo()).toEqual({ status: 'undone', kept });
+		expect(rows()).toEqual([0, 0, 1, 0]);
+		expect(world.db.select().from(todo).all()).toMatchObject([{ id: todoId, title: 'Send both' }]);
+		await expectTooLate(undo());
+	});
+
+	it('a value changed or removed since is kept as it is, the one before not put back', async () => {
+		const before = '1. Klasse (2025/26)';
+		await world.deps.handlers['field.add'](actor, add.school(before).payload);
+		await world.deps.handlers['contact.birthEstimate'](actor, add.birthYear('2018').payload);
+		await send([
+			{ command: add.school(), expect: before },
+			{ command: add.birthYear('2019'), expect: '2018' }
+		]);
+		world.db.delete(contactField).run();
+		await world.deps.handlers['contact.birthEstimate'](other, add.birthYear('2020').payload);
+		expect(await undo()).toMatchObject({
+			status: 'undone',
+			kept: [
+				{ index: 0, type: 'field.add', title: '2. Klasse (2026/27)' },
+				{ index: 1, type: 'contact.birthEstimate', title: '2019' }
+			]
+		});
+		expect(world.db.select().from(contactField).all()).toEqual([]);
+		expect(world.db.select().from(schema.contact).all()).toMatchObject([{ birthDate: '2020' }]);
+	});
+
+	it('a birthday whose person got a birth year since is kept', async () => {
+		await world.deps.handlers['contact.birthEstimate'](actor, add.birthYear('2018').payload);
+		await send([{ command: add.birthday('2018-03-04'), expect: '2018' }]);
+		await world.deps.handlers['contact.birthEstimate'](other, add.birthYear('2019').payload);
+		expect(await undo()).toMatchObject({ kept: [{ type: 'date.add', title: '2018-03-04' }] });
+		expect(rows()).toEqual([0, 0, 0, 1]);
+		expect(world.db.select().from(schema.contact).all()).toMatchObject([{ birthDate: '2019' }]);
+	});
+
+	it('undo by another member is refused', async () => {
+		await send(fresh(add.note()));
+		await expectTooLate(undo(other));
+		expect(rows()).toEqual([1, 0, 0, 0]);
+		expect(await undo()).toEqual(undone);
+	});
+
+	it('undo twice is refused the second time', async () => {
+		await send(fresh(add.note()));
+		expect(await undo()).toEqual(undone);
+		await expectTooLate(undo());
+	});
+
+	it('a set older than 24 hours is refused with its message', async () => {
+		await send(fresh(add.note()));
+		world.clock.advance(CHANGE_SET_RETENTION_MS + 1);
+		await expectTooLate(undo());
+		expect(rows()).toEqual([1, 0, 0, 0]);
+	});
+
+	it('a set exactly 24 hours old is still taken back, an unknown one is refused', async () => {
+		await send(fresh(add.note()));
+		world.clock.advance(CHANGE_SET_RETENTION_MS);
+		await expectTooLate(undo(actor, 'nope'));
+		expect(await undo()).toEqual(undone);
+	});
+
+	it('a failing removal takes nothing back, and the set can be undone later', async () => {
+		await send(fresh(add.gift(), add.note()));
+		const remove = world.deps.handlers['gift.remove'];
+		world.deps.handlers['gift.remove'] = () => Promise.reject(new Error('disk full'));
+		await expect(undo()).rejects.toThrow('disk full');
+		expect(rows()).toEqual([1, 1, 0, 0]);
+		world.deps.handlers['gift.remove'] = remove;
+		expect(await undo()).toEqual(undone);
+		expect(rows()).toEqual([0, 0, 0, 0]);
+	});
+});

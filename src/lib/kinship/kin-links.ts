@@ -1,3 +1,4 @@
+import { fallsAfter } from '../dates/partial-date';
 import type { ParentKind } from '../relationships/parent-kinds';
 import type { KinshipGraph } from './kinship';
 
@@ -16,8 +17,12 @@ export class Links {
 	readonly stepChildren = new Map<string, Set<string>>();
 	readonly partners = new Map<string, Set<string>>();
 	readonly explicitSiblings = new Map<string, Set<string>>();
+	private readonly births: Map<string, string | null | undefined>;
+	/** The day a death ended the partnership of `a` and `b`, under either order. */
+	private readonly ends = new Map<string, Map<string, string>>();
 
 	constructor(graph: KinshipGraph) {
+		this.births = new Map(graph.people.map((person) => [person.id, person.birthDate]));
 		for (const { parentId, childId, kind = 'biological' } of graph.parentEdges) {
 			const [up, down] = FULL_PARENT_KINDS.has(kind)
 				? [this.parents, this.children]
@@ -27,11 +32,15 @@ export class Links {
 			add(up, childId, parentId);
 			add(down, parentId, childId);
 		}
-		for (const { a, b, former } of graph.partnerEdges) {
+		for (const { a, b, former, endDay } of graph.partnerEdges) {
 			// A partnership that is over carries no step- or in-law family with it.
 			if (former) continue;
 			add(this.partners, a, b);
 			add(this.partners, b, a);
+			if (endDay) {
+				this.setEnd(a, b, endDay);
+				this.setEnd(b, a, endDay);
+			}
 		}
 		for (const { a, b } of graph.siblingEdges) {
 			add(this.explicitSiblings, a, b);
@@ -56,6 +65,14 @@ export class Links {
 	sharedParentIds(x: string, y: string): string[] {
 		const theirs = this.parents.get(y) ?? new Set();
 		return [...(this.parents.get(x) ?? [])].filter((parent) => theirs.has(parent));
+	}
+
+	/** Whether a death had ended the partnership of `a` and `b` before the child was born; an unknown date never says so. */
+	bornAfterEnd = (childId: string, a: string, b: string): boolean =>
+		fallsAfter(this.births.get(childId), this.ends.get(a)?.get(b));
+
+	private setEnd(a: string, b: string, day: string): void {
+		this.ends.set(a, (this.ends.get(a) ?? new Map<string, string>()).set(b, day));
 	}
 
 	parentCount = (id: string): number => (this.parents.get(id) ?? new Set()).size;

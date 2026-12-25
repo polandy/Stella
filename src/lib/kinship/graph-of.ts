@@ -1,4 +1,5 @@
-import { FORMER_RELATIONSHIP_STATUS } from '../relationships/status';
+import { FORMER_RELATIONSHIP_STATUS, WIDOWED_READING } from '../relationships/status';
+import { tieReading, type LifeFacts } from '../relationships/widowed';
 import {
 	PARENT_CHILD_TYPE_KEY,
 	PARTNER_TYPE_KEYS,
@@ -17,16 +18,26 @@ export interface KinshipLinkRow {
 	status: string;
 	/** The day the link began, where entered; kept for partner links only. */
 	sinceDate?: string | null;
+	/** The day the link ended, where entered; read for partner links only. */
+	untilDate?: string | null;
 	/** A parent link's kind; biological when unsaid. */
 	parentKind?: ParentKind | null;
 }
 
-/** The engine's input from rows already scoped to the viewer. */
-export function kinshipGraphOf(people: KinPerson[], rows: readonly KinshipLinkRow[]): KinshipGraph {
+/** The engine's input from rows already scoped to the viewer; `people` say who has died. */
+export function kinshipGraphOf(
+	people: readonly KinPerson[],
+	rows: readonly KinshipLinkRow[]
+): KinshipGraph {
 	const parentEdges: ParentEdge[] = [];
 	const siblingEdges: Pair[] = [];
 	const partnerEdges: PartnerEdge[] = [];
 	const storedPairs: Pair[] = [];
+	const byId = new Map(people.map((person) => [person.id, person]));
+	const lifeOf = (id: string): LifeFacts => ({
+		isDeceased: byId.get(id)?.isDeceased ?? false,
+		deathDate: byId.get(id)?.deathDate ?? null
+	});
 	for (const row of rows) {
 		// Every visible pair counts as stored, so an existing link is never re-derived.
 		storedPairs.push({ a: row.fromId, b: row.toId });
@@ -39,11 +50,17 @@ export function kinshipGraphOf(people: KinPerson[], rows: readonly KinshipLinkRo
 		else if (row.key === SIBLING_TYPE_KEY) siblingEdges.push({ a: row.fromId, b: row.toId });
 		else if (PARTNER_TYPE_KEYS.includes(row.key)) {
 			// The link stays on record either way; `former` only stops the derivation.
+			const { reading, endDay } = tieReading(
+				{ typeKey: row.key, status: row.status, untilDate: row.untilDate ?? null },
+				lifeOf(row.fromId),
+				lifeOf(row.toId)
+			);
 			partnerEdges.push({
 				a: row.fromId,
 				b: row.toId,
-				former: row.status === FORMER_RELATIONSHIP_STATUS,
-				sinceDate: row.sinceDate ?? null
+				former: reading === FORMER_RELATIONSHIP_STATUS,
+				sinceDate: row.sinceDate ?? null,
+				...(reading === WIDOWED_READING ? { widowed: true, endDay } : {})
 			});
 		}
 	}
