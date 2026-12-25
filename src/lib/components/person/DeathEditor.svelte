@@ -1,15 +1,10 @@
-<script lang="ts" module>
-	// Each arrival at a `?died=1` address is answered once, so reopening the dates editor from a fact stays plain.
-	const answered = new WeakSet<object>();
-</script>
-
 <script lang="ts">
 	import Button from '#lib/components/ui/Button.svelte';
 	import DateField from '#lib/components/ui/DateField.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import { dayLabel } from '#lib/dates/labels.js';
-	import { page } from '$app/state';
-	import { asksForDeath, holdingPartner } from '#lib/people/identity-card.js';
+	import { deathAsk } from '#lib/people/death-ask.svelte.js';
+	import { holdingPartner } from '#lib/people/identity-card.js';
 	import { FIELD_SELECTOR, firstField } from '#lib/components/ui/first-field.js';
 	import { tick, untrack } from 'svelte';
 	import { enhance } from '#lib/forms/enhance.js';
@@ -34,11 +29,10 @@
 	/** The day of death, asked for on *Died* or *Change the day*, or after a refusal. */
 	let recordingDeath = $state(false);
 	let root = $state<HTMLElement>();
-	// The menu's *Died …* opens the form (or keeps the recorded line) and takes the cursor there, once per address it arrived at.
+	// The menu's *Died …* opens the form (or keeps the recorded line) and takes the cursor there, once per ask.
 	$effect(() => {
-		const url = page.url;
-		if (!asksForDeath(url) || answered.has(url)) return;
-		answered.add(url);
+		if (!deathAsk.pending) return;
+		deathAsk.pending = false;
 		if (!untrack(() => c.isDeceased)) recordingDeath = true;
 		void tick().then(() => {
 			const controls = [...(root?.querySelectorAll<HTMLElement>(FIELD_SELECTOR) ?? [])];

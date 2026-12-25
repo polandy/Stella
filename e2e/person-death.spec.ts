@@ -182,6 +182,7 @@ test('the person menu opens the death form, then the recorded line, under one co
 	dates = await openDiedFromMenu(page);
 	await expect(dates.getByTestId('death')).toContainText('Day not known');
 	await expect(dates.getByTestId('record-death')).toHaveCount(0);
+	await expect(dates.getByRole('button', { name: 'Add the day' })).toBeFocused();
 });
 
 test('the death form says the marriage or partnership ends, only for one that holds', async ({
@@ -246,9 +247,17 @@ test('Died … takes the cursor to the form, also with the editor open, and does
 
 	// Dismissed, the next opening from the fact shows no death form; the menu opens it again.
 	await form.getByRole('button', { name: 'Cancel' }).click();
+	// A save reloads the page data; it must not ask for the death form again.
+	if ((await dates.getByTestId('add-date').count()) === 0)
+		await dates.getByRole('button', { name: 'Add a date' }).click();
+	await addDate.getByLabel('Kind').selectOption({ label: 'Anniversary' });
+	await fillDate(addDate, 'Day', '2001-05-05');
+	await addDate.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(dates.getByTestId('dates-list')).toContainText('5 May 2001');
+	await expect(page.getByTestId('record-death')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Done' }).click();
 	await expect(page.locator('[data-fact-editor="dates"]')).toHaveCount(0);
-	await page.locator('[data-edit="dates"]').click();
+	await page.locator('[data-edit="dates"]').first().click();
 	await expect(page.locator('[data-fact-editor="dates"]')).toBeVisible();
 	await expect(page.getByTestId('record-death')).toHaveCount(0);
 	await page.getByRole('button', { name: 'Done' }).click();

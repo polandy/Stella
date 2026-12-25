@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { deathAsk } from '#lib/people/death-ask.svelte.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import AvatarUploader from '#lib/components/person/AvatarUploader.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -11,6 +12,7 @@
 	import {
 		addMoreLabel,
 		asksForDatesEditor,
+		asksForDeath,
 		addressLines,
 		birthdayFact,
 		identityLayout,
@@ -182,7 +184,9 @@
 	}
 	// An age without a birth year links here to estimate it (docs/dev/02 §2.25.8).
 	afterNavigate(({ to }) => {
-		if (to && asksForDatesEditor(to.url)) openEditor('dates');
+		if (!to || !asksForDatesEditor(to.url)) return;
+		deathAsk.pending = asksForDeath(to.url);
+		openEditor('dates');
 	});
 	/** Closes the open editor and hands the cursor back to the fact it was opened from. */
 	async function closeEditor() {
