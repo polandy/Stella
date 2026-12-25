@@ -3,6 +3,7 @@ import {
 	comparePartialDates,
 	DAY_PRECISIONS,
 	estimatedAge,
+	fallsAfter,
 	namesADay,
 	partialDateOfDay,
 	type PartialDate
@@ -98,5 +99,21 @@ describe('estimatedAge', () => {
 		expect(estimatedAge('2027', '2026-11-15')).toBeNull();
 		expect(estimatedAge('92', '2026-11-15')).toBeNull();
 		expect(estimatedAge('1992-03-14', '2026-11-15')).toBeNull();
+	});
+});
+
+describe('fallsAfter', () => {
+	it('compares two dates only as far as both go', () => {
+		expect(fallsAfter('2021-03-04', '2021-03-03')).toBe(true);
+		expect(fallsAfter('2021-03-03', '2021-03-03')).toBe(false);
+		expect(fallsAfter('2021-03-02', '2021-03-03')).toBe(false);
+		expect(fallsAfter('2022', '2021-03-03')).toBe(true);
+		expect(fallsAfter('2021', '2021-03-03')).toBe(false);
+	});
+
+	it('does not call an unknown or a year-less date later', () => {
+		expect(fallsAfter(null, '2021-03-03')).toBe(false);
+		expect(fallsAfter('2022-01-01', undefined)).toBe(false);
+		expect(fallsAfter('--12-31', '2021-03-03')).toBe(false);
 	});
 });

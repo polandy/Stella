@@ -50,7 +50,8 @@ function household() {
 						people: [
 							{ id: 'lio', displayName: 'Lio' },
 							{ id: 'anna', displayName: 'Anna' },
-							{ id: 'bert', displayName: 'Bert' }
+							{ id: 'bert', displayName: 'Bert' },
+							{ id: 'karl', displayName: 'Karl', isDeceased: true, deathDate: '2021-03-03' }
 						],
 						parentEdges: [{ parentId: 'anna', childId: 'lio' }],
 						siblingEdges: [],
@@ -141,8 +142,28 @@ describe('stageRelationships', () => {
 			sinceDate: null,
 			untilDate: null,
 			parentKind: 'biological',
-			status: 'current'
+			status: 'current',
+			reading: 'current',
+			endDay: null
 		});
+	});
+
+	it('reads a staged partnership with somebody who has died as widowed', async () => {
+		const { deps } = household();
+		await deps.relationships.insert(link('anna', 'spouse', 'karl'));
+
+		const [tie] = await deps.ties.listForContactVisibleTo(viewer, 'anna');
+		expect(tie).toMatchObject({ status: 'current', reading: 'widowed', endDay: '2021-03-03' });
+		expect((await deps.kinship.loadKinshipGraphVisibleTo(viewer)).partnerEdges).toEqual([
+			{
+				a: 'anna',
+				b: 'karl',
+				former: false,
+				sinceDate: null,
+				widowed: true,
+				endDay: '2021-03-03'
+			}
+		]);
 	});
 
 	it('reads each person’s ties and each type from the store once', async () => {

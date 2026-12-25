@@ -327,7 +327,7 @@ describe('loadVisibleGraph — derived kinship', () => {
 
 describe('loadVisibleGraphWithKinship', () => {
 	beforeEach(() => {
-		// Every case the two readings must agree on: an archived grandmother, a private relative, a former partnership, a recorded gender.
+		// Every case the two readings must agree on: an archived grandmother, a private relative, a former and a widowed partnership, a recorded gender.
 		seedContact('rosa', 'Rosa');
 		seedContact('nina', 'Nina');
 		seedContact('hidden', 'Hidden', 'private', U1);
@@ -336,6 +336,12 @@ describe('loadVisibleGraphWithKinship', () => {
 		rel('r-aunt', 'rosa', 'nina', 'parent_child');
 		rel('r-hidden', 'rosa', 'hidden', 'parent_child');
 		rel('r-ex', 'jonas', 'ex', 'spouse');
+		seedContact('late', 'Late');
+		rel('r-late', 'nina', 'late', 'spouse');
+		db.update(schema.contact)
+			.set({ isDeceased: 1, deathDate: '2021-03-03' })
+			.where(eq(schema.contact.id, 'late'))
+			.run();
 		db.update(schema.relationship)
 			.set({ status: 'former' })
 			.where(eq(schema.relationship.id, 'r-ex'))

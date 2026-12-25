@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 import { offersTogether, stripViews, togetherCandidates, viewShown } from './together';
+import type { TieStatus } from '../relationships/status';
 
 const tie = (
 	typeKey: string,
 	side: 'forward' | 'reverse' = 'forward',
-	status: 'current' | 'former' = 'current'
+	reading: TieStatus = 'current'
 ) => ({
 	otherContactId: `c-${typeKey}-${side}`,
 	typeKey,
 	side,
-	status
+	reading
 });
 
 describe('offersTogether', () => {
@@ -35,6 +36,10 @@ describe('offersTogether', () => {
 		]) {
 			expect(offersTogether(tie(key))).toBe(false);
 		}
+	});
+
+	it('is still offered for a couple one of whom has died', () => {
+		expect(offersTogether(tie('spouse', 'forward', 'widowed'))).toBe(true);
 	});
 
 	it('is not offered for a couple that has ended', () => {

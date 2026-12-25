@@ -8,18 +8,24 @@ import {
 	workedOutShown
 } from './people-groups';
 import type { RoleTerm } from './roles';
+import type { TieStatus } from './status';
 
 interface Row {
 	id: string;
 	category: string;
 	role: RoleTerm | null;
-	status?: string;
+	reading?: TieStatus;
 }
-const row = (id: string, category: string, role: RoleTerm | null, status = 'current'): Row => ({
+const row = (
+	id: string,
+	category: string,
+	role: RoleTerm | null,
+	reading: TieStatus = 'current'
+): Row => ({
 	id,
 	category,
 	role,
-	status
+	reading
 });
 const ids = (rows: readonly Row[]) => rows.map((r) => r.id);
 
@@ -66,6 +72,23 @@ describe('groupPeople', () => {
 			'brother',
 			'cousin',
 			'godchild'
+		]);
+	});
+
+	it('ranks a widowed tie right after a current partner, before the parents, former last', () => {
+		const groups = groupPeople([
+			row('ex', 'romantic', 'spouse', 'former'),
+			row('mother', 'family', 'parent'),
+			row('late partner', 'romantic', 'partner', 'widowed'),
+			row('late husband', 'romantic', 'spouse', 'widowed'),
+			row('new partner', 'romantic', 'partner')
+		]);
+		expect(ids(groups[0].rows)).toEqual([
+			'new partner',
+			'late husband',
+			'late partner',
+			'mother',
+			'ex'
 		]);
 	});
 

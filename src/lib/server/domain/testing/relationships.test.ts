@@ -24,7 +24,9 @@ describe('someTie', () => {
 			sinceDate: null,
 			untilDate: null,
 			parentKind: null,
-			status: 'current'
+			status: 'current',
+			reading: 'current',
+			endDay: null
 		});
 	});
 
