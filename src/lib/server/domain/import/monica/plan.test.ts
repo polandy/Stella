@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { tieReading } from '../../../../relationships/widowed';
 import { planMonicaImport } from './plan';
 import { NOW, contact, emptyExport, opts } from './plan.fixture';
 
@@ -175,6 +176,34 @@ describe('planMonicaImport — relationships', () => {
 			toContactId: 'monica:contact:3'
 		});
 		expect(plan.report.warnings).toContainEqual({ code: 'customType', name: 'Skipartner' });
+	});
+
+	it('imports a late partner’s tie as current, which reads widowed', () => {
+		const exp = emptyExport();
+		exp.contacts = [
+			contact(1, 'Late', null, { isDead: true, deceasedSpecialDateId: 21 }),
+			contact(2, 'Left', null)
+		];
+		exp.specialDates = [
+			{ id: 21, contactId: 1, isAgeBased: false, isYearUnknown: false, date: '2020-02-02' }
+		];
+		exp.relationshipTypes.push({ id: 30, name: 'spouse', nameReverse: 'spouse' });
+		exp.relationships = [{ id: 1, typeId: 30, contactIs: 2, ofContact: 1, createdAt: null }];
+		const plan = planMonicaImport(exp, opts);
+		const [row] = plan.relationships;
+		const life = (id: string) => {
+			const found = plan.contacts.find((one) => one.id === id)!;
+			return { isDeceased: found.isDeceased === true, deathDate: found.deathDate ?? null };
+		};
+		expect(row?.status ?? 'current').toBe('current');
+		expect(
+			tieReading(
+				{ typeKey: 'spouse', status: row!.status ?? 'current', untilDate: row!.untilDate ?? null },
+				life(row!.fromContactId),
+				life(row!.toContactId)
+			)
+		).toEqual({ reading: 'widowed', endDay: '2020-02-02' });
+		expect(row!.typeId).toContain('spouse');
 	});
 
 	it('drops a relationship whose end is a deleted contact and reports it', () => {

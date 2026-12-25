@@ -208,7 +208,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
     it changes for everyone living there.
   - *Greta's old number no longer works* offers to remove it. Such a row is never ticked for you.
 - **Somebody died**: *Rosa died on Friday* suggests recording it, with the day if you said one. From then on there
-  is no birthday reminder and no age for them.
+  is no birthday reminder and no age for them. If they had a marriage or partnership that still holds, the row
+  also says that it ends with the death and reads as widowed.
 - Some things Stella understands but cannot change from here yet: a relationship, a tag, a gift or to-do to
   remove or tick off. Each is one line under the rows — *Not
   possible here yet: archive Lea Muster* — with a link to that person's page, where you
@@ -1233,7 +1234,8 @@ Adding a parent or a sibling usually implies more of them. Stella asks rather th
 say Vreni is Lena's parent and an **Also true?** panel offers her as a parent of Lena's
 brothers, one *Accept* at a time, each with the reason. Ignore them and nothing happens.
 Add Daniel as a parent of a new baby from Daniel's own page and the panel also asks whether
-Nadia, his wife, is the other parent — marked *likely*, because only you know. After saving
+Nadia, his wife, is the other parent — marked *likely*, because only you know. A husband, wife or partner who has
+died is asked about only for a child born by the day of death. After saving
 several people at once the panel covers all of them in one list, and where a few rows belong
 together — two parents for the same child, or one parent for several children — **Add all**
 takes them in one go, with one **Undo** for the lot.

@@ -4,6 +4,7 @@ import { foldName } from '../immich/match';
 import { withNameEdit, type NamePartsChange, type StoredName } from '../people/display-name';
 import type { ContactKind } from './contact-values';
 import { slips } from './people';
+import type { HoldingPartner } from '../people/identity-card';
 import {
 	deathValue,
 	JOB_PARTS,
@@ -63,6 +64,8 @@ export interface PersonChange {
 	blocked: PersonBlocked | null;
 	/** Whom of those the member sees else lives at the address that changes. */
 	livesWith: string[];
+	/** The partnership a death would end; null once one is on record. */
+	widows?: HoldingPartner | null;
 }
 
 /** The member's own words and picks laid over a change, by field name. */
@@ -214,6 +217,7 @@ export function deathChange(
 			? null
 			: { type: 'contact.setDeath', payload: { contactId: picks.contactId, deceased: true, day } },
 		blocked,
-		livesWith: []
+		livesWith: [],
+		widows: person.deceased ? null : person.partner
 	};
 }

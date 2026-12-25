@@ -41,6 +41,7 @@ export interface AssistantWiring {
 		/** The person's contact fields, where the school stage is on record. */
 		fields: PersonFactReadDeps['fields'];
 		homeReads: PersonFactReadDeps['homeReads'];
+		ties: PersonFactReadDeps['ties'];
 	};
 }
 
@@ -56,7 +57,8 @@ export function createAssistantToolLayer({
 			contacts: reads.contacts,
 			dates: reads.dates,
 			fields: reads.fields,
-			homeReads: reads.homeReads
+			homeReads: reads.homeReads,
+			ties: reads.ties
 		})
 	});
 	return { lookups, tools };

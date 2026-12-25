@@ -256,6 +256,16 @@ describe('secondParentOffer', () => {
 		expect(offer()).toEqual({ parentId: 'anna', partnerId: 'bert' });
 	});
 
+	it('offers no late partner who died before the child was born', () => {
+		const late = (endDay: string) => ({
+			...facts,
+			romanticPairs: [],
+			widowedPairs: [{ a: 'anna', b: 'bert', endDay }]
+		});
+		expect(offer({ facts: late('2015-05-19') })).toBeNull();
+		expect(offer({ facts: late('2015-05-20') })).toEqual({ parentId: 'anna', partnerId: 'bert' });
+	});
+
 	it('offers nobody for any other type or side', () => {
 		expect(offer({ choice: parentOf })).toBeNull();
 		expect(offer({ choice: { type: { key: 'sibling' }, side: 'forward' } })).toBeNull();

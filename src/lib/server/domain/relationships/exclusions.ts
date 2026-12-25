@@ -90,7 +90,12 @@ export function partnershipFactsFrom(
 	const pairs = (widowed: boolean): RomanticPair[] =>
 		graph.partnerEdges
 			.filter((edge) => !edge.former && (edge.widowed ?? false) === widowed)
-			.map((edge) => ({ a: edge.a, b: edge.b, sinceDate: edge.sinceDate ?? null }));
+			.map((edge) => ({
+				a: edge.a,
+				b: edge.b,
+				sinceDate: edge.sinceDate ?? null,
+				...(widowed ? { endDay: edge.endDay ?? null } : {})
+			}));
 	return {
 		romanticPairs: pairs(false),
 		widowedPairs: pairs(true),

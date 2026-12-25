@@ -1918,6 +1918,38 @@ test('a death told in a text is recorded with its day', async ({ page }, testInf
 	await expect(page.locator('[data-fact="died"]')).toContainText('14 June 2050');
 });
 
+test('a death told of somebody married says beside it that the marriage reads as widowed', async ({
+	page
+}, testInfo) => {
+	const first = `Quill${runLetters()}`;
+	const last = `Sorter${runLetters()}`;
+	const spouse = `Wilma ${last}`;
+	await seedHousehold(
+		page,
+		[`${first} ${last}`, spouse],
+		[{ from: `${first} ${last}`, to: spouse, type: LINK.spouseOf }]
+	);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `${first} ist gestern gestorben.`, SHEET);
+	const death = row(page, 'death');
+	await expect(death).toContainText(
+		`The marriage to ${spouse} ends with the death and reads as widowed.`
+	);
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await proposals(page).screenshot({ path: testInfo.outputPath(`widows-${scheme}.png`) });
+	});
+	for (const viewport of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(viewport);
+		await expectFitsWidth(page);
+	}
+});
+
 for (const viewport of [
 	{ width: 360, height: 800 },
 	{ width: 390, height: 844 },

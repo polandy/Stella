@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { KinshipGraph } from '../../../../kinship/kinship';
+import { tieReading } from '../../../../relationships/widowed';
 import { BUILT_IN_RELATIONSHIP_TYPES } from '../../relationships/built-in-types';
 import type { ApiCircle, ApiPerson } from './document';
 import { idsNamedBy } from './plan';
@@ -417,6 +418,28 @@ describe('relationships', () => {
 			partnerEdges: [{ a: 'c-dora', b: 'c-x', widowed: true, endDay: '2021-03-03' }]
 		};
 		expect(planned(document, context({ people, graph: widowed })).relationships).toHaveLength(1);
+	});
+
+	it('stores a partnership with a late person as current, which reads widowed', () => {
+		const late = { id: 'c-karl', displayName: 'Karl', birthDate: null };
+		const dead = { ...late, isDeceased: true, deathDate: '2021-03-03' };
+		const document = doc({
+			people: [person('anna'), { ref: 'karl', existingId: 'c-karl', fields: [] }],
+			relationships: [link('anna', 'spouse', 'karl')]
+		});
+		const ctx = context({
+			people: new Map([['c-karl', late]]),
+			graph: { ...EMPTY_GRAPH, people: [dead] }
+		});
+		const [row] = planned(document, ctx).relationships;
+		expect(row?.status).toBe('current');
+		expect(
+			tieReading(
+				{ typeKey: 'spouse', status: row!.status!, untilDate: row!.untilDate ?? null },
+				{ isDeceased: false, deathDate: null },
+				dead
+			)
+		).toEqual({ reading: 'widowed', endDay: '2021-03-03' });
 	});
 
 	it('lets a document give a late and a living partner to the same person, in either order', () => {

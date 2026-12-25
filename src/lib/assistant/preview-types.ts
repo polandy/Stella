@@ -84,6 +84,7 @@ export type Effect =
 	| { type: 'stillFound'; personId: string; name: string }
 	| { type: 'livesWith'; scope: 'only' | 'everyone'; names: string[] }
 	| { type: 'died' }
+	| { type: 'widows'; kind: 'marriage' | 'partnership'; name: string }
 	| { type: 'keptWith'; personIds: string[]; open: string[]; also: boolean }
 	| { type: 'noPerson'; open: boolean }
 	| { type: 'onlyChanges' }
