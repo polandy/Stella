@@ -154,3 +154,24 @@ describe('rolesTowards', () => {
 		expect(rolesTowards(graph, 'lena').get('gerd')?.term).toBe('friend');
 	});
 });
+
+describe('a widowed partnership', () => {
+	const late: GraphEdge = { ...tie('me', 'karl', 'spouse', 'romantic'), widowed: true };
+	const model: GraphModel = { nodes: [person('me'), person('karl', 'male')], edges: [late] };
+
+	it('marks the role widowed', () => {
+		expect(rolesTowards(model, 'me').get('karl')).toEqual({
+			term: 'spouse',
+			variant: 'male',
+			widowed: true
+		});
+	});
+
+	it('ranks like a current tie, so it outranks an ended one to the same person', () => {
+		const ex: GraphEdge = { ...tie('me', 'karl', 'partner', 'romantic'), former: true };
+
+		const role = rolesTowards({ ...model, edges: [ex, late] }, 'me').get('karl');
+
+		expect(role?.term).toBe('spouse');
+	});
+});

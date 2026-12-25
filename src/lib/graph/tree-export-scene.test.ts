@@ -146,3 +146,21 @@ describe('sceneLayout', () => {
 		expect([...placed]).toEqual([...whole].filter(([id]) => placed.has(id)));
 	});
 });
+
+describe('exportScene and a widowed partnership', () => {
+	const model: GraphModel = {
+		nodes: [person('anna', { wording: 'female' }), person('karl', { deceased: true, died: 2021 })],
+		edges: [{ ...tie('anna', 'karl', 'spouse'), category: 'romantic', widowed: true }]
+	};
+	const scene = exportScene(
+		input({ graph: model, shown: model, centerId: 'anna', choices: { dates: true, withPrivate: false } })
+	);
+
+	it('writes the role as on the tree, the years as before', () => {
+		expect(roleOf(scene, 'karl')).toBe('Husband · widowed\n† 2021');
+	});
+
+	it('leaves the name without a dagger', () => {
+		expect(scene.elements.find((e) => e.data.id === 'karl')?.data.label).toBe('Karl');
+	});
+});

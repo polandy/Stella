@@ -73,3 +73,16 @@ describe('formerOnlyNeighbours', () => {
 		expect(formerOnlyNeighbours(graph, 'mara').has('both')).toBe(false);
 	});
 });
+
+describe('formerOnlyNeighbours and a widowed tie', () => {
+	test('does not count a widowed partner as former', () => {
+		const model = {
+			nodes: [],
+			edges: [
+				{ id: 'w', source: 'me', target: 'late', kind: 'relationship' as const, widowed: true as const }
+			]
+		};
+
+		expect([...formerOnlyNeighbours(model, 'me')]).toEqual([]);
+	});
+});

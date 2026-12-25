@@ -250,3 +250,32 @@ describe('slotElements', () => {
 		expect(worded[0]?.data.label).toBe('+ Aunt/uncle?');
 	});
 });
+
+describe('toCytoscapeElements and a death', () => {
+	const dead: GraphModel = {
+		nodes: [
+			{ id: 'me', kind: 'person', label: 'Anna Berg' },
+			{ id: 'karl', kind: 'person', label: 'Karl Berg', deceased: true }
+		],
+		edges: [{ id: 'w', source: 'me', target: 'karl', kind: 'relationship', widowed: true }]
+	};
+	const data = (els: ReturnType<typeof toCytoscapeElements>, id: string) =>
+		els.find((e) => e.data.id === id)?.data;
+
+	it('writes a dagger after the dead person’s name alone, and leaves the initials', () => {
+		const els = toCytoscapeElements(dead);
+		expect(data(els, 'karl')?.label).toBe('Karl Berg\u00a0†');
+		expect(data(els, 'karl')?.initials).toBe('KB');
+		expect(data(els, 'me')?.label).toBe('Anna Berg');
+	});
+
+	it('writes no dagger where the caller asks for plain names', () => {
+		const els = toCytoscapeElements(dead, { plainNames: true });
+		expect(data(els, 'karl')?.label).toBe('Karl Berg');
+	});
+
+	it('draws a widowed tie as a current one', () => {
+		const line = toCytoscapeElements(dead).find((e) => e.data.id === 'w');
+		expect(line?.classes).toBe('');
+	});
+});
