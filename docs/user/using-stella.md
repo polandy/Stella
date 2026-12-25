@@ -164,6 +164,12 @@ A few things worth knowing:
   A tag that only your private moments carry is yours alone, shown with a lock. Write `\#` for
   a plain `#`.
 
+**Only a gift idea or a to-do?** Under the field, *Or use a form:* offers **Gift idea** and
+**To-do**. Say for whom (or about whom) and what, pick *For when?* or *By when?*, and save —
+no need to open the person first. Each one noted this way is shared with the household; for a
+private one, use the person's card. *Cancel* brings the field back with your text still in it.
+The forms need Stella to be reachable.
+
 ### Continue: let the assistant file the rest
 
 If your household's server is set up with a language model (install.md, *An assistant*),
@@ -802,6 +808,9 @@ wait under **Ignored** at the end, with who ignored them and when, and **Propose
 The **Gifts** card keeps the presents around a person, so the same book does not arrive twice
 and a good idea is still there on the birthday it was meant for.
 
+From Home, the **Gift idea** form under the write field notes one without opening the person
+(see *Writing a moment*).
+
 - **+ Idea** notes an idea the moment it comes: just *what* — *Teapot, cast iron*. *Note or link*
   opens two more fields for the size or colour and the shop's web address. Ideas wait under the
   **Ideas** tab, which counts them: *Ideas · 2*. Each idea says when it was noted — *Added 3
@@ -1002,6 +1011,9 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
 The **To-dos** card holds what you still owe someone — *give the book back*, *ask how the
 surgery went*. It stands after **Outings**, and with nothing open it is a single line. Open ones
 with a day also show in **Next with …** under their name, where you can tick them too.
+
+From Home, the **To-do** form under the write field notes one without opening the person
+(see *Writing a moment*).
 
 - **+ Add** asks only *what*. **By when?** adds a day if there is one; most things have none.
   Those with a day come first, soonest on top; one whose day has passed says *was due …*.

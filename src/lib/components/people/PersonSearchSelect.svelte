@@ -49,7 +49,9 @@
 		/** Read out on a marked chip, after the name. */
 		markedLabel?: string;
 		/** The hints under the field, for the search to be described by. */
-		describedBy?: string;
+		describedBy?: string | undefined;
+		/** A form refused the field: focus alone leaves the list closed, so the reason shows. */
+		invalid?: boolean;
 		id?: string;
 		required?: boolean;
 		placeholder?: string;
@@ -71,6 +73,7 @@
 		markedIds = [],
 		markedLabel = '',
 		describedBy,
+		invalid = false,
 		id,
 		required = false,
 		placeholder,
@@ -289,6 +292,7 @@
 				aria-activedescendant={activeOption}
 				aria-autocomplete="list"
 				aria-describedby={describedBy}
+				aria-invalid={invalid || undefined}
 				autocomplete="off"
 				disabled={full}
 				required={stillNeedsAPick(required, selectedIds.length)}
@@ -304,7 +308,8 @@
 					highlighted = 0;
 					if (!multiple) selectedIds = [];
 				}}
-				onfocus={() => (open = !full)}
+				onfocus={() => (open = !full && !invalid)}
+				onclick={() => (open = !full)}
 				onkeydown={onKeydown}
 				onblur={() => setTimeout(closeIfFocusLeft, BLUR_CLOSE_MS)}
 				class="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none disabled:placeholder:text-fg-subtle disabled:placeholder:italic"

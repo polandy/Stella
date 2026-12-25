@@ -12,6 +12,9 @@ household has written lately, to see whose date comes up next, and what is still
   week*, and the composer is a **sheet** opened from the tab-bar pencil. A save closes it with
   *Moment saved · Show* (five seconds); *Show* scrolls to the moment's row, which flashes once —
   the sheet hid where the moment landed, so the toast points there (docs/dev/02 §2.22.1).
+- Under the capture field's card, one muted line *Or use a form:* with the chips *Gift idea*
+  (`gift`) and *To-do* (`todo`). A form takes the card's place; its choices are radios drawn as
+  chips that wrap, every control 44 px on touch (docs/dev/02 §2.22.1).
 - Home has no search field of its own: a phone's *Search* tab opens the one finder
   (docs/dev/05 §5.4).
 - While *Save* is off and something is typed or a photo added, the composer's status line says

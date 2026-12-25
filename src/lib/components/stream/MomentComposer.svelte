@@ -16,6 +16,7 @@
 	import ComposerSortStatus from '#lib/components/stream/ComposerSortStatus.svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
 	import ComposerSubjects from '#lib/components/stream/ComposerSubjects.svelte';
+	import QuickForms from '#lib/components/stream/QuickForms.svelte';
 	import TagListbox from '#lib/components/ui/TagListbox.svelte';
 	import TagsLine from '#lib/components/ui/TagsLine.svelte';
 	import type { KnownTag } from '#lib/hashtags/picker.js';
@@ -53,6 +54,7 @@
 	import { tellApart } from '#lib/people/namesakes.js';
 	import { isKnownByMoreThanAFirstName } from '#lib/people/new-person.js';
 	import type { MomentDraft } from '#lib/people/story-forms.js';
+	import type { SelectablePerson } from '#lib/people/select.js';
 	import type { KeptOf } from '#lib/pwa/outbox.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import { createPanelKey, keyupAsksPicker, textKey } from '#lib/stream/composer-keys.js';
@@ -95,13 +97,15 @@
 		/** A moment was kept on this device for later. */
 		onKept?: () => void;
 		/** The person whose page this is: the moment lands in their journal without an `@`. */
-		anchor?: Anchor | null;
+		anchor?: SelectablePerson | null;
 		/** A draft to start from, as `onDraft` or `onCancel` handed it over. */
 		held?: MomentDraft | null;
 		/** The composer as it was left, reopened on *Back*; it wins over any other start. */
 		left?: LeftComposer | null;
 		/** The composer has started from `left`. */
 		onStarted?: () => void;
+		/** A short form saved a gift idea or a to-do; without it the page's data is only reloaded. */
+		onFormSaved?: () => Promise<void>;
 		/** Stella took the moment; without it the composer goes back to the stream. */
 		onSaved?: () => void;
 		/** Cancel or Esc, with what was typed; without it the composer has no Cancel. */
@@ -123,12 +127,6 @@
 		/** A phone's sheet: the proposals take the field's place rather than following it. */
 		stepped?: boolean;
 	}
-	interface Anchor {
-		id: string;
-		displayName: string;
-		firstName: string | null;
-		avatarPhotoId: string | null;
-	}
 	let {
 		candidates,
 		me,
@@ -143,6 +141,7 @@
 		held = null,
 		left = null,
 		onStarted,
+		onFormSaved,
 		onSaved,
 		onCancel,
 		onDraft,
@@ -165,6 +164,14 @@
 	const tagListId = `${uid}-tags`;
 	const tagOptionId = (i: number) => `${uid}-tag-${i}`;
 	const tagPicker = new TagPicker(() => tags);
+	// A short form stands in the field's place, which stays mounted with its text.
+	let quickForm = $state<'gift' | 'todo' | null>(null);
+	const quickPeople = $derived(
+		(anchor && !candidates.some((c) => c.id === anchor.id)
+			? [anchor, ...candidates]
+			: candidates
+		).map((c) => ({ nickname: null, description: null, ...c }))
+	);
 
 	// The transitions are `composer-state.ts`; `composer.svelte.ts` carries out their commands.
 	// svelte-ignore state_referenced_locally -- the kept moment is only a starting value on purpose
@@ -601,7 +608,9 @@
 	enctype="multipart/form-data"
 	onsubmit={onSubmit}
 	bind:this={composer}
-	class="relative flex flex-col rounded-app bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40"
+	class="relative {quickForm
+		? 'hidden'
+		: 'flex'} flex-col rounded-app bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40"
 >
 	<FormError message={error ?? localError} id={errorId} class="mx-3 mt-3" />
 	{#if subjectsAnchor}
@@ -858,6 +867,16 @@
 		</div>
 	</div>
 </form>
+
+{#if !editing}
+	<QuickForms
+		bind:open={quickForm}
+		people={quickPeople}
+		presetId={anchor?.id ?? null}
+		today={day}
+		onsaved={onFormSaved ?? refreshAll}
+	/>
+{/if}
 
 {#if immichLibrary}
 	<ImmichLibraryPicker
