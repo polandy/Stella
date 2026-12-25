@@ -1,10 +1,6 @@
 # Concept: every change through the assistant
 
-<<<<<<< HEAD
-Status: **approved by the owner on 2026-12-22, slices 1 to 7 and 11 built.** Concept and mockup are approved
-=======
-Status: **approved by the owner on 2026-12-22, slices 1 to 8 built.** Concept and mockup are approved
->>>>>>> origin/main
+Status: **approved by the owner on 2026-12-22, slices 1 to 8 and 11 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.

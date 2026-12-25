@@ -23,7 +23,7 @@ const proposal: Proposal = {
 	person: { status: 'known', id: 'leo' }
 };
 const notYet: SettledChange<NotYetAction> = {
-	action: 'tag.add',
+	action: 'person.add',
 	person: { status: 'known', id: 'leo' },
 	other: null,
 	relation: null,
