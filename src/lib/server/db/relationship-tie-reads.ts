@@ -44,6 +44,8 @@ export function createDrizzleRelationshipTieReads(
 					toContactId: relationship.toContactId,
 					fromName: fromC.displayName,
 					toName: toC.displayName,
+					fromDeceased: fromC.isDeceased,
+					toDeceased: toC.isDeceased,
 					typeId: relationshipType.id,
 					typeKey: relationshipType.key,
 					forwardLabel: relationshipType.forwardLabel,
@@ -90,6 +92,10 @@ export function createDrizzleRelationshipTieReads(
 					status: toStatus(row.status),
 					otherContactId: description.otherContactId,
 					otherDisplayName,
+					otherIsDeceased:
+						(description.otherContactId === row.fromContactId
+							? row.fromDeceased
+							: row.toDeceased) === 1,
 					label: description.label,
 					typeId: row.typeId,
 					typeKey: row.typeKey,

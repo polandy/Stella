@@ -1,5 +1,13 @@
 import { expect, test, type Locator, type Page } from './test';
-import { addPerson, appReady, factEditor, fillDate, pickPerson, signIn } from './app';
+import {
+	addPerson,
+	appReady,
+	factEditor,
+	fillDate,
+	openEverythingAhead,
+	pickPerson,
+	signIn
+} from './app';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
 // A death on the person page (docs/dev/02 §2.13.6); the suite's today is 15 June 2050.
@@ -37,7 +45,8 @@ test('a death is recorded with its day under the dates, ends the age and the rem
 	await addDate.getByRole('button', { name: 'Add', exact: true }).click();
 	await expect(dates.getByTestId('dates-list')).toContainText('20 June 1970');
 	await page.goto('/');
-	const comingUp = page.locator('main');
+	await openEverythingAhead(page);
+	const comingUp = page.getByTestId('coming-up');
 	await expect(comingUp.getByText(new RegExp(first)).first()).toBeVisible();
 
 	await page.goto(url);
@@ -73,7 +82,7 @@ test('a death is recorded with its day under the dates, ends the age and the rem
 		.screenshot({ path: testInfo.outputPath('died-fact.png') });
 
 	await page.goto('/');
-	await expect(page.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+	await openEverythingAhead(page);
 	await expect(comingUp.getByText(new RegExp(first))).toHaveCount(0);
 
 	await page.goto(url);
@@ -210,4 +219,41 @@ test('the death form says the marriage or partnership ends, only for one that ho
 	await expect(hint(dates)).toHaveText(
 		`The marriage to ${others.spouse} ends with the death and reads as widowed.`
 	);
+	// Once the death is recorded the line is gone, though the tie is still current.
+	await dates.getByTestId('record-death').getByRole('button', { name: 'Save' }).click();
+	await expect(dates.getByTestId('death')).toBeVisible();
+	await dates.getByRole('button', { name: 'Add the day' }).click();
+	await expect(dates.getByTestId('record-death')).toBeVisible();
+	await expect(hint(dates)).toHaveCount(0);
+});
+
+test('Died … takes the cursor to the form, also with the editor open, and does not reopen from a fact', async ({
+	page
+}) => {
+	await addOwnPerson(page);
+	const dates = await factEditor(page, 'dates');
+	const addDate = dates.getByTestId('add-date');
+	await addDate.getByLabel('Kind').selectOption({ label: 'Birthday' });
+	await fillDate(addDate, 'Day', '1970-06-20');
+	await addDate.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(dates.getByTestId('dates-list')).toContainText('20 June 1970');
+
+	// The editor is already open: Died … still moves the cursor into the death form.
+	await openDiedFromMenu(page);
+	const form = page.getByTestId('record-death');
+	await expect(form).toBeVisible();
+	await expect(form.locator(':focus')).toHaveCount(1);
+
+	// Dismissed, the next opening from the fact shows no death form; the menu opens it again.
+	await form.getByRole('button', { name: 'Cancel' }).click();
+	await page.getByRole('button', { name: 'Done' }).click();
+	await expect(page.locator('[data-fact-editor="dates"]')).toHaveCount(0);
+	await page.locator('[data-edit="dates"]').click();
+	await expect(page.locator('[data-fact-editor="dates"]')).toBeVisible();
+	await expect(page.getByTestId('record-death')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Done' }).click();
+	await expect(page.locator('[data-fact-editor="dates"]')).toHaveCount(0);
+	await openDiedFromMenu(page);
+	await expect(page.getByTestId('record-death')).toBeVisible();
+	await expect(page.getByTestId('record-death').locator(':focus')).toHaveCount(1);
 });

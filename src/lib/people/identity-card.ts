@@ -254,10 +254,18 @@ export function asksForDeath(url: { searchParams: Pick<URLSearchParams, 'get'> }
 
 /** The partnership a death would end, as the hint on the death form names it. */
 export function holdingPartner(
-	ties: readonly { typeKey: string; status: string; otherDisplayName: string }[]
+	ties: readonly {
+		typeKey: string;
+		status: string;
+		otherDisplayName: string;
+		otherIsDeceased?: boolean;
+	}[]
 ): { kind: 'marriage' | 'partnership'; name: string } | null {
 	const holding = ties.filter(
-		(tie) => tie.status === 'current' && (tie.typeKey === 'spouse' || tie.typeKey === 'partner')
+		(tie) =>
+			tie.status === 'current' &&
+			!tie.otherIsDeceased &&
+			(tie.typeKey === 'spouse' || tie.typeKey === 'partner')
 	);
 	const found = holding.find((tie) => tie.typeKey === 'spouse') ?? holding[0];
 	if (!found) return null;

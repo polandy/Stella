@@ -426,11 +426,19 @@ describe('deathEditorPath', () => {
 });
 
 describe('holdingPartner', () => {
-	const tie = (typeKey: string, status: 'current' | 'former', name = 'Anna Brunner') => ({
-		typeKey,
-		status,
-		otherDisplayName: name
+	it('passes over a spouse already recorded as dead, to a living current partner', () => {
+		expect(
+			holdingPartner([tie('spouse', 'current', 'Late', true), tie('partner', 'current', 'Eva')])
+		).toEqual({ kind: 'partnership', name: 'Eva' });
+		expect(holdingPartner([tie('spouse', 'current', 'Late', true)])).toBeNull();
 	});
+
+	const tie = (
+		typeKey: string,
+		status: 'current' | 'former',
+		name = 'Anna Brunner',
+		otherIsDeceased = false
+	) => ({ typeKey, status, otherDisplayName: name, otherIsDeceased });
 
 	it('is null without any partnership', () => {
 		expect(holdingPartner([])).toBeNull();

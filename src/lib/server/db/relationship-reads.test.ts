@@ -125,6 +125,15 @@ describe('listForContactVisibleTo', () => {
 		}
 	});
 
+	it('says from either side whether the other person is recorded as dead', async () => {
+		const deadOf = async (id: string) =>
+			(await ties.listForContactVisibleTo(viewerU1, id)).map((r) => r.otherIsDeceased);
+		expect(await deadOf('bettina')).toEqual([false]);
+		db.update(schema.contact).set({ isDeceased: 1 }).where(eq(schema.contact.id, 'hans')).run();
+		expect(await deadOf('bettina')).toEqual([true]);
+		expect(await deadOf('hans')).toEqual([false]);
+	});
+
 	it('reads a status the domain does not know as current', async () => {
 		// An older row or import can hold anything; a link on record holds until ended, so anything but `former` reads as current.
 		db.update(schema.relationship)

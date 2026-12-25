@@ -91,6 +91,8 @@ export interface RelationshipView extends RelationshipDetails {
 	id: string;
 	otherContactId: string;
 	otherDisplayName: string;
+	/** Whether the other person is recorded as dead; unset on a tie not yet stored. */
+	otherIsDeceased?: boolean;
 	/** The label as stored on the type; a built-in one is translated at the edge by its key. */
 	label: string;
 	/** The type the link carries; the edit form offers the picker preset to it. */
