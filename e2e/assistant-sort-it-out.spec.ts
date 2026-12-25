@@ -2293,8 +2293,8 @@ test('a gift bought is marked on its idea, with where it is kept, and undo gives
 test('a gift given on the one idea of its title marks that idea given instead of adding a gift', async ({
 	page
 }) => {
-	const { oskar, first, giver, titles } = await seedRecords(page);
-	await sortOnHome(page, `${giver} hat ${first} gestern ein ${titles[0]} geschenkt`);
+	const { oskar, first, titles } = await seedRecords(page);
+	await sortOnHome(page, `Wir haben ${first} gestern ein ${titles[0]} geschenkt`);
 	const given = row(page, 'gift');
 	await expect(given).toHaveCount(1);
 	await expect(given).toContainText('Mark a gift idea as given');

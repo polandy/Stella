@@ -114,6 +114,9 @@ const FOR_OCCASION =
 // A gift handed to somebody on a day: *Anna hat Leo gestern einen Drachen geschenkt*.
 const HANDED_ON =
 	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+hat\s+(\p{Lu}\p{L}+)\s+(gestern|heute)\s+(?:ein|eine|einen)\s+(.+?)\s+geschenkt$/u;
+// A gift the household handed somebody on a day: *Wir haben Oskar gestern ein Teleskop geschenkt*.
+const WE_GAVE =
+	/^Wir haben\s+(\p{Lu}\p{L}+)\s+(gestern|heute)\s+(?:ein|eine|einen)\s+(.+?)\s+geschenkt$/u;
 const GAVE =
 	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+gave\s+(\p{Lu}\p{L}+)\s+(?:a|an|the book)\s+(.+?)\s+(yesterday|today|for Christmas)$/u;
 const LIST_SEPARATOR = /\s*,\s*|\s+und\s+/i;
@@ -172,6 +175,9 @@ function toldGiftsOf(sentence: string): RawChange[] {
 		return listed(handed[3] ?? '').map((text) =>
 			change('gift_given', { person: handed[2] ?? null, other: handed[1] ?? null, text, when })
 		);
+	const [, receiver, day, gift] = WE_GAVE.exec(sentence) ?? [];
+	if (receiver && day && gift)
+		return [change('gift_given', { person: receiver, text: gift, when: day })];
 	const handedOn = HANDED_ON.exec(sentence) ?? GAVE.exec(sentence);
 	if (handedOn) {
 		const [, other, person, first, second] = handedOn;
