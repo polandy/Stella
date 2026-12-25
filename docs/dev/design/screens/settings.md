@@ -104,7 +104,7 @@ are what it holds today. The household-wide checks are their own page (§5.5.8).
   shape and a secondary *Merge* button.
 - A type an older import created before Stella had it built in carries a one-line hint with a
   primary *Merge into …* button under its row.
-- The twelve built-in types follow as a plain, actionless list under *Built in*.
+- The built-in types follow as a plain, actionless list under *Built in*.
 - The page is admin only; members see why.
 
 #### API tokens
