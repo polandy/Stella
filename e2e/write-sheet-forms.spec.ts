@@ -125,8 +125,10 @@ test.describe('phone', () => {
 		await page.getByRole('link', { name: 'Open', exact: true }).last().click();
 		await expect(page).toHaveURL(/#section-gifts$/);
 		const gifts = page.locator('#section-gifts');
+		// Months ahead, so it waits under *Later* with its Christmas on it.
+		await gifts.getByRole('button', { name: /^Later/ }).click();
 		await expect(gifts.getByText(idea)).toBeVisible();
-		await expect(gifts).toContainText('Christmas');
+		await expect(gifts).toContainText('Christmas 2050');
 
 		// Ticked off again, so it does not stay on Home for later specs.
 		await page.goto(who.url);
@@ -192,9 +194,12 @@ test.describe('desktop', () => {
 		await signIn(page);
 		const who = await addOwnPerson(page);
 		await appReady(page);
-		await page.getByTestId('identity-actions').getByRole('link', { name: 'Write a moment' }).click();
+		await page
+			.getByTestId('identity-actions')
+			.getByRole('link', { name: 'Write a moment' })
+			.click();
 		await chip(page, 'To-do').click();
-		await expect(form(page).getByTestId('quick-person')).toHaveText(who.name);
+		await expect(form(page).getByTestId('quick-person')).toContainText(who.name);
 		const task = `Ring back ${letters()}`;
 		await form(page).getByLabel('What is to do?').fill(task);
 		// *No day* posts an empty one.
@@ -208,6 +213,28 @@ test.describe('desktop', () => {
 			await page.setViewportSize(size);
 			await expectFitsWidth(page);
 		}
+	});
+
+	test('offers Birthday only for a known one, and files it as that birthday', async ({ page }) => {
+		await signIn(page);
+		const who = await addOwnPerson(page);
+		await openHome(page);
+		await chip(page, 'Gift idea').click();
+		const birthday = form(page).getByRole('radio', { name: 'Birthday' });
+		await pickPerson(person(page), who.name);
+		await expect(birthday).toHaveCount(0);
+		await form(page)
+			.getByRole('button', { name: `Remove ${who.name}` })
+			.click();
+		await person(page).press('Escape');
+		await pickPerson(person(page), 'Noah Brunner');
+		await form(page).getByText('Birthday', { exact: true }).click();
+		await expect(birthday).toBeChecked();
+		const sent = page.waitForRequest((request) => request.url().endsWith('?/addGift'));
+		await page.route('**/*?/addGift', (route) => route.abort());
+		await form(page).getByLabel('What?').fill('A kite');
+		await form(page).getByRole('button', { name: 'Save idea' }).click();
+		expect((await sent).postData()).toContain('whenKind=at_age&whenAge=33');
 	});
 
 	test('waits, shows a refusal and keeps the form filled', async ({ page }) => {
@@ -250,7 +277,9 @@ test.describe('desktop', () => {
 		await page.route('**/*?/addGift', (route) =>
 			route.fulfill({ json: { type: 'redirect', status: 303, location: '/login' } })
 		);
-		const left = page.waitForRequest((request) => new URL(request.url()).pathname.startsWith('/login'));
+		const left = page.waitForRequest((request) =>
+			new URL(request.url()).pathname.startsWith('/login')
+		);
 		await save.click();
 		await left;
 		await expect(toast(page, `Idea noted for ${who.first}`)).toHaveCount(0);

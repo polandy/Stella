@@ -36,7 +36,7 @@
 	titleLabel={t('home.forms.todoWhat')}
 	placeholder={t('home.forms.todoPlaceholder')}
 	choiceLabel={t('home.forms.byWhen')}
-	{choices}
+	choices={() => choices}
 	saveLabel={t('home.forms.saveTodo')}
 	check={checkQuickTodo}
 	problems={{ person: t('home.forms.needPersonTodo'), title: t('home.forms.needTodo') }}

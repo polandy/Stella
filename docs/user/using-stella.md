@@ -166,7 +166,9 @@ A few things worth knowing:
 
 **Only a gift idea or a to-do?** Under the field, *Or use a form:* offers **Gift idea** and
 **To-do**. Say for whom (or about whom) and what, pick *For when?* or *By when?*, and save —
-no need to open the person first. Each one noted this way is shared with the household; for a
+no need to open the person first. *Birthday* shows once you pick someone whose birthday Stella
+knows. An idea for a birthday or Christmas more than 90 days away waits under **Later** on
+their Gifts card until then. Each one noted this way is shared with the household; for a
 private one, use the person's card. *Cancel* brings the field back with your text still in it.
 The forms need Stella to be reachable.
 

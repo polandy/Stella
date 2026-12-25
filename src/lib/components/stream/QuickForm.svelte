@@ -31,13 +31,13 @@
 		titleLabel: string;
 		placeholder: string;
 		choiceLabel: string;
-		/** The first is chosen to start with. */
-		choices: readonly { value: string; label: string }[];
+		/** For the person chosen; the first stands until another of them is picked. */
+		choices: (person: SelectablePerson | undefined) => readonly { value: string; label: string }[];
 		saveLabel: string;
 		check: (entry: { contactId: string; title: string }) => QuickProblem | null;
 		problems: Record<QuickProblem, string>;
 		/** What is posted beside the words. */
-		fields: (choice: string) => Record<string, string>;
+		fields: (choice: string, person: SelectablePerson | undefined) => Record<string, string>;
 		oncancel: () => void;
 		onsaved: (person: SelectablePerson, href: string) => void;
 	}
@@ -71,7 +71,7 @@
 
 	let contactId = $state(untrack(() => presetId ?? ''));
 	let title = $state('');
-	let choice = $state(untrack(() => choices[0]?.value ?? ''));
+	let choice = $state('');
 	let problem = $state<QuickProblem | null>(null);
 	let refusal = $state<string | null>(null);
 	let busy = $state(false);
@@ -79,6 +79,11 @@
 	let titleInput: HTMLInputElement | undefined = $state();
 
 	const person = $derived(people.find((p) => p.id === contactId));
+	const options = $derived(choices(person));
+	// A choice the next person cannot have falls back to the first.
+	const chosenValue = $derived(
+		options.some((o) => o.value === choice) ? choice : (options[0]?.value ?? '')
+	);
 
 	async function pick(chosen: SelectablePerson) {
 		contactId = chosen.id;
@@ -112,7 +117,8 @@
 		problem = null;
 		refusal = null;
 		busy = true;
-		for (const [key, value] of Object.entries(fields(choice))) formData.set(key, value);
+		for (const [key, value] of Object.entries(fields(chosenValue, person)))
+			formData.set(key, value);
 		const chosen = person;
 		const href = contactSectionPath(contactId, section);
 		return async ({ result, update }) => {
@@ -208,11 +214,18 @@
 
 	<fieldset class="flex min-w-0 flex-wrap gap-2">
 		<legend class="mb-1 text-xs font-medium text-fg-muted">{choiceLabel}</legend>
-		{#each choices as option (option.value)}
+		{#each options as option (option.value)}
 			<label
 				class="relative inline-flex min-h-8 cursor-pointer items-center rounded-full border border-border px-3 text-sm text-fg has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:font-semibold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus-ring pointer-coarse:min-h-11"
 			>
-				<input type="radio" value={option.value} bind:group={choice} class="sr-only" />
+				<input
+					type="radio"
+					name="{uid}-choice"
+					value={option.value}
+					checked={chosenValue === option.value}
+					onchange={() => (choice = option.value)}
+					class="sr-only"
+				/>
 				{option.label}
 			</label>
 		{/each}

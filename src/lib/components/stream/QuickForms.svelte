@@ -56,6 +56,7 @@
 	<QuickGiftForm
 		{people}
 		{presetId}
+		{today}
 		oncancel={cancel}
 		onsaved={(person, href) => void saved('home.forms.ideaNoted', person, href)}
 	/>
