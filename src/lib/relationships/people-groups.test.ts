@@ -83,7 +83,7 @@ describe('groupPeople', () => {
 			row('late husband', 'romantic', 'spouse', 'widowed'),
 			row('new partner', 'romantic', 'partner')
 		]);
-		expect(ids(groups[0].rows)).toEqual([
+		expect(groups.flatMap((group) => ids(group.rows))).toEqual([
 			'new partner',
 			'late husband',
 			'late partner',

@@ -449,7 +449,7 @@ describe('exclusionFor — a partnership with somebody who has died', () => {
 		for (const [subjectId, targetId] of [
 			['anna', 'karl'],
 			['karl', 'anna']
-		]) {
+		] as const) {
 			expect(ask(annaWithJonas, { subjectId, targetId, type: spouse, side: 'forward' })).toBeNull();
 		}
 	});
