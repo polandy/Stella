@@ -1,10 +1,6 @@
 # Concept: relationships of a person who has died
 
-<<<<<<< HEAD
-Status: **approved by the owner on 2026-12-25; S1, S2 and S4 are built.** Concept and mockup are approved as a
-=======
-Status: **approved by the owner on 2026-12-25; S1, S2 and S3 are built.** Concept and mockup are approved as a
->>>>>>> origin/main
+Status: **approved by the owner on 2026-12-25; S1 to S4 are built.** Concept and mockup are approved as a
 whole, with all recommendations. Code read at `95ffd701`. Paths are relative to the repo root.
 
 Mockup: [`docs/dev/mockups/person-death.html`](../mockups/person-death.html), interactive, steps 1–11.
