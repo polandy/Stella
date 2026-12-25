@@ -154,6 +154,10 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 
 - **Archive** (docs/dev/02 §2.2) is only a ⋯ entry, its consequence said in its confirm step;
   never a button beside the three actions.
+- **Died …** (docs/dev/02 §2.13.6) stands directly above *Archive*, with one label whether or not a death is
+  recorded, so the menu never changes shape. It opens the dates editor on the death form, or on the recorded
+  line (*Change the day*, *Not deceased*) when a death is on record. The form names the marriage or
+  partnership that ends with the death, only when one still holds.
 - **This is me** (docs/dev/02 §2.1.3) reads *This is not me* once set; it marks the same person
   as Settings' *You* section (§5.5.7). Exactly one person in the household can wear the
   **You** chip — here and beside their name in the People directory.
