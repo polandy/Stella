@@ -20,7 +20,7 @@
 	import ChangeResult from './ChangeResult.svelte';
 	import ChangeRow from './ChangeRow.svelte';
 
-	// *Sort it out*'s preview (docs/dev/02 §2.28.1): every change is a new review; nothing is written from here.
+	// The preview after *Continue* (docs/dev/02 §2.28.1): every change is a new review; nothing is written from here.
 
 	interface Props {
 		/** Null once saved or before anything was read. */

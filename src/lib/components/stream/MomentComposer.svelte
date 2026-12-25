@@ -77,7 +77,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { ulid } from 'ulid';
 
-	// "What happened?" (docs/dev/02 §2.22.1): posts natively; with script a named outbox command, kept on the device out of reach, and a lost answer's resend is recognised (ADR-076); picks save as id tokens; with an `anchor` it saves in place on that person's page; *Sort it out*'s ticked proposals are applied as one change set, then the moment is saved.
+	// "What happened?" (docs/dev/02 §2.22.1): posts natively; with script a named outbox command, kept on the device out of reach, and a lost answer's resend is recognised (ADR-076); picks save as id tokens; with an `anchor` it saves in place on that person's page; the preview's ticked rows after *Continue* are applied as one change set, then the moment is saved.
 
 	interface Props {
 		/** People the author may see; the picker narrows to the moment's audience itself. */
@@ -114,7 +114,7 @@
 		immichLibrary?: boolean;
 		/** The households the author can see, offered in one tap beside the moment's person. */
 		homes?: readonly HomeMembers[];
-		/** The household's model answers: the bar offers *Sort it out* (docs/dev/02 §2.28). */
+		/** The household's model answers: the primary is *Continue*, beside it *Save as a moment* (docs/dev/02 §2.28). */
 		assistant?: boolean;
 		/** What *Ask* holds, kept by the page; without it a question is asked and forgotten with the composer. */
 		ask?: AskHeld | null;
