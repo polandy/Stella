@@ -15,6 +15,13 @@ export class EmptyNoteError extends TranslatableError {
 	}
 }
 
+/** A note that is not there, or not the member's to remove, said alike so that a foreign id reveals nothing. */
+export class NoteGoneError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.note.gone'), 'NoteGoneError');
+	}
+}
+
 export interface NoteCreator {
 	userId: string;
 	householdId: string;
@@ -34,7 +41,10 @@ export interface NewNote {
 }
 
 /** A note as read back for display (the body is Markdown source). */
-export interface Note extends NewNote {}
+export interface Note extends NewNote {
+	/** Who wrote it; read from the author's own record. */
+	authorName?: string;
+}
 
 /** What an edit needs to know of a note its author may edit (docs/dev/03 §3.7). */
 export interface EditableNote {

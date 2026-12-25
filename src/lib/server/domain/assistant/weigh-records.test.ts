@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'bun:test';
+import { NO_ITEM } from '../../../assistant/person-proposals';
+import type { Proposal } from '../../../assistant/proposals';
+import type { Gift } from '../gifts/gifts';
+import type { Note } from '../notes/notes';
+import type { Plan } from '../plans/plans';
+import type { Todo } from '../todos/todos';
+import { entriesOf, weighRecords, type RecordReads } from './weigh-records';
+
+const viewer = { id: 'u1', householdId: 'h1' };
+const AT = Date.UTC(2026, 9, 3, 12);
+const base = { contactId: 'oskar', createdBy: 'u1', visibility: 'shared' as const, createdAt: AT };
+
+const gifts = [
+	{ ...base, id: 'g1', state: 'idea', title: 'Teleskop', givenOn: null },
+	{ ...base, id: 'g2', state: 'bought', title: 'Buch', givenOn: null },
+	{ ...base, id: 'g3', state: 'given', title: 'Teleskop', givenOn: '2025-12-24' }
+] as Gift[];
+const todos = [{ ...base, id: 't1', title: 'Rezept senden', doneAt: null, doneOn: null }] as Todo[];
+const doneTodos = [
+	{ ...base, id: 't2', title: 'Rezept holen', doneAt: AT, doneOn: '2026-10-04' }
+] as Todo[];
+const plans = [
+	{ ...base, id: 'p1', title: 'Zoo', doneAt: null, doneOn: null },
+	{ ...base, id: 'p2', title: 'Kino', doneAt: AT, doneOn: '2026-10-05' }
+] as Plan[];
+const notes = [
+	{ ...base, id: 'n1', title: 'Naschen', body: 'Mag Lakritze', authorName: 'Ich' },
+	{ ...base, id: 'n2', createdBy: 'u2', title: null, body: 'Mag Lakritze auch', authorName: 'Anna' }
+] as Note[];
+const dates = [
+	{ ...base, id: 'd1', kind: 'custom', label: 'Namenstag', date: '--06-12' },
+	{ ...base, id: 'd2', kind: 'anniversary', label: null, date: '--05-01' },
+	{ ...base, id: 'd3', kind: 'birthday', label: null, date: '--03-04' }
+] as never[];
+
+const reads = (seen: string[] = []): RecordReads => ({
+	gifts: {
+		listForContactVisibleTo: async (_v, id) => (
+			seen.push(`gifts ${id}`),
+			id === 'oskar' ? gifts : []
+		)
+	},
+	todos: {
+		listOpenForContactVisibleTo: async (_v, id) => (
+			seen.push(`todos ${id}`),
+			id === 'oskar' ? todos : []
+		),
+		listStoryPageForContactVisibleTo: async (_v, id) => (
+			seen.push(`done ${id}`),
+			id === 'oskar' ? (doneTodos as never) : []
+		)
+	},
+	plans: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? plans : []) },
+	notes: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? notes : []) },
+	dates: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? dates : []) }
+});
+
+const proposal = (
+	kind: Proposal['kind'],
+	text: string,
+	over: Partial<Proposal> = {}
+): Proposal => ({
+	...NO_ITEM,
+	kind,
+	text,
+	day: null,
+	key: '0',
+	person: { status: 'known', id: 'oskar' },
+	dated: null,
+	...over
+});
+
+describe('entriesOf', () => {
+	it('tells a gift by its stage and what it was noted and given on', async () => {
+		const entries = await entriesOf(reads(), viewer, 'oskar', 'gift', true);
+		expect(entries.map(({ id, stage, notedOn, doneOn }) => [id, stage, notedOn, doneOn])).toEqual([
+			['g1', 'open', '2026-10-03', null],
+			['g2', 'bought', '2026-10-03', null],
+			['g3', 'done', '2026-10-03', '2025-12-24']
+		]);
+	});
+
+	it('reads the done to-dos only where asked, and an outing by when it was ticked', async () => {
+		const seen: string[] = [];
+		const open = await entriesOf(reads(seen), viewer, 'oskar', 'todo', false);
+		expect(open.map(({ id }) => id)).toEqual(['t1']);
+		expect(seen).toEqual(['todos oskar']);
+		const all = await entriesOf(reads(), viewer, 'oskar', 'todo', true);
+		expect(all.map(({ id, stage }) => [id, stage])).toEqual([
+			['t1', 'open'],
+			['t2', 'done']
+		]);
+		const outings = await entriesOf(reads(), viewer, 'oskar', 'plan', true);
+		expect(outings.map(({ id, stage, doneOn }) => [id, stage, doneOn])).toEqual([
+			['p1', 'open', null],
+			['p2', 'done', '2026-10-05']
+		]);
+	});
+
+	it('says whose a note is and leaves a birthday out of the yearly dates', async () => {
+		const found = await entriesOf(reads(), viewer, 'oskar', 'note', false);
+		expect(found.map(({ id, mine, author }) => [id, mine, author])).toEqual([
+			['n1', true, null],
+			['n2', false, 'Anna']
+		]);
+		// A note is found by its body, and by its title where it has one.
+		expect(found.map(({ id, title, also }) => [id, title, also])).toEqual([
+			['n1', 'Mag Lakritze', 'Naschen'],
+			['n2', 'Mag Lakritze auch', null]
+		]);
+		const yearly = await entriesOf(reads(), viewer, 'oskar', 'date', false);
+		expect(yearly.map(({ id, title, also }) => [id, title, also])).toEqual([
+			['d1', 'Namenstag', null],
+			['d2', 'anniversary', 'Hochzeitstag Jahrestag']
+		]);
+		// Only the unlabelled one is named by its raw kind, which the screen translates.
+		expect(yearly.map(({ id, kindOnly }) => [id, kindOnly ?? false])).toEqual([
+			['d1', false],
+			['d2', true]
+		]);
+	});
+});
+
+describe('weighRecords', () => {
+	it('adds the records a change fits for each person it may be about', async () => {
+		const open = proposal('giftBought', 'Teleskop', {
+			person: { status: 'open', said: 'Oskar', candidateIds: ['oskar', 'nina'] }
+		});
+		const [weighed] = await weighRecords(reads(), viewer, [open], ['mia']);
+		expect(weighed?.found).toEqual({
+			oskar: [expect.objectContaining({ id: 'g1' })],
+			nina: [],
+			mia: []
+		});
+	});
+
+	it('looks at done records only where the change removes', async () => {
+		const [bought, removal] = await weighRecords(
+			reads(),
+			viewer,
+			[proposal('giftBought', 'Teleskop'), proposal('giftRemove', 'Teleskop', { key: '1' })],
+			[]
+		);
+		expect(bought?.found?.oskar?.map(({ id }) => id)).toEqual(['g1']);
+		expect(removal?.found?.oskar?.map(({ id }) => id)).toEqual(['g1', 'g3']);
+	});
+
+	it('finds the ideas of a gift given, and nothing for another kind of row', async () => {
+		const given = proposal('gift', 'Teleskop', { given: true, day: '2026-12-24' });
+		const wish = proposal('gift', 'Teleskop', { key: '1' });
+		const note = proposal('note', 'Teleskop', { key: '2' });
+		const [one, two, three] = await weighRecords(reads(), viewer, [given, wish, note], []);
+		expect(one?.found?.oskar?.map(({ id }) => id)).toEqual(['g1']);
+		expect([two?.found, three?.found]).toEqual([undefined, undefined]);
+	});
+
+	it('reads each person once for several rows of a kind', async () => {
+		const seen: string[] = [];
+		await weighRecords(
+			reads(seen),
+			viewer,
+			[proposal('giftBought', 'Teleskop'), proposal('giftRemove', 'Buch', { key: '1' })],
+			[]
+		);
+		expect(seen.filter((line) => line === 'gifts oskar')).toHaveLength(1);
+	});
+});

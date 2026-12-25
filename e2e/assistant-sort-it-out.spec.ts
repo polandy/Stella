@@ -2232,3 +2232,176 @@ for (const viewport of [
 		}
 	});
 }
+
+/** Oskar and Clara with the ideas and the outing a text may mean; the telescope is on Oskar's page. */
+async function seedRecords(page: Page, ideas: readonly string[] = ['Teleskop']) {
+	const letters = runLetters();
+	const oskar = `Oskar${letters} Roth`;
+	const clara = `Clara${letters} Roth`;
+	const titles = ideas.map((idea) => `${idea} ${letters}`);
+	const zoo = `Zoo ${letters}`;
+	await seedHousehold(
+		page,
+		[oskar, clara],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{ [oskar]: titles.map((title) => ({ title })) },
+		{ [oskar]: [{ title: zoo }] }
+	);
+	return { oskar, clara, first: `Oskar${letters}`, giver: `Clara${letters}`, titles, zoo, letters };
+}
+const IDEAS_TAB = { name: 'Ideas' } as const;
+
+test('a gift bought is marked on its idea, with where it is kept, and undo gives the idea back', async ({
+	page
+}) => {
+	const { oskar, first, titles } = await seedRecords(page);
+	await sortOnHome(page, `Das ${titles[0]} für ${first} ist gekauft`);
+	const bought = row(page, 'gift');
+	await expect(bought).toHaveCount(1);
+	await expect(bought).toContainText('Mark a gift as bought');
+	await expect(bought.getByRole('checkbox')).toBeChecked();
+	await fieldOf(bought, 'place').locator('[data-value]').click();
+	await page.keyboard.type('Attic, box 3');
+	await page.keyboard.press('Enter');
+	await expect(fieldOf(bought, 'place')).toContainText('Attic, box 3');
+	await saveAll(page);
+
+	const other = await page.context().newPage();
+	const ideas = async () => {
+		await other.goto(pageOf(oskar));
+		await appReady(other);
+		const card = other.locator('#section-gifts');
+		await card.getByRole('tab', IDEAS_TAB).click();
+		return card.getByRole('tabpanel');
+	};
+	await expect(await ideas()).toContainText('Attic, box 3');
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	const back = await ideas();
+	await expect(back).toContainText(titles[0] ?? '');
+	await expect(back).not.toContainText('Attic, box 3');
+});
+
+test('a gift given on the one idea of its title marks that idea given instead of adding a gift', async ({
+	page
+}) => {
+	const { oskar, first, titles } = await seedRecords(page);
+	await sortOnHome(page, `Wir haben ${first} gestern ein ${titles[0]} geschenkt`);
+	const given = row(page, 'gift');
+	await expect(given).toHaveCount(1);
+	await expect(given).toContainText('Mark a gift idea as given');
+	await expect(given).toContainText('From the idea of');
+	await expect(given.getByRole('checkbox')).toBeChecked();
+	await saveAll(page);
+
+	const tab = await givenTab(page, pageOf(oskar), titles[0] ?? '');
+	await expect(tab.getByText(titles[0] ?? '')).toHaveCount(1);
+	await page.locator('#section-gifts').getByRole('tab', IDEAS_TAB).click();
+	await expect(page.locator('#section-gifts').getByRole('tabpanel')).not.toContainText(
+		titles[0] ?? ''
+	);
+});
+
+test('two removals wait for the tick, and undo puts each record back as it was', async ({
+	page
+}) => {
+	const { oskar, first, titles, zoo } = await seedRecords(page);
+	await sortOnHome(
+		page,
+		`Lösch die Geschenkidee ${titles[0]} bei ${first}. Lösch den Ausflug ${zoo} bei ${first}.`
+	);
+	for (const kind of ['gift', 'plan'] as const) {
+		const box = row(page, kind).getByRole('checkbox');
+		await expect(box).not.toBeChecked();
+		await box.check();
+	}
+	await expect(proposals(page).getByRole('heading', { name: /Removing/ })).toBeVisible();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('2 items saved');
+
+	const other = await page.context().newPage();
+	await other.goto(pageOf(oskar));
+	await expect(other.getByText(titles[0] ?? '')).toHaveCount(0);
+	await expect(other.getByText(zoo)).toHaveCount(0);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expectOnPage(other, pageOf(oskar), [['#section-gifts', titles[0] ?? '']]);
+});
+
+test('with nothing found the row says so without a box, and offers to add it instead', async ({
+	page
+}) => {
+	const { first } = await seedRecords(page);
+	await sortOnHome(
+		page,
+		`Das Rezept an ${first} ist verschickt. Lösch die Geschenkidee Mikroskop bei ${first}.`
+	);
+	const done = row(page, 'todo');
+	await expect(done.getByTestId('proposal-no-record')).toHaveText(
+		`Stella finds no to-do “Rezept” for ${first}`
+	);
+	await expect(done.getByRole('checkbox')).toHaveCount(0);
+	const removal = row(page, 'gift');
+	await expect(removal.getByTestId('proposal-no-record')).toContainText(
+		'Stella finds no gift idea'
+	);
+	await expect(removal.getByTestId('proposal-instead')).toHaveCount(0);
+	await expect(removal.getByRole('checkbox')).toHaveCount(0);
+
+	await done.getByTestId('proposal-instead').click();
+	await expect(row(page, 'todo')).toContainText('Add a to-do');
+	await expect(row(page, 'todo').getByRole('checkbox')).toBeChecked();
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test(`changes to records fit at ${viewport.width} px, their question open`, async ({ page }) => {
+		await page.setViewportSize(viewport);
+		const { oskar, first, titles } = await seedRecords(page, ['Teleskop', 'Teleskop gross']);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`Lösch die Geschenkidee Teleskop bei ${first}. Das Rezept an ${first} ist verschickt. Das Mikroskop für ${first} ist gekauft.`
+		);
+		await sortButton(page).click();
+		await expect(proposals(page).getByTestId('record-pick')).toBeVisible();
+		await expect(proposals(page).getByTestId('proposal-no-record')).toHaveCount(2);
+		await expectFitsWidth(page);
+		await proposals(page).getByTestId('record-pick').getByRole('button').first().click();
+		await expectFitsWidth(page);
+		await page.goto(pageOf(oskar));
+		await expect(page.getByText(titles[0] ?? '')).toBeVisible();
+		await expectFitsWidth(page);
+	});
+}
+
+test('the records rows read on a phone in both colour schemes: found, several, none and a removal', async ({
+	page
+}, testInfo) => {
+	const { first, giver, titles, zoo } = await seedRecords(page, ['Teleskop', 'Teleskop gross']);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(
+		page,
+		`Das Rezept an ${first} ist verschickt. Lösch die Geschenkidee Teleskop bei ${first}. Lösch den Ausflug ${zoo} bei ${first}. ${giver} hat ${first} gestern ein ${titles[1]} geschenkt`,
+		SHEET
+	);
+	await expect(row(page, 'gift')).toHaveCount(2);
+	await expect(proposals(page).getByTestId('record-pick')).toBeVisible();
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await proposals(page).screenshot({ path: testInfo.outputPath(`records-${scheme}.png`) });
+	});
+});

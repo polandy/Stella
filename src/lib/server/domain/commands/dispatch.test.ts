@@ -148,6 +148,8 @@ function fakes(handler: () => Promise<CapturedMoment> = async () => captured) {
 			'contact.setDeath': async () => ({ contactId: 'c' }),
 			'field.edit': async () => ({ fieldId: 'f' }),
 			'field.remove': async () => ({ fieldId: 'f' }),
+			'note.remove': async () => ({ noteId: 'n' }),
+			'date.remove': async () => ({ dateId: 'd' }),
 			'home.changeLine': async () => ({ homeId: 'h', changedFor: 1 }),
 			'relationship.edit': async () => ({ relationshipId: 'r' }),
 			'relationship.remove': async () => ({ relationshipId: 'r' }),

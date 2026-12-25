@@ -7,6 +7,7 @@ import type { PersonChoice } from './people';
 import type { Group } from './memberships';
 import type { RecordedPerson } from './person-facts';
 import type { Action, Intent, NotYetAction, Relation } from './reading';
+import type { RecordEntry } from './records';
 import type { LinkRecords } from './weigh-link';
 import { givenDay, resolveWhen } from './when';
 
@@ -28,7 +29,22 @@ export type LinkKind = (typeof LINK_KINDS)[number];
 const MEMBERSHIP_KINDS = ['circleJoin', 'circleLeave', 'tagAdd', 'tagRemove'] as const;
 export type MembershipKind = (typeof MEMBERSHIP_KINDS)[number];
 export type RelatedKind = LinkKind | MembershipKind;
-export type ProposalKind = ItemKind | PersonChangeKind | RelatedKind;
+/** Changes to a record already there: marked bought, given or done, or removed (`record-change.ts`). */
+const RECORD_CHANGE_KINDS = [
+	'giftBought',
+	'giftGiven',
+	'giftRemove',
+	'todoDone',
+	'todoRemove',
+	'planDone',
+	'planRemove',
+	'noteRemove',
+	'dateRemove'
+] as const;
+export type RecordChangeKind = (typeof RECORD_CHANGE_KINDS)[number];
+export const isRecordChange = (kind: ProposalKind): kind is RecordChangeKind =>
+	RECORD_CHANGE_KINDS.some((one) => one === kind);
+export type ProposalKind = ItemKind | PersonChangeKind | RelatedKind | RecordChangeKind;
 
 export const isLinkKind = (kind: ProposalKind): kind is LinkKind =>
 	LINK_KINDS.some((one) => one === kind);
@@ -41,7 +57,12 @@ const REMOVING: readonly ProposalKind[] = [
 	'contactRemove',
 	'linkRemove',
 	'circleLeave',
-	'tagRemove'
+	'tagRemove',
+	'giftRemove',
+	'todoRemove',
+	'planRemove',
+	'noteRemove',
+	'dateRemove'
 ];
 /** Whether the row takes something off; such a row never starts ticked. */
 export const removes = ({ kind }: { kind: ProposalKind }) => REMOVING.includes(kind);
@@ -99,6 +120,8 @@ export interface Proposal extends Omit<Item, 'kind'> {
 	groups?: Group[];
 	/** What a removal names (`contactRemovalOf`). */
 	removal?: ContactRemoval;
+	/** Of a change to a record: the records of each person it may be about that its words fit (`findRecords`). */
+	found?: Readonly<Record<string, RecordEntry[]>>;
 	/** What is on record of everyone a change to the person may be about, as weighed; sent once, on `SortedOut`. */
 	records?: Record<string, RecordedPerson>;
 }

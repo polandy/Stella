@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
-import type { Remover } from '#lib/server/access/visibility.js';
+import type { CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import type { Contact } from '#lib/server/domain/contacts/contacts.js';
-import type { NoteRepository } from '#lib/server/domain/notes/notes.js';
-import { contactRepositoryWith, passThroughUnitOfWork } from '#lib/server/domain/testing/index.js';
+import { NoteGoneError, type NoteRepository } from '#lib/server/domain/notes/notes.js';
+import {
+	commandDepsWith,
+	contactRepositoryWith,
+	passThroughUnitOfWork
+} from '#lib/server/domain/testing/index.js';
 import {
 	answerOf,
 	formOf,
@@ -14,29 +18,13 @@ import {
 } from '#lib/server/testing/index.js';
 import { noteActions as actions } from './notes';
 
-// Removing a note is held for the undo window; gone and not-yours are both a 404, which that post reads as done (docs/dev/02 §2.23); the route only says whether an admin asks, the domain decides.
+// Removing a note is the command `note.remove`, held for the undo window (docs/dev/02 §2.23); gone and not-yours are both a 404; the route only says whether an admin asks, the domain decides.
 
 const t = createTranslator('en');
 const BACK: EdgeAnswer = { kind: 'redirect', status: 303, location: '/contacts/anna' };
 
-/** Anna, whom the viewer sees; the store removes `n1` for whoever asks, and remembers who. */
-function notes(asked: Remover[]): FakeServices {
-	const repo: Pick<NoteRepository, 'findRemovableBy' | 'deleteRemovableBy'> = {
-		findRemovableBy: async (remover, id) => {
-			asked.push(remover);
-			return id === 'n1'
-				? {
-						id,
-						contactId: 'anna',
-						person: 'Anna',
-						personVisibility: 'shared',
-						authorId: remover.id,
-						authorName: 'Me'
-					}
-				: null;
-		},
-		deleteRemovableBy: async (_remover, id) => id === 'n1'
-	};
+/** Anna, whom the viewer sees; `removed` takes what the command is sent. */
+function notes(handlers: Partial<CommandHandlers>): FakeServices {
 	return {
 		people: {
 			contactDeps: {
@@ -45,9 +33,7 @@ function notes(asked: Remover[]): FakeServices {
 				})
 			}
 		} as never,
-		notes: {
-			noteDeps: { notes: repo, ids: { next: () => 'a1' }, clock: { now: () => 1 } }
-		} as never
+		offline: { commandDeps: commandDepsWith(handlers) } as never
 	};
 }
 
@@ -59,23 +45,42 @@ const post = (services: FakeServices, id: string, user = MEMBER) =>
 	);
 
 describe('removeNote', () => {
-	it('removes the note and returns to the profile', async () => {
-		expect(await post(notes([]), 'n1')).toEqual(BACK);
+	it('sends the note of the person the URL names and returns to the profile', async () => {
+		const sent: unknown[] = [];
+		const services = notes({
+			'note.remove': async (_actor, payload) => {
+				sent.push(payload);
+				return { noteId: payload.noteId };
+			}
+		});
+		expect(await post(services, 'n1')).toEqual(BACK);
+		expect(sent).toEqual([{ contactId: 'anna', noteId: 'n1' }]);
 	});
 
 	it('answers 404 for one gone or not the viewer’s to remove', async () => {
-		expect(await post(notes([]), 'gone')).toEqual({
+		const services = notes({
+			'note.remove': async () => {
+				throw new NoteGoneError();
+			}
+		});
+		expect(await post(services, 'gone')).toEqual({
 			kind: 'fail',
 			status: 404,
 			data: { noteError: t('errors.note.gone') }
 		});
 	});
 
-	it('tells the domain whether the one asking is an admin', async () => {
-		const asked: Remover[] = [];
-		await post(notes(asked), 'n1');
-		await post(notes(asked), 'n1', { ...MEMBER, role: 'admin' });
-		expect(asked.map((r) => r.isAdmin)).toEqual([false, true]);
+	it('tells the command whether the one asking is an admin', async () => {
+		const asked: (boolean | undefined)[] = [];
+		const services = notes({
+			'note.remove': async (actor, payload) => {
+				asked.push(actor.isAdmin);
+				return { noteId: payload.noteId };
+			}
+		});
+		await post(services, 'n1');
+		await post(services, 'n1', { ...MEMBER, role: 'admin' });
+		expect(asked).toEqual([false, true]);
 	});
 });
 

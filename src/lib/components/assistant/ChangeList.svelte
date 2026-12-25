@@ -3,6 +3,7 @@
 	import { MOMENT_KEY, type PreviewRow } from '#lib/assistant/preview.js';
 	import { notYetLines } from '#lib/assistant/proposals.js';
 	import {
+		addedInstead,
 		chosenAs,
 		datedAs,
 		edited,
@@ -91,6 +92,7 @@
 				onoccasion={(occasion) => onchange(occasionAs(review, row.key, occasion))}
 				onperson={(key, id) => onchange(settledAs(review, key, id))}
 				onnone={(key) => onchange(withoutGiver(review, key))}
+				oninstead={(key) => onchange(addedInstead(review, key))}
 			/>
 			{#if row.changed || row.refused}
 				<li class="rounded-app bg-warning-soft px-2 py-1.5 text-sm text-fg" role="alert">

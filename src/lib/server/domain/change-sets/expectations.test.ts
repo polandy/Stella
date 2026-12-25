@@ -71,8 +71,8 @@ describe('currentValue', () => {
 	});
 
 	it('has none for a command no set takes', async () => {
-		const todoRef = { contactId: 'lea', todoId: 't1' };
-		expect(await read(commandWith('todo.remove', todoRef))).toBeUndefined();
+		const planRef = { contactId: 'lea', planId: 'p1' };
+		expect(await read(commandWith('plan.again', planRef))).toBeUndefined();
 	});
 
 	const onLea = { contactId: 'lea' };
@@ -141,5 +141,90 @@ describe('currentValue', () => {
 		expect(await read(line('home-1'))).toBe('Bergweg 1');
 		expect(await read(line('gone'))).toBeNull();
 		expect(await read(field('address', 'bergweg 1'))).toBe('Bergweg 1');
+	});
+});
+
+describe('currentValue of a change to a record', () => {
+	const onLea = { contactId: 'lea' };
+
+	it('reads an idea, bought, given and removed gift by its stage', async () => {
+		const { giftId } = await store(gift('Teleskop'));
+		const ref = { ...onLea, giftId };
+		const bought = commandWith('gift.markBought', { ...ref, bought: true });
+		const given = commandWith('gift.markGiven', { ...ref, givenOn: '2026-12-24', occasion: null });
+		const remove = commandWith('gift.remove', ref);
+		expect([await read(bought), await read(given), await read(remove)]).toEqual([
+			'Teleskop',
+			'Teleskop',
+			'Teleskop'
+		]);
+		await store(bought);
+		// Bought is no idea any more, but it may still be given or removed.
+		expect([await read(bought), await read(given), await read(remove)]).toEqual([
+			null,
+			'Teleskop',
+			'Teleskop'
+		]);
+		await store(given);
+		expect([await read(bought), await read(given), await read(remove)]).toEqual([
+			null,
+			null,
+			'Teleskop'
+		]);
+		await store(remove);
+		expect(await read(remove)).toBeNull();
+	});
+
+	it('reads a to-do and an outing open, then done, then gone', async () => {
+		const { todoId } = await store(todo('Call Lea'));
+		const { planId } = await store(plan('Go skiing'));
+		const tick = commandWith('todo.tick', { ...onLea, todoId });
+		const remove = commandWith('todo.remove', { ...onLea, todoId });
+		const done = commandWith('plan.done', { ...onLea, planId });
+		const planRemove = commandWith('plan.remove', { ...onLea, planId });
+		expect([await read(tick), await read(remove)]).toEqual(['Call Lea', 'Call Lea']);
+		expect([await read(done), await read(planRemove)]).toEqual(['Go skiing', 'Go skiing']);
+		await store(tick);
+		await store(done);
+		expect([await read(tick), await read(remove)]).toEqual([null, 'Call Lea']);
+		expect([await read(done), await read(planRemove)]).toEqual([null, 'Go skiing']);
+		await store(remove);
+		await store(planRemove);
+		expect([await read(remove), await read(planRemove)]).toEqual([null, null]);
+	});
+
+	it('reads a note and a yearly date by what they say', async () => {
+		const { noteId } = await store(note('Plays the cello'));
+		const { dateId } = await store(date('--06-12', 'Name day'));
+		const plain = await store(
+			commandWith('date.add', {
+				...onLea,
+				kind: 'anniversary',
+				label: null,
+				date: '--05-01',
+				recursYearly: true,
+				remind: true
+			})
+		);
+		expect(await read(commandWith('note.remove', { ...onLea, noteId }))).toBe('Plays the cello');
+		expect(await read(commandWith('date.remove', { ...onLea, dateId }))).toBe('Name day');
+		// Without a label a date is known by its kind.
+		expect(await read(commandWith('date.remove', { ...onLea, dateId: plain.dateId }))).toBe(
+			'anniversary'
+		);
+		expect(await read(commandWith('note.remove', { ...onLea, noteId: 'gone' }))).toBeNull();
+	});
+
+	it('does not tell a private record of somebody else', async () => {
+		const { type, payload } = note('Plays the cello');
+		const secret = { ...payload, visibility: 'private' as const };
+		const hidden = await store({ type, payload: secret }, { ...actor, userId: 'u2' });
+		expect(await read(commandWith('note.remove', { ...onLea, noteId: hidden.noteId }))).toBeNull();
+		const secretTodo = todo('Secret');
+		const other = await store(
+			{ type: secretTodo.type, payload: { ...secretTodo.payload, visibility: 'private' as const } },
+			{ ...actor, userId: 'u2' }
+		);
+		expect(await read(commandWith('todo.remove', { ...onLea, todoId: other.todoId }))).toBeNull();
 	});
 });

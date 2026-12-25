@@ -108,6 +108,22 @@ describe('applyChangeSet', () => {
 	const move = (contactId: string, scope: 'only' | 'everyone', homeId = 'home-1') =>
 		commandWith('home.changeLine', { contactId, homeId, value: 'Seeweg 1', scope });
 
+	/** The same record named twice, whatever else each says. */
+	const rec = {
+		bought: commandWith('gift.markBought', { ...lea, giftId: 'r1', bought: true }),
+		given: commandWith('gift.markGiven', {
+			...lea,
+			giftId: 'r1',
+			givenOn: '2026-12-24',
+			occasion: null
+		}),
+		giftRemove: commandWith('gift.remove', { ...lea, giftId: 'r1' }),
+		tick: commandWith('todo.tick', { ...lea, todoId: 'r1' }),
+		todoRemove: commandWith('todo.remove', { ...lea, todoId: 'r1' }),
+		done: commandWith('plan.done', { ...lea, planId: 'r1' }),
+		planRemove: commandWith('plan.remove', { ...lea, planId: 'r1' })
+	};
+
 	it.each([
 		['two birthdays', add.birthday('2018-03-04'), add.birthday('--03-05')],
 		['two birth years', add.birthYear('2018'), add.birthYear('2019')],
@@ -126,7 +142,11 @@ describe('applyChangeSet', () => {
 		['a school removed and added', fieldRemove('school-1'), add.school()],
 		['a school added and removed', add.school(), fieldRemove('school-1')],
 		['a kept former name and a typed one', keepAsFormer, rename('formerName', 'Meier')],
-		['a typed former name and a kept one', rename('formerName', 'Meier'), keepAsFormer]
+		['a typed former name and a kept one', rename('formerName', 'Meier'), keepAsFormer],
+		['a gift bought and removed', rec.bought, rec.giftRemove],
+		['a gift bought and given', rec.bought, rec.given],
+		['a to-do ticked and removed', rec.tick, rec.todoRemove],
+		['an outing done and removed', rec.done, rec.planRemove]
 	])('%s are refused at the second row, and nothing is written', async (_, first, second) => {
 		const mia = { id: 'mia', householdId: 'h1', createdBy: 'u1', displayName: 'Mia' };
 		world.db.insert(schema.contact).values(mia).run();
@@ -203,7 +223,7 @@ describe('applyChangeSet', () => {
 	});
 
 	it('a command type without an expectation is refused', async () => {
-		const remove = commandWith('todo.remove', { contactId: 'lea', todoId: 't1' });
+		const remove = commandWith('plan.again', { contactId: 'lea', planId: 'p1' });
 		await expectRefused(send(fresh(add.note(), remove)), 1, unread);
 		expectNothingWritten();
 	});

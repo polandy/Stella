@@ -7,6 +7,7 @@ import type { PersonChange } from './person-change';
 import {
 	commandOf,
 	isPersonChange,
+	isRecordChange,
 	isRelated,
 	removes,
 	type CommandFrame,
@@ -14,6 +15,7 @@ import {
 	type Proposal,
 	type SortedOut
 } from './proposals';
+import { insteadOf, markingIdea } from './record-proposals';
 import { changeOf, fieldKey, sortedNow, weighedFor } from './review-records';
 
 export { fieldKey };
@@ -39,6 +41,8 @@ export interface Review {
 	days: Readonly<Record<string, string>>;
 	/** The occasion the member chose for a given gift, by key; null is none. */
 	occasions: Readonly<Record<string, GiftOccasionPreset | null>>;
+	/** Rows of a change to a record that found none, which the member turned into the gift idea or the to-do instead. */
+	instead: readonly string[];
 	/** The member's own tick on the moment row; null leaves it to `preview.ts`. */
 	momentChoice: boolean | null;
 	/** What the record says now, by key, for the rows a save found changed meanwhile; null is gone. */
@@ -79,6 +83,7 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	days: {},
 	choices: {},
 	picked: [],
+	instead: [],
 	occasions: {},
 	momentChoice: null,
 	current: {},
@@ -168,8 +173,16 @@ function personRow(
 const startsUnticked = (proposal: Proposal, change: PersonChange | null) =>
 	removes(proposal) || change?.action === 'relationship.remove' || change?.link?.doubtful === true;
 
+/** A change to a record the member turned into an addition, a gift given beside one idea marking it given. */
+function shaped(review: Review, proposal: Proposal): Proposal {
+	if (review.instead.includes(proposal.key)) return insteadOf(proposal) ?? proposal;
+	const person = personOf(review, proposal.person);
+	return markingIdea(proposal, person.status === 'known' ? person.id : null);
+}
+
 export function rowsOf(review: Review): ReviewRow[] {
-	return review.sorted.proposals.flatMap((original) => {
+	return review.sorted.proposals.flatMap((one) => {
+		const original = shaped(review, one);
 		const person = personOf(review, original.person);
 		const other = original.other ? personOf(review, original.other) : null;
 		const change = changeOf(review, original, person, other);
@@ -213,64 +226,17 @@ export const toggled = (review: Review, key: string): Review =>
 		? { ...review, picked: flipped(review.picked, key) }
 		: { ...review, unticked: flipped(review.unticked, key) };
 
-export const chosenAs = (review: Review, field: string, value: string): Review => ({
-	...review,
-	choices: { ...review.choices, [field]: value }
-});
-
-/** `now` is what the row showed, which may be the default. */
-export const momentToggled = (review: Review, now: boolean): Review => ({
-	...review,
-	momentChoice: !now
-});
-
-/** A title is one line, though its field wraps. */
-export const edited = (review: Review, key: string, text: string): Review => ({
-	...review,
-	edits: { ...review.edits, [key]: text.replace(/[\r\n]+/g, ' ') }
-});
-
-/** `key` is `id` on every row and in the moment's people that carry it: a name as written, or whom Stella took it for. */
-export const settledAs = (review: Review, key: string, id: string): Review => ({
-	...review,
-	settled: { ...review.settled, [foldName(key)]: id },
-	noGivers: review.noGivers.filter((none) => none !== foldName(key)),
-	// What was found on record was another person's.
-	current: {},
-	refused: {}
-});
-
-/** The giver known by `key` gives nothing here: their gifts are filed without a giver. */
-export const withoutGiver = (review: Review, key: string): Review => ({
-	...review,
-	noGivers: [...review.noGivers, foldName(key)]
-});
-
-export const datedAs = (review: Review, key: string, day: string): Review => ({
-	...review,
-	days: { ...review.days, [key]: day }
-});
-
-/** One override put back as `earlier` had it, absent included: an editor left with Escape pins nothing. */
-export function fieldRestored(
-	review: Review,
-	earlier: Review,
-	key: string,
-	field: 'edits' | 'days'
-): Review {
-	const { [key]: _dropped, ...others } = review[field];
-	const was = earlier[field][key];
-	return { ...review, [field]: was === undefined ? others : { ...others, [key]: was } };
-}
-
-export const occasionAs = (
-	review: Review,
-	key: string,
-	occasion: GiftOccasionPreset | null
-): Review => ({
-	...review,
-	occasions: { ...review.occasions, [key]: occasion }
-});
+export {
+	addedInstead,
+	chosenAs,
+	datedAs,
+	edited,
+	fieldRestored,
+	momentToggled,
+	occasionAs,
+	settledAs,
+	withoutGiver
+} from './review-edits';
 
 export const isStale = (review: Review, body: string): boolean =>
 	body.trim() !== review.text.trim();
@@ -308,7 +274,7 @@ export function momentPeople(
 }
 
 const isItem = (row: Proposal): row is ItemProposal =>
-	!isPersonChange(row.kind) && !isRelated(row.kind);
+	!isPersonChange(row.kind) && !isRelated(row.kind) && !isRecordChange(row.kind);
 
 /** The command a savable row becomes for the person it is about. */
 function sentBy(row: ReviewRow, contactId: string, frame: CommandFrame): JsonCommand {

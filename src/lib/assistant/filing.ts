@@ -1,8 +1,10 @@
 import { foldName } from '../immich/match';
 import { addPersonChange } from './person-proposals';
+import { addRecordChange } from './record-proposals';
 import type { PersonChoice } from './people';
 import {
 	isPersonChange,
+	isRecordChange,
 	isRelated,
 	type ItemKind,
 	type Proposal,
@@ -36,7 +38,15 @@ const KINDS: Record<FiledAction, Proposal['kind']> = {
 	'circle.join': 'circleJoin',
 	'circle.leave': 'circleLeave',
 	'tag.add': 'tagAdd',
-	'tag.remove': 'tagRemove'
+	'tag.remove': 'tagRemove',
+	'gift.bought': 'giftBought',
+	'gift.remove': 'giftRemove',
+	'todo.done': 'todoDone',
+	'todo.remove': 'todoRemove',
+	'plan.done': 'planDone',
+	'plan.remove': 'planRemove',
+	'note.remove': 'noteRemove',
+	'date.remove': 'dateRemove'
 };
 
 const isFiled = (change: SettledChange): change is SettledChange<FiledAction> =>
@@ -77,6 +87,10 @@ export function proposalsOf(
 			const row = relatedRow(kind, change, today, proposals.length);
 			if (row) proposals.push(row);
 			else unread++;
+			continue;
+		}
+		if (isRecordChange(kind)) {
+			if (!addRecordChange(proposals, kind, change)) unread++;
 			continue;
 		}
 		if (isPersonChange(kind)) {

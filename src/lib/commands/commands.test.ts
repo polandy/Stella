@@ -112,6 +112,11 @@ describe('the command vocabulary', () => {
 		expect([kindOf('field.remove'), isQueueable('field.remove')]).toEqual(['remove', false]);
 	});
 
+	it('removes a note and a yearly date only while Stella is in reach', () => {
+		for (const type of ['note.remove', 'date.remove'] as const)
+			expect([type, kindOf(type), isQueueable(type)]).toEqual([type, 'remove', false]);
+	});
+
 	it('changes or ends a link, a membership or a tag only while Stella is in reach', () => {
 		expect([kindOf('relationship.edit'), isQueueable('relationship.edit')]).toEqual([
 			'change',

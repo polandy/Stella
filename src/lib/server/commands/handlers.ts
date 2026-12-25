@@ -23,9 +23,13 @@ import {
 import { addPerson } from '../domain/contacts/add-person';
 import { editNameParts } from '../domain/contacts/name-parts';
 import { setDeath, setJob } from '../domain/contacts/profile';
-import { ContactGoneError, onVisibleContact } from '../domain/contacts/require-visible';
+import {
+	ContactGoneError,
+	onVisibleContact,
+	requireVisibleContact
+} from '../domain/contacts/require-visible';
 import { changeHomeLine } from '../domain/homes/homes';
-import { addImportantDate } from '../domain/dates/important-dates';
+import { addImportantDate, removeImportantDate } from '../domain/dates/important-dates';
 import { setBirthEstimate } from '../domain/dates/birth-estimate';
 import {
 	addGift,
@@ -52,6 +56,8 @@ import { logInteractionChecked } from '../domain/interactions/log-checked';
 import { writeJournalEntry } from '../domain/journal/write-entry';
 import { withNamesakeContext } from '../domain/mentions/namesake-context';
 import { captureMoment } from '../domain/moments/moments';
+import { NoteGoneError } from '../domain/notes/notes';
+import { removeNote } from '../domain/notes/remove-note';
 import { writeNote } from '../domain/notes/write-note';
 import { addRelationshipChecked } from '../domain/relationships/add-checked';
 import { addRelationshipsOrRefuse } from '../domain/relationships/add-many';
@@ -274,6 +280,16 @@ export function createCommandHandlers(
 		'field.remove': async (actor, payload) => {
 			await removeContactField(contactFieldDeps, viewerOf(actor), payload);
 			return { fieldId: payload.fieldId };
+		},
+		'note.remove': async (actor, { contactId, noteId }) => {
+			await requireVisibleContact(contacts, actor, contactId);
+			const remover = { ...viewerOf(actor), isAdmin: actor.isAdmin === true };
+			if (!(await removeNote(notes.noteDeps, remover, noteId))) throw new NoteGoneError();
+			return { noteId };
+		},
+		'date.remove': async (actor, { contactId, dateId }) => {
+			await removeImportantDate(importantDateDeps, viewerOf(actor), { contactId, dateId });
+			return { dateId };
 		},
 		'home.changeLine': async (actor, payload) => ({
 			homeId: payload.homeId,

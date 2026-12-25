@@ -38,6 +38,12 @@ household has written lately, to see whose date comes up next, and what is still
   (`PersonPick`): the candidates with their lines, then *Find someone else*. An open person is a
   dashed `--warning` chip *? Anna*. A gift's giver is the same control as the value of *From*, with
   *None of these* in its question (§2.28.3).
+- A change to a record (docs/dev/02 §2.28.13) is a row like the others, its title *before → removed* for a removal,
+  which sits under *Removing* with no tick. Where nothing fits, the row has no fields and no box: one `text-sm`
+  `--fg-muted` sentence, *Stella finds no gift idea “Teleskop” for Oskar*, and for a gift bought and a to-do
+  ticked off a `Keep`-sized secondary button, *Add it instead*. Where several fit, `RecordPick` lists them as
+  full-width buttons, the title over a `text-xs` line with its stage and the day it was noted; the picked one is
+  `--primary-soft`. A note of somebody else adds *Written by* and no box.
 - A value always reads in full: it wraps, and its editor grows with the text. It takes no line
   break; Enter closes the editor and Escape restores, neither submits the composer.
 - Under the rows, each change Stella cannot make yet is one `text-sm` `--fg-muted` line, *Not

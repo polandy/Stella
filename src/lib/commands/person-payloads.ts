@@ -181,6 +181,12 @@ export const FieldEditSchema = v.object({
 /** A field taken off a person (docs/dev/02 §2.3). */
 export const FieldRemoveSchema = v.object({ contactId: nonEmpty, fieldId: nonEmpty });
 
+/** A note taken off a person; only its author may (docs/dev/02 §2.5). */
+export const NoteRemoveSchema = v.object({ contactId: nonEmpty, noteId: nonEmpty });
+
+/** A yearly date taken off a person (docs/dev/02 §2.13). */
+export const DateRemoveSchema = v.object({ contactId: nonEmpty, dateId: nonEmpty });
+
 /** A shared home's line, for everyone living there or for this person, who then moves out (docs/dev/02 §2.2). */
 export const HomeChangeLineSchema = v.object({
 	contactId: nonEmpty,

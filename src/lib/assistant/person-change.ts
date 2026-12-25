@@ -1,4 +1,5 @@
 import type { CommandPayloads } from '../commands/commands';
+import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { Locale } from '../i18n/locales';
 import { foldName } from '../immich/match';
 import { withNameEdit, type NamePartsChange, type StoredName } from '../people/display-name';
@@ -6,6 +7,7 @@ import type { ContactKind } from './contact-values';
 import { slips } from './people';
 import type { HoldingPartner } from '../people/identity-card';
 import type { Phrase } from '../i18n/phrase';
+import type { RecordEntry } from './records';
 import type { WorkedOut } from './relations';
 import {
 	deathValue,
@@ -18,7 +20,23 @@ import {
 // What a change to the person itself shows and sends (docs/dev/02 §2.28.11), worked out from the raw reading, the record and the member's choices alone.
 
 export type PersonAction =
-	'name.set' | 'person.died' | `${ContactKind}.set` | `${ContactKind}.remove` | RelatedAction;
+	| 'name.set'
+	| 'person.died'
+	| `${ContactKind}.set`
+	| `${ContactKind}.remove`
+	| RelatedAction
+	| RecordAction;
+/** Changes to a record already there, named by the command that makes them. */
+export type RecordAction =
+	| 'gift.markBought'
+	| 'gift.markGiven'
+	| 'gift.remove'
+	| 'todo.tick'
+	| 'todo.remove'
+	| 'plan.done'
+	| 'plan.remove'
+	| 'note.remove'
+	| 'date.remove';
 /** Changes to a link between two people, a circle or a tag. */
 export type RelatedAction =
 	| 'relationship.set'
@@ -44,13 +62,26 @@ export interface PersonField {
 		| 'ended'
 		| 'since'
 		| 'circle'
-		| 'tag';
+		| 'tag'
+		| 'title'
+		| 'fact'
+		| 'task'
+		| 'label'
+		| 'kind'
+		| 'record'
+		| 'place'
+		| 'value'
+		| 'author'
+		| 'date'
+		| 'occasion';
 	before: string | null;
 	after: string;
 	edit: 'text' | 'day' | readonly PersonOption[] | null;
 	/** Of a link: whose page the line is on, and whom it is about. */
 	page?: string;
 	about?: string;
+	/** Of a choice of record: what each fits. */
+	records?: readonly RecordEntry[];
 }
 
 /** One answer of a choice; `label` is said in place of the value or beside it. */
@@ -73,7 +104,8 @@ type PersonCommandType =
 	| 'circle.join'
 	| 'circle.leave'
 	| 'tag.assign'
-	| 'tag.remove';
+	| 'tag.remove'
+	| RecordAction;
 /** A command without its frame. */
 export type PersonCommand = {
 	[T in PersonCommandType]: { type: T; payload: CommandPayloads[T] };
@@ -93,7 +125,13 @@ export type PersonBlocked =
 	/** No link to end or to remove. */
 	| 'noLink'
 	/** Today's rules refuse the link; `link.refusal` says why. */
-	| 'refused';
+	| 'refused'
+	/** No record fits the words, or none the member may see. */
+	| 'noRecord'
+	/** A note somebody else wrote: only its author changes or removes it. */
+	| 'notMine'
+	/** A value that is no whole number. */
+	| 'badValue';
 
 export interface PersonChange {
 	action: PersonAction;
@@ -109,6 +147,8 @@ export interface PersonChange {
 	link?: { workedOut: WorkedOut | null; doubtful: boolean; refusal: Phrase | null };
 	/** The partnership a death would end; null once one is on record. */
 	widows?: HoldingPartner | null;
+	/** Of a gift given on an idea: the day the idea was noted. */
+	fromIdea?: string;
 }
 
 /** The member's own words and picks laid over a change, by field name. */
@@ -119,6 +159,8 @@ export interface Picks {
 	choice(name: string): string | undefined;
 	/** `''` once the member took the day out. */
 	day: string | undefined;
+	/** The occasion the member chose for a gift given; null is none. */
+	occasion?: GiftOccasionPreset | null | undefined;
 }
 
 const NICKNAME_SAID =

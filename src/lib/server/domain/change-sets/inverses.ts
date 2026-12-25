@@ -7,11 +7,8 @@ import type { CommandActor, CommandHandlers, CommandResults } from '../commands/
 import { removeContactField } from '../contact-fields/contact-fields';
 import type { Contact } from '../contacts/contacts';
 import { removeImportantDate, type ImportantDateRepository } from '../dates/important-dates';
-import type { GiftRepository } from '../gifts/gifts';
 import type { NoteRepository } from '../notes/notes';
 import { removeNote } from '../notes/remove-note';
-import type { PlanRepository } from '../plans/plans';
-import type { TodoRepository } from '../todos/todos';
 import {
 	CHANGE_TYPES,
 	changeBack,
@@ -26,6 +23,14 @@ import {
 	type ChangeStores,
 	type ChangeType
 } from './change-inverses';
+import {
+	isRecordCommand,
+	RECORD_TYPES,
+	RecordChangeSchema,
+	recordBack,
+	writeRecord,
+	type RecordStores
+} from './record-inverses';
 import {
 	isRelatedChange,
 	mayCreateGroup,
@@ -48,12 +53,9 @@ export interface BirthValueStore {
 }
 
 /** What an inverse reads, removes and puts back through. */
-export interface InverseStores extends ChangeStores {
+export interface InverseStores extends ChangeStores, RecordStores {
 	related: RelatedStores;
 	notes: NoteRepository;
-	gifts: Pick<GiftRepository, 'findVisibleTo'>;
-	todos: Pick<TodoRepository, 'findVisibleTo'>;
-	plans: Pick<PlanRepository, 'findVisibleTo'>;
 	dates: ImportantDateRepository;
 	births: BirthValueStore;
 }
@@ -89,11 +91,15 @@ const INVERTIBLE_TYPES = [
 	'contact.birthEstimate',
 	'field.add',
 	...CHANGE_TYPES,
-	...RELATED_TYPES
+	...RELATED_TYPES,
+	...RECORD_TYPES
 ] as const satisfies readonly CommandType[];
 type InvertibleType = (typeof INVERTIBLE_TYPES)[number];
 
-type AddType = Exclude<InvertibleType, ChangeType | (typeof RELATED_TYPES)[number]>;
+type AddType = Exclude<
+	InvertibleType,
+	ChangeType | (typeof RELATED_TYPES)[number] | (typeof RECORD_TYPES)[number]
+>;
 
 const RULES: { [T in AddType]: Rule<T> } = {
 	'note.add': {
@@ -206,7 +212,9 @@ const InverseSchema = v.object({
 	/** Set for a change of a value; a set stored before there were any has none. */
 	change: v.optional(v.nullable(ChangeSchema), null),
 	/** Set for a change to a link, a circle or a tag. */
-	related: v.optional(v.nullable(v.variant('of', RELATED_CHANGES)), null)
+	related: v.optional(v.nullable(v.variant('of', RELATED_CHANGES)), null),
+	/** Set for a record marked done or removed. */
+	record: v.optional(v.nullable(RecordChangeSchema), null)
 });
 
 /** What takes one item back, as `change_set.inverse` lists them. */
@@ -246,6 +254,10 @@ export async function writeWithInverse(
 	const { type } = command;
 	const { contactId } = command.payload;
 	const bare = { type, contactId, written: '', dates: [], fields: [], birth: null };
+	if (isRecordCommand(command)) {
+		const { recordId, title, change } = await writeRecord(deps, actor, command);
+		return { ...bare, recordId, title, change: null, related: null, record: change };
+	}
 	if (isRelatedChange(command)) {
 		const { stores, handlers } = deps;
 		const nameOf = async (id: string) =>
@@ -256,10 +268,10 @@ export async function writeWithInverse(
 			command,
 			nameOf
 		);
-		return { ...bare, ...written, change: null, related: change };
+		return { ...bare, ...written, change: null, related: change, record: null };
 	}
 	if (!isChange(command)) return addWithInverse(deps, actor, command);
-	return { ...bare, ...(await writeChange(deps, actor, command)), related: null };
+	return { ...bare, ...(await writeChange(deps, actor, command)), related: null, record: null };
 }
 
 async function addWithInverse<T extends AddType>(
@@ -289,7 +301,8 @@ async function addWithInverse<T extends AddType>(
 		fields: goneFrom(before.fields, after.fields),
 		birth: alone ? null : birth,
 		change: null,
-		related: null
+		related: null,
+		record: null
 	};
 }
 
@@ -300,7 +313,8 @@ export async function takeBack(
 	inverse: Inverse
 ): Promise<boolean> {
 	const { stores, clock } = deps;
-	const { type, contactId, recordId, written, birth, change, related } = inverse;
+	const { type, contactId, recordId, written, birth, change, related, record } = inverse;
+	if (record) return recordBack(deps, actor, contactId, record);
 	if (change) return changeBack(deps, actor, contactId, change);
 	if (related)
 		return relatedBack(
