@@ -15,6 +15,8 @@ export interface CommandActor {
 	householdId: string;
 	/** The member's language: names a command writes take its quote marks (docs/dev/02 §2.2). */
 	locale: Locale;
+	/** An admin may remove a shared note of another; the assistant's change sets never are (docs/dev/02 §2.5). */
+	isAdmin?: boolean;
 }
 
 export interface CommandResults {
@@ -32,6 +34,8 @@ export interface CommandResults {
 	'contact.setDeath': { contactId: string };
 	'field.edit': { fieldId: string };
 	'field.remove': { fieldId: string };
+	'note.remove': { noteId: string };
+	'date.remove': { dateId: string };
 	/** `changedFor`: how many people the member sees whose address this changed. */
 	'home.changeLine': { homeId: string; changedFor: number };
 	/** Where the photos following it go. */
@@ -326,6 +330,10 @@ function apply(
 		case 'field.edit':
 			return handlers[command.type](actor, command.payload);
 		case 'field.remove':
+			return handlers[command.type](actor, command.payload);
+		case 'note.remove':
+			return handlers[command.type](actor, command.payload);
+		case 'date.remove':
 			return handlers[command.type](actor, command.payload);
 		case 'home.changeLine':
 			return handlers[command.type](actor, command.payload);

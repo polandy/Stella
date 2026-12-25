@@ -63,7 +63,14 @@ export function createAssistantToolLayer({
 			homeReads: reads.homeReads,
 			ties: reads.ties
 		}),
-		related: reads.related
+		related: reads.related,
+		records: {
+			gifts: reads.gifts.gifts,
+			todos: reads.todos.todos,
+			plans: reads.plans.plans,
+			notes: reads.notes.notes,
+			dates: reads.dates
+		}
 	});
 	return { lookups, tools };
 }

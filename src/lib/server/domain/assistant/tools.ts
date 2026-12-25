@@ -24,6 +24,7 @@ import type { ImportantDateRepository } from '../dates/important-dates';
 import type { HomeReads } from '../homes/homes';
 import { daysOf, type AskLookups } from './ask';
 import { weighRelated, type RelatedReads } from './weigh-links';
+import { weighRecords, type RecordReads } from './weigh-records';
 
 // The handlers behind the shared read tools (docs/dev/02 §2.28.10): each read runs as the member through the access layer, and nothing here writes; `writes.ts` does.
 
@@ -39,6 +40,8 @@ export interface AssistantToolDeps {
 	facts: PersonFactReads;
 	/** Links, circles and tags, and what today's guards judge a link by. */
 	related: RelatedReads;
+	/** The records a change to one may mean. */
+	records: RecordReads;
 }
 
 /** A record as a read tool hands it back. */
@@ -71,7 +74,7 @@ export interface AssistantTools {
 		today: string,
 		options?: ReadOptions
 	): Promise<ToolResult>;
-	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name, and a change to the person what is on record of everyone it may be about. A link gets the links on record and the family they make, a circle or a tag those its name may mean. `pickable` is everyone the member may settle an open name on. */
+	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name, and a change to the person what is on record of everyone it may be about. A link gets the links on record and the family they make, a circle or a tag those its name may mean, a change to a record, and a gift given, the records of everyone they may be about that their words fit. `pickable` is everyone the member may settle an open name on. */
 	weigh(
 		viewer: Viewer,
 		proposals: readonly Proposal[],
@@ -193,7 +196,8 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 					};
 				})
 			);
-			return weighed.filter((proposal): proposal is Proposal => proposal !== null);
+			const kept = weighed.filter((proposal): proposal is Proposal => proposal !== null);
+			return weighRecords(deps.records, viewer, kept, pickable);
 		}
 	};
 }

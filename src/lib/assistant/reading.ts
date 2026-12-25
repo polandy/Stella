@@ -61,7 +61,15 @@ export type FiledAction =
 	| 'circle.join'
 	| 'circle.leave'
 	| 'tag.add'
-	| 'tag.remove';
+	| 'tag.remove'
+	| 'gift.bought'
+	| 'gift.remove'
+	| 'todo.done'
+	| 'todo.remove'
+	| 'plan.done'
+	| 'plan.remove'
+	| 'note.remove'
+	| 'date.remove';
 export type NotYetAction = Exclude<Action, FiledAction>;
 
 /** What one person is to another, in the model's words. */

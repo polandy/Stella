@@ -3,6 +3,7 @@ import { isSameService, sameContact } from '../../../assistant/contact-values';
 import { deathValue, JOB_PARTS, joinedValues, NAME_PARTS } from '../../../assistant/person-facts';
 import type { Viewer } from '../../access/visibility';
 import { linksBetween, linkValue } from '../../../assistant/relations';
+import { dateTitleOf } from '../../../assistant/records';
 import { decodeRelationshipChoice } from '../../../relationships/type-options';
 import { recordedTiesOf, type RelatedReads } from '../assistant/weigh-links';
 import type { PersonFactReads } from '../assistant/tools';
@@ -26,7 +27,7 @@ export interface ExpectationReads {
 	facts: PersonFactReads;
 	notes: Pick<NoteRepository, 'listForContactVisibleTo'>;
 	gifts: Pick<GiftRepository, 'listForContactVisibleTo'>;
-	todos: Pick<TodoRepository, 'listOpenForContactVisibleTo'>;
+	todos: Pick<TodoRepository, 'listOpenForContactVisibleTo' | 'findVisibleTo'>;
 	plans: Pick<PlanRepository, 'listForContactVisibleTo'>;
 	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
 	/** Links, circles and tags, as the preview weighs them. */
@@ -179,6 +180,48 @@ export async function currentValue(
 			const { contactId, tagId } = command.payload;
 			const carried = await reads.related.tags.listForContactVisibleTo(viewer, contactId);
 			return { current: carried.find(({ id }) => id === tagId)?.name ?? null };
+		}
+		case 'gift.markBought':
+		case 'gift.markGiven':
+		case 'gift.remove': {
+			const { contactId, giftId } = command.payload;
+			const gifts = await reads.gifts.listForContactVisibleTo(viewer, contactId);
+			const gift = gifts.find(({ id }) => id === giftId);
+			const open: readonly string[] =
+				command.type === 'gift.markBought'
+					? ['idea']
+					: command.type === 'gift.markGiven'
+						? ['idea', 'bought']
+						: [];
+			return {
+				current: gift && (open.length === 0 || open.includes(gift.state)) ? gift.title : null
+			};
+		}
+		case 'todo.tick':
+		case 'todo.remove': {
+			const { contactId, todoId } = command.payload;
+			const todo = await reads.todos.findVisibleTo(viewer, contactId, todoId);
+			const open = command.type === 'todo.remove' || todo?.doneAt === null;
+			return { current: todo && open ? todo.title : null };
+		}
+		case 'plan.done':
+		case 'plan.remove': {
+			const { contactId, planId } = command.payload;
+			const plans = await reads.plans.listForContactVisibleTo(viewer, contactId);
+			const plan = plans.find(({ id }) => id === planId);
+			const open = command.type === 'plan.remove' || plan?.doneAt === null;
+			return { current: plan && open ? plan.title : null };
+		}
+		case 'note.remove': {
+			const { contactId, noteId } = command.payload;
+			const notes = await reads.notes.listForContactVisibleTo(viewer, contactId);
+			return { current: notes.find(({ id }) => id === noteId)?.body ?? null };
+		}
+		case 'date.remove': {
+			const { contactId, dateId } = command.payload;
+			const dates = await reads.dates.listForContactVisibleTo(viewer, contactId);
+			const date = dates.find(({ id }) => id === dateId);
+			return { current: date ? dateTitleOf(date) : null };
 		}
 		default:
 			return null;
