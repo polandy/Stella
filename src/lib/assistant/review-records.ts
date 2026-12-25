@@ -14,10 +14,12 @@ import {
 	datedProposal,
 	isLinkKind,
 	isMembership,
+	isRecordChange,
 	type Proposal,
 	type SortedOut,
 	type WeighedFact
 } from './proposals';
+import { recordChange, recordIdOf } from './record-change';
 import { linkChange, linksNow } from './relation-change';
 import type { Review, ReviewRow } from './review';
 import { NO_LINKS } from './weigh-link';
@@ -40,8 +42,10 @@ export function changeOf(
 		contactId: id,
 		text: (name) => review.edits[fieldKey(key, name)],
 		choice: (name) => review.choices[fieldKey(key, name)],
-		day: review.days[key]
+		day: review.days[key],
+		occasion: key in review.occasions ? review.occasions[key] : undefined
 	};
+	if (isRecordChange(kind)) return recordChange(kind, proposal, id, picks);
 	if (isLinkKind(kind)) {
 		const { relation = null, instead = null } = proposal;
 		const link = { relation, instead, day, today: dated?.today ?? '' };
@@ -62,6 +66,14 @@ export function sortedNow(
 	current: string | null
 ): SortedOut {
 	if (!change || person.status !== 'known') return sorted;
+	if (isRecordChange(kind)) {
+		const id = change.command ? recordIdOf(change.command) : null;
+		if (id !== null)
+			return {
+				...sorted,
+				proposals: sorted.proposals.map((one) => foundNow(one, key, person.id, id, current))
+			};
+	}
 	if (isLinkKind(kind))
 		return { ...sorted, links: linksNow(sorted.links ?? NO_LINKS, key, change, current) };
 	if (isMembership(kind)) {
@@ -73,6 +85,22 @@ export function sortedNow(
 	const records = sorted.records ?? {};
 	const now = recordNow(records[person.id] ?? NOBODY, key, change, current);
 	return { ...sorted, records: { ...records, [person.id]: now } };
+}
+
+/** The record a save found gone, or under another title, as the row's records now stand. */
+function foundNow(
+	proposal: Proposal,
+	key: string,
+	personId: string,
+	id: string,
+	current: string | null
+): Proposal {
+	const found = proposal.found?.[personId];
+	if (proposal.key !== key || !found) return proposal;
+	const now = found.flatMap((entry) =>
+		entry.id !== id ? [entry] : current === null ? [] : [{ ...entry, title: current }]
+	);
+	return { ...proposal, found: { ...proposal.found, [personId]: now } };
 }
 
 /** The person's record with what a save found in it for this change. */

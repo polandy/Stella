@@ -64,12 +64,23 @@ export function createAssistantToolLayer({
 			ties: reads.ties
 		}),
 		related: reads.related,
+		// Read when a record is looked for, so a wiring that never weighs needs none.
 		records: {
-			gifts: reads.gifts.gifts,
-			todos: reads.todos.todos,
-			plans: reads.plans.plans,
-			notes: reads.notes.notes,
-			dates: reads.dates
+			get gifts() {
+				return reads.gifts.gifts;
+			},
+			get todos() {
+				return reads.todos.todos;
+			},
+			get plans() {
+				return reads.plans.plans;
+			},
+			get notes() {
+				return reads.notes.notes;
+			},
+			get dates() {
+				return reads.dates;
+			}
 		}
 	});
 	return { lookups, tools };

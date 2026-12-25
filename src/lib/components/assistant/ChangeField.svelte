@@ -16,6 +16,7 @@
 	import { monthLabel } from '#lib/when/labels.js';
 	import { tick } from 'svelte';
 	import PersonPick from './PersonPick.svelte';
+	import RecordPick from './RecordPick.svelte';
 
 	// One *before → after* of a row, edited where it stands (docs/dev/02 §2.28.1): Enter or Keep closes, Escape restores.
 
@@ -83,7 +84,7 @@
 
 	/** What may stay empty, and how it then reads. */
 	const whenEmpty = $derived(
-		field.name === 'formerName'
+		field.name === 'formerName' || field.name === 'place' || field.name === 'value'
 			? t('assistant.none')
 			: edit?.type === 'day' && edit.optional
 				? t('dates.died.dayNotKnown')
@@ -211,6 +212,8 @@
 			onpick={(id) => onperson(edit.key, id)}
 			onnone={field.name === 'from' ? () => onnone(edit.key) : undefined}
 		/>
+	{:else if field.records}
+		<RecordPick records={field.records} picked={field.after} {label} {disabled} onpick={onchoice} />
 	{:else if told}
 		<p data-testid="proposal-day">
 			{@render was()}<span class="font-semibold">{shown(field.after)}</span>

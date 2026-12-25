@@ -1,5 +1,10 @@
 import { NO_ITEM } from './person-proposals';
-import type { Proposal, RecordChangeKind, SettledChange } from './proposals';
+import {
+	isRecordChange,
+	type Proposal,
+	type RecordChangeKind,
+	type SettledChange
+} from './proposals';
 import type { RecordKind, RecordStage } from './records';
 
 // A change to a record already there as a proposal (docs/dev/02 §2.28.13): the words as said, the record found beside it.
@@ -22,7 +27,7 @@ const WANTED: Record<RecordChangeKind, { kind: RecordKind; stages: readonly Reco
 /** What `proposal` may mean on record: a change to a record, or a gift given, which may mark an idea given instead. */
 export function wantedOf({ kind, given }: Pick<Proposal, 'kind' | 'given'>) {
 	if (kind === 'gift') return given ? WANTED.giftGiven : null;
-	return Object.hasOwn(WANTED, kind) ? WANTED[kind as RecordChangeKind] : null;
+	return isRecordChange(kind) ? WANTED[kind] : null;
 }
 
 /** Adds the change as a row about the record its text names; false without that text. */
@@ -47,7 +52,7 @@ export function addRecordChange(
 }
 
 /** The gift or to-do a failed search offers to add; null for a change that has none. */
-export function addedInstead(proposal: Proposal): Proposal | null {
+export function insteadOf(proposal: Proposal): Proposal | null {
 	if (proposal.kind === 'giftBought') return { ...proposal, kind: 'gift' };
 	if (proposal.kind === 'todoDone') return { ...proposal, kind: 'todo' };
 	return null;

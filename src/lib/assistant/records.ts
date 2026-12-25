@@ -22,7 +22,7 @@ export interface RecordEntry {
 	mine: boolean;
 	/** The author's name where the member did not write it. */
 	author: string | null;
-	/** Other words it is known by: a yearly date without a label by its kind. */
+	/** Other words a yearly date is known by, set while it has no label and its title is its kind. */
 	also: string | null;
 }
 

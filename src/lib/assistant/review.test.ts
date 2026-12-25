@@ -2,7 +2,9 @@ import { describe, expect, it } from 'bun:test';
 import type { Proposal, SortedOut } from './proposals';
 import { contactRemovalOf, contactValueOf } from './contact-values';
 import { NOBODY, type RecordedPerson } from './person-facts';
+import type { RecordEntry } from './records';
 import {
+	addedInstead,
 	chosenAs,
 	commandsOf,
 	datedAs,
@@ -794,5 +796,156 @@ describe('a change to the person', () => {
 			[null, 'Kellner'],
 			[null, 'Bergweg 1']
 		]);
+	});
+});
+
+describe('a change to a record', () => {
+	const idea = (id: string, title: string, over: Partial<RecordEntry> = {}): RecordEntry => ({
+		id,
+		kind: 'gift',
+		title,
+		stage: 'open',
+		notedOn: '2026-10-03',
+		doneOn: null,
+		mine: true,
+		author: null,
+		also: null,
+		...over
+	});
+	const recordsSorted = (rows: Proposal[]) =>
+		sorted({
+			proposals: rows,
+			people: [{ status: 'known', id: 'anna' }]
+		});
+	const bought = (found: RecordEntry[]) =>
+		proposal('0', { kind: 'giftBought', text: 'Teleskop', found: { anna: found } });
+	const removal = (found: RecordEntry[], over: Partial<Proposal> = {}) =>
+		proposal('1', { kind: 'giftRemove', text: 'Teleskop', found: { anna: found }, ...over });
+
+	it('is a row ticked by itself for a record found, a removing one never', () => {
+		const review = reviewOf(
+			recordsSorted([bought([idea('g1', 'Teleskop')]), removal([idea('g2', 'Teleskop')])]),
+			text
+		);
+		expect(rowsOf(review).map((r) => [r.key, r.ticked, r.savable])).toEqual([
+			['0', true, true],
+			['1', false, true]
+		]);
+		expect(commandsOf(review, frame()).map(({ key }) => key)).toEqual(['0']);
+		const picked = toggled(review, '1');
+		expect(commandsOf(picked, frame()).map(({ command }) => command.type)).toEqual([
+			'gift.markBought',
+			'gift.remove'
+		]);
+	});
+
+	it('cannot be saved with no record, or one of somebody else', () => {
+		const review = reviewOf(
+			recordsSorted([
+				bought([]),
+				proposal('1', {
+					kind: 'noteRemove',
+					text: 'Lakritze',
+					found: {
+						anna: [idea('n1', 'Mag Lakritze', { kind: 'note', mine: false, author: 'Ben' })]
+					}
+				})
+			]),
+			text
+		);
+		expect(rowsOf(review).map((r) => [r.change?.blocked, r.savable])).toEqual([
+			['noRecord', false],
+			['notMine', false]
+		]);
+		expect(commandsOf(toggled(review, '1'), frame())).toEqual([]);
+	});
+
+	it('asks which of several, and sends the one picked', () => {
+		const two = [idea('g1', 'Teleskop'), idea('g2', 'Teleskop gross')];
+		const review = reviewOf(recordsSorted([removal(two)]), text);
+		expect(rowsOf(review)[0]).toMatchObject({ savable: false, change: { blocked: 'choose' } });
+		const picked = chosenAs(review, fieldKey('1', 'record'), 'g2');
+		expect(commandsOf(toggled(picked, '1'), frame()).map(({ command }) => command.payload)).toEqual(
+			[{ contactId: 'anna', giftId: 'g2' }]
+		);
+	});
+
+	it('files the place and the value typed on a gift bought', () => {
+		let review = reviewOf(recordsSorted([bought([idea('g1', 'Teleskop')])]), text);
+		review = edited(review, fieldKey('0', 'place'), 'Box 3');
+		review = edited(review, fieldKey('0', 'value'), '120');
+		expect(commandsOf(review, frame())[0]?.command).toMatchObject({
+			type: 'gift.markBought',
+			payload: { giftId: 'g1', storedAt: 'Box 3', value: 120 }
+		});
+	});
+
+	it('takes another person’s records once another is picked', () => {
+		const review = reviewOf(
+			recordsSorted([
+				{
+					...bought([idea('g1', 'Teleskop')]),
+					found: { anna: [idea('g1', 'Teleskop')], ben: [] }
+				}
+			]),
+			text
+		);
+		expect(rowsOf(settledAs(review, 'anna', 'ben'))[0]?.change?.blocked).toBe('noRecord');
+	});
+
+	it('adds the gift idea or the to-do instead of the change that found nothing', () => {
+		const review = reviewOf(
+			recordsSorted([
+				bought([]),
+				proposal('1', { kind: 'todoDone', text: 'Rezept senden', found: { anna: [] } })
+			]),
+			text
+		);
+		const instead = addedInstead(addedInstead(review, '0'), '1');
+		expect(rowsOf(instead).map((r) => [r.kind, r.text, r.given, r.savable])).toEqual([
+			['gift', 'Teleskop', false, true],
+			['todo', 'Rezept senden', false, true]
+		]);
+		expect(commandsOf(instead, frame()).map(({ command }) => command.type)).toEqual([
+			'gift.add',
+			'todo.add'
+		]);
+	});
+
+	it('marks the one idea given, instead of adding a gift, and adds one where none fits', () => {
+		const given = proposal('0', {
+			kind: 'gift',
+			text: 'Teleskop',
+			given: true,
+			day: '2026-12-24',
+			found: { anna: [idea('g1', 'Teleskop')], ben: [] }
+		});
+		const review = reviewOf(recordsSorted([given]), text);
+		expect(rowsOf(review)[0]).toMatchObject({ kind: 'giftGiven', ticked: true, savable: true });
+		expect(commandsOf(review, frame())[0]?.command).toMatchObject({
+			type: 'gift.markGiven',
+			payload: { giftId: 'g1', givenOn: '2026-12-24' }
+		});
+		const elsewhere = settledAs(review, 'anna', 'ben');
+		expect(commandsOf(elsewhere, frame())[0]?.command.type).toBe('gift.add');
+	});
+
+	it('adds a gift given beside two ideas of that title, never choosing for the member', () => {
+		const given = proposal('0', {
+			kind: 'gift',
+			text: 'Teleskop',
+			given: true,
+			day: '2026-12-24',
+			found: { anna: [idea('g1', 'Teleskop'), idea('g2', 'Teleskop gross')] }
+		});
+		expect(commandsOf(reviewOf(recordsSorted([given]), text), frame())[0]?.command.type).toBe(
+			'gift.add'
+		);
+	});
+
+	it('shows a record done or removed meanwhile as not found, unticked', () => {
+		const review = reviewOf(recordsSorted([bought([idea('g1', 'Teleskop')])]), text);
+		const stale = unwritten(review, { stale: [{ key: '0', current: null }], refused: null });
+		expect(rowsOf(stale)[0]).toMatchObject({ ticked: false, change: { blocked: 'noRecord' } });
 	});
 });

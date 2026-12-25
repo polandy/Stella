@@ -8,8 +8,8 @@ import type { CommandActor, CommandHandlers } from '../commands/dispatch';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import type { Gift, GiftRepository } from '../gifts/gifts';
 import type { NoteRepository } from '../notes/notes';
-import type { Plan, PlanRepository } from '../plans/plans';
-import type { Todo, TodoRepository } from '../todos/todos';
+import type { PlanRepository } from '../plans/plans';
+import type { TodoRepository } from '../todos/todos';
 import { viewerOf } from './change-inverses';
 
 // What takes back a change to a record that was already there (docs/dev/02 §2.28.5): what it replaced comes back whole, with its id, author, times and visibility.
