@@ -53,7 +53,7 @@ Stella stores one row whose type carries both labels, so mirrored pairs collapse
 | `mentor` / `protege` | built-in `mentor_mentee` |
 | `cousin` | built-in `cousin` |
 | `uncle` / `nephew` | built-in `aunt_uncle_niece_nephew` (aunt/uncle on the forward side) |
-| `godfather` / `godson` | custom *Godparent of* / *Godchild of* (family) |
+| `godfather` / `godson` | built-in `godparent_godchild` (godparent on the forward side) |
 | `stepparent` / `stepchild` | custom *Step-parent of* / *Step-child of* (family) |
 | `bestfriend` | custom *Best friend of* (social, symmetric) |
 | `boss` / `subordinate` | custom *Boss of* / *Reports to* (professional) |
