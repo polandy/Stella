@@ -106,7 +106,7 @@ async function saveAll(page: Page): Promise<void> {
 async function expectOnPage(
 	page: Page,
 	url: string,
-	expected: readonly (readonly [scope: string, text: string])[]
+	expected: readonly (readonly [scope: string, text: string | RegExp])[]
 ): Promise<void> {
 	await expect(async () => {
 		await page.goto(url);
@@ -620,37 +620,37 @@ test('a change the assistant cannot make yet is said with a link to the person, 
 	page
 }) => {
 	const { first, last, url } = await addOwnPerson(page);
-	const sister = `Neu${runLetters()}`;
-	await sortOnHome(page, `${first} ist die Schwester von ${sister}.`);
+	const other = `Neu${runLetters()}`;
+	await sortOnHome(page, `${first} ist dieselbe Person wie ${other}.`);
 
 	await expect(notYet(page)).toHaveText(
-		`Not possible here yet: change the relationship between ${first} ${last} and ${sister}`
+		`Not possible here yet: merge ${first} ${last} with ${other}`
 	);
 	// Neither a note nor a to-do stands in for it, and the preview does not claim there was nothing.
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
 	await expect(proposals(page).getByText('There is nothing to change here')).toHaveCount(0);
 
 	await notYet(page)
-		.getByRole('link', { name: /^change the relationship between/ })
+		.getByRole('link', { name: /^merge / })
 		.click();
 	await expect(page).toHaveURL(new URL(url).pathname);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
-	await expect(page.locator('#section-notes')).not.toContainText(sister);
-	await expect(page.locator('#section-todos')).not.toContainText(sister);
+	await expect(page.locator('#section-notes')).not.toContainText(other);
+	await expect(page.locator('#section-todos')).not.toContainText(other);
 });
 
 test('Back from the link brings the text and the suggestions back as they were', async ({
 	page
 }) => {
 	const { first, url } = await addOwnPerson(page);
-	const text = `${first} ist die Schwester von Neu. ${first} wünscht sich ein Klavier.`;
+	const text = `${first} ist dieselbe Person wie Neu. ${first} wünscht sich ein Klavier.`;
 	await sortOnHome(page, text);
 	await proposals(page).getByTestId('proposal-moment').uncheck();
 	const day = page.getByRole('button', { name: /^Day:/ });
 	await day.click();
 	await page.getByRole('menuitemradio', { name: /^Yesterday/ }).click();
 	await notYet(page)
-		.getByRole('link', { name: /^change the relationship between/ })
+		.getByRole('link', { name: /^merge / })
 		.click();
 	await expect(page).toHaveURL(new URL(url).pathname);
 
@@ -706,10 +706,8 @@ test('a change not possible yet for somebody unknown names them without a link',
 	page
 }) => {
 	const stranger = `Zorb${runLetters()}`;
-	await sortOnHome(page, `${stranger} ist die Schwester von Neu.`);
-	await expect(notYet(page)).toHaveText(
-		`Not possible here yet: change the relationship between ${stranger} and Neu`
-	);
+	await sortOnHome(page, `${stranger} ist dieselbe Person wie Neu.`);
+	await expect(notYet(page)).toHaveText(`Not possible here yet: merge ${stranger} with Neu`);
 	await expect(notYet(page).getByRole('link')).toHaveCount(0);
 });
 
@@ -1261,11 +1259,11 @@ for (const viewport of [
 			await page.goto('/?compose');
 			await appReady(page);
 			await field(page).fill(
-				`${first} ist die Schwester von Neu. ${first} wünscht sich ein Klavier.`
+				`${first} ist dieselbe Person wie Neu. ${first} wünscht sich ein Klavier.`
 			);
 			await sortButton(page).click();
 			await expect(notYet(page)).toHaveText(
-				`Not possible here yet: change the relationship between ${first} ${last} and Neu`
+				`Not possible here yet: merge ${first} ${last} with Neu`
 			);
 			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
 			await expectFitsWidth(page);
@@ -1972,5 +1970,194 @@ for (const viewport of [
 		await fieldOf(row(page, 'death'), 'died').locator('[data-value]').click();
 		await expect(row(page, 'phone').getByRole('button', { name: 'Job or employer' })).toBeVisible();
 		await expectFitsWidth(page);
+	});
+}
+
+/** Elias and Theo as uncle and nephew, their names only this case's. */
+async function seedUncle(page: Page) {
+	const letters = runLetters();
+	const elias = `Elias${letters} Zimmermann`;
+	const theo = `Theo${letters} Huber`;
+	const link = { from: elias, to: theo, type: 'aunt_uncle_niece_nephew' };
+	await seedHousehold(page, [elias, theo], [link], { [elias]: 'male', [theo]: 'male' });
+	const text = `Elias${letters} ist nicht der Onkel, sondern der Götti von Theo${letters}`;
+	return { elias, theo, text };
+}
+const pageOf = (name: string) => `/contacts/${personIdOf(name)}`;
+const LINKS_CARD = '#section-relationships';
+
+test('uncle becomes godfather: one row says it for both pages, both pages show it, and undo puts it back', async ({
+	page
+}, testInfo) => {
+	const { elias, theo, text } = await seedUncle(page);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, text, SHEET);
+	const link = row(page, 'relationship');
+	await expect(link).toHaveCount(1);
+	await expect(link).toContainText('Change a relationship');
+	const [first, godchild] = [elias, theo].map((name) => name.split(' ')[0]);
+	const says = (name: string, before: string, after: string) =>
+		new RegExp(`${name}:\\s+was ${before} →\\s*${after}`);
+	await expect(fieldOf(link, 'atPerson')).toContainText(says(theo, 'Nephew', 'Godson'));
+	await expect(fieldOf(link, 'atOther')).toContainText(says(elias, 'Uncle', 'Godfather'));
+	await expect(link).toContainText(`On ${first}’s page`);
+	await expect(link).toContainText(`On ${godchild}’s page`);
+	await expect(link).toContainText('One relationship, shown on both pages.');
+	await expect(link.getByRole('checkbox')).toBeChecked();
+	await expect(proposals(page).getByTestId('proposal-moment')).not.toBeChecked();
+	await fieldOf(link, 'atPerson').locator('[data-value]').click();
+	await expect(link.getByRole('button', { name: 'Nephew and Godson' })).toBeVisible();
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expect(link).toBeVisible();
+		await expectFitsWidth(page);
+		if (width === 412)
+			await proposals(page).screenshot({ path: testInfo.outputPath(`relation-${scheme}.png`) });
+	});
+
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+	const other = await page.context().newPage();
+	await expectOnPage(other, pageOf(theo), [[LINKS_CARD, 'Godfather']]);
+	await expect(other.locator(LINKS_CARD)).not.toContainText('Uncle');
+	await expectOnPage(other, pageOf(elias), [[LINKS_CARD, 'Godson']]);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expectOnPage(other, pageOf(theo), [[LINKS_CARD, 'Uncle']]);
+	await expect(other.locator(LINKS_CARD)).not.toContainText('Godfather');
+});
+
+test('Coffee with one person who is another’s sister keeps the moment and links the two', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const julia = `Julia${letters} Frei`;
+	const marco = `Marco${letters} Frei`;
+	await seedHousehold(page, [julia, marco], [], { [julia]: 'female', [marco]: 'male' });
+	await page.goto('/');
+	await appReady(page);
+	await field(page).pressSequentially('Kaffee mit ');
+	await mention(page, `Julia${letters}`, new RegExp(julia));
+	await field(page).pressSequentially(', sie ist die Schwester von ');
+	await mention(page, `Marco${letters}`, new RegExp(marco));
+	await sortButton(page).click();
+
+	const link = row(page, 'relationship');
+	await expect(link).toContainText('Add a relationship');
+	await expect(fieldOf(link, 'atPerson')).toContainText(`${marco}: Brother`);
+	await expect(fieldOf(link, 'atOther')).toContainText(`${julia}: Sister`);
+	await expect(proposals(page).getByTestId('proposal-moment')).toBeChecked();
+	await saveAll(page);
+	await expectOnPage(page, pageOf(marco), [[LINKS_CARD, 'Sister']]);
+	await expectOnPage(page, pageOf(julia), [
+		[LINKS_CARD, 'Brother'],
+		['#section-story', 'Kaffee mit']
+	]);
+});
+
+test('someone joins a circle there is; an unknown one is said with a link and made nowhere', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const julia = `Julia${letters} Frei`;
+	const choir = `Chor${letters}`;
+	await seedHousehold(page, [julia], [], {}, [{ name: choir, members: [] }]);
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${choir}.`);
+	const joining = row(page, 'circle');
+	await expect(joining).toContainText('Add to a circle');
+	await expect(fieldOf(joining, 'circle')).toContainText(choir);
+	await saveAll(page);
+	await expect(async () => {
+		await page.goto(pageOf(julia));
+		await expect(page.getByRole('link', { name: choir }).first()).toBeVisible({ timeout: 1000 });
+	}).toPass();
+
+	// Joined already: nothing to add.
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${choir}.`);
+	await expect(row(page, 'circle')).toHaveCount(0);
+
+	const unknown = `Turnverein${letters}`;
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
+	const line = proposals(page).getByTestId('proposal-unknown');
+	await expect(line).toHaveText(`Stella knows no circle “${unknown}”`);
+	await expect(line.getByRole('link')).toHaveAttribute('href', pageOf(julia));
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
+	await page.goto('/circles');
+	await appReady(page);
+	await page.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
+	await expect(page.getByTestId('circle-cards').getByRole('listitem')).toHaveCount(1);
+});
+
+test('a link that does not fit what Stella works out waits for the tick, and can be kept', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const clara = `Clara${letters} Huber`;
+	const anna = `Anna${letters} Huber`;
+	const theo = `Theo${letters} Huber`;
+	const links = [
+		{ from: anna, to: theo, type: LINK.parentOf },
+		{ from: anna, to: clara, type: LINK.siblingOf }
+	];
+	await seedHousehold(page, [clara, anna, theo], links, { [clara]: 'female', [theo]: 'male' });
+	await sortOnHome(page, `Clara${letters} ist die Schwester von Theo${letters}.`);
+	const link = row(page, 'relationship');
+	await expect(link).toContainText(
+		`Doesn’t fit: Stella works out Theo${letters} as Nephew, through ${anna}.`
+	);
+	const box = link.getByRole('checkbox');
+	await expect(box).not.toBeChecked();
+	await box.check();
+	await saveAll(page);
+	await expectOnPage(page, pageOf(theo), [[LINKS_CARD, 'Sister']]);
+});
+
+test('a couple parts with the day said, and a link nobody has cannot be ticked', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const lea = `Lea${letters} Roth`;
+	const ben = `Ben${letters} Roth`;
+	await seedHousehold(page, [lea, ben], [{ from: lea, to: ben, type: LINK.partnerOf }]);
+	const text = `Lea${letters} hat sich gestern von Ben${letters} getrennt.`;
+	await sortOnHome(page, text);
+	const link = row(page, 'relationship');
+	await expect(link).toContainText('End a relationship');
+	await expect(fieldOf(link, 'ended')).toContainText('14 June 2050');
+	await saveAll(page);
+	await expectOnPage(page, pageOf(ben), [[LINKS_CARD, /former/i]]);
+
+	await sortOnHome(page, text);
+	await expect(link).toContainText('Stella knows no such relationship.');
+	await expect(link.getByRole('checkbox')).toHaveCount(0);
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test(`links, circles and tags fit at ${viewport.width} px, their choices open`, async ({
+		page
+	}) => {
+		await page.setViewportSize(viewport);
+		const { elias, theo, text } = await seedUncle(page);
+		const [first] = elias.split(' ');
+		const unknown = `Turnverein${runLetters()}`;
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`${text}. ${first} ist jetzt im Kreis ${unknown}. ${first} bekommt den Tag ${unknown}.`
+		);
+		await sortButton(page).click();
+		await fieldOf(row(page, 'relationship'), 'atPerson').locator('[data-value]').click();
+		await expect(proposals(page).getByRole('button', { name: 'Nephew and Godson' })).toBeVisible();
+		await expect(proposals(page).getByTestId('proposal-unknown')).toHaveCount(2);
+		await expectFitsWidth(page);
+		for (const name of [elias, theo]) {
+			await page.goto(pageOf(name));
+			await expect(page.locator(LINKS_CARD)).toBeVisible();
+			await expectFitsWidth(page);
+		}
 	});
 }

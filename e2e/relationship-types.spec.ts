@@ -39,10 +39,10 @@ test.beforeEach(async ({ page }) => {
 
 test('names a kind of link of its own, and every person page offers it', async ({ page }) => {
 	await openTypeSettings(page);
-	await addType(page, { label: 'Godparent of', category: 'family', otherSide: 'Godchild of' });
+	await addType(page, { label: 'Host parent of', category: 'family', otherSide: 'Host child of' });
 
-	const row = customRow(page, 'Godparent of');
-	await expect(row).toContainText('from the other side: Godchild of');
+	const row = customRow(page, 'Host parent of');
+	await expect(row).toContainText('from the other side: Host child of');
 	// The category reads as a word now that it is translated, not as the stored value.
 	await expect(row).toContainText('Family');
 
@@ -50,19 +50,19 @@ test('names a kind of link of its own, and every person page offers it', async (
 	await openPerson(page, /Thomas Widmer/);
 	await page.getByRole('button', { name: 'Add relationship' }).click();
 	const typePicker = page.locator('form[action="?/addRelationship"] select[name=typeChoice]');
-	await expect(typePicker.locator('option', { hasText: 'Godparent of' })).toHaveCount(1);
+	await expect(typePicker.locator('option', { hasText: 'Host parent of' })).toHaveCount(1);
 });
 
 test('will not remove a type while links still use it', async ({ page }) => {
 	// The type from the case above is still unused: the button is there to begin with.
 	await openTypeSettings(page);
-	const row = customRow(page, 'Godparent of');
+	const row = customRow(page, 'Host parent of');
 	await expect(row.getByRole('button', { name: /^Remove the type/ })).toHaveCount(1);
 
 	await openPerson(page, /Thomas Widmer/);
 	await page.getByRole('button', { name: 'Add relationship' }).click();
 	const form = page.locator('form[action="?/addRelationship"]');
-	await form.locator('select[name=typeChoice]').selectOption({ label: 'Godparent of' });
+	await form.locator('select[name=typeChoice]').selectOption({ label: 'Host parent of' });
 	await pickPerson(form.getByLabel('Person'), 'Bettina Roth');
 	await form.getByRole('button', { name: 'Add', exact: true }).click();
 	// The stored list, not the card: the form's own chip names the person until it closes.
@@ -147,7 +147,7 @@ test('leaves the built-in types alone', async ({ page }) => {
 	await openTypeSettings(page);
 	const builtIn = page.getByTestId('built-in-types');
 
-	await expect(builtIn.locator('li')).toHaveCount(19);
+	await expect(builtIn.locator('li')).toHaveCount(20);
 	await expect(builtIn).toContainText('Parent of');
 	// They are part of the app, so the list offers nothing to do to them.
 	await expect(builtIn.getByRole('button')).toHaveCount(0);

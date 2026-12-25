@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import type { NameablePerson, PersonLink } from './people';
 import type { SettledChange } from './proposals';
 import type { RawChange } from './reading';
-import { proposalsOf, settle } from './settle';
+import { proposalsOf } from './filing';
+import { settle } from './settle';
 
 const TODAY = '2026-12-21';
 const person = (id: string, first: string, last: string): NameablePerson => ({
@@ -35,8 +36,12 @@ const raw = (action: string, fields: Partial<RawChange> = {}): RawChange => ({
 const settled = (
 	text: string,
 	raws: RawChange[],
-	{ links = [], named = [] }: { links?: PersonLink[]; named?: string[] } = {}
-) => settle(raws, text, TODAY, { people, links, named });
+	{
+		links = [],
+		named = [],
+		selfId = null
+	}: { links?: PersonLink[]; named?: string[]; selfId?: string | null } = {}
+) => settle(raws, text, TODAY, { people, links, named, selfId });
 /** The one change a text settles on. */
 function only(text: string, change: RawChange, more?: Parameters<typeof settled>[2]) {
 	const { changes } = settled(text, [change], more);
@@ -550,6 +555,72 @@ describe('settle: days and doubles', () => {
 		]);
 		expect(only('Ben und Lea', link('relation_set', 'Ben', 'Lea', 'Gotte')).relation).toBeNull();
 	});
+
+	const link = (action: string, person: string, other: string | null, relation: string | null) =>
+		raw(action, { person, other, relation });
+
+	it('keeps what a new link replaces, told from the person’s own end', () => {
+		const text = 'Ben ist nicht der Onkel, sondern der Götti von Lea';
+		const wanted = link('relation_set', 'Ben', 'Lea', 'godparent');
+		for (const gone of [
+			link('relation_remove', 'Ben', 'Lea', 'aunt_uncle'),
+			link('relation_remove', 'Lea', 'Ben', 'niece_nephew')
+		])
+			expect(settled(text, [gone, wanted]).changes).toMatchObject([
+				{ action: 'relationship.set', relation: 'godparent', instead: 'aunt_uncle' }
+			]);
+	});
+
+	it('one link told from both ends is one, two links between the same people are two', () => {
+		const relations = (...raws: RawChange[]) =>
+			settled('Ben und Lea', raws).changes.map(({ relation }) => relation);
+		expect(
+			relations(
+				link('relation_set', 'Ben', 'Lea', 'parent'),
+				link('relation_set', 'Lea', 'Ben', 'child')
+			)
+		).toEqual(['parent']);
+		expect(
+			relations(
+				link('relation_set', 'Ben', 'Lea', 'friend'),
+				link('relation_set', 'Ben', 'Lea', 'colleague')
+			)
+		).toEqual(['friend', 'colleague']);
+	});
+
+	it('two people without another are the two ends, and two at the other end are a link each', () => {
+		const ends = (text: string, change: RawChange) =>
+			settled(text, [change]).changes.map(({ person, other }) => [person, other]);
+		expect(
+			ends('Lea und Ben sind Freunde', link('relation_set', 'Lea und Ben', null, 'friend'))
+		).toEqual([[known('lea'), known('ben')]]);
+		expect(
+			ends(
+				'Lea ist die Gotte von Mia und Ben',
+				link('relation_set', 'Lea', 'Mia und Ben', 'godparent')
+			)
+		).toEqual([
+			[known('lea'), known('mia')],
+			[known('lea'), known('ben')]
+		]);
+	});
+
+	it('takes the member for their own person in a link, and leaves them unread without one', () => {
+		const text = 'Ich bin der Bruder von Lea';
+		const mine = link('relation_set', 'ich', 'Lea', 'sibling');
+		expect(settled(text, [mine], { selfId: 'ben' }).changes).toMatchObject([
+			{ person: known('ben'), other: known('lea') }
+		]);
+		expect(settled(text, [mine])).toMatchObject({ changes: [], unread: 1 });
+		const toMe = link('relation_set', 'Lea', 'mir', 'sibling');
+		expect(only('Lea ist meine Schwester', toMe, { selfId: 'ben' }).other).toEqual(known('ben'));
+		// Only in a link: a to-do for oneself is nobody's.
+		const todo = raw('todo_add', { person: 'ich' });
+		expect(settled('Ich muss Lea anrufen', [todo], { selfId: 'ben' })).toMatchObject({
+			changes: [],
+			unread: 1
+		});
+	});
 });
 
 describe('settle: whom the moment is about', () => {
@@ -598,7 +669,7 @@ describe('proposalsOf', () => {
 	});
 
 	it('counts a change for a pronoun that names nobody as unread, never saying the pronoun as a name', () => {
-		expect(rows('Er ist jetzt im Chor', raw('circle_join', { person: 'Er' }))).toEqual({
+		expect(rows('Er ist jetzt archiviert', raw('person_archive', { person: 'Er' }))).toEqual({
 			proposals: [],
 			notYet: [],
 			unread: 1
@@ -608,14 +679,52 @@ describe('proposalsOf', () => {
 	it('turns no other action into a row, and says each', () => {
 		for (const action of [
 			'person_archive',
-			'relation_set',
+			'person_merge',
 			'person_delete',
 			'todo_done',
-			'tag_add'
+			'gift_bought'
 		]) {
 			const { proposals, notYet, unread } = rows('Lea', raw(action));
 			expect([proposals, notYet.length, unread]).toEqual([[], 1, 0]);
 		}
+	});
+
+	it('makes a row of a link with its word and its other end, of a circle and a tag with their name', () => {
+		const both = { person: 'Lea', other: 'Ben' };
+		expect(row('Lea und Ben', raw('relation_set', { ...both, relation: 'friend' }))).toMatchObject({
+			...{ kind: 'link', person: known('lea'), other: known('ben'), relation: 'friend' },
+			instead: null
+		});
+		expect(
+			row(
+				'Lea und Ben seit 3. Mai getrennt',
+				raw('relation_ended', { ...both, when: 'am 3. Mai 2026' })
+			)
+		).toMatchObject({ kind: 'linkEnd', relation: null, day: '2026-05-03' });
+		for (const [action, kind] of [
+			['relation_remove', 'linkRemove'],
+			['circle_join', 'circleJoin'],
+			['circle_leave', 'circleLeave'],
+			['tag_add', 'tagAdd'],
+			['tag_remove', 'tagRemove']
+		] as const)
+			expect(row('Lea und Ben im Chor', raw(action, { ...both, text: 'Chor' }))).toMatchObject({
+				kind,
+				text: 'Chor'
+			});
+	});
+
+	it('counts a link without its word or its other end, and a circle without a name, as unread', () => {
+		const lacking = [
+			raw('relation_set', { other: 'Ben' }),
+			raw('relation_set', { relation: 'friend' }),
+			raw('relation_ended', { relation: 'friend' }),
+			raw('relation_remove'),
+			raw('circle_join', { text: ' ' }),
+			raw('tag_remove', { text: null })
+		];
+		for (const change of lacking)
+			expect(rows('Lea und Ben', change)).toEqual({ proposals: [], notYet: [], unread: 1 });
 	});
 
 	it('makes a row of a change to the person, with the member’s own sentence', () => {

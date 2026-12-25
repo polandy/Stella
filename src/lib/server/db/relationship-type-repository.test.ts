@@ -138,6 +138,44 @@ describe('relationship types', () => {
 		expect(listed.find((t) => t.id === 'cousin')?.symmetric).toBe(true);
 	});
 
+	it('adds godparent after aunt and uncle once, however often it runs, and leaves a type of that label the household made', async () => {
+		db.delete(schema.relationshipType)
+			.where(eq(schema.relationshipType.id, 'godparent_godchild'))
+			.run();
+		const own = {
+			id: 'own-godparent',
+			householdId: H,
+			key: 'godparent_godchild',
+			forwardLabel: 'Godparent of',
+			reverseLabel: 'Godchild of',
+			category: 'social' as const,
+			symmetric: 0,
+			sortOrder: CUSTOM_TYPE_SORT_ORDER
+		};
+		db.insert(schema.relationshipType).values(own).run();
+
+		seedRelationshipTypes(db);
+		seedRelationshipTypes(db);
+
+		const listed = await types.listTypes(viewerU1);
+		expect(listed.filter((t) => t.forwardLabel === 'Godparent of')).toEqual([
+			{
+				id: 'godparent_godchild',
+				householdId: null,
+				key: 'godparent_godchild',
+				forwardLabel: 'Godparent of',
+				reverseLabel: 'Godchild of',
+				category: 'family',
+				symmetric: false,
+				sortOrder: 6
+			},
+			{ ...own, symmetric: false }
+		]);
+		const ids = listed.map((t) => t.id);
+		expect(ids.indexOf('godparent_godchild')).toBe(ids.indexOf('aunt_uncle_niece_nephew') + 1);
+		expect(ids).toHaveLength(BUILT_IN_RELATIONSHIP_TYPES.length + 1);
+	});
+
 	it("lists the built-in types and this household's own, never another household's", async () => {
 		seedForeignType();
 		db.insert(schema.relationshipType)
