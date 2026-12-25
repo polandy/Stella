@@ -122,23 +122,18 @@ export class Sorter {
 		return route;
 	}
 
-	/** The reading was taken for a question; the member's choice of rows is dropped. */
-	drop(): void {
-		this.review = null;
-		this.error = null;
-		this.onSuggestions = false;
-	}
-
 	/** Stops waiting: the request is aborted, the text stays, nothing is said. */
 	cancel(): void {
 		this.#ask.cancel();
 		this.#stop();
 	}
 
-	/** Back to a fresh composer after a save: any wait is cancelled and its answer dropped. */
+	/** Back to no reading, after a save or when the text is asked instead: any wait is cancelled and its answer dropped. */
 	reset(): void {
 		this.cancel();
-		this.drop();
+		this.review = null;
+		this.error = null;
+		this.onSuggestions = false;
 	}
 
 	#start(): void {

@@ -308,7 +308,10 @@
 	};
 	// A composer that goes away mid-wait leaves no request or ticker behind.
 	$effect(() => () => sorter.cancel());
-	$effect(() => () => untrack(() => asker).cancel());
+	// A page-held *Ask* outlives the remount at 48rem (§2.22.1); only the composer's own one stops.
+	$effect(() => () => {
+		if (!ask) untrack(() => asker).cancel();
+	});
 	const review = $derived(sorter.review);
 	// Proposals for a text the field no longer says are shown, greyed, but never filed.
 	const stale = $derived(review !== null && isStale(review, body));
@@ -377,7 +380,8 @@
 	/** Asks the text as a question, leaving the field as it is. */
 	function askIt(text = body) {
 		if (!reachability.reachable || asker.reading || !askable(text)) return;
-		sorter.drop();
+		// A reading still in flight would bring the preview back beside the answer.
+		sorter.reset();
 		void asker.run(askable(text));
 	}
 
@@ -391,6 +395,7 @@
 		const question = asks.question;
 		if (!question) return;
 		asks.question = '';
+		untrack(() => sorter.reset());
 		void dispatch({ type: 'typed', text: question, caret: question.length });
 	});
 
@@ -640,7 +645,7 @@
 		{#if !anchorPerson}
 			<Avatar id={me.id} name={me.name} avatarPhotoId={me.avatarPhotoId ?? null} size={40} />
 		{/if}
-		<!-- svelte-ignore a11y_autofocus -- the sheet's dialog gives focus to this, not to the mode tabs above -->
+		<!-- svelte-ignore a11y_autofocus -- the sheet's dialog gives focus to this, not to the buttons above -->
 		<textarea
 			bind:this={textarea}
 			{autofocus}

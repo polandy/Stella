@@ -1,5 +1,5 @@
 import { DEFAULT_ASSISTANT_TIMEOUT_SECONDS } from '#lib/server/assistant/config.js';
-import type { AssistantSummary } from '#lib/assistant/settings.js';
+import { limitSecondsOf } from '#lib/assistant/waiting.js';
 import { fail, redirect } from '@sveltejs/kit';
 import { requireUser, requireViewer } from '#lib/server/auth/guards.js';
 import { listBrowsableNamesAmong } from '#lib/server/domain/contacts/contact-names.js';
@@ -39,11 +39,6 @@ import { memoriesOn } from '#lib/server/domain/memories/memories.js';
 import { MEMORY_BAND_CAP, MEMORY_STRIP_CAP } from '#lib/memories/memories.js';
 
 // Home (docs/dev/02 §2.22, §2.12): scoped queries over existing tables; the layout guard already ensures `locals.user`.
-
-/** The limit of one answer: the setting, the default for the demo. */
-function assistantSecondsOf(summary: AssistantSummary | null): number {
-	return summary?.mode === 'http' ? summary.timeoutSeconds : DEFAULT_ASSISTANT_TIMEOUT_SECONDS;
-}
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = requireUser(locals);
@@ -123,7 +118,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		// *Sort it out* is offered only where the household runs a model (docs/dev/02 §2.28).
 		assistant: locals.services.assistant !== null,
 		// One answer's time limit, for the composer's status line.
-		assistantSeconds: assistantSecondsOf(locals.services.assistant?.summary ?? null),
+		assistantSeconds: limitSecondsOf(
+			locals.services.assistant?.summary ?? null,
+			DEFAULT_ASSISTANT_TIMEOUT_SECONDS
+		),
 		...composerFor(url.searchParams, named, onList),
 		upcoming: dates.slice(0, comingUp.length),
 		plans: { asking: plans.asking, coming: plans.coming },

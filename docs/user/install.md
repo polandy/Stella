@@ -238,9 +238,9 @@ everything Stella wrote to it.
 
 ## An assistant
 
-*Sort it out* in the composer (the user guide, *Sort it out*) asks a language model what in a
-moment is worth keeping as a gift idea, a to-do, a date or a fact; *Ask* answers a member's
-question from the records. It is optional; without
+*Continue* in the composer (the user guide, *Continue: let the assistant file the rest*) asks a
+language model what in a moment is worth keeping as a gift idea, a to-do, a date or a fact, and
+whether the text is a question; a question is answered from the records (*Ask*). It is optional; without
 these lines it appears nowhere — no button, no Settings section.
 
 It is set in `.env`, never in the app: Settings only shows what is configured, with the key
@@ -283,26 +283,28 @@ The settings:
 - `STELLA_ASSISTANT_TEMPERATURE` — `0` by default, so a moment sorts the same way twice.
 - `STELLA_ASSISTANT_REASONING_EFFORT` — `none` by default, so a thinking model answers in
   seconds rather than thinking past the timeout.
-- `STELLA_ASSISTANT_TIMEOUT` — how many seconds Stella waits for one whole answer of *Sort it
-  out* or *Ask*, however often it asks the model for it; `60` by default, whole seconds from 1
-  to 600. A local model on modest hardware may need more for a long text.
+- `STELLA_ASSISTANT_TIMEOUT` — how many seconds Stella waits for one whole answer, of the
+  reading or of *Ask*, however often it asks the model for it; `60` by default, whole seconds from 1
+  to 600. A local model on modest hardware may need more for a long text. After five seconds the
+  composer's status line names this limit; a question gets it twice, once for the reading and once
+  for *Ask*.
 
 Either of the last two set to `default` is not sent at all, and the provider's own default
 holds. When the assistant only ever says it isn't reachable, look at Stella's log: a line such
 as `Assistant: gpt-4.1 at https://api.openai.com/v1 answered HTTP 400.` means the provider
 refused the request — usually one of those two values; set it to `default`.
 
-Run `./deploy.sh` again. *Sort it out* now stands beside *Save* on Home, the composer has an
-*Ask* tab, and Settings shows an *Assistant* section.
+Run `./deploy.sh` again. Home's composer now has *Continue* as its main button with *Save as a
+moment* beside it, and Settings shows an *Assistant* section.
 
 *Ask* asks the model up to five times per question, each time with what Stella looked up so far,
-so it leans harder on structured output than *Sort it out*, which asks once: a model that keeps
+so it leans harder on structured output than the reading, which asks once: a model that keeps
 the JSON schema reliably (`gemma4:26b-a4b`, Qwen3 14B or larger) answers best; a small one may answer *couldn't
 be read*.
 
-**What leaves Stella.** For *Sort it out*, only the moment's text goes to that address, and nowhere
-else; Stella adds no name and nothing else it has on record. Private moments go too, if their
-author sorts them. For *Ask*, the question, today's date and what Stella looked up for
+**What leaves Stella.** For the reading behind *Continue*, only the moment's text goes to that
+address, and nowhere else; Stella adds no name and nothing else it has on record. Private moments
+go too, if their author continues with them. For *Ask*, the question, today's date and what Stella looked up for
 it — the records the member may open, their own private entries included — go there too.
 Stella logs neither the text nor the answer. With a hosted provider all of that leaves the house and is subject to the provider's terms: choose one
 only if the household agrees.

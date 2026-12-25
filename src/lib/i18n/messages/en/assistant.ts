@@ -1,4 +1,4 @@
-// The assistant: *Sort it out* and *Ask* in the composer (docs/dev/02 §2.28).
+// The assistant: the reading behind *Continue* and *Ask* in the composer (docs/dev/02 §2.28).
 
 /** Whom a change is about, and the other person of a link or a merge. */
 interface NotYetParams {
@@ -21,9 +21,9 @@ export const assistant = {
 	'assistant.error.timedOut': 'The assistant took too long to answer.',
 	// It answered, but nothing that reads as suggestions.
 	'assistant.error.unreadable': 'The assistant’s answer couldn’t be read. Try again.',
-	'assistant.error.tooLong': 'Stella can sort at most 4,000 characters. Shorten the text.',
-	'assistant.error.failed': 'Sorting it out didn’t work. Try again.',
-	// The button beside Save, and while the model reads.
+	'assistant.error.tooLong': 'Stella can read at most 4,000 characters. Shorten the text.',
+	'assistant.error.failed': 'Reading the text didn’t work. Try again.',
+	// The primary button with the assistant, and while the model reads.
 	// The status line under the field while the model reads, and what to do when it failed.
 	'assistant.continue': 'Continue',
 	'assistant.saveMoment': 'Save as a moment',
@@ -218,7 +218,7 @@ export const assistant = {
 	'assistant.youWrote': (p: { name: string }) => `You wrote “${p.name}”`,
 	'assistant.noMatch': 'Nobody by that name',
 	'assistant.onRecord': 'Already on record – nothing to add.',
-	// The composer's two modes: write a moment, or ask about the records (§2.28.8).
+	// Ask's answer to a question in the one field (§2.28.8).
 	'assistant.ask.failed': 'Asking didn’t work. Try again.',
 	'assistant.ask.answer': 'Answer',
 	'assistant.ask.sources': 'From your records',
