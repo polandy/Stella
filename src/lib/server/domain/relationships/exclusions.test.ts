@@ -120,12 +120,26 @@ describe('exclusionFactsFrom', () => {
 				{ a: 'bert', b: 'lio' }
 			]
 		},
-		[]
+		[],
+		'lio'
 	);
+
+	it('carries the birth date of the person whose page it is', () => {
+		const born = (subjectId: string) =>
+			exclusionFactsFrom(
+				{ ...graph, people: [{ id: 'lio', displayName: 'Lio', birthDate: '2015-05-20' }] },
+				[],
+				subjectId
+			).subjectBirthDate;
+		expect(born('lio')).toBe('2015-05-20');
+		expect(born('anna')).toBeNull();
+	});
 
 	it('counts only partnerships that hold: a widowed one is kept apart, a former one is out', () => {
 		expect(facts.romanticPairs).toEqual([{ a: 'bert', b: 'lio', sinceDate: null }]);
-		expect(facts.widowedPairs).toEqual([{ a: 'anna', b: 'karl', sinceDate: '1988-06-12' }]);
+		expect(facts.widowedPairs).toEqual([
+			{ a: 'anna', b: 'karl', sinceDate: '1988-06-12', endDay: '2021-03-03' }
+		]);
 	});
 
 	it('names who has died, so a tie to them never counts as holding', () => {

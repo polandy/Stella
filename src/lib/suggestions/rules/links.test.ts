@@ -232,6 +232,25 @@ describe('likelyCoParent — the chosen parent’s one current partner', () => {
 		expect(likelyCoParent(graph({ partnerEdges }), 'anna', 'lio')).toBeNull();
 	});
 
+	it.each([
+		['the day after the birth', '2015-05-21', 'bert'],
+		['the day of the birth', '2015-05-20', 'bert'],
+		['the day before the birth', '2015-05-19', null],
+		['the year of the birth', '2015', 'bert'],
+		['a day nobody knows', null, 'bert']
+	])('offers a late partner by the child’s birth: a death %s', (_, endDay, offered) => {
+		const partnerEdges = [{ a: 'anna', b: 'bert', widowed: true, endDay }];
+		expect(likelyCoParent(graph({ partnerEdges }), 'anna', 'lio')).toBe(offered);
+	});
+
+	it('offers the new partner for a child born after the late one died', () => {
+		const partnerEdges = [
+			{ a: 'anna', b: 'bert', widowed: true, endDay: '2012-01-01' },
+			{ a: 'anna', b: 'carl' }
+		];
+		expect(likelyCoParent(graph({ partnerEdges }), 'anna', 'lio')).toBe('carl');
+	});
+
 	it('does not count a partnership that is over', () => {
 		expect(
 			likelyCoParent(

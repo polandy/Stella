@@ -481,4 +481,47 @@ describe('a partnership that a death ended', () => {
 		expect(await edge('r-partner', viewerU2)).not.toHaveProperty('widowed');
 		expect((await edge('r-secret'))?.widowed).toBe(true);
 	});
+
+	const birthdayRow = (id: string, date: string, updatedAt = 1) =>
+		db
+			.insert(schema.importantDate)
+			.values({ id, contactId: 'lio', kind: 'birthday', date, createdAt: 1, updatedAt })
+			.run();
+	const profileBirthDate = (birthDate: string) =>
+		db.update(schema.contact).set({ birthDate }).where(eq(schema.contact.id, 'lio')).run();
+	/** Lio's birth date as each of the two kinship reads gives it. */
+	const lioBorn = async () => {
+		const drawn = await createDrizzleGraphRepository(db).loadVisibleGraphWithKinship(viewerU1);
+		return [drawn.kinship, loadKinshipGraph(db, viewerU1)].map(
+			(graph) => graph.people.find((p) => p.id === 'lio')?.birthDate
+		);
+	};
+
+	it('reads a birthday that is only a date row', async () => {
+		birthdayRow('d-1', '2015-05-20');
+		expect(await lioBorn()).toEqual(['2015-05-20', '2015-05-20']);
+	});
+
+	it('lets a birthday row override the profile, the latest one first', async () => {
+		profileBirthDate('2010-01-01');
+		birthdayRow('d-1', '2014-03-03', 1);
+		birthdayRow('d-2', '2015-05-20', 2);
+		expect(await lioBorn()).toEqual(['2015-05-20', '2015-05-20']);
+	});
+
+	it('keeps the profile’s year beside a birthday row without one', async () => {
+		profileBirthDate('2015');
+		birthdayRow('d-1', '--05-20');
+		expect(await lioBorn()).toEqual(['2015', '2015']);
+	});
+
+	it('takes no other kind of date, nor another person’s birthday, for a birth date', async () => {
+		db.insert(schema.importantDate)
+			.values([
+				{ id: 'd-1', contactId: 'lio', kind: 'anniversary', date: '2015-05-20', createdAt: 1, updatedAt: 1 },
+				{ id: 'd-2', contactId: 'mara', kind: 'birthday', date: '1980-01-01', createdAt: 1, updatedAt: 1 }
+			])
+			.run();
+		expect(await lioBorn()).toEqual([null, null]);
+	});
 });

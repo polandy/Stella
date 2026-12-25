@@ -239,13 +239,14 @@ describe('secondParentOffer', () => {
 	const facts = {
 		parentEdges: [] as { parentId: string; childId: string }[],
 		romanticPairs: [{ a: 'anna', b: 'bert' }],
+		subjectBirthDate: '2015-05-20',
 		widowedPairs: [] as { a: string; b: string }[]
 	};
 	const offer = (over: Partial<Parameters<typeof secondParentOffer>[0]> = {}) =>
 		secondParentOffer({
 			choice: childOf,
 			pickedIds: ['anna'],
-			child: { id: 'lio', birthDate: '2015-05-20' },
+			child: { id: 'lio' },
 			facts,
 			isRefused: () => false,
 			canOffer: () => true,
@@ -254,6 +255,16 @@ describe('secondParentOffer', () => {
 
 	it('offers the picked parent’s partner for "Child of"', () => {
 		expect(offer()).toEqual({ parentId: 'anna', partnerId: 'bert' });
+	});
+
+	it('offers no late partner who died before the child was born', () => {
+		const late = (endDay: string) => ({
+			...facts,
+			romanticPairs: [],
+			widowedPairs: [{ a: 'anna', b: 'bert', endDay }]
+		});
+		expect(offer({ facts: late('2015-05-19') })).toBeNull();
+		expect(offer({ facts: late('2015-05-20') })).toEqual({ parentId: 'anna', partnerId: 'bert' });
 	});
 
 	it('offers nobody for any other type or side', () => {
