@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { alias } from 'drizzle-orm/sqlite-core';
 import type { KinshipGraph, KinPerson } from '../../kinship/kinship';
@@ -8,6 +8,14 @@ import type { Viewer } from '../access/visibility';
 import type { KinshipGraphReads } from '../domain/relationships/suggestion-review';
 import type * as schema from './schema';
 import { contact, relationship, relationshipType } from './schema';
+
+/** The birth date the kinship rules read: a birthday row that names a year, else the profile's (docs/dev/02 §2.13.2). */
+// Table names are spelled out: Drizzle drops them from a column in a join-less select.
+export const kinshipBirthDate = sql<string | null>`coalesce((
+	select "date" from "important_date"
+	where "important_date"."contact_id" = "contact"."id" and "kind" = 'birthday' and "date" not like '--%'
+	order by "updated_at" desc limit 1
+), "contact"."birth_date")`;
 
 // The one read behind the kinship engine (docs/dev/02 §2.4.1), so the person page and the explorer never disagree; scoped before inference to visible contacts and links with both ends visible.
 export function loadKinshipGraph(
@@ -19,7 +27,7 @@ export function loadKinshipGraph(
 			id: contact.id,
 			displayName: contact.displayName,
 			gender: contact.gender,
-			birthDate: contact.birthDate,
+			birthDate: kinshipBirthDate,
 			isDeceased: contact.isDeceased,
 			deathDate: contact.deathDate
 		})

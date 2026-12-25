@@ -239,13 +239,14 @@ describe('secondParentOffer', () => {
 	const facts = {
 		parentEdges: [] as { parentId: string; childId: string }[],
 		romanticPairs: [{ a: 'anna', b: 'bert' }],
+		subjectBirthDate: '2015-05-20',
 		widowedPairs: [] as { a: string; b: string }[]
 	};
 	const offer = (over: Partial<Parameters<typeof secondParentOffer>[0]> = {}) =>
 		secondParentOffer({
 			choice: childOf,
 			pickedIds: ['anna'],
-			child: { id: 'lio', birthDate: '2015-05-20' },
+			child: { id: 'lio' },
 			facts,
 			isRefused: () => false,
 			canOffer: () => true,

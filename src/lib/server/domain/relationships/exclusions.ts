@@ -78,7 +78,7 @@ async function loadExclusionCheck(
 	]);
 	const names = new Map(graph.people.map((person) => [person.id, person.displayName]));
 	return {
-		facts: exclusionFactsFrom(graph, ties),
+		facts: exclusionFactsFrom(graph, ties, subjectId),
 		nameOf: (contactId) => names.get(contactId) ?? ''
 	};
 }
@@ -106,9 +106,11 @@ export function partnershipFactsFrom(
 /** The facts out of an already-read graph and ties; only partnerships still holding count, so a former or widowed marriage never blocks the next. */
 export function exclusionFactsFrom(
 	graph: KinshipGraph,
-	ties: readonly RelationshipView[]
+	ties: readonly RelationshipView[],
+	subjectId: string
 ): ExclusionFacts {
 	return {
+		subjectBirthDate: graph.people.find((person) => person.id === subjectId)?.birthDate ?? null,
 		subjectTies: ties.map((tie) => ({
 			relationshipId: tie.id,
 			otherContactId: tie.otherContactId,
