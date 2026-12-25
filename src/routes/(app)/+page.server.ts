@@ -24,6 +24,7 @@ import { welcomeSteps } from '#lib/stream/welcome.js';
 import { todayFor } from '#lib/dates/today.js';
 import { datesForHome } from './home-dates';
 import { composerFor, linkSuggestionAmong, peopleNamedBy, photosPosted } from './home-view';
+import { assistantFor } from './home-assistant';
 import { householdTodoActions, readHouseholdTodos } from './_shared/household-todos';
 import { householdPlanActions, readHomePlans } from './_shared/household-plans';
 import { dateRemindingActions } from './_shared/date-reminding';
@@ -113,8 +114,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		today: day,
 		homes,
-		// *Sort it out* is offered only where the household runs a model (docs/dev/02 §2.28).
-		assistant: locals.services.assistant !== null,
+		...assistantFor(locals.services.assistant),
 		...composerFor(url.searchParams, named, onList),
 		upcoming: dates.slice(0, comingUp.length),
 		plans: { asking: plans.asking, coming: plans.coming },

@@ -182,10 +182,10 @@ describe('sortItOut', () => {
 			data: { assistantError: t('assistant.error.tooLong') }
 		});
 		expect(t('assistant.error.tooLong')).toBe(
-			'Stella can sort at most 4,000 characters. Shorten the text.'
+			'Stella can read at most 4,000 characters. Shorten the text.'
 		);
 		expect(createTranslator('de')('assistant.error.tooLong')).toBe(
-			'Stella kann höchstens 4.000 Zeichen einsortieren. Kürze den Text.'
+			'Stella kann höchstens 4.000 Zeichen lesen. Kürze den Text.'
 		);
 	});
 

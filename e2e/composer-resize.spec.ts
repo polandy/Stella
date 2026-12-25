@@ -21,7 +21,6 @@ const field = (page: Page) => page.getByLabel('What happened?');
 const sheet = (page: Page) => page.getByTestId('compose-sheet');
 const pencil = (page: Page) => page.getByRole('link', { name: 'Write a moment' });
 const day = (page: Page) => page.locator('input[name="entryDate"]');
-const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 const save = (page: Page) => page.getByRole('button', { name: /^Save/ });
 const PIXEL = Buffer.from(
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpKmQAAAABJRU5ErkJggg==',
@@ -37,9 +36,8 @@ async function pickYesterday(page: Page): Promise<string> {
 }
 
 async function ask(page: Page, question: string): Promise<void> {
-	await tab(page, 'Ask').click();
-	await page.getByLabel('Your question').fill(question);
-	await page.getByTestId('ask-submit').click();
+	await field(page).fill(question);
+	await page.getByTestId('sort-it-out').click();
 	await expect(page.getByTestId('ask-answer')).toBeVisible();
 }
 
@@ -134,7 +132,6 @@ test.describe('from a wide window', () => {
 		await appReady(page);
 		await page.getByRole('switch', { name: 'Share with household' }).locator('xpath=..').click();
 		const picked = await pickYesterday(page);
-		await tab(page, 'Ask').click();
 
 		await page.setViewportSize(PHONE);
 		// The inline composer leaving says the page took the phone layout.
@@ -145,7 +142,6 @@ test.describe('from a wide window', () => {
 		await expect(page.locator('input[name="visibility"]')).toHaveValue('private');
 		await page.setViewportSize(PHONE);
 		await pencil(page).click();
-		await expect(tab(page, 'Moment')).toHaveAttribute('aria-selected', 'true');
 		await expect(page.locator('input[name="visibility"]')).toHaveValue('private');
 		await expect(day(page)).toHaveValue(picked);
 	});
@@ -205,13 +201,13 @@ test.describe('from a wide window', () => {
 		await expect(sheet(page)).toHaveCount(0);
 	});
 
-	test('the Ask tab keeps its question and its answer', async ({ page }) => {
+	test('a question and its answer move along', async ({ page }) => {
 		await page.goto('/');
 		await appReady(page);
 		await ask(page, 'What about Noah?');
 
 		await page.setViewportSize(PHONE);
-		await expect(sheet(page).getByLabel('Your question')).toHaveValue('What about Noah?');
+		await expect(sheet(page).getByLabel('What happened?')).toHaveValue('What about Noah?');
 		await expect(sheet(page).getByTestId('ask-answer')).toContainText('Noah Brunner');
 		await expectFitsWidth(page);
 	});
@@ -232,7 +228,9 @@ test.describe('from a phone', () => {
 		await expect(field(page)).toHaveValue('');
 	});
 
-	test('Write a moment opens the moment after the sheet was closed on Ask', async ({ page }) => {
+	test('Write a moment opens an empty field after the sheet was closed on an answer', async ({
+		page
+	}) => {
 		await page.goto('/');
 		await appReady(page);
 		await pencil(page).click();
@@ -241,10 +239,8 @@ test.describe('from a phone', () => {
 		await expect(sheet(page)).toHaveCount(0);
 
 		await pencil(page).click();
-		await expect(tab(page, 'Moment')).toHaveAttribute('aria-selected', 'true');
 		await expect(field(page)).toBeVisible();
-		await tab(page, 'Ask').click();
-		await expect(page.getByLabel('Your question')).toHaveValue('');
+		await expect(field(page)).toHaveValue('');
 		await expect(page.getByTestId('ask-answer')).toHaveCount(0);
 	});
 

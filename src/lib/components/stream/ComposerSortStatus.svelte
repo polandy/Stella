@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Under the field while *Sort it out* waits, and what to do when it failed (docs/dev/02 §2.28.1): the region stays mounted so the words it gains are announced.
-	import type { SortWaiting } from '#lib/assistant/waiting.js';
+	// Under the field while the model reads or looks it up, and what to do when it failed (docs/dev/02 §2.28.1): the region stays mounted so the words it gains are announced.
+	import type { Waiting } from '#lib/assistant/waiting.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
@@ -8,10 +8,12 @@
 
 	interface Props {
 		reading: boolean;
-		waiting: SortWaiting;
-		/** Why the last try failed, `''` when the server said nothing, `null` when it did not fail. */
+		/** Ask is the one waiting, not the reading. */
+		asking: boolean;
+		waiting: Waiting;
+		/** Why the last try failed, in words, `null` when it did not fail. */
 		error: string | null;
-		/** Offers to save the moment as written; false while no proposals could be taken anyway or it cannot be saved. */
+		/** Offers to save the moment as written; false while it cannot be saved. */
 		canSaveWithout: boolean;
 		/** Whether Try again may send: the text is not empty, not being saved, and the server is reachable. */
 		canRetry: boolean;
@@ -19,7 +21,8 @@
 		onretry: () => void;
 	}
 
-	let { reading, waiting, error, canSaveWithout, canRetry, oncancel, onretry }: Props = $props();
+	let { reading, asking, waiting, error, canSaveWithout, canRetry, oncancel, onretry }: Props =
+		$props();
 	const t = useTranslate();
 </script>
 
@@ -31,9 +34,12 @@
 		>
 			<Spinner />
 			<p class="flex-1">
-				{waiting.slow
-					? t('assistant.wait.slow', { seconds: waiting.seconds })
-					: t('assistant.wait.reading')}
+				{asking ? t('assistant.wait.asking') : t('assistant.wait.reading')}
+				{#if waiting.slow}
+					<br /><small class="text-fg-muted">
+						{t('assistant.wait.slow', { limit: waiting.limit })}
+					</small>
+				{/if}
 			</p>
 			<Button
 				variant="ghost"
@@ -48,15 +54,16 @@
 	{/if}
 </div>
 {#if error !== null}
-	<div class="mx-3 mb-2 flex flex-col gap-2" data-testid="sort-failed">
-		<FormError message={error || t('assistant.error.failed')} />
+	<div class="mx-3 mb-2 flex flex-col gap-2" data-testid="sort-failed" role="alert">
+		<FormError message={error} />
+		<p class="text-xs text-fg-muted">{t('assistant.error.textKept')}</p>
 		<div class="flex flex-wrap gap-2">
+			{#if canSaveWithout}
+				<Button variant="ghost" size="sm" type="submit">{t('assistant.saveMoment')}</Button>
+			{/if}
 			<Button variant="secondary" size="sm" type="button" disabled={!canRetry} onclick={onretry}>
 				{t('assistant.retry')}
 			</Button>
-			{#if canSaveWithout}
-				<Button variant="ghost" size="sm" type="submit">{t('assistant.saveWithout')}</Button>
-			{/if}
 		</div>
 	</div>
 {/if}

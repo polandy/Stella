@@ -1,18 +1,22 @@
-// What the composer says while *Sort it out* waits for the model (docs/dev/02 §2.28.1): at first that it reads, after a few seconds also that a local model is slow and how long it has been.
+// What the composer says while the model answers (docs/dev/02 §2.28.1): at first that it reads, after a few seconds also how long Stella waits.
 
-/** After this long a member starts to wonder; the status line then says a local model can take up to a minute. */
+import type { AssistantSummary } from './settings';
+
+/** After this long a member starts to wonder; the status line then names the time limit. */
 export const SLOW_HINT_AFTER_MS = 5000;
 
-const MS_PER_SECOND = 1000;
-
-/** How the wait reads after `elapsedMs`: `seconds` whole, shown only once it is slow. */
-export interface SortWaiting {
+/** How the wait reads after `elapsedMs`; `limit` is the setting's seconds, named once it is slow. */
+export interface Waiting {
 	slow: boolean;
-	seconds: number;
+	limit: number;
 }
 
 /** Reads a wait of `elapsedMs`; a negative one (a clock set back) counts as none. */
-export function sortWaiting(elapsedMs: number): SortWaiting {
-	const elapsed = Math.max(0, elapsedMs);
-	return { slow: elapsed >= SLOW_HINT_AFTER_MS, seconds: Math.floor(elapsed / MS_PER_SECOND) };
+export function waitingOf(elapsedMs: number, limitSeconds: number): Waiting {
+	return { slow: Math.max(0, elapsedMs) >= SLOW_HINT_AFTER_MS, limit: limitSeconds };
+}
+
+/** One answer's limit: the household's setting, or `fallback` for the demo and no assistant. */
+export function limitSecondsOf(summary: AssistantSummary | null, fallback: number): number {
+	return summary?.mode === 'http' ? summary.timeoutSeconds : fallback;
 }

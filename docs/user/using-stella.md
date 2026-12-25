@@ -164,14 +164,18 @@ A few things worth knowing:
   A tag that only your private moments carry is yours alone, shown with a lock. Write `\#` for
   a plain `#`.
 
-### Sort it out: let the assistant file the rest
+### Continue: let the assistant file the rest
 
 If your household's server is set up with a language model (install.md, *An assistant*),
-**Sort it out** stands beside *Save*; without one the button is not there. Write the moment the way you would tell it — *Coffee with Anna,
+the composer is one field for everything: **Continue** is the main button and **Save as a
+moment** stands beside it, which saves the text as it is. Without a model the composer is as it
+always was, with *Save*. Write the moment the way you would tell it — *Coffee with Anna,
 she's moving to Bern in March, wishes for a fondue set, I should send her the recipe* — and
 tap it. After a few seconds *What Stella would change* opens under the field: for example
 *Note a fact* (*Moving to Bern in March*), *Note a gift idea* (*Fondue set*), *Add a to-do*
 (*Send her the recipe*) and *Keep the moment*, each with whom it is about. Nothing is saved yet.
+  Stella tells by itself what you wrote: a question is answered (see *Ask* below), a change gets
+  these rows, and a plain moment says *There is nothing to change here* with the moment to keep.
 
 - Each row shows what it would write, and where something is replaced, the old value struck
   through before the new one. Tap a value, a name or a date to correct it; Enter or *Keep* takes
@@ -272,35 +276,40 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - Nothing is saved that you did not tick, and the suggestions follow the moment's *Shared* or
   *Private*. Your text goes only to the model your household configured — its own, or a hosted
   one if the household chose that. Settings, *Assistant*, shows which.
-- *Sort it out* takes at most 4,000 characters. Over that, Stella says so and keeps your text;
+- *Continue* takes at most 4,000 characters. Over that, Stella says so and keeps your text;
   shorten it and try again.
-- While the assistant reads, the button says *Sorting it out…* and a line under the field says
-  so; after a few seconds it adds that a local model can take up to a minute, with the seconds
-  so far. You can keep writing, and *Cancel* stops waiting.
-- Without a connection the button says *Needs a connection*; if the model is off, Stella says
-  the assistant isn't reachable right now, and if it was too slow, that it took too long.
-  *Try again* asks once more, and *Save without suggestions* saves the moment as written. *Save*
-  works either way.
+- While the assistant reads, a line under the field says so; after five seconds it adds *This is
+  taking longer than usual. Stella gives up after 60 seconds.* (the number is your household's
+  setting). You can keep writing, and *Cancel* stops waiting.
+- Without a connection *Continue* says *Needs a connection*; *Save as a moment* works either way.
+  If the model is off, Stella says the assistant isn't reachable right now, and if it was too
+  slow, that it took too long. Your text stays; *Try again* asks once more, and *Save as a
+  moment* saves it as written.
+- Ctrl+Enter (⌘+Enter on a Mac) does what the main button says: *Continue* with the assistant,
+  *Save* without it.
 
 ### Ask: a question answered from your records
 
-With the assistant on, two tabs sit over the composer: **Moment** and **Ask**. Switch to *Ask*,
-type a question — *What does Lea wish for?*, *Whose birthday is next?* — and tap **Ask** (or
-press Ctrl+Enter, ⌘+Enter on a Mac). Each tab keeps its own text, so a half-written moment waits
-while you ask.
+With the assistant on there is no separate place to ask: type a question in the field —
+*What does Lea wish for?*, *Whose birthday is next?* — and tap **Continue** (or press Ctrl+Enter,
+⌘+Enter on a Mac). Stella sees it is a question and answers it; the text stays in the field. If
+it took a change for a question or the other way round, one tap switches: the rows offer
+**Answer it as a question**, the answer offers **Save as a moment**, and *Continue* reads the
+text again.
 
 - The answer opens under the question: a few sentences, then **From your records**, links to
   the notes, gift ideas, moments, to-dos and dates it drew on, so you can check each part with
   one tap. Your own private entries are marked *private*.
 - The last line says what Stella looked up — *Looked up: Lea · the next 30 days* — or that it
   answered without looking anything up.
-- From anywhere, ⌘K (Ctrl+K) and type the question: **Ask Stella: “…”** opens Home on *Ask* and
-  asks at once. That page's address holds the question, so your browser's history keeps it the
+- From anywhere, ⌘K (Ctrl+K) and type the question: **Ask Stella: “…”** opens Home with the question
+  in the field and answers at once. That page's address holds the question, so your browser's history keeps it the
   way it keeps any address you visit.
 - Asking never changes anything, and Stella keeps neither the question nor the answer. It reads
   only what you could open yourself; other members' private entries stay out.
-- Without a connection the button says *Asking needs a connection*; if the model is off, Stella
-  says the assistant isn't reachable right now, and your question stays.
+- Without a connection *Continue* says *Needs a connection*; if the model is off, Stella says
+  the assistant isn't reachable right now, and your question stays. If only the answer fails,
+  *Try again* asks the question once more.
 
 ### Shared or private
 
