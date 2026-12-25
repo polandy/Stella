@@ -5,6 +5,7 @@ import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js
 import { commandDepsWith } from '#lib/server/domain/testing/index.js';
 import { answerOf, formOf, routeEvent } from '#lib/server/testing/index.js';
 import { InvalidDeathDayError } from '#lib/server/domain/contacts/profile.js';
+import { TakeBackRefusedError } from '#lib/server/domain/contacts/take-back-death.js';
 import { dateActions as actions } from './dates';
 
 const t = createTranslator('en');
@@ -72,6 +73,24 @@ describe('setDeath', () => {
 		const ahead = { deceased: 'yes', deathDay: '2099-01-01' };
 		expect(await post('setDeath', refusing, ahead, 'de')).toEqual(wrong);
 		expect(de('errors.date.checkDay')).toBe('Bitte prüfe den Tag');
+	});
+
+	it('words a refused take-back apart from a wrong day, under the recorded line', async () => {
+		const refusing: Partial<CommandHandlers> = {
+			'contact.setDeath': async () => {
+				throw new TakeBackRefusedError('Anna', 'Jonas');
+			}
+		};
+		expect(await post('setDeath', refusing, { deceased: 'no' })).toEqual({
+			kind: 'fail',
+			status: 400,
+			data: {
+				takeBackError: t('errors.relationship.takeBackSurvivorTaken', {
+					name: 'Anna',
+					partner: 'Jonas'
+				})
+			}
+		});
 	});
 
 	it('answers 404 for a person the viewer cannot see', async () => {
