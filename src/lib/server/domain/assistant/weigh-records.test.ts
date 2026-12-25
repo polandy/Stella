@@ -25,8 +25,8 @@ const plans = [
 	{ ...base, id: 'p2', title: 'Kino', doneAt: AT, doneOn: '2026-10-05' }
 ] as Plan[];
 const notes = [
-	{ ...base, id: 'n1', body: 'Mag Lakritze', authorName: 'Ich' },
-	{ ...base, id: 'n2', createdBy: 'u2', body: 'Mag Lakritze auch', authorName: 'Anna' }
+	{ ...base, id: 'n1', title: 'Naschen', body: 'Mag Lakritze', authorName: 'Ich' },
+	{ ...base, id: 'n2', createdBy: 'u2', title: null, body: 'Mag Lakritze auch', authorName: 'Anna' }
 ] as Note[];
 const dates = [
 	{ ...base, id: 'd1', kind: 'custom', label: 'Namenstag', date: '--06-12' },
@@ -103,6 +103,11 @@ describe('entriesOf', () => {
 		expect(found.map(({ id, mine, author }) => [id, mine, author])).toEqual([
 			['n1', true, null],
 			['n2', false, 'Anna']
+		]);
+		// A note is found by its body, and by its title where it has one.
+		expect(found.map(({ id, title, also }) => [id, title, also])).toEqual([
+			['n1', 'Mag Lakritze', 'Naschen'],
+			['n2', 'Mag Lakritze auch', null]
 		]);
 		const yearly = await entriesOf(reads(), viewer, 'oskar', 'date', false);
 		expect(yearly.map(({ id, title, also }) => [id, title, also])).toEqual([

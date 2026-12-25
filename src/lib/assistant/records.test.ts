@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import { findRecords, titleFits, type RecordEntry, type RecordKind } from './records';
+import { createTranslator } from '../i18n/translate';
+import { findRecords, recordLabel, titleFits, type RecordEntry, type RecordKind } from './records';
 
 const entry = (over: Partial<RecordEntry> & Pick<RecordEntry, 'id' | 'title'>): RecordEntry => ({
 	kind: 'gift',
@@ -87,5 +88,25 @@ describe('findRecords', () => {
 
 	it('finds nothing for words that are empty', () => {
 		expect(find(['open', 'bought', 'done'], '  ')).toEqual([]);
+	});
+});
+
+describe('recordLabel', () => {
+	const en = createTranslator('en');
+	const de = createTranslator('de');
+
+	it('names an unlabelled yearly date by its translated kind', () => {
+		const plain = entry({ id: 'd1', kind: 'date', title: 'anniversary', kindOnly: true });
+		expect(recordLabel(plain, en)).toBe('Anniversary');
+		expect(recordLabel(plain, de)).toBe('Jahrestag');
+	});
+
+	it('names an unlabelled custom date by the custom kind', () => {
+		const plain = entry({ id: 'd2', kind: 'date', title: 'nameday', kindOnly: true });
+		expect(recordLabel(plain, de)).toBe('Eigenes');
+	});
+
+	it('keeps any other record by its own title', () => {
+		expect(recordLabel(entry({ id: 'g1', title: 'anniversary' }), de)).toBe('anniversary');
 	});
 });

@@ -182,6 +182,23 @@ describe('recordChange of each other kind', () => {
 		);
 		expect(change.fields[0]).toMatchObject({ name: 'kind', before: 'anniversary' });
 	});
+
+	it('names an unlabelled yearly date by its kind even when it has no other words', () => {
+		const plain = entry({
+			id: 'd1',
+			kind: 'date',
+			title: 'anniversary',
+			also: null,
+			kindOnly: true
+		});
+		const change = recordChange(
+			'dateRemove',
+			proposal('dateRemove', [plain], { text: 'Jahrestag' }),
+			'oskar',
+			picksOf()
+		);
+		expect(change.fields[0]).toMatchObject({ name: 'kind', before: 'anniversary' });
+	});
 });
 
 describe('recordChange where no single record fits', () => {
