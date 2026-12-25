@@ -545,7 +545,7 @@ describe('settle: days and doubles', () => {
 	it('says a link once from both ends, and drops the removal a new link replaces', () => {
 		const link = (action: string, person: string, other: string, relation: string | null) =>
 			raw(action, { person, other, relation });
-		const { changes } = settled('Ben ist nicht der Bruder, sondern der Cousin von Lea', [
+		const { changes, unread } = settled('Ben ist nicht der Bruder, sondern der Cousin von Lea', [
 			link('relation_remove', 'Ben', 'Lea', null),
 			link('relation_set', 'Ben', 'Lea', 'cousin'),
 			link('relation_set', 'Lea', 'Ben', 'cousin')
@@ -553,6 +553,8 @@ describe('settle: days and doubles', () => {
 		expect(changes.map(({ action, relation }) => [action, relation])).toEqual([
 			['relationship.set', 'cousin']
 		]);
+		// Which link is the wrong one was not said, so that much was not read.
+		expect(unread).toBe(1);
 		expect(only('Ben und Lea', link('relation_set', 'Ben', 'Lea', 'Gotte')).relation).toBeNull();
 	});
 
@@ -712,6 +714,16 @@ describe('proposalsOf', () => {
 				kind,
 				text: 'Chor'
 			});
+	});
+
+	it('keeps the words of time that name no whole day, except where no day is kept', () => {
+		const lost = (action: string, relation: string | null, when: string) =>
+			row('Lea und Ben', raw(action, { person: 'Lea', other: 'Ben', relation, when }))?.timeLost;
+		expect(lost('relation_ended', null, 'im Mai')).toBe('im Mai');
+		expect(lost('relation_set', 'neighbour', 'seit 2019')).toBe('seit 2019');
+		expect(lost('relation_set', 'neighbour', 'gestern')).toBeUndefined();
+		expect(lost('relation_set', 'sibling', 'im Mai')).toBeUndefined();
+		expect(lost('relation_remove', 'friend', 'im Mai')).toBeUndefined();
 	});
 
 	it('counts a link without its word or its other end, and a circle without a name, as unread', () => {

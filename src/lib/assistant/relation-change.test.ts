@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import type { KinVariant } from '../kinship/kinship';
-import type { LifeFacts } from '../relationships/widowed';
+import { createTranslator } from '../i18n/translate';
+import type { KinPerson, KinshipGraph } from '../kinship/kinship';
 import { NO_ITEM } from './person-proposals';
 import { countOf, openQuestionsOf, previewOf, setItemsOf, type PreviewRow } from './preview';
 import type { LinkKind, Proposal, SortedOut } from './proposals';
 import type { Relation } from './reading';
 import { linkValue, NEW_LINK, RELATION_TYPES, type RecordedTie } from './relations';
-import { pairKey, type WeighedPair } from './relation-change';
 import { chosenAs, datedAs, reviewOf, settledAs, toggled, unwritten, type Review } from './review';
 
 const TODAY = '2026-12-23';
@@ -34,21 +33,27 @@ const said = (
 
 interface World {
 	ties?: RecordedTie[];
-	pair?: Partial<WeighedPair>;
-	variants?: Record<string, KinVariant>;
-	lives?: Record<string, LifeFacts>;
+	graph?: Partial<KinshipGraph>;
 }
-function reviewed(
-	proposal: Proposal,
-	{ ties = [], pair = {}, variants = { elias: 'male', theo: 'male' }, lives = {} }: World = {}
-): Review {
-	const pairs = { [pairKey('elias', 'theo')]: { workedOut: null, refused: {}, ...pair } };
+const person = (id: string, more: Partial<KinPerson> = {}): KinPerson => ({
+	...{ id, displayName: id.charAt(0).toUpperCase() + id.slice(1), gender: 'male' },
+	...more
+});
+const PEOPLE = [person('elias'), person('theo')];
+/** Anna, Theo's mother, is Elias's sister: Stella works out that Theo is his nephew. */
+const NEPHEW: Partial<KinshipGraph> = {
+	people: [...PEOPLE, person('anna', { gender: 'female' })],
+	parentEdges: [{ parentId: 'anna', childId: 'theo' }],
+	siblingEdges: [{ a: 'anna', b: 'elias' }]
+};
+function reviewed(proposal: Proposal, { ties = [], graph = {} }: World = {}): Review {
+	const kin = { parentEdges: [], siblingEdges: [], partnerEdges: [], storedPairs: [] };
 	const sorted: SortedOut = {
 		...{ intent: 'change', notYet: [], unread: 0, context: {} },
 		names: { elias: 'Elias Zimmermann', theo: 'Theo Huber' },
 		people: [{ status: 'known', id: 'elias' }],
-		proposals: [{ ...proposal, pairs }],
-		links: { ties, variants, lives }
+		proposals: [proposal],
+		links: { ties, graph: { ...kin, people: PEOPLE, ...graph } }
 	};
 	return reviewOf(sorted, 'x');
 }
@@ -141,8 +146,10 @@ describe('a link on both pages', () => {
 	});
 
 	it('adds where nothing was, each role by its person’s gender', () => {
-		const variants = { elias: 'female' as const };
-		const row = rowIn(reviewed(said('link', 'sibling'), { variants }));
+		const graph = {
+			people: [person('elias', { gender: 'female' }), person('theo', { gender: null })]
+		};
+		const row = rowIn(reviewed(said('link', 'sibling'), { graph }));
 		expect(linesOf(row)).toEqual([
 			['atPerson', null, 'Geschwister', 'elias', 'theo'],
 			['atOther', null, 'Schwester', 'theo', 'elias']
@@ -158,8 +165,7 @@ describe('a link on both pages', () => {
 
 	it('is no row when the link is there or Stella works it out', () => {
 		expect(rowsIn(reviewed(said('link', 'aunt_uncle'), { ties: [uncle] }))).toEqual([]);
-		const workedOut = { term: 'niece-nephew' as const, variant: 'male' as const, via: ['Anna'] };
-		expect(rowsIn(reviewed(said('link', 'aunt_uncle'), { pair: { workedOut } }))).toEqual([]);
+		expect(rowsIn(reviewed(said('link', 'aunt_uncle'), { graph: NEPHEW }))).toEqual([]);
 	});
 
 	it('asks which of several links is meant and counts as an open question', () => {
@@ -186,19 +192,21 @@ describe('a link on both pages', () => {
 	});
 
 	it('is held with today’s words where a guard refuses, and free where the other choice is allowed', () => {
-		const review = reviewed(said('link', 'godparent'), {
-			...{ ties: [uncle], pair: { refused: { l1: 'Geht nicht.' } } }
+		const review = reviewed(said('link', 'child'), { ties: [tie('l1', 'parent')] });
+		expect(rowIn(review)).toMatchObject({ blockedBy: null, refusal: null });
+		const beside = chosenAs(review, '0.atPerson', NEW_LINK);
+		expect(rowIn(beside)).toMatchObject({
+			blockedBy: 'refused',
+			refusal: createTranslator('de')('errors.relationship.contradiction')
 		});
-		expect(rowIn(review)).toMatchObject({ blockedBy: 'refused', refusal: 'Geht nicht.' });
-		expect(commandsOf(review)).toEqual([]);
-		expect(rowIn(chosenAs(review, '0.atPerson', NEW_LINK))).toMatchObject({
-			...{ blockedBy: null, refusal: null }
-		});
+		expect(rowIn(beside, 'en').refusal).toBe(
+			createTranslator('en')('errors.relationship.contradiction')
+		);
+		expect(commandsOf(beside)).toEqual([]);
 	});
 
 	it('warns on an unticked row of what contradicts the family, and takes the member’s tick', () => {
-		const workedOut = { term: 'niece-nephew' as const, variant: 'male' as const, via: ['Anna'] };
-		const review = reviewed(said('link', 'cousin'), { pair: { workedOut } });
+		const review = reviewed(said('link', 'cousin'), { graph: NEPHEW });
 		const row = rowIn(review);
 		expect(row).toMatchObject({ ticked: false, blockedBy: null });
 		expect(row.effects).toEqual([
@@ -209,7 +217,7 @@ describe('a link on both pages', () => {
 		expect(commandsOf(toggled(review, '0'))).toMatchObject([{ type: 'relationship.add' }]);
 		expect(rowIn(toggled(toggled(review, '0'), '0')).ticked).toBe(false);
 		// A godfather may be an uncle as well.
-		const god = rowIn(reviewed(said('link', 'godparent'), { pair: { workedOut } }));
+		const god = rowIn(reviewed(said('link', 'godparent'), { graph: NEPHEW }));
 		expect(god.ticked).toBe(true);
 		expect(god.effects).toContainEqual(
 			expect.objectContaining({ type: 'worksOut', differs: false })
@@ -267,6 +275,20 @@ describe('ending and removing a link', () => {
 		]);
 	});
 
+	it('takes the wrong link off, unticked, where the right one stands beside it already', () => {
+		const ties = [tie('l1', 'aunt_uncle'), tie('l2', 'godparent')];
+		const review = reviewed(said('link', 'godparent', { instead: 'aunt_uncle' }), { ties });
+		const row = rowIn(review);
+		expect(row).toMatchObject({
+			...{ action: 'relationship.remove', risk: 'removes', ticked: false, blockedBy: null }
+		});
+		expect(linesOf(row)[0]?.slice(0, 3)).toEqual(['atPerson', 'Neffe', '']);
+		expect(commandsOf(review)).toEqual([]);
+		expect(commandsOf(toggled(review, '0'))).toMatchObject([
+			{ type: 'relationship.remove', payload: { relationshipId: 'l1' } }
+		]);
+	});
+
 	it('asks which one to remove while the text names none of several', () => {
 		const ties = [tie('l1', 'aunt_uncle'), tie('l2', 'friend')];
 		const review = reviewed(said('linkRemove', null), { ties });
@@ -283,8 +305,7 @@ describe('ending and removing a link', () => {
 	it.each(['linkEnd', 'linkRemove'] as const)(
 		'%s: knows no such link, and never one Stella works out',
 		(kind) => {
-			const workedOut = { term: 'niece-nephew' as const, variant: 'male' as const, via: ['Anna'] };
-			const row = rowIn(reviewed(said(kind, 'aunt_uncle'), { pair: { workedOut } }));
+			const row = rowIn(reviewed(said(kind, 'aunt_uncle'), { graph: NEPHEW }));
 			expect(row).toMatchObject({ blockedBy: 'noLink' });
 			expect(row.fields.map(({ name }) => name)).toEqual(['with']);
 			expect(row.effects).toMatchObject([{ type: 'worksOut', via: ['Anna'] }]);
@@ -293,7 +314,8 @@ describe('ending and removing a link', () => {
 });
 
 describe('a couple one of whom has died', () => {
-	const lives = { theo: { isDeceased: true, deathDate: '2021-03-03' } };
+	const late = person('theo', { isDeceased: true, deathDate: '2021-03-03' });
+	const graph = { people: [person('elias'), late] };
 	const married = tie('l1', 'spouse');
 	const pages = (review: Review, locale?: 'de' | 'en') =>
 		linesOf(rowIn(review, locale))
@@ -301,7 +323,7 @@ describe('a couple one of whom has died', () => {
 			.map(([, before, after]) => [before, after]);
 
 	it('reads widowed on both pages, before and after a correction', () => {
-		const review = reviewed(said('link', 'partner'), { ties: [married], lives });
+		const review = reviewed(said('link', 'partner'), { ties: [married], graph });
 		expect(pages(review)).toEqual([
 			['Ehemann (verwitwet)', 'Partner (verwitwet)'],
 			['Ehemann (verwitwet)', 'Partner (verwitwet)']
@@ -311,17 +333,17 @@ describe('a couple one of whom has died', () => {
 	});
 
 	it('reads widowed when the late partner is only now added, but a friendship does not', () => {
-		expect(pages(reviewed(said('link', 'spouse'), { lives }))).toEqual([
+		expect(pages(reviewed(said('link', 'spouse'), { graph }))).toEqual([
 			[null, 'Ehemann (verwitwet)'],
 			[null, 'Ehemann (verwitwet)']
 		]);
-		expect(pages(reviewed(said('link', 'friend'), { lives }))[0]).toEqual([null, 'Freund']);
+		expect(pages(reviewed(said('link', 'friend'), { graph }))[0]).toEqual([null, 'Freund']);
 	});
 
 	it('is on record, also where the day of death was entered as its end', () => {
 		const ended = (untilDate: string) => tie('l1', 'spouse', { status: 'former', untilDate });
 		const again = (one: RecordedTie) =>
-			rowsIn(reviewed(said('link', 'spouse'), { ties: [one], lives }));
+			rowsIn(reviewed(said('link', 'spouse'), { ties: [one], graph }));
 		expect(again(married)).toEqual([]);
 		expect(again(ended('2021-03-03'))).toEqual([]);
 		// Divorced before the death: said again, it is a change.
@@ -330,10 +352,91 @@ describe('a couple one of whom has died', () => {
 
 	it('reads former once they are said to have parted before, and stays widowed on the day of death', () => {
 		const parted = (day: string | null) =>
-			pages(reviewed(said('linkEnd', null, { day }), { ties: [married], lives }))[0];
+			pages(reviewed(said('linkEnd', null, { day }), { ties: [married], graph }))[0];
 		expect(parted('2019-01-01')).toEqual(['Ehemann (verwitwet)', 'Ehemann (ehemalig)']);
 		expect(parted(null)).toEqual(['Ehemann (verwitwet)', 'Ehemann (ehemalig)']);
 		expect(parted('2021-03-03')).toEqual(['Ehemann (verwitwet)', 'Ehemann (verwitwet)']);
+	});
+});
+
+describe('someone the text did not mean, picked by search', () => {
+	const open = (name: string) => ({ status: 'open' as const, said: name, candidateIds: [] });
+
+	it.each([
+		['the other end', { other: open('Zorb') }, [['Zorb', 'theo']]],
+		[
+			'both ends',
+			{ person: open('Egon'), other: open('Zorb') },
+			[
+				['Zorb', 'theo'],
+				['Egon', 'elias']
+			]
+		]
+	] as const)('is weighed like one it did, as %s', (_name, over, picked) => {
+		const pick = (review: Review) =>
+			picked.reduce((now, [name, id]) => settledAs(now, name, id), review);
+		const doubtful = rowIn(pick(reviewed(said('link', 'cousin', over), { graph: NEPHEW })));
+		expect(doubtful).toMatchObject({ ticked: false, blockedBy: null });
+		expect(doubtful.effects).toContainEqual({
+			...{ type: 'worksOut', personId: 'theo', role: 'Neffe', via: ['Anna'], differs: true }
+		});
+		const taken = {
+			people: [...PEOPLE, person('anna')],
+			partnerEdges: [{ a: 'theo', b: 'anna' }]
+		};
+		const refused = pick(reviewed(said('link', 'partner', over), { graph: taken }));
+		expect(rowIn(refused)).toMatchObject({
+			blockedBy: 'refused',
+			refusal: createTranslator('de')('errors.relationship.romanticTaken', {
+				...{ name: 'Theo', partner: 'Anna' }
+			})
+		});
+		expect(commandsOf(refused)).toEqual([]);
+	});
+});
+
+describe('the words of time beside a link', () => {
+	const since = (review: Review) =>
+		rowIn(review).fields.flatMap(({ name, before, after }) =>
+			name === 'since' ? [[before, after]] : []
+		);
+
+	it('keeps the day a couple, a friendship or work began, which can be taken out', () => {
+		const review = reviewed(said('link', 'neighbour', { day: '2026-05-01' }));
+		expect(since(review)).toEqual([[null, '2026-05-01']]);
+		expect(commandsOf(review)).toMatchObject([{ payload: { sinceDate: '2026-05-01' } }]);
+		const without = datedAs(review, '0', '');
+		expect(since(without)).toEqual([[null, '']]);
+		expect(commandsOf(without)).toMatchObject([{ payload: { sinceDate: null } }]);
+	});
+
+	it('shows the day it replaces, and leaves the one on record while none is said', () => {
+		const ties = [tie('l1', 'partner', { sinceDate: '2020-01-01' })];
+		const wed = reviewed(said('link', 'spouse', { day: '2026-05-01' }), { ties });
+		expect(since(wed)).toEqual([['2020-01-01', '2026-05-01']]);
+		expect(commandsOf(wed)).toMatchObject([{ payload: { sinceDate: '2026-05-01' } }]);
+		const undated = reviewed(said('link', 'spouse'), { ties });
+		expect(since(undated)).toEqual([]);
+		expect(commandsOf(undated)).toMatchObject([{ payload: { sinceDate: '2020-01-01' } }]);
+	});
+
+	it('holds a day after today, and takes none for a family link', () => {
+		const ahead = reviewed(said('link', 'friend', { day: '2026-12-24' }));
+		expect(rowIn(ahead).blockedBy).toBe('checkDay');
+		expect(commandsOf(ahead)).toEqual([]);
+		expect(rowIn(reviewed(said('link', 'friend', { day: TODAY }))).blockedBy).toBeNull();
+		const family = reviewed(said('link', 'sibling', { day: '2026-05-01' }));
+		expect(since(family)).toEqual([]);
+		expect(commandsOf(family)).toMatchObject([{ payload: { sinceDate: null } }]);
+	});
+
+	it('says which words are not kept', () => {
+		const ties = [tie('l1', 'partner')];
+		const row = rowIn(reviewed(said('linkEnd', null, { timeLost: 'im Mai' }), { ties }));
+		expect(row.effects).toContainEqual({ type: 'timeLost', words: 'im Mai' });
+		expect(rowIn(reviewed(said('linkEnd', null), { ties })).effects).toEqual([
+			{ type: 'bothPages' }
+		]);
 	});
 });
 

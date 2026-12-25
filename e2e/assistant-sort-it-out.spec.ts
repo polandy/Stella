@@ -4,6 +4,7 @@ import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 import {
 	addPerson,
+	addTag,
 	appReady,
 	factEditor,
 	mention,
@@ -2110,6 +2111,76 @@ test('a link that does not fit what Stella works out waits for the tick, and can
 	await box.check();
 	await saveAll(page);
 	await expectOnPage(page, pageOf(theo), [[LINKS_CARD, 'Sister']]);
+});
+
+test('someone the text did not mean, picked by search, is weighed as well', async ({
+	page
+}, testInfo) => {
+	const letters = runLetters();
+	const clara = `Clara${letters} Huber`;
+	const anna = `Anna${letters} Huber`;
+	const theo = `Theo${letters} Huber`;
+	const links = [
+		{ from: anna, to: theo, type: LINK.parentOf },
+		{ from: anna, to: clara, type: LINK.siblingOf }
+	];
+	await seedHousehold(page, [clara, anna, theo], links, { [clara]: 'female', [theo]: 'male' });
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `Clara${letters} ist die Schwester von Zorb${letters}.`, SHEET);
+	const link = row(page, 'relationship');
+	const other = fieldOf(link, 'with');
+	await other.getByRole('button').first().click();
+	await other.getByRole('searchbox', { name: 'Find someone' }).fill(`Theo${letters}`);
+	await other.getByRole('button', { name: new RegExp(theo) }).click();
+	await expect(link).toContainText(
+		`Doesn’t fit: Stella works out Theo${letters} as Nephew, through ${anna}.`
+	);
+	await expect(link.getByRole('checkbox')).not.toBeChecked();
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await proposals(page).screenshot({ path: testInfo.outputPath(`picked-${scheme}.png`) });
+	});
+});
+
+test('what takes a link, a circle or a tag off waits for the tick, and undo brings each back', async ({
+	page
+}) => {
+	const { elias, theo } = await seedUncle(page);
+	const [uncle, nephew] = [elias, theo].map((name) => name.split(' ')[0]);
+	const letters = runLetters();
+	const choir = `Chor${letters}`;
+	const tag = `velo${letters}`;
+	await seedHousehold(page, [], [], {}, [{ name: choir, members: [] }]);
+	await sortOnHome(page, `${uncle} ist jetzt im Kreis ${choir}.`);
+	await saveAll(page);
+	await page.goto(pageOf(elias));
+	await appReady(page);
+	await addTag(page, tag);
+
+	await sortOnHome(
+		page,
+		`${uncle} ist nicht der Onkel von ${nephew}. ${uncle} ist nicht mehr im Kreis ${choir}. ${uncle} trägt den Tag ${tag} nicht mehr.`
+	);
+	for (const kind of ['relationship', 'circle', 'tag'] as const) {
+		const box = row(page, kind).getByRole('checkbox');
+		await expect(box).not.toBeChecked();
+		await box.check();
+	}
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('3 items saved');
+	const other = await page.context().newPage();
+	await other.goto(pageOf(elias));
+	await expect(other.getByRole('heading', { name: elias })).toBeVisible();
+	await expect(other.getByRole('link', { name: choir })).toHaveCount(0);
+	await expect(other.getByText(tag)).toHaveCount(0);
+	await expect(other.getByText('Nephew', { exact: true })).toHaveCount(0);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expectOnPage(other, pageOf(elias), [[LINKS_CARD, 'Nephew']]);
+	await expect(other.getByRole('link', { name: choir }).first()).toBeVisible();
+	await expect(other.getByText(tag).first()).toBeVisible();
 });
 
 test('a couple parts with the day said, and a link nobody has cannot be ticked', async ({

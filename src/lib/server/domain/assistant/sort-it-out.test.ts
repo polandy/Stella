@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PersonChoice } from '../../../assistant/people';
 import { NOBODY, type RecordedFacts, type RecordedPerson } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
+import { previewOf } from '../../../assistant/preview';
 import { rowsOf, reviewOf, settledAs } from '../../../assistant/review';
 import { readingPrompt, type RawChange } from '../../../assistant/reading';
 import { inMemoryContactDirectory, somebody } from '../testing/contacts';
@@ -627,7 +628,7 @@ describe('sortItOut: links, circles and tags', () => {
 			{ ...input, text, ...more }
 		);
 
-	it('hands on the links once, names both ends and says refusals in the member’s language', async () => {
+	it('hands on the links once and names both ends', async () => {
 		const ties = inMemoryRelationshipTies({
 			elias: [
 				someTie('l1', 'theo', { typeKey: 'spouse', category: 'romantic' }),
@@ -643,13 +644,32 @@ describe('sortItOut: links, circles and tags', () => {
 		const sorted = await sortWith(
 			'Elias und Theo sind Nachbarn und Kollegen',
 			[link('neighbour'), link('colleague')],
-			{ ties, kinship },
-			{ locale: 'de' }
+			{ ties, kinship }
 		);
 		expect(sorted.names).toEqual({ elias: 'Elias Zimmermann', theo: 'Theo Huber' });
 		expect(sorted.links?.ties.map(({ id }) => id).toSorted()).toEqual(['l1', 'l2']);
 		expect(sorted.proposals).toHaveLength(2);
 		for (const proposal of sorted.proposals) expect(proposal).not.toHaveProperty('links');
+	});
+
+	it('says a refusal in the language of whoever reads it', async () => {
+		const kinship = inMemoryKinshipGraph({
+			people: ['elias', 'theo', 'mia'].map((id) => ({ id, displayName: id })),
+			partnerEdges: [{ a: 'elias', b: 'mia' }]
+		});
+		const said = [change('relation_set', { person: 'Elias', other: 'Theo', relation: 'partner' })];
+		const sorted = await sortWith('Elias und Theo sind ein Paar', said, { kinship });
+		const refusalIn = (locale: 'de' | 'en') =>
+			previewOf(reviewOf(sorted, 'x'), {
+				...{ photos: 0, anchorId: null, referenced: [], subjectIds: [] },
+				...{ allowed: () => true, locale }
+			}).find(({ action }) => action === 'relationship.set')?.refusal;
+		expect(refusalIn('de')).toBe(
+			'elias ist bereits mit mia zusammen, und diese Partnerschaft besteht noch. Setze sie zuerst auf ehemalig.'
+		);
+		expect(refusalIn('en')).toBe(
+			'elias is already with mia, and that partnership still holds. Mark it as former first.'
+		);
 	});
 
 	it('reads no link when the text tells of none', async () => {

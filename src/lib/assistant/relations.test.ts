@@ -154,13 +154,13 @@ describe('planLink', () => {
 		});
 	});
 
-	it('does not add a second one where the corrected one becomes a link that is there', () => {
+	it('leaves only the wrong link to take off where the right one is there', () => {
 		const links = [uncle, linkOf('god', 'godparent')];
 		expect(plan('godparent', links, 'aunt_uncle')).toEqual({
-			onRecord: false,
+			onRecord: true,
 			changes: ['uncle'],
 			beside: false,
-			choice: 'uncle'
+			choice: null
 		});
 	});
 

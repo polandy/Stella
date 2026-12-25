@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { groupsNamed, groupsNow, membershipChange, type Group } from './memberships';
-import type { MembershipKind } from './proposals';
+import { NO_ITEM } from './person-proposals';
+import type { MembershipKind, Proposal } from './proposals';
+import { reviewOf, rowsOf, toggled } from './review';
 
 const group = (id: string, name: string, members: string[] = []): Group => ({ id, name, members });
 const named = (said: string, ...names: string[]) =>
@@ -39,6 +41,31 @@ const picks = (choices: Record<string, string> = {}, contactId = 'lea') => ({
 	text: () => undefined,
 	choice: (name: string) => choices[name],
 	day: undefined
+});
+
+describe('the row of a circle or a tag', () => {
+	const rowOf = (kind: MembershipKind, members: string[]) => {
+		const proposal: Proposal = {
+			...{ ...NO_ITEM, key: '0', kind, text: 'Chor', day: null, dated: null },
+			...{ person: { status: 'known', id: 'lea' }, groups: [group('c1', 'Chor', members)] }
+		};
+		const sorted = {
+			...{ intent: 'change' as const, people: [], proposals: [proposal], notYet: [], unread: 0 },
+			...{ names: {}, context: {} }
+		};
+		const review = reviewOf(sorted, 'x');
+		return { row: rowsOf(review)[0], after: rowsOf(toggled(review, '0'))[0] };
+	};
+
+	it.each(['circleLeave', 'tagRemove'] as const)('%s waits for the member’s tick', (kind) => {
+		const { row, after } = rowOf(kind, ['lea']);
+		expect([row?.ticked, after?.ticked]).toEqual([false, true]);
+	});
+
+	it.each(['circleJoin', 'tagAdd'] as const)('%s starts ticked', (kind) => {
+		const { row, after } = rowOf(kind, []);
+		expect([row?.ticked, after?.ticked]).toEqual([true, false]);
+	});
 });
 
 describe('membershipChange', () => {

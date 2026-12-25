@@ -90,6 +90,12 @@ describe('createDemoModel', () => {
 			{ action: 'relation_ended', person: 'Lea', other: 'Ben', when: 'gestern' }
 		],
 		['Lea hat sich von Ben getrennt.', { action: 'relation_ended', person: 'Lea', other: 'Ben' }],
+		[
+			'Elias ist nicht der Onkel von Theo.',
+			{ action: 'relation_remove', person: 'Elias', other: 'Theo', relation: 'aunt_uncle' }
+		],
+		['Lea ist nicht mehr im Kreis Chor.', { action: 'circle_leave', person: 'Lea', text: 'Chor' }],
+		['Lea trägt den Tag velo nicht mehr.', { action: 'tag_remove', person: 'Lea', text: 'velo' }],
 		['Lea ist jetzt im Kreis Chor.', { action: 'circle_join', person: 'Lea', text: 'Chor' }],
 		['Lea is now in the circle Choir', { action: 'circle_join', person: 'Lea', text: 'Choir' }],
 		['Lea bekommt den Tag velo.', { action: 'tag_add', person: 'Lea', text: 'velo' }],
