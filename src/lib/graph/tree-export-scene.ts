@@ -81,6 +81,7 @@ export function exportScene(input: SceneInput): ExportScene {
 		centerId: centred,
 		edgeLabel: (edge) => edgeWords(t, edge),
 		roleOf,
+		plainNames: true,
 		shelved: outsideTheFamily(model, input.unfiltered)
 	}).filter((element) => element.group === 'nodes' || !notDrawn.has(String(element.data.id)));
 	return {

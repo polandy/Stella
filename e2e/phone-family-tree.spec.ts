@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
 import { addPerson, factEditor, pickPerson, releaseSelfClaim, signIn } from './app';
 import { atPhoneLooks, expectFitsWidth } from './width';
+import { LINK, personIdOf, seedHousehold } from './seed';
 import { readFileSync } from 'node:fs';
 
 // The phone's family tree on /graph (docs/dev/design/screens/graph.md), with Markus said to be the member's own person.
@@ -132,6 +133,29 @@ test.describe('on a phone', () => {
 		});
 	});
 
+	test('writes a late husband as widowed, with a dagger and a current line', async ({ page }) => {
+		const [survivor, late] = ['Ursina Demont', 'Flurin Demont'];
+		await seedHousehold(
+			page,
+			[survivor, late],
+			[{ from: survivor, to: late, type: LINK.spouseOf }],
+			{ [late]: 'male' },
+			[],
+			[],
+			[late]
+		);
+		await page.goto(`/graph?center=${personIdOf(survivor)}`);
+
+		const husband = node(page, /^Flurin Demont \(deceased\), Husband · widowed$/);
+		await expect(husband.locator('text.who')).toHaveText('Flurin\u00a0†');
+		await expect(husband.locator('text.role')).toHaveText(['Husband', '· widowed']);
+		await expect(tree(page).locator('path[stroke-dasharray]')).toHaveAttribute('opacity', '1');
+		await atPhoneLooks(page, async () => {
+			await expect(husband).toBeVisible();
+			await expectFitsWidth(page);
+		});
+	});
+
 	test('rings the centre alone in the primary token', async ({ page }) => {
 		const ring = 'circle[stroke="var(--primary)"]';
 		await expect(node(page, /^Markus Brunner$/).locator(ring)).toBeVisible();
@@ -187,8 +211,9 @@ test.describe('on a phone', () => {
 		await expect(dates.getByTestId('death')).toBeVisible();
 
 		await page.goto(`/graph?center=${id}`);
-		await expect(person.locator('image')).toHaveAttribute('href', /^\/media\/[^?]+\?thumb$/);
-		await expect(person.locator('g')).toHaveAttribute('opacity', '0.7');
+		const late = node(page, new RegExp(`^${first} Stammbaum \\(deceased\\)$`));
+		await expect(late.locator('image')).toHaveAttribute('href', /^\/media\/[^?]+\?thumb$/);
+		await expect(late.locator('g')).toHaveAttribute('opacity', '0.7');
 	});
 
 	test('the server draws the tree on a phone and the explorer from 768 px', async ({

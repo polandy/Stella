@@ -1,6 +1,8 @@
 import { expect, test, type Page } from './test';
 import { addPerson, editPeople, pickPerson, signIn } from './app';
 import { arrangeBy, filterMenu, nodeLabel, settled } from './graph-canvas';
+import { LINK, personIdOf, seedHousehold } from './seed';
+import { atPhoneLooks, expectFitsWidth } from './width';
 
 // A former link on the map (docs/dev/02 §2.7, docs/dev/05 §5.8); the pair is invented so the demo family is untouched.
 
@@ -128,4 +130,53 @@ test('a former link is drawn dashed and named so, hides behind a remembered swit
 	await arrangeBy(page, 'Tree');
 	await settled(page);
 	await expect.poll(() => nodeLabel(page, ex)).toMatch(/^Ladina.*\n.+ · former$/);
+});
+
+test('a widowed partnership stays solid, survives the switch, and reads "· widowed" with a †', async ({
+	page
+}) => {
+	const [survivor, late, gone] = ['Seraina Cadonau', 'Gion Cadonau', 'Luzi Tschuor'];
+	await signIn(page);
+	await seedHousehold(
+		page,
+		[survivor, late, gone],
+		[
+			{ from: survivor, to: late, type: LINK.spouseOf },
+			{ from: survivor, to: gone, type: LINK.partnerOf, status: 'former' }
+		],
+		{ [late]: 'male' },
+		[],
+		[],
+		[late]
+	);
+	const [me, lateId, goneId] = [survivor, late, gone].map(personIdOf);
+
+	await page.goto(`/graph?center=${me}`);
+	await expect(page.locator('canvas').first()).toBeVisible();
+	await settled(page);
+	await expect
+		.poll(() => lineBetween(page, me, lateId))
+		.toMatchObject({ former: false, dashed: false, drawn: true });
+	expect((await lineBetween(page, me, lateId))?.name).toBe('Spouse of · widowed');
+	await expect.poll(() => nodeLabel(page, lateId)).toMatch(/^Gion\sCadonau\u00a0†$/);
+
+	await filterMenu(page);
+	await formerSwitch(page).click();
+	await page.keyboard.press('Escape');
+	await expect.poll(async () => (await lineBetween(page, me, goneId))?.drawn ?? false).toBe(false);
+	expect((await lineBetween(page, me, lateId))?.drawn).toBe(true);
+
+	await arrangeBy(page, 'Tree');
+	await settled(page);
+	await expect.poll(() => nodeLabel(page, lateId)).toMatch(/†\nHusband · widowed$/);
+
+	// The preview on the survivor's page writes the dagger too, and nothing scrolls sideways.
+	await page.goto(`/contacts/${me}`);
+	await expect(page.getByTestId('person-map-preview').locator('text.who:visible')).toContainText([
+		'Gion\u00a0†'
+	]);
+	await atPhoneLooks(page, async () => {
+		await expect(page.getByTestId('person-map-preview')).toBeVisible();
+		await expectFitsWidth(page);
+	});
 });

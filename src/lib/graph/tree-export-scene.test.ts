@@ -157,7 +157,7 @@ describe('exportScene and a widowed partnership', () => {
 	);
 
 	it('writes the role as on the tree, the years as before', () => {
-		expect(roleOf(scene, 'karl')).toBe('Husband · widowed\n† 2021');
+		expect(roleOf(scene, 'karl')).toBe('Husband · widowed\nd. 2021');
 	});
 
 	it('leaves the name without a dagger', () => {

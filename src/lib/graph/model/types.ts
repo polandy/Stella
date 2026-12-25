@@ -50,6 +50,8 @@ export interface GraphEdge {
 	directed?: boolean;
 	/** An entered link marked former (docs/dev/03 §3.3), drawn muted and dashed. */
 	former?: true;
+	/** A partnership a death ended (docs/dev/02 §2.4), drawn like a current one. */
+	widowed?: true;
 	/** A non-biological parent link's kind (docs/dev/02 §2.4), drawn as the line's stroke. */
 	parentKind?: Exclude<ParentKind, 'biological'>;
 }

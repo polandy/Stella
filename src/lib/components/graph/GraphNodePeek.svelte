@@ -72,7 +72,11 @@
 			</div>
 		{/if}
 		<div class="min-w-0">
-			<div class="text-lg font-semibold text-fg max-lg:truncate max-lg:text-base">{node.label}</div>
+			<div class="flex gap-1 text-lg font-semibold text-fg max-lg:text-base">
+				<span class="min-w-0 max-lg:truncate">{node.label}</span>
+				<!-- The line below already says the word. -->
+				{#if node.deceased}<span class="font-normal text-fg-subtle" aria-hidden="true">†</span>{/if}
+			</div>
 			<!-- "Person" says nothing the strip's avatar does not; a death or a circle still shows. -->
 			<div
 				class="text-xs text-fg-subtle {node.kind === 'person' && !node.deceased

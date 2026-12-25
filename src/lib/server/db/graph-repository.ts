@@ -13,7 +13,8 @@ import type { Viewer } from '../access/visibility';
 import type { VisibleFamily, VisibleFamilySource } from '../domain/relationships/family';
 import { kinshipGraphOf } from '../../kinship/graph-of';
 import { variantFor } from '../../kinship/kinship';
-import { FORMER_RELATIONSHIP_STATUS } from '../../relationships/status';
+import { FORMER_RELATIONSHIP_STATUS, WIDOWED_READING } from '../../relationships/status';
+import { tieReading } from '../../relationships/widowed';
 import type { ParentKind } from '../../relationships/parent-kinds';
 import type * as schema from './schema';
 import { circle, circleMembership, contact, relationship, relationshipType } from './schema';
@@ -92,6 +93,19 @@ export function createDrizzleGraphRepository(
 			.where(relationshipVisibleTo(viewer, fromC, toC))
 			.all();
 
+		const lifeOf = new Map(
+			contactRows.map((r) => [r.id, { isDeceased: r.deceased === 1, deathDate: r.deathDate }])
+		);
+		/** How the tie ended, if it did; both ends are among the visible contacts. */
+		const ending = (r: (typeof relRows)[number]): Pick<GraphEdge, 'former' | 'widowed'> => {
+			const from = lifeOf.get(r.fromContactId);
+			const to = lifeOf.get(r.toContactId);
+			if (!from || !to) throw new Error(`relationship ${r.id} has an end that was not read`);
+			const { reading } = tieReading(r, from, to);
+			if (reading === FORMER_RELATIONSHIP_STATUS) return { former: true };
+			return reading === WIDOWED_READING ? { widowed: true } : {};
+		};
+
 		const edges: GraphEdge[] = relRows.map((r) => ({
 			id: r.id,
 			source: r.fromContactId,
@@ -101,7 +115,7 @@ export function createDrizzleGraphRepository(
 			label: r.forwardLabel,
 			typeKey: r.typeKey,
 			directed: r.symmetric !== 1,
-			...(r.status === FORMER_RELATIONSHIP_STATUS ? { former: true as const } : {}),
+			...ending(r),
 			...kindOtherThanBiological(r.parentKind)
 		}));
 

@@ -250,7 +250,12 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 	const peekGroup = $derived(
 		selected ? (grouping?.groups.find((g) => g.id === selected) ?? null) : null
 	);
-	const nameOf = (id: string) => model().nodes.find((n) => n.id === id)?.label ?? id;
+	/** Spoken by the keyboard cursor, so a death is a word here, not the dagger. */
+	const nameOf = (id: string) => {
+		const node = model().nodes.find((n) => n.id === id);
+		if (!node) return id;
+		return node.deceased ? t('relationships.deceasedName', { name: node.label }) : node.label;
+	};
 	const canvasNameOf = (id: string) => {
 		const slot = isParentSlot(id) ? slots.find((s) => s.id === id) : undefined;
 		return slot ? t('graph.keyboard.button', { name: slotName(slot) }) : nameOf(id);
