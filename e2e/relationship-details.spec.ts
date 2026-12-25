@@ -331,14 +331,15 @@ test('a marriage reads as widowed after a death, in the same place, and lets a n
 		const form = page.locator('form[action="?/addRelationship"]');
 		await pickPerson(form.getByLabel('Person'), jonas);
 	};
-	const partnerOption = typeSelect.locator('option').filter({ hasText: /^\s*Partner of\s*$/ });
+	const partnerOf = page.locator('option').filter({ hasText: /^\s*Partner of\s*$/ });
+	const partnerOption = typeSelect.locator(partnerOf);
 
 	await openPeopleTab(page, /Annetta Vonmoos/);
 	await expect(enteredRow(page, karl)).toContainText('Husband · since 12 June 1988');
 	const before = await tileBoxes(page);
 	await askForJonas();
 	await expect(partnerOption).toBeDisabled();
-	await expect(typeSelect.locator('optgroup').filter({ has: partnerOption })).toHaveAttribute(
+	await expect(typeSelect.locator('optgroup').filter({ has: partnerOf })).toHaveAttribute(
 		'label',
 		new RegExp(`${anna} is already with ${karl}`)
 	);
@@ -381,7 +382,8 @@ test('a marriage reads as widowed after a death, in the same place, and lets a n
 	});
 
 	// Correcting the late husband's row beside the new partner is no second partnership.
-	await enteredRow(page, karl).scrollIntoViewIfNeeded();
+	await page.reload();
+	await expect(enteredRow(page, jonas)).toBeVisible();
 	const editor = await openEditor(page, enteredRow(page, karl));
 	const status = editor.locator('select[name=status]');
 	await expect(status.locator('option')).toHaveText(['widowed', 'former']);

@@ -1,5 +1,13 @@
 import { expect, test, type Page } from './test';
-import { addPerson, editPeople, openPerson, pickPerson, recordDeath, signIn } from './app';
+import {
+	addPerson,
+	editPeople,
+	openPerson,
+	pickPerson,
+	recordDeath,
+	signIn,
+	unfoldPeople
+} from './app';
 import { LINK, seedHousehold } from './seed';
 
 // A former partnership stops carrying step-family (docs/dev/02 §2.4, §2.4.1); the demo has no step-family, so the family is invented.
@@ -88,18 +96,21 @@ test('keeps the step-family of a partner who has died, until the tie is set to f
 
 	// While he lives he is a stepfather to both, the control for what the death changes.
 	await openPerson(page, new RegExp(after));
+	// The stepfather and the sibling wait behind the fold together.
+	await unfoldPeople(page);
 	await expect(derived).toContainText(late);
 
 	await openPerson(page, new RegExp(late));
 	await recordDeath(page, '2021-03-03');
 
 	await openPerson(page, new RegExp(before));
+	await unfoldPeople(page);
 	await expect(derived).toContainText('Stepfather');
 	await expect(derived.getByRole('link', { name: `${late} (deceased)` })).toContainText('†');
-	// Born after the death: no stepchild of his.
+	// Born after the death: no stepchild of his, and only the sibling is worked out.
 	await openPerson(page, new RegExp(after));
-	await expect(page.getByTestId('relationship-list')).toContainText(parent);
-	await expect(derived).toHaveCount(0);
+	await expect(derived).toContainText(before);
+	await expect(derived).not.toContainText(late);
 
 	// Separated before he died: the row can still say so, and the step-family goes.
 	await openPerson(page, new RegExp(parent));
@@ -111,6 +122,6 @@ test('keeps the step-family of a partner who has died, until the tie is set to f
 	await editor.getByRole('button', { name: 'Save' }).click();
 	await expect(enteredRow(page, late)).toContainText('former');
 	await openPerson(page, new RegExp(before));
-	await expect(page.getByTestId('relationship-list')).toContainText(parent);
-	await expect(derived).toHaveCount(0);
+	await expect(derived).toContainText(after);
+	await expect(derived).not.toContainText(late);
 });
