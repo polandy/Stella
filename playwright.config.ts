@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
-import { AUTH_STATE_PATH } from './e2e/auth-state';
+import { AUTH_STATE_PATH, CHRISTMAS_AUTH_STATE_PATH } from './e2e/auth-state';
+import { CHRISTMAS_NOW, type ClockOptions } from './e2e/test';
 
 /*
  * End-to-end suite (docs/dev/08 §8.4.1). The browser runs in the pinned Playwright container
@@ -15,11 +16,19 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 // answer to render (`e2e/release-feed-stub.ts`).
 const FEED_PORT = Number(process.env.E2E_FEED_PORT ?? 4174);
 
+// The second app server, started in December (`e2e:server:christmas`, docs/dev/08 §8.4.2).
+const CHRISTMAS_PORT = Number(process.env.E2E_CHRISTMAS_PORT ?? 4176);
+const CHRISTMAS_URL = `http://127.0.0.1:${CHRISTMAS_PORT}`;
+
 // The identity provider the SSO sign-in goes through (`e2e/oidc-stub.ts`).
 const OIDC_PORT = Number(process.env.E2E_OIDC_PORT ?? 4175);
 
 /** The one spec that belongs to the `setup` project and to no other. */
 const SETUP_SPEC = /auth\.setup\.ts$/;
+
+/** The setup that signs in on the Christmas server, and the specs that run against it. */
+const CHRISTMAS_SETUP_SPEC = /christmas\.setup\.ts$/;
+const CHRISTMAS_SPECS = /(^|\/)christmas-[^/]*\.spec\.ts$/;
 
 /** The specs that need the service worker running, and so get a project of their own. */
 const PWA_SPECS = /pwa-[^/]*\.spec\.ts$/;
@@ -40,7 +49,7 @@ const NO_SERVICE_WORKER = 'block' as const;
  */
 const LESS_MOTION = 'reduce' as const;
 
-export default defineConfig({
+export default defineConfig<ClockOptions>({
 	testDir: 'e2e',
 	// One app instance and one database are shared by the suite, so tests run in order.
 	fullyParallel: false,
@@ -60,9 +69,26 @@ export default defineConfig({
 		{ name: 'setup', testMatch: SETUP_SPEC, use: { ...devices['Desktop Chrome'] } },
 		{
 			name: 'chromium',
-			testIgnore: [SETUP_SPEC, PWA_SPECS],
+			testIgnore: [SETUP_SPEC, CHRISTMAS_SETUP_SPEC, CHRISTMAS_SPECS, PWA_SPECS],
 			dependencies: ['setup'],
 			use: { ...devices['Desktop Chrome'], storageState: AUTH_STATE_PATH }
+		},
+		// The server that starts on 15 December, for what the 15 June suite cannot reach.
+		{
+			name: 'setup-christmas',
+			testMatch: CHRISTMAS_SETUP_SPEC,
+			use: { ...devices['Desktop Chrome'], baseURL: CHRISTMAS_URL }
+		},
+		{
+			name: 'christmas',
+			testMatch: CHRISTMAS_SPECS,
+			dependencies: ['setup-christmas'],
+			use: {
+				...devices['Desktop Chrome'],
+				baseURL: CHRISTMAS_URL,
+				storageState: CHRISTMAS_AUTH_STATE_PATH,
+				clockStart: CHRISTMAS_NOW
+			}
 		},
 		// Phone-sized, and full Chromium: the headless shell segfaulted closing these specs' contexts.
 		{
@@ -82,6 +108,13 @@ export default defineConfig({
 			command: 'bun run e2e:server',
 			url: `${BASE_URL}/healthz`,
 			timeout: 180_000,
+			reuseExistingServer: true
+		},
+		// After the first, which builds: this one only runs the build it leaves.
+		{
+			command: 'bun run e2e:server:christmas',
+			url: `${CHRISTMAS_URL}/healthz`,
+			timeout: 60_000,
 			reuseExistingServer: true
 		},
 		{

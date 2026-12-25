@@ -9,9 +9,6 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 
 | PR | Section | e2e case owed |
 |---|---|---|
-| #583 | §2.25.9 | a bought gift someone outside the household hands over (*Erledigt*) stays off Home's *Ready:* |
-| #644 | §2.13.2, §2.13.3 | muting a *Coming up* entry hides it and *Undo* restores it; a muted date shows *muted* and *Show again* on the person page and returns to Home |
-| #716 | §2.25.5 | from fourteen days before Christmas Eve Home shows the Christmas row, also under *Everything ahead*, and it opens `/gifts?view=occasion`; needs a clock seam, as the e2e clock stands on 15 June |
 
 ## Signed off after the spec landed
 
