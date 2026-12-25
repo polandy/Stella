@@ -163,6 +163,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		dates: records.importantDates,
 		fields: records.contactFieldDeps.fields,
 		homeReads: records.homeListDeps.homeReads,
+		ties: relationships.relationshipDeps.ties,
 		search: household.searchDeps
 	};
 	const assistant = createAssistantServices({
@@ -205,6 +206,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			fields: records.contactFieldDeps.fields,
 			homeReads: records.homeListDeps.homeReads,
 			homes: records.homeDeps.homes,
+			ties: relationships.relationshipDeps.ties,
 			guardTakeBack: relationships.guardTakeBack
 		}
 	});

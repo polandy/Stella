@@ -614,10 +614,12 @@ describe('a change to the person', () => {
 	it('says beside a death which partnership it ends, and nothing without one', () => {
 		const partner = { kind: 'partnership' as const, name: 'Anna Brunner' };
 		const effects = (over: Partial<RecordedPerson>) =>
-			rowIn(told(died, { ...lea, ...over }))[0]?.effects;
+			rowIn(told(died, { ...leo, ...over }))[0]?.effects;
 		expect(effects({ partner })).toEqual([{ type: 'died' }, { type: 'widows', ...partner }]);
 		expect(effects({ partner: null })).toEqual([{ type: 'died' }]);
-		expect(effects({ partner, deceased: true, deathDay: '2026-12-01' })).toEqual([{ type: 'died' }]);
+		expect(effects({ partner, deceased: true, deathDay: '2026-12-01' })).toEqual([
+			{ type: 'died' }
+		]);
 	});
 
 	it('shows a death with a day that may be left out, and blocks one that cannot be', () => {

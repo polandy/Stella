@@ -695,7 +695,10 @@ describe('a partnership after a merge with somebody who has died', () => {
 		).toBe(true);
 
 		expect(db.select().from(schema.relationship).all()[0]?.status).toBe('current');
-		const [tie] = await createDrizzleRelationshipTieReads(db).listForContactVisibleTo(viewer, 'anna');
+		const [tie] = await createDrizzleRelationshipTieReads(db).listForContactVisibleTo(
+			viewer,
+			'anna'
+		);
 		expect(tie).toMatchObject({ otherContactId: 'keep', reading: 'widowed', endDay: '2021-03-03' });
 	});
 });

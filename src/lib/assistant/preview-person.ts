@@ -19,7 +19,7 @@ function personField(row: ReviewRow, { name, before, after, edit }: PersonField)
 }
 
 function personEffects(change: PersonChange, personId: string): Effect[] {
-	const { action, fields, livesWith } = change;
+	const { action, fields, livesWith, widows } = change;
 	const former = fields.find((one) => one.name === 'formerName')?.after.trim();
 	const scope = fields.find((one) => one.name === 'scope')?.after === 'everyone';
 	return [
@@ -33,7 +33,8 @@ function personEffects(change: PersonChange, personId: string): Effect[] {
 					}
 				]
 			: []),
-		...(action === 'person.died' ? [{ type: 'died' as const }] : [])
+		...(action === 'person.died' ? [{ type: 'died' as const }] : []),
+		...(widows ? [{ type: 'widows' as const, ...widows }] : [])
 	];
 }
 

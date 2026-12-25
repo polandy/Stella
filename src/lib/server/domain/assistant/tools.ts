@@ -1,3 +1,5 @@
+import { holdingPartner } from '../../../people/identity-card';
+import type { RelationshipTieReads } from '../relationships/relationships';
 import * as v from 'valibot';
 import type { Viewer } from '../../access/visibility';
 import { cut, TEXT_LIMIT, type AskRecord } from '../../../assistant/ask-records';
@@ -185,6 +187,7 @@ export interface PersonFactReadDeps {
 	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
 	fields: Pick<ContactFieldRepository, 'listForContactVisibleTo'>;
 	homeReads: Pick<HomeReads, 'listForContactVisibleTo'>;
+	ties: Pick<RelationshipTieReads, 'listForContactVisibleTo'>;
 }
 
 /** The birthday the person page shows (an explicit row over the derived one), the estimate, and the school field. */
@@ -207,10 +210,11 @@ export function createPersonFactReads(deps: PersonFactReadDeps): PersonFactReads
 		async recordedPerson(viewer, contactId) {
 			const contact = await getContact(deps.contacts, viewer, contactId);
 			if (contact === null) return null;
-			const [facts, fields, homes] = await Promise.all([
+			const [facts, fields, homes, ties] = await Promise.all([
 				this.recordedFacts(viewer, contactId),
 				deps.fields.listForContactVisibleTo(viewer, contactId),
-				deps.homeReads.listForContactVisibleTo(viewer, contactId)
+				deps.homeReads.listForContactVisibleTo(viewer, contactId),
+				deps.ties.listForContactVisibleTo(viewer, contactId)
 			]);
 			const { displayName, firstName, lastName, nickname, formerName, jobTitle, company } = contact;
 			return {
@@ -222,7 +226,8 @@ export function createPersonFactReads(deps: PersonFactReadDeps): PersonFactReads
 				homes: homes.map(({ livesWith, ...home }) => ({
 					...home,
 					livesWith: livesWith.map((mate) => mate.displayName)
-				}))
+				})),
+				partner: holdingPartner(ties)
 			};
 		}
 	};

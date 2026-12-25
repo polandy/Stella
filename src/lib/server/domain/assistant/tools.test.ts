@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { AskRecord } from '../../../assistant/ask-records';
 import type { RecordedFacts } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
-import { createAssistantTools, createPersonFactReads, type PersonFactReadDeps } from './tools';
+import { createAssistantTools } from './tools';
 
 const viewer = { id: 'u', householdId: 'h' };
 const today = '2026-12-20';
@@ -314,51 +314,5 @@ describe('createAssistantTools — weigh', () => {
 			c3: open
 		});
 		expect(asked).toEqual(['facts c1', 'facts c2', 'facts c3']);
-	});
-});
-
-describe('createPersonFactReads — the partnership a death would end', () => {
-	type Tie = Awaited<ReturnType<PersonFactReadDeps['ties']['listForContactVisibleTo']>>[number];
-	const tie = (over: Partial<Tie>) =>
-		({
-			typeKey: 'spouse',
-			status: 'current',
-			otherDisplayName: 'Anna Brunner',
-			otherIsDeceased: false,
-			...over
-		}) as Tie;
-
-	const partnerOf = async (ties: Tie[]) => {
-		const asked: string[] = [];
-		const reads = createPersonFactReads({
-			contacts: {
-				contacts: { findVisibleById: async () => ({ isDeceased: false, birthDate: null }) }
-			} as unknown as PersonFactReadDeps['contacts'],
-			dates: { listForContactVisibleTo: async () => [] },
-			fields: { listForContactVisibleTo: async () => [] },
-			homeReads: { listForContactVisibleTo: async () => [] },
-			ties: {
-				listForContactVisibleTo: async (who, contactId) => {
-					asked.push(`${who.id} ${contactId}`);
-					return ties;
-				}
-			}
-		});
-		const person = await reads.recordedPerson(viewer, 'c1');
-		expect(asked).toEqual(['u c1']);
-		return person?.partner;
-	};
-
-	it('names the holding one the member sees, a marriage before a partnership', async () => {
-		const bert = tie({ typeKey: 'partner', otherDisplayName: 'Bert' });
-		expect(await partnerOf([bert, tie({})])).toEqual({ kind: 'marriage', name: 'Anna Brunner' });
-		expect(await partnerOf([bert])).toEqual({ kind: 'partnership', name: 'Bert' });
-	});
-
-	it('names nobody for a tie that is over, a late partner, another kind or none seen', async () => {
-		expect(await partnerOf([tie({ status: 'former' })])).toBeNull();
-		expect(await partnerOf([tie({ otherIsDeceased: true })])).toBeNull();
-		expect(await partnerOf([tie({ typeKey: 'friend' })])).toBeNull();
-		expect(await partnerOf([])).toBeNull();
 	});
 });

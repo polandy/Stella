@@ -1,6 +1,6 @@
 # Concept: relationships of a person who has died
 
-Status: **approved by the owner on 2026-12-25; S1, S2 and S3 are built.** Concept and mockup are approved as a
+Status: **approved by the owner on 2026-12-25; S1, S2, S3 and S5 are built.** Concept and mockup are approved as a
 whole, with all recommendations. Code read at `95ffd701`. Paths are relative to the repo root.
 
 Mockup: [`docs/dev/mockups/person-death.html`](../mockups/person-death.html), interactive, steps 1–11.
@@ -48,7 +48,16 @@ Built in S2:
 - Step terms reach through a widowed tie only to children born on or before its end day; a step-sibling needs both
   children to be. Dates are compared as far as both go, and an unknown one rules nobody out. In-laws are not limited.
 - The add form's second-parent offer still names a late partner, as before; with a new partner beside them it names
-  nobody. Which children that offer fits by date is S5.
+  nobody. Which children that offer fits by date is S5 (below).
+
+Built in S5:
+- A late partner is a likely other parent only for a child born on or before the end day, compared as far as both
+  dates go; an unknown date rules nobody out. This holds for the add form's offer and for rule L3's question. A child
+  born after it is offered the one new partner, as if the late one were not there.
+- The assistant's review card of a death carries the §3 hint sentence under its own effect line, for the person's
+  holding partnership among the ties the member sees; none once a death is on record.
+- Import, merge and archive restore write nothing new; regression tests hold that each leaves a stored *current* tie
+  to a dead person, which reads *widowed*.
 
 ## 3. Where a death is recorded
 

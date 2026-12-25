@@ -51,6 +51,8 @@ export interface ExclusionParentEdge {
 export interface RomanticPair extends ExclusionPair {
 	/** Not read by these rules; the form's second-parent offer (rule L3) tells a step-parent by it. */
 	sinceDate?: string | null;
+	/** Set on a widowed pair only: the day the death ended it, where known. */
+	endDay?: string | null;
 }
 
 /** What is on record, as the rules need it. Everything is scoped to one viewer already. */

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
 import { appReady, recordAction, showPrivate, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
+import { expectFitsWidth } from './width';
 
 // A person's brief (docs/dev/02 §2.2.5); print and offline stay hand checks, each case seeds its own family, and ages are never asserted as they hang on the server's today.
 
@@ -159,4 +160,33 @@ test('Brief for … in the palette opens the person’s brief', async ({ page })
 	await expect(page.getByTestId('brief-family')).toContainText(family.child);
 	await page.getByTestId('brief-whole-page').click();
 	await expect(page.getByRole('heading', { name: family.parent, exact: true })).toBeVisible();
+});
+
+test('keeps a late spouse in the family, said to have died', async ({ page }) => {
+	const last = `Briefwil${runLetters()}`;
+	const parent = `Annelie ${last}`;
+	const late = `Bruno ${last}`;
+	await seedHousehold(
+		page,
+		[parent, late],
+		[{ from: parent, to: late, type: LINK.spouseOf }],
+		{},
+		[],
+		[],
+		[late]
+	);
+
+	await page.goto(`/contacts/${personIdOf(parent)}/brief`);
+	await appReady(page);
+
+	const row = page.getByTestId('brief-family').getByRole('link', { name: new RegExp(late) });
+	await expect(row).toContainText('died');
+	for (const viewport of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(viewport);
+		await expectFitsWidth(page);
+	}
 });
