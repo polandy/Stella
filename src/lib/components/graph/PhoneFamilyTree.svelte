@@ -2,7 +2,6 @@
 	import type { Snippet } from 'svelte';
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import Button from '#lib/components/ui/Button.svelte';
-	import DeceasedMark from '#lib/components/person/DeceasedMark.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { treeRoleWords } from '#lib/graph/edge-words.js';
 	import type { GraphModel } from '#lib/graph/model/types.js';
@@ -193,9 +192,11 @@
 								size={28}
 							/>
 							<span class="min-w-0 flex-1 break-words text-fg">
-								<span aria-hidden={person.deceased}
-									>{person.fullName}{#if person.deceased}<DeceasedMark />{/if}</span
-								>
+								<span aria-hidden={person.deceased}>
+									{person.fullName}{#if person.deceased}<span class="text-fg-subtle">
+											&nbsp;†
+										</span>{/if}
+								</span>
 								{#if person.deceased}<span class="sr-only">{spokenName(person)}</span>{/if}
 							</span>
 							<span class="text-right text-sm text-fg-muted">{roleOf(person)}</span>

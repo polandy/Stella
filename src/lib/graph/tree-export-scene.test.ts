@@ -153,7 +153,12 @@ describe('exportScene and a widowed partnership', () => {
 		edges: [{ ...tie('anna', 'karl', 'spouse'), category: 'romantic', widowed: true }]
 	};
 	const scene = exportScene(
-		input({ graph: model, shown: model, centerId: 'anna', choices: { dates: true, withPrivate: false } })
+		input({
+			graph: model,
+			shown: model,
+			centerId: 'anna',
+			choices: { dates: true, withPrivate: false }
+		})
 	);
 
 	it('writes the role as on the tree, the years as before', () => {

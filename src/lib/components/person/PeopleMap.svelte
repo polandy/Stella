@@ -30,7 +30,9 @@
 		)
 	);
 	const visibleGraph = $derived(withoutRelationships(data.graph, pendingRelationships, c.id));
-	const deceasedIds = $derived(new Set(data.graph.nodes.filter((n) => n.deceased).map((n) => n.id)));
+	const deceasedIds = $derived(
+		new Set(data.graph.nodes.filter((n) => n.deceased).map((n) => n.id))
+	);
 	const formerOnly = $derived(formerOnlyNeighbours(visibleGraph, c.id));
 	const egoNodes = $derived.by(() => {
 		const seen = new Set<string>();

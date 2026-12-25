@@ -9,7 +9,10 @@ export function nameInTwoLines(
 	lineCharacters: number = NAME_LINE_CHARACTERS
 ): string {
 	// The non-breaking space before a dagger is no place to break.
-	const words = name.trim().split(/[^\S\u00a0]+/).filter(Boolean);
+	const words = name
+		.trim()
+		.split(/[^\S\u00a0]+/)
+		.filter(Boolean);
 	const whole = words.join(' ');
 	if (whole.length <= lineCharacters) return whole;
 

@@ -72,8 +72,9 @@ describe('a widowed partnership', () => {
 	};
 
 	it('is said on the line in both languages', () => {
+		const { widowed: _, ...current } = late;
 		expect(edgeWords(en, late)).toBe('Spouse of · widowed');
-		expect(edgeWords(de, late)).toBe(`${edgeWords(de, { ...late, widowed: undefined })} · verwitwet`);
+		expect(edgeWords(de, late)).toBe(`${edgeWords(de, current)} · verwitwet`);
 	});
 
 	it('is said in the role under the name in both languages', () => {

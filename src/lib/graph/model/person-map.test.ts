@@ -79,7 +79,13 @@ describe('formerOnlyNeighbours and a widowed tie', () => {
 		const model = {
 			nodes: [],
 			edges: [
-				{ id: 'w', source: 'me', target: 'late', kind: 'relationship' as const, widowed: true as const }
+				{
+					id: 'w',
+					source: 'me',
+					target: 'late',
+					kind: 'relationship' as const,
+					widowed: true as const
+				}
 			]
 		};
 

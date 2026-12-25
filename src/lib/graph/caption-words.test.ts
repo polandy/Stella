@@ -80,7 +80,7 @@ describe('a widowed tie on the shelf', () => {
 			more: 0
 		};
 
-		expect(captionWords(en, late, nameOf)).toBe('Wife of Hans · widowed');
-		expect(captionWords(de, late, nameOf)).toBe('Ehefrau von Hans · verwitwet');
+		expect(captionWords(en, late, () => 'Hans')).toBe('Wife of Hans · widowed');
+		expect(captionWords(de, late, () => 'Hans')).toBe('Ehefrau von Hans · verwitwet');
 	});
 });
