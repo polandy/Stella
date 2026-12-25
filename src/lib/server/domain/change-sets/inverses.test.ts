@@ -370,12 +370,7 @@ const CALLS: Record<string, Record<string, unknown>[]> = {
 	tick_todo: [{ ...person, todoId: 't1' }]
 };
 /** Written by a client on its own, never in a set (docs/dev/02 §2.28.5). */
-const NOT_IN_A_SET: CommandType[] = [
-	'moment.capture',
-	'gift.markGiven',
-	'gift.markBought',
-	'todo.tick'
-];
+const NOT_IN_A_SET: CommandType[] = ['moment.capture'];
 
 describe('what takes a changed value back', () => {
 	const onLea = { contactId: 'lea' };
@@ -714,7 +709,7 @@ describe('the tables', () => {
 				return made.command;
 			});
 		});
-		// One or more per proposal kind, and the four a client writes on its own.
+		// One or more per proposal kind, and the one a client writes on its own.
 		expect(commands.length).toBeGreaterThanOrEqual(ITEM_KINDS.length + NOT_IN_A_SET.length);
 		for (const command of commands) {
 			const expected = await currentValue(

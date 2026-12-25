@@ -16,6 +16,7 @@ import type { ContextTieRow, PersonContextReads } from '../contacts/person-conte
 import { inMemoryCircleDirectory, someCircle } from '../testing/circles';
 import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing/relationships';
 import { relatedReads } from '../testing/related';
+import type { RecordReads } from './weigh-records';
 import { createAssistantTools } from './tools';
 import type { RelatedReads } from './weigh-links';
 
@@ -75,6 +76,18 @@ function answering(answer: unknown) {
 }
 const changing = (...changes: unknown[]) => answering({ intent: 'change', changes });
 
+/** No record of anybody: the tests of other changes weigh none. */
+const noRecords: RecordReads = {
+	gifts: { listForContactVisibleTo: async () => [] },
+	todos: {
+		listOpenForContactVisibleTo: async () => [],
+		listStoryPageForContactVisibleTo: async () => []
+	},
+	plans: { listForContactVisibleTo: async () => [] },
+	notes: { listForContactVisibleTo: async () => [] },
+	dates: { listForContactVisibleTo: async () => [] }
+};
+
 /** The shared weighing over a record per contact. */
 const toolsWith = (
 	recorded: Record<string, Partial<RecordedFacts>> = {},
@@ -96,7 +109,8 @@ const toolsWith = (
 			}),
 			recordedPerson: async (_viewer, contactId) => people[contactId] ?? null
 		},
-		related: relatedReads(related)
+		related: relatedReads(related),
+		records: noRecords
 	});
 
 const input = { text: 'Anna wünscht sich ein Fondue-Set.', named: [], today: '2026-12-01' };

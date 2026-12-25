@@ -102,3 +102,29 @@ describe('setDeath', () => {
 		expect(await post('setDeath', gone, { deceased: 'yes' })).toEqual(NOT_FOUND);
 	});
 });
+
+describe('removeDate', () => {
+	it('takes the date off the person the URL names', async () => {
+		const sent: unknown[] = [];
+		const handlers: Partial<CommandHandlers> = {
+			'date.remove': async (_actor, payload) => {
+				sent.push(payload);
+				return { dateId: payload.dateId };
+			}
+		};
+		expect(await post('removeDate', handlers, { contactId: 'someone-else', dateId: 'd1' })).toEqual(
+			BACK
+		);
+		expect(sent).toEqual([{ contactId: 'anna', dateId: 'd1' }]);
+	});
+
+	it('refuses a form that names no date, and a person the viewer cannot see', async () => {
+		expect(await post('removeDate', {}, {})).toEqual({ kind: 'fail', status: 400, data: {} });
+		const gone: Partial<CommandHandlers> = {
+			'date.remove': async () => {
+				throw new ContactGoneError();
+			}
+		};
+		expect(await post('removeDate', gone, { dateId: 'd1' })).toEqual(NOT_FOUND);
+	});
+});
