@@ -2,13 +2,13 @@ import { expect, FIXED_NOW, test, type Page } from './test';
 import { appReady, openEverythingAhead, serverToday, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
 import { expectFitsWidth } from './width';
+import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 const SIZES = [
 	{ width: 360, height: 800 },
 	{ width: 390, height: 844 },
 	{ width: 1194, height: 834 }
 ];
-import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 test.use({ shiftedDate: false });
 

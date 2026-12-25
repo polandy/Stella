@@ -27,13 +27,22 @@ async function commitHeld(page: Page, count: number): Promise<void> {
 }
 
 test('Home shows the Christmas row with its gift state, opens the occasion list, and reads ready once bought', async ({
-	page
+	page,
+	clockStart
 }) => {
-	await page.clock.install({ time: new Date(CHRISTMAS_NOW) });
+	// The project's own start, so the browser's clock cannot differ from the server's.
+	expect(clockStart).toBe(CHRISTMAS_NOW);
+	await page.clock.install({ time: new Date(clockStart) });
 	await signIn(page);
 	expect(await serverToday(page)).toBe(CHRISTMAS_NOW.slice(0, 10));
-	// Under everything ahead, with the state of the list: the demo's one person is still to buy.
+	// In the *This week* card first, with the state of the list: the demo's one person is still to buy.
 	await page.goto('/');
+	await appReady(page);
+	const inWeek = page.getByTestId('this-week').getByRole('link', { name: /^Christmas/ });
+	await expect(inWeek).toContainText('Christmas · Sat 24 Dec');
+	await expect(inWeek).toContainText('0 of 1 gift ready · 1 still to buy');
+	await expect(inWeek).toContainText('1 to buy');
+	// Then its copy under everything ahead.
 	await openEverythingAhead(page);
 	const christmas = page.getByTestId('ahead-christmas').getByRole('link');
 	await expect(christmas).toContainText('Christmas · Sat 24 Dec');

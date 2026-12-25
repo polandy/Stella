@@ -360,7 +360,7 @@ has to freeze time calls `page.clock.pauseAt` and `runFor` on the page as before
 installs a second clock. A spec that must *build* a day still counts from the server's
 (`serverToday` in `e2e/app.ts`) so the one clock in play is the app's.
 
-A case that needs another season starts from a second clock, not a moved one: a second app server (`e2e:server:christmas`, on 15 December 2050, port `E2E_CHRISTMAS_PORT`, its own database and media directory, running the build of the first) serves the `christmas` project, which runs the specs named `christmas-*.spec.ts` after its own sign-in. Its browser starts at the same instant through the `clockStart` option of `e2e/test.ts` (`CHRISTMAS_NOW`), so the two clocks of a spec never differ; the main suite stays on 15 June, and no endpoint moves a clock at run time.
+A case that needs another season starts from a second clock, not a moved one: a second app server (`e2e:server:christmas`, on 15 December 2050, port `E2E_CHRISTMAS_PORT`, its own database and media directory, running the build of the first) serves the `christmas` project, which runs the specs named `christmas-*.spec.ts` after its own sign-in. Its browser starts at the same instant through the `clockStart` option of `e2e/test.ts` (`CHRISTMAS_NOW`: the shifted `Date` uses it, and a spec that installs its own clock reads it and asserts it), so the two clocks of a spec never differ; the main suite stays on 15 June, and no endpoint moves a clock at run time.
 
 A width check uses `e2e/width.ts` (`atPhoneLooks`, or `expectNoSidewaysScroll` for one look), never a loop of its own. It measures against
 `documentElement.clientWidth`, because under mobile emulation `window.innerWidth` grows with the overflow.
