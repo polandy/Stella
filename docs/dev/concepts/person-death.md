@@ -49,6 +49,9 @@ If the end would lie before `since_date`, the span is not shown (the word stays)
 - The form gains one hint line, only when the person has a holding partnership the actor can see:
   - DE "Die Ehe mit {name} endet mit dem Tod und gilt als verwitwet." / "Die Partnerschaft mit {name} endet mit dem Tod und gilt als verwitwet."
   - EN "The marriage to {name} ends with the death and reads as widowed." / "The partnership with {name} ends with the death and reads as widowed."
+- Built in S1: the entry is a link to `?edit=dates&died=1` (`deathEditorPath`); the hint reads the person's already
+  visibility-filtered ties (`holdingPartner`: a *current* spouse or partner tie, a marriage named before a
+  partnership) and shows only while nobody is recorded as dead; no new load query.
 - One writer stays: `contact.setDeath` (`src/lib/server/domain/contacts/profile.ts`). The menu entry is a link, not a form.
 
 ## 4. Cases

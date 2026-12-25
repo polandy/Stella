@@ -1023,7 +1023,8 @@ the day the class trip leaves. Each one then stands at the top as a fact of its 
 or happen once, and each one has a switch for whether it should show up on Home. If the year
 is unknown, just leave the year box empty and Stella keeps the day without inventing a year.
 
-**When somebody has died**, open their dates and choose *Died …*. Give the day if you know it, or leave it empty and
+**When somebody has died**, open the **⋯** menu on their page and choose *Died …* (it is also under their dates).
+If they had a marriage or partnership that still holds, the form says it ends with the death and reads as widowed. Give the day if you know it, or leave it empty and
 *Save*; you can add it later. Their page then shows *Died* instead of an age, and Home no longer
 reminds you of their birthday. *Not deceased* in the same place takes it back.
 

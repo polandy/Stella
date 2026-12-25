@@ -15,8 +15,6 @@ import {
 	recordMenu,
 	asksForDeath,
 	deathEditorPath,
-	datesEditorPath,
-	asksForDatesEditor,
 	holdingPartner
 } from './identity-card';
 

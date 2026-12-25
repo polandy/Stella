@@ -3,6 +3,9 @@
 	import DateField from '#lib/components/ui/DateField.svelte';
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import { dayLabel } from '#lib/dates/labels.js';
+	import { page } from '$app/state';
+	import { asksForDeath, holdingPartner } from '#lib/people/identity-card.js';
+	import { untrack } from 'svelte';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
@@ -24,6 +27,11 @@
 
 	/** The day of death, asked for on *Died* or *Change the day*, or after a refusal. */
 	let recordingDeath = $state(false);
+	// The menu's *Died …* opens the form; a death on record keeps the recorded line in view.
+	$effect(() => {
+		if (asksForDeath(page.url) && !untrack(() => c.isDeceased)) recordingDeath = true;
+	});
+	const partner = $derived(holdingPartner(data.relationships));
 	const deathError = $derived(form && 'deathError' in form ? form.deathError : null);
 	const deathOpen = $derived(recordingDeath || Boolean(deathError));
 	const savedDeath = savedEnhance(removals, t('components.saved'), () => (recordingDeath = false));
@@ -61,6 +69,13 @@
 			label={t('dates.died.day')}
 		/>
 		<p class="text-xs text-fg-subtle">{t('dates.died.hint')}</p>
+		{#if partner && !c.isDeceased}
+			<p class="text-xs text-fg-subtle" data-testid="death-widowed-hint">
+				{partner.kind === 'marriage'
+					? t('dates.died.widowsMarriage', { name: partner.name })
+					: t('dates.died.widowsPartnership', { name: partner.name })}
+			</p>
+		{/if}
 		<FormError message={deathError} variant="inline" />
 		<span class="ml-auto flex gap-2">
 			<Button

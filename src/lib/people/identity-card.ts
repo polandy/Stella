@@ -202,6 +202,7 @@ export type RecordMenuEntry =
 	| 'thisIsMe'
 	| 'notMe'
 	| 'tracePath'
+	| 'died'
 	| 'archive'
 	| 'restore'
 	| 'merge'
@@ -221,7 +222,8 @@ export function recordMenu(viewer: {
 		viewer.isSelf ? 'notMe' : 'thisIsMe'
 	];
 	if (viewer.canTracePath) entries.push('tracePath');
-	entries.push(viewer.archived ? 'restore' : 'archive');
+	// The label is the same whether or not a death is on record, so the menu never changes shape (docs/dev/concepts/person-death.md §3).
+	entries.push('died', viewer.archived ? 'restore' : 'archive');
 	if (viewer.isAdmin) entries.push('merge', 'delete');
 	return entries;
 }
@@ -234,6 +236,33 @@ export function datesEditorPath(contactId: string): string {
 }
 
 /** Whether a page address asks for the dates editor (`datesEditorPath`). */
-export function asksForDatesEditor(url: URL): boolean {
+export function asksForDatesEditor(url: { searchParams: Pick<URLSearchParams, 'get'> }): boolean {
 	return url.searchParams.get(EDIT_PARAM) === 'dates';
+}
+
+const DIED_PARAM = 'died';
+
+/** The dates editor with the death form open, or the recorded line in view when a death is on record. */
+export function deathEditorPath(contactId: string): string {
+	return `${datesEditorPath(contactId)}&${DIED_PARAM}=1`;
+}
+
+/** Whether a page address asks for the death form (`deathEditorPath`). */
+export function asksForDeath(url: { searchParams: Pick<URLSearchParams, 'get'> }): boolean {
+	return asksForDatesEditor(url) && url.searchParams.get(DIED_PARAM) === '1';
+}
+
+/** The partnership a death would end, as the hint on the death form names it. */
+export function holdingPartner(
+	ties: readonly { typeKey: string; status: string; otherDisplayName: string }[]
+): { kind: 'marriage' | 'partnership'; name: string } | null {
+	const holding = ties.filter(
+		(tie) => tie.status === 'current' && (tie.typeKey === 'spouse' || tie.typeKey === 'partner')
+	);
+	const found = holding.find((tie) => tie.typeKey === 'spouse') ?? holding[0];
+	if (!found) return null;
+	return {
+		kind: found.typeKey === 'spouse' ? 'marriage' : 'partnership',
+		name: found.otherDisplayName
+	};
 }

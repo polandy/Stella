@@ -28,10 +28,15 @@ export const dates: DatesMessages = {
 	// A death on the person's page (docs/dev/02 §2.13.6).
 	'dates.died': 'Gestorben',
 	'dates.died.record': 'Gestorben …',
+	'dates.died.menu': 'Gestorben …',
 	'dates.died.day': 'Todestag, falls bekannt',
 	'dates.died.dayNotKnown': 'Tag nicht bekannt',
 	'dates.died.addDay': 'Tag ergänzen',
 	'dates.died.changeDay': 'Tag ändern',
 	'dates.died.not': 'Nicht gestorben',
-	'dates.died.hint': 'Ab jetzt keine Geburtstagserinnerung und kein Alter mehr.'
+	'dates.died.hint': 'Ab jetzt keine Geburtstagserinnerung und kein Alter mehr.',
+	'dates.died.widowsMarriage': (p: { name: string }) =>
+		`Die Ehe mit ${p.name} endet mit dem Tod und gilt als verwitwet.`,
+	'dates.died.widowsPartnership': (p: { name: string }) =>
+		`Die Partnerschaft mit ${p.name} endet mit dem Tod und gilt als verwitwet.`
 };
