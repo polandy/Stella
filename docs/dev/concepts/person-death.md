@@ -12,7 +12,7 @@ Mockup: [`docs/dev/mockups/person-death.html`](../mockups/person-death.html), in
 | D1 | **Widowed is derived, never stored.** A `partner`/`spouse` tie reads *widowed* when it is stored `current` and at least one end is deceased. | One source of truth: the contact's death (`contact.is_deceased`, `death_date`). No migration, no backfill, nothing to restore. |
 | D2 | A tie stored `former` whose `until_date` equals the death day also reads *widowed*. | People who worked around the gap by typing the death day as the end are read right without touching their data. |
 | D3 | The end of a widowed tie is the death day; with both dead, the earlier known one; with no known day, open. | Follows the death when the day is added or changed later. |
-| D4 | A widowed tie does not block a new partnership. | The owner's order. Only `src/lib/relationships/exclusions.ts` changes its notion of "holding". |
+| D4 | A widowed tie does not block a new partnership. | The owner's order. Only the exclusion check changes its notion of "holding": `exclusionFactsFrom` (`src/lib/server/domain/relationships/exclusions.ts`) picks the pairs that hold, and `src/lib/server/domain/import/api/plan-relationships.ts` does the same on its own. |
 | D5 | Kinship keeps deriving through a widowed tie (unlike a *former* one). | A mother-in-law stays one after the death. |
 | D6 | **Died …** in the person's ⋯ menu, directly above *Archive*, opens the existing dates editor on the death form. | Found at once; no second editor. The quiet button in the dates editor stays. |
 | D7 | A dagger (†) follows the name of a deceased person in the People card (entered and derived) and on the map and tree. | Quiet, known, text only (no emoji, no new icon); in `--fg-subtle`, with a screen-reader word. |
@@ -45,7 +45,7 @@ If the end would lie before `since_date`, the span is not shown (the word stays)
 ## 3. Where a death is recorded
 
 - New entry in `recordMenu` (`src/lib/people/identity-card.ts`), above *Archive*, icon `calendar`: **DE "Gestorben …" / EN "Died …"**. Same label whether or not a death is on record, so the menu never changes shape.
-- It opens the dates editor (existing `datesEditorPath`) with the death form open; when a death is on record, with the recorded line (*Change day*, *Not deceased*) in view.
+- It opens the dates editor (existing `datesEditorPath`) with the death form open; when a death is on record, with the recorded line (*Change the day*, *Not deceased*) in view.
 - The form gains one hint line, only when the person has a holding partnership the actor can see:
   - DE "Die Ehe mit {name} endet mit dem Tod und gilt als verwitwet." / "Die Partnerschaft mit {name} endet mit dem Tod und gilt als verwitwet."
   - EN "The marriage to {name} ends with the death and reads as widowed." / "The partnership with {name} ends with the death and reads as widowed."
@@ -83,7 +83,7 @@ If the end would lie before `since_date`, the span is not shown (the word stays)
 | Add form on the survivor | A new *Partner von* is accepted. While the partner lives, today's refusal stays. |
 | Map and tree | Line solid like a current one (dashed stays for *former* only); the *Former links* switch does not hide it. Role under the name "Ehemann · verwitwet" / "Husband · widowed"; line name "Ehepartner von · verwitwet" / "Spouse of · widowed". Dagger after the name; the existing desaturation stays. |
 | Print (tree export) | Existing years line ("1958–2021") stays; role line as on the tree. |
-| Brief | Unchanged: the late spouse stays listed with the existing word "verstorben / deceased" (`closeFamily` skips only *former*; a D2 tie must now be kept too). |
+| Brief | Unchanged: the late spouse stays listed with the existing word "verstorben / died" (`closeFamily` skips only *former*; a D2 tie must now be kept too). |
 
 Words: status **verwitwet / widowed**; screen-reader text of the dagger "(verstorben)" / "(deceased)".
 
@@ -97,7 +97,7 @@ Nothing to run. From the deploy on, their stored-`current` partnership reads *wi
 
 - Parent, child, sibling, derived kinship: stay (owner's order); the dagger says the rest.
 - *Cares for*, friend, colleague, custom types: not touched. No rule reads them for exclusivity, so nothing is blocked by a death; an end day cannot be inferred (care often ends before the death); and "former friend" would say something false. The dagger carries the meaning.
-- Not touched on purpose, possible follow-ups: the survivor's wedding anniversary date and its reminder (a date on the contact, not on the tie; mute it with the existing *Don't show again*), and home membership (*Moved out* stays manual).
+- Not touched on purpose, possible follow-ups: the survivor's wedding anniversary date and its reminder (a date on the contact, not on the tie; mute it with the existing *Hide for good*), and home membership (*Moved out* stays manual).
 
 ## 8. Known limits
 
@@ -115,7 +115,7 @@ Each slice: unit tests first, docs in the same PR, the e2e after the owner's OK 
 - Docs: `docs/dev/features/2.13-important-dates-reminders.md` §2.13.6, `docs/dev/design/screens/person.md`, `docs/user/using-stella.md`. E2e: `e2e/person-death.spec.ts`.
 
 **S2 — Widowed reading** (Opus: touches the exclusion and kinship invariants)
-- Code: new `src/lib/relationships/widowed.ts` (+ test); `src/lib/relationships/{status,period,labels,people-groups,exclusions}.ts`; `src/lib/server/domain/relationships/{exclusions,details,edit}.ts`; `src/lib/kinship/{graph-of,kin-links}.ts`; the relationship list query in `src/lib/server/db/` (death facts of both ends); `src/lib/components/person/{RelationshipList,RelationshipEditForm}.svelte`; `src/lib/people/brief.ts`; `src/lib/i18n/messages/{de,en}/relationships.ts`.
+- Code: new `src/lib/relationships/widowed.ts` (+ test); `src/lib/relationships/{status,period,labels,people-groups,exclusions}.ts`; `src/lib/server/domain/relationships/{exclusions,details,edit}.ts`; `src/lib/server/domain/import/api/plan-relationships.ts` (its own holding filter); `src/lib/immich/together.ts` (reads `status`); `src/lib/kinship/{graph-of,kin-links}.ts`; the relationship list query in `src/lib/server/db/` (death facts of both ends); `src/lib/components/person/{RelationshipList,RelationshipEditForm}.svelte`; `src/lib/people/brief.ts`; `src/lib/i18n/messages/{de,en}/relationships.ts`.
 - Tests: the five rules of §2 one by one; both dead; no day; day before since; non-partner type untouched; new partner accepted after a death and refused before; in-laws derived through widowed and not through former; step terms only for children born on or before the end day (unknown dates do not rule out); order current → widowed → former; dagger on entered and derived tiles; the tile box does not move when the label changes (`atPhoneLooks`).
 - Docs: `docs/dev/features/2.4-relationships.md`, `docs/dev/03-data-model.md`, `docs/dev/design/screens/person.md`, `docs/user/using-stella.md`. E2e: `e2e/former-partner-kinship.spec.ts`, `e2e/relationship-details.spec.ts`, `e2e/kinship.spec.ts`.
 
