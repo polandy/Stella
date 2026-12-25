@@ -1,6 +1,6 @@
 # Concept: relationships of a person who has died
 
-Status: **approved by the owner on 2026-12-25; S1, S2, S3 and S5 are built.** Concept and mockup are approved as a
+Status: **approved by the owner on 2026-12-25; S1 to S5 are built.** Concept and mockup are approved as a
 whole, with all recommendations. Code read at `95ffd701`. Paths are relative to the repo root.
 
 Mockup: [`docs/dev/mockups/person-death.html`](../mockups/person-death.html), interactive, steps 1–11.
@@ -161,6 +161,14 @@ Each slice: unit tests first, docs in the same PR, the e2e after the owner's OK 
 - Code: `src/lib/graph/edge-words.ts`, `src/lib/graph/model/{tree-roles,person-map,view-filters,types}.ts`, `src/lib/graph/{phone-tree,tree-export}.ts`, `src/lib/graph/cytoscape/` (line style), `src/lib/server/db/graph-repository.ts`, `src/lib/components/graph/{GraphNodePeek,PhoneFamilyTree}.svelte`.
 - Tests: solid line for widowed, dashed for former; *Former links* off keeps widowed; role and line words in both languages; dagger in labels; print scene unchanged but for the role line.
 - Docs: `docs/dev/design/screens/graph.md`, `docs/dev/05-ui-design-system.md` §5.8. E2e: `e2e/graph-former-links.spec.ts`, `e2e/phone-family-tree.spec.ts`, `e2e/graph-tree-export.spec.ts`.
+
+Built in S4:
+- The † is part of the name on the canvas, so it takes the name's colour, not `--fg-subtle`. The printed or
+  pictured tree writes none after names; its years line stays as it was (§5).
+- It also follows the name in the peek panel and the person-page preview picture; the keyboard cursor and the
+  phone tree's accessible names say *(deceased)*. Names inside a shelf caption ("Friend of Hans") stay plain.
+- The phone tree keeps its dashed partner lines: a widowed one is dashed like a current one, only a former one is
+  faded. On its own row current partners stand before late ones, late ones before former ones.
 
 **S5 — Edges** (Sonnet)
 - Code: `src/lib/assistant/{person-change,review-records}.ts` (hint on the review card); `src/lib/suggestions/rules/links.ts` (a late partner stays a likely co-parent for children born on or before the death; optional).

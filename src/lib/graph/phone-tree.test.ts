@@ -271,3 +271,55 @@ describe('phoneTree', () => {
 		}
 	});
 });
+
+describe('phoneTree and a death', () => {
+	const dead = (id: string, label = id) => person(id, { label, deceased: true });
+	const nameOfNode = (model: GraphModel, id: string) =>
+		treeOf(model).nodes.find((n) => n.id === id)?.name;
+
+	it('writes a dagger after the name, and keeps the full name plain', () => {
+		const model = graph([partner('me', 'karl', { widowed: true })], [dead('karl', 'Karl')]);
+
+		const karl = treeOf(model).nodes.find((n) => n.id === 'karl');
+
+		expect(karl?.name).toBe('Karl\u00a0†');
+		expect(karl?.fullName).toBe('Karl');
+		expect(karl?.deceased).toBe(true);
+	});
+
+	it('cuts a long name shorter, so that the dagger still fits', () => {
+		const model = graph([partner('me', 'x', { widowed: true })], [dead('x', 'Bartholomäus')]);
+
+		expect(nameOfNode(model, 'x')).toBe('Bartho…\u00a0†');
+	});
+
+	it('draws a widowed partnership like a current one', () => {
+		const model = graph([partner('me', 'karl', { widowed: true })], [dead('karl')]);
+
+		expect(linksOf(treeOf(model))).toEqual(['partner me karl']);
+		expect(treeOf(model).nodes.find((n) => n.id === 'karl')?.role?.widowed).toBe(true);
+	});
+
+	it('takes a current partner before a late one, and the late one before a former one', () => {
+		const model = graph(
+			[
+				partner('me', 'ada', { former: true }),
+				partner('me', 'ben', { widowed: true }),
+				partner('me', 'cy'),
+				parent('gran', 'cy'),
+				parent('other', 'ben')
+			],
+			[dead('ben')]
+		);
+		const tree = treeOf(model);
+
+		expect(linesOf(tree)[1]).toEqual(['me', 'cy', 'ben', 'ada']);
+		expect(rowOf(tree, 'parents')).toEqual(['gran']);
+	});
+
+	it('marks a dead person listed outside the family', () => {
+		const model = graph([line('me', 'ole', 'friend')], [dead('ole')]);
+
+		expect(treeOf(model).outside).toMatchObject([{ id: 'ole', deceased: true }]);
+	});
+});

@@ -71,6 +71,7 @@ export const search = {
 	'graph.gaps': 'Show gaps',
 	'graph.gaps.hint': 'A plus over everybody up the line whose parent is missing',
 	'graph.former': (p: { words: string }) => `${p.words} · former`,
+	'graph.widowed': (p: { words: string }) => `${p.words} · widowed`,
 	'graph.groupByRole': 'Group by role',
 	'graph.groupByRole.hint':
 		'Everyone with the same role in a circle stands in one group, on one line to the circle',

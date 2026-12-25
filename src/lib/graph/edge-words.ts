@@ -6,9 +6,17 @@ import { roleTermLabel } from '../relationships/roles';
 import type { TreeRole } from './model/tree-roles';
 import type { GraphEdge } from './model/types';
 
-// A former link says so in words: on the canvas its name is all a hover, screen reader or colour-blind reader gets.
+// A former or widowed link says so in words: on the canvas its name is all a hover, screen reader or colour-blind reader gets.
 
-const asFormer = (t: Translate, words: string) => t('graph.former', { words });
+/** The words with how the tie ended after them, where it has. */
+export function withEnding(
+	t: Translate,
+	words: string,
+	tie: { former?: boolean; widowed?: boolean }
+): string {
+	if (tie.former) return t('graph.former', { words });
+	return tie.widowed ? t('graph.widowed', { words }) : words;
+}
 
 export function edgeWords(t: Translate, edge: GraphEdge): string {
 	let words: string;
@@ -16,12 +24,11 @@ export function edgeWords(t: Translate, edge: GraphEdge): string {
 	else if (edge.typeKey)
 		words = relationshipRowLabel(t, { typeKey: edge.typeKey, label: edge.label ?? '' });
 	else words = edge.label ?? '';
-	return edge.former && words ? asFormer(t, words) : words;
+	return words ? withEnding(t, words, edge) : words;
 }
 
 /** The role the family tree writes under a name ("Wife · former"), or undefined without words. */
 export function treeRoleWords(t: Translate, role: TreeRole): string | undefined {
 	const words = roleTermLabel(t, role.term, role.variant);
-	if (!words) return undefined;
-	return role.former ? asFormer(t, words) : words;
+	return words ? withEnding(t, words, role) : undefined;
 }

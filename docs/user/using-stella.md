@@ -1728,6 +1728,11 @@ button then stands out so you don't forget it is off. In the *Tree*, a couple wh
 separated still stand side by side on their dashed line, and their children's line comes down
 from the middle of it.
 
+A marriage or partnership that a death ended is not former: its line stays as it was, also with
+*Former links* off, and it reads *· widowed*, on the line and under the name. A small † follows
+the name of anyone who has died, on the map, the family tree and the preview on a person's page
+(an exported tree writes no † after names; its years line stays as before).
+
 If you often look at the map the same way — only family, say, or circles grouped by role —
 set the menu up once and tap *Save this view…* at its top to give that setup a name. Next time
 one tap on the name brings it back; the cross beside it deletes it, and saving again under the

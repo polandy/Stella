@@ -34,6 +34,11 @@ card (§5.5.2); its styling is §5.8.
   its name ends in *· former*; selected or hovered it stays thinner than a current line. With
   *Former links* off it leaves the map and the Filter pill stands out as narrowed, its name
   ending in *former links hidden*.
+- A widowed partnership (§2.4) is drawn like a current one, *Former links* off or on; its name
+  ends in *· widowed* and so does the role under the name (*Husband · widowed*). A deceased
+  person's name is followed by a † on the map, the tree, the peek panel and the preview on the
+  person's page; the keyboard cursor and the phone tree say *(deceased)* instead. The exported
+  tree writes no † after names; its years line stays as it was.
 - **Tree** draws the family as a paper family tree (§5.8): partner bars, one drop per couple to
   a bar just over their children — a former couple stays side by side on a dashed bar, the drop
   leaving from its middle, and the role under the name says *Wife · former*; children entered
@@ -136,13 +141,14 @@ The screen is one scrolling column:
   the person search; a pick redraws the tree around that person (`?center=…`).
 - In it the tree. A parent line is solid in the family token and runs at right angles from
   under the parent's texts to the child; a partner line is dashed in the romantic token; a
-  former one is at half opacity. A person is a 44-unit disc with their photo, or their initials
+  former one is at half opacity, and a widowed one is drawn as a current one. A person is a 44-unit disc with their photo, or their initials
   where there is none or it fails to load, the centre ringed in the primary token, then the name
   and the role. A tap anywhere on a person opens their page; its accessible name is the full
-  name and the role. A deceased person is faded to 70%.
+  name and the role. A deceased person is faded to 70% and their name ends in a †, for which
+  a long name is cut two characters earlier.
   To a screen reader the tree is a group named *Family tree around Lena*, not an image, so the
   people in it stay links.
-- A role too long for its place breaks at a hyphen or before *· former*, and a single long word
+- A role too long for its place breaks at a hyphen or before *· former* or *· widowed*, and a single long word
   is squeezed to fit.
 - Under the tree one line says how to read it. A centre with no family in the tree has *No
   family is on record for Lena yet.* and *Add a relationship*, which leads to their People card.
@@ -153,9 +159,9 @@ The screen is one scrolling column:
 
 The tree's rules:
 
-- Three rows. The centre's own row holds their partners and spouses, current ones before former
-  ones, and their siblings and half-siblings: siblings stand left of the centre, partners right.
-  Above are the centre's parents, then the parents of the first current partner (never those of a
+- Three rows. The centre's own row holds their partners and spouses, current ones before late
+  ones and late ones before former ones, and their siblings and half-siblings: siblings stand left of the centre, partners right.
+  Above are the centre's parents, then the parents of the first current or else late partner (never those of a
   former or a second one); below are the centre's children. Grandparents and everybody else are
   not in the tree.
 - A partner is a `partner` or `spouse` tie, former only when every such tie between the two is
@@ -176,7 +182,7 @@ The tree's rules:
   person in the tree where a romantic tie of any type between them is entered. A line is marked
   former when every tie behind it is, and no line is drawn twice.
 - A person's role is their tie to the centre, a family tie before a romantic one before any
-  other, a current one before a former one. Between equals the order is parent, child, spouse,
+  other, a current or widowed one before a former one. Between equals the order is parent, child, spouse,
   partner, sibling, half-sibling, friend, colleague, then by the role's name, so the order the
   ties were read in never shows, and an aunt or grandparent who adopted or fosters the centre is
   named as the parent. Somebody with no tie of their own to the centre has no role.

@@ -10,6 +10,8 @@ export interface TreeRole {
 	variant: KinVariant;
 	/** The tie it is read from is marked former: "Wife · former" (docs/dev/02 §2.7). */
 	former?: true;
+	/** A death ended the tie: "Wife · widowed". */
+	widowed?: true;
 }
 
 /** How many ranks a current line spans, so every former one ranks after all of them. */
@@ -40,9 +42,9 @@ export function roleBy(
 	const side = edge.source === centerId ? 'forward' : 'reverse';
 	const term = otherEndRole({ typeKey: edge.typeKey, side });
 	if (term === null) return null;
-	return edge.former
-		? { term, variant: otherWording, former: true }
-		: { term, variant: otherWording };
+	if (edge.former) return { term, variant: otherWording, former: true };
+	if (edge.widowed) return { term, variant: otherWording, widowed: true };
+	return { term, variant: otherWording };
 }
 
 /** The role of everybody tied to `centerId` by a line of their own, keyed by their id. */

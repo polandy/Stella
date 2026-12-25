@@ -251,9 +251,14 @@ export function explorerView(input: ExplorerViewInput, t: Translate): ExplorerVi
 		selected ? (grouping?.groups.find((g) => g.id === selected) ?? null) : null
 	);
 	const nameOf = (id: string) => model().nodes.find((n) => n.id === id)?.label ?? id;
+	/** Spoken only, so a death is a word here, not the dagger. */
+	const spokenName = (id: string) =>
+		model().nodes.find((n) => n.id === id)?.deceased
+			? t('relationships.deceasedName', { name: nameOf(id) })
+			: nameOf(id);
 	const canvasNameOf = (id: string) => {
 		const slot = isParentSlot(id) ? slots.find((s) => s.id === id) : undefined;
-		return slot ? t('graph.keyboard.button', { name: slotName(slot) }) : nameOf(id);
+		return slot ? t('graph.keyboard.button', { name: slotName(slot) }) : spokenName(id);
 	};
 	const peekNode = $derived(
 		selected ? (model().nodes.find((n) => n.id === selected) ?? null) : null

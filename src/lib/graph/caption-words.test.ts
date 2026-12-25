@@ -70,3 +70,17 @@ describe('captionWords', () => {
 		);
 	});
 });
+
+describe('a widowed tie on the shelf', () => {
+	it('is said to be widowed', () => {
+		const late = {
+			kind: 'tie' as const,
+			role: { term: 'spouse' as const, variant: 'female' as const, widowed: true as const },
+			anchor: 'hans',
+			more: 0
+		};
+
+		expect(captionWords(en, late, () => 'Hans')).toBe('Wife of Hans · widowed');
+		expect(captionWords(de, late, () => 'Hans')).toBe('Ehefrau von Hans · verwitwet');
+	});
+});

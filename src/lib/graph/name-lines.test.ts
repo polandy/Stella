@@ -26,3 +26,13 @@ describe('nameInTwoLines', () => {
 		expect(nameInTwoLines('Konstantinopolitanischer')).toBe('Konstantinopoli…');
 	});
 });
+
+describe('a name with a dagger', () => {
+	it('keeps the dagger on the line of the last word', () => {
+		expect(nameInTwoLines('Karl Brunner-Keller\u00a0†')).toBe('Karl\nBrunner-Keller\u00a0†');
+	});
+
+	it('cuts a long word before the dagger, never the dagger', () => {
+		expect(nameInTwoLines('Bartholomäus\u00a0†', 8)).toBe('Barth…\u00a0†');
+	});
+});

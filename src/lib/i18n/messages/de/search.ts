@@ -71,6 +71,7 @@ export const search: SearchMessages = {
 	'graph.gaps': 'Lücken zeigen',
 	'graph.gaps.hint': 'Ein Plus über allen in der direkten Linie, denen ein Elternteil fehlt',
 	'graph.former': (p) => `${p.words} · ehemalig`,
+	'graph.widowed': (p) => `${p.words} · verwitwet`,
 	'graph.groupByRole': 'Kreise nach Rolle bündeln',
 	'graph.groupByRole.hint':
 		'Wer im Kreis dieselbe Rolle hat, steht als eine Gruppe beisammen – mit einer Linie zum Kreis',

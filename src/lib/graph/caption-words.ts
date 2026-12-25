@@ -1,5 +1,6 @@
 // Imported relatively, like `relationships/roles.ts`, so the module carries no SvelteKit alias.
 import type { Translate } from '../i18n/translate';
+import { withEnding } from './edge-words';
 import { roleTermLabel } from '../relationships/roles';
 import type { ShelfCaption } from './model/shelf-captions';
 
@@ -22,7 +23,6 @@ export function captionWords(
 					role: roleTermLabel(t, caption.role.term, caption.role.variant) ?? caption.role.term,
 					name
 				});
-	const ended = 'former' in caption.role && caption.role.former;
-	const words = ended ? t('graph.former', { words: said }) : said;
+	const words = 'label' in caption.role ? said : withEnding(t, said, caption.role);
 	return caption.more > 0 ? t('graph.tree.andMore', { text: words, count: caption.more }) : words;
 }
