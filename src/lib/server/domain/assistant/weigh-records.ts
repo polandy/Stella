@@ -79,7 +79,7 @@ export async function entriesOf(
 				const mine = one.createdBy === viewer.id;
 				return entry(
 					{ ...one, title: one.body, stage: 'open', doneOn: null },
-					{ mine, author: mine ? null : (one.authorName ?? null) }
+					{ mine, author: mine ? null : (one.authorName ?? null), also: one.title || null }
 				);
 			});
 		case 'date':

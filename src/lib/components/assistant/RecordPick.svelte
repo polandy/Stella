@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dateKindKey, type RecordEntry } from '#lib/assistant/records.js';
+	import { recordLabel, type RecordEntry } from '#lib/assistant/records.js';
 	import { fullDay } from '#lib/assistant/when.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { hasMessage } from '#lib/i18n/translate.js';
@@ -40,7 +40,7 @@
 				? 'border-primary bg-primary-soft font-semibold'
 				: 'border-border bg-card'}"
 		>
-			<span class="max-w-full">{entry.kindOnly ? t(dateKindKey(entry.title)) : entry.title}</span>
+			<span class="max-w-full">{recordLabel(entry, t)}</span>
 			<span class="text-xs font-normal text-fg-muted">{detail(entry)}</span>
 		</button>
 	{/each}

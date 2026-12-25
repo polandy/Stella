@@ -22,7 +22,7 @@ export interface RecordEntry {
 	mine: boolean;
 	/** The author's name where the member did not write it. */
 	author: string | null;
-	/** Other words a yearly date is known by, set while it has no label and its title is its kind. */
+	/** Other words it is known by: a note's title, an unlabelled anniversary's other names. */
 	also: string | null;
 	/** Set while a yearly date has no label and its title is the raw kind, which the screen must translate. */
 	kindOnly?: true;
@@ -33,6 +33,12 @@ export const dateKindKey = (kind: string) =>
 	kind === 'birthday' || kind === 'anniversary'
 		? (`contact.dateKind.${kind}` as const)
 		: ('contact.dateKind.custom' as const);
+
+/** How the picker names a record: an unlabelled yearly date by its translated kind, any other by its title. */
+export const recordLabel = (
+	{ title, kindOnly }: Pick<RecordEntry, 'title' | 'kindOnly'>,
+	t: (key: ReturnType<typeof dateKindKey>) => string
+) => (kindOnly ? t(dateKindKey(title)) : title);
 
 /** What a yearly date is called: its label, else its kind. */
 export const dateTitleOf = ({ label, kind }: { label: string | null; kind: string }) =>
