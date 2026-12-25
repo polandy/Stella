@@ -1026,7 +1026,8 @@ is unknown, just leave the year box empty and Stella keeps the day without inven
 **When somebody has died**, open the **⋯** menu on their page and choose *Died …* (it is also under their dates).
 If they had a marriage or partnership that still holds, the form says it ends with the death and reads as widowed. Give the day if you know it, or leave it empty and
 *Save*; you can add it later. Their page then shows *Died* instead of an age, and Home no longer
-reminds you of their birthday. *Not deceased* in the same place takes it back.
+reminds you of their birthday. *Not deceased* in the same place takes it back. If the person left behind has
+a new partner by then, Stella says so and takes nothing back: set one of the two partnerships to **former** first.
 
 **What is coming up appears on Home**, beside what already happened — the next 30 days,
 soonest first. Not a separate reminders page you have to remember to open, and no email: it

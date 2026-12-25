@@ -35,6 +35,7 @@ function rosa(fields: Partial<Contact> | null = {}, birthdays: string[] = []) {
 			listForContactVisibleTo: async () =>
 				birthdays.map((date) => ({ kind: 'birthday', date }) as ImportantDate)
 		},
+		guardTakeBack: async () => {},
 		clock: fixedClock(NOW)
 	};
 	const die = (day: string | null, deceased = true) =>

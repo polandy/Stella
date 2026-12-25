@@ -204,7 +204,8 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			dates: records.importantDates,
 			fields: records.contactFieldDeps.fields,
 			homeReads: records.homeListDeps.homeReads,
-			homes: records.homeDeps.homes
+			homes: records.homeDeps.homes,
+			guardTakeBack: relationships.guardTakeBack
 		}
 	});
 	const mcp = createMcpServices({

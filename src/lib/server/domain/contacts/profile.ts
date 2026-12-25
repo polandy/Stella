@@ -136,10 +136,14 @@ async function fullBirthday(
 	return day === null || day.startsWith('--') ? null : day;
 }
 
+/** Throws where taking `contactId`'s death back is refused; the relationships know why. */
+export type TakeBackGuard = (viewer: Viewer, contactId: string) => Promise<void>;
+
 /** Records that someone died, or takes it back with its day; anyone who sees them may, false when not visible. */
 export async function setDeath(
 	deps: Pick<ContactDeps, 'contacts' | 'clock'> & {
 		dates: PersonDates;
+		guardTakeBack: TakeBackGuard;
 	},
 	viewer: Viewer,
 	id: string,
@@ -152,6 +156,7 @@ export async function setDeath(
 		const isPast = isRealCalendarDay(day) && day <= todayFor(deps.clock);
 		if (!isPast || (born !== null && day < born)) throw new InvalidDeathDayError();
 	}
+	if (!deceased && contact.isDeceased) await deps.guardTakeBack(viewer, id);
 	const death = { isDeceased: deceased, deathDate: deceased ? day : null };
 	return deps.contacts.setDeath(viewer, id, death, deps.clock.now());
 }
