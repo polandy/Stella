@@ -101,7 +101,14 @@ async function weighAll(
 		// Null: nothing new for the one Stella settled on, so there is no row.
 		if (own === null && !isGuessed(person)) return [];
 		return proposal.byCandidate
-			? [{ ...(own ?? proposal), person, byCandidate: proposal.byCandidate }]
+			? [
+					{
+						...(own ?? proposal),
+						...(proposal.found && { found: proposal.found }),
+						person,
+						byCandidate: proposal.byCandidate
+					}
+				]
 			: [{ ...proposal, person }];
 	});
 }

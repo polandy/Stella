@@ -66,6 +66,20 @@ export function singleValuesOf(command: Command, fieldKind?: ContactFieldKind): 
 			return [whole('circle', command.payload.circleId, command.payload.contactId)];
 		case 'tag.remove':
 			return [whole('tag', command.payload.tagId, command.payload.contactId)];
+		case 'gift.markBought':
+		case 'gift.markGiven':
+		case 'gift.remove':
+			return [whole('gift', command.payload.giftId)];
+		case 'todo.tick':
+		case 'todo.remove':
+			return [whole('todo', command.payload.todoId)];
+		case 'plan.done':
+		case 'plan.remove':
+			return [whole('plan', command.payload.planId)];
+		case 'note.remove':
+			return [whole('note', command.payload.noteId)];
+		case 'date.remove':
+			return [whole('date', command.payload.dateId)];
 		default:
 			return [];
 	}

@@ -4,6 +4,19 @@ import type { RecordedFacts } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
 import { relatedReads } from '../testing/related';
 import { createAssistantTools } from './tools';
+import type { RecordReads } from './weigh-records';
+
+/** No record of anybody: the tests of other changes weigh none. */
+const noRecords: RecordReads = {
+	gifts: { listForContactVisibleTo: async () => [] },
+	todos: {
+		listOpenForContactVisibleTo: async () => [],
+		listStoryPageForContactVisibleTo: async () => []
+	},
+	plans: { listForContactVisibleTo: async () => [] },
+	notes: { listForContactVisibleTo: async () => [] },
+	dates: { listForContactVisibleTo: async () => [] }
+};
 
 const viewer = { id: 'u', householdId: 'h' };
 const today = '2026-12-20';
@@ -44,7 +57,8 @@ function toolsOver(recorded: Record<string, RecordedFacts> = {}) {
 			},
 			recordedPerson: async () => null
 		},
-		related: relatedReads()
+		related: relatedReads(),
+		records: noRecords
 	});
 	return { tools, asked };
 }
@@ -98,7 +112,8 @@ describe('createAssistantTools — read', () => {
 				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }),
 				recordedPerson: async () => null
 			},
-			related: relatedReads()
+			related: relatedReads(),
+			records: noRecords
 		});
 		const result = await tools.read(viewer, { name: 'person', arguments: { name: 'Lea' } }, today);
 		expect(result).toStrictEqual({
@@ -128,7 +143,8 @@ describe('createAssistantTools — read', () => {
 				recordedFacts: async () => ({ birthday: null, birthYear: null, school: null }),
 				recordedPerson: async () => null
 			},
-			related: relatedReads()
+			related: relatedReads(),
+			records: noRecords
 		});
 		const call = { name: 'person', arguments: { name: 'Lea' } };
 		expect(await tools.read(viewer, call, today, { ids: true })).toEqual({

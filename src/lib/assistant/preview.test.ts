@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
-import type { Proposal, SortedOut } from './proposals';
+import type { Proposal, RecordChangeKind, SortedOut } from './proposals';
+import type { RecordEntry } from './records';
 import { contactRemovalOf, contactValueOf } from './contact-values';
 import { NOBODY, type RecordedPerson } from './person-facts';
 import {
@@ -650,5 +651,128 @@ describe('a change to the person', () => {
 		expect(titleOf('phone.set', false)).toBe('assistant.kind.phone');
 		expect(titleOf('phone.set', true)).toBe('assistant.kind.phoneChange');
 		expect(titleOf('phone.remove', true)).toBe('assistant.kind.phoneRemove');
+	});
+});
+
+describe('a change to a record', () => {
+	const found = (id: string, title: string, over: Partial<RecordEntry> = {}): RecordEntry => ({
+		id,
+		kind: 'gift',
+		title,
+		stage: 'open',
+		notedOn: '2026-10-03',
+		doneOn: null,
+		mine: true,
+		author: null,
+		also: null,
+		...over
+	});
+	const change = (kind: RecordChangeKind, records: RecordEntry[], over: Partial<Proposal> = {}) =>
+		proposal('0', { kind, text: 'Teleskop', found: { leo: records }, ...over });
+	const only = (proposals: Proposal[]) => rows(proposals).filter((row) => row.action !== 'moment');
+
+	it('shows a gift bought with its place and value to fill in, and expects its title', () => {
+		const [row] = only([change('giftBought', [found('g1', 'Teleskop')])]);
+		expect(row).toMatchObject({
+			action: 'gift.markBought',
+			risk: 'changes',
+			ticked: true,
+			blockedBy: null,
+			expect: 'Teleskop'
+		});
+		expect(fields(row)).toEqual([
+			['title', null, 'Teleskop', null],
+			['place', null, '', 'text'],
+			['value', null, '', 'text']
+		]);
+	});
+
+	it('shows a removal as taken off and never ticked, with the title it expects', () => {
+		const [row] = only([change('todoRemove', [found('t1', 'Rezept senden', { kind: 'todo' })])]);
+		expect(row).toMatchObject({
+			action: 'todo.remove',
+			risk: 'removes',
+			ticked: false,
+			expect: 'Rezept senden',
+			instead: false
+		});
+		expect(fields(row)).toEqual([['task', 'Rezept senden', '', null]]);
+	});
+
+	it('says from which idea a gift given comes, and keeps its day and occasion to edit', () => {
+		const given = proposal('0', {
+			kind: 'gift',
+			given: true,
+			text: 'Teleskop',
+			day: '2026-12-24',
+			occasion: 'christmas',
+			dated: { years: ['2026-12-24', '2025-12-24'], today: '2026-12-25' },
+			found: { leo: [found('g1', 'Teleskop')] }
+		});
+		const [row] = only([given]);
+		expect(row).toMatchObject({
+			action: 'gift.markGiven',
+			expect: 'Teleskop',
+			effects: [{ type: 'fromIdea', on: '2026-10-03' }]
+		});
+		expect(row?.fields.find(({ name }) => name === 'date')?.edit).toMatchObject({
+			type: 'day',
+			years: ['2026-12-24', '2025-12-24'],
+			today: '2026-12-25'
+		});
+		expect(row?.fields.find(({ name }) => name === 'occasion')).toMatchObject({
+			after: 'christmas',
+			edit: { type: 'choice' }
+		});
+	});
+
+	it('offers to add a gift idea or a to-do instead where none was found, and nothing for a removal', () => {
+		const [bought, done, removed] = only([
+			change('giftBought', []),
+			{ ...change('todoDone', []), key: '1' },
+			{ ...change('giftRemove', []), key: '2' }
+		]);
+		expect([bought, done, removed].map((row) => [row?.blockedBy, row?.instead])).toEqual([
+			['noRecord', true],
+			['noRecord', true],
+			['noRecord', false]
+		]);
+	});
+
+	it('asks which of several, as an open question that blocks the row', () => {
+		const two = [found('g1', 'Teleskop'), found('g2', 'Teleskop gross')];
+		const [row] = only([change('giftRemove', two)]);
+		expect(row?.blockedBy).toBe('choose');
+		expect(row?.fields[0]).toMatchObject({ name: 'record', records: two, after: '' });
+		expect(openQuestionsOf(only([change('giftRemove', two)]))).toBe(1);
+	});
+
+	it('counts a row with no record or somebody else’s note as nothing to save', () => {
+		const theirs = found('n1', 'Mag Lakritze', { kind: 'note', mine: false, author: 'Ben' });
+		const all = only([change('giftBought', []), { ...change('noteRemove', [theirs]), key: '1' }]);
+		expect(all.map((row) => row.blockedBy)).toEqual(['noRecord', 'notMine']);
+		expect(countOf(all)).toBe(0);
+	});
+
+	it('names each action, as it adds', () => {
+		for (const action of [
+			'gift.markBought',
+			'gift.markGiven',
+			'gift.remove',
+			'todo.tick',
+			'todo.remove',
+			'plan.done',
+			'plan.remove',
+			'note.remove',
+			'date.remove'
+		] as const)
+			expect(titleOf(action, false)).toMatch(/^assistant\.kind\./);
+	});
+
+	it('sends the command with the title it expects', () => {
+		const items = review([change('giftBought', [found('g1', 'Teleskop')])]);
+		expect(setItemsOf(items, previewOf(items, context()), frame())).toMatchObject([
+			{ command: { type: 'gift.markBought' }, expect: 'Teleskop' }
+		]);
 	});
 });

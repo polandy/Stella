@@ -67,6 +67,8 @@ const KINDS = {
 	'contact.setDeath': 'change',
 	'field.edit': 'change',
 	'field.remove': 'remove',
+	'note.remove': 'remove',
+	'date.remove': 'remove',
 	'home.changeLine': 'change',
 	'relationship.edit': 'change',
 	'relationship.remove': 'remove',

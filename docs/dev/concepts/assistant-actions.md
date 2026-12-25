@@ -92,23 +92,28 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | delete, move, arrange | form | – | – | arrange only | C, R | page |
 | **Tag** add / remove | `tag.assign` / `tag.remove` | yes | – | in its set; remove 8 s | A, R | done |
 | **Note** add | `note.add` | yes | yes | none | A | done |
-| edit, remove | form, author only | – | – | remove 8 s | C, R | slices 15, 9 |
+| edit | form, author only | – | – | none | C | slice 15 |
+| remove | `note.remove` | yes | – | in its set | R | done |
 | **Date** add | `date.add` | yes | yes | none | A | done |
-| remove, mute | form | – | – | remove 8 s | R, C | slice 9, page |
+| remove | `date.remove` | yes | – | in its set | R | done |
+| mute | form | – | – | none | C | page |
 | **Moment** write | `moment.capture` | yes | yes | none | A | done |
 | edit own, remove | form | – | – | remove 8 s | C, R | slice 15 |
 | contact log (call, meeting) | `interaction.log` | – | – | none | A | slice 14 |
 | **Gift** idea, given | `gift.add` | yes | yes | none | A | done |
-| bought, given afterwards | `gift.markBought`, `.markGiven` | – | yes | none | C | slice 9 |
+| bought, given afterwards | `gift.markBought`, `.markGiven` | yes | yes | in its set | C | done |
 | who gives an open idea | `gift.assign` | – | – | none | C | slice 14 |
-| edit, remove | `gift.edit`, `.remove` | – | – | remove 8 s | C, R | slices 14, 9 |
+| edit | `gift.edit` | – | – | none | C | slice 14 |
+| remove | `gift.remove` | yes | – | in its set | R | done |
 | group gift, several givers | `giftGroup.*` | – | – | none | A, C | slice 14 |
 | stock, hand over from stock | `stock.*` | – | – | remove 8 s | A, C | slice 14 |
 | **To-do** add | `todo.add` | yes | yes | none | A | done |
-| tick | `todo.tick` | – | yes | untick | C | slice 9 |
-| edit, remove | `todo.edit`, `.remove` | – | – | remove 8 s | C, R | slices 14, 9 |
+| tick | `todo.tick` | yes | yes | in its set | C | done |
+| edit | `todo.edit` | – | – | none | C | slice 14 |
+| remove | `todo.remove` | yes | – | in its set | R | done |
 | **Outing** add | `plan.add` | yes | yes | none | A | done |
-| book, done, edit, remove | `plan.*` | – | – | unbook, reopen; remove 8 s | C, R | slices 9, 14 |
+| done, remove | `plan.done`, `plan.remove` | yes | – | in its set | C, R | done |
+| book, edit | `plan.book`, `plan.edit` | – | – | unbook | C | slice 14 |
 | **Review** pages (kin, last names, same address, first names) | form | – | – | partly | C | page |
 | **Import, restore, Nextcloud, Immich** | form | – | – | none | X | not |
 | **Settings**, members, API tokens, calendar feed | form | – | – | none | X | not |
@@ -377,7 +382,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | 6 | built: §2.28.1, §2.28.5 change sets and undo, docs/dev/03, ADR-145; `design/screens/home.md`, `docs/user/using-stella.md` |
 | 7 | built: §2.28.2, §2.28.5, §2.28.11 changes to the person; §2.2, §2.3, §2.13.6 death; docs/dev/03, docs/dev/04 §4.11.2; `design/screens/person.md`, `docs/user/using-stella.md` |
 | 8 | built: §2.28.2, §2.28.5, §2.28.12 relationships, circles and tags; §2.4 the new type godparent; §2.8; docs/dev/03, docs/dev/04 §4.11.2; `docs/user/using-stella.md` |
-| 9 | §2.28.2 new kinds; §2.13 and the note, gift, to-do and outing sections where a command is new |
+| 9 | built: §2.28.13 records bought, given, done and removed; §2.5 and §2.13 the new commands; docs/dev/04 §4.11.2; `docs/user/using-stella.md` |
 | 10 | §2.28.3 new person |
 | 11 | §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
 | 12 | §2.28.10 propose and confirm, more reads; breaking for MCP clients |
@@ -400,7 +405,7 @@ spec as §10 says.
 | 6 | Change sets: all or nothing, never over a newer value, undo for all (built) | 5 | `claude-opus-5-6` | Transactions, a migration, concurrency and inverse operations; mistakes here lose data. |
 | 7 | Persons: names, contact fields, job and death (built) | 6 | `claude-opus-5-6` | It adds commands for form-only actions and the first way at all to record a death. |
 | 8 | Relationships from both sides, circles and tags (built) | 7 | `claude-opus-5-6` | Direction, inverse types and contradictions are where a wrong write looks right. |
-| 9 | Records: done, bought and removed | 8 | `claude-sonnet-5-6` | Most commands exist; the work is finding the meant record and showing it. |
+| 9 | Records: done, bought and removed (built) | 8 | `claude-sonnet-5-6` | Most commands exist; the work is finding the meant record and showing it. |
 | 10 | A new person straight from the preview | 9 | `claude-sonnet-5-6` | The use-case and the picker exist; the dependency between rows is the only new idea. |
 | 11 | One field: write, change or ask | 10 | `claude-sonnet-5-6` | UI consolidation; the routing itself is measured and fixed. |
 | 12 | MCP: propose, then confirm | 11 | `claude-opus-5-6` | A public interface with expiry and replay that replaces tools clients already use. |

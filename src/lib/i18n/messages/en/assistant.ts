@@ -6,6 +6,12 @@ interface NotYetParams {
 	other: string | null;
 }
 
+/** The words a record was looked for by, and whose it was. */
+interface NoRecordParams {
+	text: string;
+	name: string;
+}
+
 /** Someone's role as Stella works it out, and the people it follows from. */
 interface WorkedOutParams {
 	name: string;
@@ -74,14 +80,6 @@ export const assistant = {
 	// A change the text asks for that the assistant cannot make yet; what it is links to the person.
 	'assistant.notYet': 'Not possible here yet:',
 	'assistant.notYet.gift.received': (p: NotYetParams) => `gift from ${p.name}`,
-	'assistant.notYet.gift.bought': (p: NotYetParams) => `mark a gift for ${p.name} as bought`,
-	'assistant.notYet.gift.remove': (p: NotYetParams) => `remove a gift of ${p.name}`,
-	'assistant.notYet.todo.done': (p: NotYetParams) => `tick off a to-do for ${p.name}`,
-	'assistant.notYet.todo.remove': (p: NotYetParams) => `remove a to-do for ${p.name}`,
-	'assistant.notYet.note.remove': (p: NotYetParams) => `remove a fact about ${p.name}`,
-	'assistant.notYet.plan.done': (p: NotYetParams) => `tick off an outing with ${p.name}`,
-	'assistant.notYet.plan.remove': (p: NotYetParams) => `remove an outing with ${p.name}`,
-	'assistant.notYet.date.remove': (p: NotYetParams) => `remove a date of ${p.name}`,
 	'assistant.notYet.person.add': (p: NotYetParams) => `add ${p.name} as a new person`,
 	'assistant.notYet.person.archive': (p: NotYetParams) => `archive ${p.name}`,
 	'assistant.notYet.person.delete': (p: NotYetParams) => `delete ${p.name}`,
@@ -130,6 +128,15 @@ export const assistant = {
 	'assistant.kind.circleLeave': 'Take out of a circle',
 	'assistant.kind.tagAdd': 'Add a tag',
 	'assistant.kind.tagRemove': 'Remove a tag',
+	'assistant.kind.giftBought': 'Mark a gift as bought',
+	'assistant.kind.giftMarkGiven': 'Mark a gift idea as given',
+	'assistant.kind.giftRemove': 'Remove a gift idea',
+	'assistant.kind.todoTick': 'Tick off a to-do',
+	'assistant.kind.todoRemove': 'Remove a to-do',
+	'assistant.kind.planDone': 'Tick off an outing',
+	'assistant.kind.planRemove': 'Remove an outing',
+	'assistant.kind.noteRemove': 'Remove a note',
+	'assistant.kind.dateRemove': 'Remove a yearly date',
 	// The fields of a row, and the value one replaces.
 	'assistant.field.title': 'Title',
 	'assistant.field.from': 'From',
@@ -162,6 +169,10 @@ export const assistant = {
 	'assistant.field.tag': 'Tag',
 	'assistant.field.ended': 'Ended',
 	'assistant.field.since': 'Since',
+	'assistant.field.place': 'Kept at',
+	'assistant.field.value': 'Value',
+	'assistant.field.author': 'Written by',
+	'assistant.field.record': 'Which one',
 	// The line of a relationship on one of its two pages.
 	'assistant.field.onPage': (p: { name: string }) => `On ${p.name}’s page`,
 	'assistant.was': 'was',
@@ -191,6 +202,30 @@ export const assistant = {
 	'assistant.choose': 'Choose',
 	'assistant.chooseFirst': 'Choose which one is meant first.',
 	'assistant.noLink': 'Stella knows no such relationship.',
+	'assistant.notMine': 'Only the person who wrote a note can remove it.',
+	'assistant.badValue': 'The value is a whole number, without decimals.',
+	'assistant.addInstead': 'Add it instead',
+	'assistant.noRecord.gift': (p: NoRecordParams) =>
+		`Stella finds no gift idea “${p.text}” for ${p.name}`,
+	'assistant.noRecord.todo': (p: NoRecordParams) =>
+		`Stella finds no to-do “${p.text}” for ${p.name}`,
+	'assistant.noRecord.plan': (p: NoRecordParams) =>
+		`Stella finds no outing “${p.text}” for ${p.name}`,
+	'assistant.noRecord.note': (p: NoRecordParams) =>
+		`Stella finds no note “${p.text}” for ${p.name}`,
+	'assistant.noRecord.date': (p: NoRecordParams) =>
+		`Stella finds no yearly date “${p.text}” for ${p.name}`,
+	'assistant.record.stage.gift.open': 'Idea',
+	'assistant.record.stage.gift.bought': 'Bought',
+	'assistant.record.stage.gift.done': 'Given',
+	'assistant.record.stage.todo.open': 'Open',
+	'assistant.record.stage.todo.done': 'Done',
+	'assistant.record.stage.plan.open': 'Open',
+	'assistant.record.stage.plan.done': 'Done',
+	'assistant.record.stage.note.open': 'Note',
+	'assistant.record.stage.date.open': 'Yearly date',
+	'assistant.record.noted': (p: { stage: string; on: string }) => `${p.stage} · noted ${p.on}`,
+	'assistant.effect.fromIdea': (p: { on: string }) => `From the idea of ${p.on}.`,
 	'assistant.gone': 'No longer on record – nothing to remove.',
 	'assistant.sharedHome': 'Others may live at this address too. Remove it on the person’s page.',
 	// The moment row: whom it goes with, or why it is not ticked.

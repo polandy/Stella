@@ -57,6 +57,16 @@ beforeEach(() => {
 });
 
 describe('createDrizzleNoteRepository', () => {
+	it('names the author of each note it lists', async () => {
+		await repo.insert(note({ id: 'mine', createdBy: U1 }));
+		await repo.insert(note({ id: 'theirs', createdBy: U2, createdAt: 1 }));
+		const listed = await repo.listForContactVisibleTo(viewerU1, 'c-shared');
+		expect(listed.map(({ id, authorName }) => [id, authorName])).toEqual([
+			['theirs', 'Two'],
+			['mine', 'One']
+		]);
+	});
+
 	it('inserts and reads a note back with a boolean isPinned', async () => {
 		await repo.insert(note({ id: 'n-1', title: 'Hi', body: 'hello', isPinned: true }));
 		const list = await repo.listForContactVisibleTo(viewerU1, 'c-shared');

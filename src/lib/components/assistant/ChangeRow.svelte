@@ -11,6 +11,7 @@
 		type PreviewField,
 		type PreviewRow
 	} from '#lib/assistant/preview.js';
+	import { fullDay } from '#lib/assistant/when.js';
 	import { dayLabel } from '#lib/dates/labels.js';
 	import type { GiftOccasionPreset } from '#lib/gifts/gifts.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -38,6 +39,8 @@
 		onoccasion: (occasion: GiftOccasionPreset | null) => void;
 		onperson: (key: string, id: string) => void;
 		onnone: (key: string) => void;
+		/** Add the gift idea or the to-do the words say, where no record fits them. */
+		oninstead: (key: string) => void;
 	}
 	let {
 		row,
@@ -52,7 +55,8 @@
 		onday,
 		onoccasion,
 		onperson,
-		onnone
+		onnone,
+		oninstead
 	}: Props = $props();
 
 	const i18n = useI18n();
@@ -88,6 +92,15 @@
 		'circle.leave': { icon: 'circles', data: 'circle' },
 		'tag.add': { icon: 'other', data: 'tag' },
 		'tag.remove': { icon: 'other', data: 'tag' },
+		'gift.markBought': { icon: 'gift', data: 'gift' },
+		'gift.markGiven': { icon: 'gift', data: 'gift' },
+		'gift.remove': { icon: 'gift', data: 'gift' },
+		'todo.tick': { icon: 'todo', data: 'todo' },
+		'todo.remove': { icon: 'todo', data: 'todo' },
+		'plan.done': { icon: 'explore', data: 'plan' },
+		'plan.remove': { icon: 'explore', data: 'plan' },
+		'note.remove': { icon: 'note', data: 'note' },
+		'date.remove': { icon: 'calendar', data: 'date' },
 		moment: { icon: 'journal', data: undefined }
 	} as const satisfies Record<PreviewRow['action'], { icon: IconName; data: string | undefined }>;
 
@@ -110,15 +123,44 @@
 		checkDay: { say: 'errors.date.checkDay', wrong: true },
 		choose: { say: 'assistant.chooseFirst', wrong: false },
 		noLink: { say: 'assistant.noLink', wrong: false },
+		notMine: { say: 'assistant.notMine', wrong: false },
+		badValue: { say: 'assistant.badValue', wrong: true },
 		// Today's own words, in the row.
 		refused: null,
 		other: null,
 		person: null,
 		giver: null,
 		empty: null,
-		noPerson: null
+		noPerson: null,
+		// Told by its own sentence, which names the words and the person.
+		noRecord: null
 	} as const satisfies Record<Blocked, { say: MessageKey; wrong: boolean } | null>;
 	const blocked = $derived(row.blockedBy && BLOCKED[row.blockedBy]);
+	/** The words nothing was found for, and what they were looked for as. */
+	const NOUNS = {
+		'gift.markBought': 'gift',
+		'gift.markGiven': 'gift',
+		'gift.remove': 'gift',
+		'todo.tick': 'todo',
+		'todo.remove': 'todo',
+		'plan.done': 'plan',
+		'plan.remove': 'plan',
+		'note.remove': 'note',
+		'date.remove': 'date'
+	} as const;
+	const nothingFound = $derived.by(() => {
+		const noun = Object.entries(NOUNS).find(([action]) => action === row.action)?.[1];
+		const choice = row.person?.choice;
+		if (row.blockedBy !== 'noRecord' || !noun || choice?.status !== 'known') return null;
+		const text = row.fields.find((one) => one.name !== 'record')?.after ?? '';
+		return t(`assistant.noRecord.${noun}`, { text, name: firstName(choice.id) });
+	});
+	/** A row with no record has no fields: its sentence says it all. */
+	const shownFields = $derived(row.blockedBy === 'noRecord' ? [] : row.fields);
+	/** Rows with nothing to keep or leave have no box. */
+	const boxless = $derived(
+		row.blockedBy === 'noLink' || row.blockedBy === 'noRecord' || row.blockedBy === 'notMine'
+	);
 	const checked = $derived(row.ticked && !row.blockedBy);
 	const waiting = $derived(isWaiting(row.blockedBy));
 	/** A row left out reads as such, one that asks something keeps its card. */
@@ -155,6 +197,8 @@
 					? t('assistant.effect.livesWith.only', { name, others, count: effect.names.length })
 					: t('assistant.effect.livesWith.everyone', { others });
 			}
+			case 'fromIdea':
+				return t('assistant.effect.fromIdea', { on: fullDay(i18n, effect.on) });
 			case 'bothPages':
 				return t('assistant.effect.bothPages');
 			case 'timeLost':
@@ -227,11 +271,11 @@
 			/>
 		</div>
 	{/if}
-	{#if row.fields.length > 0}
+	{#if shownFields.length > 0}
 		<dl
 			class="mt-1 grid grid-cols-[5.4rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[6.75rem_minmax(0,1fr)]"
 		>
-			{#each row.fields as field (field.name)}
+			{#each shownFields as field (field.name)}
 				<ChangeField
 					{field}
 					{names}
@@ -255,6 +299,22 @@
 	{#if blocked}
 		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">{t(blocked.say)}</p>
 	{/if}
+	{#if nothingFound}
+		<p class="mt-1 text-sm break-words text-fg-muted" data-testid="proposal-no-record">
+			{nothingFound}
+		</p>
+		{#if row.instead}
+			<button
+				type="button"
+				{disabled}
+				onclick={() => oninstead(row.key)}
+				class="tap-target mt-2 inline-flex min-h-8 items-center rounded-app border border-border bg-card px-3 text-sm font-semibold text-fg hover:bg-primary-soft disabled:opacity-60"
+				data-testid="proposal-instead"
+			>
+				{t('assistant.addInstead')}
+			</button>
+		{/if}
+	{/if}
 	{#if row.refusal}
 		<p class="mt-1 text-xs text-danger" data-testid="proposal-refusal">{row.refusal}</p>
 	{/if}
@@ -272,7 +332,7 @@
 			{/each}
 		</ul>
 	{/if}
-	{#if row.blockedBy !== 'noLink'}
+	{#if !boxless}
 		<label class="absolute top-0.5 right-0.5 grid size-11 cursor-pointer place-items-center">
 			<input
 				type="checkbox"

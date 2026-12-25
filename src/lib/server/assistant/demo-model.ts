@@ -63,6 +63,42 @@ const HAS_TAG = /\b(?:bekommt den Tag|gets the tag)\s+(.+)/i;
 /** A change the assistant cannot make yet: *Lea ist dieselbe Person wie Ben*. */
 const SAME_PERSON = /\b(?:ist dieselbe Person wie|is the same person as)\s+(.+)/i;
 
+/** *Das Teleskop für Oskar ist gekauft*, *The telescope for Oskar is bought*. */
+const BOUGHT =
+	/^(?:(?:Das|Der|Die|The)\s+)?(.+?)\s+(?:für|for)\s+(\p{Lu}\p{L}*)\s+(?:ist gekauft|is bought)$/iu;
+/** *Das Rezept an Nina ist verschickt*, *The recipe to Nina is sent*. */
+const SENT =
+	/^(?:(?:Das|Der|Die|The)\s+)?(.+?)\s+(?:an|to)\s+(\p{Lu}\p{L}*)\s+(?:ist verschickt|is sent)$/iu;
+/** *Lösch die Geschenkidee Teleskop bei Oskar*, *Delete the gift idea telescope of Oskar*. */
+const REMOVE =
+	/^(?:Lösch|Lösche|Delete|Remove)\s+(?:(?:die|das|den|the)\s+)?(Geschenkidee|To-do|Ausflug|Notiz|Jahrestag|gift idea|to-do|outing|note|yearly date)\s+(.+?)\s+(?:bei|of|for)\s+(\p{Lu}\p{L}*)$/iu;
+const REMOVED = {
+	geschenkidee: 'gift_remove',
+	'gift idea': 'gift_remove',
+	'to-do': 'todo_remove',
+	ausflug: 'outing_remove',
+	outing: 'outing_remove',
+	notiz: 'note_remove',
+	note: 'note_remove',
+	jahrestag: 'yearly_date_remove',
+	'yearly date': 'yearly_date_remove'
+} as const satisfies Record<string, ActionWord>;
+
+/** A change to a record already there, with its own person, as the text words it. */
+function recordChangeOf(sentence: string): RawChange[] {
+	const bought = BOUGHT.exec(sentence);
+	if (bought)
+		return [change('gift_bought', { person: bought[2] ?? null, text: bought[1] ?? null })];
+	const sent = SENT.exec(sentence);
+	if (sent) return [change('todo_done', { person: sent[2] ?? null, text: sent[1] ?? null })];
+	const removed = REMOVE.exec(sentence);
+	const action =
+		removed && Object.entries(REMOVED).find(([noun]) => noun === removed[1]?.toLowerCase())?.[1];
+	return removed && action
+		? [change(action, { person: removed[3] ?? null, text: removed[2] ?? null })]
+		: [];
+}
+
 // A gift handed over, and the product lines of a pasted order: *Teapot (1)*.
 const GIVEN = /\b(?:schenken wir|schenke ich|geschenkt|we give|we gave|i gave)\b/i;
 const ORDER_LINE = /^\s*(.+?)\s*\(\d+\)\s*$/;
@@ -78,6 +114,9 @@ const FOR_OCCASION =
 // A gift handed to somebody on a day: *Anna hat Leo gestern einen Drachen geschenkt*.
 const HANDED_ON =
 	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+hat\s+(\p{Lu}\p{L}+)\s+(gestern|heute)\s+(?:ein|eine|einen)\s+(.+?)\s+geschenkt$/u;
+// A gift the household handed somebody on a day: *Wir haben Oskar gestern ein Teleskop geschenkt*.
+const WE_GAVE =
+	/^Wir haben\s+(\p{Lu}\p{L}+)\s+(gestern|heute)\s+(?:ein|eine|einen)\s+(.+?)\s+geschenkt$/u;
 const GAVE =
 	/^(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+gave\s+(\p{Lu}\p{L}+)\s+(?:a|an|the book)\s+(.+?)\s+(yesterday|today|for Christmas)$/u;
 const LIST_SEPARATOR = /\s*,\s*|\s+und\s+/i;
@@ -136,6 +175,9 @@ function toldGiftsOf(sentence: string): RawChange[] {
 		return listed(handed[3] ?? '').map((text) =>
 			change('gift_given', { person: handed[2] ?? null, other: handed[1] ?? null, text, when })
 		);
+	const [, receiver, day, gift] = WE_GAVE.exec(sentence) ?? [];
+	if (receiver && day && gift)
+		return [change('gift_given', { person: receiver, text: gift, when: day })];
 	const handedOn = HANDED_ON.exec(sentence) ?? GAVE.exec(sentence);
 	if (handedOn) {
 		const [, other, person, first, second] = handedOn;
@@ -279,6 +321,8 @@ function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 		])
 	];
 	const changes = sentences.flatMap((sentence) => {
+		const records = recordChangeOf(sentence);
+		if (records.length > 0) return records;
 		const told = toldGiftsOf(sentence);
 		if (told.length > 0) return told;
 		const person =

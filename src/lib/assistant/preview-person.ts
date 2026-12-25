@@ -12,19 +12,34 @@ import { fieldKey, type Review, type ReviewRow } from './review';
 
 /** A field of a change to the person, its answers kept by name. */
 function personField(row: ReviewRow, field: PersonField): PreviewField {
-	const { name, before, after, edit, page, about } = field;
-	const pages = { ...(page && { page }), ...(about && { about }) };
+	const { name, before, after, edit, page, about, records } = field;
+	const pages = { ...(page && { page }), ...(about && { about }), ...(records && { records }) };
+	if (edit === 'day' && field.name === 'date' && row.dated) {
+		// A gift given keeps the years its words leave open.
+		const { years, today } = row.dated;
+		const day = {
+			type: 'day',
+			day: after,
+			years,
+			today,
+			yearless: false,
+			optional: false
+		} as const;
+		return { name, before, after, edit: day };
+	}
 	if (edit === 'day') {
 		const day = { type: 'day', day: after, years: [], today: null, yearless: false } as const;
 		return { name, before, after, edit: { ...day, optional: true } };
 	}
+	// A gift given takes its occasion from the presets.
+	if (name === 'occasion') return { name, before, after, edit: { type: 'choice' } };
 	const how: FieldEdit | null =
 		edit === null ? null : edit === 'text' ? { type: 'text' } : { type: 'choice', options: edit };
 	return { name, before, after, edit: how, key: fieldKey(row.key, name), ...pages };
 }
 
 function personEffects(change: PersonChange, personId: string): Effect[] {
-	const { action, fields, livesWith, widows } = change;
+	const { action, fields, livesWith, widows, fromIdea } = change;
 	const former = fields.find((one) => one.name === 'formerName')?.after.trim();
 	const scope = fields.find((one) => one.name === 'scope')?.after === 'everyone';
 	return [
@@ -39,6 +54,7 @@ function personEffects(change: PersonChange, personId: string): Effect[] {
 				]
 			: []),
 		...(action === 'person.died' ? [{ type: 'died' as const }] : []),
+		...(fromIdea ? [{ type: 'fromIdea' as const, on: fromIdea }] : []),
 		...(widows ? [{ type: 'widows' as const, ...widows }] : [])
 	];
 }
@@ -79,6 +95,9 @@ function otherField(
 	];
 }
 
+/** The changes whose words may add the gift idea or the to-do when no record fits them. */
+const INSTEAD = ['gift.markBought', 'todo.tick'] as const;
+
 export function personRowOf(
 	review: Review,
 	row: ReviewRow,
@@ -106,6 +125,7 @@ export function personRowOf(
 		expect,
 		changed: row.key in review.current,
 		refused: review.refused[row.key] ?? null,
-		refusal: change.link?.refusal?.(createTranslator(locale)) ?? null
+		refusal: change.link?.refusal?.(createTranslator(locale)) ?? null,
+		instead: change.blocked === 'noRecord' && INSTEAD.some((one) => one === action)
 	};
 }

@@ -29,6 +29,10 @@ describe('createDemoModel', () => {
 			{ person: 'Leo', other: 'Anna', text: 'Drachen', when: 'gestern' }
 		],
 		[
+			'Wir haben Oskar gestern ein Teleskop geschenkt',
+			{ person: 'Oskar', text: 'Teleskop', when: 'gestern' }
+		],
+		[
 			'Calra Mustr gave Leo a puzzle yesterday',
 			{ person: 'Leo', other: 'Calra Mustr', text: 'puzzle', when: 'yesterday' }
 		],
@@ -183,6 +187,48 @@ describe('createDemoModel', () => {
 		expect(await changesOf('Anna wishes for a scarf. Remind me: call Anna.')).toEqual([
 			{ action: 'gift_wish', person: 'Anna', text: 'a scarf' },
 			{ action: 'todo_add', person: 'Anna', text: 'call Anna' }
+		]);
+	});
+
+	it.each<[string, Record<string, string>]>([
+		[
+			'Das Teleskop für Oskar ist gekauft',
+			{ action: 'gift_bought', person: 'Oskar', text: 'Teleskop' }
+		],
+		[
+			'The telescope for Oskar is bought',
+			{ action: 'gift_bought', person: 'Oskar', text: 'telescope' }
+		],
+		['Das Rezept an Nina ist verschickt', { action: 'todo_done', person: 'Nina', text: 'Rezept' }],
+		['The recipe to Nina is sent', { action: 'todo_done', person: 'Nina', text: 'recipe' }],
+		[
+			'Lösch die Geschenkidee Teleskop bei Oskar',
+			{ action: 'gift_remove', person: 'Oskar', text: 'Teleskop' }
+		],
+		[
+			'Delete the gift idea telescope of Oskar',
+			{ action: 'gift_remove', person: 'Oskar', text: 'telescope' }
+		],
+		['Lösch das To-do Rezept bei Nina', { action: 'todo_remove', person: 'Nina', text: 'Rezept' }],
+		['Lösch den Ausflug Zoo bei Nina', { action: 'outing_remove', person: 'Nina', text: 'Zoo' }],
+		[
+			'Lösch die Notiz Lakritze bei Nina',
+			{ action: 'note_remove', person: 'Nina', text: 'Lakritze' }
+		],
+		[
+			'Lösch den Jahrestag Hochzeitstag bei Nina',
+			{ action: 'yearly_date_remove', person: 'Nina', text: 'Hochzeitstag' }
+		]
+	])('reads the change to a record in %s', async (text, change) => {
+		expect(await ask(text)).toEqual({ intent: 'change', changes: [change] });
+	});
+
+	it('reads two removals of one text, each with the person it names', async () => {
+		expect(
+			await changesOf('Lösch die Geschenkidee Teleskop bei Oskar. Lösch das To-do Rezept bei Nina.')
+		).toEqual([
+			{ action: 'gift_remove', person: 'Oskar', text: 'Teleskop' },
+			{ action: 'todo_remove', person: 'Nina', text: 'Rezept' }
 		]);
 	});
 

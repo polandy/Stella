@@ -679,15 +679,36 @@ describe('proposalsOf', () => {
 	});
 
 	it('turns no other action into a row, and says each', () => {
-		for (const action of [
-			'person_archive',
-			'person_merge',
-			'person_delete',
-			'todo_done',
-			'gift_bought'
-		]) {
+		for (const action of ['person_archive', 'person_merge', 'person_delete']) {
 			const { proposals, notYet, unread } = rows('Lea', raw(action));
 			expect([proposals, notYet.length, unread]).toEqual([[], 1, 0]);
+		}
+	});
+
+	it('makes a row of a change to a record with the words that name it, and none without', () => {
+		const kinds = [
+			['gift_bought', 'giftBought'],
+			['gift_remove', 'giftRemove'],
+			['todo_done', 'todoDone'],
+			['todo_remove', 'todoRemove'],
+			['outing_done', 'planDone'],
+			['outing_remove', 'planRemove'],
+			['note_remove', 'noteRemove'],
+			['yearly_date_remove', 'dateRemove']
+		] as const;
+		for (const [action, kind] of kinds) {
+			expect(row('Lea Teleskop', raw(action, { text: ' Teleskop ' }))).toMatchObject({
+				kind,
+				text: 'Teleskop',
+				person: known('lea'),
+				given: false,
+				day: null
+			});
+			expect(rows('Lea', raw(action, { text: '  ' }))).toEqual({
+				proposals: [],
+				notYet: [],
+				unread: 1
+			});
 		}
 	});
 

@@ -3,6 +3,7 @@
 	import { FIELD } from '#lib/components/ui/field.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PreviewField } from '#lib/assistant/preview.js';
+	import { dateKindKey } from '#lib/assistant/records.js';
 	import { distanceOf, fullDay } from '#lib/assistant/when.js';
 	import { dayLabel } from '#lib/dates/labels.js';
 	import type { PersonOption } from '#lib/assistant/person-change.js';
@@ -16,6 +17,7 @@
 	import { monthLabel } from '#lib/when/labels.js';
 	import { tick } from 'svelte';
 	import PersonPick from './PersonPick.svelte';
+	import RecordPick from './RecordPick.svelte';
 
 	// One *before → after* of a row, edited where it stands (docs/dev/02 §2.28.1): Enter or Keep closes, Escape restores.
 
@@ -77,13 +79,12 @@
 	const YEAR = /^\d{4}$/;
 
 	function dateKindLabel(value: string): string {
-		if (value === 'birthday') return t('contact.dateKind.birthday');
-		return t(value === 'anniversary' ? 'contact.dateKind.anniversary' : 'contact.dateKind.custom');
+		return t(dateKindKey(value));
 	}
 
 	/** What may stay empty, and how it then reads. */
 	const whenEmpty = $derived(
-		field.name === 'formerName'
+		field.name === 'formerName' || field.name === 'place' || field.name === 'value'
 			? t('assistant.none')
 			: edit?.type === 'day' && edit.optional
 				? t('dates.died.dayNotKnown')
@@ -211,6 +212,8 @@
 			onpick={(id) => onperson(edit.key, id)}
 			onnone={field.name === 'from' ? () => onnone(edit.key) : undefined}
 		/>
+	{:else if field.records}
+		<RecordPick records={field.records} picked={field.after} {label} {disabled} onpick={onchoice} />
 	{:else if told}
 		<p data-testid="proposal-day">
 			{@render was()}<span class="font-semibold">{shown(field.after)}</span>

@@ -1,14 +1,13 @@
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { readCommand } from '#lib/server/commands/parse.js';
 import { fromFormData } from '#lib/commands/form-data.js';
-import { DateAddSchema } from '#lib/commands/person-payloads.js';
+import { DateAddSchema, DateRemoveSchema } from '#lib/commands/person-payloads.js';
 import { ulidGenerator } from '#lib/server/id.js';
 import { systemClock } from '#lib/server/clock.js';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import { getContact } from '#lib/server/domain/contacts/contacts.js';
 import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
-import { removeImportantDate } from '#lib/server/domain/dates/important-dates.js';
 import { setBirthEstimate } from '#lib/server/domain/dates/birth-estimate.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import { dateRemindingActions } from '../../../_shared/date-reminding';
@@ -70,22 +69,19 @@ export const dateActions = {
 	},
 
 	removeDate: async ({ request, params, locals }) => {
-		const viewer = requireViewer(locals);
-
 		const form = await request.formData();
-		const dateId = form.get('dateId');
-		if (typeof dateId !== 'string') return fail(400, {});
-
-		try {
-			await removeImportantDate(locals.services.records.importantDateDeps, viewer, {
-				contactId: params.id,
-				dateId
-			});
-		} catch (err) {
-			if (err instanceof ContactGoneError) throw error(404, say(locals, 'errors.contact.notFound'));
-			throw err;
-		}
-		throw redirect(303, `/contacts/${params.id}`);
+		return applyCommandFromForm(
+			locals,
+			form,
+			'date.remove',
+			fromFormData(DateRemoveSchema, form),
+			DEATH_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, {});
+			}
+		);
 	},
 
 	/** *Died* with the day if it is known, and *Not deceased* (docs/dev/02 §2.13.6). */

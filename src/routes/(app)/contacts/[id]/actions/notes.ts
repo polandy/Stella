@@ -10,7 +10,6 @@ import { getContact } from '#lib/server/domain/contacts/contacts.js';
 import { TranslatableError } from '#lib/i18n/translatable.js';
 import { withNamesakeContext } from '#lib/server/domain/mentions/namesake-context.js';
 import { editNote } from '#lib/server/domain/notes/edit-note.js';
-import { removeNote } from '#lib/server/domain/notes/remove-note.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { Actions } from '../$types';
 
@@ -100,7 +99,7 @@ export const noteActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	// Held for the undo window (docs/dev/02 §2.23); not a command, so the right to remove is checked when it happens.
+	// Held for the undo window (docs/dev/02 §2.23); a command, so a change set can take it back, and its author-or-admin right is checked when it happens.
 	removeNote: async ({ request, params, locals }) => {
 		const remover = requireRemover(locals);
 
@@ -111,9 +110,29 @@ export const noteActions = {
 		const contact = await getContact(locals.services.people.contactDeps, remover, params.id);
 		if (!contact) throw error(404, say(locals, 'errors.contact.notFound'));
 
-		const removed = await removeNote(locals.services.notes.noteDeps, remover, id);
+		const reading = readCommand({
+			id: form.get('commandId') || ulidGenerator.next(),
+			type: 'note.remove',
+			payload: { contactId: params.id, noteId: id },
+			issuedAt: systemClock.now()
+		});
+		if (!reading.ok) return fail(400, { noteError: say(locals, 'errors.command.malformed') });
+		const actor = {
+			userId: remover.id,
+			householdId: remover.householdId,
+			locale: locals.locale,
+			isAdmin: remover.isAdmin
+		};
+		const outcome = await dispatchCommand(
+			locals.services.offline.commandDeps,
+			actor,
+			reading.command
+		);
 		// Gone meanwhile or not theirs to remove: said alike, so a foreign id reveals nothing.
-		if (!removed) return fail(404, { noteError: say(locals, 'errors.note.gone') });
+		if (outcome.status === 'refused')
+			return fail(404, { noteError: outcome.reason(translator(locals)) });
+		if (outcome.status !== 'applied')
+			return fail(400, { noteError: say(locals, 'errors.note.couldNotSave') });
 		throw redirect(303, `/contacts/${params.id}`);
 	}
 } satisfies Actions;

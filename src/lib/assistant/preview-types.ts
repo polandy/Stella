@@ -2,6 +2,7 @@ import type { MessageKey } from '../i18n/translate';
 import type { PersonChoice } from './people';
 import type { PersonAction, PersonBlocked, PersonField, PersonOption } from './person-change';
 import { JOB_PARTS, NAME_PARTS } from './person-facts';
+import type { RecordEntry } from './records';
 import type { Action } from './reading';
 
 // What a row of the preview holds and what it is called (docs/dev/02 §2.28.1).
@@ -81,6 +82,8 @@ export interface PreviewField {
 	/** Of a link: whose page the line is on, and whom it is about. */
 	page?: string;
 	about?: string;
+	/** Of a choice of record: what each one is. */
+	records?: readonly RecordEntry[];
 }
 
 export type Effect =
@@ -90,6 +93,8 @@ export type Effect =
 	| { type: 'died' }
 	| { type: 'widows'; kind: 'marriage' | 'partnership'; name: string }
 	| { type: 'bothPages' }
+	/** A gift given that marks an idea of that day given. */
+	| { type: 'fromIdea'; on: string }
 	/** Words of time no link keeps, as written. */
 	| { type: 'timeLost'; words: string }
 	/** What Stella works out itself; `differs` from what the row says. */
@@ -124,6 +129,8 @@ export interface PreviewRow {
 	refused?: string | null;
 	/** Why today's rules refuse the link the row would write. */
 	refusal?: string | null;
+	/** A change to a record that found none, which may add the gift idea or the to-do instead. */
+	instead?: boolean;
 }
 
 /** What a row and the saved list call each change: as it adds, and as it replaces a value. */
@@ -157,7 +164,16 @@ const TITLES = {
 	'circle.join': ['assistant.kind.circleJoin'],
 	'circle.leave': ['assistant.kind.circleLeave'],
 	'tag.add': ['assistant.kind.tagAdd'],
-	'tag.remove': ['assistant.kind.tagRemove']
+	'tag.remove': ['assistant.kind.tagRemove'],
+	'gift.markBought': ['assistant.kind.giftBought'],
+	'gift.markGiven': ['assistant.kind.giftMarkGiven'],
+	'gift.remove': ['assistant.kind.giftRemove'],
+	'todo.tick': ['assistant.kind.todoTick'],
+	'todo.remove': ['assistant.kind.todoRemove'],
+	'plan.done': ['assistant.kind.planDone'],
+	'plan.remove': ['assistant.kind.planRemove'],
+	'note.remove': ['assistant.kind.noteRemove'],
+	'date.remove': ['assistant.kind.dateRemove']
 } as const satisfies Record<SetAction | 'moment', readonly MessageKey[]>;
 
 export function titleOf(action: SetAction | 'moment', changes: boolean) {

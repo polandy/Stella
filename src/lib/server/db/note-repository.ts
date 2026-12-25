@@ -48,10 +48,12 @@ export function createDrizzleNoteRepository(db: BunSQLiteDatabase<typeof schema>
 					body: note.body,
 					isPinned: note.isPinned,
 					createdAt: note.createdAt,
-					updatedAt: note.updatedAt
+					updatedAt: note.updatedAt,
+					authorName: user.name
 				})
 				.from(note)
 				.innerJoin(contact, eq(note.contactId, contact.id))
+				.innerJoin(user, eq(note.createdBy, user.id))
 				.where(
 					and(
 						eq(note.contactId, contactId),
