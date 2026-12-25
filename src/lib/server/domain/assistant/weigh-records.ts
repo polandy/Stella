@@ -88,7 +88,10 @@ export async function entriesOf(
 				.map((one) =>
 					entry(
 						{ ...one, title: dateTitleOf(one), stage: 'open', doneOn: null },
-						{ also: one.label === null && one.kind === 'anniversary' ? ANNIVERSARY_WORDS : null }
+						{
+							also: one.label === null && one.kind === 'anniversary' ? ANNIVERSARY_WORDS : null,
+							...(one.label === null ? { kindOnly: true as const } : {})
+						}
 					)
 				);
 	}

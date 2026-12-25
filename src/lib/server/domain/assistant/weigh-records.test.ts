@@ -109,6 +109,11 @@ describe('entriesOf', () => {
 			['d1', 'Namenstag', null],
 			['d2', 'anniversary', 'Hochzeitstag Jahrestag']
 		]);
+		// Only the unlabelled one is named by its raw kind, which the screen translates.
+		expect(yearly.map(({ id, kindOnly }) => [id, kindOnly ?? false])).toEqual([
+			['d1', false],
+			['d2', true]
+		]);
 	});
 });
 

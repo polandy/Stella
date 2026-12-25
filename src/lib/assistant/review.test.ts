@@ -930,6 +930,23 @@ describe('a change to a record', () => {
 		expect(commandsOf(elsewhere, frame())[0]?.command.type).toBe('gift.add');
 	});
 
+	it('files a gift given by a named giver as a gift, so the giver is not lost', () => {
+		const given = proposal('0', {
+			kind: 'gift',
+			text: 'Teleskop',
+			given: true,
+			day: '2026-12-24',
+			giver: { status: 'known', id: 'clara' },
+			found: { anna: [idea('g1', 'Teleskop')] }
+		});
+		const review = reviewOf(recordsSorted([given]), text);
+		expect(rowsOf(review)[0]?.kind).toBe('gift');
+		expect(commandsOf(review, frame())[0]?.command).toMatchObject({
+			type: 'gift.add',
+			payload: { giver: { contactId: 'clara' } }
+		});
+	});
+
 	it('adds a gift given beside two ideas of that title, never choosing for the member', () => {
 		const given = proposal('0', {
 			kind: 'gift',

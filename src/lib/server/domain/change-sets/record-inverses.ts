@@ -1,6 +1,5 @@
 import * as v from 'valibot';
 import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
-import { dateTitleOf } from '../../../assistant/records';
 import { IMPORTANT_DATE_KINDS } from '../../../dates/kinds';
 import { WhenSchema } from '../../../when/schema';
 import type { Viewer } from '../../access/visibility';
@@ -196,7 +195,7 @@ async function read(
 
 /** What the record says, as the preview named it. */
 const titleOf = (record: NonNullable<Awaited<ReturnType<typeof read>>>): string =>
-	'body' in record ? record.body : 'kind' in record ? dateTitleOf(record) : record.title;
+	'body' in record ? record.body : 'kind' in record ? (record.label ?? record.date) : record.title;
 
 /** Generic, so that the handler and its payload are known to belong together. */
 const apply = <T extends RecordType>(

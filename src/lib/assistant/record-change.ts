@@ -49,9 +49,9 @@ function result(
 }
 
 /** The record as a row names it: a removal shows it as taken off, any other change as it stands. */
-function titled(kind: RecordChangeKind, { title, also }: RecordEntry): PersonField {
+function titled(kind: RecordChangeKind, { title, kindOnly }: RecordEntry): PersonField {
 	// A yearly date without a label is known by its kind alone.
-	const name = also === null ? SHAPES[kind].word : 'kind';
+	const name = kindOnly ? 'kind' : SHAPES[kind].word;
 	return REMOVALS.includes(kind)
 		? { name, before: title, after: '', edit: null }
 		: { name, before: null, after: title, edit: null };

@@ -167,7 +167,13 @@ describe('recordChange of each other kind', () => {
 	});
 
 	it('names an unlabelled yearly date by its kind', () => {
-		const plain = entry({ id: 'd1', kind: 'date', title: 'anniversary', also: 'Hochzeitstag' });
+		const plain = entry({
+			id: 'd1',
+			kind: 'date',
+			title: 'anniversary',
+			also: 'Hochzeitstag',
+			kindOnly: true
+		});
 		const change = recordChange(
 			'dateRemove',
 			proposal('dateRemove', [plain], { text: 'Hochzeitstag' }),

@@ -58,10 +58,10 @@ export function insteadOf(proposal: Proposal): Proposal | null {
 	return null;
 }
 
-/** A given gift beside exactly one idea of its title marks that idea given instead of adding another. */
+/** A given gift beside exactly one idea of its title marks that idea given instead of adding another; one with a named giver stays a gift, which files the giver. */
 export function markingIdea(proposal: Proposal, personId: string | null): Proposal {
 	const ideas = (personId && proposal.found?.[personId]) || [];
-	return proposal.kind === 'gift' && proposal.given && ideas.length === 1
+	return proposal.kind === 'gift' && proposal.given && !proposal.giver && ideas.length === 1
 		? { ...proposal, kind: 'giftGiven' }
 		: proposal;
 }

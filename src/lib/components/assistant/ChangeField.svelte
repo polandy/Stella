@@ -3,6 +3,7 @@
 	import { FIELD } from '#lib/components/ui/field.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PreviewField } from '#lib/assistant/preview.js';
+	import { dateKindKey } from '#lib/assistant/records.js';
 	import { distanceOf, fullDay } from '#lib/assistant/when.js';
 	import { dayLabel } from '#lib/dates/labels.js';
 	import type { PersonOption } from '#lib/assistant/person-change.js';
@@ -78,8 +79,7 @@
 	const YEAR = /^\d{4}$/;
 
 	function dateKindLabel(value: string): string {
-		if (value === 'birthday') return t('contact.dateKind.birthday');
-		return t(value === 'anniversary' ? 'contact.dateKind.anniversary' : 'contact.dateKind.custom');
+		return t(dateKindKey(value));
 	}
 
 	/** What may stay empty, and how it then reads. */
