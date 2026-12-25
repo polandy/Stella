@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.33](https://github.com/polandy/Stella/compare/v0.1.32...v0.1.33) (2026-12-25)
+
+
+### Features
+
+* **person:** "Died…" stands in the person menu and opens the death editor ([#774](https://github.com/polandy/Stella/issues/774)) ([ec31112](https://github.com/polandy/Stella/commit/ec3111208b1ff2a85fa1146990c63529ba1d0752))
+* **person:** taking a death back is refused while the survivor has a new partner ([#778](https://github.com/polandy/Stella/issues/778)) ([33563ec](https://github.com/polandy/Stella/commit/33563ec3652fe77c30dfd27c129495348d997826))
+* **relationships:** a partnership ends as widowed when one partner has died ([#776](https://github.com/polandy/Stella/issues/776)) ([a22a150](https://github.com/polandy/Stella/commit/a22a1501b7794c7b61d328e21ae313d302a6061d))
+
+
+### Bug Fixes
+
+* **deps:** bump the npm group with 11 updates ([#700](https://github.com/polandy/Stella/issues/700)) ([82a935e](https://github.com/polandy/Stella/commit/82a935ed2b0f9b6313dd65003df5be6b668d08a8))
+
 ## [0.1.32](https://github.com/polandy/Stella/compare/v0.1.31...v0.1.32) (2026-12-24)
 
 
