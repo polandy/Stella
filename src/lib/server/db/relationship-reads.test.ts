@@ -306,6 +306,42 @@ describe('loadKinshipGraphVisibleTo (docs/dev/02 §2.4.1)', () => {
 		);
 	});
 
+	it('reads a partnership marked former on the day of death as widowed, and any other day as former', async () => {
+		db.update(schema.contact)
+			.set({ isDeceased: 1, deathDate: '2021-03-03' })
+			.where(eq(schema.contact.id, 'kurt'))
+			.run();
+		const endedOn = (untilDate: string) =>
+			db
+				.update(schema.relationship)
+				.set({ status: FORMER_RELATIONSHIP_STATUS, untilDate })
+				.where(eq(schema.relationship.id, 'r-3'))
+				.run();
+
+		endedOn('2021-03-03');
+		const widowed = await kinship.loadKinshipGraphVisibleTo(viewerU1);
+		expect(widowed.partnerEdges).toEqual([
+			{
+				a: 'bettina',
+				b: 'kurt',
+				former: false,
+				sinceDate: null,
+				widowed: true,
+				endDay: '2021-03-03'
+			}
+		]);
+		expect(deriveKinship(widowed, 'hans')).toContainEqual(
+			expect.objectContaining({ personId: 'kurt', term: 'step-parent' })
+		);
+
+		endedOn('2021-03-02');
+		const divorced = await kinship.loadKinshipGraphVisibleTo(viewerU1);
+		expect(divorced.partnerEdges).toEqual([
+			{ a: 'bettina', b: 'kurt', former: true, sinceDate: null }
+		]);
+		expect(deriveKinship(divorced, 'hans').map((k) => k.personId)).not.toContain('kurt');
+	});
+
 	// Rule L3 tells a step-parent by these two dates (docs/dev/02 §2.4.1).
 	it('carries the birth dates and the day a partnership began', async () => {
 		db.update(schema.contact)

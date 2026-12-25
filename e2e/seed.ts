@@ -41,6 +41,10 @@ export interface SeedLink {
 	type: (typeof LINK)[keyof typeof LINK] | SeedType['id'];
 	/** The day it began, in ISO. */
 	since?: string;
+	/** The day it ended, in ISO. */
+	until?: string;
+	/** Left out, it is current, as a link entered through the form is. */
+	status?: RelationshipStatus;
 }
 
 /** A gift idea and its when, or one given, as `gift` stores it (docs/dev/03 §gift); days in ISO. */
@@ -177,8 +181,9 @@ export async function seedHousehold(
 			to: idOf(link.to),
 			type: link.type,
 			since: link.since ?? null,
+			until: link.until ?? null,
 			// The status a link entered through the form gets (docs/dev/03 §relationship).
-			status: 'current' satisfies RelationshipStatus
+			status: link.status ?? ('current' satisfies RelationshipStatus)
 		})),
 		circles: circles.map((circle) => ({
 			id: circleIdOf(circle.name),

@@ -365,6 +365,25 @@ describe('loadVisibleGraphWithKinship', () => {
 		});
 	}
 
+	it('derives on through a partnership marked former on the day of death', async () => {
+		db.update(schema.relationship)
+			.set({ status: 'former', untilDate: '2021-03-03' })
+			.where(eq(schema.relationship.id, 'r-late'))
+			.run();
+
+		const both = await createDrizzleGraphRepository(db).loadVisibleGraphWithKinship(viewerU1);
+		expect(both.kinship.partnerEdges).toContainEqual({
+			a: 'nina',
+			b: 'late',
+			former: false,
+			sinceDate: null,
+			widowed: true,
+			endDay: '2021-03-03'
+		});
+		// Rosa stays the late husband's mother-in-law on the map.
+		expect(both.graph.edges.map((edge) => edge.id)).toContain('kin:late:rosa');
+	});
+
 	it('reads the people and their links once for both', async () => {
 		const sent: string[] = [];
 		const watched = Object.create(sqlite) as typeof sqlite;

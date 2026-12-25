@@ -352,7 +352,8 @@ test('a marriage reads as widowed after a death, in the same place, and lets a n
 	await expect(enteredRow(page, karl)).toContainText('Husband · widowed · 1988–2021');
 	const card = page.locator('#section-relationships');
 	const after = await tileBoxes(page, async (scheme) => {
-		await card.screenshot({ path: testInfo.outputPath(`widowed-${scheme}.png`) });
+		await enteredRow(page, karl).scrollIntoViewIfNeeded();
+		await page.screenshot({ path: testInfo.outputPath(`widowed-${scheme}.png`) });
 	});
 	expect(before).toHaveLength(8);
 	expect(after).toEqual(before);
@@ -423,4 +424,70 @@ test('a death without a day leaves the span open', async ({ page }) => {
 	await recordDeath(page);
 	await openPeopleTab(page, /Bigna Caflisch/);
 	await expect(enteredRow(page, karl)).toContainText('Partner · widowed · 1988–†');
+});
+
+test('correcting a widowed tie keeps the until day its form does not show', async ({ page }) => {
+	const [ursina, gian, madlaina, not] = [
+		'Ursina Camenisch',
+		'Gian Camenisch',
+		'Madlaina Derungs',
+		'Not Derungs'
+	];
+	const died = '2021-03-03';
+	const planned = '2099-05-05';
+	await seedHousehold(
+		page,
+		[ursina, gian, madlaina, not],
+		[
+			// Marked former on the day of death, by hand, before Stella knew widowed.
+			{
+				from: ursina,
+				to: gian,
+				type: LINK.spouseOf,
+				since: '1988-06-12',
+				until: died,
+				status: 'former'
+			},
+			{ from: madlaina, to: not, type: LINK.partnerOf, since: '1988-06-12', until: planned }
+		],
+		{ [gian]: 'male', [not]: 'male' }
+	);
+	for (const { survivor, late, reads, other, until } of [
+		{
+			survivor: ursina,
+			late: gian,
+			reads: 'Husband · widowed',
+			other: 'current',
+			until: died
+		},
+		{
+			survivor: madlaina,
+			late: not,
+			reads: 'Partner · widowed',
+			other: 'former',
+			until: planned
+		}
+	]) {
+		await openPeopleTab(page, new RegExp(late));
+		await recordDeath(page, died);
+		await openPeopleTab(page, new RegExp(survivor));
+		const row = enteredRow(page, late);
+		await expect(row).toContainText(`${reads} · 1988–2021`);
+
+		const editor = await openEditor(page, row);
+		const untilField = editor.getByRole('group', { name: 'Until' });
+		await expect(editor.locator('select[name=status] option:checked')).toHaveText('widowed');
+		await expect(untilField).toHaveCount(0);
+		await editor.locator('input[name=description]').fill(HOW);
+		await editor.getByRole('button', { name: 'Save' }).click();
+		await expect(row).toContainText(`${reads} · ${HOW} · 1988–2021`);
+
+		// Another status shows the field, and with it the day as it was stored.
+		await page.reload();
+		const reopened = await openEditor(page, enteredRow(page, late));
+		await reopened.locator('select[name=status]').selectOption(other);
+		await expect(
+			reopened.getByRole('group', { name: 'Until' }).locator('input[type="hidden"]')
+		).toHaveValue(until);
+	}
 });
