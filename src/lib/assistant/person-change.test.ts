@@ -128,4 +128,11 @@ describe('deathChange', () => {
 			expect: 'deceased'
 		});
 	});
+
+	it('names the partnership the death would end, only while nobody is recorded as dead', () => {
+		const partner = { kind: 'marriage' as const, name: 'Anna Brunner' };
+		expect(death('2026-12-18', { partner }).widows).toEqual(partner);
+		expect(death('2026-12-17', { partner, deceased: true }).widows).toBeNull();
+		expect(death('2026-12-18').widows).toBeNull();
+	});
 });

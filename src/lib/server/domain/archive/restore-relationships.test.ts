@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { ARCHIVE_FORMAT, ARCHIVE_VERSION } from './document';
+import { tieReading } from '../../../relationships/widowed';
 import { planRestore, type RestoreTarget } from './restore';
 
 const clock: Clock = { now: () => Date.UTC(2026, 9, 1, 8, 0) };
@@ -284,5 +285,39 @@ describe('a link from a person to themselves', () => {
 		]);
 		expect(ends(planned)).toEqual([{ id: 'r-1', from: 'anna', to: 'bea' }]);
 		expect(planned.warnings).toEqual([{ code: 'relationshipToItself' }]);
+	});
+});
+
+describe('a partnership with somebody who has died', () => {
+	it('is restored as stored, current, and reads widowed', () => {
+		const document = archive(
+			[{ id: 'r-1', from: 'anna', to: 'carl', type: 'spouse', status: 'current' }],
+			[]
+		);
+		const people = document.people.map((person) =>
+			person.id === 'carl' ? { ...person, deceased: true, death_date: '2021-03-03' } : person
+		);
+		const planned = planRestore(
+			{ ids: counter(), clock },
+			{ ...document, people },
+			target({ relationshipTypeIds: ['spouse'], symmetricTypeIds: ['spouse'] })
+		);
+		const rows = (table: string) => planned.tables.find((t) => t.table === table)!.rows;
+		const link = rows('relationship')[0]!;
+		const life = (id: unknown) => {
+			const contact = rows('contact').find((row) => row.id === id)!;
+			return {
+				isDeceased: contact.is_deceased === 1,
+				deathDate: contact.death_date as string | null
+			};
+		};
+		expect(link.status).toBe('current');
+		expect(
+			tieReading(
+				{ typeKey: 'spouse', status: link.status as string, untilDate: null },
+				life(link.from_contact_id),
+				life(link.to_contact_id)
+			)
+		).toEqual({ reading: 'widowed', endDay: '2021-03-03' });
 	});
 });
