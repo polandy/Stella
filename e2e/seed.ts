@@ -61,6 +61,14 @@ export interface SeedGift {
 	visibility?: 'shared' | 'private';
 }
 
+/** A dated fact of a person, as `important_date` stores it (docs/dev/03 §important_date); days in ISO. */
+export interface SeedDate {
+	kind: string;
+	date: string;
+	/** False is a muted one: Home no longer shows it. */
+	remind: boolean;
+}
+
 /** An outing idea and its when, as `activity_idea` stores it (docs/dev/03 §activity_idea). */
 export interface SeedPlan {
 	title: string;
@@ -121,7 +129,9 @@ export async function seedHousehold(
 	/** Outing ideas, by full name, likewise the setting of a case. */
 	plans: Readonly<Record<string, readonly SeedPlan[]>> = {},
 	/** Who is private, by full name: the signed-in account's own, unseen by the other member. */
-	privatePeople: readonly string[] = []
+	privatePeople: readonly string[] = [],
+	/** Dated facts besides the birthday, by full name, likewise the setting of a case. */
+	dates: Readonly<Record<string, readonly SeedDate[]>> = {}
 ): Promise<void> {
 	const document = {
 		format: ARCHIVE_FORMAT,
@@ -155,6 +165,13 @@ export async function seedHousehold(
 					when_age: gift.when && 'age' in gift.when ? gift.when.age : null,
 					visibility: gift.visibility ?? 'shared',
 					...(gift.createdAt !== undefined && { created_at: gift.createdAt })
+				})),
+				important_dates: (dates[name] ?? []).map((fact) => ({
+					id: idOf(`${name} date ${fact.kind}`),
+					kind: fact.kind,
+					date: fact.date,
+					recurs_yearly: true,
+					remind: fact.remind
 				})),
 				plans: (plans[name] ?? []).map((plan) => ({
 					id: idOf(`${name} plan ${plan.title}`),
