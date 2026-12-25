@@ -10,15 +10,25 @@ import { ISO_DAY, nonEmpty, optionalText, requiredText, visibility } from './pay
 export const TagAssignSchema = v.object({
 	contactId: nonEmpty,
 	name: requiredText,
-	color: v.optional(v.nullable(v.picklist(TAG_COLORS)), null)
+	color: v.optional(v.nullable(v.picklist(TAG_COLORS)), null),
+	/** The tag meant, where one was chosen: gone meanwhile, the command is refused and makes none. */
+	tagId: v.optional(nonEmpty)
 });
+
+/** A tag taken off a person; the last one carrying it takes the tag along (docs/dev/02 §2.8). */
+export const TagRemoveSchema = v.object({ contactId: nonEmpty, tagId: nonEmpty });
 
 /** A person put in a circle by name; a name nobody visible uses yet makes a new circle. */
 export const CircleJoinSchema = v.object({
 	contactId: nonEmpty,
 	circleName: requiredText,
-	role: optionalText
+	role: optionalText,
+	/** The circle meant, where one was chosen: gone meanwhile, the command is refused and makes none. */
+	circleId: v.optional(nonEmpty)
 });
+
+/** A person taken out of a circle. */
+export const CircleLeaveSchema = v.object({ contactId: nonEmpty, circleId: nonEmpty });
 
 /** A link between the person whose page it was entered on and someone else (docs/dev/02 §2.4). */
 export const RelationshipAddSchema = v.object({
@@ -32,6 +42,25 @@ export const RelationshipAddSchema = v.object({
 	status: optionalText,
 	/** A parent link's kind; absent from an older build, which means biological. */
 	parentKind: optionalText
+});
+
+/** A link's specifics as they shall read afterwards, one left out being cleared, and its type where that changes (docs/dev/02 §2.4). */
+export const RelationshipEditSchema = v.object({
+	/** Whose page it is edited from: the side of `typeChoice` is theirs. */
+	contactId: nonEmpty,
+	relationshipId: nonEmpty,
+	typeChoice: optionalText,
+	description: optionalText,
+	sinceDate: optionalText,
+	untilDate: optionalText,
+	status: optionalText,
+	parentKind: optionalText
+});
+
+/** A link entered wrongly, taken back. */
+export const RelationshipRemoveSchema = v.object({
+	contactId: nonEmpty,
+	relationshipId: nonEmpty
 });
 
 /** Shared type, status and description, a since day per pair (ADR-118); all or nothing: one person refused and no link is stored. */

@@ -22,6 +22,9 @@ export const HALF_SIBLING_TYPE_KEY = 'half_sibling';
 /** Aunt or uncle → niece or nephew, the direction the row is stored in. */
 export const AUNT_UNCLE_TYPE_KEY = 'aunt_uncle_niece_nephew';
 
+/** Godparent → godchild, the direction the row is stored in; no kinship is worked out from it. */
+export const GODPARENT_TYPE_KEY = 'godparent_godchild';
+
 /** Cousin: undirected. */
 export const COUSIN_TYPE_KEY = 'cousin';
 
@@ -59,5 +62,6 @@ export const GENERATION_TYPE_KEYS: readonly string[] = [
 	GRANDPARENT_GRANDCHILD_TYPE_KEY,
 	GREAT_GRANDPARENT_TYPE_KEY,
 	AUNT_UNCLE_TYPE_KEY,
+	GODPARENT_TYPE_KEY,
 	PARENT_IN_LAW_TYPE_KEY
 ];

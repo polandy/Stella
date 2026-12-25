@@ -164,13 +164,11 @@ describe('planMonicaImport — relationships', () => {
 			])
 		).toEqual([
 			['monica:reltype:best_friend', 'Best friend of', 'Best friend of', 'social', true],
-			['monica:reltype:godparent_godchild', 'Godparent of', 'Godchild of', 'family', false],
 			['monica:reltype:skipartner', 'Skipartner', 'Skipartner', 'other', true]
 		]);
 		expect(plan.relationshipTypes.every((t) => t.householdId === 'h1')).toBe(true);
-		const godparent = plan.relationships.find(
-			(r) => r.typeId === 'monica:reltype:godparent_godchild'
-		);
+		// Built in, so it lands there and makes no type of its own.
+		const godparent = plan.relationships.find((r) => r.typeId === 'godparent_godchild');
 		expect(godparent).toMatchObject({
 			fromContactId: 'monica:contact:1',
 			toContactId: 'monica:contact:3'

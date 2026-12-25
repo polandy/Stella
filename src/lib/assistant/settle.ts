@@ -10,19 +10,12 @@ import {
 	type PersonChoice,
 	type PersonLink
 } from './people';
-import { addPersonChange, isIn, SENTENCE_END, sentenceOf, whoIs } from './person-proposals';
-import { isPersonChange, type ItemKind, type Proposal, type SettledChange } from './proposals';
+import { isIn, SENTENCE_END, sentenceOf, whoIs } from './person-proposals';
+import type { SettledChange } from './proposals';
 import { ageIn } from './age';
-import {
-	ACTION_WORDS,
-	RELATIONS,
-	type Action,
-	type FiledAction,
-	type NotYetAction,
-	type RawChange
-} from './reading';
-import { awaitsBirthday, endOf, resolveWhen, type Lies } from './when';
-import { readItem } from './writes';
+import { ACTION_WORDS, RELATIONS, type Action, type RawChange } from './reading';
+import { inverseOf } from './relations';
+import { resolveWhen, type Lies } from './when';
 
 // What Stella makes of the model's reading: people, days, occasions and doubles are worked out here, never by the model (docs/dev/02 §2.28.2–2.28.4).
 
@@ -34,6 +27,8 @@ export interface Household {
 	links: readonly PersonLink[];
 	/** Ids the member already picked: mentions, the anchor, the subjects. */
 	named: readonly string[];
+	/** The member's own person, whom *ich* means in a link. */
+	selfId?: string | null;
 }
 
 export interface Settled {
@@ -47,7 +42,7 @@ export interface Settled {
 const ACTION_OF = new Map<string, Action>(Object.entries(ACTION_WORDS));
 
 /** Which way each action's words of time look; every other one happened. */
-const LIES: Partial<Record<Action, Lies>> = {
+export const LIES: Partial<Record<Action, Lies>> = {
 	'todo.add': 'ahead',
 	'plan.add': 'ahead',
 	'date.add': 'yearly',
@@ -57,7 +52,7 @@ const LIES: Partial<Record<Action, Lies>> = {
 const ME = /^(me|ich|mir|mich|wir|uns|i|we|us|member|the member)$/i;
 const isMe = (name: string | null) => name !== null && ME.test(name.trim());
 const PRONOUN = /^(er|sie|es|ihm|ihn|ihr|ihnen|ihre|he|she|him|her|they|them|his)$/i;
-const isPronoun = (name: string) => PRONOUN.test(name.trim());
+export const isPronoun = (name: string) => PRONOUN.test(name.trim());
 
 /** Stretches in quotes or braces. */
 const QUOTED = /"[^"]*"|„[^“"]*[“"]|“[^”]*”|«[^»]*»|\{[^}]*\}/gu;
@@ -83,9 +78,24 @@ function occasionIn(text: string): GiftOccasionPreset | null {
 	return named.length === 1 ? (named[0]?.[1] ?? null) : null;
 }
 
+const isLink = (action: string) => action.startsWith('relationship.');
+const partsOf = (names: string | null) =>
+	names?.split(/\s+(?:und|and|&)\s+|,\s*/).filter(Boolean) ?? [];
+
+/** *Lea und Ben* with nobody else are the two ends of one link; *Nora und Felix* at its other end are a link each. */
+function perPair(raw: RawChange): RawChange[] {
+	const people = partsOf(raw.person);
+	const [person = null, other = null] = people;
+	if (!raw.other) return people.length === 2 ? [{ ...raw, person, other }] : [raw];
+	return people.flatMap((one) =>
+		partsOf(raw.other).map((two) => ({ ...raw, person: one, other: two }))
+	);
+}
+
 /** *Elias und Greta* in one field is a change for each. */
 function perPerson(raw: RawChange): RawChange[] {
-	const parts = raw.person?.split(/\s+(?:und|and|&)\s+|,\s*/).filter(Boolean) ?? [];
+	if (isLink(ACTION_OF.get(raw.action) ?? '')) return perPair(raw);
+	const parts = partsOf(raw.person);
 	// *Lea und ich* is about Lea.
 	const others = parts.filter((part) => !isMe(part));
 	return parts.length > 1 && others.length > 0
@@ -161,10 +171,13 @@ const sameChoice = (a: PersonChoice, b: PersonChoice) =>
 
 const pairOf = ({ person, other }: SettledChange) =>
 	JSON.stringify([whoIs(person), whoIs(other)].sort());
+/** A link's word as told from the end that sorts first, so both ends tell the same. */
+const relationOf = ({ person, other, relation }: SettledChange) =>
+	relation && (whoIs(person) ?? '') > (whoIs(other) ?? '') ? inverseOf(relation) : relation;
 /** Two changes alike in this are one: a pasted order lists each product twice, a link is said from both ends. */
 const keyOf = (change: SettledChange) =>
-	change.action.startsWith('relationship.')
-		? `${change.action} ${pairOf(change)}`
+	isLink(change.action)
+		? `${change.action} ${pairOf(change)} ${relationOf(change)}`
 		: JSON.stringify([
 				change.action,
 				whoIs(change.person),
@@ -174,6 +187,24 @@ const keyOf = (change: SettledChange) =>
 				change.month,
 				change.occasion
 			]);
+
+/** *Not the brother but the cousin* corrects the link: it is not also taken away. */
+function corrected(changes: readonly SettledChange[]): SettledChange[] {
+	const removals = changes.filter(({ action }) => action === 'relationship.remove');
+	const sets = changes.filter(({ action }) => action === 'relationship.set');
+	const removalFor = (set: SettledChange) => removals.find((one) => pairOf(one) === pairOf(set));
+	return changes
+		.filter((one) => !removals.includes(one) || !sets.some((set) => pairOf(set) === pairOf(one)))
+		.map((change) => {
+			if (!sets.includes(change)) return change;
+			const removal = removalFor(change);
+			// Of two links said at once only the first replaces the one taken back.
+			if (!removal?.relation || sets.find((set) => removalFor(set) === removal) !== change)
+				return change;
+			const told = whoIs(removal.person) === whoIs(change.person);
+			return { ...change, instead: told ? removal.relation : inverseOf(removal.relation) };
+		});
+}
 
 /** The changes Stella makes of the model's answer to `text`, read on `today` (`YYYY-MM-DD`). */
 export function settle(
@@ -192,18 +223,27 @@ export function settle(
 			said && (raw.action === 'rename' ? said : (renamed.get(foldName(said)) ?? said));
 		const received = action === 'gift.given' && isMe(raw.person) && !isMe(raw.other);
 		const personName = nameOf(received ? raw.other : raw.person);
-		if (!action || !personName || isMe(personName)) {
+		const self: PersonChoice | null =
+			action && isLink(action) && household.selfId
+				? { status: 'known', id: household.selfId }
+				: null;
+		if (!action || !personName || (isMe(personName) && !self)) {
 			unread++;
 			return [];
 		}
 		// Not said by the member at all, or only in somebody else's words: not theirs, so dropped without a word.
-		if (!saidIn(own, personName)) return [];
-		const person = resolve(personName);
+		if (!isMe(personName) && !saidIn(own, personName)) return [];
+		const person = isMe(personName) && self ? self : resolve(personName);
 		// Somebody on record is not new.
 		if (action === 'person.add' && person.status === 'known' && !person.said) return [];
 		const otherName = received ? null : nameOf(raw.other);
-		const named =
-			otherName && !isMe(otherName) && saidIn(own, otherName) ? resolve(otherName) : null;
+		const named = !otherName
+			? null
+			: isMe(otherName)
+				? self
+				: saidIn(own, otherName)
+					? resolve(otherName)
+					: null;
 		const isBirthday = action === 'birthday.set';
 		const dayIn = (said: string | null) => resolveWhen(said, today, LIES[action] ?? 'behind', null);
 		// A bare number is an age, never a day.
@@ -229,16 +269,12 @@ export function settle(
 		];
 	});
 	const keys = changes.map(keyOf);
-	const kept = changes
-		.filter((change, index) => keys.indexOf(keyOf(change)) === index)
-		// *Not the brother but the cousin* corrects the link; it is not also taken away.
-		.filter(
-			(change) =>
-				change.action !== 'relationship.remove' ||
-				!changes.some(
-					(other) => other.action === 'relationship.set' && pairOf(other) === pairOf(change)
-				)
-		);
+	const once = changes.filter((change, index) => keys.indexOf(keyOf(change)) === index);
+	const kept = corrected(once);
+	// A link taken back without its word, beside another one said, could mean any of the two.
+	unread += once.filter(
+		(one) => one.action === 'relationship.remove' && !one.relation && !kept.includes(one)
+	).length;
 	return { people: everyoneIn(kept, own, household), changes: kept, unread };
 }
 
@@ -255,94 +291,4 @@ function everyoneIn(
 		if (!everyone.some((seen) => seen.status === 'known' && seen.id === id))
 			everyone.push({ status: 'known', id });
 	return everyone;
-}
-
-/** The kinds a member can file from here; every other action is said, never turned into one of them. */
-const KINDS: Record<FiledAction, Proposal['kind']> = {
-	'gift.idea': 'gift',
-	'gift.given': 'gift',
-	'todo.add': 'todo',
-	'note.add': 'note',
-	'plan.add': 'plan',
-	'date.add': 'date',
-	'birthday.set': 'birthday',
-	'school.set': 'school',
-	'name.set': 'name',
-	'field.set': 'contact',
-	'field.remove': 'contactRemove',
-	'person.died': 'death'
-};
-
-const isFiled = (change: SettledChange): change is SettledChange<FiledAction> =>
-	Object.hasOwn(KINDS, change.action);
-const isNotYet = (change: SettledChange): change is SettledChange<NotYetAction> => !isFiled(change);
-/** A pronoun that fits nobody is no name to say a change of. */
-const isNameless = (choice: PersonChoice | null) =>
-	choice?.status === 'open' && isPronoun(choice.said);
-
-/** A fact keeps its words of time, which the model takes out of it: *zieht nach Bern (im März)*. */
-const noteOf = ({ text, when }: SettledChange) =>
-	text && when && !foldName(text).includes(foldName(when)) ? `${text} (${when})` : text;
-
-/** What a yearly day is, by its own name (*Hochzeitstag*) or its words of time. */
-function dateKindOf({ text, occasion }: SettledChange, today: string) {
-	const said = resolveWhen(text, today, 'yearly', null).occasion ?? occasion;
-	return said === 'birthday' || said === 'anniversary' ? said : 'custom';
-}
-
-/** The row's text as its kind has it. */
-function textOf(change: SettledChange, kind: ItemKind): string {
-	if (kind === 'note') return noteOf(change);
-	// A date's own words may stand where its time does: *Hochzeitstag*.
-	return kind === 'date' ? change.text || (change.when ?? '') : change.text;
-}
-
-/** The changes as rows to tick, those Stella cannot make yet, and how many did not make a row. */
-export function proposalsOf(
-	changes: readonly SettledChange[],
-	today: string
-): { proposals: Proposal[]; notYet: SettledChange<NotYetAction>[]; unread: number } {
-	const proposals: Proposal[] = [];
-	let unread = 0;
-	for (const change of changes.filter(isFiled)) {
-		const { action, person, other, day, month, when, occasion, age } = change;
-		const kind = KINDS[action];
-		if (isPersonChange(kind)) {
-			if (!addPersonChange(proposals, kind, change, today)) unread++;
-			continue;
-		}
-		const given = action === 'gift.given';
-		const item = readItem(
-			{
-				kind,
-				text: textOf(change, kind),
-				// A given gift's day waits for the recipient's birthday (`datedProposal`).
-				day: given ? null : (day ?? (kind === 'todo' && month ? endOf(month) : null)),
-				month,
-				when,
-				dateKind: dateKindOf(change, today),
-				given,
-				occasion,
-				age
-			},
-			today
-		);
-		if (!item) {
-			unread++;
-			continue;
-		}
-		const waits = LIES[action] === 'ahead' && awaitsBirthday(when, today);
-		proposals.push({
-			...item,
-			when: waits ? when : item.when,
-			key: String(proposals.length),
-			person,
-			giver: given ? other : null,
-			dated: null,
-			previous: null
-		});
-	}
-	const asked = changes.filter(isNotYet);
-	const notYet = asked.filter(({ person, other }) => !isNameless(person) && !isNameless(other));
-	return { proposals, notYet, unread: unread + asked.length - notYet.length };
 }

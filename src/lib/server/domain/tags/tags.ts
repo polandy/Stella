@@ -1,5 +1,7 @@
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
+import { phrase } from '../../../i18n/phrase';
+import { TranslatableError } from '../../../i18n/translatable';
 import { TAG_COLORS, type TagColor } from '../../../design/tag-colors';
 
 // Tags are household-global; assignments to contacts are visibility-scoped in the adapter (docs/dev/02 §2.8).
@@ -12,6 +14,13 @@ export function resolveTagColor(color: string | null | undefined): TagColor {
 	if (trimmed === '') return DEFAULT_COLOR;
 	if ((TAG_COLORS as readonly string[]).includes(trimmed)) return trimmed as TagColor;
 	throw new Error(`Unknown tag colour: ${trimmed}`);
+}
+
+/** The tag chosen went meanwhile, or carries another name now. */
+export class TagGoneError extends TranslatableError {
+	constructor() {
+		super(phrase('assistant.error.tagGone'), 'TagGoneError');
+	}
 }
 
 export interface Tag {
@@ -46,13 +55,14 @@ export interface TagDeps {
 	clock: Clock;
 }
 
-/** Find a tag by name in the household (creating it if needed) and assign it to a contact. */
+/** Find a tag by name in the household (creating it if needed) and assign it to a contact; `tagId` names the one meant, which is then never created. */
 export async function assignTagByName(
 	deps: TagDeps,
 	householdId: string,
 	contactId: string,
 	name: string,
-	color?: string | null
+	color?: string | null,
+	tagId?: string
 ): Promise<string> {
 	const trimmedName = name.trim();
 	if (trimmedName === '') {
@@ -61,6 +71,7 @@ export async function assignTagByName(
 	const resolvedColor = resolveTagColor(color);
 
 	let tag = await deps.tags.findByName(householdId, trimmedName);
+	if (tagId !== undefined && tag?.id !== tagId) throw new TagGoneError();
 	if (!tag) {
 		const now = deps.clock.now();
 		const id = deps.ids.next();

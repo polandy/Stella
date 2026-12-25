@@ -59,6 +59,13 @@ export function singleValuesOf(command: Command, fieldKind?: ContactFieldKind): 
 			const { homeId, contactId, scope } = command.payload;
 			return [{ key: `home:${homeId}`, by: scope === 'only' ? contactId : null }];
 		}
+		case 'relationship.edit':
+		case 'relationship.remove':
+			return [whole('link', command.payload.relationshipId)];
+		case 'circle.leave':
+			return [whole('circle', command.payload.circleId, command.payload.contactId)];
+		case 'tag.remove':
+			return [whole('tag', command.payload.tagId, command.payload.contactId)];
 		default:
 			return [];
 	}

@@ -45,8 +45,23 @@ const LIVES_AT = /\b(?:wohnt jetzt|now lives)\s+(?:an der|am|im|in der|at)\s+(.+
 const WORKS = /\b(?:arbeitet jetzt|now works)\s+(.+)/i;
 const OLD_NUMBER = /\b(?:hat die Nummer|has the number)\s+(.+?)\s+(?:nicht mehr|no longer)$/i;
 const DIED = /\b(?:ist\s+(.*?)\s*gestorben|died\s*(.*))$/i;
-/** A change the assistant cannot make yet: *Lea ist die Schwester von Ben*. */
+/** *Lea ist die Schwester von Ben*. */
 const SISTER = /\b(?:ist die Schwester von|is the sister of)\s+(.+)/i;
+/** *Elias ist nicht der Onkel, sondern der Götti von Theo*. */
+const GODFATHER =
+	/\b(?:ist nicht der Onkel, sondern der (?:Götti|Pate) von|is not the uncle but the godfather of)\s+(.+)/i;
+/** *Lea hat sich gestern von Ben getrennt*. */
+const SPLIT_UP = /\bhat sich (?:(\p{L}+) )?von\s+(.+?)\s+getrennt$/iu;
+/** *Elias ist nicht der Onkel von Theo*. */
+const NOT_UNCLE = /\b(?:ist nicht der Onkel von|is not the uncle of)\s+(.+)/i;
+/** *Lea ist nicht mehr im Kreis Chor*, *Lea trägt den Tag velo nicht mehr*. */
+const OUT_OF_CIRCLE = /\b(?:ist nicht mehr im Kreis|is no longer in the circle)\s+(.+)/i;
+const LOST_TAG = /\b(?:trägt den Tag|has the tag)\s+(.+?)\s+(?:nicht mehr|no longer)$/i;
+/** *Lea ist jetzt im Kreis Chor*, *Lea bekommt den Tag velo*. */
+const IN_CIRCLE = /\b(?:ist jetzt im Kreis|is now in the circle)\s+(.+)/i;
+const HAS_TAG = /\b(?:bekommt den Tag|gets the tag)\s+(.+)/i;
+/** A change the assistant cannot make yet: *Lea ist dieselbe Person wie Ben*. */
+const SAME_PERSON = /\b(?:ist dieselbe Person wie|is the same person as)\s+(.+)/i;
 
 // A gift handed over, and the product lines of a pasted order: *Teapot (1)*.
 const GIVEN = /\b(?:schenken wir|schenke ich|geschenkt|we give|we gave|i gave)\b/i;
@@ -71,7 +86,7 @@ const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
 /** Where a sentence says a name: an @, a subject before its verb, or the word after *mit*, *heute*, *gave*. */
 const NAMES = [
 	/(@\p{L}[\p{L}\p{N}]*)/gu,
-	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|wünscht|wishes|would|heisst|heißt|wohnt|now lives|now works|died)\b/gu,
+	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|trägt|wünscht|wishes|would|heisst|heißt|wohnt|bekommt|gets|now lives|now works|died)\b/gu,
 	/\b(?:[Mm]it|[Ww]ith|heute|[Gg]ave|[Cc]all|has|hat)\s+(\p{Lu}\p{L}+)/gu
 ];
 
@@ -152,6 +167,32 @@ function factsOf(sentence: string, person: string): RawChange[] {
 	];
 }
 
+/** What a sentence says of a couple, a godfather, a circle, a tag, or somebody entered twice. */
+function relatedOf(sentence: string, person: string): RawChange[] {
+	const godchild = GODFATHER.exec(sentence)?.[1];
+	if (godchild) {
+		const both = { person, other: godchild };
+		return [
+			change('relation_remove', { ...both, relation: 'aunt_uncle' }),
+			change('relation_set', { ...both, relation: 'godparent' })
+		];
+	}
+	const nephew = NOT_UNCLE.exec(sentence)?.[1];
+	if (nephew) return [change('relation_remove', { person, other: nephew, relation: 'aunt_uncle' })];
+	const [, when, other] = SPLIT_UP.exec(sentence) ?? [];
+	if (other) return [change('relation_ended', { person, other, when: when ?? null })];
+	const circle = IN_CIRCLE.exec(sentence)?.[1];
+	if (circle) return [change('circle_join', { person, text: circle })];
+	const tag = HAS_TAG.exec(sentence)?.[1];
+	if (tag) return [change('tag_add', { person, text: tag })];
+	const left = OUT_OF_CIRCLE.exec(sentence)?.[1];
+	if (left) return [change('circle_leave', { person, text: left })];
+	const lost = LOST_TAG.exec(sentence)?.[1];
+	if (lost) return [change('tag_remove', { person, text: lost })];
+	const same = SAME_PERSON.exec(sentence)?.[1];
+	return same ? [change('person_merge', { person, other: same })] : [];
+}
+
 function changesOf(sentence: string, person: string): RawChange[] {
 	const gift = GIFT.exec(sentence);
 	if (gift) return [change('gift_wish', { person, text: gift[1] ?? null })];
@@ -162,6 +203,8 @@ function changesOf(sentence: string, person: string): RawChange[] {
 	const sibling = SISTER.exec(sentence);
 	if (sibling)
 		return [change('relation_set', { person, other: sibling[1] ?? null, relation: 'sibling' })];
+	const related = relatedOf(sentence, person);
+	if (related.length > 0) return related;
 	const value = NEW_NUMBER.exec(sentence) ?? LIVES_AT.exec(sentence) ?? WORKS.exec(sentence);
 	if (value) return [change('contact_set', { person, text: value[1] ?? null })];
 	const old = OLD_NUMBER.exec(sentence);

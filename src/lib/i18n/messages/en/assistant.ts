@@ -6,8 +6,16 @@ interface NotYetParams {
 	other: string | null;
 }
 
+/** Someone's role as Stella works it out, and the people it follows from. */
+interface WorkedOutParams {
+	name: string;
+	role: string;
+	via: string | null;
+}
+
 export const assistant = {
 	// The model could not be asked: off, unloaded or too slow; the text stays.
+	'assistant.error.tagGone': 'That tag has changed in the meantime. Sort it again.',
 	'assistant.error.unreachable': 'The assistant isn’t reachable right now.',
 	// It was asked but did not answer within the server's timeout.
 	'assistant.error.timedOut': 'The assistant took too long to answer.',
@@ -81,22 +89,9 @@ export const assistant = {
 	'assistant.notYet.person.delete': (p: NotYetParams) => `delete ${p.name}`,
 	'assistant.notYet.person.merge': (p: NotYetParams) =>
 		p.other ? `merge ${p.name} with ${p.other}` : `merge ${p.name} with someone`,
-	'assistant.notYet.relationship.set': (p: NotYetParams) =>
-		p.other
-			? `change the relationship between ${p.name} and ${p.other}`
-			: `change a relationship of ${p.name}`,
-	'assistant.notYet.relationship.end': (p: NotYetParams) =>
-		p.other
-			? `end the relationship between ${p.name} and ${p.other}`
-			: `end a relationship of ${p.name}`,
-	'assistant.notYet.relationship.remove': (p: NotYetParams) =>
-		p.other
-			? `remove the relationship between ${p.name} and ${p.other}`
-			: `remove a relationship of ${p.name}`,
-	'assistant.notYet.circle.join': (p: NotYetParams) => `add ${p.name} to a circle`,
-	'assistant.notYet.circle.leave': (p: NotYetParams) => `take ${p.name} out of a circle`,
-	'assistant.notYet.tag.add': (p: NotYetParams) => `add a tag to ${p.name}`,
-	'assistant.notYet.tag.remove': (p: NotYetParams) => `remove a tag from ${p.name}`,
+	// A circle or a tag the text names that nobody has; Stella makes none here.
+	'assistant.unknown.circle': (p: { name: string }) => `Stella knows no circle “${p.name}”`,
+	'assistant.unknown.tag': (p: { name: string }) => `Stella knows no tag “${p.name}”`,
 	// What each row does.
 	'assistant.kind.moment': 'Keep the moment',
 	'assistant.kind.note': 'Note a fact',
@@ -129,6 +124,14 @@ export const assistant = {
 	'assistant.kind.job': 'Add a job',
 	'assistant.kind.jobChange': 'Change the job',
 	'assistant.kind.jobRemove': 'Remove the job',
+	'assistant.kind.relationship': 'Add a relationship',
+	'assistant.kind.relationshipChange': 'Change a relationship',
+	'assistant.kind.relationshipEnd': 'End a relationship',
+	'assistant.kind.relationshipRemove': 'Remove a relationship',
+	'assistant.kind.circleJoin': 'Add to a circle',
+	'assistant.kind.circleLeave': 'Take out of a circle',
+	'assistant.kind.tagAdd': 'Add a tag',
+	'assistant.kind.tagRemove': 'Remove a tag',
 	// The fields of a row, and the value one replaces.
 	'assistant.field.title': 'Title',
 	'assistant.field.from': 'From',
@@ -156,6 +159,13 @@ export const assistant = {
 	'assistant.field.which': 'Which one',
 	'assistant.field.scope': 'For whom',
 	'assistant.field.died': 'Died',
+	'assistant.field.with': 'With',
+	'assistant.field.circle': 'Circle',
+	'assistant.field.tag': 'Tag',
+	'assistant.field.ended': 'Ended',
+	'assistant.field.since': 'Since',
+	// The line of a relationship on one of its two pages.
+	'assistant.field.onPage': (p: { name: string }) => `On ${p.name}’s page`,
 	'assistant.was': 'was',
 	'assistant.keepValue': 'Keep',
 	'assistant.fillIn': 'Fill this in',
@@ -167,12 +177,22 @@ export const assistant = {
 	'assistant.effect.livesWith.only': (p: { name: string; others: string; count: number }) =>
 		`${p.others} ${p.count === 1 ? 'lives' : 'live'} there too and ${p.count === 1 ? 'stays' : 'stay'}; only ${p.name} moves out.`,
 	'assistant.effect.livesWith.everyone': (p: { others: string }) => `Also changes for ${p.others}.`,
+	'assistant.effect.bothPages': 'One relationship, shown on both pages.',
+	'assistant.effect.timeLost': (p: { words: string }) =>
+		`“${p.words}” is not saved: a relationship takes a whole day only.`,
+	'assistant.effect.worksOut': (p: WorkedOutParams) =>
+		`Stella already works out ${p.name} as ${p.role}${p.via ? `, through ${p.via}` : ''}.`,
+	'assistant.effect.worksOutDiffers': (p: WorkedOutParams) =>
+		`Doesn’t fit: Stella works out ${p.name} as ${p.role}${p.via ? `, through ${p.via}` : ''}. So this is not ticked.`,
 	'assistant.none': 'none',
 	'assistant.removed': 'removed',
 	'assistant.job': 'Job or employer',
 	'assistant.addFurther': 'Add as a further one',
 	'assistant.scope.only': (p: { name: string }) => `Only ${p.name}`,
 	'assistant.scope.everyone': 'Everyone living there',
+	'assistant.choose': 'Choose',
+	'assistant.chooseFirst': 'Choose which one is meant first.',
+	'assistant.noLink': 'Stella knows no such relationship.',
 	'assistant.gone': 'No longer on record – nothing to remove.',
 	'assistant.sharedHome': 'Others may live at this address too. Remove it on the person’s page.',
 	// The moment row: whom it goes with, or why it is not ticked.

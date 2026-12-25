@@ -1,4 +1,4 @@
-import { type Proposal, type SettledChange } from '../../src/lib/assistant/proposals';
+import { isMembership, type Proposal, type SettledChange } from '../../src/lib/assistant/proposals';
 import type { Match, PersonChoice } from '../../src/lib/assistant/people';
 import { NOBODY } from '../../src/lib/assistant/person-facts';
 import type { Intent } from '../../src/lib/assistant/reading';
@@ -7,6 +7,7 @@ import { sortItOut, type SortItOutDeps } from '../../src/lib/server/domain/assis
 import { createAssistantTools } from '../../src/lib/server/domain/assistant/tools';
 import type { ContextTieRow } from '../../src/lib/server/domain/contacts/person-context';
 import { inMemoryContactDirectory, somebody } from '../../src/lib/server/domain/testing/contacts';
+import { relatedReads } from '../../src/lib/server/domain/testing/related';
 import type { Action, Expected } from './cases';
 import { LINKS, PEOPLE, type Relation } from './household';
 
@@ -69,22 +70,25 @@ const toolsWhereBirthday = (birthdayOf: (id: string) => string | null) =>
 				const found = PEOPLE.find((person) => person.id === id);
 				return found ? { ...NOBODY, ...found } : null;
 			}
-		}
+		},
+		related: relatedReads()
 	});
 const recorded = toolsWhereBirthday((id) => PEOPLE.find((p) => p.id === id)?.birthday ?? null);
 const blank = toolsWhereBirthday(() => null);
-/** The birthdays on record date a gift, while a birthday told again still counts as a change here. */
+/** Every circle and tag said is there, and no link is on record; the birthdays on record date a gift, while a birthday told again still counts as a change here. */
 const tools: SortItOutDeps['tools'] = {
 	weigh: async (viewer, proposals, today, pickable) =>
 		(
 			await Promise.all(
 				proposals.map((proposal) =>
-					(proposal.kind === 'birthday' ? blank : recorded).weigh(
-						viewer,
-						[proposal],
-						today,
-						pickable
-					)
+					isMembership(proposal.kind)
+						? [{ ...proposal, groups: [{ id: proposal.text, name: proposal.text, members: [] }] }]
+						: (proposal.kind === 'birthday' ? blank : recorded).weigh(
+								viewer,
+								[proposal],
+								today,
+								pickable
+							)
 				)
 			)
 		).flat()
@@ -101,17 +105,25 @@ const KIND_ACTIONS: Record<Proposal['kind'], Action> = {
 	name: 'name.set',
 	contact: 'field.set',
 	contactRemove: 'field.remove',
-	death: 'person.died'
+	death: 'person.died',
+	link: 'relationship.set',
+	linkEnd: 'relationship.end',
+	linkRemove: 'relationship.remove',
+	circleJoin: 'circle.join',
+	circleLeave: 'circle.leave',
+	tagAdd: 'tag.add',
+	tagRemove: 'tag.remove'
 };
 const matchOf = (choice: PersonChoice): Match =>
 	choice.status === 'known'
 		? { status: 'known', id: choice.id, corrected: choice.said !== undefined }
 		: { status: 'open', candidateIds: choice.candidateIds };
+const matchOrNull = (choice: PersonChoice | null) => choice && matchOf(choice);
 const ofProposal = (p: Proposal): Actual => ({
 	action: p.given ? 'gift.given' : KIND_ACTIONS[p.kind],
 	person: matchOf(p.person),
-	other: p.giver && matchOf(p.giver),
-	relation: null,
+	other: matchOrNull(p.giver ?? p.other ?? null),
+	relation: p.relation ?? null,
 	text: p.text,
 	day: p.day ?? p.month ?? p.birthYear,
 	occasion: p.occasion

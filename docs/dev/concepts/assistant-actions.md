@@ -1,6 +1,10 @@
 # Concept: every change through the assistant
 
+<<<<<<< HEAD
 Status: **approved by the owner on 2026-12-22, slices 1 to 7 and 11 built.** Concept and mockup are approved
+=======
+Status: **approved by the owner on 2026-12-22, slices 1 to 8 built.** Concept and mockup are approved
+>>>>>>> origin/main
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -53,7 +57,7 @@ Checked by: **run** = executed against the product code, **measured** = seen in 
 | F16 | low | An MCP write gets its id on the server, so a client that retries writes twice; everything it writes is shared | a timeout and a retry → two gifts | `src/lib/server/domain/assistant/writes.ts:48`, `src/lib/assistant/writes.ts:129` | slice 12 | read |
 | F17 | low | Docs disagree with the code: §2.28 says MCP is not built; `assistant.md` calls slice 3 design only; the model named is not the one in use | – | `docs/dev/features/2.28-assistant.md`, `docs/dev/concepts/assistant.md` | built, slice 3 | read |
 | F18 | medium | **Rest of the app:** a death can only come in by an import; no screen and no command records it | *Rosa ist am Freitag gestorben* → a yearly date | only `src/lib/server/db/import-repository.ts:54` and `contact-merge.ts:237` write it | built, slice 7 | read |
-| F19 | medium | **Rest of the app:** most edits of a person are form actions without a command, so neither the assistant nor MCP reaches them, and they have no undo | rename, job, edit a relationship, edit a note | `src/routes/(app)/contacts/[id]/actions/` | name, job, contact details and addresses built, slice 7; slices 8, 9, 13, 15 | read |
+| F19 | medium | **Rest of the app:** most edits of a person are form actions without a command, so neither the assistant nor MCP reaches them, and they have no undo | rename, job, edit a relationship, edit a note | `src/routes/(app)/contacts/[id]/actions/` | name, job, contact details and addresses built, slice 7; relationships built, slice 8; slices 9, 13, 15 | read |
 | F20 | low | About two calls per text, and the last round changes the tool list, which throws away the runtime's cached prompt | – | `sort-it-out.ts:71` | built, slice 4 | measured (calls), read (cache) |
 
 Access checks held everywhere we looked: names, lookups and writes all run as the member through
@@ -82,15 +86,15 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | archive, restore | form | – | – | restore is the way back | C | slice 13 |
 | merge | form, admin | – | – | none | X | slice 13 |
 | delete | form, admin | – | – | none | X | slice 13 |
-| **Relationship** add | `relationship.add`, `.addMany` | – | – | addMany only | A | slice 8 |
-| change, end | form | – | – | none | C | slice 8 |
-| remove | form | – | – | 8 s | R | slice 8 |
+| **Relationship** add | `relationship.add`, `.addMany` | yes | – | in its set, addMany | A | done |
+| change, end | `relationship.edit` | yes | – | in its set | C | done |
+| remove | `relationship.remove` | yes | – | in its set; 8 s | R | done |
 | family tree: suggested relatives, last names | form | – | – | partly | C | page |
-| **Circle** join | `circle.join` | – | – | none | A | slice 8 |
-| leave | form | – | – | 8 s | R | slice 8 |
+| **Circle** join | `circle.join` | yes | – | in its set | A | done |
+| leave | `circle.leave` | yes | – | in its set; 8 s | R | done |
 | create, rename, role | form | – | – | none | A, C | slice 15 |
 | delete, move, arrange | form | – | – | arrange only | C, R | page |
-| **Tag** add / remove | `tag.assign` / form | – | – | none / 8 s | A, R | slice 8 |
+| **Tag** add / remove | `tag.assign` / `tag.remove` | yes | – | in its set; remove 8 s | A, R | done |
 | **Note** add | `note.add` | yes | yes | none | A | done |
 | edit, remove | form, author only | – | – | remove 8 s | C, R | slices 15, 9 |
 | **Date** add | `date.add` | yes | yes | none | A | done |
@@ -129,7 +133,7 @@ right and a wrong answer is Stella's, by fixed rules that a unit test can hold.
 | Which day is that? | Stella, §4.2 |
 | Which kind of contact detail, contact log or stock count? Which circle or tag? | Stella, §4.3 |
 | Add or change? Already known? | Stella: compared with the record |
-| Direction of a relationship, the other side | Stella, from the type |
+| Direction of a relationship, the other side | Stella, from the type (built: §2.28.12) |
 | Private or shared | the member, never the model |
 | Moment row ticked? Removal ticked? | Stella: §6 |
 
@@ -159,8 +163,8 @@ to-do lies ahead. For a named occasion the tense does **not** count. That is the
 Built (slice 7): what a contact detail is, a job's title and employer, an address in a shared home, and
 a new name: [§2.28.11](../features/2.28-assistant.md#22811-changes-to-the-person).
 
-- **Circles and tags** are matched with those that exist, a slip allowed; the model gets no list of
-  them. An unknown one creates nothing and is said. Only slice 15 can create a circle, as a row.
+- **Circles and tags** are built (slice 8): [§2.28.12](../features/2.28-assistant.md#22812-relationships-circles-and-tags).
+  Only slice 15 can create a circle, as a row.
 - **Bought.** The place it is kept at and its value are two empty fields on the row.
 - **One idea for several people** becomes one row and one group, however the model writes it. A gift
   already given to several is one given gift each.
@@ -305,7 +309,7 @@ today: with none settled the row is blocked, and with a new person it depends on
 Built: the change set, its undo and the preview's use of both,
 [§2.28.1](../features/2.28-assistant.md#2281-the-flow) and
 [§2.28.5](../features/2.28-assistant.md#2285-why-it-only-proposes). Left for later slices: their
-commands follow the rule slice 7 built (changed → the old value back, removed → inserted again as it was).
+commands follow the rule slices 7 and 8 built (changed → the old value back, removed → inserted again as it was).
 Delete and merge of a person are not in a set.
 
 Offline there is no preview, so no change set waits on a device. The outbox stays as it is.
@@ -363,7 +367,8 @@ The client passes person ids and real days: a large outside model reads those fr
 | 5 | built: §2.28.1, §2.28.2 table with *before*; `design/screens/home.md` |
 | 6 | built: §2.28.1, §2.28.5 change sets and undo, docs/dev/03, ADR-145; `design/screens/home.md`, `docs/user/using-stella.md` |
 | 7 | built: §2.28.2, §2.28.5, §2.28.11 changes to the person; §2.2, §2.3, §2.13.6 death; docs/dev/03, docs/dev/04 §4.11.2; `design/screens/person.md`, `docs/user/using-stella.md` |
-| 8, 9 | §2.28.2 new kinds; §2.4 the new type godparent; §2.13 and the note, gift, to-do and outing sections where a command is new |
+| 8 | built: §2.28.2, §2.28.5, §2.28.12 relationships, circles and tags; §2.4 the new type godparent; §2.8; docs/dev/03, docs/dev/04 §4.11.2; `docs/user/using-stella.md` |
+| 9 | §2.28.2 new kinds; §2.13 and the note, gift, to-do and outing sections where a command is new |
 | 10 | §2.28.3 new person |
 | 11 | built: §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
 | 12 | §2.28.10 propose and confirm, more reads; breaking for MCP clients |
@@ -385,7 +390,7 @@ spec as §10 says.
 | 5 | The preview: before and after, editable in place (built) | 4 | `claude-sonnet-5-6` | UI work against a finished mockup and an existing review model. |
 | 6 | Change sets: all or nothing, never over a newer value, undo for all (built) | 5 | `claude-opus-5-6` | Transactions, a migration, concurrency and inverse operations; mistakes here lose data. |
 | 7 | Persons: names, contact fields, job and death (built) | 6 | `claude-opus-5-6` | It adds commands for form-only actions and the first way at all to record a death. |
-| 8 | Relationships from both sides, circles and tags | 7 | `claude-opus-5-6` | Direction, inverse types and contradictions are where a wrong write looks right. |
+| 8 | Relationships from both sides, circles and tags (built) | 7 | `claude-opus-5-6` | Direction, inverse types and contradictions are where a wrong write looks right. |
 | 9 | Records: done, bought and removed | 8 | `claude-sonnet-5-6` | Most commands exist; the work is finding the meant record and showing it. |
 | 10 | A new person straight from the preview | 9 | `claude-sonnet-5-6` | The use-case and the picker exist; the dependency between rows is the only new idea. |
 | 11 | One field: write, change or ask (built) | 10 | `claude-sonnet-5-6` | UI consolidation; the routing itself is measured and fixed. |
@@ -444,7 +449,7 @@ Decided on 2026-12-22, with the approval of concept and mockup.
 
 ## 13. Decisions (self)
 
-- Godparents have no relationship type today → a built-in one is added in slice 8 (families here
+- Godparents had no relationship type → a built-in one is added in slice 8 (families here
   use it; alternative: every household makes its own, and the assistant cannot find it)
 - Who may record a death? → every member who sees the person (as for a birthday; alternative: admins)
 - Which person stays in a merge? → the one with more records, else the older; one tap swaps them

@@ -58,8 +58,8 @@ export const MONICA_RELATIONSHIP_TYPES: Readonly<Record<string, MappedRelationsh
 	uncle: builtIn('aunt_uncle_niece_nephew', true),
 	nephew: builtIn('aunt_uncle_niece_nephew', false),
 	cousin: builtIn('cousin'),
-	godfather: asym('godparent_godchild', 'Godparent of', 'Godchild of', 'family', true),
-	godson: asym('godparent_godchild', 'Godparent of', 'Godchild of', 'family', false),
+	godfather: builtIn('godparent_godchild', true),
+	godson: builtIn('godparent_godchild', false),
 	stepparent: asym('stepparent_stepchild', 'Step-parent of', 'Step-child of', 'family', true),
 	stepchild: asym('stepparent_stepchild', 'Step-parent of', 'Step-child of', 'family', false),
 	friend: builtIn('friend'),
@@ -87,7 +87,8 @@ export function mapRelationshipType(name: string): MappedRelationshipType {
 /** Types an older import created before Stella had them built in, and the built-in each now folds into (docs/dev/02 §2.4). */
 const REPLACED_BY_BUILT_IN: Readonly<Record<string, string>> = {
 	'monica:reltype:cousin': 'cousin',
-	'monica:reltype:uncle_nephew': 'aunt_uncle_niece_nephew'
+	'monica:reltype:uncle_nephew': 'aunt_uncle_niece_nephew',
+	'monica:reltype:godparent_godchild': 'godparent_godchild'
 };
 
 /** The built-in that replaces an imported custom type, or null when none does. */

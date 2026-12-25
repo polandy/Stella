@@ -2,6 +2,8 @@ import type { AssistantMessages } from '../en/assistant';
 
 /** German for `messages/en/assistant.ts`. */
 export const assistant: AssistantMessages = {
+	'assistant.error.tagGone':
+		'Dieses Schlagwort hat sich inzwischen geändert. Bitte noch einmal sortieren.',
 	'assistant.error.unreachable': 'Der Assistent ist gerade nicht erreichbar.',
 	'assistant.error.timedOut': 'Der Assistent hat zu lange für eine Antwort gebraucht.',
 	'assistant.error.unreadable': 'Die Antwort des Assistenten war nicht lesbar. Nochmals versuchen.',
@@ -68,22 +70,8 @@ export const assistant: AssistantMessages = {
 	'assistant.notYet.person.delete': (p) => `${p.name} löschen`,
 	'assistant.notYet.person.merge': (p) =>
 		p.other ? `${p.name} mit ${p.other} zusammenführen` : `${p.name} mit jemandem zusammenführen`,
-	'assistant.notYet.relationship.set': (p) =>
-		p.other
-			? `Beziehung zwischen ${p.name} und ${p.other} ändern`
-			: `Beziehung von ${p.name} ändern`,
-	'assistant.notYet.relationship.end': (p) =>
-		p.other
-			? `Beziehung zwischen ${p.name} und ${p.other} beenden`
-			: `Beziehung von ${p.name} beenden`,
-	'assistant.notYet.relationship.remove': (p) =>
-		p.other
-			? `Beziehung zwischen ${p.name} und ${p.other} entfernen`
-			: `Beziehung von ${p.name} entfernen`,
-	'assistant.notYet.circle.join': (p) => `${p.name} in einen Kreis aufnehmen`,
-	'assistant.notYet.circle.leave': (p) => `${p.name} aus einem Kreis nehmen`,
-	'assistant.notYet.tag.add': (p) => `${p.name} einen Tag geben`,
-	'assistant.notYet.tag.remove': (p) => `Tag von ${p.name} entfernen`,
+	'assistant.unknown.circle': (p) => `Stella kennt keinen Kreis „${p.name}“`,
+	'assistant.unknown.tag': (p) => `Stella kennt kein Schlagwort „${p.name}“`,
 	'assistant.kind.moment': 'Moment behalten',
 	'assistant.kind.note': 'Fakt notieren',
 	'assistant.kind.gift': 'Geschenkidee notieren',
@@ -115,6 +103,14 @@ export const assistant: AssistantMessages = {
 	'assistant.kind.job': 'Beruf eintragen',
 	'assistant.kind.jobChange': 'Beruf ändern',
 	'assistant.kind.jobRemove': 'Beruf entfernen',
+	'assistant.kind.relationship': 'Beziehung eintragen',
+	'assistant.kind.relationshipChange': 'Beziehung ändern',
+	'assistant.kind.relationshipEnd': 'Beziehung beenden',
+	'assistant.kind.relationshipRemove': 'Beziehung entfernen',
+	'assistant.kind.circleJoin': 'In einen Kreis aufnehmen',
+	'assistant.kind.circleLeave': 'Aus einem Kreis nehmen',
+	'assistant.kind.tagAdd': 'Schlagwort geben',
+	'assistant.kind.tagRemove': 'Schlagwort entfernen',
 	'assistant.field.title': 'Titel',
 	'assistant.field.from': 'Von',
 	'assistant.field.occasion': 'Anlass',
@@ -141,6 +137,12 @@ export const assistant: AssistantMessages = {
 	'assistant.field.which': 'Welche',
 	'assistant.field.scope': 'Für wen',
 	'assistant.field.died': 'Gestorben',
+	'assistant.field.with': 'Mit',
+	'assistant.field.circle': 'Kreis',
+	'assistant.field.tag': 'Schlagwort',
+	'assistant.field.ended': 'Beendet',
+	'assistant.field.since': 'Seit',
+	'assistant.field.onPage': (p) => `Bei ${p.name}`,
 	'assistant.was': 'bisher',
 	'assistant.keepValue': 'Übernehmen',
 	'assistant.fillIn': 'Bitte ausfüllen',
@@ -151,12 +153,22 @@ export const assistant: AssistantMessages = {
 	'assistant.effect.livesWith.only': (p) =>
 		`${p.others} ${p.count === 1 ? 'wohnt' : 'wohnen'} auch dort und ${p.count === 1 ? 'bleibt' : 'bleiben'}; nur ${p.name} zieht aus.`,
 	'assistant.effect.livesWith.everyone': (p) => `Ändert sich auch für ${p.others}.`,
+	'assistant.effect.bothPages': 'Eine Beziehung, sie steht auf beiden Seiten.',
+	'assistant.effect.timeLost': (p) =>
+		`„${p.words}“ wird nicht gespeichert: Eine Beziehung nimmt nur einen ganzen Tag.`,
+	'assistant.effect.worksOut': (p) =>
+		`Stella leitet schon her: ${p.name} ist ${p.role}${p.via ? `, über ${p.via}` : ''}.`,
+	'assistant.effect.worksOutDiffers': (p) =>
+		`Passt nicht zusammen: Stella leitet her, ${p.name} ist ${p.role}${p.via ? `, über ${p.via}` : ''}. Darum nicht angehakt.`,
 	'assistant.none': 'keiner',
 	'assistant.removed': 'entfernt',
 	'assistant.job': 'Beruf oder Arbeitgeber',
 	'assistant.addFurther': 'Als weitere hinzufügen',
 	'assistant.scope.only': (p) => `Nur ${p.name}`,
 	'assistant.scope.everyone': 'Alle, die dort wohnen',
+	'assistant.choose': 'Auswählen',
+	'assistant.chooseFirst': 'Wähle zuerst, was gemeint ist.',
+	'assistant.noLink': 'Diese Beziehung kennt Stella nicht.',
 	'assistant.gone': 'Nicht mehr eingetragen – nichts zu entfernen.',
 	'assistant.sharedHome':
 		'Hier wohnen vielleicht noch andere. Entferne die Anschrift auf der Seite der Person.',

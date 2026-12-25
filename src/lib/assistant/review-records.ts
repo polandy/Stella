@@ -9,8 +9,18 @@ import {
 	type RecordedField,
 	type RecordedPerson
 } from './person-facts';
-import type { Proposal } from './proposals';
-import type { Review } from './review';
+import { groupsNow, membershipChange } from './memberships';
+import {
+	datedProposal,
+	isLinkKind,
+	isMembership,
+	type Proposal,
+	type SortedOut,
+	type WeighedFact
+} from './proposals';
+import { linkChange, linksNow } from './relation-change';
+import type { Review, ReviewRow } from './review';
+import { NO_LINKS } from './weigh-link';
 
 // A change to the person against their record, as it was read or as a save found it (docs/dev/02 §2.28.11).
 
@@ -19,9 +29,11 @@ export const fieldKey = (key: string, field: string) => `${key}.${field}`;
 
 export function changeOf(
 	review: Review,
-	{ key, kind, text, day, said = '', contact, removal, dated }: Proposal,
-	person: PersonChoice
+	proposal: Proposal,
+	person: PersonChoice,
+	other: PersonChoice | null = null
 ): PersonChange | null {
+	const { key, kind, text, day, said = '', contact, removal, dated } = proposal;
 	const id = person.status === 'known' ? person.id : '';
 	const record = review.sorted.records?.[id] ?? NOBODY;
 	const picks: Picks = {
@@ -30,14 +42,41 @@ export function changeOf(
 		choice: (name) => review.choices[fieldKey(key, name)],
 		day: review.days[key]
 	};
+	if (isLinkKind(kind)) {
+		const { relation = null, instead = null } = proposal;
+		const link = { relation, instead, day, today: dated?.today ?? '' };
+		const otherId = other?.status === 'known' ? other.id : '';
+		return linkChange(kind, link, otherId, review.sorted.links ?? NO_LINKS, picks);
+	}
+	if (isMembership(kind)) return membershipChange(kind, proposal.groups ?? [], picks);
 	if (kind === 'name') return nameChange(text, said, record, picks);
 	if (kind === 'death') return deathChange(day, dated?.today ?? '', record, picks);
 	if (contact) return contactChange(contact, text, said, record, picks);
 	return removal ? contactRemovalChange(removal, record, picks) : null;
 }
 
+/** What a save found in place of a row's before, laid over the answer. */
+export function sortedNow(
+	sorted: SortedOut,
+	{ key, kind, change, person }: Pick<ReviewRow, 'key' | 'kind' | 'change' | 'person'>,
+	current: string | null
+): SortedOut {
+	if (!change || person.status !== 'known') return sorted;
+	if (isLinkKind(kind))
+		return { ...sorted, links: linksNow(sorted.links ?? NO_LINKS, key, change, current) };
+	if (isMembership(kind)) {
+		const proposals = sorted.proposals.map((one) =>
+			one.key === key ? { ...one, groups: groupsNow(one.groups ?? [], change, current) } : one
+		);
+		return { ...sorted, proposals };
+	}
+	const records = sorted.records ?? {};
+	const now = recordNow(records[person.id] ?? NOBODY, key, change, current);
+	return { ...sorted, records: { ...records, [person.id]: now } };
+}
+
 /** The person's record with what a save found in it for this change. */
-export function recordNow(
+function recordNow(
 	person: RecordedPerson,
 	key: string,
 	{ command }: PersonChange,
@@ -83,3 +122,15 @@ const valueNow = <T extends { id: string; value: string }>(
 	id: string,
 	value: string | null
 ): T[] => all.flatMap((one) => (one.id !== id ? [one] : value === null ? [] : [{ ...one, value }]));
+
+/** A proposal on someone picked takes their weighing; null when it tells them nothing new. */
+export function weighedFor(proposal: Proposal, person: PersonChoice): WeighedFact | null {
+	if (person.status !== 'known') return proposal;
+	if (proposal.byCandidate && person.id in proposal.byCandidate)
+		return proposal.byCandidate[person.id] ?? null;
+	if (proposal.person.status !== 'known' || proposal.person.id === person.id) return proposal;
+	// Nobody weighed this one: the first person's old value and birthday are not theirs.
+	const unweighed = { ...proposal, previous: null };
+	if (proposal.dated) return datedProposal(unweighed, null, proposal.dated.today);
+	return proposal.when === null ? unweighed : { ...unweighed, day: null };
+}

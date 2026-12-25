@@ -1,15 +1,16 @@
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { readCommand } from '#lib/server/commands/parse.js';
 import { fromFormData } from '#lib/commands/form-data.js';
-import { CircleJoinSchema } from '#lib/commands/person-payloads.js';
+import { CircleJoinSchema, CircleLeaveSchema } from '#lib/commands/person-payloads.js';
 import { ulidGenerator } from '#lib/server/id.js';
 import { systemClock } from '#lib/server/clock.js';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
 import * as v from 'valibot';
-import { getContact } from '#lib/server/domain/contacts/contacts.js';
-import { removeMember, setMembersRole } from '#lib/server/domain/circles/members.js';
+import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
+import { setMembersRole } from '#lib/server/domain/circles/members.js';
 import { say, translator } from '#lib/server/i18n/say.js';
+import { applyCommandFromForm, type CommandFormEdge } from '../../../_shared/command-form';
 import type { Actions } from '../$types';
 
 /** One membership's role from the circles editor; blank takes the role away. */
@@ -17,6 +18,13 @@ const RoleSchema = v.object({
 	circleId: v.pipe(v.string(), v.minLength(1)),
 	role: v.pipe(v.string(), v.trim())
 });
+
+/** A person gone meanwhile is a page not found. */
+const LEAVE_FORM: CommandFormEdge = {
+	fieldErrors: { circleId: 'errors.form.checkAndRetry' },
+	couldNotSave: 'errors.form.checkAndRetry',
+	isGone: (err) => err instanceof ContactGoneError
+};
 
 /** The profile card's circles (docs/dev/02 §2.7). */
 export const circleActions = {
@@ -76,19 +84,18 @@ export const circleActions = {
 	},
 
 	leaveCircle: async ({ request, params, locals }) => {
-		const viewer = requireViewer(locals);
-
-		const contact = await getContact(locals.services.people.contactDeps, viewer, params.id);
-		if (!contact) throw error(404, say(locals, 'errors.contact.notFound'));
-
 		const form = await request.formData();
-		const circleId = form.get('circleId');
-		if (typeof circleId !== 'string') {
-			return fail(400, { circleError: say(locals, 'errors.form.checkAndRetry') });
-		}
-
-		// Only a membership the viewer can see is ended; a circle they cannot see is left alone, as re-roling leaves it (§3.7).
-		await removeMember(locals.services.circles.memberRemovalDeps, viewer, circleId, params.id);
-		throw redirect(303, `/contacts/${params.id}`);
+		return applyCommandFromForm(
+			locals,
+			form,
+			'circle.leave',
+			fromFormData(CircleLeaveSchema, form),
+			LEAVE_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, { circleError: message });
+			}
+		);
 	}
 } satisfies Actions;

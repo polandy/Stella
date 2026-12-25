@@ -26,6 +26,15 @@ import {
 	type ChangeStores,
 	type ChangeType
 } from './change-inverses';
+import {
+	isRelatedChange,
+	mayCreateGroup,
+	RELATED_CHANGES,
+	RELATED_TYPES,
+	relatedBack,
+	writeRelated,
+	type RelatedStores
+} from './link-inverses';
 
 // What takes each command of a change set back (docs/dev/02 §2.28.5): an added record is removed, what it replaced is inserted again as it was.
 
@@ -40,6 +49,7 @@ export interface BirthValueStore {
 
 /** What an inverse reads, removes and puts back through. */
 export interface InverseStores extends ChangeStores {
+	related: RelatedStores;
 	notes: NoteRepository;
 	gifts: Pick<GiftRepository, 'findVisibleTo'>;
 	todos: Pick<TodoRepository, 'findVisibleTo'>;
@@ -78,11 +88,12 @@ const INVERTIBLE_TYPES = [
 	'plan.add',
 	'contact.birthEstimate',
 	'field.add',
-	...CHANGE_TYPES
+	...CHANGE_TYPES,
+	...RELATED_TYPES
 ] as const satisfies readonly CommandType[];
 type InvertibleType = (typeof INVERTIBLE_TYPES)[number];
 
-type AddType = Exclude<InvertibleType, ChangeType>;
+type AddType = Exclude<InvertibleType, ChangeType | (typeof RELATED_TYPES)[number]>;
 
 const RULES: { [T in AddType]: Rule<T> } = {
 	'note.add': {
@@ -164,7 +175,7 @@ type InvertibleCommand = Extract<Command, { type: InvertibleType }>;
 
 /** Whether a change set can take `command` back. */
 export const isInvertible = (command: Command): command is InvertibleCommand =>
-	INVERTIBLE_TYPES.some((type) => type === command.type);
+	INVERTIBLE_TYPES.some((type) => type === command.type) && !mayCreateGroup(command);
 
 const Birth = v.object({
 	birthDate: nullableText,
@@ -193,7 +204,9 @@ const InverseSchema = v.object({
 	/** The person's birth value on both sides; null when the item left it alone. */
 	birth: v.nullable(v.object({ before: Birth, after: Birth })),
 	/** Set for a change of a value; a set stored before there were any has none. */
-	change: v.optional(v.nullable(ChangeSchema), null)
+	change: v.optional(v.nullable(ChangeSchema), null),
+	/** Set for a change to a link, a circle or a tag. */
+	related: v.optional(v.nullable(v.variant('of', RELATED_CHANGES)), null)
 });
 
 /** What takes one item back, as `change_set.inverse` lists them. */
@@ -230,11 +243,23 @@ export async function writeWithInverse(
 	actor: CommandActor,
 	command: InvertibleCommand
 ): Promise<Inverse> {
+	const { type } = command;
+	const { contactId } = command.payload;
+	const bare = { type, contactId, written: '', dates: [], fields: [], birth: null };
+	if (isRelatedChange(command)) {
+		const { stores, handlers } = deps;
+		const nameOf = async (id: string) =>
+			(await stores.contacts.findByIdVisibleTo(viewerOf(actor), id))?.displayName;
+		const { change, ...written } = await writeRelated(
+			{ stores: stores.related, handlers },
+			actor,
+			command,
+			nameOf
+		);
+		return { ...bare, ...written, change: null, related: change };
+	}
 	if (!isChange(command)) return addWithInverse(deps, actor, command);
-	const { type, payload } = command;
-	const written = await writeChange(deps, actor, command);
-	const { contactId } = payload;
-	return { type, contactId, ...written, written: '', dates: [], fields: [], birth: null };
+	return { ...bare, ...(await writeChange(deps, actor, command)), related: null };
 }
 
 async function addWithInverse<T extends AddType>(
@@ -263,7 +288,8 @@ async function addWithInverse<T extends AddType>(
 		dates: goneFrom(before.dates, after.dates),
 		fields: goneFrom(before.fields, after.fields),
 		birth: alone ? null : birth,
-		change: null
+		change: null,
+		related: null
 	};
 }
 
@@ -274,8 +300,15 @@ export async function takeBack(
 	inverse: Inverse
 ): Promise<boolean> {
 	const { stores, clock } = deps;
-	const { type, contactId, recordId, written, birth, change } = inverse;
+	const { type, contactId, recordId, written, birth, change, related } = inverse;
 	if (change) return changeBack(deps, actor, contactId, change);
+	if (related)
+		return relatedBack(
+			{ stores: stores.related, handlers: deps.handlers },
+			actor,
+			contactId,
+			related
+		);
 	if (!isAdd(type)) throw new Error(`A stored ${type} says nothing of what it changed`);
 	const rule = RULES[type];
 	const viewer = viewerOf(actor);

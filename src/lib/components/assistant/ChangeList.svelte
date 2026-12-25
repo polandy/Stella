@@ -59,12 +59,13 @@
 
 	const t = useTranslate();
 	const notYet = $derived(review ? notYetLines(review.sorted) : []);
+	const unknown = $derived(review?.sorted.unknown ?? []);
 	const changes = $derived(rows.filter((row) => row.action !== 'moment'));
 	const keeping = $derived(rows.filter((row) => row.risk !== 'removes'));
 	const removing = $derived(rows.filter((row) => row.risk === 'removes'));
 	// The same object through every change of the member's, a new one with each reading.
 	const reading = $derived(review?.sorted);
-	const nothing = $derived(changes.length === 0 && notYet.length === 0);
+	const nothing = $derived(changes.length === 0 && notYet.length === 0 && unknown.length === 0);
 </script>
 
 {#snippet list(review: Review, shown: readonly PreviewRow[])}
@@ -155,6 +156,17 @@
 			{@const what = t(`assistant.notYet.${line.action}`, line)}
 			<p class="mt-2 text-sm break-words text-fg-muted" data-testid="proposal-not-yet">
 				{t('assistant.notYet')}
+				{#if line.personId}
+					<a href="/contacts/{line.personId}" class="text-link hover:underline">{what}</a>
+				{:else}
+					{what}
+				{/if}
+			</p>
+		{/each}
+
+		{#each unknown as line, index (index)}
+			{@const what = t(`assistant.unknown.${line.kind}`, line)}
+			<p class="mt-2 text-sm break-words text-fg-muted" data-testid="proposal-unknown">
 				{#if line.personId}
 					<a href="/contacts/{line.personId}" class="text-link hover:underline">{what}</a>
 				{:else}

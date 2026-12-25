@@ -13,6 +13,8 @@ type TieRole =
 	| 'adoptive-child'
 	| 'foster-parent'
 	| 'foster-child'
+	| 'godparent'
+	| 'godchild'
 	| 'partner'
 	| 'spouse'
 	| 'friend'
@@ -37,6 +39,7 @@ const ROLES: Readonly<Record<string, { forward: RoleTerm; reverse: RoleTerm }>> 
 	sibling: { forward: 'sibling', reverse: 'sibling' },
 	half_sibling: { forward: 'half-sibling', reverse: 'half-sibling' },
 	aunt_uncle_niece_nephew: { forward: 'aunt-uncle', reverse: 'niece-nephew' },
+	godparent_godchild: { forward: 'godparent', reverse: 'godchild' },
 	cousin: { forward: 'cousin', reverse: 'cousin' },
 	parent_in_law_child_in_law: { forward: 'parent-in-law', reverse: 'child-in-law' },
 	sibling_in_law: { forward: 'sibling-in-law', reverse: 'sibling-in-law' },

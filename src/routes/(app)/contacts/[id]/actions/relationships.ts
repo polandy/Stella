@@ -1,45 +1,43 @@
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { readCommand } from '#lib/server/commands/parse.js';
 import { fromFormData } from '#lib/commands/form-data.js';
-import { RelationshipAddManySchema, RelationshipAddSchema } from '#lib/commands/person-payloads.js';
+import {
+	RelationshipAddManySchema,
+	RelationshipAddSchema,
+	RelationshipEditSchema,
+	RelationshipRemoveSchema
+} from '#lib/commands/person-payloads.js';
 import { ulidGenerator } from '#lib/server/id.js';
 import { systemClock } from '#lib/server/clock.js';
 import { fail, redirect } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
-import * as v from 'valibot';
 import { proposeHref } from '#lib/people/propose.js';
 import { decodeRelationshipChoice } from '#lib/relationships/type-options.js';
 import { contactSectionPath } from '#lib/people/sections.js';
 import {
-	ContradictoryRelationshipError,
-	DuplicateRelationshipError,
-	removeRelationship,
+	RelationshipGoneError,
 	removeRelationships
 } from '#lib/server/domain/relationships/relationships.js';
 import { InvalidRelationshipDetailsError } from '#lib/server/domain/relationships/details.js';
-import { editRelationship } from '#lib/server/domain/relationships/edit.js';
-import { RelationshipExcludedError } from '#lib/server/domain/relationships/exclusions.js';
+import { applyCommandFromForm, type CommandFormEdge } from '../../../_shared/command-form';
 import { acceptClaim, declineClaim, restoreClaim } from '../../../_shared/suggestion-answers';
 import { RelationshipsRefusedError } from '#lib/server/domain/relationships/add-many.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import { reviewPath } from '../review-path';
 import type { Actions } from '../$types';
 
-/** The specifics of a link (docs/dev/02 §2.4); the domain has the last word on what is real. */
-const RelationshipDetailsSchema = {
-	description: v.optional(v.pipe(v.string(), v.trim())),
-	sinceDate: v.optional(v.pipe(v.string(), v.trim())),
-	untilDate: v.optional(v.pipe(v.string(), v.trim())),
-	status: v.optional(v.pipe(v.string(), v.trim())),
-	parentKind: v.optional(v.pipe(v.string(), v.trim()))
+/** A link gone meanwhile is a page not found; nothing here is a field the member mistyped. */
+const REMOVE_FORM: CommandFormEdge = {
+	fieldErrors: {},
+	couldNotSave: 'errors.relationship.couldNotSave',
+	isGone: (err) => err instanceof RelationshipGoneError
 };
 
-const EditRelationshipSchema = v.object({
-	relationshipId: v.pipe(v.string(), v.minLength(1)),
-	/** Type *and* direction, as `relationshipTypeOptions` encodes them; absent leaves the type. */
-	typeChoice: v.optional(v.pipe(v.string(), v.minLength(1))),
-	...RelationshipDetailsSchema
-});
+/** What a refused edit answers: gone, not a real detail, or in the way of another link. */
+function editRefusalStatus(error: unknown): number {
+	if (error instanceof RelationshipGoneError) return 404;
+	return error instanceof InvalidRelationshipDetailsError ? 400 : 409;
+}
 
 /** The relationships card: links, their corrections, and the answers to suggestions (docs/dev/02 §2.4). */
 export const relationshipActions = {
@@ -143,53 +141,32 @@ export const relationshipActions = {
 		const viewer = requireViewer(locals);
 
 		const form = await request.formData();
-		const parsed = v.safeParse(EditRelationshipSchema, {
-			relationshipId: form.get('relationshipId'),
-			typeChoice: form.get('typeChoice') || undefined,
-			description: form.get('description') || undefined,
-			sinceDate: form.get('sinceDate') || undefined,
-			untilDate: form.get('untilDate') || undefined,
-			status: form.get('status') || undefined,
-			parentKind: form.get('parentKind') || undefined
+		const reading = readCommand({
+			id: form.get('commandId') || ulidGenerator.next(),
+			type: 'relationship.edit',
+			payload: { ...fromFormData(RelationshipEditSchema, form), contactId: params.id },
+			issuedAt: systemClock.now()
 		});
-		if (!parsed.success)
-			return fail(400, { error: say(locals, 'errors.relationship.couldNotSave') });
-
 		// A choice the picker did not write names no type and no side, so it cannot be stored.
-		const choice = parsed.output.typeChoice
-			? decodeRelationshipChoice(parsed.output.typeChoice)
-			: null;
-		if (parsed.output.typeChoice && !choice) {
+		const choice = reading.ok ? reading.command.payload.typeChoice : null;
+		if (!reading.ok || (choice && !decodeRelationshipChoice(choice))) {
 			return fail(400, { error: say(locals, 'errors.relationship.couldNotSave') });
 		}
-
-		try {
-			const saved = await editRelationship(locals.services.relationships.relationshipDeps, viewer, {
-				relationshipId: parsed.output.relationshipId,
-				perspectiveContactId: params.id,
-				typeChoice: choice,
-				description: parsed.output.description ?? null,
-				sinceDate: parsed.output.sinceDate ?? null,
-				untilDate: parsed.output.untilDate ?? null,
-				status: parsed.output.status ?? null,
-				parentKind: parsed.output.parentKind ?? null
-			});
-			if (!saved) return fail(404, { error: say(locals, 'errors.relationship.notFound') });
-		} catch (err) {
-			if (err instanceof DuplicateRelationshipError) {
-				return fail(409, { error: say(locals, 'errors.relationship.duplicate') });
-			}
-			if (err instanceof ContradictoryRelationshipError) {
-				return fail(409, { error: say(locals, 'errors.relationship.contradiction') });
-			}
-			// The picker greys these out, so this is the hand-written post — refused all the same.
-			if (err instanceof RelationshipExcludedError) {
-				return fail(409, { error: err.phrase(translator(locals)) });
-			}
-			if (err instanceof InvalidRelationshipDetailsError) {
-				return fail(400, { error: err.phrase(translator(locals)) });
-			}
-			throw err;
+		const author = {
+			userId: viewer.id,
+			householdId: viewer.householdId,
+			locale: locals.locale
+		};
+		const outcome = await dispatchCommand(
+			locals.services.offline.commandDeps,
+			author,
+			reading.command
+		);
+		if (outcome.status === 'refused') {
+			return fail(editRefusalStatus(outcome.error), { error: outcome.reason(translator(locals)) });
+		}
+		if (outcome.status !== 'applied') {
+			return fail(400, { error: say(locals, 'errors.relationship.couldNotSave') });
 		}
 
 		throw redirect(303, contactSectionPath(params.id, 'relationships'));
@@ -197,22 +174,16 @@ export const relationshipActions = {
 
 	/** Take back a link that was entered wrong (docs/dev/02 §2.4). Undo is the page's own. */
 	removeRelationship: async ({ request, params, locals }) => {
-		const viewer = requireViewer(locals);
-
 		const form = await request.formData();
-		const relationshipId = form.get('relationshipId');
-		if (typeof relationshipId !== 'string') return fail(400, {});
-
-		if (
-			!(await removeRelationship(
-				locals.services.relationships.relationshipDeps,
-				viewer,
-				relationshipId
-			))
-		) {
-			return fail(404, { error: say(locals, 'errors.relationship.notFound') });
-		}
-		throw redirect(303, contactSectionPath(params.id, 'relationships'));
+		return applyCommandFromForm(
+			locals,
+			form,
+			'relationship.remove',
+			fromFormData(RelationshipRemoveSchema, form),
+			REMOVE_FORM,
+			{ contactId: params.id, back: contactSectionPath(params.id, 'relationships') },
+			(message, status) => (status === 404 ? fail(404, { error: message }) : fail(400, {}))
+		);
 	},
 
 	/** Both endpoints are checked against the viewer; the pair is carried on so the other suggestions stay (docs/dev/02 §2.4.1). */
