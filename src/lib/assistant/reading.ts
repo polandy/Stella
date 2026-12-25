@@ -54,7 +54,14 @@ export type FiledAction =
 	| 'name.set'
 	| 'field.set'
 	| 'field.remove'
-	| 'person.died';
+	| 'person.died'
+	| 'relationship.set'
+	| 'relationship.end'
+	| 'relationship.remove'
+	| 'circle.join'
+	| 'circle.leave'
+	| 'tag.add'
+	| 'tag.remove';
 export type NotYetAction = Exclude<Action, FiledAction>;
 
 /** What one person is to another, in the model's words. */

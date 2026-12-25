@@ -111,8 +111,8 @@ describe('createRelationshipServices', () => {
 	it('lists a type the household added through the repository the edge reads', async () => {
 		const relationships = createRelationshipServices(wiring);
 		const id = await createRelationshipType(relationships.relationshipTypeDeps, viewerOf(admin), {
-			forwardLabel: 'Godparent of',
-			reverseLabel: 'Godchild of',
+			forwardLabel: 'Host parent of',
+			reverseLabel: 'Host child of',
 			category: 'family',
 			symmetric: false
 		});

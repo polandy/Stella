@@ -23,6 +23,7 @@ import {
 	type NewCircle,
 	type NewMembership
 } from './circles';
+import { CircleGoneError } from './circle-details';
 import { groupMembersByRole, suggestRoles } from './role-groups';
 
 describe('resolveCircleKind / resolveCircleColor', () => {
@@ -177,6 +178,24 @@ describe('joinCircleByName', () => {
 		expect(id).toBe('circle-1');
 		expect(f.inserted[0]).toMatchObject({ name: 'Ski Course' });
 		expect(f.memberships[0]).toMatchObject({ circleId: 'circle-1', contactId: 'mara' });
+	});
+
+	it('joins the circle chosen by its id, and makes none where it is gone', async () => {
+		const chosen = { id: 'circle-chosen' } as Circle;
+		const found = fakeRepo(null);
+		const repo = {
+			...found.repo,
+			getVisibleTo: async (_viewer: unknown, id: string) => (id === 'circle-chosen' ? chosen : null)
+		};
+		const deps: CircleDeps = { circles: repo, ids: sequentialIds('membership-1'), clock };
+		expect(await joinCircleByName(deps, creator, 'mara', 'Chor', null, 'circle-chosen')).toBe(
+			'circle-chosen'
+		);
+		await expect(
+			joinCircleByName(deps, creator, 'mara', 'Chor', null, 'circle-gone')
+		).rejects.toBeInstanceOf(CircleGoneError);
+		expect(found.inserted).toEqual([]);
+		expect(found.memberships.map((m) => m.circleId)).toEqual(['circle-chosen']);
 	});
 
 	it('refuses a blank name, as a phrase the reader can be shown', async () => {

@@ -112,6 +112,15 @@ describe('the command vocabulary', () => {
 		expect([kindOf('field.remove'), isQueueable('field.remove')]).toEqual(['remove', false]);
 	});
 
+	it('changes or ends a link, a membership or a tag only while Stella is in reach', () => {
+		expect([kindOf('relationship.edit'), isQueueable('relationship.edit')]).toEqual([
+			'change',
+			false
+		]);
+		for (const type of ['relationship.remove', 'circle.leave', 'tag.remove'] as const)
+			expect([type, kindOf(type), isQueueable(type)]).toEqual([type, 'remove', false]);
+	});
+
 	it('recognises its own types and nothing else', () => {
 		expect(isCommandType('moment.capture')).toBe(true);
 		expect(isCommandType('contact.delete')).toBe(false);

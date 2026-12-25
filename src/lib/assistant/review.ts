@@ -4,18 +4,17 @@ import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
 import { isGuessed, type PersonChoice } from './people';
 import type { PersonChange } from './person-change';
-import { NOBODY } from './person-facts';
 import {
 	commandOf,
-	datedProposal,
 	isPersonChange,
+	isRelated,
+	removes,
 	type CommandFrame,
 	type ItemProposal,
 	type Proposal,
-	type SortedOut,
-	type WeighedFact
+	type SortedOut
 } from './proposals';
-import { changeOf, fieldKey, recordNow } from './review-records';
+import { changeOf, fieldKey, sortedNow, weighedFor } from './review-records';
 
 export { fieldKey };
 
@@ -34,7 +33,7 @@ export interface Review {
 	noGivers: readonly string[];
 	/** The member's answers to a row's choices, by `fieldKey`. */
 	choices: Readonly<Record<string, string>>;
-	/** Removing rows the member ticked; they never start ticked. */
+	/** Rows that never start ticked (`startsUnticked`) and that the member ticked. */
 	picked: readonly string[];
 	/** Days the member picked, by key; `''` for a death whose day they took out. */
 	days: Readonly<Record<string, string>>;
@@ -61,6 +60,8 @@ export interface ReviewRow extends Proposal {
 	/** What `settledAs` and `withoutGiver` know the person and the giver by. */
 	personKey: string;
 	giverKey: string | null;
+	/** The other end of a link, as the member settled it, and what `settledAs` knows them by. */
+	otherEnd: { choice: PersonChoice; key: string } | null;
 	ticked: boolean;
 	/** The guessed person already holds this: the row stays so another can be picked. */
 	nothingNew: boolean;
@@ -84,17 +85,13 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	refused: {}
 });
 
-/** The records as the save found them, so a changed row shows what is there now. */
+/** The answer as the save found the record, so a changed row shows what is there now. */
 function withRecordsNow(review: Review, stale: Unwritten['stale']): SortedOut {
 	const rows = rowsOf(review);
-	const records = { ...review.sorted.records };
-	for (const { key, current } of stale) {
+	return stale.reduce((sorted, { key, current }) => {
 		const row = rows.find((one) => one.key === key);
-		if (!row?.change || row.person.status !== 'known') continue;
-		const { id } = row.person;
-		records[id] = recordNow(records[id] ?? NOBODY, key, row.change, current);
-	}
-	return { ...review.sorted, records };
+		return row ? sortedNow(sorted, row, current) : sorted;
+	}, review.sorted);
 }
 
 /** A changed row is unticked and shows what is there now; a refused one says why. */
@@ -130,18 +127,6 @@ function giverIn(review: Review, proposal: Proposal, person: PersonChoice): Pers
 	return person.status === 'known' && person.id === giver.id ? null : giver;
 }
 
-/** A proposal on someone picked takes their weighing; null when it tells them nothing new. */
-function weighedFor(proposal: Proposal, person: PersonChoice): WeighedFact | null {
-	if (person.status !== 'known') return proposal;
-	if (proposal.byCandidate && person.id in proposal.byCandidate)
-		return proposal.byCandidate[person.id] ?? null;
-	if (proposal.person.status !== 'known' || proposal.person.id === person.id) return proposal;
-	// Nobody weighed this one: the first person's old value and birthday are not theirs.
-	const unweighed = { ...proposal, previous: null };
-	if (proposal.dated) return datedProposal(unweighed, null, proposal.dated.today);
-	return proposal.when === null ? unweighed : { ...unweighed, day: null };
-}
-
 const isTouched = (review: Review, key: string) =>
 	key in review.days ||
 	key in review.current ||
@@ -154,12 +139,13 @@ function personRow(
 	review: Review,
 	proposal: Proposal,
 	person: PersonChoice,
+	other: PersonChoice | null,
 	change: PersonChange
 ): ReviewRow[] {
 	const { key } = proposal;
+	const sure = !isGuessed(proposal.person) && !(proposal.other && isGuessed(proposal.other));
 	const nothingNew = change.blocked === 'onRecord' || change.blocked === 'gone';
-	if (nothingNew && person.status === 'known' && !isGuessed(proposal.person))
-		if (!isTouched(review, key)) return [];
+	if (nothingNew && person.status === 'known' && sure) if (!isTouched(review, key)) return [];
 	return [
 		{
 			...proposal,
@@ -167,20 +153,27 @@ function personRow(
 			person,
 			personKey: choiceKey(proposal.person),
 			giverKey: null,
-			ticked: removes(proposal) ? review.picked.includes(key) : !review.unticked.includes(key),
+			otherEnd:
+				(other && proposal.other && { choice: other, key: choiceKey(proposal.other) }) ?? null,
+			ticked: startsUnticked(proposal, change)
+				? review.picked.includes(key)
+				: !review.unticked.includes(key),
 			nothingNew,
 			savable: person.status === 'known' && change.command !== null
 		}
 	];
 }
 
-const removes = ({ kind }: Pick<Proposal, 'kind'>) => kind === 'contactRemove';
+/** A row that takes something off, or says what does not fit the record, waits for the member's tick. */
+const startsUnticked = (proposal: Proposal, change: PersonChange | null) =>
+	removes(proposal) || change?.action === 'relationship.remove' || change?.link?.doubtful === true;
 
 export function rowsOf(review: Review): ReviewRow[] {
 	return review.sorted.proposals.flatMap((original) => {
 		const person = personOf(review, original.person);
-		const change = changeOf(review, original, person);
-		if (change) return personRow(review, original, person, change);
+		const other = original.other ? personOf(review, original.other) : null;
+		const change = changeOf(review, original, person, other);
+		if (change) return personRow(review, original, person, other, change);
 		const weighed = weighedFor(original, person);
 		if (weighed === null && !isGuessed(original.person)) return [];
 		const nothingNew = weighed === null;
@@ -199,6 +192,7 @@ export function rowsOf(review: Review): ReviewRow[] {
 			person,
 			giver,
 			personKey: choiceKey(original.person),
+			otherEnd: null,
 			giverKey: original.giver ? choiceKey(original.giver) : null,
 			ticked: !review.unticked.includes(proposal.key),
 			nothingNew,
@@ -215,7 +209,7 @@ const flipped = (keys: readonly string[], key: string) =>
 	keys.includes(key) ? keys.filter((one) => one !== key) : [...keys, key];
 
 export const toggled = (review: Review, key: string): Review =>
-	review.sorted.proposals.some((proposal) => proposal.key === key && removes(proposal))
+	rowsOf(review).some((row) => row.key === key && startsUnticked(row, row.change))
 		? { ...review, picked: flipped(review.picked, key) }
 		: { ...review, unticked: flipped(review.unticked, key) };
 
@@ -313,7 +307,8 @@ export function momentPeople(
 	return { anchorId, subjectIds };
 }
 
-const isItem = (row: Proposal): row is ItemProposal => !isPersonChange(row.kind);
+const isItem = (row: Proposal): row is ItemProposal =>
+	!isPersonChange(row.kind) && !isRelated(row.kind);
 
 /** The command a savable row becomes for the person it is about. */
 function sentBy(row: ReviewRow, contactId: string, frame: CommandFrame): JsonCommand {

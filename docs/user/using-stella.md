@@ -210,8 +210,21 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - **Somebody died**: *Rosa died on Friday* suggests recording it, with the day if you said one. From then on there
   is no birthday reminder and no age for them. If they had a marriage or partnership that still holds, the row
   also says that it ends with the death and reads as widowed.
-- Some things Stella understands but cannot change from here yet: a relationship, a tag, a gift or to-do to
-  remove or tick off. Each is one line under the rows — *Not
+- **Who belongs to whom**: *Julia is Marco's sister*, *Elias isn't Theo's uncle, he is his godfather*, *Lea and Ben
+  split up yesterday*. The row shows what each of the two pages will say, before and after, and one save changes both.
+  - If the two are already related, a family word changes that link. Tap the first line to keep both
+    instead (*Nephew and Godson*).
+  - *Mia has been Marco's neighbour since 1 May 2026* also keeps the day; it can be changed on the row. Only a whole day
+    is kept, and the row says so when you wrote something else, say *in May*.
+  - A link that ended stays on both pages as *former*, with the day if you said one. One entered by mistake can be
+    removed; that row is never ticked for you. A partnership with somebody who has died reads *widowed*.
+  - If what you wrote doesn't fit the relatives Stella works out itself, the row says so and starts
+    unticked. If it isn't possible at all, say a third parent, the row tells you why.
+- **Circles and tags**: *Julia is in the choir now*, *Julia gets the tag bike*. Stella finds the circle or tag you have,
+  also with a small typing slip. It makes no new one: *Stella knows no circle “Choir”* links to the
+  person's page, where you can.
+- Some things Stella understands but cannot change from here yet: a gift or to-do to remove or tick
+  off, or a person to archive or merge. Each is one line under the rows — *Not
   possible here yet: archive Lea Muster* — with a link to that person's page, where you
   can do it yourself; *Back* returns to your text and the rows. It is not saved as a fact or
   a to-do.
@@ -1296,14 +1309,14 @@ person and trace how any two people are linked.
 
 ### When none of the kinds fit
 
-Stella ships with twelve kinds of link, from *Parent of* to the catch-all *Connected to*. If
-your family thinks in one that is missing — godparent, choir mate, landlord — the household
+Stella ships with twenty kinds of link, from *Parent of* and *Godparent of* to the catch-all
+*Connected to*. If your family thinks in one that is missing — choir mate, landlord, host family — the household
 admin can add it under **Settings → Relationship types**. Give it a label, say whether it
-reads the same from both sides (*Sings with* does; *Godparent of* does not, so it also wants
-*Godchild of*), pick a category for its colour, and it joins the picker on every person's
+reads the same from both sides (*Sings with* does; *Landlord of* does not, so it also wants
+*Tenant of*), pick a category for its colour, and it joins the picker on every person's
 page from then on.
 
-Two things are deliberately fixed. The twelve built-in kinds cannot be renamed, because the
+Two things are deliberately fixed. The built-in kinds cannot be renamed, because the
 relatives Stella works out for you are read off them — rename *Parent of* and the
 grandparents stop making sense. And once a type exists, whether it reads the same from both
 sides stays as it was, because that is what decides how its links are stored. A type you no
@@ -1312,8 +1325,8 @@ tells you how many instead of offering the button.
 
 Two types that mean the same thing can be folded into one: open the one you want gone with
 **Edit**, pick the type to keep under **Merge into another type**, and every link moves across
-before the old type disappears. If you imported from Monica before Stella knew cousins, aunts
-and uncles itself, your own *Cousin of* and *Uncle/aunt of* show a **Merge into …** button that
+before the old type disappears. If you imported from Monica before Stella knew cousins, aunts,
+uncles and godparents itself, your own *Cousin of*, *Uncle/aunt of* and *Godparent of* show a **Merge into …** button that
 does this in one tap.
 
 ## Circles
@@ -1525,7 +1538,7 @@ now*, and it is all or nothing: if anything goes wrong half-way, nothing is kept
 
 What lands where: people with their names, birthdays (an age-based one becomes an
 estimated age, "Age · about 10 years", that grows by one each New Year), job and how you met; relationships, with Monica's kinds that Stella lacks
-(cousin, godparent, best friend, …) added as new kinds rather than dropped; notes;
+(step-parent, boss, best friend, …) added as new kinds rather than dropped; notes;
 activities as **interactions**; Monica's gifts onto the **Gifts** card; Monica's tasks onto the
 **To-dos** card — finished ones as *Done* in Activity on the day they were finished; tags; and life events
 and pets as clearly labelled notes on the person, so nothing quietly disappears. The full table is in

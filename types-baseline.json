@@ -237,7 +237,7 @@
 	"src/lib/server/domain/notes/write-note.test.ts": 2,
 	"src/lib/server/domain/relationships/add-many.test.ts": 4,
 	"src/lib/server/domain/relationships/edit.ts": 3,
-	"src/lib/server/domain/relationships/exclusions.ts": 2,
+	"src/lib/server/domain/relationships/exclusions.ts": 1,
 	"src/lib/server/domain/relationships/relationship-types.test.ts": 9,
 	"src/lib/server/domain/relationships/relationships.test.ts": 2,
 	"src/lib/server/domain/relationships/relationships.ts": 1,

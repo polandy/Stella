@@ -286,8 +286,8 @@ describe('notYetLines', () => {
 		notYetLines({ notYet, names: { l1: 'Lea Muster', b1: 'Ben Muster' } });
 
 	it('names the person by their shown name and says whose page to link', () => {
-		expect(lines(change('tag.add', { text: 'Chor' }))).toEqual([
-			{ action: 'tag.add', name: 'Lea Muster', other: null, personId: 'l1' }
+		expect(lines(change('gift.bought', { text: 'Chor' }))).toEqual([
+			{ action: 'gift.bought', name: 'Lea Muster', other: null, personId: 'l1' }
 		]);
 	});
 
@@ -302,15 +302,15 @@ describe('notYetLines', () => {
 		const ben = { status: 'known' as const, id: 'b1' };
 		expect(
 			lines(
-				change('circle.join', { text: 'Chor' }),
-				change('circle.join', { text: 'Turnverein' }),
-				change('relationship.set'),
-				change('relationship.set', { other: ben })
+				change('todo.done', { text: 'Chor' }),
+				change('todo.done', { text: 'Turnverein' }),
+				change('person.merge'),
+				change('person.merge', { other: ben })
 			).map(({ action, other }) => [action, other])
 		).toEqual([
-			['circle.join', null],
-			['relationship.set', null],
-			['relationship.set', 'Ben Muster']
+			['todo.done', null],
+			['person.merge', null],
+			['person.merge', 'Ben Muster']
 		]);
 	});
 

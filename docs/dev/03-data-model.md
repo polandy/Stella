@@ -364,7 +364,7 @@ never end up on a `relationship` row. Writes go further and match only `househol
 viewer's household`, which is what keeps the built-in set read-only in SQL as well as in the
 use-case. `key` is derived from the forward label and may never be one of `parent_child`,
 `sibling`, `partner` or `spouse` — the keys the kinship inference reads (docs/dev/02 §2.4.1).
-`sort_order` is 0…18 for the built-ins — family first, closest first — and 100 for every
+`sort_order` is 0…19 for the built-ins — family first, closest first — and 100 for every
 custom type, with the forward label breaking the tie. The startup seeder adds a built-in type a
 release brings and brings the built-ins' `sort_order` up to date; nothing else of an existing
 row is overwritten. A type is not deletable while `relationship` rows still reference it, and
@@ -379,6 +379,7 @@ direction of those rows.
 | `sibling` | family | Sibling of | — | ✓ |
 | `half_sibling` | family | Half-sibling of | — | ✓ |
 | `aunt_uncle_niece_nephew` | family | Aunt / uncle of | Niece / nephew of | — |
+| `godparent_godchild` | family | Godparent of | Godchild of | — |
 | `cousin` | family | Cousin of | — | ✓ |
 | `parent_in_law_child_in_law` | family | Parent-in-law of | Child-in-law of | — |
 | `sibling_in_law` | family | Sibling-in-law of | — | ✓ |
@@ -393,7 +394,7 @@ direction of those rows.
 | `cares_for` | other | Looks after | Looked after by | — |
 | `other` | other | Connected to | — | ✓ |
 
-The family types after `sibling` are the terms the kinship engine works out (docs/dev/02 §2.4.1),
+The family types after `sibling`, except `godparent_godchild`, are the terms the kinship engine works out (docs/dev/02 §2.4.1),
 so a household can store one it has confirmed — or enter it directly where the connecting
 person is not in Stella. None of them is read as a primary link.
 | `knows` | other | Knows | — | ✓ |
@@ -1236,7 +1237,7 @@ One applied change set of the assistant and what takes it back.
 | household_id | text fk | removed with the household |
 | member_id | text fk → user.id | who saved it; removed with the member |
 | created_at | integer | milliseconds |
-| inverse | text | JSON: what takes the set back |
+| inverse | text | JSON: what takes the set back; for a link, a membership or a tag the whole row before and after |
 | undone_at | integer null | when it was taken back |
 
 **Pruned at start and whenever a set is written, once created more than 24 hours ago**

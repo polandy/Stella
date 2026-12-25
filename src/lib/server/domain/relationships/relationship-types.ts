@@ -18,7 +18,7 @@ import type { RelationshipType } from './relationships';
 /** Labels are shown inline on a relationship row; past this they stop being labels. */
 const MAX_LABEL_LENGTH = 80;
 
-/** Where custom types sort: after every built-in one (which occupy 0…18). */
+/** Where custom types sort: after every built-in one (which occupy 0…19). */
 export const CUSTOM_TYPE_SORT_ORDER = 100;
 
 /** Keys `kinship-graph-read` feeds the inference engine on; a custom type with one would invent relatives, so none may be minted. */

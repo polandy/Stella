@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { PersonChoice } from '../../../assistant/people';
 import { NOBODY, type RecordedFacts, type RecordedPerson } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
+import { previewOf } from '../../../assistant/preview';
 import { rowsOf, reviewOf, settledAs } from '../../../assistant/review';
 import { readingPrompt, type RawChange } from '../../../assistant/reading';
 import { inMemoryContactDirectory, somebody } from '../testing/contacts';
@@ -12,7 +13,11 @@ import {
 } from './ports';
 import { sortItOut as sortText, type SortItOutDeps, type SortItOutInput } from './sort-it-out';
 import type { ContextTieRow, PersonContextReads } from '../contacts/person-context';
+import { inMemoryCircleDirectory, someCircle } from '../testing/circles';
+import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing/relationships';
+import { relatedReads } from '../testing/related';
 import { createAssistantTools } from './tools';
+import type { RelatedReads } from './weigh-links';
 
 const viewer = { id: 'u', householdId: 'h' };
 const directory = inMemoryContactDirectory([
@@ -73,7 +78,8 @@ const changing = (...changes: unknown[]) => answering({ intent: 'change', change
 /** The shared weighing over a record per contact. */
 const toolsWith = (
 	recorded: Record<string, Partial<RecordedFacts>> = {},
-	people: Record<string, RecordedPerson> = {}
+	people: Record<string, RecordedPerson> = {},
+	related: Partial<RelatedReads> = {}
 ) =>
 	createAssistantTools({
 		lookups: {
@@ -89,7 +95,8 @@ const toolsWith = (
 				...recorded[contactId]
 			}),
 			recordedPerson: async (_viewer, contactId) => people[contactId] ?? null
-		}
+		},
+		related: relatedReads(related)
 	});
 
 const input = { text: 'Anna wünscht sich ein Fondue-Set.', named: [], today: '2026-12-01' };
@@ -600,5 +607,135 @@ describe('sortItOut — names, links and the line that tells people apart', () =
 			{ ...input, text: 'Noah ist in der 4. Klasse.', named: ['n2'] }
 		);
 		expect(sorted.proposals).toEqual([]);
+	});
+});
+
+describe('sortItOut: links, circles and tags', () => {
+	const people = inMemoryContactDirectory([
+		somebody('elias', 'Elias Zimmermann', { firstName: 'Elias', lastName: 'Zimmermann' }),
+		somebody('theo', 'Theo Huber', { firstName: 'Theo', lastName: 'Huber' })
+	]);
+	const chor = someCircle('c1', 'Chor');
+	const sortWith = (
+		text: string,
+		changes: RawChange[],
+		related: Partial<RelatedReads> = {},
+		more: Partial<SortItOutInput> = {}
+	) =>
+		sortItOut(
+			{ directory: people, model: changing(...changes).model, tools: toolsWith({}, {}, related) },
+			viewer,
+			{ ...input, text, ...more }
+		);
+
+	it('hands on the links once and names both ends', async () => {
+		const ties = inMemoryRelationshipTies({
+			elias: [
+				someTie('l1', 'theo', { typeKey: 'spouse', category: 'romantic' }),
+				someTie('l2', 'mia', { typeKey: 'friend' })
+			]
+		});
+		const kinship = inMemoryKinshipGraph({
+			people: ['elias', 'theo', 'mia'].map((id) => ({ id, displayName: id, gender: null })),
+			partnerEdges: [{ a: 'elias', b: 'theo' }]
+		});
+		const link = (relation: string) =>
+			change('relation_set', { person: 'Elias', other: 'Theo', relation });
+		const sorted = await sortWith(
+			'Elias und Theo sind Nachbarn und Kollegen',
+			[link('neighbour'), link('colleague')],
+			{ ties, kinship }
+		);
+		expect(sorted.names).toEqual({ elias: 'Elias Zimmermann', theo: 'Theo Huber' });
+		expect(sorted.links?.ties.map(({ id }) => id).toSorted()).toEqual(['l1', 'l2']);
+		expect(sorted.proposals).toHaveLength(2);
+		for (const proposal of sorted.proposals) expect(proposal).not.toHaveProperty('links');
+	});
+
+	it('says a refusal in the language of whoever reads it', async () => {
+		const kinship = inMemoryKinshipGraph({
+			people: ['elias', 'theo', 'mia'].map((id) => ({ id, displayName: id })),
+			partnerEdges: [{ a: 'elias', b: 'mia' }]
+		});
+		const said = [change('relation_set', { person: 'Elias', other: 'Theo', relation: 'partner' })];
+		const sorted = await sortWith('Elias und Theo sind ein Paar', said, { kinship });
+		const refusalIn = (locale: 'de' | 'en') =>
+			previewOf(reviewOf(sorted, 'x'), {
+				...{ photos: 0, anchorId: null, referenced: [], subjectIds: [] },
+				...{ allowed: () => true, locale }
+			}).find(({ action }) => action === 'relationship.set')?.refusal;
+		expect(refusalIn('de')).toBe(
+			'elias ist bereits mit mia zusammen, und diese Partnerschaft besteht noch. Setze sie zuerst auf ehemalig.'
+		);
+		expect(refusalIn('en')).toBe(
+			'elias is already with mia, and that partnership still holds. Mark it as former first.'
+		);
+	});
+
+	it('reads no link when the text tells of none', async () => {
+		const fail = () => Promise.reject(new Error('no link is read here'));
+		const sorted = await sortWith(
+			'Elias wünscht sich ein Buch',
+			[change('gift_wish', { person: 'Elias', text: 'Buch' })],
+			{
+				kinship: { loadKinshipGraphVisibleTo: fail },
+				ties: { listForContactVisibleTo: fail },
+				circles: { listVisibleTo: fail }
+			}
+		);
+		expect(sorted.proposals).toHaveLength(1);
+		expect(sorted).not.toHaveProperty('links');
+		expect(sorted).not.toHaveProperty('unknown');
+	});
+
+	it('says a circle and a tag nobody has, linked to the person, and proposes none', async () => {
+		const sorted = await sortWith(
+			'Elias ist im Turnverein und bekommt #velo, Zorb ist im Turnverein',
+			[
+				change('circle_join', { person: 'Elias', text: 'Turnverein' }),
+				change('tag_add', { person: 'Elias', text: '#velo' }),
+				change('circle_leave', { person: 'Zorb', text: 'Turnverein' })
+			],
+			{ circles: inMemoryCircleDirectory([chor]) }
+		);
+		expect(sorted.proposals).toEqual([]);
+		expect(sorted.unknown).toEqual([
+			{ kind: 'circle', name: 'Turnverein', personId: 'elias' },
+			{ kind: 'tag', name: 'velo', personId: 'elias' },
+			{ kind: 'circle', name: 'Turnverein', personId: null }
+		]);
+	});
+
+	it('proposes the circle a slip means, and no row for someone in it', async () => {
+		const circles = inMemoryCircleDirectory([chor]);
+		const said = [change('circle_join', { person: 'Elias', text: 'Chro' })];
+		const sorted = await sortWith('Elias ist jetzt im Chro', said, { circles });
+		expect(sorted.proposals).toMatchObject([
+			{ kind: 'circleJoin', groups: [{ id: 'c1', name: 'Chor', members: [] }] }
+		]);
+		expect(rowsOf(reviewOf(sorted, 'x'))).toMatchObject([
+			{ change: { command: { type: 'circle.join', payload: { circleId: 'c1' } } } }
+		]);
+		const memberships = {
+			listMembersVisibleTo: async () => [
+				{
+					...{ contactId: 'elias', displayName: 'Elias', role: null, avatarPhotoId: null },
+					...{ membershipId: 'm1', startDate: null, endDate: null }
+				}
+			]
+		};
+		const again = await sortWith('Elias ist jetzt im Chro', said, { circles, memberships });
+		expect(rowsOf(reviewOf(again, 'x'))).toEqual([]);
+		expect(again).not.toHaveProperty('unknown');
+	});
+
+	it('knows the member by their own person in a link', async () => {
+		const text = 'Ich bin der Bruder von Theo';
+		const said = [change('relation_set', { person: 'ich', other: 'Theo', relation: 'sibling' })];
+		const sorted = await sortWith(text, said, {}, { selfContactId: 'elias' });
+		expect(sorted.proposals).toMatchObject([
+			{ person: { status: 'known', id: 'elias' }, other: { status: 'known', id: 'theo' } }
+		]);
+		expect(await sortWith(text, said)).toMatchObject({ proposals: [], unread: 1 });
 	});
 });

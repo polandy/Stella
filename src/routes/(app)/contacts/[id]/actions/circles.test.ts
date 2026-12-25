@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '#lib/i18n/translate.js';
-import type { Contact } from '#lib/server/domain/contacts/contacts.js';
+import { removeMember } from '#lib/server/domain/circles/members.js';
+import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
 import {
 	circleRepositoryWith,
-	contactRepositoryWith,
+	commandDepsWith,
 	fixedClock,
 	inMemoryCircleMemberships,
 	membership
@@ -28,17 +29,16 @@ function household(person = true) {
 	});
 	const memberships = inMemoryCircleMemberships([membership('k1', 'anna')]);
 	const services = {
-		people: {
-			contactDeps: {
-				contacts: contactRepositoryWith({
-					findByIdVisibleTo: async (_viewer, id) =>
-						person && id === 'anna' ? ({ id } as Contact) : null
-				})
-			}
-		} as never,
-		circles: {
-			memberRemovalDeps: { circles, memberships },
-			memberRoleDeps: { circles, memberships, clock: fixedClock(5000) }
+		circles: { memberRoleDeps: { circles, memberships, clock: fixedClock(5000) } },
+		offline: {
+			commandDeps: commandDepsWith({
+				'circle.leave': async (actor, { contactId, circleId }) => {
+					if (!person || contactId !== 'anna') throw new ContactGoneError();
+					const viewer = { id: actor.userId, householdId: actor.householdId };
+					await removeMember({ circles, memberships }, viewer, circleId, contactId);
+					return { circleId };
+				}
+			})
 		}
 	};
 	return { services, removed, reroled };

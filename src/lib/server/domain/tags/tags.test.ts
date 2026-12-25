@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { fixedClock, sequentialIds } from '../testing';
 import {
 	assignTagByName,
+	TagGoneError,
 	pruneOrphanTags,
 	resolveTagColor,
 	unassignTag,
@@ -94,6 +95,18 @@ describe('assignTagByName', () => {
 		const id = await assignTagByName(deps(f.repo), 'household-1', 'contact-1', 'ski club');
 		expect(id).toBe('tag-existing');
 		expect(f.calls).toEqual(['assign:contact-1:tag-existing']);
+	});
+
+	it('makes no tag for one that was chosen and went, or carries another name now', async () => {
+		const gone = fakeRepo(null);
+		await expect(
+			assignTagByName(deps(gone.repo), 'h', 'c', 'Ski Club', null, 'tag-old')
+		).rejects.toBeInstanceOf(TagGoneError);
+		const renamed = fakeRepo({ id: 'tag-new', householdId: 'h', name: 'Ski Club', color: 'green' });
+		await expect(
+			assignTagByName(deps(renamed.repo), 'h', 'c', 'Ski Club', null, 'tag-old')
+		).rejects.toBeInstanceOf(TagGoneError);
+		expect([gone.calls, renamed.calls]).toEqual([[], []]);
 	});
 
 	it('rejects a blank name', async () => {

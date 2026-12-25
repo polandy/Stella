@@ -76,6 +76,7 @@ describe('relationshipRoleLabel', () => {
 			'sibling',
 			'half_sibling',
 			'aunt_uncle_niece_nephew',
+			'godparent_godchild',
 			'cousin',
 			'parent_in_law_child_in_law',
 			'sibling_in_law',
@@ -104,6 +105,18 @@ describe('relationshipRoleLabel', () => {
 		expect(relationshipRoleLabel(en, godchild, 'female', 'Godchild of')).toBe('Godchild of');
 		// With nothing better to say, the row's own label is still the truth from the page's side.
 		expect(relationshipRoleLabel(en, godchild, 'female')).toBe('Godparent of');
+	});
+});
+
+describe('godparent_godchild', () => {
+	it('names godparent and godchild, in both languages', () => {
+		const elder = { typeKey: 'godparent_godchild', side: 'forward' as const, label: 'stored' };
+		const child = { ...elder, side: 'reverse' as const };
+		expect(relationshipRoleLabel(de, child, 'male')).toBe('Pate');
+		expect(relationshipRoleLabel(de, child, 'female')).toBe('Patin');
+		expect(relationshipRoleLabel(en, child, 'neutral')).toBe('Godparent');
+		expect(relationshipRoleLabel(de, elder, 'male')).toBe('Patenkind');
+		expect(relationshipRoleLabel(en, elder, 'female')).toBe('Goddaughter');
 	});
 });
 

@@ -6,11 +6,16 @@ import {
 	FORMER_RELATIONSHIP_STATUS,
 	WIDOWED_READING
 } from '../../../relationships/status';
-import { endpointsForSide, type RelationshipSide } from '../../../relationships/type-options';
+import {
+	decodeRelationshipChoice,
+	endpointsForSide,
+	type RelationshipSide
+} from '../../../relationships/type-options';
 import { GENERATION_TYPE_KEYS, PARTNER_TYPE_KEYS } from '../../../relationships/type-keys';
 import type { Viewer } from '../../access/visibility';
 import { todayFor } from '../../../dates/today';
 import type { Clock } from '../../clock';
+import { UnknownRelationshipTypeError } from './add-checked';
 import {
 	parseRelationshipDetails,
 	type RelationshipDetails,
@@ -24,6 +29,7 @@ import {
 import {
 	ContradictoryRelationshipError,
 	DuplicateRelationshipError,
+	RelationshipGoneError,
 	type RelationshipRepository,
 	type RelationshipType,
 	type Retype,
@@ -169,4 +175,25 @@ export async function editRelationship(
 		{ ...details, retype },
 		deps.clock.now()
 	);
+}
+
+/** An edit as the command brings it: a link gone or out of sight is a refusal, not a `false`. */
+export async function editRelationshipChecked(
+	deps: EditRelationshipDeps,
+	viewer: Viewer,
+	{
+		contactId,
+		typeChoice,
+		...details
+	}: RelationshipDetailsInput & {
+		contactId: string;
+		relationshipId: string;
+		typeChoice: string | null;
+	}
+): Promise<{ relationshipId: string }> {
+	const choice = typeChoice === null ? null : decodeRelationshipChoice(typeChoice);
+	if (typeChoice !== null && !choice) throw new UnknownRelationshipTypeError();
+	const edit = { ...details, perspectiveContactId: contactId, typeChoice: choice };
+	if (!(await editRelationship(deps, viewer, edit))) throw new RelationshipGoneError();
+	return { relationshipId: details.relationshipId };
 }

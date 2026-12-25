@@ -25,8 +25,8 @@ export function sentenceOf(own: string, value: string, person: string): string {
 export const whoIs = (choice: PersonChoice | null) =>
 	choice && (choice.status === 'known' ? choice.id : `? ${foldName(choice.said)}`);
 
-/** What only the other kinds of a proposal have. */
-const NO_ITEM = {
+/** What only an item has, left empty on a change to the person or a link. */
+export const NO_ITEM = {
 	month: null,
 	when: null,
 	dateKind: null,

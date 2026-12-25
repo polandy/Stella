@@ -7,9 +7,16 @@ import {
 	type Distinguishable
 } from '../../../people/namesakes';
 import { isGuessed, type PersonChoice, type PersonLink } from '../../../assistant/people';
-import type { Proposal, SortedOut } from '../../../assistant/proposals';
+import {
+	isMembership,
+	isRelated,
+	type Proposal,
+	type SortedOut,
+	type UnknownGroup
+} from '../../../assistant/proposals';
 import { readingPrompt, readReading } from '../../../assistant/reading';
-import { proposalsOf, settle } from '../../../assistant/settle';
+import { proposalsOf } from '../../../assistant/filing';
+import { settle } from '../../../assistant/settle';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { contextOfPeople, type PersonContextReads } from '../contacts/person-context';
 import { CURRENT_RELATIONSHIP_STATUS } from '../../../relationships/status';
@@ -46,7 +53,7 @@ const idsOf = (choice: PersonChoice) =>
 const pointedAt = (choices: readonly PersonChoice[]) => [...new Set(choices.flatMap(idsOf))];
 
 const choicesOf = (proposals: readonly Proposal[]) =>
-	proposals.flatMap((p) => (p.giver ? [p.person, p.giver] : [p.person]));
+	proposals.flatMap((p) => [p.person, p.giver, p.other].filter((choice) => !!choice));
 
 const NOTHING: SortedOut = {
 	intent: 'moment',
@@ -81,7 +88,7 @@ async function weighAll(
 ): Promise<Proposal[]> {
 	const asOpen = proposals.map((proposal): Proposal => {
 		const { person } = proposal;
-		if (person.status !== 'known') return proposal;
+		if (person.status !== 'known' || isRelated(proposal.kind)) return proposal;
 		const candidateIds = [...new Set(idsOf(person))];
 		return { ...proposal, person: { status: 'open', said: '', candidateIds } };
 	});
@@ -128,6 +135,17 @@ async function contextLines(
 	);
 }
 
+/** A circle or a tag nobody has is said, not a row: nothing here makes one. */
+function unknownGroups(proposals: readonly Proposal[]) {
+	const isUnknown = ({ kind, groups }: Proposal) => isMembership(kind) && !groups?.length;
+	const unknown = proposals.filter(isUnknown).map(({ kind, text, person }): UnknownGroup => ({
+		kind: kind === 'circleJoin' || kind === 'circleLeave' ? 'circle' : 'tag',
+		name: text.replace(/^#/, ''),
+		personId: person.status === 'known' ? person.id : null
+	}));
+	return { known: proposals.filter((one) => !isUnknown(one)), unknown };
+}
+
 export async function sortItOut(
 	deps: SortItOutDeps,
 	viewer: Viewer,
@@ -140,16 +158,18 @@ export async function sortItOut(
 	if (!reading) throw new AssistantAnswerUnreadableError();
 	const people = await deps.directory.listVisibleTo(viewer);
 	const settleWith = (links: readonly PersonLink[]) =>
-		settle(reading.changes, text, today, { people, links, named });
+		settle(reading.changes, text, today, { people, links, named, selfId: selfContactId });
 	// Once without links to see whom the names could be, then again with the links between those.
 	const links = await linksOf(deps, viewer, pointedAt(settleWith([]).people));
 	const settled = settleWith(links);
 	const { proposals: unweighed, notYet, unread } = proposalsOf(settled.changes, today);
 	const everyone = people.map((person) => person.id);
 	const weighed = await weighAll(deps, viewer, unweighed, today, everyone);
+	const { known, unknown } = unknownGroups(weighed);
 	// The same for every change to a person, so it goes out once.
-	const records = weighed.find((proposal) => proposal.records)?.records;
-	const proposals = weighed.map(({ records: _once, ...proposal }) => proposal);
+	const records = known.find((proposal) => proposal.records)?.records;
+	const linked = known.find((proposal) => proposal.links)?.links;
+	const proposals = known.map(({ records: _once, links: _too, ...proposal }) => proposal);
 	const ids = pointedAt([...settled.people, ...choicesOf(proposals)]);
 	const names = Object.fromEntries(
 		people.filter((p) => ids.includes(p.id)).map((p) => [p.id, p.displayName])
@@ -163,6 +183,8 @@ export async function sortItOut(
 		unread: reading.unread + settled.unread + unread,
 		names,
 		context,
-		...(records && { records })
+		...(records && { records }),
+		...(linked && { links: linked }),
+		...(unknown.length > 0 && { unknown })
 	};
 }
