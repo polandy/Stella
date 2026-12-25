@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
 import { appReady, fillDate, pickPerson, recordAction, signIn } from './app';
 import { LINK, personIdOf, seedHousehold } from './seed';
+import { expectFitsWidth } from './width';
 
 // A merge's links both records had (docs/dev/02 §2.2, docs/dev/03 §relationship); ids sort the third people between merged and survivor, where a symmetric link was once left unsorted.
 
@@ -106,4 +107,38 @@ test('leaves the survivor out of the people of their own interaction', async ({ 
 	await expect(touchpoint.getByRole('link', { name: along })).toHaveCount(1);
 	await expect(touchpoint.getByRole('link', { name: keep })).toHaveCount(0);
 	await expect(touchpoint.getByRole('link', { name: gone })).toHaveCount(0);
+});
+
+test('reads the marriage as widowed when the record merged away said dead', async ({ page }) => {
+	// Its own names, as the cases above keep theirs.
+	const keep = 'Verena Hostettler';
+	const gone = 'Vreni Hostettler';
+	const spouse = 'Ueli Hostettler';
+	await seedHousehold(
+		page,
+		[keep, gone, spouse],
+		[{ from: gone, to: spouse, type: LINK.spouseOf }],
+		{},
+		[],
+		[],
+		[gone]
+	);
+	await openSeeded(page, keep);
+
+	await recordAction(page, 'Merge someone into this person');
+	const form = page.locator('form[action="?/merge"]');
+	await pickPerson(form.getByLabel('Who is the same person?'), gone);
+	await form.getByRole('button', { name: `Merge into ${keep}` }).click();
+	await expect(page.getByTestId('record-confirm')).toHaveCount(0);
+
+	await openSeeded(page, spouse);
+	await expect(storedRow(page, keep)).toContainText('widowed');
+	for (const viewport of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(viewport);
+		await expectFitsWidth(page);
+	}
 });

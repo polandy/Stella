@@ -144,6 +144,11 @@
 			}
 			case 'died':
 				return t('dates.died.hint');
+			case 'widows':
+				return t(
+					effect.kind === 'marriage' ? 'dates.died.widowsMarriage' : 'dates.died.widowsPartnership',
+					{ name: effect.name }
+				);
 			case 'keptWith':
 				return t('assistant.moment.kept', {
 					also: effect.also,

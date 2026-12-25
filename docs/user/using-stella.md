@@ -208,7 +208,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
     it changes for everyone living there.
   - *Greta's old number no longer works* offers to remove it. Such a row is never ticked for you.
 - **Somebody died**: *Rosa died on Friday* suggests recording it, with the day if you said one. From then on there
-  is no birthday reminder and no age for them.
+  is no birthday reminder and no age for them. If they had a marriage or partnership that still holds, the row
+  also says that it ends with the death and reads as widowed.
 - Some things Stella understands but cannot change from here yet: a relationship, a tag, a gift or to-do to
   remove or tick off. Each is one line under the rows — *Not
   possible here yet: archive Lea Muster* — with a link to that person's page, where you

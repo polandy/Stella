@@ -16,6 +16,7 @@ export interface BriefTie {
 	typeKey: string;
 	side: 'forward' | 'reverse';
 	reading: TieStatus;
+	otherIsDeceased?: boolean;
 }
 
 /** A relative the kinship engine worked out (docs/dev/02 §2.4.1). */
@@ -24,6 +25,7 @@ export interface BriefKin {
 	displayName: string;
 	term: KinTerm;
 	variant: KinVariant;
+	deceased?: boolean;
 }
 
 /** A birthday among the household's dates: an entered one, or one read off the profile. */
@@ -73,7 +75,7 @@ export function closeFamily(
 	},
 	today: string
 ): FamilyMember[] {
-	type Named = Omit<FamilyMember, 'age' | 'ageEstimated' | 'deceased'>;
+	type Named = Omit<FamilyMember, 'age' | 'ageEstimated'>;
 	const named = new Map<string, Named>();
 	const add = (member: Named) => {
 		const known = named.get(member.id);
@@ -86,18 +88,25 @@ export function closeFamily(
 			id: tie.otherContactId,
 			name: tie.otherDisplayName,
 			role,
-			variant: input.tieWording[tie.otherContactId] ?? 'neutral'
+			variant: input.tieWording[tie.otherContactId] ?? 'neutral',
+			deceased: tie.otherIsDeceased ?? false
 		});
 	}
 	for (const kin of input.derivedKin) {
 		if (kin.term !== 'step-child') continue;
-		add({ id: kin.personId, name: kin.displayName, role: kin.term, variant: kin.variant });
+		add({
+			id: kin.personId,
+			name: kin.displayName,
+			role: kin.term,
+			variant: kin.variant,
+			deceased: kin.deceased ?? false
+		});
 	}
 
 	const members = [...named.values()].map((member): FamilyMember => {
 		const birth = birthdayOf(input.birthdays, member.id);
 		const estimate = input.birthEstimates.find((e) => e.contactId === member.id);
-		const deceased = birth?.isDeceased ?? estimate?.isDeceased ?? false;
+		const deceased = member.deceased || (birth?.isDeceased ?? estimate?.isDeceased ?? false);
 		const age = birth && !deceased ? ageOn(birth.date, today) : null;
 		// A birthday with a year wins over the estimate, as on the person's page (docs/dev/02 §2.13).
 		const guessed =

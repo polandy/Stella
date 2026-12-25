@@ -8,6 +8,7 @@ import { relationshipPair } from '../../relationships/endpoints';
 import { MergeWouldHideRecordsError } from '../domain/contacts/merge-plan';
 import { mergeContacts } from './contact-merge';
 import { createDrizzleRelationshipRepository } from './relationship-repository';
+import { createDrizzleRelationshipTieReads } from './relationship-tie-reads';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
 import { testDb } from '../testing/test-db';
@@ -666,6 +667,39 @@ describe('what would collide', () => {
 		expect(db.select().from(schema.noteMention).all()).toEqual([
 			{ noteId: 'n1', contactId: 'keep' }
 		]);
+	});
+});
+
+describe('a partnership after a merge with somebody who has died', () => {
+	it('stays stored current and reads widowed once either record said dead', async () => {
+		seedContact('anna', 'Anna Müller');
+		db.insert(schema.relationship)
+			.values({
+				id: 'r-1',
+				householdId: H,
+				createdBy: U1,
+				typeId: 'spouse',
+				fromContactId: 'anna',
+				toContactId: 'dup'
+			})
+			.run();
+
+		expect(
+			mergeContacts(db, viewer, {
+				keepId: 'keep',
+				mergedId: 'dup',
+				profile: { ...PROFILE, isDeceased: true, deathDate: '2021-03-03' },
+				audit,
+				updatedAt: 999
+			})
+		).toBe(true);
+
+		expect(db.select().from(schema.relationship).all()[0]?.status).toBe('current');
+		const [tie] = await createDrizzleRelationshipTieReads(db).listForContactVisibleTo(
+			viewer,
+			'anna'
+		);
+		expect(tie).toMatchObject({ otherContactId: 'keep', reading: 'widowed', endDay: '2021-03-03' });
 	});
 });
 

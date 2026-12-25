@@ -374,3 +374,39 @@ describe('briefBlocks', () => {
 		expect(blocks).toEqual([{ kind: 'gifts', ideas: [{ id: 'g2', state: 'idea' }] }]);
 	});
 });
+
+describe('closeFamily — who has died, with no birthday on record', () => {
+	it('says so of a late partner and a late stepchild, and of nobody else', () => {
+		const tie = (id: string, dead: boolean) => ({
+			typeKey: 'spouse',
+			side: 'forward' as const,
+			reading: 'current' as const,
+			otherContactId: id,
+			otherDisplayName: id,
+			otherIsDeceased: dead
+		});
+		const members = closeFamily(
+			{
+				ties: [tie('karl', true), tie('bert', false)],
+				tieWording: {},
+				derivedKin: [
+					{
+						personId: 'timo',
+						displayName: 'timo',
+						term: 'step-child',
+						variant: 'neutral',
+						deceased: true
+					}
+				],
+				birthdays: [],
+				birthEstimates: []
+			},
+			'2026-12-01'
+		);
+		expect(members.map((member) => [member.id, member.deceased])).toEqual([
+			['bert', false],
+			['karl', true],
+			['timo', true]
+		]);
+	});
+});

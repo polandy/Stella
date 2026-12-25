@@ -4,6 +4,7 @@ import { birthYearFromAge, estimateFromAge } from '../dates/field';
 import { foldName } from '../immich/match';
 import type { ContactFieldKind } from '../people/contact-fields';
 import type { StoredName } from '../people/display-name';
+import type { HoldingPartner } from '../people/identity-card';
 import type { Job } from '../people/job';
 
 // A person fact (docs/dev/02 §2.28.10) is weighed against what is on record: the same value is no suggestion, a different one shows old → new.
@@ -108,6 +109,8 @@ export interface RecordedPerson extends StoredName, Job {
 	birthday: string | null;
 	fields: RecordedField[];
 	homes: RecordedHome[];
+	/** The partnership a death would end, among the ties the member sees. */
+	partner: HoldingPartner | null;
 }
 
 /** What is known of somebody nobody picked yet. */
@@ -123,7 +126,8 @@ export const NOBODY: RecordedPerson = {
 	deathDay: null,
 	birthday: null,
 	fields: [],
-	homes: []
+	homes: [],
+	partner: null
 };
 
 /** The parts of a name and of a job a change is compared by, in this order. */

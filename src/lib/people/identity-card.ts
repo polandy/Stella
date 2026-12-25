@@ -252,7 +252,12 @@ export function asksForDeath(url: { searchParams: Pick<URLSearchParams, 'get'> }
 	return asksForDatesEditor(url) && url.searchParams.get(DIED_PARAM) === '1';
 }
 
-/** The partnership a death would end, as the hint on the death form names it. */
+export interface HoldingPartner {
+	kind: 'marriage' | 'partnership';
+	name: string;
+}
+
+/** The partnership a death would end, as the hint on the death form and the review card name it. */
 export function holdingPartner(
 	ties: readonly {
 		typeKey: string;
@@ -260,7 +265,7 @@ export function holdingPartner(
 		otherDisplayName: string;
 		otherIsDeceased?: boolean;
 	}[]
-): { kind: 'marriage' | 'partnership'; name: string } | null {
+): HoldingPartner | null {
 	const holding = ties.filter(
 		(tie) =>
 			tie.status === 'current' &&

@@ -6,6 +6,9 @@ import { inMemoryContactDirectory, somebody } from '../domain/testing/contacts';
 import { sortItOut } from '../domain/assistant/sort-it-out';
 import type { AskRecord } from '../../assistant/ask-records';
 import { createAssistantServices, type AssistantWiring } from './assistant';
+import { eq, like } from 'drizzle-orm';
+import type { Proposal } from '../../assistant/proposals';
+import { contact } from '../db/schema';
 import { demoServicesWiring } from '../testing/demo-services';
 import { createServices } from './app-services';
 
@@ -312,4 +315,59 @@ describe('Ask’s lookups over the demo household', () => {
 		expect(JSON.stringify(forAdmin)).not.toContain('demo-c-noah');
 		expect(JSON.stringify(forAdmin)).not.toContain('Noah Brunner');
 	});
+});
+
+describe('the partnership a death would end, as the server reads it', () => {
+	/** The record *Sort it out* and the MCP endpoint weigh a death of Markus against, as the demo's first member. */
+	async function markusAsRead(hidden = false) {
+		const wiring = demoServicesWiring();
+		const named = (name: string) =>
+			wiring.db
+				.select()
+				.from(contact)
+				.where(like(contact.displayName, `${name} %`))
+				.get()!;
+		const markus = named('Markus');
+		const sandra = named('Sandra');
+		if (hidden)
+			wiring.db
+				.update(contact)
+				.set({ visibility: 'private', createdBy: DEMO_THIRD_MEMBER_ID })
+				.where(eq(contact.id, sandra.id))
+				.run();
+		const member = { id: markus.createdBy, householdId: markus.householdId };
+		const [weighed] = await createServices(wiring).mcp.tools.weigh(
+			member,
+			[deathOf(markus.id)],
+			'2026-12-02'
+		);
+		return { partner: weighed?.records?.[markus.id]?.partner, spouse: sandra.displayName };
+	}
+
+	it('names the spouse', async () => {
+		const { partner, spouse } = await markusAsRead();
+		expect(partner).toEqual({ kind: 'marriage', name: spouse });
+	});
+
+	it('names nobody the member cannot see', async () => {
+		expect((await markusAsRead(true)).partner).toBeNull();
+	});
+});
+
+const deathOf = (id: string): Proposal => ({
+	key: '0',
+	kind: 'death',
+	person: { status: 'known', id },
+	text: '',
+	day: null,
+	month: null,
+	when: null,
+	dateKind: null,
+	given: false,
+	occasion: null,
+	age: null,
+	birthYear: null,
+	giver: null,
+	previous: null,
+	dated: null
 });
