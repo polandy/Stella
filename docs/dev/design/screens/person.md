@@ -216,7 +216,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   on entered and worked-out tiles alike; the link's name says *(deceased)* for a screen reader.
   Their entered tile's avatar is paler, as on the map.
   The page's own name carries none. A widowed tie keeps its place, right after a current
-  partner; the tile's box is the same whatever the line says.
+  partner; the tile's box is the same whatever the line says, and the
+  dagger takes no width: it hangs in the gap beside the name, so no name wraps because of it.
 - The list takes the card's whole width under the map: two columns on a phone, three and then
   four (from a 48 rem list) as its own width grows — container queries, not the viewport.
 - **The fold**: past six entered people the card shows the first six in group order, behind
@@ -254,7 +255,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
 - **Edit mode** is the card's, not a row's: it unfolds the list and gives each row more width
   (one column on a phone). Every entered row gets a pencil — revealing the type, *how they
   connect*, *since*, the status and *until* in place, across the grid under the tile, with
-  *Save* and *Cancel*; a widowed tie shows no *until* while *widowed* is chosen — and the standard remove-with-undo; every worked-out row gets its *Confirm* /
+  *Save* and *Cancel*; a widowed tie shows no *until* while *widowed* is chosen, and
+  *how they connect* has a row of its own, so the field coming and going moves nothing — and the standard remove-with-undo; every worked-out row gets its *Confirm* /
   *Actually the child …* action. Outside edit mode the rows are quiet.
 - Below the list, **Also related · worked out, not entered** (docs/dev/02 §2.4.1) carries the
   derived relatives as tiles of the same shape, quieter: a divider and its own heading, a

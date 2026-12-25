@@ -260,7 +260,8 @@
 							/>
 						</span>
 						<span class="flex min-w-0 flex-col">
-							<span class="line-clamp-2 leading-tight break-words text-fg-muted">
+							<!-- The padding reaches into the gap, where a dagger hangs. -->
+							<span class="-mr-3.5 line-clamp-2 pr-3.5 leading-tight break-words text-fg-muted">
 								{kin.displayName}{#if kin.deceased}<DeceasedMark />{/if}
 							</span>
 							<span

@@ -181,7 +181,10 @@
 									/>
 								</span>
 								<span class="flex min-w-0 flex-col">
-									<span class="line-clamp-2 leading-tight font-medium break-words text-fg">
+									<!-- The padding reaches into the gap, where a dagger hangs. -->
+									<span
+										class="-mr-3.5 line-clamp-2 pr-3.5 leading-tight font-medium break-words text-fg"
+									>
 										{rel.otherDisplayName}{#if rel.otherIsDeceased}<DeceasedMark />{/if}
 									</span>
 									<!-- Cut short, never wrapped: the role is what the line is for. -->

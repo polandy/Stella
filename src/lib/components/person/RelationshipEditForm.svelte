@@ -109,7 +109,8 @@
 	{#if chosen?.type.key === PARENT_CHILD_TYPE_KEY}
 		<ParentKindField value={parentKind} onchange={(kind) => (parentKind = kind)} />
 	{/if}
-	<label class="flex min-w-40 flex-1 flex-col gap-1">
+	<!-- A row of its own, so the until field coming and going moves nothing beside it. -->
+	<label class="flex w-full flex-col gap-1">
 		<span class="text-xs text-fg-muted">{t('contact.relationships.howConnect')}</span>
 		<input
 			name="description"
