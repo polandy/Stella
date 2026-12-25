@@ -8,6 +8,7 @@ import { activityRecord, type ActivityOf } from '../activity/activity';
 import type { CommandActor, CommandHandlers } from '../commands/dispatch';
 import type { ContactField, ContactFieldRepository } from '../contact-fields/contact-fields';
 import type { ContactLookup } from '../contacts/contacts';
+import type { TakeBackGuard } from '../contacts/profile';
 import { undoHomeLine, watchHomeLine } from '../homes/home-undo';
 import type { HomeRepository } from '../homes/homes';
 
@@ -57,6 +58,7 @@ export interface PersonValueStore {
 
 /** What a change is read, compared and put back through. */
 export interface ChangeStores {
+	guardTakeBack: TakeBackGuard;
 	contacts: ContactLookup;
 	fields: ContactFieldRepository;
 	persons: PersonValueStore;
@@ -247,6 +249,9 @@ export async function changeBack(
 	const { updatedAt: writtenAt, ...before } = change.before;
 	const columns = PERSON_COLUMNS.filter((column) => after[column] !== undefined);
 	if (columns.some((column) => values[column] !== after[column])) return false;
+	if (values.isDeceased && before.isDeceased === false) {
+		await stores.guardTakeBack(viewer, contactId);
+	}
 	// As with a birth value: the old time only while nothing else changed the person since.
 	const updatedAt = values.updatedAt === wroteAt && writtenAt ? writtenAt : clock.now();
 	const isRename =

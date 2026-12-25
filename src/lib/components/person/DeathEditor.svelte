@@ -41,6 +41,7 @@
 	});
 	const partner = $derived(holdingPartner(data.relationships));
 	const deathError = $derived(form && 'deathError' in form ? form.deathError : null);
+	const takeBackError = $derived(form && 'takeBackError' in form ? form.takeBackError : null);
 	const deathOpen = $derived(recordingDeath || Boolean(deathError));
 	const savedDeath = savedEnhance(removals, t('components.saved'), () => (recordingDeath = false));
 </script>
@@ -60,6 +61,7 @@
 				<Button variant="ghost" size="sm">{t('dates.died.not')}</Button>
 			</form>
 		</div>
+		<FormError message={takeBackError} variant="inline" />
 	{:else if deathOpen}
 		<form
 			method="POST"

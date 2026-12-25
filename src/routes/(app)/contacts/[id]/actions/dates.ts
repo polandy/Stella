@@ -100,7 +100,11 @@ export const dateActions = {
 			{ contactId: params.id, back: `/contacts/${params.id}` },
 			(message, status) => {
 				if (status === 404) throw error(404, message);
-				return fail(400, { deathError: message });
+				// A take-back is refused under the recorded line, not on the day's form.
+				return fail(
+					400,
+					form.get('deceased') === 'no' ? { takeBackError: message } : { deathError: message }
+				);
 			}
 		);
 	},

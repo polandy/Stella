@@ -252,7 +252,11 @@ export function createCommandHandlers(
 			writtenTo(
 				contactId,
 				await setDeath(
-					{ ...contactDeps, dates: importantDateDeps.dates },
+					{
+						...contactDeps,
+						dates: importantDateDeps.dates,
+						guardTakeBack: relationships.guardTakeBack
+					},
 					viewerOf(actor),
 					contactId,
 					death

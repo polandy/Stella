@@ -33,6 +33,8 @@ export const errors: ErrorsMessages = {
 		`Mit ${p.name} ist schon eine Partnerschaft festgehalten. Ändere lieber diese, statt eine zweite anzulegen.`,
 	'errors.relationship.romanticTaken': (p) =>
 		`${p.name} ist bereits mit ${p.partner} zusammen, und diese Partnerschaft besteht noch. Setze sie zuerst auf ehemalig.`,
+	'errors.relationship.takeBackSurvivorTaken': (p: { name: string; partner: string }) =>
+		`${p.name} ist inzwischen mit ${p.partner} zusammen, und diese Partnerschaft besteht noch. Setze zuerst eine der beiden auf ehemalig.`,
 	'errors.relationship.parentsComplete': (p) =>
 		`${p.name} hat bereits ${p.max} Elternteile. Ändere einen davon, statt einen weiteren anzulegen.`,
 	'errors.relationship.adoptiveParentsComplete': (p) =>

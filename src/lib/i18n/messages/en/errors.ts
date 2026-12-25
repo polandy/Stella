@@ -30,6 +30,8 @@ export const errors = {
 		`There is already a partnership on record with ${p.name}. Correct that one instead of adding a second.`,
 	'errors.relationship.romanticTaken': (p: { name: string; partner: string }) =>
 		`${p.name} is already with ${p.partner}, and that partnership still holds. Mark it as former first.`,
+	'errors.relationship.takeBackSurvivorTaken': (p: { name: string; partner: string }) =>
+		`${p.name} is with ${p.partner} by now, and that partnership still holds. Set one of the two to former first.`,
 	'errors.relationship.parentsComplete': (p: { name: string; max: number }) =>
 		`${p.name} already has ${p.max} parents. Correct one of them instead of adding another.`,
 	'errors.relationship.adoptiveParentsComplete': (p: { name: string; max: number }) =>

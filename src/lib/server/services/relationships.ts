@@ -1,4 +1,6 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import type { TakeBackGuard } from '../domain/contacts/profile';
+import { takeBackGuard } from '../domain/relationships/take-back-death';
 import type { Clock } from '../clock';
 import { createDrizzleGraphRepository, type GraphRepository } from '../db/graph-repository';
 import { createDrizzleKinshipGraphReads } from '../db/kinship-graph-read';
@@ -32,6 +34,8 @@ export interface RelationshipServices {
 	/** The visible graph the map loads in one go and the family cards read (docs/dev/04 §4.11). */
 	graph: GraphRepository;
 	relationshipDeps: RelationshipDeps;
+	/** Asked before a death is taken back (docs/dev/02 §2.13.6). */
+	guardTakeBack: TakeBackGuard;
 	relationshipTypeDeps: RelationshipTypeDeps;
 	/** The on-demand suggestion review and the dismissal log (docs/dev/04 ADR-117). */
 	suggestionReviewDeps: SuggestionReviewDeps;
@@ -62,6 +66,7 @@ export function createRelationshipServices({
 		kinship,
 		graph,
 		relationshipDeps: { relationships, kinship, ties, types, ids, clock },
+		guardTakeBack: takeBackGuard({ ties, kinship }),
 		relationshipTypeDeps: { types, ids },
 		suggestionReviewDeps: { kinship, dismissals, ids, clock },
 		familyReadDeps: { family: graph, ties, dismissals }

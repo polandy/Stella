@@ -1,6 +1,6 @@
 # Concept: relationships of a person who has died
 
-Status: **approved by the owner on 2026-12-25; S1 and S2 are built.** Concept and mockup are approved as a
+Status: **approved by the owner on 2026-12-25; S1, S2 and S3 are built.** Concept and mockup are approved as a
 whole, with all recommendations. Code read at `95ffd701`. Paths are relative to the repo root.
 
 Mockup: [`docs/dev/mockups/person-death.html`](../mockups/person-death.html), interactive, steps 1–11.
@@ -61,6 +61,15 @@ Built in S2:
   visibility-filtered ties (`holdingPartner`: a *current* spouse or partner tie, a marriage named before a
   partnership) and shows only while nobody is recorded as dead; no new load query.
 - One writer stays: `contact.setDeath` (`src/lib/server/domain/contacts/profile.ts`). The menu entry is a link, not a form.
+
+Built in S3:
+- The refusal (D8) is one guard, `takeBackGuard` (`src/lib/server/domain/relationships/take-back-death.ts`), handed to
+  and asked by
+  `setDeath` and by the change-set inverse, which puts the values back without that use-case. It looks at the ties
+  stored *current*: one stored *former* reads former again.
+- Undoing a change set answers the same sentence and undoes nothing of the set, so it can be undone once one of
+  the two partnerships is former. Leaving only the death in place would not say why.
+- The sentence stands under the recorded line, not on the day's form.
 
 ## 4. Cases
 
