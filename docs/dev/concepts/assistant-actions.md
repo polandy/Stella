@@ -1,6 +1,6 @@
 # Concept: every change through the assistant
 
-Status: **approved by the owner on 2026-12-22, slices 1 to 8 built.** Concept and mockup are approved
+Status: **approved by the owner on 2026-12-22, slices 1 to 8 and 11 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -268,15 +268,9 @@ With thinking on, all 35 answers that came were right. It is not worth ten times
 
 ## 6. The flow
 
-**One field** (decision 1). With the assistant on, the primary button is *Continue* (*Weiter*) and
-*Save as a moment* stands beside it. The member never chooses a tool:
-
-1. The model calls it a question → *Ask* answers.
-2. Any change found → the preview.
-3. Neither → *There is nothing to change here*, with the moment row to keep.
-
-The model names the kind of text and the changes, Stella applies the order. A wrong route never writes, and one tap
-switches it. *Save as a moment* works without the model and offline, as Save does today.
+Built (slice 11): the one field, its two buttons, the route (question, preview, nothing to change), the
+status line and its time limit, and the failure paths are [§2.28.1](../features/2.28-assistant.md#2281-the-flow)
+and [§2.28.8](../features/2.28-assistant.md#2288-ask).
 
 **The preview row** (built in slice 5: §2.28.1): what kind of change; the person with the line that tells namesakes
 apart; each field as *before → after*; the full date; what else changes with it. A value is edited
@@ -295,8 +289,6 @@ the rows: *Save 3 items*.
 | Changed meanwhile | nothing is written; the row shows the new current value and is unticked |
 | Removing | a group of its own at the end, red, **never ticked**; the moment row stands before it, unticked if nothing else changes |
 | Delete, merge | the same, saved alone, the button names the person, the row says there is no undo |
-| Waiting | the text stays readable, status line, *Cancel*; after 5 s *This is taking longer than usual*, with the time limit |
-| Not reachable | the text stays, *Try again* and *Save as a moment* |
 
 **The moment row** (*Keep the moment*) is part of every preview, with one exception: deleting or
 merging a person stands alone. Its place is fixed: the last row of the first group, after every
@@ -305,11 +297,6 @@ corrects or removes something, or every other row is a contact log or a stock it
 it is not ticked. It is a row like the others, so it can be saved while another row still has an open
 person; the moment then stands with the persons already settled. A moment still needs a person, as
 today: with none settled the row is blocked, and with a new person it depends on that row.
-
-**The time limit** of §2.28.4 covers each answer. After 5 seconds the status line names it: *This
-is taking longer than usual. Stella gives up after 60 seconds.* A question is two answers, the
-reading and then *Ask*: each has its own limit, and the status line starts afresh. When the time is
-up, *Try again* and *Save as a moment* stand under today's message.
 
 **After saving** (built in slice 6: §2.28.1).
 
@@ -379,7 +366,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | 8 | built: §2.28.2, §2.28.5, §2.28.12 relationships, circles and tags; §2.4 the new type godparent; §2.8; docs/dev/03, docs/dev/04 §4.11.2; `docs/user/using-stella.md` |
 | 9 | §2.28.2 new kinds; §2.13 and the note, gift, to-do and outing sections where a command is new |
 | 10 | §2.28.3 new person |
-| 11 | §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
+| 11 | built: §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
 | 12 | §2.28.10 propose and confirm, more reads; breaking for MCP clients |
 | 13, 14, 15 | §2.28.2, §2.28.10, §2.2; for 14 also §2.6, §2.25, §2.27 and gift-stock.md |
 
@@ -402,7 +389,7 @@ spec as §10 says.
 | 8 | Relationships from both sides, circles and tags (built) | 7 | `claude-opus-5-6` | Direction, inverse types and contradictions are where a wrong write looks right. |
 | 9 | Records: done, bought and removed | 8 | `claude-sonnet-5-6` | Most commands exist; the work is finding the meant record and showing it. |
 | 10 | A new person straight from the preview | 9 | `claude-sonnet-5-6` | The use-case and the picker exist; the dependency between rows is the only new idea. |
-| 11 | One field: write, change or ask | 10 | `claude-sonnet-5-6` | UI consolidation; the routing itself is measured and fixed. |
+| 11 | One field: write, change or ask (built) | 10 | `claude-sonnet-5-6` | UI consolidation; the routing itself is measured and fixed. |
 | 12 | MCP: propose, then confirm | 11 | `claude-opus-5-6` | A public interface with expiry and replay that replaces tools clients already use. |
 | 13 | Archive, merge and delete a person | 12 | `claude-opus-5-6` | The only changes that cannot be taken back. |
 | 14 | Contact log, group gifts, stock, changing gifts, to-dos and outings | 13 | `claude-sonnet-5-6` | The established pattern over existing commands; the prompt grows and is measured. |

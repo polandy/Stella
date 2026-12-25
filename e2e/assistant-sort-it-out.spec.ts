@@ -40,7 +40,7 @@ const field = (page: Page) => page.getByLabel('What happened?');
 const sortButton = (page: Page) => page.getByTestId('sort-it-out');
 const proposals = (page: Page) => page.getByTestId('composer-proposals');
 const row = (page: Page, kind: string) => proposals(page).locator(`[data-proposal="${kind}"]`);
-const composer = (page: Page) => page.locator('form', { has: sortButton(page) });
+const composer = (page: Page) => page.locator('form', { has: field(page) });
 const primary = (page: Page) =>
 	composer(page).getByRole('button', { name: /^(Save|Nothing ticked)/ });
 const keep = (page: Page, text: string) =>
@@ -1048,7 +1048,7 @@ async function holdSorting(
 }
 
 const sortStatus = (page: Page) => page.getByTestId('sort-status');
-const SLOW_HINT = /Still reading · 5 s\. A local model can take up to a minute\./;
+const SLOW_HINT = /This is taking longer than usual\. Stella gives up after 60 seconds\./;
 /** The status line's slow hint shows from five seconds on (`SLOW_HINT_AFTER_MS`). */
 const SLOW_AFTER_MS = 5000;
 
@@ -1062,9 +1062,9 @@ test('while Sort it out waits, the button is busy, the status line says so and l
 	await field(page).fill('Sandra wünscht sich ein Klavier.');
 	await sortButton(page).click();
 
-	await expect(sortButton(page)).toHaveText(/Sorting it out…/);
+	await expect(sortButton(page)).toHaveText(/Continue/);
 	await expect(sortButton(page)).toHaveAttribute('aria-busy', 'true');
-	await expect(sortStatus(page)).toHaveText(/The assistant is reading your text\./);
+	await expect(sortStatus(page)).toHaveText(/Stella is reading your text\./);
 	await sorting.routed;
 	// The text stays the member's while it reads.
 	await expect(field(page)).toBeEditable();
@@ -1078,7 +1078,7 @@ test('while Sort it out waits, the button is busy, the status line says so and l
 	sorting.release();
 	await expect(keep(page, 'ein Klavier')).toBeChecked();
 	await expect(sortStatus(page)).toHaveCount(0);
-	await expect(sortButton(page)).toHaveText(/Sort it out/);
+	await expect(primary(page)).toHaveText(/Save \d+ item/);
 	// The second tap came while the first was held, so a second request would have been counted before this answer.
 	expect(sorting.sent()).toBe(1);
 });
@@ -1097,11 +1097,11 @@ test('Cancel stops waiting: the request is aborted, the text stays and nothing i
 	const aborted = page.waitForEvent('requestfailed', (request) =>
 		request.url().endsWith('?/sortItOut')
 	);
-	await sortStatus(page).getByRole('button', { name: 'Cancel sorting it out' }).click();
+	await sortStatus(page).getByRole('button', { name: 'Stop waiting for the assistant' }).click();
 	await aborted;
 
 	await expect(sortStatus(page)).toHaveCount(0);
-	await expect(sortButton(page)).toHaveText(/Sort it out/);
+	await expect(sortButton(page)).toHaveText(/Continue/);
 	await expect(sortButton(page)).toBeEnabled();
 	await expect(page.getByTestId('sort-failed')).toHaveCount(0);
 	await expect(proposals(page)).toHaveCount(0);
@@ -1109,7 +1109,7 @@ test('Cancel stops waiting: the request is aborted, the text stays and nothing i
 	sorting.release();
 });
 
-test('a model too slow for the timeout says so, Try again asks again, and Save without suggestions saves the moment', async ({
+test('a model too slow for the timeout says so, Try again asks again, and Save as a moment saves it', async ({
 	page
 }) => {
 	const { first, url } = await addOwnPerson(page);
@@ -1127,7 +1127,7 @@ test('a model too slow for the timeout says so, Try again asks again, and Save w
 	await askedAgain;
 	await expect(failed.getByRole('alert')).toHaveText('The assistant took too long to answer.');
 
-	await failed.getByRole('button', { name: 'Save without suggestions' }).click();
+	await failed.getByRole('button', { name: 'Save as a moment' }).click();
 	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
 	await expect(field(page)).toHaveValue('');
 	await expect(failed).toHaveCount(0);
@@ -1188,7 +1188,7 @@ test.describe('on a 390 px phone', () => {
 		await field(page).fill('Sandra wünscht sich ein Klavier. Erinnern: Notenbuch schicken.');
 		await sheet.getByTestId('sort-it-out').click();
 
-		await expect(sheet.getByTestId('sort-it-out')).toHaveText(/Sorting it out…/);
+		await expect(sheet.getByTestId('sort-it-out')).toHaveText(/Continue/);
 		await page.clock.runFor(SLOW_AFTER_MS);
 		await expect(sheet.getByTestId('sort-status')).toHaveText(SLOW_HINT);
 		await expect(sheet.getByTestId('sort-status')).toBeInViewport();

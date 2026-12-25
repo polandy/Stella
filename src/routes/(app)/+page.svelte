@@ -6,7 +6,6 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import MomentComposer from '#lib/components/stream/MomentComposer.svelte';
-	import HomeComposer from '#lib/components/stream/HomeComposer.svelte';
 	import { ComposerReturn } from './composer-return.svelte.js';
 	import { askedIn } from '#lib/assistant/ask-link.js';
 	import StreamNotice from '#lib/components/stream/StreamNotice.svelte';
@@ -164,19 +163,11 @@
 			onKept={() => sheetOpen && closeSheet()}
 			homes={data.homes}
 			assistant={data.assistant}
+			ask={back.ask}
+			assistantSeconds={data.assistantSeconds}
 			stepped={phone.current}
 		/>
 	{/key}
-{/snippet}
-
-{#snippet home()}
-	<HomeComposer
-		assistant={data.assistant}
-		editing={editing !== null}
-		ask={back.ask}
-		autofocus={(data.compose || page.state.compose === true) && !asked}
-		moment={composer}
-	/>
 {/snippet}
 
 <!-- The rail's column exists only while a date or to-do is close (docs/dev/05 §5.5); one class either way, never a static and a toggled one. -->
@@ -200,11 +191,11 @@
 			: 'max-md:hidden'}"
 	>
 		<div class="max-md:hidden">
-			{#if !phone.current}{@render home()}{/if}
+			{#if !phone.current}{@render composer()}{/if}
 		</div>
 		{#if sheetOpen || (form?.momentError && phone.current)}
 			<div class="md:hidden">
-				<ComposeSheet onclose={closeSheet}>{@render home()}</ComposeSheet>
+				<ComposeSheet onclose={closeSheet}>{@render composer()}</ComposeSheet>
 			</div>
 		{/if}
 

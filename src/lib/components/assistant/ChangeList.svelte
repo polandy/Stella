@@ -39,6 +39,8 @@
 		candidates: readonly ComposerCandidate[];
 		onchange: (review: Review) => void;
 		onresort: () => void;
+		/** *Answer it as a question*: the reading took a question for a change; absent while Ask cannot be reached. */
+		onask?: (() => void) | undefined;
 	}
 	let {
 		review,
@@ -51,7 +53,8 @@
 		stale,
 		candidates,
 		onchange,
-		onresort
+		onresort,
+		onask
 	}: Props = $props();
 
 	const t = useTranslate();
@@ -113,6 +116,17 @@
 		</h2>
 		{#if !nothing}
 			<p class="text-xs text-fg-muted">{t('assistant.headSub')}</p>
+		{/if}
+
+		{#if onask}
+			<button
+				type="button"
+				onclick={onask}
+				class="mt-1 text-sm font-semibold text-link hover:underline"
+				data-testid="answer-as-question"
+			>
+				{t('assistant.askInstead')}
+			</button>
 		{/if}
 
 		{#if stale}
