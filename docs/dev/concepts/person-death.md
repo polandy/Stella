@@ -1,6 +1,6 @@
 # Concept: relationships of a person who has died
 
-Status: **approved by the owner on 2026-12-25, not built yet.** Concept and mockup are approved as a
+Status: **approved by the owner on 2026-12-25; S1 and S2 are built.** Concept and mockup are approved as a
 whole, with all recommendations. Code read at `95ffd701`. Paths are relative to the repo root.
 
 Mockup: [`docs/dev/mockups/person-death.html`](../mockups/person-death.html), interactive, steps 1–11.
@@ -42,6 +42,14 @@ Rules of the function, in order:
 5. stored `current` and someone dead → *widowed*, end = earliest known death day, else none (D3; rule 3 takes its end from here too).
 If the end would lie before `since_date`, the span is not shown (the word stays).
 
+Built in S2:
+- A claim about a partnership with somebody who has died never counts as holding. So the order of entry does not
+  matter: a late spouse can be entered, or an existing tie to them corrected, beside a new partner.
+- Step terms reach through a widowed tie only to children born on or before its end day; a step-sibling needs both
+  children to be. Dates are compared as far as both go, and an unknown one rules nobody out. In-laws are not limited.
+- The add form's second-parent offer still names a late partner, as before; with a new partner beside them it names
+  nobody. Which children that offer fits by date is S5.
+
 ## 3. Where a death is recorded
 
 - New entry in `recordMenu` (`src/lib/people/identity-card.ts`), above *Archive*, icon `calendar`: **DE "Gestorben …" / EN "Died …"**. Same label whether or not a death is on record, so the menu never changes shape.
@@ -64,9 +72,10 @@ If the end would lie before `since_date`, the span is not shown (the word stays)
 | Taken back | Tie reads *current* again; a D2 tie reads *former* again, as stored. |
 | Taken back while the survivor has a new partner | Refused (D8): DE "{survivor} ist inzwischen mit {new} zusammen, und diese Partnerschaft besteht noch. Setze zuerst eine der beiden auf ehemalig." EN "{survivor} is with {new} by now, and that partnership still holds. Set one of the two to former first." Scoped to ties the actor can see, like every exclusion refusal; a tie the actor cannot see does not block and is not named. |
 | Tie edited by hand in between | The stored row wins. Set to *former* (say, divorced before the death): reads *former*, kinship stops deriving, the death no longer matters to it. Set back to *current*: reads *widowed*. |
-| Edit form of a widowed tie stored `current` | The status select shows **verwitwet / widowed** where *aktuell / current* stands (same stored value), *ehemalig / former* stays choosable. The until field is hidden while *widowed* is selected: the end is the death, changed on the person. |
+| Edit form of a widowed tie stored `current` | The status select shows **verwitwet / widowed** where *aktuell / current* stands (same stored value), *ehemalig / former* stays choosable. The until field is hidden while *widowed* is selected: the end is the death, changed on the person. It stands after the status in the edit form, so choosing *former* opens it without moving the select. An until day once planned and passed since is kept, and does not turn the tie *former* on save. |
 | Edit form of a D2 tie (stored `former`) | **verwitwet / widowed** labels the stored `former` value, where *ehemalig / former* stands; *aktuell / current* stays choosable. The until field is hidden while *widowed* is selected, and saving keeps status and until day as stored. |
 | Both partners dead | *widowed* on both pages, end = the earlier known day. |
+| No since day on the tie | *widowed*, then "bis 3. März 2021" / "until 3 March 2021"; with neither day just the word. |
 | Tie already *former* | Stays *former* (except D2). A divorce is not rewritten by a later death. |
 | Existing until day | A past until day already stores *former* today (§2.4), so it falls under the row above. |
 | Second holding partnership of the deceased (legacy data) | Each reads *widowed*; nothing is merged or guessed. |
@@ -82,7 +91,7 @@ If the end would lie before `since_date`, the span is not shown (the word stays)
 
 | View | Shows |
 |---|---|
-| Survivor's page, People card | Tile "Karl Brunner †", detail "Ehemann · verwitwet · 1988–2021" / "Husband · widowed · 1988–2021". Order within a group: a widowed tie ranks by its role like a current one, directly after a current partner; only *former* goes last. The derived block ("Schwiegermutter · über Karl Brunner") stays. Dagger on every deceased person, entered or derived. |
+| Survivor's page, People card | Tile "Karl Brunner †", detail "Ehemann · verwitwet · 1988–2021" / "Husband · widowed · 1988–2021". Order within a group: a widowed tie ranks by its role like a current one, directly after a current partner (a current *partner* comes before a late *spouse*); only *former* goes last. The derived block ("Schwiegermutter · über Karl Brunner") stays. Dagger on every deceased person, entered or derived. |
 | Late person's page | Unchanged identity card: *Gestorben / Died* fact, no age. No dagger on the page's own name. People card: "Anna Brunner", "Ehefrau · verwitwet · 1988–2021". |
 | Add form on the survivor | A new *Partner von* is accepted. While the partner lives, today's refusal stays. |
 | Map and tree | Line solid like a current one (dashed stays for *former* only); the *Former links* switch does not hide it. Role under the name "Ehemann · verwitwet" / "Husband · widowed"; line name "Ehepartner von · verwitwet" / "Spouse of · widowed". Dagger after the name; the existing desaturation stays. |

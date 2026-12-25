@@ -1178,7 +1178,9 @@ Family links themselves are never in each other's way. A godparent is often the 
 too, so write down both — Stella takes two kinship links about the same two people as two
 facts, not as a contradiction. If a
 marriage or a partnership has ended, set it to **former** on the row: it stays on both
-profiles, and the next one can then be entered as usual.
+profiles, and the next one can then be entered as usual. If one of the two has died, there is
+nothing to set: record the death on their page, the partnership then reads **widowed**, and a
+new one can be entered.
 
 ### How they connect
 
@@ -1192,6 +1194,13 @@ status stands on **current**, because a link you are entering is one that holds;
 Marking a partnership **former** keeps it on both profiles, but Stella stops working relatives
 out of it: an ex-partner is no longer named as a stepparent to the children, or as an in-law
 to the family.
+
+When a husband, wife or partner has died, their row reads, say, "Husband · widowed · 1988–2021",
+and a small † follows their name wherever they stand on somebody's *People* card. The years end with the day
+of death; without that day the row reads "1988–†". The in-laws stay, and so do stepchildren born
+before the death. With *Edit* on the row you can still set the partnership to **former**, for a
+couple that had separated before.
+
 For a family link, the **since** day fills itself in with the younger one's birthday as soon
 as you have picked the type and the person — a child gains a parent, a grandparent and a
 godparent the day they are born, and Stella has that day already. It works for a kind of link

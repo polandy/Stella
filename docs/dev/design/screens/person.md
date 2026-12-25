@@ -210,8 +210,12 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   *Other* — each under a small uppercase heading with its count.
 - Every person is a tile: a 36 px avatar, the name (two lines at most) and, under it in the
   subtle colour, **what they are to this person** (*Wife*, *Son*; docs/dev/02 §2.4), then
-  *former*, *how they connect* and *since <day>*, cut short on one line. The face and the name
-  are one link.
+  *former* or *widowed*, *how they connect* and *since <day>* (the years, *1988–2021*, once it
+  has ended), cut short on one line. The face and the name are one link.
+- A quiet dagger (†, `--fg-subtle`, `DeceasedMark`) follows the name of somebody who has died,
+  on entered and worked-out tiles alike; the link's name says *(deceased)* for a screen reader.
+  The page's own name carries none. A widowed tie keeps its place, right after a current
+  partner; the tile's box is the same whatever the line says.
 - The list takes the card's whole width under the map: two columns on a phone, three and then
   four (from a 48 rem list) as its own width grows — container queries, not the viewport.
 - **The fold**: past six entered people the card shows the first six in group order, behind
@@ -248,8 +252,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   the explorer, which traces the chain on arrival. The identity card's ⋯ opens the same picker.
 - **Edit mode** is the card's, not a row's: it unfolds the list and gives each row more width
   (one column on a phone). Every entered row gets a pencil — revealing the type, *how they
-  connect*, *since* and the status in place, across the grid under the tile, with *Save* and
-  *Cancel* — and the standard remove-with-undo; every worked-out row gets its *Confirm* /
+  connect*, *since*, the status and *until* in place, across the grid under the tile, with
+  *Save* and *Cancel*; a widowed tie shows no *until* while *widowed* is chosen — and the standard remove-with-undo; every worked-out row gets its *Confirm* /
   *Actually the child …* action. Outside edit mode the rows are quiet.
 - Below the list, **Also related · worked out, not entered** (docs/dev/02 §2.4.1) carries the
   derived relatives as tiles of the same shape, quieter: a divider and its own heading, a
