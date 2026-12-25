@@ -161,6 +161,7 @@ export const assistant = {
 	'assistant.field.circle': 'Circle',
 	'assistant.field.tag': 'Tag',
 	'assistant.field.ended': 'Ended',
+	'assistant.field.since': 'Since',
 	// The line of a relationship on one of its two pages.
 	'assistant.field.onPage': (p: { name: string }) => `On ${p.name}’s page`,
 	'assistant.was': 'was',
@@ -175,6 +176,8 @@ export const assistant = {
 		`${p.others} ${p.count === 1 ? 'lives' : 'live'} there too and ${p.count === 1 ? 'stays' : 'stay'}; only ${p.name} moves out.`,
 	'assistant.effect.livesWith.everyone': (p: { others: string }) => `Also changes for ${p.others}.`,
 	'assistant.effect.bothPages': 'One relationship, shown on both pages.',
+	'assistant.effect.timeLost': (p: { words: string }) =>
+		`“${p.words}” is not saved: a relationship takes a whole day only.`,
 	'assistant.effect.worksOut': (p: WorkedOutParams) =>
 		`Stella already works out ${p.name} as ${p.role}${p.via ? `, through ${p.via}` : ''}.`,
 	'assistant.effect.worksOutDiffers': (p: WorkedOutParams) =>

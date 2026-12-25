@@ -7,7 +7,7 @@ import type { PersonChoice } from './people';
 import type { Group } from './memberships';
 import type { RecordedPerson } from './person-facts';
 import type { Action, Intent, NotYetAction, Relation } from './reading';
-import type { LinkRecords, WeighedPair } from './relation-change';
+import type { LinkRecords } from './weigh-link';
 import { givenDay, resolveWhen } from './when';
 
 // The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
@@ -91,9 +91,9 @@ export interface Proposal extends Omit<Item, 'kind'> {
 	/** What the person is to the other, and what the text says they are not. */
 	relation?: Relation | null;
 	instead?: Relation | null;
-	/** Of a link: what was weighed for the pairs the text may mean, by `pairKey`. */
-	pairs?: Record<string, WeighedPair>;
-	/** Of a link: every link on record, as weighed; sent once, on `SortedOut`. */
+	/** Of a link: words of time that name no whole day, so nothing keeps them. */
+	timeLost?: string;
+	/** Of a link: every link on record and the family it makes; sent once, on `SortedOut`. */
 	links?: LinkRecords;
 	/** Of a circle or a tag: those its name may mean. */
 	groups?: Group[];

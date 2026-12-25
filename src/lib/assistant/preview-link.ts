@@ -61,7 +61,7 @@ export function saidIn(locale: Locale, fields: readonly PersonField[]): PersonFi
 
 /** That one link stands on both pages, and what Stella works out between the two by itself. */
 export function linkEffects(
-	{ otherEnd }: ReviewRow,
+	{ otherEnd, timeLost }: ReviewRow,
 	{ action, link, blocked, command }: PersonChange,
 	locale: Locale
 ): Effect[] {
@@ -72,6 +72,7 @@ export function linkEffects(
 		workedOut && roleTermLabel(createTranslator(locale), workedOut.term, workedOut.variant);
 	return [
 		...(command && action !== 'relationship.remove' ? [{ type: 'bothPages' as const }] : []),
+		...(command && timeLost ? [{ type: 'timeLost' as const, words: timeLost }] : []),
 		...(workedOut && role && blocked !== 'onRecord'
 			? [
 					{

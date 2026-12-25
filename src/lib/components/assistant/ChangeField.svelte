@@ -127,7 +127,8 @@
 			field.name === 'date' ||
 			field.name === 'due' ||
 			field.name === 'died' ||
-			field.name === 'ended'
+			field.name === 'ended' ||
+			field.name === 'since'
 		) {
 			if (FULL_DAY.test(value)) return fullDay(i18n, value);
 			if (YEARLESS_DAY.test(value)) return dayLabel(i18n, value);

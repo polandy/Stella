@@ -17,7 +17,6 @@ import {
 } from '../../../assistant/proposals';
 import { ARGUMENTS_NOT_FITTING, type ToolCall } from '../../../assistant/tools';
 import { awaitsBirthday } from '../../../assistant/when';
-import { DEFAULT_LOCALE, type Locale } from '../../../i18n/locales';
 import { namesADay } from '../../../dates/partial-date';
 import { getContact, type ContactLookupDeps } from '../contacts/contacts';
 import type { ContactFieldRepository } from '../contact-fields/contact-fields';
@@ -72,13 +71,12 @@ export interface AssistantTools {
 		today: string,
 		options?: ReadOptions
 	): Promise<ToolResult>;
-	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name, and a change to the person what is on record of everyone it may be about. A link gets the links on record and today's refusals in `locale`, a circle or a tag those its name may mean. `pickable` is everyone the member may settle an open name on. */
+	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name, and a change to the person what is on record of everyone it may be about. A link gets the links on record and the family they make, a circle or a tag those its name may mean. `pickable` is everyone the member may settle an open name on. */
 	weigh(
 		viewer: Viewer,
 		proposals: readonly Proposal[],
 		today: string,
-		pickable?: readonly string[],
-		locale?: Locale
+		pickable?: readonly string[]
 	): Promise<Proposal[]>;
 }
 
@@ -139,16 +137,13 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				: { records: found.map((record) => recordOf(record, options)) };
 		},
 
-		async weigh(viewer, proposals, today, pickable = [], locale = DEFAULT_LOCALE) {
+		async weigh(viewer, proposals, today, pickable = []) {
 			const related = proposals.flatMap((one) => {
 				const { kind } = one;
 				return isRelated(kind) ? [{ ...one, kind }] : [];
 			});
 			const byKey = new Map(
-				(await weighRelated(deps.related, viewer, related, pickable, locale)).map((one) => [
-					one.key,
-					one
-				])
+				(await weighRelated(deps.related, viewer, related, pickable)).map((one) => [one.key, one])
 			);
 			const recorded = new Map<string, Promise<RecordedFacts>>();
 			const factsOf = (id: string) => {

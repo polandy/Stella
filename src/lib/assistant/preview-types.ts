@@ -90,6 +90,8 @@ export type Effect =
 	| { type: 'died' }
 	| { type: 'widows'; kind: 'marriage' | 'partnership'; name: string }
 	| { type: 'bothPages' }
+	/** Words of time no link keeps, as written. */
+	| { type: 'timeLost'; words: string }
 	/** What Stella works out itself; `differs` from what the row says. */
 	| {
 			type: 'worksOut';

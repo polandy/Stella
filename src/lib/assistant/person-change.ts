@@ -5,6 +5,7 @@ import { withNameEdit, type NamePartsChange, type StoredName } from '../people/d
 import type { ContactKind } from './contact-values';
 import { slips } from './people';
 import type { HoldingPartner } from '../people/identity-card';
+import type { Phrase } from '../i18n/phrase';
 import type { WorkedOut } from './relations';
 import {
 	deathValue,
@@ -41,6 +42,7 @@ export interface PersonField {
 		| 'atPerson'
 		| 'atOther'
 		| 'ended'
+		| 'since'
 		| 'circle'
 		| 'tag';
 	before: string | null;
@@ -104,7 +106,7 @@ export interface PersonChange {
 	/** Whom of those the member sees else lives at the address that changes. */
 	livesWith: string[];
 	/** Of a link: what Stella works out between the two, whether that contradicts it, and why it is refused. */
-	link?: { workedOut: WorkedOut | null; doubtful: boolean; refusal: string | null };
+	link?: { workedOut: WorkedOut | null; doubtful: boolean; refusal: Phrase | null };
 	/** The partnership a death would end; null once one is on record. */
 	widows?: HoldingPartner | null;
 }

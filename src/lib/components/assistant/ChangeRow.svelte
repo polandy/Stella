@@ -157,6 +157,8 @@
 			}
 			case 'bothPages':
 				return t('assistant.effect.bothPages');
+			case 'timeLost':
+				return t('assistant.effect.timeLost', { words: effect.words });
 			case 'worksOut': {
 				const { role, via, differs } = effect;
 				const name = firstName(effect.personId);

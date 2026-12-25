@@ -271,6 +271,10 @@ export function settle(
 	const keys = changes.map(keyOf);
 	const once = changes.filter((change, index) => keys.indexOf(keyOf(change)) === index);
 	const kept = corrected(once);
+	// A link taken back without its word, beside another one said, could mean any of the two.
+	unread += once.filter(
+		(one) => one.action === 'relationship.remove' && !one.relation && !kept.includes(one)
+	).length;
 	return { people: everyoneIn(kept, own, household), changes: kept, unread };
 }
 

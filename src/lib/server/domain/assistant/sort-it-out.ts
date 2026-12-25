@@ -20,7 +20,6 @@ import { settle } from '../../../assistant/settle';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { contextOfPeople, type PersonContextReads } from '../contacts/person-context';
 import { CURRENT_RELATIONSHIP_STATUS } from '../../../relationships/status';
-import type { Locale } from '../../../i18n/locales';
 import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
 import type { AssistantTools } from './tools';
 
@@ -44,8 +43,6 @@ export interface SortItOutInput {
 	selfContactId: string | null;
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
-	/** The member's language, which a refusal is worded in. */
-	locale?: Locale;
 	/** Fires when the browser gives the request up. */
 	signal: AbortSignal;
 }
@@ -87,8 +84,7 @@ async function weighAll(
 	viewer: Viewer,
 	proposals: readonly Proposal[],
 	today: string,
-	pickable: string[],
-	locale: Locale | undefined
+	pickable: string[]
 ): Promise<Proposal[]> {
 	const asOpen = proposals.map((proposal): Proposal => {
 		const { person } = proposal;
@@ -96,7 +92,7 @@ async function weighAll(
 		const candidateIds = [...new Set(idsOf(person))];
 		return { ...proposal, person: { status: 'open', said: '', candidateIds } };
 	});
-	const weighed = await deps.tools.weigh(viewer, asOpen, today, pickable, locale);
+	const weighed = await deps.tools.weigh(viewer, asOpen, today, pickable);
 	const originals = new Map(proposals.map((proposal) => [proposal.key, proposal.person]));
 	return weighed.flatMap((proposal) => {
 		const person = originals.get(proposal.key)!;
@@ -153,7 +149,7 @@ function unknownGroups(proposals: readonly Proposal[]) {
 export async function sortItOut(
 	deps: SortItOutDeps,
 	viewer: Viewer,
-	{ text, named, selfContactId, today, locale, signal: browser }: SortItOutInput
+	{ text, named, selfContactId, today, signal: browser }: SortItOutInput
 ): Promise<SortedOut> {
 	// One deadline for the whole answer.
 	const signal = AbortSignal.any([browser, deps.deadline()]);
@@ -168,7 +164,7 @@ export async function sortItOut(
 	const settled = settleWith(links);
 	const { proposals: unweighed, notYet, unread } = proposalsOf(settled.changes, today);
 	const everyone = people.map((person) => person.id);
-	const weighed = await weighAll(deps, viewer, unweighed, today, everyone, locale);
+	const weighed = await weighAll(deps, viewer, unweighed, today, everyone);
 	const { known, unknown } = unknownGroups(weighed);
 	// The same for every change to a person, so it goes out once.
 	const records = known.find((proposal) => proposal.records)?.records;

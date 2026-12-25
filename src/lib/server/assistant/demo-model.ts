@@ -52,6 +52,11 @@ const GODFATHER =
 	/\b(?:ist nicht der Onkel, sondern der (?:Götti|Pate) von|is not the uncle but the godfather of)\s+(.+)/i;
 /** *Lea hat sich gestern von Ben getrennt*. */
 const SPLIT_UP = /\bhat sich (?:(\p{L}+) )?von\s+(.+?)\s+getrennt$/iu;
+/** *Elias ist nicht der Onkel von Theo*. */
+const NOT_UNCLE = /\b(?:ist nicht der Onkel von|is not the uncle of)\s+(.+)/i;
+/** *Lea ist nicht mehr im Kreis Chor*, *Lea trägt den Tag velo nicht mehr*. */
+const OUT_OF_CIRCLE = /\b(?:ist nicht mehr im Kreis|is no longer in the circle)\s+(.+)/i;
+const LOST_TAG = /\b(?:trägt den Tag|has the tag)\s+(.+?)\s+(?:nicht mehr|no longer)$/i;
 /** *Lea ist jetzt im Kreis Chor*, *Lea bekommt den Tag velo*. */
 const IN_CIRCLE = /\b(?:ist jetzt im Kreis|is now in the circle)\s+(.+)/i;
 const HAS_TAG = /\b(?:bekommt den Tag|gets the tag)\s+(.+)/i;
@@ -81,7 +86,7 @@ const ARTICLE = /^(?:ein|eine|einen|einem)\s+/i;
 /** Where a sentence says a name: an @, a subject before its verb, or the word after *mit*, *heute*, *gave*. */
 const NAMES = [
 	/(@\p{L}[\p{L}\p{N}]*)/gu,
-	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|wünscht|wishes|would|heisst|heißt|wohnt|bekommt|gets|now lives|now works|died)\b/gu,
+	/(?:^|\s)(\p{Lu}\p{L}+(?:\s\p{Lu}\p{L}+)?)\s+(?:zieht|moves|arbeitet|works|ist|is|hat|has|trägt|wünscht|wishes|would|heisst|heißt|wohnt|bekommt|gets|now lives|now works|died)\b/gu,
 	/\b(?:[Mm]it|[Ww]ith|heute|[Gg]ave|[Cc]all|has|hat)\s+(\p{Lu}\p{L}+)/gu
 ];
 
@@ -172,12 +177,18 @@ function relatedOf(sentence: string, person: string): RawChange[] {
 			change('relation_set', { ...both, relation: 'godparent' })
 		];
 	}
+	const nephew = NOT_UNCLE.exec(sentence)?.[1];
+	if (nephew) return [change('relation_remove', { person, other: nephew, relation: 'aunt_uncle' })];
 	const [, when, other] = SPLIT_UP.exec(sentence) ?? [];
 	if (other) return [change('relation_ended', { person, other, when: when ?? null })];
 	const circle = IN_CIRCLE.exec(sentence)?.[1];
 	if (circle) return [change('circle_join', { person, text: circle })];
 	const tag = HAS_TAG.exec(sentence)?.[1];
 	if (tag) return [change('tag_add', { person, text: tag })];
+	const left = OUT_OF_CIRCLE.exec(sentence)?.[1];
+	if (left) return [change('circle_leave', { person, text: left })];
+	const lost = LOST_TAG.exec(sentence)?.[1];
+	if (lost) return [change('tag_remove', { person, text: lost })];
 	const same = SAME_PERSON.exec(sentence)?.[1];
 	return same ? [change('person_merge', { person, other: same })] : [];
 }

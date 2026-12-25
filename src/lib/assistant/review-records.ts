@@ -18,8 +18,9 @@ import {
 	type SortedOut,
 	type WeighedFact
 } from './proposals';
-import { linkChange, linksNow, NO_LINKS } from './relation-change';
+import { linkChange, linksNow } from './relation-change';
 import type { Review, ReviewRow } from './review';
+import { NO_LINKS } from './weigh-link';
 
 // A change to the person against their record, as it was read or as a save found it (docs/dev/02 §2.28.11).
 
@@ -42,10 +43,10 @@ export function changeOf(
 		day: review.days[key]
 	};
 	if (isLinkKind(kind)) {
-		const { relation = null, instead = null, pairs = {} } = proposal;
+		const { relation = null, instead = null } = proposal;
 		const link = { relation, instead, day, today: dated?.today ?? '' };
 		const otherId = other?.status === 'known' ? other.id : '';
-		return linkChange(kind, link, otherId, review.sorted.links ?? NO_LINKS, pairs, picks);
+		return linkChange(kind, link, otherId, review.sorted.links ?? NO_LINKS, picks);
 	}
 	if (isMembership(kind)) return membershipChange(kind, proposal.groups ?? [], picks);
 	if (kind === 'name') return nameChange(text, said, record, picks);

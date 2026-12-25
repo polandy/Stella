@@ -154,7 +154,7 @@ const mayMean = (link: RecordedLink, relation: Relation): boolean =>
 
 /** What a link said does: to one of the links there, or a new one beside them. */
 export interface LinkPlan {
-	/** Already so. */
+	/** Already so; `changes` then holds the link the text says it is not, where that is there as well. */
 	onRecord: boolean;
 	/** The links that may become it. */
 	changes: RecordedLink[];
@@ -175,8 +175,10 @@ export function planLink(
 	const wanted = RELATION_TYPES[relation];
 	const same = links.find((link) => isType(link, wanted));
 	const corrected = instead ? links.find((link) => mayMean(link, instead)) : undefined;
-	if (same && holds(same) && (!corrected || corrected.id === same.id))
-		return { onRecord: true, changes: [], beside: false, choice: null };
+	if (same && holds(same)) {
+		const wrong = corrected && corrected.id !== same.id ? [corrected] : [];
+		return { onRecord: true, changes: wrong, beside: false, choice: null };
+	}
 	if (corrected) {
 		const beside = !same && wanted.category !== 'romantic';
 		return { onRecord: false, changes: [corrected], beside, choice: corrected.id };

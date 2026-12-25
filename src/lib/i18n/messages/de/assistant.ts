@@ -139,6 +139,7 @@ export const assistant: AssistantMessages = {
 	'assistant.field.circle': 'Kreis',
 	'assistant.field.tag': 'Schlagwort',
 	'assistant.field.ended': 'Beendet',
+	'assistant.field.since': 'Seit',
 	'assistant.field.onPage': (p) => `Bei ${p.name}`,
 	'assistant.was': 'bisher',
 	'assistant.keepValue': 'Übernehmen',
@@ -151,6 +152,8 @@ export const assistant: AssistantMessages = {
 		`${p.others} ${p.count === 1 ? 'wohnt' : 'wohnen'} auch dort und ${p.count === 1 ? 'bleibt' : 'bleiben'}; nur ${p.name} zieht aus.`,
 	'assistant.effect.livesWith.everyone': (p) => `Ändert sich auch für ${p.others}.`,
 	'assistant.effect.bothPages': 'Eine Beziehung, sie steht auf beiden Seiten.',
+	'assistant.effect.timeLost': (p) =>
+		`„${p.words}“ wird nicht gespeichert: Eine Beziehung nimmt nur einen ganzen Tag.`,
 	'assistant.effect.worksOut': (p) =>
 		`Stella leitet schon her: ${p.name} ist ${p.role}${p.via ? `, über ${p.via}` : ''}.`,
 	'assistant.effect.worksOutDiffers': (p) =>

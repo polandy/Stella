@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n/locales';
+import { createTranslator } from '../i18n/translate';
 import { isContactAction } from './contact-change';
 import { shownAfter, type PersonChange, type PersonField } from './person-change';
 import { NOBODY } from './person-facts';
@@ -98,13 +99,13 @@ export function personRowOf(
 			...(known ? shownAsField(review, known, change, locale) : [])
 		],
 		effects: known ? [...personEffects(change, known), ...linkEffects(row, change, locale)] : [],
-		risk: removes(row) ? 'removes' : adds ? 'adds' : 'changes',
+		risk: removes(row) || action === 'relationship.remove' ? 'removes' : adds ? 'adds' : 'changes',
 		ticked: row.ticked,
 		locked: false,
 		blockedBy: known ? change.blocked : 'person',
 		expect,
 		changed: row.key in review.current,
 		refused: review.refused[row.key] ?? null,
-		refusal: change.link?.refusal ?? null
+		refusal: change.link?.refusal?.(createTranslator(locale)) ?? null
 	};
 }

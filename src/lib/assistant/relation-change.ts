@@ -3,7 +3,7 @@ import {
 	FORMER_RELATIONSHIP_STATUS,
 	type TieStatus
 } from '../relationships/status';
-import { tieReading, type LifeFacts } from '../relationships/widowed';
+import { tieReading } from '../relationships/widowed';
 import type { KinVariant } from '../kinship/kinship';
 import type { PersonChange, PersonField, PersonOption, Picks } from './person-change';
 import type { LinkKind } from './proposals';
@@ -19,33 +19,15 @@ import {
 	NEW_LINK,
 	planLink,
 	removableLinks,
+	RELATION_TYPES,
 	seenFromOther,
 	worksOut,
 	type LinkEnd,
-	type RecordedLink,
-	type RecordedTie,
-	type WorkedOut
+	type RecordedLink
 } from './relations';
+import { lifeOf, refusalOf, variantOf, workedOutBetween, type LinkRecords } from './weigh-link';
 
 // What a change to a link shows on both pages and sends (docs/dev/02 §2.28.12), worked out from the reading, the links and the member's choices alone.
-
-/** Every link the member may see, and who is a he or a she; sent once with the answer. */
-export interface LinkRecords {
-	ties: RecordedTie[];
-	/** Absent for whoever's gender is not on record. */
-	variants: Record<string, KinVariant>;
-	/** Whoever has died, by whom a partnership reads widowed. */
-	lives: Record<string, LifeFacts>;
-}
-export const NO_LINKS: LinkRecords = { ties: [], variants: {}, lives: {} };
-
-/** What the server weighed for two people the text may mean. */
-export interface WeighedPair {
-	workedOut: WorkedOut | null;
-	/** Why a write would be refused today, by the link it would change or `NEW_LINK`. */
-	refused: Record<string, string>;
-}
-export const pairKey = (a: string, b: string) => `${a} ${b}`;
 
 /** A link as one page says it: the other person's role, by their gender, and how the tie reads. */
 export interface LinkWord extends LinkEnd {
@@ -67,17 +49,17 @@ interface Between {
 	personId: string;
 	otherId: string;
 	records: LinkRecords;
-	weighed: WeighedPair | undefined;
 }
 
-const ALIVE: LifeFacts = { isDeceased: false, deathDate: null };
-const readingOf = (end: LinkEnd, { personId, otherId, records: { lives } }: Between): TieStatus =>
-	tieReading(end, lives[personId] ?? ALIVE, lives[otherId] ?? ALIVE).reading;
+const readingOf = (end: LinkEnd, { personId, otherId, records }: Between): TieStatus =>
+	tieReading(end, lifeOf(records, personId), lifeOf(records, otherId)).reading;
+const workedOutIn = ({ records, personId, otherId }: Between) =>
+	workedOutBetween(records, personId, otherId);
 
 /** `end` in the words of a page that is about `of`. */
 const wordOf = (end: LinkEnd, of: string, at: Between): LinkWord => ({
 	...end,
-	variant: at.records.variants[of] ?? 'neutral',
+	variant: variantOf(at.records, of),
 	reading: readingOf(end, at)
 });
 
@@ -131,22 +113,21 @@ function optionsOf(
 	];
 }
 
-function setChange(
-	{ relation, instead }: SaidLink,
-	links: RecordedLink[],
-	picks: Picks,
-	at: Between
-): PersonChange {
+function setChange(said: SaidLink, links: RecordedLink[], picks: Picks, at: Between): PersonChange {
 	const action = 'relationship.set' as const;
+	const { relation, instead, today } = said;
 	if (!relation) return { ...NOTHING, action, blocked: 'choose' };
 	const { contactId } = picks;
-	const workedOut = at.weighed?.workedOut ?? null;
+	const workedOut = workedOutIn(at);
 	const plan = planLink(
 		relation,
 		instead,
 		links,
 		(one) => readingOf(one, at) !== FORMER_RELATIONSHIP_STATUS
 	);
+	// The right link is there already: only the wrong one beside it is left to take off.
+	if (plan.onRecord && plan.changes.length > 0)
+		return removeChange({ ...said, relation: null }, plan.changes, picks, at);
 	const next = endOf(relation);
 	const link = { workedOut, doubtful: contradicts(relation, workedOut), refusal: null };
 	if (plan.onRecord || worksOut(relation, workedOut)) {
@@ -161,41 +142,58 @@ function setChange(
 	const after = choice === null ? [] : [...changes.filter(({ id }) => id !== choice), next];
 	const fields = pageFields(changes, after, at, options.length > 1 ? options : null, choice ?? '');
 	if (choice === null) return { ...NOTHING, action, fields, blocked: 'choose', link };
-	const refusal = at.weighed?.refused[choice] ?? null;
+	const refusal = refusalOf(at.records, relation, [contactId, at.otherId], target?.id);
+	const since = sinceOf(said, target, picks);
+	const sinceDate = since ? since.after || null : (target?.sinceDate ?? null);
 	const held = refusal
 		? ({ blocked: 'refused', command: null } as const)
-		: {
-				blocked: null,
-				command: target
-					? ({
-							type: 'relationship.edit',
-							payload: {
-								contactId,
-								relationshipId: target.id,
-								typeChoice: choiceOf(relation),
-								description: target.description,
-								sinceDate: target.sinceDate,
-								untilDate: target.status === CURRENT_RELATIONSHIP_STATUS ? target.untilDate : null,
-								status: CURRENT_RELATIONSHIP_STATUS,
-								parentKind: null
-							}
-						} as const)
-					: ({
-							type: 'relationship.add',
-							payload: {
-								contactId,
-								targetId: at.otherId,
-								typeChoice: choiceOf(relation),
-								...{ description: null, sinceDate: null, untilDate: null },
-								...{ status: null, parentKind: null }
-							}
-						} as const)
-			};
+		: since && since.after > today
+			? ({ blocked: 'checkDay', command: null } as const)
+			: {
+					blocked: null,
+					command: target
+						? ({
+								type: 'relationship.edit',
+								payload: {
+									contactId,
+									relationshipId: target.id,
+									typeChoice: choiceOf(relation),
+									description: target.description,
+									sinceDate,
+									untilDate:
+										target.status === CURRENT_RELATIONSHIP_STATUS ? target.untilDate : null,
+									status: CURRENT_RELATIONSHIP_STATUS,
+									parentKind: null
+								}
+							} as const)
+						: ({
+								type: 'relationship.add',
+								payload: {
+									contactId,
+									targetId: at.otherId,
+									typeChoice: choiceOf(relation),
+									...{ description: null, sinceDate, untilDate: null },
+									...{ status: null, parentKind: null }
+								}
+							} as const)
+				};
 	return {
-		...{ action, fields, livesWith: [], ...held },
+		...{ action, fields: since ? [...fields, since] : fields, livesWith: [], ...held },
 		expect: target ? linkValue(target) : null,
 		link: { ...link, refusal }
 	};
+}
+
+/** The day a couple, a friendship or work began, once the text says one; a family link needs none. */
+function sinceOf(
+	{ relation, day }: SaidLink,
+	target: RecordedLink | undefined,
+	picks: Picks
+): PersonField | null {
+	if (!relation || day === null || RELATION_TYPES[relation].category === 'family') return null;
+	const after = picks.day ?? day;
+	const before = target?.sinceDate ?? null;
+	return { name: 'since', before: before === after ? null : before, after, edit: 'day' };
 }
 
 /** The one link of `fits` a removal or an ending is about, asked for while there are several. */
@@ -226,7 +224,7 @@ function endChange(
 ): PersonChange {
 	const action = 'relationship.end' as const;
 	const { contactId } = picks;
-	const stands = { workedOut: at.weighed?.workedOut ?? null, doubtful: false, refusal: null };
+	const stands = { workedOut: workedOutIn(at), doubtful: false, refusal: null };
 	const fits = endingLinks(relation, links);
 	const { link, which } = oneOf(fits, picks, at);
 	if (!link)
@@ -274,7 +272,7 @@ function removeChange(
 ): PersonChange {
 	const action = 'relationship.remove' as const;
 	const { contactId } = picks;
-	const stands = { workedOut: at.weighed?.workedOut ?? null, doubtful: false, refusal: null };
+	const stands = { workedOut: workedOutIn(at), doubtful: false, refusal: null };
 	const fits = removableLinks(relation, links);
 	const { link, which } = oneOf(fits, picks, at);
 	if (!link)
@@ -306,14 +304,13 @@ export function linkChange(
 	link: SaidLink,
 	otherId: string,
 	records: LinkRecords,
-	pairs: Record<string, WeighedPair>,
 	picks: Picks
 ): PersonChange {
 	const { contactId } = picks;
 	if (!otherId || !contactId || otherId === contactId)
 		return { ...NOTHING, action: ACTIONS[kind], blocked: 'other' };
 	const links = linksBetween(records.ties, contactId, otherId);
-	const at = { personId: contactId, otherId, records, weighed: pairs[pairKey(contactId, otherId)] };
+	const at = { personId: contactId, otherId, records };
 	return CHANGES[kind](link, links, picks, at);
 }
 

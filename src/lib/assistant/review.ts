@@ -166,7 +166,7 @@ function personRow(
 
 /** A row that takes something off, or says what does not fit the record, waits for the member's tick. */
 const startsUnticked = (proposal: Proposal, change: PersonChange | null) =>
-	removes(proposal) || change?.link?.doubtful === true;
+	removes(proposal) || change?.action === 'relationship.remove' || change?.link?.doubtful === true;
 
 export function rowsOf(review: Review): ReviewRow[] {
 	return review.sorted.proposals.flatMap((original) => {

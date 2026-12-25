@@ -1,5 +1,3 @@
-import type { Locale } from '../../../i18n/locales';
-import { createTranslator } from '../../../i18n/translate';
 import { groupsNamed, type Group } from '../../../assistant/memberships';
 import {
 	isLinkKind,
@@ -7,35 +5,16 @@ import {
 	type MembershipKind,
 	type Proposal
 } from '../../../assistant/proposals';
-import { pairKey, type LinkRecords, type WeighedPair } from '../../../assistant/relation-change';
-import {
-	linksBetween,
-	NEW_LINK,
-	planLink,
-	RELATION_TYPES,
-	type RecordedLink,
-	type RecordedTie
-} from '../../../assistant/relations';
-import { deriveKinship, variantFor, type KinshipGraph } from '../../../kinship/kinship';
-import { exclusionFor } from '../../../relationships/exclusions';
-import { GENERATION_TYPE_KEYS } from '../../../relationships/type-keys';
+import type { RecordedLink, RecordedTie } from '../../../assistant/relations';
 import type { Viewer } from '../../access/visibility';
 import type { CircleDirectoryReads } from '../circles/directory';
 import type { CircleMembershipReads } from '../circles/memberships';
-import {
-	exclusionFactsFrom,
-	RelationshipExcludedError,
-	type ExclusionSource
-} from '../relationships/exclusions';
+import type { ExclusionSource } from '../relationships/exclusions';
 import type { RelationshipTypeRepository } from '../relationships/relationship-types';
-import {
-	ContradictoryRelationshipError,
-	DuplicateRelationshipError,
-	type RelationshipView
-} from '../relationships/relationships';
+import type { RelationshipView } from '../relationships/relationships';
 import type { TagListReads } from '../tags/tag-lists';
 
-// What a change to a link, a circle or a tag is weighed with (docs/dev/02 §2.28.12): the links on record and today's guards run without writing, all read as the member.
+// What a change to a link, a circle or a tag is weighed with (docs/dev/02 §2.28.12), all read as the member and nothing written.
 
 export interface RelatedReads extends ExclusionSource {
 	types: Pick<RelationshipTypeRepository, 'listTypes'>;
@@ -81,46 +60,6 @@ export async function recordedTiesOf(
 	}));
 }
 
-/** One pair with its link in place: what Stella works out, and why each write would be refused today. */
-function weighPair(
-	graph: KinshipGraph,
-	{ relation, instead = null }: Proposal,
-	views: readonly RelationshipView[],
-	links: readonly RecordedLink[],
-	[a, b]: readonly [string, string],
-	locale: Locale
-): WeighedPair {
-	const kin = deriveKinship(graph, a).find((one) => one.personId === b);
-	const workedOut = kin ? { term: kin.term, variant: kin.variant, via: kin.via } : null;
-	if (!relation) return { workedOut, refused: {} };
-	const type = RELATION_TYPES[relation];
-	const t = createTranslator(locale);
-	const names = new Map(graph.people.map((person) => [person.id, person.displayName]));
-	const facts = exclusionFactsFrom(graph, views, a);
-	const refusalOf = (exceptId: string | undefined): string | null => {
-		const others = links.filter(({ id, typeKey }) => id !== exceptId && typeKey === type.typeKey);
-		if (others.some(({ side }) => type.symmetric || side === type.side))
-			return new DuplicateRelationshipError().phrase(t);
-		if (others.length > 0 && GENERATION_TYPE_KEYS.includes(type.typeKey))
-			return new ContradictoryRelationshipError().phrase(t);
-		const exclusion = exclusionFor(facts, {
-			...{ subjectId: a, targetId: b, side: type.side },
-			type: { key: type.typeKey, category: type.category },
-			...(exceptId && { exceptId })
-		});
-		return (
-			exclusion && new RelationshipExcludedError(exclusion, (id) => names.get(id) ?? '').phrase(t)
-		);
-	};
-	const plan = planLink(relation, instead, links);
-	const writes = [...plan.changes.map(({ id }) => id), ...(plan.beside ? [NEW_LINK] : [])];
-	const refused = writes.flatMap((id): [string, string][] => {
-		const reason = refusalOf(id === NEW_LINK ? undefined : id);
-		return reason ? [[id, reason]] : [];
-	});
-	return { workedOut, refused: Object.fromEntries(refused) };
-}
-
 const idsOf = (choice: Proposal['person'] | undefined) =>
 	choice?.status === 'known'
 		? [choice.id, ...(choice.candidateIds ?? [])]
@@ -128,12 +67,12 @@ const idsOf = (choice: Proposal['person'] | undefined) =>
 
 type LinkProposal = Proposal & { kind: LinkKind };
 
+/** Everyone's links and the family they make, for the browser to weigh any pair the member picks. */
 async function weighLinks(
 	reads: RelatedReads,
 	viewer: Viewer,
 	proposals: readonly LinkProposal[],
-	pickable: readonly string[],
-	locale: Locale
+	pickable: readonly string[]
 ): Promise<Proposal[]> {
 	const [graph, otherLabel] = await Promise.all([
 		reads.kinship.loadKinshipGraphVisibleTo(viewer),
@@ -156,29 +95,8 @@ async function weighLinks(
 		for (const view of own)
 			if (!ties.has(view.id))
 				ties.set(view.id, { ...recorded(view, otherLabel(view)), a, b: view.otherContactId });
-	const variants = graph.people.flatMap((person) => {
-		const variant = variantFor(person);
-		return variant === 'neutral' ? [] : [[person.id, variant] as const];
-	});
-	const lives = graph.people.flatMap(({ id, isDeceased, deathDate }) =>
-		isDeceased ? [[id, { isDeceased, deathDate: deathDate ?? null }] as const] : []
-	);
-	const links: LinkRecords = {
-		ties: [...ties.values()],
-		variants: Object.fromEntries(variants),
-		lives: Object.fromEntries(lives)
-	};
-	return proposals.map((proposal) => {
-		const pairs = [...new Set(idsOf(proposal.person))].flatMap((a) =>
-			[...new Set(idsOf(proposal.other))].filter((b) => b !== a).map((b) => [a, b] as const)
-		);
-		const weighed = pairs.map(([a, b]) => {
-			const between = linksBetween(links.ties, a, b);
-			const own = views.get(a) ?? [];
-			return [pairKey(a, b), weighPair(graph, proposal, own, between, [a, b], locale)] as const;
-		});
-		return { ...proposal, links, pairs: Object.fromEntries(weighed) };
-	});
+	const links = { ties: [...ties.values()], graph };
+	return proposals.map((proposal) => ({ ...proposal, links }));
 }
 
 type MembershipProposal = Proposal & { kind: MembershipKind };
@@ -209,12 +127,11 @@ export async function weighRelated(
 	reads: RelatedReads,
 	viewer: Viewer,
 	proposals: readonly (LinkProposal | MembershipProposal)[],
-	pickable: readonly string[],
-	locale: Locale
+	pickable: readonly string[]
 ): Promise<Proposal[]> {
 	const links = proposals.filter(isLink);
 	const weighed = [
-		...(links.length > 0 ? await weighLinks(reads, viewer, links, pickable, locale) : []),
+		...(links.length > 0 ? await weighLinks(reads, viewer, links, pickable) : []),
 		...(await Promise.all(
 			proposals
 				.filter((one): one is MembershipProposal => !isLink(one))
