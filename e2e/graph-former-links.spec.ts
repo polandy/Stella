@@ -179,4 +179,18 @@ test('a widowed partnership stays solid, survives the switch, and reads "· wido
 		await expect(page.getByTestId('person-map-preview')).toBeVisible();
 		await expectFitsWidth(page);
 	});
+	for (const size of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(size);
+		await page.goto(`/contacts/${me}`);
+		await expect(page.getByTestId('person-map-preview')).toBeVisible();
+		await expectFitsWidth(page);
+		await page.goto(`/graph?center=${me}&full=1`);
+		await expect(page.locator('canvas').first()).toBeVisible();
+		await settled(page);
+		await expectFitsWidth(page);
+	}
 });
