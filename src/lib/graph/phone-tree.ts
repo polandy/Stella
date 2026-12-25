@@ -1,3 +1,4 @@
+import { DAGGER_MARK, withDagger } from './dagger';
 import { PARENT_CHILD_TYPE_KEY, PARTNER_TYPE_KEYS } from '../relationships/type-keys';
 import type { RoleTerm } from '../relationships/roles';
 import { roleBy, rolesTowards, type TreeRole } from './model/tree-roles';
@@ -51,7 +52,7 @@ export interface PhoneTree {
 	height: number;
 	nodes: TreeNode[];
 	links: TreeLink[];
-	outside: { id: string; fullName: string; role: TreeRole | null }[];
+	outside: { id: string; fullName: string; role: TreeRole | null; deceased?: true }[];
 }
 
 const byName = (a: GraphNode, b: GraphNode) =>
@@ -114,6 +115,9 @@ const isPartnership = (edge: GraphEdge) => PARTNER_TYPE_KEYS.includes(edge.typeK
 /** Former only when every line between the two is. */
 const allFormer = (lines: GraphEdge[]) => lines.every((line) => line.former === true);
 
+/** A current partnership that no death has ended. */
+const holds = (line: GraphEdge) => line.former !== true && line.widowed !== true;
+
 /** The own row's lines; the first keeps the centre and the current partner, then the siblings nearest them. */
 function ownLines(
 	siblings: GraphNode[],
@@ -137,11 +141,18 @@ function chunked<T>(items: T[]): T[][] {
 	return lines;
 }
 
-function shortened(name: string): string {
+function shortened(name: string, room: number): string {
 	const letters = Array.from(name);
-	if (letters.length <= NAME_CHARS) return name;
-	const cut = letters.slice(0, NAME_CHARS - 1).join('');
+	if (letters.length <= room) return name;
+	const cut = letters.slice(0, room - 1).join('');
 	return `${cut.trimEnd()}…`;
+}
+
+/** The name a slot writes; the dagger takes two of its characters. */
+function slotName(name: string, deceased: boolean): string {
+	return deceased
+		? withDagger(shortened(name, NAME_CHARS - Array.from(DAGGER_MARK).length))
+		: shortened(name, NAME_CHARS);
 }
 
 /** The centre's parents, partners, siblings and children placed for a phone, everybody else tied to them listed. */
@@ -182,9 +193,11 @@ export function phoneTree(graph: GraphModel, centreId: string): PhoneTree | null
 	const partnerships = (id: string) =>
 		stored.filter((e) => isPartnership(e) && joins(e, centreId, id));
 	const partnerIds = centreTies.filter(isPartnership).map(otherEnd);
-	const current = take(partnerIds.filter((id) => !allFormer(partnerships(id))));
-	const partners = [...current, ...take(partnerIds)];
-	const [firstCurrent] = current;
+	// Current partners, then late ones, then former ones.
+	const current = take(partnerIds.filter((id) => partnerships(id).some(holds)));
+	const widowed = take(partnerIds.filter((id) => !allFormer(partnerships(id))));
+	const partners = [...current, ...widowed, ...take(partnerIds)];
+	const [firstCurrent] = [...current, ...widowed];
 
 	// Everybody else a parent of the centre has a line to: a sibling, or a step or foster one listed outside.
 	const parentIds = new Set(parents.map((p) => p.id));
@@ -208,7 +221,7 @@ export function phoneTree(graph: GraphModel, centreId: string): PhoneTree | null
 			row,
 			x: TREE_WIDTH / 2 + (slot - (line.length - 1) / 2) * SLOT_WIDTH,
 			y: FIRST_LINE_Y + index * LINE_HEIGHT,
-			name: shortened(p.shortName ?? p.label),
+			name: slotName(p.shortName ?? p.label, p.deceased === true),
 			fullName: p.label,
 			role: p.id === centreId ? null : (roles.get(p.id) ?? null),
 			centre: p.id === centreId,
@@ -257,7 +270,12 @@ export function phoneTree(graph: GraphModel, centreId: string): PhoneTree | null
 			return found && !order.has(id) ? [found] : [];
 		})
 		.sort(byName)
-		.map((p) => ({ id: p.id, fullName: p.label, role: roles.get(p.id) ?? null }));
+		.map((p) => ({
+			id: p.id,
+			fullName: p.label,
+			role: roles.get(p.id) ?? null,
+			...(p.deceased ? { deceased: true as const } : {})
+		}));
 
 	return {
 		width: TREE_WIDTH,

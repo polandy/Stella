@@ -2,6 +2,7 @@ import { avatarAccent, initials } from '../../people/avatar';
 import { thumbnailUrl } from '../../media/urls';
 import type { EdgeBundle, RoleGroup, RoleGrouping } from '../model/role-groups';
 import { nodeDiameter, SHELF_NODE_DIAMETER } from '../layout/legibility';
+import { withDagger } from '../dagger';
 import { HAS_MORE_CLASS, SLOT_CLASS, SLOT_WORDED_CLASS, TUCKED_CLASS } from './canvas-classes';
 import { SLOT_DIAMETER, slotLine, type ParentSlot } from '../model/missing-parents';
 import type { GraphEdge, GraphModel } from '../model/types';
@@ -32,6 +33,8 @@ export interface ElementOptions {
 	};
 	/** Who each person is to the centre, translated; the family tree writes it under the name. */
 	roleOf?: (nodeId: string) => string | undefined;
+	/** Names without the dagger, for the printed tree. */
+	plainNames?: boolean;
 	/** Who stands on the family tree's shelf, outside the family: they take the smaller disc. */
 	shelved?: ReadonlySet<string>;
 }
@@ -60,7 +63,7 @@ export function toCytoscapeElements(model: GraphModel, options: ElementOptions =
 			group: 'nodes',
 			data: {
 				id: n.id,
-				label: n.label,
+				label: n.deceased && !options.plainNames ? withDagger(n.label) : n.label,
 				initials: initials(n.label),
 				kind: n.kind,
 				accent: n.kind === 'circle' ? CIRCLE_ACCENT : avatarAccent(n.id),

@@ -422,3 +422,63 @@ describe('loadVisibleGraphWithKinship', () => {
 		expect(both.kinship).toEqual(loadKinshipGraph(db, viewerU1));
 	});
 });
+
+describe('a partnership that a death ended', () => {
+	const repo = () => createDrizzleGraphRepository(db);
+	const die = (id: string, deathDate: string | null = null) =>
+		db
+			.update(schema.contact)
+			.set({ isDeceased: 1, deathDate })
+			.where(eq(schema.contact.id, id))
+			.run();
+	const tie = (id: string, set: Partial<typeof schema.relationship.$inferInsert>) =>
+		db.update(schema.relationship).set(set).where(eq(schema.relationship.id, id)).run();
+	const edge = async (id: string, viewer = viewerU1) =>
+		(await repo().loadVisibleGraph(viewer)).edges.find((e) => e.id === id);
+
+	it('marks a current partnership widowed once either end has died', async () => {
+		expect(await edge('r-partner')).not.toHaveProperty('widowed');
+		die('jonas');
+
+		const late = await edge('r-partner');
+
+		expect(late?.widowed).toBe(true);
+		expect(late).not.toHaveProperty('former');
+	});
+
+	it('reads a former tie ended on the death day as widowed, not former', async () => {
+		die('mara', '2021-03-03');
+		tie('r-partner', { status: 'former', untilDate: '2021-03-03' });
+
+		const late = await edge('r-partner');
+
+		expect(late?.widowed).toBe(true);
+		expect(late).not.toHaveProperty('former');
+	});
+
+	it('leaves a tie that ended before the death former', async () => {
+		die('mara', '2021-03-03');
+		tie('r-partner', { status: 'former', untilDate: '2019-01-01' });
+
+		const ex = await edge('r-partner');
+
+		expect(ex?.former).toBe(true);
+		expect(ex).not.toHaveProperty('widowed');
+	});
+
+	it('leaves other kinds of tie alone', async () => {
+		die('mara');
+
+		expect(await edge('r-child')).not.toHaveProperty('widowed');
+	});
+
+	it('says nothing of a partner the viewer may not see', async () => {
+		seedContact('secret', 'Secret', 'private', U1);
+		rel('r-secret', 'jonas', 'secret', 'spouse');
+		die('secret');
+
+		expect(await edge('r-secret', viewerU2)).toBeUndefined();
+		expect(await edge('r-partner', viewerU2)).not.toHaveProperty('widowed');
+		expect((await edge('r-secret'))?.widowed).toBe(true);
+	});
+});

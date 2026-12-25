@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { applyFilters } from './graph-model';
 import { FILTER_KEYS, graphFiltersFor, openingFilterKeys } from './view-filters';
 
 describe('FILTER_KEYS', () => {
@@ -53,5 +54,29 @@ describe('graphFiltersFor', () => {
 	test('never drops the centre, and keeps nobody in particular without one', () => {
 		expect(graphFiltersFor(new Set(FILTER_KEYS), 'mara').keepNodeId).toBe('mara');
 		expect(graphFiltersFor(new Set(FILTER_KEYS), null).keepNodeId).toBeUndefined();
+	});
+});
+
+describe('Former links off', () => {
+	test('keeps a widowed partnership and drops a former one', () => {
+		const tie = (id: string, extra: object) => ({
+			id,
+			source: 'me',
+			target: id,
+			kind: 'relationship' as const,
+			category: 'romantic' as const,
+			...extra
+		});
+		const model = {
+			nodes: ['me', 'late', 'ex'].map((id) => ({ id, kind: 'person' as const, label: id })),
+			edges: [tie('late', { widowed: true }), tie('ex', { former: true })]
+		};
+
+		const shown = applyFilters(
+			model,
+			graphFiltersFor(new Set(['romantic']), 'me', { formerLinks: false })
+		);
+
+		expect(shown.edges.map((e) => e.id)).toEqual(['late']);
 	});
 });

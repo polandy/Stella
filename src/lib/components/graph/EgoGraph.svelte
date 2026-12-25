@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A server-drawn picture of a person's map (docs/dev/05 §5.5), hidden from a screen reader as the list names everybody; `ring` folds the rest into "+N", `strip` fans sideways, both cropped rather than shrunk.
 	import { accentDiscFill, accentVar, categoryVar } from '#lib/design/tokens.js';
+	import { withDagger } from '#lib/graph/dagger.js';
 	import { avatarAccent, initials } from '#lib/people/avatar.js';
 	import { namedRing } from '#lib/graph/layout/named-ring.js';
 	import { stripFan } from '#lib/graph/layout/strip-fan.js';
@@ -20,6 +21,8 @@
 		avatarPhotoId?: string | null;
 		/** Joined to the centre by former links alone, so its line is dashed, as on the map. */
 		former?: boolean;
+		/** A dagger follows the name. */
+		deceased?: boolean;
 	}
 	let {
 		centerId,
@@ -168,12 +171,12 @@
 			text-anchor="middle"
 			fill="var(--fg-muted)"
 			class="who"
-			textLength={n.firstName.length * 6.5 > layout.labelWidth - 8
+			textLength={(n.firstName.length + (n.deceased ? 2 : 0)) * 6.5 > layout.labelWidth - 8
 				? layout.labelWidth - 8
 				: undefined}
 			lengthAdjust="spacingAndGlyphs"
 		>
-			{n.firstName}
+			{n.deceased ? withDagger(n.firstName) : n.firstName}
 		</text>
 	{/each}
 	{#if layout.more}

@@ -30,6 +30,9 @@
 		)
 	);
 	const visibleGraph = $derived(withoutRelationships(data.graph, pendingRelationships, c.id));
+	const deceasedIds = $derived(
+		new Set(data.graph.nodes.filter((n) => n.deceased).map((n) => n.id))
+	);
 	const formerOnly = $derived(formerOnlyNeighbours(visibleGraph, c.id));
 	const egoNodes = $derived.by(() => {
 		const seen = new Set<string>();
@@ -40,6 +43,7 @@
 			category: string;
 			avatarPhotoId: string | null;
 			former: boolean;
+			deceased: boolean;
 		}[] = [];
 		// In the list's order, so the strip's innermost faces are the list's first.
 		const ordered = groupPeople(
@@ -57,7 +61,8 @@
 				firstName: firstNameById.get(r.otherContactId) || r.otherDisplayName.split(/\s+/)[0],
 				category: r.category,
 				avatarPhotoId: photoById.get(r.otherContactId) ?? null,
-				former: formerOnly.has(r.otherContactId)
+				former: formerOnly.has(r.otherContactId),
+				deceased: deceasedIds.has(r.otherContactId)
 			});
 		}
 		return out;

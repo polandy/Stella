@@ -1,7 +1,9 @@
 import { expect, test } from './test';
 import { readFile } from 'node:fs/promises';
 import { signIn } from './app';
-import { arrangeBy, settled } from './graph-canvas';
+import { arrangeBy, nodeLabel, settled } from './graph-canvas';
+import { LINK, personIdOf, seedHousehold } from './seed';
+import { expectFitsWidth } from './width';
 
 // Exporting the family tree as a picture (docs/dev/02 §2.7, docs/dev/design/screens/graph.md); the PNG draws the same scene as print, whose dialog a spec cannot drive.
 
@@ -37,4 +39,34 @@ test('the tree is downloaded as a PNG named after the title given', async ({ pag
 	expect(width).toBeGreaterThan(400);
 	expect(height).toBeGreaterThan(200);
 	await expect(dialog).toBeHidden();
+});
+
+test('a tree around a widowed partnership is exported', async ({ page }) => {
+	const [survivor, late] = ['Annatina Parli', 'Reto Parli'];
+	await signIn(page);
+	await seedHousehold(
+		page,
+		[survivor, late],
+		[{ from: survivor, to: late, type: LINK.spouseOf }],
+		{ [late]: 'male' },
+		[],
+		[],
+		[late]
+	);
+	await page.goto(`/graph?center=${personIdOf(survivor)}`);
+	await expect(page.locator('canvas').first()).toBeVisible();
+	await settled(page);
+	await arrangeBy(page, 'Tree');
+	await settled(page);
+	await expect.poll(() => nodeLabel(page, personIdOf(late))).toMatch(/†\nHusband · widowed$/);
+	await expectFitsWidth(page);
+
+	await page.getByTestId('tree-export-open').click();
+	const dialog = page.getByTestId('tree-export');
+	await dialog.getByLabel('Title', { exact: true }).fill('Parli family');
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByTestId('tree-export-go').click()
+	]);
+	expect(download.suggestedFilename()).toBe('parli-family.png');
 });

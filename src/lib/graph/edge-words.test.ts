@@ -59,3 +59,27 @@ describe('treeRoleWords', () => {
 		);
 	});
 });
+
+describe('a widowed partnership', () => {
+	const late = {
+		id: 'r',
+		source: 'a',
+		target: 'b',
+		kind: 'relationship' as const,
+		typeKey: 'spouse',
+		label: 'Spouse of',
+		widowed: true as const
+	};
+
+	it('is said on the line in both languages', () => {
+		const { widowed: _, ...current } = late;
+		expect(edgeWords(en, late)).toBe('Spouse of · widowed');
+		expect(edgeWords(de, late)).toBe(`${edgeWords(de, current)} · verwitwet`);
+	});
+
+	it('is said in the role under the name in both languages', () => {
+		const role = { term: 'spouse' as const, variant: 'male' as const, widowed: true as const };
+		expect(treeRoleWords(en, role)).toBe('Husband · widowed');
+		expect(treeRoleWords(de, role)).toBe('Ehemann · verwitwet');
+	});
+});

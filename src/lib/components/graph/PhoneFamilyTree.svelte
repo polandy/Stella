@@ -50,9 +50,14 @@
 	const roleOf = (node: Pick<TreeNode, 'role'>) =>
 		node.role ? (treeRoleWords(t, node.role) ?? '') : '';
 
+	/** The dagger is drawn for the eye only; a screen reader hears the word. */
+	const spokenName = (person: { fullName: string; deceased?: boolean }) =>
+		person.deceased ? t('relationships.deceasedName', { name: person.fullName }) : person.fullName;
+
 	function nameAndRole(node: TreeNode): string {
 		const role = roleOf(node);
-		return role ? t('graph.tree.node', { name: node.fullName, role }) : node.fullName;
+		const name = spokenName(node);
+		return role ? t('graph.tree.node', { name, role }) : name;
 	}
 
 	const focusSearch = (host: HTMLElement) => host.querySelector('input')?.focus();
@@ -186,7 +191,14 @@
 								avatarPhotoId={people.find((p) => p.id === person.id)?.avatarPhotoId ?? null}
 								size={28}
 							/>
-							<span class="min-w-0 flex-1 break-words text-fg">{person.fullName}</span>
+							<span class="min-w-0 flex-1 break-words text-fg">
+								<span aria-hidden={person.deceased}>
+									{person.fullName}{#if person.deceased}<span class="text-fg-subtle">
+											&nbsp;†
+										</span>{/if}
+								</span>
+								{#if person.deceased}<span class="sr-only">{spokenName(person)}</span>{/if}
+							</span>
 							<span class="text-right text-sm text-fg-muted">{roleOf(person)}</span>
 						</a>
 					</li>
