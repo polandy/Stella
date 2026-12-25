@@ -163,6 +163,10 @@ describe('createDemoModel', () => {
 		}
 	);
 
+	it('takes a question with a date in it for a moment', async () => {
+		expect((await ask('Kommt Lena am 14.6.?')).intent).toBe('moment');
+	});
+
 	it('takes a sentence with a question mark inside for a moment', async () => {
 		expect((await ask('Kaffee mit Lena. Wer weiss, wie es weitergeht? Egal.')).intent).toBe(
 			'moment'

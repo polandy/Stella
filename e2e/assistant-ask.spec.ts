@@ -105,10 +105,20 @@ test('a change goes to the preview, which can be answered as a question instead,
 test('a plain text says there is nothing to change and keeps the moment', async ({ page }) => {
 	await page.goto('/');
 	await appReady(page);
-	await field(page).fill(PLAIN);
+	await mention(page, 'Noah', /Noah Brunner/);
+	await field(page).pressSequentially(` ${PLAIN}`);
+	const text = await field(page).inputValue();
 	await continueButton(page).click();
 	await expect(proposals(page)).toContainText('There is nothing to change here.');
-	await expect(field(page)).toHaveValue(PLAIN);
+	await expect(page.getByTestId('proposal-moment')).toBeChecked();
+	await expect(page.getByTestId('proposal-moment-row')).toContainText(
+		'The text is kept as a moment with Noah.'
+	);
+	await expect(field(page)).toHaveValue(text);
+	await expect(saveMoment(page)).toHaveCount(0);
+	await page.getByRole('button', { name: /^Save(?! as a moment)/ }).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+	await expect(field(page)).toHaveValue('');
 });
 
 test('the answer carries Save as a moment, which keeps the question as a moment', async ({
