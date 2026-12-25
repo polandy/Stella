@@ -223,8 +223,15 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - **Circles and tags**: *Julia is in the choir now*, *Julia gets the tag bike*. Stella finds the circle or tag you have,
   also with a small typing slip. It makes no new one: *Stella knows no circle “Choir”* links to the
   person's page, where you can.
-- Some things Stella understands but cannot change from here yet: a gift or to-do to remove or tick
-  off, or a person to archive or merge. Each is one line under the rows — *Not
+- Tell Stella what happened to something already noted: *Das Teleskop für Oskar ist gekauft*, *Das Rezept an
+  Nina ist verschickt*, *Lösch die Geschenkidee Teleskop bei Oskar*. It finds the gift idea, to-do, outing,
+  note or yearly date by its words, a small typing slip allowed, and shows the change like any other row. A
+  gift bought has two optional fields: where it is kept and its value. A gift given that fits exactly one idea of
+  yours marks that idea given (*From the idea of 3 October*) instead of adding another. Removing is never ticked
+  for you. When several fit, the row asks which; when none does it says *Stella finds no gift idea “Teleskop”
+  for Oskar*, and for a gift or a to-do offers *Add it instead*. Only the author removes a note. *Undo
+  everything* brings back what was removed, as it was.
+- Some things Stella understands but cannot change from here yet: a person to archive or merge. Each is one line under the rows — *Not
   possible here yet: archive Lea Muster* — with a link to that person's page, where you
   can do it yourself; *Back* returns to your text and the rows. It is not saved as a fact or
   a to-do.

@@ -186,6 +186,48 @@ describe('createDemoModel', () => {
 		]);
 	});
 
+	it.each<[string, Record<string, string>]>([
+		[
+			'Das Teleskop für Oskar ist gekauft',
+			{ action: 'gift_bought', person: 'Oskar', text: 'Teleskop' }
+		],
+		[
+			'The telescope for Oskar is bought',
+			{ action: 'gift_bought', person: 'Oskar', text: 'telescope' }
+		],
+		['Das Rezept an Nina ist verschickt', { action: 'todo_done', person: 'Nina', text: 'Rezept' }],
+		['The recipe to Nina is sent', { action: 'todo_done', person: 'Nina', text: 'recipe' }],
+		[
+			'Lösch die Geschenkidee Teleskop bei Oskar',
+			{ action: 'gift_remove', person: 'Oskar', text: 'Teleskop' }
+		],
+		[
+			'Delete the gift idea telescope of Oskar',
+			{ action: 'gift_remove', person: 'Oskar', text: 'telescope' }
+		],
+		['Lösch das To-do Rezept bei Nina', { action: 'todo_remove', person: 'Nina', text: 'Rezept' }],
+		['Lösch den Ausflug Zoo bei Nina', { action: 'outing_remove', person: 'Nina', text: 'Zoo' }],
+		[
+			'Lösch die Notiz Lakritze bei Nina',
+			{ action: 'note_remove', person: 'Nina', text: 'Lakritze' }
+		],
+		[
+			'Lösch den Jahrestag Hochzeitstag bei Nina',
+			{ action: 'yearly_date_remove', person: 'Nina', text: 'Hochzeitstag' }
+		]
+	])('reads the change to a record in %s', async (text, change) => {
+		expect(await ask(text)).toEqual({ intent: 'change', changes: [change] });
+	});
+
+	it('reads two removals of one text, each with the person it names', async () => {
+		expect(
+			await changesOf('Lösch die Geschenkidee Teleskop bei Oskar. Lösch das To-do Rezept bei Nina.')
+		).toEqual([
+			{ action: 'gift_remove', person: 'Oskar', text: 'Teleskop' },
+			{ action: 'todo_remove', person: 'Nina', text: 'Rezept' }
+		]);
+	});
+
 	it('is a moment without changes when the text holds nothing to keep', async () => {
 		const nothing = { intent: 'moment' as const, changes: [] };
 		expect(await ask('Tom war heute da.')).toEqual(nothing);
