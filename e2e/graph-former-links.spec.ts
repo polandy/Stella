@@ -194,3 +194,40 @@ test('a widowed partnership stays solid, survives the switch, and reads "· wido
 		await expectFitsWidth(page);
 	}
 });
+
+test('a late partner is "(deceased)" to the keyboard only, and carries a † in the peek panel', async ({
+	page
+}) => {
+	const [survivor, late] = ['Ladina Caduff', 'Curdin Caduff'];
+	await signIn(page);
+	await seedHousehold(
+		page,
+		[survivor, late],
+		[{ from: survivor, to: late, type: LINK.spouseOf }],
+		{},
+		[],
+		[],
+		[late]
+	);
+	const [me, lateId] = [survivor, late].map(personIdOf);
+
+	// The path chain is read on screen, so it carries the plain name.
+	await page.goto(`/graph?center=${me}&path=${lateId}`);
+	await expect(page.getByTestId('path-prompt')).toHaveText(`${survivor} → ${late}`);
+
+	// Centred and selected, the late partner is where the keyboard arrives.
+	await page.goto(`/graph?center=${lateId}`);
+	await expect(page.locator('canvas').first()).toBeVisible();
+	await settled(page);
+	const canvas = page.getByRole('application', { name: 'Relationship map' });
+	await page.getByLabel('Find a person', { exact: true }).focus();
+	await page.keyboard.press('Shift+Tab');
+	await expect(canvas).toBeFocused();
+	await expect(page.locator('[role="application"] ~ p[aria-live="polite"]')).toHaveText(
+		`${late} (deceased), selected`
+	);
+	const peek = page
+		.getByRole('complementary')
+		.filter({ has: page.getByRole('link', { name: 'Open profile' }) });
+	await expect(peek).toContainText(`${late}\u00a0†`);
+});

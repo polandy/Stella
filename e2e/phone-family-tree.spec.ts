@@ -156,6 +156,32 @@ test.describe('on a phone', () => {
 		});
 	});
 
+	test('lists a late friend outside the family with a dagger, spoken as a word', async ({
+		page
+	}) => {
+		const [survivor, child, late] = ['Martina Salis', 'Nico Salis', 'Armon Bisaz'];
+		await seedHousehold(
+			page,
+			[survivor, child, late],
+			[
+				{ from: survivor, to: child, type: LINK.parentOf },
+				{ from: survivor, to: late, type: LINK.friendOf }
+			],
+			{},
+			[],
+			[],
+			[late]
+		);
+		await page.goto(`/graph?center=${personIdOf(survivor)}`);
+
+		const friend = outside(page).getByRole('link', { name: /Armon Bisaz \(deceased\)/ });
+		await expect(friend.locator('span[aria-hidden="true"]').last()).toHaveText(`${late}\u00a0†`);
+		await atPhoneLooks(page, async () => {
+			await expect(friend).toBeVisible();
+			await expectFitsWidth(page);
+		});
+	});
+
 	test('rings the centre alone in the primary token', async ({ page }) => {
 		const ring = 'circle[stroke="var(--primary)"]';
 		await expect(node(page, /^Markus Brunner$/).locator(ring)).toBeVisible();
