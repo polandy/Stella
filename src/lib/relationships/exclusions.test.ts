@@ -13,6 +13,8 @@ const colleague = { key: 'colleague', category: 'professional' } as const;
 const NOTHING_KNOWN: ExclusionFacts = {
 	subjectTies: [],
 	romanticPairs: [],
+	widowedPairs: [],
+	deceasedIds: [],
 	parentEdges: []
 };
 
@@ -332,7 +334,7 @@ describe('exclusionFor — which reason answers first', () => {
 });
 
 describe('exclusionFor — a godparent blocks no kinship', () => {
-	const godchildOfTheOther: ExclusionFacts = {
+	const godchildOfTheOther = facts({
 		subjectTies: [
 			{
 				relationshipId: 'r-god',
@@ -342,10 +344,8 @@ describe('exclusionFor — a godparent blocks no kinship', () => {
 				side: 'reverse',
 				label: 'Godchild of'
 			}
-		],
-		romanticPairs: [],
-		parentEdges: []
-	};
+		]
+	});
 
 	const askTheOther = (type: { key: string; category: 'family' | 'romantic' | 'professional' }) =>
 		exclusionFor(godchildOfTheOther, {
@@ -436,5 +436,43 @@ describe('exclusionFor — parents counted per kind', () => {
 
 	it('leaves the type open to the picker while some kind still has room', () => {
 		expect(claim(ANY_PARENT_KIND)).toBeNull();
+	});
+});
+
+describe('exclusionFor — a partnership with somebody who has died', () => {
+	const annaWithJonas = facts({
+		romanticPairs: [{ a: 'anna', b: 'jonas' }],
+		deceasedIds: ['karl']
+	});
+
+	it('lets a late partner be recorded beside a current one, from either page', () => {
+		for (const [subjectId, targetId] of [
+			['anna', 'karl'],
+			['karl', 'anna']
+		] as const) {
+			expect(ask(annaWithJonas, { subjectId, targetId, type: spouse, side: 'forward' })).toBeNull();
+		}
+	});
+
+	it('still refuses a living second partner, and a second tie to the late one', () => {
+		expect(
+			ask(annaWithJonas, { subjectId: 'anna', targetId: 'bert', type: partner, side: 'forward' })
+		).toEqual({ reason: 'romanticTaken', personId: 'anna', partnerId: 'jonas' });
+		const tied = facts({
+			subjectTies: [
+				{
+					relationshipId: 'r1',
+					otherContactId: 'karl',
+					category: 'romantic',
+					typeKey: 'spouse',
+					side: 'forward',
+					label: 'Spouse of'
+				}
+			],
+			deceasedIds: ['karl']
+		});
+		expect(
+			ask(tied, { subjectId: 'anna', targetId: 'karl', type: partner, side: 'forward' })?.reason
+		).toBe('alreadyRomantic');
 	});
 });

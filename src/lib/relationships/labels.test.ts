@@ -63,6 +63,8 @@ describe('relationshipCategoryLabel and relationshipStatusLabel', () => {
 		expect(relationshipCategoryLabel(de, 'family')).toBe('Familie');
 		expect(relationshipStatusLabel(de, 'former')).toBe('ehemalig');
 		expect(relationshipStatusLabel(de, 'current')).toBe('aktuell');
+		expect(relationshipStatusLabel(de, 'widowed')).toBe('verwitwet');
+		expect(relationshipStatusLabel(en, 'widowed')).toBe('widowed');
 	});
 
 	it('says a value it has no word for rather than nothing', () => {

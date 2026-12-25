@@ -130,7 +130,7 @@ export function secondParentOffer(input: {
 	choice: CapChoice | null;
 	pickedIds: readonly string[];
 	child: BirthDated & { id: string };
-	facts: Pick<ExclusionFacts, 'parentEdges' | 'romanticPairs'>;
+	facts: Pick<ExclusionFacts, 'parentEdges' | 'romanticPairs' | 'widowedPairs'>;
 	isRefused: (targetId: string) => boolean;
 	canOffer: (personId: string) => boolean;
 }): SecondParentOffer | null {
@@ -140,7 +140,11 @@ export function secondParentOffer(input: {
 	const [parentId] = pickedIds as [string];
 	if (input.isRefused(parentId)) return null;
 	const partnerId = likelyCoParent(
-		{ people: [child], parentEdges: facts.parentEdges, partnerEdges: facts.romanticPairs },
+		{
+			people: [child],
+			parentEdges: facts.parentEdges,
+			partnerEdges: [...facts.romanticPairs, ...facts.widowedPairs]
+		},
 		parentId,
 		child.id
 	);

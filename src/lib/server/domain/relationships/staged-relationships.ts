@@ -1,5 +1,6 @@
 import { kinshipGraphOf } from '../../../kinship/graph-of';
 import type { KinshipGraph } from '../../../kinship/kinship';
+import { tieReading } from '../../../relationships/widowed';
 import type { Viewer } from '../../access/visibility';
 import type { RelationshipTypeRepository } from './relationship-types';
 import {
@@ -43,8 +44,14 @@ export function stageRelationships(
 		if (!type) throw new Error(`A staged link carries an unknown type: ${typeId}`);
 		return type;
 	};
+	const personOf = async (viewer: Viewer, contactId: string) =>
+		(await graphOf(viewer)).people.find((person) => person.id === contactId);
 	const nameOf = async (viewer: Viewer, contactId: string) =>
-		(await graphOf(viewer)).people.find((person) => person.id === contactId)?.displayName ?? '';
+		(await personOf(viewer, contactId))?.displayName ?? '';
+	const lifeOf = async (viewer: Viewer, contactId: string) => {
+		const person = await personOf(viewer, contactId);
+		return { isDeceased: person?.isDeceased ?? false, deathDate: person?.deathDate ?? null };
+	};
 
 	const relationships: Stageable['relationships'] = {
 		async exists(fromContactId, toContactId, typeId, exceptId) {
@@ -71,10 +78,11 @@ export function stageRelationships(
 					toId: link.toContactId,
 					key: (await typeOf(viewer, link.typeId)).key,
 					status: link.status,
+					untilDate: link.untilDate,
 					parentKind: link.parentKind
 				}))
 			);
-			const added = kinshipGraphOf([], rows);
+			const added = kinshipGraphOf(graph.people, rows);
 			return {
 				people: graph.people,
 				parentEdges: [...graph.parentEdges, ...added.parentEdges],
@@ -109,7 +117,12 @@ export function stageRelationships(
 							sinceDate: link.sinceDate,
 							untilDate: link.untilDate,
 							parentKind: link.parentKind,
-							status: link.status
+							status: link.status,
+							...tieReading(
+								{ typeKey: type.key, status: link.status, untilDate: link.untilDate },
+								await lifeOf(viewer, link.fromContactId),
+								await lifeOf(viewer, link.toContactId)
+							)
 						};
 					})
 			);

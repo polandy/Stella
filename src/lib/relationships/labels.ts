@@ -84,7 +84,7 @@ export function exclusionLabel(
 	}
 }
 
-/** Whether a tie still holds: *current* or *former* — there is no third answer. */
+/** How a tie reads: *current*, *former*, or *widowed* once a death ended it. */
 export function relationshipStatusLabel(t: Translate, status: string): string {
 	const key = `relationships.status.${status}`;
 	return hasMessage(key) ? t(key) : status;

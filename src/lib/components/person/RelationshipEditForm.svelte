@@ -12,8 +12,12 @@
 	} from '#lib/relationships/labels.js';
 	import { BIOLOGICAL_PARENT_KIND, type ParentKind } from '#lib/relationships/parent-kinds.js';
 	import { groupByExclusion } from '#lib/relationships/picker-groups.js';
-	import { FORMER_RELATIONSHIP_STATUS, RELATIONSHIP_STATUSES } from '#lib/relationships/status.js';
-	import { PARENT_CHILD_TYPE_KEY } from '#lib/relationships/type-keys.js';
+	import {
+		FORMER_RELATIONSHIP_STATUS,
+		RELATIONSHIP_STATUSES,
+		WIDOWED_READING
+	} from '#lib/relationships/status.js';
+	import { PARENT_CHILD_TYPE_KEY, PARTNER_TYPE_KEYS } from '#lib/relationships/type-keys.js';
 	import { isChoiceOfLink } from '#lib/relationships/type-options.js';
 	import { INPUT } from '../ui/inputs';
 	import ParentKindField from './ParentKindField.svelte';
@@ -54,6 +58,14 @@
 	// The form opens afresh per correction, so the stored kind is only where it starts.
 	// svelte-ignore state_referenced_locally
 	let parentKind = $state<ParentKind>(rel.parentKind ?? BIOLOGICAL_PARENT_KIND);
+	// svelte-ignore state_referenced_locally
+	let status = $state<string>(rel.status);
+	/** The stored status reads *widowed*, as long as the type stays a partnership. */
+	const widowed = $derived(
+		rel.reading === WIDOWED_READING &&
+			chosen !== null &&
+			PARTNER_TYPE_KEYS.includes(chosen.type.key)
+	);
 </script>
 
 <form
@@ -97,7 +109,8 @@
 	{#if chosen?.type.key === PARENT_CHILD_TYPE_KEY}
 		<ParentKindField value={parentKind} onchange={(kind) => (parentKind = kind)} />
 	{/if}
-	<label class="flex min-w-40 flex-1 flex-col gap-1">
+	<!-- A row of its own, so the until field coming and going moves nothing beside it. -->
+	<label class="flex w-full flex-col gap-1">
 		<span class="text-xs text-fg-muted">{t('contact.relationships.howConnect')}</span>
 		<input
 			name="description"
@@ -115,23 +128,28 @@
 		/>
 	</label>
 	<label class="flex flex-col gap-1">
-		<span class="text-xs text-fg-muted">{t('contact.relationships.untilLabel')}</span>
-		<DateField
-			name="untilDate"
-			value={rel.untilDate ?? ''}
-			label={t('contact.relationships.untilLabel')}
-		/>
-	</label>
-	<label class="flex flex-col gap-1">
 		<span class="text-xs text-fg-muted">{t('contact.relationships.status')}</span>
-		<select name="status" class={INPUT}>
-			{#each RELATIONSHIP_STATUSES as status (status)}
-				<option value={status} selected={rel.status === status}>
-					{relationshipStatusLabel(t, status)}
+		<select name="status" class={INPUT} onchange={(event) => (status = event.currentTarget.value)}>
+			{#each RELATIONSHIP_STATUSES as option (option)}
+				<option value={option} selected={rel.status === option}>
+					{relationshipStatusLabel(t, widowed && option === rel.status ? WIDOWED_READING : option)}
 				</option>
 			{/each}
 		</select>
 	</label>
+	{#if widowed && status === rel.status}
+		<!-- The death is the end and is changed on the person; the stored day goes back as it is. -->
+		<input type="hidden" name="untilDate" value={rel.untilDate ?? ''} />
+	{:else}
+		<label class="flex flex-col gap-1">
+			<span class="text-xs text-fg-muted">{t('contact.relationships.untilLabel')}</span>
+			<DateField
+				name="untilDate"
+				value={rel.untilDate ?? ''}
+				label={t('contact.relationships.untilLabel')}
+			/>
+		</label>
+	{/if}
 	<Button variant="primary" size="sm">{t('common.save')}</Button>
 	<Button type="button" variant="ghost" size="sm" onclick={oncancel}>
 		{t('common.cancel')}

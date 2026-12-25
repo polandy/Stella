@@ -3,7 +3,7 @@ import { BIOLOGICAL_PARENT_KIND, maxParentsOf, type ParentKind } from './parent-
 import { PARENT_CHILD_TYPE_KEY, PARTNER_TYPE_KEYS } from './type-keys';
 import type { RelationshipSide } from './type-options';
 
-// Ties that cannot stand beside those on record (docs/dev/02 §2.4); the picker and the write both read this, so they never disagree; facts are scoped to the viewer, so a refusal never names someone unseen, and exclude `former` links.
+// Ties that cannot stand beside those on record (docs/dev/02 §2.4); the picker and the write both read this, so they never disagree; facts are scoped to the viewer, so a refusal never names someone unseen, and exclude `former` and widowed links.
 
 /** Why a type may not be claimed between two people. */
 export type ExclusionReason = 'alreadyRomantic' | 'romanticTaken' | 'parentsComplete';
@@ -59,6 +59,10 @@ export interface ExclusionFacts {
 	subjectTies: readonly SubjectTie[];
 	/** Partner and spouse links across the household — **only those that still hold**. */
 	romanticPairs: readonly RomanticPair[];
+	/** Partnerships a death ended: they refuse nothing; the second-parent offer still reads them. */
+	widowedPairs: readonly RomanticPair[];
+	/** Everybody recorded as dead: a partnership with one of them never holds. */
+	deceasedIds: readonly string[];
 	/** Parent → child links across the household. */
 	parentEdges: readonly ExclusionParentEdge[];
 }
@@ -131,7 +135,8 @@ export function exclusionFor(facts: ExclusionFacts, query: ExclusionQuery): Excl
 		}
 	}
 
-	if (PARTNER_TYPE_KEYS.includes(type.key) && !former) {
+	const withTheDead = facts.deceasedIds.includes(subjectId) || facts.deceasedIds.includes(targetId);
+	if (PARTNER_TYPE_KEYS.includes(type.key) && !former && !withTheDead) {
 		// Which of the two is spoken for is the point of the sentence, so it is carried rather
 		// than left for the reader to guess from whose page they happen to be on.
 		const subjectPartner = romanticPartnerOf(facts, subjectId, targetId);

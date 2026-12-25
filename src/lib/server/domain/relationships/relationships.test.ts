@@ -1080,6 +1080,29 @@ describe('createRelationship — what is already on record', () => {
 		expect(f.inserted).toMatchObject({ fromContactId: 'anna', toContactId: 'bert' });
 	});
 
+	it('accepts a new partner once the first has died, and refuses one before', async () => {
+		const annaAndKarl = (dead: boolean) =>
+			fakeRepo({
+				type: spouse,
+				graph: {
+					people: [
+						...peopleNamed('anna', 'jonas'),
+						{ id: 'karl', displayName: 'karl', isDeceased: dead }
+					],
+					partnerEdges: [{ a: 'anna', b: 'karl', ...(dead ? { widowed: true } : {}) }]
+				}
+			});
+		const before = annaAndKarl(false);
+		await expect(create(before, 'anna', 'jonas', 'spouse')).rejects.toThrow(
+			'anna is already with karl, and that partnership still holds. Mark it as former first.'
+		);
+		expect(before.inserted).toBeNull();
+
+		const after = annaAndKarl(true);
+		await create(after, 'anna', 'jonas', 'spouse');
+		expect(after.inserted).toMatchObject({ toContactId: 'jonas', status: 'current' });
+	});
+
 	it('lets a second kinship stand beside the first — a godparent is often the uncle too', async () => {
 		const f = fakeRepo({ type: sibling, ties: [tie('r1', 'bert', 'family')] });
 		await create(f, 'anna', 'bert', 'sibling');
@@ -1293,6 +1316,83 @@ describe('editRelationship — what is already on record', () => {
 		expect(f.updates[0]?.update.retype).toEqual({
 			endpoints: { fromContactId: 'anna', toContactId: 'bert' },
 			typeId: 'spouse'
+		});
+	});
+
+	describe('a widowed partnership', () => {
+		const karl = { id: 'karl', displayName: 'karl', isDeceased: true, deathDate: '2021-03-03' };
+		const widowed = (row: Partial<RelationshipView>, typesById = { spouse, friend }) =>
+			fakeRepo({
+				typesById,
+				stored: {
+					id: 'r1',
+					fromContactId: 'anna',
+					toContactId: 'karl',
+					typeId: 'spouse',
+					parentKind: null
+				},
+				ties: [
+					someTie('r1', 'karl', {
+						typeKey: 'spouse',
+						category: 'romantic',
+						reading: 'widowed',
+						endDay: '2021-03-03',
+						...row
+					})
+				],
+				graph: {
+					people: [...peopleNamed('anna', 'jonas'), karl],
+					partnerEdges: [
+						{ a: 'anna', b: 'karl', widowed: true, endDay: '2021-03-03' },
+						{ a: 'anna', b: 'jonas' }
+					]
+				}
+			});
+		const save = (
+			f: ReturnType<typeof fakeRepo>,
+			fields: { status: string; untilDate: string | null; typeId?: string }
+		) =>
+			editRelationship(
+				{ ...f.deps, clock },
+				{ id: 'u', householdId: 'h' },
+				{
+					relationshipId: 'r1',
+					perspectiveContactId: 'anna',
+					status: fields.status,
+					untilDate: fields.untilDate,
+					typeChoice: { typeId: fields.typeId ?? 'spouse', side: 'forward' }
+				}
+			);
+
+		it('can be corrected beside a new partner', async () => {
+			const f = widowed({});
+			expect(await save(f, { status: 'current', untilDate: null })).toBe(true);
+			expect(f.updates[0]?.update).toMatchObject({ status: 'current', untilDate: null });
+		});
+
+		it('keeps its status when an until day once planned has passed since', async () => {
+			const f = widowed({ untilDate: '2022-12-31' });
+			expect(await save(f, { status: 'current', untilDate: '2022-12-31' })).toBe(true);
+			expect(f.updates[0]?.update).toMatchObject({ status: 'current', untilDate: '2022-12-31' });
+		});
+
+		it('keeps status and until day of a tie stored as former on the death day', async () => {
+			const f = widowed({ status: 'former', untilDate: '2021-03-03' });
+			expect(await save(f, { status: 'former', untilDate: '2021-03-03' })).toBe(true);
+			expect(f.updates[0]?.update).toMatchObject({ status: 'former', untilDate: '2021-03-03' });
+		});
+
+		it('becomes former with a past until day that is new, or with another type', async () => {
+			const f = widowed({ untilDate: '2022-12-31' });
+			await save(f, { status: 'current', untilDate: '2015-01-01' });
+			await save(f, { status: 'current', untilDate: '2022-12-31', typeId: 'friend' });
+			expect(f.updates.map((u) => u.update.status)).toEqual(['former', 'former']);
+		});
+
+		it('becomes former for a tie the reads do not show as widowed', async () => {
+			const f = widowed({ untilDate: '2022-12-31', reading: 'current', endDay: null });
+			await save(f, { status: 'current', untilDate: '2022-12-31' });
+			expect(f.updates[0]?.update.status).toBe('former');
 		});
 	});
 

@@ -46,6 +46,9 @@ export const relationships: RelationshipsMessages = {
 
 	'relationships.status.current': 'aktuell',
 	'relationships.status.former': 'ehemalig',
+	'relationships.status.widowed': 'verwitwet',
+
+	'relationships.deceasedName': (p) => `${p.name} (verstorben)`,
 
 	// Wer jemand für die Person ist, auf deren Seite er steht (docs/dev/05 §5.5).
 

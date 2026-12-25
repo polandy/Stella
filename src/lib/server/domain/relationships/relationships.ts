@@ -1,5 +1,6 @@
 import { TranslatableError } from '../../../i18n/translatable';
 import { FORMER_RELATIONSHIP_STATUS } from '../../../relationships/status';
+import type { TieReading } from '../../../relationships/widowed';
 import { phrase } from '../../../i18n/phrase';
 import type { Viewer } from '../../access/visibility';
 import type { RelationshipCategory } from '../../../relationships/categories';
@@ -87,7 +88,7 @@ export interface NewRelationship extends RelationshipDetails {
 }
 
 /** One relationship as shown on a contact's profile, already resolved to that perspective. */
-export interface RelationshipView extends RelationshipDetails {
+export interface RelationshipView extends RelationshipDetails, TieReading {
 	id: string;
 	otherContactId: string;
 	otherDisplayName: string;

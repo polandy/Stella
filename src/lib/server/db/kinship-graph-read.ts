@@ -19,11 +19,14 @@ export function loadKinshipGraph(
 			id: contact.id,
 			displayName: contact.displayName,
 			gender: contact.gender,
-			birthDate: contact.birthDate
+			birthDate: contact.birthDate,
+			isDeceased: contact.isDeceased,
+			deathDate: contact.deathDate
 		})
 		.from(contact)
 		.where(contactVisibleTo(viewer))
-		.all();
+		.all()
+		.map((person) => ({ ...person, isDeceased: person.isDeceased === 1 }));
 
 	const fromC = alias(contact, 'from_c');
 	const toC = alias(contact, 'to_c');
@@ -34,6 +37,7 @@ export function loadKinshipGraph(
 			key: relationshipType.key,
 			status: relationship.status,
 			sinceDate: relationship.sinceDate,
+			untilDate: relationship.untilDate,
 			parentKind: relationship.parentKind
 		})
 		.from(relationship)

@@ -2,7 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '../../../i18n/translate';
 import type { KinshipGraph } from '../../../kinship/kinship';
 import type { Viewer } from '../../access/visibility';
-import { guardExclusions, RelationshipExcludedError, type ExclusionSource } from './exclusions';
+import {
+	exclusionFactsFrom,
+	guardExclusions,
+	RelationshipExcludedError,
+	type ExclusionSource
+} from './exclusions';
 import type { RelationshipType } from './relationships';
 
 const t = createTranslator('en');
@@ -101,5 +106,29 @@ describe('guardExclusions', () => {
 
 		expect(await claim(true)).toBeNull();
 		expect(await claim(false)).toBeInstanceOf(RelationshipExcludedError);
+	});
+});
+
+describe('exclusionFactsFrom', () => {
+	const facts = exclusionFactsFrom(
+		{
+			...graph,
+			people: [...graph.people, { id: 'karl', displayName: 'Karl', isDeceased: true }],
+			partnerEdges: [
+				{ a: 'anna', b: 'karl', widowed: true, endDay: '2021-03-03', sinceDate: '1988-06-12' },
+				{ a: 'bert', b: 'carla', former: true },
+				{ a: 'bert', b: 'lio' }
+			]
+		},
+		[]
+	);
+
+	it('counts only partnerships that hold: a widowed one is kept apart, a former one is out', () => {
+		expect(facts.romanticPairs).toEqual([{ a: 'bert', b: 'lio', sinceDate: null }]);
+		expect(facts.widowedPairs).toEqual([{ a: 'anna', b: 'karl', sinceDate: '1988-06-12' }]);
+	});
+
+	it('names who has died, so a tie to them never counts as holding', () => {
+		expect(facts.deceasedIds).toEqual(['karl']);
 	});
 });

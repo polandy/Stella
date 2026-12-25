@@ -411,6 +411,28 @@ describe('relationships', () => {
 			partnerEdges: [{ a: 'c-dora', b: 'c-x', former: true }]
 		};
 		expect(planned(document, context({ people, graph: over })).relationships).toHaveLength(1);
+
+		const widowed: KinshipGraph = {
+			...EMPTY_GRAPH,
+			partnerEdges: [{ a: 'c-dora', b: 'c-x', widowed: true, endDay: '2021-03-03' }]
+		};
+		expect(planned(document, context({ people, graph: widowed })).relationships).toHaveLength(1);
+	});
+
+	it('lets a document give a late and a living partner to the same person, in either order', () => {
+		const late = { id: 'c-karl', displayName: 'Karl', birthDate: null };
+		const ctx = context({
+			people: new Map([['c-karl', late]]),
+			graph: { ...EMPTY_GRAPH, people: [{ ...late, isDeceased: true }] }
+		});
+		const links = [link('anna', 'spouse', 'karl'), link('anna', 'partner', 'bert')];
+		for (const relationships of [links, [...links].reverse()]) {
+			const document = doc({
+				people: [person('anna'), person('bert'), { ref: 'karl', existingId: 'c-karl', fields: [] }],
+				relationships
+			});
+			expect(planned(document, ctx).relationships).toHaveLength(2);
+		}
 	});
 
 	it("stores a sibling link its shared parents already imply — confirming it is the household's call", () => {

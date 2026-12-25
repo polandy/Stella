@@ -1,14 +1,11 @@
+import { kinshipGraphOf } from '../../../../kinship/graph-of';
 import type { KinshipGraph } from '../../../../kinship/kinship';
 import { exclusionFor, type SubjectTie } from '../../../../relationships/exclusions';
 import { CURRENT_RELATIONSHIP_STATUS } from '../../../../relationships/status';
 import { defaultParentKindFor } from '../../../../relationships/parent-kinds';
-import {
-	GENERATION_TYPE_KEYS,
-	PARENT_CHILD_TYPE_KEY,
-	PARTNER_TYPE_KEYS,
-	SIBLING_TYPE_KEY
-} from '../../../../relationships/type-keys';
+import { GENERATION_TYPE_KEYS } from '../../../../relationships/type-keys';
 import { relationshipPair } from '../../../../relationships/endpoints';
+import { partnershipFactsFrom } from '../../relationships/exclusions';
 import type { NewRelationship, RelationshipType } from '../../relationships/relationships';
 import { relationshipIdFor, type ApiImportDocument } from './document';
 import type { ApiImportContext, ApiImportProblem } from './plan';
@@ -48,28 +45,22 @@ function graphWith(
 ): KinshipGraph {
 	const known = new Set(graph.people.map((p) => p.id));
 	const added = [...people].filter((id) => !known.has(id)).map((id) => ({ id, displayName: id }));
-	const pairs = accepted.map((l) => ({ a: l.fromContactId, b: l.toContactId }));
+	const everybody = [...graph.people, ...added];
+	const links = kinshipGraphOf(
+		everybody,
+		accepted.map((l) => ({
+			fromId: l.fromContactId,
+			toId: l.toContactId,
+			key: l.type.key,
+			status: CURRENT_RELATIONSHIP_STATUS
+		}))
+	);
 	return {
-		people: [...graph.people, ...added],
-		parentEdges: [
-			...graph.parentEdges,
-			...accepted
-				.filter((l) => l.type.key === PARENT_CHILD_TYPE_KEY)
-				.map((l) => ({ parentId: l.fromContactId, childId: l.toContactId }))
-		],
-		siblingEdges: [
-			...graph.siblingEdges,
-			...accepted
-				.filter((l) => l.type.key === SIBLING_TYPE_KEY)
-				.map((l) => ({ a: l.fromContactId, b: l.toContactId }))
-		],
-		partnerEdges: [
-			...graph.partnerEdges,
-			...accepted
-				.filter((l) => PARTNER_TYPE_KEYS.includes(l.type.key))
-				.map((l) => ({ a: l.fromContactId, b: l.toContactId }))
-		],
-		storedPairs: [...graph.storedPairs, ...pairs]
+		people: everybody,
+		parentEdges: [...graph.parentEdges, ...links.parentEdges],
+		siblingEdges: [...graph.siblingEdges, ...links.siblingEdges],
+		partnerEdges: [...graph.partnerEdges, ...links.partnerEdges],
+		storedPairs: [...graph.storedPairs, ...links.storedPairs]
 	};
 }
 
@@ -147,7 +138,7 @@ export function planRelationships(
 		const exclusion = exclusionFor(
 			{
 				subjectTies: everything.filter(touching(from)).map((l) => tieOf(l, from)),
-				romanticPairs: graph.partnerEdges.filter((e) => !e.former).map((e) => ({ a: e.a, b: e.b })),
+				...partnershipFactsFrom(graph),
 				parentEdges: graph.parentEdges
 			},
 			{
