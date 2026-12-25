@@ -72,10 +72,14 @@
 			</div>
 		{/if}
 		<div class="min-w-0">
-			<div class="flex gap-1 text-lg font-semibold text-fg max-lg:text-base">
-				<span class="min-w-0 max-lg:truncate">{node.label}</span>
-				<!-- The line below already says the word. -->
-				{#if node.deceased}<span class="font-normal text-fg-subtle" aria-hidden="true">†</span>{/if}
+			<!-- A row only in the strip, where the name truncates; the line below says the word. -->
+			<div class="text-lg font-semibold text-fg max-lg:flex max-lg:text-base">
+				<span class="min-w-0 max-lg:truncate">{node.label}</span>{#if node.deceased}<span
+						class="font-normal text-fg-subtle"
+						aria-hidden="true"
+					>
+						&nbsp;†
+					</span>{/if}
 			</div>
 			<!-- "Person" says nothing the strip's avatar does not; a death or a circle still shows. -->
 			<div
