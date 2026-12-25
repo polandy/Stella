@@ -16,15 +16,17 @@ export const assistant = {
 	'assistant.error.tooLong': 'Stella can sort at most 4,000 characters. Shorten the text.',
 	'assistant.error.failed': 'Sorting it out didn’t work. Try again.',
 	// The button beside Save, and while the model reads.
-	'assistant.sortItOut': 'Sort it out',
-	'assistant.sorting': 'Sorting it out…',
 	// The status line under the field while the model reads, and what to do when it failed.
-	'assistant.wait.reading': 'The assistant is reading your text.',
-	'assistant.wait.slow': (p: { seconds: number }) =>
-		`Still reading · ${p.seconds} s. A local model can take up to a minute.`,
-	'assistant.wait.cancel': 'Cancel sorting it out',
+	'assistant.continue': 'Continue',
+	'assistant.saveMoment': 'Save as a moment',
+	'assistant.askInstead': 'Answer it as a question',
+	'assistant.wait.asking': 'Stella is looking it up.',
+	'assistant.wait.slow': (p: { limit: number }) =>
+		`This is taking longer than usual. Stella gives up after ${p.limit} seconds.`,
+	'assistant.error.textKept': 'Your text is still here. Nothing was saved.',
+	'assistant.wait.reading': 'Stella is reading your text.',
+	'assistant.wait.cancel': 'Stop waiting for the assistant',
 	'assistant.retry': 'Try again',
-	'assistant.saveWithout': 'Save without suggestions',
 	'assistant.needsConnection': 'Needs a connection',
 	// The preview under the field; on a phone, the sheet's second step and the way back.
 	'assistant.head': 'What Stella would change',
@@ -197,15 +199,6 @@ export const assistant = {
 	'assistant.noMatch': 'Nobody by that name',
 	'assistant.onRecord': 'Already on record – nothing to add.',
 	// The composer's two modes: write a moment, or ask about the records (§2.28.8).
-	'assistant.mode.label': 'What to do',
-	'assistant.mode.moment': 'Moment',
-	'assistant.mode.ask': 'Ask',
-	'assistant.ask.label': 'Your question',
-	'assistant.ask.placeholder': 'Ask about the people you know…',
-	'assistant.ask.hint': 'Stella looks it up in your records and keeps nothing.',
-	'assistant.ask.submit': 'Ask',
-	'assistant.ask.reading': 'Looking it up…',
-	'assistant.ask.needsConnection': 'Asking needs a connection',
 	'assistant.ask.failed': 'Asking didn’t work. Try again.',
 	'assistant.ask.answer': 'Answer',
 	'assistant.ask.sources': 'From your records',

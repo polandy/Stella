@@ -124,6 +124,19 @@ describe('createDemoModel', () => {
 		}
 	);
 
+	it.each(['What about Noah?', 'Was wünscht sich Oskar?', 'Ist Lea schon 30?'])(
+		'takes %s for a question, with no change in it',
+		async (text) => {
+			expect(await ask(text)).toEqual({ intent: 'question', changes: [] });
+		}
+	);
+
+	it('takes a sentence with a question mark inside for a moment', async () => {
+		expect((await ask('Kaffee mit Lena. Wer weiss, wie es weitergeht? Egal.')).intent).toBe(
+			'moment'
+		);
+	});
+
 	it('sorts each sentence by its cue, onto the first person it names', async () => {
 		expect(
 			await ask(

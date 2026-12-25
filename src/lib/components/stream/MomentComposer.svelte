@@ -42,6 +42,10 @@
 		postUndoChangeSet
 	} from '#lib/components/stream/sort-it-out.svelte.js';
 	import type { SetLine } from '#lib/stream/composer-send.js';
+	import { askable } from '#lib/assistant/ask-link.js';
+	import { waitingOf } from '#lib/assistant/waiting.js';
+	import AskAnswer from './AskAnswer.svelte';
+	import { AskHeld } from './ask-held.svelte.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { fullDay } from '#lib/assistant/when.js';
 	import { dayLabel } from '#lib/dates/labels.js';
@@ -112,6 +116,10 @@
 		homes?: readonly HomeMembers[];
 		/** The household's model answers: the bar offers *Sort it out* (docs/dev/02 §2.28). */
 		assistant?: boolean;
+		/** What *Ask* holds, kept by the page; without it a question is asked and forgotten with the composer. */
+		ask?: AskHeld | null;
+		/** The time limit of one answer, as the household set it, for the status line. */
+		assistantSeconds?: number;
 		/** A phone's sheet: the proposals take the field's place rather than following it. */
 		stepped?: boolean;
 	}
@@ -142,6 +150,8 @@
 		immichLibrary = false,
 		homes = [],
 		assistant = false,
+		ask = null,
+		assistantSeconds = 60,
 		stepped = false
 	}: Props = $props();
 
@@ -284,6 +294,9 @@
 	const unclear = $derived(reading.unclear);
 
 	const sorter = new Sorter(untrack(() => left));
+	// svelte-ignore state_referenced_locally -- the page's holder is kept for the composer's life
+	const asks = ask ?? new AskHeld();
+	const asker = $derived(asks.asker);
 	onMount(() => onStarted?.());
 	/** What the next composer starts from; on *Back* (not `remount`) a kept moment's edit is left to the device. */
 	export const leaving = (remount = false): LeftComposer | null => {
@@ -295,6 +308,7 @@
 	};
 	// A composer that goes away mid-wait leaves no request or ticker behind.
 	$effect(() => () => sorter.cancel());
+	$effect(() => () => untrack(() => asker).cancel());
 	const review = $derived(sorter.review);
 	// Proposals for a text the field no longer says are shown, greyed, but never filed.
 	const stale = $derived(review !== null && isStale(review, body));
@@ -332,15 +346,53 @@
 	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
 	const showText = $derived(!stepped || !sorter.onSuggestions || review === null);
 	const sortable = $derived(body.trim() !== '' && !saving);
+	const busy = $derived(sorter.reading || asker.reading);
+	// Where Continue is the primary button: the text is not yet read, or the reading went stale.
+	const continuing = $derived(assistant && !editing && taking === null);
+	const canContinue = $derived(sortable && reachability.reachable && !busy);
+	const waiting = $derived(
+		waitingOf(asker.reading ? asker.elapsed : sorter.elapsed, assistantSeconds)
+	);
+	const statusError = $derived(
+		asker.error !== null
+			? asker.error || t('assistant.ask.failed')
+			: sorter.error !== null
+				? sorter.error || t('assistant.error.failed')
+				: null
+	);
 
-	function sortItOut() {
+	/** Reads the text; a question goes on to Ask, anything else to the preview. */
+	async function continueWith() {
+		if (!canContinue) return;
+		const text = body;
+		asker.close();
 		const named = [
 			...reading.referenced.map((c) => c.id),
 			...(anchorId ? [anchorId] : []),
 			...subjectIds
 		];
-		void sorter.run(body, [...new Set(named)], stepped);
+		if ((await sorter.run(text, [...new Set(named)], stepped)) === 'ask') askIt(text);
 	}
+
+	/** Asks the text as a question, leaving the field as it is. */
+	function askIt(text = body) {
+		if (!reachability.reachable || asker.reading || !askable(text)) return;
+		sorter.drop();
+		void asker.run(askable(text));
+	}
+
+	function cancelWaiting() {
+		sorter.cancel();
+		asker.cancel();
+	}
+
+	// A question from the palette or a link fills the field and is answered already.
+	$effect(() => {
+		const question = asks.question;
+		if (!question) return;
+		asks.question = '';
+		void dispatch({ type: 'typed', text: question, caret: question.length });
+	});
 
 	/** A row without words is named by its day, as a birthday is. */
 	function valueOf(row: PreviewRow): string | null {
@@ -397,9 +449,13 @@
 		sorter.onSuggestions = stepped;
 	}
 
-	// A saved or kept moment starts the field afresh, and its proposals go with the old text.
+	// A saved or kept moment starts the field afresh, and its proposals and answer go with the old text.
 	$effect(() => {
-		if (fresh > 0) untrack(() => sorter.reset());
+		if (fresh > 0)
+			untrack(() => {
+				sorter.reset();
+				asker.close();
+			});
 	});
 
 	const ERRORS = {
@@ -473,7 +529,7 @@
 		if (tagPicker.key(event, (i) => void chooseTag(i))) return;
 		const key = textKey(
 			{ key: event.key, mod: event.metaKey || event.ctrlKey },
-			{ listOpen, cancellable: onCancel !== undefined, canSave }
+			{ listOpen, cancellable: onCancel !== undefined, canSave: continuing ? canContinue : canSave }
 		);
 		if (!key) return;
 		if (key.consumed) event.preventDefault();
@@ -489,6 +545,7 @@
 			case 'cancel':
 				return cancel();
 			case 'save':
+				if (continuing) return void continueWith();
 				return (event.currentTarget as HTMLTextAreaElement).form?.requestSubmit();
 		}
 	}
@@ -681,14 +738,18 @@
 	{/if}
 
 	<ComposerSortStatus
-		reading={sorter.reading}
-		waiting={sorter.waiting}
-		error={sorter.error}
+		reading={busy}
+		asking={asker.reading}
+		{waiting}
+		error={statusError}
 		canSaveWithout={review === null && canSave}
 		canRetry={sortable && reachability.reachable}
-		oncancel={() => sorter.cancel()}
-		onretry={sortItOut}
+		oncancel={cancelWaiting}
+		onretry={asker.error !== null ? () => askIt() : continueWith}
 	/>
+	{#if asker.answer}
+		<AskAnswer answer={asker.answer} onclose={() => asker.close()} {canSave} />
+	{/if}
 	{#if ui.result || (review && preview && showProposals)}
 		<ChangeList
 			review={showProposals ? review : null}
@@ -701,7 +762,8 @@
 			{stale}
 			candidates={audience}
 			onchange={(next) => (sorter.review = next)}
-			onresort={sortItOut}
+			onresort={continueWith}
+			onask={reachability.reachable && askable(body) ? () => askIt() : undefined}
 		/>
 	{/if}
 
@@ -742,44 +804,52 @@
 			{:else if onCancel}
 				<Button variant="ghost" type="button" onclick={cancel}>{t('common.cancel')}</Button>
 			{/if}
-			{#if assistant && !editing}
+			{#if continuing}
+				{#if !asker.answer}
+					<Button variant="ghost" type="submit" disabled={!canSave} data-testid="composer-save">
+						{t('assistant.saveMoment')}
+					</Button>
+				{/if}
 				<Button
-					variant="ghost"
+					variant="primary"
 					type="button"
-					disabled={!sorter.reading && (!sortable || !reachability.reachable)}
-					onclick={sortItOut}
-					aria-busy={sorter.reading}
-					aria-disabled={sorter.reading}
+					disabled={!busy && !(sortable && reachability.reachable)}
+					onclick={continueWith}
+					aria-busy={busy}
+					aria-disabled={busy}
 					data-testid="sort-it-out"
 				>
 					<!-- Busy, it stays at full strength and sends nothing more: the run ignores a second tap. -->
-					{#if sorter.reading}<Spinner />{:else}<Icon name="sparkle" size={16} />{/if}
-					{sorter.reading
-						? t('assistant.sorting')
-						: reachability.reachable
-							? t('assistant.sortItOut')
-							: t('assistant.needsConnection')}
+					{#if busy}<Spinner />{:else}<Icon name="sparkle" size={16} />{/if}
+					{reachability.reachable ? t('assistant.continue') : t('assistant.needsConnection')}
+					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
+					<kbd
+						class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
+					>
+						⌘⏎
+					</kbd>
+				</Button>
+			{:else}
+				<Button variant="primary" disabled={!canSave} data-testid="composer-save">
+					{saving
+						? t('common.saving')
+						: offline
+							? t('assistant.needsConnection')
+							: !reachability.reachable
+								? t('composer.saveForLater')
+								: count === 0
+									? t('assistant.nothingTicked')
+									: count !== null
+										? t('assistant.saveItems', { count })
+										: t('common.save')}
+					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
+					<kbd
+						class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
+					>
+						⌘⏎
+					</kbd>
 				</Button>
 			{/if}
-			<Button variant="primary" disabled={!canSave} data-testid="composer-save">
-				{saving
-					? t('common.saving')
-					: offline
-						? t('assistant.needsConnection')
-						: !reachability.reachable
-							? t('composer.saveForLater')
-							: count === 0
-								? t('assistant.nothingTicked')
-								: count !== null
-									? t('assistant.saveItems', { count })
-									: t('common.save')}
-				<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
-				<kbd
-					class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
-				>
-					⌘⏎
-				</kbd>
-			</Button>
 		</div>
 	</div>
 </form>

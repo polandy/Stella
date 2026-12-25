@@ -20,8 +20,10 @@ household has written lately, to see whose date comes up next, and what is still
 - Once the first `@` names whose moment it is, that person's chip opens a line above the field,
   with *＋ Person* and the offer of their home, as on the person page (docs/dev/02 §2.20.3); before
   it there is no one to offer a home for, so the line stays away.
-- With the assistant on (docs/dev/02 §2.28), **Sort it out** is a ghost button with the
-  `sparkle` icon left of *Save*, never a second primary: the bar keeps one.
+- With the assistant on (docs/dev/02 §2.28), the bar's one primary is **Continue** with the
+  `sparkle` icon and a ghost **Save as a moment** stands left of it; once the preview is shown the
+  primary is *Save N items* again and the ghost button is gone. Offline Continue is off and reads
+  *Needs a connection*. ⌘/Ctrl+Enter does what the primary says.
 - The preview (`ChangeList`) lies under the field in a `--bg` box headed *What Stella would
   change*. One card per row (`ChangeRow`): the kind with its icon, the person, the fields as a
   label column and a value column, then the side effects in `text-xs` `--fg-muted`. The box sits at
@@ -54,21 +56,21 @@ household has written lately, to see whose date comes up next, and what is still
   and *Write something else* (ghost). Undone, it says so and offers *Edit the suggestion*. A moment still in the
   journal is said in a `text-sm` line with a `--link` to that journal. On a
   phone the sheet stays open with it.
-- While *Sort it out* waits, its button keeps full strength with the `Spinner` and *Sorting it
-  out…* (`aria-busy`, `aria-disabled`; a tap sends nothing), and a status line
-  (`ComposerSortStatus`, `role="status"`) lies under the field in a `--primary-soft` tint:
-  spinner, words, a small ghost *Cancel*. It never covers the field, so the text stays readable
-  and editable. A failure is a `FormError` banner with *Try again* (secondary) and *Save
-  without suggestions* (ghost) under it; Save stays the bar's one primary.
-- With the assistant on, small **Moment | Ask** tabs (`Tabs`, `HomeComposer`) sit over the
-  composer, in the sheet too; without it they are not there. *Ask* mounts when first chosen, so
-  a member who only writes meets one composer; from then on both panels stay mounted and the
-  hidden one keeps its text: a half-written moment must survive a question. The moment field
-  carries `autofocus`, so the sheet's dialog focuses it rather than the tabs. *Ask* is a plain
-  field with one primary *Ask*; its answer (`AskAnswer`) opens under the field in a `--bg` box —
-  serif text, source chips with the kind's icon, a muted *Looked up* line — inside an
-  `aria-live` region, so a screen reader hears it arrive. `/?compose&ask=…` (the palette's *Ask
-  Stella*) opens on *Ask* and asks once (docs/dev/02 §2.28.8).
+- While the assistant waits, *Continue* keeps full strength with the `Spinner`
+  (`aria-busy`, `aria-disabled`; a tap sends nothing), and one status line
+  (`ComposerSortStatus`, `role="status"`) lies under the field in a `--primary-soft` tint for the
+  reading and for *Ask*: spinner, *Stella is reading your text.* (*looking it up* for *Ask*), and
+  from 5 s on *This is taking longer than usual. Stella gives up after N seconds.* in a muted
+  second line, a small ghost *Cancel*. It never covers the field, so the text stays readable
+  and editable. A failure is a `FormError` banner, *Your text is still here. Nothing was saved.*,
+  and *Save as a moment* (ghost) and *Try again* (secondary) under it.
+- With the assistant on there are no tabs: the one field takes writing, changing and asking, and
+  `MomentComposer` routes the text (docs/dev/02 §2.28.1, `src/lib/assistant/route.ts`). A question's
+  answer (`AskAnswer`) opens under the field in a `--bg` box — serif text, source chips with the
+  kind's icon, a muted *Looked up* line, a ghost *Save as a moment* — inside an `aria-live`
+  region, so a screen reader hears it arrive. The preview carries a link-styled *Answer it as a
+  question*. `/?compose&ask=…` (the palette's *Ask Stella*) puts the question in the field and asks
+  once, without the reading (docs/dev/02 §2.28.8). The field keeps its text through every switch.
 - The stream is narrowed through **one Filter button** at every width: there are no chip rows
   on the page. It opens a dialog holding three groups of chip links with `aria-current`, *What*,
   *Who* and *Tags*, in the Circles chip style, wrapping and never scrolling sideways.

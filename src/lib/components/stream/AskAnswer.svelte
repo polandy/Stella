@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import PrivateMark from '#lib/components/ui/PrivateMark.svelte';
 	import type { IconName } from '#lib/components/ui/icons.js';
@@ -7,7 +8,8 @@
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 
 	// *Ask*'s answer (docs/dev/02 §2.28.8) with the records it cites and what was looked up, so the member can check it.
-	let { answer, onclose }: { answer: AskAnswer; onclose: () => void } = $props();
+	let { answer, onclose, canSave }: { answer: AskAnswer; onclose: () => void; canSave: boolean } =
+		$props();
 
 	const t = useTranslate();
 	const ICON: Record<RecordKind, IconName> = {
@@ -77,4 +79,10 @@
 			? t('assistant.ask.lookedUp', { what: lookedUp.join(' · ') })
 			: t('assistant.ask.lookedUpNothing')}
 	</p>
+	<!-- A submit of the moment's form: the question stays the member's text and is kept as written. -->
+	<div class="mt-2 flex justify-end">
+		<Button variant="ghost" size="sm" type="submit" disabled={!canSave} data-testid="answer-save">
+			{t('assistant.saveMoment')}
+		</Button>
+	</div>
 </section>

@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'bun:test';
-import { SLOW_HINT_AFTER_MS, sortWaiting } from './waiting';
+import { SLOW_HINT_AFTER_MS, waitingOf } from './waiting';
 
-describe('sortWaiting', () => {
-	it('only says it reads at first', () => {
-		expect(sortWaiting(0)).toEqual({ slow: false, seconds: 0 });
-		expect(sortWaiting(SLOW_HINT_AFTER_MS - 1)).toEqual({ slow: false, seconds: 4 });
-	});
+describe('waitingOf', () => {
+	const table: [string, number, number, boolean][] = [
+		['at the start', 0, 60, false],
+		['a moment before five seconds', SLOW_HINT_AFTER_MS - 1, 60, false],
+		['at five seconds', SLOW_HINT_AFTER_MS, 60, true],
+		['long after', 67_999, 60, true],
+		['a clock that stepped back', -1200, 60, false],
+		['before five seconds, another limit', 4999, 25, false],
+		['after five seconds, another limit', 5000, 25, true]
+	];
+	for (const [name, elapsed, limit, slow] of table)
+		it(`${name}: slow ${slow}, limit ${limit}`, () =>
+			expect(waitingOf(elapsed, limit)).toEqual({ slow, limit }));
 
-	it('adds the slow-model hint and the whole seconds from five seconds on', () => {
-		expect(SLOW_HINT_AFTER_MS).toBe(5000);
-		expect(sortWaiting(5000)).toEqual({ slow: true, seconds: 5 });
-		expect(sortWaiting(67_999)).toEqual({ slow: true, seconds: 67 });
-	});
-
-	it('reads a clock that stepped back as no time at all', () => {
-		expect(sortWaiting(-1200)).toEqual({ slow: false, seconds: 0 });
-	});
+	it('waits five seconds before it says anything', () => expect(SLOW_HINT_AFTER_MS).toBe(5000));
 });

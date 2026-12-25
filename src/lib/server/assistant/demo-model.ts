@@ -223,6 +223,9 @@ function answerQuestion(user: string, mayLookUp: boolean) {
 function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 	const text = /<text>\n([\s\S]*)\n<\/text>$/.exec(user)?.[1] ?? '';
 	if (text.includes(DEMO_TOO_SLOW_CUE)) throw new AssistantTimedOutError();
+	// Only a text that ends in a question mark asks; one mark inside a longer text is the member's own words.
+	if (/\?$/.test(text.trim()) && !text.trim().slice(0, -1).includes('.'))
+		return { intent: 'question', changes: [] };
 	const sentences = text
 		// A full stop after a digit is a date's (14.6.) or an ordinal's (1. Klasse), not a sentence's end.
 		.split(/(?<=[^\d.]\.)\s+/)

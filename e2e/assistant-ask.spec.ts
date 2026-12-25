@@ -1,20 +1,26 @@
 import { expect, test, type Page } from './test';
-import { appReady } from './app';
+import { appReady, mention } from './app';
+import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
+import { expectFitsWidth } from './width';
 
-// *Ask* on Home's composer (docs/dev/02 §2.28.8) against the scripted stand-in (`STELLA_ASSISTANT_DEMO`); it writes nothing.
+// One field for writing, changing and asking (docs/dev/02 §2.28.8) against the scripted stand-in (`STELLA_ASSISTANT_DEMO`); a question writes nothing.
 
 const PIXEL_9_PRO = { width: 412, height: 915 };
 const QUESTION = 'What about Noah?';
+const CHANGE = 'Sandra wünscht sich ein Klavier.';
+const PLAIN = 'Built a snowman with Leo';
 
-const modes = (page: Page) => page.getByRole('tablist', { name: 'What to do' });
-const question = (page: Page) => page.getByLabel('Your question');
+const field = (page: Page) => page.getByLabel('What happened?');
 const answer = (page: Page) => page.getByTestId('ask-answer');
+const status = (page: Page) => page.getByTestId('sort-status');
+const proposals = (page: Page) => page.getByTestId('composer-proposals');
+const continueButton = (page: Page) => page.getByTestId('sort-it-out');
+const saveMoment = (page: Page) => page.getByRole('button', { name: 'Save as a moment' });
 
-/** Asks on the shown composer and waits for the answer. */
+/** Writes a question in the one field, continues and waits for the answer. */
 async function askNoah(page: Page): Promise<void> {
-	await modes(page).getByRole('tab', { name: 'Ask' }).click();
-	await question(page).fill(QUESTION);
-	await page.getByTestId('ask-submit').click();
+	await field(page).fill(QUESTION);
+	await continueButton(page).click();
 	await expect(answer(page)).toBeVisible();
 }
 
@@ -27,17 +33,41 @@ async function expectNoahAnswered(page: Page): Promise<void> {
 	await expect(answer(page).getByTestId('ask-looked-up')).toHaveText('Looked up: Noah');
 }
 
-test('a question is answered from the records, each source a link to it', async ({ page }) => {
+const reportReach = (page: Page, reachable: boolean) =>
+	page.evaluate(
+		(data) => {
+			navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data }));
+		},
+		{ type: REPORT_REACHABILITY, reachable }
+	);
+
+test('a question in the one field is answered from the records, each source a link, and the text stays', async ({
+	page
+}) => {
 	await page.goto('/');
 	await appReady(page);
 	await askNoah(page);
 	await expectNoahAnswered(page);
+	await expect(field(page)).toHaveValue(QUESTION);
+	await expect(proposals(page)).toHaveCount(0);
 
 	const first = answer(page).getByTestId('ask-sources').getByRole('link').first();
 	const href = await first.getAttribute('href');
 	await first.click();
 	await expect(page).toHaveURL(new RegExp(`${href}$`));
 	await expect(page.getByRole('heading', { level: 1, name: 'Noah Brunner' })).toBeVisible();
+});
+
+test('there are no Moment and Ask tabs, and the buttons are Continue and Save as a moment', async ({
+	page
+}) => {
+	await page.goto('/');
+	await appReady(page);
+	await expect(page.getByRole('tablist', { name: 'What to do' })).toHaveCount(0);
+	await mention(page, 'Noah', /Noah Brunner/);
+	await field(page).pressSequentially(' built a snowman');
+	await expect(continueButton(page)).toHaveText(/Continue/);
+	await expect(saveMoment(page)).toBeEnabled();
 });
 
 test('the answer reads as the member: another member’s private note stays out', async ({
@@ -51,25 +81,76 @@ test('the answer reads as the member: another member’s private note stays out'
 	await expect(sources).not.toContainText('Vulkane');
 });
 
-test('each mode keeps its own text, and closing the answer forgets it', async ({ page }) => {
+test('a change goes to the preview, which can be answered as a question instead, and back', async ({
+	page
+}) => {
 	await page.goto('/');
 	await appReady(page);
-	await page.getByLabel('What happened?').fill('Kaffee mit Lena.');
-	await askNoah(page);
-
-	await modes(page).getByRole('tab', { name: 'Moment' }).click();
-	await expect(page.getByLabel('What happened?')).toHaveValue('Kaffee mit Lena.');
-	await expect(question(page)).toBeHidden();
-	await modes(page).getByRole('tab', { name: 'Ask' }).click();
-	await expect(question(page)).toHaveValue(QUESTION);
-	await expect(answer(page)).toBeVisible();
-
-	await answer(page).getByRole('button', { name: 'Close the answer' }).click();
+	await field(page).fill(CHANGE);
+	await continueButton(page).click();
+	await expect(proposals(page)).toBeVisible();
 	await expect(answer(page)).toHaveCount(0);
-	await expect(question(page)).toHaveValue(QUESTION);
+
+	await page.getByTestId('answer-as-question').click();
+	await expect(answer(page)).toBeVisible();
+	await expect(proposals(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(CHANGE);
+
+	await continueButton(page).click();
+	await expect(proposals(page)).toBeVisible();
+	await expect(answer(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(CHANGE);
 });
 
-test('the palette hands a typed question to Ask, which asks at once', async ({ page }) => {
+test('a plain text says there is nothing to change and keeps the moment', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(PLAIN);
+	await continueButton(page).click();
+	await expect(proposals(page)).toContainText('There is nothing to change here.');
+	await expect(field(page)).toHaveValue(PLAIN);
+});
+
+test('the answer carries Save as a moment, which keeps the question as a moment', async ({
+	page
+}) => {
+	await page.goto('/');
+	await appReady(page);
+	await mention(page, 'Noah', /Noah Brunner/);
+	await field(page).pressSequentially(' what is new?');
+	await continueButton(page).click();
+	await expect(answer(page)).toBeVisible();
+	await answer(page).getByRole('button', { name: 'Save as a moment' }).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+	await expect(field(page)).toHaveValue('');
+	await expect(answer(page)).toHaveCount(0);
+});
+
+test('Ctrl+Enter continues with the assistant', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(QUESTION);
+	await field(page).press('ControlOrMeta+Enter');
+	await expect(answer(page)).toBeVisible();
+	await expect(field(page)).toHaveValue(QUESTION);
+});
+
+test('closing the answer keeps the text', async ({ page }) => {
+	await page.goto('/');
+	await appReady(page);
+	await askNoah(page);
+	await answer(page).getByRole('button', { name: 'Close the answer' }).click();
+	await expect(answer(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(QUESTION);
+});
+
+test('the palette hands a typed question to the field, which asks at once without the reading', async ({
+	page
+}) => {
+	const readings: string[] = [];
+	page.on('request', (request) => {
+		if (request.url().endsWith('?/sortItOut')) readings.push(request.url());
+	});
 	await page.goto('/contacts');
 	await appReady(page);
 	await page.keyboard.press('ControlOrMeta+k');
@@ -78,18 +159,114 @@ test('the palette hands a typed question to Ask, which asks at once', async ({ p
 	await palette.getByRole('option', { name: `Ask Stella: “${QUESTION}”` }).click();
 
 	await expect(page).toHaveURL(/\/\?compose&ask=What%20about%20Noah%3F$/);
-	await expect(modes(page).getByRole('tab', { name: 'Ask' })).toHaveAttribute(
-		'aria-selected',
-		'true'
-	);
-	await expect(question(page)).toHaveValue(QUESTION);
+	await expect(field(page)).toHaveValue(QUESTION);
 	await expectNoahAnswered(page);
+	expect(readings).toEqual([]);
 });
+
+test('out of reach, Continue is off with its reason and Save as a moment still works', async ({
+	page
+}) => {
+	await page.goto('/');
+	await appReady(page);
+	await mention(page, 'Noah', /Noah Brunner/);
+	await field(page).pressSequentially(' built a snowman');
+	const text = await field(page).inputValue();
+	await reportReach(page, false);
+	await expect(continueButton(page)).toBeDisabled();
+	await expect(continueButton(page)).toHaveText(/Needs a connection/);
+	await expect(saveMoment(page)).toBeEnabled();
+	await expect(field(page)).toHaveValue(text);
+});
+
+test('when the reading works and Ask fails, Try again repeats only Ask and the text stays', async ({
+	page
+}) => {
+	let readings = 0;
+	let asks = 0;
+	await page.route(
+		(url) => url.search === '?/sortItOut',
+		async (route) => {
+			readings++;
+			await route.continue();
+		}
+	);
+	await page.route(
+		(url) => url.search === '?/ask',
+		async (route) => {
+			asks++;
+			if (asks === 1) return route.abort('failed');
+			await route.continue();
+		}
+	);
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(QUESTION);
+	await continueButton(page).click();
+
+	const failed = page.getByTestId('sort-failed');
+	await expect(failed.getByRole('alert')).toHaveText('Asking didn’t work. Try again.');
+	await expect(field(page)).toHaveValue(QUESTION);
+	await failed.getByRole('button', { name: 'Try again' }).click();
+	await expect(answer(page)).toBeVisible();
+	expect(readings).toBe(1);
+	expect(asks).toBe(2);
+});
+
+test('for a question the slow line starts afresh when Ask begins, and Cancel stops either', async ({
+	page
+}) => {
+	await page.clock.install();
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route(
+		(url) => url.search === '?/ask',
+		async (route) => {
+			await held;
+			await route.continue().catch(() => {});
+		}
+	);
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(QUESTION);
+	await continueButton(page).click();
+
+	await expect(status(page)).toHaveText(/Stella is looking it up\./);
+	await expect(status(page)).not.toContainText('taking longer');
+	await page.clock.runFor(5000);
+	await expect(status(page)).toContainText(
+		'This is taking longer than usual. Stella gives up after 60 seconds.'
+	);
+	await status(page).getByRole('button', { name: 'Stop waiting for the assistant' }).click();
+	await expect(status(page)).toHaveCount(0);
+	await expect(field(page)).toHaveValue(QUESTION);
+	await expect(continueButton(page)).toBeEnabled();
+	release();
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test.describe(`at ${viewport.width} px`, () => {
+		test.use({ viewport, hasTouch: true });
+
+		test('the answer fits the width', async ({ page }) => {
+			await page.goto('/');
+			await appReady(page);
+			if (viewport.width < 768)
+				await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+			await askNoah(page);
+			await expectFitsWidth(page);
+		});
+	});
+}
 
 test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO, hasTouch: true });
 
-	test('the sheet switches to Ask and shows the answer under the question', async ({ page }) => {
+	test('the sheet shows the answer under the question', async ({ page }) => {
 		await page.goto('/');
 		await appReady(page);
 		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
