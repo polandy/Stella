@@ -2,14 +2,7 @@ import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/dem
 import { addPerson, appReady, mention, openPerson, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
 import { expect, test, type BrowserContext, type Page } from './test';
-import { atPhoneLooks, expectFitsWidth } from './width';
-
-/** The phones and the tablet a page may not scroll sideways on. */
-const SIZES = [
-	{ width: 360, height: 800 },
-	{ width: 390, height: 844 },
-	{ width: 1194, height: 834 }
-];
+import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 
 // A kept entry open for editing (docs/dev/02 §2.18.1). Stella is shut at `/api/commands` only, so pages and links still work.
 
@@ -30,8 +23,11 @@ const keptLog = (page: Page) => page.getByTestId('kept-logs').locator('article')
 const noteField = (page: Page) => page.getByRole('textbox', { name: 'Note' });
 const logTitle = (page: Page) => page.locator('input[name=title]');
 const save = (page: Page) => page.getByRole('button', { name: 'Save', exact: true });
+/** A note Stella has: the kept ones stand in the same section. */
 const storedNote = (page: Page, text: string) =>
-	page.locator('#section-notes').getByText(text, { exact: true });
+	page
+		.locator('#section-notes ul:not([data-testid="kept-notes"])')
+		.getByText(text, { exact: true });
 
 async function keepNote(page: Page, text: string): Promise<void> {
 	await page.getByRole('button', { name: 'Add note' }).click();
@@ -177,7 +173,7 @@ test.describe('signed in', () => {
 				await expect(notes.getByRole('alert')).toBeVisible();
 				await expectFitsWidth(page);
 			});
-			for (const size of SIZES) {
+			for (const size of FITTED_SIZES) {
 				await page.setViewportSize(size);
 				await expectFitsWidth(page);
 			}

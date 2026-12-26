@@ -9,6 +9,7 @@ import {
 } from './test';
 import { FAILURE_SPACING_MS, STUCK_AFTER_FAILURES } from '../src/lib/pwa/outbox-failures';
 import { addPerson, mention, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 test.use({ shiftedDate: false });
 
@@ -152,6 +153,13 @@ test('a photo Stella keeps failing on gets stuck, and the photo of a later momen
 	await expect(staying).toHaveAttribute('data-outbox-state', 'stuck');
 	await expect(staying).toContainText('Stuck');
 	await expect(staying).toContainText('Stella could not save the photos');
+	const shownAt = page.viewportSize();
+	for (const size of FITTED_SIZES) {
+		await page.setViewportSize(size);
+		await expect(staying).toBeVisible();
+		await expectFitsWidth(page);
+	}
+	if (shownAt) await page.setViewportSize(shownAt);
 
 	// Any later round reaches the photo behind it.
 	await context.setOffline(true);
