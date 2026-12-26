@@ -1,4 +1,4 @@
-// Checks a PR's title, body, trailers, screenshots and test-first order and the release text (docs/dev/08 §8.10); run by pr-check.sh, locally and in CI.
+// Checks a PR's title, body, trailers, screenshots, decisions, test-first order and release text (docs/dev/08 §8.10); run by pr-check.sh, locally and in CI.
 
 import {
 	checkPr,
@@ -8,6 +8,7 @@ import {
 	type PrFacts
 } from '../src/lib/pr-check';
 import { checkWorkingTree, releaseTextProblem } from './whatsnew-check';
+import { parseChangedLines, type ChangedDoc } from '../src/lib/pr-check-decisions';
 
 const BASE = 'origin/main';
 
@@ -53,6 +54,29 @@ async function changedIn(range: string): Promise<string[]> {
 	return paths;
 }
 
+/** The `docs/` files the range writes, as they read at `head`. */
+async function docsIn(range: string, head: string): Promise<ChangedDoc[]> {
+	const diff = await run([
+		'git',
+		'-c',
+		'core.quotepath=false',
+		'diff',
+		'-U0',
+		'-M',
+		range,
+		'--',
+		'docs'
+	]);
+	if (diff === null) throw new Error(`pr-check: cannot diff ${range}; fetch it`);
+	return Promise.all(
+		[...parseChangedLines(diff)].map(async ([path, changed]) => {
+			const text = await run(['git', 'show', `${head}:${path}`]);
+			if (text === null) throw new Error(`pr-check: cannot read ${path} at ${head}; fetch it`);
+			return { path, text, changed };
+		})
+	);
+}
+
 /** The facts and the ref the PR merges into. */
 type Judged = PrFacts & { readonly base: string };
 
@@ -81,7 +105,8 @@ async function fromPullRequest(number: string | undefined): Promise<Judged | nul
 		],
 		comments: pr.comments.map((c) => c.body),
 		commits,
-		tracked: await trackedAt(pr.headRefOid)
+		tracked: await trackedAt(pr.headRefOid),
+		docs: await docsIn(`origin/${pr.baseRefName}...${pr.headRefOid}`, pr.headRefOid)
 	};
 }
 
@@ -102,6 +127,7 @@ async function fromBranch(): Promise<Judged> {
 		commitMessages,
 		files: files.split('\n').filter(Boolean),
 		tracked: null,
+		docs: null,
 		comments: [],
 		commits: await commitsIn(`${BASE}..HEAD`)
 	};
