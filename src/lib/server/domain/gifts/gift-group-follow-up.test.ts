@@ -35,6 +35,8 @@ let deps: GiftGroupDeps;
 let counter: number;
 /** Whose own person is whose: the person's id to the member. */
 let members: Record<string, string>;
+/** The gifts the acting member may not see. */
+let unseen: Set<string>;
 
 const giftFor = (contactId: string, over: Partial<Gift> = {}): Gift => ({
 	id: `g-${contactId}`,
@@ -63,6 +65,7 @@ const giftFor = (contactId: string, over: Partial<Gift> = {}): Gift => ({
 beforeEach(() => {
 	counter = 0;
 	members = { andy: 'andy' };
+	unseen = new Set();
 	writes = [];
 	years = [];
 	group = {
@@ -91,7 +94,9 @@ beforeEach(() => {
 			async insert() {},
 			async findVisibleTo(_viewer, id) {
 				if (!group || id !== group.id) return null;
-				const inGroup = [...gifts.values()].filter((g) => g.groupId === group?.id);
+				const inGroup = [...gifts.values()].filter(
+					(g) => g.groupId === group?.id && !unseen.has(g.id)
+				);
 				return {
 					group,
 					gifts: inGroup.map((g) => ({
@@ -106,6 +111,10 @@ beforeEach(() => {
 			},
 			async listForContactVisibleTo() {
 				return [];
+			},
+			async listRecipientsOf(householdId, groupId) {
+				if (householdId !== group?.householdId) return [];
+				return [...gifts.values()].filter((g) => g.groupId === groupId);
 			},
 			async write(change) {
 				writes.push(change);
@@ -358,6 +367,23 @@ describe('a surprise for a member stays in its group (§2.25.11)', () => {
 		);
 		members = { mia: 'julia', ben: 'tom' };
 		expect(await refusal(dissolve())).toBe(KEPT);
+	});
+
+	it('refuses the member it is for, who sees only their own gift, made no surprise', async () => {
+		surpriseFor('mia', 'andy');
+		gifts.set('g-andy', giftFor('andy'));
+		unseen.add('g-mia');
+		expect(await refusal(dissolve())).toBe(KEPT);
+		expect(await refusal(detach('g-andy'))).toBe(KEPT);
+		expect(writes).toEqual([]);
+	});
+
+	it('refuses where the member’s own gift is one the actor may not see', async () => {
+		surpriseFor('mia', 'emma');
+		members.mia = 'julia';
+		unseen.add('g-mia');
+		expect(await refusal(dissolve())).toBe(KEPT);
+		expect(await refusal(detach('g-emma'))).toBe(KEPT);
 	});
 
 	it('lets a surprise nobody in the household is kept from go on alone', async () => {
