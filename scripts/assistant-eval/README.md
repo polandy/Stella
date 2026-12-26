@@ -2,8 +2,15 @@
 
 Measures how well a prompt and answer shape read free text for the assistant, against a real
 model. Results and conclusions: `docs/dev/concepts/assistant-actions.md` §5. All people and texts
-are invented. Nothing here runs in `bun run test` or in CI; `bun test scripts/assistant-eval` checks
-that the runner never prints the endpoint.
+are invented. No model is asked in `bun run test` or in CI.
+
+Two tests cover the evaluation itself:
+
+- `src/lib/server/domain/assistant/evaluation.test.ts` runs every case through the product variant with
+  a scripted model and fails when the product reads something the evaluation does not supply.
+  `bun run test` runs it, and the type check covers the files it imports.
+- `model.test.ts` checks that the runner never prints the endpoint. It runs only with
+  `bun test scripts/assistant-eval`.
 
 ```sh
 bun scripts/assistant-eval/run.ts --variants product --set all --runs 3 --out /tmp/eval.json
@@ -32,7 +39,8 @@ The runner sends one request at a time, since the household shares the model.
 
 | File | Holds |
 |---|---|
-| `household.ts` | an invented household of 150 people |
+| `household.ts` | an invented household of 150 people, their links, and the gifts, to-dos, outings, notes and yearly dates on record |
+| `records.ts` | those records as the product reads them |
 | `cases.ts` | the texts the prompts were tuned on, with the changes expected |
 | `holdout.ts` | texts written afterwards; fix general rules with them, never the prompt's wording for one case |
 | `variants.ts` | the product and the other prompts and answer shapes compared; every one is settled by the product's rules |
@@ -40,7 +48,13 @@ The runner sends one request at a time, since the household shares the model.
 | `model.ts` | the app's adapter, with the endpoint kept out of everything printed |
 | `score.ts` | right, missed (something absent, nothing wrong) or wrong (anything that should not be there) |
 
+Every change to a record in the cases of `gift`, `records` and `removal`, a given gift included, fits
+exactly one open record of its person. Other people hold some of the same titles, and some records are
+already bought or done. A new wish is not on record unless another case needs it. The score does not
+look at which record was found, so the numbers stay comparable with those from before the records.
+
 A *plausible wrong write* is a wrong change that looks like a real one in the preview.
 
 To add a case: put it into both languages if it is about wording, give the exact changes expected,
-and list under `optional` what may be there without being wrong.
+and list under `optional` what may be there without being wrong. If it changes a record, add that record
+to `household.ts`.

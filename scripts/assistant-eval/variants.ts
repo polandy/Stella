@@ -88,7 +88,7 @@ function json(options: {
 }): Variant {
 	return {
 		describe: options.describe,
-		reasoning: options.reasoning,
+		...(options.reasoning && { reasoning: options.reasoning }),
 		async read(model, text, today, signal) {
 			const people = options.people
 				? `People the text may mean: ${
