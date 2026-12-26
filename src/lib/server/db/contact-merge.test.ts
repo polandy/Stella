@@ -651,6 +651,35 @@ describe('what would collide', () => {
 		).toBe(true);
 	});
 
+	it('rewrites the merged person’s @-mention in notes and moments to the survivor (§2.2)', () => {
+		db.insert(schema.note)
+			.values({
+				id: 'n1',
+				contactId: 'keep',
+				createdBy: U1,
+				body: 'walked with @{contact:dup} and @{contact:dupe}, then @{contact:dup} again'
+			})
+			.run();
+		db.insert(schema.journalEntry)
+			.values({
+				id: 'j1',
+				contactId: 'keep',
+				subjectKey: 'keep',
+				createdBy: U1,
+				visibility: 'shared',
+				entryDate: '2026-05-01',
+				body: 'coffee with @{contact:dup}'
+			})
+			.run();
+
+		expect(merge()).toBe(true);
+
+		expect(db.select().from(schema.note).get()?.body).toBe(
+			'walked with @{contact:keep} and @{contact:dupe}, then @{contact:keep} again'
+		);
+		expect(db.select().from(schema.journalEntry).get()?.body).toBe('coffee with @{contact:keep}');
+	});
+
 	it('keeps one mention where a note named both records', () => {
 		db.insert(schema.note)
 			.values({ id: 'n1', contactId: 'keep', createdBy: U1, body: 'about them' })
