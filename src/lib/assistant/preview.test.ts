@@ -7,6 +7,7 @@ import {
 	MAX_SET_ITEMS,
 	arranged,
 	countOf,
+	wantsOnlyAPerson,
 	momentDefault,
 	openQuestionsOf,
 	previewOf,
@@ -431,6 +432,19 @@ describe('saving rows without the moment', () => {
 		expect(savesRowsAlone(previewOf(review(gift), context()), 0)).toBe(false);
 		expect(savesRowsAlone(previewOf(review(gift), unnamed), 1)).toBe(false);
 		expect(savesRowsAlone(previewOf(toggled(review(gift), '0'), unnamed), 0)).toBe(false);
+	});
+});
+
+describe('a preview that only lacks the person', () => {
+	const nobody = context({ allowed: () => false });
+
+	it('is one with the moment alone, held back for want of somebody', () => {
+		expect(wantsOnlyAPerson(previewOf(review([]), nobody))).toBe(true);
+	});
+
+	it('is not one with another row to settle, or with the moment free to save', () => {
+		expect(wantsOnlyAPerson(previewOf(review([proposal('0')]), nobody))).toBe(false);
+		expect(wantsOnlyAPerson(previewOf(review([]), context()))).toBe(false);
 	});
 });
 

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import {
 	birthdayKnown,
 	checkQuickGift,
+	checkQuickPerson,
 	checkQuickTodo,
 	dueOnFor,
 	giftWhenFields
@@ -39,6 +40,26 @@ describe.each([
 
 	test('a filled form passes', () => {
 		expect(check({ contactId: 'c1', title: 'Teapot' })).toBeNull();
+	});
+});
+
+describe('checkQuickPerson', () => {
+	const entry = { firstName: 'Ada', lastName: '', description: '' };
+
+	test('a first name of spaces is refused', () => {
+		expect(checkQuickPerson({ ...entry, firstName: '   ', lastName: 'Amsler' })).toBe('firstName');
+	});
+
+	test('a first name alone, spaces aside, is refused until there is something to know them by', () => {
+		expect(checkQuickPerson({ ...entry, lastName: ' ', description: ' ' })).toBe('knowThemBy');
+	});
+
+	test('a first name with a last name passes', () => {
+		expect(checkQuickPerson({ ...entry, lastName: 'Amsler' })).toBeNull();
+	});
+
+	test('a first name with a line about them passes', () => {
+		expect(checkQuickPerson({ ...entry, description: 'met at the lake' })).toBeNull();
 	});
 });
 
