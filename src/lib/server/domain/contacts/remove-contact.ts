@@ -1,4 +1,9 @@
-import { canDeleteContact, canMergeContacts, type Remover } from '../../access/visibility';
+import {
+	canDeleteContact,
+	canMergeContacts,
+	type Remover,
+	type Viewer
+} from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { activityRecord } from '../activity/activity';
@@ -31,6 +36,12 @@ export interface MergeContactDeps {
 	contacts: Pick<ContactRepository, 'readForMerge' | 'mergeMergeableBy'>;
 	ids: IdGenerator;
 	clock: Clock;
+}
+
+/** Takes back a person a change set added (docs/dev/02 §2.28.5). */
+export interface AddedPersonStore {
+	/** Deletes the viewer's own person only while nothing hangs on them; false leaves them. */
+	deleteUntouched(viewer: Viewer, id: string): Promise<boolean>;
 }
 
 /** Deletes a person for good, admin only; the bytes go after the row, as a left-over file is the harmless way this can fail. */

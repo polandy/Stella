@@ -29,7 +29,13 @@ const ApplySchema = v.object({
 	items: v.pipe(
 		v.string(),
 		v.parseJson(),
-		v.array(v.object({ command: CommandSchema, expect: v.nullable(v.string()) })),
+		v.array(
+			v.object({
+				command: CommandSchema,
+				expect: v.nullable(v.string()),
+				as: v.optional(v.string())
+			})
+		),
 		v.maxLength(MAX_CHANGE_SET_ITEMS)
 	)
 });

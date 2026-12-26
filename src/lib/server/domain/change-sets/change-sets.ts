@@ -1,3 +1,4 @@
+import { isNewPersonId } from '../../../assistant/people';
 import type { Command, CommandType } from '../../../commands/commands';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
@@ -26,6 +27,8 @@ export interface ChangeSetItem {
 	command: Command;
 	/** The *before* the preview showed; null when nothing was there. */
 	expect: string | null;
+	/** On a `contact.add`: what later items call the person it adds, `new:<key>`. */
+	as?: string | undefined;
 }
 
 type StaleItem = { index: number; current: string | null };
@@ -33,7 +36,8 @@ type Items = readonly ChangeSetItem[];
 
 /** What became of a set. */
 export type ChangeSetOutcome =
-	| { status: 'applied'; changeSetId: string }
+	/** `added`: the id each new person got, by their `new:<key>`. */
+	| { status: 'applied'; changeSetId: string; added?: Record<string, string> }
 	/** The record says something else now; `current` is null when the value is gone. */
 	| { status: 'stale'; items: StaleItem[] }
 	/** `index` is the first refused item; 0 when the set as a whole is refused for its id or for being empty. */
@@ -89,6 +93,32 @@ async function namedFieldKind(
 	return all.find(({ id }) => id === fieldId)?.kind;
 }
 
+/** The fields a command names a person by. */
+const PERSON_FIELDS = ['contactId', 'targetId'];
+
+/** `command` with every person it names passed through `swap`. */
+function withPeople(command: Command, swap: (id: string) => string): Command {
+	return JSON.parse(JSON.stringify(command), (key: string, value: unknown) =>
+		PERSON_FIELDS.includes(key) && typeof value === 'string' ? swap(value) : value
+	);
+}
+
+/** Whom `command` names that the set has yet to add. */
+function newNamedIn(command: Command): string[] {
+	const named: string[] = [];
+	withPeople(command, (id) => {
+		if (isNewPersonId(id)) named.push(id);
+		return id;
+	});
+	return named;
+}
+
+/** The ids the set's new people got, under `added`; nothing when it added nobody. */
+function addedBy(inverses: readonly { as?: string | undefined; recordId: string }[]) {
+	const added = inverses.flatMap(({ as, recordId }) => (as ? [[as, recordId] as const] : []));
+	return added.length > 0 ? { added: Object.fromEntries(added) } : {};
+}
+
 /** Every item against the record and the items before it, before the first write; answers their commands. A person out of the member's sight refuses the set rather than read as a changed value. */
 async function requireAsExpected(
 	{ reads, stores }: Pick<ChangeSetDeps, 'reads' | 'stores'>,
@@ -97,23 +127,36 @@ async function requireAsExpected(
 ) {
 	const viewer = { id: actor.userId, householdId: actor.householdId };
 	const stale: StaleItem[] = [];
-	const commands = [];
+	const planned = [];
 	const replaced: SingleValue[] = [];
-	for (const [index, { command, expect }] of items.entries()) {
+	const keys = new Set<string>();
+	for (const [index, { command, expect, as }] of items.entries()) {
 		if (!isInvertible(command)) throw refuse(index, phrase('errors.command.malformed'));
-		if (!(await stores.contacts.findByIdVisibleTo(viewer, command.payload.contactId)))
-			throw refuse(index, phrase('errors.contact.notFound'));
-		const values = singleValuesOf(command, await namedFieldKind(stores, viewer, command));
-		if (values.some((value) => replaced.some((earlier) => isSameValue(value, earlier))))
-			throw refuse(index, phrase('errors.changeSet.sameValue'));
-		replaced.push(...values);
+		const unadded = newNamedIn(command).some((id) => !keys.has(id));
+		const misnamed = as !== undefined && (command.type !== 'contact.add' || keys.has(as));
+		if (unadded || misnamed || (as !== undefined && !isNewPersonId(as)))
+			throw refuse(index, phrase('errors.command.malformed'));
+		if (as !== undefined) keys.add(as);
+		planned.push({ command, as });
+		// Somebody this set adds has no record yet, so there is nothing to compare with.
+		if (command.type !== 'contact.add') {
+			const { contactId } = command.payload;
+			const isNew = isNewPersonId(contactId);
+			if (!isNew && !(await stores.contacts.findByIdVisibleTo(viewer, contactId)))
+				throw refuse(index, phrase('errors.contact.notFound'));
+			const kind = await namedFieldKind(stores, viewer, command);
+			const values = singleValuesOf(command, kind);
+			if (values.some((value) => replaced.some((earlier) => isSameValue(value, earlier))))
+				throw refuse(index, phrase('errors.changeSet.sameValue'));
+			replaced.push(...values);
+			if (isNew) continue;
+		}
 		const read = await currentValue(reads, viewer, command);
 		if (!read) throw refuse(index, phrase('errors.command.malformed'));
-		commands.push(command);
 		if (read.current !== expect) stale.push({ index, current: read.current });
 	}
 	if (stale.length > 0) throw new NothingWritten({ status: 'stale', items: stale });
-	return commands;
+	return planned;
 }
 
 /** Applies every item for `actor`, or none: a value changed meanwhile and a refused item are answers, an item failing otherwise is thrown as a `CommandFailedError`, and a failing read or claim as it is; a repeated id gets the first result, whatever its 1 to 30 items are. */
@@ -141,21 +184,28 @@ export async function applyChangeSet(
 			});
 			if (!claimed) {
 				const first = await changeSets.find(actor.householdId, id);
-				if (first?.memberId === actor.userId) return applied;
+				if (first?.memberId === actor.userId)
+					return { ...applied, ...addedBy(readInverses(first.inverse)) };
 				throw refuse(0, phrase('errors.command.idTaken'));
 			}
 			const inverses = [];
-			for (const [index, command] of (await requireAsExpected(deps, actor, items)).entries()) {
+			const ids = new Map<string, string>();
+			const planned = await requireAsExpected(deps, actor, items);
+			for (const [index, { command, as }] of planned.entries()) {
+				const named = withPeople(command, (one) => ids.get(one) ?? one);
+				if (!isInvertible(named)) throw refuse(index, phrase('errors.command.malformed'));
 				try {
-					inverses.push(await writeWithInverse(deps, actor, command));
+					const inverse = await writeWithInverse(deps, actor, named);
+					if (as) ids.set(as, inverse.recordId);
+					inverses.push({ ...inverse, ...(as && { as }) });
 				} catch (err) {
 					if (err instanceof TranslatableError) throw refuse(index, err.phrase);
-					throw new CommandFailedError(command, err);
+					throw new CommandFailedError(named, err);
 				}
 			}
 			await deps.inverses.keepInverse(actor.householdId, id, inverses);
 			await changeSets.pruneBefore(now - CHANGE_SET_RETENTION_MS);
-			return applied;
+			return { ...applied, ...addedBy(inverses) };
 		});
 	} catch (err) {
 		if (err instanceof NothingWritten) return err.outcome;
