@@ -185,7 +185,7 @@ OIDC_ADMIN_GROUPS=stella-admins               # these groups become Stella admin
 OIDC_ALLOWED_EMAILS=                          # optional explicit allowlist (comma list)
 OIDC_JIT_PROVISION=true                       # auto-create users on first SSO login
 OIDC_LINK_BY_EMAIL=true                       # link to an existing local user by verified email (first login only)
-OIDC_SYNC_ROLES=true                          # re-apply group→role each login
+OIDC_SYNC_ROLES=true                          # re-apply group→role each login, never to a `role_locked` account
 OIDC_SYNC_PROFILE=true                        # refresh name/email each login
 OIDC_RP_LOGOUT=true                           # also end the Authelia session on logout (needs the post-logout URI below)
 ```
@@ -575,6 +575,7 @@ admin. Everything else works identically.
 | Redirect loop / "invalid redirect_uri" | `OIDC_REDIRECT_URI` ≠ the URI registered in Authelia, or `STELLA_URL` mismatch. |
 | "You are not authorized" after SSO login | User not in `OIDC_ALLOWED_GROUPS` (`stella-users`). |
 | Logged in but not admin | User missing from `OIDC_ADMIN_GROUPS`, or `OIDC_SYNC_ROLES=false`. |
+| The local admin made at `/setup` is a member after an SSO sign-in | A release before the `role_locked` fix let role sync demote it; sync now leaves it alone, but the role is not restored by itself: set `role = 'admin'` on that row of `user` by hand, with Stella stopped. |
 | Asked to log in twice | A `forwardauth` middleware is wrongly in front of Stella (7.5.2). |
 | "invalid_client" at token exchange | `OIDC_CLIENT_SECRET` plaintext ≠ the hash stored in Authelia. |
 | Signed out of Stella but still signed in to Authelia | `OIDC_RP_LOGOUT=false`, or the provider advertises no `end_session_endpoint` — Authelia 4.39 advertises none, so this is expected there. |
