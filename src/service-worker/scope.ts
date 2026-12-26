@@ -28,11 +28,14 @@ export function describe(request: Request): CacheableRequest {
 }
 
 /** A GET the worker makes on its own behalf, bounded like every request it waits on. */
-export function fetchAhead(path: string, headers: HeadersInit = {}): Promise<Response | null> {
+export function fetchAhead(
+	path: string,
+	init: Pick<RequestInit, 'headers' | 'redirect'> = {}
+): Promise<Response | null> {
 	const signal = AbortSignal.timeout(NETWORK_PATIENCE_MS);
-	return fetch(path, { headers, signal, cache: 'no-store' })
+	return fetch(path, { ...init, signal, cache: 'no-store' })
 		.then((response) => {
-			if (sessionRefused(response.status)) endRefusedSession(() => {});
+			if (sessionRefused(response)) endRefusedSession(() => {});
 			return response;
 		})
 		.catch(() => null);

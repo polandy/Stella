@@ -12,6 +12,7 @@ import { resolveRequestIdentity } from '#lib/server/auth/request-identity.js';
 import { anonymousBodyRefusal } from '#lib/server/http/anonymous-body-limit.js';
 import { accessLogFields } from '#lib/server/http/access-log.js';
 import { formActionDirective } from '#lib/server/http/csp.js';
+import { markSessionRefusal } from '#lib/server/http/session-refusal.js';
 import { etagOf, isUnchanged, wantsEtag } from '#lib/server/http/etag.js';
 import {
 	isUnplanned,
@@ -113,6 +114,7 @@ const handleRequest: Handle = async ({ event, resolve }) => {
 	answer.headers.set('X-Content-Type-Options', 'nosniff');
 	answer.headers.set('X-Frame-Options', 'DENY');
 	answer.headers.set('Referrer-Policy', 'same-origin');
+	markSessionRefusal(answer, { signedIn: identity.user !== null, viaApi });
 	answer.headers.set('X-Request-Id', event.locals.requestId);
 	return answer;
 };

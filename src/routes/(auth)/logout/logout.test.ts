@@ -19,6 +19,7 @@ let endSessionEndpoint: string | null;
 function fakeSessions(): SessionRepository {
 	return {
 		create: async (session) => void stored.set(session.id, session),
+		createForPassword: async () => false,
 		findById: async (id) => stored.get(id) ?? null,
 		updateExpiry: async () => {},
 		delete: async (id) => void stored.delete(id)

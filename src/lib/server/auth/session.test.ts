@@ -20,6 +20,9 @@ function fakeRepo() {
 		create: async (s) => {
 			store.set(s.id, { ...s });
 		},
+		createForPassword: async () => {
+			throw new Error('no password here');
+		},
 		findById: async (id) => {
 			const s = store.get(id);
 			return s ? { ...s } : null;

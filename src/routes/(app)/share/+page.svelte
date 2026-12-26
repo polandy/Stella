@@ -244,8 +244,10 @@
 			class="flex items-start gap-2.5 rounded-app border border-dashed border-border bg-card px-3 py-2.5 text-sm text-fg-muted"
 			data-testid="share-offline"
 		>
-			<span class="mt-0.5 shrink-0"><Icon name="offline" size={18} /></span>
-			{t('share.offline')}
+			<span class="mt-0.5 shrink-0">
+				<Icon name={reachability.signInNeeded ? 'passkey' : 'offline'} size={18} />
+			</span>
+			{reachability.signInNeeded ? t('share.signIn') : t('share.offline')}
 		</p>
 	{/if}
 

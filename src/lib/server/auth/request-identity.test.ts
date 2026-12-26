@@ -30,12 +30,12 @@ beforeEach(() => {
 	deps = {
 		apiTokens: {
 			tokens: {
-				insert: async (r) => void tokens.push(r),
+				insert: async (r) => tokens.push(r) > 0,
 				findByHash: async (hash) => tokens.find((t) => t.tokenHash === hash) ?? null,
 				listForUser: async () => tokens,
 				deleteForUser: async () => false,
 				deleteScopeForUser: async () => false,
-				replaceForUser: async () => {},
+				replaceForUser: async () => false,
 				touch: async () => {}
 			},
 			clock: { now: () => NOW },
@@ -44,6 +44,7 @@ beforeEach(() => {
 		sessions: {
 			sessions: {
 				create: async (s) => void sessions.push(s),
+				createForPassword: async () => false,
 				findById: async (id) => sessions.find((s) => s.id === id) ?? null,
 				updateExpiry: async () => {},
 				delete: async (id) => void (sessions = sessions.filter((s) => s.id !== id))
@@ -55,8 +56,13 @@ beforeEach(() => {
 });
 
 const randomApiToken = async (access: ApiAccess = 'full') =>
-	(await issueRandomApiToken(deps.apiTokens, ANNA.id, { name: 'script', lifetimeDays: 30, access }))
-		.token;
+	(
+		await issueRandomApiToken(
+			deps.apiTokens,
+			{ userId: ANNA.id, sessionId: 's' },
+			{ name: 'script', lifetimeDays: 30, access }
+		)
+	).token;
 const sessionToken = async () => (await createSession(deps.sessions, ANNA.id)).token;
 
 describe('resolveRequestIdentity', () => {

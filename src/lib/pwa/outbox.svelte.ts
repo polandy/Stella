@@ -26,6 +26,7 @@ import { settlePhoto, takePhoto, type PhotoUpload } from './outbox-photos';
 import { readOutbox, updateOutbox } from './outbox-store';
 import { claimTab, openTabs, tabClosed } from './outbox-tabs';
 import { postCommands, postPhoto } from './outbox-wire';
+import { checkStanding } from './reachability.svelte';
 import { sendRounds } from './send-rounds';
 import { ulid } from 'ulid';
 
@@ -268,6 +269,8 @@ async function sendCommands(member: string): Promise<boolean> {
 		const answers = await postCommands(member, batch);
 		if (!answers) {
 			await apply(unsend);
+			// The worker never sees a save, so it is told to look why nobody took this one.
+			checkStanding();
 			return false;
 		}
 		let answered: CommandAnswer[] = answers;
@@ -309,6 +312,7 @@ async function sendPhotos(member: string): Promise<void> {
 		) {
 			tell(next.parentId, deliveryLeftOver(watcher.applied));
 		}
+		if (answer === null) checkStanding();
 		if (answer?.status !== 'applied') return;
 	}
 }

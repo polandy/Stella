@@ -1,6 +1,7 @@
 // What a device may keep (docs/dev/02 §2.18): only what is re-read offline, nothing about the session or a moment, all of it gone on sign-out.
 
 import { IMMICH_MEDIA_PATH } from '../immich/media-url';
+import type { Standing } from './reachability';
 
 /** Everything the policy needs to know about a request. */
 export interface CacheableRequest {
@@ -100,9 +101,14 @@ function questionOf(url: URL): string {
 /** How long the network gets before the device's copy is used; a lost network may never answer, and a late answer still refreshes the copy. */
 export const NETWORK_PATIENCE_MS = 4000;
 
-/** Once Stella was unreachable, a tap with a copy is answered at once while the network is still asked; without a copy it gets the full wait. */
-export function patienceFor(state: { reachable: boolean; hasCopy: boolean }): number {
-	return state.hasCopy && !state.reachable ? 0 : NETWORK_PATIENCE_MS;
+/** Once Stella was unreachable, a tap with a copy is answered at once while the network is still asked; without a copy, or for a page load a login proxy must answer, it gets the full wait. */
+export function patienceFor(state: {
+	standing: Standing;
+	hasCopy: boolean;
+	isNavigation: boolean;
+}): number {
+	if (!state.hasCopy || state.standing === 'reachable') return NETWORK_PATIENCE_MS;
+	return state.standing === 'signIn' && state.isNavigation ? NETWORK_PATIENCE_MS : 0;
 }
 
 /** Whether `request` is a page's data; it must fail rather than wait on silence, so SvelteKit falls back to a whole page the worker can answer. */

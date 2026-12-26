@@ -9,6 +9,7 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 
 | PR | Section | e2e case owed |
 |---|---|---|
+| #806 | §2.1.2 | After a link by e-mail the device signed in before is back at the login page, the old password is refused, a reload does not repeat the notice, and the next SSO sign-in says nothing and leaves the first one signed in |
 
 ## Signed off after the spec landed
 

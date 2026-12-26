@@ -16,6 +16,9 @@ export const pwa: PwaMessages = {
 	'pwa.offline.keptToday': (p: { time: string }) => `heute ${p.time}`,
 	'pwa.offline.keptYesterday': (p: { time: string }) => `gestern ${p.time}`,
 	'pwa.offline.keptOn': (p: { date: string; time: string }) => `${p.date} ${p.time}`,
+	'pwa.signIn.banner':
+		'Deine Anmeldung ist abgelaufen. Was du speicherst, bleibt auf diesem Gerät, bis du dich neu anmeldest.',
+	'pwa.signIn.action': 'Neu anmelden',
 
 	'pwa.install.heading': 'Dieses Gerät',
 	'pwa.install.label': 'Stella installieren',

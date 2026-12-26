@@ -6,6 +6,8 @@ export const share: ShareMessages = {
 	'share.close': 'Schließen, ohne zu speichern',
 	'share.offline':
 		'Stella ist gerade nicht erreichbar. Was du speicherst, bleibt auf dem Handy und geht raus, sobald sie wieder da ist.',
+	'share.signIn':
+		'Was du speicherst, bleibt auf diesem Handy und geht raus, sobald du dich neu angemeldet hast.',
 	'share.shared': 'Was geteilt wurde',
 	'share.photo': (p) => `Geteiltes Foto ${p.n}`,
 	'share.photoCount': (p) => (p.count === 1 ? '1 Foto' : `${p.count} Fotos`),

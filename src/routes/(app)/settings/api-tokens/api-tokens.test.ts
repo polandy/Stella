@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { ApiTokenDeps, ApiTokenRecord } from '#lib/server/auth/api-tokens.js';
+import { SESSION_COOKIE } from '#lib/server/auth/cookies.js';
+import { hashSessionToken } from '#lib/server/auth/tokens.js';
 import { answerOf, formOf, routeEvent, type FakeServices } from '#lib/server/testing/index.js';
 import { actions, load } from './+page.server';
 
 // What a new token may do is the member's choice, shown on the list (docs/dev/02 §2.16.1); the repository is an in-memory fake.
 
 const NOW = 1_760_000_000_000;
+const SESSION_ID = hashSessionToken('cookie-token');
 
 let rows: ApiTokenRecord[];
 let services: FakeServices;
@@ -15,13 +18,13 @@ beforeEach(() => {
 	let seq = 0;
 	const apiTokenDeps: ApiTokenDeps = {
 		tokens: {
-			insert: async (record) => void rows.push(record),
+			insert: async (record, sessionId) => sessionId === SESSION_ID && rows.push(record) > 0,
 			findByHash: async () => null,
 			listForUser: async (userId, scope) =>
 				rows.filter((r) => r.userId === userId && r.scope === scope),
 			deleteForUser: async () => false,
 			deleteScopeForUser: async () => false,
-			replaceForUser: async () => {},
+			replaceForUser: async () => false,
 			touch: async () => {}
 		},
 		clock: { now: () => NOW },
@@ -31,10 +34,19 @@ beforeEach(() => {
 	services = { auth: { apiTokenDeps } };
 });
 
-const creating = (fields: Record<string, string>) =>
-	answerOf(
-		actions.create!(routeEvent({ services, url: '/settings/api-tokens', form: formOf(fields) }))
-	);
+type CreateEvent = Parameters<NonNullable<typeof actions.create>>[0];
+
+const creating = (fields: Record<string, string>) => {
+	const event = routeEvent<CreateEvent>({
+		services,
+		url: '/settings/api-tokens',
+		form: formOf(fields)
+	});
+	const cookies = {
+		get: (name: string) => (name === SESSION_COOKIE ? 'cookie-token' : undefined)
+	} as CreateEvent['cookies'];
+	return answerOf(actions.create!({ ...event, cookies }));
+};
 
 describe('creating a token', () => {
 	it('mints a read-only token when the member asks for one, and lists it as such', async () => {
