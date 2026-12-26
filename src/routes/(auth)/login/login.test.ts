@@ -18,7 +18,7 @@ function servicesWith(local: boolean, known?: string): AppServices {
 		loginThrottle: throttle,
 		sessionDeps: {
 			clock: { now: () => 0 },
-			sessions: { create: async () => {} }
+			sessions: { createForPassword: async () => true }
 		} as unknown as AuthServices['sessionDeps'],
 		accountDeps: {
 			accounts: {

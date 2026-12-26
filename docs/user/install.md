@@ -141,6 +141,15 @@ and it is the phone's calendar — or Google's servers, for Google Calendar — 
 So the address must be reachable from there: a link on a LAN-only address works on the phones
 at home only, and Google Calendar needs it reachable from the internet.
 
+**Behind a login proxy.** If a proxy with its own login (forward auth, for example Authelia)
+stands in front of Stella, its session may end before Stella's. The app then says that your
+sign-in has run out and offers **Sign in again**; what is waiting on the device stays there and
+is sent afterwards. Two kinds of address must pass the proxy without its login, because the
+programs that call them cannot fill in a login page: `/api/v1/` for API tokens (scripts,
+chat clients over MCP) and `/cal/` for calendar subscriptions. Both stay protected by
+the token in the request or the link. Leave everything else behind the login, `/healthz` too: the app
+asks it whether you need to sign in again.
+
 [07 — Deployment §7.5 and §7.6](../dev/07-deployment.md#75-docker-composeyml) has ready-made
 compose and Traefik snippets.
 
@@ -152,6 +161,11 @@ membership. Turn on `AUTH_OIDC_ENABLED` and fill in the `OIDC_*` values.
 
 Keep `AUTH_LOCAL_ENABLED=true` alongside it. That leaves you one local administrator to
 get back in with if the identity provider ever misbehaves.
+
+The first time someone signs in this way and their email matches an account that is already
+there, Stella takes that account over: its old password, signed-in devices, API tokens and
+calendar link stop working, and it signs in through single sign-on from then on. So give the
+local administrator an email address nobody has at the provider, or it loses its password too.
 
 The full setup — hashing the client secret, the client block for Authelia's config, which
 groups to create — is in [07 — Deployment §7.7](../dev/07-deployment.md#77-authelia-oidc-client-configuration).
@@ -472,7 +486,7 @@ machine, install on the new one, restore the archive before the first start.
 | The page never loads | Container not healthy — check `./deploy.sh logs`. Healthy means the database can be read and written. |
 | Photos vanish after a restart | The data volume is not mounted. |
 | "You are not authorized" after signing in with SSO | The account is missing the group listed in `OIDC_ALLOWED_GROUPS`. |
-| Locked out after an SSO change | Sign in with the local administrator account instead. |
+| Locked out after an SSO change | Sign in with the local administrator account instead (one that was never taken over by a single sign-on with the same email). |
 | Stops at start-up with `CHECK constraint failed: …` | A stored row breaks a rule the update added; nothing was changed. See 07 §7.12. |
 
 A longer table, including the OIDC-specific failures, is in

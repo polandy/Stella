@@ -408,20 +408,20 @@ because Stella works out grandparents and cousins *through* people, and forgetti
 make it name the rest wrongly. The archived people live behind the **Archived** chip above
 the list, and the same menu on their page brings them back (*Bring back into the lists*).
 
-**The same person twice.** Imports and quick adds leave duplicates: Hans Müller and Hansueli
-M. turn out to be one man. Open the page of the one you want to keep, and in its **⋯** menu
-*Merge someone into this person* asks a single question — who else is them. Everything of the
-other record comes across: their phone number, the notes, the photos, the birthday, who they
-are related to, the circles they were in. Where both records said something, the one you kept
-wins — a birthday too, whether it was on the record or under Dates (an estimated age is no
-birthday, so theirs comes across); where yours was blank,
-theirs fills it in. A link both had to the same person — both
-were Lena's friend — ends up as one link. Two moments about the same day end up
-as one moment with both texts and titles (a second title stands above its text), and a done
-outing stays linked to it, so nothing anybody wrote is lost. Only an admin can do it, and
-it cannot be undone. A shared record cannot be merged into a private one — what the household
-wrote about them would then be hidden from everyone but you; make the one you keep shared
-first.
+**The same person twice.** Imports and quick adds leave duplicates: Hans Müller and
+Hansueli M. turn out to be one man. Open the page of the one you want to keep, and in its
+**⋯** menu *Merge someone into this person* asks a single question — who else is them.
+Everything of the other record comes across: their phone number, the notes, the photos,
+the birthday, who they are related to, the circles they were in. Where both records said
+something, the one you kept wins — a birthday too, whether it was on the record or under
+Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
+is no birthday, so their birthday replaces it (a year you recorded stays, joined with
+their day when they gave no year). A link both had to the same person — both were Lena's
+friend — ends up as one link. Two moments about the same day end up as one moment with
+both texts and titles (a second title stands above its text), and a done outing stays
+linked to it, so nothing anybody wrote is lost. Only an admin can do it, and it cannot be
+undone. A shared record cannot be merged into a private one — what the household wrote
+about them would then be hidden from everyone but you; make the one you keep shared first.
 
 **Removing someone for good.** Archiving is almost always what you want. If a person really
 should not be in Stella at all — someone added by mistake, or who asked to be removed — the
@@ -1924,6 +1924,15 @@ them back too), and they find everything as they left it, their private records 
 Devices they were signed in on stay signed out, so they simply sign in again. Home tells the
 household in one line.
 
+## Signing in through single sign-on for the first time
+
+If you already had an account with a password, and the login provider knows you by the same
+email address and has verified it, your first sign-in with **Sign in with SSO** takes that
+account over, unless your admin turned this off (`OIDC_LINK_BY_EMAIL`, on by default).
+Everything you wrote is there. The old password, every device that was signed in, your API tokens and your
+calendar link stop working, and Stella says so once. Sign in with SSO on your other devices, and
+make a new token or calendar link in **Settings** if you used one.
+
 ## Signing out
 
 *Sign out* in the account menu ends your Stella session immediately. If your household
@@ -1980,6 +1989,12 @@ the middle of saving does it turn into *Not sent yet*, and it is sent later like
 never twice. If you change it while it waits and Stella turns out to have got the
 first version after all, it says so under *Could not send*: save it again to send your change
 as well, or discard it to leave the first version as it is.
+
+If your household reaches Stella through a login page of its own, that sign-in can run out while
+the app is open. The yellow line then says so instead of *offline* and offers **Sign in again**.
+What you save meanwhile waits on your phone and is sent after the sign-in, and something shared
+from another app is still there. If you have typed something you have not saved, the sign-in
+opens in a new tab, so your text stays where it is.
 
 Should Stella itself keep failing on something you saved, your phone stops trying after a few
 attempts over several minutes and shows it as *Stuck*, so that what you saved after it still

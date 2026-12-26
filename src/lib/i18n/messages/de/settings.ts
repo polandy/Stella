@@ -144,6 +144,7 @@ export const settings: SettingsMessages = {
 		'Jede gleiche Adresse ist jetzt ein Zuhause oder als nicht dieselbe markiert.',
 	'settings.sameAddress.declined': (p) => `Nicht dieselbe (${p.count})`,
 	'settings.sameAddress.askAgain': 'Wieder fragen',
+	'settings.sameAddress.signIn': 'Antworten warten, bis du dich neu angemeldet hast.',
 	'settings.sameAddress.offline': 'Offline – Antworten warten auf eine Verbindung.',
 	'settings.relationships.title': 'Beziehungen prüfen',
 	'settings.relationships.intro':

@@ -12,8 +12,21 @@ const { GET } = await import('./+server');
 const NOW = Date.UTC(2026, 10, 3, 9);
 const TX: OidcTransaction = { state: 'the-state', nonce: 'the-nonce', codeVerifier: 'verifier' };
 
+const ADA: { claims: OidcClaims; idToken: string } = {
+	claims: {
+		issuer: 'https://auth.example.test',
+		subject: 'sub-7',
+		email: 'ada@example.test',
+		emailVerified: true,
+		name: 'Ada',
+		groups: []
+	},
+	idToken: 'id-token'
+};
+
 let jar: Map<string, string>;
 let sessions: Map<string, SessionRecord>;
+let storeSession: (session: SessionRecord) => Promise<void>;
 let exchanges: number;
 let exchange: () => Promise<{ claims: OidcClaims; idToken: string }>;
 let exchangedWith: { codeVerifier: string; expectedNonce: string } | null;
@@ -31,7 +44,8 @@ function servicesWith(oidc: boolean): AppServices {
 		methods: { local: true, oidc },
 		sessionDeps: {
 			sessions: {
-				create: async (session) => void sessions.set(session.id, session),
+				create: (session) => storeSession(session),
+				createForPassword: async () => false,
 				findById: async (id) => sessions.get(id) ?? null,
 				updateExpiry: async () => {},
 				delete: async (id) => void sessions.delete(id)
@@ -91,6 +105,7 @@ const location = (answer: unknown) => (isRedirect(answer) ? answer.location : nu
 beforeEach(() => {
 	jar = new Map();
 	sessions = new Map();
+	storeSession = async (session) => void sessions.set(session.id, session);
 	exchanges = 0;
 	exchangedWith = null;
 	exchange = async () => {
@@ -107,17 +122,7 @@ afterEach(() => errorSpy.mockRestore());
 
 describe('GET /login/sso/callback', () => {
 	it('opens the sealed transaction and signs the member in', async () => {
-		exchange = async () => ({
-			claims: {
-				issuer: 'https://auth.example.test',
-				subject: 'sub-7',
-				email: 'ada@example.test',
-				emailVerified: true,
-				name: 'Ada',
-				groups: []
-			},
-			idToken: 'id-token'
-		});
+		exchange = async () => ADA;
 		expect(location(await callback(servicesWith(true)))).toBe('/');
 		expect(exchangedWith).toMatchObject({ codeVerifier: 'verifier', expectedNonce: 'the-nonce' });
 		expect([...sessions.values()].map((s) => s.userId)).toEqual(['user-7']);
@@ -144,6 +149,20 @@ describe('GET /login/sso/callback', () => {
 		jar.set('stella_oidc', JSON.stringify(TX));
 		expect(location(await callback(servicesWith(true)))).toBe('/login?error=sso');
 		expect(exchanges).toBe(0);
+	});
+
+	it('returns a known member to the login page when their session cannot be stored, and logs why', async () => {
+		exchange = async () => ADA;
+		const failure = new Error('disk full');
+		storeSession = async () => {
+			throw failure;
+		};
+		expect(location(await callback(servicesWith(true)))).toBe('/login?error=sso');
+		expect(exchanges).toBe(1);
+		expect(jar.has('stella_session')).toBe(false);
+		expect(logged).toHaveLength(1);
+		expect(String(logged[0]?.[0])).toContain('req-42');
+		expect(logged[0]).toContain(failure);
 	});
 
 	it('logs a failing exchange with the request id before returning to the login page', async () => {
