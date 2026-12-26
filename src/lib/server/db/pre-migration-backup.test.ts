@@ -15,6 +15,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runWithFileSizeLimit } from '../testing/file-size-limit';
 import { guardMigrations } from './pre-migration-backup';
 
 // Copied to `backups/pre-<version>.db`, the newest three kept, and a newer image's database stops the start (docs/dev/07 §7.10).
@@ -44,6 +45,20 @@ function guard(migrationsFolder = MIGRATIONS, version = '9.9.9') {
 
 function backups(): string[] {
 	return existsSync(join(dir, 'backups')) ? readdirSync(join(dir, 'backups')).sort() : [];
+}
+
+function appliedCount(database: Database): number {
+	return database.query<{ n: number }, []>('SELECT count(*) AS n FROM __drizzle_migrations').get()!
+		.n;
+}
+
+function appliedInBackup(name: string): number {
+	const copy = new Database(join(dir, 'backups', name), { readonly: true });
+	try {
+		return appliedCount(copy);
+	} finally {
+		copy.close();
+	}
 }
 
 beforeEach(() => {
@@ -91,6 +106,44 @@ describe('guardMigrations', () => {
 		guard();
 
 		expect(readFileSync(join(dir, 'backups', 'pre-9.9.9.db'))).toEqual(first);
+	});
+
+	it('copies again after a first attempt that was cut off', () => {
+		const older = migrationsWithout(1);
+		migrate(drizzle(sqlite), { migrationsFolder: older });
+		const applied = appliedCount(sqlite);
+
+		const first = runWithFileSizeLimit(`
+			import { Database } from 'bun:sqlite';
+			import { guardMigrations } from ${JSON.stringify(join(import.meta.dir, 'pre-migration-backup.ts'))};
+			try {
+				guardMigrations(new Database(${JSON.stringify(join(dir, 'stella.db'))}), {
+					migrationsFolder: ${JSON.stringify(MIGRATIONS)},
+					backupDir: ${JSON.stringify(join(dir, 'backups'))},
+					version: '9.9.9'
+				});
+			} catch (err) {
+				console.log(err.message);
+			}
+		`);
+		expect(first).toEqual({ exitCode: 0, output: 'disk I/O error' });
+		expect(backups()).not.toContain('pre-9.9.9.db');
+
+		expect(guard()).toEqual({ kind: 'pending', count: 1 });
+
+		expect(backups()).toEqual(['pre-9.9.9.db']);
+		expect(appliedInBackup('pre-9.9.9.db')).toBe(applied);
+	});
+
+	it('replaces what a start killed during the copy left behind', () => {
+		migrate(drizzle(sqlite), { migrationsFolder: migrationsWithout(1) });
+		mkdirSync(join(dir, 'backups'));
+		writeFileSync(join(dir, 'backups', 'pre-9.9.9.db.partial'), 'cut off');
+
+		guard();
+
+		expect(backups()).toEqual(['pre-9.9.9.db']);
+		expect(appliedInBackup('pre-9.9.9.db')).toBe(appliedCount(sqlite));
 	});
 
 	it('keeps only the newest three of its own backups', () => {
