@@ -82,8 +82,8 @@ const photoOf = (id: string, entryId: string, contactId: string) =>
 		})
 		.run();
 
-const edit = (id: string, subjectIds: string[], body = 'Zoo') =>
-	editJournalEntry(deps(), author, { id, body, mentionIds: [], subjectIds });
+const edit = (id: string, subjectIds: string[], body = 'Zoo', title: string | null = null) =>
+	editJournalEntry(deps(), author, { id, title, body, mentionIds: [], subjectIds });
 
 describe('a moment about several people', () => {
 	it('is one entry, read in every subject’s journal with the anchor first', async () => {
@@ -131,6 +131,59 @@ describe('a moment about several people', () => {
 			{ id: family, body: 'Zoo\n\nIce cream' }
 		]);
 		expect(db.select().from(schema.photo).get()).toMatchObject({ journalEntryId: family });
+	});
+});
+
+describe('joining two entries of one day keeps their titles and outing (§2.20.3)', () => {
+	const titled = (id: string, title: string) =>
+		db.update(schema.journalEntry).set({ title }).where(eq(schema.journalEntry.id, id)).run();
+	const outingOf = (momentId: string) =>
+		db
+			.insert(schema.activityIdea)
+			.values({ id: 'outing-1', contactId: 'markus', createdBy: U1, title: 'Lake', momentId })
+			.run();
+
+	it('gives the untitled entry the folded-in title and moves the outing’s link', async () => {
+		const family = await familyMoment('Zoo');
+		const solo = await saveJournalEntry(deps(), author, {
+			contactId: 'markus',
+			entryDate: DAY,
+			body: 'Ice cream'
+		});
+		outingOf(solo);
+		expect(await edit(solo, ['markus', 'sandra', 'lea'], 'Ice cream', 'Lake trip')).toBe(family);
+		expect(db.select().from(schema.journalEntry).all()).toMatchObject([
+			{ id: family, title: 'Lake trip', body: 'Zoo\n\nIce cream' }
+		]);
+		expect(db.select().from(schema.activityIdea).get()?.momentId).toBe(family);
+	});
+
+	it('keeps both titles, the folded-in one above its text', async () => {
+		const family = await familyMoment('Zoo');
+		titled(family, 'Family day');
+		const solo = await saveJournalEntry(deps(), author, {
+			contactId: 'markus',
+			entryDate: DAY,
+			body: 'Ice cream'
+		});
+		await edit(solo, ['markus', 'sandra', 'lea'], 'Ice cream', 'Lake trip');
+		expect(db.select().from(schema.journalEntry).all()).toMatchObject([
+			{ id: family, title: 'Family day', body: 'Zoo\n\nLake trip\n\nIce cream' }
+		]);
+	});
+
+	it('keeps the target’s title when the folded-in entry has none', async () => {
+		const family = await familyMoment('Zoo');
+		titled(family, 'Family day');
+		const solo = await saveJournalEntry(deps(), author, {
+			contactId: 'markus',
+			entryDate: DAY,
+			body: 'Ice cream'
+		});
+		await edit(solo, ['markus', 'sandra', 'lea'], 'Ice cream');
+		expect(db.select().from(schema.journalEntry).all()).toMatchObject([
+			{ id: family, title: 'Family day', body: 'Zoo\n\nIce cream' }
+		]);
 	});
 });
 
