@@ -1,7 +1,7 @@
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { addPerson, appReady, mention, openPerson, signIn } from './app';
 import { LINK, seedHousehold } from './seed';
-import { expect, test, type BrowserContext, type Page } from './test';
+import { expect, test, type BrowserContext, type Locator, type Page } from './test';
 import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 
 // A kept entry open for editing (docs/dev/02 §2.18.1). Stella is shut at `/api/commands` only, so pages and links still work.
@@ -33,16 +33,82 @@ async function keepNote(page: Page, text: string): Promise<void> {
 	await page.getByRole('button', { name: 'Add note' }).click();
 	await noteField(page).fill(text);
 	await page.getByRole('button', { name: 'Add note' }).click();
-	await expect(keptNote(page)).toContainText(text);
-	await expect(keptNote(page)).toHaveAttribute('data-outbox-state', 'pending');
+	await expect(keptNote(page).filter({ hasText: text })).toHaveAttribute(
+		'data-outbox-state',
+		'pending'
+	);
 }
 
 async function keepLog(page: Page, title: string): Promise<void> {
 	await page.locator('#section-story').getByRole('button', { name: 'Log contact' }).click();
 	await logTitle(page).fill(title);
 	await page.getByRole('button', { name: 'Log interaction' }).click();
-	await expect(keptLog(page)).toContainText(title);
-	await expect(keptLog(page)).toHaveAttribute('data-outbox-state', 'pending');
+	await expect(keptLog(page).filter({ hasText: title })).toHaveAttribute(
+		'data-outbox-state',
+		'pending'
+	);
+}
+
+/** The two forms of a person's page that reopen on a kept entry. */
+const FORMS = [
+	{
+		kind: 'note',
+		suffix: 'a',
+		keep: keepNote,
+		kept: keptNote,
+		field: noteField,
+		section: '#section-notes',
+		add: 'Add note',
+		stored: storedNote
+	},
+	{
+		kind: 'call',
+		suffix: 'b',
+		keep: keepLog,
+		kept: keptLog,
+		field: logTitle,
+		section: '#section-story',
+		add: 'Log contact',
+		stored: (page: Page, title: string) => page.locator('[data-story-item]', { hasText: title })
+	}
+] as const;
+
+/** Tap *Edit* on `first`, then on `second`: only the second is open, and the first can be edited again. */
+async function editOneAfterTheOther(kept: Locator, first: string, second: string): Promise<void> {
+	const one = kept.filter({ hasText: first });
+	const other = kept.filter({ hasText: second });
+	await one.getByRole('button', { name: 'Edit' }).click();
+	await expect(one).toHaveAttribute('data-outbox-state', 'held');
+	await other.getByRole('button', { name: 'Edit' }).click();
+	await expect(other).toHaveAttribute('data-outbox-state', 'held');
+	await expect(one).toHaveAttribute('data-outbox-state', 'pending');
+	await expect(one.getByRole('button', { name: 'Edit' })).toBeVisible();
+}
+
+/** Keeps the device's list busy, so a save stays in flight until the returned function is called. */
+async function holdUpSaves(page: Page): Promise<() => Promise<void>> {
+	await page.evaluate(
+		() =>
+			new Promise<void>((resolve, reject) => {
+				let busy = true;
+				window.addEventListener('test:let-saves-go', () => (busy = false), { once: true });
+				const opening = indexedDB.open('stella-outbox');
+				opening.onerror = () => reject(opening.error);
+				opening.onsuccess = () => {
+					const store = opening.result.transaction('outbox', 'readwrite').objectStore('outbox');
+					// A transaction lives as long as it is asked something.
+					const ask = () => {
+						store.count().onsuccess = () => {
+							resolve();
+							if (busy) ask();
+							else opening.result.close();
+						};
+					};
+					ask();
+				};
+			})
+	);
+	return () => page.evaluate(() => void window.dispatchEvent(new Event('test:let-saves-go')));
 }
 
 test.describe('signed in', () => {
@@ -211,6 +277,147 @@ test.describe('signed in', () => {
 			await expect(logTitle(page)).toHaveCount(0);
 			await expect(story.getByRole('alert')).toHaveCount(0);
 		});
+
+		for (const { kind, suffix, keep, kept, field, section } of FORMS) {
+			test(`editing another kept ${kind} takes the word of an unsaved change away`, async ({
+				page,
+				context
+			}) => {
+				await addPerson(page, `Wechsel${suffix}`, 'Vogelsang');
+				await shutStella(context);
+				await keep(page, 'first version');
+				await kept(page).getByRole('button', { name: 'Edit' }).click();
+				await field(page).fill('changed version');
+
+				await context.unroute(COMMANDS);
+				const second = await context.newPage();
+				await second.goto(page.url());
+				await expect(second.locator(section).getByText('first version')).toBeVisible();
+				await expect(kept(second)).toHaveCount(0);
+				await save(page).click();
+				const alert = page.locator(section).getByRole('alert');
+				await expect(alert).toContainText(CHANGE_NOT_SAVED);
+
+				await shutStella(context);
+				await keep(second, 'kept in the other tab');
+				await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+				await kept(page)
+					.filter({ hasText: 'kept in the other tab' })
+					.getByRole('button', { name: 'Edit' })
+					.click();
+				await expect(field(page)).toHaveValue('kept in the other tab');
+				await expect(alert).toHaveCount(0);
+			});
+		}
+	});
+
+	for (const { kind, suffix, keep, kept, field, section, add, stored } of FORMS) {
+		test(`opening a second kept ${kind} for editing lets the first one go, and both arrive`, async ({
+			page,
+			context
+		}) => {
+			await addPerson(page, `Doppel${suffix}`, 'Vogelsang');
+			const person = page.url();
+			await shutStella(context);
+			await keep(page, 'the first one');
+			await keep(page, 'the second one');
+			await editOneAfterTheOther(kept(page), 'the first one', 'the second one');
+			await expect(field(page)).toHaveValue('the second one');
+
+			await page.getByRole('link', { name: 'Home' }).first().click();
+			await expect(page.getByRole('heading', { name: 'What happened?' }).first()).toBeVisible();
+			const sent = page.waitForResponse((response) => response.url().endsWith('/api/commands'));
+			await backInReach(context);
+			const { answers } = (await (await sent).json()) as { answers: { status: string }[] };
+			expect(answers.map((answer) => answer.status)).toEqual(['applied', 'applied']);
+			await page.goto(person);
+			await expect(stored(page, 'the first one')).toBeVisible();
+			await expect(stored(page, 'the second one')).toBeVisible();
+		});
+
+		test(`a ${kind} cancelled while its change is being saved leaves the next one alone`, async ({
+			page,
+			context
+		}) => {
+			await addPerson(page, `Abbruch${suffix}`, 'Vogelsang');
+			await shutStella(context);
+			await keep(page, 'as first kept');
+			await kept(page).getByRole('button', { name: 'Edit' }).click();
+			await field(page).fill('as changed');
+
+			const letSavesGo = await holdUpSaves(page);
+			await save(page).click();
+			const card = page.locator(section);
+			await card.getByRole('button', { name: 'Cancel' }).click();
+			await expect(field(page)).toHaveCount(0);
+			await card.getByRole('button', { name: add }).click();
+			await field(page).fill('something new');
+			await expect(kept(page)).toContainText('as first kept');
+
+			await letSavesGo();
+			await expect(kept(page)).toContainText('as changed');
+			await expect(kept(page)).toHaveAttribute('data-outbox-state', 'pending');
+			await expect(field(page)).toHaveValue('something new');
+		});
+	}
+
+	test('opening a second kept moment on Home lets the first one go, and both arrive', async ({
+		page,
+		context
+	}) => {
+		const run = test.info().repeatEachIndex;
+		const texts = [
+			`first of two on Home, run ${run}`,
+			`second of two on Home, run ${run}`
+		] as const;
+		await shutStella(context);
+		const kept = page.getByTestId('outbox').locator('article');
+		for (const text of texts) {
+			await mention(page, 'Lena', /Lena Brunner/);
+			await page.getByLabel('What happened?').pressSequentially(text);
+			await page.getByRole('button', { name: /^Save/ }).click();
+			await expect(kept.filter({ hasText: text })).toHaveAttribute('data-outbox-state', 'pending');
+		}
+		await editOneAfterTheOther(kept, ...texts);
+
+		await page.getByRole('link', { name: 'People' }).first().click();
+		await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
+		await page.getByRole('link', { name: 'Home' }).first().click();
+		await backInReach(context);
+		for (const text of texts)
+			await expect(page.getByTestId('stream').getByText(text)).toBeVisible();
+	});
+
+	test('opening a second kept moment on a person’s page lets the first one go, and both arrive', async ({
+		page,
+		context
+	}) => {
+		await addPerson(page, 'Momentb', 'Vogelsang');
+		const run = test.info().repeatEachIndex;
+		const texts = [
+			`first of two on her page, run ${run}`,
+			`second of two on her page, run ${run}`
+		] as const;
+		await shutStella(context);
+		const composer = page.getByTestId('story-composer');
+		const kept = page.getByTestId('kept-moments').locator('article');
+		for (const text of texts) {
+			await page
+				.getByTestId('identity-actions')
+				.getByRole('link', { name: 'Write a moment' })
+				.click();
+			await composer.locator('[data-moment-body]').fill(text);
+			await composer.getByRole('button', { name: /^Save/ }).click();
+			await expect(kept.filter({ hasText: text })).toHaveAttribute('data-outbox-state', 'pending');
+			await expect(composer).toHaveCount(0);
+		}
+		await editOneAfterTheOther(kept, ...texts);
+
+		await page.getByRole('link', { name: 'Home' }).first().click();
+		await expect(page.getByTestId('outbox').locator('article')).toHaveCount(2);
+		await backInReach(context);
+		for (const text of texts)
+			await expect(page.getByTestId('stream').getByText(text)).toBeVisible();
 	});
 
 	for (const [where, givenName] of [
