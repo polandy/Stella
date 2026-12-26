@@ -4,7 +4,7 @@ import {
 	type CommandPayloads,
 	type JsonCommand
 } from '../commands/commands';
-import { failedAt, restingState } from './outbox-failures';
+import { failedAt, restingState, uncounted } from './outbox-failures';
 
 // The outbox (docs/dev/02 §2.18.1) is the only copy of what the member wrote: nothing leaves until applied or discarded, *held* is never sent, *sending* cannot be edited or discarded.
 
@@ -136,7 +136,8 @@ export function settle(
 		}
 		const answer = byId.get(item.command.id);
 		if (answer?.status === 'applied') {
-			if (item.photos.length > 0) next.push({ ...item, state: 'pending', delivered: true });
+			if (item.photos.length > 0)
+				next.push({ ...uncounted(item), state: 'pending', delivered: true });
 			continue;
 		}
 		if (answer?.status === 'refused')

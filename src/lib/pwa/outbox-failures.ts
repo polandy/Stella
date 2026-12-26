@@ -21,6 +21,15 @@ export function failedAt(item: OutboxItem, now: number): OutboxItem {
 	return { ...counted, state: restingState(counted) };
 }
 
+/** `item` with no failure counted: what it sends next has not been tried yet. */
+export function uncounted({
+	attempts: _attempts,
+	lastFailedAt: _failedAt,
+	...item
+}: OutboxItem): OutboxItem {
+	return item;
+}
+
 /** Where an item rests when nothing is being done with it: refused, stuck, or waiting. */
 export function restingState(item: OutboxItem): OutboxState {
 	if (item.reason !== null) return 'refused';

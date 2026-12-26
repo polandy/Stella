@@ -39,7 +39,7 @@
 		held: 'home.outbox.photosWaiting',
 		sending: 'home.outbox.sendingPhotos',
 		refused: 'home.outbox.photoRefused',
-		stuck: 'home.outbox.photosWaiting'
+		stuck: 'home.outbox.stuck'
 	};
 	// Stuck asks the member to act, as a refusal does.
 	const refused = $derived(item.state === 'refused' || item.state === 'stuck');
@@ -82,7 +82,13 @@
 		{@render children?.()}
 		{#if item.reason}<p class="mt-1 text-sm text-danger">{item.reason}</p>{/if}
 		{#if item.state === 'stuck'}<p class="mt-1 text-sm text-danger">
-				{t(editable ? 'home.outbox.stuckEditable' : 'home.outbox.stuckDiscardOnly')}
+				{t(
+					item.delivered
+						? 'home.outbox.stuckPhotos'
+						: editable
+							? 'home.outbox.stuckEditable'
+							: 'home.outbox.stuckDiscardOnly'
+				)}
 			</p>{/if}
 		{#if recallable(item)}
 			<div class="mt-1.5 flex flex-wrap gap-1.5">
