@@ -33,6 +33,18 @@ describe('names in text', () => {
 		expect(found('Anna met @Keller')).toEqual([]);
 	});
 
+	it('a last name of several words is matched whole', () => {
+		const berg = person('berg', 'Anna', 'van Berg');
+		const van = person('van', 'Anna', 'van');
+		const two = [annaK, berg];
+		expect(namesInText('Anna van Berg came', two, [])).toEqual(['berg']);
+		expect(namesInText('Anna van Berg’s garden', two, [])).toEqual(['berg']);
+		expect(namesInText('Anna van Bergen came', two, [])).toEqual([]);
+		expect(namesInText('Anna van came', two, [])).toEqual([]);
+		// The longer last name wins over one it starts with.
+		expect(namesInText('Anna van Berg came', [berg, van], [])).toEqual(['berg']);
+	});
+
 	it('a possessive ending still finds the name', () => {
 		expect(found("Lena's kite")).toEqual(['lena']);
 		expect(found('Tom’s bike')).toEqual(['tom']);
