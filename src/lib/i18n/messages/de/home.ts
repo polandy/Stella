@@ -270,5 +270,16 @@ export const home: HomeMessages = {
 	'home.forms.ideaNoted': (p: { name: string }) => `Idee für ${p.name} notiert`,
 	'home.forms.todoSaved': (p: { name: string }) => `Todo für ${p.name} gespeichert`,
 	'home.forms.open': 'Öffnen',
-	'home.forms.offline': 'Dieses Formular braucht eine Verbindung. Was du getippt hast, bleibt hier.'
+	'home.forms.offline': 'Dieses Formular braucht eine Verbindung. Was du getippt hast, bleibt hier.',
+	'home.forms.person': 'Neue Person',
+	'home.forms.personLead': 'Vorname plus Nachname oder eine kurze Zeile genügt.',
+	'home.forms.firstName': 'Vorname',
+	'home.forms.lastName': 'Nachname',
+	'home.forms.about': 'Eine Zeile zur Person',
+	'home.forms.aboutOptional': 'Eine Zeile zur Person (optional)',
+	'home.forms.aboutPlaceholder': 'z. B. eine Nachbarin, am See kennengelernt',
+	'home.forms.addPerson': 'Person hinzufügen',
+	'home.forms.needFirstName': 'Ein Vorname wird gebraucht.',
+	'home.forms.personAdded': (p: { name: string }) => `Hinzugefügt: ${p.name}`,
+	'home.forms.textNotSaved': 'Der Text, den du oben getippt hast, wird dabei nicht gespeichert.'
 };

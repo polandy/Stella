@@ -298,7 +298,18 @@ export const home = {
 	'home.forms.ideaNoted': (p: { name: string }) => `Idea noted for ${p.name}`,
 	'home.forms.todoSaved': (p: { name: string }) => `To-do saved for ${p.name}`,
 	'home.forms.open': 'Open',
-	'home.forms.offline': 'This form needs a connection. What you typed stays here.'
+	'home.forms.offline': 'This form needs a connection. What you typed stays here.',
+	'home.forms.person': 'New person',
+	'home.forms.personLead': 'A first name plus a last name or a short line is enough.',
+	'home.forms.firstName': 'First name',
+	'home.forms.lastName': 'Last name',
+	'home.forms.about': 'One line about them',
+	'home.forms.aboutOptional': 'One line about them (optional)',
+	'home.forms.aboutPlaceholder': 'e.g. a neighbour, met at the lake',
+	'home.forms.addPerson': 'Add person',
+	'home.forms.needFirstName': 'A first name is needed.',
+	'home.forms.personAdded': (p: { name: string }) => `Added: ${p.name}`,
+	'home.forms.textNotSaved': 'The text you typed above is not saved by this.'
 };
 
 /** The key set every translation of this area has to provide. */

@@ -60,7 +60,7 @@
 	import { dayLabel } from '#lib/dates/labels.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tellApart } from '#lib/people/namesakes.js';
-	import { isKnownByMoreThanAFirstName } from '#lib/people/new-person.js';
+	import { isKnownByMoreThanAFirstName, type TypedName } from '#lib/people/new-person.js';
 	import type { MomentDraft } from '#lib/people/story-forms.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 	import type { KeptOf } from '#lib/pwa/outbox.js';
@@ -173,7 +173,8 @@
 	const tagOptionId = (i: number) => `${uid}-tag-${i}`;
 	const tagPicker = new TagPicker(() => tags);
 	// A short form stands in the field's place, which stays mounted with its text.
-	let quickForm = $state<'gift' | 'todo' | null>(null);
+	let quickForm = $state<'gift' | 'todo' | 'person' | null>(null);
+	let typedName = $state<TypedName | null>(null);
 	const quickPeople = $derived(
 		(anchor && !candidates.some((c) => c.id === anchor.id)
 			? [anchor, ...candidates]
@@ -939,6 +940,8 @@
 {#if !editing}
 	<QuickForms
 		bind:open={quickForm}
+		bind:typedName
+		textLost={anchor !== null && body.trim() !== ''}
 		people={quickPeople}
 		presetId={anchor?.id ?? null}
 		today={day}
