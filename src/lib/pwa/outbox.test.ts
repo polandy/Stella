@@ -5,6 +5,7 @@ import {
 	discardAllOf,
 	hold,
 	isKept,
+	letGoOfClosed,
 	queue,
 	recallable,
 	recover,
@@ -12,6 +13,7 @@ import {
 	release,
 	revise,
 	settle,
+	tabsHolding,
 	takeBatch,
 	unsend,
 	type OutboxItem
@@ -209,6 +211,47 @@ describe('recover', () => {
 			['c', 'pending'],
 			['d', 'refused']
 		]);
+	});
+});
+
+describe('an item another tab has open for editing', () => {
+	const heldInA = () => hold(add(add([], 'a'), 'b'), 'a', 'tab-a')!;
+
+	it('stays open when this tab starts, so that edit can still be saved', () => {
+		const started = recover(heldInA(), new Set(['tab-a']));
+		expect(states(started)).toEqual([
+			['a', 'held'],
+			['b', 'pending']
+		]);
+		expect(takeBatch(started, 'u1', 10).batch.map((c) => c.id)).toEqual(['b']);
+		const edited = { ...moment('a').payload, body: 'corrected @Julia' };
+		const [saved] = revise(started, 'a', edited, 'fresh')!;
+		expect(saved).toMatchObject({ state: 'pending', command: { id: 'a', payload: edited } });
+		expect(saved.heldBy).toBeUndefined();
+	});
+
+	it('goes back to waiting once that tab has closed', () => {
+		const [item] = recover(heldInA(), new Set(['tab-b']));
+		expect(item.state).toBe('pending');
+		expect(item.heldBy).toBeUndefined();
+	});
+
+	it('is let go without touching what is on its way', () => {
+		const items = takeBatch(heldInA(), 'u1', 10).items;
+		expect(states(letGoOfClosed(items, new Set()))).toEqual([
+			['a', 'pending'],
+			['b', 'sending']
+		]);
+	});
+
+	it('names the tabs waited for, each once', () => {
+		const items = hold(heldInA(), 'b', 'tab-a')!;
+		expect(tabsHolding(items)).toEqual(['tab-a']);
+		expect(tabsHolding(add([], 'c'))).toEqual([]);
+	});
+
+	it('is not named any more when that tab closes the edit', () => {
+		expect(release(heldInA(), 'a')[0].heldBy).toBeUndefined();
 	});
 });
 
