@@ -249,6 +249,29 @@ describe('POST /api/v1/mcp', () => {
 		});
 	});
 
+	it('shows who gives so far, and refuses a day or occasion an idea cannot hold', async () => {
+		const { call } = client(demoAppServices(), 'full');
+		await file(call, [{ key: 'idea', action: 'gift_wish', personId: NOAH, text: 'Telescope' }]);
+		const person = await call('person', { name: 'Noah' });
+		const recordId = recordsOf(person.value).find((one) => one.text.includes('Telescope'))?.id;
+		const on = { personId: NOAH, recordId };
+		await file(call, [{ key: 'by', action: 'gift_assign', ...on, otherId: HANS }]);
+		const again = await call('propose_changes', {
+			changes: [{ key: 'by', action: 'gift_assign', ...on, otherId: HANS }]
+		});
+		expect(again.value.changes[0].fields).toContainEqual(
+			expect.objectContaining({ name: 'from', before: HANS, after: HANS })
+		);
+		for (const said of [{ occasion: 'christmas' }, { day: '2030-12-24' }]) {
+			const refused = await call('propose_changes', {
+				changes: [{ key: 'change', action: 'gift_change', ...on, ...said }]
+			});
+			expect(JSON.stringify(refused.value)).toContain(
+				'only a gift given has a day and an occasion'
+			);
+		}
+	});
+
 	it('lets a read token look at the stock and never suggests the member themselves', async () => {
 		const services = demoAppServices();
 		await file(client(services, 'full').call, [

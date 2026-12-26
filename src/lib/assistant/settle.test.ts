@@ -994,6 +994,14 @@ describe('settle: the slice 14 changes', () => {
 		expect(found).toMatchObject({ person: known('lea'), other: known('ben') });
 	});
 
+	it.each(['ich', 'wir'])('lets the household give what “%s” alone gives', (me) => {
+		const found = settled('Ich schenke Lea das x', [
+			raw('gift_assign', { person: 'Lea', other: me })
+		]);
+		expect(found.unread).toBe(0);
+		expect(found.changes[0]).toMatchObject({ other: null, withUs: true });
+	});
+
 	it('leaves out an assignment to nobody else', () => {
 		const change = raw('gift_assign', { person: 'Lea', other: null });
 		expect(settled('Lea bekommt das x', [change])).toMatchObject({ changes: [], unread: 1 });

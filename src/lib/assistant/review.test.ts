@@ -25,6 +25,7 @@ import {
 	withoutGiver,
 	withReviewAnchor
 } from './review';
+import { previewOf, rowsSent, setItemsOf } from './preview';
 import type { ComposerReading } from '../stream/composer-reading';
 import { newPersonId } from './people';
 
@@ -1184,5 +1185,106 @@ describe('a change to a record', () => {
 		const review = reviewOf(recordsSorted([bought([idea('g1', 'Teleskop')])]), text);
 		const stale = unwritten(review, { stale: [{ key: '0', current: null }], refused: null });
 		expect(rowsOf(stale)[0]).toMatchObject({ ticked: false, change: { blocked: 'noRecord' } });
+	});
+});
+
+describe('the slice 14 rows', () => {
+	const who = { status: 'known' as const, id: 'ben' };
+	const record = (
+		content: RecordEntry['content'],
+		kind: RecordEntry['kind'],
+		title: string
+	): RecordEntry => ({
+		id: 'r1',
+		title,
+		kind,
+		stage: 'open',
+		notedOn: '2026-10-03',
+		doneOn: null,
+		mine: true,
+		author: null,
+		also: null,
+		content
+	});
+	const of = (...proposals: Proposal[]) =>
+		reviewOf(sorted({ proposals, names: { anna: 'Anna Muster', ben: 'Ben' } }), text);
+	const context = {
+		photos: 0,
+		anchorId: null,
+		referenced: [],
+		subjectIds: [],
+		allowed: () => true,
+		locale: 'en' as const
+	};
+	const assign = () =>
+		of(
+			proposal('0', {
+				kind: 'giftAssign',
+				text: 'Teleskop',
+				giver: who,
+				found: { anna: [record({ givers: ['Clara'] }, 'gift', 'Teleskop')] }
+			})
+		);
+	const outing = () =>
+		of(
+			proposal('0', {
+				kind: 'planBook',
+				text: 'Zoo',
+				day: '2027-06-01',
+				found: {
+					anna: [record({ when: { kind: 'on_date', on: '2027-05-01' } }, 'plan', 'Zoo')]
+				}
+			})
+		);
+
+	it('keeps who gives to pick, and saves nothing, once the giver is taken out', () => {
+		const none = withoutGiver(assign(), 'ben');
+		expect(rowsOf(none)[0]).toMatchObject({ savable: false, giverKey: 'ben' });
+		expect(commandsOf(none, frame())).toEqual([]);
+		const row = previewOf(none, context)[0];
+		expect(row?.blockedBy).toBe('noGiver');
+		expect(row?.fields.map(({ name, after }) => [name, after])).toContainEqual(['from', '']);
+	});
+
+	it('shows who gave so far as what is replaced', () => {
+		const from = previewOf(assign(), context)[0]?.fields.find((one) => one.name === 'from');
+		expect(from).toMatchObject({ before: 'Clara', after: 'ben' });
+	});
+
+	it.each<[string, Proposal]>([
+		['a log entry', proposal('0', { kind: 'contactLog', text: 'telefoniert', day: '2026-12-01' })],
+		['a group', proposal('0', { kind: 'giftGroup', text: 'Zelt', together: [who] })],
+		[
+			'a stock item',
+			proposal('0', { kind: 'stock', text: 'Zelt', person: { status: 'known', id: '' } })
+		]
+	])('keeps %s private when the member says so', (_, one) => {
+		const sent = commandsOf(of(one), { ...frame(), visibility: 'private' });
+		expect(sent.map(({ command }) => command.payload)).toEqual([
+			expect.objectContaining({ visibility: 'private' })
+		]);
+	});
+
+	it('sends the booking after the new day, and reads both as one saved row', () => {
+		const review = outing();
+		expect(commandsOf(review, frame()).map(({ command }) => command.type)).toEqual([
+			'plan.edit',
+			'plan.book'
+		]);
+		const preview = previewOf(review, context);
+		const items = setItemsOf(review, preview, frame());
+		expect(items).toHaveLength(2);
+		expect(rowsSent(items, preview).map((row) => row.key)).toEqual(['0']);
+	});
+
+	it.each<[string, Proposal]>([
+		['a log entry', proposal('0', { kind: 'contactLog', text: 'telefoniert', day: '2026-12-01' })],
+		[
+			'a stock item',
+			proposal('0', { kind: 'stock', text: 'Zelt', person: { status: 'known', id: '' } })
+		]
+	])('leaves the moment unticked beside %s alone', (_, one) => {
+		const moment = previewOf(of(one), context).find((row) => row.action === 'moment');
+		expect(moment?.ticked).toBe(false);
 	});
 });

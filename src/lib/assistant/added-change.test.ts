@@ -3,6 +3,7 @@ import type { Picks } from './person-change';
 import { NO_ITEM } from './person-proposals';
 import type { AddedKind, Proposal, RecordChangeKind } from './proposals';
 import { addedChange, recordChange } from './record-change';
+import type { Alongside } from './record-shapes';
 import type { RecordEntry } from './records';
 
 const picksOf = (
@@ -147,4 +148,73 @@ it('lets a log entry’s title stay empty, not a stock item’s', () => {
 		change.fields.find((one) => one.name === 'title')?.edit;
 	expect(titleOf(logged('telefoniert'))).toBe('optionalText');
 	expect(titleOf(stocked('Zelt'))).toBe('text');
+});
+
+describe('addedChange of a group', () => {
+	const grouped = (beside: Alongside, found?: Proposal['found']) =>
+		addedChange(
+			'giftGroup',
+			proposal('giftGroup', 'Tandem', { found }),
+			'oskar',
+			picksOf(),
+			beside
+		);
+	const nobody = { giverId: null, otherIds: [], withUs: false };
+	const two = { ...nobody, otherIds: ['lea'] };
+	const idea = { ...item({}, 'gift'), title: 'Tandem' };
+
+	it('is not filed for one person alone, unless a further one is still to be picked', () => {
+		expect(grouped(nobody)).toMatchObject({ blocked: 'groupOfOne', command: null });
+		expect(grouped({ ...nobody, waiting: true }).blocked).toBeNull();
+	});
+
+	it('says nothing new only when each of them has that idea already', () => {
+		expect(grouped(two, { oskar: [idea], lea: [idea] }).blocked).toBe('onRecord');
+		expect(grouped(two, { oskar: [idea], lea: [] }).blocked).toBeNull();
+	});
+});
+
+describe('recordChange of who gives', () => {
+	const gift = item({ givers: ['Ben', '@us'] }, 'gift');
+	const assigned = (beside: Alongside) =>
+		recordChange(
+			'giftAssign',
+			proposal('giftAssign', 'Puzzle', { found: { oskar: [gift] } }),
+			'oskar',
+			picksOf(),
+			beside
+		);
+	const payloadOf = (beside: Alongside) => assigned(beside).command?.payload;
+
+	it('shows who gives so far', () => {
+		expect(assigned({ giverId: 'rosa', otherIds: [], withUs: false }).givenBy).toBe('Ben, @us');
+	});
+
+	it('writes nothing while nobody gives', () => {
+		expect(assigned({ giverId: null, otherIds: [], withUs: false })).toMatchObject({
+			blocked: 'noGiver',
+			command: null
+		});
+	});
+
+	it('lets the household give alone', () => {
+		expect(payloadOf({ giverId: null, otherIds: [], withUs: true })).toMatchObject({
+			giver: { household: true },
+			coGivers: []
+		});
+	});
+
+	it('puts the next giver first once the first is taken out, not the household', () => {
+		expect(payloadOf({ giverId: null, otherIds: ['ben'], withUs: false })).toMatchObject({
+			giver: { contactId: 'ben' },
+			coGivers: []
+		});
+	});
+});
+
+it('keeps a task’s day field once the member clears the day', () => {
+	const todo = item({ dueOn: '2027-01-05' }, 'todo');
+	const change = changed('todoEdit', todo, {}, { ...picksOf(), day: '' });
+	expect(change.fields.map(({ name, after }) => [name, after])).toContainEqual(['date', '']);
+	expect(change.command?.payload).toMatchObject({ dueOn: null });
 });
