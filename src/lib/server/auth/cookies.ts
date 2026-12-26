@@ -6,6 +6,7 @@ import {
 	sealOidcTransaction,
 	type OidcTransaction
 } from './oidc/transaction-cookie';
+import { hashSessionToken } from './tokens';
 
 // The cookie holds the raw session token: httpOnly, SameSite=Lax, Secure only over HTTPS (docs/dev/04 §4.7).
 
@@ -35,6 +36,12 @@ export function renewSessionCookie(
 	if (refreshed && token) setSessionCookie(cookies, token, refreshed.expiresAt);
 }
 
+/** The id of the session this request came with; '' without a cookie, which matches none. */
+export function requestSessionId(cookies: Cookies): string {
+	const token = cookies.get(SESSION_COOKIE);
+	return token ? hashSessionToken(token) : '';
+}
+
 export function clearSessionCookie(cookies: Cookies): void {
 	cookies.delete(SESSION_COOKIE, { path: '/' });
 }
@@ -62,6 +69,19 @@ export function readOidcTransaction(cookies: Cookies): OidcTransaction | null {
 
 export function clearOidcTransaction(cookies: Cookies): void {
 	cookies.delete(OIDC_COOKIE, { path: '/' });
+}
+
+const ACCOUNT_LINKED_COOKIE = 'stella_account_linked';
+
+/** Tells the app shell once that linking removed the old credentials (docs/dev/02 §2.1.2); readable by the page, which clears it. */
+export function announceAccountLinked(cookies: Cookies): void {
+	cookies.set(ACCOUNT_LINKED_COOKIE, '1', {
+		path: '/',
+		httpOnly: false,
+		sameSite: 'lax',
+		secure: cookieSecure(),
+		maxAge: 600
+	});
 }
 
 // The language for pages before sign-in and for `<html lang>` on the first byte; a signed-in profile is the real preference (docs/dev/02 §2.19).

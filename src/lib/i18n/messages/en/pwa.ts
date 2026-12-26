@@ -17,6 +17,10 @@ export const pwa = {
 	'pwa.offline.keptToday': (p: { time: string }) => `today ${p.time}`,
 	'pwa.offline.keptYesterday': (p: { time: string }) => `yesterday ${p.time}`,
 	'pwa.offline.keptOn': (p: { date: string; time: string }) => `${p.date} ${p.time}`,
+	// Shown instead while a login proxy in front of Stella asks for a new sign-in.
+	'pwa.signIn.banner':
+		'Your sign-in has run out. What you save stays on this device until you sign in again.',
+	'pwa.signIn.action': 'Sign in again',
 
 	// Settings → This device: the standing offer to install, never a prompt over the page.
 	'pwa.install.heading': 'This device',

@@ -66,7 +66,8 @@ reader comes here to work a list down, a few answers at a time, without losing t
   below); once sent, the page reloads its data.
 - The empty state reads *All checked*; a `<details>` drawer *Not the same (n)* closes the page,
   each row the line, the names under it and *Ask again*.
-- Offline, a line says answers wait for a connection and the buttons are disabled.
+- Offline, a line says answers wait for a connection and the buttons are disabled; when a login proxy wants a
+  new sign-in, it says answers wait for that.
 
 #### Nextcloud differences
 

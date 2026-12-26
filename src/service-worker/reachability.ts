@@ -4,23 +4,33 @@ import { isPageData, keptAt } from '#lib/pwa/cache-policy.js';
 import {
 	PROBE_PATH,
 	REPORT_REACHABILITY,
-	probeSays,
-	type ReachabilityReport
+	standingFromCheck,
+	standingFromRetry,
+	type ReachabilityReport,
+	type Standing
 } from '#lib/pwa/reachability.js';
 import { describe, fetchAhead, worker } from './scope';
 
-// Whether the last request reached Stella; a phone on mobile data is online but out of reach, so only the worker knows.
-let reachable = true;
+// What the last request proved; a phone on mobile data is online but out of reach, so only the worker knows.
+let standing: Standing = 'reachable';
+
+/** Where things stand, as the last request left them. */
+export const currentStanding = (): Standing => standing;
 
 /** Whether the last request reached Stella. */
-export const isReachable = (): boolean => reachable;
+export const isReachable = (): boolean => standing === 'reachable';
 
 // When each window's page was kept, null once Stella answered; per client as windows differ, never pruned as a navigating window is not yet open.
 const keptAtByClient = new Map<string, number | null>();
 
 /** What to tell the window `clientId` about where things stand. */
 export function reportFor(clientId: string): ReachabilityReport {
-	return { type: REPORT_REACHABILITY, reachable, keptAt: keptAtByClient.get(clientId) ?? null };
+	return {
+		type: REPORT_REACHABILITY,
+		reachable: isReachable(),
+		keptAt: keptAtByClient.get(clientId) ?? null,
+		signInNeeded: standing === 'signIn'
+	};
 }
 
 /** Tell every open page where things stand, so the offline banner matches reality. */
@@ -49,15 +59,21 @@ let deviceWentOffline = 0;
 export const sendMark = (): number => deviceWentOffline;
 
 /** Record what a request turned out to prove, and tell the pages only when it changed. */
-export function noteReachability(nowReachable: boolean): void {
-	if (nowReachable === reachable) return;
-	reachable = nowReachable;
+export function noteStanding(now: Standing): void {
+	if (now === standing) return;
+	standing = now;
 	void report();
 }
 
-/** Record that Stella answered a request sent when `sentAt` was `deviceWentOffline`. */
-export function noteAnswered(sentAt: number): void {
-	if (sentAt === deviceWentOffline) noteReachability(true);
+/** Record what an answer proved about a request sent when `sentAt` was `deviceWentOffline`. */
+export function noteAnswered(sentAt: number, now: Standing): void {
+	if (sentAt === deviceWentOffline) noteStanding(now);
+}
+
+/** Tell a login proxy's redirect to another host from a lost network, which fail alike: ask for `url` again without following. */
+export async function settleFailure(url: string): Promise<void> {
+	const sentAt = sendMark();
+	noteAnswered(sentAt, standingFromRetry(await fetchAhead(url, { redirect: 'manual' })));
 }
 
 /** The check under way, so a burst of events (offline, then hidden, then shown) asks once. */
@@ -69,7 +85,7 @@ export function checkReachability(deviceOnline: boolean): Promise<void> {
 		deviceWentOffline += 1;
 		// A probe under way answers for the network as it was: the next check starts its own.
 		reachabilityCheck = null;
-		noteReachability(probeSays({ deviceOnline, answer: null }));
+		noteStanding(standingFromCheck({ deviceOnline, answer: null }));
 		return Promise.resolve();
 	}
 	if (reachabilityCheck) return reachabilityCheck;
@@ -81,13 +97,17 @@ export function checkReachability(deviceOnline: boolean): Promise<void> {
 }
 
 async function probe(): Promise<void> {
-	const sentAt = deviceWentOffline;
-	const response = await fetchAhead(PROBE_PATH);
+	const sentAt = sendMark();
+	const response = await fetchAhead(PROBE_PATH, { redirect: 'manual' });
 	const answer = response && {
 		ok: response.ok,
+		status: response.status,
 		type: response.type,
+		redirected: response.redirected,
+		headers: response.headers,
 		body: await response.json().catch(() => null)
 	};
-	if (!probeSays({ deviceOnline: true, answer })) noteReachability(false);
-	else noteAnswered(sentAt);
+	const now = standingFromCheck({ deviceOnline: true, answer });
+	if (now === 'offline') noteStanding(now);
+	else noteAnswered(sentAt, now);
 }

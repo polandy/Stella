@@ -57,6 +57,64 @@ describe('mergeProfiles', () => {
 		expect(merged).toMatchObject({ birthDate: '1955-11-02', birthDatePrecision: 'full' });
 	});
 
+	it('replaces an age or year estimate with the whole birth date of the record merged away', () => {
+		for (const birthDatePrecision of ['age', 'year'] as const) {
+			const merged = mergeProfiles(
+				profile({ birthDate: '1986', birthDatePrecision }),
+				profile({ birthDate: '1984-04-23', birthDatePrecision: 'full' })
+			);
+
+			expect(merged).toMatchObject({ birthDate: '1984-04-23', birthDatePrecision: 'full' });
+		}
+	});
+
+	it('replaces an estimated age with a birthday without a year, guessing no year', () => {
+		const merged = mergeProfiles(
+			profile({ birthDate: '1986', birthDatePrecision: 'age' }),
+			profile({ birthDate: '--04-23', birthDatePrecision: 'month_day' })
+		);
+
+		expect(merged).toMatchObject({ birthDate: '--04-23', birthDatePrecision: 'month_day' });
+	});
+
+	it('joins a recorded birth year with the birthday without a year of the other', () => {
+		const merged = mergeProfiles(
+			profile({ birthDate: '1955', birthDatePrecision: 'year' }),
+			profile({ birthDate: '--04-23', birthDatePrecision: 'month_day' })
+		);
+
+		expect(merged).toMatchObject({ birthDate: '1955-04-23', birthDatePrecision: 'full' });
+	});
+
+	it('takes 29 February alone where the recorded year has none', () => {
+		const leapDay = profile({ birthDate: '--02-29', birthDatePrecision: 'month_day' });
+		const inYear = (birthDate: string) =>
+			mergeProfiles(profile({ birthDate, birthDatePrecision: 'year' }), leapDay);
+
+		expect(inYear('1955')).toMatchObject({ birthDate: '--02-29', birthDatePrecision: 'month_day' });
+		expect(inYear('1956')).toMatchObject({ birthDate: '1956-02-29', birthDatePrecision: 'full' });
+	});
+
+	it('keeps the survivor estimate when the other names no day either', () => {
+		for (const birthDatePrecision of ['age', 'year'] as const) {
+			const merged = mergeProfiles(
+				profile({ birthDate: '1986', birthDatePrecision: 'age' }),
+				profile({ birthDate: '1984', birthDatePrecision })
+			);
+
+			expect(merged).toMatchObject({ birthDate: '1986', birthDatePrecision: 'age' });
+		}
+	});
+
+	it('keeps the survivor birthday without a year over a whole date', () => {
+		const merged = mergeProfiles(
+			profile({ birthDate: '--05-05', birthDatePrecision: 'month_day' }),
+			profile({ birthDate: '1984-04-23', birthDatePrecision: 'full' })
+		);
+
+		expect(merged).toMatchObject({ birthDate: '--05-05', birthDatePrecision: 'month_day' });
+	});
+
 	it('carries a death across, with the day it was recorded with', () => {
 		const merged = mergeProfiles(
 			profile({ isDeceased: false }),
