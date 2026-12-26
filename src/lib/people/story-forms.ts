@@ -5,7 +5,7 @@ import type { MomentCapturePayload } from '../commands/commands';
 /** What is typed in the moment composer, kept while it is folded away or offered back. */
 export type MomentDraft = Pick<
 	MomentCapturePayload,
-	'body' | 'visibility' | 'newPeople' | 'subjectIds' | 'planId'
+	'body' | 'visibility' | 'newPeople' | 'anchorId' | 'subjectIds' | 'planId'
 > & {
 	/** The day to start from instead of today: the day an outing idea was done. */
 	entryDate?: string;

@@ -195,7 +195,7 @@ export const home: HomeMessages = {
 	'composer.couldNotKeep': 'Dieses Gerät konnte den Moment nicht behalten. Der Text ist noch da.',
 	'composer.alreadySending':
 		'Dieser Moment wird gerade gesendet und kann hier nicht mehr bearbeitet werden.',
-	'composer.placeholder': 'Jemanden getroffen? Schreib es hier, erwähne Menschen mit @',
+	'composer.placeholder': 'Jemanden getroffen? Schreib es hier auf und sag dann, um wen es geht',
 	'composer.label': 'Was ist passiert?',
 	'composer.placeholderAbout': (p) => `Was hast du mit ${p.name} erlebt?`,
 	'composer.anchorGoesTo': (p) => `· landet im Tagebuch von ${p.name}`,
@@ -211,6 +211,9 @@ export const home: HomeMessages = {
 	'composer.addSubject': 'Person',
 	'composer.addSubjectLabel': 'Jemanden hinzufügen, um den es in diesem Moment geht',
 	'composer.findPerson': 'Person suchen…',
+	'composer.about': 'Über wen',
+	'composer.aboutNobody': 'noch niemand',
+	'composer.suggestPerson': (p: { name: string }) => `${p.name} zum Moment hinzufügen`,
 	'composer.subjects': 'Menschen in diesem Moment',
 	'composer.unfitSubject': (p) =>
 		`${p.name} ist nur für dich sichtbar – mach den Moment privat oder nimm ${p.name} heraus`,
@@ -234,7 +237,7 @@ export const home: HomeMessages = {
 	'composer.goesToJournal': (p) => `Kommt ins Tagebuch von ${p.name}`,
 	'composer.goesToJournalAlso': (p) => `Kommt ins Tagebuch von ${p.name}, erwähnt ${p.count}`,
 	'composer.needText': 'Schreib zuerst, was passiert ist',
-	'composer.needMention': 'Erwähne mit @ mindestens eine Person',
+	'composer.needMention': 'Sag, um wen es geht',
 	'composer.saveFailed':
 		'Konnte nicht gespeichert werden. Versuche es mit üblichen JPEG- oder PNG-Bildern.',
 	'composer.shareWithHousehold': 'Mit dem Haushalt teilen'
