@@ -6,7 +6,7 @@ import { validateImageUpload, validateTakenAt, type ImageUpload } from '../../me
 // The dump only names the files; the browser picks and downscales them (no image library on the server), and each lands under the plan's stable photo id, so a retry is a no-op.
 
 export interface ImportedPhotoDeps {
-	photos: Pick<PhotoRepository, 'exists' | 'insert' | 'setContactAvatar'>;
+	photos: Pick<PhotoRepository, 'exists' | 'insert' | 'setContactAvatarIfNone'>;
 	media: Pick<MediaStore, 'put'>;
 	clock: Clock;
 }
@@ -57,6 +57,6 @@ export async function attachImportedPhoto(
 		createdAt: deps.clock.now()
 	});
 	if (input.isAvatar)
-		await deps.photos.setContactAvatar(input.householdId, input.contactId, input.photoId);
+		await deps.photos.setContactAvatarIfNone(input.householdId, input.contactId, input.photoId);
 	return 'stored';
 }

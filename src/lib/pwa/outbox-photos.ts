@@ -1,5 +1,6 @@
 import { photoCommandFor, type CommandAnswer, type PhotoCommandType } from '../commands/commands';
 import type { KeptPhoto, OutboxItem } from './outbox';
+import { failedAt, uncounted } from './outbox-failures';
 
 // Photos are sent one at a time once Stella has their item (docs/dev/02 §2.18.1).
 
@@ -50,12 +51,13 @@ export function takePhoto(
 	};
 }
 
-/** Apply a photo upload's answer (null: none came): *applied* drops it and the item with its last, *refused* keeps the reason, else it waits. */
+/** Apply a photo upload's answer (null: none came): *applied* drops it and the item with its last, *refused* keeps the reason, *failed* is counted until stuck, else it waits. */
 export function settlePhoto(
 	items: readonly OutboxItem[],
 	parentId: string,
 	photoId: string,
-	answer: CommandAnswer | null
+	answer: CommandAnswer | null,
+	now: number
 ): OutboxItem[] {
 	const next: OutboxItem[] = [];
 	for (const item of items) {
@@ -65,14 +67,13 @@ export function settlePhoto(
 		}
 		if (answer?.status === 'applied') {
 			const photos = item.photos.filter((p) => p.id !== photoId);
-			if (photos.length > 0) next.push({ ...item, photos, state: 'pending' });
+			if (photos.length > 0) next.push({ ...uncounted(item), photos, state: 'pending' });
 			continue;
 		}
-		next.push(
-			answer?.status === 'refused'
-				? { ...item, state: 'refused', reason: answer.reason }
-				: { ...item, state: 'pending' }
-		);
+		if (answer?.status === 'refused')
+			next.push({ ...item, state: 'refused', reason: answer.reason });
+		else if (answer?.status === 'failed') next.push(failedAt(item, now));
+		else next.push({ ...item, state: 'pending' });
 	}
 	return next;
 }
