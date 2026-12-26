@@ -124,9 +124,12 @@ one person**, because the person is what makes it findable a year from now. It l
 journal of the person you chose, or else of the first one mentioned; everyone else is attached
 to it, and it shows up on their page too. Stella only offers a name written with its capital,
 and where two people share a first name only when the last name follows, so type that, or use
-**＋ Person** or `@`. Until a moment has its words and its person, **Save** stays greyed out and
-the line beside it says what is missing — *Write what happened first* if you have only added
-photos, *Say who it is about* if nobody is chosen or named.
+**＋ Person** or `@`. Until a moment has its words, **Save** stays greyed out; with only photos
+the line beside it says *Write what happened first*. With words but nobody chosen or named,
+**Save** (or **Save as a moment**) asks **Who is it about?**: tap a name from your text or one you
+opened recently, or type one. Choosing a person saves the moment. If nobody matches, **Add as a
+new person** opens the short form with the name filled in (see *Adding someone*). **Cancel**
+closes the question and keeps your text.
 
 A few things worth knowing:
 
@@ -178,6 +181,7 @@ knows. An idea for a birthday or Christmas more than 90 days away waits under **
 their Gifts card until then. Each one noted this way is shared with the household; for a
 private one, use the person's card. *Cancel* brings the field back with your text still in it.
 The forms need Stella to be reachable.
+The third one, **New person**, adds somebody (see *Adding someone*).
 
 ### Continue: let the assistant file the rest
 
@@ -407,9 +411,12 @@ M. turn out to be one man. Open the page of the one you want to keep, and in its
 *Merge someone into this person* asks a single question — who else is them. Everything of the
 other record comes across: their phone number, the notes, the photos, the birthday, who they
 are related to, the circles they were in. Where both records said something, the one you kept
-wins; where yours was blank, theirs fills it in. A link both had to the same person — both
+wins — a birthday too, whether it was on the record or under Dates (an estimated age is no
+birthday, so theirs comes across); where yours was blank,
+theirs fills it in. A link both had to the same person — both
 were Lena's friend — ends up as one link. Two moments about the same day end up
-as one moment with both texts, so nothing anybody wrote is lost. Only an admin can do it, and
+as one moment with both texts and titles (a second title stands above its text), and a done
+outing stays linked to it, so nothing anybody wrote is lost. Only an admin can do it, and
 it cannot be undone. A shared record cannot be merged into a private one — what the household
 wrote about them would then be hidden from everyone but you; make the one you keep shared
 first.
@@ -426,6 +433,11 @@ family knowing, the rest of the household sees *"… removed …"* in the stream
 **Adding someone** starts with **Add person**: at the top of every page on a computer or tablet,
 and on a phone at the top of the **People** page. It takes a name and nothing else. Everything beyond that — gender,
 description, phone, email, address, birthday — is optional and can be filled in whenever.
+
+While writing, **New person** under *Or use a form:* does the short version: a first name, plus a
+last name or a line about them. **Add person** opens their page. Someone added this way is shared
+with the household. What you had typed on Home is still there when you go *Back*; on a person's
+page it is not kept, and the form says so.
 
 A **birthday** takes the day and the month, then either the year or, after *or*, how old the
 person is today — Stella works the year out from the age. Leave both blank if you do not know

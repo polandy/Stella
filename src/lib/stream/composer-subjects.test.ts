@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
 	homeOffers,
 	journalCount,
+	namedInText,
 	subjectsAdded,
 	subjectsUnfit,
 	type OfferPerson
@@ -97,5 +98,30 @@ describe('journalCount', () => {
 		expect(journalCount('markus', ['sandra', 'lea', 'markus'])).toBe(3);
 		expect(journalCount(null, ['sandra'])).toBe(1);
 		expect(journalCount('markus', [])).toBe(1);
+	});
+});
+
+describe('namedInText', () => {
+	const named = (first: string, last: string) => ({
+		id: `${first}-${last}`,
+		displayName: `${first} ${last}`,
+		firstName: first,
+		lastName: last
+	});
+	const all = [named('Berti', 'Amsler'), named('Berti', 'Zumstein'), named('Dorli', 'Amsler')];
+	const free = new Set(all.map((p) => p.id));
+
+	it('offers whom the text names by first name, under that name', () => {
+		expect(namedInText('Dorli came', all, free, []).map((n) => n.label)).toEqual(['Dorli']);
+	});
+
+	it('reads the whole name where two offered share the first one', () => {
+		const offered = namedInText('Berti Amsler and Berti Zumstein sang', all, free, []);
+		expect(offered.map((n) => n.label)).toEqual(['Berti Amsler', 'Berti Zumstein']);
+	});
+
+	it('leaves out somebody not free and somebody an @ names', () => {
+		expect(namedInText('Dorli came', all, new Set(), [])).toEqual([]);
+		expect(namedInText('Dorli came', all, free, ['Dorli-Amsler'])).toEqual([]);
 	});
 });

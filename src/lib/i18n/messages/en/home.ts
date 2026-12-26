@@ -240,6 +240,12 @@ export const home = {
 	'composer.addSubjectLabel': 'Add someone this moment is about',
 	'composer.findPerson': 'Find a person…',
 	'composer.about': 'About',
+	'composer.aboutQuestion': 'Who is it about?',
+	'composer.aboutType': 'Type a name…',
+	'composer.aboutInText': 'In your text:',
+	'composer.aboutRecent': 'Recently opened',
+	'composer.aboutNoMatch': 'Nobody matches.',
+	'composer.aboutAddNew': 'Add as a new person',
 	'composer.aboutNobody': 'nobody yet',
 	'composer.suggestPerson': (p: { name: string }) => `Add ${p.name} to the moment`,
 	'composer.subjects': 'People in this moment',
@@ -266,7 +272,6 @@ export const home = {
 	'composer.goesToJournalAlso': (p: { name: string; count: number }) =>
 		`Goes to ${p.name}’s journal, also mentions ${p.count}`,
 	'composer.needText': 'Write what happened first',
-	'composer.needMention': 'Say who it is about',
 	'composer.saveFailed': 'Could not save. Try standard JPEG or PNG images.',
 	'composer.shareWithHousehold': 'Share with household',
 	// The short forms under the write field (docs/dev/02 §2.22.1).
@@ -298,7 +303,18 @@ export const home = {
 	'home.forms.ideaNoted': (p: { name: string }) => `Idea noted for ${p.name}`,
 	'home.forms.todoSaved': (p: { name: string }) => `To-do saved for ${p.name}`,
 	'home.forms.open': 'Open',
-	'home.forms.offline': 'This form needs a connection. What you typed stays here.'
+	'home.forms.offline': 'This form needs a connection. What you typed stays here.',
+	'home.forms.person': 'New person',
+	'home.forms.personLead': 'A first name plus a last name or a short line is enough.',
+	'home.forms.firstName': 'First name',
+	'home.forms.lastName': 'Last name',
+	'home.forms.about': 'One line about them',
+	'home.forms.aboutOptional': 'One line about them (optional)',
+	'home.forms.aboutPlaceholder': 'e.g. a neighbour, met at the lake',
+	'home.forms.addPerson': 'Add person',
+	'home.forms.needFirstName': 'A first name is needed.',
+	'home.forms.personAdded': (p: { name: string }) => `Added: ${p.name}`,
+	'home.forms.textNotSaved': 'The text you typed above is not saved by this.'
 };
 
 /** The key set every translation of this area has to provide. */

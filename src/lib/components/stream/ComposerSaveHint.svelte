@@ -16,8 +16,7 @@
 
 	const t = useTranslate();
 	const SAVE_HINTS = {
-		writeWhatHappened: 'composer.needText',
-		mentionSomeone: 'composer.needMention'
+		writeWhatHappened: 'composer.needText'
 	} as const;
 	const journals = $derived(goesTo(chosen, reading.referenced));
 </script>
