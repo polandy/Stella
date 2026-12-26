@@ -13,7 +13,7 @@ import { linksBetween, linkValue } from '../../../assistant/relations';
 import { dateTitleOf } from '../../../assistant/records';
 import { decodeRelationshipChoice } from '../../../relationships/type-options';
 import { recordedTiesOf, type RelatedReads } from '../assistant/weigh-links';
-import type { PersonFactReads } from '../assistant/tools';
+import type { PersonFactReads } from '../assistant/person-fact-reads';
 import type { ContactSummary } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
 import type { ContactDirectoryReads } from '../contacts/directory';

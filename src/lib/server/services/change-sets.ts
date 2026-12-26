@@ -11,7 +11,10 @@ import {
 import { createDrizzleBirthValueStore } from '../db/important-date-repository';
 import { createDrizzleRelatedRowStore } from '../db/related-row-store';
 import type * as schema from '../db/schema';
-import { createPersonFactReads, type PersonFactReadDeps } from '../domain/assistant/tools';
+import {
+	createPersonFactReads,
+	type PersonFactReadDeps
+} from '../domain/assistant/person-fact-reads';
 import type { ChangeSetDeps } from '../domain/change-sets/change-sets';
 import type { ProposalRepository } from '../domain/change-sets/proposals';
 import { CHANGE_SET_RETENTION_MS } from '../domain/change-sets/store';
