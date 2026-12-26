@@ -531,7 +531,10 @@ Migrations run automatically on startup and are forward-only. Before a start app
 copies the database with `VACUUM INTO` (consistent while the file is open) to
 `/data/backups/pre-<version>.db`, named after the version about to migrate, and keeps the newest
 three such copies; other files in `backups/` are left alone. A fresh database gets no copy, and a
-retried start keeps the copy of its first attempt. To roll back a failed update, stop the
+retried start keeps the copy of its first attempt. The copy is written as
+`pre-<version>.db.partial` and renamed once it is complete, so a start that fails or is killed
+while copying (a full disk, say) migrates nothing, and the next start of that version copies
+afresh. Never roll back with a `.partial` file; it can be deleted while Stella is stopped. To roll back a failed update, stop the
 container, put that file in place of `stella.db` (removing `stella.db-wal` and `stella.db-shm`),
 and start the previous image. Still take a regular backup (7.9): this copy sits on the same disk.
 
