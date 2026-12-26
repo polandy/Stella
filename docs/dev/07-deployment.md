@@ -214,8 +214,8 @@ before is out (docs/dev/02 §2.1.2). What to know before you turn SSO on:
 - **An address that changed hands.** An SSO identity the account already had stays linked. If
   you give someone's address to another person at the provider, remove the first person's
   provider account or take it out of `OIDC_ALLOWED_GROUPS`.
-- With `false` no account is linked: a first SSO sign-in is provisioned as a new account, and is
-  refused when its email is already taken.
+- With `false` no account is linked: a first SSO sign-in is provisioned as a new account (with
+  `OIDC_JIT_PROVISION=true`), and fails when an account already has its email.
 
 The log names each link once: `sso account linked`, with the user id and how many passwords,
 sessions, API tokens and calendar links were removed.
