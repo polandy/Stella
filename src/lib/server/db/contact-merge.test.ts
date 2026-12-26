@@ -803,6 +803,92 @@ describe('what would collide', () => {
 			expect(survivor).toEqual({ birthDate: null });
 		});
 
+		describe('a survivor whose birthday row names no year', () => {
+			type Born = [date: string | null, precision: 'full' | 'month_day' | 'year' | 'age'];
+			const born = (id: string, [birthDate, birthDatePrecision]: Born) =>
+				db
+					.update(schema.contact)
+					.set({ birthDate, birthDatePrecision })
+					.where(eq(schema.contact.id, id))
+					.run();
+			const birthday = (id: string, contactId: string, date: string) =>
+				db.insert(schema.importantDate).values({ id, contactId, kind: 'birthday', date }).run();
+
+			function mergeAndRead(survivor: Born, duplicate: Born, rows: Record<string, string>) {
+				born('keep', survivor);
+				born('dup', duplicate);
+				for (const [contactId, date] of Object.entries(rows)) {
+					birthday(`d-${contactId}`, contactId, date);
+				}
+				const [birthDate, birthDatePrecision] = survivor[0] === null ? duplicate : survivor;
+				expect(
+					mergeContacts(db, viewer, {
+						keepId: 'keep',
+						mergedId: 'dup',
+						profile: { ...PROFILE, birthDate, birthDatePrecision },
+						audit,
+						updatedAt: 999
+					})
+				).toBe(true);
+				expect(birthdays()).toEqual([{ id: 'd-keep', contactId: 'keep' }]);
+				const record = db.select().from(schema.contact).where(eq(schema.contact.id, 'keep')).get()!;
+				return [record.birthDate, record.birthDatePrecision];
+			}
+
+			const BLANK: Born = [null, 'full'];
+			const YEARLESS = { keep: '--05-05' };
+
+			it.each<[string, Born, Born, Record<string, string>, Born]>([
+				['the duplicate’s record date', BLANK, ['1981-05-05', 'full'], {}, ['1981', 'year']],
+				['the duplicate’s bare year', BLANK, ['1981', 'year'], {}, ['1981', 'year']],
+				['the duplicate’s birthday row', BLANK, BLANK, { dup: '1981-05-05' }, ['1981', 'year']],
+				[
+					'the duplicate’s row over their record',
+					BLANK,
+					['1980-05-05', 'full'],
+					{ dup: '1981-05-05' },
+					['1981', 'year']
+				],
+				[
+					'the record beside a year-less row',
+					BLANK,
+					['1981-05-05', 'full'],
+					{ dup: '--05-05' },
+					['1981', 'year']
+				],
+				['the duplicate’s estimate', BLANK, ['1981', 'age'], {}, ['1981', 'age']],
+				[
+					'a recorded year over the survivor’s estimate',
+					['1986', 'age'],
+					['1981-05-05', 'full'],
+					{},
+					['1981', 'year']
+				],
+				[
+					'the survivor’s estimate over another estimate',
+					['1986', 'age'],
+					['1981', 'age'],
+					{},
+					['1986', 'age']
+				],
+				['the survivor’s own year', ['1979', 'year'], ['1981-05-05', 'full'], {}, ['1979', 'year']],
+				[
+					'the survivor’s own day',
+					['--05-05', 'month_day'],
+					['1981-05-05', 'full'],
+					{},
+					['--05-05', 'month_day']
+				],
+				['no year anywhere', BLANK, ['--06-06', 'month_day'], {}, BLANK]
+			])('keeps %s', (_, survivor, duplicate, dupRow, expected) => {
+				expect(mergeAndRead(survivor, duplicate, { ...YEARLESS, ...dupRow })).toEqual(expected);
+			});
+
+			it('leaves the record blank when the survivor’s row names a year', () => {
+				expect(mergeAndRead(BLANK, ['1981-05-05', 'full'], { keep: '1980-05-05' })).toEqual(BLANK);
+			});
+		});
+
 		it('brings the merged record’s birthday to a survivor without one', () => {
 			dupDates();
 
