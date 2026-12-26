@@ -5,6 +5,7 @@ import {
 	type CompletionRequest,
 	type LanguageModel
 } from '../domain/assistant/ports';
+import { wholePersonOf } from './demo-person-cues';
 
 // Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names and words of time copied as the text writes them; *Ask* looks up once (date cue, else name, else longest word).
 
@@ -60,7 +61,7 @@ const LOST_TAG = /\b(?:trägt den Tag|has the tag)\s+(.+?)\s+(?:nicht mehr|no lo
 /** *Lea ist jetzt im Kreis Chor*, *Lea bekommt den Tag velo*. */
 const IN_CIRCLE = /\b(?:ist jetzt im Kreis|is now in the circle)\s+(.+)/i;
 const HAS_TAG = /\b(?:bekommt den Tag|gets the tag)\s+(.+)/i;
-/** A change the assistant cannot make yet: *Lea ist dieselbe Person wie Ben*. */
+/** *Lea ist dieselbe Person wie Ben*. */
 const SAME_PERSON = /\b(?:ist dieselbe Person wie|is the same person as)\s+(.+)/i;
 
 /** *Das Teleskop für Oskar ist gekauft*, *The telescope for Oskar is bought*. */
@@ -86,6 +87,8 @@ const REMOVED = {
 
 /** A change to a record already there, with its own person, as the text words it. */
 function recordChangeOf(sentence: string): RawChange[] {
+	const whole = wholePersonOf(sentence);
+	if (whole) return [change(whole.action, whole.fields)];
 	const bought = BOUGHT.exec(sentence);
 	if (bought)
 		return [change('gift_bought', { person: bought[2] ?? null, text: bought[1] ?? null })];

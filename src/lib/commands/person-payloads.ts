@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { CONTACT_FIELD_KINDS } from '../people/contact-fields';
 import { IMPORTANT_DATE_KINDS } from '../dates/kinds';
+import { RecordCountsSchema } from './record-counts';
 import { GENDERS } from '../people/gender';
 import { CURRENT_RELATIONSHIP_STATUS, RELATIONSHIP_STATUSES } from '../relationships/status';
 import { TAG_COLORS } from '../design/tag-colors';
@@ -168,6 +169,24 @@ export const ContactSetDeathSchema = v.object({
 	contactId: nonEmpty,
 	deceased: v.boolean(),
 	day: v.optional(v.nullable(v.pipe(v.string(), v.regex(ISO_DAY))), null)
+});
+
+/** A person put out of the way, or back into the lists (docs/dev/02 §2.2). */
+export const ContactArchiveSchema = v.object({ contactId: nonEmpty });
+
+/** A person deleted for good; `counts` is what a preview said is lost, absent from the person page (docs/dev/02 §2.28.14). */
+export const ContactRemoveSchema = v.object({
+	contactId: nonEmpty,
+	counts: v.optional(RecordCountsSchema)
+});
+
+/** `mergedId` folded into `contactId`; `counts` is what a preview said comes across. */
+export const ContactMergeSchema = v.object({
+	contactId: nonEmpty,
+	mergedId: nonEmpty,
+	/** The admin saw that the private record's contents show to everyone. */
+	confirmReveal: v.optional(v.boolean(), false),
+	counts: v.optional(RecordCountsSchema)
 });
 
 /** A field rewritten in place; its kind stays, and so does a label left out (docs/dev/02 §2.3). */

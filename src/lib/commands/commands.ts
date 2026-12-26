@@ -65,6 +65,11 @@ const KINDS = {
 	'contact.editName': 'change',
 	'contact.setJob': 'change',
 	'contact.setDeath': 'change',
+	'contact.archive': 'change',
+	'contact.restore': 'change',
+	// Neither can be taken back, so no change set holds one (docs/dev/02 §2.28.14).
+	'contact.remove': 'remove',
+	'contact.merge': 'remove',
 	'field.edit': 'change',
 	'field.remove': 'remove',
 	'note.remove': 'remove',

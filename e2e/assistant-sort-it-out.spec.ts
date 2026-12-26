@@ -621,37 +621,35 @@ test('a change the assistant cannot make yet is said with a link to the person, 
 	page
 }) => {
 	const { first, last, url } = await addOwnPerson(page);
-	const other = `Neu${runLetters()}`;
-	await sortOnHome(page, `${first} ist dieselbe Person wie ${other}.`);
+	const thing = `Kaktus${runLetters()}`;
+	await sortOnHome(page, `${first} hat mir einen ${thing} geschenkt.`);
 
-	await expect(notYet(page)).toHaveText(
-		`Not possible here yet: merge ${first} ${last} with ${other}`
-	);
+	await expect(notYet(page)).toHaveText(`Not possible here yet: gift from ${first} ${last}`);
 	// Neither a note nor a to-do stands in for it, and the preview does not claim there was nothing.
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
 	await expect(proposals(page).getByText('There is nothing to change here')).toHaveCount(0);
 
 	await notYet(page)
-		.getByRole('link', { name: /^merge / })
+		.getByRole('link', { name: /^gift from / })
 		.click();
 	await expect(page).toHaveURL(new URL(url).pathname);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(`${first} ${last}`);
-	await expect(page.locator('#section-notes')).not.toContainText(other);
-	await expect(page.locator('#section-todos')).not.toContainText(other);
+	await expect(page.locator('#section-notes')).not.toContainText(thing);
+	await expect(page.locator('#section-todos')).not.toContainText(thing);
 });
 
 test('Back from the link brings the text and the suggestions back as they were', async ({
 	page
 }) => {
 	const { first, url } = await addOwnPerson(page);
-	const text = `${first} ist dieselbe Person wie Neu. ${first} wünscht sich ein Klavier.`;
+	const text = `${first} hat mir einen Kaktus geschenkt. ${first} wünscht sich ein Klavier.`;
 	await sortOnHome(page, text);
 	await proposals(page).getByTestId('proposal-moment').uncheck();
 	const day = page.getByRole('button', { name: /^Day:/ });
 	await day.click();
 	await page.getByRole('menuitemradio', { name: /^Yesterday/ }).click();
 	await notYet(page)
-		.getByRole('link', { name: /^merge / })
+		.getByRole('link', { name: /^gift from / })
 		.click();
 	await expect(page).toHaveURL(new URL(url).pathname);
 
@@ -707,8 +705,8 @@ test('a change not possible yet for somebody unknown names them without a link',
 	page
 }) => {
 	const stranger = `Zorb${runLetters()}`;
-	await sortOnHome(page, `${stranger} ist dieselbe Person wie Neu.`);
-	await expect(notYet(page)).toHaveText(`Not possible here yet: merge ${stranger} with Neu`);
+	await sortOnHome(page, `${stranger} hat mir einen Kaktus geschenkt.`);
+	await expect(notYet(page)).toHaveText(`Not possible here yet: gift from ${stranger}`);
 	await expect(notYet(page).getByRole('link')).toHaveCount(0);
 });
 
@@ -1260,12 +1258,10 @@ for (const viewport of [
 			await page.goto('/?compose');
 			await appReady(page);
 			await field(page).fill(
-				`${first} ist dieselbe Person wie Neu. ${first} wünscht sich ein Klavier.`
+				`${first} hat mir einen Kaktus geschenkt. ${first} wünscht sich ein Klavier.`
 			);
 			await sortButton(page).click();
-			await expect(notYet(page)).toHaveText(
-				`Not possible here yet: merge ${first} ${last} with Neu`
-			);
+			await expect(notYet(page)).toHaveText(`Not possible here yet: gift from ${first} ${last}`);
 			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
 			await expectFitsWidth(page);
 
@@ -2553,4 +2549,232 @@ test('somebody added meanwhile is offered by name, and a second one is added kno
 	await answers.getByRole('button', { name: 'Add as a new person' }).click();
 	await expect(newPersonRow(page)).toContainText(ADD_PERSON);
 	await expect(newPersonRow(page)).not.toContainText('Nobody in Stella has');
+});
+
+/** Whatever Save says at the moment: a delete or a merge puts its own words on it. */
+const saveButton = (page: Page) => page.getByTestId('composer-save');
+
+test('an archive hides the person from the list, and undo brings them back', async ({
+	page
+}, testInfo) => {
+	const { first, last, url } = await addOwnPerson(page);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `Archiviere ${first} ${last}.`, SHEET);
+	const archive = row(page, 'archive');
+	await expect(archive).toContainText('Archive a person');
+	// The text only proposes it: nothing is saved without the member's tick.
+	const box = archive.getByRole('checkbox');
+	await expect(box).not.toBeChecked();
+	await expect(primary(page)).toHaveText(/^\s*Nothing ticked/);
+	await expect(primary(page)).toBeDisabled();
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await page.screenshot({ path: testInfo.outputPath(`archive-${scheme}.png`) });
+	});
+	for (const viewport of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(viewport);
+		await expect(archive).toBeVisible();
+		await expectFitsWidth(page);
+	}
+	await box.check();
+	await saveAll(page);
+	await expect(saved(page).getByRole('listitem')).toContainText(`${first} ${last}`);
+
+	const other = await page.context().newPage();
+	const marker = other.getByText('Archived', { exact: true });
+	await other.goto(url);
+	await expect(marker.first()).toBeVisible();
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await other.goto(url);
+	await expect(other.getByRole('heading', { level: 1 })).toContainText(first);
+	await expect(marker).toHaveCount(0);
+});
+
+test('Felix Berger is deleted alone, by a button that names them, with what is lost said before and no undo after', async ({
+	page
+}, testInfo) => {
+	// Their own per attempt, so a retry deletes somebody still there.
+	const felix = `Felix Berger${runLetters()}`;
+	const friend = `Nora Berger${runLetters()}`;
+	await seedHousehold(page, [felix, friend], [{ from: felix, to: friend, type: LINK.partnerOf }]);
+	await page.setViewportSize(PIXEL_9_PRO);
+	const [, last] = friend.split(' ');
+	await sortOnHome(
+		page,
+		`Please delete ${felix} altogether. Nora ${last} would like a kite.`,
+		SHEET
+	);
+	const deletion = row(page, 'delete');
+	const box = deletion.getByRole('checkbox');
+	await expect(deletion).toContainText('Will be lost');
+	await expect(fieldOf(deletion, 'lost')).toContainText('1 relationship');
+	await expect(deletion).toContainText('This can’t be undone. Archiving only hides Felix.');
+	await expect(box).not.toBeChecked();
+	await expect(proposals(page).getByTestId('proposal-moment')).toHaveCount(0);
+	const kite = row(page, 'gift').getByRole('checkbox');
+	await expect(kite).toBeChecked();
+
+	await box.check();
+	await expect(kite).not.toBeChecked();
+	await expect(saveButton(page)).toHaveText(new RegExp(`^\\s*Delete ${felix} for good`));
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412) await page.screenshot({ path: testInfo.outputPath(`delete-${scheme}.png`) });
+	});
+	for (const viewport of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(viewport);
+		await expectFitsWidth(page);
+	}
+
+	await saveButton(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	await expect(saved(page)).toContainText(felix);
+	await expect(saved(page).getByRole('button', { name: 'Undo everything' })).toHaveCount(0);
+	const response = await page.goto(pageOf(felix));
+	expect(response?.status()).toBe(404);
+	// The gift idea unticked by the delete was not written along.
+	await page.goto(pageOf(friend));
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Nora');
+	await expect(page.getByText('kite')).toHaveCount(0);
+});
+
+test('Archive instead turns a delete into an archive', async ({ page }) => {
+	const { first, last } = await addOwnPerson(page);
+	await sortOnHome(page, `Delete ${first} ${last}`);
+	await row(page, 'delete').getByRole('button', { name: 'Archive instead' }).click();
+	await expect(row(page, 'delete')).toHaveCount(0);
+	await expect(row(page, 'archive').getByRole('checkbox')).toBeChecked();
+	await expect(proposals(page).getByTestId('proposal-moment')).toBeVisible();
+	await expect(primary(page)).toHaveText(/^\s*Save 1 item/);
+});
+
+test('counts changed meanwhile stop a delete, and the row shows the new ones', async ({ page }) => {
+	const name = `Felix Berger${runLetters()}`;
+	await seedHousehold(page, [name]);
+	await sortOnHome(page, `Delete ${name}`);
+	const deletion = row(page, 'delete');
+	await expect(fieldOf(deletion, 'lost')).toContainText('nothing on record');
+
+	const other = await page.context().newPage();
+	await sortOnHome(other, `${name} would like a kite.`);
+	await other.getByTestId('proposal-moment').uncheck();
+	await saveAll(other);
+
+	await deletion.getByRole('checkbox').check();
+	await saveButton(page).click();
+	await expect(proposals(page)).toContainText('Changed meanwhile, so nothing was saved.');
+	await expect(fieldOf(deletion, 'lost')).toContainText('1 gift idea');
+	await expect(deletion.getByRole('checkbox')).not.toBeChecked();
+	await other.goto(pageOf(name));
+	await expect(other.getByRole('heading', { level: 1 })).toContainText('Felix');
+});
+
+test('a merge keeps the one with more on record, Swap turns it round, and the button names both', async ({
+	page
+}, testInfo) => {
+	const letters = runLetters();
+	const lea = `Lea${letters} Roth`;
+	const ben = `Ben${letters} Roth`;
+	await seedHousehold(
+		page,
+		[lea, ben],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{
+			[ben]: [{ title: 'Kite' }]
+		}
+	);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `${lea.split(' ')[0]} is the same person as ${ben.split(' ')[0]}`, SHEET);
+	const merge = row(page, 'merge');
+	await expect(fieldOf(merge, 'stays')).toContainText(ben);
+	await expect(fieldOf(merge, 'goes')).toContainText(lea);
+	await expect(fieldOf(merge, 'joined')).toContainText('nothing on record');
+	await merge.getByRole('button', { name: 'Swap' }).click();
+	await expect(fieldOf(merge, 'stays')).toContainText(lea);
+	await expect(fieldOf(merge, 'joined')).toContainText('1 gift idea');
+	await merge.getByRole('checkbox').check();
+	await expect(saveButton(page)).toHaveText(new RegExp(`^\\s*Merge ${ben} into ${lea}`));
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412) await page.screenshot({ path: testInfo.outputPath(`merge-${scheme}.png`) });
+	});
+
+	await saveButton(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	expect((await page.goto(pageOf(ben)))?.status()).toBe(404);
+	await expectOnPage(page, pageOf(lea), [['#section-gifts', 'Kite']]);
+});
+
+test('a private person goes into a shared one only once the row’s own question is ticked', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const kept = `Ben${letters} Roth`;
+	const hidden = `Lea${letters} Roth`;
+	await seedHousehold(
+		page,
+		[hidden, kept],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{ [kept]: [{ title: 'Kite' }] },
+		{},
+		[hidden]
+	);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(
+		page,
+		`${hidden.split(' ')[0]} is the same person as ${kept.split(' ')[0]}`,
+		SHEET
+	);
+	const merge = row(page, 'merge');
+	const reveal = merge.getByTestId('proposal-reveal');
+	const box = merge.getByRole('checkbox').last();
+	await expect(merge).toContainText('This will become visible to everyone');
+	await expect(reveal).not.toBeChecked();
+	await expect(box).toBeDisabled();
+	await expectFitsWidth(page);
+
+	await reveal.check();
+	await expect(box).toBeEnabled();
+	await expect(box).not.toBeChecked();
+	await box.check();
+	await saveButton(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	expect((await page.goto(pageOf(hidden)))?.status()).toBe(404);
+	await expectOnPage(page, pageOf(kept), [['#section-gifts', 'Kite']]);
+});
+
+test('for a member who is no admin a delete has no box and says why', async ({ page, browser }) => {
+	const name = `Felix Berger${runLetters()}`;
+	await seedHousehold(page, [name]);
+	const nina = await signInAsNina(browser);
+	await sortOnHome(nina, `Delete ${name}`);
+	const deletion = row(nina, 'delete');
+	await expect(deletion).toContainText('Only an admin can do this.');
+	await expect(deletion.getByRole('checkbox')).toHaveCount(0);
+	await nina.context().close();
 });

@@ -19,6 +19,8 @@ export const CHANGE_TYPES = [
 	'contact.editName',
 	'contact.setJob',
 	'contact.setDeath',
+	'contact.archive',
+	'contact.restore',
 	'field.edit',
 	'field.remove',
 	'home.changeLine'
@@ -41,6 +43,7 @@ export interface PersonValues {
 	company: string | null;
 	isDeceased: boolean;
 	deathDate: string | null;
+	archivedAt: number | null;
 	updatedAt: number;
 }
 
@@ -101,6 +104,7 @@ const Person = v.partial(
 		company: nullableText,
 		isDeceased: v.boolean(),
 		deathDate: nullableText,
+		archivedAt: v.nullable(v.number()),
 		updatedAt: v.number()
 	})
 );
@@ -137,10 +141,12 @@ const COLUMNS = {
 		'withoutLastNameAt'
 	],
 	'contact.setJob': ['jobTitle', 'company'],
-	'contact.setDeath': ['isDeceased', 'deathDate']
+	'contact.setDeath': ['isDeceased', 'deathDate'],
+	'contact.archive': ['archivedAt'],
+	'contact.restore': ['archivedAt']
 } as const satisfies Partial<Record<ChangeType, readonly (keyof PersonValues)[]>>;
 
-const PERSON_COLUMNS = Object.values(COLUMNS).flat();
+const PERSON_COLUMNS = [...new Set(Object.values(COLUMNS).flat())];
 
 /** The change with the words it is known by, once it is written. */
 type Watched = () => Promise<{ recordId: string; title: string; change: Change }>;
@@ -159,7 +165,9 @@ async function watch(
 	switch (command.type) {
 		case 'contact.editName':
 		case 'contact.setJob':
-		case 'contact.setDeath': {
+		case 'contact.setDeath':
+		case 'contact.archive':
+		case 'contact.restore': {
 			const { type } = command;
 			const read = async () => {
 				const values = await stores.persons.valuesOf(viewer, contactId);

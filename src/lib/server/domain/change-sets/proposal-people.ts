@@ -1,3 +1,4 @@
+import { ARCHIVED } from '../../../assistant/person-facts';
 import { RELATIONS } from '../../../assistant/reading';
 import {
 	choiceOf,
@@ -55,6 +56,16 @@ export async function buildPerson(
 	switch (change.action) {
 		default:
 			throw new Error(`no build for ${change.action}`);
+		case 'person_archive':
+			return {
+				shown: { fields: [{ name: 'archived', before: null, after: ARCHIVED }], effects: [] },
+				command: { type: 'contact.archive', payload: { contactId: personId } }
+			};
+		case 'person_restore':
+			return {
+				shown: { fields: [{ name: 'archived', before: ARCHIVED, after: null }], effects: [] },
+				command: { type: 'contact.restore', payload: { contactId: personId } }
+			};
 		case 'rename': {
 			const parts = (['firstName', 'lastName', 'nickname', 'formerName'] as const).filter(
 				(part) => change[part] !== undefined

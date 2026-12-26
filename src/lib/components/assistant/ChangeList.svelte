@@ -6,12 +6,14 @@
 		chosenAs,
 		datedAs,
 		edited,
+		fieldKey,
 		fieldRestored,
 		momentToggled,
 		newPeopleOf,
 		notYetShown,
 		occasionAs,
 		settledAs,
+		swapped,
 		toggled,
 		withoutGiver,
 		type Review
@@ -104,6 +106,8 @@
 				onperson={(key, id) => onchange(settledAs(review, key, id))}
 				onnone={(key) => onchange(withoutGiver(review, key))}
 				oninstead={(key) => onchange(addedInstead(review, key))}
+				onswap={(id) => onchange(swapped(review, fieldKey(row.key, 'stays'), id))}
+				onreveal={(value) => onchange(chosenAs(review, fieldKey(row.key, 'reveal'), value))}
 			/>
 			{#if row.changed || row.refused}
 				<li class="rounded-app bg-warning-soft px-2 py-1.5 text-sm text-fg" role="alert">

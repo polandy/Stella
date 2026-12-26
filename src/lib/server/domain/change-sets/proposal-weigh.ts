@@ -62,6 +62,8 @@ const ADDING: readonly string[] = [
 	'tag.assign',
 	'contact.add'
 ];
+/** Out of the way and back again, which also name somebody no list shows. */
+const ARCHIVING: readonly ChangeAction[] = ['person_archive', 'person_restore'];
 /** What one change does to a person on record or added in this proposal. */
 const build = async (
 	deps: ProposalDeps,
@@ -173,7 +175,7 @@ export async function weigh(
 	today: string
 ): Promise<{ shown: ShownChange[]; planned: Planned[] }> {
 	const viewer = { id: actor.userId, householdId: actor.householdId };
-	const { reads } = deps.changeSets;
+	const { reads, stores } = deps.changeSets;
 	const added = new Map<string, string>(
 		changes.flatMap((change) =>
 			change.action === 'person_add'
@@ -222,7 +224,11 @@ export async function weigh(
 				people.set(id, { name, private: privateNew.has(id), record: null });
 				continue;
 			}
-			const summary = directory.find((one) => one.id === id);
+			const summary =
+				directory.find((one) => one.id === id) ??
+				(ARCHIVING.includes(change.action)
+					? await stores.contacts.findByIdVisibleTo(viewer, id)
+					: null);
 			const record = summary ? await reads.facts.recordedPerson(viewer, id) : null;
 			if (!summary || !record)
 				throw new Refused(change.key, `no person the member sees has the id ${id}`);
@@ -275,12 +281,14 @@ export async function weigh(
 		const onRecord =
 			change.action === 'relation_set' && built.before === change.relation
 				? true
-				: type === 'contact.add'
-					? false
-					: built.command !== undefined &&
-						!takesOff &&
-						expect !== null &&
-						(beside?.date ? expect === beside.date : adds || expect === afterOf(built.command));
+				: type === 'contact.restore'
+					? expect === null
+					: type === 'contact.add'
+						? false
+						: built.command !== undefined &&
+							!takesOff &&
+							expect !== null &&
+							(beside?.date ? expect === beside.date : adds || expect === afterOf(built.command));
 		const before = built.before !== undefined ? built.before : record ? record.title : expect;
 		const replaced = type === 'contact.add' || type === 'moment.capture' ? null : before;
 		const title = record?.title ?? before;
@@ -302,7 +310,7 @@ export async function weigh(
 		];
 		const risk: Risk = removes
 			? 'removes'
-			: takesOff || (replaced !== null && !adds && !onRecord)
+			: takesOff || ARCHIVING.includes(change.action) || (replaced !== null && !adds && !onRecord)
 				? 'changes'
 				: 'adds';
 		const isPrivate =

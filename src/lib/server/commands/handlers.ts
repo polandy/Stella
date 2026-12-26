@@ -1,12 +1,8 @@
-import type { Viewer } from '../access/visibility';
+import { removerOf, viewerOf } from './actor';
 import { prepareCirclePhotoUpload } from '../domain/circles/circle-photos';
 import { joinCircleByName } from '../domain/circles/circles';
 import { removeMember } from '../domain/circles/members';
-import type {
-	CommandActor,
-	CommandHandlers,
-	CommandReceiptRepository
-} from '../domain/commands/dispatch';
+import type { CommandHandlers, CommandReceiptRepository } from '../domain/commands/dispatch';
 import {
 	attachCirclePhoto,
 	attachGalleryPhoto,
@@ -21,6 +17,8 @@ import {
 	removeContactField
 } from '../domain/contact-fields/contact-fields';
 import { addPerson } from '../domain/contacts/add-person';
+import { archiveContact, restoreContact } from '../domain/contacts/contacts';
+import { mergeCounted, removeCounted } from '../domain/contacts/remove-contact';
 import { editNameParts } from '../domain/contacts/name-parts';
 import { setDeath, setJob } from '../domain/contacts/profile';
 import {
@@ -63,7 +61,7 @@ import { addRelationshipChecked } from '../domain/relationships/add-checked';
 import { addRelationshipsOrRefuse } from '../domain/relationships/add-many';
 import { editRelationshipChecked } from '../domain/relationships/edit';
 import { removeRelationship, RelationshipGoneError } from '../domain/relationships/relationships';
-import { assignTagByName, unassignTag } from '../domain/tags/tags';
+import { assignTagByName, pruneOrphanTags, unassignTag } from '../domain/tags/tags';
 import { addTodo, editTodo, removeTodo, tickTodo, untickTodo } from '../domain/todos/todos';
 import { addPlan, answerPlanWhen, editPlan, removePlan } from '../domain/plans/plans';
 import { bookPlan, donePlan, reopenPlan, unbookPlan } from '../domain/plans/progress';
@@ -94,10 +92,6 @@ export interface HandlerRepositories {
 	entries: EntryOwnership;
 }
 
-function viewerOf(actor: Pick<CommandActor, 'userId' | 'householdId'>): Viewer {
-	return { id: actor.userId, householdId: actor.householdId };
-}
-
 /** The person a use-case wrote to; one it could not see (any more) refuses the command. */
 function writtenTo(contactId: string, written: boolean) {
 	if (!written) throw new ContactGoneError();
@@ -121,7 +115,7 @@ export function createCommandHandlers(
 	}: HandlerContexts,
 	{ receipts, entries }: HandlerRepositories
 ): CommandHandlers {
-	const { contacts, directory, contactNames, contactDeps, namesakeContextDeps } = people;
+	const { contacts, directory, contactNames, contactDeps, namesakeContextDeps, standings } = people;
 	const { captureMomentDeps, interactionDeps, journalDeps } = story;
 	const { contactFieldDeps, homeDeps, importantDateDeps, tagDeps } = records;
 	const relationshipDeps = { ...relationships.relationshipDeps, contacts };
@@ -273,6 +267,20 @@ export function createCommandHandlers(
 					death
 				)
 			),
+		'contact.archive': async (actor, { contactId }) =>
+			writtenTo(contactId, await archiveContact(contactDeps, viewerOf(actor), contactId)),
+		'contact.restore': async (actor, { contactId }) =>
+			writtenTo(contactId, await restoreContact(contactDeps, viewerOf(actor), contactId)),
+		'contact.remove': async (actor, payload) => {
+			await removeCounted({ ...people.deleteContactDeps, standings }, removerOf(actor), payload);
+			// Their tag assignments went by cascade, so a tag they last carried is orphaned (docs/dev/02 §2.8).
+			await afterCommit(() => pruneOrphanTags(tagDeps, actor.householdId));
+			return { contactId: payload.contactId };
+		},
+		'contact.merge': async (actor, payload) => {
+			await mergeCounted({ ...contactDeps, standings }, removerOf(actor), payload);
+			return { contactId: payload.contactId };
+		},
 		'field.edit': async (actor, payload) => {
 			await editContactField(contactFieldDeps, viewerOf(actor), payload);
 			return { fieldId: payload.fieldId };
@@ -283,8 +291,7 @@ export function createCommandHandlers(
 		},
 		'note.remove': async (actor, { contactId, noteId }) => {
 			await requireVisibleContact(contacts, actor, contactId);
-			const remover = { ...viewerOf(actor), isAdmin: actor.isAdmin === true };
-			if (!(await removeNote(notes.noteDeps, remover, noteId))) throw new NoteGoneError();
+			if (!(await removeNote(notes.noteDeps, removerOf(actor), noteId))) throw new NoteGoneError();
 			return { noteId };
 		},
 		'date.remove': async (actor, { contactId, dateId }) => {

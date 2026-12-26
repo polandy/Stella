@@ -17,6 +17,7 @@ import { inMemoryCircleDirectory, someCircle } from '../testing/circles';
 import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing/relationships';
 import { relatedReads } from '../testing/related';
 import type { RecordReads } from './weigh-records';
+import { NO_RECORDS } from '../../../commands/record-counts';
 import { createAssistantTools } from './tools';
 import type { RelatedReads } from './weigh-links';
 
@@ -110,6 +111,15 @@ const toolsWith = (
 			recordedPerson: async (_viewer, contactId) => people[contactId] ?? null
 		},
 		related: relatedReads(related),
+		standings: {
+			standingsOf: async (_viewer, ids) =>
+				Object.fromEntries(
+					ids.map((id) => [
+						id,
+						{ visibility: 'shared', createdAt: 1, counts: { ...NO_RECORDS, note: 2 } }
+					])
+				)
+		},
 		records: noRecords
 	});
 
@@ -172,14 +182,16 @@ describe('sortItOut', () => {
 	});
 
 	it('hands on a change Stella cannot make yet, with the person’s name, and files nothing for it', async () => {
-		const { model } = changing(change('person_archive', { person: 'Anna Müller' }));
+		const { model } = changing(
+			change('gift_given', { person: 'me', other: 'Anna Müller', text: 'Kaktus' })
+		);
 		const sorted = await sortItOut({ directory, model, tools: toolsWith() }, viewer, {
 			...input,
-			text: 'Anna Müller bitte archivieren'
+			text: 'Anna Müller hat mir einen Kaktus geschenkt'
 		});
 		expect(sorted).toMatchObject({
 			proposals: [],
-			notYet: [{ action: 'person.archive', person: { status: 'known', id: 'a1' } }],
+			notYet: [{ action: 'gift.received', person: { status: 'known', id: 'a1' } }],
 			unread: 0,
 			names: { a1: 'Anna Müller' }
 		});
@@ -208,6 +220,26 @@ describe('sortItOut', () => {
 		]);
 		for (const proposal of sorted.proposals) expect(proposal).not.toHaveProperty('records');
 		expect(rowsOf(reviewOf(sorted, ''))[0]?.change?.expect).toBe('Müller\n');
+	});
+
+	it('sends what stands on each once, with who the member is, beside a change to a whole record', async () => {
+		const { model } = changing(change('person_delete', { person: 'Anna Müller' }));
+		const people = { a1: { ...NOBODY, displayName: 'Anna Müller' } };
+		const sort = (isAdmin?: boolean) =>
+			sortItOut({ directory, model, tools: toolsWith({}, people) }, viewer, {
+				...input,
+				text: 'Lösche Anna Müller',
+				...(isAdmin !== undefined && { isAdmin })
+			});
+		const sorted = await sort(true);
+		expect(sorted.proposals.map((one) => one.kind)).toEqual(['personDelete']);
+		expect(sorted.proposals[0]).not.toHaveProperty('standings');
+		// Everyone the member may pick instead is counted too, the archived one left out.
+		expect(Object.keys(sorted.standings ?? {}).toSorted()).toEqual(['a1', 'a2']);
+		expect(sorted.standings?.a1?.counts.note).toBe(2);
+		expect(sorted.member).toEqual({ isAdmin: true, selfId: null });
+		// Unless told otherwise nobody is an admin.
+		expect((await sort()).member).toEqual({ isAdmin: false, selfId: null });
 	});
 
 	it('never settles on an archived person', async () => {

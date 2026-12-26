@@ -23,6 +23,12 @@ async function postAction(action: string, fields: Record<string, string>) {
 /** A broken round trip is an answer too: the same set can be sent again. */
 export async function postChangeSet(id: string, items: SetItems): Promise<SetAnswer> {
 	try {
+		const [only] = items;
+		// These two go into no set (docs/dev/02 §2.28.14).
+		if (only?.command.type === 'contact.remove' || only?.command.type === 'contact.merge')
+			return setAnswerOf(
+				await postAction('/?/applyAlone', { id, command: JSON.stringify(only.command) })
+			);
 		return setAnswerOf(await postAction('/?/applyChangeSet', { id, items: JSON.stringify(items) }));
 	} catch {
 		return { status: 'failed', reason: null };

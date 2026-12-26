@@ -17,6 +17,11 @@ export interface CommandResults {
 	'contact.editName': { contactId: string };
 	'contact.setJob': { contactId: string };
 	'contact.setDeath': { contactId: string };
+	'contact.archive': { contactId: string };
+	'contact.restore': { contactId: string };
+	'contact.remove': { contactId: string };
+	/** The person who stays. */
+	'contact.merge': { contactId: string };
 	'field.edit': { fieldId: string };
 	'field.remove': { fieldId: string };
 	'note.remove': { noteId: string };

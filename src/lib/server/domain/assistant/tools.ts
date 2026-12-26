@@ -1,5 +1,3 @@
-import { holdingPartner } from '../../../people/identity-card';
-import type { RelationshipTieReads } from '../relationships/relationships';
 import * as v from 'valibot';
 import type { Viewer } from '../../access/visibility';
 import { cut, TEXT_LIMIT, type AskRecord } from '../../../assistant/ask-records';
@@ -12,30 +10,21 @@ import {
 import {
 	datedProposal,
 	isPersonChange,
+	isPersonRecord,
 	isRelated,
 	type Proposal
 } from '../../../assistant/proposals';
 import { ARGUMENTS_NOT_FITTING, type ToolCall } from '../../../assistant/tools';
 import { awaitsBirthday } from '../../../assistant/when';
-import { namesADay } from '../../../dates/partial-date';
-import { getContact, type ContactLookupDeps } from '../contacts/contacts';
-import type { ContactFieldRepository } from '../contact-fields/contact-fields';
-import type { ImportantDateRepository } from '../dates/important-dates';
-import type { HomeReads } from '../homes/homes';
+import type { PersonStandingReads } from '../contacts/remove-contact';
 import { daysOf, type AskLookups } from './ask';
+import type { PersonFactReads } from './person-fact-reads';
 import { recordedTiesOf, weighRelated, type RelatedReads } from './weigh-links';
 import { RELATIONS } from '../../../assistant/reading';
 import { isCurrent, isRelation } from '../../../assistant/relations';
 import { weighRecords, type RecordReads } from './weigh-records';
 
 // The handlers behind the shared read tools (docs/dev/02 §2.28.10): each read runs as the member through the access layer, and nothing here writes; `writes.ts` does.
-
-/** What is on record of a person, as the member may read it. */
-export interface PersonFactReads {
-	recordedFacts(viewer: Viewer, contactId: string): Promise<RecordedFacts>;
-	/** Name, job, death and every way to reach them; null for a person the member does not see. */
-	recordedPerson(viewer: Viewer, contactId: string): Promise<RecordedPerson | null>;
-}
 
 export interface AssistantToolDeps {
 	lookups: AskLookups;
@@ -44,6 +33,8 @@ export interface AssistantToolDeps {
 	related: RelatedReads;
 	/** The records a change to one may mean. */
 	records: RecordReads;
+	/** What a delete loses and a merge brings across. */
+	standings: PersonStandingReads;
 }
 
 /** A record as a read tool hands it back. */
@@ -99,7 +90,7 @@ export interface AssistantTools {
 		today: string,
 		options?: ReadOptions
 	): Promise<ToolResult>;
-	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name, and a change to the person what is on record of everyone it may be about. A link gets the links on record and the family they make, a circle or a tag those its name may mean, a change to a record, and a gift given, the records of everyone they may be about that their words fit. `pickable` is everyone the member may settle an open name on. */
+	/** The proposals weighed against the record: person facts nothing new are left out, the rest carry the value they replace; a given gift, and a to-do or outing told by a birthday, gets the day its words name, and a change to the person what is on record of everyone it may be about; one to their whole record also what stands on each. A link gets the links on record and the family they make, a circle or a tag those its name may mean, a change to a record, and a gift given, the records of everyone they may be about that their words fit. `pickable` is everyone the member may settle an open name on. */
 	weigh(
 		viewer: Viewer,
 		proposals: readonly Proposal[],
@@ -192,9 +183,16 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				if (!people.has(id)) people.set(id, deps.facts.recordedPerson(viewer, id));
 				return people.get(id)!;
 			};
-			const recordsOf = async ({ person }: Proposal) => {
-				const own = person.status === 'known' ? [person.id] : person.candidateIds;
-				const ids = [...new Set([...own, ...pickable])];
+			const idsOf = ({ person, other }: Proposal) => [
+				...new Set([
+					...[person, ...(other ? [other] : [])].flatMap((one) =>
+						one.status === 'known' ? [one.id] : one.candidateIds
+					),
+					...pickable
+				])
+			];
+			const recordsOf = async (proposal: Proposal) => {
+				const ids = idsOf(proposal);
 				const read = await Promise.all(ids.map(async (id) => [id, await personOf(id)] as const));
 				return Object.fromEntries(read.flatMap(([id, one]) => (one ? [[id, one]] : [])));
 			};
@@ -202,6 +200,10 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				proposals.map(async (proposal): Promise<Proposal | null> => {
 					if (isPersonChange(proposal.kind))
 						return { ...proposal, records: await recordsOf(proposal) };
+					if (isPersonRecord(proposal.kind)) {
+						const standings = await deps.standings.standingsOf(viewer, idsOf(proposal));
+						return { ...proposal, records: await recordsOf(proposal), standings };
+					}
 					if (isRelated(proposal.kind)) return byKey.get(proposal.key) ?? proposal;
 					const { when } = proposal;
 					const isFact = PERSON_FACT_KINDS.includes(proposal.kind);
@@ -283,56 +285,5 @@ async function detailsOf(
 		})),
 		circles: inCircles.flat(),
 		tags: tags.map(({ id, name }) => ({ id, name }))
-	};
-}
-
-export interface PersonFactReadDeps {
-	contacts: ContactLookupDeps;
-	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
-	fields: Pick<ContactFieldRepository, 'listForContactVisibleTo'>;
-	homeReads: Pick<HomeReads, 'listForContactVisibleTo'>;
-	ties: Pick<RelationshipTieReads, 'listForContactVisibleTo'>;
-}
-
-/** The birthday the person page shows (an explicit row over the derived one), the estimate, and the school field. */
-export function createPersonFactReads(deps: PersonFactReadDeps): PersonFactReads {
-	return {
-		async recordedFacts(viewer, contactId) {
-			const [contact, dates, fields] = await Promise.all([
-				getContact(deps.contacts, viewer, contactId),
-				deps.dates.listForContactVisibleTo(viewer, contactId),
-				deps.fields.listForContactVisibleTo(viewer, contactId)
-			]);
-			const born = contact?.birthDate ?? null;
-			const day = born !== null && namesADay(contact!.birthDatePrecision);
-			return {
-				birthday: dates.find((date) => date.kind === 'birthday')?.date ?? (day ? born : null),
-				birthYear: born !== null && !day ? born : null,
-				school: fields.find((field) => field.kind === 'school')?.value ?? null
-			};
-		},
-		async recordedPerson(viewer, contactId) {
-			const contact = await getContact(deps.contacts, viewer, contactId);
-			if (contact === null) return null;
-			const [facts, fields, homes, ties] = await Promise.all([
-				this.recordedFacts(viewer, contactId),
-				deps.fields.listForContactVisibleTo(viewer, contactId),
-				deps.homeReads.listForContactVisibleTo(viewer, contactId),
-				deps.ties.listForContactVisibleTo(viewer, contactId)
-			]);
-			const { displayName, firstName, lastName, nickname, formerName, jobTitle, company } = contact;
-			return {
-				...{ displayName, firstName, lastName, nickname, formerName, jobTitle, company },
-				deceased: contact.isDeceased,
-				deathDay: contact.deathDate,
-				birthday: facts.birthday,
-				fields: fields.map(({ id, kind, label, value }) => ({ id, kind, label, value })),
-				homes: homes.map(({ livesWith, ...home }) => ({
-					...home,
-					livesWith: livesWith.map((mate) => mate.displayName)
-				})),
-				partner: holdingPartner(ties)
-			};
-		}
 	};
 }

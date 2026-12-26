@@ -105,6 +105,7 @@ export interface RecordedPerson extends StoredName, Job {
 	formerName: string | null;
 	deceased: boolean;
 	deathDay: string | null;
+	archived: boolean;
 	/** `YYYY-MM-DD` or `--MM-DD`. */
 	birthday: string | null;
 	fields: RecordedField[];
@@ -124,11 +125,15 @@ export const NOBODY: RecordedPerson = {
 	company: null,
 	deceased: false,
 	deathDay: null,
+	archived: false,
 	birthday: null,
 	fields: [],
 	homes: [],
 	partner: null
 };
+
+/** What a change set compares an archived person with. */
+export const ARCHIVED = 'archived';
 
 /** The parts of a name and of a job a change is compared by, in this order. */
 export const NAME_PARTS = ['firstName', 'lastName', 'nickname', 'formerName'] as const;
