@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
-import { appReady, mention, signIn } from './app';
+import { appReady, mention, openPerson, signIn } from './app';
+import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
 import { seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
@@ -145,8 +146,9 @@ for (const [layout, size] of [
 		const text = `Corinne brought a ${layout} plum cake`;
 		await field(page).pressSequentially(text);
 		await expect(line(page)).toContainText('About');
-		await expect(save(page)).toBeDisabled();
-		await expect(page.getByTestId('save-hint')).toHaveText('Say who it is about');
+		// Nothing to say: pressing Save asks who it is about.
+		await expect(save(page)).toBeEnabled();
+		await expect(page.getByTestId('save-hint')).toHaveCount(0);
 
 		await suggestion(page, 'Corinne Keller').click();
 		await expect(suggestion(page, 'Corinne Keller')).toHaveCount(0);
@@ -155,7 +157,7 @@ for (const [layout, size] of [
 
 		// The chip comes off again, and the offer is back.
 		await composer(page).getByRole('button', { name: 'Remove Corinne Keller' }).click();
-		await expect(save(page)).toBeDisabled();
+		await expect(page.getByText('Goes to Corinne Keller’s journal')).toHaveCount(0);
 		await suggestion(page, 'Corinne Keller').click();
 		await save(page).click();
 
@@ -167,7 +169,6 @@ for (const [layout, size] of [
 		await openHome(page, size);
 		await field(page).pressSequentially('a quiet afternoon');
 		await expect(line(page)).toContainText('nobody yet');
-		await expect(page.getByTestId('save-hint')).toHaveText('Say who it is about');
 
 		await page.getByRole('button', { name: 'Add someone this moment is about' }).click();
 		await expect(page.getByTestId('person-search-listbox')).toBeVisible();
@@ -211,4 +212,182 @@ test('three suggestions fit every width, light and dark', async ({ page }) => {
 		await expect(page.locator('[data-suggestion]')).toHaveCount(3);
 		await expectFitsWidth(page);
 	}
+});
+
+const question = (page: Page) => page.getByTestId('about-question');
+const nameField = (page: Page) => question(page).getByRole('combobox', { name: 'Type a name…' });
+const addNew = (page: Page) => question(page).getByRole('button', { name: 'Add as a new person' });
+
+/** Six letters no other attempt shares. */
+const letters = () =>
+	Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
+		String.fromCharCode(97 + (byte % 26))
+	).join('');
+
+async function writeAndSave(page: Page, text: string): Promise<void> {
+	await field(page).fill(text);
+	await save(page).click();
+	await expect(question(page)).toBeVisible();
+}
+
+for (const [layout, size] of [
+	['phone', PHONE],
+	['desktop', DESKTOP]
+] as const) {
+	test(`${layout}: Save as a moment about nobody asks, and choosing a person saves it`, async ({
+		page
+	}) => {
+		await openHome(page, size);
+		const text = `a long walk ${letters()}`;
+		await field(page).fill(text);
+		await expect(save(page)).toHaveText(/Save as a moment/);
+		await save(page).click();
+		await expect(nameField(page)).toBeFocused();
+		await expect(question(page).getByRole('heading', { name: 'Who is it about?' })).toBeVisible();
+		await expect(question(page).getByText('In your text:')).toHaveCount(0);
+
+		await nameField(page).fill('Corinne Kel');
+		await question(page).getByRole('option', { name: 'Corinne Keller' }).click();
+		await expect(question(page)).toHaveCount(0);
+		const moment = page.locator('article', { hasText: text });
+		await expect(moment.getByRole('link', { name: 'Corinne Keller' }).first()).toBeVisible();
+	});
+
+	test(`${layout}: Escape, Cancel and the backdrop close the question and keep the text`, async ({
+		page
+	}) => {
+		await openHome(page, size);
+		const text = `nobody yet ${letters()}`;
+		for (const close of [
+			() => page.keyboard.press('Escape'),
+			() => question(page).getByRole('button', { name: 'Cancel' }).click(),
+			() => page.mouse.click(5, 5)
+		]) {
+			await writeAndSave(page, text);
+			await close();
+			await expect(question(page)).toHaveCount(0);
+			await expect(field(page)).toHaveValue(text);
+			await expect(save(page)).toBeFocused();
+		}
+		await expect(page.locator('article', { hasText: text })).toHaveCount(0);
+	});
+}
+
+test('the arrow keys and Enter choose among the matches', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	const text = `keys only ${letters()}`;
+	await writeAndSave(page, text);
+	await nameField(page).fill('Brunner');
+	const options = question(page).getByRole('option');
+	const second = (await options.nth(1).getAttribute('data-name'))!;
+	await nameField(page).press('ArrowDown');
+	await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
+	await nameField(page).press('Enter');
+	await expect(question(page)).toHaveCount(0);
+	const moment = page.locator('article', { hasText: text });
+	await expect(moment.getByRole('link', { name: second }).first()).toBeVisible();
+});
+
+test('offers the names in the text and the people opened last', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	await writeAndSave(page, 'sang all evening');
+	await expect(question(page).getByText('Recently opened')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+
+	await openPerson(page, 'Lena Brunner');
+	await openHome(page, DESKTOP);
+	const text = `Corinne sang ${letters()}`;
+	await writeAndSave(page, text);
+	await expect(question(page).getByText('Recently opened')).toBeVisible();
+	await expect(question(page).getByRole('button', { name: 'Lena Brunner' })).toBeVisible();
+	await expect(question(page).getByText('In your text:')).toBeVisible();
+
+	await question(page).getByRole('button', { name: 'Add Corinne Keller to the moment' }).click();
+	await expect(question(page)).toHaveCount(0);
+	const moment = page.locator('article', { hasText: text });
+	await expect(moment.getByRole('link', { name: 'Corinne Keller' }).first()).toBeVisible();
+});
+
+test('a person opened last saves the moment with one tap', async ({ page }) => {
+	await openPerson(page, 'Lena Brunner');
+	await openHome(page, DESKTOP);
+	const text = `tea ${letters()}`;
+	await writeAndSave(page, text);
+	await question(page).getByRole('button', { name: 'Lena Brunner' }).click();
+	const moment = page.locator('article', { hasText: text });
+	await expect(moment.getByRole('link', { name: 'Lena Brunner' }).first()).toBeVisible();
+});
+
+test('a private person chosen for a shared moment holds it back', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	const text = `a quiet call ${letters()}`;
+	await writeAndSave(page, text);
+	await nameField(page).fill(PRIVATE);
+	await question(page).getByRole('option', { name: PRIVATE }).click();
+	await expect(question(page)).toHaveCount(0);
+	await expect(page.getByTestId('save-hint')).toContainText(`${PRIVATE} is private to you`);
+	await expect(save(page)).toBeDisabled();
+	await expect(field(page)).toHaveValue(text);
+	await expect(page.locator('article', { hasText: text })).toHaveCount(0);
+});
+
+test('a name nobody has offers a new person, the text kept', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	const text = `met somebody ${letters()}`;
+	await writeAndSave(page, text);
+	await expect(addNew(page)).toHaveCount(0);
+	await nameField(page).fill(`zora ${letters()}berg`);
+	await expect(question(page).getByText('Nobody matches.')).toBeVisible();
+	await addNew(page).click();
+
+	const form = page.getByTestId('quick-form');
+	await expect(form.getByLabel('First name')).toHaveValue('Zora');
+	await expect(form.getByLabel('Last name')).toHaveValue(/^[A-Z][a-z]+berg$/);
+	await form.getByRole('button', { name: 'Cancel' }).click();
+	await expect(field(page)).toHaveValue(text);
+});
+
+test('the question fits a phone, light and dark', async ({ page }) => {
+	await openHome(page, PHONE);
+	await openPerson(page, 'Lena Brunner');
+	await openHome(page, PHONE);
+	await writeAndSave(page, 'Corinne and a very long afternoon');
+	await atPhoneLooks(page, async () => {
+		await expect(nameField(page)).toBeInViewport({ ratio: 1 });
+		await expect(question(page).getByRole('button', { name: 'Cancel' })).toBeInViewport({
+			ratio: 1
+		});
+	});
+	await nameField(page).fill(`Nobodyatall${'x'.repeat(30)}`);
+	await atPhoneLooks(page, async () => {
+		await expect(addNew(page)).toBeInViewport({ ratio: 1 });
+	});
+});
+
+test.describe('German', () => {
+	const choose = async (page: Page, language: string, heading: RegExp) => {
+		await page.goto('/settings');
+		await page.getByRole('button', { name: language }).click();
+		await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+	};
+
+	test.afterEach(async ({ page, context }) => {
+		await choose(page, 'English', /^Settings$/);
+		await context.clearCookies({ name: LOCALE_COOKIE });
+	});
+
+	test('the question fits a phone', async ({ page }) => {
+		await choose(page, 'Deutsch', /^Einstellungen$/);
+		await page.setViewportSize(PHONE);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill('Corinne und ein sehr langer Nachmittag');
+		await save(page).click();
+		await expect(question(page).getByRole('heading', { name: 'Um wen geht es?' })).toBeVisible();
+		await atPhoneLooks(page, async () => {
+			await expect(question(page).getByRole('button', { name: 'Abbrechen' })).toBeInViewport({
+				ratio: 1
+			});
+		});
+	});
 });

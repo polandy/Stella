@@ -57,8 +57,105 @@ const reportReach = (page: Page, reachable: boolean) =>
 		{ type: REPORT_REACHABILITY, reachable }
 	);
 
+const firstName = (page: Page) => form(page).getByLabel('First name');
+const addIt = (page: Page) => form(page).getByRole('button', { name: 'Add person' });
+const NOT_SAVED = 'The text you typed above is not saved by this.';
+const KNOW_THEM =
+	'Add a last name or a description, so this person can be told apart from others of the same name later.';
+
+/** Counts what the person form sends. */
+function added(page: Page): string[] {
+	const sent: string[] = [];
+	page.on('request', (request) => {
+		if (request.method() === 'POST' && new URL(request.url()).pathname === '/contacts/new')
+			sent.push(request.url());
+	});
+	return sent;
+}
+
 test.describe('phone', () => {
 	test.use({ viewport: PHONE });
+
+	test('New person with a first name and a line opens the new person’s page', async ({ page }) => {
+		await signIn(page);
+		await openHome(page);
+		await openSheet(page);
+		await field(page).fill(SENTENCE);
+		await chip(page, 'New person').click();
+		await expect(form(page)).toContainText(
+			'A first name plus a last name or a short line is enough.'
+		);
+		await expect(form(page).getByText(NOT_SAVED)).toHaveCount(0);
+		const first = `Nova${letters()}`;
+		await firstName(page).fill(first);
+		await form(page).getByLabel('One line about them').fill('met at the lake');
+		await addIt(page).click();
+
+		await expect(page.getByRole('heading', { name: first })).toBeVisible();
+		await expect(toast(page, `Added: ${first}`)).toBeVisible();
+		await expect(page.getByText('met at the lake').first()).toBeVisible();
+		// Back on Home the sentence is still there.
+		await page.goBack();
+		await expect(field(page)).toHaveValue(SENTENCE);
+	});
+
+	test('a first name and a last name are enough too', async ({ page }) => {
+		await signIn(page);
+		await openHome(page);
+		await openSheet(page);
+		await chip(page, 'New person').click();
+		const first = `Nova${letters()}`;
+		await firstName(page).fill(first);
+		await form(page).getByLabel('Last name').fill('Lakeside');
+		await addIt(page).click();
+		await expect(page.getByRole('heading', { name: `${first} Lakeside` })).toBeVisible();
+	});
+
+	test('an empty first name shows A first name is needed.', async ({ page }) => {
+		await signIn(page);
+		const sent = added(page);
+		await openHome(page);
+		await openSheet(page);
+		await chip(page, 'New person').click();
+		await firstName(page).fill('  ');
+		await addIt(page).click();
+		await expect(form(page).getByRole('alert')).toHaveText('A first name is needed.');
+		await expect(firstName(page)).toBeFocused();
+
+		await firstName(page).fill('Ada');
+		await expect(form(page).getByRole('alert')).toHaveCount(0);
+		await expect(form(page).getByText('One line about them', { exact: true })).toBeVisible();
+		await addIt(page).click();
+		await expect(form(page).getByRole('alert')).toHaveText(KNOW_THEM);
+		await expect(form(page).getByLabel('One line about them')).toBeFocused();
+		await form(page).getByLabel('Last name').fill('L');
+		await expect(form(page).getByRole('alert')).toHaveCount(0);
+		await expect(form(page).getByLabel('One line about them (optional)')).toBeVisible();
+		expect(sent).toEqual([]);
+
+		await form(page).getByRole('button', { name: 'Cancel' }).click();
+		await expect(chip(page, 'New person')).toBeFocused();
+	});
+
+	test('the person form fits at phone sizes in both schemes', async ({ page }) => {
+		await signIn(page);
+		await openHome(page);
+		await openSheet(page);
+		await chip(page, 'New person').click();
+		await addIt(page).click();
+		await expect(form(page).getByRole('alert')).toBeVisible();
+		await atPhoneLooks(page, async () => {
+			await expect(addIt(page)).toBeInViewport({ ratio: 1 });
+		});
+		for (const size of [
+			{ width: 360, height: 800 },
+			{ width: 390, height: 844 },
+			{ width: 1194, height: 834 }
+		]) {
+			await page.setViewportSize(size);
+			await expectFitsWidth(page);
+		}
+	});
 
 	test('says what is missing, keeps the sentence, and notes a to-do and a gift idea', async ({
 		page
@@ -183,6 +280,23 @@ test.describe('touch', () => {
 		await expect(control).toBeVisible();
 		expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	};
+
+	test('gives the person form 44 px controls', async ({ page }) => {
+		await signIn(page);
+		await openHome(page);
+		await openSheet(page);
+		await atLeastTouchHigh(chip(page, 'New person'));
+		await chip(page, 'New person').click();
+		for (const control of [
+			firstName(page),
+			form(page).getByLabel('Last name'),
+			form(page).getByLabel('One line about them'),
+			form(page).getByRole('button', { name: 'Cancel' }),
+			addIt(page)
+		]) {
+			await atLeastTouchHigh(control);
+		}
+	});
 
 	test('gives every control 44 px', async ({ page }) => {
 		await signIn(page);
@@ -343,13 +457,70 @@ test.describe('desktop', () => {
 		await expect(toast(page, `Idea noted for ${who.first}`)).toHaveCount(0);
 	});
 
+	test('shows the server’s refusal and keeps the person form filled', async ({ page }) => {
+		await signIn(page);
+		await openHome(page);
+		await chip(page, 'New person').click();
+		await firstName(page).fill('Ada');
+		await form(page).getByLabel('Last name').fill('Lakeside');
+		await page.route('**/contacts/new', (route) =>
+			route.fulfill({
+				json: { type: 'failure', status: 400, data: '[{"error":1},"That name is too long."]' }
+			})
+		);
+		await addIt(page).click();
+		await expect(form(page).getByRole('alert')).toHaveText('That name is too long.');
+		await expect(firstName(page)).toHaveValue('Ada');
+		await expect(addIt(page)).toBeEnabled();
+
+		await page.unroute('**/contacts/new');
+		await page.route('**/contacts/new', (route) => route.abort());
+		await addIt(page).click();
+		await expect(form(page).getByRole('alert')).toHaveText('Could not add the person.');
+
+		// A session that ran out is sent to sign in, not told it saved.
+		await page.unroute('**/contacts/new');
+		await page.route('**/contacts/new', (route) =>
+			route.fulfill({ json: { type: 'redirect', status: 303, location: '/login' } })
+		);
+		const left = page.waitForRequest((request) =>
+			new URL(request.url()).pathname.startsWith('/login')
+		);
+		await addIt(page).click();
+		await left;
+		await expect(toast(page, 'Added: Ada')).toHaveCount(0);
+	});
+
+	test('warns on a person’s page that the typed text is not saved by it', async ({ page }) => {
+		await signIn(page);
+		const who = await addOwnPerson(page);
+		await appReady(page);
+		await page
+			.getByTestId('identity-actions')
+			.getByRole('link', { name: 'Write a moment' })
+			.click();
+		await chip(page, 'New person').click();
+		await expect(form(page).getByText(NOT_SAVED)).toHaveCount(0);
+		await form(page).getByRole('button', { name: 'Cancel' }).click();
+		await page.locator('[data-moment-body]').fill(SENTENCE);
+		await chip(page, 'New person').click();
+		await expect(form(page).getByText(NOT_SAVED)).toBeVisible();
+		const first = `Nova${letters()}`;
+		await firstName(page).fill(first);
+		await form(page).getByLabel('One line about them').fill(`a friend of ${who.first}`);
+		await addIt(page).click();
+		await expect(page.getByRole('heading', { name: first })).toBeVisible();
+		await expect(page.getByTestId('quick-form')).toHaveCount(0);
+	});
+
 	test('says it needs a connection while Stella is out of reach', async ({ page }) => {
 		await signIn(page);
 		await openHome(page);
 		await field(page).fill(SENTENCE);
 		for (const [open, save] of [
 			['Gift idea', 'Save idea'],
-			['To-do', 'Save to-do']
+			['To-do', 'Save to-do'],
+			['New person', 'Add person']
 		] as const) {
 			await chip(page, open).click();
 			await reportReach(page, false);
@@ -385,6 +556,21 @@ test.describe('German', () => {
 	test.afterEach(async ({ page, context }) => {
 		await choose(page, 'English', /^Settings$/);
 		await context.clearCookies({ name: LOCALE_COOKIE });
+	});
+
+	test('the person form fits at phone sizes', async ({ page }) => {
+		await signIn(page);
+		await choose(page, 'Deutsch', /^Einstellungen$/);
+		await page.setViewportSize(PHONE);
+		await page.goto('/?compose');
+		await page.getByTestId('quick-forms').getByRole('button', { name: 'Neue Person' }).click();
+		await form(page).getByRole('button', { name: 'Person hinzufügen' }).click();
+		await expect(form(page).getByRole('alert')).toHaveText('Ein Vorname wird gebraucht.');
+		await atPhoneLooks(page, async () => {
+			await expect(form(page).getByRole('button', { name: 'Person hinzufügen' })).toBeInViewport({
+				ratio: 1
+			});
+		});
 	});
 
 	test('both forms fit at phone sizes', async ({ page }) => {

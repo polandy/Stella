@@ -83,6 +83,31 @@ describe('why Save is off', () => {
 	});
 });
 
+describe('asking who it is about', () => {
+	it('text without a person asks who it is about and can be pressed', () => {
+		expect(read({ body: 'Nice day' }).asksAbout).toBe(true);
+	});
+
+	it('an empty text does not ask', () => {
+		expect(read({}).asksAbout).toBe(false);
+		expect(read({ photos: [photo] }).asksAbout).toBe(false);
+	});
+
+	it('a text with a person does not ask', () => {
+		expect(read({ body: 'tea', anchorId: 'anna' }).asksAbout).toBe(false);
+		expect(read({ body: `tea with ${handleFor(anna)}` }).asksAbout).toBe(false);
+	});
+
+	it('text without a person plus another blocking reason does not ask', () => {
+		expect(read({ body: '@Thomas came' }).asksAbout).toBe(false);
+		expect(read({ body: 'tea', sending: onItsWay }).asksAbout).toBe(false);
+		const unfit = composerReading({ ...empty, body: 'tea' }, known, new Map(), [
+			{ displayName: 'Ottokar' }
+		]);
+		expect(unfit.asksAbout).toBe(false);
+	});
+});
+
 describe('the line beside Save', () => {
 	it('stays quiet until something is typed or a photo added', () => {
 		expect(read({}).saveHint).toBeNull();
@@ -93,9 +118,9 @@ describe('the line beside Save', () => {
 		expect(read({ photos: [photo] }).saveHint).toBe('writeWhatHappened');
 	});
 
-	it('asks for an @mention when the words name nobody', () => {
-		expect(read({ body: 'Nice day' }).saveHint).toBe('mentionSomeone');
-		expect(read({ body: 'Nice day', immichTokens: ['t-a'] }).saveHint).toBe('mentionSomeone');
+	it('says nothing when only the person is missing, as Save asks for them', () => {
+		expect(read({ body: 'Nice day' }).saveHint).toBeNull();
+		expect(read({ body: 'Nice day', immichTokens: ['t-a'] }).saveHint).toBeNull();
 	});
 
 	it('says nothing for a namesake or a moment on its way, which have their own words', () => {
