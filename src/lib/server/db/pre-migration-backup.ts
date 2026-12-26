@@ -1,5 +1,13 @@
 import type { Database } from 'bun:sqlite';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	readdirSync,
+	renameSync,
+	rmSync,
+	statSync
+} from 'node:fs';
 import { join } from 'node:path';
 import { backupName, backupsToPrune, migrationState, type MigrationState } from './migration-state';
 
@@ -49,7 +57,12 @@ function backUp(sqlite: Database, dir: string, name: string): void {
 	mkdirSync(dir, { recursive: true });
 	const target = join(dir, name);
 	// A retried start keeps the copy from before its first, possibly half-applied, attempt.
-	if (!existsSync(target)) sqlite.run('VACUUM INTO ?', [target]);
+	if (!existsSync(target)) {
+		const partial = `${target}.partial`;
+		rmSync(partial, { force: true });
+		sqlite.run('VACUUM INTO ?', [partial]);
+		renameSync(partial, target);
+	}
 	const files = readdirSync(dir).map((file) => ({
 		name: file,
 		mtimeMs: statSync(join(dir, file)).mtimeMs
