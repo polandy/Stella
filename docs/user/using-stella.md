@@ -1986,6 +1986,12 @@ never twice. If you change it while it waits and Stella turns out to have got th
 first version after all, it says so under *Could not send*: save it again to send your change
 as well, or discard it to leave the first version as it is.
 
+If your household reaches Stella through a login page of its own, that sign-in can run out while
+the app is open. The yellow line then says so instead of *offline* and offers **Sign in again**.
+What you save meanwhile waits on your phone and is sent after the sign-in, and something shared
+from another app is still there. If you have typed something you have not saved, the sign-in
+opens in a new tab, so your text stays where it is.
+
 Should Stella itself keep failing on something you saved, your phone stops trying after a few
 attempts over several minutes and shows it as *Stuck*, so that what you saved after it still
 goes through. Edit it to try again, or discard it. The same goes for a photo: the moment it

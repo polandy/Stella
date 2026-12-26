@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'bun:test';
-import { announceMember, bindingFor, readAnnouncedMember, sessionRefused } from './member-binding';
+import {
+	SESSION_REFUSED,
+	SESSION_REFUSED_HEADER,
+	announceMember,
+	bindingFor,
+	readAnnouncedMember,
+	sessionRefused
+} from './member-binding';
 
 describe('which member the device is bound to', () => {
 	it('binds a device nobody was bound to yet, keeping what is there', () => {
@@ -20,14 +27,28 @@ describe('which member the device is bound to', () => {
 	});
 });
 
+const answer = (status: number, headers: Record<string, string> = {}) => ({
+	status,
+	headers: new Headers(headers)
+});
+
 describe('a session Stella refused', () => {
-	it('is a 401, as an expired session or a removed member gets', () => {
-		expect(sessionRefused(401)).toBe(true);
+	it('is a 401 that carries Stella’s own mark', () => {
+		expect(sessionRefused(answer(401, { [SESSION_REFUSED_HEADER]: SESSION_REFUSED }))).toBe(true);
 	});
 
-	it('is not any other answer', () => {
+	it('is not a 401 from something in front of Stella', () => {
+		expect(sessionRefused(answer(401))).toBe(false);
+		expect(sessionRefused(answer(401, { 'www-authenticate': 'Basic' }))).toBe(false);
+		expect(sessionRefused(answer(401, { [SESSION_REFUSED_HEADER]: '' }))).toBe(false);
+	});
+
+	it('is not any other status, marked or not', () => {
 		for (const status of [200, 204, 302, 403, 404, 500, 503]) {
-			expect(sessionRefused(status)).toBe(false);
+			expect(sessionRefused(answer(status))).toBe(false);
+			expect(sessionRefused(answer(status, { [SESSION_REFUSED_HEADER]: SESSION_REFUSED }))).toBe(
+				false
+			);
 		}
 	});
 });

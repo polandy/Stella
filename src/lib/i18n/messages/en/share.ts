@@ -6,6 +6,7 @@ export const share = {
 	// Over the sheet when Stella cannot be reached: saving still works, it waits on the phone.
 	'share.offline':
 		'Stella can’t be reached right now. What you save stays on this phone and goes out once she’s back.',
+	'share.signIn': 'What you save stays on this phone and goes out once you have signed in again.',
 	'share.shared': 'What was shared',
 	'share.photo': (p: { n: number }) => `Shared photo ${p.n}`,
 	'share.photoCount': (p: { count: number }) => (p.count === 1 ? '1 photo' : `${p.count} photos`),

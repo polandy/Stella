@@ -141,6 +141,15 @@ and it is the phone's calendar — or Google's servers, for Google Calendar — 
 So the address must be reachable from there: a link on a LAN-only address works on the phones
 at home only, and Google Calendar needs it reachable from the internet.
 
+**Behind a login proxy.** If a proxy with its own login (forward auth, for example Authelia)
+stands in front of Stella, its session may end before Stella's. The app then says that your
+sign-in has run out and offers **Sign in again**; what is waiting on the device stays there and
+is sent afterwards. Two kinds of address must pass the proxy without its login, because the
+programs that call them cannot fill in a login page: `/api/v1/` for API tokens (scripts,
+chat clients over MCP) and `/cal/` for calendar subscriptions. Both stay protected by
+the token in the request or the link. Leave everything else behind the login, `/healthz` too: the app
+asks it whether you need to sign in again.
+
 [07 — Deployment §7.5 and §7.6](../dev/07-deployment.md#75-docker-composeyml) has ready-made
 compose and Traefik snippets.
 
