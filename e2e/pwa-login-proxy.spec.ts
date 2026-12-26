@@ -26,10 +26,8 @@ const homeTab = (page: Page) => page.locator('a[href="/"]:visible').last();
 /** The sheet the capture field opens in on a phone. */
 const composer = (page: Page) => page.getByTestId('compose-sheet');
 
-/** Opens `path` through the proxy and waits until the worker controls the page. */
-async function open(page: Page, stella: LoginProxy, path = '/'): Promise<void> {
-	await page.goto(stella.url + path);
-	await appReady(page);
+/** Waits until the worker controls the page; a session that ends before then turns its install away. */
+async function workerReady(page: Page): Promise<void> {
 	await page.evaluate(async () => {
 		await navigator.serviceWorker.ready;
 		if (navigator.serviceWorker.controller) return;
@@ -37,6 +35,13 @@ async function open(page: Page, stella: LoginProxy, path = '/'): Promise<void> {
 			navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })
 		);
 	});
+}
+
+/** Opens `path` through the proxy and waits until the worker controls the page. */
+async function open(page: Page, stella: LoginProxy, path = '/'): Promise<void> {
+	await page.goto(stella.url + path);
+	await appReady(page);
+	await workerReady(page);
 }
 
 /** Types a moment about Lena, as every moment names somebody. */
@@ -240,8 +245,8 @@ test('keeps text typed into a field that had the focus before the page was ready
 	await expect(field).toBeFocused();
 	await page.keyboard.type('typed without another tap');
 
+	await workerReady(page);
 	stella.endSession();
-	await page.evaluate(async () => void (await navigator.serviceWorker.ready));
 	await lookAgain(page);
 	const button = signInBanner(page).getByRole('button', { name: 'Sign in again' });
 	const [beside] = await Promise.all([page.waitForEvent('popup'), button.click()]);
