@@ -96,7 +96,7 @@ AUTH_OIDC_ENABLED=true
 # --- Diagnostics (off by default) ---
 LOG_FORMAT=text                               # `json` or `text`: one line per event, and one access-log line per request, on stdout/stderr.
 LOG_LEVEL=info                                # `error`, `warn` or `info`; lines below it are dropped.
-                                              # JSON: {"level":"info","msg":"request","requestId","method","path" (no query; a calendar feed's token shows as `/cal/***.ics`),"status","durationMs"};
+                                              # JSON: {"level":"info","msg":"request","requestId","method","path" (no query; a secret link's token is masked: `/cal/***.ics`, `/invite/***`, `/media/immich/***`),"status","durationMs"};
                                               # text: `[info] request requestId=… method=GET path=/ status=200 durationMs=1.2`.
                                               # The id is the proxy's X-Request-Id or a fresh one, and is the one
                                               # an error's log line and the page's "quote this id" carry.
