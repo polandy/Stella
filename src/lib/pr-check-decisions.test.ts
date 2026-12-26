@@ -148,6 +148,10 @@ describe('decisionProblems', () => {
 		}
 	);
 
+	it('leaves no comment behind where removing one joins another', () => {
+		expect(problems('<!<!-- a -->-- - hint -->')).toEqual([]);
+	});
+
 	it('ends the section at the next heading of its level, not at a deeper one', () => {
 		const text = '## Decisions (self)\n\n### Data\n\n- One\n\n## Size\n\n- 700 lines\n';
 

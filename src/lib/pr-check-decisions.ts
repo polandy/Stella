@@ -77,9 +77,20 @@ const DECISIONS = /^(#{1,6})\s*decisions \(self\)/i;
 const ITEM = /^( *)(?:[-*+]|\d+[.)])\s+/;
 const NONE = /^none\.?$/i;
 
+/** Repeats until stable: removing one comment can join the text around it into another. */
+function withoutComments(text: string): string {
+	let out = text;
+	let before: string;
+	do {
+		before = out;
+		out = out.replace(/<!--[\s\S]*?-->/g, '');
+	} while (out !== before);
+	return out;
+}
+
 /** The top-level list items and paragraphs under `## Decisions (self)`. */
 function decisionsIn(body: string): string[] {
-	const lines = unfenced(body.replace(/<!--[\s\S]*?-->/g, ''));
+	const lines = unfenced(withoutComments(body));
 	const start = lines.findIndex((line) => DECISIONS.test(line));
 	if (start === -1) return [];
 	const level = DECISIONS.exec(lines[start]!)![1]!.length;
