@@ -2555,7 +2555,7 @@ test('somebody added meanwhile is offered by name, and a second one is added kno
 	await expect(newPersonRow(page)).not.toContainText('Nobody in Stella has');
 });
 
-/** Saves the open rows and then looks at the sheet at each width the screen has to fit. */
+/** Looks at the open rows at each width the screen has to fit. */
 async function fitsEveryWidth(page: Page): Promise<void> {
 	for (const [width, height] of [
 		[360, 800],
