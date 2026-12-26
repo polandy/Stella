@@ -31,12 +31,15 @@ const WANTED: Record<RecordChangeKind, { kind: RecordKind; stages: readonly Reco
 	stockGive: { kind: 'stock', stages: ['open'] }
 };
 
+const IDEAS = { kind: 'gift', stages: ['open'] } as const;
 const REWORDING: readonly RecordChangeKind[] = ['giftEdit', 'todoEdit', 'planEdit'];
 const DATED: readonly RecordChangeKind[] = ['todoEdit', 'planEdit', 'planBook'];
 
 /** What `proposal` may mean on record: a change to a record, or a gift given, which may mark an idea given instead. */
 export function wantedOf({ kind, given }: Pick<Proposal, 'kind' | 'given'>) {
 	if (kind === 'gift') return given ? WANTED.giftGiven : null;
+	// A group is weighed against the ideas its recipients have.
+	if (kind === 'giftGroup') return IDEAS;
 	return isRecordChange(kind) ? WANTED[kind] : null;
 }
 

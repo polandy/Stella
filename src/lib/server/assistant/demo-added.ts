@@ -7,7 +7,8 @@ const PHONED =
 	/^(?:(Gestern|Heute) mit (\p{Lu}\p{L}+) telefoniert|(Yesterday|Today) I phoned (\p{Lu}\p{L}+))$/u;
 const GROUP =
 	/^(\p{Lu}\p{L}+ (?:und|and) \p{Lu}\p{L}+) (?:wünschen sich (?:ein|eine|einen)|would like a) (.+)$/u;
-const ASSIGN = /^(\p{Lu}\p{L}+) (?:schenkt (\p{Lu}\p{L}+) das|is giving (\p{Lu}\p{L}+) the) (.+)$/u;
+const ASSIGN =
+	/^(\p{Lu}\p{L}+) (?:schenk[te] (\p{Lu}\p{L}+) das|is giving (\p{Lu}\p{L}+) the) (.+)$/u;
 
 const change = (action: string, fields: Partial<RawChange>): RawChange => ({
 	person: null,

@@ -1,3 +1,4 @@
+import { hasGiftDay } from '../../../gifts/gifts';
 import type { ProposedChange } from '../../../assistant/writes';
 import { countIn } from '../../../gifts/stock-fit';
 import type { When } from '../../../when/when';
@@ -33,6 +34,19 @@ async function giftOf(
 ) {
 	const all = await deps.changeSets.reads.gifts.listForContactVisibleTo(at.viewer, personId);
 	return all.find((one) => one.id === id) ?? nothing(change);
+}
+
+/** Who gives so far, by id: what an assignment replaces. */
+function giversNow(gift: Awaited<ReturnType<typeof giftOf>>): string | null {
+	const named = (id: string | null, shown: string | null, left: string | null) =>
+		left ?? (shown === null ? 'someone' : (id ?? 'someone'));
+	const first =
+		gift.giverContactId || gift.giverLeftName
+			? [named(gift.giverContactId, gift.giverName, gift.giverLeftName)]
+			: [];
+	const beside = gift.coGivers.map((one) => named(one.contactId, one.name, one.leftName));
+	const all = [...(gift.giverIsHousehold ? ['household'] : []), ...first, ...beside];
+	return all.join(' ') || null;
 }
 
 async function planOf(
@@ -133,7 +147,7 @@ export async function buildAdded(
 				shown: {
 					fields: [
 						...field('title', gift.title),
-						...field('from', change.otherId),
+						...field('from', change.otherId, giversNow(gift)),
 						...field('with', others.length > 0 ? others.join(' ') : undefined)
 					],
 					effects: []
@@ -198,6 +212,9 @@ export async function buildAdded(
 			};
 		case 'gift_change': {
 			const gift = await giftOf(deps, at, change, personId, change.recordId);
+			// An idea has no day, and its occasion is asked when it is given.
+			if (!hasGiftDay(gift.state) && (change.occasion ?? change.day) !== undefined)
+				throw new Refused(change.key, 'only a gift given has a day and an occasion');
 			return {
 				shown: {
 					fields: [

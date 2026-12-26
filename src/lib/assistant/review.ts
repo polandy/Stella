@@ -193,7 +193,11 @@ function personRow(
 			person,
 			personKey: choiceKey(proposal.person),
 			giver,
-			giverKey: giver && proposal.giver ? choiceKey(proposal.giver) : null,
+			// Ruled out on an assignment, the field stays so that somebody is picked.
+			giverKey:
+				(giver || proposal.kind === 'giftAssign') && proposal.giver
+					? choiceKey(proposal.giver)
+					: null,
 			alongside,
 			otherEnd:
 				(other && proposal.other && { choice: other, key: choiceKey(proposal.other) }) ?? null,

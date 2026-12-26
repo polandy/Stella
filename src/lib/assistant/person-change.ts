@@ -145,6 +145,10 @@ export type PersonBlocked =
 	| 'notMine'
 	/** A value that is no whole number. */
 	| 'badValue'
+	/** An assigned gift nobody gives. */
+	| 'noGiver'
+	/** A group gift for one person alone. */
+	| 'groupOfOne'
 	/** A count outside 1 to 99. */
 	| 'badCount'
 	/** A contact log whose kind no word tells. */
@@ -165,6 +169,8 @@ export interface PersonChange {
 	/** Sent right after `command`, ticked and undone with it: a booking after its new day. */
 	then?: PersonCommand;
 	/** Whom of those the member sees else lives at the address that changes. */
+	/** Who gives an assigned gift so far, as the record says. */
+	givenBy?: string | null;
 	livesWith: string[];
 	/** Of a link: what Stella works out between the two, whether that contradicts it, and why it is refused. */
 	link?: { workedOut: WorkedOut | null; doubtful: boolean; refusal: Phrase | null };

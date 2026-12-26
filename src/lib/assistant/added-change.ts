@@ -52,9 +52,12 @@ export function addedChange(
 		const action = 'giftGroup.add';
 		const fields = [textField('title', null, title)];
 		if (!title.trim()) return { ...none, action, fields, blocked: 'empty' };
-		const recipients = [...new Set([personId, ...beside.otherIds])].map((contactId) => ({
-			contactId
-		}));
+		const ids = [...new Set([personId, ...beside.otherIds])];
+		if (ids.length < 2 && !beside.waiting)
+			return { ...none, action, fields, blocked: 'groupOfOne' };
+		const has = (id: string) => (proposal.found?.[id]?.length ?? 0) > 0;
+		if (ids.every(has)) return { ...none, action, fields, blocked: 'onRecord' };
+		const recipients = ids.map((contactId) => ({ contactId }));
 		const command: PersonCommand = {
 			type: action,
 			payload: {

@@ -2638,4 +2638,24 @@ test('a giver is put on an idea still open', async ({ page }) => {
 		await page.goto(receiver.url);
 		await expect(giftIdea(page, title)).toContainText(giver.first, { timeout: 1000 });
 	}).toPass();
+
+	// Somebody else: who gave so far shows as replaced, and with nobody picked the row waits.
+	const other = await addOwnPerson(page);
+	await sortOnHome(page, `${other.first} schenkt ${receiver.first} das ${title}`);
+	const from = fieldOf(row(page, 'gift'), 'from');
+	await expect(from.getByTestId('proposal-previous')).toContainText(giver.first);
+	await from.getByRole('button', { name: other.first }).click();
+	await proposals(page).getByRole('button', { name: 'None of these' }).click();
+	await expect(row(page, 'gift')).toContainText('Pick who gives it.');
+	await expect(from.getByRole('button', { name: 'Nobody' })).toBeVisible();
+	await fitsEveryWidth(page);
+
+	// The member alone is the household, told on the row and saved as such.
+	await sortOnHome(page, `Ich schenke ${receiver.first} das ${title}`);
+	await expect(from).toContainText('Us');
+	await saveAll(page);
+	await expect(async () => {
+		await page.goto(receiver.url);
+		await expect(giftIdea(page, title)).toContainText('We are giving it', { timeout: 1000 });
+	}).toPass();
 });

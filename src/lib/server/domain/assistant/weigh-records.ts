@@ -8,7 +8,9 @@ import {
 	findRecords,
 	type RecordEntry,
 	type RecordKind,
-	type RecordStage
+	type RecordStage,
+	GIVER_UNSEEN,
+	GIVER_US
 } from '../../../assistant/records';
 import type { Viewer } from '../../access/visibility';
 import type { ImportantDateRepository } from '../dates/important-dates';
@@ -21,6 +23,8 @@ import type { TodoRepository } from '../todos/todos';
 
 /** How many done to-dos of a person are looked through when a removal may mean one. */
 const DONE_TODOS = 100;
+
+type GiftReads = RecordReads['gifts']['listForContactVisibleTo'];
 
 export interface RecordReads {
 	gifts: Pick<GiftRepository, 'listForContactVisibleTo'>;
@@ -91,9 +95,10 @@ export async function entriesOf(
 			return (await reads.gifts.listForContactVisibleTo(viewer, contactId)).map((one) => {
 				const { note, url, givenOn, occasion, visibility, when, value } = one;
 				const content = { note, url, givenOn, occasion, visibility, when, value };
+				const givers = giversSaid(one);
 				return entry(
 					{ ...one, stage: gift[one.state], doneOn: one.givenOn },
-					{ content: { ...content, hidden: one.hiddenFromRecipient } }
+					{ content: { ...content, givers, hidden: one.hiddenFromRecipient } }
 				);
 			});
 		case 'todo': {
@@ -142,6 +147,15 @@ export async function entriesOf(
 		case 'stock':
 			return stockFor(reads, viewer, contactId, born);
 	}
+}
+
+/** Who gives a gift so far: the household first, then each by name, or as left or unseen. */
+function giversSaid(one: Awaited<ReturnType<GiftReads>>[number]): string[] {
+	const named = (name: string | null, left: string | null) => name ?? left ?? GIVER_UNSEEN;
+	const first =
+		one.giverContactId || one.giverLeftName ? [named(one.giverName, one.giverLeftName)] : [];
+	const beside = one.coGivers.map(({ name, leftName }) => named(name, leftName));
+	return [...(one.giverIsHousehold ? [GIVER_US] : []), ...first, ...beside];
 }
 
 const idsOf = ({ person }: Proposal) =>

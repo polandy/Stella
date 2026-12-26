@@ -1,3 +1,4 @@
+import { GIVER_US } from './records';
 import type { Locale } from '../i18n/locales';
 import { createTranslator } from '../i18n/translate';
 import { isContactAction } from './contact-change';
@@ -141,11 +142,14 @@ export const onlyRecords = (actions: readonly PreviewRow['action'][]): boolean =
 
 /** Who gives an assigned gift, and those beside the giver or in the group, each settled where they stand. */
 function besideFields(row: ReviewRow, change: PersonChange): PreviewField[] {
-	const from =
-		change.action === 'gift.assign' && change.blocked !== 'noRecord' && row.giverKey !== null
-			? [pick(row, 'from', row.giver, row.giverKey)]
-			: [];
-	return [...from, ...withFields(row)];
+	const assigns = change.action === 'gift.assign' && change.blocked !== 'noRecord';
+	return [...(assigns ? fromFields(row, change.givenBy ?? null) : []), ...withFields(row)];
+}
+
+/** *From*, with who gives so far as what is replaced; the household alone is told, not picked. */
+function fromFields(row: ReviewRow, before: string | null): PreviewField[] {
+	if (row.giverKey !== null) return [{ ...pick(row, 'from', row.giver, row.giverKey), before }];
+	return row.withUs ? [{ name: 'from', before, after: GIVER_US, edit: null }] : [];
 }
 
 /** The changes whose words may add the gift idea or the to-do when no record fits them. */

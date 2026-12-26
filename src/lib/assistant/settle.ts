@@ -17,7 +17,15 @@ import { ageIn } from './age';
 import { ACTION_WORDS, RELATIONS, type Action, type RawChange } from './reading';
 import { inverseOf } from './relations';
 import { resolveWhen, type Lies } from './when';
-import { grouped, NOBODY_ID, stockChange, turnedAssign } from './settle-added';
+import {
+	giversIn,
+	grouped,
+	isMe,
+	NOBODY_ID,
+	partsOf,
+	stockChange,
+	turnedAssign
+} from './settle-added';
 
 export { NOBODY_ID };
 
@@ -56,8 +64,6 @@ export const LIES: Partial<Record<Action, Lies>> = {
 	'plan.book': 'ahead'
 };
 
-const ME = /^(me|ich|mir|mich|wir|uns|i|we|us|member|the member)$/i;
-const isMe = (name: string | null) => name !== null && ME.test(name.trim());
 const PRONOUN = /^(er|sie|es|ihm|ihn|ihr|ihnen|ihre|he|she|him|her|they|them|his)$/i;
 export const isPronoun = (name: string) => PRONOUN.test(name.trim());
 
@@ -90,9 +96,6 @@ function occasionIn(text: string): GiftOccasionPreset | null {
 }
 
 const isLink = (action: string) => action.startsWith('relationship.');
-const partsOf = (names: string | null) =>
-	names?.split(/\s+(?:und|and|&)\s+|,\s*/).filter(Boolean) ?? [];
-
 /** *Lea und Ben* with nobody else are the two ends of one link; *Nora und Felix* at its other end are a link each. */
 function perPair(raw: RawChange): RawChange[] {
 	const people = partsOf(raw.person);
@@ -101,13 +104,6 @@ function perPair(raw: RawChange): RawChange[] {
 	return people.flatMap((one) =>
 		partsOf(raw.other).map((two) => ({ ...raw, person: one, other: two }))
 	);
-}
-
-/** *Rosa und Ben* as givers: the names, and whether the member gives with them. */
-function giversIn(said: string | null) {
-	const parts = partsOf(said);
-	const others = parts.filter((part) => !isMe(part));
-	return { names: others, withUs: others.length > 0 && others.length < parts.length };
 }
 
 /** *Elias und Greta* in one field is a change for each. */
@@ -275,6 +271,8 @@ export function settle(
 		const several = action === 'gift.given' || action === 'gift.assign';
 		const givers = several && !received ? giversIn(raw.other) : null;
 		const otherName = received ? null : nameOf(givers ? (givers.names[0] ?? null) : raw.other);
+		// *Ich schenke* alone is the household giving.
+		const ours = action === 'gift.assign' && givers?.names.length === 0 && isMe(raw.other);
 		const choiceOf = (name: string) =>
 			isMe(name) ? self : saidIn(own, name) ? resolve(name) : null;
 		const named = otherName ? choiceOf(otherName) : null;
@@ -282,7 +280,7 @@ export function settle(
 			.map((name) => choiceOf(nameOf(name) ?? name))
 			.filter((choice): choice is PersonChoice => !!choice && whoIs(choice) !== whoIs(person));
 		// Somebody has to give what the member assigns.
-		if (action === 'gift.assign' && (!named || whoIs(named) === whoIs(person))) {
+		if (action === 'gift.assign' && !ours && (!named || whoIs(named) === whoIs(person))) {
 			unread++;
 			return [];
 		}
@@ -310,7 +308,7 @@ export function settle(
 				age,
 				said: sentenceOf(own, raw.text ?? '', personName),
 				...(coGivers.length > 0 && { coGivers }),
-				...(givers?.withUs && { withUs: true })
+				...((givers?.withUs || ours) && { withUs: true })
 			}
 		];
 	});

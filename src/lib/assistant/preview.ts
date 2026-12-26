@@ -120,14 +120,6 @@ export function setItemsOf(
 	});
 }
 
-const WAITING: readonly (Blocked | null)[] = ['person', 'giver', 'other', 'choose'];
-/** Whether a row waits for the member to say who or what is meant. */
-export const isWaiting = (blocked: Blocked | null): boolean => WAITING.includes(blocked);
-
-/** The rows waiting for a member to say who is meant. */
-export const openQuestionsOf = (rows: readonly PreviewRow[]): number =>
-	rows.filter((row) => isWaiting(row.blockedBy)).length;
-
 const actionOf = (row: ReviewRow): ItemAction => {
 	switch (row.kind) {
 		case 'gift':

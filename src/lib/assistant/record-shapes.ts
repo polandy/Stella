@@ -61,6 +61,8 @@ export interface Alongside {
 	giverId: string | null;
 	otherIds: readonly string[];
 	withUs: boolean;
+	/** Somebody named beside them is still to be picked. */
+	waiting?: boolean;
 }
 export const NOBODY_BESIDE: Alongside = { giverId: null, otherIds: [], withUs: false };
 

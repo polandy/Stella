@@ -64,6 +64,10 @@ describe('createDemoModel', () => {
 		[
 			'Rosa is giving Oskar the telescope',
 			{ action: 'gift_assign', person: 'Oskar', other: 'Rosa', text: 'telescope' }
+		],
+		[
+			'Ich schenke Oskar das Teleskop',
+			{ action: 'gift_assign', person: 'Oskar', other: 'Ich', text: 'Teleskop' }
 		]
 	])('reads the slice 14 change in %s', async (text, change) => {
 		expect(await changesOf(text)).toEqual([change]);

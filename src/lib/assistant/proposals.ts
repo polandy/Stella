@@ -1,3 +1,4 @@
+import { giversOf } from './givers';
 import type { JsonCommand } from '../commands/commands';
 import type { ImportantDateKind } from '../dates/kinds';
 import type { GiftOccasionPreset } from '../gifts/gifts';
@@ -237,9 +238,7 @@ export function commandOf(
 					occasion: given ? proposal.occasion : null,
 					when: null,
 					visibility,
-					// Others without a first giver give beside the household.
-					giver: giver ?? (coGivers.length > 0 ? { household: true as const } : null),
-					coGivers: proposal.withUs ? [...coGivers, { household: true as const }] : coGivers
+					...giversOf(giver, coGivers, proposal.withUs)
 				}
 			};
 		}

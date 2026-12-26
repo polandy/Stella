@@ -6,6 +6,19 @@ import { resolveWhen } from './when';
 
 // Changes about nobody or about several at once (docs/dev/02 §2.28.14).
 
+const ME = /^(me|ich|mir|mich|wir|uns|i|we|us|member|the member)$/i;
+export const isMe = (name: string | null) => name !== null && ME.test(name.trim());
+
+export const partsOf = (names: string | null) =>
+	names?.split(/\s+(?:und|and|&)\s+|,\s*/).filter(Boolean) ?? [];
+
+/** *Rosa und Ben* as givers: the names, and whether the member gives with them. */
+export function giversIn(said: string | null) {
+	const parts = partsOf(said);
+	const others = parts.filter((part) => !isMe(part));
+	return { names: others, withUs: others.length > 0 && others.length < parts.length };
+}
+
 /** The person of a change that is about nobody: a present for the stock. */
 export const NOBODY_ID = '';
 

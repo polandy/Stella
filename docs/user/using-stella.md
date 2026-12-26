@@ -256,7 +256,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   everything* brings back what was removed, as it was.
 - **Calls, group gifts and the stock**: *Gestern mit Anna telefoniert* logs a call on Anna (when no word says
   what kind of contact it was, the row asks). *Lea and Ben would like a tent* files one group gift.
-  *Rosa is giving Oskar the telescope* sets who gives an idea already noted. *Ich habe 3 Lego-Sets auf Vorrat
+  *Rosa is giving Oskar the telescope* sets who gives an idea already noted; the row shows
+  who was giving it before. *Ich habe 3 Lego-Sets auf Vorrat
   gekauft* puts three in the gift stock, where you can fill in place and value on the row first; *Gib Leo ein
   Lego-Set aus dem Vorrat zum Geburtstag* hands one out. You can also reword or move a gift idea, a to-do or an
   outing, and say that an outing is booked.

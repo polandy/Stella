@@ -91,7 +91,8 @@ header or a bearer token.
 Besides people, notes, gifts, to-dos, dates and relationships, a proposal can log a call or visit
 (`contact_log`), note one gift for several (`gift_group`), say who gives an idea (`gift_assign`), add to the
 gift stock or hand a piece out (`stock_add`, `stock_give`), and change or book what is there (`gift_change`,
-`todo_change`, `outing_change`, `outing_book`).
+`todo_change`, `outing_change`, `outing_book`). Saying who gives shows the givers it replaces, and a gift not yet
+given takes no occasion or day.
 
 ### A change in two calls
 

@@ -19,6 +19,8 @@ export interface RecordContent {
 	occasion?: string | null;
 	/** Kept from the person it is for, or with whom. */
 	hidden?: boolean | undefined;
+	/** Who gives a gift so far, the household and somebody unseen by the marks below. */
+	givers?: string[];
 	dueOn?: string | null;
 	booked?: boolean;
 	/** A stock item: its free pieces, whether this person holds an open one, and whether they have a birthday on record. */
@@ -26,6 +28,16 @@ export interface RecordContent {
 	held?: boolean;
 	born?: boolean;
 }
+
+export const GIVER_US = '@us';
+export const GIVER_UNSEEN = '@unseen';
+
+/** The givers a record says, the marks among them in words. */
+export const giverWords = (said: string, us: string, unseen: string) =>
+	said
+		.split(', ')
+		.map((one) => (one === GIVER_US ? us : one === GIVER_UNSEEN ? unseen : one))
+		.join(', ');
 
 /** One record of a person as the member may see it, sent with a proposal that may mean it. */
 export interface RecordEntry {

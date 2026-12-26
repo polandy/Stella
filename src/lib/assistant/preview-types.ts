@@ -207,8 +207,6 @@ const WORDS: readonly FieldName[] = [
 	...NAME_PARTS
 ];
 
-/** A stock row is told by its count and title; a log entry without a title by its kind. */
-
 /** The value, or how the option chosen for it reads. */
 const chosenIn = ({ edit, after }: PreviewField): string =>
 	(edit?.type === 'choice' && edit.options?.find(({ value }) => value === after)?.label) || after;
@@ -237,3 +235,20 @@ export function wordsOf({
 /** The day a row is named by when it has no words. */
 export const dayOf = ({ fields }: Pick<PreviewRow, 'fields'>): string =>
 	fields.find(({ name }) => name === 'date' || name === 'died')?.after ?? '';
+
+const WAITING: readonly (Blocked | null)[] = ['person', 'giver', 'other', 'choose', 'noGiver'];
+/** The rows a set writes, each once: a row that sends two commands reads as one saved line. */
+export const rowsSent = (
+	items: readonly { key: string }[],
+	preview: readonly PreviewRow[]
+): PreviewRow[] =>
+	[...new Set(items.map(({ key }) => key))].flatMap(
+		(key) => preview.find((row) => row.key === key) ?? []
+	);
+
+/** Whether a row waits for the member to say who or what is meant. */
+export const isWaiting = (blocked: Blocked | null): boolean => WAITING.includes(blocked);
+
+/** The rows waiting for a member to say who is meant. */
+export const openQuestionsOf = (rows: readonly PreviewRow[]): number =>
+	rows.filter((row) => isWaiting(row.blockedBy)).length;

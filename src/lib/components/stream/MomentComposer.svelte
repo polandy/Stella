@@ -42,6 +42,7 @@
 		wantsOnlyAPerson,
 		savesRowsAlone,
 		setCountOf,
+		rowsSent,
 		setItemsOf,
 		wordsOf,
 		type PreviewRow
@@ -495,12 +496,7 @@
 			issuedAt: deviceClock.now(),
 			newId: ulid
 		});
-		const rowOf = (key: string) => preview.find((row) => row.key === key);
-		// A row that sends two commands reads as one line.
-		const lines = [...new Set(items.map(({ key }) => key))].flatMap((key) => {
-			const row = rowOf(key);
-			return row ? [lineOf(row)] : [];
-		});
+		const lines = rowsSent(items, preview).map(lineOf);
 		if (momentSaved) lines.push({ action: 'moment', changes: false, name: null, value: null });
 		return {
 			...takenPeople,

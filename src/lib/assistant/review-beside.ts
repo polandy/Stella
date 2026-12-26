@@ -36,7 +36,8 @@ export const besideOf = (
 ) => ({
 	giverId: giver?.status === 'known' ? giver.id : null,
 	otherIds: alongside.flatMap(({ choice }) => (choice.status === 'known' ? [choice.id] : [])),
-	withUs
+	withUs,
+	waiting: alongside.some(({ choice }) => choice.status === 'open')
 });
 
 /** The member's choice for the whole text reaches what a change row adds. */
@@ -51,5 +52,3 @@ export const seenBy = (
 			: command.type === 'stock.add'
 				? { ...command, payload: { ...command.payload, visibility } }
 				: command;
-
-/** The command a savable row becomes for the person it is about. */

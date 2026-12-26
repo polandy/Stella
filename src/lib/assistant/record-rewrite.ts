@@ -1,3 +1,4 @@
+import { giversOf } from './givers';
 import { STOCK_OCCASIONS, type StockOccasion } from '../gifts/stock-assign';
 import type { When } from '../when/when';
 import type { PersonChange, PersonCommand, PersonField, Picks } from './person-change';
@@ -9,14 +10,6 @@ import { dayField, result, textField, type Alongside } from './record-shapes';
 
 export type RewrittenKind =
 	'giftAssign' | 'giftEdit' | 'todoEdit' | 'planEdit' | 'planBook' | 'stockGive';
-
-const giversOf = ({ giverId, otherIds, withUs }: Alongside) => {
-	const coGivers = otherIds.filter((id) => id !== giverId).map((contactId) => ({ contactId }));
-	return {
-		giver: giverId ? { contactId: giverId } : null,
-		coGivers: withUs ? [...coGivers, { household: true as const }] : coGivers
-	};
-};
 
 /** A gift's when is never a month, an outing's never a Christmas age. */
 const giftWhenOf = (when: When | null | undefined) =>
@@ -53,7 +46,15 @@ export function rewrite(
 	const ref = { contactId };
 	switch (kind) {
 		case 'giftAssign': {
-			const givers = giversOf(beside);
+			const { giverId, otherIds, withUs } = beside;
+			const givers = giversOf(
+				giverId ? { contactId: giverId } : null,
+				otherIds.map((id) => ({ contactId: id })),
+				withUs
+			);
+			const fields = [named('title')];
+			const givenBy = content.givers?.join(', ') || null;
+			if (!givers.giver) return result(kind, fields, { ...base, givenBy, blocked: 'noGiver' });
 			const command: PersonCommand = {
 				type: 'gift.assign',
 				payload: {
@@ -65,7 +66,7 @@ export function rewrite(
 					hiddenFromRecipient: content.hidden
 				}
 			};
-			return result(kind, [named('title')], { ...base, command });
+			return result(kind, fields, { ...base, givenBy, command });
 		}
 		case 'giftEdit': {
 			const title = (picks.text('title') ?? proposal.renamed ?? entry.title).trim();
@@ -92,10 +93,13 @@ export function rewrite(
 		}
 		case 'todoEdit': {
 			const typed = picks.text('task') ?? proposal.renamed ?? entry.title;
-			const due = (picks.day ?? proposal.day ?? content.dueOn) || '';
+			const due = picks.day ?? proposal.day ?? content.dueOn ?? '';
 			const fields = [
 				textField('task', entry.title, typed),
-				...(due ? [dayField('date', content.dueOn ?? null, due)] : [])
+				// Cleared, the field stays so that a day can be picked again.
+				...(due || content.dueOn || picks.day !== undefined
+					? [dayField('date', content.dueOn ?? null, due)]
+					: [])
 			];
 			const title = typed.trim();
 			if (!title) return result(kind, fields, { ...base, blocked: 'empty' });
