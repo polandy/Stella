@@ -48,6 +48,24 @@ describe('writing a person onto their card', () => {
 		expect(out.endsWith('END:VCARD\r\n')).toBe(true);
 	});
 
+	it('keeps a PO box Stella holds as the card wrote it', () => {
+		const card = base.replace('END:VCARD', 'ADR;TYPE=HOME:Postfach 12;;;;;;\r\nEND:VCARD');
+		const out = writeCard(
+			card,
+			{ ...anna, addresses: [{ value: 'Postfach 12', label: { known: 'home' } }] },
+			null
+		);
+
+		expect(out).toContain('ADR;TYPE=HOME:Postfach 12;;;;;;\r\n');
+		expect(out.match(/^ADR/gm)).toHaveLength(1);
+	});
+
+	it('keeps an address line Stella cannot read', () => {
+		const card = base.replace('END:VCARD', 'ADR;TYPE=WORK:;;;;;;\r\nEND:VCARD');
+
+		expect(writeCard(card, anna, null)).toContain('ADR;TYPE=WORK:;;;;;;\r\n');
+	});
+
 	it('reads back as the person it was written from', () => {
 		const out = writeCard(
 			base,

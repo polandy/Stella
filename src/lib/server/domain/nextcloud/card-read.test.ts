@@ -21,6 +21,18 @@ describe('readCard', () => {
 		});
 	});
 
+	it('reads a PO box into the address, alone or with a town', () => {
+		const addresses = (...adr: string[]) => readCard(vcard(...adr))!.addresses.map((a) => a.value);
+
+		expect(addresses('ADR;TYPE=HOME:Postfach 12;;;;;;')).toEqual(['Postfach 12']);
+		expect(addresses('ADR;TYPE=WORK:Postfach 12;;;Bern;;3000;CH')).toEqual([
+			'Postfach 12, 3000 Bern, CH'
+		]);
+		expect(addresses('ADR:Postfach 12;c/o Muster;Dorfstrasse 1;Bern;;3000;')).toEqual([
+			'Dorfstrasse 1, c/o Muster, Postfach 12, 3000 Bern'
+		]);
+	});
+
 	it('reads nothing from a text that is no vCard, so the sync leaves it alone', () => {
 		expect(readCard('not a card')).toBeNull();
 	});
