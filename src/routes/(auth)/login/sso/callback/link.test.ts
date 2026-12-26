@@ -296,14 +296,14 @@ describe('a request already running when the account is linked', () => {
 				return ok;
 			}
 		};
-		const event = routeEvent<Parameters<typeof login.default>[0]>({
+		const event = routeEvent<Parameters<NonNullable<typeof login.default>>[0]>({
 			services: { auth: { ...auth, accountDeps } },
 			user: null,
 			url: '/login',
 			form: formOf({ email: EMAIL, password: PASSWORD })
 		});
 		const answer = await answerOf(
-			login.default({ ...event, cookies, getClientAddress: () => '10.0.0.1' })
+			login.default!({ ...event, cookies, getClientAddress: () => '10.0.0.1' })
 		);
 		return { answer, own };
 	}
