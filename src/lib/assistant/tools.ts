@@ -24,7 +24,8 @@ export interface ToolCall {
 function tool(
 	name: string,
 	description: string,
-	properties: Record<string, object>
+	properties: Record<string, object>,
+	required: readonly string[] = Object.keys(properties)
 ): ToolDefinition {
 	return {
 		name,
@@ -32,7 +33,7 @@ function tool(
 		parameters: {
 			type: 'object',
 			properties,
-			required: Object.keys(properties),
+			required,
 			additionalProperties: false
 		}
 	};
@@ -52,7 +53,23 @@ export const READ_TOOLS = [
 /** The reads an MCP client has beyond *Ask*'s, so *Ask*'s prompt stays as it is. */
 export const MCP_READ_TOOLS = [
 	...READ_TOOLS,
-	tool('circles', 'Every circle the member may see, with its id.', {})
+	tool('circles', 'Every circle the member may see, with its id.', {}),
+	tool(
+		'list_stock',
+		'Presents bought ahead: each item with its free pieces and who has one.',
+		{ free: { type: 'boolean', description: 'Only items with a free piece.' } },
+		[]
+	),
+	tool(
+		'suggest_stock',
+		'What to match the stock with: for a stock item the people it could suit, for a person the free items. Give exactly one of stockId and personId.',
+		{
+			stockId: { type: 'string', description: 'The id list_stock gave.' },
+			personId: { type: 'string', description: 'The personId a read gave.' },
+			occasion: { type: 'string', enum: [...STOCK_OCCASIONS] }
+		},
+		[]
+	)
 ] as const satisfies readonly ToolDefinition[];
 
 const isoDay = { type: 'string', description: 'YYYY-MM-DD.' } as const;

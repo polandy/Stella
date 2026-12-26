@@ -10,7 +10,7 @@ import { inMemoryContactDirectory, somebody } from '../../src/lib/server/domain/
 import { relatedReads } from '../../src/lib/server/domain/testing/related';
 import type { Action, Expected } from './cases';
 import { LINKS, PEOPLE, type Relation } from './household';
-import { recordReads } from './records';
+import { recordReads, NO_STOCK } from './records';
 
 // The invented household behind the shipped *Sort it out*, and its result as the score compares it: every variant is settled by the product's own rules.
 
@@ -73,7 +73,8 @@ const toolsWhereBirthday = (birthdayOf: (id: string) => string | null) =>
 			}
 		},
 		related: relatedReads(),
-		records: recordReads
+		records: recordReads,
+		stock: NO_STOCK
 	});
 const recorded = toolsWhereBirthday((id) => PEOPLE.find((p) => p.id === id)?.birthday ?? null);
 const blank = toolsWhereBirthday(() => null);

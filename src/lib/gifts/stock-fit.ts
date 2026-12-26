@@ -86,14 +86,15 @@ export interface PersonFit<P> {
 export function peopleFor<P extends FitPerson>(
 	item: Pick<FitItem, 'ageFrom' | 'ageTo'>,
 	people: readonly P[],
-	today: string
+	today: string,
+	occasions: readonly PersonFit<P>['occasion'][] = ['birthday', 'christmas']
 ): PersonFit<P>[] {
 	const last = addDays(today, FIT_DAYS);
 	return people
 		.flatMap((person): PersonFit<P>[] => {
 			if (person.own || person.gone || person.holds) return [];
 			const birth = birthOfDay(person.birthDate);
-			const next = (['birthday', 'christmas'] as const)
+			const next = occasions
 				.flatMap((occasion) => {
 					const on = stockWhen(occasion, birth, today)?.on;
 					return on ? [{ occasion, on }] : [];

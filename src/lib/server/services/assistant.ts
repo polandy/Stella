@@ -13,7 +13,9 @@ import {
 } from '../domain/assistant/tools';
 import type { RelatedReads } from '../domain/assistant/weigh-links';
 import type { RecordReads } from '../domain/assistant/weigh-records';
+import type { StockReadDeps } from '../domain/assistant/stock-reads';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
+import type { GiftDeps } from '../domain/gifts/gifts';
 import type { PersonContextReads } from '../domain/contacts/person-context';
 
 const MS_PER_SECOND = 1000;
@@ -39,6 +41,8 @@ export interface AssistantWiring {
 	contextReads: PersonContextReads;
 	/** The other contexts' reads *Ask* looks things up through, as the member. */
 	reads: Omit<AskLookupDeps, 'directory' | 'dates'> & {
+		/** Whose own person is a member's, which the stock reads never suggest. */
+		gifts: Pick<GiftDeps, 'ownPeople'>;
 		dates: AskLookupDeps['dates'] & PersonFactReadDeps['dates'];
 		/** The person's contact fields, where the school stage is on record. */
 		fields: PersonFactReadDeps['fields'];
@@ -47,7 +51,7 @@ export interface AssistantWiring {
 		/** Links, circles and tags, which *Sort it out* changes. */
 		related: RelatedReads;
 		/** The gift stock a sentence hands a piece out of. */
-		stock: RecordReads['stock'];
+		stock: RecordReads['stock'] & StockReadDeps['stock'];
 	};
 }
 
@@ -67,6 +71,24 @@ export function createAssistantToolLayer({
 			ties: reads.ties
 		}),
 		related: reads.related,
+		stock: {
+			directory,
+			get stock() {
+				return reads.stock;
+			},
+			get ownPeople() {
+				return reads.gifts.ownPeople;
+			},
+			get gifts() {
+				return reads.gifts.gifts;
+			},
+			get notes() {
+				return reads.notes.notes;
+			},
+			get ties() {
+				return reads.ties;
+			}
+		},
 		// Read when a record is looked for, so a wiring that never weighs needs none.
 		records: {
 			get gifts() {

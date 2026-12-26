@@ -148,3 +148,17 @@ export const recordReads: RecordReads = {
 			}))
 	}
 };
+
+/** No stock: these cases read none. */
+export const NO_STOCK = {
+	stock: {
+		listVisibleTo: async () => [],
+		findVisibleTo: async () => null,
+		piecesVisibleTo: async () => []
+	},
+	directory: { listVisibleTo: async () => [] },
+	ownPeople: { membersOwnPeople: async () => [] },
+	gifts: { listForContactVisibleTo: async () => [] },
+	notes: { listForContactVisibleTo: async () => [] },
+	ties: { listForContactVisibleTo: async () => [] }
+};

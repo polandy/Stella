@@ -75,7 +75,8 @@ const EDITING: readonly ChangeAction[] = [
 	'gift_change',
 	'todo_change',
 	'outing_change',
-	'outing_book'
+	'outing_book',
+	'stock_give'
 ];
 /** What one change does to a person on record or added in this proposal. */
 const build = async (
@@ -252,7 +253,8 @@ export async function weigh(
 		const onRecord =
 			change.action === 'relation_set' && built.before === change.relation
 				? true
-				: type === 'contact.add'
+				: // A free piece's title says it can be taken, not that it was.
+					type === 'contact.add' || type === 'stock.assign'
 					? false
 					: built.command !== undefined &&
 						!takesOff &&

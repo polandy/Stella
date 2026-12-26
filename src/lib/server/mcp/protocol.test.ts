@@ -160,6 +160,8 @@ describe('answerMcp', () => {
 			'upcoming',
 			'search',
 			'circles',
+			'list_stock',
+			'suggest_stock',
 			'propose_changes',
 			'confirm_changes',
 			'undo_changes'
@@ -170,6 +172,8 @@ describe('answerMcp', () => {
 			upcoming: { readOnlyHint: true, destructiveHint: false },
 			search: { readOnlyHint: true, destructiveHint: false },
 			circles: { readOnlyHint: true, destructiveHint: false },
+			list_stock: { readOnlyHint: true, destructiveHint: false },
+			suggest_stock: { readOnlyHint: true, destructiveHint: false },
 			propose_changes: { readOnlyHint: true, destructiveHint: false },
 			confirm_changes: { readOnlyHint: false, destructiveHint: true },
 			undo_changes: { readOnlyHint: false, destructiveHint: true }
@@ -224,7 +228,9 @@ describe('answerMcp', () => {
 			'person',
 			'upcoming',
 			'search',
-			'circles'
+			'circles',
+			'list_stock',
+			'suggest_stock'
 		]);
 	});
 
