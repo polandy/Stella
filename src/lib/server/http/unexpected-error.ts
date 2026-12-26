@@ -1,5 +1,6 @@
 import type { LogFields } from '../log/logger';
 import { CommandFailedError } from '../domain/commands/dispatch';
+import { loggedPath } from './access-log';
 
 // `handleError` in `hooks.server.ts`, pure (docs/dev/04 §4.4): logged once under the request's id, which the member sees instead of the error.
 
@@ -38,7 +39,7 @@ export function unexpectedErrorFields(failed: FailedRequest): LogFields {
 		requestId: failed.requestId,
 		status: failed.status,
 		method: failed.method,
-		path: failed.path
+		path: loggedPath(failed.path)
 	};
 	if (failed.error instanceof CommandFailedError) {
 		fields.command = failed.error.commandType;
