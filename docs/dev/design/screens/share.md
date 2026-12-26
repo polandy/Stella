@@ -13,7 +13,9 @@ caring whether home can be reached right now.
 - The header: a ghost close button (the remove icon, *Close without saving*) and the title
   *Share to Stella*. Closing forgets the share and opens Home.
 - Out of reach, a dashed `bg-card` line with the offline icon above everything says saving still
-  works and waits on the phone, as on the other offline pages.
+  works and waits on the phone, as on the other offline pages. When a login proxy wants a new
+  sign-in (docs/dev/02 §2.18) it shows the `signInAgain` icon and says that what is saved goes out
+  after signing in again.
 - **What came** (`SharedPreview`, `bg-card`, `shadow-card`): photos as a row of thumbnails with
   the count, and how many were left out past ten; words and a link as one card — the link
   icon, the words in `--fg` (two lines at most), the address under it in `--fg-muted`.

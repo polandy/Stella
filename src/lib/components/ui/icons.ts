@@ -44,6 +44,7 @@ import {
 	ListFilter,
 	Lock,
 	LockOpen,
+	LogIn,
 	LogOut,
 	Maximize,
 	Mail,
@@ -145,6 +146,8 @@ export const ICONS = {
 	otherDevices: MonitorSmartphone,
 	// The network is gone, not the data (docs/dev/02 §2.18).
 	offline: CloudOff,
+	// A login proxy in front of Stella wants a new sign-in (docs/dev/02 §2.18).
+	signInAgain: LogIn,
 	// Adding Stella to a home screen (docs/dev/02 §2.18) — not `import`, which is about data.
 	install: DownloadCloud,
 	// The member's own person (docs/dev/02 §2.1.3).

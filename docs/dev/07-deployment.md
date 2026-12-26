@@ -340,6 +340,10 @@ If you use Traefik, add labels instead of a separate proxy config:
   instead of "took too long".
 - Ensure both `stella.example.home` and `auth.example.home` are reachable from the user's
   browser (OIDC redirects happen in the browser).
+- **A login proxy in front (forward auth).** Put `/healthz` behind the login with the rest: the app
+  asks it whether a sign-in is needed (docs/dev/02 §2.18), and an exempt one hides that. Docker's own check goes to the
+  container and is not affected. Exempt `/api/v1/` and `/cal/` only, whose callers cannot show a
+  login page and carry their own token.
 - **Installing Stella on a phone needs TLS.** A browser registers a service worker only in a
   secure context, so the home-screen install and the offline pages (docs/dev/02 §2.18) work over
   `https://…` and over `http://localhost`, and nowhere else. Reaching Stella by plain HTTP on
