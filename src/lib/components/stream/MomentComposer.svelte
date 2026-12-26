@@ -22,7 +22,15 @@
 	import { TagPicker } from '#lib/hashtags/tag-picker.svelte.js';
 	import WhichNamesake from '#lib/components/ui/WhichNamesake.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { isStale, momentPeople, unwritten, withReviewAnchor } from '#lib/assistant/review.js';
+	import { isNewPersonId } from '#lib/assistant/people.js';
+	import {
+		isStale,
+		momentPeople,
+		newPeopleOf,
+		unwritten,
+		withReviewAnchor,
+		suggestionCount
+	} from '#lib/assistant/review.js';
 	import {
 		MAX_SET_ITEMS,
 		countOf,
@@ -211,6 +219,8 @@
 			setUnwritten(rows) {
 				if (sorter.review) sorter.review = unwritten(sorter.review, rows);
 				sorter.onSuggestions = stepped;
+				// Somebody added meanwhile has to be among those the question can name.
+				if (rows.stale.some(({ key }) => isNewPersonId(key))) void refreshAll();
 			},
 			async onSetSaved(href) {
 				// Going anywhere closes a phone's sheet, and the list with its undo.
@@ -401,6 +411,8 @@
 
 	/** A row without words is named by its day, as a birthday is. */
 	function valueOf(row: PreviewRow): string | null {
+		// The new person's line already names them.
+		if (row.action === 'contact.add') return null;
 		const words = wordsOf(row);
 		if (words) return words;
 		const day = dayOf(row);
@@ -410,12 +422,15 @@
 
 	function lineOf(row: PreviewRow): SetLine {
 		const id = row.person?.choice.status === 'known' ? row.person.choice.id : null;
+		const added = taking ? newPeopleOf(taking).find((one) => one.key === id) : undefined;
 		return {
 			action: row.action,
 			changes: row.fields.some((field) => field.before !== null),
-			name: id
-				? (review?.sorted.names[id] ?? candidates.find((c) => c.id === id)?.displayName ?? null)
-				: null,
+			name: added
+				? `${added.firstName} ${added.lastName}`.trim()
+				: id
+					? (review?.sorted.names[id] ?? candidates.find((c) => c.id === id)?.displayName ?? null)
+					: null,
 			value: valueOf(row)
 		};
 	}
@@ -439,7 +454,7 @@
 			moment: momentSaved,
 			set: {
 				id: ulid(),
-				items: items.map(({ command, expect }) => ({ command, expect })),
+				items: items.map(({ command, expect, as }) => ({ command, expect, ...(as && { as }) })),
 				keys: items.map((item) => item.key),
 				lines,
 				review: taking
@@ -635,7 +650,7 @@
 					class="tap-target ml-auto inline-flex items-center gap-1 font-semibold text-link"
 				>
 					<Icon name="sparkle" size={16} />{t('assistant.suggestionsCount', {
-						count: review.sorted.proposals.length
+						count: suggestionCount(review)
 					})}
 				</button>
 			{/if}

@@ -1,6 +1,6 @@
 # Concept: every change through the assistant
 
-Status: **approved by the owner on 2026-12-22, slices 1 to 8 and 11 built.** Concept and mockup are approved
+Status: **approved by the owner on 2026-12-22, slices 1 to 11 built.** Concept and mockup are approved
 with all six decisions of §12. The 15 slices of §11 replace the earlier plan S2 to S11 (§11.1); its
 S1 is merged (#678). When a slice is built, its rules move into docs/dev/02 §2.28 and this file
 shrinks; once all are built it is deleted (concept retirement). Code read at `7fa07a20`, 2026-12-21.
@@ -68,7 +68,7 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 
 | Action | Command today | S | M | Undo today | Risk | Target |
 |---|---|---|---|---|---|---|
-| **Person** create | `contact.add` | – | – | none | A | slice 10 |
+| **Person** create | `contact.add` | yes | – | in its set | A | done |
 | rename, former name, nickname | `contact.editName` | yes | – | in its set | C | done |
 | gender, description | form | – | – | none | C | slice 15 |
 | birthday | `date.add` | yes | yes | in its set | C | done |
@@ -144,8 +144,8 @@ quotation) are built (slice 4): §2.28.3.
 ### 4.1 Names
 
 Built (slice 2): the rules, their order and limits are
-[§2.28.3](../features/2.28-assistant.md#2283-people). Left for later slices: a whole name nobody is
-near offers *Add a new person* (slice 10). Pronouns and the new name of somebody renamed in the same
+[§2.28.3](../features/2.28-assistant.md#2283-people). A new person for a whole name nobody is
+near is built too (slice 10). Pronouns and the new name of somebody renamed in the same
 text are built too (slice 4).
 
 ### 4.2 Days
@@ -370,7 +370,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | 7 | built: §2.28.2, §2.28.5, §2.28.11 changes to the person; §2.2, §2.3, §2.13.6 death; docs/dev/03, docs/dev/04 §4.11.2; `design/screens/person.md`, `docs/user/using-stella.md` |
 | 8 | built: §2.28.2, §2.28.5, §2.28.12 relationships, circles and tags; §2.4 the new type godparent; §2.8; docs/dev/03, docs/dev/04 §4.11.2; `docs/user/using-stella.md` |
 | 9 | built: §2.28.13 records bought, given, done and removed; §2.5 and §2.13 the new commands; docs/dev/04 §4.11.2; `docs/user/using-stella.md` |
-| 10 | §2.28.3 new person |
+| 10 | built: §2.28.3 new person, §2.28.1, §2.28.5 `contact.add` in a set; `design/screens/home.md`, `docs/user/using-stella.md` |
 | 11 | built: §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
 | 12 | §2.28.10 propose and confirm, more reads; breaking for MCP clients |
 | 13, 14, 15 | §2.28.2, §2.28.10, §2.2; for 14 also §2.6, §2.25, §2.27 and gift-stock.md |
@@ -393,7 +393,7 @@ spec as §10 says.
 | 7 | Persons: names, contact fields, job and death (built) | 6 | `claude-opus-5-6` | It adds commands for form-only actions and the first way at all to record a death. |
 | 8 | Relationships from both sides, circles and tags (built) | 7 | `claude-opus-5-6` | Direction, inverse types and contradictions are where a wrong write looks right. |
 | 9 | Records: done, bought and removed (built) | 8 | `claude-sonnet-5-6` | Most commands exist; the work is finding the meant record and showing it. |
-| 10 | A new person straight from the preview | 9 | `claude-sonnet-5-6` | The use-case and the picker exist; the dependency between rows is the only new idea. |
+| 10 | A new person straight from the preview (built) | 9 | `claude-sonnet-5-6` | The use-case and the picker exist; the dependency between rows is the only new idea. |
 | 11 | One field: write, change or ask (built) | 10 | `claude-sonnet-5-6` | UI consolidation; the routing itself is measured and fixed. |
 | 12 | MCP: propose, then confirm | 11 | `claude-opus-5-6` | A public interface with expiry and replay that replaces tools clients already use. |
 | 13 | Archive, merge and delete a person | 12 | `claude-opus-5-6` | The only changes that cannot be taken back. |

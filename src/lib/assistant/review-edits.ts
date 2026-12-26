@@ -1,5 +1,6 @@
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import { foldName } from '../immich/match';
+import { isNewPersonId } from './people';
 import type { Review } from './review';
 
 // The member's answers laid over the model's, one at a time (docs/dev/02 §2.28.1); `review.ts` reads them back.
@@ -32,8 +33,9 @@ export const settledAs = (review: Review, key: string, id: string): Review => ({
 	...review,
 	settled: { ...review.settled, [foldName(key)]: id },
 	noGivers: review.noGivers.filter((none) => none !== foldName(key)),
-	// What was found on record was another person's.
-	current: {},
+	unticked: review.unticked.filter((one) => one !== id || !isNewPersonId(id)),
+	// What was found on record was another person's; who has a new person's name stays expected.
+	current: Object.fromEntries(Object.entries(review.current).filter(([one]) => isNewPersonId(one))),
 	refused: {}
 });
 

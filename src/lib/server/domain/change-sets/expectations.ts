@@ -1,5 +1,6 @@
 import type { Command, CommandPayloads } from '../../../commands/commands';
 import { isSameService, sameContact } from '../../../assistant/contact-values';
+import { isCalled } from '../../../assistant/people';
 import { deathValue, JOB_PARTS, joinedValues, NAME_PARTS } from '../../../assistant/person-facts';
 import type { Viewer } from '../../access/visibility';
 import { linksBetween, linkValue } from '../../../assistant/relations';
@@ -66,6 +67,14 @@ export async function currentValue(
 	command: Command
 ): Promise<{ current: string | null } | null> {
 	switch (command.type) {
+		// Whoever has the new person's name by now, as ids.
+		case 'contact.add': {
+			const { firstName, lastName } = command.payload;
+			const name = [firstName, lastName].filter(Boolean).join(' ');
+			const people = await reads.directory.listVisibleTo(viewer);
+			const ids = people.filter((person) => isCalled(person, name)).map((person) => person.id);
+			return { current: ids.sort().join(' ') || null };
+		}
 		case 'note.add': {
 			const body = storedBody(await reads.directory.listVisibleTo(viewer), command.payload);
 			const notes = await reads.notes.listForContactVisibleTo(viewer, command.payload.contactId);

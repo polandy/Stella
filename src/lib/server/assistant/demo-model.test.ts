@@ -342,6 +342,13 @@ describe('createDemoModel', () => {
 		]);
 	});
 
+	it.each([
+		['Yara Stein would like a head torch', 'Yara Stein'],
+		['Yara would like a head torch', 'Yara']
+	])('reads the wish of somebody nobody knows yet: %s', async (text, person) => {
+		expect(await changesOf(text)).toEqual([{ action: 'gift_wish', person, text: 'a head torch' }]);
+	});
+
 	it('plays a model slower than the timeout for a moment holding the cue', async () => {
 		expect(DEMO_TOO_SLOW_CUE).toBe('[demo: too slow]');
 		await expect(ask(`Tom wünscht sich Socken. ${DEMO_TOO_SLOW_CUE}`)).rejects.toBeInstanceOf(

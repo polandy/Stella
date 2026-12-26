@@ -3,7 +3,10 @@ import {
 	createDrizzleChangeSetRepository,
 	createDrizzleInverseKeeper
 } from '../db/change-set-repository';
-import { createDrizzlePersonValueStore } from '../db/contact-repository';
+import {
+	createDrizzleAddedPersonStore,
+	createDrizzlePersonValueStore
+} from '../db/contact-repository';
 import { createDrizzleBirthValueStore } from '../db/important-date-repository';
 import { createDrizzleRelatedRowStore } from '../db/related-row-store';
 import type * as schema from '../db/schema';
@@ -27,7 +30,7 @@ export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' 
 	/** The other contexts' repositories an item is compared, and taken back, through. */
 	reads: Omit<ExpectationReads, 'facts'> &
 		PersonFactReadDeps &
-		Omit<InverseStores, 'contacts' | 'births' | 'persons' | 'ids' | 'related'> & {
+		Omit<InverseStores, 'contacts' | 'births' | 'persons' | 'added' | 'ids' | 'related'> & {
 			/** What a link put back is judged by. */
 			relationships: RelatedStores['links'];
 		};
@@ -47,6 +50,7 @@ export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServi
 				contacts: reads.contacts.contacts,
 				births: createDrizzleBirthValueStore(db),
 				persons: createDrizzlePersonValueStore(db),
+				added: createDrizzleAddedPersonStore(db),
 				ids,
 				related: {
 					rows: createDrizzleRelatedRowStore(db),

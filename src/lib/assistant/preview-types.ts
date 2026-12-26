@@ -20,11 +20,12 @@ export type SetAction =
 			| 'birthday.set'
 			| 'school.set'
 	  >
+	| 'contact.add'
 	| PersonAction;
 
 export type Risk = 'adds' | 'changes' | 'removes';
 /** Why a row cannot be saved: an open person or giver, nobody for the moment, or what the change itself says. */
-export type Blocked = 'person' | 'giver' | 'noPerson' | PersonBlocked;
+export type Blocked = 'person' | 'giver' | 'noPerson' | 'newPerson' | 'noLastName' | PersonBlocked;
 
 export type FieldName =
 	| 'title'
@@ -91,6 +92,7 @@ export type Effect =
 	| { type: 'stillFound'; personId: string; name: string }
 	| { type: 'livesWith'; scope: 'only' | 'everyone'; names: string[] }
 	| { type: 'died' }
+	| { type: 'unknownName' }
 	| { type: 'widows'; kind: 'marriage' | 'partnership'; name: string }
 	| { type: 'bothPages' }
 	/** A gift given that marks an idea of that day given. */
@@ -144,6 +146,7 @@ const TITLES = {
 	'plan.add': ['assistant.kind.plan'],
 	'birthday.set': ['assistant.kind.birthday', 'assistant.kind.birthdayChange'],
 	'school.set': ['assistant.kind.school', 'assistant.kind.schoolChange'],
+	'contact.add': ['assistant.kind.newPerson'],
 	'name.set': ['assistant.kind.name'],
 	'person.died': ['assistant.kind.died'],
 	'phone.set': ['assistant.kind.phone', 'assistant.kind.phoneChange'],
@@ -194,7 +197,16 @@ const chosenIn = ({ edit, after }: PreviewField): string =>
 	(edit?.type === 'choice' && edit.options?.find(({ value }) => value === after)?.label) || after;
 
 /** What a row is about, or what it takes off; empty for one told by its day alone. */
-export function wordsOf({ fields, risk }: Pick<PreviewRow, 'fields' | 'risk'>): string {
+export function wordsOf({
+	action,
+	fields,
+	risk
+}: Pick<PreviewRow, 'fields' | 'risk'> & { action?: PreviewRow['action'] }): string {
+	if (action === 'contact.add')
+		return fields
+			.map(({ after }) => after)
+			.filter(Boolean)
+			.join(' ');
 	const told = fields.filter(({ name }) => WORDS.includes(name));
 	const values = told.map((one) => (risk === 'removes' ? one.before : chosenIn(one)) ?? '');
 	const shown = fields.find(({ name }) => name === 'shownAs');
