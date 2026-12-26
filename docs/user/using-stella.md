@@ -110,16 +110,23 @@ it in place and again to fold it.
 
 ### Writing a moment
 
-Type what happened and mention the people in it with `@`:
+Type what happened, then say who it is about. You can write a plain sentence:
+
+> Lena played the whole piece without a mistake
+
+Above the field, **About** offers the people your text names by their first name as **＋** chips
+— tap one. **＋ Person** finds anybody else. You can also mention people in the text with `@`:
 
 > Met `@ThomasWidmer` at the game — `@NoahBrunner` kept a clean sheet
 
-As you type `@`, Stella suggests people you already know. **A moment has to mention at
-least one person**, because the person is what makes it findable a year from now. It lands
-in the journal of the first person mentioned; everyone else is attached to it as a
-mention, and it shows up on their page too. Until a moment has its words and its person,
-**Save** stays greyed out and the line beside it says what is missing — *Write what happened
-first* if you have only added photos, *Mention at least one person with @* if nobody is named.
+As you type `@`, Stella suggests people you already know. **A moment has to be about at least
+one person**, because the person is what makes it findable a year from now. It lands in the
+journal of the person you chose, or else of the first one mentioned; everyone else is attached
+to it, and it shows up on their page too. Stella only offers a name written with its capital,
+and where two people share a first name only when the last name follows, so type that, or use
+**＋ Person** or `@`. Until a moment has its words and its person, **Save** stays greyed out and
+the line beside it says what is missing — *Write what happened first* if you have only added
+photos, *Say who it is about* if nobody is chosen or named.
 
 A few things worth knowing:
 
@@ -252,7 +259,7 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - Once you pick, a birthday or school stage that person's page already holds drops out, and a
   different one shows the old. If the assistant only guessed who you meant and they already have
   it, the row stays, reading *Already on record – nothing to add.*, so you can pick someone else.
-- A moment that names nobody with `@` goes to the first person the assistant recognised, and
+- A moment with nobody chosen and nobody named with `@` goes to the first person the assistant recognised, and
   the others it recognised are added beside it.
 - A gift one person gives another goes to the one who gets it, whichever name comes first:
   *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both

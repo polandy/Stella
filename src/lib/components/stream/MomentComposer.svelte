@@ -264,13 +264,24 @@
 	const localError = $derived(errorText(ui.error));
 
 	const anchorPerson = $derived(anchor ?? candidates.find((c) => c.id === anchorId) ?? null);
+	/** The line of people also shows while the composer is in use, before anyone is chosen. */
+	let inUse = $state(false);
+	onMount(() => {
+		inUse = composer?.contains(document.activeElement) ?? false;
+	});
+	/** A click or a Tab elsewhere ends it, not a blur: Safari's buttons take no focus. */
+	function outside(path: (EventTarget | null)[]) {
+		if (composer && !path.includes(composer)) inUse = false;
+	}
 
 	const day = $derived(writersDay(today, browser ? deviceDay() : null));
 	const startDay = $derived(ui.startDay ?? kept?.entryDate ?? day);
 	let textarea: HTMLTextAreaElement | undefined = $state();
 	let composer: HTMLFormElement | undefined = $state();
 
-	const people = $derived(composerPeople({ anchorId, visibility, newPeople }, candidates));
+	const people = $derived(
+		composerPeople({ pageAnchorId: ui.pageAnchorId, visibility, newPeople }, candidates)
+	);
 	const audience = $derived(people.audience);
 	const createdIds = $derived(new Set(people.created.map((c) => c.id)));
 	const known = $derived(people.known);
@@ -281,17 +292,43 @@
 	const namesakes = $derived(tellApart(audience, peopleContext()));
 	const reading = $derived(
 		composerReading(
-			{ body, picks, anchorId, sending, photos: ui.photos, immichTokens: ui.immichTokens },
+			{
+				body,
+				picks,
+				anchorId,
+				subjectIds,
+				sending,
+				photos: ui.photos,
+				immichTokens: ui.immichTokens
+			},
 			known,
 			peopleContext(),
-			subjectsUnfit(subjectIds, visibility, candidates)
+			subjectsUnfit(
+				anchorId && !anchor ? [anchorId, ...subjectIds] : subjectIds,
+				visibility,
+				candidates
+			)
 		)
 	);
-	// On Home the moment is the first @'s, so the chips beside it wait for that @ (§2.20.3).
+	// Without a chosen chip the moment is the first @'s (§2.20.3).
 	const subjectsAnchor = $derived(
 		anchorPerson ?? candidates.find((c) => c.id === reading.referenced[0]?.id) ?? null
 	);
 	const unclear = $derived(reading.unclear);
+	const chosenPerson = $derived(
+		anchor
+			? null
+			: (anchorPerson ??
+					(reading.referenced.length === 0
+						? (candidates.find((c) => c.id === subjectIds[0]) ?? null)
+						: null))
+	);
+	/** Beside an @ that already anchors the moment, a chip only adds; else it may anchor. */
+	function addAbout(ids: string[]) {
+		const first = reading.referenced[0]?.id;
+		if (!anchorId && first) void dispatch({ type: 'subjectsAdded', ids, anchorId: first });
+		else for (const id of ids) void dispatch({ type: 'aboutChosen', id });
+	}
 
 	const sorter = new Sorter(untrack(() => left));
 	// svelte-ignore state_referenced_locally -- the page's holder is kept for the composer's life
@@ -565,6 +602,8 @@
 				body,
 				visibility,
 				newPeople,
+				anchorId,
+				pageAnchorId: ui.pageAnchorId,
 				subjectIds,
 				picks: untrack(() => picks),
 				planId: untrack(() => ui.planId),
@@ -582,7 +621,8 @@
 				type: 'submitted',
 				entryDate: String(data.get('entryDate') ?? day),
 				editing: editing?.command.id ?? null,
-				extras: extrasOf()
+				extras: extrasOf(),
+				namesNobody: reading.referenced.length === 0
 			});
 		} catch {
 			failed = true;
@@ -595,25 +635,36 @@
 	});
 </script>
 
+<svelte:window
+	onclick={(event) => outside(event.composedPath())}
+	onkeyup={(event) => {
+		if (event.key === 'Tab') outside([document.activeElement?.closest('form') ?? null]);
+	}}
+/>
+
 <form
 	method="POST"
 	action="/?/capture"
 	enctype="multipart/form-data"
 	onsubmit={onSubmit}
 	bind:this={composer}
+	onfocusin={() => (inUse = true)}
 	class="relative flex flex-col rounded-app bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40"
 >
 	<FormError message={error ?? localError} id={errorId} class="mx-3 mt-3" />
-	{#if subjectsAnchor}
+	{#if subjectsAnchor || subjectIds.length > 0 || body.trim() || inUse}
 		<ComposerSubjects
 			anchor={subjectsAnchor}
-			onPersonPage={anchorPerson !== null}
+			anchorChosen={!anchor && anchorPerson !== null}
+			onPersonPage={anchor !== null}
+			{body}
+			referencedIds={reading.referenced.map((c) => c.id)}
 			{subjectIds}
 			{candidates}
 			{homes}
 			{visibility}
-			onadd={(ids) => void dispatch({ type: 'subjectsAdded', ids, anchorId: subjectsAnchor.id })}
-			onremove={(id) => void dispatch({ type: 'subjectRemoved', id })}
+			onadd={addAbout}
+			onremove={(id) => void dispatch({ type: 'aboutRemoved', id })}
 		/>
 	{/if}
 	{#if stepped && review}
@@ -642,7 +693,7 @@
 		</div>
 	{/if}
 	<div class="{showText ? 'flex' : 'hidden'} items-start gap-3 p-3 pb-2">
-		{#if !anchorPerson}
+		{#if !anchor}
 			<Avatar id={me.id} name={me.name} avatarPhotoId={me.avatarPhotoId ?? null} size={40} />
 		{/if}
 		<!-- svelte-ignore a11y_autofocus -- the sheet's dialog gives focus to this, not to the buttons above -->
@@ -654,14 +705,14 @@
 			rows="2"
 			required
 			data-moment-body
-			placeholder={anchorPerson
+			placeholder={anchor
 				? t('composer.placeholderAbout', {
-						name: anchorPerson.firstName ?? anchorPerson.displayName
+						name: anchor.firstName ?? anchor.displayName
 					})
 				: t('composer.placeholder')}
-			aria-label={anchorPerson
+			aria-label={anchor
 				? t('composer.placeholderAbout', {
-						name: anchorPerson.firstName ?? anchorPerson.displayName
+						name: anchor.firstName ?? anchor.displayName
 					})
 				: t('composer.label')}
 			aria-autocomplete="list"
@@ -682,7 +733,7 @@
 		></textarea>
 	</div>
 	{#if body.trim() && showText}
-		<div class="px-3 pb-2 {anchorPerson ? '' : 'pl-16'}">
+		<div class="px-3 pb-2 {anchor ? '' : 'pl-16'}">
 			<TagsLine {body} known={tags} />
 		</div>
 	{/if}
@@ -790,7 +841,7 @@
 			{/if}
 			<DayPill name="entryDate" value={startDay} today={day} />
 		{/key}
-		<ComposerSaveHint reading={saveReading} anchored={anchorId !== null} />
+		<ComposerSaveHint reading={saveReading} anchored={anchor !== null} chosen={chosenPerson} />
 		{#if questions > 0}
 			<span class="text-xs text-fg-muted" data-testid="open-questions">
 				{t('assistant.questionsOpen', { count: questions })}

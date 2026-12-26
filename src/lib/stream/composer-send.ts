@@ -1,3 +1,4 @@
+import { anchored, peopleOf } from './composer-people';
 import type { SetAction } from '#lib/assistant/preview.js';
 import type { Review, Unwritten } from '#lib/assistant/review.js';
 import type { JsonCommand, MomentCapturePayload } from '#lib/commands/commands.js';
@@ -90,6 +91,8 @@ export interface SetResult {
 	text: string;
 	picks: readonly MentionPick[];
 	people: MomentPeople;
+	/** The chips as the member left them, to show again after an undo. */
+	about: MomentPeople;
 	review: Review | null;
 	/** An undone moment that is still in `contactId`'s journal. */
 	momentLeft: { why: 'changed' | 'failed'; contactId: string } | null;
@@ -109,6 +112,8 @@ export type SendEvent =
 			entryDate: string;
 			editing: string | null;
 			extras?: SaveExtras | undefined;
+			/** No @ in the text names anybody, so a chip has to be the anchor. */
+			namesNobody?: boolean;
 	  }
 	| { type: 'setAnswered'; answer: SetAnswer }
 	| { type: 'undoAsked' }
@@ -149,16 +154,6 @@ function payloadOf(state: ComposerState, entryDate: string): MomentCapturePayloa
 	};
 }
 
-/** Whom the moment goes to: what Save brought, else what a saved set left behind. */
-function peopleOf(state: ComposerState, extras: SaveExtras | undefined): MomentPeople {
-	if (extras) return { anchorId: extras.anchorId, subjectIds: extras.subjectIds };
-	const read = state.people?.body === state.body ? state.people : null;
-	return {
-		anchorId: read?.anchorId ?? state.anchorId,
-		subjectIds: [...new Set([...(read?.subjectIds ?? []), ...state.subjectIds])]
-	};
-}
-
 /** Processed once per save, so a save that ends up kept sends the very same photos. */
 const prepare = (state: ComposerState): ComposerCommand => ({
 	kind: 'preparePhotos',
@@ -167,11 +162,11 @@ const prepare = (state: ComposerState): ComposerCommand => ({
 
 function submitted(
 	state: ComposerState,
-	{ entryDate, editing, extras }: Extract<SendEvent, { type: 'submitted' }>
+	{ entryDate, editing, extras, namesNobody = false }: Extract<SendEvent, { type: 'submitted' }>
 ): ComposerStep {
 	// A second press while the first is on its way, or an undo that would take this moment along.
 	if (state.sending || state.result?.status === 'undoing') return only(state);
-	const people = peopleOf(state, extras);
+	const people = anchored(peopleOf(state, extras), namesNobody);
 	const payload = payloadOf({ ...state, ...people }, entryDate);
 	const sending = { ...state, sending: payload, error: null };
 	if (editing) return only(sending, [{ kind: 'revise', id: editing, payload }]);
@@ -223,6 +218,7 @@ function setAnswered(state: ComposerState, answer: SetAnswer): ComposerStep {
 				text: state.body,
 				picks: state.picks,
 				people: state.people ?? { anchorId: null, subjectIds: [] },
+				about: { anchorId: state.anchorId, subjectIds: state.subjectIds },
 				review: set.review,
 				momentLeft: null,
 				photos: [],

@@ -30,11 +30,11 @@ export interface ComposerPeople {
 }
 
 export function composerPeople(
-	state: Pick<ComposerState, 'anchorId' | 'visibility' | 'newPeople'>,
+	state: Pick<ComposerState, 'pageAnchorId' | 'visibility' | 'newPeople'>,
 	candidates: readonly ComposerCandidate[]
 ): ComposerPeople {
 	const audience = allowedForAudience(
-		[...pickableBeside(candidates, state.anchorId)],
+		[...pickableBeside(candidates, state.pageAnchorId)],
 		state.visibility
 	);
 	const created = newPeopleAsCandidates(state.newPeople);
@@ -76,7 +76,10 @@ export interface ComposerReading {
 }
 
 export function composerReading(
-	state: Pick<ComposerState, 'body' | 'picks' | 'anchorId' | 'sending' | 'photos' | 'immichTokens'>,
+	state: Pick<
+		ComposerState,
+		'body' | 'picks' | 'anchorId' | 'subjectIds' | 'sending' | 'photos' | 'immichTokens'
+	>,
 	known: readonly MentionCandidate[],
 	contexts: ReadonlyMap<string, PersonContext>,
 	/** The chips the audience may not name (`subjectsUnfit`). */
@@ -96,7 +99,7 @@ export function composerReading(
 					? 'unclear'
 					: unfit.length > 0
 						? 'unfitSubject'
-						: state.anchorId === null && referenced.length === 0
+						: state.anchorId === null && state.subjectIds.length + referenced.length === 0
 							? 'noPerson'
 							: null;
 	const started = hasText || state.photos.length + state.immichTokens.length > 0;
@@ -119,17 +122,34 @@ export function composerReading(
 	};
 }
 
+/** Whose journals the line beside Save names: the chosen person, then whom the text mentions. */
+export function goesTo<P extends { id: string }>(
+	chosen: P | null,
+	referenced: readonly P[]
+): readonly P[] {
+	return chosen ? [chosen, ...referenced.filter((p) => p.id !== chosen.id)] : referenced;
+}
+
 /** What is typed, in the form it is stored and started from again. */
 export function draftOf(
 	state: Pick<
 		ComposerState,
-		'body' | 'picks' | 'visibility' | 'newPeople' | 'subjectIds' | 'planId' | 'startDay'
+		| 'body'
+		| 'picks'
+		| 'visibility'
+		| 'newPeople'
+		| 'anchorId'
+		| 'pageAnchorId'
+		| 'subjectIds'
+		| 'planId'
+		| 'startDay'
 	>
 ): MomentDraft {
 	return {
 		body: toStored(state.body, state.picks),
 		visibility: state.visibility,
 		newPeople: [...state.newPeople],
+		...(state.anchorId && !state.pageAnchorId ? { anchorId: state.anchorId } : {}),
 		...(state.subjectIds.length > 0 ? { subjectIds: [...state.subjectIds] } : {}),
 		...(state.planId ? { planId: state.planId } : {}),
 		...(state.startDay ? { entryDate: state.startDay } : {})
@@ -145,6 +165,7 @@ export function cleared(state: ComposerState, nextCommandId: string): ComposerSt
 		photos: [],
 		immichTokens: [],
 		newPeople: [],
+		anchorId: state.pageAnchorId,
 		subjectIds: [],
 		planId: null,
 		startDay: null,
@@ -229,7 +250,9 @@ function undone(state: ComposerState, result: SetResult): ComposerState {
 		: {
 				body: result.text,
 				picks: result.picks,
-				people: { ...result.people, body: result.text }
+				people: { ...result.people, body: result.text },
+				anchorId: result.about.anchorId ?? state.anchorId,
+				subjectIds: result.about.subjectIds
 			};
 	return { ...state, ...restored, result: { ...result, status: 'undone', moment: null } };
 }
