@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
-import { appReady, signIn } from './app';
+import { appReady, mention, signIn } from './app';
+import { seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
 // Saying who a moment is about without an @ (docs/dev/02 §2.22.1), with demo people.
@@ -21,8 +22,116 @@ async function openHome(page: Page, size: { width: number; height: number }): Pr
 	await appReady(page);
 }
 
+// Invented people: one private, a private namesake of a shared one, two shared namesakes.
+const PRIVATE = 'Ottokar Amsler';
+const UNSEEN = ['Dorli Amsler', 'Dorli Zumstein'] as const;
+const TWINS = ['Berti Amsler', 'Berti Zumstein'] as const;
+
+const chips = (page: Page) => page.getByRole('group', { name: 'People in this moment' });
+const remove = (page: Page, name: string) =>
+	composer(page).getByRole('button', { name: `Remove ${name}` });
+const suggestions = (page: Page) => page.locator('[data-suggestion]');
+
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
+});
+
+test('sets up private people and namesakes', async ({ page }) => {
+	await seedHousehold(
+		page,
+		[PRIVATE, ...UNSEEN, ...TWINS],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{},
+		{},
+		[PRIVATE, UNSEEN[1]]
+	);
+});
+
+test('a private person is offered in a private moment only, and holds back a shared one', async ({
+	page
+}) => {
+	await openHome(page, DESKTOP);
+	await field(page).pressSequentially('Ottokar came by');
+	await expect(line(page)).toContainText('nobody yet');
+	await expect(suggestions(page)).toHaveCount(0);
+
+	await page.getByText('Shared', { exact: true }).click();
+	await suggestion(page, PRIVATE).click();
+	await expect(save(page)).toBeEnabled();
+
+	await page.getByText('Private', { exact: true }).click();
+	await expect(remove(page, PRIVATE)).toBeVisible();
+	await expect(page.getByText(`${PRIVATE} is private to you`)).toBeVisible();
+	await expect(save(page)).toBeDisabled();
+});
+
+test('a namesake the audience cannot see still keeps a first name from being guessed', async ({
+	page
+}) => {
+	await openHome(page, DESKTOP);
+	await field(page).pressSequentially('Dorli came by');
+	await expect(line(page)).toContainText('nobody yet');
+	await expect(suggestions(page)).toHaveCount(0);
+
+	await field(page).fill('Dorli Amsler came by');
+	await expect(suggestion(page, UNSEEN[0])).toHaveText('Dorli');
+});
+
+test('suggestions sharing a first name read the whole name', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	await field(page).pressSequentially(`${TWINS[0]} and ${TWINS[1]} sang`);
+	await expect(suggestions(page)).toHaveText([...TWINS]);
+});
+
+test('whom an @ names is not offered again, and a chip beside it only adds', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	await mention(page, 'Rosa', /Rosa Brunner/);
+	await mention(page, 'Corinne', /Corinne Keller/);
+	await field(page).pressSequentially('Rosa, Corinne and Nadia swam');
+	await expect(suggestions(page)).toHaveText(['Nadia']);
+
+	await suggestions(page).click();
+	await expect(remove(page, 'Nadia Brunner-Rossi')).toBeVisible();
+	await expect(chips(page)).toContainText('Rosa Brunner-Aebi');
+	await expect(remove(page, 'Rosa Brunner-Aebi')).toHaveCount(0);
+	await expect(page.getByText(/^Goes to Rosa Brunner-Aebi’s journal/)).toBeVisible();
+});
+
+test('a chip left after its @ is deleted takes the moment', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	await mention(page, 'Corinne', /Corinne Keller/);
+	await field(page).pressSequentially('and Nadia');
+	await suggestions(page).click();
+
+	const text = 'a walk by the river after the mention went';
+	await field(page).fill(text);
+	await expect(page.getByText('Goes to Nadia Brunner-Rossi’s journal')).toBeVisible();
+	await save(page).click();
+
+	const moment = page.locator('article', { hasText: text });
+	await expect(moment.getByRole('link', { name: 'Nadia Brunner-Rossi' }).first()).toBeVisible();
+});
+
+test('tabbing out of the empty composer puts the line away', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	await field(page).click();
+	await expect(line(page)).toContainText('nobody yet');
+
+	// Back onto + Person, still inside the composer.
+	await page.keyboard.press('Shift+Tab');
+	await expect(
+		page.getByRole('button', { name: 'Add someone this moment is about' })
+	).toBeFocused();
+	await expect(line(page)).toContainText('nobody yet');
+	await page.keyboard.press('Shift+Tab');
+	await expect(line(page)).toHaveCount(0);
 });
 
 for (const [layout, size] of [
