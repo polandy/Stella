@@ -1,5 +1,6 @@
 import { dayParts } from '../dates/calendar';
 import { addDays } from '../dates/month';
+import { isKnownByMoreThanAFirstName } from '../people/new-person';
 import { quickDays } from '../when/quick-picks';
 import { ageOn } from '../when/resolve';
 import { WHEN_AGE_MAX, WHEN_AGE_MIN } from '../when/when';
@@ -71,3 +72,15 @@ function problemOf({ contactId, title }: QuickEntry): QuickProblem | null {
 
 export const checkQuickGift: (entry: QuickEntry) => QuickProblem | null = problemOf;
 export const checkQuickTodo: (entry: QuickEntry) => QuickProblem | null = problemOf;
+
+export type QuickPersonProblem = 'firstName' | 'knowThemBy';
+
+/** The full form's rule, asked before anything is sent (ADR-060). */
+export function checkQuickPerson(entry: {
+	firstName: string;
+	lastName: string;
+	description: string;
+}): QuickPersonProblem | null {
+	if (!entry.firstName.trim()) return 'firstName';
+	return isKnownByMoreThanAFirstName(entry) ? null : 'knowThemBy';
+}

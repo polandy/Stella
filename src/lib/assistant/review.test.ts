@@ -450,7 +450,8 @@ describe('the reading with the proposals taken', () => {
 		unclear: [],
 		blocked,
 		canSave: blocked === null,
-		saveHint: blocked === 'noPerson' ? 'mentionSomeone' : null,
+		saveHint: null,
+		asksAbout: blocked === 'noPerson',
 		unfitSubject: null
 	});
 
@@ -458,7 +459,7 @@ describe('the reading with the proposals taken', () => {
 		expect(withReviewAnchor(reading('noPerson'), true)).toMatchObject({
 			blocked: null,
 			canSave: true,
-			saveHint: null
+			asksAbout: false
 		});
 	});
 
@@ -466,7 +467,7 @@ describe('the reading with the proposals taken', () => {
 		expect(withReviewAnchor(reading('noPerson'), false)).toMatchObject({
 			blocked: 'noPerson',
 			canSave: false,
-			saveHint: 'mentionSomeone'
+			asksAbout: true
 		});
 		expect(withReviewAnchor(reading('unclear'), true)).toMatchObject({
 			blocked: 'unclear',
