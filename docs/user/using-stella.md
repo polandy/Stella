@@ -642,8 +642,8 @@ moment can only be about people the whole household sees. *Remove* takes it away
 them, and the message says so: *Moment removed for Markus, Sandra, Lea and Tim*. If the people
 end up the same as another moment you wrote that day, the two become one, nothing lost.
 
-You can write it that way straight away. On someone's page — or on Home once the first `@`
-says whose moment it is — a line under their chip offers the people who live with them:
+You can write it that way straight away. On someone's page — or on Home once a chip or the
+first `@` says whose moment it is — a line under their chip offers the people who live with them:
 *＋ Sandra, Lea & Tim · live with Markus*. One tap adds them all as chips; tap × on one who was
 not there. Nobody is added unless you tap it, since most moments are about one person.
 *＋ Person* adds anyone else, grandma included, and the line then says how many journals the
