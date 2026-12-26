@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { sequentialIds } from '../domain/testing';
 import { createDrizzleIdentityStore } from './identity-store';
@@ -45,5 +46,39 @@ describe('createDrizzleIdentityStore', () => {
 	it('finds the user behind an email the same way', async () => {
 		expect(await store.findUserByEmail('nina@x.test')).toEqual({ id: 'u-nina', removed: true });
 		expect(await store.findUserByEmail('nobody@x.test')).toBeNull();
+	});
+
+	it('leaves a locked role alone when SSO syncs roles, and still syncs an unlocked one', async () => {
+		db.insert(schema.user)
+			.values([
+				{
+					id: 'u-locked',
+					householdId: 'h',
+					email: 'l@x.test',
+					name: 'L',
+					role: 'admin',
+					roleLocked: 1
+				},
+				{
+					id: 'u-open',
+					householdId: 'h',
+					email: 'o@x.test',
+					name: 'O',
+					role: 'admin',
+					roleLocked: 0
+				}
+			])
+			.run();
+		const profile = (id: string) => ({ name: `${id} new`, email: `${id}@new.test` });
+		await store.updateRoleAndProfile('u-locked', { role: 'member', profile: profile('l') });
+		await store.updateRoleAndProfile('u-open', { role: 'member', profile: null });
+		const stored = (id: string) =>
+			db
+				.select({ role: schema.user.role, name: schema.user.name, email: schema.user.email })
+				.from(schema.user)
+				.where(eq(schema.user.id, id))
+				.get();
+		expect(stored('u-locked')).toEqual({ role: 'admin', name: 'l new', email: 'l@new.test' });
+		expect(stored('u-open')).toEqual({ role: 'member', name: 'O', email: 'o@x.test' });
 	});
 });
