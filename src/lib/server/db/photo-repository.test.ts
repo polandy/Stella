@@ -103,6 +103,17 @@ describe('setContactAvatarIfNone', () => {
 		await repo.setContactAvatarIfNone(H, 'mara', 'p2');
 		expect(worn()).toBe('p1');
 	});
+
+	it('never wears a photo of another household', async () => {
+		seedContact('mara');
+		db.insert(schema.household).values({ id: 'h2', name: 'H2' }).run();
+		db.insert(schema.user)
+			.values({ id: 'u3', householdId: 'h2', email: 'u3@x.test', name: 'Three' })
+			.run();
+		await repo.insert(photo({ id: 'p-other', householdId: 'h2', createdBy: 'u3' }));
+		await repo.setContactAvatarIfNone(H, 'mara', 'p-other');
+		expect(worn()).toBeNull();
+	});
 });
 
 describe('the gallery (docs/dev/02 §2.14)', () => {

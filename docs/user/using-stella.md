@@ -1598,7 +1598,8 @@ file** the pictures are already there: press *Store photos* and they are shrunk 
 browser one by one. From a **dump** they are not — copy Monica's photo folder
 (`storage/app/public/photos`) somewhere your browser can reach and point the folder picker at
 it, and Stella matches every file to its person. Either way the photo someone used as their
-Monica avatar becomes their avatar here too.
+Monica avatar becomes their avatar here too, unless they already have one in Stella: then the
+one you chose stays, and the Monica photo waits in their gallery should you want it.
 
 One thing the JSON file does not carry, and Stella says so on the preview rather than letting
 it go missing quietly: **how you met** someone, and where. If that text matters to you, use
