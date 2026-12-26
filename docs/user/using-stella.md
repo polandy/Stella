@@ -409,7 +409,8 @@ other record comes across: their phone number, the notes, the photos, the birthd
 are related to, the circles they were in. Where both records said something, the one you kept
 wins; where yours was blank, theirs fills it in. A link both had to the same person — both
 were Lena's friend — ends up as one link. Two moments about the same day end up
-as one moment with both texts, so nothing anybody wrote is lost. Only an admin can do it, and
+as one moment with both texts and titles (a second title stands above its text), and a done
+outing stays linked to it, so nothing anybody wrote is lost. Only an admin can do it, and
 it cannot be undone. A shared record cannot be merged into a private one — what the household
 wrote about them would then be hidden from everyone but you; make the one you keep shared
 first.
