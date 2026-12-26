@@ -264,10 +264,10 @@
 	const localError = $derived(errorText(ui.error));
 
 	const anchorPerson = $derived(anchor ?? candidates.find((c) => c.id === anchorId) ?? null);
-	/** The line of people also shows while the composer is in use, before anyone is chosen. */
+	/** Set by the field's focus only: a line appearing under a pressed button would eat its click. */
 	let inUse = $state(false);
 	onMount(() => {
-		inUse = composer?.contains(document.activeElement) ?? false;
+		inUse = document.activeElement === textarea;
 	});
 	/** A click or a Tab elsewhere ends it, not a blur: Safari's buttons take no focus. */
 	function outside(path: (EventTarget | null)[]) {
@@ -648,7 +648,6 @@
 	enctype="multipart/form-data"
 	onsubmit={onSubmit}
 	bind:this={composer}
-	onfocusin={() => (inUse = true)}
 	class="relative flex flex-col rounded-app bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40"
 >
 	<FormError message={error ?? localError} id={errorId} class="mx-3 mt-3" />
@@ -727,7 +726,10 @@
 			oninput={onInput}
 			onclick={refreshPicker}
 			onkeyup={onKeyup}
-			onfocus={() => clearTimeout(closingPicker)}
+			onfocus={() => {
+				inUse = true;
+				clearTimeout(closingPicker);
+			}}
 			onblur={closePickerSoon}
 			class="min-h-14 flex-1 resize-y bg-transparent font-serif text-[17px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle"
 		></textarea>

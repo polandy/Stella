@@ -17,12 +17,13 @@ household has written lately, to see whose date comes up next, and what is still
 - While *Save* is off and something is typed or a photo added, the composer's status line says
   why, in `--fg-muted` rather than the line's usual `--fg-subtle` (docs/dev/02 §2.22.1): a member
   who added a photo and words but named nobody must not take *Save* for broken.
-- The line of people stands above the field as soon as the field has text or the composer is in
-  use, or somebody is chosen: *About*, the chips, the names found in the text as dashed
+- The line of people stands above the field as soon as the field has text or takes the focus, or
+  somebody is chosen: *About*, the chips, the names found in the text as dashed
   *＋ name* chips, then the dashed *＋ Person*, with *nobody yet* while there is neither a person
   nor a suggestion (docs/dev/02 §2.22.1). The home offer follows once a person is there, as on
   the person page (§2.20.3). A click or a *Tab* out of the empty composer puts the line away; a
-  mere blur does not, since some browsers give a tapped button no focus. The line wraps.
+  mere blur does not, since some browsers give a tapped button no focus. The bar's buttons never
+  bring it: it would push them from under the pointer before the click lands. The line wraps.
 - With the assistant on (docs/dev/02 §2.28), the bar's one primary is **Continue** with the
   `sparkle` icon and a ghost **Save as a moment** stands left of it; once the preview is shown the
   primary is *Save N items* again and the ghost button is gone. Offline Continue is off and reads
