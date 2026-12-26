@@ -2,8 +2,9 @@
 	import Avatar from '#lib/components/ui/Avatar.svelte';
 	import { FIELD } from '#lib/components/ui/field.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import type { PersonChoice } from '#lib/assistant/people.js';
+	import { newPersonId, type PersonChoice } from '#lib/assistant/people.js';
 	import { foldName } from '#lib/immich/match.js';
+	import { mayBeAddedAsNew } from '#lib/assistant/settle.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { describeDistinction, type Distinction } from '#lib/people/namesakes.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
@@ -213,6 +214,15 @@
 					class="flex min-h-11 items-center gap-2 rounded-app px-2 text-left text-sm text-link hover:bg-primary-soft"
 				>
 					<Icon name="search" size={14} />{t('assistant.findOther')}
+				</button>
+			{/if}
+			{#if choice?.status === 'open' && mayBeAddedAsNew(choice)}
+				<button
+					type="button"
+					onclick={() => pick(newPersonId(choice.said))}
+					class="flex min-h-11 items-center gap-2 rounded-app px-2 text-left text-sm text-link hover:bg-primary-soft"
+				>
+					<Icon name="addPerson" size={14} />{t('assistant.addAsNew')}
 				</button>
 			{/if}
 			{#if onnone}

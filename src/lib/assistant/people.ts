@@ -1,4 +1,5 @@
 import { foldName } from '../immich/match';
+import { capitalisedIfTypedLowercase, splitTypedName } from '../people/new-person';
 
 // Stella matches the name as written, a small slip included, and never guesses between two (docs/dev/02 §2.28.3).
 
@@ -27,6 +28,10 @@ export type PersonChoice =
 			candidateIds?: string[];
 	  }
 	| { status: 'open'; said: string; candidateIds: string[] };
+
+/** What a change set calls somebody it adds itself, until the server has their id. */
+const NEW_PREFIX = 'new:';
+export const isNewPersonId = (id: string) => id.startsWith(NEW_PREFIX);
 
 /** Whether Stella settled on someone the words alone do not prove. */
 export const isGuessed = (choice: PersonChoice) =>
@@ -310,4 +315,32 @@ export function resolvePerson(
 				candidateIds: idsOfNearest(nearRanked(people, foldName(name)))
 			}
 		: known(match.id, ids.length > 1);
+}
+
+/** The id a new person goes by, one per name however it is written. */
+export const newPersonId = (said: string) => `${NEW_PREFIX}${foldName(bare(said))}`;
+
+/** First and last name as a new person's are read from the name said. */
+export function newPersonName(said: string) {
+	const { firstName, lastName } = splitTypedName(bare(said));
+	return {
+		firstName: capitalisedIfTypedLowercase(firstName),
+		lastName: capitalisedIfTypedLowercase(lastName)
+	};
+}
+
+/** A whole name nobody is near to: proposed as a new person without being asked. */
+export const isProposedNew = (choice: PersonChoice): boolean =>
+	choice.status === 'open' &&
+	choice.candidateIds.length === 0 &&
+	newPersonName(choice.said).lastName !== '';
+
+/** What a sentence calls somebody: their first name where it is known. */
+export function calledBy(
+	id: string,
+	names: Readonly<Record<string, string>>,
+	candidates: readonly { id: string; firstName: string | null }[]
+): string {
+	const added = isNewPersonId(id) ? names[id]?.split(' ')[0] : null;
+	return added ?? candidates.find((one) => one.id === id)?.firstName ?? names[id] ?? id;
 }

@@ -3,11 +3,16 @@ import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from '../db/schema';
 import { contact, note } from '../db/schema';
-import { childRecordBrowsableBy, contactBrowsableBy, contactVisibleTo } from './query-scoping';
+import {
+	childRecordBrowsableBy,
+	contactBrowsableBy,
+	contactTakeBackBy,
+	contactVisibleTo
+} from './query-scoping';
 import type { Viewer } from './visibility';
 import { testDb } from '../testing/test-db';
 
-// The two conditions with no twin in `visibility.ts`, `contactBrowsableBy` and `childRecordBrowsableBy` (docs/dev/04 §4.9); the rest are held by `visibility-parity.test.ts`.
+// The conditions with no twin in `visibility.ts`, `contactBrowsableBy`, `childRecordBrowsableBy` and `contactTakeBackBy` (docs/dev/04 §4.9); the rest are held by `visibility-parity.test.ts`.
 
 const H1 = 'household-1';
 const U1 = 'user-1-owner';
@@ -117,5 +122,25 @@ describe('childRecordBrowsableBy (visible, and its person not archived)', () => 
 		} finally {
 			setArchived('c-shared', null);
 		}
+	});
+});
+
+describe('contactTakeBackBy (only whoever added them, and still sees them)', () => {
+	const takeable = (viewer: Viewer) =>
+		db
+			.select({ id: contact.id })
+			.from(contact)
+			.where(contactTakeBackBy(viewer))
+			.all()
+			.map((r) => r.id)
+			.sort();
+
+	it('leaves another member’s shared person alone', () => {
+		expect(takeable(viewerU1)).toEqual(['c-priv-u1', 'c-shared']);
+		expect(takeable(viewerU2)).toEqual(['c-priv-u2']);
+	});
+
+	it('takes no person of another household, even one the viewer added', () => {
+		expect(takeable({ id: U1, householdId: 'household-2' })).toEqual([]);
 	});
 });

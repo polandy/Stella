@@ -48,6 +48,11 @@ export function contactDeletableBy(remover: Remover): SQL {
 	return contactVisibleTo(remover);
 }
 
+/** Who may take an added person back by undo, admin or not: whoever added them and still sees them. */
+export function contactTakeBackBy(viewer: Viewer): SQL {
+	return and(eq(contact.createdBy, viewer.id), contactVisibleTo(viewer))!;
+}
+
 /** The SQL of `canMergeContacts`, row by row: both rows of the pair must match. */
 export function contactMergeableBy(remover: Remover): SQL {
 	return contactDeletableBy(remover);

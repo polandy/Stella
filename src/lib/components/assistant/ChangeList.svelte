@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { MOMENT_KEY, type PreviewRow } from '#lib/assistant/preview.js';
-	import { notYetLines } from '#lib/assistant/proposals.js';
 	import {
 		addedInstead,
 		chosenAs,
@@ -9,6 +8,8 @@
 		edited,
 		fieldRestored,
 		momentToggled,
+		newPeopleOf,
+		notYetShown,
 		occasionAs,
 		settledAs,
 		toggled,
@@ -59,7 +60,17 @@
 	}: Props = $props();
 
 	const t = useTranslate();
-	const notYet = $derived(review ? notYetLines(review.sorted) : []);
+	const notYet = $derived(review ? notYetShown(review) : []);
+	/** The names by id, with those of the people the set would add. */
+	const names = $derived({
+		...review?.sorted.names,
+		...Object.fromEntries(
+			(review ? newPeopleOf(review) : []).map((one) => [
+				one.key,
+				`${one.firstName} ${one.lastName}`.trim()
+			])
+		)
+	});
 	const unknown = $derived(review?.sorted.unknown ?? []);
 	const changes = $derived(rows.filter((row) => row.action !== 'moment'));
 	const keeping = $derived(rows.filter((row) => row.risk !== 'removes'));
@@ -74,7 +85,7 @@
 		{#each shown as row (row.key)}
 			<ChangeRow
 				{row}
-				names={review.sorted.names}
+				{names}
 				context={review.sorted.context}
 				{candidates}
 				disabled={stale}

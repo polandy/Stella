@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	calledBy,
 	isCalled,
 	matchName,
 	peopleNamedIn,
 	peopleTheTextMayMean,
 	resolvePerson,
 	slips,
-	type NameablePerson
+	type NameablePerson,
+	isNewPersonId,
+	isProposedNew,
+	newPersonId,
+	newPersonName
 } from './people';
 
 const person = (
@@ -242,5 +247,48 @@ describe('matchName', () => {
 			]
 		};
 		expect(matchName([annaM, annaK], 'Anna', both)).toEqual(open(['a1', 'a2']));
+	});
+});
+
+describe('a new person', () => {
+	it('is named by the folded name, the same however it is written', () => {
+		expect(newPersonId('Yara Stein')).toBe(newPersonId('@yara  stein'));
+		expect(isNewPersonId(newPersonId('Yara Stein'))).toBe(true);
+		expect(isNewPersonId('01HZX')).toBe(false);
+	});
+
+	it('takes the first word as first name and the rest as last name, capitalised when typed low', () => {
+		expect(newPersonName('yara van der Stein')).toEqual({
+			firstName: 'Yara',
+			lastName: 'van der Stein'
+		});
+		expect(newPersonName('Yara')).toEqual({ firstName: 'Yara', lastName: '' });
+		expect(newPersonName("Yara Stein's")).toEqual({ firstName: 'Yara', lastName: 'Stein' });
+	});
+
+	it('is proposed outright only for a whole name nobody is near to', () => {
+		const open = (said: string, candidateIds: string[] = []) => ({
+			status: 'open' as const,
+			said,
+			candidateIds
+		});
+		expect(isProposedNew(open('Yara Stein'))).toBe(true);
+		expect(isProposedNew(open('Yara'))).toBe(false);
+		expect(isProposedNew(open('Yara Stein', ['a']))).toBe(false);
+		expect(isProposedNew({ status: 'known', id: 'a' })).toBe(false);
+	});
+});
+
+describe('calledBy', () => {
+	const candidates = [{ id: 'lea', firstName: 'Lea' }];
+
+	it('calls a new person by the first word of the name they are added under', () => {
+		expect(calledBy('new:yara stein', { 'new:yara stein': 'Yara Stein' }, candidates)).toBe('Yara');
+	});
+
+	it('calls somebody on record by their first name, else by their name, else by id', () => {
+		expect(calledBy('lea', { lea: 'Lea Brunner' }, candidates)).toBe('Lea');
+		expect(calledBy('tom', { tom: 'Tom Muster' }, candidates)).toBe('Tom Muster');
+		expect(calledBy('ghost', {}, candidates)).toBe('ghost');
 	});
 });
