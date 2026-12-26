@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { Cookies } from '@sveltejs/kit';
 import {
+	announceAccountLinked,
 	clearSessionCookie,
 	renewSessionCookie,
 	SESSION_COOKIE,
@@ -49,6 +50,20 @@ describe('setSessionCookie', () => {
 		setSessionCookie(cookies, 'tok', 1_000);
 		setSessionCookie(cookies, 'tok', 5_000);
 		expect(calls.map((c) => c.options.expires)).toEqual([new Date(1_000), new Date(5_000)]);
+	});
+});
+
+describe('announceAccountLinked', () => {
+	it('leaves a readable flag for ten minutes that names nobody', () => {
+		const { cookies, calls } = recorder();
+		announceAccountLinked(cookies);
+		expect(calls).toEqual([
+			{
+				name: 'stella_account_linked',
+				value: '1',
+				options: { path: '/', httpOnly: false, sameSite: 'lax', secure: false, maxAge: 600 }
+			}
+		]);
 	});
 });
 

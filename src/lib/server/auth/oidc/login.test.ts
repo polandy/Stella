@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'bun:test';
+import { beforeEach, describe, expect, it } from 'bun:test';
 import type { Clock } from '../../clock';
 import { completeOidcLogin, type IdentityStore, type OidcProvider } from './login';
-import type { OidcClaims, OidcPolicy } from './types';
+import type { SessionRecord } from '../session';
+import { SESSION_DURATION_MS } from '../session-policy';
+import { hashSessionToken } from '../tokens';
+import type { ClosedCredentials, OidcClaims, OidcPolicy } from './types';
 
 const claims: OidcClaims = {
 	issuer: 'https://auth.example.home',
@@ -26,6 +29,8 @@ const clock: Clock = { now: () => 1_700_000_000_000 };
 
 const ID_TOKEN = 'header.payload.signature';
 
+const CLOSED: ClosedCredentials = { passwords: 1, sessions: 2, apiTokens: 0, calendarLinks: 0 };
+
 function fakeProvider(resolved: OidcClaims): OidcProvider {
 	return {
 		authorizationEndpoint: async () => 'https://auth.example.home/authorize',
@@ -38,6 +43,7 @@ function fakeStore(
 	seed: Partial<Record<'bySub' | 'byEmail', string>> & { removed?: boolean } = {}
 ) {
 	const calls: string[] = [];
+	const linked: Parameters<IdentityStore['link']>[] = [];
 	const known = (id: string | undefined) => (id ? { id, removed: seed.removed ?? false } : null);
 	const store: IdentityStore = {
 		findUserByIssuerSubject: async () => known(seed.bySub),
@@ -46,8 +52,10 @@ function fakeStore(
 			calls.push('provision');
 			return 'new-user';
 		},
-		linkIdentity: async () => {
+		link: async (...args) => {
 			calls.push('link');
+			linked.push(args);
+			return CLOSED;
 		},
 		updateRoleAndProfile: async () => {
 			calls.push('update');
@@ -56,14 +64,27 @@ function fakeStore(
 			calls.push('touch');
 		}
 	};
-	return { store, calls };
+	return { store, calls, linked };
 }
+
+let opened: SessionRecord[];
+beforeEach(() => (opened = []));
 
 const deps = (provider: OidcProvider, identities: IdentityStore) => ({
 	provider,
 	identities,
 	policy,
-	clock
+	clock,
+	sessions: {
+		sessions: {
+			create: async (session: SessionRecord) => void opened.push(session),
+			findById: async () => null,
+			updateExpiry: async () => {},
+			delete: async () => {}
+		},
+		clock,
+		generateToken: () => 'raw-token'
+	}
 });
 
 describe('completeOidcLogin', () => {
@@ -95,7 +116,8 @@ describe('completeOidcLogin', () => {
 			codeVerifier: 'v',
 			expectedNonce: 'n'
 		});
-		expect(result).toEqual({ ok: true, userId: 'new-user', idToken: ID_TOKEN });
+		expect(result).toMatchObject({ ok: true, userId: 'new-user', token: 'raw-token', closed: null });
+		expect(opened).toMatchObject([{ userId: 'new-user', oidcIdToken: ID_TOKEN }]);
 		expect(f.calls).toContain('provision');
 	});
 
@@ -106,7 +128,8 @@ describe('completeOidcLogin', () => {
 			codeVerifier: 'v',
 			expectedNonce: 'n'
 		});
-		expect(result).toEqual({ ok: true, userId: 'user-9', idToken: ID_TOKEN });
+		expect(result).toMatchObject({ ok: true, userId: 'user-9', token: 'raw-token', closed: null });
+		expect(opened).toMatchObject([{ userId: 'user-9', oidcIdToken: ID_TOKEN }]);
 		expect(f.calls).toEqual(['update', 'touch']);
 	});
 
@@ -117,7 +140,33 @@ describe('completeOidcLogin', () => {
 			codeVerifier: 'v',
 			expectedNonce: 'n'
 		});
-		expect(result).toEqual({ ok: true, userId: 'user-3', idToken: ID_TOKEN });
-		expect(f.calls).toEqual(['link', 'update', 'touch']);
+		expect(result).toMatchObject({
+			ok: true,
+			userId: 'user-3',
+			token: 'raw-token',
+			closed: CLOSED
+		});
+		expect(f.calls).toEqual(['link']);
+		// The store writes the session with the link, so it is not opened a second time.
+		expect(opened).toEqual([]);
+		expect(f.linked).toEqual([
+			[
+				'user-3',
+				{
+					issuer: claims.issuer,
+					subject: claims.subject,
+					email: claims.email,
+					role: 'admin',
+					profile: { name: 'Andy', email: 'andy@example.test' },
+					at: clock.now(),
+					session: {
+						id: hashSessionToken('raw-token'),
+						userId: 'user-3',
+						expiresAt: clock.now() + SESSION_DURATION_MS,
+						oidcIdToken: ID_TOKEN
+					}
+				}
+			]
+		]);
 	});
 });
