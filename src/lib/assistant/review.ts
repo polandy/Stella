@@ -2,7 +2,7 @@ import type { JsonCommand } from '../commands/commands';
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
-import { isGuessed, type PersonChoice } from './people';
+import { isGuessed, isNewPersonId, type PersonChoice } from './people';
 import type { PersonChange } from './person-change';
 import {
 	commandOf,
@@ -18,7 +18,23 @@ import {
 import { insteadOf, markingIdea } from './record-proposals';
 import { changeOf, fieldKey, sortedNow, weighedFor } from './review-records';
 
-export { fieldKey };
+import {
+	addCommandOf,
+	choiceKey,
+	isLacking,
+	newPeopleOf,
+	personOf,
+	type NewPerson,
+	type SetCommand
+} from './review-people';
+
+export { fieldKey, newPeopleOf, personOf };
+export {
+	momentPeople,
+	type MomentPeopleInput,
+	type NewPerson,
+	type SetCommand
+} from './review-people';
 
 // The model's answer is never changed, the member's choices lie over it (docs/dev/02 §2.28.1); what a row looks like is `preview.ts`.
 
@@ -49,6 +65,8 @@ export interface Review {
 	current: Readonly<Record<string, string | null>>;
 	/** Why the last save refused a row, by key. */
 	refused: Readonly<Record<string, string>>;
+	/** By new person: who of that name a save found on record meanwhile. */
+	found: Readonly<Record<string, readonly string[]>>;
 }
 
 /** What a save that wrote nothing says about the rows. */
@@ -71,6 +89,8 @@ export interface ReviewRow extends Proposal {
 	nothingNew: boolean;
 	/** Whether Save files it: its person known, no giver open, and its text not emptied (a birthday has none). */
 	savable: boolean;
+	/** A new person it names is not being added. */
+	lacksNew: boolean;
 }
 
 export const reviewOf = (sorted: SortedOut, text: string): Review => ({
@@ -87,7 +107,8 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	occasions: {},
 	momentChoice: null,
 	current: {},
-	refused: {}
+	refused: {},
+	found: {}
 });
 
 /** The answer as the save found the record, so a changed row shows what is there now. */
@@ -99,9 +120,23 @@ function withRecordsNow(review: Review, stale: Unwritten['stale']): SortedOut {
 	}, review.sorted);
 }
 
+/** Who of a new person's name is there now: the name becomes the question who is meant. */
+function foundNow(review: Review, stale: Unwritten['stale']) {
+	const named = stale.filter(({ key }) => isNewPersonId(key));
+	const isNamed = (id: string) => named.some(({ key }) => key === id);
+	return {
+		found: Object.fromEntries([
+			...Object.entries(review.found).filter(([id]) => !isNamed(id)),
+			...named.flatMap(({ key, current }) => (current ? [[key, current.split(' ')] as const] : []))
+		]),
+		settled: Object.fromEntries(Object.entries(review.settled).filter(([, id]) => !isNamed(id)))
+	};
+}
+
 /** A changed row is unticked and shows what is there now; a refused one says why. */
 export const unwritten = (review: Review, { stale, refused }: Unwritten): Review => ({
 	...review,
+	...foundNow(review, stale),
 	sorted: withRecordsNow(review, stale),
 	picked: review.picked.filter((key) => !stale.some((item) => item.key === key)),
 	unticked: [...new Set([...review.unticked, ...stale.map((item) => item.key)])],
@@ -111,18 +146,6 @@ export const unwritten = (review: Review, { stale, refused }: Unwritten): Review
 	},
 	refused: refused ? { [refused.key]: refused.reason } : {}
 });
-
-/** What was written, else whom Stella took it for. */
-const choiceKey = (choice: PersonChoice) =>
-	choice.status === 'open' ? choice.said : (choice.said ?? choice.written ?? choice.id);
-
-/** The choice with the member's pick laid over it; a picked one is no longer a corrected spelling. */
-export function personOf(review: Review, choice: PersonChoice): PersonChoice {
-	const id = review.settled[foldName(choiceKey(choice))];
-	if (!id) return choice;
-	const { candidateIds } = choice;
-	return candidateIds?.length ? { status: 'known', id, candidateIds } : { status: 'known', id };
-}
 
 /** The giver as the member settled it; none once they said so, or when it turns out to be the one who gets the gift. */
 function giverIn(review: Review, proposal: Proposal, person: PersonChoice): PersonChoice | null {
@@ -145,12 +168,14 @@ function personRow(
 	proposal: Proposal,
 	person: PersonChoice,
 	other: PersonChoice | null,
-	change: PersonChange
+	change: PersonChange,
+	added: readonly NewPerson[]
 ): ReviewRow[] {
 	const { key } = proposal;
 	const sure = !isGuessed(proposal.person) && !(proposal.other && isGuessed(proposal.other));
 	const nothingNew = change.blocked === 'onRecord' || change.blocked === 'gone';
 	if (nothingNew && person.status === 'known' && sure) if (!isTouched(review, key)) return [];
+	const lacksNew = isLacking(added, person) || isLacking(added, other);
 	return [
 		{
 			...proposal,
@@ -164,7 +189,8 @@ function personRow(
 				? review.picked.includes(key)
 				: !review.unticked.includes(key),
 			nothingNew,
-			savable: person.status === 'known' && change.command !== null
+			savable: person.status === 'known' && change.command !== null && !lacksNew,
+			lacksNew
 		}
 	];
 }
@@ -181,18 +207,20 @@ function shaped(review: Review, proposal: Proposal): Proposal {
 }
 
 export function rowsOf(review: Review): ReviewRow[] {
+	const added = newPeopleOf(review);
 	return review.sorted.proposals.flatMap((one) => {
 		const original = shaped(review, one);
 		const person = personOf(review, original.person);
 		const other = original.other ? personOf(review, original.other) : null;
 		const change = changeOf(review, original, person, other);
-		if (change) return personRow(review, original, person, other, change);
+		if (change) return personRow(review, original, person, other, change, added);
 		const weighed = weighedFor(original, person);
 		if (weighed === null && !isGuessed(original.person)) return [];
 		const nothingNew = weighed === null;
 		const proposal = weighed ?? { ...original, previous: null };
 		const text = review.edits[proposal.key] ?? proposal.text;
 		const giver = giverIn(review, original, person);
+		const lacksNew = isLacking(added, person) || isLacking(added, giver);
 		return {
 			...proposal,
 			change: null,
@@ -213,7 +241,9 @@ export function rowsOf(review: Review): ReviewRow[] {
 				!nothingNew &&
 				person.status === 'known' &&
 				giver?.status !== 'open' &&
-				(proposal.kind === 'birthday' || text.trim() !== '')
+				!lacksNew &&
+				(proposal.kind === 'birthday' || text.trim() !== ''),
+			lacksNew
 		};
 	});
 }
@@ -241,38 +271,6 @@ export {
 export const isStale = (review: Review, body: string): boolean =>
 	body.trim() !== review.text.trim();
 
-export interface MomentPeopleInput {
-	/** The page's person, or null on Home. */
-	anchorId: string | null;
-	/** The people the text already links with `@`, in order. */
-	referenced: readonly string[];
-	/** The chips already beside the moment. */
-	subjectIds: readonly string[];
-	/** Whether the moment's audience may name the person (`allowedForAudience`). */
-	allowed: (id: string) => boolean;
-}
-
-/** A moment linking nobody goes to the first person recognised; the others join the chips unless the audience may not name them. */
-export function momentPeople(
-	review: Review,
-	at: MomentPeopleInput
-): { anchorId: string | null; subjectIds: string[] } {
-	const known = [
-		...new Set(
-			review.sorted.people
-				.map((choice) => personOf(review, choice))
-				.flatMap((choice) => (choice.status === 'known' ? [choice.id] : []))
-		)
-	];
-	const anchorId =
-		at.anchorId ?? (at.referenced.length === 0 ? (known.find(at.allowed) ?? null) : null);
-	const taken = new Set([...(anchorId ? [anchorId] : []), ...at.referenced]);
-	const subjectIds = [...at.subjectIds];
-	for (const id of known)
-		if (!taken.has(id) && !subjectIds.includes(id) && at.allowed(id)) subjectIds.push(id);
-	return { anchorId, subjectIds };
-}
-
 const isItem = (row: Proposal): row is ItemProposal =>
 	!isPersonChange(row.kind) && !isRelated(row.kind) && !isRecordChange(row.kind);
 
@@ -283,25 +281,22 @@ function sentBy(row: ReviewRow, contactId: string, frame: CommandFrame): JsonCom
 	return { id: frame.id, issuedAt: frame.issuedAt, ...row.change.command };
 }
 
-/** One command per ticked row Save can file, each named afresh by `newId`, under its row's key. */
+/** New people first, then one command per ticked row Save can file, each named afresh by `newId`, under its row's key. */
 export function commandsOf(
 	review: Review,
 	frame: Omit<CommandFrame, 'id'> & { newId: () => string }
-): { key: string; command: JsonCommand }[] {
-	return rowsOf(review).flatMap((row) =>
+): SetCommand[] {
+	const { newId, issuedAt, visibility } = frame;
+	const framed = (): CommandFrame => ({ id: newId(), issuedAt, visibility });
+	const added = newPeopleOf(review)
+		.filter((person) => person.savable)
+		.map((person) => addCommandOf(person, framed()));
+	const filed = rowsOf(review).flatMap((row) =>
 		row.ticked && row.savable && row.person.status === 'known'
-			? [
-					{
-						key: row.key,
-						command: sentBy(row, row.person.id, {
-							id: frame.newId(),
-							issuedAt: frame.issuedAt,
-							visibility: frame.visibility
-						})
-					}
-				]
+			? [{ key: row.key, command: sentBy(row, row.person.id, framed()) }]
 			: []
 	);
+	return [...added, ...filed];
 }
 
 /** Held back only for want of a person: `personless` once `momentPeople` gives one, or no moment is saved. */

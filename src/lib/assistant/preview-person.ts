@@ -6,7 +6,7 @@ import { NOBODY } from './person-facts';
 import type { Effect, FieldEdit, PreviewField, PreviewRow } from './preview-types';
 import { linkEffects, saidIn } from './preview-link';
 import { removes } from './proposals';
-import { fieldKey, type Review, type ReviewRow } from './review';
+import { fieldKey, type NewPerson, type Review, type ReviewRow } from './review';
 
 // The row of a change to the person (docs/dev/02 §2.28.11).
 
@@ -127,5 +127,33 @@ export function personRowOf(
 		refused: review.refused[row.key] ?? null,
 		refusal: change.link?.refusal?.(createTranslator(locale)) ?? null,
 		instead: change.blocked === 'noRecord' && INSTEAD.some((one) => one === action)
+	};
+}
+
+/** The row that adds somebody new (§2.28.3). */
+export function newPersonRow(review: Review, person: NewPerson): PreviewRow {
+	const { key, choice, ticked } = person;
+	const nameField = (name: 'firstName' | 'lastName'): PreviewField => ({
+		name,
+		before: null,
+		after: person[name],
+		edit: { type: 'text' },
+		key: fieldKey(key, name)
+	});
+	const unknown = choice.status === 'known' && !choice.candidateIds?.length;
+	const noLastName = person.lastName.trim() === '' ? 'noLastName' : null;
+	return {
+		key,
+		action: 'contact.add',
+		person: { choice, key: person.personKey },
+		fields: [nameField('firstName'), nameField('lastName')],
+		effects: unknown ? [{ type: 'unknownName' }] : [],
+		risk: 'adds',
+		ticked,
+		locked: false,
+		blockedBy: choice.status === 'open' ? 'person' : noLastName,
+		expect: review.current[key] ?? null,
+		changed: key in review.current,
+		refused: review.refused[key] ?? null
 	};
 }
