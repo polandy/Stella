@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.1.34](https://github.com/polandy/Stella/compare/v0.1.33...v0.1.34) (2026-12-26)
+
+
+### Features
+
+* **assistant:** add a new person straight from the preview ([#785](https://github.com/polandy/Stella/issues/785)) ([525523d](https://github.com/polandy/Stella/commit/525523df8b24488368024f1d93c0bf9283598038))
+* **assistant:** change records from the suggestions: bought, given, done and removed ([#784](https://github.com/polandy/Stella/issues/784)) ([f94ea15](https://github.com/polandy/Stella/commit/f94ea156b88573d8c1c129fcf7bb8cb610577eec))
+* **assistant:** change relationships from both sides, circles and tags from the suggestions ([#734](https://github.com/polandy/Stella/issues/734)) ([0c13c24](https://github.com/polandy/Stella/commit/0c13c24b400e5fe8632f62c10d22f4203c982b84))
+* **assistant:** one field for writing, changing or asking, with Continue and Save as a moment ([#783](https://github.com/polandy/Stella/issues/783)) ([b049ecc](https://github.com/polandy/Stella/commit/b049ecce57da7400d4243bf0705d9308d4782362))
+* **assistant:** review card, co-parent offer and brief read a late partner as widowed ([#781](https://github.com/polandy/Stella/issues/781)) ([eb165bd](https://github.com/polandy/Stella/commit/eb165bd801ebb277a48b41b1ed4f7ab09616738c))
+* **graph:** map and family tree show widowed partnerships and the dagger ([#779](https://github.com/polandy/Stella/issues/779)) ([791614b](https://github.com/polandy/Stella/commit/791614b04312df009e0f81d8c179a882dd1698cc))
+
+
+### Bug Fixes
+
+* **assistant-eval:** the evaluation runs again with the records a suggestion reads ([#786](https://github.com/polandy/Stella/issues/786)) ([68b7378](https://github.com/polandy/Stella/commit/68b7378b5e979ba1921d54948ccef290f973bb7f))
+* **assistant:** a yearly date can be removed from the suggestions again ([#788](https://github.com/polandy/Stella/issues/788)) ([6e7c51e](https://github.com/polandy/Stella/commit/6e7c51e94df416381de7ef0e93c0b6fc7e2c8302))
+* **assistant:** removing a yearly date from the suggestions finds its record ([#787](https://github.com/polandy/Stella/issues/787)) ([d6c8ed8](https://github.com/polandy/Stella/commit/d6c8ed8629ee5352951686599a5918c29c2979e9))
+* **relationships:** kinship rules read a birthday stored as a date row ([#782](https://github.com/polandy/Stella/issues/782)) ([e0f08c5](https://github.com/polandy/Stella/commit/e0f08c593eda35d418eae85965dfc40dd8bdded4))
+
 ## [0.1.33](https://github.com/polandy/Stella/compare/v0.1.32...v0.1.33) (2026-12-25)
 
 
