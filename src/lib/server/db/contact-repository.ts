@@ -31,6 +31,8 @@ import {
 
 // Drizzle adapter for the ContactRepository port; reads and writes are scoped by `contactVisibleTo`; the lists are `contact-directory-reads.ts`, `contact-name-reads.ts` and `name-candidate-reads.ts`.
 
+export { createDrizzleAddedPersonStore } from './added-person-store';
+
 /** The profile columns a merge combines (docs/dev/02 §2.2) — every one that can be empty. */
 const mergeableColumns = {
 	firstName: contactTable.firstName,
