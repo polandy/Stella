@@ -1,6 +1,7 @@
 import { foldName } from '../immich/match';
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import {
+	isProposedNew,
 	matchName,
 	peopleNamedIn,
 	resolvePerson,
@@ -53,6 +54,10 @@ const ME = /^(me|ich|mir|mich|wir|uns|i|we|us|member|the member)$/i;
 const isMe = (name: string | null) => name !== null && ME.test(name.trim());
 const PRONOUN = /^(er|sie|es|ihm|ihn|ihr|ihnen|ihre|he|she|him|her|they|them|his)$/i;
 export const isPronoun = (name: string) => PRONOUN.test(name.trim());
+
+/** Whether an open name may be added as a new person; a pronoun is no name. */
+export const mayBeAddedAsNew = (choice: PersonChoice) =>
+	choice.status === 'open' && !isPronoun(choice.said);
 
 /** Stretches in quotes or braces. */
 const QUOTED = /"[^"]*"|„[^“"]*[“"]|“[^”]*”|«[^»]*»|\{[^}]*\}/gu;
@@ -149,10 +154,19 @@ function resolverFor(
 	];
 	const byName = (name: string) =>
 		resolvePerson(people, named, name, { others: othersBeside(text, name, sure), links });
+	const wholeNew = names.filter((name) => isProposedNew(byName(name)));
+	/** A first name alone means the one new person of that first name the text gives. */
+	const asWritten = (name: string) => {
+		const same = wholeNew.filter((whole) => foldName(whole).split(' ')[0] === foldName(name));
+		const [only, ...more] = same;
+		const choice = byName(name);
+		const nobody = choice.status === 'open' && choice.candidateIds.length === 0;
+		return nobody && only !== undefined && more.length === 0 ? byName(only) : choice;
+	};
 	return (name) => {
-		if (!isPronoun(name)) return byName(name);
+		if (!isPronoun(name)) return asWritten(name);
 		const [only, ...more] = names;
-		if (only !== undefined && more.length === 0) return byName(only);
+		if (only !== undefined && more.length === 0) return asWritten(only);
 		const candidateIds = names.flatMap((other) => {
 			const match = matchName(people, other);
 			return match.status === 'known' ? [match.id] : match.candidateIds;
@@ -234,8 +248,9 @@ export function settle(
 		// Not said by the member at all, or only in somebody else's words: not theirs, so dropped without a word.
 		if (!isMe(personName) && !saidIn(own, personName)) return [];
 		const person = isMe(personName) && self ? self : resolve(personName);
-		// Somebody on record is not new.
-		if (action === 'person.add' && person.status === 'known' && !person.said) return [];
+		// Whom the name rules find, or could, is not new.
+		const found = person.status === 'known' || person.candidateIds.length > 0;
+		if (action === 'person.add' && found) return [];
 		const otherName = received ? null : nameOf(raw.other);
 		const named = !otherName
 			? null
@@ -287,7 +302,12 @@ function everyoneIn(
 	const everyone: PersonChoice[] = [];
 	for (const choice of changes.flatMap(({ person, other }) => (other ? [person, other] : [person])))
 		if (!everyone.some((seen) => sameChoice(seen, choice))) everyone.push(choice);
-	for (const { id } of peopleNamedIn(people, own, named))
+	// A new person's first name is not somebody on record who goes by it.
+	const rest = everyone
+		.filter((choice) => choice.status === 'open')
+		.filter(isProposedNew)
+		.reduce((left, choice) => left.replaceAll(choice.said, ' '), own);
+	for (const { id } of peopleNamedIn(people, rest, named))
 		if (!everyone.some((seen) => seen.status === 'known' && seen.id === id))
 			everyone.push({ status: 'known', id });
 	return everyone;

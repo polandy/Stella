@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import type { IconName } from '#lib/components/ui/icons.js';
+	import { calledBy } from '#lib/assistant/people.js';
 	import {
 		dayOf,
 		isWaiting,
@@ -19,6 +19,7 @@
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import ChangeField from './ChangeField.svelte';
+	import { KINDS } from './change-kinds.js';
 	import PersonPick from './PersonPick.svelte';
 
 	// One change before it is written (docs/dev/02 §2.28.1): what it is, whom it is about, its fields and what else changes, the box at the right end.
@@ -62,48 +63,6 @@
 	const i18n = useI18n();
 	const t = i18n.t;
 
-	const KINDS = {
-		'gift.idea': { icon: 'gift', data: 'gift' },
-		'gift.given': { icon: 'gift', data: 'gift' },
-		'todo.add': { icon: 'todo', data: 'todo' },
-		'note.add': { icon: 'note', data: 'note' },
-		'plan.add': { icon: 'explore', data: 'plan' },
-		'date.add': { icon: 'calendar', data: 'date' },
-		'birthday.set': { icon: 'birthday', data: 'birthday' },
-		'school.set': { icon: 'school', data: 'school' },
-		'name.set': { icon: 'rename', data: 'name' },
-		'person.died': { icon: 'calendar', data: 'death' },
-		'phone.set': { icon: 'call', data: 'phone' },
-		'phone.remove': { icon: 'call', data: 'phone' },
-		'email.set': { icon: 'letter', data: 'email' },
-		'email.remove': { icon: 'letter', data: 'email' },
-		'address.set': { icon: 'home', data: 'address' },
-		'address.remove': { icon: 'home', data: 'address' },
-		'url.set': { icon: 'link', data: 'url' },
-		'url.remove': { icon: 'link', data: 'url' },
-		'social.set': { icon: 'other', data: 'social' },
-		'social.remove': { icon: 'other', data: 'social' },
-		'job.set': { icon: 'work', data: 'job' },
-		'job.remove': { icon: 'work', data: 'job' },
-		'relationship.set': { icon: 'link', data: 'relationship' },
-		'relationship.end': { icon: 'unlink', data: 'relationship' },
-		'relationship.remove': { icon: 'unlink', data: 'relationship' },
-		'circle.join': { icon: 'circles', data: 'circle' },
-		'circle.leave': { icon: 'circles', data: 'circle' },
-		'tag.add': { icon: 'other', data: 'tag' },
-		'tag.remove': { icon: 'other', data: 'tag' },
-		'gift.markBought': { icon: 'gift', data: 'gift' },
-		'gift.markGiven': { icon: 'gift', data: 'gift' },
-		'gift.remove': { icon: 'gift', data: 'gift' },
-		'todo.tick': { icon: 'todo', data: 'todo' },
-		'todo.remove': { icon: 'todo', data: 'todo' },
-		'plan.done': { icon: 'explore', data: 'plan' },
-		'plan.remove': { icon: 'explore', data: 'plan' },
-		'note.remove': { icon: 'note', data: 'note' },
-		'date.remove': { icon: 'calendar', data: 'date' },
-		moment: { icon: 'journal', data: undefined }
-	} as const satisfies Record<PreviewRow['action'], { icon: IconName; data: string | undefined }>;
-
 	const kind = $derived(KINDS[row.action]);
 	const title = $derived(
 		t(
@@ -118,6 +77,8 @@
 	const BLOCKED = {
 		onRecord: { say: 'assistant.onRecord', wrong: false },
 		gone: { say: 'assistant.gone', wrong: false },
+		newPerson: { say: 'assistant.needsNew', wrong: false },
+		noLastName: { say: 'assistant.noLastName', wrong: true },
 		sharedHome: { say: 'assistant.sharedHome', wrong: false },
 		noName: { say: 'errors.contact.emptyName', wrong: true },
 		checkDay: { say: 'errors.date.checkDay', wrong: true },
@@ -175,8 +136,7 @@
 		return /^\d{4}$/.test(day) ? t('assistant.bornIn', { year: day }) : dayLabel(i18n, day);
 	});
 
-	const firstName = (id: string) =>
-		candidates.find((c) => c.id === id)?.firstName ?? names[id] ?? id;
+	const firstName = (id: string) => calledBy(id, names, candidates);
 	const listed = (words: readonly string[]) =>
 		new Intl.ListFormat(i18n.intlLocale, { type: 'conjunction' }).format(words);
 
@@ -214,6 +174,8 @@
 			}
 			case 'died':
 				return t('dates.died.hint');
+			case 'unknownName':
+				return t('assistant.effect.unknownName');
 			case 'widows':
 				return t(
 					effect.kind === 'marriage' ? 'dates.died.widowsMarriage' : 'dates.died.widowsPartnership',

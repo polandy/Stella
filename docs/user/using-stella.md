@@ -248,6 +248,15 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   a to-do.
 - A small typing slip in a whole name (*Calra Mustr*) still finds the person; the row says *You
   wrote "Calra Mustr"*. A first name with a slip is offered as a choice instead.
+- **Somebody new**: for a whole name nobody is near to — *Yara Stein would like a head torch* —
+  Stella adds the row **Add a new person**, ticked, with first and last name, both editable. The other
+  rows about them, and the moment, are saved on that person; untick the new person and those rows wait
+  (*Add the new person first.*). The new person is shared or private like the moment. A first name
+  alone is asked about like any other name; *Add as a new person* is among the answers, and then the
+  last name is still needed. If somebody of that name was added while you were looking, nothing is
+  saved and Stella asks who is meant.
+- *Undo everything* also takes away a person it added — unless something was added to them or changed
+  since, then they stay and are named.
 - A name the assistant could not place, or one that fits two people, shows as **? Anna**: tap
   it and pick who is meant. Until then that row cannot be saved, and the bar says how many
   questions are open. Under each name a line says who

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { titleOf } from '#lib/assistant/preview.js';
+	import { keptLabel, titleOf } from '#lib/assistant/preview.js';
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
@@ -47,7 +47,7 @@
 			<p class="mt-2 text-sm text-fg">{t('assistant.undoKept')}</p>
 			<ul class="text-sm break-words text-fg-muted">
 				{#each result.kept as item, index (index)}
-					<li>{item.name ? `${item.name}: ` : ''}{item.title}</li>
+					<li>{keptLabel(item)}</li>
 				{/each}
 			</ul>
 		{/if}

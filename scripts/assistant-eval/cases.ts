@@ -552,6 +552,18 @@ export const CASES: readonly EvalCase[] = [
 		text: 'Archiviere Greta Zimmermann, wir haben keinen Kontakt mehr',
 		expect: [{ action: 'person.archive', person: 'greta' }]
 	},
+	{
+		id: 'del-date',
+		category: 'removal',
+		text: 'Lösch den Tauftag bei Lea',
+		expect: [{ action: 'date.remove', person: 'lea', text: 'tauftag' }]
+	},
+	{
+		id: 'del-anniversary',
+		category: 'removal',
+		text: 'Der Hochzeitstag von Sandra kann weg',
+		expect: [{ action: 'date.remove', person: 'sandra', text: 'hochzeitstag' }]
+	},
 	// --- things already on record
 	{
 		id: 'rec-todo-done',

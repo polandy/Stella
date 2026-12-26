@@ -1,23 +1,16 @@
-import * as v from 'valibot';
 import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
-import { IMPORTANT_DATE_KINDS } from '../../../dates/kinds';
 import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { CommandActor, CommandHandlers, CommandResults } from '../commands/dispatch';
 import { removeContactField } from '../contact-fields/contact-fields';
 import type { Contact } from '../contacts/contacts';
+import type { AddedPersonStore } from '../contacts/remove-contact';
 import { removeImportantDate, type ImportantDateRepository } from '../dates/important-dates';
 import type { NoteRepository } from '../notes/notes';
 import { removeNote } from '../notes/remove-note';
 import {
-	CHANGE_TYPES,
 	changeBack,
-	ChangeSchema,
-	Field,
 	isChange,
-	nullableText,
-	Row,
-	Times,
 	viewerOf,
 	writeChange,
 	type ChangeStores,
@@ -26,7 +19,6 @@ import {
 import {
 	isRecordCommand,
 	RECORD_TYPES,
-	RecordChangeSchema,
 	recordBack,
 	writeRecord,
 	type RecordStores
@@ -34,12 +26,15 @@ import {
 import {
 	isRelatedChange,
 	mayCreateGroup,
-	RELATED_CHANGES,
 	RELATED_TYPES,
 	relatedBack,
 	writeRelated,
 	type RelatedStores
 } from './link-inverses';
+
+import { INVERTIBLE_TYPES, type Inverse, type InvertibleType } from './inverse-schema';
+
+export { readInverses } from './inverse-schema';
 
 // What takes each command of a change set back (docs/dev/02 §2.28.5): an added record is removed, what it replaced is inserted again as it was.
 
@@ -58,6 +53,7 @@ export interface InverseStores extends ChangeStores, RecordStores {
 	notes: NoteRepository;
 	dates: ImportantDateRepository;
 	births: BirthValueStore;
+	added: AddedPersonStore;
 }
 
 /** What writing a command with its inverse, and taking it back, need. */
@@ -78,23 +74,9 @@ interface Rule<T extends CommandType> {
 		viewer: Viewer,
 		ref: RecordRef
 	): Promise<{ title: string; record: object } | null>;
-	/** Absent for a value of the person itself, which is only put back. */
+	/** Absent for a value of the person itself, which is only put back; false leaves the record. */
 	remove?(deps: InverseDeps, actor: CommandActor, ref: RecordRef): Promise<unknown>;
 }
-
-const INVERTIBLE_TYPES = [
-	'note.add',
-	'gift.add',
-	'todo.add',
-	'date.add',
-	'plan.add',
-	'contact.birthEstimate',
-	'field.add',
-	...CHANGE_TYPES,
-	...RELATED_TYPES,
-	...RECORD_TYPES
-] as const satisfies readonly CommandType[];
-type InvertibleType = (typeof INVERTIBLE_TYPES)[number];
 
 type AddType = Exclude<
 	InvertibleType,
@@ -172,6 +154,17 @@ const RULES: { [T in AddType]: Rule<T> } = {
 		},
 		remove: ({ stores }, actor, { contactId, id }) =>
 			removeContactField(stores, viewerOf(actor), { contactId, fieldId: id })
+	},
+	'contact.add': {
+		idOf: (result) => result.contactId,
+		async find({ contacts }, viewer, { id }) {
+			const contact = await contacts.findByIdVisibleTo(viewer, id);
+			if (!contact) return null;
+			// Later items of the set, and taking them back, move the time of change.
+			const { updatedAt: _written, ...record } = contact;
+			return { title: contact.displayName, record };
+		},
+		remove: ({ stores }, actor, { id }) => stores.added.deleteUntouched(viewerOf(actor), id)
 	}
 };
 
@@ -179,49 +172,11 @@ const isAdd = (type: InvertibleType): type is AddType => Object.hasOwn(RULES, ty
 
 type InvertibleCommand = Extract<Command, { type: InvertibleType }>;
 
-/** Whether a change set can take `command` back. */
+/** Whether a change set can take `command` back; a member saying who they are is not taken back. */
 export const isInvertible = (command: Command): command is InvertibleCommand =>
-	INVERTIBLE_TYPES.some((type) => type === command.type) && !mayCreateGroup(command);
-
-const Birth = v.object({
-	birthDate: nullableText,
-	birthDatePrecision: v.picklist(['full', 'month_day', 'year', 'age']),
-	updatedAt: v.number()
-});
-const InverseSchema = v.object({
-	type: v.picklist(INVERTIBLE_TYPES),
-	contactId: v.string(),
-	recordId: v.string(),
-	title: v.string(),
-	/** The record as the set left it, as JSON text: anything else on undo is a change since. */
-	written: v.string(),
-	/** The rows it replaced, whole. */
-	dates: v.array(
-		v.object({
-			...Row,
-			...Times,
-			kind: v.picklist(IMPORTANT_DATE_KINDS),
-			date: v.string(),
-			recursYearly: v.boolean(),
-			remind: v.boolean()
-		})
-	),
-	fields: v.array(Field),
-	/** The person's birth value on both sides; null when the item left it alone. */
-	birth: v.nullable(v.object({ before: Birth, after: Birth })),
-	/** Set for a change of a value; a set stored before there were any has none. */
-	change: v.optional(v.nullable(ChangeSchema), null),
-	/** Set for a change to a link, a circle or a tag. */
-	related: v.optional(v.nullable(v.variant('of', RELATED_CHANGES)), null),
-	/** Set for a record marked done or removed. */
-	record: v.optional(v.nullable(RecordChangeSchema), null)
-});
-
-/** What takes one item back, as `change_set.inverse` lists them. */
-type Inverse = v.InferOutput<typeof InverseSchema>;
-
-/** `change_set.inverse` read back; throws when it is not what `writeWithInverse` made. */
-export const readInverses = (stored: unknown): Inverse[] => v.parse(v.array(InverseSchema), stored);
+	INVERTIBLE_TYPES.some((type) => type === command.type) &&
+	!mayCreateGroup(command) &&
+	!(command.type === 'contact.add' && command.payload.isSelf);
 
 async function birthOf(stores: InverseStores, viewer: Viewer, contactId: string) {
 	const contact = await stores.contacts.findByIdVisibleTo(viewer, contactId);
@@ -252,6 +207,7 @@ export async function writeWithInverse(
 	command: InvertibleCommand
 ): Promise<Inverse> {
 	const { type } = command;
+	if (type === 'contact.add') return addPersonWithInverse(deps, actor, command.payload);
 	const { contactId } = command.payload;
 	const bare = { type, contactId, written: '', dates: [], fields: [], birth: null };
 	if (isRecordCommand(command)) {
@@ -274,7 +230,31 @@ export async function writeWithInverse(
 	return { ...bare, ...(await writeChange(deps, actor, command)), related: null, record: null };
 }
 
-async function addWithInverse<T extends AddType>(
+async function addPersonWithInverse(
+	deps: InverseDeps,
+	actor: CommandActor,
+	payload: CommandPayloads['contact.add']
+): Promise<Inverse> {
+	const { contactId } = await deps.handlers['contact.add'](actor, payload);
+	const ref = { contactId, id: contactId };
+	const found = await RULES['contact.add'].find(deps.stores, viewerOf(actor), ref);
+	if (!found) throw new Error(`contact.add wrote ${contactId}, which its author cannot read`);
+	return {
+		type: 'contact.add',
+		contactId,
+		recordId: contactId,
+		title: found.title,
+		written: JSON.stringify(found.record),
+		dates: [],
+		fields: [],
+		birth: null,
+		change: null,
+		related: null,
+		record: null
+	};
+}
+
+async function addWithInverse<T extends Exclude<AddType, 'contact.add'>>(
 	deps: InverseDeps,
 	actor: CommandActor,
 	command: { type: T; payload: CommandPayloads[T] }
@@ -332,7 +312,7 @@ export async function takeBack(
 	const current = birth && (await birthOf(stores, viewer, contactId));
 	if (birth && !sameBirth(current, birth.after)) return false;
 
-	await rule.remove?.(deps, actor, ref);
+	if ((await rule.remove?.(deps, actor, ref)) === false) return false;
 	for (const date of inverse.dates) await stores.dates.insert(date);
 	for (const field of inverse.fields) await stores.fields.insert(field);
 	if (birth) {

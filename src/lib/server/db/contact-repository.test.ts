@@ -7,7 +7,10 @@ import { lastNamesFacts } from '../../stream/notices';
 import type { NewContact } from '../domain/contacts/contacts';
 import * as schema from './schema';
 import { createDrizzleContactDirectoryReads } from './contact-directory-reads';
-import { createDrizzleContactRepository } from './contact-repository';
+import {
+	createDrizzleAddedPersonStore,
+	createDrizzleContactRepository
+} from './contact-repository';
 import { testDb } from '../testing/test-db';
 
 const H1 = 'household-1';
@@ -681,5 +684,43 @@ describe('a batch over a first name alone', () => {
 			firstName: 'Franziska',
 			lastName: 'Widmer'
 		});
+	});
+});
+
+describe('taking back a person a change set added', () => {
+	const added = () => createDrizzleAddedPersonStore(db);
+	const there = async (id: string) => (await repo.findByIdVisibleTo(viewerU1, id)) !== null;
+
+	beforeEach(async () => {
+		await repo.insert(contactInput({ id: 'new' }));
+		await repo.insert(contactInput({ id: 'other' }));
+	});
+
+	it('deletes the viewer’s own person nothing hangs on', async () => {
+		expect(await added().deleteUntouched(viewerU1, 'new')).toBe(true);
+		expect(await there('new')).toBe(false);
+		expect(await there('other')).toBe(true);
+	});
+
+	it('leaves somebody another member added', async () => {
+		expect(await added().deleteUntouched(viewerU2, 'new')).toBe(false);
+		expect(await there('new')).toBe(true);
+	});
+
+	it('leaves a person any table still points at', async () => {
+		db.insert(schema.gift)
+			.values({
+				...{ id: 'g1', householdId: H1, createdBy: U1, state: 'idea', title: 'Kite' },
+				...{ contactId: 'other', giverContactId: 'new', createdAt: NOW, updatedAt: NOW }
+			})
+			.run();
+		expect(await added().deleteUntouched(viewerU1, 'new')).toBe(false);
+		expect(await there('new')).toBe(true);
+	});
+
+	it('leaves the person a member said they are', async () => {
+		db.update(schema.user).set({ selfContactId: 'new' }).where(eq(schema.user.id, U2)).run();
+		expect(await added().deleteUntouched(viewerU1, 'new')).toBe(false);
+		expect(await there('new')).toBe(true);
 	});
 });

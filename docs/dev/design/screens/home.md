@@ -42,6 +42,10 @@ household has written lately, to see whose date comes up next, and what is still
   (`PersonPick`): the candidates with their lines, then *Find someone else*. An open person is a
   dashed `--warning` chip *? Anna*. A gift's giver is the same control as the value of *From*, with
   *None of these* in its question (§2.28.3).
+- A new person is a row of its own before the others, with the `addPerson` icon, *First name* and
+  *Last name* as fields, and *Nobody in Stella has this or a similar name.* under them. An open
+  name's question ends with *Add as a new person*, a `--link` line with the same icon. Rows that
+  wait for a left-out new person are disabled and read *Add the new person first.*
 - A change to a record (docs/dev/02 §2.28.13) is a row like the others, its title *before → removed* for a removal,
   which sits under *Removing* with no tick. Where nothing fits, the row has no fields and no box: one `text-sm`
   `--fg-muted` sentence, *Stella finds no gift idea “Teleskop” for Oskar*, and for a gift bought and a to-do

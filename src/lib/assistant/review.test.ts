@@ -14,15 +14,19 @@ import {
 	isStale,
 	occasionAs,
 	momentPeople,
+	newPeopleOf,
+	notYetShown,
 	reviewOf,
 	rowsOf,
 	settledAs,
+	suggestionCount,
 	toggled,
 	unwritten,
 	withoutGiver,
 	withReviewAnchor
 } from './review';
 import type { ComposerReading } from '../stream/composer-reading';
+import { newPersonId } from './people';
 
 const proposal = (key: string, fields: Partial<Proposal>): Proposal => ({
 	key,
@@ -66,6 +70,24 @@ const frame = (ids = ['c1', 'c2', 'c3']) => ({
 
 const spinOffsOf = (...args: Parameters<typeof commandsOf>) =>
 	commandsOf(...args).map((one) => one.command);
+
+const at = {
+	anchorId: null,
+	referenced: [],
+	subjectIds: [],
+	allowed: () => true
+};
+const settledChange = {
+	other: null,
+	relation: null,
+	text: '',
+	when: null,
+	day: null,
+	month: null,
+	occasion: null,
+	age: null,
+	said: ''
+};
 
 describe('the rows', () => {
 	it('starts with every row ticked, each savable once its person is known', () => {
@@ -796,6 +818,183 @@ describe('a change to the person', () => {
 			[null, 'Kellner'],
 			[null, 'Bergweg 1']
 		]);
+	});
+});
+
+describe('a new person', () => {
+	const yara = { status: 'open' as const, said: 'Yara Stein', candidateIds: [] };
+	const id = newPersonId('Yara Stein');
+	const two = (over: Partial<SortedOut> = {}) =>
+		sorted({
+			people: [yara],
+			proposals: [
+				proposal('0', { person: yara, text: 'Stirnlampe' }),
+				proposal('1', { person: yara, kind: 'todo', text: 'Karte' })
+			],
+			...over
+		});
+	const sent = (review: ReturnType<typeof reviewOf>) =>
+		commandsOf(review, frame(['c1', 'c2', 'c3', 'c4']));
+
+	it('is one row for two changes, added first and named by both as new:<key>', () => {
+		const review = reviewOf(two(), text);
+		expect(newPeopleOf(review).map((one) => [one.key, one.firstName, one.lastName])).toEqual([
+			[id, 'Yara', 'Stein']
+		]);
+		expect(sent(review)).toEqual([
+			{
+				key: id,
+				as: id,
+				command: {
+					id: 'c1',
+					issuedAt: 1000,
+					type: 'contact.add',
+					payload: {
+						firstName: 'Yara',
+						lastName: 'Stein',
+						nickname: null,
+						description: null,
+						howWeMet: null,
+						metPlace: null,
+						birthDate: null,
+						birthYearEstimate: null,
+						gender: null,
+						visibility: 'shared',
+						isSelf: false
+					}
+				}
+			},
+			expect.objectContaining({ key: '0' }),
+			expect.objectContaining({ key: '1' })
+		]);
+		expect(sent(review)[1]?.command.payload).toMatchObject({ contactId: id });
+	});
+
+	it('takes the composer’s visibility', () => {
+		const [added] = commandsOf(reviewOf(two(), text), { ...frame(), visibility: 'private' });
+		expect(added?.command.payload).toMatchObject({ visibility: 'private' });
+	});
+
+	it('left out, blocks its other rows and nothing is sent', () => {
+		const review = toggled(reviewOf(two(), text), id);
+		expect(rowsOf(review).map((row) => [row.lacksNew, row.savable])).toEqual([
+			[true, false],
+			[true, false]
+		]);
+		expect(sent(review)).toEqual([]);
+	});
+
+	it('takes the names the member types, and cannot be added without a last name', () => {
+		const typed = edited(reviewOf(two(), text), fieldKey(id, 'lastName'), 'Kohl');
+		expect(sent(typed)[0]?.command.payload).toMatchObject({ lastName: 'Kohl' });
+		const emptied = edited(typed, fieldKey(id, 'lastName'), '  ');
+		expect(newPeopleOf(emptied)[0]?.savable).toBe(false);
+		expect(sent(emptied)).toEqual([]);
+	});
+
+	it('is proposed for a person only said to be new, and not for one of a change not made here', () => {
+		const onlyAdded = (action: 'person.add' | 'person.archive') =>
+			reviewOf(
+				two({
+					proposals: [],
+					notYet: [{ ...settledChange, action, person: yara }]
+				}),
+				text
+			);
+		expect(newPeopleOf(onlyAdded('person.add')).map((one) => one.key)).toEqual([id]);
+		expect(newPeopleOf(onlyAdded('person.archive'))).toEqual([]);
+		expect(momentPeople(onlyAdded('person.archive'), at).anchorId).toBeNull();
+	});
+
+	it('asks in a row of its own for a first name only said to be new', () => {
+		const first = { status: 'open' as const, said: 'Yara', candidateIds: [] };
+		const review = reviewOf(
+			two({
+				proposals: [],
+				notYet: [{ ...settledChange, action: 'person.add', person: first }]
+			}),
+			text
+		);
+		expect(newPeopleOf(review).map((one) => [one.choice.status, one.savable])).toEqual([
+			['open', false]
+		]);
+		expect(sent(review)).toEqual([]);
+	});
+
+	it('is what a first name becomes once the member says so', () => {
+		const first = { status: 'open' as const, said: 'Yara', candidateIds: [] };
+		const review = reviewOf(two({ proposals: [proposal('0', { person: first })] }), text);
+		expect(newPeopleOf(review)).toEqual([]);
+		const picked = settledAs(review, 'Yara', newPersonId('Yara'));
+		expect(newPeopleOf(picked).map((one) => [one.firstName, one.lastName, one.savable])).toEqual([
+			['Yara', '', false]
+		]);
+		expect(rowsOf(picked)[0]?.lacksNew).toBe(true);
+	});
+
+	it('has no line of its own among what is not possible yet', () => {
+		const review = reviewOf(
+			two({
+				notYet: [
+					{ action: 'person.add', person: yara, other: null },
+					{ action: 'person.delete', person: { status: 'known', id: 'anna' }, other: null }
+				] as SortedOut['notYet']
+			}),
+			text
+		);
+		expect(notYetShown(review).map((line) => line.action)).toEqual(['person.delete']);
+	});
+
+	it('counts among the suggestions beside the changes', () => {
+		expect(suggestionCount(reviewOf(two(), text))).toBe(3);
+		expect(suggestionCount(reviewOf(two({ proposals: [] }), text))).toBe(0);
+	});
+
+	it('gives way to the person picked instead', () => {
+		const picked = settledAs(reviewOf(two(), text), 'Yara Stein', 'anna');
+		expect(newPeopleOf(picked)).toEqual([]);
+		expect(rowsOf(picked).map((row) => row.savable)).toEqual([true, true]);
+	});
+
+	it('is named as the other end of a link and as a giver', () => {
+		const review = reviewOf(
+			two({
+				proposals: [
+					proposal('0', { kind: 'link', other: yara, relation: 'sibling' }),
+					proposal('1', { given: true, day: '2026-12-04', giver: yara })
+				]
+			}),
+			text
+		);
+		expect(newPeopleOf(review).map((one) => one.key)).toEqual([id]);
+		expect(rowsOf(toggled(review, id)).map((row) => row.lacksNew)).toEqual([true, true]);
+	});
+
+	it('is the moment’s person, unless left out', () => {
+		const review = reviewOf(two(), text);
+		const hidden = { ...at, allowed: () => false };
+		expect(momentPeople(review, hidden).anchorId).toBe(id);
+		expect(momentPeople(toggled(review, id), at).anchorId).toBeNull();
+	});
+
+	it('becomes the question who is meant once somebody of that name was added', () => {
+		const stale = unwritten(reviewOf(two(), text), {
+			stale: [{ key: id, current: 'other-yara' }],
+			refused: null
+		});
+		expect(rowsOf(stale)[0]?.person).toEqual({
+			status: 'open',
+			said: 'Yara Stein',
+			candidateIds: ['other-yara']
+		});
+		expect(newPeopleOf(stale)[0]?.choice.status).toBe('open');
+		expect(sent(stale)).toEqual([]);
+		const insisted = settledAs(stale, 'Yara Stein', id);
+		expect(newPeopleOf(insisted)[0]?.ticked).toBe(true);
+		expect(insisted.current[id]).toBe('other-yara');
+		expect(sent(insisted)[0]?.command.type).toBe('contact.add');
+		const gone = unwritten(insisted, { stale: [{ key: id, current: null }], refused: null });
+		expect(newPeopleOf(gone)[0]?.choice).toEqual({ status: 'known', id });
 	});
 });
 

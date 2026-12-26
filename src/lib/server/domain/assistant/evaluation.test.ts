@@ -168,8 +168,9 @@ describe('the records of the invented household', () => {
 		})
 	);
 
-	it('are spoken of by gift, to-do, outing and note', () => {
+	it('are spoken of by gift, to-do, outing, note and yearly date', () => {
 		expect([...new Set(spoken.map(({ kind }) => kind))].sort()).toEqual([
+			'date',
 			'gift',
 			'note',
 			'plan',
