@@ -170,19 +170,17 @@
 				</button>
 			</span>
 		{:else}
-			<div class="[&_[role=combobox]]:pointer-coarse:min-h-8">
-				<PersonSearchSelect
-					id={personId}
-					{people}
-					name="personPick"
-					bind:selectedIds={picked}
-					onPick={pick}
-					placeholder={t('home.forms.choosePerson')}
-					invalid={problem === 'person'}
-					describedBy={problem === 'person' ? personErrorId : undefined}
-					class="pointer-coarse:min-h-11"
-				/>
-			</div>
+			<PersonSearchSelect
+				id={personId}
+				{people}
+				name="personPick"
+				bind:selectedIds={picked}
+				onPick={pick}
+				placeholder={t('home.forms.choosePerson')}
+				invalid={problem === 'person'}
+				describedBy={problem === 'person' ? personErrorId : undefined}
+				class="pointer-coarse:py-0 [&_[role=combobox]]:pointer-coarse:min-h-11"
+			/>
 		{/if}
 		<FormError
 			message={problem === 'person' ? problems.person : null}
