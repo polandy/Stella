@@ -33,6 +33,8 @@ let writes: GroupWrite[];
 let years: { contactId: string; year: string | null }[];
 let deps: GiftGroupDeps;
 let counter: number;
+/** Whose own person is whose: the person's id to the member. */
+let members: Record<string, string>;
 
 const giftFor = (contactId: string, over: Partial<Gift> = {}): Gift => ({
 	id: `g-${contactId}`,
@@ -60,6 +62,7 @@ const giftFor = (contactId: string, over: Partial<Gift> = {}): Gift => ({
 
 beforeEach(() => {
 	counter = 0;
+	members = { andy: 'andy' };
 	writes = [];
 	years = [];
 	group = {
@@ -117,7 +120,7 @@ beforeEach(() => {
 		},
 		ownPeople: {
 			async memberWhoseOwnPerson(_household, contactId) {
-				return contactId === 'andy' ? 'andy' : null;
+				return members[contactId] ?? null;
 			}
 		},
 		contacts: {
@@ -324,5 +327,56 @@ describe('the whole group at once', () => {
 		await expect(
 			detachFromGiftGroup(deps, ANDY, { groupId: 'gg', giftId: 'g-ben' })
 		).rejects.toBeInstanceOf(GiftGoneError);
+	});
+});
+
+describe('a surprise for a member stays in its group (§2.25.11)', () => {
+	const KEPT =
+		'This is a surprise for a member of the household. On their own, the other gifts would give it away.';
+	/** The group's gifts, each hidden, for these people. */
+	const surpriseFor = (...ids: string[]) => {
+		group = { ...group!, hiddenFromRecipients: true };
+		gifts = new Map(
+			ids.map((id) => [`g-${id}`, giftFor(id, { hiddenFromRecipient: true })] as const)
+		);
+	};
+	const dissolve = () => dissolveGiftGroup(deps, ANDY, { groupId: 'gg' });
+	const detach = (id: string) => detachFromGiftGroup(deps, ANDY, { groupId: 'gg', giftId: id });
+
+	it('refuses to dissolve it, or to detach the member’s gift or another’s', async () => {
+		surpriseFor('mia', 'emma');
+		members.mia = 'julia';
+		expect(await refusal(dissolve())).toBe(KEPT);
+		expect(await refusal(detach('g-emma'))).toBe(KEPT);
+		expect(await refusal(detach('g-mia'))).toBe(KEPT);
+		expect(writes).toEqual([]);
+	});
+
+	it('refuses too where single gifts of a shared group were made surprises', async () => {
+		gifts = new Map(
+			['mia', 'ben'].map((id) => [`g-${id}`, giftFor(id, { hiddenFromRecipient: true })])
+		);
+		members = { mia: 'julia', ben: 'tom' };
+		expect(await refusal(dissolve())).toBe(KEPT);
+	});
+
+	it('lets a surprise nobody in the household is kept from go on alone', async () => {
+		surpriseFor('mia', 'emma');
+		await detach('g-emma');
+		await dissolve();
+		expect([...gifts.values()].map((g) => g.groupId)).toEqual([null, null]);
+	});
+
+	it('lets a shared group with a member in it go on alone: they see its gifts already', async () => {
+		members.ben = 'julia';
+		await dissolve();
+		expect([...gifts.values()].map((g) => g.groupId)).toEqual([null, null, null]);
+	});
+
+	it('lets the member’s own gift go when it is the last: no other could give it away', async () => {
+		surpriseFor('mia');
+		members.mia = 'julia';
+		await dissolve();
+		expect(gifts.get('g-mia')).toMatchObject({ groupId: null, hiddenFromRecipient: true });
 	});
 });

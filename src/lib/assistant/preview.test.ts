@@ -21,6 +21,7 @@ import {
 	keptLabel
 } from './preview';
 import {
+	commandsOf,
 	datedAs,
 	chosenAs,
 	edited,
@@ -30,7 +31,8 @@ import {
 	settledAs,
 	toggled,
 	unwritten,
-	withoutGiver
+	withoutGiver,
+	type Review
 } from './review';
 import { newPersonId } from './people';
 import { MAX_CHANGE_SET_ITEMS } from '../server/domain/change-sets/change-sets';
@@ -72,6 +74,7 @@ const context = (over: Partial<PreviewContext> = {}): PreviewContext => ({
 	subjectIds: [],
 	allowed: () => true,
 	locale: 'de',
+	visibility: 'shared',
 	...over
 });
 
@@ -202,6 +205,51 @@ describe('a row of each kind', () => {
 			optional: false
 		});
 		expect(row?.effects).toEqual([{ type: 'given', personId: 'leo' }]);
+	});
+
+	describe('a gift from somebody on a day to come, for another member', () => {
+		const coming = proposal('0', {
+			given: true,
+			day: '2026-12-24',
+			dated: { years: [], today: '2026-12-21' },
+			giver: { status: 'known', id: 'clara' }
+		});
+		const kept = (of: Review, over: Partial<PreviewContext> = {}) =>
+			previewOf(of, context(over))[0]?.effects.some(({ type }) => type === 'surprise');
+		const sent = (of: Review, visibility: 'shared' | 'private' = 'shared') =>
+			commandsOf(of, { visibility, issuedAt: 1000, newId: () => 'c1' })[0]?.command.payload;
+		const forMember = (over: Partial<Proposal> = {}, keepFrom = ['leo']) =>
+			review([{ ...coming, ...over }], { keepFrom });
+
+		it('is sent as a surprise, and its row says so', () => {
+			expect(kept(forMember())).toBe(true);
+			expect(sent(forMember())).toMatchObject({ hiddenFromRecipient: true });
+		});
+
+		it('is a surprise as a wish too', () => {
+			const wish = forMember({ given: false, day: null });
+			expect(kept(wish)).toBe(true);
+			expect(sent(wish)).toMatchObject({ state: 'idea', hiddenFromRecipient: true });
+		});
+
+		it.each([
+			['for nobody’s own person', forMember({}, []), 'shared'],
+			['given by today', forMember({ day: '2026-12-21' }), 'shared'],
+			['that no one is named for', forMember({ giver: null }), 'shared'],
+			['in a private moment', forMember(), 'private']
+		] as const)('is none %s', (_, of, visibility) => {
+			expect(kept(of, { visibility })).toBe(false);
+			expect(sent(of, visibility)).not.toHaveProperty('hiddenFromRecipient');
+		});
+
+		it('follows the day and the person the member picks', () => {
+			expect(sent(datedAs(forMember(), '0', '2025-12-24'))).not.toHaveProperty(
+				'hiddenFromRecipient'
+			);
+			const open = forMember({ person: { status: 'open', said: 'Leon', candidateIds: ['leo'] } });
+			expect(kept(open)).toBe(false);
+			expect(sent(settledAs(open, 'Leon', 'leo'))).toMatchObject({ hiddenFromRecipient: true });
+		});
 	});
 
 	it('shows the occasion the member chose, none included, and the day they picked', () => {

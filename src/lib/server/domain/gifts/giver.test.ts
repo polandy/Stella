@@ -299,6 +299,54 @@ describe('assignGift', () => {
 	});
 });
 
+describe('assignGift by a member who may not see every giver', () => {
+	/** Andy's idea with its givers, stored as Julia reads it: the private one without a name. */
+	async function ideaBy(first: string, second?: string) {
+		const giftId = await note({
+			giver: { contactId: first },
+			coGivers: second ? [{ contactId: second }] : []
+		});
+		const gift = gifts.rows.get(giftId)!;
+		gifts.rows.set(giftId, {
+			...gift,
+			giverName: first === HIDDEN ? null : gift.giverName,
+			coGivers: gift.coGivers.map((c) => (c.contactId === HIDDEN ? { ...c, name: null } : c))
+		});
+		return giftId;
+	}
+	const giversOf = (giftId: string) => {
+		const { giverContactId, giverIsHousehold, coGivers } = gifts.rows.get(giftId)!;
+		return [giverIsHousehold ? 'us' : giverContactId, ...coGivers.map((c) => c.contactId)];
+	};
+
+	it('keeps the unseen co-giver when only the occasion changes', async () => {
+		const giftId = await ideaBy('sandra', HIDDEN);
+		await assign(giftId, { when: { kind: 'on_date', on: '2026-12-24' } });
+		expect(giversOf(giftId)).toEqual(['sandra', HIDDEN]);
+		expect(gifts.rows.get(giftId)?.when).toEqual({ kind: 'on_date', on: '2026-12-24' });
+	});
+
+	it('keeps an unseen first giver, behind those chosen', async () => {
+		const giftId = await ideaBy(HIDDEN, 'sandra');
+		await assign(giftId);
+		expect(giversOf(giftId)).toEqual(['sandra', HIDDEN]);
+	});
+
+	it('replaces the givers it could see, and keeps the unseen one beside the new', async () => {
+		const giftId = await ideaBy('sandra', HIDDEN);
+		await assign(giftId, { giver: { contactId: 'marco' } });
+		expect(giversOf(giftId)).toEqual(['marco', HIDDEN]);
+		await assign(giftId, { giver: { household: true } });
+		expect(giversOf(giftId)).toEqual(['us', HIDDEN]);
+	});
+
+	it('frees the gift of everyone, the unseen giver too', async () => {
+		const giftId = await ideaBy('sandra', HIDDEN);
+		await assign(giftId, { giver: null });
+		expect(giversOf(giftId)).toEqual([null]);
+	});
+});
+
 describe('membersOwnPeopleOf', () => {
 	it('lists the people the members are, for the giver suggestions', async () => {
 		own.set('andy-self', 'andy');
