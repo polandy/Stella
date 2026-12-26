@@ -477,7 +477,8 @@ State is entirely in `/data`.
 
 Every line goes through the logger port (`src/lib/server/log/`): level, message and the request
 id as fields, in `LOG_FORMAT`. `handleError` and the access log use it, so an error's line and the
-request's line share the id the member is shown.
+request's line share the id the member is shown; both show the path with a secret link's token
+masked, as in the access-log line (7.4).
 
 **Write order.** An upload writes its files first and its row second; a delete removes the row
 first and the file second. A crash in between leaves an orphan file, never a row pointing at

@@ -4,7 +4,9 @@ import type { LogFields } from '../log/logger';
 
 const CALENDAR_PATH = /^\/cal\/[^/]+\.ics$/;
 
-const loggedPath = (pathname: string) => (CALENDAR_PATH.test(pathname) ? '/cal/***.ics' : pathname);
+/** The path as a log line may show it: a secret link's token is masked. */
+export const loggedPath = (pathname: string) =>
+	CALENDAR_PATH.test(pathname) ? '/cal/***.ics' : pathname;
 
 interface FinishedRequest {
 	requestId: string;
