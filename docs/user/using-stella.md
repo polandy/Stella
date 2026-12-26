@@ -1645,7 +1645,11 @@ each other up to date — names, phone numbers, emails, addresses, birthdays and
 - **Changed contacts** fill in what Stella is missing. When a card and Stella disagree about a
   first name, last name, birthday or photo, Stella keeps its own and asks under **Settings →
   Data quality → Nextcloud differences**: tap the side you want. Until you answer, that
-  person's card is left alone.
+  person's card is left alone. A card photo Stella cannot keep (only a JPEG or PNG of up to
+  400 kB) cannot be taken: Stella says so, and the difference waits until you change the photo on
+  the phone or keep Stella's.
+- **An archived person's card** changed on a phone waits: what it brings comes in once they are
+  back. A sync that is interrupted reads the changed cards again the next time.
 - **Your changes** to a linked person go to their card at the next sync, the photo included —
   a photo chosen from Immich too.
 - **Private people never leave Stella.** A person who becomes private is unlinked at the next
