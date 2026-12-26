@@ -82,6 +82,9 @@ export async function syncNextcloud(
 	for (const href of gone) await drop(href);
 
 	const linked = await deps.store.linkedPeople(system, source);
+	const linkedKeys = await deps.store.linkedKeys(household, source);
+	/** A changed card of a linked person out of reach (archived) waits, and so does the token. */
+	let heldBack = false;
 	const completions: PersonCompletion[] = [];
 	const pictures: { contactId: string; picture: CardPicture }[] = [];
 	/** People in step before the sync, whose stored hash follows what the cards bring in. */
@@ -96,6 +99,10 @@ export async function syncNextcloud(
 		// Two paths with one UID: the first one held stays the card.
 		const twin = [...held.values()].find((c) => c.uid === card.key && c.href !== remote.href);
 		if (twin) continue;
+		if (!linked.has(card.key) && linkedKeys.has(card.key)) {
+			heldBack = true;
+			continue;
+		}
 		if (before && before.uid !== card.key) await drop(remote.href);
 
 		const base = before && before.uid === card.key ? before : null;
@@ -172,7 +179,8 @@ export async function syncNextcloud(
 
 	const answers = await deps.sources.answersFor(system, source);
 	outcome.newCards = [...held.values()].filter((c) => !answers.has(c.uid)).length;
-	await deps.store.saveSyncToken(household, source, changes.token, now);
+	const next = heldBack ? token : changes.token;
+	if (next !== null) await deps.store.saveSyncToken(household, source, next, now);
 	return outcome;
 }
 
