@@ -942,8 +942,8 @@ From Home, the **Gift idea** form under the write field notes one without openin
   everyone** ticks the lot, and **✎** changes title, note, link or time for all still open — or
   only for the person whose card you came from. A row's **⋯** detaches that one gift or removes
   it; the panel's **⋯** lets every gift go on alone or removes all still open. A surprise for someone
-  in the household stays together: Stella does not detach or split it up, as the other gifts would
-  give it away. Removing and
+  in the household stays together: Stella does not detach or split it up, whoever asks, as the other
+  gifts would give it away. Removing and
   marking bought come with *Undo*. In **All gift ideas** the idea stands under each person
   with the same *also for …* line, which takes you to that list.
 - **For example:** the puzzle for the 5th birthday of Mia, Ben and Lea comes up for Mia in

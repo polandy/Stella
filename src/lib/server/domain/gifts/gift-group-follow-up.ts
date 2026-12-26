@@ -194,10 +194,12 @@ export async function removeOpenOfGiftGroup(
 
 /** The group is what keeps a surprise's other gifts from a member it is for (`giftVisibleTo`), so it stays whole (§2.25.11). */
 async function refuseGivingAway(
-	deps: Pick<GiftGroupDeps, 'ownPeople'>,
+	deps: Pick<GiftGroupDeps, 'groups' | 'ownPeople'>,
 	actor: GiftActor,
-	gifts: readonly GroupGift[]
+	groupId: string
 ): Promise<void> {
+	// Not only what the actor sees: they may be the very member the others are kept from.
+	const gifts = await deps.groups.listRecipientsOf(actor.householdId, groupId);
 	for (const { id, contactId } of gifts) {
 		if (!gifts.some((other) => other.id !== id && other.hiddenFromRecipient)) continue;
 		if ((await deps.ownPeople.memberWhoseOwnPerson(actor.householdId, contactId)) !== null)
@@ -212,7 +214,7 @@ export async function dissolveGiftGroup(
 	input: GiftGroupRef
 ): Promise<{ groupId: string; giftIds: string[] }> {
 	const found = await requireGroup(deps, actor, input.groupId);
-	await refuseGivingAway(deps, actor, found.gifts);
+	await refuseGivingAway(deps, actor, found.group.id);
 	const release = found.gifts.map((g) => g.id);
 	await deps.groups.write({ release });
 	return { groupId: found.group.id, giftIds: release };
@@ -226,7 +228,7 @@ export async function detachFromGiftGroup(
 ): Promise<{ groupId: string; giftId: string }> {
 	const found = await requireGroup(deps, actor, input.groupId);
 	const gift = requireMember(found, input.giftId);
-	await refuseGivingAway(deps, actor, found.gifts);
+	await refuseGivingAway(deps, actor, found.group.id);
 	await deps.groups.write({ release: [gift.id] });
 	return { groupId: found.group.id, giftId: gift.id };
 }
