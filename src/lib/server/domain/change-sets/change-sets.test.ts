@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { choiceOf } from '../../../assistant/relations';
 import type { Command } from '../../../commands/commands';
 import { inEnglish } from '../../../i18n/phrase';
 import * as schema from '../../db/schema';
+import { seedRelationshipTypes } from '../../db/seed';
 import { createServices } from '../../services/app-services';
 import { CommandFailedError } from '../commands/dispatch';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
@@ -339,5 +341,129 @@ describe('undoChangeSet', () => {
 		world.deps.handlers['gift.remove'] = remove;
 		expect(await undo()).toEqual(undone);
 		expect(rows()).toEqual([0, 0, 0, 0]);
+	});
+});
+
+describe('a new person in a set', () => {
+	const key = 'new:yara stein';
+	const adding = (visibility: 'shared' | 'private' = 'shared'): ChangeSetItem => ({
+		command: commandWith('contact.add', {
+			...{ firstName: 'Yara', lastName: 'Stein', nickname: null, description: null },
+			...{ howWeMet: null, metPlace: null, birthDate: null, birthYearEstimate: null },
+			...{ gender: null, visibility, isSelf: false }
+		}),
+		expect: null,
+		as: key
+	});
+	const onNew = (command: Command): ChangeSetItem => ({
+		command: { ...command, payload: { ...command.payload, contactId: key } } as Command,
+		expect: null
+	});
+	const undo = () => undoChangeSet(world.deps, actor, { id: 'set-1' });
+	const people = () => world.db.select().from(schema.contact).all();
+	const added = () => people().filter((one) => one.id !== 'lea');
+	const contactIds = () => [
+		...world.db.select().from(todo).all(),
+		...world.db.select().from(gift).all()
+	];
+
+	it('is added once, and the items naming new:<key> land on the id it got', async () => {
+		const outcome = await send([adding(), onNew(add.gift()), onNew(add.todo())]);
+		const [yara] = added();
+		expect(yara).toMatchObject({ displayName: 'Yara Stein', visibility: 'shared' });
+		expect(outcome).toEqual({ ...applied, added: { [key]: yara?.id ?? '' } });
+		expect(added()).toHaveLength(1);
+		expect(contactIds().map((row) => row.contactId)).toEqual([yara?.id ?? '', yara?.id ?? '']);
+		// Sent again, it answers with the same id and adds nobody.
+		expect(await send([adding()])).toEqual(outcome);
+		expect(added()).toHaveLength(1);
+	});
+
+	it('is private when the composer is', async () => {
+		await send([adding('private'), onNew(add.note())]);
+		expect(added()).toMatchObject([{ visibility: 'private', createdBy: 'u1' }]);
+	});
+
+	it('is the other end of a link and the giver of a gift', async () => {
+		seedRelationshipTypes(world.db);
+		const link = commandWith('relationship.add', {
+			...{ contactId: 'lea', targetId: key, typeChoice: choiceOf('sibling'), status: null },
+			...{ description: null, sinceDate: null, untilDate: null, parentKind: null }
+		});
+		const given = add.gift('Kite', '2026-12-01');
+		const fromNew = { ...given.payload, giver: { contactId: key } };
+		const outcome = await send([
+			adding(),
+			{ command: link, expect: null },
+			{ command: { ...given, payload: fromNew }, expect: null }
+		]);
+		const [yara] = added();
+		expect(outcome.status).toBe('applied');
+		expect(world.db.select().from(schema.relationship).all()).toMatchObject([
+			{ fromContactId: expect.any(String), toContactId: expect.any(String) }
+		]);
+		const [tie] = world.db.select().from(schema.relationship).all();
+		expect([tie?.fromContactId, tie?.toContactId].sort()).toEqual(['lea', yara?.id ?? ''].sort());
+		expect(world.db.select().from(gift).all()).toMatchObject([{ giverContactId: yara?.id }]);
+		expect(await undo()).toEqual({ status: 'undone', kept: [] });
+		expect(added()).toEqual([]);
+	});
+
+	it('refuses a key no earlier item adds, and writes nothing', async () => {
+		await expectRefused(send([onNew(add.note()), adding()]), 0, unread);
+		await expectRefused(send([adding(), { ...adding(), as: key }]), 1, unread);
+		expectNothingWritten();
+		expect(added()).toEqual([]);
+	});
+
+	it('is stale once somebody of that name was added meanwhile, and applied when expected', async () => {
+		const other = { id: 'other', householdId: 'h1', createdBy: 'u2', displayName: 'Yara Stein' };
+		const parts = { firstName: 'Yara', lastName: 'Stein' };
+		world.db
+			.insert(schema.contact)
+			.values({ ...other, ...parts })
+			.run();
+		const items = [adding(), onNew(add.note())];
+		expect(await send(items)).toEqual({
+			status: 'stale',
+			items: [{ index: 0, current: 'other' }]
+		});
+		expect(rows()).toEqual([0, 0, 0, 0]);
+		const insisted = [{ ...adding(), expect: 'other' }, onNew(add.note())];
+		expect(await send(insisted)).toMatchObject({ status: 'applied' });
+		expect(added()).toHaveLength(2);
+	});
+
+	it('undo takes the person back with everything the set wrote on them', async () => {
+		const items = [add.gift(), add.todo(), add.note(), add.date()].map(onNew);
+		const job = commandWith('contact.setJob', { contactId: key, jobTitle: 'Vet' });
+		await send([adding(), ...items, { command: job, expect: null }]);
+		world.clock.advance(5);
+		expect(await undo()).toEqual({ status: 'undone', kept: [] });
+		expect(added()).toEqual([]);
+		expect(rows()).toEqual([0, 0, 0, 0]);
+	});
+
+	it('undo keeps the person something was added to since, and names them', async () => {
+		await send([adding(), onNew(add.gift())]);
+		const [{ id } = { id: '' }] = added();
+		await world.deps.handlers['todo.add'](actor, { ...add.todo().payload, contactId: id });
+		const kept = { index: 0, type: 'contact.add' as const, contactId: id, title: 'Yara Stein' };
+		expect(await undo()).toEqual({ status: 'undone', kept: [kept] });
+		expect(added()).toHaveLength(1);
+		expect(world.db.select().from(gift).all()).toEqual([]);
+	});
+
+	it('undo keeps a person changed since, and one a member said is them', async () => {
+		await send([adding()]);
+		const [{ id } = { id: '' }] = added();
+		await world.deps.handlers['contact.setJob'](actor, { contactId: id, jobTitle: 'Vet' });
+		expect(await undo()).toMatchObject({ kept: [{ type: 'contact.add' }] });
+		await send([{ ...adding(), expect: id }], 'set-2');
+		const second = added().find((one) => one.id !== id)?.id ?? '';
+		world.db.update(schema.user).set({ selfContactId: second }).run();
+		const again = await undoChangeSet(world.deps, actor, { id: 'set-2' });
+		expect(again).toMatchObject({ kept: [{ contactId: second }] });
+		expect(added()).toHaveLength(2);
 	});
 });

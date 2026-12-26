@@ -3,7 +3,7 @@ import type { NameablePerson, PersonLink } from './people';
 import type { SettledChange } from './proposals';
 import type { RawChange } from './reading';
 import { proposalsOf } from './filing';
-import { settle } from './settle';
+import { mayBeAddedAsNew, settle } from './settle';
 
 const TODAY = '2026-12-21';
 const person = (id: string, first: string, last: string): NameablePerson => ({
@@ -853,5 +853,71 @@ describe('proposalsOf', () => {
 		const from = { other: 'Ben' };
 		expect(row('Lea, Ben', raw('gift_wish', from))?.giver).toBeNull();
 		expect(row('Lea, Ben', raw('gift_given', from))?.giver).toEqual(known('ben'));
+	});
+});
+
+describe('settle: a person Stella does not know', () => {
+	const openAs = (said: string) => ({ status: 'open' as const, said, candidateIds: [] });
+
+	it('keeps one person per new name, whatever the number of changes about them', () => {
+		const { changes, people: about } = settled('Yara Stein mag Kino. Yara will einen Ball.', [
+			raw('person_add', { person: 'Yara Stein', text: null }),
+			raw('note_add', { person: 'Yara Stein', text: 'mag Kino' }),
+			raw('gift_wish', { person: 'Yara', text: 'Ball' })
+		]);
+		expect(changes.map((one) => one.person)).toEqual([
+			openAs('Yara Stein'),
+			openAs('Yara Stein'),
+			openAs('Yara Stein')
+		]);
+		expect(about).toEqual([openAs('Yara Stein')]);
+	});
+
+	it('leaves a first name open when two new people share it', () => {
+		const ball = raw('gift_wish', { person: 'Yara', text: 'Ball' });
+		const { changes } = settled('Yara Stein und Yara Kohl. Yara will einen Ball.', [
+			raw('person_add', { person: 'Yara Stein', text: null }),
+			raw('person_add', { person: 'Yara Kohl', text: null }),
+			ball
+		]);
+		expect(changes.at(-1)?.person).toEqual(openAs('Yara'));
+	});
+
+	it('never proposes as new somebody the name rules find, by slip or among namesakes', () => {
+		for (const [text, said] of [
+			['Neu: Clara Muser', 'Clara Muser'],
+			['Neu: Anna', 'Anna'],
+			['Neu: Anna Muster', 'Anna Muster']
+		] as const)
+			expect(settled(text, [raw('person_add', { person: said })])).toMatchObject({
+				changes: [],
+				unread: 0
+			});
+	});
+
+	it('does not take the first word of a new name for somebody on record who goes by it', () => {
+		for (const said of ['Clara Sommer', 'Lea Stein']) {
+			const { people: about } = settled(`${said} would like a kite`, [
+				raw('gift_wish', { person: said, text: 'kite' })
+			]);
+			expect(about).toEqual([openAs(said)]);
+		}
+	});
+
+	it('still names somebody on record who is said beside the new name', () => {
+		const { people: about } = settled('Lea Stein would like a kite. Lea was there.', [
+			raw('gift_wish', { person: 'Lea Stein', text: 'kite' })
+		]);
+		expect(about).toEqual([openAs('Lea Stein'), known('lea')]);
+	});
+});
+
+describe('mayBeAddedAsNew', () => {
+	const open = (said: string) => ({ status: 'open' as const, said, candidateIds: [] });
+
+	it('offers an open name, never a pronoun or somebody already settled', () => {
+		expect(mayBeAddedAsNew(open('Yara'))).toBe(true);
+		for (const said of ['she', 'er', 'Ihr']) expect(mayBeAddedAsNew(open(said))).toBe(false);
+		expect(mayBeAddedAsNew({ status: 'known', id: 'lea' })).toBe(false);
 	});
 });

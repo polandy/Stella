@@ -4,7 +4,7 @@ import type { Action } from './reading';
 import type { JsonCommand } from '../commands/commands';
 import type { CommandFrame } from './proposals';
 import type { Locale } from '../i18n/locales';
-import { personRowOf } from './preview-person';
+import { newPersonRow, personRowOf } from './preview-person';
 import type {
 	Blocked,
 	Effect,
@@ -14,7 +14,15 @@ import type {
 	PreviewRow,
 	Risk
 } from './preview-types';
-import { commandsOf, momentPeople, personOf, rowsOf, type Review, type ReviewRow } from './review';
+import {
+	commandsOf,
+	momentPeople,
+	newPeopleOf,
+	personOf,
+	rowsOf,
+	type Review,
+	type ReviewRow
+} from './review';
 
 // What each change shows before anything is written (docs/dev/02 §2.28.1): rows in their order, what each replaces and what blocks it.
 
@@ -81,6 +89,8 @@ export interface SetItem {
 	key: string;
 	command: JsonCommand;
 	expect: string | null;
+	/** What the other items call the person this one adds. */
+	as?: string;
 }
 
 const comparedIn = (action: PreviewRow['action']): FieldName | undefined =>
@@ -97,10 +107,10 @@ export function setItemsOf(
 	rows: readonly PreviewRow[],
 	frame: Omit<CommandFrame, 'id'> & { newId: () => string }
 ): SetItem[] {
-	return commandsOf(review, frame).map(({ key, command }) => {
+	return commandsOf(review, frame).map(({ key, command, as }) => {
 		const row = rows.find((one) => one.key === key);
 		if (!row) throw new Error(`No preview row for ${key}`);
-		return { key, command, expect: expected(row) };
+		return { key, command, expect: expected(row), ...(as && { as }) };
 	});
 }
 
@@ -235,11 +245,15 @@ function blockedBy(row: ReviewRow): Blocked | null {
 	return row.kind !== 'birthday' && row.text.trim() === '' ? 'empty' : null;
 }
 
+/** A row also waits while a new person it names is left out. */
+const needingNew = (row: PreviewRow, { lacksNew }: ReviewRow): PreviewRow =>
+	lacksNew && !row.blockedBy ? { ...row, blockedBy: 'newPerson' } : row;
+
 function rowOf(review: Review, row: ReviewRow, locale: Locale): PreviewRow {
-	if (row.change) return personRowOf(review, row, row.change, locale);
+	if (row.change) return needingNew(personRowOf(review, row, row.change, locale), row);
 	const action = actionOf(row);
 	const risk = riskOf(row);
-	return {
+	const shown: PreviewRow = {
 		key: row.key,
 		action,
 		person: { choice: row.person, key: row.personKey },
@@ -259,6 +273,7 @@ function rowOf(review: Review, row: ReviewRow, locale: Locale): PreviewRow {
 		changed: row.key in review.current,
 		refused: review.refused[row.key] ?? null
 	};
+	return needingNew(shown, row);
 }
 
 /** The names still to be settled among those the moment is about. */
@@ -274,6 +289,12 @@ const openNames = (review: Review): string[] => [
 	)
 ];
 
+/** Why the moment has nobody: a new person it could be about is left out. */
+const nobodyYet = (review: Review): Blocked =>
+	newPeopleOf(review).some((one) => one.choice.status === 'known' && !one.savable)
+		? 'newPerson'
+		: 'noPerson';
+
 function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewContext): PreviewRow {
 	const { anchorId, subjectIds } = momentPeople(review, at);
 	const personIds = [
@@ -286,14 +307,16 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 	const byDefault = momentDefault(risks);
 	const ticked = at.photos > 0 || (review.momentChoice ?? byDefault);
 	const open = openNames(review);
-	const effects: Effect[] =
-		personIds.length === 0
+	const nobody = personIds.length === 0 ? nobodyYet(review) : null;
+	const effects: Effect[] = nobody
+		? nobody === 'noPerson'
 			? [{ type: 'noPerson', open: open.length > 0 }]
-			: ticked
-				? [{ type: 'keptWith', personIds, open, also: changes.length > 0 }]
-				: review.momentChoice === null
-					? [{ type: risks.includes('changes') ? 'onlyChanges' : 'onlyRemovals' }]
-					: [];
+			: []
+		: ticked
+			? [{ type: 'keptWith', personIds, open, also: changes.length > 0 }]
+			: review.momentChoice === null
+				? [{ type: risks.includes('changes') ? 'onlyChanges' : 'onlyRemovals' }]
+				: [];
 	return {
 		key: MOMENT_KEY,
 		action: 'moment',
@@ -303,11 +326,16 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 		risk: 'adds',
 		ticked,
 		locked: at.photos > 0,
-		blockedBy: personIds.length === 0 ? 'noPerson' : null
+		blockedBy: nobody
 	};
 }
 
 export function previewOf(review: Review, at: PreviewContext): PreviewRow[] {
 	const changes = rowsOf(review).map((row) => rowOf(review, row, at.locale));
-	return arranged(changes, momentRow(review, changes, at));
+	const added = newPeopleOf(review).map((person) => newPersonRow(review, person));
+	return arranged([...added, ...changes], momentRow(review, changes, at));
 }
+
+/** A kept record as the undone list reads it: whose, then what. */
+export const keptLabel = ({ name, title }: { name: string | null; title: string }) =>
+	name && name !== title ? `${name}: ${title}` : title;

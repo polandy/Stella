@@ -178,3 +178,24 @@ describe('signed out', () => {
 		});
 	});
 });
+
+describe('a new person through the edge', () => {
+	const payload = {
+		...{ firstName: 'Yara', lastName: 'Stein', nickname: null, description: null },
+		...{ howWeMet: null, metPlace: null, birthDate: null, birthYearEstimate: null },
+		...{ gender: null, visibility: 'shared', isSelf: false }
+	};
+	const command = { id: SET, type: 'contact.add', issuedAt: 1, payload };
+
+	it('keeps the key it is added under and answers the id it got', async () => {
+		const answer = await apply([{ command, expect: null, as: 'new:yara stein' }]);
+		expect(answer).toMatchObject({
+			kind: 'data',
+			data: { status: 'applied', added: { 'new:yara stein': expect.any(String) } }
+		});
+	});
+
+	it('cannot read a key that is no text', async () => {
+		expect(await apply([{ command, expect: null, as: 3 }])).toEqual(unread);
+	});
+});
