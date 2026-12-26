@@ -157,7 +157,9 @@ const SPOKEN_OF: EvalRecord[] = [
 	record('clara', 'gift', 'Necklace'),
 	record('nina', 'todo', 'Rezept schicken'),
 	record('tim', 'plan', 'Hallenbad'),
-	record('jonas', 'note', 'Hat eine Nussallergie')
+	record('jonas', 'note', 'Hat eine Nussallergie'),
+	record('lea', 'date', 'Tauftag'),
+	record('sandra', 'date', null)
 ];
 
 /** Everything else on record: the same titles at other people, more of the same kind, and some already done. */
@@ -181,8 +183,7 @@ const OTHER_RECORDS: EvalRecord[] = [
 	record('emma', 'note', 'Singt im Chor'),
 	record('rosa', 'date', 'Namenstag'),
 	record('vreni', 'date', 'Namenstag'),
-	record('markus', 'date', null),
-	record('sandra', 'date', null)
+	record('markus', 'date', null)
 ];
 
 export const RECORDS: readonly EvalRecord[] = [...SPOKEN_OF, ...OTHER_RECORDS];

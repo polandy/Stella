@@ -122,6 +122,27 @@ describe('entriesOf', () => {
 	});
 });
 
+describe('entries keep their record kind', () => {
+	it('tells every date by the record kind, not by its own kind', async () => {
+		const yearly = await entriesOf(reads(), viewer, 'oskar', 'date', false);
+		expect(yearly.map(({ id, kind }) => [id, kind])).toEqual([
+			['d1', 'date'],
+			['d2', 'date']
+		]);
+	});
+
+	it('finds a labelled yearly day and an unlabelled anniversary for a removal', async () => {
+		const [named, anniversary] = await weighRecords(
+			reads(),
+			viewer,
+			[proposal('dateRemove', 'Namenstag'), proposal('dateRemove', 'Hochzeitstag', { key: '1' })],
+			[]
+		);
+		expect(named?.found?.oskar?.map(({ id }) => id)).toEqual(['d1']);
+		expect(anniversary?.found?.oskar?.map(({ id }) => id)).toEqual(['d2']);
+	});
+});
+
 describe('weighRecords', () => {
 	it('adds the records a change fits for each person it may be about', async () => {
 		const open = proposal('giftBought', 'Teleskop', {

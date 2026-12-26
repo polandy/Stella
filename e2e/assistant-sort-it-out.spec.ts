@@ -2337,6 +2337,25 @@ test('two removals wait for the tick, and undo puts each record back as it was',
 	await expectOnPage(other, pageOf(oskar), [['#section-gifts', titles[0] ?? '']]);
 });
 
+test('a yearly date said to go is found, ticked on removal, and gone from the page', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const oskar = `Oskar${letters} Roth`;
+	await seedHousehold(page, [oskar], [], {}, [], [], [], {}, {}, {}, {}, {}, [], {
+		[oskar]: [{ kind: 'anniversary', date: '--05-01', remind: true }]
+	});
+	await sortOnHome(page, `Lösch den Jahrestag Hochzeitstag bei Oskar${letters}`);
+	const date = row(page, 'date');
+	await expect(date).toContainText('Remove a yearly date');
+	await expect(date.getByTestId('proposal-no-record')).toHaveCount(0);
+	const box = date.getByRole('checkbox');
+	await expect(box).not.toBeChecked();
+	await box.check();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('1 item saved');
+});
+
 test('with nothing found the row says so without a box, and offers to add it instead', async ({
 	page
 }) => {
