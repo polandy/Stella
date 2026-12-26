@@ -89,7 +89,6 @@
 		contactId = chosen.id;
 		if (problem === 'person') problem = null;
 		await tick();
-		titleInput?.focus();
 	}
 
 	async function remove() {

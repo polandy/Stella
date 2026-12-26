@@ -78,12 +78,18 @@ test.describe('phone', () => {
 		await expect(form(page).getByRole('alert')).toHaveText('Choose who the idea is for.');
 		await expect(person(page)).toBeFocused();
 		await expect(page.getByTestId('person-search-panel')).toBeHidden();
+		// The field already has the focus, so only the click can open its list.
+		await person(page).click();
+		await expect(page.getByTestId('person-search-panel')).toBeVisible();
 		await pickPerson(person(page), who.name);
 		await expect(form(page).getByRole('alert')).toHaveCount(0);
+		await expect(form(page).getByLabel('What?')).toBeFocused();
 		await form(page).getByLabel('What?').fill('   ');
 		await form(page).getByRole('button', { name: 'Save idea' }).click();
 		await expect(form(page).getByRole('alert')).toHaveText('Say what the idea is.');
 		await expect(form(page).getByLabel('What?')).toBeFocused();
+		await form(page).getByLabel('What?').fill('A');
+		await expect(form(page).getByRole('alert')).toHaveCount(0);
 
 		// The person is a chip that can be taken off again.
 		await form(page)
@@ -242,7 +248,12 @@ test.describe('desktop', () => {
 		const todos = page.locator('#section-todos');
 		await expect(todos.getByText(task)).toBeVisible();
 		await expect(todos).not.toContainText('15 Jun');
-		for (const size of [PHONE, { width: 1194, height: 834 }]) {
+		for (const size of [
+			{ width: 360, height: 800 },
+			{ width: 390, height: 844 },
+			PHONE,
+			{ width: 1194, height: 834 }
+		]) {
 			await page.setViewportSize(size);
 			await expectFitsWidth(page);
 		}
@@ -262,6 +273,17 @@ test.describe('desktop', () => {
 		await person(page).press('Escape');
 		await pickPerson(person(page), 'Noah Brunner');
 		await form(page).getByText('Birthday', { exact: true }).click();
+		await expect(birthday).toBeChecked();
+		// The next person has no birthday, so the choice falls back.
+		await form(page).getByRole('button', { name: 'Remove Noah Brunner' }).click();
+		await person(page).press('Escape');
+		await pickPerson(person(page), who.name);
+		await expect(form(page).getByRole('radio', { name: 'Any time' })).toBeChecked();
+		await form(page)
+			.getByRole('button', { name: `Remove ${who.name}` })
+			.click();
+		await person(page).press('Escape');
+		await pickPerson(person(page), 'Noah Brunner');
 		await expect(birthday).toBeChecked();
 		const sent = page.waitForRequest((request) => request.url().endsWith('?/addGift'));
 		await page.route('**/*?/addGift', (route) => route.abort());
@@ -293,11 +315,14 @@ test.describe('desktop', () => {
 		await save.click();
 		await expect(save).toBeDisabled();
 		await expect(save).toHaveAttribute('aria-busy', 'true');
+		const cancel = form(page).getByRole('button', { name: 'Cancel' });
+		await expect(cancel).toBeDisabled();
 		await form(page).getByLabel('What?').press('Enter');
 		answer?.();
 		await expect(form(page).getByRole('alert')).toHaveText('Not this one.');
 		await expect(form(page).getByLabel('What?')).toHaveValue(title);
 		await expect(save).toBeEnabled();
+		await expect(cancel).toBeEnabled();
 		expect(requests).toBe(1);
 
 		await page.unroute('**/*?/addGift');
@@ -337,6 +362,16 @@ test.describe('desktop', () => {
 			await form(page).getByRole('button', { name: 'Cancel' }).click();
 		}
 		await expect(field(page)).toHaveValue(SENTENCE);
+	});
+});
+
+test.describe('without script', () => {
+	test.use({ javaScriptEnabled: false });
+
+	test('offers no row of forms under the field', async ({ page }) => {
+		await page.goto('/');
+		await expect(field(page)).toBeVisible();
+		await expect(page.getByTestId('quick-forms')).toHaveCount(0);
 	});
 });
 

@@ -9,7 +9,7 @@
 	} from '#lib/stream/quick-forms.js';
 	import QuickForm from './QuickForm.svelte';
 
-	// A gift idea from the write field (docs/dev/02 §2.25.2).
+	// A gift idea from the write field (docs/dev/02 §2.25.1).
 	interface Props {
 		people: SelectablePerson[];
 		presetId: string | null;

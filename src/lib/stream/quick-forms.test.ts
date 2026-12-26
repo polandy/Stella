@@ -26,10 +26,10 @@ describe('dueOnFor', () => {
 });
 
 describe.each([
-	['checkQuickGift', checkQuickGift],
-	['checkQuickTodo', checkQuickTodo]
-])('%s', (_name, check) => {
-	test('a gift without a person is refused as person before the title is looked at', () => {
+	['checkQuickGift', 'gift', checkQuickGift],
+	['checkQuickTodo', 'to-do', checkQuickTodo]
+])('%s', (_name, what, check) => {
+	test(`a ${what} without a person is refused as person before the title is looked at`, () => {
 		expect(check({ contactId: '', title: '' })).toBe('person');
 	});
 
