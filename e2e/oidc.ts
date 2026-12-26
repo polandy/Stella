@@ -1,5 +1,3 @@
-import { DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
-
 // What the stand-in provider knows; apart from `oidc-stub.ts` so specs can import it under Node.
 
 /** Where the specs reach the stub; the port follows `playwright.config.ts` and `run.sh`. */
@@ -21,11 +19,11 @@ export interface StubIdentity {
 
 /** The people the stub offers to sign in as, keyed by the choice its sign-in page links. */
 export const STUB_IDENTITIES = {
-	// The demo household's member: the verified email links this identity to Nina's account.
-	nina: {
-		subject: 'stub-nina',
-		name: 'Nina Brunner',
-		email: DEMO_MEMBER_EMAIL,
+	// Links to the account `sso.spec.ts` makes; never a demo member's, whose password other specs use and linking removes.
+	linked: {
+		subject: 'stub-linked',
+		name: 'Wilhelmine Vogt',
+		email: 'wilhelmine.vogt@example.test',
 		groups: [STUB_ALLOWED_GROUP]
 	},
 	// Known to the provider but in no group the household allows.

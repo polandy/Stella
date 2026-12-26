@@ -184,7 +184,8 @@ OIDC_ALLOWED_GROUPS=stella-users              # only members of this group may s
 OIDC_ADMIN_GROUPS=stella-admins               # these groups become Stella admins
 OIDC_ALLOWED_EMAILS=                          # optional explicit allowlist (comma list)
 OIDC_JIT_PROVISION=true                       # auto-create users on first SSO login
-OIDC_LINK_BY_EMAIL=true                       # link to an existing local user by verified email (first login only)
+OIDC_LINK_BY_EMAIL=true                       # link to an existing local user by verified email (first login only);
+                                              # removes that account's password, sessions and tokens (7.4.1)
 OIDC_SYNC_ROLES=true                          # re-apply group→role each login, never to a `role_locked` account
 OIDC_SYNC_PROFILE=true                        # refresh name/email each login
 OIDC_RP_LOGOUT=true                           # also end the Authelia session on logout (needs the post-logout URI below)
@@ -196,6 +197,28 @@ Generate secrets:
 openssl rand -hex 32   # SESSION_SECRET
 openssl rand -hex 32   # OIDC_CLIENT_SECRET (plaintext; Authelia stores its hash)
 ```
+
+### 7.4.1 What `OIDC_LINK_BY_EMAIL` does to an existing account
+
+With `true` (the default), the first SSO sign-in whose verified email matches an existing account
+takes that account over. In the same step Stella removes the account's password, signs out
+all its devices and deletes its API tokens and its calendar link, so whoever used the account
+before is out (docs/dev/02 §2.1.2). What to know before you turn SSO on:
+
+- **It cannot be undone.** Stella has no way to set a password on an existing account, so a
+  linked account signs in through the provider only. Scripts and subscribed calendars of that
+  member need a new token and a new calendar link from *Settings*.
+- **Keep the break-glass admin apart.** The admin made at `/setup` is linked like any other
+  account and loses its password, `role_locked` or not. Give it an email address that no account
+  at the provider has, or nobody can sign in while the provider is down.
+- **An address that changed hands.** An SSO identity the account already had stays linked. If
+  you give someone's address to another person at the provider, remove the first person's
+  provider account or take it out of `OIDC_ALLOWED_GROUPS`.
+- With `false` no account is linked: a first SSO sign-in is provisioned as a new account (with
+  `OIDC_JIT_PROVISION=true`), and fails when an account already has its email.
+
+The log names each link once: `sso account linked`, with the user id and how many passwords,
+sessions, API tokens and calendar links were removed.
 
 ## 7.5 `docker-compose.yml`
 
@@ -587,6 +610,7 @@ admin. Everything else works identically.
 | "You are not authorized" after SSO login | User not in `OIDC_ALLOWED_GROUPS` (`stella-users`). |
 | Logged in but not admin | User missing from `OIDC_ADMIN_GROUPS`, or `OIDC_SYNC_ROLES=false`. |
 | The local admin made at `/setup` is a member after an SSO sign-in | A release before the `role_locked` fix let role sync demote it; sync now leaves it alone, but the role is not restored by itself: set `role = 'admin'` on that row of `user` by hand, with Stella stopped. |
+| A local password, API token or calendar link stopped working after the first SSO sign-in | The sign-in linked the account by email and removed them (7.4.1): sign in through SSO and make new tokens in *Settings*. |
 | Asked to log in twice | A `forwardauth` middleware is wrongly in front of Stella (7.5.2). |
 | "invalid_client" at token exchange | `OIDC_CLIENT_SECRET` plaintext ≠ the hash stored in Authelia. |
 | Signed out of Stella but still signed in to Authelia | `OIDC_RP_LOGOUT=false`, or the provider advertises no `end_session_endpoint` — Authelia 4.39 advertises none, so this is expected there. |
@@ -597,4 +621,4 @@ admin. Everything else works identically.
 | Exits at start-up: `The database was migrated by a newer Stella` | An older image on a newer database, e.g. after `:latest` moved back — run the newer version, or restore `backups/pre-<version>.db` (7.10). |
 | Exits at start-up: `Failed to run the query 'UPDATE …'` with `CHECK constraint failed: <rule>` | The database holds a row that breaks a rule an update added (docs/dev/03 §3.1); nothing was changed. The `WHERE` of the logged query selects the row; fix it (or restore an older backup), then start again. |
 | Container `unhealthy`, `/healthz` answers 503 | The database cannot be written: permissions, a full disk or a lock held from outside (7.5.1). |
-| Locked out (IdP misconfig) | Sign in with the local break-glass admin (7.11 / `AUTH_LOCAL_ENABLED`). |
+| Locked out (IdP misconfig) | Sign in with the local break-glass admin (7.11 / `AUTH_LOCAL_ENABLED`); it still has its password only if it was never linked by email (7.4.1). |

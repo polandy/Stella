@@ -159,7 +159,7 @@ A family member with an account.
 | household_id | text fk → household.id | |
 | email | text unique | login identifier / linking key |
 | name | text | display name |
-| password_hash | text null | Argon2id; **null** for SSO-only users |
+| password_hash | text null | Argon2id; **null** for SSO-only users, and set to null when an SSO sign-in links the account by email (§2.1.2) |
 | role | text | `'admin' \| 'member'` |
 | kind | text | `'member' \| 'system'`, default `'member'`. A `system` user is no one who signs in but what the activity log names for work nobody clicked — the *Nextcloud* actor of a sync (§2.16.3). No password, no identity, no session, never listed among members; its email ends in `.invalid`. Migration `0033_nextcloud_link` |
 | role_locked | int | 0/1; if 1, IdP group-sync will not override the role (protects break-glass admin) |
@@ -203,7 +203,9 @@ Never exported (§2.15).
 
 ### identity
 Links a Stella user to an external OIDC identity (e.g. Authelia). A user may have a local
-password, one or more federated identities, or both.
+password, one or more federated identities, or both. Linking a new identity by email deletes the
+account's password, `session` rows and `api_token` rows (both scopes) in the same transaction
+(docs/dev/02 §2.1.2); identities it already had stay.
 
 | column | type | notes |
 |---|---|---|
