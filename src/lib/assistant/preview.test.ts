@@ -981,6 +981,42 @@ describe('a person deleted or merged', () => {
 		expect(ticked(rows(toggled(toggled(review, '0'), '1')))).toEqual(['1']);
 	});
 
+	it('leaves an archive a text asks for unticked beside what it adds, until the member ticks it', () => {
+		const review = about([
+			proposal('gift'),
+			person('put', 'personArchive', { person: known('clara') }),
+			merging
+		]);
+		expect(rows(review).map(({ action, ticked: on }) => [action, on])).toEqual([
+			['gift.idea', true],
+			['person.archive', false],
+			['person.merge', false]
+		]);
+		expect(typesOf(review)).toEqual(['gift.add']);
+		const picked = toggled(review, 'put');
+		expect(ticked(rows(picked))).toEqual(['gift', 'put']);
+		expect(typesOf(picked)).toEqual(['gift.add', 'contact.archive']);
+		expect(ticked(rows(toggled(picked, 'put')))).toEqual(['gift']);
+	});
+
+	it('saves nothing of an archive alone before its tick, nor again once found changed', () => {
+		const review = about([person('0', 'personArchive')]);
+		expect(rows(review).map(({ action, ticked: on }) => [action, on])).toEqual([
+			['person.archive', false],
+			['moment', false]
+		]);
+		const picked = toggled(review, '0');
+		expect(ticked(rows(picked))).toEqual(['0']);
+		const stale = unwritten(picked, { stale: [{ key: '0', current: null }], refused: null });
+		expect(ticked(rows(stale))).toEqual([]);
+	});
+
+	it('keeps an archive chosen instead of a delete ticked while another row is left out', () => {
+		const archiving = addedInstead(about([proposal('gift'), deletion]), '0');
+		expect(ticked(rows(toggled(archiving, 'gift')))).toEqual(['0']);
+		expect(ticked(rows(toggled(archiving, '0')))).toEqual(['gift', 'moment']);
+	});
+
 	it('becomes a ticked archive with its moment when the member would rather', () => {
 		const deleting = toggled(about([deletion]), '0');
 		const all = rows(addedInstead(deleting, '0'));
