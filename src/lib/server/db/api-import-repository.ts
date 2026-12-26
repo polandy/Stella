@@ -18,7 +18,8 @@ import type {
 	ApiImportWritten,
 	HouseholdReading
 } from '../domain/import/api/api-import';
-import type { ApiImportPlan, KnownField, KnownHome, KnownPerson } from '../domain/import/api/plan';
+import type { ApiImportPlan, KnownField, KnownPerson } from '../domain/import/api/plan';
+import { inBatches, readImportHomes } from './api-import-homes-read';
 import { loadKinshipGraph } from './kinship-graph-read';
 import type * as schema from './schema';
 import {
@@ -34,16 +35,6 @@ import {
 } from './schema';
 
 // Drizzle adapter for the import API's port. Reads pass the central scoping (docs/dev/02 §2.16.1, docs/dev/03 §3.7) except two yes/no checks never shown: whether an id is taken (so a new record is refused, not colliding with a hidden one), and the bare circle nesting for loops (ADR-125); writes are one transaction of do-nothing-on-conflict inserts, so racing sendings add everything once.
-
-/** SQLite takes a limited number of bound values per statement; ids are looked up in batches. */
-const ID_BATCH = 400;
-
-function inBatches<T>(ids: readonly string[], read: (batch: string[]) => T[]): T[] {
-	const rows: T[] = [];
-	for (let at = 0; at < ids.length; at += ID_BATCH)
-		rows.push(...read(ids.slice(at, at + ID_BATCH)));
-	return rows;
-}
 
 export function createDrizzleApiImportRepository(
 	db: BunSQLiteDatabase<typeof schema>,
@@ -83,31 +74,12 @@ export function createDrizzleApiImportRepository(
 				fieldsOf.set(contactId, [...(fieldsOf.get(contactId) ?? []), field]);
 			}
 			// A home is reached only through a member the member may see: these people are.
-			const homeRows = inBatches([...people.keys()], (batch) =>
-				db
-					.select({
-						contactId: homeMember.contactId,
-						id: home.id,
-						label: home.label,
-						value: home.value
-					})
-					.from(homeMember)
-					.innerJoin(home, eq(home.id, homeMember.homeId))
-					.where(inArray(homeMember.contactId, batch))
-					.all()
+			const { homesOf, derivedHomes } = readImportHomes(
+				db,
+				viewer.householdId,
+				[...people.keys()],
+				ids.homeIds
 			);
-			const homesOf = new Map<string, KnownHome[]>();
-			for (const { contactId, ...lived } of homeRows) {
-				homesOf.set(contactId, [...(homesOf.get(contactId) ?? []), lived]);
-			}
-			const derivedHomeRows = inBatches(ids.homeIds, (batch) =>
-				db
-					.select({ id: home.id, value: home.value })
-					.from(home)
-					.where(and(inArray(home.id, batch), eq(home.householdId, viewer.householdId)))
-					.all()
-			);
-			const derivedHomes = new Map(derivedHomeRows.map((h) => [h.id, h.value]));
 			const takenContacts = inBatches(ids.contactIds, (batch) =>
 				db.select({ id: contact.id }).from(contact).where(inArray(contact.id, batch)).all()
 			);
