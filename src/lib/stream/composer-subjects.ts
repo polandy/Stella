@@ -1,3 +1,4 @@
+import { nameParts, namesInText, type NameParts } from '#lib/mentions/names-in-text.js';
 import { allowedForAudience, type MentionAudience } from '#lib/mentions/audience.js';
 
 // A shared moment is about household-visible people only, so a private housemate is offered only in a private moment (ADR-131).
@@ -72,4 +73,24 @@ export function subjectsUnfit<P extends OfferPerson>(
 /** How many journals the moment lands in: the anchor and every other subject, once each. */
 export function journalCount(anchorId: string | null, subjectIds: readonly string[]): number {
 	return new Set([...(anchorId ? [anchorId] : []), ...subjectIds]).size;
+}
+
+/** Whom the text names among `free`, each under the first name or, where two share it, the whole one. */
+export function namedInText<P extends NameParts & { displayName: string }>(
+	body: string,
+	candidates: readonly P[],
+	free: ReadonlySet<string>,
+	referencedIds: readonly string[]
+): { person: P; label: string }[] {
+	const taken = candidates.filter((c) => !free.has(c.id)).map((c) => c.id);
+	const byId = new Map(candidates.map((c) => [c.id, c]));
+	const people = namesInText(body, candidates.map(nameParts), [...taken, ...referencedIds]).flatMap(
+		(id) => byId.get(id) ?? []
+	);
+	const firstOf = (person: P) => nameParts(person).firstName ?? person.displayName;
+	return people.map((person) => {
+		const first = firstOf(person);
+		const twice = people.filter((p) => firstOf(p) === first).length > 1;
+		return { person, label: twice ? person.displayName : first };
+	});
 }

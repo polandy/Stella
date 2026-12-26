@@ -133,8 +133,8 @@
 
 	<!-- What happened beside what was written down; stacked, story first, below `lg`. -->
 	<div class="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
-		<!-- Keyed, so a form open on one person is closed, not carried over, by a link to another. -->
-		{#key contactId}
+		<!-- Keyed: what is being written about one person, and a form open on them, never follows to the next. -->
+		{#key c.id}
 			<StorySection bind:this={story} {data} {form} {otherContacts} />
 			<NotesSection {data} {form} {otherContacts} />
 		{/key}
