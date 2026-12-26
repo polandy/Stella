@@ -32,7 +32,7 @@
 		<p class="text-fg-muted">{t('nextcloud.conflicts.intro')}</p>
 	</header>
 
-	<FormError message={form?.gone ?? null} />
+	<FormError message={form?.error ?? null} />
 
 	{#if data.conflicts.length === 0}
 		<EmptyState

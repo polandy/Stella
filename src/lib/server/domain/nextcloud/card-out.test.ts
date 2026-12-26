@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { readContactCards } from '../import/contact-cards';
+import { planMonicaImport } from '../import/monica/plan';
+import { opts } from '../import/monica/plan.fixture';
+import { readVCard } from '../import/vcard';
 import { stellaHash, writeCard, type PersonOnCard } from './card-out';
 
 const lines = (...l: string[]) => l.join('\r\n') + '\r\n';
@@ -46,6 +49,72 @@ describe('writing a person onto their card', () => {
 		expect(out).not.toContain('044 000');
 		expect(out.startsWith('BEGIN:VCARD\r\nVERSION:3.0\r\n')).toBe(true);
 		expect(out.endsWith('END:VCARD\r\n')).toBe(true);
+	});
+
+	it('keeps a PO box Stella holds as the card wrote it', () => {
+		const card = base.replace('END:VCARD', 'ADR;TYPE=HOME:Postfach 12;;;;;;\r\nEND:VCARD');
+		const out = writeCard(
+			card,
+			{ ...anna, addresses: [{ value: 'Postfach 12', label: { known: 'home' } }] },
+			null
+		);
+
+		expect(out).toContain('ADR;TYPE=HOME:Postfach 12;;;;;;\r\n');
+		expect(out.match(/^ADR/gm)).toHaveLength(1);
+	});
+
+	it('keeps a PO box when Stella holds the line read without it', () => {
+		const adr = 'ADR;TYPE=HOME:Postfach 12;;Dorfstrasse 1;Bern;;3000;';
+		const card = base.replace('END:VCARD', `${adr}\r\nEND:VCARD`);
+		const out = writeCard(
+			card,
+			{ ...anna, addresses: [{ value: 'Dorfstrasse 1, 3000 Bern', label: { known: 'home' } }] },
+			null
+		);
+
+		expect(out).toContain(`${adr}\r\n`);
+		expect(out.match(/^ADR/gm)).toHaveLength(1);
+	});
+
+	it('keeps a PO box alone on the card when Stella holds no address', () => {
+		const card = base.replace(
+			'END:VCARD',
+			'item7.ADR:Postfach 12;;;;;;\r\nitem7.X-ABLabel:Box\r\nEND:VCARD'
+		);
+		const out = writeCard(card, { ...anna, addresses: [] }, null);
+
+		expect(out).toContain('item7.ADR:Postfach 12;;;;;;\r\nitem7.X-ABLabel:Box\r\n');
+		expect(out.match(/^item7\./gm)).toHaveLength(2);
+	});
+
+	it('keeps each PO box on a card whose addresses the review took in', () => {
+		const card = base.replace(
+			'END:VCARD',
+			'ADR;TYPE=HOME:Postfach 12;;Dorfstrasse 1;Bern;;3000;\r\nADR;TYPE=WORK:Postfach 9;;;;;;\r\nEND:VCARD'
+		);
+		const taken = planMonicaImport(readVCard(card), opts).contactFields.filter(
+			(f) => f.kind === 'address'
+		);
+		const addresses = taken.map((f) => ({
+			value: f.value,
+			label: { known: f.label === 'HOME' ? ('home' as const) : ('work' as const) }
+		}));
+		const out = writeCard(card, { ...anna, addresses }, null);
+
+		expect(out).toContain('ADR;TYPE=HOME:Postfach 12;;Dorfstrasse 1;Bern;;3000;\r\n');
+		expect(out).toContain('ADR;TYPE=WORK:Postfach 9;;;;;;\r\n');
+		expect(out.match(/^ADR/gm)).toHaveLength(2);
+	});
+
+	it('keeps an address line Stella cannot read', () => {
+		const card = base.replace(
+			'END:VCARD',
+			'ADR;TYPE=WORK:;;;;;;\r\nitem9.ADR:;;;;;;\r\nitem9.X-ABADR:ch\r\nEND:VCARD'
+		);
+		const out = writeCard(card, anna, null);
+
+		expect(out).toContain('ADR;TYPE=WORK:;;;;;;\r\n');
+		expect(out).toContain('item9.ADR:;;;;;;\r\nitem9.X-ABADR:ch\r\n');
 	});
 
 	it('reads back as the person it was written from', () => {

@@ -53,7 +53,7 @@ export interface NextcloudStore {
 	saveSyncToken(
 		householdId: string,
 		source: NextcloudSource,
-		token: string,
+		token: string | null,
 		at: number
 	): Promise<void>;
 	/** When the last sync finished; null before the first. */
@@ -83,6 +83,8 @@ export interface NextcloudStore {
 		viewer: Viewer,
 		contactId: string
 	): Promise<{ source: NextcloudSource; card: MirroredCard } | null>;
+	/** The key of every card of the book linked to a person, one archived or out of view too. */
+	linkedKeys(householdId: string, source: NextcloudSource): Promise<Set<string>>;
 	/** The people `viewer` may browse that are linked to a card of the book, by card key. */
 	linkedPeople(viewer: Viewer, source: NextcloudSource): Promise<Map<string, LinkedPerson>>;
 

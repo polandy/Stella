@@ -100,30 +100,34 @@ function cardSaying(person: StellaPerson, conflict: Conflict): IncomingCard {
 		: { ...card, [conflict.kind]: conflict.card };
 }
 
-/** Answer one waiting conflict; false when it is no longer waiting or its person is out of reach. */
+/** How an answer went: `gone` when no longer waiting or its person is out of reach, `unstorable` when the card's picture cannot be kept, so it still waits. */
+export type ConflictAnswerOutcome = 'answered' | 'gone' | 'unstorable';
+
+/** Answer one waiting conflict. */
 export async function answerConflict(
 	deps: ConflictAnswerDeps,
 	answer: ConflictAnswer
-): Promise<boolean> {
+): Promise<ConflictAnswerOutcome> {
 	const { viewer, contactId, kind } = answer;
 	const waiting = (await deps.store.conflicts(viewer)).find(
 		(c) => c.contactId === contactId && c.conflict.kind === kind
 	);
 	const linked = waiting ? await deps.store.linkedCard(viewer, contactId) : null;
-	if (!waiting || !linked) return false;
+	if (!waiting || !linked) return 'gone';
 
 	if (answer.take === 'card') {
 		const { conflict } = waiting;
 		if (conflict.kind === 'photo') {
 			const picture = cardPicture(linked.card.vcard);
 			const storable = picture ? storablePicture(picture) : null;
+			if (picture && !storable) return 'unstorable';
 			if (storable) {
 				const { bytes, width, height } = storable;
 				await deps.setAvatar(viewer, contactId, { image: bytes, thumb: bytes, width, height });
 			}
 		} else {
 			const person = (await deps.store.linkedPeople(viewer, linked.source)).get(linked.card.uid);
-			if (!person) return false;
+			if (!person) return 'gone';
 			const now = deps.clock.now();
 			const stella = asStellaPerson(person);
 			const completion = completionOf(cardSaying(stella, conflict), stella, [conflict.kind], {
@@ -158,5 +162,5 @@ export async function answerConflict(
 	await deps.store.removeConflict(viewer, contactId, kind);
 	// Out of step on purpose: the next sync writes the person as they now are.
 	await deps.store.setStellaHash(viewer.householdId, linked.source, linked.card.href, null);
-	return true;
+	return 'answered';
 }

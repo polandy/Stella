@@ -124,11 +124,17 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 	if (bday !== null) written.add('BDAY');
 	if (photo) written.add('PHOTO');
 
+	// An address Stella cannot read is not one it holds, so it stays.
+	const unread = (p: Property) => p.name === 'ADR' && addressLine(p) === null;
+	// Before the PO box was read, Stella stored the line without it.
+	const withoutPoBox = (p: Property) =>
+		addressLine({ ...p, raw: ';' + splitEscaped(p.raw, ';').slice(1).join(';') });
+	const ownLine = (l: Line) =>
+		(!written.has(l.property.name) || unread(l.property)) && !DROPPED.includes(l.property.name);
 	// A phone ties a label (and Apple an address's country) to its value by a group; those lines go or stay with the value.
 	const writtenGroups = new Set(
-		props.filter((p) => written.has(p.name) && p.group !== null).map((p) => p.group!)
+		props.filter((p) => written.has(p.name) && !unread(p) && p.group !== null).map((p) => p.group!)
 	);
-	const ownLine = (l: Line) => !written.has(l.property.name) && !DROPPED.includes(l.property.name);
 	const kept = lines.filter(
 		(l) => ownLine(l) && (l.property.group === null || !writtenGroups.has(l.property.group))
 	);
@@ -144,23 +150,25 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 	function fieldLines(
 		name: string,
 		fields: CardField[],
-		valueOf: (p: Property) => string | null,
-		write: (value: string) => string
+		valuesOf: (p: Property) => (string | null)[],
+		write: (value: string) => string,
+		keepLeft: (p: Property) => boolean = () => false
 	): string[] {
 		const free = lines.filter((l) => l.property.name === name);
-		return fields.flatMap((field) => {
+		const withTied = (line: Line) => {
+			const group = line.property.group;
+			const tied = group
+				? lines.filter((l) => l.property.group === group && l !== line && ownLine(l))
+				: [];
+			return [line.text, ...tied.map((l) => l.text)];
+		};
+		const matched = fields.flatMap((field) => {
 			const same = free.findIndex(
 				(l) =>
-					valueOf(l.property) === field.value && sameLabel(labelOf(l.property, props), field.label)
+					valuesOf(l.property).includes(field.value) &&
+					sameLabel(labelOf(l.property, props), field.label)
 			);
-			if (same !== -1) {
-				const [line] = free.splice(same, 1);
-				const group = line!.property.group;
-				const tied = group
-					? lines.filter((l) => l.property.group === group && l !== line && ownLine(l))
-					: [];
-				return [line!.text, ...tied.map((l) => l.text)];
-			}
+			if (same !== -1) return withTied(free.splice(same, 1)[0]!);
 			const label = field.label;
 			if (label && 'typed' in label) {
 				const group = freshGroup();
@@ -172,6 +180,7 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 			const type = label ? `;TYPE=${TYPE_OF[label.known]}` : '';
 			return [`${name}${type}:${write(field.value)}`];
 		});
+		return [...matched, ...free.filter((l) => keepLeft(l.property)).flatMap(withTied)];
 	}
 
 	const n = props.find((p) => p.name === 'N');
@@ -182,7 +191,7 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 	const formatted =
 		[person.firstName, person.lastName].filter(Boolean).join(' ') || person.displayName;
 
-	const text = (p: Property) => unescape(p.raw).trim() || null;
+	const text = (p: Property) => [unescape(p.raw).trim() || null];
 	const out = [
 		'BEGIN:VCARD',
 		...kept.filter((l) => l.property.name === 'VERSION').map((l) => l.text),
@@ -193,7 +202,14 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 		...fieldLines('TEL', person.phones, text, escapeText),
 		...fieldLines('EMAIL', person.emails, text, escapeText),
 		// A home is one line in Stella; it goes out as the street, which reads back as that line.
-		...fieldLines('ADR', person.addresses, addressLine, (v) => `;;${escapeText(v)};;;;`),
+		// A PO box alone that Stella holds no line for may never have been read, so it stays.
+		...fieldLines(
+			'ADR',
+			person.addresses,
+			(p) => [addressLine(p), withoutPoBox(p)],
+			(v) => `;;${escapeText(v)};;;;`,
+			(p) => !unread(p) && withoutPoBox(p) === null
+		),
 		...(bday === null ? [] : [`BDAY:${bday}`]),
 		...(photo ? [photoLine(photo, v4)] : []),
 		'END:VCARD'
