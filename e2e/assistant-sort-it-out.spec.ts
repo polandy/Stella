@@ -2701,6 +2701,51 @@ test('a merge keeps the one with more on record, Swap turns it round, and the bu
 	await expectOnPage(page, pageOf(lea), [['#section-gifts', 'Kite']]);
 });
 
+test('a private person goes into a shared one only once the row’s own question is ticked', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const kept = `Ben${letters} Roth`;
+	const hidden = `Lea${letters} Roth`;
+	await seedHousehold(
+		page,
+		[hidden, kept],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{ [kept]: [{ title: 'Kite' }] },
+		{},
+		[hidden]
+	);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(
+		page,
+		`${hidden.split(' ')[0]} is the same person as ${kept.split(' ')[0]}`,
+		SHEET
+	);
+	const merge = row(page, 'merge');
+	const reveal = merge.getByTestId('proposal-reveal');
+	const box = merge.getByRole('checkbox').last();
+	await expect(merge).toContainText('This will become visible to everyone');
+	await expect(reveal).not.toBeChecked();
+	await expect(box).toBeDisabled();
+	await expectFitsWidth(page);
+
+	await reveal.check();
+	await expect(box).toBeEnabled();
+	await expect(box).not.toBeChecked();
+	await box.check();
+	await saveButton(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	expect((await page.goto(pageOf(hidden)))?.status()).toBe(404);
+	await expectOnPage(page, pageOf(kept), [['#section-gifts', 'Kite']]);
+});
+
 test('for a member who is no admin a delete has no box and says why', async ({ page, browser }) => {
 	const name = `Felix Berger${runLetters()}`;
 	await seedHousehold(page, [name]);
