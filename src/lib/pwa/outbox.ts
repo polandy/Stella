@@ -56,6 +56,8 @@ export interface OutboxItem {
 	attempts?: number;
 	/** When the last counted failure was (epoch ms). */
 	lastFailedAt?: number;
+	/** While *held*: the tab it is open in (`outbox-tabs.ts`); absent when held by an older build. */
+	heldBy?: string;
 }
 
 /** Append a newly written item. */
@@ -170,18 +172,35 @@ export function unsend(items: readonly OutboxItem[]): OutboxItem[] {
 	);
 }
 
-/** Open an item for editing so it is not sent; null when on its way or gone. */
-export function hold(items: readonly OutboxItem[], id: string): OutboxItem[] | null {
+/** Open an item for editing in `tab` so it is not sent; null when on its way or gone. */
+export function hold(items: readonly OutboxItem[], id: string, tab?: string): OutboxItem[] | null {
 	const item = items.find((i) => i.command.id === id);
 	if (!item || item.state === 'sending' || item.delivered) return null;
-	return items.map((i) => (i === item ? { ...i, state: 'held' } : i));
+	return items.map((i) => (i === item ? { ...i, state: 'held', heldBy: tab } : i));
 }
 
 /** Close an edit without saving: the item goes back to where it was. */
 export function release(items: readonly OutboxItem[], id: string): OutboxItem[] {
+	return items.map((i) => (i.command.id === id && i.state === 'held' ? letGo(i) : i));
+}
+
+function letGo({ heldBy: _heldBy, ...item }: OutboxItem): OutboxItem {
+	return { ...item, state: restingState(item) };
+}
+
+/** Let go of every item whose tab is not among `openTabs`: nobody can finish that edit. */
+export function letGoOfClosed(
+	items: readonly OutboxItem[],
+	openTabs: ReadonlySet<string>
+): OutboxItem[] {
 	return items.map((i) =>
-		i.command.id === id && i.state === 'held' ? { ...i, state: restingState(i) } : i
+		i.state === 'held' && !(i.heldBy !== undefined && openTabs.has(i.heldBy)) ? letGo(i) : i
 	);
+}
+
+/** The tabs that have an item open for editing, each once. */
+export function tabsHolding(items: readonly OutboxItem[]): string[] {
+	return [...new Set(items.flatMap((i) => (i.state === 'held' && i.heldBy ? [i.heldBy] : [])))];
 }
 
 /** Save an edit into a held item; a refused one becomes a new command under `freshId`, others keep their id (marked if maybe received), a stuck one restarts its failure count; null when not held. */
@@ -204,6 +223,7 @@ export function revise<T extends JsonCommand['type']>(
 		changedAfterSending,
 		attempts: _attempts,
 		lastFailedAt: _failedAt,
+		heldBy: _heldBy,
 		...rest
 	} = item;
 	const revised: OutboxItem = { ...rest, command, state: 'pending', reason: null };
@@ -231,7 +251,10 @@ export function discardAllOf(items: readonly OutboxItem[], memberId: string): Ou
 	return items.filter((i) => i.memberId !== memberId || i.state === 'sending');
 }
 
-/** After a restart, *sending* and *held* items go back to waiting; a resend is safe as Stella knows every id. */
-export function recover(items: readonly OutboxItem[]): OutboxItem[] {
-	return unsend(items).map((i) => (i.state === 'held' ? { ...i, state: restingState(i) } : i));
+/** After a restart, *sending* items go back to waiting, as do *held* ones not open in one of `openTabs`; a resend is safe as Stella knows every id. */
+export function recover(
+	items: readonly OutboxItem[],
+	openTabs: ReadonlySet<string> = new Set()
+): OutboxItem[] {
+	return letGoOfClosed(unsend(items), openTabs);
 }

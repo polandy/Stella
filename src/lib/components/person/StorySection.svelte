@@ -267,16 +267,30 @@
 			savedEnhance(removals, t('components.saved'), closeLog)
 		)
 	);
+	// The kept entry went out before the change was saved: the form stays, to be logged as an entry of its own.
+	let logChangeLost = $state(false);
+	let revisingLog = false;
+	async function saveKeptLog(item: KeptOf<'interaction.log'>, form: FormData) {
+		const command = logCommandFrom(form, item.command.id);
+		if (revisingLog || command?.type !== 'interaction.log') return;
+		revisingLog = true;
+		const revised = await outbox
+			.revise(item.command.id, command.payload, ulid())
+			.finally(() => (revisingLog = false));
+		// Cancelled meanwhile: there is no form left to keep.
+		if (editingLog !== item) return;
+		editingLog = null;
+		if (revised) closeLog();
+		else logChangeLost = true;
+	}
+	$effect(() => {
+		if (!logOpen) logChangeLost = false;
+	});
 	const logForm: SubmitFunction = (input) => {
+		logChangeLost = false;
 		if (!editingLog) return keepLog(input);
 		input.cancel();
-		const item = editingLog;
-		const command = logCommandFrom(input.formData, item.command.id);
-		editingLog = null;
-		if (command?.type === 'interaction.log')
-			void outbox.revise(item.command.id, command.payload, ulid());
-		clearLog();
-		closeForm('log');
+		void saveKeptLog(editingLog, input.formData);
 	};
 </script>
 
@@ -286,7 +300,7 @@
 	addLabel={t('contact.logContact')}
 	addIcon="met"
 	bind:open={() => logOpen, (wanted) => (openForm = withLogAsked(openForm, wanted))}
-	error={form?.interactionError ?? null}
+	error={logChangeLost ? t('contact.interaction.changeLost') : (form?.interactionError ?? null)}
 >
 	{#snippet action()}
 		<Button variant="ghost" size="sm" icon="journal" href="/contacts/{c.id}/journal">

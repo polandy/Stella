@@ -8,12 +8,14 @@ import {
 	discard,
 	discardAllOf,
 	hold,
+	letGoOfClosed,
 	queue,
 	recover,
 	refuseLostEdits,
 	release,
 	revise,
 	settle,
+	tabsHolding,
 	takeBatch,
 	unsend,
 	type KeptPhoto,
@@ -22,8 +24,10 @@ import {
 import { deliveryFor, deliveryLeftOver, type Delivery } from './outbox-delivery';
 import { settlePhoto, takePhoto, type PhotoUpload } from './outbox-photos';
 import { readOutbox, updateOutbox } from './outbox-store';
+import { claimTab, openTabs, tabClosed } from './outbox-tabs';
 import { postCommands, postPhoto } from './outbox-wire';
 import { sendRounds } from './send-rounds';
+import { ulid } from 'ulid';
 
 // Sent on open, on reconnect, on tab return and after a save, never on a timer; an unanswered send is rolled back, ids make a retry safe, and a watched save stays out of `mine`.
 
@@ -41,6 +45,26 @@ let memberId = $state<string | null>(null);
 let whenApplied: () => void = () => {};
 /** The reasons this device gives itself for a refusal, in the member's language. */
 let reasons: OutboxReasons = { photoTooLarge: '', earlierVersion: '' };
+
+/** This tab, as the items it has open for editing name it. */
+const TAB = ulid();
+let claimed: Promise<void> | null = null;
+
+/** The other tabs open now; this one has nothing open for editing when it starts. */
+async function otherTabs(): Promise<Set<string>> {
+	const open = await openTabs(navigator.locks);
+	open.delete(TAB);
+	return open;
+}
+
+/** Once `tab` closes, what it had open for editing goes back to waiting and is sent. */
+async function takeOverFrom(tab: string): Promise<void> {
+	await tabClosed(navigator.locks, tab);
+	await apply((list) =>
+		letGoOfClosed(list, new Set(tabsHolding(list).filter((holder) => holder !== tab)))
+	);
+	await outbox.send();
+}
 
 /** Saves being watched, by command id: who to tell, and Stella's result once it applied. */
 const watchers = new Map<
@@ -86,7 +110,10 @@ export const outbox = {
 		memberId = member;
 		whenApplied = onApplied;
 		reasons = refusals;
-		await apply(recover);
+		await (claimed ??= claimTab(navigator.locks, TAB));
+		const others = await otherTabs();
+		await apply((list) => recover(list, others));
+		for (const tab of tabsHolding(items)) void takeOverFrom(tab);
 		await outbox.send();
 	},
 
@@ -144,7 +171,7 @@ export const outbox = {
 	},
 
 	/** Open an item for editing; false when it is already on its way. */
-	hold: (id: string): Promise<boolean> => attempt((list) => hold(list, id)),
+	hold: (id: string): Promise<boolean> => attempt((list) => hold(list, id, TAB)),
 
 	/** Close an edit without saving. */
 	release: (id: string): Promise<void> => apply((list) => release(list, id)),
