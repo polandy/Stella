@@ -25,7 +25,9 @@ export type MergeSettlement =
 	/** A gift the one gave the other would come from its own person; it names no giver then. */
 	| 'drop-givers-of-own-gifts'
 	/** Once both moved, each giver is named once and never for their own gift. */
-	| 'drop-repeated-co-givers';
+	| 'drop-repeated-co-givers'
+	/** An `@{contact:<id>}` of the merged record in a note or moment names the survivor instead. */
+	| 'rewrite-mention-tokens';
 
 export type MergeStep =
 	| { kind: 'repoint'; table: string; column: string; onConflict: MergeConflictRule }
@@ -59,6 +61,7 @@ export const MERGE_PLAN: readonly MergeStep[] = [
 
 	repoint('note_mention', 'contact_id', 'survivor-keeps'),
 	repoint('journal_mention', 'contact_id', 'survivor-keeps'),
+	settle('rewrite-mention-tokens', 'note'),
 	repoint('interaction_participant', 'contact_id', 'survivor-keeps'),
 	repoint('contact_tag', 'contact_id', 'survivor-keeps'),
 	// A home both lived in keeps the survivor; the merged record's homes become theirs.

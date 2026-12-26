@@ -3,6 +3,7 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
 import { foldedLinkDetails } from '../../relationships/fold';
 import { GIFT_STATES, isOpenGift } from '../../gifts/gifts';
+import { MENTION_TOKEN_PREFIX } from '../../mentions/mentions';
 import { linkAfterMerge } from '../domain/contacts/merge-links';
 import {
 	MERGE_PLAN,
@@ -162,6 +163,16 @@ function dropSurvivorFromOwnInteractions(tx: Db, { keepId }: Merging): void {
 		.run();
 }
 
+/** The text names the record by id (`src/lib/mentions`), so it has to follow the mention rows. */
+function rewriteMentionTokens(tx: Db, { keepId, mergedId }: Merging): void {
+	const from = `${MENTION_TOKEN_PREFIX}${mergedId}}`;
+	const to = `${MENTION_TOKEN_PREFIX}${keepId}}`;
+	tx.run(sql`update note set body = replace(body, ${from}, ${to}) where instr(body, ${from}) > 0`);
+	tx.run(
+		sql`update journal_entry set body = replace(body, ${from}, ${to}) where instr(body, ${from}) > 0`
+	);
+}
+
 const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> = {
 	'move-journal-subjects': (tx, { keepId, mergedId, updatedAt }) =>
 		replaceSubjectEverywhere(tx, mergedId, keepId, updatedAt),
@@ -187,6 +198,7 @@ const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> =
 					and earlier.position < gift_co_giver.position
 			)
 		)`),
+	'rewrite-mention-tokens': rewriteMentionTokens,
 	'turn-merged-cuts': (tx, { mergedId }) => keepUnwornCuts(tx, mergedId, { evenWorn: true })
 };
 
