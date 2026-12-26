@@ -5,6 +5,7 @@ import type { JsonCommand } from '../../../commands/commands';
 import type { Viewer } from '../../access/visibility';
 import { readCommand } from '../../commands/parse';
 import { type SetMoment } from './change-sets';
+import { buildAdded } from './proposal-added';
 import type { ProposalDeps, Risk, ShownChange } from './proposals';
 
 // Propose, then confirm (docs/dev/02 §2.28.10): a client's changes are worked out against the record and kept for 10 minutes; only their confirmation writes, as one change set.
@@ -31,6 +32,8 @@ export interface Built {
 	shown: Omit<ShownChange, 'key' | 'action' | 'person' | 'risk'> & { risk?: Risk };
 	command?: Omit<JsonCommand, 'id' | 'issuedAt'>;
 	moment?: SetMoment;
+	/** Sent right after `command` under the same key: a booking after its new day. */
+	then?: Omit<JsonCommand, 'id' | 'issuedAt'>;
 	/** Shown as `before` where the record's value is no plain text. */
 	before?: string | null;
 }
@@ -325,6 +328,6 @@ export async function buildRecord(
 				command: { type: 'date.remove', payload: { contactId: personId, dateId: change.recordId } }
 			};
 		default:
-			return null;
+			return buildAdded(deps, at, change, personId);
 	}
 }

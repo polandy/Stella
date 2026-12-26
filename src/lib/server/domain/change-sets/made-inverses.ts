@@ -113,7 +113,7 @@ async function giftsMade(
 }
 
 /** Applies the command and answers what takes it back. */
-export async function writeMade(
+async function writeMade(
 	{ stores, handlers }: MadeDeps,
 	actor: CommandActor,
 	command: MadeCommand
@@ -200,4 +200,11 @@ export async function madeBack(
 			return true;
 		}
 	}
+}
+
+/** The same as a change set keeps it: nothing of the person was replaced. */
+export async function madeWithInverse(deps: MadeDeps, actor: CommandActor, command: MadeCommand) {
+	const made = await writeMade(deps, actor, command);
+	const none = { written: '', dates: [], fields: [], birth: null };
+	return { type: command.type, ...none, change: null, related: null, record: null, ...made };
 }

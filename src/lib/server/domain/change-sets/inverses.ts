@@ -34,7 +34,7 @@ import {
 import {
 	isMadeCommand,
 	madeBack,
-	writeMade,
+	madeWithInverse,
 	type MADE_TYPES,
 	type MadeStores
 } from './made-inverses';
@@ -219,12 +219,8 @@ export async function writeWithInverse(
 ): Promise<Inverse> {
 	const { type } = command;
 	if (type === 'contact.add') return addPersonWithInverse(deps, actor, command.payload);
-	if (isMadeCommand(command)) {
-		const { stores, handlers, clock } = deps;
-		const made = await writeMade({ stores, handlers, clock, ids: stores.ids }, actor, command);
-		const none = { written: '', dates: [], fields: [], birth: null };
-		return { type: command.type, ...none, change: null, related: null, record: null, ...made };
-	}
+	if (isMadeCommand(command))
+		return madeWithInverse({ ...deps, ids: deps.stores.ids }, actor, command);
 	const { contactId } = command.payload;
 	const bare = { type, contactId, written: '', dates: [], fields: [], birth: null };
 	if (isRecordCommand(command)) {

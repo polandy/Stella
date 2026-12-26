@@ -190,11 +190,15 @@ export async function confirmChanges(
 		...applying.filter((one) => !one.as && one.command)
 	];
 	const items: ChangeSetItem[] = [];
+	const itemKeys: string[] = [];
 	for (const one of ordered) {
-		if (!one.command) continue;
-		const read = readCommand({ ...one.command, id: deps.ids.next(), issuedAt: clock.now() });
-		if (!read.ok) return { error: `Change ${one.key}: ${NOT_FITTING}` };
-		items.push({ command: read.command, expect: one.expect, ...(one.as && { as: one.as }) });
+		for (const command of [one.command, one.then]) {
+			if (!command) continue;
+			const read = readCommand({ ...command, id: deps.ids.next(), issuedAt: clock.now() });
+			if (!read.ok) return { error: `Change ${one.key}: ${NOT_FITTING}` };
+			items.push({ command: read.command, expect: one.expect, ...(one.as && { as: one.as }) });
+			itemKeys.push(one.key);
+		}
 	}
 	const momentOne = applying.find((one) => one.moment);
 	const moment = momentOne?.moment
@@ -207,8 +211,7 @@ export async function confirmChanges(
 	if (items.length === 0 && !moment)
 		return { error: `Every kept change is on record already; nothing was written.` };
 	const outcome = await applyChangeSet(deps.changeSets, actor, { id: proposalId, items, moment });
-	const keyAt = (index: number) =>
-		(index < ordered.length ? ordered[index]?.key : momentOne?.key) ?? '';
+	const keyAt = (index: number) => itemKeys[index] ?? momentOne?.key ?? '';
 	switch (outcome.status) {
 		case 'refused':
 			return {
