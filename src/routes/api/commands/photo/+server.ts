@@ -3,7 +3,7 @@ import type { CommandAnswer } from '#lib/commands/commands.js';
 import { systemClock } from '#lib/server/clock.js';
 import { parsePhotoCommand } from '#lib/server/commands/parse.js';
 import { photoTakenAt } from '#lib/server/domain/immich/library.js';
-import { answerFor } from '#lib/server/commands/receive.js';
+import { answerFor, keptBy } from '#lib/server/commands/receive.js';
 import { translator } from '#lib/server/i18n/say.js';
 import type { RequestHandler } from './$types';
 
@@ -18,6 +18,9 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	} catch {
 		return json({ error: { code: 'invalidForm' } }, { status: 400 });
 	}
+	const keeper = keptBy(form.get('memberId'), user.id);
+	if (keeper === 'invalid') return json({ error: { code: 'invalidForm' } }, { status: 400 });
+	if (keeper === 'otherMember') return json({ error: { code: 'otherMember' } }, { status: 409 });
 	const bytes = async (name: string) => {
 		const file = form.get(name);
 		return file instanceof File ? new Uint8Array(await file.arrayBuffer()) : null;
