@@ -70,6 +70,38 @@ describe('a card changed on a phone', () => {
 		expect(cardOf(book, 'anna')).toContain('NOTE:hi');
 	});
 
+	it('brings it in at the next sync when one failed before applying it, and never writes it away', async () => {
+		const { house, book, sync } = await linkedAnna();
+		book.phone.save('anna.vcf', anna('EMAIL;TYPE=WORK:anna@example.com'));
+		const apply = house.writer.applyReview;
+		house.writer.applyReview = async () => {
+			throw new Error('disk full');
+		};
+		await expect(sync()).rejects.toThrow('disk full');
+		house.writer.applyReview = apply;
+
+		expect(await sync()).toMatchObject({ updated: 1 });
+		expect(house.people.get('p-anna')!.fields.map((f) => f.value)).toContain('anna@example.com');
+		house.people.get('p-anna')!.firstName = 'Anna-Lena';
+		expect(await sync()).toMatchObject({ written: 1 });
+		expect(cardOf(book, 'anna')).toContain('N:Muster;Anna-Lena');
+		expect(cardOf(book, 'anna')).toContain('anna@example.com');
+	});
+
+	it('brings its picture in at the next sync when storing one failed', async () => {
+		const { house, book, sync } = await linkedAnna();
+		book.phone.save('anna.vcf', anna(`PHOTO;ENCODING=b;TYPE=JPEG:${b64(JPEG)}`));
+		const store = house.files.set;
+		house.files.set = () => {
+			throw new Error('disk full');
+		};
+		await expect(sync()).rejects.toThrow('disk full');
+		house.files.set = store;
+
+		await sync();
+		expect(house.files.get(house.people.get('p-anna')!.avatar!.path)).toEqual(JPEG);
+	});
+
 	it('leaves a card it cannot read alone', async () => {
 		const { book, sync } = setup();
 		await sync();
