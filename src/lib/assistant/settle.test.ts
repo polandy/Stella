@@ -982,6 +982,18 @@ describe('settle: the slice 14 changes', () => {
 		});
 	});
 
+	it.each<[string, string, string]>([
+		['The x for Lea is going to come from Ben', 'Ben', 'Lea'],
+		['Das x für Lea kommt von Ben', 'Ben', 'Lea'],
+		['Ben will give the x for Lea', 'Ben', 'Lea'],
+		['Lea gets the x from Ben', 'Ben', 'Lea'],
+		['Ben schenkt Lea das x', 'Lea', 'Ben'],
+		['For Ben: nothing. The x for Lea comes from Ben', 'Lea', 'Ben']
+	])('reads who gets and who gives by "for" and "from" in "%s"', (text, person, other) => {
+		const found = only(text, raw('gift_assign', { person, other }));
+		expect(found).toMatchObject({ person: known('lea'), other: known('ben') });
+	});
+
 	it('leaves out an assignment to nobody else', () => {
 		const change = raw('gift_assign', { person: 'Lea', other: null });
 		expect(settled('Lea bekommt das x', [change])).toMatchObject({ changes: [], unread: 1 });
