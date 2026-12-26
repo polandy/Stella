@@ -5,7 +5,9 @@ Code, opencode, Open WebUI, LM Studio and others — can look things up in your 
 you allow it, write to it: *"When is Mia's birthday?"*, *"Note that Noah is now in 5th grade."*
 
 The client acts as **you**: it sees what you see in Stella, and what it writes is yours, with the
-same checks, history and undo as an edit in the app.
+same checks, history and undo as an edit in the app. It never writes in one step: it first
+**proposes** the changes, which writes nothing, shows them to you, and only then **confirms** the
+ones you agreed to.
 
 ## 1. Make a token
 
@@ -14,9 +16,10 @@ same checks, history and undo as an edit in the app.
    lasts.
 3. Choose what it may do:
    - **Only read** — the client can look people, dates and records up, and changes nothing.
-   - **Read and write** — it can also add moments, notes, gifts (with who gives them), to-dos,
-     yearly dates and outings, set a birthday or a school stage, mark a gift bought or given and
-     tick a to-do.
+   - **Read and write** — it can also propose changes and confirm them: everything *Sort it out*
+     can do on the Home page, from a note or a gift with its givers to a new person, a relationship
+     or a circle. Stella cannot check that the client really showed you the proposal before it
+     confirmed it, so give this only to a client you trust to ask you.
 4. Press **Create token** and copy it straight away; Stella shows it this once. The panel also
    shows the **MCP address** to connect to: your Stella's address followed by `/api/v1/mcp`.
 
@@ -75,22 +78,63 @@ header or a bearer token.
 
 | Tool | Token | What it does |
 |---|---|---|
-| `person` | read | everything recorded about one person, found by name |
+| `person` | read | everything recorded about one person, found by name; with the ids also their dates, contact details, job, relationships, circles and tags |
 | `upcoming` | read | birthdays and other dates in the next days |
 | `search` | read | records holding the words asked for |
-| `add_moment`, `add_note`, `add_gift`, `add_todo` | read and write | adds one to a person; a gift can name who gives it and who gives with them, and may be given on a coming day |
-| `add_date`, `add_plan` | read and write | adds a yearly date (an anniversary or one with its own name) or an outing to a person |
-| `set_birthday`, `set_school` | read and write | sets a person's birthday (or age) or school stage, replacing the one there; marked as destructive, so a client that asks before such calls asks here |
-| `mark_gift_bought`, `mark_gift_given`, `tick_todo` | read and write | marks a gift idea as bought (where it is kept, what it cost) or given (on a coming day too), ticks a to-do |
+| `circles` | read | the circles you may see, with their ids |
+| `propose_changes` | read and write | up to 30 changes; writes nothing, and answers what each would do |
+| `confirm_changes` | read and write | applies the changes you agreed to, all together or none |
+| `undo_changes` | read and write | takes those changes back, within 24 hours |
 
-A write names the person (and the gift, the to-do, or who gives a gift) by the id a read returned, so a good client
-reads first. What it adds is shared with the household. Nothing can be deleted over MCP.
+### A change in two calls
+
+You tell the client *"Noah gets a kite from Hans for Christmas"*. It looks Noah and Hans up with
+`person`, then proposes:
+
+```json
+{ "name": "propose_changes",
+  "arguments": { "changes": [
+    { "key": "kite", "action": "gift_wish", "personId": "c-noah", "text": "Kite",
+      "otherId": "c-hans" } ] } }
+```
+
+Nothing is written yet. Stella answers what the change would do, and a `proposalId` that holds
+for 10 minutes:
+
+```json
+{ "proposalId": "01KD…", "expiresAt": "2026-12-23T10:10:00.000Z",
+  "changes": [ { "key": "kite", "action": "gift_wish",
+    "person": { "id": "c-noah", "name": "Noah Brunner" },
+    "fields": [ { "name": "title", "before": null, "after": "Kite" },
+                { "name": "from", "before": null, "after": "c-hans" } ],
+    "effects": [], "risk": "adds" } ] }
+```
+
+A good client shows you this and asks. When you agree, it confirms the keys you kept:
+
+```json
+{ "name": "confirm_changes",
+  "arguments": { "proposalId": "01KD…", "keep": ["kite"] } }
+```
+
+Now the gift idea stands on Noah's page, and the answer names the `changeSetId` that
+`undo_changes` takes back. A change that removes something is only applied when its key is in
+`keep`. If somebody changed the same value in the meantime, nothing is written and the answer
+holds a new proposal to show you. A client names people and records by the ids a read gave and
+days as real dates, so it reads first. Something already on record — the same phone number, the
+same anniversary — is marked `onRecord` and left alone on confirming. One proposal holds one
+moment at most. What it adds is shared with the household unless the
+change says `"visibility": "private"`. People cannot be deleted or merged over MCP.
 
 ## When it does not work
 
 - **401** — the token is missing, mistyped, expired or revoked. Make a new one.
-- **The write tools are missing**, or a write answers *This token may only read* — the token is
+- **The change tools are missing**, or a call answers *This token may only read* — the token is
   *Only read*. Make a *Read and write* one.
+- **The client still calls `add_note`, `add_gift` or another old tool** — those are gone; it picks
+  up `propose_changes` and `confirm_changes` once it reconnects to Stella.
+- ***This proposal has expired; propose again.*** — more than 10 minutes passed between the two
+  calls, or the proposal was made with another member's token. The client proposes again.
 - **403** from a browser-based tool — Stella refuses requests sent by another website's page. Use
   a client that calls from its own server or app.
 

@@ -36,10 +36,11 @@ export const init: ServerInit = async () => {
 	await Promise.all(LOCALES.map((locale) => loadCatalog(locale)));
 	// Gifts still held as Monica notes or touchpoints become gift records before anyone reads them (docs/dev/02 §2.25.4); once none are left it finds nothing and says nothing.
 	await getServices().gifts.convertHeldGifts();
-	const { offline, media } = getServices();
+	const { offline, media, changeSets } = getServices();
 	await tidyAtStart({
 		pruneReceipts: offline.pruneReceipts,
 		pruneChangeSets: offline.pruneChangeSets,
+		pruneProposals: changeSets.pruneProposals,
 		reconcileMedia: media.reconcile,
 		log: getLogger()
 	});

@@ -203,6 +203,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		...wiring,
 		uow,
 		handlers: offline.commandDeps.handlers,
+		journal: story.journalDeps,
 		reads: {
 			contacts: people.contactDeps,
 			directory: people.directory,
@@ -224,7 +225,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		...wiring,
 		directory: people.directory,
 		reads: { ...assistantReads, related },
-		commandDeps: offline.commandDeps
+		changeSets
 	});
 	return {
 		auth,

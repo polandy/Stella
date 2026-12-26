@@ -1,4 +1,6 @@
 import { GIFT_OCCASION_PRESETS } from '../gifts/gifts';
+import { RELATIONS } from './reading';
+import { CHANGE_ACTIONS, CHANGE_FIELDS, MAX_PROPOSED_CHANGES } from './writes';
 
 // The tool vocabulary of the MCP endpoint (docs/dev/02 §2.28.10); *Ask* runs the same reads.
 
@@ -15,9 +17,6 @@ export interface ToolCall {
 	name: string;
 	arguments: unknown;
 }
-
-const nullableString = { type: ['string', 'null'] } as const;
-const nullableInteger = { type: ['integer', 'null'] } as const;
 
 function tool(
 	name: string,
@@ -36,7 +35,7 @@ function tool(
 	};
 }
 
-/** Lookups that only read, as the member: all a read-only MCP token sees. */
+/** Lookups that only read, as the member: what *Ask* runs. */
 export const READ_TOOLS = [
 	tool('person', 'Everything recorded about one person, by name.', {
 		name: { type: 'string' }
@@ -47,115 +46,155 @@ export const READ_TOOLS = [
 	tool('search', 'Records holding these words.', { words: { type: 'string' } })
 ] as const satisfies readonly ToolDefinition[];
 
-/** The person a write tool writes on: the `personId` a read tool hands back with each record. */
+/** The reads an MCP client has beyond *Ask*'s, so *Ask*'s prompt stays as it is. */
+export const MCP_READ_TOOLS = [
+	...READ_TOOLS,
+	tool('circles', 'Every circle the member may see, with its id.', {})
+] as const satisfies readonly ToolDefinition[];
+
+const isoDay = { type: 'string', description: 'YYYY-MM-DD.' } as const;
+const yearlyDay = { type: 'string', description: '--MM-DD, or YYYY-MM-DD when the year is known.' };
+const id = (what: string) => ({ type: 'string', description: `The id a read gave for ${what}.` });
 const personId = {
 	type: 'string',
-	description: 'The personId a read tool gave for the person.'
-} as const;
-const isoDay = (what: string) => ({ ...nullableString, description: `YYYY-MM-DD ${what}.` });
+	description: 'The personId a read gave, or new:<newKey> of a person_add in this proposal.'
+};
+const ids = (what: string) => ({ type: 'array', items: personId, description: what });
 
-/** Tools that write as the member, each through the command the page uses (§2.28.10): the MCP endpoint offers them to a token that may write. */
-export const WRITE_TOOLS = [
-	tool('add_moment', "A moment in the person's story, as the home composer saves it.", {
-		personId,
-		text: { type: 'string' },
-		day: isoDay('the moment is about; null for today')
-	}),
-	tool('add_note', 'A lasting fact about the person.', { personId, text: { type: 'string' } }),
-	tool('add_gift', 'A gift wish for the person, or a gift already given to them.', {
-		personId,
-		title: { type: 'string', description: "The gift's title alone." },
-		given: { type: 'boolean' },
-		day: isoDay('it is given on, a coming day too; null for today or for a wish'),
-		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] },
-		from: {
-			...nullableString,
-			description:
-				'The personId of who gives it, when a person other than the member does; null when the member does.'
-		},
-		coGivers: {
-			type: 'array',
-			items: { type: 'string' },
-			description: 'The personIds of those giving it together with the giver; [] for none.'
-		}
-	}),
-	tool('add_todo', 'Something to do for or about the person.', {
-		personId,
-		text: { type: 'string' },
-		day: isoDay('it is due; null for none')
-	}),
-	tool('add_date', 'A yearly day of the person other than the birthday.', {
-		personId,
-		text: {
-			...nullableString,
-			description: "The date's label; null for an anniversary, required for a custom date."
-		},
-		day: { type: 'string', description: '--MM-DD, or YYYY-MM-DD when the year it began is known.' },
-		dateKind: { type: 'string', enum: ['anniversary', 'custom'] }
-	}),
-	tool('add_plan', 'An outing or visit still to do together with the person.', {
-		personId,
-		text: { type: 'string' },
-		day: isoDay('it is meant for; null for none'),
-		month: { ...nullableString, description: 'YYYY-MM when only a month is meant; null for none.' }
-	}),
-	tool(
-		'set_birthday',
-		"The person's birthday, or their age when the day is unknown; replaces the one on record.",
-		{
-			personId,
-			day: {
-				...nullableString,
-				description: '--MM-DD, or YYYY-MM-DD when the year is known; null if only the age is.'
+/** Each field a change may carry, as a client reads it; `CHANGE_FIELDS` checks it. */
+const FIELD_SCHEMAS: Record<string, object> = {
+	personId,
+	personIds: ids('Everyone the moment is about, the first the one whose story it is in.'),
+	text: { type: 'string' },
+	day: isoDay,
+	month: { type: 'string', description: 'YYYY-MM, for an outing meant for a month.' },
+	age: { type: 'integer', minimum: 0, description: 'Their age now, when the birthday is unknown.' },
+	otherId: {
+		...personId,
+		description: 'The other person: the giver of a gift, the other end of a link.'
+	},
+	coGiverIds: ids('Those giving the gift together with the giver.'),
+	occasion: { type: 'string', enum: [...GIFT_OCCASION_PRESETS] },
+	recordId: id('the record (gift, to-do, outing, note, date or contact field)'),
+	place: { type: 'string', description: 'Where a bought gift waits until given.' },
+	value: {
+		type: 'integer',
+		minimum: 0,
+		description: "What it cost, in whole units of the household's currency."
+	},
+	dateKind: { type: 'string', enum: ['anniversary', 'custom'] },
+	firstName: { type: 'string' },
+	lastName: { type: 'string' },
+	nickname: { type: 'string' },
+	formerName: { type: 'string' },
+	kind: { type: 'string', enum: ['phone', 'email', 'address', 'url', 'social', 'custom', 'job'] },
+	label: { type: 'string' },
+	scope: {
+		type: 'string',
+		enum: ['only', 'everyone'],
+		description:
+			'For an address of a shared home: this person only (the default) or everyone there.'
+	},
+	title: { type: 'string', description: "A job's title." },
+	company: { type: 'string', description: "A job's employer." },
+	relation: {
+		type: 'string',
+		enum: [...RELATIONS],
+		description: 'What the person is to the other.'
+	},
+	circleId: id('the circle (the circles read)'),
+	tag: { type: 'string', description: 'The name of a tag the household has.' },
+	newKey: { type: 'string', description: 'What the other changes call this person: new:<newKey>.' }
+};
+
+const isOptional = (schema: { type: string }) => schema.type === 'optional';
+/** A yearly date and a birthday take a day without its year, too. */
+const YEARLY: readonly string[] = ['birthday_set', 'yearly_date_add'];
+const schemaOf = (action: string, name: string) =>
+	name === 'day' && YEARLY.includes(action)
+		? yearlyDay
+		: name === 'kind' && action === 'contact_remove'
+			? { type: 'string', enum: ['job'] }
+			: (FIELD_SCHEMAS[name] ?? {});
+
+/** One change of each action: its own fields, the optional ones left out of `required`. */
+const CHANGE_SCHEMAS = CHANGE_ACTIONS.map((action) => {
+	const fields = Object.entries(CHANGE_FIELDS[action]);
+	return {
+		type: 'object',
+		properties: {
+			key: { type: 'string', description: 'Unique in the proposal; keep names it.' },
+			action: { const: action },
+			visibility: {
+				type: 'string',
+				enum: ['shared', 'private'],
+				description: 'shared when left out.'
 			},
-			age: {
-				...nullableInteger,
-				description: 'Their age now, when the day or its year is unknown.'
-			}
-		}
-	),
-	tool(
-		'set_school',
-		'The kindergarten or school stage a child is in now; replaces the one on record.',
-		{
-			personId,
-			text: { type: 'string', description: 'The stage, e.g. "2. Klasse".' }
-		}
-	),
-	tool('mark_gift_given', 'A gift idea on record, now given.', {
-		personId,
-		giftId: { type: 'string', description: 'The id a read tool gave for the gift.' },
-		day: isoDay('it is given on, a coming day too; null for today'),
-		occasion: { type: ['string', 'null'], enum: [...GIFT_OCCASION_PRESETS, null] }
-	}),
-	tool('mark_gift_bought', 'A gift idea on record, now bought and waiting to be given.', {
-		personId,
-		giftId: { type: 'string', description: 'The id a read tool gave for the gift.' },
-		place: {
-			...nullableString,
-			description: 'Where it is kept until given; null for nowhere said.'
+			...Object.fromEntries(fields.map(([name]) => [name, schemaOf(action, name)]))
 		},
-		value: {
-			...nullableInteger,
-			minimum: 0,
-			description:
-				"What it cost, in whole units of the household's currency; null keeps the idea's."
+		required: [
+			'key',
+			'action',
+			...fields.filter(([, one]) => !isOptional(one)).map(([name]) => name)
+		],
+		additionalProperties: false
+	};
+});
+
+/** Propose, confirm, undo (§2.28.10): what a full token may call, and the only way to change anything. */
+export const CHANGE_TOOLS = [
+	{
+		name: 'propose_changes',
+		description:
+			'Works out what the changes would do and writes nothing: for each its person, every field before and after, the effects and the risk. Show this to your user, then confirm_changes within 10 minutes.',
+		parameters: {
+			type: 'object',
+			properties: {
+				changes: {
+					type: 'array',
+					minItems: 1,
+					maxItems: MAX_PROPOSED_CHANGES,
+					items: { oneOf: CHANGE_SCHEMAS }
+				}
+			},
+			required: ['changes'],
+			additionalProperties: false
 		}
-	}),
-	tool('tick_todo', 'A to-do on record, now done.', {
-		personId,
-		todoId: { type: 'string', description: 'The id a read tool gave for the to-do.' }
-	})
+	},
+	{
+		name: 'confirm_changes',
+		description:
+			'Applies the kept changes of a proposal as one change set, all or nothing. Name every key to keep; a removing one is applied only when named.',
+		parameters: {
+			type: 'object',
+			properties: {
+				proposalId: { type: 'string' },
+				keep: { type: 'array', minItems: 1, items: { type: 'string' } }
+			},
+			required: ['proposalId', 'keep'],
+			additionalProperties: false
+		}
+	},
+	{
+		name: 'undo_changes',
+		description: 'Takes back a change set within 24 hours; what was changed since stays.',
+		parameters: {
+			type: 'object',
+			properties: { changeSetId: { type: 'string' } },
+			required: ['changeSetId'],
+			additionalProperties: false
+		}
+	}
 ] as const satisfies readonly ToolDefinition[];
 
 /** What a tool answers when its arguments do not fit its parameters. */
 export const ARGUMENTS_NOT_FITTING = 'The arguments do not fit the tool.';
 
-const READ_NAMES: readonly string[] = READ_TOOLS.map((t) => t.name);
-const WRITE_NAMES: readonly string[] = WRITE_TOOLS.map((t) => t.name);
+const MCP_READ_NAMES: readonly string[] = MCP_READ_TOOLS.map((t) => t.name);
+const CHANGE_NAMES: readonly string[] = CHANGE_TOOLS.map((t) => t.name);
 
-/** Whether a call writes, so only a token that may write may make it. */
-export const isWriteTool = (name: string): boolean => WRITE_NAMES.includes(name);
+/** Whether a call changes something, so only a token that may write may make it. */
+export const isChangeTool = (name: string): boolean => CHANGE_NAMES.includes(name);
 
-/** Whether a call only reads, so its result goes back to the model. */
-export const isReadTool = (name: string): boolean => READ_NAMES.includes(name);
+/** Whether a call only reads, so any token may make it. */
+export const isReadTool = (name: string): boolean => MCP_READ_NAMES.includes(name);

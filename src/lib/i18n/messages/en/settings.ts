@@ -207,7 +207,8 @@ export const settings = {
 	'settings.apiTokens.accessRead': 'Only read',
 	'settings.apiTokens.accessReadHint': 'Finds and reads what you could, and changes nothing.',
 	'settings.apiTokens.accessFull': 'Read and write',
-	'settings.apiTokens.accessFullHint': 'Also adds and changes records, as you.',
+	'settings.apiTokens.accessFullHint':
+		'Also changes records, as you: a chat client proposes each change and confirms it in a second call. Stella cannot check that the client showed you the proposal before confirming it.',
 	'settings.apiTokens.cloudNote':
 		'A chat client that runs in the cloud sends what it reads from your household out of the house.',
 	'settings.apiTokens.submit': 'Create token',

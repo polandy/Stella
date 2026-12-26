@@ -400,6 +400,13 @@
       "when": 1798080871500,
       "tag": "0056_gift_occasion_person",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1798275984451,
+      "tag": "0057_change_proposal",
+      "breakpoints": true
     }
   ]
 }

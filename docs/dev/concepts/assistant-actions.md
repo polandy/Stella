@@ -317,31 +317,11 @@ Offline there is no preview, so no change set waits on a device. The outbox stay
 
 ## 8. MCP
 
-*The change is always visible* cannot be enforced in somebody else's client. Stella makes it the
-only way through:
-
-1. `propose_changes` writes nothing. It returns person, before, after, side effects and risk per
-   change, and a `proposalId` for 10 minutes.
-2. `confirm_changes` takes that id and the rows to keep. Removing rows must be named one by one. A
-   value changed meanwhile refuses the call and returns a new proposal.
-3. `undo_changes` takes the set back within 24 hours.
-
-`confirm_changes` is marked destructive, so clients that ask before such calls ask here. Both need
-a **full** token; a **read** token sees the read tools only. The direct write tools of today go
-(decision 3), since they write without showing anything. Delete and merge are not offered.
-
-What a client may propose is what the assistant can do, slice by slice: slice 12 opens the kinds
-built until then, slices 13 to 15 add theirs. That includes a new person, whom the other changes of
-the same proposal can name, givers and co-givers, place and value of a bought gift, a moment about
-several people, and the contact log, group, giver and stock changes of slice 14.
-
-For the ids, `person` also returns the person's dates, contact fields and job, relationships, circles
-and tags, and `circles` lists the circles (slice 12); `list_stock` and `suggest_stock` read the stock
-as docs/dev/features/gift-stock.md defines them (slice 14). They read as the member, and a **read**
-token may use them.
-
-The client passes person ids and real days: a large outside model reads those from the `person` and
-`search` tools. The word rules of §4 are for the household's own small model.
+Built in slice 12: propose, then confirm, the `people` part of the `person` read and the `circles`
+read, [§2.28.10](../features/2.28-assistant.md#22810-the-shared-tool-layer). The direct write
+tools are gone (decision 3). Slices 13 to 15 add their actions to `propose_changes`; slice 14 adds
+`list_stock` and `suggest_stock`, read as docs/dev/features/gift-stock.md defines them, which a
+**read** token may use.
 
 ## 9. Privacy and safety
 
@@ -372,7 +352,7 @@ The client passes person ids and real days: a large outside model reads those fr
 | 9 | built: §2.28.13 records bought, given, done and removed; §2.5 and §2.13 the new commands; docs/dev/04 §4.11.2; `docs/user/using-stella.md` |
 | 10 | built: §2.28.3 new person, §2.28.1, §2.28.5 `contact.add` in a set; `design/screens/home.md`, `docs/user/using-stella.md` |
 | 11 | built: §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
-| 12 | §2.28.10 propose and confirm, more reads; breaking for MCP clients |
+| 12 | built: §2.28.10 propose and confirm, more reads; breaking for MCP clients; docs/dev/03; `docs/user/mcp.md` |
 | 13, 14, 15 | §2.28.2, §2.28.10, §2.2; for 14 also §2.6, §2.25, §2.27 and gift-stock.md |
 
 ## 11. Slice plan
@@ -395,7 +375,7 @@ spec as §10 says.
 | 9 | Records: done, bought and removed (built) | 8 | `claude-sonnet-5-6` | Most commands exist; the work is finding the meant record and showing it. |
 | 10 | A new person straight from the preview (built) | 9 | `claude-sonnet-5-6` | The use-case and the picker exist; the dependency between rows is the only new idea. |
 | 11 | One field: write, change or ask (built) | 10 | `claude-sonnet-5-6` | UI consolidation; the routing itself is measured and fixed. |
-| 12 | MCP: propose, then confirm | 11 | `claude-opus-5-6` | A public interface with expiry and replay that replaces tools clients already use. |
+| 12 | MCP: propose, then confirm (built) | 11 | `claude-opus-5-6` | A public interface with expiry and replay that replaces tools clients already use. |
 | 13 | Archive, merge and delete a person | 12 | `claude-opus-5-6` | The only changes that cannot be taken back. |
 | 14 | Contact log, group gifts, stock, changing gifts, to-dos and outings | 13 | `claude-sonnet-5-6` | The established pattern over existing commands; the prompt grows and is measured. |
 | 15 | Own moments, notes, descriptions and circles | 14 | `claude-sonnet-5-6` | The same pattern again, with commands for four form actions. |
