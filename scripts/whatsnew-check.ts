@@ -53,7 +53,7 @@ function rawSections(text: string): { header: string; sections: Map<string, stri
 		.split(/^(?=## )/m);
 	return {
 		header: header.trim(),
-		sections: new Map(rest.map((s) => [s.split('\n')[0].slice(3), s.trim()]))
+		sections: new Map(rest.map((s) => [s.split('\n', 1).join('').slice(3), s.trim()]))
 	};
 }
 
