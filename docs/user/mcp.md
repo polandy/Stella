@@ -82,9 +82,16 @@ header or a bearer token.
 | `upcoming` | read | birthdays and other dates in the next days |
 | `search` | read | records holding the words asked for |
 | `circles` | read | the circles you may see, with their ids |
+| `list_stock` | read | the presents bought ahead, with their free pieces and who has one |
+| `suggest_stock` | read | for a stock item the people it could suit, or for a person the free items; your client does the matching |
 | `propose_changes` | read and write | up to 30 changes; writes nothing, and answers what each would do |
 | `confirm_changes` | read and write | applies the changes you agreed to, all together or none |
 | `undo_changes` | read and write | takes those changes back, within 24 hours |
+
+Besides people, notes, gifts, to-dos, dates and relationships, a proposal can log a call or visit
+(`contact_log`), note one gift for several (`gift_group`), say who gives an idea (`gift_assign`), add to the
+gift stock or hand a piece out (`stock_add`, `stock_give`), and change or book what is there (`gift_change`,
+`todo_change`, `outing_change`, `outing_book`).
 
 ### A change in two calls
 
