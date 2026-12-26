@@ -10,6 +10,7 @@ import { inMemoryContactDirectory, somebody } from '../../src/lib/server/domain/
 import { relatedReads } from '../../src/lib/server/domain/testing/related';
 import type { Action, Expected } from './cases';
 import { LINKS, PEOPLE, type Relation } from './household';
+import { recordReads } from './records';
 
 // The invented household behind the shipped *Sort it out*, and its result as the score compares it: every variant is settled by the product's own rules.
 
@@ -71,7 +72,8 @@ const toolsWhereBirthday = (birthdayOf: (id: string) => string | null) =>
 				return found ? { ...NOBODY, ...found } : null;
 			}
 		},
-		related: relatedReads()
+		related: relatedReads(),
+		records: recordReads
 	});
 const recorded = toolsWhereBirthday((id) => PEOPLE.find((p) => p.id === id)?.birthday ?? null);
 const blank = toolsWhereBirthday(() => null);
@@ -112,7 +114,16 @@ const KIND_ACTIONS: Record<Proposal['kind'], Action> = {
 	circleJoin: 'circle.join',
 	circleLeave: 'circle.leave',
 	tagAdd: 'tag.add',
-	tagRemove: 'tag.remove'
+	tagRemove: 'tag.remove',
+	giftBought: 'gift.bought',
+	giftGiven: 'gift.given',
+	giftRemove: 'gift.remove',
+	todoDone: 'todo.done',
+	todoRemove: 'todo.remove',
+	planDone: 'plan.done',
+	planRemove: 'plan.remove',
+	noteRemove: 'note.remove',
+	dateRemove: 'date.remove'
 };
 const matchOf = (choice: PersonChoice): Match =>
 	choice.status === 'known'

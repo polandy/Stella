@@ -6,13 +6,16 @@ import {
 	type Expected
 } from '../../../../../scripts/assistant-eval/cases';
 import { HOLDOUT } from '../../../../../scripts/assistant-eval/holdout';
-import { PEOPLE } from '../../../../../scripts/assistant-eval/household';
+import { PEOPLE, RECORDS } from '../../../../../scripts/assistant-eval/household';
+import { recordReads } from '../../../../../scripts/assistant-eval/records';
 import { score } from '../../../../../scripts/assistant-eval/score';
 import { VARIANTS } from '../../../../../scripts/assistant-eval/variants';
 import { matchName } from '../../../assistant/people';
 import { ACTION_WORDS, type RawChange } from '../../../assistant/reading';
+import { findRecords, titleFits, type RecordKind } from '../../../assistant/records';
 import { foldName } from '../../../immich/match';
 import type { LanguageModel } from './ports';
+import { entriesOf } from './weigh-records';
 
 // The evaluation's product variant (scripts/assistant-eval) over a scripted model: it must supply everything the product reads.
 
@@ -147,4 +150,72 @@ describe('the evaluation of the product', () => {
 			);
 			expect(changes.map((change) => change.action)).toEqual([action]);
 		});
+});
+
+describe('the records of the invented household', () => {
+	const VIEWER = { id: 'member', householdId: 'household' };
+	const KINDS: readonly RecordKind[] = ['gift', 'todo', 'plan', 'note', 'date'];
+	const CHANGED = /^(gift\.(given|bought|remove)|(todo|plan)\.(done|remove)|(note|date)\.remove)$/;
+	const spoken = ALL_CASES.filter(({ category }) =>
+		['gift', 'records', 'removal'].includes(category)
+	).flatMap((test) =>
+		test.expect.flatMap((want) => {
+			const kind = KINDS.find((one) => want.action.startsWith(`${one}.`));
+			const of = want.person;
+			return kind && CHANGED.test(want.action) && typeof of === 'string' && want.text
+				? [{ id: test.id, kind, of, said: wordingIn(test, want.text) }]
+				: [];
+		})
+	);
+
+	it('are spoken of by gift, to-do, outing and note', () => {
+		expect([...new Set(spoken.map(({ kind }) => kind))].sort()).toEqual([
+			'gift',
+			'note',
+			'plan',
+			'todo'
+		]);
+	});
+
+	for (const { id, kind, of, said } of spoken)
+		it(`hold exactly one open ${kind} that ${id} speaks of`, async () => {
+			const entries = await entriesOf(recordReads, VIEWER, of, kind, true);
+			expect(findRecords(entries, said, ['open'], kind)).toHaveLength(1);
+		});
+
+	it.each([
+		['Teleskop', 'gift', ['elias', 'oskar']],
+		['Rezept', 'todo', ['nina', 'sophie']],
+		['Hallenbad', 'plan', ['luca', 'tim']],
+		['Nussallergie', 'note', ['jonas', 'luca']],
+		['Namenstag', 'date', ['rosa', 'vreni']],
+		['Hochzeitstag', 'date', ['markus', 'sandra']]
+	] as const)('have %s as a %s of two people', async (said, kind, holders) => {
+		const found = await Promise.all(
+			PEOPLE.map(async ({ id }) => {
+				const entries = await entriesOf(recordReads, VIEWER, id, kind, true);
+				return entries
+					.filter(
+						({ title, also, stage }) =>
+							stage === 'open' && (titleFits(said, title) || titleFits(said, also ?? ''))
+					)
+					.map(() => id);
+			})
+		);
+		expect(found.flat().sort()).toEqual([...holders]);
+	});
+
+	it.each([
+		['gift', 'oskar', ['open', 'open', 'open', 'bought', 'done']],
+		['todo', 'nina', ['open', 'open', 'done']],
+		['plan', 'tim', ['open', 'open', 'done']]
+	] as const)('tell a %s of %s that is over from an open one', async (kind, of, stages) => {
+		const entries = await entriesOf(recordReads, VIEWER, of, kind, true);
+		expect(entries.map(({ stage }) => stage)).toEqual([...stages]);
+	});
+
+	it('are all of people the household has', () => {
+		const ids = PEOPLE.map(({ id }) => id);
+		expect(RECORDS.filter(({ of }) => !ids.includes(of))).toEqual([]);
+	});
 });
