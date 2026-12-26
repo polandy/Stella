@@ -122,6 +122,25 @@ describe('moving in with someone the document names', () => {
 		expect(plan.residents).toEqual([resident(homeIdOf('anna'), TIM.id)]);
 	});
 
+	it('does not write the address a holder sent for the home an earlier sending made', () => {
+		const plan = planned(
+			doc({
+				people: [
+					existing('anna', ANNA.id, { fields: [address('Lindenweg 4, 3000 Bern')] }),
+					existing('tim', TIM.id, { home: { with: 'anna' } })
+				]
+			}),
+			household({
+				fieldsOf: [[ANNA.id, [field({ id: 'f-new', value: 'Seeweg 2, 3000 Bern' })]]],
+				derivedHomes: [[homeIdOf('anna'), 'Lindenweg 4, 3000 Bern']]
+			})
+		);
+		expect(plan.fields).toEqual([]);
+		expect(plan.droppedFields).toEqual([]);
+		expect(plan.report.people.find((p) => p.ref === 'anna')?.fieldsAdded).toBe(0);
+		expect(plan.report.alreadyThere.fields).toBe(1);
+	});
+
 	it('keeps housemates in the home an earlier sending made when the holder moved to another home', () => {
 		const plan = planned(
 			doc({

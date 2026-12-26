@@ -4,6 +4,7 @@ import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { ActivityWording } from '../domain/activity/activity';
 import { importViaApi, type ApiImportDeps } from '../domain/import/api/api-import';
 import type { ApiImportDocument, ApiNewPerson } from '../domain/import/api/document';
+import { readImportHomes } from './api-import-homes-read';
 import { createDrizzleApiImportRepository } from './api-import-repository';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
@@ -166,5 +167,57 @@ describe('sending again after someone moved out of the home it made', () => {
 		});
 		expect(addressesOf('c-anna')).toEqual(['f-new']);
 		expect(residents()).toEqual([{ homeId: 'api~kg~h~anna', contactId: 'api~kg~p~tim' }]);
+	});
+});
+
+describe('sending again when the holder’s address came with the document', () => {
+	const sentAddress = (kids: ApiImportDocument): ApiImportDocument => ({
+		...kids,
+		people: [
+			{
+				ref: 'anna',
+				existingId: 'c-anna',
+				fields: [{ kind: 'address', value: 'Lindenweg 4, 3000 Bern', label: null }]
+			},
+			...kids.people.slice(1)
+		]
+	});
+
+	it('does not write the sent address back onto a holder who moved out', async () => {
+		const kids = sentAddress(document([child('tim')]));
+		await run(kids);
+		db.delete(schema.homeMember).where(eq(schema.homeMember.contactId, 'c-anna')).run();
+		ownAddress('f-new', 'c-anna', 'Seeweg 2, 3000 Bern');
+
+		const again = await run(kids);
+		expect(again).toMatchObject({ ok: true, added: { fields: 0, homes: 0, residents: 0 } });
+		expect(addressesOf('c-anna')).toEqual(['f-new']);
+	});
+
+	it('does not add the sent address as an own line beside the home the holder lives in', async () => {
+		const kids = sentAddress(document([child('tim')]));
+		await run(kids);
+
+		const again = await run(kids);
+		expect(again).toMatchObject({ ok: true, added: { fields: 0, homes: 0, residents: 0 } });
+		expect(addressesOf('c-anna')).toEqual([]);
+	});
+});
+
+describe('the homes an earlier sending made', () => {
+	it('are read in the member’s household only', () => {
+		db.insert(schema.household).values({ id: 'household-2', name: 'H2' }).run();
+		db.insert(schema.home)
+			.values({
+				id: 'api~kg~h~anna',
+				householdId: 'household-2',
+				value: 'Elsewhere 1',
+				createdBy: U1
+			})
+			.run();
+		expect(readImportHomes(db, H, [], ['api~kg~h~anna']).derivedHomes).toEqual(new Map());
+		expect(readImportHomes(db, 'household-2', [], ['api~kg~h~anna']).derivedHomes).toEqual(
+			new Map([['api~kg~h~anna', 'Elsewhere 1']])
+		);
 	});
 });
