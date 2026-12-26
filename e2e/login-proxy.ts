@@ -38,9 +38,15 @@ const close = (server: Server) =>
 function forward(app: URL, incoming: IncomingMessage, outgoing: ServerResponse): void {
 	const headers = { ...incoming.headers, host: app.host };
 	if (headers.origin) headers.origin = app.origin;
+	// Host and port are the app's, whatever address was asked for.
 	const onward = request(
-		new URL(incoming.url ?? '/', app),
-		{ method: incoming.method, headers },
+		{
+			hostname: app.hostname,
+			port: app.port,
+			path: incoming.url,
+			method: incoming.method,
+			headers
+		},
 		(answer) => {
 			outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
 			answer.pipe(outgoing);
@@ -51,25 +57,35 @@ function forward(app: URL, incoming: IncomingMessage, outgoing: ServerResponse):
 	incoming.pipe(onward);
 }
 
+/** Signs in and goes back where the member came from, to Stella's address and no other. */
+const loginPage = (stellaUrl: string) => `<!doctype html>
+<title>Login proxy</title>
+<h1>Login proxy</h1>
+<button>Let me in</button>
+<script>
+	document.querySelector('button').onclick = async () => {
+		const back = new URL(new URLSearchParams(location.search).get('rd'));
+		if (back.origin !== '${stellaUrl}') throw new Error('not an address of Stella');
+		await fetch('/', { method: 'POST' });
+		location.href = back.href;
+	};
+</script>`;
+
 export async function startLoginProxy(appUrl: string, turnsAway: TurnsAway): Promise<LoginProxy> {
 	const app = new URL(appUrl);
 	let signedIn = true;
 	let logins = 0;
 
 	const portal = createServer((incoming, outgoing) => {
-		const url = new URL(incoming.url ?? '/', 'http://portal');
-		const back = url.searchParams.get('rd') ?? '/';
-		if (url.pathname === '/approve') {
+		if (incoming.method === 'POST') {
 			signedIn = true;
-			outgoing.writeHead(302, { location: back }).end();
+			outgoing.writeHead(204).end();
 			return;
 		}
 		// Only a page load shows it: a fetch that followed the redirect here sees no login page.
 		if (incoming.headers['sec-fetch-mode'] === 'navigate') logins += 1;
 		outgoing.writeHead(200, { 'content-type': 'text/html' });
-		outgoing.end(
-			`<!doctype html><title>Login proxy</title><h1>Login proxy</h1><a href="/approve?rd=${encodeURIComponent(back)}">Let me in</a>`
-		);
+		outgoing.end(loginPage(url));
 	});
 	const portalUrl = await listen(portal);
 

@@ -71,9 +71,11 @@ async function shareInto(page: Page, words: string): Promise<void> {
 /** What the page hears when the phone joins a network, which makes the worker look. */
 const lookAgain = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('online')));
 
+/** Signs in at the proxy, and is done once Stella's page is back. */
 async function letIn(page: Page): Promise<void> {
 	await expect(page.getByRole('heading', { name: 'Login proxy' })).toBeVisible();
-	await page.getByRole('link', { name: 'Let me in' }).click();
+	await page.getByRole('button', { name: 'Let me in' }).click();
+	await appReady(page);
 }
 
 for (const turnsAway of ['redirect', '401'] satisfies TurnsAway[]) {
