@@ -321,6 +321,23 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 			expect(state.people).toMatchObject({ anchorId: null, subjectIds: ['lea'] });
 		});
 
+		it('gives the text back and drops the moment’s line when the set then stays', () => {
+			const lines = [
+				...adding.set.lines,
+				{ action: 'moment' as const, changes: false, name: null, value: null }
+			];
+			const listed = extras({ ...adding, set: { ...adding.set, lines } });
+			const { state } = run(
+				run(opened(), listed, added, prepared(true), savedMoment, settled).state,
+				undoAsked,
+				removed(),
+				{ type: 'undoAnswered', answer: { status: 'refused', reason: 'Not now' } }
+			);
+			expect(state.result).toMatchObject({ status: 'saved', error: 'Not now', moment: null });
+			expect(state.result?.lines.map((line) => line.action)).toEqual(['contact.add']);
+			expect(state.body).toBe(opened().body);
+		});
+
 		it('takes the moment away before the set, so the person is free to go', () => {
 			const asked = run(saved().state, undoAsked);
 			expect(kinds(asked.commands)).toEqual(['removeMoment']);

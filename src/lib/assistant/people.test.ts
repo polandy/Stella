@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import {
+	calledBy,
 	isCalled,
 	matchName,
 	peopleNamedIn,
@@ -275,5 +276,19 @@ describe('a new person', () => {
 		expect(isProposedNew(open('Yara'))).toBe(false);
 		expect(isProposedNew(open('Yara Stein', ['a']))).toBe(false);
 		expect(isProposedNew({ status: 'known', id: 'a' })).toBe(false);
+	});
+});
+
+describe('calledBy', () => {
+	const candidates = [{ id: 'lea', firstName: 'Lea' }];
+
+	it('calls a new person by the first word of the name they are added under', () => {
+		expect(calledBy('new:yara stein', { 'new:yara stein': 'Yara Stein' }, candidates)).toBe('Yara');
+	});
+
+	it('calls somebody on record by their first name, else by their name, else by id', () => {
+		expect(calledBy('lea', { lea: 'Lea Brunner' }, candidates)).toBe('Lea');
+		expect(calledBy('tom', { tom: 'Tom Muster' }, candidates)).toBe('Tom Muster');
+		expect(calledBy('ghost', {}, candidates)).toBe('ghost');
 	});
 });

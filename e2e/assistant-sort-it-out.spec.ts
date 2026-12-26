@@ -2511,3 +2511,27 @@ test('the records rows read on a phone in both colour schemes: found, several, n
 			await proposals(page).screenshot({ path: testInfo.outputPath(`records-${scheme}.png`) });
 	});
 });
+
+test('somebody added meanwhile is offered by name, and a second one is added knowingly', async ({
+	page,
+	context
+}) => {
+	const name = `Yara Stein${runLetters()}`;
+	await sortOnHome(page, `${name} would like a head torch`);
+	await expect(newPersonRow(page)).toContainText('Nobody in Stella has this or a similar name.');
+
+	const meanwhile = await context.newPage();
+	await sortOnHome(meanwhile, `${name} would like a kite`);
+	await saveAll(meanwhile);
+	await meanwhile.close();
+
+	await primary(page).click();
+	await expect(proposals(page)).toContainText('Changed meanwhile, so nothing was saved.');
+	await newPersonRow(page).locator(`[data-proposal-open="${name}"]`).click();
+	const answers = newPersonRow(page).locator('[id$="-who"]');
+	await expect(answers.getByRole('button', { name })).toBeVisible();
+
+	await answers.getByRole('button', { name: 'Add as a new person' }).click();
+	await expect(newPersonRow(page)).toContainText(ADD_PERSON);
+	await expect(newPersonRow(page)).not.toContainText('Nobody in Stella has');
+});

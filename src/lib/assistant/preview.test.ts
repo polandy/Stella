@@ -16,7 +16,8 @@ import {
 	titleOf,
 	wordsOf,
 	type PreviewContext,
-	type PreviewRow
+	type PreviewRow,
+	keptLabel
 } from './preview';
 import {
 	datedAs,
@@ -694,6 +695,15 @@ describe('a new person’s row', () => {
 		expect([countOf(rows), setCountOf(rows)]).toEqual([3, 2]);
 	});
 
+	it('added a second time, no longer says nobody has the name', () => {
+		const stale = unwritten(review(), {
+			stale: [{ key: id, current: 'other-yara' }],
+			refused: null
+		});
+		const rows = rowsNow(settledAs(stale, 'Yara Stein', id));
+		expect(rows[person]).toMatchObject({ action: 'contact.add', effects: [] });
+	});
+
 	it('left out, blocks its rows and the moment', () => {
 		const rows = rowsNow(toggled(review(), id));
 		expect(rows.map((row) => [row.ticked, row.blockedBy])).toEqual([
@@ -868,5 +878,13 @@ describe('a change to a record', () => {
 		expect(setItemsOf(items, previewOf(items, context()), frame())).toMatchObject([
 			{ command: { type: 'gift.markBought' }, expect: 'Teleskop' }
 		]);
+	});
+});
+
+describe('keptLabel', () => {
+	it('names whose record stayed, and a kept person only once', () => {
+		expect(keptLabel({ name: 'Lea', title: 'Bern' })).toBe('Lea: Bern');
+		expect(keptLabel({ name: 'Yara Stein', title: 'Yara Stein' })).toBe('Yara Stein');
+		expect(keptLabel({ name: null, title: 'Bern' })).toBe('Bern');
 	});
 });

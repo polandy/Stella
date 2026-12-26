@@ -3,7 +3,7 @@ import type { NameablePerson, PersonLink } from './people';
 import type { SettledChange } from './proposals';
 import type { RawChange } from './reading';
 import { proposalsOf } from './filing';
-import { settle } from './settle';
+import { mayBeAddedAsNew, settle } from './settle';
 
 const TODAY = '2026-12-21';
 const person = (id: string, first: string, last: string): NameablePerson => ({
@@ -909,5 +909,15 @@ describe('settle: a person Stella does not know', () => {
 			raw('gift_wish', { person: 'Lea Stein', text: 'kite' })
 		]);
 		expect(about).toEqual([openAs('Lea Stein'), known('lea')]);
+	});
+});
+
+describe('mayBeAddedAsNew', () => {
+	const open = (said: string) => ({ status: 'open' as const, said, candidateIds: [] });
+
+	it('offers an open name, never a pronoun or somebody already settled', () => {
+		expect(mayBeAddedAsNew(open('Yara'))).toBe(true);
+		for (const said of ['she', 'er', 'Ihr']) expect(mayBeAddedAsNew(open(said))).toBe(false);
+		expect(mayBeAddedAsNew({ status: 'known', id: 'lea' })).toBe(false);
 	});
 });

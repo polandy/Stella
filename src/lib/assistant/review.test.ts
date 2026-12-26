@@ -15,9 +15,11 @@ import {
 	occasionAs,
 	momentPeople,
 	newPeopleOf,
+	notYetShown,
 	reviewOf,
 	rowsOf,
 	settledAs,
+	suggestionCount,
 	toggled,
 	unwritten,
 	withoutGiver,
@@ -928,6 +930,24 @@ describe('a new person', () => {
 			['Yara', '', false]
 		]);
 		expect(rowsOf(picked)[0]?.lacksNew).toBe(true);
+	});
+
+	it('has no line of its own among what is not possible yet', () => {
+		const review = reviewOf(
+			two({
+				notYet: [
+					{ action: 'person.add', person: yara, other: null },
+					{ action: 'person.delete', person: { status: 'known', id: 'anna' }, other: null }
+				] as SortedOut['notYet']
+			}),
+			text
+		);
+		expect(notYetShown(review).map((line) => line.action)).toEqual(['person.delete']);
+	});
+
+	it('counts among the suggestions beside the changes', () => {
+		expect(suggestionCount(reviewOf(two(), text))).toBe(3);
+		expect(suggestionCount(reviewOf(two({ proposals: [] }), text))).toBe(0);
 	});
 
 	it('gives way to the person picked instead', () => {
