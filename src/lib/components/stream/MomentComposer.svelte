@@ -826,7 +826,7 @@
 				{t('assistant.tooMany', { count: setCount, max: MAX_SET_ITEMS })}
 			</span>
 		{/if}
-		<div class="ml-auto flex items-center gap-2">
+		<div class="ml-auto flex max-w-full min-w-0 items-center gap-2">
 			{#if editing}
 				<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
 					{t('common.cancel')}
@@ -861,26 +861,30 @@
 				</Button>
 			{:else}
 				<Button
-					variant={alone ? 'danger' : 'primary'}
+					variant={alone ? 'secondary' : 'primary'}
 					disabled={!canSave}
+					class="min-w-0"
 					data-testid="composer-save"
 				>
-					{saving
-						? t('common.saving')
-						: offline
-							? t('assistant.needsConnection')
-							: !reachability.reachable
-								? t('composer.saveForLater')
-								: count === 0
-									? t('assistant.nothingTicked')
-									: aloneLabel !== null
-										? aloneLabel
-										: count !== null
-											? t('assistant.saveItems', { count })
-											: t('common.save')}
+					<!-- A person's name may be longer than a phone is wide. -->
+					<span class="min-w-0 wrap-anywhere whitespace-normal {alone ? 'text-danger' : ''}">
+						{saving
+							? t('common.saving')
+							: offline
+								? t('assistant.needsConnection')
+								: !reachability.reachable
+									? t('composer.saveForLater')
+									: count === 0
+										? t('assistant.nothingTicked')
+										: aloneLabel !== null
+											? aloneLabel
+											: count !== null
+												? t('assistant.saveItems', { count })
+												: t('common.save')}
+					</span>
 					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 					<kbd
-						class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
+						class="rounded border border-current/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
 					>
 						⌘⏎
 					</kbd>

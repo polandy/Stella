@@ -1258,12 +1258,10 @@ for (const viewport of [
 			await page.goto('/?compose');
 			await appReady(page);
 			await field(page).fill(
-				`${first} ist dieselbe Person wie Neu. ${first} wünscht sich ein Klavier.`
+				`${first} hat mir einen Kaktus geschenkt. ${first} wünscht sich ein Klavier.`
 			);
 			await sortButton(page).click();
-			await expect(notYet(page)).toHaveText(
-				`Not possible here yet: merge ${first} ${last} with Neu`
-			);
+			await expect(notYet(page)).toHaveText(`Not possible here yet: gift from ${first} ${last}`);
 			await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
 			await expectFitsWidth(page);
 
@@ -2653,7 +2651,7 @@ test('counts changed meanwhile stop a delete, and the row shows the new ones', a
 
 	await deletion.getByRole('checkbox').check();
 	await saveButton(page).click();
-	await expect(deletion).toContainText('Changed meanwhile, so nothing was saved.');
+	await expect(proposals(page)).toContainText('Changed meanwhile, so nothing was saved.');
 	await expect(fieldOf(deletion, 'lost')).toContainText('1 gift idea');
 	await expect(deletion.getByRole('checkbox')).not.toBeChecked();
 	await other.goto(pageOf(name));
