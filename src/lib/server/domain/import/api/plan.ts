@@ -9,6 +9,7 @@ import type { NewContact } from '../../contacts/contacts';
 import type { NewRelationship, RelationshipType } from '../../relationships/relationships';
 import {
 	circleIdFor,
+	homeIdFor,
 	isExistingCircle,
 	isExistingPerson,
 	personIdFor,
@@ -84,6 +85,8 @@ export interface ApiImportContext {
 	fieldsOf: ReadonlyMap<string, readonly KnownField[]>;
 	/** The homes each person in `people` lives in. */
 	homesOf: ReadonlyMap<string, readonly KnownHome[]>;
+	/** Of the home ids the document would derive, those already stored, by their address. */
+	derivedHomes: ReadonlyMap<string, string>;
 	/** Of those ids, the ones taken by a record the member may not see. */
 	hiddenIds: ReadonlySet<string>;
 	/** Of the circle ids the document names or would create, those the member may see. */
@@ -227,6 +230,7 @@ export type ApiImportPlanResult =
 export function idsNamedBy(document: ApiImportDocument): {
 	contactIds: string[];
 	circleIds: string[];
+	homeIds: string[];
 } {
 	return {
 		contactIds: document.people.map((p) =>
@@ -234,6 +238,9 @@ export function idsNamedBy(document: ApiImportDocument): {
 		),
 		circleIds: document.circles.map((c) =>
 			isExistingCircle(c) ? c.existingId : circleIdFor(document.source, c.ref)
+		),
+		homeIds: document.people.flatMap((p) =>
+			p.home ? [homeIdFor(document.source, p.home.with)] : []
 		)
 	};
 }

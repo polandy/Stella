@@ -45,6 +45,19 @@ export function planHomes(
 
 	/** The holder's one address, made a home when it is not one yet. */
 	function settle(ref: string, holderId: string): Settled {
+		// The home an earlier sending made stays the one meant, wherever the holder lives now.
+		const homeId = homeIdFor(document.source, ref);
+		const made = context.derivedHomes.get(homeId);
+		if (made !== undefined) {
+			// The address the holder sent became this home, so it is never their own line.
+			const sent = fields.filter((f) => f.contactId === holderId && isAddress(f));
+			if (sent.length > 0) {
+				fields = fields.filter((f) => !sent.includes(f));
+				fieldsAlreadyThere += sent.length;
+				fieldsLeftOut.set(ref, (fieldsLeftOut.get(ref) ?? 0) + sent.length);
+			}
+			return { homeId, value: made };
+		}
 		const held = context.homesOf.get(holderId) ?? [];
 		if (held.length > 1) return { problem: 'homeAmbiguous' };
 		if (held.length === 1) return { homeId: held[0].id, value: held[0].value };
@@ -55,7 +68,6 @@ export function planHomes(
 		if (own.length + sent.length > 1) return { problem: 'homeAmbiguous' };
 
 		const address = own[0] ?? sent[0];
-		const homeId = homeIdFor(document.source, ref);
 		homes.push({
 			id: homeId,
 			householdId: context.householdId,
@@ -121,7 +133,7 @@ export function planHomes(
 		if (giveWay.length > 0) {
 			fields = fields.filter((f) => !giveWay.includes(f));
 			fieldsAlreadyThere += giveWay.length;
-			fieldsLeftOut.set(entry.ref, giveWay.length);
+			fieldsLeftOut.set(entry.ref, (fieldsLeftOut.get(entry.ref) ?? 0) + giveWay.length);
 		}
 	});
 

@@ -41,6 +41,7 @@ const PHOTO_REPOSITORY_METHODS: Record<keyof PhotoRepository, true> = {
 	insert: true,
 	exists: true,
 	setContactAvatar: true,
+	setContactAvatarIfNone: true,
 	setGalleryPhotoPin: true,
 	updateOwnGalleryPhoto: true,
 	findRemovableGalleryPhoto: true,
