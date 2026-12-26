@@ -401,7 +401,8 @@ describe('what takes a changed value back', () => {
 		['a death', death('2026-12-18'), null],
 		['a death without a day', death(null), null],
 		['one of two phone numbers', edit(), '079 555 00 11'],
-		['a removed phone number', remove, '079 555 00 11']
+		['a removed phone number', remove, '079 555 00 11'],
+		['an archive', commandWith('contact.archive', { contactId: 'lea' }), null]
 	] as const)('undo of %s puts everything back as it was', async (_what, command, expect_) => {
 		const before = everything();
 		await apply({ command, expect: expect_ });
@@ -432,6 +433,27 @@ describe('what takes a changed value back', () => {
 		]);
 		expect(await undo()).toEqual(undone);
 		expect(lea()).toMatchObject({ displayName: 'Lea Muster', jobTitle: 'Nurse', isDeceased: 0 });
+	});
+
+	it('a restore brings somebody back, and its undo archives them as they were', async () => {
+		world.db.update(contact).set({ archivedAt: YESTERDAY }).run();
+		const before = everything();
+		await apply({
+			command: commandWith('contact.restore', { contactId: 'lea' }),
+			expect: 'archived'
+		});
+		expect(lea().archivedAt).toBeNull();
+		expect(await undo()).toEqual(undone);
+		expect(everything()).toEqual(before);
+	});
+
+	it('an archive undone after somebody restored them leaves them as they are', async () => {
+		await apply({ command: commandWith('contact.archive', { contactId: 'lea' }), expect: null });
+		expect(lea().archivedAt).not.toBeNull();
+		world.db.update(contact).set({ archivedAt: null }).run();
+		const answer = await undo();
+		expect(answer).toMatchObject({ kept: [{ index: 0, type: 'contact.archive' }] });
+		expect(lea().archivedAt).toBeNull();
 	});
 
 	it('two parts of one name are both written, and both undone', async () => {

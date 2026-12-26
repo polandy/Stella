@@ -60,6 +60,7 @@ function toolsOver(recorded: Record<string, RecordedFacts> = {}) {
 			recordedPerson: async () => null
 		},
 		related: relatedReads(),
+		standings: { standingsOf: async () => ({}) },
 		records: noRecords
 	});
 	return { tools, asked };
@@ -115,6 +116,7 @@ describe('createAssistantTools — read', () => {
 				recordedPerson: async () => null
 			},
 			related: relatedReads(),
+			standings: { standingsOf: async () => ({}) },
 			records: noRecords
 		});
 		const result = await tools.read(viewer, { name: 'person', arguments: { name: 'Lea' } }, today);
@@ -146,6 +148,7 @@ describe('createAssistantTools — read', () => {
 				recordedPerson: async () => null
 			},
 			related: relatedReads(),
+			standings: { standingsOf: async () => ({}) },
 			records: noRecords
 		});
 		const call = { name: 'person', arguments: { name: 'Lea' } };
