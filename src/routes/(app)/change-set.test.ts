@@ -208,6 +208,7 @@ describe('applyAlone', () => {
 	const ADMIN = { ...MEMBER, ...household, id: 'demo-user-admin', role: 'admin' as const };
 	const { contact, contactTag, tag } = schema;
 	const counts = { ...NO_RECORDS, note: 1, tag: 1 };
+	type Action = NonNullable<(typeof actions)[string]>;
 	let wiring: ReturnType<typeof demoServicesWiring>;
 	let services: ReturnType<typeof createServices>;
 	beforeEach(() => {
@@ -247,8 +248,8 @@ describe('applyAlone', () => {
 	});
 	const send = (command: object, { user = ADMIN as typeof MEMBER, locale = 'en' as Locale } = {}) =>
 		answerOf(
-			actions.applyAlone(
-				routeEvent<Parameters<typeof actions.applyAlone>[0]>({
+			actions['applyAlone']!(
+				routeEvent<Parameters<Action>[0]>({
 					services,
 					user,
 					locale,
@@ -280,12 +281,12 @@ describe('applyAlone', () => {
 
 	it('has no undo', async () => {
 		await send(remove());
-		const event = routeEvent<Parameters<typeof actions.undoChangeSet>[0]>({
+		const event = routeEvent<Parameters<Action>[0]>({
 			services,
 			user: ADMIN,
 			form: formOf({ id: SET })
 		});
-		expect(await answerOf(actions.undoChangeSet(event))).toEqual({
+		expect(await answerOf(actions['undoChangeSet']!(event))).toEqual({
 			kind: 'fail',
 			status: 409,
 			data: { changeSetError: 'This can no longer be undone' }
@@ -367,12 +368,12 @@ describe('applyAlone', () => {
 
 	it('is the only way: neither goes into a set', async () => {
 		for (const command of [remove(), merge({})]) {
-			const event = routeEvent<Parameters<typeof actions.applyChangeSet>[0]>({
+			const event = routeEvent<Parameters<Action>[0]>({
 				services,
 				user: ADMIN,
 				form: formOf({ id: SET, items: JSON.stringify([{ command, expect: null }]) })
 			});
-			expect(await answerOf(actions.applyChangeSet(event))).toMatchObject({
+			expect(await answerOf(actions['applyChangeSet']!(event))).toMatchObject({
 				data: { status: 'refused', index: 0 }
 			});
 		}
