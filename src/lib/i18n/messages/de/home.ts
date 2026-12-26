@@ -62,6 +62,12 @@ export const home: HomeMessages = {
 		'Stella konnte das auch nach mehreren Versuchen nicht speichern. Bearbeite es, um es neu zu senden, oder verwirf es.',
 	'home.outbox.stuckDiscardOnly':
 		'Stella konnte das auch nach mehreren Versuchen nicht speichern. Verwirf es und lege es neu an.',
+	'home.outbox.stuckPhotos':
+		'Stella konnte die Fotos auch nach mehreren Versuchen nicht speichern; der Rest ist gespeichert. Verwirf sie hier und füge sie neu hinzu.',
+	'home.outbox.callChangeLost':
+		'Deine Änderung wurde nicht gespeichert: Der Eintrag war nicht mehr zum Bearbeiten offen und geht so an Stella, wie er war. Dein Text steht noch hier. Halte ihn als neuen Eintrag fest oder brich ab.',
+	'home.outbox.noteChangeLost':
+		'Deine Änderung wurde nicht gespeichert: Die Notiz war nicht mehr zum Bearbeiten offen und geht so an Stella, wie sie war. Dein Text steht noch hier. Füge ihn als neue Notiz hinzu oder brich ab.',
 	'home.outbox.edit': 'Bearbeiten',
 	'home.outbox.discard': 'Verwerfen',
 	'home.outbox.discardQuestion': 'Nur dieses Gerät hat eine Kopie.',

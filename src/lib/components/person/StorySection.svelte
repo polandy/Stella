@@ -36,7 +36,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import type { SubmitFunction } from '$app/forms';
-	import { tick, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { browser } from '$app/env';
 	import { deviceDay, writersDay } from '#lib/dates/today.js';
 	import { ulid } from 'ulid';
@@ -163,6 +163,7 @@
 	async function editKeptMoment(item: KeptOf<'moment.capture'>) {
 		if (!(await outbox.hold(item.command.id))) return;
 		const held = outbox.mine.find((i) => i.command.id === item.command.id);
+		void outbox.leaveFor(item, editingMoment);
 		editingMoment = held && isKept(held, 'moment.capture') ? held : null;
 		composerRun++;
 		await writeMoment();
@@ -211,7 +212,9 @@
 	async function editKeptLog(item: KeptOf<'interaction.log'>) {
 		if (!(await outbox.hold(item.command.id))) return;
 		const p = item.command.payload;
+		void outbox.leaveFor(item, editingLog);
 		editingLog = item;
+		logChangeLost = false;
 		logKind = p.kind;
 		logDay = p.happenedAt;
 		logTitle = p.title ?? '';
@@ -267,16 +270,33 @@
 			savedEnhance(removals, t('components.saved'), closeLog)
 		)
 	);
+	// The kept entry went out before the change was saved: the form stays, to be logged as an entry of its own.
+	let logChangeLost = $state(false);
+	let revisingLog = false;
+	async function saveKeptLog(item: KeptOf<'interaction.log'>, form: FormData) {
+		const command = logCommandFrom(form, item.command.id);
+		if (revisingLog || command?.type !== 'interaction.log') return;
+		revisingLog = true;
+		const revised = await outbox
+			.revise(item.command.id, command.payload, ulid())
+			.finally(() => (revisingLog = false));
+		// Cancelled meanwhile: there is no form left to keep.
+		if (editingLog !== item) return;
+		editingLog = null;
+		if (revised) closeLog();
+		else logChangeLost = true;
+	}
+	$effect(() => {
+		if (!logOpen) logChangeLost = false;
+	});
+	onDestroy(() => {
+		for (const item of [editingMoment, editingLog]) if (item) void outbox.leave(item.command.id);
+	});
 	const logForm: SubmitFunction = (input) => {
+		logChangeLost = false;
 		if (!editingLog) return keepLog(input);
 		input.cancel();
-		const item = editingLog;
-		const command = logCommandFrom(input.formData, item.command.id);
-		editingLog = null;
-		if (command?.type === 'interaction.log')
-			void outbox.revise(item.command.id, command.payload, ulid());
-		clearLog();
-		closeForm('log');
+		void saveKeptLog(editingLog, input.formData);
 	};
 </script>
 
@@ -286,7 +306,7 @@
 	addLabel={t('contact.logContact')}
 	addIcon="met"
 	bind:open={() => logOpen, (wanted) => (openForm = withLogAsked(openForm, wanted))}
-	error={form?.interactionError ?? null}
+	error={logChangeLost ? t('home.outbox.callChangeLost') : (form?.interactionError ?? null)}
 >
 	{#snippet action()}
 		<Button variant="ghost" size="sm" icon="journal" href="/contacts/{c.id}/journal">

@@ -1957,12 +1957,19 @@ as well, or discard it to leave the first version as it is.
 
 Should Stella itself keep failing on something you saved, your phone stops trying after a few
 attempts over several minutes and shows it as *Stuck*, so that what you saved after it still
-goes through. Edit it to try again, or discard it.
+goes through. Edit it to try again, or discard it. The same goes for a photo: the moment it
+belongs to is saved by then, so discard the photo there and add it again.
+
+While you are changing something that still waits, it is not sent. Go to another page without
+saving, open another one in the same form, or close the tab, and it waits again as it was.
+You can have Stella open in a second tab meanwhile. Should the first version have gone out all the same, your text stays in the form and
+Stella says that the change was not saved: add it as a new note or call, or cancel.
 
 Signing out clears the pages your phone was keeping, so handing a device on does not hand on
 the household with it. If moments you wrote are still waiting, Stella asks first whether to keep
 them or throw them away. Kept, they are yours: they are sent the next time you sign in, and
-nobody else signing in on that phone sees them.
+nobody else signing in on that phone sees them. A tab you left open
+does not send them as somebody else's either.
 
 ### Sharing into Stella from other apps
 

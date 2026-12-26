@@ -14,7 +14,7 @@
 	import { streamDays, streamTime } from '#lib/stream/days.js';
 	import { foldDays } from '#lib/stream/runs.js';
 	import { OpenRuns, type LeftRuns } from '#lib/stream/open-runs.svelte.js';
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import StreamRun from '#lib/components/stream/StreamRun.svelte';
 	import LinkSuggestionHint from '#lib/components/stream/LinkSuggestionHint.svelte';
 	import StreamMoment from '#lib/components/stream/StreamMoment.svelte';
@@ -140,6 +140,7 @@
 		if (!(await outbox.hold(item.command.id))) return;
 		const held = outbox.mine.find((i) => i.command.id === item.command.id);
 		back.carried(); // a kept moment starts from itself
+		void outbox.leaveFor(item, editing);
 		editing = held && isKept(held, 'moment.capture') ? held : null;
 	}
 	async function stopEditing() {
@@ -147,6 +148,9 @@
 		editing = null;
 		if (item) await outbox.release(item.command.id);
 	}
+	onDestroy(() => {
+		if (editing) void outbox.leave(editing.command.id);
+	});
 </script>
 
 <svelte:head><title>{t('home.title')}</title></svelte:head>

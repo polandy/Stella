@@ -133,8 +133,11 @@
 
 	<!-- What happened beside what was written down; stacked, story first, below `lg`. -->
 	<div class="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
-		<StorySection bind:this={story} {data} {form} {otherContacts} />
-		<NotesSection {data} {form} {otherContacts} />
+		<!-- Keyed, so a form open on one person is closed, not carried over, by a link to another. -->
+		{#key contactId}
+			<StorySection bind:this={story} {data} {form} {otherContacts} />
+			<NotesSection {data} {form} {otherContacts} />
+		{/key}
 	</div>
 
 	<!-- Ideas, and what was given and received (docs/dev/02 §2.25). -->

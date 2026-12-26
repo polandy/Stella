@@ -5,6 +5,13 @@ export const PHONE_SIZES = [
 	{ width: 412, height: 915 }
 ] as const;
 
+/** Two phones and a tablet no page may scroll sideways on. */
+export const FITTED_SIZES = [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+] as const;
+
 export const SCHEMES = ['light', 'dark'] as const;
 
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
