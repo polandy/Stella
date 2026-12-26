@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import type { CommandAnswer, JsonCommand } from '../commands/commands';
-import { discard, hold, queue, settle, takeBatch } from './outbox';
+import { discard, hold, queue, settle, takeBatch, type OutboxItem } from './outbox';
+import { FAILURE_SPACING_MS, STUCK_AFTER_FAILURES } from './outbox-failures';
 import { keptPhotoCount, photoAnswer, settlePhoto, takePhoto } from './outbox-photos';
 
 const moment = (id: string, body = `moment ${id}`): JsonCommand => ({
@@ -38,12 +39,12 @@ describe('photos kept with a moment', () => {
 			photo: { id: 'p1' }
 		});
 		expect(first.items[0].state).toBe('sending');
-		items = settlePhoto(first.items, 'a', 'p1', { id: 'p1', status: 'applied', result: 'ph1' });
+		items = settlePhoto(first.items, 'a', 'p1', { id: 'p1', status: 'applied', result: 'ph1' }, 0);
 
 		const second = takePhoto(items, 'u1')!;
 		expect(second.upload.photo.id).toBe('p2');
 		expect(
-			settlePhoto(second.items, 'a', 'p2', { id: 'p2', status: 'applied', result: 'ph2' })
+			settlePhoto(second.items, 'a', 'p2', { id: 'p2', status: 'applied', result: 'ph2' }, 0)
 		).toEqual([]);
 	});
 
@@ -114,14 +115,21 @@ describe('photos kept with a moment', () => {
 			[{ id: 'a', status: 'applied', result: {} }],
 			0
 		);
-		const lost = settlePhoto(takePhoto(delivered, 'u1')!.items, 'a', 'p1', null);
+		const lost = settlePhoto(takePhoto(delivered, 'u1')!.items, 'a', 'p1', null, 0);
 		expect(lost[0]).toMatchObject({ state: 'pending', delivered: true });
 		expect(lost[0].photos.map((p) => p.id)).toEqual(['p1']);
-		const busy = settlePhoto(takePhoto(lost, 'u1')!.items, 'a', 'p1', {
-			id: 'p1',
-			status: 'failed'
-		});
+		const busy = settlePhoto(
+			takePhoto(lost, 'u1')!.items,
+			'a',
+			'p1',
+			{
+				id: 'p1',
+				status: 'busy'
+			},
+			0
+		);
 		expect(busy[0].state).toBe('pending');
+		expect(busy[0].attempts).toBeUndefined();
 	});
 
 	it('shows a refused photo with the reason; a delivered moment can be discarded but not edited', () => {
@@ -130,11 +138,17 @@ describe('photos kept with a moment', () => {
 			[{ id: 'a', status: 'applied', result: {} }],
 			0
 		);
-		const refused = settlePhoto(takePhoto(delivered, 'u1')!.items, 'a', 'p1', {
-			id: 'p1',
-			status: 'refused',
-			reason: 'Unsupported image format.'
-		});
+		const refused = settlePhoto(
+			takePhoto(delivered, 'u1')!.items,
+			'a',
+			'p1',
+			{
+				id: 'p1',
+				status: 'refused',
+				reason: 'Unsupported image format.'
+			},
+			0
+		);
 		expect(refused[0]).toMatchObject({
 			state: 'refused',
 			reason: 'Unsupported image format.',
@@ -143,6 +157,75 @@ describe('photos kept with a moment', () => {
 		expect(takePhoto(refused, 'u1')).toBeNull();
 		expect(hold(refused, 'a')).toBeNull();
 		expect(discard(refused, 'a')).toEqual([]);
+	});
+});
+
+describe('a photo Stella keeps failing on', () => {
+	const photo = (id: string) => ({
+		id,
+		image: new Blob(['i']),
+		thumb: new Blob(['t']),
+		width: 4,
+		height: 3
+	});
+	const add = (items: OutboxItem[], id: string, ...photoIds: string[]) =>
+		queue(items, {
+			command: moment(id),
+			memberId: 'u1',
+			savedAt: 1,
+			photos: photoIds.map(photo)
+		});
+	const deliver = (items: OutboxItem[]) => {
+		const { items: sending, batch } = takeBatch(items, 'u1', 10);
+		return settle(
+			sending,
+			batch.map((c) => ({ id: c.id, status: 'applied', result: {} })),
+			0
+		);
+	};
+	/** `rounds` uploads of the next photo, a spacing apart, each answered *failed*. */
+	function failPhoto(items: OutboxItem[], rounds: number, from = 1): OutboxItem[] {
+		let next = items;
+		for (let round = from; round < from + rounds; round++) {
+			const { items: sending, upload } = takePhoto(next, 'u1')!;
+			const answer = { id: upload.photo.id, status: 'failed' } as const;
+			next = settlePhoto(
+				sending,
+				upload.parentId,
+				upload.photo.id,
+				answer,
+				round * FAILURE_SPACING_MS
+			);
+		}
+		return next;
+	}
+
+	it(`is stuck after ${STUCK_AFTER_FAILURES} failed rounds, and the next item's photo goes`, () => {
+		const items = deliver(add(add([], 'a', 'p1'), 'b', 'p2'));
+		const nearly = failPhoto(items, STUCK_AFTER_FAILURES - 1);
+		expect(nearly[0].state).toBe('pending');
+		expect(takePhoto(nearly, 'u1')?.upload.photo.id).toBe('p1');
+
+		const stuck = failPhoto(nearly, 1, STUCK_AFTER_FAILURES);
+		expect(stuck[0]).toMatchObject({ state: 'stuck', delivered: true });
+		expect(stuck[0].photos.map((p) => p.id)).toEqual(['p1']);
+		expect(takePhoto(stuck, 'u1')?.upload.photo.id).toBe('p2');
+	});
+
+	it('starts its count afresh: failures of its entry or of the photo before it are not its own', () => {
+		let items = add([], 'a', 'p1', 'p2');
+		for (let round = 1; round < STUCK_AFTER_FAILURES; round++)
+			items = settle(
+				takeBatch(items, 'u1', 10).items,
+				[{ id: 'a', status: 'failed' }],
+				round * FAILURE_SPACING_MS
+			);
+		items = failPhoto(deliver(items), STUCK_AFTER_FAILURES - 1);
+		expect(items[0]).toMatchObject({ state: 'pending', attempts: STUCK_AFTER_FAILURES - 1 });
+
+		const { items: sending } = takePhoto(items, 'u1')!;
+		items = settlePhoto(sending, 'a', 'p1', { id: 'p1', status: 'applied', result: 'ph1' }, 0);
+		expect(failPhoto(items, 1)[0]).toMatchObject({ state: 'pending', attempts: 1 });
 	});
 });
 
