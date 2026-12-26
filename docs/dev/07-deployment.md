@@ -482,9 +482,12 @@ masked, as in the access-log line (7.4).
 
 **Write order.** An upload writes its files first and its row second; a delete removes the row
 first and the file second. A crash in between leaves an orphan file, never a row pointing at
-nothing. The one exception is the archive import (docs/dev/02 §2.15), which writes its rows
-first and the images after; a failed image write leaves rows without a file, which the reconcile
-reports.
+nothing. Each file is written under a temporary name of its own in the same folder
+(`<name>.<random>.partial`) and renamed once complete; a failed write removes it, and what a killed
+server leaves behind is an orphan like any other. So a failed or killed write never leaves a cut-off
+photo under its real name. The one exception to the order is the archive import (docs/dev/02 §2.15),
+which writes its rows first and the images after; a failed image write leaves rows without a file,
+which the reconcile reports.
 
 **Reconcile** (`src/lib/server/domain/media/reconcile.ts`) runs at every start and as the admin
 button **Settings → Data → Tidy the photo files**. It deletes files under `MEDIA_DIR` that no
