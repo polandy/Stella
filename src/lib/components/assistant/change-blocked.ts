@@ -1,0 +1,32 @@
+import type { Blocked } from '#lib/assistant/preview.js';
+import type { MessageKey } from '#lib/i18n/translate.js';
+
+/** Why the row cannot be saved, where the row says so; `wrong` is the member's to put right. */
+export const BLOCKED = {
+	onRecord: { say: 'assistant.onRecord', wrong: false },
+	gone: { say: 'assistant.gone', wrong: false },
+	newPerson: { say: 'assistant.needsNew', wrong: false },
+	noLastName: { say: 'assistant.noLastName', wrong: true },
+	sharedHome: { say: 'assistant.sharedHome', wrong: false },
+	noName: { say: 'errors.contact.emptyName', wrong: true },
+	checkDay: { say: 'errors.date.checkDay', wrong: true },
+	choose: { say: 'assistant.chooseFirst', wrong: false },
+	noLink: { say: 'assistant.noLink', wrong: false },
+	notMine: { say: 'assistant.notMine', wrong: false },
+	notAdmin: { say: 'assistant.adminOnly', wrong: false },
+	ownPerson: { say: 'errors.member.notYourself', wrong: false },
+	photos: { say: 'assistant.photosFirst', wrong: false },
+	// The merge's own sentence names both.
+	wouldHide: null,
+	revealsPrivate: null,
+	badValue: { say: 'assistant.badValue', wrong: true },
+	// Today's own words, in the row.
+	refused: null,
+	other: null,
+	person: null,
+	giver: null,
+	empty: null,
+	noPerson: null,
+	// Told by its own sentence, which names the words and the person.
+	noRecord: null
+} as const satisfies Record<Blocked, { say: MessageKey; wrong: boolean } | null>;

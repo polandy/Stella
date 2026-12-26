@@ -1,12 +1,8 @@
-import type { Remover, Viewer } from '../access/visibility';
+import { removerOf, viewerOf } from './actor';
 import { prepareCirclePhotoUpload } from '../domain/circles/circle-photos';
 import { joinCircleByName } from '../domain/circles/circles';
 import { removeMember } from '../domain/circles/members';
-import type {
-	CommandActor,
-	CommandHandlers,
-	CommandReceiptRepository
-} from '../domain/commands/dispatch';
+import type { CommandHandlers, CommandReceiptRepository } from '../domain/commands/dispatch';
 import {
 	attachCirclePhoto,
 	attachGalleryPhoto,
@@ -95,16 +91,6 @@ export interface HandlerRepositories {
 	receipts: Pick<CommandReceiptRepository, 'find'>;
 	entries: EntryOwnership;
 }
-
-function viewerOf(actor: Pick<CommandActor, 'userId' | 'householdId'>): Viewer {
-	return { id: actor.userId, householdId: actor.householdId };
-}
-
-/** Who removes: an admin only where the edge says so. */
-const removerOf = (actor: CommandActor): Remover => ({
-	...viewerOf(actor),
-	isAdmin: actor.isAdmin === true
-});
 
 /** The person a use-case wrote to; one it could not see (any more) refuses the command. */
 function writtenTo(contactId: string, written: boolean) {

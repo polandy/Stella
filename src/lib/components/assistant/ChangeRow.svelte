@@ -6,7 +6,6 @@
 		isWaiting,
 		titleOf,
 		wordsOf,
-		type Blocked,
 		type Effect,
 		type PreviewField,
 		type PreviewRow
@@ -15,10 +14,10 @@
 	import { dayLabel } from '#lib/dates/labels.js';
 	import type { GiftOccasionPreset } from '#lib/gifts/gifts.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
-	import type { MessageKey } from '#lib/i18n/translate.js';
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import ChangeField from './ChangeField.svelte';
+	import { BLOCKED } from './change-blocked.js';
 	import { KINDS } from './change-kinds.js';
 	import PersonPick from './PersonPick.svelte';
 
@@ -79,35 +78,6 @@
 		)
 	);
 	const isMoment = $derived(row.action === 'moment');
-	/** Why the row cannot be saved, where the row says so; `wrong` is the member's to put right. */
-	const BLOCKED = {
-		onRecord: { say: 'assistant.onRecord', wrong: false },
-		gone: { say: 'assistant.gone', wrong: false },
-		newPerson: { say: 'assistant.needsNew', wrong: false },
-		noLastName: { say: 'assistant.noLastName', wrong: true },
-		sharedHome: { say: 'assistant.sharedHome', wrong: false },
-		noName: { say: 'errors.contact.emptyName', wrong: true },
-		checkDay: { say: 'errors.date.checkDay', wrong: true },
-		choose: { say: 'assistant.chooseFirst', wrong: false },
-		noLink: { say: 'assistant.noLink', wrong: false },
-		notMine: { say: 'assistant.notMine', wrong: false },
-		notAdmin: { say: 'assistant.adminOnly', wrong: false },
-		ownPerson: { say: 'errors.member.notYourself', wrong: false },
-		photos: { say: 'assistant.photosFirst', wrong: false },
-		// The merge's own sentence names both.
-		wouldHide: null,
-		revealsPrivate: null,
-		badValue: { say: 'assistant.badValue', wrong: true },
-		// Today's own words, in the row.
-		refused: null,
-		other: null,
-		person: null,
-		giver: null,
-		empty: null,
-		noPerson: null,
-		// Told by its own sentence, which names the words and the person.
-		noRecord: null
-	} as const satisfies Record<Blocked, { say: MessageKey; wrong: boolean } | null>;
 	const blocked = $derived(row.blockedBy && BLOCKED[row.blockedBy]);
 	/** The words nothing was found for, and what they were looked for as. */
 	const NOUNS = {

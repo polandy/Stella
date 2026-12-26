@@ -7,10 +7,10 @@ import type { AskDeps } from '../domain/assistant/ask';
 import { createAskLookups, type AskLookupDeps } from '../domain/assistant/ask-lookups';
 import type { SortItOutDeps } from '../domain/assistant/sort-it-out';
 import {
-	createAssistantTools,
 	createPersonFactReads,
 	type PersonFactReadDeps
-} from '../domain/assistant/tools';
+} from '../domain/assistant/person-fact-reads';
+import { createAssistantTools } from '../domain/assistant/tools';
 import type { RelatedReads } from '../domain/assistant/weigh-links';
 import type { PersonStandingReads } from '../domain/contacts/remove-contact';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';

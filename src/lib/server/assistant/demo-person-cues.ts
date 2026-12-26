@@ -1,0 +1,30 @@
+import type { ActionWord, RawChange } from '../../assistant/reading';
+
+// The scripted model's cues for a sentence about a whole person (docs/dev/02 §2.28.14).
+
+/** *Archiviere Hans Brunner*, *Lösch Felix Berger*: the whole person, by first or full name. */
+const PERSON_AWAY =
+	/^(Archiviere|Archive|Lösch|Lösche|Delete)\s+(\p{Lu}\p{L}*(?:\s\p{Lu}\p{L}*)?)$/u;
+/** *Felix Berger bitte ganz löschen*, *Please delete Felix Berger altogether*. */
+const PERSON_GONE =
+	/^(?:(\p{Lu}\p{L}*(?:\s\p{Lu}\p{L}*)?) bitte ganz löschen|Please delete (\p{Lu}\p{L}*(?:\s\p{Lu}\p{L}*)?) altogether)$/u;
+/** A change the assistant cannot make yet: *Lea hat mir einen Kaktus geschenkt*. */
+const GAVE_ME =
+	/^(\p{Lu}\p{L}*(?:\s\p{Lu}\p{L}*)?)\s+(?:hat mir|gave me)\s+(?:einen|eine|ein|a|an)\s+(.+?)(?:\s+geschenkt)?$/u;
+
+/** The change such a sentence asks for; null for any other. */
+export function wholePersonOf(
+	sentence: string
+): { action: ActionWord; fields: Partial<RawChange> } | null {
+	const away = PERSON_AWAY.exec(sentence);
+	if (away) {
+		const action = /^archiv/i.test(away[1] ?? '') ? 'person_archive' : 'person_delete';
+		return { action, fields: { person: away[2] ?? null } };
+	}
+	const gone = PERSON_GONE.exec(sentence);
+	if (gone) return { action: 'person_delete', fields: { person: gone[1] ?? gone[2] ?? null } };
+	const [, giver, thing] = GAVE_ME.exec(sentence) ?? [];
+	return giver && thing
+		? { action: 'gift_given', fields: { person: 'me', other: giver, text: thing } }
+		: null;
+}
