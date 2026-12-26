@@ -2,6 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import type { AskRecord } from '../../../assistant/ask-records';
 import type { RecordedFacts } from '../../../assistant/person-facts';
 import type { Proposal } from '../../../assistant/proposals';
+import { createServices } from '../../services/app-services';
+import { demoServicesWiring } from '../../testing/demo-services';
 import { relatedReads } from '../testing/related';
 import { createAssistantTools } from './tools';
 import type { RecordReads } from './weigh-records';
@@ -165,7 +167,9 @@ describe('createAssistantTools — read', () => {
 					personId: 'c1',
 					id: null
 				}
-			]
+			],
+			// Nobody the lookup found as a person, so no person's details.
+			people: []
 		});
 		expect(await tools.read(viewer, call, today)).toEqual({
 			records: [
@@ -334,5 +338,69 @@ describe('createAssistantTools — weigh', () => {
 			c3: open
 		});
 		expect(asked).toEqual(['facts c1', 'facts c2', 'facts c3']);
+	});
+});
+
+describe('createAssistantTools — reads for a client that writes, over the demo household', () => {
+	const ADMIN = { id: 'demo-user-admin', householdId: 'demo-household' };
+	const MEMBER = { id: 'demo-user-member', householdId: 'demo-household' };
+	const NOAH = 'demo-c-noah';
+	/** The demo graph, with a circle only the other member sees that Noah is in. */
+	function demo() {
+		const services = createServices(
+			demoServicesWiring((sqlite) => {
+				sqlite.run(
+					"INSERT INTO circle (id, household_id, created_by, visibility, name) VALUES ('secret', 'demo-household', 'demo-user-member', 'private', 'Surprise party')"
+				);
+				sqlite.run(
+					"INSERT INTO circle_membership (id, circle_id, contact_id, created_by) VALUES ('m-secret', 'secret', ?, 'demo-user-member')",
+					[NOAH]
+				);
+			})
+		);
+		return services.mcp.tools;
+	}
+	const person = { name: 'person', arguments: { name: 'Noah' } };
+
+	it('person with ids also hands back links, circles, tags, dates and fields, each with its id', async () => {
+		const result = await demo().read(ADMIN, person, today, { ids: true });
+		if (!('people' in result) || !result.people) throw new Error('no people');
+		const [noah] = result.people;
+		expect(noah).toMatchObject({
+			personId: NOAH,
+			name: 'Noah Brunner',
+			job: { title: null, company: null }
+		});
+		expect(noah?.relationships).toContainEqual({
+			id: 'demo-rel-markus-noah-parent_child',
+			otherId: 'demo-c-markus',
+			otherName: 'Markus Brunner',
+			relation: 'child',
+			current: true
+		});
+		expect(noah?.relationships).toContainEqual(
+			expect.objectContaining({ otherId: 'demo-c-luca', relation: 'friend' })
+		);
+		const circles = noah?.circles.map((one) => one.name).sort();
+		expect(circles?.length).toBe(2);
+		expect(circles).not.toContain('Surprise party');
+		expect(noah?.circles.every((one) => one.id.length > 0)).toBe(true);
+	});
+
+	it('person without ids answers the records alone, as Ask reads them', async () => {
+		const result = await demo().read(ADMIN, person, today);
+		expect(Object.keys(result)).toEqual(['records']);
+	});
+
+	it('circles lists what the member may see, another member’s private one left out', async () => {
+		const tools = demo();
+		const names = async (viewer: typeof ADMIN) => {
+			const result = await tools.read(viewer, { name: 'circles', arguments: {} }, today);
+			if (!('circles' in result)) throw new Error('no circles');
+			return result.circles.map((one) => one.name);
+		};
+		expect(await names(ADMIN)).not.toContain('Surprise party');
+		expect(await names(MEMBER)).toContain('Surprise party');
+		expect((await names(ADMIN)).length).toBe((await names(MEMBER)).length - 1);
 	});
 });

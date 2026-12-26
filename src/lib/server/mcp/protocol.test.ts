@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import type { AssistantTools } from '../domain/assistant/tools';
-import type { AssistantWrites } from '../domain/assistant/writes';
 import {
 	answerMcp,
 	JSON_RPC_ERROR,
 	MCP_PROTOCOL_VERSIONS,
+	INSTRUCTIONS,
 	READ_ONLY_TOKEN,
-	type McpCaller
+	type McpCaller,
+	type McpChanges
 } from './protocol';
 
 const today = '2026-12-20';
@@ -20,10 +21,18 @@ function endpoint(access: McpCaller['access']) {
 		},
 		weigh: async () => []
 	};
-	const writes: AssistantWrites = {
-		write: async (actor, call, day) => {
-			calls.push(`write ${call.name} ${actor.locale} ${day}`);
-			return { written: { tool: call.name, personId: 'c1', id: 'n1' } };
+	const changes: McpChanges = {
+		propose: async (actor, args, day) => {
+			calls.push(`propose ${actor.locale} ${day} ${JSON.stringify(args)}`);
+			return { proposalId: 'p1' };
+		},
+		confirm: async (actor, args, day) => {
+			calls.push(`confirm ${actor.locale} ${day} ${JSON.stringify(args)}`);
+			return { changeSetId: 'p1' };
+		},
+		undo: async (actor, args) => {
+			calls.push(`undo ${actor.locale} ${JSON.stringify(args)}`);
+			return { error: 'too late' };
 		}
 	};
 	const caller: McpCaller = {
@@ -34,7 +43,7 @@ function endpoint(access: McpCaller['access']) {
 	};
 	const answer = (message: unknown) =>
 		answerMcp(
-			{ tools, writes, version: '9.9.9' },
+			{ tools, changes, version: '9.9.9' },
 			caller,
 			typeof message === 'string' ? message : JSON.stringify(message)
 		);
@@ -75,83 +84,138 @@ describe('answerMcp', () => {
 		expect(await answer({ jsonrpc: '2.0', id: 4, result: {} })).toEqual({ status: 202 });
 	});
 
-	it('reads with ids for a read-only token, and refuses its write without running one', async () => {
+	it('tells the client to show the proposal before confirming', async () => {
+		const { answer } = endpoint('full');
+		expect(await answer(request('initialize', {}))).toMatchObject({
+			body: { result: { instructions: INSTRUCTIONS } }
+		});
+		expect(INSTRUCTIONS).toContain(
+			'show that proposal to your user, and call confirm_changes only with the keys they agreed to'
+		);
+	});
+
+	it('reads with ids for a read-only token, and refuses each change tool without running one', async () => {
 		const { answer, calls } = endpoint('read');
 		expect(
 			await answer(request('tools/call', { name: 'search', arguments: { words: 'Kite' } }))
 		).toMatchObject({
 			body: { result: { content: [{ type: 'text', text: '{"records":[]}' }], isError: false } }
 		});
-		expect(
-			await answer(
-				request('tools/call', { name: 'add_note', arguments: { personId: 'c1', text: 'x' } })
-			)
-		).toEqual({
-			status: 200,
-			body: {
-				jsonrpc: '2.0',
-				id: 1,
-				result: {
-					content: [{ type: 'text', text: JSON.stringify({ error: READ_ONLY_TOKEN }) }],
-					isError: true
+		for (const name of ['propose_changes', 'confirm_changes', 'undo_changes'])
+			expect(await answer(request('tools/call', { name, arguments: {} }))).toEqual({
+				status: 200,
+				body: {
+					jsonrpc: '2.0',
+					id: 1,
+					result: {
+						content: [{ type: 'text', text: JSON.stringify({ error: READ_ONLY_TOKEN }) }],
+						isError: true
+					}
 				}
-			}
-		});
-		expect(calls).toEqual([`read search ${today} ids=true`]);
+			});
+		await answer(request('tools/call', { name: 'circles', arguments: {} }));
+		expect(calls).toEqual([`read search ${today} ids=true`, `read circles ${today} ids=true`]);
 	});
 
-	it('writes as the member for a token that may write', async () => {
+	it('proposes, confirms and undoes as the member for a token that may write', async () => {
 		const { answer, calls } = endpoint('full');
-		expect(
-			await answer(
-				request('tools/call', { name: 'add_note', arguments: { personId: 'c1', text: 'x' } })
-			)
-		).toMatchObject({
-			body: { result: { isError: false } }
+		const call = (name: string, args: object) =>
+			answer(request('tools/call', { name, arguments: args }));
+		expect(await call('propose_changes', { changes: [] })).toMatchObject({
+			body: { result: { content: [{ text: '{"proposalId":"p1"}' }], isError: false } }
 		});
-		expect(calls).toEqual([`write add_note de ${today}`]);
+		await call('confirm_changes', { proposalId: 'p1', keep: ['a'] });
+		expect(await call('undo_changes', { changeSetId: 'p1' })).toMatchObject({
+			body: { result: { isError: true } }
+		});
+		expect(calls).toEqual([
+			`propose de ${today} {"changes":[]}`,
+			`confirm de ${today} {"proposalId":"p1","keep":["a"]}`,
+			'undo de {"changeSetId":"p1"}'
+		]);
 	});
 
-	it('lists each tool with its input schema and whether it only reads', async () => {
-		const { answer } = endpoint('full');
-		const reply = await answer(request('tools/list'));
-		const tools =
-			'body' in reply
-				? (reply.body as { result: { tools: Record<string, unknown>[] } }).result.tools
-				: [];
+	it('knows no direct write tool any more', async () => {
+		const { answer, calls } = endpoint('full');
+		for (const name of ['add_note', 'add_gift', 'tick_todo'])
+			expect(await answer(request('tools/call', { name, arguments: {} }))).toMatchObject({
+				body: { error: { code: JSON_RPC_ERROR.invalidParams, message: `Unknown tool: ${name}` } }
+			});
+		expect(calls).toEqual([]);
+	});
+
+	const listOf = async (access: McpCaller['access']) => {
+		const reply = await endpoint(access).answer(request('tools/list'));
+		const body = 'body' in reply ? JSON.stringify(reply.body) : '{}';
+		const read: {
+			result: { tools: { name: string; annotations: object; inputSchema: object }[] };
+		} = JSON.parse(body);
+		return read.result.tools;
+	};
+
+	it('lists the reads and, for a full token, propose, confirm and undo with their hints', async () => {
+		const tools = await listOf('full');
 		expect(tools.map((tool) => tool.name)).toEqual([
 			'person',
 			'upcoming',
 			'search',
-			'add_moment',
-			'add_note',
-			'add_gift',
-			'add_todo',
-			'add_date',
-			'add_plan',
-			'set_birthday',
-			'set_school',
-			'mark_gift_given',
-			'mark_gift_bought',
-			'tick_todo'
+			'circles',
+			'propose_changes',
+			'confirm_changes',
+			'undo_changes'
 		]);
-		expect(tools.find((tool) => tool.name === 'search')).toMatchObject({
-			inputSchema: { type: 'object', required: ['words'] },
-			annotations: { readOnlyHint: true, destructiveHint: false }
+		const hints = Object.fromEntries(tools.map((tool) => [tool.name, tool.annotations]));
+		expect(hints).toEqual({
+			person: { readOnlyHint: true, destructiveHint: false },
+			upcoming: { readOnlyHint: true, destructiveHint: false },
+			search: { readOnlyHint: true, destructiveHint: false },
+			circles: { readOnlyHint: true, destructiveHint: false },
+			propose_changes: { readOnlyHint: true, destructiveHint: false },
+			confirm_changes: { readOnlyHint: false, destructiveHint: true },
+			undo_changes: { readOnlyHint: false, destructiveHint: true }
 		});
-		expect(tools.find((tool) => tool.name === 'tick_todo')).toMatchObject({
-			inputSchema: { type: 'object', required: ['personId', 'todoId'] },
-			annotations: { readOnlyHint: false, destructiveHint: false }
+		expect(tools.find((tool) => tool.name === 'confirm_changes')?.inputSchema).toMatchObject({
+			type: 'object',
+			required: ['proposalId', 'keep']
 		});
-		// The two writes that replace what is on record say so.
-		expect(
-			tools
-				.filter(
-					(tool) =>
-						(tool as { annotations: { destructiveHint: boolean } }).annotations.destructiveHint
-				)
-				.map((tool) => (tool as { name: string }).name)
-		).toEqual(['set_birthday', 'set_school']);
+	});
+
+	it('describes a change by its own fields, a yearly day also without its year', async () => {
+		const [propose] = (await listOf('full')).filter((tool) => tool.name === 'propose_changes');
+		const schema: {
+			properties: {
+				changes: {
+					maxItems: number;
+					items: { oneOf: { properties: Record<string, { description?: string }> }[] };
+				};
+			};
+		} = JSON.parse(JSON.stringify(propose?.inputSchema ?? {}));
+		const { changes } = schema.properties;
+		const dayOf = (action: string) =>
+			changes.items.oneOf.find(
+				(one) => JSON.stringify(one.properties.action) === `{"const":"${action}"}`
+			)?.properties.day?.description;
+		expect(changes.maxItems).toBe(30);
+		expect([
+			dayOf('yearly_date_add'),
+			dayOf('birthday_set'),
+			dayOf('todo_add'),
+			dayOf('note_add')
+		]).toEqual([
+			'--MM-DD, or YYYY-MM-DD when the year is known.',
+			'--MM-DD, or YYYY-MM-DD when the year is known.',
+			'YYYY-MM-DD.',
+			undefined
+		]);
+	});
+
+	it('lists only the reads for a read token', async () => {
+		expect((await listOf('read')).map((tool) => tool.name)).toEqual([
+			'person',
+			'upcoming',
+			'search',
+			'circles'
+		]);
 	});
 
 	it('answers a call without a name or an arguments object as invalid params, and runs nothing', async () => {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'bun:test';
-import { createDrizzleChangeSetRepository } from '../db/change-set-repository';
+import {
+	createDrizzleChangeSetRepository,
+	createDrizzleProposalRepository
+} from '../db/change-set-repository';
 import * as schema from '../db/schema';
 import { createLogger } from '../log/logger';
 import { testDb } from '../testing/test-db';
@@ -10,6 +13,7 @@ import { tidyAtStart } from './start-up-tidy';
 function run(deps: {
 	pruneReceipts: () => Promise<number>;
 	pruneChangeSets?: () => Promise<number>;
+	pruneProposals?: () => Promise<number>;
 	reconcileMedia: () => ReturnType<Parameters<typeof tidyAtStart>[0]['reconcileMedia']>;
 }) {
 	const lines: string[] = [];
@@ -17,7 +21,12 @@ function run(deps: {
 		{ format: 'text', level: 'info' },
 		{ write: (_l, line) => void lines.push(line) }
 	);
-	return tidyAtStart({ pruneChangeSets: async () => 0, ...deps, log }).then(() => lines);
+	return tidyAtStart({
+		pruneChangeSets: async () => 0,
+		pruneProposals: async () => 0,
+		...deps,
+		log
+	}).then(() => lines);
 }
 
 const report = { removed: [], missing: [], heldBack: false };
@@ -113,6 +122,52 @@ describe('tidyAtStart', () => {
 		});
 		expect(ran).toEqual(['receipts', 'media']);
 		expect(lines).toEqual(['[error] pruning change sets failed']);
+	});
+
+	it('an expired proposal is gone after the tidy, an open one stays', async () => {
+		const now = Date.UTC(2026, 9, 8, 9);
+		const { db, sqlite } = testDb();
+		db.insert(schema.household).values({ id: 'h', name: 'H' }).run();
+		db.insert(schema.user)
+			.values({ id: 'u', householdId: 'h', email: 'u@x.test', name: 'U' })
+			.run();
+		const proposals = createDrizzleProposalRepository(db);
+		const made = (id: string, expiresAt: number) =>
+			proposals.insert({
+				...{ id, householdId: 'h', memberId: 'u', createdAt: expiresAt - 600_000, expiresAt },
+				...{ changes: [], items: [], result: null }
+			});
+		await made('expired', now - 1);
+		await made('open', now + 1);
+		const { changeSets } = createServices({
+			config: { ...testConfig(), immich: null, nextcloud: null, assistant: null },
+			db,
+			sqlite,
+			clock: { now: () => now },
+			ids: { next: () => 'id' },
+			version: '1.0.0'
+		});
+		const lines = await run({
+			pruneReceipts: async () => 0,
+			pruneProposals: changeSets.pruneProposals,
+			reconcileMedia: async () => report
+		});
+		expect(lines).toEqual(['[info] pruned change proposals count=1']);
+		expect(await proposals.find('h', 'expired')).toBeNull();
+		expect(await proposals.find('h', 'open')).not.toBeNull();
+	});
+
+	it('a failing prune of proposals is logged and the other steps still run', async () => {
+		const ran: string[] = [];
+		const lines = await run({
+			pruneReceipts: async () => (ran.push('receipts'), 0),
+			pruneProposals: async () => {
+				throw new Error('locked');
+			},
+			reconcileMedia: async () => (ran.push('media'), report)
+		});
+		expect(ran).toEqual(['receipts', 'media']);
+		expect(lines).toEqual(['[error] pruning change proposals failed']);
 	});
 
 	it('says nothing when there is nothing to do', async () => {

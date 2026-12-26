@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import type { ApiAccess } from '#lib/server/auth/api-tokens.js';
 import type { AppServices } from '#lib/server/services/app-services.js';
 import { createServices } from '#lib/server/services/app-services.js';
-import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
+import { DEMO_SERVICES_NOW, demoServicesWiring } from '#lib/server/testing/demo-services.js';
+import { fixedClock } from '#lib/server/domain/testing/clock.js';
 import { MEMBER, routeEvent } from '#lib/server/testing/route-event.js';
 import { DELETE, GET, POST } from './+server';
 
@@ -13,6 +14,7 @@ const demoAppServices = () => createServices(demoServicesWiring());
 const ADMIN = { ...MEMBER, id: 'demo-user-admin', householdId: 'demo-household' };
 const URL_PATH = '/api/v1/mcp';
 const NOAH = 'demo-c-noah';
+const HANS = 'demo-c-hans';
 
 type PostEvent = Parameters<typeof POST>[0];
 
@@ -49,6 +51,8 @@ const recordsOf = (value: { records: { kind: string; text: string; id: string | 
 	value.records;
 
 describe('POST /api/v1/mcp', () => {
+	const READS = ['person', 'upcoming', 'search', 'circles'];
+
 	it('initializes, takes the client’s notification, and lists only the read tools to a read-only token', async () => {
 		const { post, rpc } = client(demoAppServices(), 'read');
 		const init = await rpc('initialize', {
@@ -61,301 +65,139 @@ describe('POST /api/v1/mcp', () => {
 			capabilities: { tools: { listChanged: false } },
 			serverInfo: { name: 'stella', version: '1.0.0' }
 		});
+		expect(init.result?.instructions).toContain('show that proposal to your user');
 		const notified = await post({ jsonrpc: '2.0', method: 'notifications/initialized' });
 		expect(notified.status).toBe(202);
 		expect(await notified.text()).toBe('');
 		const listed = await rpc('tools/list');
-		expect((listed.result?.tools as { name: string }[]).map((tool) => tool.name)).toEqual([
-			'person',
-			'upcoming',
-			'search'
-		]);
+		expect((listed.result?.tools as { name: string }[]).map((tool) => tool.name)).toEqual(READS);
 	});
 
-	it('lists the write tools too to a token that may write', async () => {
+	it('lists propose, confirm and undo too to a token that may write, and no direct write', async () => {
 		const { rpc } = client(demoAppServices(), 'full');
 		const listed = await rpc('tools/list');
 		expect((listed.result?.tools as { name: string }[]).map((tool) => tool.name)).toEqual([
-			'person',
-			'upcoming',
-			'search',
-			'add_moment',
-			'add_note',
-			'add_gift',
-			'add_todo',
-			'add_date',
-			'add_plan',
-			'set_birthday',
-			'set_school',
-			'mark_gift_given',
-			'mark_gift_bought',
-			'tick_todo'
+			...READS,
+			'propose_changes',
+			'confirm_changes',
+			'undo_changes'
 		]);
+		expect(await rpc('tools/call', { name: 'add_note', arguments: {} })).toMatchObject({
+			error: { code: -32602, message: 'Unknown tool: add_note' }
+		});
 	});
 
-	it('reads a person with the ids a write names them by', async () => {
+	it('reads a person with the ids a change names them, their links and circles by', async () => {
 		const { call } = client(demoAppServices(), 'read');
 		const { isError, value } = await call('person', { name: 'Noah' });
 		expect(isError).toBe(false);
 		expect(value.records[0]).toMatchObject({ kind: 'person', personId: NOAH, id: null });
+		const [noah] = value.people;
+		expect(noah).toMatchObject({ personId: NOAH, name: 'Noah Brunner' });
+		expect(noah.relationships).toContainEqual(
+			expect.objectContaining({
+				otherId: 'demo-c-markus',
+				otherName: 'Markus Brunner',
+				relation: 'child'
+			})
+		);
+		expect(noah.relationships).toContainEqual(
+			expect.objectContaining({ otherId: 'demo-c-hans', relation: 'grandchild', current: true })
+		);
+		const circles = await call('circles', {});
+		expect(circles.isError).toBe(false);
+		const inCircles: string[] = noah.circles.map((one: { id: string }) => one.id);
+		const listed: string[] = circles.value.circles.map((one: { id: string }) => one.id);
+		expect(inCircles.length).toBe(2);
+		expect(inCircles.every((id) => listed.includes(id))).toBe(true);
 	});
 
-	it('refuses a write to a read-only token, and nothing is written', async () => {
+	it('refuses to propose for a read-only token, and nothing is kept', async () => {
 		const services = demoAppServices();
 		const { call } = client(services, 'read');
-		expect(await call('add_note', { personId: NOAH, text: 'Collects river stones' })).toEqual({
-			isError: true,
-			value: { error: 'This token may only read; a write needs a token that may write.' }
-		});
-		const found = await call('search', { words: 'river stones' });
-		expect(found).toEqual({ isError: false, value: { records: [] } });
-		// The same search finds the note once a token that may write adds it.
-		await client(services, 'full').call('add_note', {
-			personId: NOAH,
-			text: 'Collects river stones'
-		});
-		expect(recordsOf((await call('search', { words: 'river stones' })).value)).toMatchObject([
-			{ kind: 'note', text: 'Collects river stones' }
-		]);
-	});
-
-	it('writes each kind of record through its command, as the token’s member', async () => {
-		const services = demoAppServices();
-		const { call } = client(services, 'full');
-		const written = async (name: string, args: object) => {
-			const { isError, value } = await call(name, { personId: NOAH, ...args });
-			expect({ name, isError }).toEqual({ name, isError: false });
-			expect(value.written).toMatchObject({ tool: name, personId: NOAH });
-			return value.written.id as string;
-		};
-		const moment = await written('add_moment', { text: 'Built a dam at the river', day: null });
-		const idea = await written('add_gift', {
-			title: 'Pocket knife',
-			given: false,
-			day: null,
-			occasion: null
-		});
-		const kite = await written('add_gift', {
-			title: 'Kite',
-			given: true,
-			day: '2026-11-20',
-			occasion: 'birthday'
-		});
-		const todo = await written('add_todo', { text: 'Fix the bike', day: '2026-12-10' });
-		const note = await written('add_note', { text: 'Collects river stones' });
-		await written('set_birthday', { day: '2016-05-04', age: null });
-		await written('set_school', { text: '5. Klasse' });
-
-		const before = recordsOf((await call('person', { name: 'Noah' })).value);
-		expect(before).toEqual(
-			expect.arrayContaining([
-				expect.objectContaining({
-					kind: 'moment',
-					id: moment,
-					text: 'Built a dam at the river',
-					day: '2026-12-02'
-				}),
-				expect.objectContaining({ kind: 'gift', id: idea, text: 'idea: Pocket knife' }),
-				expect.objectContaining({ kind: 'gift', id: kite, text: 'given: Kite', day: '2026-11-20' }),
-				expect.objectContaining({ kind: 'todo', id: todo, text: 'Fix the bike' }),
-				expect.objectContaining({ kind: 'note', id: note, text: 'Collects river stones' }),
-				expect.objectContaining({
-					kind: 'date',
-					text: expect.stringContaining('birthday'),
-					day: '2027-05-04'
-				})
-			])
-		);
-		const fields = await services.records.contactFieldDeps.fields.listForContactVisibleTo(
-			{ id: ADMIN.id, householdId: ADMIN.householdId },
-			NOAH
-		);
-		expect(fields.filter((field) => field.kind === 'school').map((field) => field.value)).toEqual([
-			'5. Klasse (2026/27)'
-		]);
-
-		expect(
-			await written('mark_gift_given', { giftId: idea, day: null, occasion: 'christmas' })
-		).toBe(idea);
-		expect(await written('tick_todo', { todoId: todo })).toBe(todo);
-		const after = recordsOf((await call('person', { name: 'Noah' })).value);
-		expect(after.find((record) => record.id === idea)).toMatchObject({
-			text: 'given: Pocket knife',
-			day: '2026-12-02'
-		});
-		expect(after.some((record) => record.id === todo)).toBe(false);
-		expect(after.some((record) => record.id === note)).toBe(true);
-	});
-
-	it('keeps a gift given on a coming day as given, the added and the marked one', async () => {
-		const services = demoAppServices();
-		const { call } = client(services, 'full');
-		const later = { day: '2026-12-24', occasion: 'christmas' };
-		const idOf = async (name: string, args: object) => {
-			const { isError, value } = await call(name, { personId: NOAH, ...args });
-			expect({ name, isError }).toEqual({ name, isError: false });
-			return value.written.id as string;
-		};
-		const kite = await idOf('add_gift', { title: 'Kite', given: true, ...later });
-		const idea = await idOf('add_gift', { title: 'Compass', given: false });
-		await idOf('mark_gift_given', { giftId: idea, ...later });
-		const records = recordsOf((await call('person', { name: 'Noah' })).value);
-		expect(records.filter((record) => record.id === kite || record.id === idea)).toHaveLength(2);
-		for (const [id, title] of [
-			[kite, 'Kite'],
-			[idea, 'Compass']
-		])
-			expect(records.find((record) => record.id === id)).toMatchObject({
-				text: `given: ${title}`,
-				day: '2026-12-24'
+		const changes = [{ key: 'n', action: 'note_add', personId: NOAH, text: 'Collects stones' }];
+		for (const [name, args] of [
+			['propose_changes', { changes }],
+			['confirm_changes', { proposalId: 'x', keep: ['n'] }],
+			['undo_changes', { changeSetId: 'x' }]
+		] as const)
+			expect(await call(name, args)).toEqual({
+				isError: true,
+				value: { error: 'This token may only read; a write needs a token that may write.' }
 			});
+		expect(await call('search', { words: 'Collects stones' })).toEqual({
+			isError: false,
+			value: { records: [] }
+		});
 	});
 
-	it('writes a date, an outing, a gift bought and who gives a gift, each through its command', async () => {
+	it('files the Christmas gift in two calls: nothing before the confirmation, all of it after', async () => {
 		const services = demoAppServices();
 		const { call } = client(services, 'full');
-		const viewer = { id: ADMIN.id, householdId: ADMIN.householdId };
-		const written = async (name: string, args: object) => {
-			const { isError, value } = await call(name, { personId: NOAH, ...args });
-			expect({ name, isError, value }).toMatchObject({ name, isError: false });
-			expect(value.written).toMatchObject({ tool: name, personId: NOAH });
-			return value.written.id as string;
+		const gift = {
+			key: 'gift',
+			action: 'gift_given',
+			personId: NOAH,
+			otherId: HANS,
+			text: 'Die unendliche Geschichte',
+			day: '2026-12-24',
+			occasion: 'christmas'
 		};
-		const dateId = await written('add_date', {
-			text: 'First swim badge',
-			day: '2025-07-03',
-			dateKind: 'custom'
+		const proposed = await call('propose_changes', { changes: [gift] });
+		expect(proposed.isError).toBe(false);
+		expect(proposed.value).toMatchObject({
+			expiresAt: new Date(DEMO_SERVICES_NOW + 10 * 60 * 1000).toISOString(),
+			changes: [
+				{
+					key: 'gift',
+					action: 'gift_given',
+					person: { id: NOAH, name: 'Noah Brunner' },
+					fields: [
+						{ name: 'title', before: null, after: 'Die unendliche Geschichte' },
+						{ name: 'from', before: null, after: HANS },
+						{ name: 'given', before: null, after: '2026-12-24' },
+						{ name: 'occasion', before: null, after: 'christmas' }
+					],
+					effects: [],
+					risk: 'adds'
+				}
+			]
 		});
-		const planId = await written('add_plan', { text: 'Climbing hall', month: '2027-02' });
-		const giftId = await written('add_gift', {
-			title: 'Telescope',
-			given: false,
-			from: 'demo-c-peter',
-			coGivers: ['demo-c-hans']
+		const titles = async () =>
+			recordsOf((await call('person', { name: 'Noah' })).value)
+				.filter((one) => one.kind === 'gift')
+				.map((one) => one.text);
+		expect((await titles()).some((text) => text.includes('unendliche'))).toBe(false);
+		const { proposalId } = proposed.value;
+		const confirmed = await call('confirm_changes', { proposalId, keep: ['gift'] });
+		expect(confirmed).toEqual({
+			isError: false,
+			value: {
+				changeSetId: proposalId,
+				done: [{ key: 'gift', action: 'gift_given', personId: NOAH }],
+				unchanged: []
+			}
 		});
-		expect(await written('mark_gift_bought', { giftId, place: 'Attic', value: 120 })).toBe(giftId);
-
-		const dates = await services.records.importantDateDeps.dates.listForContactVisibleTo(
-			viewer,
-			NOAH
-		);
-		expect(dates.find((date) => date.id === dateId)).toMatchObject({
-			kind: 'custom',
-			label: 'First swim badge',
-			date: '2025-07-03'
+		expect((await titles()).filter((text) => text.includes('unendliche'))).toHaveLength(1);
+		// Asked again, the same answer, and nothing written twice.
+		expect(await call('confirm_changes', { proposalId, keep: ['gift'] })).toEqual(confirmed);
+		expect((await titles()).filter((text) => text.includes('unendliche'))).toHaveLength(1);
+		expect(await call('undo_changes', { changeSetId: proposalId })).toEqual({
+			isError: false,
+			value: { undone: proposalId, kept: [] }
 		});
-		const plans = await services.plans.planDeps.plans.listForContactVisibleTo(viewer, NOAH);
-		expect(plans.find((plan) => plan.id === planId)).toMatchObject({
-			title: 'Climbing hall',
-			when: { kind: 'in_month', on: '2027-02' }
-		});
-		const gift = await services.gifts.giftDeps.gifts.findVisibleTo(viewer, NOAH, giftId);
-		expect(gift).toMatchObject({
-			state: 'bought',
-			storedAt: 'Attic',
-			value: 120,
-			giverContactId: 'demo-c-peter',
-			giverIsHousehold: false,
-			coGivers: [expect.objectContaining({ contactId: 'demo-c-hans' })]
-		});
+		expect((await titles()).some((text) => text.includes('unendliche'))).toBe(false);
 	});
 
-	it('answers the command’s refusal as an error result', async () => {
-		const { call } = client(demoAppServices(), 'full');
-		expect(await call('tick_todo', { personId: NOAH, todoId: 'no-such-todo' })).toEqual({
+	it('refuses a proposal confirmed after 10 minutes', async () => {
+		const clock = fixedClock(DEMO_SERVICES_NOW);
+		const { call } = client(createServices({ ...demoServicesWiring(), clock }), 'full');
+		const changes = [{ key: 'n', action: 'note_add', personId: NOAH, text: 'Collects stones' }];
+		const { value } = await call('propose_changes', { changes });
+		clock.advance(10 * 60 * 1000 + 1);
+		expect(await call('confirm_changes', { proposalId: value.proposalId, keep: ['n'] })).toEqual({
 			isError: true,
-			value: { error: 'This to-do is no longer there.' }
-		});
-		expect(await call('add_note', { personId: 'no-such-person', text: 'x' })).toEqual({
-			isError: true,
-			value: { error: 'Contact not found' }
-		});
-	});
-
-	it('refuses every write on a person kept private by another member, as the page would', async () => {
-		let sqlite: Parameters<NonNullable<Parameters<typeof demoServicesWiring>[0]>>[0] | undefined;
-		const services = createServices(demoServicesWiring((db) => (sqlite = db)));
-		const { call } = client(services, 'full');
-		const idOf = async (name: string, args: object) =>
-			(await call(name, { personId: NOAH, ...args })).value.written.id as string;
-		const giftId = await idOf('add_gift', {
-			title: 'Kite',
-			given: false,
-			day: null,
-			occasion: null
-		});
-		const todoId = await idOf('add_todo', { text: 'Fix the bike', day: null });
-		const writes: [string, object][] = [
-			['add_moment', { text: 'Lost a tooth' }],
-			['add_note', { text: 'Collects river stones' }],
-			['add_gift', { title: 'Pocket knife', given: false }],
-			['add_todo', { text: 'Call the school' }],
-			['set_birthday', { day: null, age: 10 }],
-			['set_birthday', { day: '2016-05-04', age: null }],
-			['set_school', { text: '5. Klasse' }],
-			['add_date', { text: 'Name day', day: '--06-21', dateKind: 'custom' }],
-			['add_plan', { text: 'Climbing hall' }],
-			['mark_gift_bought', { giftId }],
-			['mark_gift_given', { giftId }],
-			['tick_todo', { todoId }]
-		];
-		// A gift or to-do of a hidden person is not there for the member, as on the page.
-		const refusalOf = (name: string) =>
-			({
-				mark_gift_given: 'This gift is no longer there.',
-				mark_gift_bought: 'This gift is no longer there.',
-				tick_todo: 'This to-do is no longer there.'
-			})[name] ?? 'Contact not found';
-		const outcomes = async () => {
-			const answers = [];
-			for (const [name, args] of writes)
-				answers.push({ name, ...(await call(name, { personId: NOAH, ...args })) });
-			return answers;
-		};
-		const [{ visibility, createdBy }] = sqlite!
-			.query('SELECT visibility, created_by AS createdBy FROM contact WHERE id = ?')
-			.all(NOAH) as [{ visibility: string; createdBy: string }];
-		sqlite!.run(
-			"UPDATE contact SET visibility = 'private', created_by = 'demo-user-member' WHERE id = ?",
-			[NOAH]
-		);
-		expect(await outcomes()).toEqual(
-			writes.map(([name]) => ({ name, isError: true, value: { error: refusalOf(name) } }))
-		);
-		sqlite!.run('UPDATE contact SET visibility = ?, created_by = ? WHERE id = ?', [
-			visibility,
-			createdBy,
-			NOAH
-		]);
-		// Visible again, each write goes through; the estimate meets Noah's seeded birthday instead.
-		expect((await outcomes()).map(({ name, value }) => ({ name, error: value.error }))).toEqual(
-			writes.map(([name, args]) => ({
-				name,
-				error:
-					'age' in args && args.age !== null
-						? 'The profile already has this birthday with its day. Add the birthday with its year instead.'
-						: undefined
-			}))
-		);
-	});
-
-	it('refuses a gift or to-do of another person under this one’s id', async () => {
-		const { call } = client(demoAppServices(), 'full');
-		const idOf = async (name: string, args: object) =>
-			(await call(name, { personId: NOAH, ...args })).value.written.id as string;
-		const giftId = await idOf('add_gift', { title: 'Kite', given: false });
-		const todoId = await idOf('add_todo', { text: 'Fix the bike' });
-		const OTHER = 'demo-c-peter';
-		expect(await call('mark_gift_given', { personId: OTHER, giftId })).toEqual({
-			isError: true,
-			value: { error: 'This gift is no longer there.' }
-		});
-		expect(await call('tick_todo', { personId: OTHER, todoId })).toEqual({
-			isError: true,
-			value: { error: 'This to-do is no longer there.' }
-		});
-		expect(await call('mark_gift_given', { personId: NOAH, giftId })).toMatchObject({
-			isError: false
+			value: { error: 'This proposal has expired; propose again.' }
 		});
 	});
 
