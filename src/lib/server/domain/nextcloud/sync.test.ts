@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { anna, b64, cardOf, JPEG, linkedAnna, setup, vcf } from '../testing/nextcloud-book';
-import { BOOK, SYSTEM } from '../testing/nextcloud-household';
+import { BOOK, person, SYSTEM } from '../testing/nextcloud-household';
 
 describe('a first sync', () => {
 	it('holds every card and leaves the new ones to the review', async () => {
@@ -126,6 +126,16 @@ describe('a card changed on a phone', () => {
 		const held = (uid: string) => [...house.mirror.values()].find((c) => c.uid === uid);
 		expect(held('bert')).toBeDefined();
 		expect(held('anna')!.vcard).not.toContain('anna@example.com');
+	});
+
+	it('held back on the very first sync still records when it ran', async () => {
+		const { house, sync } = setup();
+		house.add(person('p-anna', { firstName: 'Anna', archived: true }));
+		house.links.set('anna', 'p-anna');
+
+		expect(await sync()).toMatchObject({ updated: 0 });
+		expect(await house.store.syncedAt(SYSTEM.householdId, BOOK)).toBe(1_000);
+		expect(await house.store.syncToken(SYSTEM.householdId, BOOK)).toBeNull();
 	});
 
 	it('leaves a card it cannot read alone', async () => {
