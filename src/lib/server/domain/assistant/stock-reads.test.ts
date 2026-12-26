@@ -71,14 +71,14 @@ beforeEach(() => {
 		.values([note('n1', 'Likes the wind', 'shared'), note('n2', 'Secret wish', 'private')])
 		.run();
 	const services = createServices({
-		config: testConfig({ assistant: { mode: 'demo' } }),
+		config: testConfig(),
 		db,
 		sqlite,
 		clock: fixedClock(Date.UTC(2026, 11, 20, 9)),
 		ids: sequentialIds(),
 		version: '1.0.0'
 	});
-	const tools = services.assistant!.sortItOutDeps.tools;
+	const { tools } = services.mcp;
 	read = (viewer, name, args = {}) => tools.read(viewer, { name, arguments: args }, TODAY);
 });
 
