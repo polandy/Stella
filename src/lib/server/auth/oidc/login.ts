@@ -123,7 +123,6 @@ export interface CompleteLoginDeps {
 	identities: IdentityStore;
 	policy: OidcPolicy;
 	clock: Clock;
-	sessions: SessionDeps;
 }
 
 export interface OidcSignedIn {
@@ -140,7 +139,7 @@ export type OidcLoginResult = OidcSignedIn | { ok: false; reason: LoginDenial };
 
 /** Verify, authorize, resolve, link or provision the account, and open its session. */
 export async function completeOidcLogin(
-	deps: CompleteLoginDeps,
+	deps: CompleteLoginDeps & { sessions: SessionDeps },
 	params: { code: string; codeVerifier: string; expectedNonce: string }
 ): Promise<OidcLoginResult> {
 	const { claims, idToken } = await deps.provider.exchangeCode(params);

@@ -29,11 +29,15 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 
 	let result;
 	try {
-		result = await completeOidcLogin(locals.services.auth.completeLoginDeps, {
-			code,
-			codeVerifier: transaction.codeVerifier,
-			expectedNonce: transaction.nonce
-		});
+		const { completeLoginDeps, sessionDeps } = locals.services.auth;
+		result = await completeOidcLogin(
+			{ ...completeLoginDeps, sessions: sessionDeps },
+			{
+				code,
+				codeVerifier: transaction.codeVerifier,
+				expectedNonce: transaction.nonce
+			}
+		);
 	} catch (failure) {
 		// The visitor sees one sentence; the operator needs the cause.
 		console.error(`[sso] ${locals.requestId} sign-in failed:`, failure);

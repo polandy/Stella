@@ -1,6 +1,5 @@
 import type { Cookies } from '@sveltejs/kit';
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, type Locale } from '#lib/i18n/locales.js';
-import { ACCOUNT_LINKED_COOKIE } from '#lib/ui/account-linked.js';
 import { getConfig } from '#lib/server/config.js';
 import {
 	openOidcTransaction,
@@ -64,6 +63,8 @@ export function readOidcTransaction(cookies: Cookies): OidcTransaction | null {
 export function clearOidcTransaction(cookies: Cookies): void {
 	cookies.delete(OIDC_COOKIE, { path: '/' });
 }
+
+const ACCOUNT_LINKED_COOKIE = 'stella_account_linked';
 
 /** Tells the app shell once that linking removed the old credentials (docs/dev/02 §2.1.2); readable by the page, which clears it. */
 export function announceAccountLinked(cookies: Cookies): void {

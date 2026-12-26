@@ -3,7 +3,6 @@ import type { Database } from 'bun:sqlite';
 import type { Cookies } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { ACCOUNT_LINKED_COOKIE } from '#lib/ui/account-linked.js';
 import { authenticateLocal } from '#lib/server/auth/accounts.js';
 import { issueRandomApiToken } from '#lib/server/auth/api-tokens.js';
 import { authenticateCalendarLink, issueCalendarLink } from '#lib/server/auth/calendar-link.js';
@@ -17,6 +16,7 @@ import { createAuthServices, type AuthServices } from '#lib/server/services/auth
 import { answerOf, routeEvent } from '#lib/server/testing/route-event.js';
 import { testConfig } from '#lib/server/testing/test-config.js';
 import { testDb } from '#lib/server/testing/test-db.js';
+import { ACCOUNT_LINKED_COOKIE } from '../../../../(app)/account-linked';
 
 // Linking by e-mail closes the account's old credentials (docs/dev/02 §2.1.2), over real SQLite; only the provider is a stand-in.
 const { GET } = await import('./+server');

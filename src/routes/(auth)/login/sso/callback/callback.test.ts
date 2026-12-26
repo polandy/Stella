@@ -27,19 +27,18 @@ const cookies = {
 } as unknown as Cookies;
 
 function servicesWith(oidc: boolean): AppServices {
-	const sessionDeps: AuthServices['sessionDeps'] = {
-		sessions: {
-			create: async (session) => void sessions.set(session.id, session),
-			findById: async (id) => sessions.get(id) ?? null,
-			updateExpiry: async () => {},
-			delete: async (id) => void sessions.delete(id)
-		},
-		clock: { now: () => NOW }
-	};
-	const auth: Pick<AuthServices, 'methods' | 'completeLoginDeps'> = {
+	const auth: Pick<AuthServices, 'methods' | 'sessionDeps' | 'completeLoginDeps'> = {
 		methods: { local: true, oidc },
+		sessionDeps: {
+			sessions: {
+				create: async (session) => void sessions.set(session.id, session),
+				findById: async (id) => sessions.get(id) ?? null,
+				updateExpiry: async () => {},
+				delete: async (id) => void sessions.delete(id)
+			},
+			clock: { now: () => NOW }
+		},
 		completeLoginDeps: {
-			sessions: sessionDeps,
 			provider: {
 				exchangeCode: (params: { codeVerifier: string; expectedNonce: string }) => {
 					exchanges++;

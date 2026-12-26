@@ -4,10 +4,10 @@ import { announceMember } from '#lib/pwa/member-binding.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
 import { refreshPeopleIfChanged, shellReloads } from '#lib/sync/people-freshness.js';
-import { ACCOUNT_LINKED_NOTICE_MS, takeAccountLinked } from '#lib/ui/account-linked.js';
 import type { Removals } from '#lib/undo/context.svelte.js';
 import { navigationTurns, repeatedSteps } from '#lib/undo/navigation-turns.js';
 import { onMount, untrack } from 'svelte';
+import { ACCOUNT_LINKED_NOTICE_MS, takeAccountLinked } from './account-linked';
 
 // Called once while the layout initialises, so the navigation hooks register with it.
 

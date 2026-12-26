@@ -75,8 +75,6 @@ export function createAuthServices({ config, db, clock, ids }: AuthWiring): Auth
 		{ clock }
 	);
 
-	const sessionDeps: SessionDeps = { sessions: createDrizzleSessionRepository(db), clock };
-
 	return {
 		methods: config.auth,
 		accounts,
@@ -84,7 +82,7 @@ export function createAuthServices({ config, db, clock, ids }: AuthWiring): Auth
 		loginThrottle: createLoginThrottle(clock),
 		setupAttempts: createSetupAttempts(clock),
 		setupToken: config.setupToken ?? '',
-		sessionDeps,
+		sessionDeps: { sessions: createDrizzleSessionRepository(db), clock },
 		invitationDeps: {
 			invitations: createDrizzleInvitationRepository(db),
 			hashPassword,
@@ -109,8 +107,7 @@ export function createAuthServices({ config, db, clock, ids }: AuthWiring): Auth
 				syncRoles: oidc.syncRoles,
 				syncProfile: oidc.syncProfile
 			},
-			clock,
-			sessions: sessionDeps
+			clock
 		},
 		rpLogoutDeps: {
 			provider,
