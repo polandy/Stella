@@ -36,7 +36,7 @@ describe('a conflict answered', () => {
 		const { house, book, sync, answer } = await waitingOn(renamed);
 		expect(house.conflicts).toHaveLength(1);
 
-		expect(await answer('stella')).toBe(true);
+		expect(await answer('stella')).toBe('answered');
 		expect(house.conflicts).toEqual([]);
 		expect(await sync()).toMatchObject({ written: 1 });
 		expect(cardOf(book, 'anna')).toContain('N:Muster;Anna;;;');
@@ -46,7 +46,7 @@ describe('a conflict answered', () => {
 	it('taking the card’s name sets it, and the card needs nothing more', async () => {
 		const { house, sync, answer } = await waitingOn(renamed);
 
-		expect(await answer('card')).toBe(true);
+		expect(await answer('card')).toBe('answered');
 		expect(house.people.get('p-anna')!).toMatchObject({
 			lastName: 'Meier',
 			displayName: 'Anna Meier'
@@ -65,7 +65,7 @@ describe('a conflict answered', () => {
 			{ birthday: { value: '1950-04-07', precision: 'full' } }
 		);
 
-		expect(await answer('card', 'birthday')).toBe(true);
+		expect(await answer('card', 'birthday')).toBe('answered');
 		expect(house.people.get('p-anna')!.birthday).toEqual({
 			value: '1950-04-08',
 			precision: 'full'
@@ -82,17 +82,38 @@ describe('a conflict answered', () => {
 		);
 		expect(house.conflicts.map((c) => c.conflict.kind)).toEqual(['photo']);
 
-		expect(await answer('card', 'photo')).toBe(true);
+		expect(await answer('card', 'photo')).toBe('answered');
 		const avatar = house.people.get('p-anna')!.avatar!;
 		expect(house.files.get(avatar.path)).toEqual(JPEG);
 		expect(house.conflicts).toEqual([]);
+	});
+
+	it('taking a card’s picture Stella cannot store keeps the conflict waiting and the hash as it was', async () => {
+		const { house, book, sync, answer } = await waitingOn(
+			({ book, house }) => {
+				house.files.set('mine.jpg', new Uint8Array([...JPEG, 1]));
+				book.phone.save('anna.vcf', anna(`PHOTO;ENCODING=b;TYPE=JPEG:${b64(JPEG)}`));
+			},
+			{ hasPhoto: true, avatar: { photoId: 'mine', path: 'mine.jpg', mime: 'image/jpeg' } }
+		);
+		// The phone then swaps it for a GIF, which Stella cannot keep.
+		book.phone.save('anna.vcf', anna('PHOTO;ENCODING=b;TYPE=GIF:R0lGODlhAQABAAAAACw='));
+		await sync();
+		const card = [...house.mirror.values()].find((c) => c.uid === 'anna')!;
+		expect(card.vcard).toContain('TYPE=GIF');
+		card.stellaHash = 'as-it-was';
+
+		expect(await answer('card', 'photo')).toBe('unstorable');
+		expect(house.conflicts.map((c) => c.conflict.kind)).toEqual(['photo']);
+		expect(card.stellaHash).toBe('as-it-was');
+		expect(house.people.get('p-anna')!.avatar!.photoId).toBe('mine');
 	});
 
 	it('twice is answered once', async () => {
 		const { house, answer } = await waitingOn(renamed);
 		await answer('stella');
 
-		expect(await answer('card')).toBe(false);
+		expect(await answer('card')).toBe('gone');
 		expect(house.people.get('p-anna')!.lastName).toBe('Muster');
 	});
 
@@ -100,7 +121,7 @@ describe('a conflict answered', () => {
 		const { house, answer } = await waitingOn(renamed);
 		house.people.get('p-anna')!.visibility = 'private';
 
-		expect(await answer('card')).toBe(false);
+		expect(await answer('card')).toBe('gone');
 		expect(house.people.get('p-anna')!.lastName).toBe('Muster');
 	});
 });
