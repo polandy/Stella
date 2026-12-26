@@ -13,7 +13,7 @@ interface Section {
 }
 
 const HEADING = /^(#{1,6})\s+(.*)$/;
-const FENCE_LINE = /^\s*(`{3,}|~{3,})/;
+const FENCE_LINE = /^\s*(`{3,}(?!.*`)|~{3,})/;
 
 /** The text's lines, those inside code fences blanked so they read as no heading or item. */
 function unfenced(text: string): string[] {
@@ -56,7 +56,7 @@ function sectionsOf(text: string): Section[] {
 
 const DOC_REF = /(docs\/[\w.\-/]+?\.md)(?:#([\p{L}\p{N}_-]+))?/gu;
 const SECTION_NUMBER = /§\s*(\d+(?:\.\d+)+)/g;
-const NO_IMPACT = /no spec impact:[\s*_]*[\p{L}\p{N}`]/iu;
+const NO_IMPACT = /no spec impact:(?!`)[\s*_]*[\p{L}\p{N}`]/iu;
 
 /** Whether the item names a section (or, without one, a document) the PR changes. */
 function linksChange(item: string, docs: readonly ChangedDoc[]): boolean {
@@ -74,7 +74,7 @@ function linksChange(item: string, docs: readonly ChangedDoc[]): boolean {
 }
 
 const DECISIONS = /^(#{1,6})\s*decisions \(self\)/i;
-const ITEM = /^ {0,1}(?:[-*+]|\d+[.)])\s+/;
+const ITEM = /^( *)(?:[-*+]|\d+[.)])\s+/;
 const NONE = /^none\.?$/i;
 
 /** The top-level list items and paragraphs under `## Decisions (self)`. */
@@ -84,7 +84,8 @@ function decisionsIn(body: string): string[] {
 	if (start === -1) return [];
 	const level = DECISIONS.exec(lines[start]!)![1]!.length;
 	const items: string[] = [];
-	let open = false;
+	/** The open list item's content column, 0 for a paragraph, null when nothing is open. */
+	let column: number | null = null;
 	let blank = false;
 	for (const line of lines.slice(start + 1)) {
 		const heading = HEADING.exec(line);
@@ -93,10 +94,16 @@ function decisionsIn(body: string): string[] {
 			blank = true;
 			continue;
 		}
-		if (heading) open = false;
-		else if (ITEM.test(line) || !open || (blank && !/^\s/.test(line))) {
+		const marker = ITEM.exec(line);
+		const indent = line.length - line.trimStart().length;
+		if (heading) column = null;
+		else if (
+			column === null ||
+			(marker && indent < (column || 4)) ||
+			(blank && (column === 0 || indent < column))
+		) {
 			items.push(line.replace(ITEM, '').trim());
-			open = true;
+			column = marker ? marker[0].length : 0;
 		} else items[items.length - 1] += ` ${line.trim()}`;
 		blank = false;
 	}

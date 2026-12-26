@@ -96,6 +96,47 @@ describe('decisionProblems', () => {
 		]);
 	});
 
+	it.each([2, 3])('judges each item of a list indented by %d, nested ones with it', (width) => {
+		const pad = ' '.repeat(width);
+		const items = [
+			'Intro: no spec impact: prose.',
+			`${pad}- One: ${PATH}`,
+			`${pad}- Two`,
+			`${pad}  - nested in two`,
+			'',
+			`${pad}  more of two`,
+			`${pad}- Three`,
+			'',
+			`${pad}Four in prose`
+		];
+
+		expect(problems(items.join('\n'))).toEqual([
+			breach('Two - nested in two more of two'),
+			breach('Three'),
+			breach('Four in prose')
+		]);
+	});
+
+	it('keeps an item nested under a numbered one and ends the list at a lesser indent', () => {
+		expect(problems('1. One\n   - nested')).toEqual([breach('One - nested')]);
+		expect(problems('1. One\n  - two')).toEqual([breach('One'), breach('two')]);
+	});
+
+	it('judges indented paragraphs apart', () => {
+		expect(problems('  One\n\n  Two')).toEqual([breach('One'), breach('Two')]);
+	});
+
+	it('reads the quoted phrase as no reason, a reason in backticks as one', () => {
+		expect(problems('- `no spec impact:` needs a reason')).toHaveLength(1);
+		expect(problems('- Rename: no spec impact: `a.ts` only.')).toEqual([]);
+	});
+
+	it('opens no fence at an inline triple-backtick span', () => {
+		const items = '- no spec impact: docs.\n\n```a``` inline: no spec impact: x.\n\n- Two';
+
+		expect(problems(items)).toEqual([breach('Two')]);
+	});
+
 	it('cuts a long item in the message', () => {
 		expect(problems(`- ${'a'.repeat(80)}`)).toEqual([breach(`${'a'.repeat(60)}…`)]);
 	});
