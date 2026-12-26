@@ -232,6 +232,65 @@ describe('pictures', () => {
 	});
 });
 
+describe('a card picture Stella cannot store', () => {
+	const GIF = 'PHOTO;ENCODING=b;TYPE=GIF:R0lGODlhAQABAAAAACw=';
+	const URL_PHOTO = 'PHOTO;VALUE=uri:https://example.com/anna.jpg';
+	const mine = { photoId: 'mine', path: 'mine.jpg', mime: 'image/jpeg' };
+	/** A picture over the size a sync can store, as a gallery photo worn as avatar may be. */
+	const LARGE = new Uint8Array(400_001);
+	LARGE.set(JPEG);
+
+	it.each([GIF, URL_PHOTO])('stays when another fact is written out: %s', async (line) => {
+		const { house, book, sync } = await linkedAnna({ hasPhoto: true, avatar: mine });
+		house.files.set('mine.jpg', JPEG);
+		book.phone.save('anna.vcf', anna(line));
+		await sync();
+		house.people.get('p-anna')!.firstName = 'Anna-Lena';
+
+		expect(await sync()).toMatchObject({ written: 1 });
+		const card = cardOf(book, 'anna');
+		expect(card).toContain('N:Muster;Anna-Lena');
+		expect(card).toContain(line);
+		expect(card).not.toContain(b64(JPEG));
+	});
+
+	it('stays when Stella gets a new photo', async () => {
+		const { house, book, sync } = await linkedAnna();
+		book.phone.save('anna.vcf', anna(GIF));
+		await sync();
+		house.files.set('mine.jpg', JPEG);
+		Object.assign(house.people.get('p-anna')!, { hasPhoto: true, avatar: mine });
+
+		expect(await sync()).toMatchObject({ written: 0 });
+		expect(cardOf(book, 'anna')).toContain(GIF);
+	});
+
+	it('is not what Stella wrote herself: a large photo of hers is replaced by the next', async () => {
+		const { house, book, sync } = await linkedAnna();
+		house.files.set('mine.jpg', LARGE);
+		Object.assign(house.people.get('p-anna')!, { hasPhoto: true, avatar: mine });
+		expect(await sync()).toMatchObject({ written: 1 });
+		house.files.set('next.jpg', JPEG);
+		house.people.get('p-anna')!.avatar = { photoId: 'next', path: 'next.jpg', mime: 'image/jpeg' };
+
+		expect(await sync()).toMatchObject({ written: 1 });
+		expect(cardOf(book, 'anna')).toContain(`PHOTO;ENCODING=b;TYPE=JPEG:${b64(JPEG)}\r\n`);
+	});
+
+	it('stays when a phone swaps one Stella wrote for it', async () => {
+		const { house, book, sync } = await linkedAnna();
+		house.files.set('mine.jpg', JPEG);
+		Object.assign(house.people.get('p-anna')!, { hasPhoto: true, avatar: mine });
+		await sync();
+		book.phone.save('anna.vcf', cardOf(book, 'anna').replace(/PHOTO;[^\r]*/, GIF));
+		await sync();
+		house.people.get('p-anna')!.firstName = 'Anna-Lena';
+
+		expect(await sync()).toMatchObject({ written: 1 });
+		expect(cardOf(book, 'anna')).toContain(GIF);
+	});
+});
+
 describe('unlinking', () => {
 	it('a card deleted in Nextcloud only unlinks its person', async () => {
 		const { house, book, sync } = await linkedAnna();
