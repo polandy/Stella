@@ -694,7 +694,7 @@ describe('sortItOut: links, circles and tags', () => {
 		const refusalIn = (locale: 'de' | 'en') =>
 			previewOf(reviewOf(sorted, 'x'), {
 				...{ photos: 0, anchorId: null, referenced: [], subjectIds: [] },
-				...{ allowed: () => true, locale }
+				...{ allowed: () => true, locale, visibility: 'shared' }
 			}).find(({ action }) => action === 'relationship.set')?.refusal;
 		expect(refusalIn('de')).toBe(
 			'elias ist bereits mit mia zusammen, und diese Partnerschaft besteht noch. Setze sie zuerst auf ehemalig.'

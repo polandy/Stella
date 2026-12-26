@@ -132,7 +132,7 @@ export const GiftMarkBoughtSchema = v.object({
 	contactId: nonEmpty,
 	giftId: nonEmpty,
 	bought: v.boolean(),
-	/** Where it waits to be handed over (§2.25.9); absent or blank, nowhere in particular. */
+	/** Where it waits to be handed over (§2.25.9); absent or blank keeps the place it has. */
 	storedAt: v.optional(v.nullable(v.string())),
 	/** What it cost (§2.25.16); absent keeps the idea's own. */
 	value,

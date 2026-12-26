@@ -60,7 +60,7 @@ export interface AppServices {
 	plans: PlanServices;
 }
 
-/** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory and *Ask*'s reads; mcp: the same reads and offline's command deps; changeSets: offline's handlers and the records' reads; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
+/** What the graph is built from; a context reading another's repository (people: auth's accounts, kinship, media's store; circles, story: contacts, store; gifts, todos, plans, records: contacts; story, records: gifts', todos', plans'; archive: media's store, gifts' conversion; immich: contacts, media's avatar deps; nextcloud: media's store and avatar deps; assistant: the directory, *Ask*'s reads and gifts' own people; mcp: the same reads and offline's command deps; changeSets: offline's handlers and the records' reads; offline: the contexts its handlers call) gets it from here, so each repository exists once. */
 export type ServicesWiring = AuthWiring &
 	RelationshipWiring &
 	MediaWiring &
@@ -81,7 +81,7 @@ export type ServicesWiring = AuthWiring &
 		| 'ownEntryImmichPhotos'
 	> &
 	Omit<NextcloudWiring, 'media' | 'avatarDeps'> &
-	Omit<AssistantWiring, 'directory' | 'contextReads' | 'reads'> &
+	Omit<AssistantWiring, 'directory' | 'contextReads' | 'ownPeople' | 'reads'> &
 	ReleaseWiring &
 	HealthWiring &
 	Omit<OfflineWiring, 'contexts'> &
@@ -178,6 +178,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		...wiring,
 		directory: people.directory,
 		contextReads: people.personContextDeps.contextReads,
+		ownPeople: gifts.giftDeps.ownPeople,
 		reads: { ...assistantReads, related }
 	});
 	const release = createReleaseServices(wiring);
@@ -225,6 +226,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		...wiring,
 		directory: people.directory,
 		reads: { ...assistantReads, related },
+		ownPeople: gifts.giftDeps.ownPeople,
 		changeSets
 	});
 	return {

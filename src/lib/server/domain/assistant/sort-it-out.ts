@@ -19,6 +19,7 @@ import { proposalsOf } from '../../../assistant/filing';
 import { settle } from '../../../assistant/settle';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import { contextOfPeople, type PersonContextReads } from '../contacts/person-context';
+import { peopleToKeepFrom, type OwnPersonReads } from '../shared/idea-on-person';
 import { CURRENT_RELATIONSHIP_STATUS } from '../../../relationships/status';
 import { AssistantAnswerUnreadableError, type LanguageModel } from './ports';
 import type { AssistantTools } from './tools';
@@ -31,6 +32,8 @@ export interface SortItOutDeps {
 	tools: Pick<AssistantTools, 'weigh'>;
 	/** Who is linked to whom and in which circle, as the viewer may see it. */
 	contextReads: PersonContextReads;
+	/** Whom a gift somebody gives is kept from (§2.25.12). */
+	ownPeople: OwnPersonReads;
 	/** A new signal that fires when one request's time is up. */
 	deadline: () => AbortSignal;
 }
@@ -182,6 +185,8 @@ export async function sortItOut(
 		people.filter((p) => ids.includes(p.id)).map((p) => [p.id, p.displayName])
 	);
 	const context = await contextLines(deps, viewer, { selfContactId, today }, people);
+	const kept = await peopleToKeepFrom(deps.ownPeople, viewer);
+	const keepFrom = kept.filter((id) => everyone.includes(id));
 	return {
 		intent: reading.intent,
 		people: settled.people,
@@ -192,6 +197,7 @@ export async function sortItOut(
 		context,
 		...(records && { records }),
 		...(linked && { links: linked }),
-		...(unknown.length > 0 && { unknown })
+		...(unknown.length > 0 && { unknown }),
+		...(keepFrom.length > 0 && { keepFrom })
 	};
 }

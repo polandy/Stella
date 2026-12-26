@@ -128,6 +128,7 @@ describe('createAssistantServices', () => {
 				directory,
 				contextReads,
 				reads,
+				ownPeople,
 				timeout
 			})!;
 			services.sortItOutDeps.deadline();

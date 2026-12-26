@@ -52,6 +52,10 @@ const contextReads: SortItOutDeps['contextReads'] = {
 	listTiesOfVisibleTo: async (_viewer, ids) => TIES.filter((tie) => ids.includes(tie.contactId)),
 	listMembershipsOfVisibleTo: async () => []
 };
+const ownPeople: SortItOutDeps['ownPeople'] = {
+	memberWhoseOwnPerson: async () => null,
+	membersOwnPeople: async () => []
+};
 const lookups = {
 	person: async () => [],
 	upcoming: async () => [],
@@ -157,7 +161,7 @@ export async function sorted(
 	signal: AbortSignal
 ): Promise<{ intent: Intent; changes: Actual[] }> {
 	const result = await sortItOut(
-		{ directory, model, tools, contextReads, deadline: () => signal },
+		{ directory, model, tools, contextReads, ownPeople, deadline: () => signal },
 		VIEWER,
 		{ text, named: [], selfContactId: null, today, signal }
 	);

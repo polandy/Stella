@@ -60,7 +60,7 @@ function reviewed(proposal: Proposal, { ties = [], graph = {} }: World = {}): Re
 const rowsIn = (review: Review, locale: 'de' | 'en' = 'de') =>
 	previewOf(review, {
 		...{ photos: 0, anchorId: null, referenced: [], subjectIds: [] },
-		...{ allowed: () => true, locale }
+		...{ allowed: () => true, locale, visibility: 'shared' }
 	}).filter((row) => row.action !== 'moment');
 function rowIn(review: Review, locale?: 'de' | 'en'): PreviewRow {
 	const [row, ...more] = rowsIn(review, locale);

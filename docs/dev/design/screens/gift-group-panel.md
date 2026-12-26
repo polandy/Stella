@@ -13,7 +13,8 @@ it, who still waits and for which day, and the few things done to all of them at
   calendar link, `?group=<id>` on the person's page opens it.
 - **`GiftGroupPanel`** is a `<dialog>`: a bottom sheet on a phone (`rounded-t-app`, `mt-auto`),
   centred from `md`. Header: the title, ✎ *Change*, **⋯** (*Dissolve*, *Remove the open ones*
-  in `text-danger`), close. Under it in `text-fg-muted`: the time as noted · visibility ·
+  in `text-danger`), close. A refusal, such as dissolving a surprise for a member, shows as the
+  panel's inline `FormError` above the rows. Under it in `text-fg-muted`: the time as noted · visibility ·
   *noted by*.
 - **Rows** (`GiftGroupMember`): `Avatar`, name, then the status — given in `text-success-text`
   with a tick, else *bought ·* and the `WhenChip`, with *own time* / *own title* tags on

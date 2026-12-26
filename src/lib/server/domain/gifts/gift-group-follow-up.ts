@@ -192,13 +192,27 @@ export async function removeOpenOfGiftGroup(
 	return { groupId: found.group.id, giftIds: remove };
 }
 
+/** The group is what keeps a surprise's other gifts from a member it is for (`giftVisibleTo`), so it stays whole (§2.25.11). */
+async function refuseGivingAway(
+	deps: Pick<GiftGroupDeps, 'ownPeople'>,
+	actor: GiftActor,
+	gifts: readonly GroupGift[]
+): Promise<void> {
+	for (const { id, contactId } of gifts) {
+		if (!gifts.some((other) => other.id !== id && other.hiddenFromRecipient)) continue;
+		if ((await deps.ownPeople.memberWhoseOwnPerson(actor.householdId, contactId)) !== null)
+			throw new InvalidGiftError(phrase('errors.giftGroup.surpriseStays'));
+	}
+}
+
 /** Let every gift of the group go on alone; the group goes with them. */
 export async function dissolveGiftGroup(
-	deps: Pick<GiftGroupDeps, 'groups'>,
+	deps: Pick<GiftGroupDeps, 'groups' | 'ownPeople'>,
 	actor: GiftActor,
 	input: GiftGroupRef
 ): Promise<{ groupId: string; giftIds: string[] }> {
 	const found = await requireGroup(deps, actor, input.groupId);
+	await refuseGivingAway(deps, actor, found.gifts);
 	const release = found.gifts.map((g) => g.id);
 	await deps.groups.write({ release });
 	return { groupId: found.group.id, giftIds: release };
@@ -206,12 +220,13 @@ export async function dissolveGiftGroup(
 
 /** Let one gift go on alone, out of the group. */
 export async function detachFromGiftGroup(
-	deps: Pick<GiftGroupDeps, 'groups'>,
+	deps: Pick<GiftGroupDeps, 'groups' | 'ownPeople'>,
 	actor: GiftActor,
 	input: GroupGiftRef
 ): Promise<{ groupId: string; giftId: string }> {
 	const found = await requireGroup(deps, actor, input.groupId);
 	const gift = requireMember(found, input.giftId);
+	await refuseGivingAway(deps, actor, found.gifts);
 	await deps.groups.write({ release: [gift.id] });
 	return { groupId: found.group.id, giftId: gift.id };
 }
