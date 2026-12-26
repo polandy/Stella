@@ -680,6 +680,68 @@ describe('what would collide', () => {
 		expect(db.select().from(schema.journalEntry).get()?.body).toBe('coffee with @{contact:keep}');
 	});
 
+	describe('one birthday (§2.13.2)', () => {
+		const birthdays = () =>
+			db
+				.select({ id: schema.importantDate.id, contactId: schema.importantDate.contactId })
+				.from(schema.importantDate)
+				.all();
+		const dupDates = () =>
+			db
+				.insert(schema.importantDate)
+				.values([
+					{ id: 'd-dup', contactId: 'dup', kind: 'birthday', date: '1981-01-01' },
+					{ id: 'd-ann', contactId: 'dup', kind: 'anniversary', date: '2009-06-13' }
+				])
+				.run();
+
+		it('drops the merged record’s birthday when the survivor’s record has a birth date', () => {
+			db.update(schema.contact)
+				.set({ birthDate: '1980-05-05' })
+				.where(eq(schema.contact.id, 'keep'))
+				.run();
+			dupDates();
+
+			expect(
+				mergeContacts(db, viewer, {
+					keepId: 'keep',
+					mergedId: 'dup',
+					profile: { ...PROFILE, birthDate: '1980-05-05' },
+					audit,
+					updatedAt: 999
+				})
+			).toBe(true);
+
+			expect(birthdays()).toEqual([{ id: 'd-ann', contactId: 'keep' }]);
+			expect(db.select().from(schema.contact).get()?.birthDate).toBe('1980-05-05');
+		});
+
+		it('drops the merged record’s birthday when the survivor has a birthday date', () => {
+			db.insert(schema.importantDate)
+				.values({ id: 'd-keep', contactId: 'keep', kind: 'birthday', date: '1980-05-05' })
+				.run();
+			dupDates();
+
+			expect(merge()).toBe(true);
+
+			expect(birthdays().sort((a, b) => a.id.localeCompare(b.id))).toEqual([
+				{ id: 'd-ann', contactId: 'keep' },
+				{ id: 'd-keep', contactId: 'keep' }
+			]);
+		});
+
+		it('brings the merged record’s birthday to a survivor without one', () => {
+			dupDates();
+
+			expect(merge()).toBe(true);
+
+			expect(birthdays().sort((a, b) => a.id.localeCompare(b.id))).toEqual([
+				{ id: 'd-ann', contactId: 'keep' },
+				{ id: 'd-dup', contactId: 'keep' }
+			]);
+		});
+	});
+
 	it('keeps one mention where a note named both records', () => {
 		db.insert(schema.note)
 			.values({ id: 'n1', contactId: 'keep', createdBy: U1, body: 'about them' })
