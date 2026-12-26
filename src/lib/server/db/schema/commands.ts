@@ -29,5 +29,26 @@ export const changeSet = sqliteTable('change_set', {
 		.references(() => user.id, { onDelete: 'cascade' }),
 	createdAt: integer('created_at').notNull(),
 	inverse: text('inverse').notNull(),
-	undoneAt: integer('undone_at')
+	undoneAt: integer('undone_at'),
+	/** The moment written inside the set, `{ entryId, digest }` as JSON; null for none. */
+	moment: text('moment')
+});
+
+// A change an MCP client proposed and has yet to confirm (docs/dev/03 §3.3): what each key writes and expects, for 10 minutes; once confirmed, its answer for a repeat, pruned with the change sets.
+export const changeProposal = sqliteTable('change_proposal', {
+	id: text('id').primaryKey(),
+	householdId: text('household_id')
+		.notNull()
+		.references(() => household.id, { onDelete: 'cascade' }),
+	memberId: text('member_id')
+		.notNull()
+		.references(() => user.id, { onDelete: 'cascade' }),
+	createdAt: integer('created_at').notNull(),
+	expiresAt: integer('expires_at').notNull(),
+	/** The changes as the client sent them, proposed again when a value changed meanwhile. */
+	changes: text('changes').notNull(),
+	/** By key: the command, the value it expects and whether it removes. */
+	items: text('items').notNull(),
+	/** The answer of the first confirmation, as JSON. */
+	result: text('result')
 });

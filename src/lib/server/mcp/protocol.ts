@@ -1,14 +1,13 @@
 import {
+	CHANGE_TOOLS,
+	isChangeTool,
 	isReadTool,
-	isWriteTool,
-	READ_TOOLS,
-	WRITE_TOOLS,
+	MCP_READ_TOOLS,
 	type ToolDefinition
 } from '../../assistant/tools';
 import type { Viewer } from '../access/visibility';
 import { mayWrite, type ApiAccess } from '../auth/api-tokens';
 import type { AssistantTools } from '../domain/assistant/tools';
-import type { AssistantWrites } from '../domain/assistant/writes';
 import type { CommandActor } from '../domain/commands/dispatch';
 
 // The MCP endpoint's JSON-RPC (docs/dev/02 §2.28.10, Streamable HTTP without a session or a stream): one message per POST, each answered as JSON, the tools the shared ones.
@@ -32,15 +31,23 @@ export const JSON_RPC_ERROR = {
 	invalidParams: -32602
 } as const;
 
-/** What a read-only token hears when it calls a write tool. */
+/** What a read-only token hears when it calls a tool that changes something. */
 export const READ_ONLY_TOKEN = 'This token may only read; a write needs a token that may write.';
 
-const INSTRUCTIONS =
-	"Stella is a family's personal CRM. Look a person up with person or search first: a write tool names the person by the personId a read gave, a gift or to-do by its id.";
+/** The server's instructions; Stella cannot check that a client follows them (docs/user/mcp.md). */
+export const INSTRUCTIONS =
+	"Stella is a family's personal CRM. Look people up with person, search and circles first: a change names a person by the personId a read gave, a record by its id, a day as YYYY-MM-DD. Nothing changes without two calls: propose_changes writes nothing and answers what each change would do; show that proposal to your user, and call confirm_changes only with the keys they agreed to, within 10 minutes. undo_changes takes a change set back within 24 hours.";
+
+/** Propose, confirm, undo as the member (`proposals.ts`); each answers an object, an error result included. */
+export interface McpChanges {
+	propose(actor: CommandActor, args: object, today: string): Promise<object>;
+	confirm(actor: CommandActor, args: object, today: string): Promise<object>;
+	undo(actor: CommandActor, args: object): Promise<object>;
+}
 
 export interface McpDeps {
 	tools: AssistantTools;
-	writes: AssistantWrites;
+	changes: McpChanges;
 	version: string;
 }
 
@@ -74,23 +81,31 @@ const success = (id: Id, result: object): McpReply => ({
 	body: { jsonrpc: '2.0', id, result }
 });
 
-/** The writes that replace a value on record instead of adding one. */
-const REPLACES: ReadonlySet<string> = new Set(['set_birthday', 'set_school']);
+/** Only a confirmation and an undo write; a proposal writes nothing a client would ask about. */
+const WRITES: ReadonlySet<string> = new Set(['confirm_changes', 'undo_changes']);
 
-/** A tool as MCP lists it; `destructiveHint` marks what may overwrite. */
-const listed = (tool: ToolDefinition, readOnly: boolean) => ({
+/** A tool as MCP lists it; `destructiveHint` makes a client that asks before such calls ask here. */
+const listed = (tool: ToolDefinition) => ({
 	name: tool.name,
 	description: tool.description,
 	inputSchema: tool.parameters,
-	annotations: { readOnlyHint: readOnly, destructiveHint: REPLACES.has(tool.name) }
+	annotations: { readOnlyHint: !WRITES.has(tool.name), destructiveHint: WRITES.has(tool.name) }
 });
 
-/** The tools `access` may call: every token reads, only a full one writes. */
+/** The tools `access` may call: every token reads, only a full one proposes and confirms. */
 export function toolsFor(access: ApiAccess) {
-	return [
-		...READ_TOOLS.map((tool) => listed(tool, true)),
-		...(mayWrite(access) ? WRITE_TOOLS.map((tool) => listed(tool, false)) : [])
-	];
+	return [...MCP_READ_TOOLS, ...(mayWrite(access) ? CHANGE_TOOLS : [])].map(listed);
+}
+
+function change({ changes }: McpDeps, { actor, today }: McpCaller, name: string, args: object) {
+	switch (name) {
+		case 'propose_changes':
+			return changes.propose(actor, args, today);
+		case 'confirm_changes':
+			return changes.confirm(actor, args, today);
+		default:
+			return changes.undo(actor, args);
+	}
 }
 
 /** A tool's answer as MCP content: the result as JSON text, an error result flagged. */
@@ -121,13 +136,10 @@ async function callTool(
 				await deps.tools.read(caller.viewer, { name, arguments: args }, caller.today, { ids: true })
 			)
 		);
-	if (!isWriteTool(name))
+	if (!isChangeTool(name))
 		return failure(200, id, JSON_RPC_ERROR.invalidParams, `Unknown tool: ${name}`);
 	if (!mayWrite(caller.access)) return success(id, toolResult({ error: READ_ONLY_TOKEN }));
-	return success(
-		id,
-		toolResult(await deps.writes.write(caller.actor, { name, arguments: args }, caller.today))
-	);
+	return success(id, toolResult(await change(deps, caller, name, args)));
 }
 
 function initialize(deps: McpDeps, id: Id, params: unknown): McpReply {

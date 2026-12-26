@@ -1,5 +1,5 @@
 import { isNewPersonId } from '../../../assistant/people';
-import type { Command, CommandType } from '../../../commands/commands';
+import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import { CommandFailedError, type CommandActor } from '../commands/dispatch';
@@ -31,6 +31,16 @@ export interface ChangeSetItem {
 	as?: string | undefined;
 }
 
+/** A moment written inside a set, after its items; it may name a person the set adds by `new:<key>`. */
+export type SetMoment = CommandPayloads['moment.capture'];
+
+/** What takes a set's moment back: the entry, and what the save put into it. */
+export interface KeptMoment {
+	entryId: string;
+	digest: string;
+	contactId: string;
+}
+
 type StaleItem = { index: number; current: string | null };
 type Items = readonly ChangeSetItem[];
 
@@ -57,15 +67,27 @@ export interface KeptItem {
 export type UndoOutcome =
 	{ status: 'undone'; kept: KeptItem[] } | { status: 'refused'; reason: Phrase };
 
-/** Writes a claimed set's inverse, known only once its items are written. */
+/** Writes a claimed set's inverse, known only once its items are written, and the moment written with them. */
 export interface InverseKeeper {
-	keepInverse(householdId: string, id: string, inverse: unknown): Promise<void>;
+	keepInverse(
+		householdId: string,
+		id: string,
+		inverse: unknown,
+		moment?: KeptMoment | null
+	): Promise<void>;
+	momentOf(householdId: string, id: string): Promise<KeptMoment | null>;
+}
+
+/** Takes a set's moment back while it holds only what the set wrote. */
+export interface MomentTakeBack {
+	removeUntouched(actor: CommandActor, moment: KeptMoment): Promise<'removed' | 'changed' | 'gone'>;
 }
 
 /** What `applyChangeSet` and `undoChangeSet` need, injected by the composition root. */
 export interface ChangeSetDeps extends InverseDeps {
 	changeSets: ChangeSetRepository;
 	inverses: InverseKeeper;
+	moments: MomentTakeBack;
 	reads: ExpectationReads;
 	uow: UnitOfWork;
 }
@@ -159,15 +181,47 @@ async function requireAsExpected(
 	return planned;
 }
 
-/** Applies every item for `actor`, or none: a value changed meanwhile and a refused item are answers, an item failing otherwise is thrown as a `CommandFailedError`, and a failing read or claim as it is; a repeated id gets the first result, whatever its 1 to 30 items are. */
+/** The moment as the set's new people are called now; its refusal names the place after the items. */
+async function writeMoment(
+	deps: ChangeSetDeps,
+	actor: CommandActor,
+	moment: SetMoment,
+	ids: ReadonlyMap<string, string>,
+	index: number
+): Promise<KeptMoment> {
+	const named = (one: string) => ids.get(one) ?? one;
+	const payload = {
+		...moment,
+		...(moment.anchorId !== undefined && { anchorId: named(moment.anchorId) }),
+		...(moment.subjectIds && { subjectIds: moment.subjectIds.map(named) })
+	};
+	const unadded = [payload.anchorId, ...(payload.subjectIds ?? [])].some(
+		(one) => one !== undefined && isNewPersonId(one)
+	);
+	if (unadded) throw refuse(index, phrase('errors.command.malformed'));
+	try {
+		const captured = await deps.handlers['moment.capture'](actor, payload);
+		if (captured.writtenDigest === undefined) throw new Error('A moment without its digest');
+		return {
+			entryId: captured.entryId,
+			digest: captured.writtenDigest,
+			contactId: captured.anchorContactId
+		};
+	} catch (err) {
+		if (err instanceof TranslatableError) throw refuse(index, err.phrase);
+		throw new CommandFailedError({ id: 'moment', type: 'moment.capture' }, err);
+	}
+}
+
+/** Applies every item for `actor`, and the moment after them, or none: a value changed meanwhile and a refused item are answers, an item failing otherwise is thrown as a `CommandFailedError`, and a failing read or claim as it is; a repeated id gets the first result, whatever its 1 to 30 items are. A set holds at least one item or its moment. */
 export async function applyChangeSet(
 	deps: ChangeSetDeps,
 	actor: CommandActor,
-	{ id, items }: { id: string; items: Items }
+	{ id, items, moment }: { id: string; items: Items; moment?: SetMoment | undefined }
 ): Promise<ChangeSetOutcome> {
 	const { changeSets, uow, clock } = deps;
 	const applied: ChangeSetOutcome = { status: 'applied', changeSetId: id };
-	if (items.length === 0 || items.length > MAX_CHANGE_SET_ITEMS) {
+	if ((items.length === 0 && !moment) || items.length > MAX_CHANGE_SET_ITEMS) {
 		const index = Math.min(items.length, MAX_CHANGE_SET_ITEMS);
 		return refuse(index, phrase('errors.command.malformed')).outcome;
 	}
@@ -203,7 +257,8 @@ export async function applyChangeSet(
 					throw new CommandFailedError(named, err);
 				}
 			}
-			await deps.inverses.keepInverse(actor.householdId, id, inverses);
+			const kept = moment ? await writeMoment(deps, actor, moment, ids, items.length) : null;
+			await deps.inverses.keepInverse(actor.householdId, id, inverses, kept);
 			await changeSets.pruneBefore(now - CHANGE_SET_RETENTION_MS);
 			return { ...applied, ...addedBy(inverses) };
 		});
@@ -228,7 +283,14 @@ export async function undoChangeSet(
 			return { status: 'refused', reason: phrase('errors.changeSet.tooLate') };
 		}
 		const kept: KeptItem[] = [];
-		for (const [index, inverse] of [...readInverses(set.inverse).entries()].toReversed()) {
+		const inverses = readInverses(set.inverse);
+		// Written last, so taken back first.
+		const moment = await deps.inverses.momentOf(actor.householdId, id);
+		if (moment && (await deps.moments.removeUntouched(actor, moment)) !== 'removed') {
+			const { contactId } = moment;
+			kept.push({ index: inverses.length, type: 'moment.capture', contactId, title: '' });
+		}
+		for (const [index, inverse] of [...inverses.entries()].toReversed()) {
 			if (await takeBack(deps, actor, inverse)) continue;
 			const { type, contactId, title } = inverse;
 			kept.unshift({ index, type, contactId, title });

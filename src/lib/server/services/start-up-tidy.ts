@@ -4,6 +4,7 @@ import type { Logger } from '../log/logger';
 export interface StartUpTidyDeps {
 	pruneReceipts(): Promise<number>;
 	pruneChangeSets(): Promise<number>;
+	pruneProposals(): Promise<number>;
 	reconcileMedia(): Promise<ReconcileReport>;
 	log: Logger;
 }
@@ -12,6 +13,7 @@ export interface StartUpTidyDeps {
 export async function tidyAtStart({
 	pruneReceipts,
 	pruneChangeSets,
+	pruneProposals,
 	reconcileMedia,
 	log
 }: StartUpTidyDeps) {
@@ -26,6 +28,12 @@ export async function tidyAtStart({
 		if (pruned > 0) log.info('pruned change sets', { count: pruned });
 	} catch (error) {
 		log.error('pruning change sets failed', {}, error);
+	}
+	try {
+		const pruned = await pruneProposals();
+		if (pruned > 0) log.info('pruned change proposals', { count: pruned });
+	} catch (error) {
+		log.error('pruning change proposals failed', {}, error);
 	}
 	try {
 		const { removed, missing, heldBack } = await reconcileMedia();

@@ -1,19 +1,18 @@
 import * as v from 'valibot';
-import type { JsonCommand } from '../commands/commands';
 import { ISO_DAY } from '../commands/payload-fields';
 import { isRealCalendarDay } from '../dates/calendar';
 import { IMPORTANT_DATE_KINDS } from '../dates/kinds';
 import { GIFT_OCCASION_PRESETS, type GiftOccasionPreset } from '../gifts/gifts';
 import { MAX_VALUE } from '../gifts/value';
 import { MONTH_SHAPE } from '../when/when';
+import { RELATIONS } from './reading';
 import { readBirthday, readDay, withSchoolYear } from './person-facts';
-import { commandOf, ITEM_KINDS, type Item, type ItemKind } from './proposals';
-import { ARGUMENTS_NOT_FITTING, type ToolCall } from './tools';
+import { ITEM_KINDS, type Item } from './proposals';
 import { resolveWhen } from './when';
 
-// A write tool's call read into the command the page sends for the same change (docs/dev/02 §2.28.10); the command still checks it all again.
+// What a client may propose over MCP, read and checked as data (docs/dev/02 §2.28.10), and one item read for *Sort it out*; the server works out the commands.
 
-// --- One item, for a client's call and for *Sort it out* alike (docs/dev/02 §2.28.2): one that does not read is refused, not guessed.
+// --- One item, for *Sort it out* (docs/dev/02 §2.28.2): one that does not read is refused, not guessed.
 
 const nullableText = v.optional(v.nullable(v.string()), null);
 const ItemShape = v.object({
@@ -105,243 +104,224 @@ export function readItem(raw: unknown, today: string): Item | null {
 	}
 }
 
-/** What a written record is shared as: a client writes for the household, as the page does by default. */
-export const WRITE_VISIBILITY = 'shared';
+// --- The changes a client proposes (docs/dev/02 §2.28.10): ids and real days only, never words; a field it does not know refuses the change.
 
-/** The command's envelope and the member's today (`YYYY-MM-DD`), which a day left null means. */
-export interface WriteFrame {
-	id: string;
-	issuedAt: number;
-	today: string;
-}
+/** The most changes one proposal may hold: what one change set takes. */
+export const MAX_PROPOSED_CHANGES = 30;
 
-/** The command a write call becomes, with the person it writes on, or why it becomes none. */
-export type WriteCommand = { command: JsonCommand; personId: string } | { error: string };
+/** What a person added in the same proposal is called by the other changes: `new:<newKey>`. */
+export const NEW_PERSON_PREFIX = 'new:';
 
 const Text = v.pipe(v.string(), v.trim(), v.minLength(1));
-/** A nullable argument a client may also leave out, which reads as null. */
-const orNull = <T extends v.GenericSchema>(schema: T) => v.optional(v.nullable(schema), null);
-/** `readItem` would quietly drop a day the calendar has not, and a client asked for that one. */
-const Day = orNull(v.pipe(v.string(), v.regex(ISO_DAY), v.check(isRealCalendarDay)));
-const Occasion = orNull(v.picklist(GIFT_OCCASION_PRESETS));
-const person = { personId: Text };
+const Id = Text;
+/** A day the calendar has, `YYYY-MM-DD`. */
+const Day = v.pipe(v.string(), v.regex(ISO_DAY), v.check(isRealCalendarDay));
+/** A yearly day: `--MM-DD`, or `YYYY-MM-DD` when the year is known. */
+const YearlyDay = v.pipe(
+	v.string(),
+	v.check((day) => readDay(day, true) !== null, 'Not a yearly day: --MM-DD or YYYY-MM-DD.')
+);
+const Month = v.pipe(v.string(), v.regex(MONTH_SHAPE));
+const opt = <T extends v.GenericSchema>(schema: T) => v.optional(schema);
 
-const MomentArgs = v.object({ ...person, text: Text, day: Day });
-const NoteArgs = v.object({ ...person, text: Text });
-const GiftArgs = v.object({
-	...person,
-	title: Text,
-	given: v.boolean(),
-	day: Day,
-	occasion: Occasion,
-	from: orNull(Text),
-	coGivers: v.optional(v.array(Text), [])
-});
-const DateArgs = v.object({
-	...person,
-	text: orNull(Text),
-	day: v.string(),
-	dateKind: v.picklist(['anniversary', 'custom'])
-});
-const Month = orNull(v.pipe(v.string(), v.regex(/^\d{4}-(0[1-9]|1[0-2])$/)));
-const PlanArgs = v.object({ ...person, text: Text, day: Day, month: Month });
-const MarkBoughtArgs = v.object({
-	...person,
-	giftId: Text,
-	place: orNull(v.string()),
-	value: orNull(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_VALUE)))
-});
-const TodoArgs = v.object({ ...person, text: Text, day: Day });
-const BirthdayArgs = v.object({
-	...person,
-	day: orNull(v.string()),
-	age: orNull(v.number())
-});
-const SchoolArgs = v.object({ ...person, text: Text });
-const MarkGivenArgs = v.object({ ...person, giftId: Text, day: Day, occasion: Occasion });
-const TickArgs = v.object({ ...person, todoId: Text });
-
-const NOT_FITTING = { error: ARGUMENTS_NOT_FITTING };
-
-interface Givers {
-	/** Filed as a sorted gift files its giver (`commandOf`); null is the member. */
-	giverId: string | null;
-	/** The member giving together with others: the household gives, they beside it. */
-	household: boolean;
-	coGivers: { contactId: string }[];
-}
-
-/** Who gives a gift: the recipient or a repeat is no one more. */
-function giversOf(personId: string, from: string | null, together: readonly string[]): Givers {
-	const giverId = from !== null && from !== personId ? from : null;
-	const others = [...new Set(together)].filter((id) => id !== personId && id !== giverId);
-	return {
-		giverId,
-		household: giverId === null && others.length > 0,
-		coGivers: others.map((contactId) => ({ contactId }))
-	};
-}
-
-function withGivers(made: WriteCommand, givers: Givers): WriteCommand {
-	if ('error' in made || made.command.type !== 'gift.add') return made;
-	const { payload } = made.command;
-	const giver = givers.household ? { household: true as const } : payload.giver;
-	return {
-		...made,
-		command: { ...made.command, payload: { ...payload, giver, coGivers: givers.coGivers } }
-	};
-}
-
-/** An item read the way *Sort it out* reads a proposal, onto the command a ticked one becomes. */
-function proposedCommand(
-	kind: ItemKind,
-	personId: string,
-	raw: Record<string, unknown>,
-	frame: WriteFrame,
-	giverId: string | null = null
-): WriteCommand {
-	const item = readItem({ ...raw, kind }, frame.today);
-	if (!item) return NOT_FITTING;
-	const proposal = {
-		...item,
-		key: '0',
-		dated: null,
-		person: { status: 'known' as const, id: personId },
-		giver: giverId === null ? null : { status: 'known' as const, id: giverId },
-		previous: null
-	};
-	return {
-		personId,
-		command: commandOf(proposal, personId, {
-			id: frame.id,
-			issuedAt: frame.issuedAt,
-			visibility: WRITE_VISIBILITY
-		})
-	};
-}
-
-/** The command for a call to one of `WRITE_TOOLS`; undefined when no write tool has its name. */
-export function writeCommandOf(
-	call: Pick<ToolCall, 'name' | 'arguments'>,
-	frame: WriteFrame
-): WriteCommand | undefined {
-	const { id, issuedAt, today } = frame;
-	const read = <T extends v.GenericSchema>(schema: T) => v.safeParse(schema, call.arguments);
-	switch (call.name) {
-		case 'add_moment': {
-			const args = read(MomentArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, text, day } = args.output;
-			return {
-				personId,
-				command: {
-					id,
-					issuedAt,
-					type: 'moment.capture',
-					payload: {
-						body: text,
-						entryDate: day ?? today,
-						visibility: WRITE_VISIBILITY,
-						newPeople: [],
-						anchorId: personId
-					}
-				}
-			};
-		}
-		case 'add_note': {
-			const args = read(NoteArgs);
-			if (!args.success) return NOT_FITTING;
-			return proposedCommand('note', args.output.personId, { text: args.output.text }, frame);
-		}
-		case 'add_gift': {
-			const args = read(GiftArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, title, given, day, occasion, from, coGivers } = args.output;
-			const givers = giversOf(personId, from, coGivers);
-			const made = proposedCommand(
-				'gift',
-				personId,
-				{ text: title, given, day, occasion },
-				frame,
-				givers.giverId
-			);
-			return withGivers(made, givers);
-		}
-		case 'add_date': {
-			const args = read(DateArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, text, day, dateKind } = args.output;
-			if (dateKind === 'custom' && text === null) return NOT_FITTING;
-			return proposedCommand('date', personId, { text: text ?? dateKind, day, dateKind }, frame);
-		}
-		case 'add_plan': {
-			const args = read(PlanArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, text, day, month } = args.output;
-			return proposedCommand('plan', personId, { text, day, month }, frame);
-		}
-		case 'add_todo': {
-			const args = read(TodoArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, text, day } = args.output;
-			return proposedCommand('todo', personId, { text, day }, frame);
-		}
-		case 'set_birthday': {
-			const args = read(BirthdayArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, day, age } = args.output;
-			return proposedCommand('birthday', personId, { day, age }, frame);
-		}
-		case 'set_school': {
-			const args = read(SchoolArgs);
-			if (!args.success) return NOT_FITTING;
-			return proposedCommand('school', args.output.personId, { text: args.output.text }, frame);
-		}
-		case 'mark_gift_given': {
-			const args = read(MarkGivenArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, giftId, day, occasion } = args.output;
-			return {
-				personId,
-				command: {
-					id,
-					issuedAt,
-					type: 'gift.markGiven',
-					payload: { contactId: personId, giftId, givenOn: day ?? today, occasion }
-				}
-			};
-		}
-		case 'mark_gift_bought': {
-			const args = read(MarkBoughtArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, giftId, place, value } = args.output;
-			return {
-				personId,
-				command: {
-					id,
-					issuedAt,
-					type: 'gift.markBought',
-					payload: {
-						contactId: personId,
-						giftId,
-						bought: true,
-						storedAt: place?.trim() || null,
-						// Left out, the idea keeps the value it has.
-						...(value === null ? {} : { value })
-					}
-				}
-			};
-		}
-		case 'tick_todo': {
-			const args = read(TickArgs);
-			if (!args.success) return NOT_FITTING;
-			const { personId, todoId } = args.output;
-			return {
-				personId,
-				command: { id, issuedAt, type: 'todo.tick', payload: { contactId: personId, todoId } }
-			};
-		}
-		default:
-			return undefined;
+/** The fields each action takes besides `key`, `action` and `visibility`; an optional one may be left out. */
+export const CHANGE_FIELDS = {
+	moment_add: {
+		personIds: v.pipe(v.array(Id), v.minLength(1)),
+		text: Text,
+		day: opt(Day)
+	},
+	note_add: { personId: Id, text: Text },
+	school_set: { personId: Id, text: Text },
+	birthday_set: {
+		personId: Id,
+		day: opt(YearlyDay),
+		age: opt(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(150)))
+	},
+	person_died: { personId: Id, day: opt(Day) },
+	gift_wish: { personId: Id, text: Text, otherId: opt(Id), coGiverIds: opt(v.array(Id)) },
+	gift_given: {
+		personId: Id,
+		text: opt(Text),
+		recordId: opt(Id),
+		otherId: opt(Id),
+		coGiverIds: opt(v.array(Id)),
+		day: opt(Day),
+		occasion: opt(v.picklist(GIFT_OCCASION_PRESETS))
+	},
+	gift_bought: {
+		personId: Id,
+		recordId: Id,
+		place: opt(Text),
+		value: opt(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_VALUE)))
+	},
+	todo_add: { personId: Id, text: Text, day: opt(Day) },
+	outing_add: { personId: Id, text: Text, day: opt(Day), month: opt(Month) },
+	yearly_date_add: {
+		personId: Id,
+		dateKind: v.picklist(['anniversary', 'custom']),
+		day: YearlyDay,
+		text: opt(Text)
+	},
+	todo_done: { personId: Id, recordId: Id },
+	outing_done: { personId: Id, recordId: Id },
+	gift_remove: { personId: Id, recordId: Id },
+	todo_remove: { personId: Id, recordId: Id },
+	outing_remove: { personId: Id, recordId: Id },
+	note_remove: { personId: Id, recordId: Id },
+	yearly_date_remove: { personId: Id, recordId: Id },
+	rename: {
+		personId: Id,
+		firstName: opt(Text),
+		lastName: opt(Text),
+		nickname: opt(Text),
+		formerName: opt(Text)
+	},
+	contact_set: {
+		personId: Id,
+		kind: v.picklist(['phone', 'email', 'address', 'url', 'social', 'custom', 'job']),
+		text: opt(Text),
+		label: opt(Text),
+		recordId: opt(Id),
+		scope: opt(v.picklist(['only', 'everyone'])),
+		title: opt(Text),
+		company: opt(Text)
+	},
+	contact_remove: { personId: Id, recordId: opt(Id), kind: opt(v.literal('job')) },
+	relation_set: { personId: Id, otherId: Id, relation: v.picklist(RELATIONS) },
+	relation_ended: { personId: Id, otherId: Id, day: opt(Day) },
+	relation_remove: { personId: Id, otherId: Id },
+	circle_join: { personId: Id, circleId: Id },
+	circle_leave: { personId: Id, circleId: Id },
+	tag_add: { personId: Id, tag: Text },
+	tag_remove: { personId: Id, tag: Text },
+	person_add: {
+		newKey: v.pipe(Text, v.regex(/^[\w-]+$/)),
+		firstName: opt(Text),
+		lastName: opt(Text),
+		nickname: opt(Text)
 	}
+} as const;
+
+export type ChangeAction = keyof typeof CHANGE_FIELDS;
+export const CHANGE_ACTIONS = Object.keys(CHANGE_FIELDS).filter((one): one is ChangeAction =>
+	Object.hasOwn(CHANGE_FIELDS, one)
+);
+
+const Common = {
+	key: Text,
+	visibility: v.optional(v.picklist(['shared', 'private']), 'shared')
+};
+
+/** Which fields go together, beyond each field's own shape; the reason, or null when they fit. */
+function together(change: ProposedChange): string | null {
+	switch (change.action) {
+		case 'birthday_set':
+			return change.day === undefined && change.age === undefined ? 'needs day or age' : null;
+		case 'gift_given': {
+			const { text, recordId, otherId, coGiverIds } = change;
+			if ((text === undefined) === (recordId === undefined)) return 'needs text or recordId';
+			const givers = otherId !== undefined || coGiverIds !== undefined;
+			return recordId !== undefined && givers ? 'otherId and coGiverIds go with text' : null;
+		}
+		case 'outing_add':
+			return change.day !== undefined && change.month !== undefined ? 'day or month' : null;
+		case 'yearly_date_add':
+			return change.dateKind === 'custom' && change.text === undefined
+				? 'a custom date needs text'
+				: null;
+		case 'rename':
+			return [change.firstName, change.lastName, change.nickname, change.formerName].every(
+				(part) => part === undefined
+			)
+				? 'names no part of the name'
+				: null;
+		case 'contact_set': {
+			const { kind, text, title, company, scope, recordId } = change;
+			if (kind === 'job') {
+				if (text !== undefined || recordId !== undefined) return 'a job takes title and company';
+				return title === undefined && company === undefined ? 'needs title or company' : null;
+			}
+			if (title !== undefined || company !== undefined) return 'title and company are a job’s';
+			if (text === undefined) return 'needs text';
+			return scope !== undefined && (kind !== 'address' || recordId === undefined)
+				? 'scope is for a shared home’s address'
+				: null;
+		}
+		case 'contact_remove':
+			return (change.recordId === undefined) === (change.kind === undefined)
+				? 'needs recordId or kind job'
+				: null;
+		case 'person_add':
+			return [change.firstName, change.lastName, change.nickname].every((one) => one === undefined)
+				? 'needs a name'
+				: null;
+		default:
+			return null;
+	}
+}
+
+const of = <A extends ChangeAction, E extends v.ObjectEntries>(action: A, entries: E) =>
+	v.strictObject({ ...Common, action: v.literal(action), ...entries });
+
+const ChangeSchema = v.variant('action', [
+	of('moment_add', CHANGE_FIELDS.moment_add),
+	of('note_add', CHANGE_FIELDS.note_add),
+	of('school_set', CHANGE_FIELDS.school_set),
+	of('birthday_set', CHANGE_FIELDS.birthday_set),
+	of('person_died', CHANGE_FIELDS.person_died),
+	of('gift_wish', CHANGE_FIELDS.gift_wish),
+	of('gift_given', CHANGE_FIELDS.gift_given),
+	of('gift_bought', CHANGE_FIELDS.gift_bought),
+	of('todo_add', CHANGE_FIELDS.todo_add),
+	of('outing_add', CHANGE_FIELDS.outing_add),
+	of('yearly_date_add', CHANGE_FIELDS.yearly_date_add),
+	of('todo_done', CHANGE_FIELDS.todo_done),
+	of('outing_done', CHANGE_FIELDS.outing_done),
+	of('gift_remove', CHANGE_FIELDS.gift_remove),
+	of('todo_remove', CHANGE_FIELDS.todo_remove),
+	of('outing_remove', CHANGE_FIELDS.outing_remove),
+	of('note_remove', CHANGE_FIELDS.note_remove),
+	of('yearly_date_remove', CHANGE_FIELDS.yearly_date_remove),
+	of('rename', CHANGE_FIELDS.rename),
+	of('contact_set', CHANGE_FIELDS.contact_set),
+	of('contact_remove', CHANGE_FIELDS.contact_remove),
+	of('relation_set', CHANGE_FIELDS.relation_set),
+	of('relation_ended', CHANGE_FIELDS.relation_ended),
+	of('relation_remove', CHANGE_FIELDS.relation_remove),
+	of('circle_join', CHANGE_FIELDS.circle_join),
+	of('circle_leave', CHANGE_FIELDS.circle_leave),
+	of('tag_add', CHANGE_FIELDS.tag_add),
+	of('tag_remove', CHANGE_FIELDS.tag_remove),
+	of('person_add', CHANGE_FIELDS.person_add)
+]);
+
+/** One change as a client proposed it, its fields checked. */
+export type ProposedChange = v.InferOutput<typeof ChangeSchema>;
+
+const why = (issues: readonly v.BaseIssue<unknown>[]) => {
+	const [first] = issues;
+	const path = first?.path?.map((step) => String(step.key)).join('.');
+	return path ? `${path}: ${first?.message}` : (first?.message ?? 'does not fit');
+};
+
+/** The changes of a proposal, or why it is refused, naming the change by its key. */
+export function readChanges(raw: unknown): { changes: ProposedChange[] } | { error: string } {
+	if (!Array.isArray(raw) || raw.length === 0)
+		return { error: 'changes must be a list of 1 to 30 changes.' };
+	if (raw.length > MAX_PROPOSED_CHANGES)
+		return { error: `At most ${MAX_PROPOSED_CHANGES} changes go into one proposal.` };
+	const changes: ProposedChange[] = [];
+	for (const [index, one] of raw.entries()) {
+		const key: unknown = typeof one === 'object' && one !== null ? Reflect.get(one, 'key') : null;
+		const name = typeof key === 'string' && key.trim() ? key.trim() : `#${index + 1}`;
+		const read = v.safeParse(ChangeSchema, one);
+		if (!read.success) return { error: `Change ${name} does not fit: ${why(read.issues)}.` };
+		const wrong = together(read.output);
+		if (wrong) return { error: `Change ${name} does not fit: ${wrong}.` };
+		if (changes.some((earlier) => earlier.key === read.output.key))
+			return { error: `Change ${name}: the key is used twice.` };
+		changes.push(read.output);
+	}
+	return { changes };
 }
