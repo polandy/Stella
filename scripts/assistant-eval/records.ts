@@ -1,0 +1,120 @@
+import type { RecordReads } from '../../src/lib/server/domain/assistant/weigh-records';
+import { NO_GIVER } from '../../src/lib/server/domain/gifts/gifts';
+import type { RecordKind, RecordStage } from '../../src/lib/assistant/records';
+import { RECORDS } from './household';
+
+// The household's records as the product reads them; every one is the member's own and shared.
+
+const NOTED_AT = Date.UTC(2026, 9, 3, 12);
+const DONE_AT = Date.UTC(2026, 10, 14, 12);
+const DONE_ON = '2026-11-14';
+const GIFT_STATES = { open: 'idea', bought: 'bought', done: 'given' } as const;
+
+const rowsOf = (contactId: string, kind: RecordKind, createdBy: string) =>
+	RECORDS.flatMap(({ of, kind: one, title, stage = 'open' }, index) =>
+		of === contactId && one === kind
+			? [
+					{
+						stage,
+						title,
+						row: {
+							id: `r${index}`,
+							contactId,
+							createdBy,
+							visibility: 'shared' as const,
+							createdAt: NOTED_AT,
+							updatedAt: NOTED_AT
+						}
+					}
+				]
+			: []
+	);
+const doneOf = (stage: RecordStage, by: string) =>
+	stage === 'done'
+		? { doneAt: DONE_AT, doneOn: DONE_ON, doneBy: by }
+		: { doneAt: null, doneOn: null, doneBy: null };
+
+export const recordReads: RecordReads = {
+	gifts: {
+		listForContactVisibleTo: async (viewer, contactId) =>
+			rowsOf(contactId, 'gift', viewer.id).map(({ row, title, stage }) => ({
+				...row,
+				...NO_GIVER,
+				coGivers: [],
+				hiddenFromRecipient: false,
+				state: GIFT_STATES[stage],
+				title: title ?? '',
+				note: null,
+				url: null,
+				givenOn: stage === 'done' ? DONE_ON : null,
+				occasion: null,
+				when: null,
+				whenCheckedOn: null,
+				groupId: null,
+				storedAt: null,
+				value: null,
+				stockItemId: null
+			}))
+	},
+	todos: {
+		listOpenForContactVisibleTo: async (viewer, contactId) =>
+			rowsOf(contactId, 'todo', viewer.id)
+				.filter(({ stage }) => stage !== 'done')
+				.map(({ row, title, stage }) => ({
+					...row,
+					title: title ?? '',
+					dueOn: null,
+					...doneOf(stage, viewer.id)
+				})),
+		listStoryPageForContactVisibleTo: async (viewer, contactId, { limit }) =>
+			rowsOf(contactId, 'todo', viewer.id)
+				.filter(({ stage }) => stage === 'done')
+				.slice(0, limit)
+				.map(({ row, title }) => ({
+					...row,
+					title: title ?? '',
+					dueOn: null,
+					doneAt: DONE_AT,
+					doneOn: DONE_ON,
+					doneBy: viewer.id
+				}))
+	},
+	plans: {
+		listForContactVisibleTo: async (viewer, contactId) =>
+			rowsOf(contactId, 'plan', viewer.id).map(({ row, title, stage }) => ({
+				...row,
+				hiddenFromPerson: false,
+				title: title ?? '',
+				note: null,
+				url: null,
+				when: null,
+				bookedAt: null,
+				bookedBy: null,
+				...doneOf(stage, viewer.id),
+				momentId: null
+			}))
+	},
+	notes: {
+		listForContactVisibleTo: async (viewer, contactId) =>
+			rowsOf(contactId, 'note', viewer.id).map(({ row, title }) => ({
+				...row,
+				title: null,
+				body: title ?? '',
+				isPinned: false
+			}))
+	},
+	dates: {
+		listForContactVisibleTo: async (_viewer, contactId) =>
+			rowsOf(contactId, 'date', '').map(({ row, title }) => ({
+				id: row.id,
+				contactId,
+				kind: title === null ? 'anniversary' : 'custom',
+				label: title,
+				date: '--06-12',
+				recursYearly: true,
+				remind: true,
+				createdAt: row.createdAt,
+				updatedAt: row.updatedAt
+			}))
+	}
+};
