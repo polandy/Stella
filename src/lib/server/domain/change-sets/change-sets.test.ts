@@ -7,7 +7,13 @@ import { seedRelationshipTypes } from '../../db/seed';
 import { createServices } from '../../services/app-services';
 import { CommandFailedError } from '../commands/dispatch';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
-import { applyChangeSet, undoChangeSet, type ChangeSetItem, type UndoOutcome } from './change-sets';
+import {
+	applyChangeSet,
+	undoChangeSet,
+	type ChangeSetItem,
+	type SetMoment,
+	type UndoOutcome
+} from './change-sets';
 import { CHANGE_SET_RETENTION_MS } from './store';
 
 const actor = { userId: 'u1', householdId: 'h1', locale: 'en' as const };
@@ -465,5 +471,88 @@ describe('a new person in a set', () => {
 		const again = await undoChangeSet(world.deps, actor, { id: 'set-2' });
 		expect(again).toMatchObject({ kept: [{ contactId: second }] });
 		expect(added()).toHaveLength(2);
+	});
+});
+
+describe('a moment in a set', () => {
+	const moment = (body = 'Zoo with Lea', more: Partial<SetMoment> = {}): SetMoment => ({
+		body,
+		entryDate: '2026-12-20',
+		visibility: 'shared',
+		newPeople: [],
+		anchorId: 'lea',
+		...more
+	});
+	const sendWith = (items: ChangeSetItem[], one: SetMoment) =>
+		applyChangeSet(world.deps, actor, { id: 'set-1', items, moment: one });
+	const entries = () => world.db.select().from(schema.journalEntry).all();
+	const undo = () => undoChangeSet(world.deps, actor, { id: 'set-1' });
+
+	it('is written with the items and taken back with them', async () => {
+		expect(await sendWith(fresh(add.note()), moment())).toEqual(applied);
+		expect(entries().map((entry) => [entry.contactId, entry.body])).toEqual([
+			['lea', 'Zoo with Lea']
+		]);
+		expect(rows()).toEqual([1, 0, 0, 0]);
+		expect(await undo()).toEqual({ status: 'undone', kept: [] });
+		expect([entries(), rows()]).toEqual([[], [0, 0, 0, 0]]);
+	});
+
+	it('stands alone in a set, which an empty set without it may not', async () => {
+		expect(await sendWith([], moment())).toEqual(applied);
+		expect(entries()).toHaveLength(1);
+		await expectRefused(send([], 'set-2'), 0, unread);
+	});
+
+	it('refused, it leaves nothing of the items', async () => {
+		const run = sendWith(fresh(add.note()), moment('Zoo', { entryDate: '2026-02-30' }));
+		const outcome = await run;
+		expect(outcome).toMatchObject({ status: 'refused', index: 1 });
+		expect([entries(), rows(), setIds()]).toEqual([[], [0, 0, 0, 0], []]);
+	});
+
+	it('is about a person the set adds, by the id they got', async () => {
+		const key = 'new:yara';
+		const adding: ChangeSetItem = {
+			command: commandWith('contact.add', {
+				...{ firstName: 'Yara', lastName: 'Stein', nickname: null, description: null },
+				...{ howWeMet: null, metPlace: null, birthDate: null, birthYearEstimate: null },
+				...{ gender: null, visibility: 'shared', isSelf: false }
+			}),
+			expect: null,
+			as: key
+		};
+		const outcome = await sendWith([adding], moment('Zoo', { subjectIds: [key] }));
+		if (outcome.status !== 'applied') throw new Error(outcome.status);
+		const yara = outcome.added?.[key] ?? 'none';
+		const [entry] = entries();
+		const about = world.db.select().from(schema.journalSubject).all();
+		expect([entry?.contactId, about.map((one) => one.contactId)]).toEqual(['lea', [yara]]);
+	});
+
+	it('edited since, it stays on undo and is named in kept', async () => {
+		await sendWith(fresh(add.note()), moment());
+		const [entry] = entries();
+		world.db.update(schema.journalEntry).set({ body: 'Zoo with Lea and Tom' }).run();
+		expect(await undo()).toEqual({
+			status: 'undone',
+			kept: [{ index: 1, type: 'moment.capture', contactId: 'lea', title: '' }]
+		});
+		if (!entry) throw new Error('no moment was written');
+		expect(entries().map((one) => one.id)).toEqual([entry.id]);
+		expect(rows()).toEqual([0, 0, 0, 0]);
+	});
+
+	it('deleted since, undo names nothing kept for it', async () => {
+		await sendWith(fresh(add.note()), moment());
+		world.db.delete(schema.journalEntry).run();
+		expect(await undo()).toEqual({ status: 'undone', kept: [] });
+		expect(rows()).toEqual([0, 0, 0, 0]);
+	});
+
+	it('the same id twice writes the moment once', async () => {
+		await sendWith([], moment());
+		expect(await sendWith([], moment())).toEqual(applied);
+		expect(entries()).toHaveLength(1);
 	});
 });

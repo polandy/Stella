@@ -97,6 +97,7 @@ describe('the table list', () => {
 		// An invitation is a live token with a hash in it, not something a household remembers.
 		expect(Object.keys(EXCLUDED_TABLES).sort()).toEqual([
 			'api_token',
+			'change_proposal',
 			'change_set',
 			'entry_tag',
 			'identity',
@@ -129,6 +130,18 @@ describe('readHousehold', () => {
 		const snapshot = await repo.readHousehold(H);
 		expect(Object.keys(snapshot.tables)).not.toContain('change_set');
 		expect(EXCLUDED_TABLES.change_set).toContain('24 hours');
+	});
+
+	it('the export holds no change proposal', async () => {
+		db.insert(schema.changeProposal)
+			.values({
+				...{ id: 'p1', householdId: H, memberId: U, createdAt: 1, expiresAt: 2 },
+				...{ changes: '[]', items: '{}' }
+			})
+			.run();
+		const snapshot = await repo.readHousehold(H);
+		expect(Object.keys(snapshot.tables)).not.toContain('change_proposal');
+		expect(EXCLUDED_TABLES.change_proposal).toContain('10 minutes');
 	});
 
 	it('reads the Christmas list, the household’s own entries only', async () => {

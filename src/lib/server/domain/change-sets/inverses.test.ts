@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import { sql } from 'drizzle-orm';
-import type { Command, CommandType } from '../../../commands/commands';
-import { ITEM_KINDS } from '../../../assistant/proposals';
-import { WRITE_TOOLS } from '../../../assistant/tools';
-import { writeCommandOf } from '../../../assistant/writes';
+import type { Command } from '../../../commands/commands';
+import { ITEM_KINDS, commandOf } from '../../../assistant/proposals';
 import { inEnglish } from '../../../i18n/phrase';
 import { ContactGoneError } from '../contacts/require-visible';
 import * as schema from '../../db/schema';
@@ -351,27 +349,6 @@ describe('what was changed since', () => {
 	);
 });
 
-const person = { personId: 'lea' };
-/** Arguments each write tool turns into a command; a new tool without an entry fails the test. */
-const CALLS: Record<string, Record<string, unknown>[]> = {
-	add_moment: [{ ...person, text: 'Zoo' }],
-	add_note: [{ ...person, text: 'Cello' }],
-	add_gift: [{ ...person, title: 'Book', given: false }],
-	add_todo: [{ ...person, text: 'Call' }],
-	add_date: [{ ...person, text: 'Name day', day: '--06-12', dateKind: 'custom' }],
-	add_plan: [{ ...person, text: 'Zoo' }],
-	set_birthday: [
-		{ ...person, day: '2019-03-04' },
-		{ ...person, age: 7 }
-	],
-	set_school: [{ ...person, text: '2. Klasse' }],
-	mark_gift_given: [{ ...person, giftId: 'g1' }],
-	mark_gift_bought: [{ ...person, giftId: 'g1' }],
-	tick_todo: [{ ...person, todoId: 't1' }]
-};
-/** Written by a client on its own, never in a set (docs/dev/02 §2.28.5). */
-const NOT_IN_A_SET: CommandType[] = ['moment.capture'];
-
 describe('what takes a changed value back', () => {
 	const onLea = { contactId: 'lea' };
 	const byU2 = { ...actor, userId: 'u2' };
@@ -698,31 +675,21 @@ describe('what takes a changed value back', () => {
 });
 
 describe('the tables', () => {
-	it('every command the assistant can write has an inverse and an expectation', async () => {
-		const frame = { id: 'c', issuedAt: 0, today: '2026-12-23' };
-		const commands = WRITE_TOOLS.flatMap(({ name }) => {
-			const calls = CALLS[name];
-			if (!calls) throw new Error(`${name} has no example arguments here`);
-			return calls.map((args) => {
-				const made = writeCommandOf({ name, arguments: args }, frame);
-				if (!made || 'error' in made) throw new Error(`${name} made no command`);
-				return made.command;
-			});
-		});
-		// One or more per proposal kind, and the one a client writes on its own.
-		expect(commands.length).toBeGreaterThanOrEqual(ITEM_KINDS.length + NOT_IN_A_SET.length);
-		for (const command of commands) {
-			const expected = await currentValue(
-				world.deps.reads,
-				{ id: 'u1', householdId: 'h1' },
-				command
-			);
-			const known = !NOT_IN_A_SET.includes(command.type);
-			expect([command.type, isInvertible(command), expected !== null]).toEqual([
-				command.type,
-				known,
-				known
-			]);
+	it('every item a proposal files has an inverse and an expectation; a moment is no item', async () => {
+		const viewer = { id: 'u1', householdId: 'h1' };
+		const frame = { id: 'c', issuedAt: 0, visibility: 'shared' as const };
+		const person = { status: 'known' as const, id: 'lea' };
+		const base = { key: 'k', person, dated: null, giver: null, previous: null, when: null };
+		const fields = { text: 'Cello', day: '--06-12', month: null, dateKind: null, given: false };
+		const rest = { occasion: null, age: null, birthYear: '2019' };
+		for (const kind of ITEM_KINDS) {
+			const command = commandOf({ ...base, ...fields, ...rest, kind }, 'lea', frame);
+			const expected = await currentValue(world.deps.reads, viewer, command);
+			expect([kind, isInvertible(command), expected !== null]).toEqual([kind, true, true]);
 		}
+		const moment = commandWith('moment.capture', {
+			...{ body: 'Zoo', entryDate: '2026-12-20', visibility: 'shared', newPeople: [] }
+		});
+		expect(isInvertible(moment)).toBe(false);
 	});
 });

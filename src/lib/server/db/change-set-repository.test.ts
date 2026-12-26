@@ -2,9 +2,11 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { ChangeSet } from '../domain/change-sets/store';
+import type { StoredProposal } from '../domain/change-sets/proposals';
 import {
 	createDrizzleChangeSetRepository,
-	createDrizzleInverseKeeper
+	createDrizzleInverseKeeper,
+	createDrizzleProposalRepository
 } from './change-set-repository';
 import * as schema from './schema';
 import { testDb } from '../testing/test-db';
@@ -62,6 +64,18 @@ describe('change sets', () => {
 		expect(await repo.find(H, 'set2')).toEqual(set('set2'));
 	});
 
+	it('keepInverse keeps the moment written inside the set', async () => {
+		await repo.insert(set());
+		await repo.insert(set('set2'));
+		const keeper = createDrizzleInverseKeeper(db);
+		const moment = { entryId: 'e1', digest: 'abc', contactId: 'c1' };
+		await keeper.keepInverse(H, 'set1', [], moment);
+		expect(await keeper.momentOf(H, 'set1')).toEqual(moment);
+		expect(await keeper.momentOf(H, 'set2')).toBeNull();
+		expect(await keeper.momentOf('household-2', 'set1')).toBeNull();
+		expect(await repo.find(H, 'set1')).toEqual({ ...set(), inverse: [] });
+	});
+
 	it('markUndone stores the time', async () => {
 		await repo.insert(set());
 		await repo.insert(set('set2'));
@@ -107,5 +121,61 @@ describe('change sets', () => {
 		db.delete(schema.user).where(eq(schema.user.id, 'u1')).run();
 		expect(await repo.find(H, 'mine')).toBeNull();
 		expect(await repo.find(H, 'theirs')).not.toBeNull();
+	});
+});
+
+describe('change proposals', () => {
+	const MINUTE = 60_000;
+	const proposal = (id = 'p1', memberId = 'u1', createdAt = 100): StoredProposal => ({
+		id,
+		householdId: H,
+		memberId,
+		createdAt,
+		expiresAt: createdAt + 10 * MINUTE,
+		changes: [{ key: 'a', action: 'note_add', personId: 'c1', text: 'Hi' }],
+		items: { a: { command: { type: 'note.add' }, expect: null } },
+		result: null
+	});
+	let proposals: ReturnType<typeof createDrizzleProposalRepository>;
+	beforeEach(() => {
+		proposals = createDrizzleProposalRepository(db);
+	});
+
+	it('insert then find returns the row, in its household only', async () => {
+		await proposals.insert(proposal());
+		expect(await proposals.find(H, 'p1')).toEqual(proposal());
+		expect(await proposals.find('household-2', 'p1')).toBeNull();
+		expect(await proposals.find(H, 'nope')).toBeNull();
+	});
+
+	it('keepResult stores the first answer and refuses a second', async () => {
+		await proposals.insert(proposal());
+		expect(await proposals.keepResult(H, 'p1', { changeSetId: 'p1' })).toBe(true);
+		expect(await proposals.keepResult(H, 'p1', { changeSetId: 'other' })).toBe(false);
+		expect((await proposals.find(H, 'p1'))?.result).toEqual({ changeSetId: 'p1' });
+	});
+
+	it('prune drops an unconfirmed proposal once expired and a confirmed one after a day', async () => {
+		const DAY = 24 * 60 * MINUTE;
+		await proposals.insert(proposal('expired', 'u1', 0));
+		await proposals.insert(proposal('open', 'u1', 5 * MINUTE));
+		await proposals.insert(proposal('kept', 'u1', 0));
+		await proposals.keepResult(H, 'kept', { changeSetId: 'kept' });
+		await proposals.insert(proposal('old', 'u1', -DAY - 1));
+		await proposals.keepResult(H, 'old', { changeSetId: 'old' });
+
+		expect(await proposals.prune(10 * MINUTE + 1, DAY)).toBe(2);
+		expect(await proposals.find(H, 'expired')).toBeNull();
+		expect(await proposals.find(H, 'old')).toBeNull();
+		expect(await proposals.find(H, 'open')).not.toBeNull();
+		expect(await proposals.find(H, 'kept')).not.toBeNull();
+	});
+
+	it('removing the member removes their proposals', async () => {
+		await proposals.insert(proposal('mine', 'u1'));
+		await proposals.insert(proposal('theirs', 'u2'));
+		db.delete(schema.user).where(eq(schema.user.id, 'u1')).run();
+		expect(await proposals.find(H, 'mine')).toBeNull();
+		expect(await proposals.find(H, 'theirs')).not.toBeNull();
 	});
 });

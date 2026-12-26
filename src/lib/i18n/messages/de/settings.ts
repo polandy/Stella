@@ -203,7 +203,8 @@ export const settings: SettingsMessages = {
 	'settings.apiTokens.accessRead': 'Nur lesen',
 	'settings.apiTokens.accessReadHint': 'Findet und liest, was du könntest, und ändert nichts.',
 	'settings.apiTokens.accessFull': 'Lesen und schreiben',
-	'settings.apiTokens.accessFullHint': 'Erfasst und ändert auch Einträge, in deinem Namen.',
+	'settings.apiTokens.accessFullHint':
+		'Ändert auch Einträge, in deinem Namen: Ein Chat-Programm schlägt jede Änderung vor und bestätigt sie in einem zweiten Aufruf. Stella kann nicht prüfen, ob es dir den Vorschlag vor dem Bestätigen gezeigt hat.',
 	'settings.apiTokens.cloudNote':
 		'Ein Chat-Programm, das in der Cloud läuft, schickt, was es aus deinem Haushalt liest, aus dem Haus.',
 	'settings.apiTokens.submit': 'Token erstellen',
