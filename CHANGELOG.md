@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.36](https://github.com/polandy/Stella/compare/v0.1.35...v0.1.36) (2026-12-26)
+
+
+### Bug Fixes
+
+* **auth:** single sign-on keeps a locked admin role, and no secret link reaches the log ([#794](https://github.com/polandy/Stella/issues/794)) ([d3c8da6](https://github.com/polandy/Stella/commit/d3c8da6efa488ad11b253809c47e0985734c7b11))
+
 ## [0.1.35](https://github.com/polandy/Stella/compare/v0.1.34...v0.1.35) (2026-12-26)
 
 
