@@ -226,11 +226,11 @@ export function parseDay(raw: string): { date: string; isYearUnknown: boolean } 
 	return null;
 }
 
-/** An `ADR`'s parts (RFC 6350 §6.3.1: po box; extended; street; locality; region; code; country). */
+/** An `ADR`'s parts (RFC 6350 §6.3.1: po box; extended; street; locality; region; code; country), the extended part and PO box after the street. */
 export function readAddress(property: Property) {
 	const parts = splitEscaped(property.raw, ';').map(unescape);
 	return {
-		street: orNull([parts[2], parts[1]].filter(Boolean).join(', ')),
+		street: orNull([parts[2], parts[1], parts[0]].filter(Boolean).join(', ')),
 		city: orNull(parts[3]),
 		province: orNull(parts[4]),
 		postalCode: orNull(parts[5]),

@@ -72,12 +72,11 @@ export function fieldsOf(
 	return distinctFields(kind, fields);
 }
 
-/** The line Stella stores an address as: the mapping's join (`plan.ts`) with the PO box after the street. */
+/** The line Stella stores an address as, the same join the mapping makes (`plan.ts`). */
 export function addressLine(property: Property): string | null {
 	const a = readAddress(property);
-	const poBox = orNull(unescape(splitEscaped(property.raw, ';')[0] ?? ''));
 	const cityLine = orNull([a.postalCode, a.city].filter(Boolean).join(' '));
-	return orNull([a.street, poBox, cityLine, a.province, a.country].filter(Boolean).join(', '));
+	return orNull([a.street, cityLine, a.province, a.country].filter(Boolean).join(', '));
 }
 
 function birthdayOf(property: Property | undefined): PartialDate | null {

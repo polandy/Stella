@@ -179,8 +179,7 @@ export async function syncNextcloud(
 
 	const answers = await deps.sources.answersFor(system, source);
 	outcome.newCards = [...held.values()].filter((c) => !answers.has(c.uid)).length;
-	const next = heldBack ? token : changes.token;
-	if (next !== null) await deps.store.saveSyncToken(household, source, next, now);
+	await deps.store.saveSyncToken(household, source, heldBack ? token : changes.token, now);
 	return outcome;
 }
 

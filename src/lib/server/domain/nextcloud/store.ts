@@ -53,7 +53,7 @@ export interface NextcloudStore {
 	saveSyncToken(
 		householdId: string,
 		source: NextcloudSource,
-		token: string,
+		token: string | null,
 		at: number
 	): Promise<void>;
 	/** When the last sync finished; null before the first. */
