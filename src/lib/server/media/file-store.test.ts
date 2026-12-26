@@ -1,7 +1,8 @@
 import { afterAll, describe, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runWithFileSizeLimit } from '../testing/file-size-limit';
 import { createFileMediaStore } from './file-store';
 import { MediaPathOutsideError } from './media-path';
 import { createFileMediaStreamSource } from './file-stream-source';
@@ -30,6 +31,26 @@ describe('createFileMediaStore', () => {
 		const path = await store.put('a.jpg', bytes);
 		expect(path).toBe('a.jpg');
 		expect(await store.read('a.jpg')).toEqual(bytes);
+	});
+
+	it('keeps nothing of a file whose write was cut off', async () => {
+		const dir = await freshDir();
+		const cutOff = runWithFileSizeLimit(`
+			import { createFileMediaStore } from ${JSON.stringify(join(import.meta.dir, 'file-store.ts'))};
+			await createFileMediaStore(${JSON.stringify(dir)})
+				.put('a.jpg', new Uint8Array(2_000_000))
+				.catch((err) => console.log(err.code));
+		`);
+		expect(cutOff).toEqual({ exitCode: 0, output: 'EFBIG' });
+
+		expect(await createFileMediaStore(dir).read('a.jpg')).toBeNull();
+		expect(await readdir(dir)).toEqual([]);
+	});
+
+	it('leaves only the finished file in the folder', async () => {
+		const dir = await freshDir();
+		await createFileMediaStore(dir).put('a.jpg', new Uint8Array([1]));
+		expect(await readdir(dir)).toEqual(['a.jpg']);
 	});
 
 	it('returns null for a missing file', async () => {

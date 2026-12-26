@@ -439,6 +439,8 @@ database*. A fresh install needs none of this.
 Database changes are applied automatically on startup and only ever move forward. Before it
 applies any, Stella copies the database to `backups/pre-<version>.db` in the data volume and
 keeps the last three such copies, so a failed update can be rolled back (docs/dev/07 §7.10).
+If the disk fills up while it copies, Stella stops before changing anything; free some space and
+start it again. A file ending in `.partial` there is an unfinished copy: never restore it.
 That copy lives on the same disk, so keep taking the backup above as well. Going back to an
 older version on a database a newer one already changed is refused at start-up, with
 *The database was migrated by a newer Stella* in the log. An update that adds a rule a stored row
