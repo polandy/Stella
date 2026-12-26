@@ -30,7 +30,7 @@ describe('readingPrompt', () => {
 		const { system, schema } = readingPrompt('x');
 		expect(system.match(/ → \{"intent":/g)).toHaveLength(7);
 		const { action } = schema.properties.changes.items.properties;
-		expect(action.enum).toHaveLength(31);
+		expect(action.enum).toHaveLength(40);
 		for (const word of action.enum) expect(system).toContain(`\n- ${word}: `);
 	});
 

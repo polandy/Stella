@@ -12,6 +12,7 @@ import {
 	type PersonFactReadDeps
 } from '../domain/assistant/tools';
 import type { RelatedReads } from '../domain/assistant/weigh-links';
+import type { RecordReads } from '../domain/assistant/weigh-records';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
 import type { PersonContextReads } from '../domain/contacts/person-context';
 
@@ -45,6 +46,8 @@ export interface AssistantWiring {
 		ties: PersonFactReadDeps['ties'];
 		/** Links, circles and tags, which *Sort it out* changes. */
 		related: RelatedReads;
+		/** The gift stock a sentence hands a piece out of. */
+		stock: RecordReads['stock'];
 	};
 }
 
@@ -80,6 +83,9 @@ export function createAssistantToolLayer({
 			},
 			get dates() {
 				return reads.dates;
+			},
+			get stock() {
+				return reads.stock;
 			}
 		}
 	});

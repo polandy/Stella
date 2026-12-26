@@ -1,64 +1,23 @@
 import { valueFromForm } from '../gifts/value';
-import type {
-	PersonChange,
-	PersonCommand,
-	PersonField,
-	Picks,
-	RecordAction
-} from './person-change';
+import type { PersonChange, PersonCommand, PersonField, Picks } from './person-change';
 import type { Proposal, RecordChangeKind } from './proposals';
 import type { RecordEntry } from './records';
+import { rewrite } from './record-rewrite';
+import { NOBODY_BESIDE, result, titled, type Alongside } from './record-shapes';
+
+export { addedChange } from './added-change';
+export type { Alongside } from './record-shapes';
 
 // A change to a record already there against the records found for it (docs/dev/02 §2.28.13): which one it means, and what it then sends.
 
-/** What each change does and the field that names its record. */
-const SHAPES = {
-	giftBought: { action: 'gift.markBought', word: 'title' },
-	giftGiven: { action: 'gift.markGiven', word: 'title' },
-	giftRemove: { action: 'gift.remove', word: 'title' },
-	todoDone: { action: 'todo.tick', word: 'task' },
-	todoRemove: { action: 'todo.remove', word: 'task' },
-	planDone: { action: 'plan.done', word: 'title' },
-	planRemove: { action: 'plan.remove', word: 'title' },
-	noteRemove: { action: 'note.remove', word: 'fact' },
-	dateRemove: { action: 'date.remove', word: 'label' }
-} as const satisfies Record<RecordChangeKind, { action: RecordAction; word: PersonField['name'] }>;
-
-const REMOVALS: readonly RecordChangeKind[] = [
-	'giftRemove',
-	'todoRemove',
-	'planRemove',
-	'noteRemove',
-	'dateRemove'
-];
-
-function result(
-	kind: RecordChangeKind,
-	fields: PersonField[],
-	rest: Partial<PersonChange> = {}
-): PersonChange {
-	return {
-		action: SHAPES[kind].action,
-		fields,
-		expect: null,
-		command: null,
-		blocked: null,
-		livesWith: [],
-		...rest
-	};
-}
-
-/** The record as a row names it: a removal shows it as taken off, any other change as it stands. */
-function titled(kind: RecordChangeKind, { title, kindOnly }: RecordEntry): PersonField {
-	// A yearly date without a label is known by its kind alone.
-	const name = kindOnly ? 'kind' : SHAPES[kind].word;
-	return REMOVALS.includes(kind)
-		? { name, before: title, after: '', edit: null }
-		: { name, before: null, after: title, edit: null };
-}
+/** The kinds `commandOf` sends with nothing but the record and the day. */
+type SimpleKind = Exclude<
+	RecordChangeKind,
+	'giftAssign' | 'giftEdit' | 'todoEdit' | 'planEdit' | 'planBook' | 'stockGive'
+>;
 
 function commandOf(
-	kind: RecordChangeKind,
+	kind: SimpleKind,
 	contactId: string,
 	id: string,
 	extra: { storedAt: string | null; value: number | null; givenOn: string; occasion: string | null }
@@ -107,6 +66,7 @@ export function recordIdOf({ payload }: PersonCommand): string | null {
 	if ('todoId' in payload) return payload.todoId;
 	if ('planId' in payload) return payload.planId;
 	if ('noteId' in payload) return payload.noteId;
+	if ('stockItemId' in payload) return payload.stockItemId;
 	return 'dateId' in payload ? payload.dateId : null;
 }
 
@@ -133,7 +93,8 @@ export function recordChange(
 	kind: RecordChangeKind,
 	proposal: Proposal,
 	personId: string,
-	picks: Picks
+	picks: Picks,
+	beside: Alongside = NOBODY_BESIDE
 ): PersonChange {
 	const entries = (personId && proposal.found?.[personId]) || [];
 	if (entries.length === 0)
@@ -166,6 +127,15 @@ export function recordChange(
 			}
 		);
 	const base = { expect: entry.title };
+	switch (kind) {
+		case 'giftAssign':
+		case 'giftEdit':
+		case 'todoEdit':
+		case 'planEdit':
+		case 'planBook':
+		case 'stockGive':
+			return rewrite(kind, proposal, personId, entry, picks, beside);
+	}
 	if (kind === 'giftBought') {
 		const { fields, place, value } = boughtFields(picks);
 		if (value === 'invalid')

@@ -85,7 +85,8 @@ const noRecords: RecordReads = {
 	},
 	plans: { listForContactVisibleTo: async () => [] },
 	notes: { listForContactVisibleTo: async () => [] },
-	dates: { listForContactVisibleTo: async () => [] }
+	dates: { listForContactVisibleTo: async () => [] },
+	stock: { listVisibleTo: async () => [], piecesVisibleTo: async () => [] }
 };
 
 /** The shared weighing over a record per contact. */

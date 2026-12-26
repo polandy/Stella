@@ -123,7 +123,16 @@ const KIND_ACTIONS: Record<Proposal['kind'], Action> = {
 	planDone: 'plan.done',
 	planRemove: 'plan.remove',
 	noteRemove: 'note.remove',
-	dateRemove: 'date.remove'
+	dateRemove: 'date.remove',
+	contactLog: 'interaction.log',
+	giftGroup: 'giftGroup.add',
+	stock: 'stock.add',
+	stockGive: 'stock.assign',
+	giftAssign: 'gift.assign',
+	giftEdit: 'gift.edit',
+	todoEdit: 'todo.edit',
+	planEdit: 'plan.edit',
+	planBook: 'plan.book'
 };
 const matchOf = (choice: PersonChoice): Match =>
 	choice.status === 'known'
@@ -133,9 +142,11 @@ const matchOrNull = (choice: PersonChoice | null) => choice && matchOf(choice);
 const ofProposal = (p: Proposal): Actual => ({
 	action: p.given ? 'gift.given' : KIND_ACTIONS[p.kind],
 	person: matchOf(p.person),
-	other: matchOrNull(p.giver ?? p.other ?? null),
+	// A group's second recipient stands where a link has its other end.
+	other: matchOrNull(p.giver ?? p.other ?? p.together?.[0] ?? null),
 	relation: p.relation ?? null,
-	text: p.text,
+	// A rewording is scored by the old words and the new ones.
+	text: p.renamed ? `${p.text} -> ${p.renamed}` : p.text,
 	day: p.day ?? p.month ?? p.birthYear,
 	occasion: p.occasion
 });

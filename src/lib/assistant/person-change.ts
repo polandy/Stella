@@ -25,7 +25,8 @@ export type PersonAction =
 	| `${ContactKind}.set`
 	| `${ContactKind}.remove`
 	| RelatedAction
-	| RecordAction;
+	| RecordAction
+	| AddedAction;
 /** Changes to a record already there, named by the command that makes them. */
 export type RecordAction =
 	| 'gift.markBought'
@@ -36,7 +37,15 @@ export type RecordAction =
 	| 'plan.done'
 	| 'plan.remove'
 	| 'note.remove'
-	| 'date.remove';
+	| 'date.remove'
+	| 'gift.assign'
+	| 'gift.edit'
+	| 'todo.edit'
+	| 'plan.edit'
+	| 'plan.book'
+	| 'stock.assign';
+/** Additions no single item command files. */
+export type AddedAction = 'interaction.log' | 'giftGroup.add' | 'stock.add';
 /** Changes to a link between two people, a circle or a tag. */
 export type RelatedAction =
 	| 'relationship.set'
@@ -73,7 +82,10 @@ export interface PersonField {
 		| 'value'
 		| 'author'
 		| 'date'
-		| 'occasion';
+		| 'occasion'
+		| 'logKind'
+		| 'count'
+		| 'stockOccasion';
 	before: string | null;
 	after: string;
 	edit: 'text' | 'day' | readonly PersonOption[] | null;
@@ -105,7 +117,8 @@ type PersonCommandType =
 	| 'circle.leave'
 	| 'tag.assign'
 	| 'tag.remove'
-	| RecordAction;
+	| RecordAction
+	| AddedAction;
 /** A command without its frame. */
 export type PersonCommand = {
 	[T in PersonCommandType]: { type: T; payload: CommandPayloads[T] };
@@ -131,7 +144,15 @@ export type PersonBlocked =
 	/** A note somebody else wrote: only its author changes or removes it. */
 	| 'notMine'
 	/** A value that is no whole number. */
-	| 'badValue';
+	| 'badValue'
+	/** A count outside 1 to 99. */
+	| 'badCount'
+	/** A contact log whose kind no word tells. */
+	| 'chooseKind'
+	/** A stock item with no free piece, one this person holds already, or no birthday to name. */
+	| 'noneFree'
+	| 'holdsOne'
+	| 'noBirthday';
 
 export interface PersonChange {
 	action: PersonAction;
@@ -141,6 +162,8 @@ export interface PersonChange {
 	/** Null while `blocked` says why nothing can be sent. */
 	command: PersonCommand | null;
 	blocked: PersonBlocked | null;
+	/** Sent right after `command`, ticked and undone with it: a booking after its new day. */
+	then?: PersonCommand;
 	/** Whom of those the member sees else lives at the address that changes. */
 	livesWith: string[];
 	/** Of a link: what Stella works out between the two, whether that contradicts it, and why it is refused. */

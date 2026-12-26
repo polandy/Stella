@@ -17,7 +17,8 @@ const noRecords: RecordReads = {
 	},
 	plans: { listForContactVisibleTo: async () => [] },
 	notes: { listForContactVisibleTo: async () => [] },
-	dates: { listForContactVisibleTo: async () => [] }
+	dates: { listForContactVisibleTo: async () => [] },
+	stock: { listVisibleTo: async () => [], piecesVisibleTo: async () => [] }
 };
 
 const viewer = { id: 'u', householdId: 'h' };

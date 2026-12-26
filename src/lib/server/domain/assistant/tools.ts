@@ -231,7 +231,13 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				})
 			);
 			const kept = weighed.filter((proposal): proposal is Proposal => proposal !== null);
-			return weighRecords(deps.records, viewer, kept, pickable);
+			return weighRecords(
+				deps.records,
+				viewer,
+				kept,
+				pickable,
+				async (id) => (await factsOf(id)).birthday !== null
+			);
 		}
 	};
 }
