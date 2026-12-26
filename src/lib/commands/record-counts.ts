@@ -10,6 +10,8 @@ export const RECORD_COUNT_KINDS = [
 	'note',
 	'interaction',
 	'photo',
+	/** Of a moment about somebody else too, so it stays with that moment. */
+	'sharedPhoto',
 	'date',
 	'field',
 	'relationship',
@@ -40,6 +42,7 @@ export const RecordCountsSchema = v.object({
 	note: Count,
 	interaction: Count,
 	photo: Count,
+	sharedPhoto: Count,
 	date: Count,
 	field: Count,
 	relationship: Count,

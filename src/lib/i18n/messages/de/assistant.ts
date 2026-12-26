@@ -123,11 +123,12 @@ export const assistant: AssistantMessages = {
 	'assistant.count.interaction': (p) =>
 		p.count === 1 ? '1 festgehaltener Kontakt' : `${p.count} festgehaltene Kontakte`,
 	'assistant.count.photo': (p) => (p.count === 1 ? '1 Foto' : `${p.count} Fotos`),
-	'assistant.count.date': (p) => (p.count === 1 ? '1 Datum' : `${p.count} Daten`),
+	'assistant.count.date': (p) =>
+		p.count === 1 ? '1 wichtiges Datum' : `${p.count} wichtige Daten`,
 	'assistant.count.field': (p) => (p.count === 1 ? '1 Kontaktangabe' : `${p.count} Kontaktangaben`),
 	'assistant.count.relationship': (p) => (p.count === 1 ? '1 Beziehung' : `${p.count} Beziehungen`),
 	'assistant.count.circle': (p) => (p.count === 1 ? '1 Kreis' : `${p.count} Kreise`),
-	'assistant.count.tag': (p) => (p.count === 1 ? '1 Tag' : `${p.count} Tags`),
+	'assistant.count.tag': (p) => (p.count === 1 ? '1 Schlagwort' : `${p.count} Schlagwörter`),
 	'assistant.count.gift': (p) => (p.count === 1 ? '1 Geschenk' : `${p.count} Geschenke`),
 	'assistant.count.giftIdea': (p) =>
 		p.count === 1 ? '1 Geschenkidee' : `${p.count} Geschenkideen`,

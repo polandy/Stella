@@ -211,6 +211,16 @@ const WORDS: readonly FieldName[] = [
 const chosenIn = ({ edit, after }: PreviewField): string =>
 	(edit?.type === 'choice' && edit.options?.find(({ value }) => value === after)?.label) || after;
 
+/** Who goes and who stays in a merge, whichever of them the text named first; null for any other row. */
+export function mergeNamesOf({
+	action,
+	fields
+}: Pick<PreviewRow, 'action' | 'fields'>): { goes: string; stays: string } | null {
+	if (action !== 'person.merge') return null;
+	const named = (one: FieldName) => fields.find(({ name }) => name === one)?.after ?? '';
+	return { goes: named('goes'), stays: named('stays') };
+}
+
 /** What a row is about, or what it takes off; empty for one told by its day alone. */
 export function wordsOf({
 	action,
@@ -223,7 +233,7 @@ export function wordsOf({
 			.filter(Boolean)
 			.join(' ');
 	// Of a merge the record that goes is named beside the one that stays.
-	if (action === 'person.merge') return fields.find(({ name }) => name === 'goes')?.after ?? '';
+	if (action === 'person.merge') return mergeNamesOf({ action, fields })?.goes ?? '';
 	const told = fields.filter(({ name }) => WORDS.includes(name));
 	const values = told.map((one) => (risk === 'removes' ? one.before : chosenIn(one)) ?? '');
 	const shown = fields.find(({ name }) => name === 'shownAs');

@@ -37,6 +37,7 @@
 		aloneIn,
 		countOf,
 		dayOf,
+		mergeNamesOf,
 		openQuestionsOf,
 		previewOf,
 		savesRowsAlone,
@@ -389,9 +390,9 @@
 	const alone = $derived(taking && preview ? aloneIn(preview) : null);
 	const aloneLabel = $derived.by(() => {
 		if (!alone) return null;
-		const fieldOf = (name: string) => alone.fields.find((one) => one.name === name)?.after ?? '';
-		return alone.action === 'person.merge'
-			? t('assistant.mergeInto', { name: fieldOf('goes'), into: fieldOf('stays') })
+		const merged = mergeNamesOf(alone);
+		return merged
+			? t('assistant.mergeInto', { name: merged.goes, into: merged.stays })
 			: t('assistant.deleteForGood', { name: lineOf(alone).name ?? '' });
 	});
 	const questions = $derived(taking && preview ? openQuestionsOf(preview) : 0);
@@ -475,6 +476,9 @@
 	}
 
 	function lineOf(row: PreviewRow): SetLine {
+		const merged = mergeNamesOf(row);
+		if (merged)
+			return { action: row.action, changes: false, name: merged.goes, value: merged.stays };
 		const id = row.person?.choice.status === 'known' ? row.person.choice.id : null;
 		const added = taking ? newPeopleOf(taking).find((one) => one.key === id) : undefined;
 		return {

@@ -24,8 +24,8 @@ describe('countsText', () => {
 	});
 
 	it('names tags and dates in German so that neither reads as days or data', () => {
-		expect(text('lost', { tag: 1, date: 1 }, 'de')).toBe('1 wichtiges Datum und 1 Schlagwort');
-		expect(text('lost', { tag: 2, date: 2 }, 'de')).toBe('2 wichtige Daten und 2 Schlagwörter');
+		expect(text('lost', { tag: 1, date: 1 }, 'de')).toBe('1 wichtiges Datum, 1 Schlagwort');
+		expect(text('lost', { tag: 2, date: 2 }, 'de')).toBe('2 wichtige Daten, 2 Schlagwörter');
 	});
 
 	it('has words for every kind that is counted', () => {

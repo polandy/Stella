@@ -40,6 +40,8 @@ import {
 
 /** An entry with further subjects outlives its anchor. */
 const isAboutOthersToo = sql<boolean>`exists (select 1 from ${journalSubject} where ${journalSubject.journalEntryId} = ${journalEntry.id})`;
+/** Such an entry's photos stay with it. */
+const isOfSuchAnEntry = sql<boolean>`exists (select 1 from ${journalSubject} where ${journalSubject.journalEntryId} = ${photo.journalEntryId})`;
 
 export function createDrizzlePersonStandingReads(
 	db: BunSQLiteDatabase<typeof schema>
@@ -107,14 +109,9 @@ export function createDrizzlePersonStandingReads(
 				hanging(interaction, interaction.contactId, childRecordVisibleTo(viewer, interaction))
 			);
 			// A cut is the framing of a photo counted already.
-			add(
-				'photo',
-				hanging(
-					photo,
-					photo.contactId,
-					and(childRecordVisibleTo(viewer, photo), isNull(photo.framingOf))
-				)
-			);
+			const picture = and(childRecordVisibleTo(viewer, photo), isNull(photo.framingOf));
+			add('photo', hanging(photo, photo.contactId, and(picture, sql`not ${isOfSuchAnEntry}`)));
+			add('sharedPhoto', hanging(photo, photo.contactId, and(picture, isOfSuchAnEntry)));
 			add('date', hanging(importantDate, importantDate.contactId));
 			add('field', hanging(contactField, contactField.contactId));
 			add('field', hanging(homeMember, homeMember.contactId));
