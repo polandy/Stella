@@ -11,7 +11,7 @@ import type { ContactSourceRepository } from '../import/source-links';
 import type { AvatarUpload, MediaStore } from '../media/avatars';
 import type { AddressBookGateway, RemoteCard } from './address-book';
 import { stellaHash, writeCard, type CardPicture } from './card-out';
-import { cardPicture, pictureOfFile, storablePicture } from './card-photo';
+import { cardPicture, carryMark, keepsPicture, pictureOfFile, storablePicture } from './card-photo';
 import { factsOf, NOBODY_NEW, printOf, readCard } from './card-read';
 import { asStellaPerson, cardAvatar, onCard, type KnownLabelOf } from './linked-person';
 import { changedOnCard, syncConflicts, type PhotoPrints } from './sync-plan';
@@ -106,7 +106,8 @@ export async function syncNextcloud(
 		if (before && before.uid !== card.key) await drop(remote.href);
 
 		const base = before && before.uid === card.key ? before : null;
-		const seen = { href: remote.href, uid: card.key, etag: remote.etag, vcard: remote.vcard };
+		const vcard = base ? carryMark(base.vcard, remote.vcard) : remote.vcard;
+		const seen = { href: remote.href, uid: card.key, etag: remote.etag, vcard };
 		const person = linked.get(card.key);
 		// A linked card is mirrored only once what it brings is in, so a cut sync reads it again.
 		if (person) toMirror.push(seen);
@@ -115,7 +116,7 @@ export async function syncNextcloud(
 			href: remote.href,
 			uid: card.key,
 			etag: remote.etag,
-			vcard: remote.vcard,
+			vcard,
 			stellaHash: base?.stellaHash ?? null
 		});
 
@@ -250,7 +251,8 @@ async function writeOut(
 	const { householdId } = request.system;
 	const avatar = cardAvatar(person);
 	const bytes = avatar ? await deps.media.read(avatar.path) : null;
-	const picture = avatar && bytes ? pictureOfFile(bytes, avatar.mime) : null;
+	const picture =
+		avatar && bytes && !keepsPicture(card.vcard) ? pictureOfFile(bytes, avatar.mime) : null;
 	const vcard = writeCard(card.vcard, onCard(person, request.wording.knownLabel), picture);
 	if (factsOf(vcard) === factsOf(card.vcard)) {
 		await deps.store.setStellaHash(householdId, request.source, card.href, hash);
