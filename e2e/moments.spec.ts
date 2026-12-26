@@ -75,7 +75,7 @@ test('keeps a private moment marked as private', async ({ page }) => {
 test('refuses to save a moment that mentions nobody', async ({ page }) => {
 	await page.getByLabel('What happened?').pressSequentially('Nice day today');
 
-	await expect(page.getByText('Mention at least one person with @')).toBeVisible();
+	await expect(page.getByText('Say who it is about')).toBeVisible();
 	await expect(composerSave(page)).toBeDisabled();
 });
 
@@ -99,7 +99,7 @@ test('says why Save is off when there are photos but no words, then no person', 
 	await expect(composerSave(page)).toBeDisabled();
 
 	await page.getByLabel('What happened?').pressSequentially('Nice day at the lake with ');
-	await expect(saveHint).toHaveText('Mention at least one person with @');
+	await expect(saveHint).toHaveText('Say who it is about');
 	await expect(composerSave(page)).toBeDisabled();
 
 	await mention(page, 'Lena', /Lena Brunner/);

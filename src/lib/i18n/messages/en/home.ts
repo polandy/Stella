@@ -222,7 +222,7 @@ export const home = {
 	'composer.couldNotKeep': 'This device could not keep the moment. The text is still here.',
 	'composer.alreadySending':
 		'This moment is being sent right now and can no longer be edited here.',
-	'composer.placeholder': 'Met someone? Type it here, mention people with @',
+	'composer.placeholder': 'Met someone? Type it here, then say who it is about',
 	'composer.label': 'What happened?',
 	'composer.placeholderAbout': (p: { name: string }) => `What happened with ${p.name}?`,
 	'composer.anchorGoesTo': (p: { name: string }) => `· goes to ${p.name}’s journal`,
@@ -239,6 +239,9 @@ export const home = {
 	'composer.addSubject': 'Person',
 	'composer.addSubjectLabel': 'Add someone this moment is about',
 	'composer.findPerson': 'Find a person…',
+	'composer.about': 'About',
+	'composer.aboutNobody': 'nobody yet',
+	'composer.suggestPerson': (p: { name: string }) => `Add ${p.name} to the moment`,
 	'composer.subjects': 'People in this moment',
 	'composer.unfitSubject': (p: { name: string }) =>
 		`${p.name} is private to you — make the moment private, or take ${p.name} out`,
@@ -263,9 +266,39 @@ export const home = {
 	'composer.goesToJournalAlso': (p: { name: string; count: number }) =>
 		`Goes to ${p.name}’s journal, also mentions ${p.count}`,
 	'composer.needText': 'Write what happened first',
-	'composer.needMention': 'Mention at least one person with @',
+	'composer.needMention': 'Say who it is about',
 	'composer.saveFailed': 'Could not save. Try standard JPEG or PNG images.',
-	'composer.shareWithHousehold': 'Share with household'
+	'composer.shareWithHousehold': 'Share with household',
+	// The short forms under the write field (docs/dev/02 §2.22.1).
+	'home.forms.or': 'Or use a form:',
+	'home.forms.gift': 'Gift idea',
+	'home.forms.todo': 'To-do',
+	'home.forms.forWhom': 'For whom',
+	'home.forms.aboutWhom': 'About whom',
+	'home.forms.choosePerson': 'Choose a person',
+	'home.forms.what': 'What?',
+	'home.forms.whatPlaceholder': 'e.g. a cast-iron teapot',
+	'home.forms.forWhen': 'For when?',
+	'home.forms.anyTime': 'Any time',
+	'home.forms.birthday': 'Birthday',
+	'home.forms.christmas': 'Christmas',
+	'home.forms.todoWhat': 'What is to do?',
+	'home.forms.todoPlaceholder': 'e.g. give back the book',
+	'home.forms.byWhen': 'By when?',
+	'home.forms.today': 'Today',
+	'home.forms.tomorrow': 'Tomorrow',
+	'home.forms.week': 'Within a week',
+	'home.forms.noDay': 'No day',
+	'home.forms.saveIdea': 'Save idea',
+	'home.forms.saveTodo': 'Save to-do',
+	'home.forms.needPersonGift': 'Choose who the idea is for.',
+	'home.forms.needPersonTodo': 'Choose who the to-do is about.',
+	'home.forms.needIdea': 'Say what the idea is.',
+	'home.forms.needTodo': 'Say what is to do.',
+	'home.forms.ideaNoted': (p: { name: string }) => `Idea noted for ${p.name}`,
+	'home.forms.todoSaved': (p: { name: string }) => `To-do saved for ${p.name}`,
+	'home.forms.open': 'Open',
+	'home.forms.offline': 'This form needs a connection. What you typed stays here.'
 };
 
 /** The key set every translation of this area has to provide. */
