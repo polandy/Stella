@@ -1,6 +1,7 @@
 import type { NameablePerson } from '../../src/lib/assistant/people';
+import type { RecordKind, RecordStage } from '../../src/lib/assistant/records';
 
-// An invented household of realistic size: every name, birthday and link here is made up.
+// An invented household of realistic size: every name, birthday, link and record here is made up.
 
 export type Relation =
 	| 'parent'
@@ -34,6 +35,17 @@ export interface EvalLink {
 	a: string;
 	b: string;
 	relation: Relation;
+}
+
+/** Something noted about a person before the cases' texts are written. */
+export interface EvalRecord {
+	/** The person's id. */
+	of: string;
+	kind: RecordKind;
+	/** What it says; null for a wedding anniversary nobody labelled. */
+	title: string | null;
+	/** `open` unless said. */
+	stage?: RecordStage;
 }
 
 const person = (
@@ -121,3 +133,56 @@ export const LINKS: readonly EvalLink[] = [
 	{ a: 'tim', b: 'luca', relation: 'friend' },
 	{ a: 'elias', b: 'greta', relation: 'spouse' }
 ];
+
+const record = (
+	of: string,
+	kind: RecordKind,
+	title: string | null,
+	stage?: RecordStage
+): EvalRecord => ({ of, kind, title, ...(stage && { stage }) });
+
+/** What the cases of `gift`, `records` and `removal` speak of: each fits one open record of its person. */
+const SPOKEN_OF: EvalRecord[] = [
+	record('oskar', 'gift', 'Teleskop'),
+	record('oskar', 'gift', 'Schlitten'),
+	record('oskar', 'gift', 'Fussball'),
+	record('leo', 'gift', 'Die unendliche Geschichte'),
+	record('leo', 'gift', 'Lebkuchen'),
+	record('theo', 'gift', 'Wooden train'),
+	record('nora', 'gift', 'Teekanne'),
+	record('jonas', 'gift', 'Wanderkarte'),
+	record('lea', 'gift', 'Schal'),
+	record('luca', 'gift', 'Puzzle'),
+	record('emma', 'gift', 'Lampe'),
+	record('clara', 'gift', 'Necklace'),
+	record('nina', 'todo', 'Rezept schicken'),
+	record('tim', 'plan', 'Hallenbad'),
+	record('jonas', 'note', 'Hat eine Nussallergie')
+];
+
+/** Everything else on record: the same titles at other people, more of the same kind, and some already done. */
+const OTHER_RECORDS: EvalRecord[] = [
+	record('elias', 'gift', 'Teleskop'),
+	record('oskar', 'gift', 'Buch über Sterne', 'bought'),
+	record('oskar', 'gift', 'Quartett', 'done'),
+	record('theo', 'gift', 'Puzzle'),
+	record('rosa', 'gift', 'Schal', 'done'),
+	record('greta', 'gift', 'Lampe', 'bought'),
+	record('sophie', 'todo', 'Rezept schicken'),
+	record('nina', 'todo', 'Fotos schicken'),
+	record('nina', 'todo', 'Buch zurückgeben', 'done'),
+	record('hans', 'todo', 'Leiter ausleihen'),
+	record('luca', 'plan', 'Hallenbad'),
+	record('tim', 'plan', 'Kletterhalle'),
+	record('tim', 'plan', 'Zirkus', 'done'),
+	record('greta', 'plan', 'Wanderung am See'),
+	record('luca', 'note', 'Hat eine Nussallergie'),
+	record('jonas', 'note', 'Trinkt keinen Kaffee'),
+	record('emma', 'note', 'Singt im Chor'),
+	record('rosa', 'date', 'Namenstag'),
+	record('vreni', 'date', 'Namenstag'),
+	record('markus', 'date', null),
+	record('sandra', 'date', null)
+];
+
+export const RECORDS: readonly EvalRecord[] = [...SPOKEN_OF, ...OTHER_RECORDS];
