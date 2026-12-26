@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.35](https://github.com/polandy/Stella/compare/v0.1.34...v0.1.35) (2026-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** remove the MCP write tools; clients propose, then confirm ([#789](https://github.com/polandy/Stella/issues/789))
+
+### Features
+
+* **api:** remove the MCP write tools; clients propose, then confirm ([#789](https://github.com/polandy/Stella/issues/789)) ([913d357](https://github.com/polandy/Stella/commit/913d357d9b8d3f700e06ee66dc7d427f5d6cf31b))
+* **composer:** note a gift idea or a to-do from the write sheet with a short form ([#790](https://github.com/polandy/Stella/issues/790)) ([a5219a6](https://github.com/polandy/Stella/commit/a5219a66e81754cf5660716f1ebd17010cff5530))
+* **composer:** say who a moment is about without typing an @ ([#791](https://github.com/polandy/Stella/issues/791)) ([706f834](https://github.com/polandy/Stella/commit/706f8345202ebd6a0fa0e4bd48d1f074a76e1044))
+
+
+### Documentation
+
+* **gifts:** name the propose and confirm tools for a bought gift's value ([#793](https://github.com/polandy/Stella/issues/793)) ([3eb5d25](https://github.com/polandy/Stella/commit/3eb5d25f9398ccfeb68f6f0a9c34b21bfe5ea40a))
+
 ## [0.1.34](https://github.com/polandy/Stella/compare/v0.1.33...v0.1.34) (2026-12-26)
 
 

@@ -28,6 +28,7 @@ const listed = (status: SetResult['status']): SetResult => ({
 	text: 'Lea',
 	picks: [],
 	people: { anchorId: null, subjectIds: [] },
+	about: { anchorId: null, subjectIds: [] },
 	photos: [],
 	kept: [],
 	momentLeft: null,

@@ -512,6 +512,25 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 		});
 	});
 
+	it('gives back the chips chosen on Home, and lets them be removed again', () => {
+		const chosen = run(
+			opened(),
+			{ type: 'aboutChosen', id: 'tom' },
+			{ type: 'aboutChosen', id: 'lea' },
+			extras(),
+			done,
+			prepared(true),
+			savedMoment,
+			settled
+		).state;
+		expect(chosen).toMatchObject({ anchorId: null, subjectIds: [] });
+		const back = run(chosen, undoAsked, undoDone, removed()).state;
+		expect(back).toMatchObject({ anchorId: 'tom', subjectIds: ['lea'] });
+		const sent = run(back, { type: 'aboutRemoved', id: 'tom' }, submitted).state.sending;
+		expect(sent).toMatchObject({ anchorId: 'lea' });
+		expect(sent).not.toHaveProperty('subjectIds');
+	});
+
 	it('takes no save while the moment is being removed', () => {
 		const asked = run(saved().state, { type: 'typed', text: 'x', caret: 1 }, undoAsked, undoDone);
 		expect(run(asked.state, submitted).commands).toEqual([]);

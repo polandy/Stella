@@ -308,7 +308,7 @@ describe('the moment’s further subjects', () => {
 			opened({ anchorId: 'anna' }),
 			{ type: 'subjectsAdded', ids: ['t1', 'anna'], anchorId: 'anna' },
 			{ type: 'subjectsAdded', ids: ['t1', 't2'], anchorId: 'anna' },
-			{ type: 'subjectRemoved', id: 't1' }
+			{ type: 'aboutRemoved', id: 't1' }
 		);
 		expect(state.subjectIds).toEqual(['t2']);
 	});
@@ -338,6 +338,90 @@ describe('the moment’s further subjects', () => {
 	});
 });
 
+describe('saying who it is about without an @', () => {
+	const about = (...ids: string[]) => ids.map((id) => ({ type: 'aboutChosen' as const, id }));
+	const removed = (id: string): ComposerEvent => ({ type: 'aboutRemoved', id });
+	const people = ({ anchorId, subjectIds }: ComposerState) => ({ anchorId, subjectIds });
+
+	it('aboutChosen sets the anchor when there is none', () => {
+		expect(people(run(opened(), ...about('anna')).state)).toEqual({
+			anchorId: 'anna',
+			subjectIds: []
+		});
+	});
+
+	it('aboutChosen adds a second person as a subject', () => {
+		expect(people(run(opened(), ...about('anna', 't1')).state)).toEqual({
+			anchorId: 'anna',
+			subjectIds: ['t1']
+		});
+	});
+
+	it('aboutChosen twice with one id keeps one', () => {
+		expect(people(run(opened(), ...about('anna', 'anna', 't1', 't1')).state)).toEqual({
+			anchorId: 'anna',
+			subjectIds: ['t1']
+		});
+	});
+
+	it('aboutRemoved of the anchor promotes the first subject', () => {
+		const { state } = run(opened(), ...about('anna', 't1', 't2'), removed('anna'));
+		expect(people(state)).toEqual({ anchorId: 't1', subjectIds: ['t2'] });
+	});
+
+	it('aboutRemoved of the only person leaves nobody', () => {
+		expect(people(run(opened(), ...about('anna'), removed('anna')).state)).toEqual({
+			anchorId: null,
+			subjectIds: []
+		});
+	});
+
+	it('never removes the person whose page it is', () => {
+		const { state } = run(opened({ anchorId: 'anna' }), ...about('t1'), removed('anna'));
+		expect(people(state)).toEqual({ anchorId: 'anna', subjectIds: ['t1'] });
+	});
+
+	it('keeps the chosen person in the draft and starts from them again', () => {
+		const draft = draftOf(run(opened(), ...about('anna')).state);
+		expect(draft.anchorId).toBe('anna');
+		expect(opened({ held: draft }).anchorId).toBe('anna');
+	});
+
+	it('forgets whom Home chose once cancelled, but not the page’s person', () => {
+		const cancel: ComposerEvent = { type: 'cancelled', nextCommandId: 'cmd-2' };
+		expect(run(opened(), ...about('anna'), cancel).state.anchorId).toBeNull();
+		expect(run(opened({ anchorId: 'anna' }), cancel).state.anchorId).toBe('anna');
+	});
+
+	it('still offers a chosen person to the @ picker on Home', () => {
+		const { state } = run(opened(), ...about('anna'), typed('@Ann'));
+		expect(rows(state)[0]).toMatchObject({ kind: 'person', person: { id: 'anna' } });
+	});
+
+	const save = (state: ComposerState, namesNobody: boolean) =>
+		run(state, {
+			type: 'submitted',
+			entryDate: '2026-10-26',
+			editing: null,
+			namesNobody
+		}).state.sending;
+	const lone = () =>
+		run(opened(), typed('tea'), {
+			type: 'subjectsAdded',
+			ids: ['t1', 't2'],
+			anchorId: null
+		}).state;
+
+	it('saves the first chip as the anchor when the text names nobody any more', () => {
+		expect(save(lone(), true)).toMatchObject({ anchorId: 't1', subjectIds: ['t2'] });
+	});
+
+	it('leaves the anchor to the @ while the text names somebody', () => {
+		expect(save(lone(), false)).not.toHaveProperty('anchorId');
+		expect(save(lone(), false)).toMatchObject({ subjectIds: ['t1', 't2'] });
+	});
+});
+
 describe('composerReading with a chip its audience may not name', () => {
 	it('keeps Save off and names who stands in the way', () => {
 		const state = opened({ anchorId: 'anna' });
@@ -356,6 +440,7 @@ describe('the list of what a change set saved', () => {
 		text: 'tea',
 		picks: [],
 		people: { anchorId: null, subjectIds: [] },
+		about: { anchorId: null, subjectIds: [] },
 		status: 'saved' as const,
 		review: null,
 		momentLeft: null,

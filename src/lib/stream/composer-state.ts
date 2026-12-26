@@ -64,6 +64,8 @@ export interface ComposerState {
 	visibility: MentionAudience;
 	/** The person whose page the moment is written on: it lands in their journal without an `@`. */
 	anchorId: string | null;
+	/** The page's own person, who stays in every moment written there; null on Home. */
+	pageAnchorId: string | null;
 	/** Whom else it is about, beside the anchor (§2.20.3): chips, never preselected. */
 	subjectIds: readonly string[];
 	/** The outing idea the moment tells of, linked to it once saved (§2.27.8). */
@@ -115,7 +117,9 @@ export type ComposerEvent =
 	| { type: 'visibilitySet'; visibility: MentionAudience }
 	/** A home's offer or *＋ Person*; `anchorId` is whom the moment goes to now. */
 	| { type: 'subjectsAdded'; ids: readonly string[]; anchorId: string | null }
-	| { type: 'subjectRemoved'; id: string }
+	/** A suggested chip or *＋ Person* while no @ names anybody. */
+	| { type: 'aboutChosen'; id: string }
+	| { type: 'aboutRemoved'; id: string }
 	| { type: 'photosPicked'; files: readonly File[] }
 	| { type: 'immichPhotosAdded'; photos: readonly LibraryPhoto[] }
 	| { type: 'cancelled'; nextCommandId: string }
@@ -188,7 +192,8 @@ export function composerAtOpen(at: ComposerOpening): ComposerState {
 		newPeople,
 		visibility: startFrom?.visibility ?? 'shared',
 		// A kept moment written on a person's page stays theirs, wherever it is opened again.
-		anchorId: at.anchorId ?? at.kept?.anchorId ?? null,
+		anchorId: at.anchorId ?? startFrom?.anchorId ?? null,
+		pageAnchorId: at.anchorId,
 		subjectIds: startFrom?.subjectIds ?? [],
 		planId: startFrom?.planId ?? null,
 		startDay: at.held?.entryDate ?? null,
@@ -242,8 +247,10 @@ export function composerAfter(state: ComposerState, event: ComposerEvent): Compo
 				...state,
 				subjectIds: subjectsAdded(state.subjectIds, event.ids, event.anchorId)
 			});
-		case 'subjectRemoved':
-			return only({ ...state, subjectIds: state.subjectIds.filter((id) => id !== event.id) });
+		case 'aboutChosen':
+			return only(aboutChosen(state, event.id));
+		case 'aboutRemoved':
+			return only(aboutRemoved(state, event.id));
 		case 'photosPicked':
 			return only({ ...state, photos: [...event.files] });
 		case 'immichPhotosAdded':
@@ -258,4 +265,28 @@ export function composerAfter(state: ComposerState, event: ComposerEvent): Compo
 		default:
 			return sendingAfter(state, event);
 	}
+}
+
+function aboutChosen(state: ComposerState, id: string): ComposerState {
+	const anchorId = state.anchorId ?? id;
+	return { ...state, anchorId, subjectIds: subjectsAdded(state.subjectIds, [id], anchorId) };
+}
+
+function aboutRemoved(state: ComposerState, id: string): ComposerState {
+	if (id === state.pageAnchorId) return state;
+	// An undone set's people would otherwise bring the chip back on the next save.
+	const read = state.people;
+	if (read)
+		state = {
+			...state,
+			people: {
+				...read,
+				anchorId: read.anchorId === id ? null : read.anchorId,
+				subjectIds: read.subjectIds.filter((other) => other !== id)
+			}
+		};
+	if (id !== state.anchorId)
+		return { ...state, subjectIds: state.subjectIds.filter((other) => other !== id) };
+	const [anchorId = null, ...subjectIds] = state.subjectIds;
+	return { ...state, anchorId, subjectIds };
 }

@@ -20,6 +20,11 @@ async function pickGiver(scope: Locator, name: string): Promise<void> {
 	if (await change.isVisible()) await change.click();
 	await field.getByRole('combobox').fill(name);
 	await field.getByRole('option').filter({ hasText: name }).first().click();
+	// A multi-pick list opened above stays open, and can flip below over the next button.
+	if (await field.getByTestId('person-search-panel').isVisible()) {
+		await field.page().keyboard.press('Escape');
+	}
+	await expect(field.getByTestId('person-search-panel')).toBeHidden();
 }
 
 /** A second browser signed in as the household's other member, Nina. */

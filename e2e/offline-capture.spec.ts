@@ -40,9 +40,13 @@ test.describe('signed in', () => {
 		await keepMoment(page, 'fed the ducks at the pond');
 		await expect(page.getByLabel('What happened?')).toHaveValue('');
 
+		const forms = page.getByTestId('quick-forms');
+		await expect(forms).toBeVisible();
 		await kept(page).getByRole('button', { name: 'Edit' }).click();
 		const field = page.getByLabel('What happened?');
 		await expect(field).toHaveValue(/fed the ducks at the pond/);
+		// A moment open for editing offers no forms (docs/dev/02 §2.22.1).
+		await expect(forms).toHaveCount(0);
 		await field.fill((await field.inputValue()).replace('ducks', 'swans'));
 		await composerSave(page).click();
 		await expect(kept(page)).toContainText('fed the swans at the pond');

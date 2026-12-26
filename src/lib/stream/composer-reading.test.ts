@@ -2,7 +2,14 @@ import { describe, expect, it } from 'bun:test';
 import type { MomentCapturePayload } from '#lib/commands/commands.js';
 import type { MentionCandidate } from '#lib/mentions/mentions.js';
 import { handleFor } from '#lib/mentions/picker.js';
-import { cleared, composerReading, removalOf, setAnswerOf, undoAnswerOf } from './composer-reading';
+import {
+	cleared,
+	composerReading,
+	goesTo,
+	removalOf,
+	setAnswerOf,
+	undoAnswerOf
+} from './composer-reading';
 import type { SetAnswer } from './composer-send';
 import { composerAtOpen } from './composer-state';
 import type { ComposerState } from './composer-state';
@@ -16,7 +23,7 @@ const known = [anna, thomasWork, thomasNext];
 
 type Reading = Pick<
 	ComposerState,
-	'body' | 'picks' | 'anchorId' | 'sending' | 'photos' | 'immichTokens'
+	'body' | 'picks' | 'anchorId' | 'subjectIds' | 'sending' | 'photos' | 'immichTokens'
 >;
 
 const onItsWay: MomentCapturePayload = {
@@ -30,6 +37,7 @@ const empty: Reading = {
 	body: '',
 	picks: [],
 	anchorId: null,
+	subjectIds: [],
 	sending: null,
 	photos: [],
 	immichTokens: []
@@ -45,6 +53,13 @@ describe('why Save is off', () => {
 		]) {
 			expect(read(state)).toMatchObject({ blocked: null, canSave: true, saveHint: null });
 		}
+	});
+
+	it('a text with a chosen person and no @ can be saved', () => {
+		for (const state of [{ anchorId: 'anna' }, { subjectIds: ['anna'] }]) {
+			expect(read({ body: 'tea', ...state })).toMatchObject({ blocked: null, canSave: true });
+		}
+		expect(read({ body: 'tea' })).toMatchObject({ blocked: 'noPerson' });
 	});
 
 	it('wants words first, even with a photo and the page’s person', () => {
@@ -107,6 +122,7 @@ describe('the field emptied for the next moment', () => {
 			text: 'tea',
 			picks: [],
 			people: { anchorId: null, subjectIds: [] },
+			about: { anchorId: null, subjectIds: [] },
 			status: 'saved' as const,
 			review: null,
 			momentLeft: null,
@@ -157,5 +173,19 @@ describe('reading the answer to an undone moment’s removal', () => {
 		['failed', { type: 'error', error: {} }]
 	] as const)('is %s', (outcome, answer) => {
 		expect(removalOf(answer)).toBe(outcome);
+	});
+});
+
+describe('whose journals the line beside Save names', () => {
+	const tom = { id: 'tom', displayName: 'Tom' };
+
+	it('names the person chosen on Home first, each once', () => {
+		expect(goesTo(anna, [tom, anna])).toEqual([anna, tom]);
+		expect(goesTo(anna, [])).toEqual([anna]);
+	});
+
+	it('names whom the text mentions when nobody was chosen', () => {
+		expect(goesTo(null, [tom, anna])).toEqual([tom, anna]);
+		expect(goesTo(null, [])).toEqual([]);
 	});
 });

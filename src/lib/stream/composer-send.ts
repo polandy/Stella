@@ -1,3 +1,4 @@
+import { anchored, peopleOf } from './composer-people';
 import { isNewPersonId } from '#lib/assistant/people.js';
 import type { Unwritten } from '#lib/assistant/review.js';
 import type { MomentCapturePayload } from '#lib/commands/commands.js';
@@ -14,7 +15,6 @@ import type {
 import { linkHintHref } from './link-hint';
 import type {
 	SetItems,
-	MomentPeople,
 	PeopleOfText,
 	SaveExtras,
 	SetAnswer,
@@ -34,6 +34,8 @@ export type SendEvent =
 			entryDate: string;
 			editing: string | null;
 			extras?: SaveExtras | undefined;
+			/** No @ in the text names anybody, so a chip has to be the anchor. */
+			namesNobody?: boolean;
 	  }
 	| { type: 'setAnswered'; answer: SetAnswer }
 	| { type: 'undoAsked' }
@@ -74,16 +76,6 @@ function payloadOf(state: ComposerState, entryDate: string): MomentCapturePayloa
 	};
 }
 
-/** Whom the moment goes to: what Save brought, else what a saved set left behind. */
-function peopleOf(state: ComposerState, extras: SaveExtras | undefined): MomentPeople {
-	if (extras) return { anchorId: extras.anchorId, subjectIds: extras.subjectIds };
-	const read = state.people?.body === state.body ? state.people : null;
-	return {
-		anchorId: read?.anchorId ?? state.anchorId,
-		subjectIds: [...new Set([...(read?.subjectIds ?? []), ...state.subjectIds])]
-	};
-}
-
 /** `people` without those a set has not added (yet), or an undo may take away again. */
 function without(people: PeopleOfText | null, ids: (id: string) => boolean): PeopleOfText | null {
 	if (!people) return null;
@@ -117,11 +109,11 @@ const prepare = (state: ComposerState): ComposerCommand => ({
 
 function submitted(
 	state: ComposerState,
-	{ entryDate, editing, extras }: Extract<SendEvent, { type: 'submitted' }>
+	{ entryDate, editing, extras, namesNobody = false }: Extract<SendEvent, { type: 'submitted' }>
 ): ComposerStep {
 	// A second press while the first is on its way, or an undo that would take this moment along.
 	if (state.sending || state.result?.status === 'undoing') return only(state);
-	const people = peopleOf(state, extras);
+	const people = anchored(peopleOf(state, extras), namesNobody);
 	const payload = payloadOf({ ...state, ...people }, entryDate);
 	const sending = { ...state, sending: payload, error: null };
 	if (editing) return only(sending, [{ kind: 'revise', id: editing, payload }]);
@@ -186,6 +178,7 @@ function setAnswered(state: ComposerState, answer: SetAnswer): ComposerStep {
 					anchorId: left?.anchorId ?? null,
 					subjectIds: left?.subjectIds ?? []
 				},
+				about: { anchorId: state.anchorId, subjectIds: state.subjectIds },
 				review: set.review,
 				momentLeft: null,
 				photos: [],

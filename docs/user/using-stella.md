@@ -110,16 +110,23 @@ it in place and again to fold it.
 
 ### Writing a moment
 
-Type what happened and mention the people in it with `@`:
+Type what happened, then say who it is about. You can write a plain sentence:
+
+> Lena played the whole piece without a mistake
+
+Above the field, **About** offers the people your text names by their first name as **＋** chips
+— tap one. **＋ Person** finds anybody else. You can also mention people in the text with `@`:
 
 > Met `@ThomasWidmer` at the game — `@NoahBrunner` kept a clean sheet
 
-As you type `@`, Stella suggests people you already know. **A moment has to mention at
-least one person**, because the person is what makes it findable a year from now. It lands
-in the journal of the first person mentioned; everyone else is attached to it as a
-mention, and it shows up on their page too. Until a moment has its words and its person,
-**Save** stays greyed out and the line beside it says what is missing — *Write what happened
-first* if you have only added photos, *Mention at least one person with @* if nobody is named.
+As you type `@`, Stella suggests people you already know. **A moment has to be about at least
+one person**, because the person is what makes it findable a year from now. It lands in the
+journal of the person you chose, or else of the first one mentioned; everyone else is attached
+to it, and it shows up on their page too. Stella only offers a name written with its capital,
+and where two people share a first name only when the last name follows, so type that, or use
+**＋ Person** or `@`. Until a moment has its words and its person, **Save** stays greyed out and
+the line beside it says what is missing — *Write what happened first* if you have only added
+photos, *Say who it is about* if nobody is chosen or named.
 
 A few things worth knowing:
 
@@ -163,6 +170,14 @@ A few things worth knowing:
   household uses, most used first. Searching `#hike` lists its moments with a link to its page.
   A tag that only your private moments carry is yours alone, shown with a lock. Write `\#` for
   a plain `#`.
+
+**Only a gift idea or a to-do?** Under the field, *Or use a form:* offers **Gift idea** and
+**To-do**. Say for whom (or about whom) and what, pick *For when?* or *By when?*, and save —
+no need to open the person first. *Birthday* shows once you pick someone whose birthday Stella
+knows. An idea for a birthday or Christmas more than 90 days away waits under **Later** on
+their Gifts card until then. Each one noted this way is shared with the household; for a
+private one, use the person's card. *Cancel* brings the field back with your text still in it.
+The forms need Stella to be reachable.
 
 ### Continue: let the assistant file the rest
 
@@ -270,7 +285,7 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - Once you pick, a birthday or school stage that person's page already holds drops out, and a
   different one shows the old. If the assistant only guessed who you meant and they already have
   it, the row stays, reading *Already on record – nothing to add.*, so you can pick someone else.
-- A moment that names nobody with `@` goes to the first person the assistant recognised, and
+- A moment with nobody chosen and nobody named with `@` goes to the first person the assistant recognised, and
   the others it recognised are added beside it.
 - A gift one person gives another goes to the one who gets it, whichever name comes first:
   *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both
@@ -644,8 +659,8 @@ moment can only be about people the whole household sees. *Remove* takes it away
 them, and the message says so: *Moment removed for Markus, Sandra, Lea and Tim*. If the people
 end up the same as another moment you wrote that day, the two become one, nothing lost.
 
-You can write it that way straight away. On someone's page — or on Home once the first `@`
-says whose moment it is — a line under their chip offers the people who live with them:
+You can write it that way straight away. On someone's page — or on Home once a chip or the
+first `@` says whose moment it is — a line under their chip offers the people who live with them:
 *＋ Sandra, Lea & Tim · live with Markus*. One tap adds them all as chips; tap × on one who was
 not there. Nobody is added unless you tap it, since most moments are about one person.
 *＋ Person* adds anyone else, grandma included, and the line then says how many journals the
@@ -819,6 +834,9 @@ wait under **Ignored** at the end, with who ignored them and when, and **Propose
 
 The **Gifts** card keeps the presents around a person, so the same book does not arrive twice
 and a good idea is still there on the birthday it was meant for.
+
+From Home, the **Gift idea** form under the write field notes one without opening the person
+(see *Writing a moment*).
 
 - **+ Idea** notes an idea the moment it comes: just *what* — *Teapot, cast iron*. *Note or link*
   opens two more fields for the size or colour and the shop's web address. Ideas wait under the
@@ -1020,6 +1038,9 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
 The **To-dos** card holds what you still owe someone — *give the book back*, *ask how the
 surgery went*. It stands after **Outings**, and with nothing open it is a single line. Open ones
 with a day also show in **Next with …** under their name, where you can tick them too.
+
+From Home, the **To-do** form under the write field notes one without opening the person
+(see *Writing a moment*).
 
 - **+ Add** asks only *what*. **By when?** adds a day if there is one; most things have none.
   Those with a day come first, soonest on top; one whose day has passed says *was due …*.
