@@ -189,6 +189,27 @@ describe('createDrizzleNextcloudStore', () => {
 		expect((await store.linkedPeople(asDora, BOOK)).size).toBe(0);
 	});
 
+	it('names every linked card key of the book, an archived person’s too, for the sync to hold back', async () => {
+		link('archived', 'c-archived');
+		link('anna-book', 'c-anna');
+		link('anna', 'c-anna', 'vcard:google');
+		writeSourceLinks(db, H, [
+			{
+				source: BOOK,
+				externalUid: 'skipped',
+				contactId: null,
+				state: 'skipped',
+				cardName: 'skipped',
+				cardHash: 'h',
+				answeredBy: ANNA,
+				answeredAt: 1
+			}
+		]);
+
+		expect([...(await store.linkedKeys(H, BOOK))].sort()).toEqual(['anna-book', 'archived']);
+		expect((await store.linkedKeys(OTHER_H, BOOK)).size).toBe(0);
+	});
+
 	it('drops a link to a private person, with their conflicts', async () => {
 		link('private', 'c-private');
 		link('anna', 'c-anna');
