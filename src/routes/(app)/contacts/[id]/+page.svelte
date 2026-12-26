@@ -133,7 +133,10 @@
 
 	<!-- What happened beside what was written down; stacked, story first, below `lg`. -->
 	<div class="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
-		<StorySection bind:this={story} {data} {form} {otherContacts} />
+		<!-- Keyed: what is being written about one person never follows to the next. -->
+		{#key c.id}
+			<StorySection bind:this={story} {data} {form} {otherContacts} />
+		{/key}
 		<NotesSection {data} {form} {otherContacts} />
 	</div>
 

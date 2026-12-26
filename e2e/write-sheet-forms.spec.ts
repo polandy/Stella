@@ -491,7 +491,7 @@ test.describe('desktop', () => {
 		await expect(toast(page, 'Added: Ada')).toHaveCount(0);
 	});
 
-	test('warns on a person’s page that the typed text is not saved by it', async ({ page }) => {
+	test('leaves the typed text behind when a person is added from another’s page', async ({ page }) => {
 		await signIn(page);
 		const who = await addOwnPerson(page);
 		await appReady(page);
@@ -511,6 +511,16 @@ test.describe('desktop', () => {
 		await addIt(page).click();
 		await expect(page.getByRole('heading', { name: first })).toBeVisible();
 		await expect(page.getByTestId('quick-form')).toHaveCount(0);
+		// The new person's page starts afresh: neither the text nor the page it was written on.
+		await expect(page.locator('[data-moment-body]')).toHaveCount(0);
+		await page
+			.getByTestId('identity-actions')
+			.getByRole('link', { name: 'Write a moment' })
+			.click();
+		await expect(page.locator('[data-moment-body]')).toHaveValue('');
+		await page.locator('[data-moment-body]').fill(SENTENCE);
+		await page.getByTestId('composer-save').click();
+		await expect(page.getByRole('paragraph').filter({ hasText: SENTENCE })).toBeVisible();
 	});
 
 	test('says it needs a connection while Stella is out of reach', async ({ page }) => {

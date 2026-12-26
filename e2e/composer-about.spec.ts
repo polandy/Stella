@@ -343,6 +343,23 @@ test('saving without the assistant after it failed asks too', async ({ page }) =
 	await expect(failed.getByRole('button', { name: 'Save as a moment' })).toBeFocused();
 });
 
+test('Continue never asks, and its preview with nobody named asks on Save', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	const text = `a picnic ${letters()}`;
+	await field(page).fill(text);
+	await page.getByTestId('sort-it-out').click();
+	await expect(page.getByTestId('proposal-moment-row')).toContainText(
+		'Mention someone to keep the moment.'
+	);
+	await expect(question(page)).toHaveCount(0);
+
+	await expect(save(page)).toHaveText(/^\s*Save/);
+	await save(page).click();
+	await nameField(page).fill('Noah');
+	await question(page).getByRole('option', { name: /Noah/ }).first().click();
+	await expect(page.locator('article', { hasText: text })).toBeVisible();
+});
+
 test('saving an asked question as a moment asks too', async ({ page }) => {
 	await openHome(page, DESKTOP);
 	await field(page).fill('What about Noah?');

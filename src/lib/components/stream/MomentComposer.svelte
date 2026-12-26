@@ -39,6 +39,7 @@
 		dayOf,
 		openQuestionsOf,
 		previewOf,
+		wantsOnlyAPerson,
 		savesRowsAlone,
 		setCountOf,
 		setItemsOf,
@@ -401,7 +402,9 @@
 	// A change set is applied while Stella answers; nothing of it waits on the device.
 	const offline = $derived(setCount > 0 && !reachability.reachable);
 	const undoing = $derived(ui.result?.status === 'undoing');
-	const sendable = $derived(count !== 0 && !tooMany && !offline && !undoing);
+	// Nothing is ticked only because the moment has nobody: Save asks.
+	const asksInPreview = $derived(taking !== null && preview !== null && wantsOnlyAPerson(preview));
+	const sendable = $derived((count !== 0 || asksInPreview) && !tooMany && !offline && !undoing);
 	const canSave = $derived(saveReading.canSave && sendable);
 	// With only the person missing Save is pressable and asks for them.
 	const canPress = $derived((saveReading.canSave || saveReading.asksAbout) && sendable);
@@ -953,9 +956,9 @@
 							? t('assistant.needsConnection')
 							: !reachability.reachable
 								? t('composer.saveForLater')
-								: count === 0
+								: count === 0 && !asksInPreview
 									? t('assistant.nothingTicked')
-									: count !== null
+									: count
 										? t('assistant.saveItems', { count })
 										: t('common.save')}
 					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->

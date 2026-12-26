@@ -77,9 +77,6 @@
 		{textLost}
 		oncancel={cancel}
 		onadded={(first) => {
-			// Closed first: a person page's composer lives on across to the next person.
-			open = null;
-			typedName = null;
 			removals.notify(t('home.forms.personAdded', { name: first }));
 		}}
 	/>

@@ -89,7 +89,7 @@
 	}}
 	onclick={(event) => event.target === event.currentTarget && onclose()}
 	aria-labelledby={headingId}
-	class="mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-app bg-bg p-0 text-fg shadow-pop backdrop:bg-bg-sunken/70 md:m-auto md:max-w-[28rem] md:rounded-app"
+	class="mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-app border border-border bg-card p-0 text-fg shadow-pop backdrop:bg-bg-sunken/70 backdrop:backdrop-blur-sm md:m-auto md:max-w-[28rem] md:rounded-app"
 	data-testid="about-question"
 >
 	<div class="flex flex-col gap-3 p-4">

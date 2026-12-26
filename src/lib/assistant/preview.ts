@@ -74,6 +74,10 @@ export function arranged(changes: readonly PreviewRow[], moment: PreviewRow): Pr
 export const countOf = (rows: readonly PreviewRow[]): number =>
 	rows.filter((row) => row.ticked && !row.blockedBy).length;
 
+/** The text stated nothing but the moment, and it has nobody: Save can ask instead of being off. */
+export const wantsOnlyAPerson = (rows: readonly PreviewRow[]): boolean =>
+	rows.length === 1 && rows[0]?.action === 'moment' && rows[0].blockedBy === 'noPerson';
+
 /** Rows filed although the moment is not: left out, or nobody it may name. Photos are the moment's, so they keep it. */
 export const savesRowsAlone = (rows: readonly PreviewRow[], photos: number): boolean =>
 	photos === 0 &&
