@@ -16,6 +16,8 @@ export interface SessionRecord {
 /** Persistence port for sessions; a Drizzle adapter implements it. */
 export interface SessionRepository {
 	create(session: SessionRecord): Promise<void>;
+	/** Stores the session only while `passwordHash` is still its account's password, as one change; false otherwise. */
+	createForPassword(session: SessionRecord, passwordHash: string): Promise<boolean>;
 	findById(id: string): Promise<SessionRecord | null>;
 	updateExpiry(id: string, expiresAt: number): Promise<void>;
 	delete(id: string): Promise<void>;

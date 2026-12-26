@@ -24,6 +24,8 @@ let lookups: number;
 let now: number;
 let deps: ApiTokenDeps;
 
+const as = (userId: string) => ({ userId, sessionId: `session-of-${userId}` });
+
 beforeEach(() => {
 	rows = [];
 	touched = [];
@@ -31,8 +33,10 @@ beforeEach(() => {
 	now = NOW;
 	let seq = 0;
 	const tokens: ApiTokenRepository = {
-		async insert(record) {
+		async insert(record, sessionId) {
+			if (sessionId !== `session-of-${record.userId}`) return false;
 			rows.push(record);
+			return true;
 		},
 		async findByHash(hash) {
 			lookups++;
@@ -51,9 +55,11 @@ beforeEach(() => {
 			rows = rows.filter((r) => !(r.userId === userId && r.scope === scope));
 			return rows.length < before;
 		},
-		async replaceForUser(record) {
+		async replaceForUser(record, sessionId) {
+			if (sessionId !== `session-of-${record.userId}`) return false;
 			rows = rows.filter((r) => !(r.userId === record.userId && r.scope === record.scope));
 			rows.push(record);
+			return true;
 		},
 		async touch(id, at) {
 			touched.push({ id, at });
@@ -69,7 +75,7 @@ beforeEach(() => {
 
 describe('issueRandomApiToken', () => {
 	it('hands back the token once and keeps only its hash', async () => {
-		const { token } = await issueRandomApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, as('user-1'), {
 			name: ' import script ',
 			lifetimeDays: 90,
 			access: 'full'
@@ -91,7 +97,7 @@ describe('issueRandomApiToken', () => {
 	});
 
 	it('keeps a read-only token read-only, and says so when it signs in', async () => {
-		const { token } = await issueRandomApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, as('user-1'), {
 			name: 'chat client',
 			lifetimeDays: 30,
 			access: 'read'
@@ -103,7 +109,7 @@ describe('issueRandomApiToken', () => {
 
 	it('refuses a token without a name, so the list can say what each one is for', async () => {
 		await expect(
-			issueRandomApiToken(deps, 'user-1', { name: '  ', lifetimeDays: 30, access: 'full' })
+			issueRandomApiToken(deps, as('user-1'), { name: '  ', lifetimeDays: 30, access: 'full' })
 		).rejects.toBeInstanceOf(EmptyApiTokenNameError);
 		expect(rows).toEqual([]);
 	});
@@ -111,7 +117,7 @@ describe('issueRandomApiToken', () => {
 
 describe('authenticateApiToken', () => {
 	it('resolves a live token to its member and notes when it was used', async () => {
-		const { token } = await issueRandomApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, as('user-1'), {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -122,7 +128,7 @@ describe('authenticateApiToken', () => {
 	});
 
 	it('refuses a token past its day, and one it never issued', async () => {
-		const { token } = await issueRandomApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, as('user-1'), {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -134,7 +140,7 @@ describe('authenticateApiToken', () => {
 	});
 
 	it('does not look up anything that is not shaped like a Stella token', async () => {
-		const { token } = await issueRandomApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, as('user-1'), {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'
@@ -147,8 +153,16 @@ describe('authenticateApiToken', () => {
 
 describe('listing and revoking', () => {
 	it('lists a member’s own tokens without their hashes', async () => {
-		await issueRandomApiToken(deps, 'user-1', { name: 'mine', lifetimeDays: 30, access: 'full' });
-		await issueRandomApiToken(deps, 'user-2', { name: 'theirs', lifetimeDays: 30, access: 'full' });
+		await issueRandomApiToken(deps, as('user-1'), {
+			name: 'mine',
+			lifetimeDays: 30,
+			access: 'full'
+		});
+		await issueRandomApiToken(deps, as('user-2'), {
+			name: 'theirs',
+			lifetimeDays: 30,
+			access: 'full'
+		});
 		expect(await listApiTokens(deps, 'user-1')).toEqual([
 			{
 				id: 'tok-1',
@@ -162,7 +176,7 @@ describe('listing and revoking', () => {
 	});
 
 	it('withdraws a token so it no longer signs anything in, and only its owner can', async () => {
-		const { token } = await issueRandomApiToken(deps, 'user-1', {
+		const { token } = await issueRandomApiToken(deps, as('user-1'), {
 			name: 'script',
 			lifetimeDays: 30,
 			access: 'full'

@@ -6,6 +6,7 @@ import {
 	sealOidcTransaction,
 	type OidcTransaction
 } from './oidc/transaction-cookie';
+import { hashSessionToken } from './tokens';
 
 // The cookie holds the raw session token: httpOnly, SameSite=Lax, Secure only over HTTPS (docs/dev/04 §4.7).
 
@@ -33,6 +34,12 @@ export function renewSessionCookie(
 ): void {
 	const token = cookies.get(SESSION_COOKIE);
 	if (refreshed && token) setSessionCookie(cookies, token, refreshed.expiresAt);
+}
+
+/** The id of the session this request came with; '' without a cookie, which matches none. */
+export function requestSessionId(cookies: Cookies): string {
+	const token = cookies.get(SESSION_COOKIE);
+	return token ? hashSessionToken(token) : '';
 }
 
 export function clearSessionCookie(cookies: Cookies): void {

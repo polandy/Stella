@@ -9,8 +9,8 @@ function fakeDocument(initial: Record<string, string>) {
 			return [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
 		},
 		set cookie(line: string) {
-			const [pair, ...attributes] = line.split('; ');
-			const [name, value] = pair.split('=');
+			const [pair = '', ...attributes] = line.split('; ');
+			const [name = '', value = ''] = pair.split('=');
 			if (attributes.includes('Max-Age=0') && attributes.includes('Path=/')) jar.delete(name);
 			else jar.set(name, value);
 		}

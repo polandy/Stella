@@ -3,7 +3,7 @@ import type { Database } from 'bun:sqlite';
 import type { Cookies } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { authenticateLocal } from '#lib/server/auth/accounts.js';
+import { signInLocally } from '#lib/server/auth/accounts.js';
 import { issueRandomApiToken } from '#lib/server/auth/api-tokens.js';
 import { authenticateCalendarLink, issueCalendarLink } from '#lib/server/auth/calendar-link.js';
 import { SESSION_COOKIE, setOidcTransaction } from '#lib/server/auth/cookies.js';
@@ -13,13 +13,16 @@ import { createSession } from '#lib/server/auth/session.js';
 import * as schema from '#lib/server/db/schema/index.js';
 import { sequentialIds } from '#lib/server/domain/testing/index.js';
 import { createAuthServices, type AuthServices } from '#lib/server/services/auth.js';
-import { answerOf, routeEvent } from '#lib/server/testing/route-event.js';
+import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/route-event.js';
 import { testConfig } from '#lib/server/testing/test-config.js';
 import { testDb } from '#lib/server/testing/test-db.js';
 import { ACCOUNT_LINKED_COOKIE } from '../../../../(app)/account-linked';
 
 // Linking by e-mail closes the account's old credentials (docs/dev/02 §2.1.2), over real SQLite; only the provider is a stand-in.
 const { GET } = await import('./+server');
+const { actions: login } = await import('../../+page.server');
+const { actions: apiTokens } = await import('../../../../(app)/settings/api-tokens/+page.server');
+const { actions: calendar } = await import('../../../../(app)/settings/calendar/+page.server');
 const { GET: apiPeople } = await import('../../../../api/v1/people/+server');
 const { GET: media } = await import('../../../../media/[id]/+server');
 
@@ -52,13 +55,14 @@ const cookies: Cookies = {
 };
 
 async function giveCredentials(userId: string) {
-	const { token: session } = await createSession(auth.sessionDeps, userId);
-	const { token: apiToken } = await issueRandomApiToken(auth.apiTokenDeps, userId, {
+	const { token: session, session: stored } = await createSession(auth.sessionDeps, userId);
+	const requester = { userId, sessionId: stored.id };
+	const { token: apiToken } = await issueRandomApiToken(auth.apiTokenDeps, requester, {
 		name: 'script',
 		lifetimeDays: 90,
 		access: 'full'
 	});
-	const calendar = await issueCalendarLink(auth.apiTokenDeps, userId);
+	const calendar = await issueCalendarLink(auth.apiTokenDeps, requester);
 	return { session, apiToken, calendar };
 }
 
@@ -157,7 +161,7 @@ const stored = (userId: string) => ({
 
 const UNTOUCHED = { password: true, sessions: 1, apiTokens: 1, calendarLinks: 1, identities: 0 };
 
-const identify = (pathname: string, given: { cookie?: string; bearer?: string }) =>
+const identify = (pathname: string, given: { cookie?: string | undefined; bearer?: string }) =>
 	resolveRequestIdentity(
 		{
 			apiTokens: auth.apiTokenDeps,
@@ -209,8 +213,12 @@ describe('the first SSO sign-in that links to an account by e-mail', () => {
 	});
 
 	it('refuses the old password from then on, which opened the account before', async () => {
-		const signIn = () => authenticateLocal(auth.accountDeps, { email: EMAIL, password: PASSWORD });
-		expect((await signIn())?.id).toBe('u-ada');
+		const signIn = () =>
+			signInLocally(
+				{ ...auth.accountDeps, sessions: auth.sessionDeps },
+				{ email: EMAIL, password: PASSWORD }
+			);
+		expect((await signIn())?.session.userId).toBe('u-ada');
 		await signInWithSso();
 		expect(await signIn()).toBeNull();
 	});
@@ -259,6 +267,102 @@ describe('the first SSO sign-in that links to an account by e-mail', () => {
 		expect(linkLines()).toEqual([
 			'[info] sso account linked requestId=test-request userId=u-ada passwords=0 sessions=0 apiTokens=0 calendarLinks=0'
 		]);
+	});
+});
+
+describe('a request already running when the account is linked', () => {
+	const LINKED = { password: false, sessions: 1, apiTokens: 0, calendarLinks: 0, identities: 1 };
+	const ada = { ...MEMBER, id: 'u-ada', householdId: 'h', email: EMAIL };
+	const cookieJar = (session?: string) => {
+		const own = new Map(session ? [[SESSION_COOKIE, session]] : []);
+		return {
+			own,
+			cookies: {
+				...cookies,
+				get: (name: string) => own.get(name),
+				set: (name: string, value: string) => void own.set(name, value)
+			}
+		};
+	};
+
+	/** The old password posted to the login page; `during` runs once it has been verified. */
+	async function postPassword(during: () => Promise<unknown>) {
+		const { own, cookies } = cookieJar();
+		const accountDeps = {
+			...auth.accountDeps,
+			verifyPassword: async (hash: string, password: string) => {
+				const ok = await auth.accountDeps.verifyPassword(hash, password);
+				await during();
+				return ok;
+			}
+		};
+		const event = routeEvent<Parameters<typeof login.default>[0]>({
+			services: { auth: { ...auth, accountDeps } },
+			user: null,
+			url: '/login',
+			form: formOf({ email: EMAIL, password: PASSWORD })
+		});
+		const answer = await answerOf(
+			login.default({ ...event, cookies, getClientAddress: () => '10.0.0.1' })
+		);
+		return { answer, own };
+	}
+
+	it('opens no session for the old password', async () => {
+		const before = await postPassword(async () => {});
+		expect(before.answer).toMatchObject({ kind: 'redirect', location: '/' });
+		expect(before.own.has(SESSION_COOKIE)).toBe(true);
+
+		const { answer, own } = await postPassword(signInWithSso);
+		expect(answer).toMatchObject({ kind: 'fail', status: 400 });
+		expect(own.has(SESSION_COOKIE)).toBe(false);
+		expect(stored('u-ada')).toEqual(LINKED);
+	});
+
+	/** A form of the old session; `during` runs after the request was let in, before its form is read. */
+	async function postToken(during: () => Promise<unknown>) {
+		const event = routeEvent<Parameters<NonNullable<typeof apiTokens.create>>[0]>({
+			services: { auth },
+			user: ada,
+			url: '/settings/api-tokens',
+			form: formOf({ name: 'late', lifetimeDays: '365', access: 'full' })
+		});
+		const { request } = event;
+		const form = await request.formData();
+		request.formData = async () => {
+			await during();
+			return form;
+		};
+		return answerOf(apiTokens.create!({ ...event, cookies: cookieJar(old.session).cookies }));
+	}
+
+	it('makes no API token for the old session', async () => {
+		expect(await postToken(async () => {})).toMatchObject({ kind: 'data' });
+		expect(stored('u-ada').apiTokens).toBe(2);
+
+		expect(await postToken(signInWithSso)).toEqual({
+			kind: 'redirect',
+			status: 303,
+			location: '/login'
+		});
+		expect(stored('u-ada')).toEqual(LINKED);
+	});
+
+	it('makes no calendar link for the old session', async () => {
+		const post = () => {
+			const event = routeEvent<Parameters<NonNullable<typeof calendar.create>>[0]>({
+				services: { auth },
+				user: ada,
+				url: '/settings/calendar',
+				form: formOf({})
+			});
+			return answerOf(calendar.create!({ ...event, cookies: cookieJar(old.session).cookies }));
+		};
+		expect(await post()).toMatchObject({ kind: 'data' });
+
+		await signInWithSso();
+		expect(await post()).toEqual({ kind: 'redirect', status: 303, location: '/login' });
+		expect(stored('u-ada')).toEqual(LINKED);
 	});
 });
 
@@ -331,7 +435,10 @@ describe('a link that fails in the middle', () => {
 			expect(linkLines()).toEqual([]);
 
 			expect(errors).toHaveLength(1);
-			const said = errors[0].map((part) => Bun.inspect(part)).join(' ');
+			const said = errors
+				.flat()
+				.map((part) => Bun.inspect(part))
+				.join(' ');
 			expect(said).toContain('test-request');
 			expect(said).toContain('broken step');
 			for (const secret of [ID_TOKEN, EMAIL, '$argon2']) expect(said).not.toContain(secret);

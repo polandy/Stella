@@ -79,6 +79,7 @@ const deps = (provider: OidcProvider, identities: IdentityStore) => ({
 		sessions: {
 			create: async (session: SessionRecord) => void opened.push(session),
 			findById: async () => null,
+			createForPassword: async () => false,
 			updateExpiry: async () => {},
 			delete: async () => {}
 		},

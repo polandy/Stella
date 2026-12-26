@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'bun:test';
 import { DEFAULT_LOCALE } from '../../i18n/locales';
 import {
-	authenticateLocal,
 	changeBlurPrivate,
 	changeLocale,
 	registerFirstAdmin,
 	SetupAlreadyDoneError,
+	signInLocally,
 	type AccountRepository,
 	type AuthUser,
 	type NewAdmin,
@@ -13,6 +13,8 @@ import {
 	UnsupportedLocaleError
 } from './accounts';
 import { sequentialIds } from '../domain/testing';
+import type { SessionRecord } from './session';
+import { hashSessionToken } from './tokens';
 
 function fakeRepo(seed: { user: AuthUser; passwordHash: string | null }[] = []) {
 	const users = [...seed];
@@ -54,8 +56,33 @@ const deps = (repo: AccountRepository) => ({
 	accounts: repo,
 	ids: sequentialIds('household-id', 'user-id'),
 	hashPassword: async (pw: string) => `hashed:${pw}`,
-	verifyPassword: async (hash: string, pw: string) => hash === `hashed:${pw}`
+	verifyPassword: async (hash: string, pw: string) => hash === `hashed:${pw}`,
+	sessions: sessionDeps()
 });
+
+/** Sessions kept in memory; `currentHash` is what the account holds when the session is stored. */
+function sessionDeps(currentHash = 'hashed:right') {
+	const opened: SessionRecord[] = [];
+	const unexpected = async () => {
+		throw new Error('a local sign-in only stores a session for its password');
+	};
+	return {
+		opened,
+		clock: { now: () => 1_700_000_000_000 },
+		generateToken: () => 'raw-token',
+		sessions: {
+			create: unexpected,
+			createForPassword: async (session: SessionRecord, passwordHash: string) => {
+				if (passwordHash !== currentHash) return false;
+				opened.push(session);
+				return true;
+			},
+			findById: unexpected,
+			updateExpiry: unexpected,
+			delete: unexpected
+		}
+	};
+}
 
 describe('registerFirstAdmin', () => {
 	it('creates the household and a locked admin when no users exist', async () => {
@@ -126,7 +153,7 @@ describe('registerFirstAdmin', () => {
 	});
 });
 
-describe('authenticateLocal', () => {
+describe('signInLocally', () => {
 	const user: AuthUser = {
 		id: 'u1',
 		householdId: 'h1',
@@ -138,25 +165,37 @@ describe('authenticateLocal', () => {
 		blurPrivate: true
 	};
 
-	it('returns the user for correct credentials', async () => {
+	it('opens a session of the account for correct credentials', async () => {
 		const f = fakeRepo([{ user, passwordHash: 'hashed:right' }]);
-		expect(await authenticateLocal(deps(f.repo), { email: user.email, password: 'right' })).toEqual(
-			user
+		const sessions = sessionDeps();
+		const opened = await signInLocally(
+			{ ...deps(f.repo), sessions },
+			{ email: user.email, password: 'right' }
 		);
+		expect(opened).toMatchObject({
+			token: 'raw-token',
+			session: { userId: 'u1', id: hashSessionToken('raw-token'), oidcIdToken: null }
+		});
+		expect(sessions.opened).toEqual([opened!.session]);
+	});
+
+	it('returns null when the password was removed while it was being verified', async () => {
+		const f = fakeRepo([{ user, passwordHash: 'hashed:right' }]);
+		const sessions = sessionDeps('hashed:another');
+		expect(
+			await signInLocally({ ...deps(f.repo), sessions }, { email: user.email, password: 'right' })
+		).toBeNull();
+		expect(sessions.opened).toEqual([]);
 	});
 
 	it('returns null for a wrong password', async () => {
 		const f = fakeRepo([{ user, passwordHash: 'hashed:right' }]);
-		expect(
-			await authenticateLocal(deps(f.repo), { email: user.email, password: 'wrong' })
-		).toBeNull();
+		expect(await signInLocally(deps(f.repo), { email: user.email, password: 'wrong' })).toBeNull();
 	});
 
 	it('returns null for an unknown email', async () => {
 		const f = fakeRepo([{ user, passwordHash: 'hashed:right' }]);
-		expect(
-			await authenticateLocal(deps(f.repo), { email: 'nobody@x.test', password: 'x' })
-		).toBeNull();
+		expect(await signInLocally(deps(f.repo), { email: 'nobody@x.test', password: 'x' })).toBeNull();
 	});
 
 	it('still verifies a hash for an unknown email and for an SSO-only user, so timing shows no account', async () => {
@@ -169,8 +208,8 @@ describe('authenticateLocal', () => {
 			}
 		});
 		const unknown = fakeRepo([{ user, passwordHash: null }]);
-		await authenticateLocal(timed(unknown.repo), { email: 'nobody@x.test', password: 'x' });
-		await authenticateLocal(timed(unknown.repo), { email: user.email, password: 'x' });
+		await signInLocally(timed(unknown.repo), { email: 'nobody@x.test', password: 'x' });
+		await signInLocally(timed(unknown.repo), { email: user.email, password: 'x' });
 		expect(checked).toHaveLength(2);
 		expect(checked.every((hash) => hash.startsWith('hashed:'))).toBe(true);
 	});
@@ -178,7 +217,7 @@ describe('authenticateLocal', () => {
 	it('returns null for an SSO-only user with no password', async () => {
 		const f = fakeRepo([{ user, passwordHash: null }]);
 		expect(
-			await authenticateLocal(deps(f.repo), { email: user.email, password: 'anything' })
+			await signInLocally(deps(f.repo), { email: user.email, password: 'anything' })
 		).toBeNull();
 	});
 });
