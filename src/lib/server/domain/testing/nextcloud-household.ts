@@ -103,6 +103,8 @@ export function testHousehold() {
 			const card = [...mirror.values()].find((c) => c.uid === uid);
 			return card ? { source: BOOK, card: { ...card } } : null;
 		},
+		linkedKeys: async () =>
+			new Set([...links].flatMap(([uid, contactId]) => (contactId ? [uid] : []))),
 		linkedPeople: async () => {
 			const linked = new Map<string, LinkedPerson>();
 			for (const [uid, contactId] of links) {

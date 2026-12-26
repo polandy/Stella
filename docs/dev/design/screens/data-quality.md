@@ -76,6 +76,8 @@ reader comes here to work a list down, a few answers at a time, without losing t
 - Below, the two sides as two buttons side by side — *Keep Stella's* and *Take the card's*, each
   showing its value (a date in the reader's language; for a photo, both pictures, or *no
   photo*). One tap answers; the row leaves when the list reloads.
+- *Take the card's* on a picture Stella cannot keep (not a JPEG or PNG, or over 400 kB) answers
+  nothing: the page's error line says why above the list, and the row stays.
 - The empty state reads *Nothing to answer*. Without a linked book the page does not exist.
 
 #### Answering a row (here and on a person's page)
