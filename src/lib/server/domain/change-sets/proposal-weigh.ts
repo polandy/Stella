@@ -155,9 +155,16 @@ function namedIn(change: ProposedChange): string[] {
 	}
 }
 
-/** How the before value is told as text; the shown one for a link. */
-const isOnRecord = (type: string, expect: string | null, after: string | null) =>
-	ADDING.includes(type) ? expect !== null : expect !== null && expect === after;
+/** A yearly date or contact detail goes beside those on record; a birthday and the school replace theirs. */
+function besideOf(command: Built['command']): { date: string | null } | null {
+	if (!command) return null;
+	const read = readCommand({ ...command, id: CHECK_ID, issuedAt: 0 });
+	if (!read.ok) return null;
+	const { command: one } = read;
+	if (one.type === 'date.add' && one.payload.kind !== 'birthday') return { date: one.payload.date };
+	if (one.type === 'field.add' && one.payload.kind !== 'school') return { date: null };
+	return null;
+}
 
 export async function weigh(
 	deps: ProposalDeps,
@@ -180,6 +187,19 @@ export async function weigh(
 				: []
 		)
 	);
+	const privateNew = new Set(
+		changes.flatMap((one) =>
+			one.action === 'person_add' && one.visibility === 'private'
+				? [`${NEW_PERSON_PREFIX}${one.newKey}`]
+				: []
+		)
+	);
+	const moments = changes.filter((one) => one.action === 'moment_add');
+	if (moments.length > 1)
+		throw new Refused(
+			moments[1]?.key ?? '',
+			'one moment per proposal; propose the other one on its own'
+		);
 	if (added.size !== changes.filter((one) => one.action === 'person_add').length) {
 		const twice = changes.find(
 			(one, index) =>
@@ -199,7 +219,7 @@ export async function weigh(
 				const name = added.get(id);
 				if (name === undefined)
 					throw new Refused(change.key, `no person_add of this proposal adds ${id}`);
-				people.set(id, { name, private: change.visibility === 'private', record: null });
+				people.set(id, { name, private: privateNew.has(id), record: null });
 				continue;
 			}
 			const summary = directory.find((one) => one.id === id);
@@ -212,7 +232,8 @@ export async function weigh(
 				record
 			});
 		}
-	for (const [id, name] of added) people.set(id, { name, private: false, record: null });
+	for (const [id, name] of added)
+		people.set(id, { name, private: privateNew.has(id), record: null });
 	const at: Context = { viewer, today, people, added };
 	const shown: ShownChange[] = [];
 	const planned: Planned[] = [];
@@ -245,6 +266,8 @@ export async function weigh(
 			expect = now?.current ?? null;
 		}
 		const type = built.command?.type ?? 'moment.capture';
+		const beside = besideOf(built.command);
+		const adds = ADDING.includes(type) || beside !== null;
 		const takesOff =
 			removes || ['gift.markBought', 'gift.markGiven', 'todo.tick', 'plan.done'].includes(type);
 		if (takesOff && expect === null && built.command?.type !== 'contact.setJob')
@@ -256,17 +279,20 @@ export async function weigh(
 					? false
 					: built.command !== undefined &&
 						!takesOff &&
-						isOnRecord(type, expect, afterOf(built.command));
+						expect !== null &&
+						(beside?.date ? expect === beside.date : adds || expect === afterOf(built.command));
 		const before = built.before !== undefined ? built.before : record ? record.title : expect;
 		const replaced = type === 'contact.add' || type === 'moment.capture' ? null : before;
 		const title = record?.title ?? before;
 		const fields: ShownField[] = takesOff
 			? [{ name: 'record', before: title, after: removes ? null : title }, ...built.shown.fields]
-			: replaced !== null && (onRecord || !ADDING.includes(type))
-				? built.shown.fields.map((one, index) =>
-						index === 0 && one.before === null ? { ...one, before: replaced } : one
-					)
-				: built.shown.fields;
+			: onRecord && beside?.date
+				? built.shown.fields.map((one) => ({ ...one, before: one.after }))
+				: replaced !== null && (onRecord || !adds)
+					? built.shown.fields.map((one, index) =>
+							index === 0 && one.before === null ? { ...one, before: replaced } : one
+						)
+					: built.shown.fields;
 		const effects: ShownEffect[] = [
 			...(onRecord ? [{ type: 'onRecord' as const }] : []),
 			...(type === 'contact.add' && expect
@@ -276,7 +302,7 @@ export async function weigh(
 		];
 		const risk: Risk = removes
 			? 'removes'
-			: takesOff || (replaced !== null && !ADDING.includes(type) && !onRecord)
+			: takesOff || (replaced !== null && !adds && !onRecord)
 				? 'changes'
 				: 'adds';
 		const isPrivate =

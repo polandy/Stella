@@ -111,7 +111,11 @@ const isOptional = (schema: { type: string }) => schema.type === 'optional';
 /** A yearly date and a birthday take a day without its year, too. */
 const YEARLY: readonly string[] = ['birthday_set', 'yearly_date_add'];
 const schemaOf = (action: string, name: string) =>
-	name === 'day' && YEARLY.includes(action) ? yearlyDay : (FIELD_SCHEMAS[name] ?? {});
+	name === 'day' && YEARLY.includes(action)
+		? yearlyDay
+		: name === 'kind' && action === 'contact_remove'
+			? { type: 'string', enum: ['job'] }
+			: (FIELD_SCHEMAS[name] ?? {});
 
 /** One change of each action: its own fields, the optional ones left out of `required`. */
 const CHANGE_SCHEMAS = CHANGE_ACTIONS.map((action) => {
