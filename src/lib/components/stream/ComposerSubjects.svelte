@@ -4,12 +4,12 @@
 	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { MentionAudience } from '#lib/mentions/audience.js';
-	import { nameParts, namesInText } from '#lib/mentions/names-in-text.js';
 	import { subjectPool } from '#lib/story/subjects.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import {
 		homeOffers,
 		journalCount,
+		namedInText,
 		subjectsUnfit,
 		type HomeMembers
 	} from '#lib/stream/composer-subjects.js';
@@ -83,20 +83,9 @@
 			(p) => p.id !== anchor?.id && !subjectIds.includes(p.id)
 		)
 	);
-	const suggestions = $derived.by(() => {
-		if (onPersonPage) return [];
-		const free = new Set(pool.map((p) => p.id));
-		const taken = candidates.filter((c) => !free.has(c.id)).map((c) => c.id);
-		return namesInText(body, candidates.map(nameParts), [...taken, ...referencedIds]).flatMap(
-			(id) => byId.get(id) ?? []
-		);
-	});
-	/** The first name, or the whole one where two suggestions share it. */
-	const suggested = (person: ComposerCandidate) => {
-		const first = nameParts(person).firstName ?? person.displayName;
-		const twice = suggestions.filter((p) => nameParts(p).firstName === first).length > 1;
-		return twice ? person.displayName : first;
-	};
+	const suggestions = $derived(
+		onPersonPage ? [] : namedInText(body, candidates, new Set(pool.map((p) => p.id)), referencedIds)
+	);
 	const nobody = $derived(
 		!anchor && chips.length === 0 && suggestions.length === 0 && referencedIds.length === 0
 	);
@@ -168,7 +157,7 @@
 				</span>
 			{/each}
 		</span>
-		{#each suggestions as person (person.id)}
+		{#each suggestions as { person, label } (person.id)}
 			<button
 				type="button"
 				onclick={() => onadd([person.id])}
@@ -176,7 +165,7 @@
 				class={dashed}
 				data-suggestion={person.id}
 			>
-				<Icon name="add" size={12} />{suggested(person)}
+				<Icon name="add" size={12} />{label}
 			</button>
 		{/each}
 		<button

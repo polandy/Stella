@@ -12,6 +12,7 @@
 	import ComposerPeopleList from '#lib/components/stream/ComposerPeopleList.svelte';
 	import ComposerPhotos from '#lib/components/stream/ComposerPhotos.svelte';
 	import ChangeList from '#lib/components/assistant/ChangeList.svelte';
+	import AboutQuestion from '#lib/components/stream/AboutQuestion.svelte';
 	import ComposerSaveHint from '#lib/components/stream/ComposerSaveHint.svelte';
 	import ComposerSortStatus from '#lib/components/stream/ComposerSortStatus.svelte';
 	import Spinner from '#lib/components/ui/Spinner.svelte';
@@ -38,6 +39,7 @@
 		dayOf,
 		openQuestionsOf,
 		previewOf,
+		wantsOnlyAPerson,
 		savesRowsAlone,
 		setCountOf,
 		setItemsOf,
@@ -60,7 +62,7 @@
 	import { dayLabel } from '#lib/dates/labels.js';
 	import { usePeopleContext } from '#lib/people/context.svelte.js';
 	import { tellApart } from '#lib/people/namesakes.js';
-	import { isKnownByMoreThanAFirstName } from '#lib/people/new-person.js';
+	import { isKnownByMoreThanAFirstName, type TypedName } from '#lib/people/new-person.js';
 	import type { MomentDraft } from '#lib/people/story-forms.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 	import type { KeptOf } from '#lib/pwa/outbox.js';
@@ -173,7 +175,8 @@
 	const tagOptionId = (i: number) => `${uid}-tag-${i}`;
 	const tagPicker = new TagPicker(() => tags);
 	// A short form stands in the field's place, which stays mounted with its text.
-	let quickForm = $state<'gift' | 'todo' | null>(null);
+	let quickForm = $state<'gift' | 'todo' | 'person' | null>(null);
+	let typedName = $state<TypedName | null>(null);
 	const quickPeople = $derived(
 		(anchor && !candidates.some((c) => c.id === anchor.id)
 			? [anchor, ...candidates]
@@ -399,7 +402,12 @@
 	// A change set is applied while Stella answers; nothing of it waits on the device.
 	const offline = $derived(setCount > 0 && !reachability.reachable);
 	const undoing = $derived(ui.result?.status === 'undoing');
-	const canSave = $derived(saveReading.canSave && count !== 0 && !tooMany && !offline && !undoing);
+	// Nothing is ticked only because the moment has nobody: Save asks.
+	const asksInPreview = $derived(taking !== null && preview !== null && wantsOnlyAPerson(preview));
+	const sendable = $derived((count !== 0 || asksInPreview) && !tooMany && !offline && !undoing);
+	const canSave = $derived(saveReading.canSave && sendable);
+	// With only the person missing Save is pressable and asks for them.
+	const canPress = $derived((saveReading.canSave || saveReading.asksAbout) && sendable);
 	const showProposals = $derived(review !== null && (!stepped || sorter.onSuggestions));
 	const showText = $derived(!stepped || !sorter.onSuggestions || review === null);
 	const sortable = $derived(body.trim() !== '' && !saving);
@@ -593,7 +601,11 @@
 		if (tagPicker.key(event, (i) => void chooseTag(i))) return;
 		const key = textKey(
 			{ key: event.key, mod: event.metaKey || event.ctrlKey },
-			{ listOpen, cancellable: onCancel !== undefined, canSave: continuing ? canContinue : canSave }
+			{
+				listOpen,
+				cancellable: onCancel !== undefined,
+				canSave: continuing ? canContinue : canPress
+			}
 		);
 		if (!key) return;
 		if (key.consumed) event.preventDefault();
@@ -634,8 +646,33 @@
 		);
 	});
 
+	/** *Who is it about?* is open, to hand the focus back to what was pressed. */
+	let asking = $state<{ from: HTMLElement | null } | null>(null);
+	async function closeQuestion() {
+		const from = asking?.from;
+		asking = null;
+		await tick();
+		(from ?? composer?.querySelector<HTMLElement>('[data-testid="composer-save"]'))?.focus();
+	}
+	async function chooseAbout(id: string) {
+		asking = null;
+		addAbout([id]);
+		await tick();
+		// A private person in a shared moment holds it back, under the usual hint.
+		if (canSave) composer?.requestSubmit();
+	}
+	function addNewAbout(name: TypedName) {
+		asking = null;
+		typedName = name;
+		quickForm = 'person';
+	}
+
 	async function onSubmit(event: SubmitEvent) {
 		event.preventDefault();
+		if (saveReading.asksAbout) {
+			asking = { from: event.submitter };
+			return;
+		}
 		const data = new FormData(event.currentTarget as HTMLFormElement);
 		let failed = false;
 		try {
@@ -824,13 +861,13 @@
 		asking={asker.reading}
 		{waiting}
 		error={statusError}
-		canSaveWithout={review === null && canSave}
+		canSaveWithout={review === null && canPress}
 		canRetry={sortable && reachability.reachable}
 		oncancel={cancelWaiting}
 		onretry={asker.error !== null ? () => askIt() : continueWith}
 	/>
 	{#if asker.answer}
-		<AskAnswer answer={asker.answer} onclose={() => asker.close()} {canSave} />
+		<AskAnswer answer={asker.answer} onclose={() => asker.close()} canSave={canPress} />
 	{/if}
 	{#if ui.result || (review && preview && showProposals)}
 		<ChangeList
@@ -888,7 +925,7 @@
 			{/if}
 			{#if continuing}
 				{#if !asker.answer}
-					<Button variant="ghost" type="submit" disabled={!canSave} data-testid="composer-save">
+					<Button variant="ghost" type="submit" disabled={!canPress} data-testid="composer-save">
 						{t('assistant.saveMoment')}
 					</Button>
 				{/if}
@@ -912,16 +949,16 @@
 					</kbd>
 				</Button>
 			{:else}
-				<Button variant="primary" disabled={!canSave} data-testid="composer-save">
+				<Button variant="primary" disabled={!canPress} data-testid="composer-save">
 					{saving
 						? t('common.saving')
 						: offline
 							? t('assistant.needsConnection')
 							: !reachability.reachable
 								? t('composer.saveForLater')
-								: count === 0
+								: count === 0 && !asksInPreview
 									? t('assistant.nothingTicked')
-									: count !== null
+									: count
 										? t('assistant.saveItems', { count })
 										: t('common.save')}
 					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
@@ -936,9 +973,23 @@
 	</div>
 </form>
 
+{#if asking}
+	<AboutQuestion
+		{candidates}
+		{visibility}
+		{body}
+		memberId={me.id}
+		onchoose={(id) => void chooseAbout(id)}
+		onclose={() => void closeQuestion()}
+		onaddnew={editing ? undefined : addNewAbout}
+	/>
+{/if}
+
 {#if !editing}
 	<QuickForms
 		bind:open={quickForm}
+		bind:typedName
+		textLost={anchor !== null && body.trim() !== ''}
 		people={quickPeople}
 		presetId={anchor?.id ?? null}
 		today={day}
