@@ -188,6 +188,86 @@ describe('proposeChanges', () => {
 		expect(confirmed).toMatchObject({ unchanged: ['n'], done: [{ key: 't' }] });
 		expect(world.db.select().from(note).all()).toHaveLength(1);
 	});
+
+	it('says a yearly date and a contact detail on record already, and adds a date of another day beside it', async () => {
+		await handlers['field.add'](actor, {
+			contactId: 'lea',
+			kind: 'phone',
+			label: null,
+			value: '079 111 22 33'
+		});
+		await handlers['date.add'](actor, {
+			contactId: 'lea',
+			kind: 'anniversary',
+			label: null,
+			date: '2010-05-01'
+		});
+		const answer = await propose([
+			onLea('p', 'contact_set', { kind: 'phone', text: '079 111 22 33' }),
+			onLea('a', 'yearly_date_add', { dateKind: 'anniversary', day: '2010-05-01' }),
+			onLea('d', 'yearly_date_add', { dateKind: 'anniversary', day: '2012-07-07' })
+		]);
+		expect(answer.changes.map((one) => [one.key, one.risk, one.effects, one.fields])).toEqual([
+			[
+				'p',
+				'adds',
+				[{ type: 'onRecord' }],
+				[{ name: 'phone', before: '079 111 22 33', after: '079 111 22 33' }]
+			],
+			[
+				'a',
+				'adds',
+				[{ type: 'onRecord' }],
+				[
+					{ name: 'kind', before: 'anniversary', after: 'anniversary' },
+					{ name: 'date', before: '2010-05-01', after: '2010-05-01' }
+				]
+			],
+			[
+				'd',
+				'adds',
+				[],
+				[
+					{ name: 'kind', before: null, after: 'anniversary' },
+					{ name: 'date', before: null, after: '2012-07-07' }
+				]
+			]
+		]);
+		const confirmed = await confirm(answer.proposalId, ['p', 'a', 'd']);
+		expect(confirmed).toMatchObject({ unchanged: ['p', 'a'], done: [{ key: 'd' }] });
+		expect([
+			world.db.select().from(contactField).all().length,
+			world.db
+				.select()
+				.from(importantDate)
+				.all()
+				.map((one) => one.date)
+		]).toEqual([1, ['2010-05-01', '2012-07-07']]);
+	});
+
+	it('refuses a second moment in one proposal by its key', async () => {
+		expect(
+			await refusal([
+				{ key: 'm1', action: 'moment_add', personIds: ['lea'], text: 'Zoo' },
+				{ key: 'm2', action: 'moment_add', personIds: ['tom'], text: 'Cinema' }
+			])
+		).toBe('Change m2: one moment per proposal; propose the other one on its own');
+	});
+
+	it('marks the changes about a new private person as private', async () => {
+		const answer = await propose([
+			{ key: 'p', action: 'person_add', newKey: 'zoe', firstName: 'Zoe', visibility: 'private' },
+			{ key: 'n', action: 'note_add', personId: 'new:zoe', text: 'Sings' },
+			{ key: 'q', action: 'person_add', newKey: 'max', firstName: 'Max' },
+			{ key: 'o', action: 'note_add', personId: 'new:max', text: 'Runs' }
+		]);
+		expect(answer.changes.map((one) => [one.key, one.private ?? false])).toEqual([
+			['p', true],
+			['n', true],
+			['q', false],
+			['o', false]
+		]);
+	});
 });
 
 describe('confirmChanges', () => {

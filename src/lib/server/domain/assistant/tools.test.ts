@@ -387,6 +387,73 @@ describe('createAssistantTools — reads for a client that writes, over the demo
 		expect(noah?.circles.every((one) => one.id.length > 0)).toBe(true);
 	});
 
+	it('person with ids hands back dates, fields with a shared home, and tags by id; an end the member may not see is left out', async () => {
+		const services = createServices(
+			demoServicesWiring((sqlite) => {
+				const run = (sql: string, ...args: string[]) => sqlite.run(sql, args);
+				const by = 'demo-user-admin';
+				run(
+					"INSERT INTO important_date (id, contact_id, kind, label, date) VALUES ('d-name', ?, 'custom', 'Name day', '--06-12')",
+					NOAH
+				);
+				run(
+					"INSERT INTO contact_field (id, contact_id, kind, label, value) VALUES ('f-phone', ?, 'phone', 'Mobile', '079 111 22 33')",
+					NOAH
+				);
+				run(
+					"INSERT INTO home (id, household_id, label, value, created_by) VALUES ('h-shared', 'demo-household', 'Home', 'Lindenweg 4', ?)",
+					by
+				);
+				run(
+					"INSERT INTO home_member (home_id, contact_id, created_by) VALUES ('h-shared', ?, ?), ('h-shared', 'demo-c-markus', ?)",
+					NOAH,
+					by,
+					by
+				);
+				run(
+					"INSERT INTO tag (id, household_id, name) VALUES ('t-choir', 'demo-household', 'Choir')"
+				);
+				run("INSERT INTO contact_tag (contact_id, tag_id) VALUES (?, 't-choir')", NOAH);
+				run(
+					"INSERT INTO contact (id, household_id, created_by, visibility, display_name) VALUES ('hidden', 'demo-household', 'demo-user-member', 'private', 'Hidden Friend')"
+				);
+				run(
+					"INSERT INTO relationship (id, household_id, from_contact_id, to_contact_id, type_id, created_by) VALUES ('r-hidden', 'demo-household', ?, 'hidden', 'friend', 'demo-user-member')",
+					NOAH
+				);
+			})
+		);
+		const result = await services.mcp.tools.read(ADMIN, person, today, { ids: true });
+		if (!('people' in result) || !result.people) throw new Error('no people');
+		const [noah] = result.people;
+		expect(noah?.dates).toContainEqual({
+			id: 'd-name',
+			kind: 'custom',
+			label: 'Name day',
+			day: '--06-12'
+		});
+		expect(noah?.fields).toContainEqual({
+			id: 'f-phone',
+			kind: 'phone',
+			label: 'Mobile',
+			value: '079 111 22 33'
+		});
+		expect(noah?.fields).toContainEqual({
+			id: 'h-shared',
+			kind: 'address',
+			label: 'Home',
+			value: 'Lindenweg 4'
+		});
+		expect(noah?.tags).toContainEqual({ id: 't-choir', name: 'Choir' });
+		expect(JSON.stringify(noah)).not.toContain('hidden');
+		expect(JSON.stringify(noah)).not.toContain('Hidden Friend');
+		const asMember = await services.mcp.tools.read(MEMBER, person, today, { ids: true });
+		if (!('people' in asMember) || !asMember.people) throw new Error('no people');
+		expect(asMember.people[0]?.relationships).toContainEqual(
+			expect.objectContaining({ id: 'r-hidden', otherId: 'hidden', otherName: 'Hidden Friend' })
+		);
+	});
+
 	it('person without ids answers the records alone, as Ask reads them', async () => {
 		const result = await demo().read(ADMIN, person, today);
 		expect(Object.keys(result)).toEqual(['records']);

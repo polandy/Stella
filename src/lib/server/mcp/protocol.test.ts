@@ -207,6 +207,14 @@ describe('answerMcp', () => {
 			'YYYY-MM-DD.',
 			undefined
 		]);
+		const kindOf = (action: string) =>
+			changes.items.oneOf.find(
+				(one) => JSON.stringify(one.properties.action) === `{"const":"${action}"}`
+			)?.properties.kind;
+		expect([kindOf('contact_remove'), kindOf('contact_set')]).toEqual([
+			{ type: 'string', enum: ['job'] },
+			{ type: 'string', enum: ['phone', 'email', 'address', 'url', 'social', 'custom', 'job'] }
+		]);
 	});
 
 	it('lists only the reads for a read token', async () => {
