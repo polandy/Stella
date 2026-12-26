@@ -23,7 +23,9 @@ import type { ContactFieldRepository } from '../contact-fields/contact-fields';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import type { HomeReads } from '../homes/homes';
 import { daysOf, type AskLookups } from './ask';
-import { weighRelated, type RelatedReads } from './weigh-links';
+import { recordedTiesOf, weighRelated, type RelatedReads } from './weigh-links';
+import { RELATIONS } from '../../../assistant/reading';
+import { isCurrent, isRelation } from '../../../assistant/relations';
 import { weighRecords, type RecordReads } from './weigh-records';
 
 // The handlers behind the shared read tools (docs/dev/02 §2.28.10): each read runs as the member through the access layer, and nothing here writes; `writes.ts` does.
@@ -63,8 +65,31 @@ export interface ReadOptions {
 	ids?: boolean;
 }
 
-/** What a read tool answers: the records, or why it ran none. */
-export type ToolResult = { records: ToolRecord[] } | { error: string };
+/** Everything a change names on one person, by id, for a client that writes (docs/dev/02 §2.28.10). */
+export interface PersonDetails {
+	personId: string;
+	name: string;
+	dates: { id: string; kind: string; label: string | null; day: string }[];
+	/** Ways to reach them; an address of a shared home carries the home's id. */
+	fields: { id: string; kind: string; label: string | null; value: string }[];
+	job: { title: string | null; company: string | null };
+	/** `relation` is what this person is to the other, as `relation_set` takes it. */
+	relationships: {
+		id: string;
+		otherId: string;
+		otherName: string;
+		relation: string;
+		current: boolean;
+	}[];
+	circles: { id: string; name: string }[];
+	tags: { id: string; name: string }[];
+}
+
+/** What a read tool answers: the records, with `ids` each person's details too, the circles, or why it ran none. */
+export type ToolResult =
+	| { records: ToolRecord[]; people?: PersonDetails[] }
+	| { circles: { id: string; name: string }[] }
+	| { error: string };
 
 export interface AssistantTools {
 	/** Runs one read tool as `viewer`; a tool it does not know, or arguments that do not fit, is an error result, never a throw. */
@@ -133,11 +158,20 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 
 	return {
 		async read(viewer, call, today, options = {}) {
+			if (call.name === 'circles') {
+				const circles = await deps.related.circles.listVisibleTo(viewer);
+				return { circles: circles.map(({ id, name }) => ({ id, name })) };
+			}
 			const found = await records(viewer, call, today);
 			if (found === undefined) return { error: `No read tool is called ${call.name}.` };
-			return found === null
-				? NOT_FITTING
-				: { records: found.map((record) => recordOf(record, options)) };
+			if (found === null) return NOT_FITTING;
+			const listed = { records: found.map((record) => recordOf(record, options)) };
+			if (call.name !== 'person' || !options.ids) return listed;
+			const ids = [
+				...new Set(found.filter(({ kind }) => kind === 'person').map(({ personId }) => personId))
+			];
+			const people = await Promise.all(ids.map((id) => detailsOf(deps, viewer, id)));
+			return { ...listed, people: people.filter((one): one is PersonDetails => one !== null) };
 		},
 
 		async weigh(viewer, proposals, today, pickable = []) {
@@ -199,6 +233,56 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 			const kept = weighed.filter((proposal): proposal is Proposal => proposal !== null);
 			return weighRecords(deps.records, viewer, kept, pickable);
 		}
+	};
+}
+
+/** One person's dates, ways to reach them, job, links, circles and tags, as the member sees them; null for one they do not. */
+async function detailsOf(
+	deps: AssistantToolDeps,
+	viewer: Viewer,
+	personId: string
+): Promise<PersonDetails | null> {
+	const person = await deps.facts.recordedPerson(viewer, personId);
+	if (!person) return null;
+	const { related } = deps;
+	const [dates, ties, circles, tags] = await Promise.all([
+		deps.records.dates.listForContactVisibleTo(viewer, personId),
+		recordedTiesOf(related, viewer, personId),
+		related.circles.listVisibleTo(viewer),
+		related.tags.listForContactVisibleTo(viewer, personId)
+	]);
+	const names = new Map(
+		(await related.ties.listForContactVisibleTo(viewer, personId)).map((tie) => [
+			tie.otherContactId,
+			tie.otherDisplayName
+		])
+	);
+	const inCircles = await Promise.all(
+		circles.map(async (circle) => {
+			const members = await related.memberships.listMembersVisibleTo(viewer, circle.id);
+			return members.some((one) => one.contactId === personId)
+				? [{ id: circle.id, name: circle.name }]
+				: [];
+		})
+	);
+	return {
+		personId,
+		name: person.displayName,
+		dates: dates.map(({ id, kind, label, date }) => ({ id, kind, label, day: date })),
+		fields: [
+			...person.fields.map(({ id, kind, label, value }) => ({ id, kind, label, value })),
+			...person.homes.map(({ id, label, value }) => ({ id, kind: 'address', label, value }))
+		],
+		job: { title: person.jobTitle, company: person.company },
+		relationships: ties.map((tie) => ({
+			id: tie.id,
+			otherId: tie.b,
+			otherName: names.get(tie.b) ?? '',
+			relation: RELATIONS.find((relation) => isRelation(tie, relation)) ?? tie.label,
+			current: isCurrent(tie)
+		})),
+		circles: inCircles.flat(),
+		tags: tags.map(({ id, name }) => ({ id, name }))
 	};
 }
 

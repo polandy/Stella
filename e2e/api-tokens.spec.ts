@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { signIn } from './app';
+import { atPhoneLooks, expectFitsWidth } from './width';
 
 // API tokens, the import API and the MCP endpoint (docs/dev/02 §2.16.1, §2.28.10); every refusal is paired with the same thing succeeding first, and each case names its token after itself.
 
@@ -311,7 +312,23 @@ test('a read token is refused the import, and the form says what a cloud client 
 	expect(await refused.json()).toEqual({ error: { code: 'readOnlyToken' } });
 });
 
-test('an MCP client reads with a read token and writes a note with a full one', async ({
+/** Proposes `changes` with this token and confirms every key; both answers. */
+async function proposeAndConfirm(page: Page, token: string, changes: { key: string }[]) {
+	const proposed = called(
+		await mcp(page, token, 'tools/call', { name: 'propose_changes', arguments: { changes } })
+	);
+	expect(proposed.error).toBeUndefined();
+	const confirmed = called(
+		await mcp(page, token, 'tools/call', {
+			name: 'confirm_changes',
+			arguments: { proposalId: proposed.proposalId, keep: changes.map((one) => one.key) }
+		})
+	);
+	expect(confirmed.error).toBeUndefined();
+	return { proposed, confirmed };
+}
+
+test('an MCP client reads with a read token, and a full one proposes a note that stands only once confirmed', async ({
 	page
 }) => {
 	await signIn(page);
@@ -336,39 +353,70 @@ test('an MCP client reads with a read token and writes a note with a full one', 
 		serverInfo: { name: 'stella' },
 		capabilities: { tools: {} }
 	});
-	expect(await toolNames(page, read)).toEqual(['person', 'upcoming', 'search']);
-	expect(await toolNames(page, full)).toContain('add_note');
+	expect(init.result.instructions).toContain('show that proposal to your user');
+	const reads = ['person', 'upcoming', 'search', 'circles'];
+	expect(await toolNames(page, read)).toEqual(reads);
+	expect(await toolNames(page, full)).toEqual([
+		...reads,
+		'propose_changes',
+		'confirm_changes',
+		'undo_changes'
+	]);
 
 	const person = called(
 		await mcp(page, read, 'tools/call', { name: 'person', arguments: { name: 'Ilka Varga' } })
 	);
-	expect(JSON.stringify(person)).toContain(ilkaId);
+	expect(person.people[0]).toMatchObject({ personId: ilkaId, relationships: [], circles: [] });
+	const circles = called(await mcp(page, read, 'tools/call', { name: 'circles', arguments: {} }));
+	expect(Array.isArray(circles.circles)).toBe(true);
 
 	const text = 'Ilka keeps bees on the roof.';
+	const changes = [{ key: 'bees', action: 'note_add', personId: ilkaId, text }];
 	const refused = await mcp(page, read, 'tools/call', {
-		name: 'add_note',
-		arguments: { personId: ilkaId, text }
+		name: 'propose_changes',
+		arguments: { changes }
 	});
 	expect(refused.result.isError).toBe(true);
 	expect(refused.result.content[0].text).toContain('This token may only read');
 
-	const written = await mcp(page, full, 'tools/call', {
-		name: 'add_note',
-		arguments: { personId: ilkaId, text }
-	});
-	expect(written.result.isError).toBe(false);
-	expect(called(written)).toMatchObject({ written: { tool: 'add_note', personId: ilkaId } });
-
+	const proposed = called(
+		await mcp(page, full, 'tools/call', { name: 'propose_changes', arguments: { changes } })
+	);
+	expect(proposed.changes).toEqual([
+		{
+			key: 'bees',
+			action: 'note_add',
+			person: { id: ilkaId, name: 'Ilka Varga' },
+			fields: [{ name: 'text', before: null, after: text }],
+			effects: [],
+			risk: 'adds'
+		}
+	]);
+	// Proposed is not written.
 	await page.goto(`/contacts/${ilkaId}`);
+	await expect(page.getByRole('heading', { name: 'Ilka Varga' })).toBeVisible();
+	await expect(page.getByText(text)).toHaveCount(0);
+
+	const confirmed = called(
+		await mcp(page, full, 'tools/call', {
+			name: 'confirm_changes',
+			arguments: { proposalId: proposed.proposalId, keep: ['bees'] }
+		})
+	);
+	expect(confirmed).toEqual({
+		changeSetId: proposed.proposalId,
+		done: [{ key: 'bees', action: 'note_add', personId: ilkaId }],
+		unchanged: []
+	});
+	await page.reload();
 	await expect(page.getByText(text)).toHaveCount(1);
 });
 
-test('an MCP client files a yearly date, an outing, a gift with its givers and buys it', async ({
+test('an MCP client proposes a yearly date, an outing and a gift with its givers, then buys it', async ({
 	page
 }) => {
 	await signIn(page);
 	const full = await createToken(page, 'Ferreira MCP writes');
-	const read = await createToken(page, 'Ferreira MCP read', 'Only read');
 	const imported = await page.request.post('/api/v1/import', {
 		headers: bearer(full),
 		data: {
@@ -388,37 +436,47 @@ test('an MCP client files a yearly date, an outing, a gift with its givers and b
 	const label = 'Ferreira swim badge';
 	const outing = 'Ferreira climbing hall';
 	const present = 'Ferreira telescope';
-	const calls: [string, object][] = [
-		['add_date', { personId: liaId, text: label, day: '--09-12', dateKind: 'custom' }],
-		['add_plan', { personId: liaId, text: outing, day: null, month: '2050-09' }],
-		[
-			'add_gift',
-			{ personId: liaId, title: present, given: false, from: tiagoId, coGivers: [rosaId] }
+	const onLia = { personId: liaId };
+	await proposeAndConfirm(page, full, [
+		{
+			key: 'date',
+			action: 'yearly_date_add',
+			...onLia,
+			dateKind: 'custom',
+			text: label,
+			day: '--09-12'
+		},
+		{ key: 'outing', action: 'outing_add', ...onLia, text: outing, month: '2050-09' },
+		{
+			key: 'gift',
+			action: 'gift_wish',
+			...onLia,
+			text: present,
+			otherId: tiagoId,
+			coGiverIds: [rosaId]
+		}
+	]);
+	const gifts = called(
+		await mcp(page, full, 'tools/call', { name: 'person', arguments: { name: 'Lia Ferreira' } })
+	).records.filter((one: { kind: string }) => one.kind === 'gift');
+	const giftId: string = gifts[0].id;
+	const { proposed } = await proposeAndConfirm(page, full, [
+		{
+			key: 'bought',
+			action: 'gift_bought',
+			...onLia,
+			recordId: giftId,
+			place: 'Ferreira attic',
+			value: 120
+		}
+	]);
+	expect(proposed.changes[0]).toMatchObject({
+		risk: 'changes',
+		fields: [
+			{ name: 'record', before: present, after: present },
+			{ name: 'place', after: 'Ferreira attic' },
+			{ name: 'value', after: '120' }
 		]
-	];
-	// A read token writes none of them.
-	for (const [name, args] of [
-		...calls,
-		['mark_gift_bought', { personId: liaId, giftId: 'any' }] as [string, object]
-	]) {
-		const refused = await mcp(page, read, 'tools/call', { name, arguments: args });
-		expect({ name, isError: refused.result.isError }).toEqual({ name, isError: true });
-		expect(refused.result.content[0].text).toContain('This token may only read');
-	}
-
-	const ids: Record<string, string> = {};
-	for (const [name, args] of calls) {
-		const written = await mcp(page, full, 'tools/call', { name, arguments: args });
-		expect({ name, isError: written.result.isError }).toEqual({ name, isError: false });
-		expect(called(written)).toMatchObject({ written: { tool: name, personId: liaId } });
-		ids[name] = called(written).written.id;
-	}
-	const bought = await mcp(page, full, 'tools/call', {
-		name: 'mark_gift_bought',
-		arguments: { personId: liaId, giftId: ids.add_gift, place: 'Ferreira attic', value: 120 }
-	});
-	expect(called(bought)).toEqual({
-		written: { tool: 'mark_gift_bought', personId: liaId, id: ids.add_gift }
 	});
 
 	await page.goto(`/contacts/${liaId}`);
@@ -434,4 +492,23 @@ test('an MCP client files a yearly date, an outing, a gift with its givers and b
 	await expect(gift.getByTestId('gift-value')).toContainText('120');
 	await expect(gift.getByTestId('gift-giver-line')).toContainText('Tiago Ferreira');
 	await expect(gift.getByTestId('gift-giver-line')).toContainText('Rosa Ferreira');
+});
+
+test('the token page says Stella cannot check that a client shows its proposal, and fits each width', async ({
+	page
+}) => {
+	await signIn(page);
+	await page.goto('/settings/api-tokens');
+	const hint = page.getByText('Stella cannot check that the client showed you the proposal');
+	await expect(hint).toBeVisible();
+	for (const size of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(size);
+		await expect(hint).toBeVisible();
+		await expectFitsWidth(page);
+	}
+	await atPhoneLooks(page, () => expectFitsWidth(page));
 });

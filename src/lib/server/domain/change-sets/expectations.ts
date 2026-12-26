@@ -106,8 +106,8 @@ export async function currentValue(
 				return { current: birthday ?? (date.trim().startsWith('--') ? null : birthYear) };
 			}
 			const dates = await reads.dates.listForContactVisibleTo(viewer, contactId);
-			const alike = dates.find((one) => one.kind === kind && same(one.label, label));
-			return { current: alike?.date ?? null };
+			const alike = dates.filter((one) => one.kind === kind && same(one.label, label));
+			return { current: (alike.find((one) => one.date === date) ?? alike[0])?.date ?? null };
 		}
 		case 'contact.birthEstimate': {
 			const facts = await reads.facts.recordedFacts(viewer, command.payload.contactId);

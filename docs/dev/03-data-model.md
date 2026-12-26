@@ -134,6 +134,8 @@ household 1───* command_receipt        (commands already applied)       [M
 user      1───* command_receipt        (member_id)
 household 1───* change_set             (applied change sets, for undo)
 user      1───* change_set             (member_id)
+household 1───* change_proposal        (MCP changes yet to be confirmed)
+user      1───* change_proposal        (member_id)
 ```
 
 ## 3.3 Tables
@@ -1239,9 +1241,28 @@ One applied change set of the assistant and what takes it back.
 | created_at | integer | milliseconds |
 | inverse | text | JSON: what takes the set back; for a link, a membership or a tag the whole row before and after |
 | undone_at | integer null | when it was taken back |
+| moment | text null | JSON `{entryId, digest, contactId}`: the moment written inside the set; its undo removes it while the digest is unchanged |
 
 **Pruned at start and whenever a set is written, once created more than 24 hours ago**
 (`CHANGE_SET_RETENTION_MS`), since it holds the old values. It is left out of the household export (§2.15).
+
+### change_proposal
+What an MCP client proposed and has yet to confirm (docs/dev/02 §2.28.10).
+
+| column | type | notes |
+|---|---|---|
+| id | text pk | the `proposalId`, a ULID; the id of the change set its confirmation writes |
+| household_id | text fk | removed with the household |
+| member_id | text fk → user.id | who proposed it; nobody else may confirm it; removed with the member |
+| created_at | integer | milliseconds |
+| expires_at | integer | 10 minutes after `created_at` (`PROPOSAL_LIFETIME_MS`) |
+| changes | text | JSON: the changes as the client sent them, for a new proposal when a value changed |
+| items | text | JSON: per change its key, action and person, its command or moment, the value it expects, the new person it adds and whether it is on record already |
+| result | text null | JSON: the answer of the first confirmation, which a second one answers again |
+
+**Pruned at start and on each new proposal**: unconfirmed once expired, confirmed once created more
+than 24 hours ago. It is
+left out of the household export (§2.15).
 
 ## 3.4 Partial & fuzzy dates
 

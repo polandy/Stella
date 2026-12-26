@@ -1,7 +1,8 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import {
 	createDrizzleChangeSetRepository,
-	createDrizzleInverseKeeper
+	createDrizzleInverseKeeper,
+	createDrizzleProposalRepository
 } from '../db/change-set-repository';
 import {
 	createDrizzleAddedPersonStore,
@@ -12,6 +13,9 @@ import { createDrizzleRelatedRowStore } from '../db/related-row-store';
 import type * as schema from '../db/schema';
 import { createPersonFactReads, type PersonFactReadDeps } from '../domain/assistant/tools';
 import type { ChangeSetDeps } from '../domain/change-sets/change-sets';
+import type { ProposalRepository } from '../domain/change-sets/proposals';
+import { CHANGE_SET_RETENTION_MS } from '../domain/change-sets/store';
+import { removeUntouchedEntry, type JournalDeps } from '../domain/journal/journal';
 import type { ExpectationReads } from '../domain/change-sets/expectations';
 import type { InverseStores } from '../domain/change-sets/inverses';
 import type { RelatedStores } from '../domain/change-sets/link-inverses';
@@ -21,12 +25,18 @@ import type { IdGenerator } from '../id';
 export interface ChangeSetServices {
 	/** What `applyChangeSet` and `undoChangeSet` take. */
 	changeSetDeps: ChangeSetDeps;
+	/** The changes an MCP client proposed and has yet to confirm (§2.28.10). */
+	proposals: ProposalRepository;
+	/** Deletes the proposals expired and those confirmed a day ago; run at start. Returns how many went. */
+	pruneProposals(): Promise<number>;
 }
 
 /** What the context is built from; the handlers are the offline context's. */
 export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' | 'clock'> {
 	db: BunSQLiteDatabase<typeof schema>;
 	ids: IdGenerator;
+	/** Where a set's moment is taken back through. */
+	journal: Pick<JournalDeps, 'journal' | 'media' | 'ids' | 'clock'>;
 	/** The other contexts' repositories an item is compared, and taken back, through. */
 	reads: Omit<ExpectationReads, 'facts'> &
 		PersonFactReadDeps &
@@ -38,11 +48,23 @@ export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' 
 
 /** Wires the `changeSets` context. */
 export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServices {
-	const { db, clock, ids, uow, handlers, reads } = wiring;
+	const { db, clock, ids, uow, handlers, reads, journal } = wiring;
+	const proposals = createDrizzleProposalRepository(db);
 	return {
+		proposals,
+		pruneProposals: () => proposals.prune(clock.now(), CHANGE_SET_RETENTION_MS),
 		changeSetDeps: {
 			changeSets: createDrizzleChangeSetRepository(db),
 			inverses: createDrizzleInverseKeeper(db),
+			moments: {
+				removeUntouched: (actor, { entryId, digest }) =>
+					removeUntouchedEntry(
+						journal,
+						{ id: actor.userId, householdId: actor.householdId, isAdmin: false },
+						entryId,
+						{ digest, photos: [], immichAssetIds: [] }
+					)
+			},
 			handlers,
 			reads: { ...reads, facts: createPersonFactReads(reads) },
 			stores: {
