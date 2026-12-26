@@ -80,6 +80,31 @@ describe('setContactAvatar', () => {
 	});
 });
 
+describe('setContactAvatarIfNone', () => {
+	const worn = () =>
+		db
+			.select({ a: schema.contact.avatarPhotoId })
+			.from(schema.contact)
+			.where(eq(schema.contact.id, 'mara'))
+			.get()?.a;
+
+	it('wears the photo on a contact without an avatar', async () => {
+		seedContact('mara');
+		await repo.insert(photo());
+		await repo.setContactAvatarIfNone(H, 'mara', 'p1');
+		expect(worn()).toBe('p1');
+	});
+
+	it('leaves the avatar a contact already wears', async () => {
+		seedContact('mara');
+		await repo.insert(photo());
+		await repo.insert(photo({ id: 'p2', filePath: 'p2.jpg', thumbPath: 'p2_thumb.jpg' }));
+		await repo.setContactAvatar(H, 'mara', 'p1');
+		await repo.setContactAvatarIfNone(H, 'mara', 'p2');
+		expect(worn()).toBe('p1');
+	});
+});
+
 describe('the gallery (docs/dev/02 §2.14)', () => {
 	// U1 owns a shared and a private gallery photo on Mara, U2 one of their own; journal photos stay out of every gallery read.
 	beforeEach(async () => {
