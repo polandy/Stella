@@ -4,6 +4,7 @@ import { activityEntry, type ActivityOf } from '../domain/activity/activity';
 import { foldedLinkDetails } from '../../relationships/fold';
 import { GIFT_STATES, isOpenGift } from '../../gifts/gifts';
 import { MENTION_TOKEN_PREFIX } from '../../mentions/mentions';
+import { DAY_PRECISIONS } from '../../dates/partial-date';
 import { linkAfterMerge } from '../domain/contacts/merge-links';
 import {
 	MERGE_PLAN,
@@ -176,7 +177,8 @@ function rewriteMentionTokens(tx: Db, { keepId, mergedId }: Merging): void {
 /** Runs before the profile is written, so the survivor's record still holds only their own birth date. */
 function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): void {
 	tx.run(sql`delete from important_date where contact_id = ${mergedId} and kind = 'birthday'
-		and (exists (select 1 from contact where id = ${keepId} and birth_date is not null)
+		and (exists (select 1 from contact where id = ${keepId} and birth_date is not null
+				and ${inArray(contact.birthDatePrecision, [...DAY_PRECISIONS])})
 			or exists (select 1 from important_date where contact_id = ${keepId} and kind = 'birthday'))`);
 }
 
@@ -249,11 +251,24 @@ export function mergeContacts(
 			throw new MergeWouldHideRecordsError(keep.displayName, mergedAway.displayName);
 		}
 
+		// A birthday under Dates is the survivor's birthday, so their record keeps its own date.
+		const keepsOwnBirthDate = tx
+			.select({ birthDate: contact.birthDate, birthDatePrecision: contact.birthDatePrecision })
+			.from(contact)
+			.where(
+				and(
+					eq(contact.id, input.keepId),
+					sql`exists (select 1 from important_date where contact_id = ${input.keepId} and kind = 'birthday')`
+				)
+			)
+			.get();
+
 		for (const step of MERGE_PLAN) runStep(tx, step, input);
 
 		tx.update(contact)
 			.set({
 				...input.profile,
+				...keepsOwnBirthDate,
 				isDeceased: input.profile.isDeceased ? 1 : 0,
 				updatedAt: input.updatedAt
 			})

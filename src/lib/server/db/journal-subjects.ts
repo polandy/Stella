@@ -58,7 +58,10 @@ function joinInto(tx: Db, fromId: string, into: { id: string; anchor: string }, 
 		.get();
 	if (!from || !target) return;
 	// A second title stays as a line above the text it headed.
-	const added = target.title && from.title ? `${from.title}\n\n${from.body}` : from.body;
+	const added =
+		target.title && from.title && from.title !== target.title
+			? `${from.title}\n\n${from.body}`
+			: from.body;
 	tx.update(journalEntry)
 		.set({ body: `${target.body}\n\n${added}`, title: target.title ?? from.title, updatedAt })
 		.where(eq(journalEntry.id, into.id))
