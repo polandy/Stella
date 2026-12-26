@@ -100,6 +100,14 @@ export function createDrizzleApiImportRepository(
 			for (const { contactId, ...lived } of homeRows) {
 				homesOf.set(contactId, [...(homesOf.get(contactId) ?? []), lived]);
 			}
+			const derivedHomeRows = inBatches(ids.homeIds, (batch) =>
+				db
+					.select({ id: home.id, value: home.value })
+					.from(home)
+					.where(and(inArray(home.id, batch), eq(home.householdId, viewer.householdId)))
+					.all()
+			);
+			const derivedHomes = new Map(derivedHomeRows.map((h) => [h.id, h.value]));
 			const takenContacts = inBatches(ids.contactIds, (batch) =>
 				db.select({ id: contact.id }).from(contact).where(inArray(contact.id, batch)).all()
 			);
@@ -228,6 +236,7 @@ export function createDrizzleApiImportRepository(
 				people,
 				fieldsOf,
 				homesOf,
+				derivedHomes,
 				hiddenIds,
 				circles,
 				circleParents,

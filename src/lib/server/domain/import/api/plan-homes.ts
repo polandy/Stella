@@ -45,6 +45,10 @@ export function planHomes(
 
 	/** The holder's one address, made a home when it is not one yet. */
 	function settle(ref: string, holderId: string): Settled {
+		// The home an earlier sending made stays the one meant, wherever the holder lives now.
+		const homeId = homeIdFor(document.source, ref);
+		const made = context.derivedHomes.get(homeId);
+		if (made !== undefined) return { homeId, value: made };
 		const held = context.homesOf.get(holderId) ?? [];
 		if (held.length > 1) return { problem: 'homeAmbiguous' };
 		if (held.length === 1) return { homeId: held[0].id, value: held[0].value };
@@ -55,7 +59,6 @@ export function planHomes(
 		if (own.length + sent.length > 1) return { problem: 'homeAmbiguous' };
 
 		const address = own[0] ?? sent[0];
-		const homeId = homeIdFor(document.source, ref);
 		homes.push({
 			id: homeId,
 			householdId: context.householdId,
