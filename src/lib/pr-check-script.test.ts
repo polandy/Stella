@@ -221,3 +221,46 @@ describe('pr-check.sh on a UI change without a screenshot', () => {
 		});
 	});
 });
+
+describe('pr-check.sh on a decision without its spec change', () => {
+	const SPEC = 'docs/dev/spec.md';
+	/** A branch that adds a two-section spec, then rewrites a line of section 1.1 only. */
+	function specBranch() {
+		const { repo, git } = branch([]);
+		const write = (first: string) => {
+			mkdirSync(join(repo, 'docs/dev'), { recursive: true });
+			writeFileSync(join(repo, SPEC), `## 1.1 A\n\n${first}\n\n## 1.2 B\n\nb\n`);
+			git('add', '-A');
+			git('commit', '-q', '-m', `docs: ${first}`);
+		};
+		write('old');
+		git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+		write('new');
+		return { repo, git, head: git('rev-parse', 'HEAD') };
+	}
+	const prWith = (decision: string, head: string) => ({
+		title: 'docs(spec): a rule',
+		body: `Says it.\n\n## Decisions (self)\n\n- ${decision}\n`,
+		files: [{ path: SPEC }],
+		commits: [],
+		comments: [],
+		baseRefName: 'main',
+		headRefOid: head
+	});
+
+	it('fails a link to a section the PR leaves alone', () => {
+		const { repo, head } = specBranch();
+
+		const result = prCheck(repo, prWith(`Keep b: §1.2 of ${SPEC}`, head));
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain(`pr-check: Decision "Keep b: §1.2 of ${SPEC}" links no spec`);
+	});
+
+	it("passes a link to the section changed at the PR's head", () => {
+		const { repo, head, git } = specBranch();
+		git('checkout', '-q', 'refs/remotes/origin/main');
+
+		expect(prCheck(repo, prWith(`New a: §1.1 of ${SPEC}`, head))).toEqual({ code: 0, stderr: '' });
+	});
+});
