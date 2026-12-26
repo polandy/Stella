@@ -286,7 +286,7 @@ export async function undoChangeSet(
 		const inverses = readInverses(set.inverse);
 		// Written last, so taken back first.
 		const moment = await deps.inverses.momentOf(actor.householdId, id);
-		if (moment && (await deps.moments.removeUntouched(actor, moment)) !== 'removed') {
+		if (moment && (await deps.moments.removeUntouched(actor, moment)) === 'changed') {
 			const { contactId } = moment;
 			kept.push({ index: inverses.length, type: 'moment.capture', contactId, title: '' });
 		}
