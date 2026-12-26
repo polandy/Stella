@@ -26,6 +26,9 @@ function runLetters(): string {
 	).join('');
 }
 
+// Twice the letters: the matcher forgives two slips, and these people share a first name.
+const surname = () => `Stein${runLetters()}${runLetters()}`;
+
 /** A new person whose first name only this case says; returns their name and their page's address. */
 async function addOwnPerson(
 	page: Page,
@@ -2433,7 +2436,7 @@ for (const viewport of [
 		page
 	}) => {
 		await page.setViewportSize(viewport);
-		const last = `Stein${runLetters()}`;
+		const last = surname();
 		const name = `Yara ${last}`;
 		const gift = `head torch ${runLetters()}`;
 		await sortOnHome(page, `${name} would like a ${gift}`, '/?compose');
@@ -2465,7 +2468,7 @@ for (const viewport of [
 test('Undo everything takes a new person away again, with their gift and moment', async ({
 	page
 }) => {
-	const name = `Yara Stein${runLetters()}`;
+	const name = `Yara ${surname()}`;
 	const text = `${name} would like a head torch ${runLetters()}`;
 	await sortOnHome(page, text);
 	await saveAll(page);
@@ -2475,7 +2478,7 @@ test('Undo everything takes a new person away again, with their gift and moment'
 	await expect(row(page, 'gift')).toBeVisible();
 	await expect(newPersonRow(page)).toHaveCount(0);
 
-	const other = `Yara Stein${runLetters()}`;
+	const other = `Yara ${surname()}`;
 	const second = `${other} would like a kite ${runLetters()}`;
 	await sortOnHome(page, second);
 	await saveAll(page);
@@ -2493,7 +2496,7 @@ test('Undo everything takes a new person away again, with their gift and moment'
 test('a first name nobody has is asked about, and can be added as a new person', async ({
 	page
 }) => {
-	const first = `Yara${runLetters()}`;
+	const first = `Yara${runLetters()}${runLetters()}`;
 	await sortOnHome(page, `${first} would like a head torch`);
 	await expect(newPersonRow(page)).toHaveCount(0);
 
@@ -2535,7 +2538,7 @@ test('somebody added meanwhile is offered by name, and a second one is added kno
 	page,
 	context
 }) => {
-	const name = `Yara Stein${runLetters()}`;
+	const name = `Yara ${surname()}`;
 	await sortOnHome(page, `${name} would like a head torch`);
 	await expect(newPersonRow(page)).toContainText('Nobody in Stella has this or a similar name.');
 

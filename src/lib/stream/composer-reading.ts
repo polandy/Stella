@@ -60,7 +60,7 @@ export function pickerRows(
 export type SaveBlock = 'sending' | 'noText' | 'unclear' | 'unfitSubject' | 'noPerson';
 
 /** The line beside a disabled Save; a namesake and a moment on its way have their own words. */
-export type SaveHint = 'writeWhatHappened' | 'unfitSubject' | 'mentionSomeone';
+export type SaveHint = 'writeWhatHappened' | 'unfitSubject';
 
 export interface ComposerReading {
 	/** For the "goes to …'s journal" line: picks by id, anything typed by name. */
@@ -69,6 +69,8 @@ export interface ComposerReading {
 	unclear: UnclearHandle<MentionCandidate>[];
 	blocked: SaveBlock | null;
 	canSave: boolean;
+	/** Only the person is missing: Save stays pressable and asks for them. */
+	asksAbout: boolean;
 	/** Only once something is typed or a photo added: an empty field needs no telling. */
 	saveHint: SaveHint | null;
 	/** A chip the moment's audience may not name, by name: a private person in a shared one. */
@@ -109,14 +111,13 @@ export function composerReading(
 			? 'writeWhatHappened'
 			: blocked === 'unfitSubject'
 				? 'unfitSubject'
-				: blocked === 'noPerson'
-					? 'mentionSomeone'
-					: null;
+				: null;
 	return {
 		referenced,
 		unclear,
 		blocked,
 		canSave: blocked === null,
+		asksAbout: blocked === 'noPerson',
 		saveHint,
 		unfitSubject: unfit[0]?.displayName ?? null
 	};
