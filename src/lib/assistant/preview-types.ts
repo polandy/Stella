@@ -46,7 +46,7 @@ export type FieldName =
 	| PersonField['name'];
 
 export type FieldEdit =
-	| { type: 'text' }
+	| { type: 'text'; optional?: boolean }
 	| {
 			type: 'day';
 			day: string;

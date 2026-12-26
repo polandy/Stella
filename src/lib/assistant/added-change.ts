@@ -29,7 +29,7 @@ export function addedChange(
 				after: logKind ?? '',
 				edit: INTERACTION_KINDS.map((value) => ({ value, label: null }))
 			},
-			textField('title', null, title),
+			{ ...textField('title', null, title), edit: 'optionalText' },
 			dayField('date', null, day)
 		];
 		const action = 'interaction.log';

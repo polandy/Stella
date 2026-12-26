@@ -88,7 +88,7 @@ export interface PersonField {
 		| 'stockOccasion';
 	before: string | null;
 	after: string;
-	edit: 'text' | 'day' | readonly PersonOption[] | null;
+	edit: 'text' | 'optionalText' | 'day' | readonly PersonOption[] | null;
 	/** Of a link: whose page the line is on, and whom it is about. */
 	page?: string;
 	about?: string;

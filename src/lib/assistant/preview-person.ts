@@ -36,7 +36,13 @@ function personField(row: ReviewRow, field: PersonField): PreviewField {
 	// A gift given takes its occasion from the presets.
 	if (name === 'occasion') return { name, before, after, edit: { type: 'choice' } };
 	const how: FieldEdit | null =
-		edit === null ? null : edit === 'text' ? { type: 'text' } : { type: 'choice', options: edit };
+		edit === null
+			? null
+			: edit === 'text'
+				? { type: 'text' }
+				: edit === 'optionalText'
+					? { type: 'text', optional: true }
+					: { type: 'choice', options: edit };
 	return { name, before, after, edit: how, key: fieldKey(row.key, name), ...pages };
 }
 
