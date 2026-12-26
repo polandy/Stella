@@ -491,7 +491,9 @@ test.describe('desktop', () => {
 		await expect(toast(page, 'Added: Ada')).toHaveCount(0);
 	});
 
-	test('leaves the typed text behind when a person is added from another’s page', async ({ page }) => {
+	test('leaves the typed text behind when a person is added from another’s page', async ({
+		page
+	}) => {
 		await signIn(page);
 		const who = await addOwnPerson(page);
 		await appReady(page);
