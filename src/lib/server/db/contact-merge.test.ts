@@ -753,6 +753,33 @@ describe('what would collide', () => {
 			]);
 		});
 
+		it('writes a whole birth date over the survivor’s estimated birth year', () => {
+			db.update(schema.contact)
+				.set({ birthDate: '1986', birthDatePrecision: 'age' })
+				.where(eq(schema.contact.id, 'keep'))
+				.run();
+
+			expect(
+				mergeContacts(db, viewer, {
+					keepId: 'keep',
+					mergedId: 'dup',
+					profile: { ...PROFILE, birthDate: '1981-01-01', birthDatePrecision: 'full' },
+					audit,
+					updatedAt: 999
+				})
+			).toBe(true);
+
+			const survivor = db
+				.select({
+					birthDate: schema.contact.birthDate,
+					birthDatePrecision: schema.contact.birthDatePrecision
+				})
+				.from(schema.contact)
+				.where(eq(schema.contact.id, 'keep'))
+				.get();
+			expect(survivor).toEqual({ birthDate: '1981-01-01', birthDatePrecision: 'full' });
+		});
+
 		it('does not write the merged record’s birth date onto a survivor with a birthday date', () => {
 			db.insert(schema.importantDate)
 				.values({ id: 'd-keep', contactId: 'keep', kind: 'birthday', date: '05-05' })

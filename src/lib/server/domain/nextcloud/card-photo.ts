@@ -1,6 +1,6 @@
-import type { CardPicture } from './card-out';
+import { PICTURE_MARK, pictureMark, type CardPicture } from './card-out';
 import { sniffImageMime, THUMB_MAX_BYTES, type ImageMime } from '../media/avatars';
-import { readPhoto, splitCards } from '../import/vcard-lines';
+import { readPhoto, splitCards, unfold } from '../import/vcard-lines';
 
 // A sync has no browser to downscale, so a card's picture is taken as it is only when its size reads from its header and it fits as its own thumbnail; anything else stays on the card (docs/dev/02 §2.16.3).
 
@@ -74,3 +74,40 @@ export const pictureOfFile = (bytes: Uint8Array, mime: string): CardPicture => (
 	mime,
 	base64: Buffer.from(bytes).toString('base64')
 });
+
+const linesOf = (vcard: string, name: string) =>
+	splitCards(vcard)[0]?.filter((p) => p.name === name) ?? [];
+
+/** What tells a card's picture from another: its data, or for one only linked to its address. */
+function pictureId(vcard: string): string | null {
+	const [first] = linesOf(vcard, 'PHOTO');
+	return cardPicture(vcard)?.base64 ?? first?.raw ?? null;
+}
+
+const isMarked = (vcard: string, picture: string) => {
+	const mark = pictureMark(picture);
+	return unfold(vcard).includes(mark);
+};
+
+/** Whether the card's picture must stay: one Stella cannot store, neither written nor chosen to be replaced by her side. */
+export function keepsPicture(vcard: string): boolean {
+	const id = pictureId(vcard);
+	if (id === null) return false;
+	const picture = cardPicture(vcard);
+	if (picture && storablePicture(picture)) return false;
+	return !isMarked(vcard, id);
+}
+
+/** The card with its picture marked as Stella's to replace. */
+export function markPicture(vcard: string): string {
+	const id = pictureId(vcard);
+	if (id === null || isMarked(vcard, id)) return vcard;
+	const others = vcard.replace(new RegExp(`^${PICTURE_MARK}:.*\r?\n`, 'gm'), '');
+	return others.replace(/^END:VCARD/im, `${pictureMark(id)}\r\n$&`);
+}
+
+/** `card` with the mark `before` held for the same picture: the book's card does not say a choice. */
+export function carryMark(before: string, card: string): string {
+	const id = pictureId(card);
+	return id !== null && isMarked(before, id) ? markPicture(card) : card;
+}

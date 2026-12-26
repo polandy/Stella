@@ -406,20 +406,20 @@ because Stella works out grandparents and cousins *through* people, and forgetti
 make it name the rest wrongly. The archived people live behind the **Archived** chip above
 the list, and the same menu on their page brings them back (*Bring back into the lists*).
 
-**The same person twice.** Imports and quick adds leave duplicates: Hans Müller and Hansueli
-M. turn out to be one man. Open the page of the one you want to keep, and in its **⋯** menu
-*Merge someone into this person* asks a single question — who else is them. Everything of the
-other record comes across: their phone number, the notes, the photos, the birthday, who they
-are related to, the circles they were in. Where both records said something, the one you kept
-wins — a birthday too, whether it was on the record or under Dates (an estimated age is no
-birthday, so theirs comes across); where yours was blank,
-theirs fills it in. A link both had to the same person — both
-were Lena's friend — ends up as one link. Two moments about the same day end up
-as one moment with both texts and titles (a second title stands above its text), and a done
-outing stays linked to it, so nothing anybody wrote is lost. Only an admin can do it, and
-it cannot be undone. A shared record cannot be merged into a private one — what the household
-wrote about them would then be hidden from everyone but you; make the one you keep shared
-first.
+**The same person twice.** Imports and quick adds leave duplicates: Hans Müller and
+Hansueli M. turn out to be one man. Open the page of the one you want to keep, and in its
+**⋯** menu *Merge someone into this person* asks a single question — who else is them.
+Everything of the other record comes across: their phone number, the notes, the photos,
+the birthday, who they are related to, the circles they were in. Where both records said
+something, the one you kept wins — a birthday too, whether it was on the record or under
+Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
+is no birthday, so their birthday replaces it (a year you recorded stays, joined with
+their day when they gave no year). A link both had to the same person — both were Lena's
+friend — ends up as one link. Two moments about the same day end up as one moment with
+both texts and titles (a second title stands above its text), and a done outing stays
+linked to it, so nothing anybody wrote is lost. Only an admin can do it, and it cannot be
+undone. A shared record cannot be merged into a private one — what the household wrote
+about them would then be hidden from everyone but you; make the one you keep shared first.
 
 **Removing someone for good.** Archiving is almost always what you want. If a person really
 should not be in Stella at all — someone added by mistake, or who asked to be removed — the
@@ -1664,7 +1664,9 @@ each other up to date — names, phone numbers, emails, addresses, birthdays and
 - **An archived person's card** changed on a phone waits: what it brings comes in once they are
   back. A sync that is interrupted reads the changed cards again the next time.
 - **Your changes** to a linked person go to their card at the next sync, the photo included —
-  a photo chosen from Immich too.
+  a photo chosen from Immich too. A card photo Stella cannot keep (see above, also one the card
+  only links to on the web) stays on the card, even if you choose a new photo in Stella; only
+  *Keep Stella's* on a waiting photo difference replaces it.
 - **A PO box** on a card comes into Stella as part of the address. A card address that is only a
   PO box, and that Stella does not hold, stays on the card: remove it on the phone. One Stella
   holds stays on the card once, with the label it has in Stella.
