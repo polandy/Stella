@@ -2558,7 +2558,8 @@ test('an archive hides the person from the list, and undo brings them back', asy
 	page
 }, testInfo) => {
 	const { first, last, url } = await addOwnPerson(page);
-	await sortOnHome(page, `Archiviere ${first} ${last}.`);
+	await page.setViewportSize(PIXEL_9_PRO);
+	await sortOnHome(page, `Archiviere ${first} ${last}.`, SHEET);
 	const archive = row(page, 'archive');
 	await expect(archive).toContainText('Archive a person');
 	// The text only proposes it: nothing is saved without the member's tick.
@@ -2571,6 +2572,15 @@ test('an archive hides the person from the list, and undo brings them back', asy
 		if (width === 412)
 			await page.screenshot({ path: testInfo.outputPath(`archive-${scheme}.png`) });
 	});
+	for (const viewport of [
+		{ width: 360, height: 800 },
+		{ width: 390, height: 844 },
+		{ width: 1194, height: 834 }
+	]) {
+		await page.setViewportSize(viewport);
+		await expect(archive).toBeVisible();
+		await expectFitsWidth(page);
+	}
 	await box.check();
 	await saveAll(page);
 	await expect(saved(page).getByRole('listitem')).toContainText(`${first} ${last}`);
