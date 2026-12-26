@@ -51,6 +51,31 @@ describe('accessLogFields', () => {
 		expect(path('https://stella.example/calendar')).toBe('/calendar');
 	});
 
+	it('masks an invitation token in the path, also on its data request', () => {
+		const path = (url: string) => JSON.parse(line({ ...request, url })).path;
+		expect(path('https://stella.example/invite/inv_s3cr3t')).toBe('/invite/***');
+		expect(path('https://stella.example/invite/inv_s3cr3t/__data.json')).toBe(
+			'/invite/***/__data.json'
+		);
+		expect(
+			line({ ...request, url: 'https://stella.example/invite/inv_s3cr3t' }, 'text')
+		).not.toContain('s3cr3t');
+	});
+
+	it('masks an Immich media token in the path', () => {
+		const out = line({ ...request, url: 'https://stella.example/media/immich/im_s3cr3t' });
+		expect(out).not.toContain('s3cr3t');
+		expect(JSON.parse(out).path).toBe('/media/immich/***');
+	});
+
+	it('leaves lookalikes of the invitation and media paths alone', () => {
+		const path = (url: string) => JSON.parse(line({ ...request, url })).path;
+		expect(path('https://stella.example/invite')).toBe('/invite');
+		expect(path('https://stella.example/invites/x')).toBe('/invites/x');
+		expect(path('https://stella.example/media/photo/p1')).toBe('/media/photo/p1');
+		expect(path('https://stella.example/people/invite/x')).toBe('/people/invite/x');
+	});
+
 	it('writes the text format as key=value pairs', () => {
 		expect(line(request, 'text')).toBe(
 			'[info] request requestId=r-1 method=GET path=/people/7 status=200 durationMs=12.3'

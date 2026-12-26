@@ -96,7 +96,7 @@ AUTH_OIDC_ENABLED=true
 # --- Diagnostics (off by default) ---
 LOG_FORMAT=text                               # `json` or `text`: one line per event, and one access-log line per request, on stdout/stderr.
 LOG_LEVEL=info                                # `error`, `warn` or `info`; lines below it are dropped.
-                                              # JSON: {"level":"info","msg":"request","requestId","method","path" (no query; a calendar feed's token shows as `/cal/***.ics`),"status","durationMs"};
+                                              # JSON: {"level":"info","msg":"request","requestId","method","path" (no query; a secret link's token is masked: `/cal/***.ics`, `/invite/***`, `/media/immich/***`),"status","durationMs"};
                                               # text: `[info] request requestId=… method=GET path=/ status=200 durationMs=1.2`.
                                               # The id is the proxy's X-Request-Id or a fresh one, and is the one
                                               # an error's log line and the page's "quote this id" carry.
@@ -185,7 +185,7 @@ OIDC_ADMIN_GROUPS=stella-admins               # these groups become Stella admin
 OIDC_ALLOWED_EMAILS=                          # optional explicit allowlist (comma list)
 OIDC_JIT_PROVISION=true                       # auto-create users on first SSO login
 OIDC_LINK_BY_EMAIL=true                       # link to an existing local user by verified email (first login only)
-OIDC_SYNC_ROLES=true                          # re-apply group→role each login
+OIDC_SYNC_ROLES=true                          # re-apply group→role each login, never to a `role_locked` account
 OIDC_SYNC_PROFILE=true                        # refresh name/email each login
 OIDC_RP_LOGOUT=true                           # also end the Authelia session on logout (needs the post-logout URI below)
 ```
@@ -477,13 +477,17 @@ State is entirely in `/data`.
 
 Every line goes through the logger port (`src/lib/server/log/`): level, message and the request
 id as fields, in `LOG_FORMAT`. `handleError` and the access log use it, so an error's line and the
-request's line share the id the member is shown.
+request's line share the id the member is shown; both show the path with a secret link's token
+masked, as in the access-log line (7.4).
 
 **Write order.** An upload writes its files first and its row second; a delete removes the row
 first and the file second. A crash in between leaves an orphan file, never a row pointing at
-nothing. The one exception is the archive import (docs/dev/02 §2.15), which writes its rows
-first and the images after; a failed image write leaves rows without a file, which the reconcile
-reports.
+nothing. Each file is written under a temporary name of its own in the same folder
+(`<name>.<random>.partial`) and renamed once complete; a failed write removes it, and what a killed
+server leaves behind is an orphan like any other. So a failed or killed write never leaves a cut-off
+photo under its real name. The one exception to the order is the archive import (docs/dev/02 §2.15),
+which writes its rows first and the images after; a failed image write leaves rows without a file,
+which the reconcile reports.
 
 **Reconcile** (`src/lib/server/domain/media/reconcile.ts`) runs at every start and as the admin
 button **Settings → Data → Tidy the photo files**. It deletes files under `MEDIA_DIR` that no
@@ -530,7 +534,10 @@ Migrations run automatically on startup and are forward-only. Before a start app
 copies the database with `VACUUM INTO` (consistent while the file is open) to
 `/data/backups/pre-<version>.db`, named after the version about to migrate, and keeps the newest
 three such copies; other files in `backups/` are left alone. A fresh database gets no copy, and a
-retried start keeps the copy of its first attempt. To roll back a failed update, stop the
+retried start keeps the copy of its first attempt. The copy is written as
+`pre-<version>.db.partial` and renamed once it is complete, so a start that fails or is killed
+while copying (a full disk, say) migrates nothing, and the next start of that version copies
+afresh. Never roll back with a `.partial` file; it can be deleted while Stella is stopped. To roll back a failed update, stop the
 container, put that file in place of `stella.db` (removing `stella.db-wal` and `stella.db-shm`),
 and start the previous image. Still take a regular backup (7.9): this copy sits on the same disk.
 
@@ -575,6 +582,7 @@ admin. Everything else works identically.
 | Redirect loop / "invalid redirect_uri" | `OIDC_REDIRECT_URI` ≠ the URI registered in Authelia, or `STELLA_URL` mismatch. |
 | "You are not authorized" after SSO login | User not in `OIDC_ALLOWED_GROUPS` (`stella-users`). |
 | Logged in but not admin | User missing from `OIDC_ADMIN_GROUPS`, or `OIDC_SYNC_ROLES=false`. |
+| The local admin made at `/setup` is a member after an SSO sign-in | A release before the `role_locked` fix let role sync demote it; sync now leaves it alone, but the role is not restored by itself: set `role = 'admin'` on that row of `user` by hand, with Stella stopped. |
 | Asked to log in twice | A `forwardauth` middleware is wrongly in front of Stella (7.5.2). |
 | "invalid_client" at token exchange | `OIDC_CLIENT_SECRET` plaintext ≠ the hash stored in Authelia. |
 | Signed out of Stella but still signed in to Authelia | `OIDC_RP_LOGOUT=false`, or the provider advertises no `end_session_endpoint` — Authelia 4.39 advertises none, so this is expected there. |
