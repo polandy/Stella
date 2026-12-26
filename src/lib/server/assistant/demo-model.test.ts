@@ -45,6 +45,31 @@ describe('createDemoModel', () => {
 	});
 
 	it.each<[string, Record<string, string>]>([
+		['Ich habe 3 Lego-Sets auf Vorrat gekauft.', { action: 'stock_add', text: '3 Lego-Sets' }],
+		['I bought two candles for the stock', { action: 'stock_add', text: 'two candles' }],
+		['Gestern mit Anna telefoniert', { action: 'contact_log', person: 'Anna', when: 'Gestern' }],
+		['Today I phoned Anna.', { action: 'contact_log', person: 'Anna', when: 'Today' }],
+		[
+			'Noah und Lea wünschen sich ein Zelt',
+			{ action: 'gift_group', person: 'Noah und Lea', text: 'Zelt' }
+		],
+		[
+			'Noah and Lea would like a tent',
+			{ action: 'gift_group', person: 'Noah and Lea', text: 'tent' }
+		],
+		[
+			'Rosa schenkt Oskar das Teleskop',
+			{ action: 'gift_assign', person: 'Oskar', other: 'Rosa', text: 'Teleskop' }
+		],
+		[
+			'Rosa is giving Oskar the telescope',
+			{ action: 'gift_assign', person: 'Oskar', other: 'Rosa', text: 'telescope' }
+		]
+	])('reads the slice 14 change in %s', async (text, change) => {
+		expect(await changesOf(text)).toEqual([change]);
+	});
+
+	it.each<[string, Record<string, string>]>([
 		['Lea heisst jetzt Lea Meier.', { action: 'rename', person: 'Lea', text: 'Lea Meier' }],
 		['Lea is now called Meier.', { action: 'rename', person: 'Lea', text: 'Meier' }],
 		[

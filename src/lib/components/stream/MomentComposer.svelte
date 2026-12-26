@@ -488,7 +488,8 @@
 			newId: ulid
 		});
 		const rowOf = (key: string) => preview.find((row) => row.key === key);
-		const lines = items.flatMap(({ key }) => {
+		// A row that sends two commands reads as one line.
+		const lines = [...new Set(items.map(({ key }) => key))].flatMap((key) => {
 			const row = rowOf(key);
 			return row ? [lineOf(row)] : [];
 		});
