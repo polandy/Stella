@@ -543,6 +543,13 @@ describe('a moment in a set', () => {
 		expect(rows()).toEqual([0, 0, 0, 0]);
 	});
 
+	it('deleted since, undo names nothing kept for it', async () => {
+		await sendWith(fresh(add.note()), moment());
+		world.db.delete(schema.journalEntry).run();
+		expect(await undo()).toEqual({ status: 'undone', kept: [] });
+		expect(rows()).toEqual([0, 0, 0, 0]);
+	});
+
 	it('the same id twice writes the moment once', async () => {
 		await sendWith([], moment());
 		expect(await sendWith([], moment())).toEqual(applied);
