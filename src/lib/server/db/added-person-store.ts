@@ -1,6 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { contactVisibleTo } from '../access/query-scoping';
+import { contactTakeBackBy } from '../access/query-scoping';
 import type { AddedPersonStore } from '../domain/contacts/remove-contact';
 import type * as schema from './schema';
 import { contact as contactTable } from './schema';
@@ -16,11 +16,7 @@ export function createDrizzleAddedPersonStore(
 	return {
 		async deleteUntouched(viewer, id) {
 			return db.transaction((tx) => {
-				const own = and(
-					eq(contactTable.id, id),
-					eq(contactTable.createdBy, viewer.id),
-					contactVisibleTo(viewer)
-				);
+				const own = and(eq(contactTable.id, id), contactTakeBackBy(viewer));
 				if (!tx.select({ id: contactTable.id }).from(contactTable).where(own).get()) return false;
 				// Read off the schema, so a table added later counts without being listed here.
 				const declared = tx.all<{ table: string; column: string }>(

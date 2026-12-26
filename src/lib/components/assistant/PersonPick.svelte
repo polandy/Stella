@@ -4,6 +4,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { newPersonId, type PersonChoice } from '#lib/assistant/people.js';
 	import { foldName } from '#lib/immich/match.js';
+	import { mayBeAddedAsNew } from '#lib/assistant/settle.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import { describeDistinction, type Distinction } from '#lib/people/namesakes.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
@@ -215,7 +216,7 @@
 					<Icon name="search" size={14} />{t('assistant.findOther')}
 				</button>
 			{/if}
-			{#if choice?.status === 'open'}
+			{#if choice?.status === 'open' && mayBeAddedAsNew(choice)}
 				<button
 					type="button"
 					onclick={() => pick(newPersonId(choice.said))}

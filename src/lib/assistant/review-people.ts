@@ -7,7 +7,7 @@ import {
 	newPersonName,
 	type PersonChoice
 } from './people';
-import { type CommandFrame } from './proposals';
+import { notYetLines, type CommandFrame } from './proposals';
 import { fieldKey } from './review-records';
 import type { Review } from './review';
 
@@ -156,3 +156,11 @@ export function addCommandOf(person: NewPerson, frame: CommandFrame): SetCommand
 	};
 	return { key, as: key, command: { id, issuedAt, type: 'contact.add', payload } };
 }
+
+/** What is not possible yet; a new person's row says that one itself. */
+export const notYetShown = (review: Review) =>
+	notYetLines(review.sorted).filter((line) => line.action !== 'person.add');
+
+/** How many suggestions there are: the changes and the people to add. */
+export const suggestionCount = (review: Review) =>
+	review.sorted.proposals.length + newPeopleOf(review).length;

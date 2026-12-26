@@ -335,3 +335,7 @@ export function previewOf(review: Review, at: PreviewContext): PreviewRow[] {
 	const added = newPeopleOf(review).map((person) => newPersonRow(review, person));
 	return arranged([...added, ...changes], momentRow(review, changes, at));
 }
+
+/** A kept record as the undone list reads it: whose, then what. */
+export const keptLabel = ({ name, title }: { name: string | null; title: string }) =>
+	name && name !== title ? `${name}: ${title}` : title;

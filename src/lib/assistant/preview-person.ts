@@ -140,7 +140,7 @@ export function newPersonRow(review: Review, person: NewPerson): PreviewRow {
 		edit: { type: 'text' },
 		key: fieldKey(key, name)
 	});
-	const unknown = choice.status === 'known' && !choice.candidateIds?.length;
+	const unknown = choice.status === 'known' && !choice.candidateIds?.length && !review.found[key];
 	const noLastName = person.lastName.trim() === '' ? 'noLastName' : null;
 	return {
 		key,

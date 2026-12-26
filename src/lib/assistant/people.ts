@@ -334,3 +334,13 @@ export const isProposedNew = (choice: PersonChoice): boolean =>
 	choice.status === 'open' &&
 	choice.candidateIds.length === 0 &&
 	newPersonName(choice.said).lastName !== '';
+
+/** What a sentence calls somebody: their first name where it is known. */
+export function calledBy(
+	id: string,
+	names: Readonly<Record<string, string>>,
+	candidates: readonly { id: string; firstName: string | null }[]
+): string {
+	const added = isNewPersonId(id) ? names[id]?.split(' ')[0] : null;
+	return added ?? candidates.find((one) => one.id === id)?.firstName ?? names[id] ?? id;
+}

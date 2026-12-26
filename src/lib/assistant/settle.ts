@@ -55,6 +55,10 @@ const isMe = (name: string | null) => name !== null && ME.test(name.trim());
 const PRONOUN = /^(er|sie|es|ihm|ihn|ihr|ihnen|ihre|he|she|him|her|they|them|his)$/i;
 export const isPronoun = (name: string) => PRONOUN.test(name.trim());
 
+/** Whether an open name may be added as a new person; a pronoun is no name. */
+export const mayBeAddedAsNew = (choice: PersonChoice) =>
+	choice.status === 'open' && !isPronoun(choice.said);
+
 /** Stretches in quotes or braces. */
 const QUOTED = /"[^"]*"|„[^“"]*[“"]|“[^”]*”|«[^»]*»|\{[^}]*\}/gu;
 /** From so many words on a quotation is somebody else's text, or a program's; a shorter one is a title. */

@@ -30,6 +30,8 @@ import {
 
 export { fieldKey, newPeopleOf, personOf };
 export {
+	notYetShown,
+	suggestionCount,
 	momentPeople,
 	type MomentPeopleInput,
 	type NewPerson,

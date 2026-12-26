@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { MOMENT_KEY, type PreviewRow } from '#lib/assistant/preview.js';
-	import { notYetLines } from '#lib/assistant/proposals.js';
 	import {
 		addedInstead,
 		chosenAs,
@@ -10,6 +9,7 @@
 		fieldRestored,
 		momentToggled,
 		newPeopleOf,
+		notYetShown,
 		occasionAs,
 		settledAs,
 		toggled,
@@ -60,10 +60,7 @@
 	}: Props = $props();
 
 	const t = useTranslate();
-	// A new person has no line of its own here: the row that adds them says it.
-	const notYet = $derived(
-		review ? notYetLines(review.sorted).filter((line) => line.action !== 'person.add') : []
-	);
+	const notYet = $derived(review ? notYetShown(review) : []);
 	/** The names by id, with those of the people the set would add. */
 	const names = $derived({
 		...review?.sorted.names,

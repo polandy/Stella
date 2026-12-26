@@ -278,10 +278,17 @@ function undoAsked(state: ComposerState): ComposerStep {
 function momentGone(state: ComposerState, outcome: RemovalOutcome): ComposerStep {
 	const { result } = state;
 	if (!result?.setOwed || result.moment?.state !== 'saved') return momentRemoved(state, outcome);
-	const momentLeft =
-		outcome === 'removed' ? null : { why: outcome, contactId: result.moment.contactId };
-	const next: SetResult = { ...result, moment: null, momentLeft, setOwed: false };
-	return only({ ...state, result: next }, [{ kind: 'undoSet', id: result.id }]);
+	const undo: ComposerCommand[] = [{ kind: 'undoSet', id: result.id }];
+	if (outcome !== 'removed') {
+		const momentLeft = { why: outcome, contactId: result.moment.contactId };
+		const next: SetResult = { ...result, moment: null, momentLeft, setOwed: false };
+		return only({ ...state, result: next }, undo);
+	}
+	// The text comes back now: the set may yet refuse, and the moment is already gone.
+	const back = momentRemoved(state, outcome).state;
+	const lines = result.lines.filter((line) => line.action !== 'moment');
+	const next: SetResult = { ...result, lines, moment: null, setOwed: false };
+	return only({ ...back, result: next }, undo);
 }
 
 /** `undoAnswered` knows of no moment taken first, so what stayed of it is carried over. */

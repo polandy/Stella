@@ -28,7 +28,8 @@
 		momentPeople,
 		newPeopleOf,
 		unwritten,
-		withReviewAnchor
+		withReviewAnchor,
+		suggestionCount
 	} from '#lib/assistant/review.js';
 	import {
 		MAX_SET_ITEMS,
@@ -649,7 +650,7 @@
 					class="tap-target ml-auto inline-flex items-center gap-1 font-semibold text-link"
 				>
 					<Icon name="sparkle" size={16} />{t('assistant.suggestionsCount', {
-						count: review.sorted.proposals.length + newPeopleOf(review).length
+						count: suggestionCount(review)
 					})}
 				</button>
 			{/if}

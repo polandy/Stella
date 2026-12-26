@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Icon from '#lib/components/ui/Icon.svelte';
-	import { isNewPersonId } from '#lib/assistant/people.js';
+	import { calledBy } from '#lib/assistant/people.js';
 	import {
 		dayOf,
 		isWaiting,
@@ -136,11 +136,7 @@
 		return /^\d{4}$/.test(day) ? t('assistant.bornIn', { year: day }) : dayLabel(i18n, day);
 	});
 
-	const firstName = (id: string) =>
-		(isNewPersonId(id) ? names[id]?.split(' ')[0] : null) ??
-		candidates.find((c) => c.id === id)?.firstName ??
-		names[id] ??
-		id;
+	const firstName = (id: string) => calledBy(id, names, candidates);
 	const listed = (words: readonly string[]) =>
 		new Intl.ListFormat(i18n.intlLocale, { type: 'conjunction' }).format(words);
 
