@@ -9,6 +9,13 @@ const root = mkdtempSync(join(tmpdir(), 'pr-check-'));
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
+const HEADER = "# What's new\nlanguages: en, de\nsince: 0.1.0\n";
+const WHATSNEW_FILES = {
+	'whatsnew.md': HEADER,
+	'CHANGELOG.md': '# Changelog\n',
+	'.release-please-manifest.json': '{ ".": "0.1.0" }\n'
+};
+
 /** A repo whose branch holds one commit per entry, each writing the given files. */
 function branch(commits: readonly (readonly string[])[]) {
 	const repo = mkdtempSync(join(root, 'repo-'));
@@ -26,7 +33,11 @@ function branch(commits: readonly (readonly string[])[]) {
 		return run.stdout.toString().trim();
 	};
 	git('init', '-q');
-	git('commit', '-q', '--allow-empty', '-m', 'chore: base');
+	for (const [file, content] of Object.entries(WHATSNEW_FILES)) {
+		writeFileSync(join(repo, file), content);
+	}
+	git('add', '-A');
+	git('commit', '-q', '-m', 'chore: base');
 	git('update-ref', 'refs/remotes/origin/main', 'HEAD');
 	commits.forEach((files, index) => {
 		for (const file of files) {
@@ -219,5 +230,29 @@ describe('pr-check.sh on a UI change without a screenshot', () => {
 			code: 0,
 			stderr: ''
 		});
+	});
+});
+
+describe('pr-check.sh on the release text', () => {
+	it('fails a tree the whatsnew check rejects', () => {
+		const { repo } = branch([[TEST], [SOURCE]]);
+		writeFileSync(join(repo, 'whatsnew.md'), `${HEADER}\n## 0.0.9\nnothing visible: x\n`);
+
+		const result = prCheck(repo);
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain(
+			'pr-check: whatsnew.md: 0.0.9 is not a version of CHANGELOG.md'
+		);
+	});
+
+	it('compares with the base of the branch', () => {
+		const { repo } = branch([[TEST], [SOURCE]]);
+		writeFileSync(join(repo, 'whatsnew.md'), HEADER.replace('0.1.0', '9.0.0'));
+
+		const result = prCheck(repo);
+
+		expect(result.code).toBe(1);
+		expect(result.stderr).toContain('pr-check: whatsnew.md: the header');
 	});
 });
