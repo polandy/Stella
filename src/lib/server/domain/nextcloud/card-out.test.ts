@@ -87,6 +87,34 @@ describe('writing a person onto their card', () => {
 		expect(out.match(/^item7\./gm)).toHaveLength(2);
 	});
 
+	it('writes a PO box alone once when Stella holds it under another label', () => {
+		const card = base.replace('END:VCARD', 'ADR;TYPE=HOME:Postfach 12;;;;;;\r\nEND:VCARD');
+		const out = writeCard(
+			card,
+			{ ...anna, addresses: [{ value: 'Postfach 12', label: { known: 'work' } }] },
+			null
+		);
+
+		expect(out).toContain('ADR;TYPE=WORK:;;Postfach 12;;;;\r\n');
+		expect(out.match(/Postfach 12/g)).toHaveLength(1);
+	});
+
+	it('writes a custom-labelled PO box alone once after the review took it in', () => {
+		const card = base.replace(
+			'END:VCARD',
+			'item7.ADR:Postfach 12;;;;;;\r\nitem7.X-ABLabel:Box\r\nEND:VCARD'
+		);
+		const taken = planMonicaImport(readVCard(card), opts).contactFields.filter(
+			(f) => f.kind === 'address'
+		);
+		const addresses = taken.map((f) => ({ value: f.value, label: null }));
+		const out = writeCard(card, { ...anna, addresses }, null);
+
+		expect(addresses).toEqual([{ value: 'Postfach 12', label: null }]);
+		expect(out.match(/Postfach 12/g)).toHaveLength(1);
+		expect(out).not.toContain('item7.X-ABLabel:Box');
+	});
+
 	it('keeps each PO box on a card whose addresses the review took in', () => {
 		const card = base.replace(
 			'END:VCARD',
