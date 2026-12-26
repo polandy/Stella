@@ -49,12 +49,33 @@ let reasons: OutboxReasons = { photoTooLarge: '', earlierVersion: '' };
 /** This tab, as the items it has open for editing name it. */
 const TAB = ulid();
 let claimed: Promise<void> | null = null;
+/** Whether `start` has sorted out what a closed app left; sending waits for it, or it would take back what is on its way. */
+let recovered = false;
 
-/** The other tabs open now; this one has nothing open for editing when it starts. */
+/** The other tabs open now; this one has nothing open for editing when it starts. None are known if the browser refuses its locks. */
 async function otherTabs(): Promise<Set<string>> {
-	const open = await openTabs(navigator.locks);
-	open.delete(TAB);
-	return open;
+	try {
+		await (claimed ??= claimTab(navigator.locks, TAB));
+		const open = await openTabs(navigator.locks);
+		open.delete(TAB);
+		return open;
+	} catch (error) {
+		console.error('Could not tell the open tabs:', error);
+		return new Set();
+	}
+}
+
+/** The tabs whose closing is waited for. */
+const awaited = new Set<string>();
+
+/** Take over from each other tab with an item open, once it closes; without locks none can be waited for. */
+function awaitHolders(): void {
+	if (!navigator.locks) return;
+	for (const tab of tabsHolding(items)) {
+		if (tab === TAB || awaited.has(tab)) continue;
+		awaited.add(tab);
+		void takeOverFrom(tab);
+	}
 }
 
 /** Once `tab` closes, what it had open for editing goes back to waiting and is sent. */
@@ -110,16 +131,21 @@ export const outbox = {
 		memberId = member;
 		whenApplied = onApplied;
 		reasons = refusals;
-		await (claimed ??= claimTab(navigator.locks, TAB));
+		recovered = false;
 		const others = await otherTabs();
-		await apply((list) => recover(list, others));
-		for (const tab of tabsHolding(items)) void takeOverFrom(tab);
+		try {
+			await apply((list) => recover(list, others));
+		} finally {
+			recovered = true;
+		}
+		awaitHolders();
 		await outbox.send();
 	},
 
 	/** Read the list again — another tab on this device may have changed it. */
 	async refresh(): Promise<void> {
 		items = await readOutbox();
+		awaitHolders();
 	},
 
 	/** Keep `command` (and the photos that go with it) until it can be sent, then try at once. */
@@ -176,6 +202,12 @@ export const outbox = {
 	/** Close an edit without saving. */
 	release: (id: string): Promise<void> => apply((list) => release(list, id)),
 
+	/** The page an edit was open on is left: close it without saving, and send, as a chance may have passed meanwhile. */
+	async leave(id: string): Promise<void> {
+		await outbox.release(id);
+		await outbox.send();
+	},
+
 	/** Save an edit and try to send it. `freshId` names it anew if it had been refused. */
 	async revise<T extends JsonCommand['type']>(
 		id: string,
@@ -198,7 +230,7 @@ export const outbox = {
 
 	/** Send batch by batch, then photos of items Stella has, until nothing waits or Stella stops answering. */
 	async send(): Promise<void> {
-		if (memberId) await sendInRounds();
+		if (memberId && recovered) await sendInRounds();
 	}
 };
 

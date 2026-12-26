@@ -120,7 +120,10 @@ test('a photo Stella keeps failing on gets stuck, and the photo of a later momen
 	context
 }) => {
 	await page.clock.install({ time: new Date(FIXED_NOW) });
-	await addPerson(page, 'Fotostau', 'Vogelsang');
+	// A person and texts per repeat, so `--repeat-each` finds only its own.
+	const run = 'abcdefghijklmnopqrstuvwxyz'[test.info().repeatEachIndex % 26];
+	const [stays, goes] = [`the photo that stays, ${run}`, `the photo that goes, ${run}`];
+	await addPerson(page, `Fotostau${run}`, 'Vogelsang');
 	await signIn(page);
 
 	// Fails every photo of the first moment uploaded, and lets the others through.
@@ -134,8 +137,8 @@ test('a photo Stella keeps failing on gets stuck, and the photo of a later momen
 		await route.fulfill({ json: { answer: { id: 'photo', status: 'failed' } } });
 	});
 	await context.setOffline(true);
-	for (const text of ['the photo that stays', 'the photo that goes']) {
-		await mention(page, 'Fotostau', /Fotostau Vogelsang/);
+	for (const text of [stays, goes]) {
+		await mention(page, `Fotostau${run}`, new RegExp(`Fotostau${run} Vogelsang`));
 		await page.getByLabel('What happened?').pressSequentially(text);
 		await page
 			.locator('input[type=file][accept="image/*"]')
@@ -144,7 +147,7 @@ test('a photo Stella keeps failing on gets stuck, and the photo of a later momen
 		await expect(kept(page).filter({ hasText: text })).toContainText('1 photo');
 	}
 
-	const staying = kept(page).filter({ hasText: 'the photo that stays' });
+	const staying = kept(page).filter({ hasText: stays });
 	await failRounds(page, context, STUCK_AFTER_FAILURES, staying);
 	await expect(staying).toHaveAttribute('data-outbox-state', 'stuck');
 	await expect(staying).toContainText('Stuck');
@@ -153,7 +156,7 @@ test('a photo Stella keeps failing on gets stuck, and the photo of a later momen
 	// Any later round reaches the photo behind it.
 	await context.setOffline(true);
 	await context.setOffline(false);
-	const sent = page.getByTestId('stream').locator('article', { hasText: 'the photo that goes' });
+	const sent = page.getByTestId('stream').locator('article', { hasText: goes });
 	await expect(sent.locator('img')).toHaveCount(1);
 	await expect(kept(page)).toHaveCount(1);
 });

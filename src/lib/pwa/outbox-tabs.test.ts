@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { claimTab, openTabs, tabClosed } from './outbox-tabs';
+import { claimTab, openTabs, tabClosed, type TabLocks } from './outbox-tabs';
 
 /** The part of the browser's lock manager in use: one holder a name, the rest wait their turn. */
 function fakeLocks() {
@@ -9,8 +9,8 @@ function fakeLocks() {
 		held.delete(name);
 		waiting.get(name)?.shift()?.();
 	};
-	const locks = {
-		request: (name: string, work: () => Promise<unknown> | undefined) =>
+	const locks: TabLocks = {
+		request: (name, work) =>
 			new Promise<void>((resolve) => {
 				const grant = () => {
 					held.set(name, () => next(name));
@@ -22,8 +22,8 @@ function fakeLocks() {
 				if (!held.has(name)) return grant();
 				waiting.set(name, [...(waiting.get(name) ?? []), grant]);
 			}),
-		query: async () => ({ held: [...held.keys()].map((name) => ({ name })), pending: [] })
-	} as unknown as LockManager;
+		query: async () => ({ held: [...held.keys()].map((name) => ({ name })) })
+	};
 	/** The browser drops a closed tab's locks. */
 	const close = () => [...held.values()].forEach((drop) => drop());
 	return { locks, close };

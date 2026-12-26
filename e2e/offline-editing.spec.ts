@@ -1,5 +1,6 @@
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 import { addPerson, appReady, mention, openPerson, signIn } from './app';
+import { LINK, seedHousehold } from './seed';
 import { expect, test, type BrowserContext, type Page } from './test';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
@@ -10,7 +11,7 @@ const SIZES = [
 	{ width: 1194, height: 834 }
 ];
 
-// A kept entry open for editing (docs/dev/02 §2.18.1): never lost to a second tab, never left behind by a link, never sent as another member. The way to Stella is shut at `/api/commands`, so pages and links still work.
+// A kept entry open for editing (docs/dev/02 §2.18.1). Stella is shut at `/api/commands` only, so pages and links still work.
 
 const COMMANDS = '**/api/commands';
 const CHANGE_NOT_SAVED = 'Your change was not saved';
@@ -93,6 +94,60 @@ test.describe('signed in', () => {
 		await expect(storedNote(second, 'left open in a closed tab')).toBeVisible();
 	});
 
+	test('a tab opened before the edit takes the note over too, once it has come back into view', async ({
+		page,
+		context
+	}) => {
+		await addPerson(page, 'Rueckka', 'Vogelsang');
+		await shutStella(context);
+		await keepNote(page, 'left open beside an older tab');
+		const older = await context.newPage();
+		await older.goto(page.url());
+		await expect(keptNote(older)).toHaveAttribute('data-outbox-state', 'pending');
+
+		await keptNote(page).getByRole('button', { name: 'Edit' }).click();
+		await expect(keptNote(page)).toHaveAttribute('data-outbox-state', 'held');
+		await older.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+		await expect(keptNote(older)).toHaveAttribute('data-outbox-state', 'held');
+		await context.unroute(COMMANDS);
+		await page.close();
+		await expect(storedNote(older, 'left open beside an older tab')).toBeVisible();
+	});
+
+	test('a starting tab sends nothing before it knows the other tabs, and then once', async ({
+		page,
+		context
+	}) => {
+		await addPerson(page, 'Starta', 'Vogelsang');
+		await shutStella(context);
+		await keepNote(page, 'sent once at the start');
+
+		// The answer about the open tabs waits until the test asks for it.
+		await context.addInitScript(() => {
+			const query = LockManager.prototype.query;
+			const asked = new Promise<void>((resolve) =>
+				window.addEventListener('test:answer-tabs', () => resolve(), { once: true })
+			);
+			LockManager.prototype.query = async function () {
+				await asked;
+				return query.call(this);
+			};
+		});
+		await context.unroute(COMMANDS);
+		let sent = 0;
+		await context.route(COMMANDS, (route) => {
+			sent++;
+			return route.continue();
+		});
+		await page.reload();
+		await appReady(page);
+		expect(sent).toBe(0);
+		await page.evaluate(() => window.dispatchEvent(new Event('test:answer-tabs')));
+		await expect(storedNote(page, 'sent once at the start')).toBeVisible();
+		await expect(page.getByTestId('kept-notes')).toHaveCount(0);
+		expect(sent).toBe(1);
+	});
+
 	test.describe('in a browser that cannot tell its open tabs', () => {
 		test.beforeEach(async ({ context, page }) => {
 			await context.addInitScript(() =>
@@ -162,68 +217,98 @@ test.describe('signed in', () => {
 		});
 	});
 
-	for (const [where, leave] of [
-		['Home', (page: Page) => page.getByRole('link', { name: 'Home' }).first().click()],
-		[
-			'another person’s page',
-			(page: Page) =>
-				page.locator('#section-relationships').getByRole('link', { name: 'Lena Brunner' }).click()
-		]
+	for (const [where, givenName] of [
+		['Home', 'Linka'],
+		['another person’s page', 'Linkb']
 	] as const) {
 		test(`a note and a call left open for editing by a link to ${where} still arrive`, async ({
 			page,
 			context
 		}) => {
-			const run = `${test.info().repeatEachIndex}, ${where}`;
-			await openPerson(page, /Jonas Brunner/);
+			// A pair per repeat, so `--repeat-each` finds only its own.
+			const run = 'abcdefghijklmnopqrstuvwxyz'[test.info().repeatEachIndex % 26];
+			const name = `${givenName}${run} Vogelsang`;
+			const friend = `${givenName}${run} Amsel`;
+			await seedHousehold(page, [name, friend], [{ from: name, to: friend, type: LINK.friendOf }]);
+			await openPerson(page, new RegExp(name));
 			const person = page.url();
 			await shutStella(context);
-			await keepNote(page, `a note left open ${run}`);
-			await keepLog(page, `a call left open ${run}`);
+			await keepNote(page, 'a note left open');
+			await keepLog(page, 'a call left open');
 			await keptNote(page).getByRole('button', { name: 'Edit' }).click();
 			await keptLog(page).getByRole('button', { name: 'Edit' }).click();
 			await expect(keptNote(page)).toHaveAttribute('data-outbox-state', 'held');
 			await expect(keptLog(page)).toHaveAttribute('data-outbox-state', 'held');
 
-			await leave(page);
-			await expect(page).not.toHaveURL(person);
+			const link =
+				where === 'Home'
+					? page.getByRole('link', { name: 'Home' }).first()
+					: page.locator('#section-relationships').getByRole('link', { name: friend, exact: true });
+			await link.click();
+			const arrived = where === 'Home' ? 'What happened?' : friend;
+			await expect(page.getByRole('heading', { name: arrived }).first()).toBeVisible();
 			await expect(noteField(page)).toHaveCount(0);
 			await expect(logTitle(page)).toHaveCount(0);
 
+			// Same document throughout: opening Stella again would let go of the items by itself.
+			const sent = page.waitForResponse((response) => response.url().endsWith('/api/commands'));
 			await backInReach(context);
+			const { answers } = (await (await sent).json()) as { answers: { status: string }[] };
+			expect(answers.map((answer) => answer.status)).toEqual(['applied', 'applied']);
 			await page.goto(person);
-			await expect(storedNote(page, `a note left open ${run}`)).toBeVisible();
+			await expect(storedNote(page, 'a note left open')).toBeVisible();
 			await expect(
-				page.locator('[data-story-item]', { hasText: `a call left open ${run}` })
+				page.locator('[data-story-item]', { hasText: 'a call left open' })
 			).toBeVisible();
 		});
 	}
 
-	test('a moment left open for editing on Home, then on its person’s page, is let go each time', async ({
+	test('a moment left open for editing on Home is let go, and arrives', async ({
 		page,
 		context
 	}) => {
-		await addPerson(page, 'Momenta', 'Vogelsang');
-		const person = page.url();
-		await signIn(page);
+		const text = `left open on Home, run ${test.info().repeatEachIndex}`;
 		await shutStella(context);
-		await mention(page, 'Momenta', /Momenta Vogelsang/);
-		await page.getByLabel('What happened?').pressSequentially('left open twice');
+		await mention(page, 'Lena', /Lena Brunner/);
+		await page.getByLabel('What happened?').pressSequentially(text);
 		await page.getByRole('button', { name: /^Save/ }).click();
-		const onHome = page.getByTestId('outbox').locator('article');
-		await onHome.getByRole('button', { name: 'Edit' }).click();
-		await expect(onHome).toHaveAttribute('data-outbox-state', 'held');
+		const kept = page.getByTestId('outbox').locator('article');
+		await kept.getByRole('button', { name: 'Edit' }).click();
+		await expect(kept).toHaveAttribute('data-outbox-state', 'held');
 
 		await page.getByRole('link', { name: 'People' }).first().click();
 		await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
 		await page.getByRole('link', { name: 'Home' }).first().click();
-		await expect(onHome).toHaveAttribute('data-outbox-state', 'pending');
-		await expect(onHome.getByRole('button', { name: 'Edit' })).toBeVisible();
+		await expect(kept).toHaveAttribute('data-outbox-state', 'pending');
+		await expect(kept.getByRole('button', { name: 'Edit' })).toBeVisible();
 
 		await backInReach(context);
-		await expect(page.getByTestId('stream').getByText('left open twice')).toBeVisible();
-		await page.goto(person);
-		await expect(page.locator('#section-story').getByText('left open twice')).toBeVisible();
+		await expect(page.getByTestId('stream').getByText(text)).toBeVisible();
+	});
+
+	test('a moment left open for editing on its person’s page is let go, and arrives', async ({
+		page,
+		context
+	}) => {
+		await addPerson(page, 'Momenta', 'Vogelsang');
+		const text = `left open on her page, run ${test.info().repeatEachIndex}`;
+		await shutStella(context);
+		await page
+			.getByTestId('identity-actions')
+			.getByRole('link', { name: 'Write a moment' })
+			.click();
+		const composer = page.getByTestId('story-composer');
+		await composer.locator('[data-moment-body]').fill(text);
+		await composer.getByRole('button', { name: /^Save/ }).click();
+		const onPerson = page.getByTestId('kept-moments').locator('article');
+		await onPerson.getByRole('button', { name: 'Edit' }).click();
+		await expect(onPerson).toHaveAttribute('data-outbox-state', 'held');
+
+		await page.getByRole('link', { name: 'Home' }).first().click();
+		const onHome = page.getByTestId('outbox').locator('article');
+		await expect(onHome).toHaveAttribute('data-outbox-state', 'pending');
+		await backInReach(context);
+		await expect(page.getByTestId('stream').getByText(text)).toBeVisible();
 	});
 });
 

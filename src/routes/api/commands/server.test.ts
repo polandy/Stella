@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { COMMAND_SCHEMA_VERSION } from '#lib/commands/commands.js';
-import type { CommandDeps } from '#lib/server/domain/commands/dispatch.js';
+import type { CommandDeps, CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import { MEMBER, routeEvent } from '#lib/server/testing/index.js';
 import type { RequestEvent } from './$types';
 import { POST } from './+server';
@@ -17,7 +17,13 @@ const note = {
 /** Posts `body` signed in as `MEMBER`, recording every receipt claim and handled command. */
 async function post(body: unknown) {
 	const calls: string[] = [];
-	const commandDeps = {
+	const handlers: Partial<CommandHandlers> = {
+		'note.add': async (actor) => {
+			calls.push(`note.add by ${actor.userId}`);
+			return { noteId: 'n1' };
+		}
+	};
+	const commandDeps: CommandDeps = {
 		clock: { now: () => 1_000 },
 		receipts: {
 			find: async () => null,
@@ -26,16 +32,12 @@ async function post(body: unknown) {
 				return null;
 			},
 			complete: async () => {},
+			reclaim: async () => false,
 			release: async () => {},
 			pruneBefore: async () => 0
 		},
-		handlers: {
-			'note.add': async (actor: { userId: string }) => {
-				calls.push(`note.add by ${actor.userId}`);
-				return { noteId: 'n1' };
-			}
-		}
-	} as unknown as CommandDeps;
+		handlers: handlers as CommandHandlers
+	};
 	const response = await POST(
 		routeEvent<RequestEvent>({
 			services: { offline: { commandDeps } },

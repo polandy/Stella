@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { CommandDeps } from '#lib/server/domain/commands/dispatch.js';
+import type { CommandDeps, CommandHandlers } from '#lib/server/domain/commands/dispatch.js';
 import { formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
 import type { RequestEvent } from './$types';
 import { POST } from './+server';
@@ -11,7 +11,13 @@ const PHOTO_ID = '01K6A5ZQ3V9W8X7Y6Z5A4B3C22';
 /** Posts a photo naming `memberId`, signed in as `MEMBER`, recording claims and handled photos. */
 async function post(memberId: string | File | null) {
 	const calls: string[] = [];
-	const commandDeps = {
+	const handlers: Partial<CommandHandlers> = {
+		'moment.photo': async (actor) => {
+			calls.push(`moment.photo by ${actor.userId}`);
+			return 'ph1';
+		}
+	};
+	const commandDeps: CommandDeps = {
 		clock: { now: () => 1_000 },
 		receipts: {
 			find: async () => null,
@@ -20,16 +26,12 @@ async function post(memberId: string | File | null) {
 				return null;
 			},
 			complete: async () => {},
+			reclaim: async () => false,
 			release: async () => {},
 			pruneBefore: async () => 0
 		},
-		handlers: {
-			'moment.photo': async (actor: { userId: string }) => {
-				calls.push(`moment.photo by ${actor.userId}`);
-				return 'ph1';
-			}
-		}
-	} as unknown as CommandDeps;
+		handlers: handlers as CommandHandlers
+	};
 	const response = await POST(
 		routeEvent<RequestEvent>({
 			services: { immich: null, offline: { commandDeps } },

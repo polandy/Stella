@@ -36,7 +36,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import type { SubmitFunction } from '$app/forms';
-	import { tick, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { browser } from '$app/env';
 	import { deviceDay, writersDay } from '#lib/dates/today.js';
 	import { ulid } from 'ulid';
@@ -285,6 +285,9 @@
 	}
 	$effect(() => {
 		if (!logOpen) logChangeLost = false;
+	});
+	onDestroy(() => {
+		for (const item of [editingMoment, editingLog]) if (item) void outbox.leave(item.command.id);
 	});
 	const logForm: SubmitFunction = (input) => {
 		logChangeLost = false;

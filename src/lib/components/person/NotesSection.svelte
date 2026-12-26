@@ -17,6 +17,7 @@
 	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import type { SubmitFunction } from '$app/forms';
+	import { onDestroy } from 'svelte';
 	import { ulid } from 'ulid';
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
@@ -105,6 +106,9 @@
 		if (openSection.note) return;
 		noteChangeLost = false;
 		if (editingNote) void stopEditingNote();
+	});
+	onDestroy(() => {
+		if (editingNote) void outbox.leave(editingNote.command.id);
 	});
 	const saved = (name: SectionName) =>
 		savedEnhance(removals, t('components.saved'), () => (openSection[name] = false));

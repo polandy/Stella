@@ -14,7 +14,7 @@
 	import { streamDays, streamTime } from '#lib/stream/days.js';
 	import { foldDays } from '#lib/stream/runs.js';
 	import { OpenRuns, type LeftRuns } from '#lib/stream/open-runs.svelte.js';
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import StreamRun from '#lib/components/stream/StreamRun.svelte';
 	import LinkSuggestionHint from '#lib/components/stream/LinkSuggestionHint.svelte';
 	import StreamMoment from '#lib/components/stream/StreamMoment.svelte';
@@ -147,6 +147,9 @@
 		editing = null;
 		if (item) await outbox.release(item.command.id);
 	}
+	onDestroy(() => {
+		if (editing) void outbox.leave(editing.command.id);
+	});
 </script>
 
 <svelte:head><title>{t('home.title')}</title></svelte:head>

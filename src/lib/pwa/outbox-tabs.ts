@@ -1,9 +1,15 @@
 // Which tabs of this browser are open, told by a Web Lock each holds while it lives (docs/dev/04 §4.11.2); without locks (plain http, an old browser) none is known.
 
+/** The part of the browser's `LockManager` in use. */
+export interface TabLocks {
+	request(name: string, whileHeld: () => Promise<unknown> | void): Promise<unknown>;
+	query(): Promise<{ held?: { name?: string }[] }>;
+}
+
 const PREFIX = 'stella-outbox-tab:';
 
 /** Hold `tab`'s lock until the tab closes; resolves once it is held. */
-export function claimTab(locks: LockManager | undefined, tab: string): Promise<void> {
+export function claimTab(locks: TabLocks | undefined, tab: string): Promise<void> {
 	if (!locks) return Promise.resolve();
 	return new Promise((resolve, reject) => {
 		locks
@@ -16,7 +22,7 @@ export function claimTab(locks: LockManager | undefined, tab: string): Promise<v
 }
 
 /** The tabs open now. */
-export async function openTabs(locks: LockManager | undefined): Promise<Set<string>> {
+export async function openTabs(locks: TabLocks | undefined): Promise<Set<string>> {
 	const held = (await locks?.query())?.held ?? [];
 	return new Set(
 		held.flatMap(({ name }) => (name?.startsWith(PREFIX) ? [name.slice(PREFIX.length)] : []))
@@ -24,6 +30,6 @@ export async function openTabs(locks: LockManager | undefined): Promise<Set<stri
 }
 
 /** Resolves once `tab` has closed. */
-export async function tabClosed(locks: LockManager | undefined, tab: string): Promise<void> {
+export async function tabClosed(locks: TabLocks | undefined, tab: string): Promise<void> {
 	await locks?.request(PREFIX + tab, () => {});
 }
