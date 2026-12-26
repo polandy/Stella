@@ -1653,7 +1653,8 @@ each other up to date — names, phone numbers, emails, addresses, birthdays and
 - **Your changes** to a linked person go to their card at the next sync, the photo included —
   a photo chosen from Immich too.
 - **A PO box** on a card comes into Stella as part of the address. A card address that is only a
-  PO box, and that Stella does not hold, stays on the card: remove it on the phone.
+  PO box, and that Stella does not hold, stays on the card: remove it on the phone. One Stella
+  holds stays on the card once, with the label it has in Stella.
 - **Private people never leave Stella.** A person who becomes private is unlinked at the next
   sync, and their card stays in Nextcloud as it was.
 - **Deleting a contact in Nextcloud** only unlinks the person; nobody is deleted in Stella.

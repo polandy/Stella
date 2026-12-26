@@ -202,13 +202,16 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 		...fieldLines('TEL', person.phones, text, escapeText),
 		...fieldLines('EMAIL', person.emails, text, escapeText),
 		// A home is one line in Stella; it goes out as the street, which reads back as that line.
-		// A PO box alone that Stella holds no line for may never have been read, so it stays.
+		// A PO box alone that no address of the person has, whatever its label, may never have been read, so it stays.
 		...fieldLines(
 			'ADR',
 			person.addresses,
 			(p) => [addressLine(p), withoutPoBox(p)],
 			(v) => `;;${escapeText(v)};;;;`,
-			(p) => !unread(p) && withoutPoBox(p) === null
+			(p) =>
+				!unread(p) &&
+				withoutPoBox(p) === null &&
+				!person.addresses.some((a) => a.value === addressLine(p))
 		),
 		...(bday === null ? [] : [`BDAY:${bday}`]),
 		...(photo ? [photoLine(photo, v4)] : []),
