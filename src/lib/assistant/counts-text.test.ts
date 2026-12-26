@@ -18,6 +18,16 @@ describe('countsText', () => {
 		expect(text('joined', { moment: 1, sharedMoment: 2 })).toBe('3 moments');
 	});
 
+	it('leaves the photos of such a moment out of what is lost, too', () => {
+		expect(text('lost', { photo: 1, sharedMoment: 1, sharedPhoto: 3 })).toBe('1 photo');
+		expect(text('joined', { photo: 1, sharedPhoto: 3 })).toBe('4 photos');
+	});
+
+	it('names tags and dates in German so that neither reads as days or data', () => {
+		expect(text('lost', { tag: 1, date: 1 }, 'de')).toBe('1 wichtiges Datum und 1 Schlagwort');
+		expect(text('lost', { tag: 2, date: 2 }, 'de')).toBe('2 wichtige Daten und 2 Schlagwörter');
+	});
+
 	it('has words for every kind that is counted', () => {
 		for (const kind of RECORD_COUNT_KINDS)
 			expect([kind, text('joined', { [kind]: 1 })]).toEqual([

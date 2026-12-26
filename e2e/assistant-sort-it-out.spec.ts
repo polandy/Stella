@@ -2649,6 +2649,20 @@ test('Felix Berger is deleted alone, by a button that names them, with what is l
 	await expect(page.getByText('kite')).toHaveCount(0);
 });
 
+test('a delete of a name nobody has asks who is meant and offers to add nobody', async ({
+	page
+}) => {
+	const name = `Yara Stein${runLetters()}`;
+	await sortOnHome(page, `Delete ${name}`);
+	const deletion = row(page, 'delete');
+	await deletion.locator(`[data-proposal-open="${name}"]`).click();
+	const answers = deletion.locator('[id$="-who"]');
+	await expect(answers).toBeVisible();
+	await expect(answers.getByRole('button', { name: 'Add as a new person' })).toHaveCount(0);
+	await expect(deletion.getByRole('checkbox')).toBeDisabled();
+	await expect(newPersonRow(page)).toHaveCount(0);
+});
+
 test('Archive instead turns a delete into an archive', async ({ page }) => {
 	const { first, last } = await addOwnPerson(page);
 	await sortOnHome(page, `Delete ${first} ${last}`);
@@ -2719,6 +2733,7 @@ test('a merge keeps the one with more on record, Swap turns it round, and the bu
 
 	await saveButton(page).click();
 	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	await expect(saved(page).getByRole('listitem')).toHaveText(`Merge two people: ${ben}, ${lea}`);
 	expect((await page.goto(pageOf(ben)))?.status()).toBe(404);
 	await expectOnPage(page, pageOf(lea), [['#section-gifts', 'Kite']]);
 });
@@ -2764,6 +2779,10 @@ test('a private person goes into a shared one only once the row’s own question
 	await box.check();
 	await saveButton(page).click();
 	await expect(saved(page).getByRole('heading')).toHaveText('Done');
+	// The first one named is the one who goes; the line still names both.
+	await expect(saved(page).getByRole('listitem')).toHaveText(
+		`Merge two people: ${hidden}, ${kept}`
+	);
 	expect((await page.goto(pageOf(hidden)))?.status()).toBe(404);
 	await expectOnPage(page, pageOf(kept), [['#section-gifts', 'Kite']]);
 });

@@ -3,7 +3,7 @@ import type { Proposal, RecordChangeKind, SortedOut } from './proposals';
 import { NO_RECORDS, countsValue } from '../commands/record-counts';
 import type { RecordEntry } from './records';
 import { contactRemovalOf, contactValueOf } from './contact-values';
-import { NOBODY, type RecordedPerson } from './person-facts';
+import { ARCHIVED, NOBODY, type RecordedPerson } from './person-facts';
 import {
 	MAX_SET_ITEMS,
 	aloneIn,
@@ -16,6 +16,7 @@ import {
 	setCountOf,
 	setItemsOf,
 	titleOf,
+	mergeNamesOf,
 	wordsOf,
 	type PreviewContext,
 	type PreviewRow,
@@ -1007,8 +1008,11 @@ describe('a person deleted or merged', () => {
 		]);
 		const picked = toggled(review, '0');
 		expect(ticked(rows(picked))).toEqual(['0']);
-		const stale = unwritten(picked, { stale: [{ key: '0', current: null }], refused: null });
-		expect(ticked(rows(stale))).toEqual([]);
+		const after = (current: string | null) =>
+			rows(unwritten(picked, { stale: [{ key: '0', current }], refused: null }));
+		expect(ticked(after(null))).toEqual([]);
+		expect(after(null)[0]).toMatchObject({ changed: true, blockedBy: null });
+		expect(after(ARCHIVED)[0]).toMatchObject({ changed: true, blockedBy: 'onRecord' });
 	});
 
 	it('keeps an archive chosen instead of a delete ticked while another row is left out', () => {
@@ -1072,6 +1076,9 @@ describe('a person deleted or merged', () => {
 		]);
 		expect(ticked(rows(round))).toEqual([]);
 		expect(wordsOf(rows(round)[0]!)).toBe('Clara Muster');
+		expect(mergeNamesOf(rows(review)[0]!)).toEqual({ goes: 'Leo Muster', stays: 'Clara Muster' });
+		expect(mergeNamesOf(rows(round)[0]!)).toEqual({ goes: 'Clara Muster', stays: 'Leo Muster' });
+		expect(mergeNamesOf(rows(about([deletion]))[0]!)).toBeNull();
 		expect(rows(review)[0]?.merge).toEqual({
 			keepId: 'clara',
 			mergedId: 'leo',

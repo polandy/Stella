@@ -3,6 +3,7 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { NO_RECORDS, type RecordCounts } from '../../commands/record-counts';
 import { MERGE_PLAN } from '../domain/contacts/merge-plan';
 import { testDb } from '../testing/test-db';
+import { createDrizzleContactRepository } from './contact-repository';
 import { createDrizzlePersonStandingReads } from './person-standing-reads';
 import * as schema from './schema';
 import { seedRelationshipTypes } from './seed';
@@ -60,7 +61,10 @@ function fillLea() {
 	db.insert(schema.photo)
 		.values([
 			{ id: 'p1', ...onLea, ...image },
-			{ id: 'p2', ...onLea, ...image, framingOf: 'p1' }
+			{ id: 'p2', ...onLea, ...image, framingOf: 'p1' },
+			{ id: 'p3', ...onLea, ...image, journalEntryId: 'j1' },
+			{ id: 'p4', ...onLea, ...image, journalEntryId: 'j2' },
+			{ id: 'p5', ...onLea, ...image, journalEntryId: 'j2' }
 		])
 		.run();
 	db.insert(schema.importantDate)
@@ -124,7 +128,8 @@ describe('standingsOf', () => {
 				sharedMoment: 1,
 				note: 1,
 				interaction: 1,
-				photo: 1,
+				photo: 2,
+				sharedPhoto: 2,
 				date: 1,
 				field: 2,
 				relationship: 1,
@@ -136,6 +141,27 @@ describe('standingsOf', () => {
 				plan: 1
 			})
 		});
+	});
+
+	it('counts as lost no photo that a delete leaves behind with its moment', async () => {
+		fillLea();
+		const { photo: lost, sharedPhoto } = (await countsOf('lea'))!;
+		await createDrizzleContactRepository(db).deleteDeletableBy(
+			{ ...viewer, isAdmin: true },
+			'lea',
+			{
+				...{ id: 'log', householdId: 'h1', actorId: 'u1', createdAt: 8 },
+				event: {
+					kind: 'contact.deleted',
+					contactId: 'lea',
+					displayName: 'Lea',
+					visibility: 'shared'
+				}
+			}
+		);
+		const left = db.select({ id: schema.photo.id }).from(schema.photo).all();
+		expect(left.map(({ id }) => id).toSorted()).toEqual(['p4', 'p5']);
+		expect([lost, sharedPhoto]).toEqual([2, 2]);
 	});
 
 	it('counts for the other end a link and a moment they are in, too', async () => {
