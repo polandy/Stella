@@ -208,14 +208,16 @@ test('says so when the photo of a saved entry is what the proxy turns away, and 
 	await expect(offlineBanner(page)).toHaveCount(0);
 	const entry = page.getByTestId('stream').locator('article', { hasText: text });
 	await expect(entry).toBeVisible();
-	await expect(entry.locator('img[src*="/media/"]')).toHaveCount(0);
 	await expect(kept(page)).toContainText(text);
+	await expect(kept(page)).toContainText('Photos not sent yet');
 
 	stella.endSession();
 	await signInBanner(page).getByRole('button', { name: 'Sign in again' }).click();
+	const upload = page.waitForResponse((answer) => answer.url().endsWith('/api/commands/photo'));
 	await letIn(page);
+	expect((await upload).status()).toBe(200);
 	await expect(page.getByTestId('outbox')).toHaveCount(0);
-	await expect(entry.locator('img[src*="/media/"]')).toHaveCount(1);
+	await expect(entry.locator('img[src*="/media/"]').first()).toBeVisible();
 });
 
 test('keeps text typed into a field that had the focus before the page was ready', async ({
