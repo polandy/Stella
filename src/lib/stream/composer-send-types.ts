@@ -86,6 +86,8 @@ export interface SetResult {
 	text: string;
 	picks: readonly MentionPick[];
 	people: MomentPeople;
+	/** The chips as the member left them, to show again after an undo. */
+	about: MomentPeople;
 	review: Review | null;
 	/** An undo that takes the moment first still owes the set. */
 	setOwed?: boolean;

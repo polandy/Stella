@@ -222,7 +222,7 @@ export const home = {
 	'composer.couldNotKeep': 'This device could not keep the moment. The text is still here.',
 	'composer.alreadySending':
 		'This moment is being sent right now and can no longer be edited here.',
-	'composer.placeholder': 'Met someone? Type it here, mention people with @',
+	'composer.placeholder': 'Met someone? Type it here, then say who it is about',
 	'composer.label': 'What happened?',
 	'composer.placeholderAbout': (p: { name: string }) => `What happened with ${p.name}?`,
 	'composer.anchorGoesTo': (p: { name: string }) => `· goes to ${p.name}’s journal`,
@@ -239,6 +239,9 @@ export const home = {
 	'composer.addSubject': 'Person',
 	'composer.addSubjectLabel': 'Add someone this moment is about',
 	'composer.findPerson': 'Find a person…',
+	'composer.about': 'About',
+	'composer.aboutNobody': 'nobody yet',
+	'composer.suggestPerson': (p: { name: string }) => `Add ${p.name} to the moment`,
 	'composer.subjects': 'People in this moment',
 	'composer.unfitSubject': (p: { name: string }) =>
 		`${p.name} is private to you — make the moment private, or take ${p.name} out`,
@@ -263,7 +266,7 @@ export const home = {
 	'composer.goesToJournalAlso': (p: { name: string; count: number }) =>
 		`Goes to ${p.name}’s journal, also mentions ${p.count}`,
 	'composer.needText': 'Write what happened first',
-	'composer.needMention': 'Mention at least one person with @',
+	'composer.needMention': 'Say who it is about',
 	'composer.saveFailed': 'Could not save. Try standard JPEG or PNG images.',
 	'composer.shareWithHousehold': 'Share with household',
 	// The short forms under the write field (docs/dev/02 §2.22.1).
