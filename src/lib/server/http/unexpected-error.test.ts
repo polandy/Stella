@@ -69,6 +69,14 @@ describe('unexpectedErrorFields', () => {
 		).toBe('/cal/***.ics');
 	});
 
+	it('masks an invitation or Immich media token in the path', () => {
+		const path = (p: string) =>
+			unexpectedErrorFields({ ...request, path: p, error: new Error('x') }).path;
+		expect(path('/invite/abc')).toBe('/invite/***');
+		expect(path('/invite/abc/__data.json')).toBe('/invite/***/__data.json');
+		expect(path('/media/immich/abc')).toBe('/media/immich/***');
+	});
+
 	it('names the command a failed dispatch was applying', () => {
 		const error = new CommandFailedError({ id: 'cmd1', type: 'note.add' }, new Error('disk full'));
 		expect(unexpectedErrorFields({ ...request, error })).toEqual({
