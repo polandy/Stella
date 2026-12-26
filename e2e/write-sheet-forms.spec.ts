@@ -170,6 +170,39 @@ test.describe('phone', () => {
 	});
 });
 
+test.describe('touch', () => {
+	test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+
+	const atLeastTouchHigh = async (control: Locator) => {
+		await expect(control).toBeVisible();
+		expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	};
+
+	test('gives every control 44 px', async ({ page }) => {
+		await signIn(page);
+		const who = await addOwnPerson(page);
+		await openHome(page);
+		await openSheet(page);
+		for (const [open, label, what, save] of [
+			['Gift idea', 'For whom', 'What?', 'Save idea'],
+			['To-do', 'About whom', 'What is to do?', 'Save to-do']
+		] as const) {
+			await atLeastTouchHigh(chip(page, open));
+			await chip(page, open).click();
+			await atLeastTouchHigh(person(page, label));
+			await atLeastTouchHigh(form(page).getByLabel(what));
+			for (const choice of await form(page).locator('fieldset label').all()) {
+				await atLeastTouchHigh(choice);
+			}
+			await atLeastTouchHigh(form(page).getByRole('button', { name: 'Cancel' }));
+			await atLeastTouchHigh(form(page).getByRole('button', { name: save }));
+			await pickPerson(person(page, label), who.name);
+			await atLeastTouchHigh(form(page).getByRole('button', { name: `Remove ${who.name}` }));
+			await form(page).getByRole('button', { name: 'Cancel' }).click();
+		}
+	});
+});
+
 test.describe('desktop', () => {
 	test('notes from Home’s own field, which comes back with its text', async ({ page }) => {
 		await signIn(page);
