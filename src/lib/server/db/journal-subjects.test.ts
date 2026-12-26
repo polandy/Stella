@@ -172,6 +172,20 @@ describe('joining two entries of one day keeps their titles and outing (§2.20.3
 		]);
 	});
 
+	it('does not repeat a title both entries had above the folded-in text', async () => {
+		const family = await familyMoment('Zoo');
+		titled(family, 'Lake trip');
+		const solo = await saveJournalEntry(deps(), author, {
+			contactId: 'markus',
+			entryDate: DAY,
+			body: 'Ice cream'
+		});
+		await edit(solo, ['markus', 'sandra', 'lea'], 'Ice cream', 'Lake trip');
+		expect(db.select().from(schema.journalEntry).all()).toMatchObject([
+			{ id: family, title: 'Lake trip', body: 'Zoo\n\nIce cream' }
+		]);
+	});
+
 	it('keeps the target’s title when the folded-in entry has none', async () => {
 		const family = await familyMoment('Zoo');
 		titled(family, 'Family day');

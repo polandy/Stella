@@ -730,6 +730,52 @@ describe('what would collide', () => {
 			]);
 		});
 
+		it('keeps the merged record’s birthday when the survivor only has an estimated birth year', () => {
+			db.update(schema.contact)
+				.set({ birthDate: '1986', birthDatePrecision: 'age' })
+				.where(eq(schema.contact.id, 'keep'))
+				.run();
+			dupDates();
+
+			expect(
+				mergeContacts(db, viewer, {
+					keepId: 'keep',
+					mergedId: 'dup',
+					profile: { ...PROFILE, birthDate: '1986', birthDatePrecision: 'age' },
+					audit,
+					updatedAt: 999
+				})
+			).toBe(true);
+
+			expect(birthdays().sort((a, b) => a.id.localeCompare(b.id))).toEqual([
+				{ id: 'd-ann', contactId: 'keep' },
+				{ id: 'd-dup', contactId: 'keep' }
+			]);
+		});
+
+		it('does not write the merged record’s birth date onto a survivor with a birthday date', () => {
+			db.insert(schema.importantDate)
+				.values({ id: 'd-keep', contactId: 'keep', kind: 'birthday', date: '05-05' })
+				.run();
+
+			expect(
+				mergeContacts(db, viewer, {
+					keepId: 'keep',
+					mergedId: 'dup',
+					profile: { ...PROFILE, birthDate: '1981-01-01', birthDatePrecision: 'full' },
+					audit,
+					updatedAt: 999
+				})
+			).toBe(true);
+
+			const survivor = db
+				.select({ birthDate: schema.contact.birthDate })
+				.from(schema.contact)
+				.where(eq(schema.contact.id, 'keep'))
+				.get();
+			expect(survivor).toEqual({ birthDate: null });
+		});
+
 		it('brings the merged record’s birthday to a survivor without one', () => {
 			dupDates();
 
