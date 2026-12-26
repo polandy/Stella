@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { distinctSubjects, subjectKeyOf } from '../domain/journal/subjects';
 import type * as schema from './schema';
-import { journalEntry, journalMention, journalSubject, photo } from './schema';
+import { activityIdea, journalEntry, journalMention, journalSubject, photo } from './schema';
 
 // The anchor in `contact_id`, the rest in `journal_subject`, the slot in `subject_key` (docs/dev/02 §2.20.3), kept in step in one place for edits, merges and deletes.
 
@@ -44,10 +44,10 @@ export function insertFurtherSubjects(tx: Db, entryId: string, subjectIds: reado
 	}
 }
 
-/** Append `from` to `into` with its photos, Immich references, mentions and tags, then delete it; nothing anybody wrote is dropped (ADR-086). */
+/** Append `from` to `into` with its title, photos, Immich references, mentions, tags and outing, then delete it; nothing anybody wrote is dropped (ADR-086). */
 function joinInto(tx: Db, fromId: string, into: { id: string; anchor: string }, updatedAt: number) {
 	const from = tx
-		.select({ body: journalEntry.body })
+		.select({ body: journalEntry.body, title: journalEntry.title })
 		.from(journalEntry)
 		.where(eq(journalEntry.id, fromId))
 		.get();
@@ -57,8 +57,13 @@ function joinInto(tx: Db, fromId: string, into: { id: string; anchor: string }, 
 		.where(eq(journalEntry.id, into.id))
 		.get();
 	if (!from || !target) return;
+	// A second title stays as a line above the text it headed.
+	const added =
+		target.title && from.title && from.title !== target.title
+			? `${from.title}\n\n${from.body}`
+			: from.body;
 	tx.update(journalEntry)
-		.set({ body: `${target.body}\n\n${from.body}`, updatedAt })
+		.set({ body: `${target.body}\n\n${added}`, title: target.title ?? from.title, updatedAt })
 		.where(eq(journalEntry.id, into.id))
 		.run();
 	tx.update(photo)
@@ -75,6 +80,7 @@ function joinInto(tx: Db, fromId: string, into: { id: string; anchor: string }, 
 	tx.run(
 		sql`update or ignore journal_immich_photo set journal_entry_id = ${into.id} where journal_entry_id = ${fromId}`
 	);
+	tx.update(activityIdea).set({ momentId: into.id }).where(eq(activityIdea.momentId, fromId)).run();
 	tx.delete(journalEntry).where(eq(journalEntry.id, fromId)).run();
 }
 

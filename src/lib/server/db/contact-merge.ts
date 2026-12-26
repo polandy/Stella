@@ -3,6 +3,8 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
 import { foldedLinkDetails } from '../../relationships/fold';
 import { GIFT_STATES, isOpenGift } from '../../gifts/gifts';
+import { MENTION_TOKEN_PREFIX } from '../../mentions/mentions';
+import { DAY_PRECISIONS } from '../../dates/partial-date';
 import { linkAfterMerge } from '../domain/contacts/merge-links';
 import {
 	MERGE_PLAN,
@@ -162,6 +164,24 @@ function dropSurvivorFromOwnInteractions(tx: Db, { keepId }: Merging): void {
 		.run();
 }
 
+/** The text names the record by id (`src/lib/mentions`), so it has to follow the mention rows. */
+function rewriteMentionTokens(tx: Db, { keepId, mergedId }: Merging): void {
+	const from = `${MENTION_TOKEN_PREFIX}${mergedId}}`;
+	const to = `${MENTION_TOKEN_PREFIX}${keepId}}`;
+	tx.run(sql`update note set body = replace(body, ${from}, ${to}) where instr(body, ${from}) > 0`);
+	tx.run(
+		sql`update journal_entry set body = replace(body, ${from}, ${to}) where instr(body, ${from}) > 0`
+	);
+}
+
+/** Runs before the profile is written, so the survivor's record still holds only their own birth date. */
+function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): void {
+	tx.run(sql`delete from important_date where contact_id = ${mergedId} and kind = 'birthday'
+		and (exists (select 1 from contact where id = ${keepId} and birth_date is not null
+				and ${inArray(contact.birthDatePrecision, [...DAY_PRECISIONS])})
+			or exists (select 1 from important_date where contact_id = ${keepId} and kind = 'birthday'))`);
+}
+
 const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> = {
 	'move-journal-subjects': (tx, { keepId, mergedId, updatedAt }) =>
 		replaceSubjectEverywhere(tx, mergedId, keepId, updatedAt),
@@ -187,6 +207,8 @@ const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> =
 					and earlier.position < gift_co_giver.position
 			)
 		)`),
+	'rewrite-mention-tokens': rewriteMentionTokens,
+	'drop-merged-birthday-survivor-has': dropMergedBirthdaySurvivorHas,
 	'turn-merged-cuts': (tx, { mergedId }) => keepUnwornCuts(tx, mergedId, { evenWorn: true })
 };
 
@@ -229,11 +251,24 @@ export function mergeContacts(
 			throw new MergeWouldHideRecordsError(keep.displayName, mergedAway.displayName);
 		}
 
+		// A birthday under Dates is the survivor's birthday, so their record keeps its own date.
+		const keepsOwnBirthDate = tx
+			.select({ birthDate: contact.birthDate, birthDatePrecision: contact.birthDatePrecision })
+			.from(contact)
+			.where(
+				and(
+					eq(contact.id, input.keepId),
+					sql`exists (select 1 from important_date where contact_id = ${input.keepId} and kind = 'birthday')`
+				)
+			)
+			.get();
+
 		for (const step of MERGE_PLAN) runStep(tx, step, input);
 
 		tx.update(contact)
 			.set({
 				...input.profile,
+				...keepsOwnBirthDate,
 				isDeceased: input.profile.isDeceased ? 1 : 0,
 				updatedAt: input.updatedAt
 			})
