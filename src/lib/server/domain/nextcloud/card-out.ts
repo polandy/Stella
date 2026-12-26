@@ -9,6 +9,7 @@ import {
 	unfold,
 	type Property
 } from '../import/vcard-lines';
+import { photoPrint } from './sync-plan';
 
 // Only the kept-in-step facts are Stella's to write, so the card is rebuilt from the book's last text: every other line stays, and a line already saying what Stella holds keeps its label and what a phone tied to it (docs/dev/02 §2.16.3).
 
@@ -53,6 +54,11 @@ const WRITTEN = ['N', 'FN', 'TEL', 'EMAIL', 'ADR'];
 
 /** A save stamp the rebuilt card would carry wrongly; the book's etag says when it changed. */
 const DROPPED = ['REV'];
+
+/** The line saying the card's picture with this print is Stella's to replace. */
+export const PICTURE_MARK = 'X-STELLA-PHOTO';
+
+export const pictureMark = (picture: string) => `${PICTURE_MARK}:${photoPrint(picture)}`;
 
 /** Most octets on one line before it folds (RFC 6350 §3.2). */
 const FOLD_AT = 75;
@@ -122,7 +128,7 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 
 	const written = new Set(WRITTEN);
 	if (bday !== null) written.add('BDAY');
-	if (photo) written.add('PHOTO');
+	if (photo) written.add('PHOTO').add(PICTURE_MARK);
 
 	// An address Stella cannot read is not one it holds, so it stays.
 	const unread = (p: Property) => p.name === 'ADR' && addressLine(p) === null;
@@ -214,7 +220,7 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 				!person.addresses.some((a) => a.value === addressLine(p))
 		),
 		...(bday === null ? [] : [`BDAY:${bday}`]),
-		...(photo ? [photoLine(photo, v4)] : []),
+		...(photo ? [photoLine(photo, v4), pictureMark(photo.base64)] : []),
 		'END:VCARD'
 	];
 	return out.map(fold).join('\r\n') + '\r\n';

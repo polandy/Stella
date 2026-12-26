@@ -126,6 +126,78 @@ describe('a conflict answered', () => {
 	});
 });
 
+describe('Stella’s side chosen over a card picture it cannot store', () => {
+	const GIF = 'PHOTO;ENCODING=b;TYPE=GIF:R0lGODlhAQABAAAAACw=';
+	const STELLAS = new Uint8Array([...JPEG, 1]);
+
+	/** A picture and a name difference wait, then the phone swaps the card's picture for a GIF. */
+	async function waitingOnAGif() {
+		const world = await waitingOn(
+			({ book, house }) => {
+				house.files.set('mine.jpg', STELLAS);
+				book.phone.save(
+					'anna.vcf',
+					anna(`PHOTO;ENCODING=b;TYPE=JPEG:${b64(JPEG)}`).replace('N:Muster;', 'N:Meier;')
+				);
+			},
+			{ hasPhoto: true, avatar: { photoId: 'mine', path: 'mine.jpg', mime: 'image/jpeg' } }
+		);
+		const save = (picture: string, ...more: string[]) =>
+			world.book.phone.save('anna.vcf', anna(picture, ...more).replace('N:Muster;', 'N:Meier;'));
+		save(GIF);
+		await world.sync();
+		return { ...world, save };
+	}
+
+	it('writes Stella’s picture over it, also once another difference is answered after', async () => {
+		const { book, sync, answer } = await waitingOnAGif();
+		await answer('stella', 'photo');
+		await answer('stella', 'lastName');
+
+		expect(await sync()).toMatchObject({ written: 1 });
+		expect(cardOf(book, 'anna')).toContain(`PHOTO;ENCODING=b;TYPE=JPEG:${b64(STELLAS)}\r\n`);
+		expect(cardOf(book, 'anna')).not.toContain(GIF);
+	});
+
+	it('still writes it when a phone changed something else before the write-out', async () => {
+		const { book, sync, answer, save } = await waitingOnAGif();
+		await answer('stella', 'photo');
+		save(GIF, 'NOTE:hi');
+		await sync();
+		await answer('stella', 'lastName');
+
+		expect(await sync()).toMatchObject({ written: 1 });
+		expect(cardOf(book, 'anna')).toContain(b64(STELLAS));
+		expect(cardOf(book, 'anna')).toContain('NOTE:hi');
+	});
+
+	it('does not cover another picture the phone puts there after the choice', async () => {
+		const { book, sync, answer, save } = await waitingOnAGif();
+		await answer('stella', 'photo');
+		const other = 'PHOTO;ENCODING=b;TYPE=GIF:R0lGODlhAgACAAAAACw=';
+		save(other);
+		await sync();
+		await answer('stella', 'lastName');
+		await sync();
+
+		expect(cardOf(book, 'anna')).toContain(other);
+		expect(cardOf(book, 'anna')).not.toContain(b64(STELLAS));
+	});
+
+	it('is not chosen by answering only another difference', async () => {
+		const { book, sync, answer, house } = await waitingOnAGif();
+		house.conflicts.splice(
+			house.conflicts.findIndex((c) => c.conflict.kind === 'photo'),
+			1
+		);
+		await answer('stella', 'lastName');
+
+		expect(await sync()).toMatchObject({ written: 1 });
+		expect(cardOf(book, 'anna')).toContain('N:Muster;Anna');
+		expect(cardOf(book, 'anna')).toContain(GIF);
+	});
+});
+
 describe('the conflicts shown', () => {
 	it('show a picture conflict with both pictures, Stella’s by photo and the card’s inline', async () => {
 		const { house } = await waitingOn(
