@@ -31,5 +31,7 @@ export const nextcloud = {
 	'nextcloud.conflicts.noPhoto': 'kein Foto',
 	'nextcloud.conflicts.keepStella': 'Stellas behalten',
 	'nextcloud.conflicts.takeCard': 'Die der Karte nehmen',
-	'nextcloud.conflicts.gone': 'Diese Abweichung wartet nicht mehr.'
+	'nextcloud.conflicts.gone': 'Diese Abweichung wartet nicht mehr.',
+	'nextcloud.conflicts.photoUnstorable': (p: { kb: number }) =>
+		`Stella kann das Foto der Karte nicht übernehmen: nur ein JPEG oder PNG bis ${p.kb} kB. Ändere es auf dem Telefon oder behalte Stellas.`
 };
