@@ -176,6 +176,20 @@ describe('weighRecords', () => {
 		expect([two?.found, three?.found]).toEqual([undefined, undefined]);
 	});
 
+	it('finds a yearly date to remove, whatever its own kind is', async () => {
+		const [named, unnamed] = await weighRecords(
+			reads(),
+			viewer,
+			[
+				proposal('dateRemove', 'Namenstag', { key: '1' }),
+				proposal('dateRemove', 'Hochzeitstag', { key: '2' })
+			],
+			[]
+		);
+		expect(named?.found?.oskar?.map(({ id, kind }) => [id, kind])).toEqual([['d1', 'date']]);
+		expect(unnamed?.found?.oskar?.map(({ id, kind }) => [id, kind])).toEqual([['d2', 'date']]);
+	});
+
 	it('reads each person once for several rows of a kind', async () => {
 		const seen: string[] = [];
 		await weighRecords(
