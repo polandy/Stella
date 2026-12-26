@@ -1,7 +1,7 @@
-import type { SetAction } from '#lib/assistant/preview.js';
-import type { Review, Unwritten } from '#lib/assistant/review.js';
-import type { JsonCommand, MomentCapturePayload } from '#lib/commands/commands.js';
-import { toStored, type MentionPick } from '#lib/mentions/picks.js';
+import { isNewPersonId } from '#lib/assistant/people.js';
+import type { Unwritten } from '#lib/assistant/review.js';
+import type { MomentCapturePayload } from '#lib/commands/commands.js';
+import { toStored } from '#lib/mentions/picks.js';
 import type { KeptPhoto } from '#lib/pwa/outbox.js';
 import type { Delivery } from '#lib/pwa/outbox-delivery.js';
 import { cleared, momentRemoved, undoAnswered } from './composer-reading';
@@ -9,98 +9,23 @@ import type {
 	ComposerCommand,
 	ComposerState,
 	ComposerStep,
-	MomentWritten,
 	RemovalOutcome
 } from './composer-state';
 import { linkHintHref } from './link-hint';
+import type {
+	SetItems,
+	MomentPeople,
+	PeopleOfText,
+	SaveExtras,
+	SetAnswer,
+	UndoAnswer,
+	ResultMoment,
+	SetResult
+} from './composer-send-types';
+
+export type * from './composer-send-types';
 
 // With JavaScript a moment always goes through the outbox under one name per draft, so a lost answer is recognised on resend; the name changes only once saved, kept or refused.
-
-/** One row as the saved list names it. */
-export interface SetLine {
-	action: SetAction | 'moment';
-	/** It replaced a value. */
-	changes: boolean;
-	name: string | null;
-	value: string | null;
-}
-
-export type SetItems = readonly { command: JsonCommand; expect: string | null }[];
-
-/** The ticked rows as one change set; `keys` and `lines` run beside `items`. */
-export interface SetExtras {
-	id: string;
-	items: SetItems;
-	keys: readonly string[];
-	lines: readonly SetLine[];
-	/** The suggestions the rows came from, to edit again after an undo. */
-	review: Review | null;
-}
-
-export interface MomentPeople {
-	anchorId: string | null;
-	subjectIds: readonly string[];
-}
-
-/** People recognised in one text; another text names its own. */
-export interface PeopleOfText extends MomentPeople {
-	body: string;
-}
-
-/** *Sort it out*'s additions (docs/dev/02 §2.28.1): the moment's people and the ticked rows. */
-export interface SaveExtras extends MomentPeople {
-	set: SetExtras;
-	/** False when the member unticked the moment: only the rows are saved. */
-	moment: boolean;
-}
-
-export interface Applying extends SetExtras {
-	moment: boolean;
-}
-
-export type SetAnswer =
-	| { status: 'applied' }
-	| { status: 'stale'; items: readonly { index: number; current: string | null }[] }
-	| { status: 'refused'; index: number; reason: string }
-	/** Nothing is known to be written; `reason` when Stella said one. */
-	| { status: 'failed'; reason: string | null };
-
-export interface KeptItem {
-	index: number;
-	title: string;
-}
-
-export type UndoAnswer =
-	| { status: 'undone'; kept: readonly KeptItem[] }
-	| { status: 'refused'; reason: string }
-	| { status: 'failed' };
-
-/** The moment that came with a set; `pending` until it is saved or kept. */
-export type ResultMoment =
-	| { state: 'pending' }
-	/** `written` is null when Stella did not say what the save wrote. */
-	| { state: 'saved'; entryId: string; contactId: string; written: MomentWritten | null }
-	| { state: 'kept'; commandId: string };
-
-export interface SetResult {
-	id: string;
-	lines: readonly SetLine[];
-	moment: ResultMoment | null;
-	/** What was written, put back into the field by an undo. */
-	text: string;
-	picks: readonly MentionPick[];
-	people: MomentPeople;
-	review: Review | null;
-	/** An undone moment that is still in `contactId`'s journal. */
-	momentLeft: { why: 'changed' | 'failed'; contactId: string } | null;
-	/** The device's photos sent with the moment. */
-	photos: MomentWritten['photos'];
-	status: 'saved' | 'undoing' | 'undone';
-	/** What an undo left alone. */
-	kept: readonly { name: string | null; title: string }[];
-	/** Why the last undo did not go through; `''` when Stella said nothing. */
-	error: string | null;
-}
 
 export type SendEvent =
 	/** Save, with the day the form says; `editing` names the kept moment being edited. */
@@ -127,7 +52,7 @@ export type SendEvent =
 /** What a set says, apart from the names each save gives its commands. */
 const signatureOf = (items: SetItems): string =>
 	JSON.stringify(
-		items.map(({ command, expect }) => [command.type, command.payload, expect] as const)
+		items.map(({ command, expect, as }) => [command.type, command.payload, expect, as] as const)
 	);
 
 const only = (state: ComposerState, commands: ComposerCommand[] = []): ComposerStep => ({
@@ -156,6 +81,31 @@ function peopleOf(state: ComposerState, extras: SaveExtras | undefined): MomentP
 	return {
 		anchorId: read?.anchorId ?? state.anchorId,
 		subjectIds: [...new Set([...(read?.subjectIds ?? []), ...state.subjectIds])]
+	};
+}
+
+/** `people` without those a set has not added (yet), or an undo may take away again. */
+function without(people: PeopleOfText | null, ids: (id: string) => boolean): PeopleOfText | null {
+	if (!people) return null;
+	const { anchorId, subjectIds, body } = people;
+	return {
+		body,
+		anchorId: anchorId && ids(anchorId) ? null : anchorId,
+		subjectIds: subjectIds.filter((id) => !ids(id))
+	};
+}
+
+/** The moment's payload with each new person's key replaced by the id they got. */
+function withAdded(
+	payload: MomentCapturePayload,
+	added: Readonly<Record<string, string>>
+): MomentCapturePayload {
+	const real = (id: string) => added[id] ?? id;
+	const { anchorId, subjectIds } = payload;
+	return {
+		...payload,
+		...(anchorId && { anchorId: real(anchorId) }),
+		...(subjectIds && { subjectIds: subjectIds.map(real) })
 	};
 }
 
@@ -192,6 +142,7 @@ function setAnswered(state: ComposerState, answer: SetAnswer): ComposerStep {
 	const set = state.applying;
 	if (!set) return only(state);
 	const done = { ...state, applying: null };
+	const unadded = { ...done, people: without(state.people, isNewPersonId) };
 	switch (answer.status) {
 		case 'failed': {
 			const error: ComposerState['error'] =
@@ -199,7 +150,7 @@ function setAnswered(state: ComposerState, answer: SetAnswer): ComposerStep {
 					? { kind: 'saveFailed' }
 					: { kind: 'refused', reason: answer.reason };
 			const unanswered = { id: set.id, signature: signatureOf(set.items) };
-			return only({ ...done, unanswered, error });
+			return only({ ...unadded, unanswered, error });
 		}
 		case 'stale':
 		case 'refused': {
@@ -213,16 +164,28 @@ function setAnswered(state: ComposerState, answer: SetAnswer): ComposerStep {
 							refused: null
 						}
 					: { stale: [], refused: { key: set.keys[answer.index] ?? '', reason: answer.reason } };
-			return only({ ...done, unanswered: null }, [{ kind: 'setUnwritten', unwritten }]);
+			return only({ ...unadded, unanswered: null }, [{ kind: 'setUnwritten', unwritten }]);
 		}
 		case 'applied': {
+			const added = answer.added ?? {};
+			const sending = state.sending && withAdded(state.sending, added);
+			const people: PeopleOfText | null = sending && {
+				body: state.body,
+				anchorId: sending.anchorId ?? null,
+				subjectIds: sending.subjectIds ?? []
+			};
+			const isAdded = (id: string) => Object.values(added).includes(id);
+			const left = without(people, isAdded);
 			const result: SetResult = {
 				id: set.id,
 				lines: set.lines,
 				moment: set.moment ? { state: 'pending' } : null,
 				text: state.body,
 				picks: state.picks,
-				people: state.people ?? { anchorId: null, subjectIds: [] },
+				people: {
+					anchorId: left?.anchorId ?? null,
+					subjectIds: left?.subjectIds ?? []
+				},
 				review: set.review,
 				momentLeft: null,
 				photos: [],
@@ -231,7 +194,7 @@ function setAnswered(state: ComposerState, answer: SetAnswer): ComposerStep {
 				error: null
 			};
 			if (set.moment)
-				return only({ ...done, unanswered: null, result }, [
+				return only({ ...done, sending, people, unanswered: null, result }, [
 					{ kind: 'setApplied' },
 					prepare(state)
 				]);
@@ -296,23 +259,52 @@ function answered(state: ComposerState, event: Extract<SendEvent, { type: 'answe
 	return only(next, [{ kind: 'backToStream', href: linkHintHref(linkSuggestion), entryId }]);
 }
 
+/** A person the set added can only go once the moment about them has, so it goes first. */
+function undoAsked(state: ComposerState): ComposerStep {
+	const { result } = state;
+	if (result?.status !== 'saved' || state.sending) return only(state);
+	const undoing: SetResult = { ...result, status: 'undoing', error: null };
+	const { moment } = result;
+	const adds = result.lines.some((line) => line.action === 'contact.add');
+	if (adds && moment?.state === 'saved' && moment.written) {
+		const { entryId, contactId, written } = moment;
+		return only({ ...state, result: { ...undoing, setOwed: true } }, [
+			{ kind: 'removeMoment', entryId, contactId, written }
+		]);
+	}
+	return only({ ...state, result: undoing }, [{ kind: 'undoSet', id: result.id }]);
+}
+
+function momentGone(state: ComposerState, outcome: RemovalOutcome): ComposerStep {
+	const { result } = state;
+	if (!result?.setOwed || result.moment?.state !== 'saved') return momentRemoved(state, outcome);
+	const momentLeft =
+		outcome === 'removed' ? null : { why: outcome, contactId: result.moment.contactId };
+	const next: SetResult = { ...result, moment: null, momentLeft, setOwed: false };
+	return only({ ...state, result: next }, [{ kind: 'undoSet', id: result.id }]);
+}
+
+/** `undoAnswered` knows of no moment taken first, so what stayed of it is carried over. */
+function setUndone(state: ComposerState, answer: UndoAnswer): ComposerStep {
+	const step = undoAnswered(state, answer);
+	const momentLeft = state.result?.momentLeft ?? null;
+	const { result } = step.state;
+	if (!momentLeft || result?.status !== 'undone') return step;
+	return only({ ...step.state, result: { ...result, momentLeft } }, step.commands);
+}
+
 export function sendingAfter(state: ComposerState, event: SendEvent): ComposerStep {
 	switch (event.type) {
 		case 'submitted':
 			return submitted(state, event);
 		case 'setAnswered':
 			return setAnswered(state, event.answer);
-		case 'undoAsked': {
-			const { result } = state;
-			if (result?.status !== 'saved' || state.sending) return only(state);
-			return only({ ...state, result: { ...result, status: 'undoing', error: null } }, [
-				{ kind: 'undoSet', id: result.id }
-			]);
-		}
+		case 'undoAsked':
+			return undoAsked(state);
 		case 'undoAnswered':
-			return undoAnswered(state, event.answer);
+			return setUndone(state, event.answer);
 		case 'momentRemoved':
-			return momentRemoved(state, event.outcome);
+			return momentGone(state, event.outcome);
 		case 'photosPrepared': {
 			if (!state.sending) return only(state);
 			const command = { id: state.commandId, payload: state.sending, photos: event.photos };

@@ -9,6 +9,7 @@
 		edited,
 		fieldRestored,
 		momentToggled,
+		newPeopleOf,
 		occasionAs,
 		settledAs,
 		toggled,
@@ -59,7 +60,20 @@
 	}: Props = $props();
 
 	const t = useTranslate();
-	const notYet = $derived(review ? notYetLines(review.sorted) : []);
+	// A new person has no line of its own here: the row that adds them says it.
+	const notYet = $derived(
+		review ? notYetLines(review.sorted).filter((line) => line.action !== 'person.add') : []
+	);
+	/** The names by id, with those of the people the set would add. */
+	const names = $derived({
+		...review?.sorted.names,
+		...Object.fromEntries(
+			(review ? newPeopleOf(review) : []).map((one) => [
+				one.key,
+				`${one.firstName} ${one.lastName}`.trim()
+			])
+		)
+	});
 	const unknown = $derived(review?.sorted.unknown ?? []);
 	const changes = $derived(rows.filter((row) => row.action !== 'moment'));
 	const keeping = $derived(rows.filter((row) => row.risk !== 'removes'));
@@ -74,7 +88,7 @@
 		{#each shown as row (row.key)}
 			<ChangeRow
 				{row}
-				names={review.sorted.names}
+				{names}
 				context={review.sorted.context}
 				{candidates}
 				disabled={stale}

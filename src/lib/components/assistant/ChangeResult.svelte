@@ -47,7 +47,7 @@
 			<p class="mt-2 text-sm text-fg">{t('assistant.undoKept')}</p>
 			<ul class="text-sm break-words text-fg-muted">
 				{#each result.kept as item, index (index)}
-					<li>{item.name ? `${item.name}: ` : ''}{item.title}</li>
+					<li>{item.name && item.name !== item.title ? `${item.name}: ` : ''}{item.title}</li>
 				{/each}
 			</ul>
 		{/if}
