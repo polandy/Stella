@@ -45,13 +45,13 @@ export async function entriesOf(
 		own: Pick<RecordEntry, 'id' | 'title' | 'stage' | 'doneOn'> & { createdAt: number },
 		more: Partial<RecordEntry> = {}
 	): RecordEntry => ({
-		kind,
 		notedOn: dayOfInstant(own.createdAt),
 		mine: true,
 		author: null,
 		also: null,
 		...own,
-		...more
+		...more,
+		kind
 	});
 	switch (kind) {
 		case 'gift':
