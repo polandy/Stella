@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test';
 import type { Database } from 'bun:sqlite';
-import { isRedirect, type Cookies } from '@sveltejs/kit';
+import type { Cookies } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { ACCOUNT_LINKED_COOKIE } from '#lib/ui/account-linked.js';
@@ -12,7 +12,7 @@ import type { OidcClaims } from '#lib/server/auth/oidc/types.js';
 import { resolveRequestIdentity } from '#lib/server/auth/request-identity.js';
 import { createSession } from '#lib/server/auth/session.js';
 import * as schema from '#lib/server/db/schema/index.js';
-import { sequentialIds } from '#lib/server/domain/testing.js';
+import { sequentialIds } from '#lib/server/domain/testing/index.js';
 import { createAuthServices, type AuthServices } from '#lib/server/services/auth.js';
 import { answerOf, routeEvent } from '#lib/server/testing/route-event.js';
 import { testConfig } from '#lib/server/testing/test-config.js';
@@ -38,11 +38,18 @@ let errors: unknown[][];
 let spies: { mockRestore(): void }[];
 let old: { session: string; apiToken: string; calendar: string };
 
-const cookies = {
-	get: (name: string) => jar.get(name),
-	set: (name: string, value: string) => void jar.set(name, value),
-	delete: (name: string) => void jar.delete(name)
-} as unknown as Cookies;
+const cookies: Cookies = {
+	get: (name) => jar.get(name),
+	getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+	set: (name, value) => void jar.set(name, value),
+	delete: (name) => void jar.delete(name),
+	parse: () => {
+		throw new Error('nothing here parses a cookie');
+	},
+	serialize: () => {
+		throw new Error('nothing here serializes a cookie');
+	}
+};
 
 async function giveCredentials(userId: string) {
 	const { token: session } = await createSession(auth.sessionDeps, userId);
@@ -115,18 +122,14 @@ afterEach(() => spies.forEach((spy) => spy.mockRestore()));
 async function signInWithSso(): Promise<string> {
 	jar = new Map();
 	setOidcTransaction(cookies, { state: 's', nonce: 'n', codeVerifier: 'v' });
-	const event = {
-		url: new URL('http://localhost/login/sso/callback?code=c&state=s'),
-		cookies,
-		locals: { services: { auth }, user: null, requestId: 'req-42', locale: 'en' }
-	};
-	try {
-		await GET(event as unknown as Parameters<typeof GET>[0]);
-	} catch (thrown) {
-		if (isRedirect(thrown)) return thrown.location;
-		throw thrown;
-	}
-	throw new Error('the callback answered without a redirect');
+	const event = routeEvent<Parameters<typeof GET>[0]>({
+		services: { auth },
+		user: null,
+		url: '/login/sso/callback?code=c&state=s'
+	});
+	const answer = await answerOf(GET({ ...event, cookies }));
+	if (answer.kind !== 'redirect') throw new Error(`the callback answered ${answer.kind}`);
+	return answer.location;
 }
 
 /** Everything that signs `userId` in, as stored. */
@@ -189,6 +192,15 @@ describe('the first SSO sign-in that links to an account by e-mail', () => {
 				.where(eq(schema.session.userId, 'u-ada'))
 				.all()
 		).toEqual([{ idToken: ID_TOKEN }]);
+		expect(db.select().from(schema.identity).all()).toMatchObject([
+			{
+				userId: 'u-ada',
+				issuer: claims.issuer,
+				subject: 'sub-ada',
+				emailAtLink: EMAIL,
+				lastLoginAt: NOW
+			}
+		]);
 	});
 
 	it("leaves another member's credentials alone", async () => {
@@ -228,7 +240,7 @@ describe('the first SSO sign-in that links to an account by e-mail', () => {
 		await createSession(auth.sessionDeps, 'u-ada');
 		await signInWithSso();
 		expect(linkLines()).toEqual([
-			'[info] sso account linked requestId=req-42 userId=u-ada passwords=1 sessions=2 apiTokens=1 calendarLinks=1'
+			'[info] sso account linked requestId=test-request userId=u-ada passwords=1 sessions=2 apiTokens=1 calendarLinks=1'
 		]);
 	});
 
@@ -245,7 +257,7 @@ describe('the first SSO sign-in that links to an account by e-mail', () => {
 		expect(jar.has(SESSION_COOKIE)).toBe(true);
 		expect(jar.has(ACCOUNT_LINKED_COOKIE)).toBe(false);
 		expect(linkLines()).toEqual([
-			'[info] sso account linked requestId=req-42 userId=u-ada passwords=0 sessions=0 apiTokens=0 calendarLinks=0'
+			'[info] sso account linked requestId=test-request userId=u-ada passwords=0 sessions=0 apiTokens=0 calendarLinks=0'
 		]);
 	});
 });
@@ -306,7 +318,6 @@ describe('a link that fails in the middle', () => {
 		'deleting the sessions': 'BEFORE DELETE ON session',
 		'deleting the tokens': 'BEFORE DELETE ON api_token',
 		'syncing the profile': 'BEFORE UPDATE OF name ON user',
-		'stamping the sign-in': 'BEFORE UPDATE OF last_login_at ON identity',
 		'opening the new session': 'BEFORE INSERT ON session'
 	};
 	for (const [step, when] of Object.entries(steps)) {
@@ -321,10 +332,9 @@ describe('a link that fails in the middle', () => {
 
 			expect(errors).toHaveLength(1);
 			const said = errors[0].map((part) => Bun.inspect(part)).join(' ');
-			expect(said).toContain('req-42');
+			expect(said).toContain('test-request');
 			expect(said).toContain('broken step');
-			for (const secret of [ID_TOKEN, EMAIL, '$argon2'])
-				expect(errors[0].map(String).join(' ')).not.toContain(secret);
+			for (const secret of [ID_TOKEN, EMAIL, '$argon2']) expect(said).not.toContain(secret);
 		});
 	}
 });

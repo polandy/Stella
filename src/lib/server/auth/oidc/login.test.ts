@@ -116,7 +116,12 @@ describe('completeOidcLogin', () => {
 			codeVerifier: 'v',
 			expectedNonce: 'n'
 		});
-		expect(result).toMatchObject({ ok: true, userId: 'new-user', token: 'raw-token', closed: null });
+		expect(result).toMatchObject({
+			ok: true,
+			userId: 'new-user',
+			token: 'raw-token',
+			closed: null
+		});
 		expect(opened).toMatchObject([{ userId: 'new-user', oidcIdToken: ID_TOKEN }]);
 		expect(f.calls).toContain('provision');
 	});
