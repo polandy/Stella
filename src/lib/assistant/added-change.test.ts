@@ -141,3 +141,10 @@ describe('recordChange of an outing booked', () => {
 		expect(changed('planBook', outing(true)).blocked).toBe('onRecord');
 	});
 });
+
+it('lets a log entry’s title stay empty, not a stock item’s', () => {
+	const titleOf = (change: ReturnType<typeof logged>) =>
+		change.fields.find((one) => one.name === 'title')?.edit;
+	expect(titleOf(logged('telefoniert'))).toEqual({ type: 'text', optional: true });
+	expect(titleOf(stocked('Zelt'))).toEqual({ type: 'text' });
+});
