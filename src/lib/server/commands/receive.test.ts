@@ -264,32 +264,49 @@ describe('readBatch', () => {
 	const commands = [moment(ids[0])];
 
 	it('reads the commands of a batch this build wrote', () => {
-		expect(readBatch({ schemaVersion: COMMAND_SCHEMA_VERSION, commands })).toEqual({
+		expect(
+			readBatch({ schemaVersion: COMMAND_SCHEMA_VERSION, memberId: 'u1', commands }, 'u1')
+		).toEqual({
 			ok: true,
 			commands
 		});
 	});
 
 	it('reads a batch from a build before versions, whose commands have the same shape', () => {
-		expect(readBatch({ commands })).toEqual({ ok: true, commands });
+		expect(readBatch({ commands }, 'u1')).toEqual({ ok: true, commands });
 	});
 
 	it('leaves a batch from a newer build alone, so the phone keeps it rather than lose its new fields', () => {
-		expect(readBatch({ schemaVersion: COMMAND_SCHEMA_VERSION + 1, commands })).toEqual({
+		expect(readBatch({ schemaVersion: COMMAND_SCHEMA_VERSION + 1, commands }, 'u1')).toEqual({
 			ok: false,
 			code: 'schemaAhead'
 		});
 	});
 
+	it('does not read a batch another member kept, with or without a version', () => {
+		const other = { ok: false, code: 'otherMember' } as const;
+		expect(
+			readBatch({ schemaVersion: COMMAND_SCHEMA_VERSION, memberId: 'u2', commands }, 'u1')
+		).toEqual(other);
+		expect(readBatch({ memberId: 'u2', commands }, 'u1')).toEqual(other);
+	});
+
 	it('refuses what is not a batch', () => {
-		expect(readBatch(null)).toEqual({ ok: false, code: 'invalidBatch' });
-		expect(readBatch({ commands: 'x' })).toEqual({ ok: false, code: 'invalidBatch' });
-		expect(readBatch({ schemaVersion: '1', commands })).toEqual({
+		expect(readBatch({ memberId: 7, commands }, 'u1')).toEqual({
+			ok: false,
+			code: 'invalidBatch'
+		});
+		expect(readBatch(null, 'u1')).toEqual({ ok: false, code: 'invalidBatch' });
+		expect(readBatch({ commands: 'x' }, 'u1')).toEqual({ ok: false, code: 'invalidBatch' });
+		expect(readBatch({ schemaVersion: '1', commands }, 'u1')).toEqual({
 			ok: false,
 			code: 'invalidBatch'
 		});
 		expect(
-			readBatch({ commands: Array.from({ length: MAX_COMMAND_BATCH + 1 }, () => commands[0]) })
+			readBatch(
+				{ commands: Array.from({ length: MAX_COMMAND_BATCH + 1 }, () => commands[0]) },
+				'u1'
+			)
 		).toEqual({
 			ok: false,
 			code: 'invalidBatch'
