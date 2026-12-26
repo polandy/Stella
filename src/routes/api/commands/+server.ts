@@ -18,12 +18,12 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	} catch {
 		return json({ error: { code: 'invalidJson' } }, { status: 400 });
 	}
-	const batch = readBatch(body);
+	const batch = readBatch(body, user.id);
 	if (!batch.ok) {
-		// A newer build's batch is kept on the phone until this server catches up.
+		// 409: the phone keeps it, until this server catches up or its own member signs in.
 		return json(
 			{ error: { code: batch.code } },
-			{ status: batch.code === 'schemaAhead' ? 409 : 400 }
+			{ status: batch.code === 'invalidBatch' ? 400 : 409 }
 		);
 	}
 

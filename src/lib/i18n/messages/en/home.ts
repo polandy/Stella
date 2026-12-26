@@ -64,6 +64,12 @@ export const home = {
 		'Stella could not save this, even after several tries. Edit it to try again, or discard it.',
 	'home.outbox.stuckDiscardOnly':
 		'Stella could not save this, even after several tries. Discard it and add it again.',
+	'home.outbox.stuckPhotos':
+		'Stella could not save the photos, even after several tries; the rest is saved. Discard them here and add them again.',
+	'home.outbox.callChangeLost':
+		'Your change was not saved: the entry was no longer open for editing and goes to Stella as it was. Your text is still here. Log it as a new entry, or cancel.',
+	'home.outbox.noteChangeLost':
+		'Your change was not saved: the note was no longer open for editing and goes to Stella as it was. Your text is still here. Add it as a new note, or cancel.',
 	'home.outbox.edit': 'Edit',
 	'home.outbox.discard': 'Discard',
 	'home.outbox.discardQuestion': 'This device holds the only copy.',
