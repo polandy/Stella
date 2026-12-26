@@ -1,4 +1,4 @@
-// Checks a PR's title, body, trailers, screenshots and test-first order (docs/dev/08 §8.10); run by pr-check.sh, locally and in CI.
+// Checks a PR's title, body, trailers, screenshots and test-first order and the release text (docs/dev/08 §8.10); run by pr-check.sh, locally and in CI.
 
 import {
 	checkPr,
@@ -7,6 +7,7 @@ import {
 	type CommitChange,
 	type PrFacts
 } from '../src/lib/pr-check';
+import { checkWorkingTree, releaseTextProblem } from './whatsnew-check';
 
 const BASE = 'origin/main';
 
@@ -52,7 +53,10 @@ async function changedIn(range: string): Promise<string[]> {
 	return paths;
 }
 
-async function fromPullRequest(number: string | undefined): Promise<PrFacts | null> {
+/** The facts and the ref the PR merges into. */
+type Judged = PrFacts & { readonly base: string };
+
+async function fromPullRequest(number: string | undefined): Promise<Judged | null> {
 	const out = await run([
 		'gh',
 		'pr',
@@ -65,6 +69,7 @@ async function fromPullRequest(number: string | undefined): Promise<PrFacts | nu
 	const pr: GhPr = JSON.parse(out);
 	const commits = await commitsIn(`origin/${pr.baseRefName}..${pr.headRefOid}`);
 	return {
+		base: `origin/${pr.baseRefName}`,
 		title: pr.title,
 		body: pr.body,
 		commitMessages: pr.commits.map((c) => `${c.messageHeadline}\n\n${c.messageBody}`),
@@ -81,7 +86,7 @@ async function fromPullRequest(number: string | undefined): Promise<PrFacts | nu
 }
 
 // No PR yet: the first commit subject becomes the title, so judge that and the diff.
-async function fromBranch(): Promise<PrFacts> {
+async function fromBranch(): Promise<Judged> {
 	const log = await run(['git', 'log', '--reverse', '--format=%B%x00', `${BASE}..HEAD`]);
 	const files = await run(['git', 'diff', '--name-only', `${BASE}...HEAD`]);
 	if (log === null || files === null) throw new Error(`pr-check: cannot compare with ${BASE}`);
@@ -91,6 +96,7 @@ async function fromBranch(): Promise<PrFacts> {
 		.filter(Boolean);
 	if (commitMessages.length === 0) throw new Error(`pr-check: no commits ahead of ${BASE}`);
 	return {
+		base: BASE,
 		title: commitMessages[0].split('\n')[0],
 		body: null,
 		commitMessages,
@@ -105,7 +111,12 @@ const number = process.argv[2];
 const facts = (await fromPullRequest(number)) ?? (number ? null : await fromBranch());
 if (facts === null) throw new Error(`pr-check: cannot read PR ${number}`);
 
-const problems = checkPr(facts);
+const newsProblem = releaseTextProblem(facts);
+const problems = [
+	...checkPr(facts),
+	...(newsProblem === null ? [] : [newsProblem]),
+	...(await checkWorkingTree(facts.base))
+];
 for (const problem of problems) console.error(`pr-check: ${problem}`);
 if (problems.length > 0) process.exit(1);
 console.log(`pr-check: ok (${facts.body === null ? 'branch only, no PR yet' : 'PR'})`);

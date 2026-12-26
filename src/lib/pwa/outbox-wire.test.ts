@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { afterAll, afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { COMMAND_SCHEMA_VERSION, type JsonCommand } from '../commands/commands';
 import { postCommands, postPhoto } from './outbox-wire';
 
@@ -20,6 +20,8 @@ const fetched = spyOn(globalThis, 'fetch');
 afterEach(() => {
 	fetched.mockReset();
 });
+// One process runs every test file, so the real fetch goes back.
+afterAll(() => fetched.mockRestore());
 const answerWith = (status: number, body: unknown) =>
 	fetched.mockResolvedValue(Response.json(body, { status }));
 
