@@ -9,7 +9,7 @@ import type { ContactReviewWriter } from '../import/contact-review';
 import type { ImportWording } from '../import/monica/plan';
 import { completionOf, isCompleting } from '../import/review-cards';
 import type { AvatarUpload } from '../media/avatars';
-import { cardPicture, storablePicture } from './card-photo';
+import { cardPicture, markPicture, storablePicture } from './card-photo';
 import { NOBODY_NEW } from './card-read';
 import { asStellaPerson } from './linked-person';
 import type { NextcloudStore, StoredConflict } from './store';
@@ -114,6 +114,14 @@ export async function answerConflict(
 	);
 	const linked = waiting ? await deps.store.linkedCard(viewer, contactId) : null;
 	if (!waiting || !linked) return 'gone';
+
+	if (answer.take === 'stella' && kind === 'photo') {
+		// Chosen over whatever the card shows now, also a picture Stella cannot store.
+		await deps.store.saveCard(viewer.householdId, linked.source, {
+			...linked.card,
+			vcard: markPicture(linked.card.vcard)
+		});
+	}
 
 	if (answer.take === 'card') {
 		const { conflict } = waiting;
