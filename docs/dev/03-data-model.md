@@ -1257,10 +1257,11 @@ What an MCP client proposed and has yet to confirm (docs/dev/02 §2.28.10).
 | created_at | integer | milliseconds |
 | expires_at | integer | 10 minutes after `created_at` (`PROPOSAL_LIFETIME_MS`) |
 | changes | text | JSON: the changes as the client sent them, for a new proposal when a value changed |
-| items | text | JSON: per change its command, the value it expects and what it shows |
+| items | text | JSON: per change its key, action and person, its command or moment, the value it expects, the new person it adds and whether it is on record already |
 | result | text null | JSON: the answer of the first confirmation, which a second one answers again |
 
-**Pruned at start**: unconfirmed once expired, confirmed once created more than 24 hours ago. It is
+**Pruned at start and on each new proposal**: unconfirmed once expired, confirmed once created more
+than 24 hours ago. It is
 left out of the household export (§2.15).
 
 ## 3.4 Partial & fuzzy dates

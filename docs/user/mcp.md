@@ -121,7 +121,9 @@ Now the gift idea stands on Noah's page, and the answer names the `changeSetId` 
 `undo_changes` takes back. A change that removes something is only applied when its key is in
 `keep`. If somebody changed the same value in the meantime, nothing is written and the answer
 holds a new proposal to show you. A client names people and records by the ids a read gave and
-days as real dates, so it reads first. What it adds is shared with the household unless the
+days as real dates, so it reads first. Something already on record — the same phone number, the
+same anniversary — is marked `onRecord` and left alone on confirming. One proposal holds one
+moment at most. What it adds is shared with the household unless the
 change says `"visibility": "private"`. People cannot be deleted or merged over MCP.
 
 ## When it does not work

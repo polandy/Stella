@@ -30,7 +30,7 @@ export const changeSet = sqliteTable('change_set', {
 	createdAt: integer('created_at').notNull(),
 	inverse: text('inverse').notNull(),
 	undoneAt: integer('undone_at'),
-	/** The moment written inside the set, `{ entryId, digest }` as JSON; null for none. */
+	/** The moment written inside the set, `{ entryId, digest, contactId }` as JSON; null for none. */
 	moment: text('moment')
 });
 
@@ -47,7 +47,7 @@ export const changeProposal = sqliteTable('change_proposal', {
 	expiresAt: integer('expires_at').notNull(),
 	/** The changes as the client sent them, proposed again when a value changed meanwhile. */
 	changes: text('changes').notNull(),
-	/** By key: the command, the value it expects and whether it removes. */
+	/** By key: the command or moment, the value it expects, the person it adds, whether on record. */
 	items: text('items').notNull(),
 	/** The answer of the first confirmation, as JSON. */
 	result: text('result')
