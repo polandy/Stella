@@ -236,7 +236,7 @@ export interface CommandFrame {
 	/** The composer's: a private moment's spin-offs are private too (§2.28.2). */
 	visibility: 'shared' | 'private';
 	/** `SortedOut.keepFrom`. */
-	keepFrom?: readonly string[];
+	keepFrom?: readonly string[] | undefined;
 }
 
 /** The command a ticked proposal becomes, for `contactId` — the person the member confirmed. */
