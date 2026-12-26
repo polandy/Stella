@@ -100,7 +100,8 @@
 
 	function optionLabel({ value, label }: PersonOption): string {
 		if (field.name === 'contactKind') return kindLabel(value);
-		const worded = `${field.name === 'logKind' ? 'interactions.kind' : 'assistant.stockOccasion'}.${value}`;
+		const worded =
+			field.name === 'logKind' ? `interactions.kind.${value}` : `assistant.stockOccasion.${value}`;
 		if (/^(logKind|stockOccasion)$/.test(field.name) && hasMessage(worded)) return t(worded);
 		if (field.name === 'scope')
 			return value === 'only'

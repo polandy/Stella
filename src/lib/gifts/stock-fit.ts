@@ -13,7 +13,7 @@ export const FIT_MOST = 8;
 /** The most that reads as a count in words. */
 const WORD_MOST = 12;
 
-const NUMBER_WORDS = [
+const NUMBER_WORDS: readonly (readonly string[])[] = [
 	['ein', 'eine', 'einen', 'eins', 'a', 'an', 'one'],
 	['zwei', 'two'],
 	['drei', 'three'],
@@ -26,16 +26,14 @@ const NUMBER_WORDS = [
 	['zehn', 'ten'],
 	['elf', 'eleven'],
 	['zwölf', 'twelve']
-] as const satisfies readonly (readonly string[])[];
+];
 
 /** A leading number or number word as the count, the rest as the title; else one of the whole. */
 export function countIn(text: string): { count: number; title: string } {
 	const said = text.trim();
 	const [, first = '', rest = ''] =
 		/^(\p{L}+|\d+(?:\s*[x×](?=\s))?|\d+×)\s+(.+)$/u.exec(said) ?? [];
-	const word = NUMBER_WORDS.findIndex((words) =>
-		(words as readonly string[]).includes(first.toLowerCase())
-	);
+	const word = NUMBER_WORDS.findIndex((words) => words.includes(first.toLowerCase()));
 	const digits = /^\d+/.exec(first)?.[0];
 	const count = digits ? Number(digits) : word >= 0 && word < WORD_MOST ? word + 1 : 0;
 	return count >= 1 && count <= STOCK_MAX_COUNT && rest

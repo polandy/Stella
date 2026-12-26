@@ -279,7 +279,7 @@ export function settle(
 		const named = otherName ? choiceOf(otherName) : null;
 		const coGivers = (givers?.names.slice(1) ?? [])
 			.map((name) => choiceOf(nameOf(name) ?? name))
-			.filter((choice) => choice !== null && whoIs(choice) !== whoIs(person)) as PersonChoice[];
+			.filter((choice): choice is PersonChoice => !!choice && whoIs(choice) !== whoIs(person));
 		// Somebody has to give what the member assigns.
 		if (action === 'gift.assign' && (!named || whoIs(named) === whoIs(person))) {
 			unread++;

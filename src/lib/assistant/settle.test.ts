@@ -956,6 +956,17 @@ describe('settle: the slice 14 changes', () => {
 		});
 	});
 
+	it('keeps two things for the stock two rows', () => {
+		const raws = ['2 Puzzles', 'eine Duftkerze'].map((text) =>
+			raw('stock_add', { person: null, text })
+		);
+		const { changes } = settled('2 Puzzles und eine Duftkerze für den Vorrat', raws);
+		expect(changes.map((one) => [one.action, one.text])).toEqual([
+			['stock.add', '2 Puzzles'],
+			['stock.add', 'eine Duftkerze']
+		]);
+	});
+
 	it('takes a purchase that names a person for theirs, not for the stock', () => {
 		const change = raw('stock_add', { text: 'Zelt' });
 		expect(only('Das Zelt für Lea ist gekauft', change).action).toBe('gift.bought');
