@@ -31,6 +31,13 @@ import {
 	writeRelated,
 	type RelatedStores
 } from './link-inverses';
+import {
+	isMadeCommand,
+	madeBack,
+	writeMade,
+	type MADE_TYPES,
+	type MadeStores
+} from './made-inverses';
 
 import { INVERTIBLE_TYPES, type Inverse, type InvertibleType } from './inverse-schema';
 
@@ -48,7 +55,8 @@ export interface BirthValueStore {
 }
 
 /** What an inverse reads, removes and puts back through. */
-export interface InverseStores extends ChangeStores, RecordStores {
+export interface InverseStores extends ChangeStores, RecordStores, Omit<MadeStores, 'gifts'> {
+	ids: ChangeStores['ids'];
 	related: RelatedStores;
 	notes: NoteRepository;
 	dates: ImportantDateRepository;
@@ -80,7 +88,10 @@ interface Rule<T extends CommandType> {
 
 type AddType = Exclude<
 	InvertibleType,
-	ChangeType | (typeof RELATED_TYPES)[number] | (typeof RECORD_TYPES)[number]
+	| ChangeType
+	| (typeof RELATED_TYPES)[number]
+	| (typeof RECORD_TYPES)[number]
+	| (typeof MADE_TYPES)[number]
 >;
 
 const RULES: { [T in AddType]: Rule<T> } = {
@@ -208,11 +219,17 @@ export async function writeWithInverse(
 ): Promise<Inverse> {
 	const { type } = command;
 	if (type === 'contact.add') return addPersonWithInverse(deps, actor, command.payload);
+	if (isMadeCommand(command)) {
+		const { stores, handlers, clock } = deps;
+		const made = await writeMade({ stores, handlers, clock, ids: stores.ids }, actor, command);
+		const none = { written: '', dates: [], fields: [], birth: null };
+		return { type: command.type, ...none, change: null, related: null, record: null, ...made };
+	}
 	const { contactId } = command.payload;
 	const bare = { type, contactId, written: '', dates: [], fields: [], birth: null };
 	if (isRecordCommand(command)) {
 		const { recordId, title, change } = await writeRecord(deps, actor, command);
-		return { ...bare, recordId, title, change: null, related: null, record: change };
+		return { ...bare, recordId, title, change: null, related: null, record: change, made: null };
 	}
 	if (isRelatedChange(command)) {
 		const { stores, handlers } = deps;
@@ -224,10 +241,16 @@ export async function writeWithInverse(
 			command,
 			nameOf
 		);
-		return { ...bare, ...written, change: null, related: change, record: null };
+		return { ...bare, ...written, change: null, related: change, record: null, made: null };
 	}
 	if (!isChange(command)) return addWithInverse(deps, actor, command);
-	return { ...bare, ...(await writeChange(deps, actor, command)), related: null, record: null };
+	return {
+		...bare,
+		...(await writeChange(deps, actor, command)),
+		related: null,
+		record: null,
+		made: null
+	};
 }
 
 async function addPersonWithInverse(
@@ -250,7 +273,8 @@ async function addPersonWithInverse(
 		birth: null,
 		change: null,
 		related: null,
-		record: null
+		record: null,
+		made: null
 	};
 }
 
@@ -282,7 +306,8 @@ async function addWithInverse<T extends Exclude<AddType, 'contact.add'>>(
 		birth: alone ? null : birth,
 		change: null,
 		related: null,
-		record: null
+		record: null,
+		made: null
 	};
 }
 
@@ -293,7 +318,11 @@ export async function takeBack(
 	inverse: Inverse
 ): Promise<boolean> {
 	const { stores, clock } = deps;
-	const { type, contactId, recordId, written, birth, change, related, record } = inverse;
+	const { type, contactId, recordId, written, birth, change, related, record, made } = inverse;
+	if (made) {
+		const { handlers } = deps;
+		return madeBack({ stores, handlers, clock, ids: stores.ids }, actor, contactId, recordId, made);
+	}
 	if (record) return recordBack(deps, actor, contactId, record);
 	if (change) return changeBack(deps, actor, contactId, change);
 	if (related)

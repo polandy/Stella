@@ -219,7 +219,9 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			related,
 			relationships: relationships.relationshipDeps,
 			ties: relationships.relationshipDeps.ties,
-			guardTakeBack: relationships.guardTakeBack
+			guardTakeBack: relationships.guardTakeBack,
+			stock: gifts.stockDeps.stock,
+			interactions: story.interactions
 		}
 	});
 	const mcp = createMcpServices({

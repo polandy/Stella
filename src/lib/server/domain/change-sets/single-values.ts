@@ -69,13 +69,24 @@ export function singleValuesOf(command: Command, fieldKind?: ContactFieldKind): 
 		case 'gift.markBought':
 		case 'gift.markGiven':
 		case 'gift.remove':
+		case 'gift.assign':
+		case 'gift.edit':
 			return [whole('gift', command.payload.giftId)];
 		case 'todo.tick':
 		case 'todo.remove':
+		case 'todo.edit':
 			return [whole('todo', command.payload.todoId)];
 		case 'plan.done':
 		case 'plan.remove':
+		case 'plan.edit':
 			return [whole('plan', command.payload.planId)];
+		// Booking goes beside a new day for the same outing.
+		case 'plan.book':
+			return [whole('planBook', command.payload.planId)];
+		case 'stock.assign': {
+			const { stockItemId, contactIds } = command.payload;
+			return contactIds.map((contactId) => whole('stock', stockItemId, contactId));
+		}
 		case 'note.remove':
 			return [whole('note', command.payload.noteId)];
 		case 'date.remove':

@@ -13,6 +13,7 @@ import { ContactGoneError } from '../contacts/require-visible';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import type { GiftRepository } from '../gifts/gifts';
+import { entryOf, type StockRepository } from '../gifts/stock';
 import { AmbiguousMentionError, resolveForAudience } from '../mentions/resolve-for-audience';
 import type { NoteRepository } from '../notes/notes';
 import type { PlanRepository } from '../plans/plans';
@@ -31,6 +32,7 @@ export interface ExpectationReads {
 	todos: Pick<TodoRepository, 'listOpenForContactVisibleTo' | 'findVisibleTo'>;
 	plans: Pick<PlanRepository, 'listForContactVisibleTo'>;
 	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
+	stock: Pick<StockRepository, 'findVisibleTo'>;
 	/** Links, circles and tags, as the preview weighs them. */
 	related: RelatedReads;
 }
@@ -190,6 +192,17 @@ export async function currentValue(
 			const carried = await reads.related.tags.listForContactVisibleTo(viewer, contactId);
 			return { current: carried.find(({ id }) => id === tagId)?.name ?? null };
 		}
+		// Always new records.
+		case 'interaction.log':
+		case 'stock.add':
+		case 'giftGroup.add':
+			return { current: null };
+		case 'stock.assign': {
+			const found = await reads.stock.findVisibleTo(viewer, command.payload.stockItemId);
+			return { current: found && entryOf(found).free > 0 ? found.item.title : null };
+		}
+		case 'gift.assign':
+		case 'gift.edit':
 		case 'gift.markBought':
 		case 'gift.markGiven':
 		case 'gift.remove': {
@@ -199,13 +212,14 @@ export async function currentValue(
 			const open: readonly string[] =
 				command.type === 'gift.markBought'
 					? ['idea']
-					: command.type === 'gift.markGiven'
+					: command.type === 'gift.markGiven' || command.type === 'gift.assign'
 						? ['idea', 'bought']
 						: [];
 			return {
 				current: gift && (open.length === 0 || open.includes(gift.state)) ? gift.title : null
 			};
 		}
+		case 'todo.edit':
 		case 'todo.tick':
 		case 'todo.remove': {
 			const { contactId, todoId } = command.payload;
@@ -213,12 +227,16 @@ export async function currentValue(
 			const open = command.type === 'todo.remove' || todo?.doneAt === null;
 			return { current: todo && open ? todo.title : null };
 		}
+		case 'plan.edit':
+		case 'plan.book':
 		case 'plan.done':
 		case 'plan.remove': {
 			const { contactId, planId } = command.payload;
 			const plans = await reads.plans.listForContactVisibleTo(viewer, contactId);
 			const plan = plans.find(({ id }) => id === planId);
-			const open = command.type === 'plan.remove' || plan?.doneAt === null;
+			const open =
+				command.type === 'plan.remove' ||
+				(plan?.doneAt === null && (command.type !== 'plan.book' || plan.bookedAt === null));
 			return { current: plan && open ? plan.title : null };
 		}
 		case 'note.remove': {
