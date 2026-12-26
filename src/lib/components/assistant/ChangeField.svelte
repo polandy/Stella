@@ -84,10 +84,7 @@
 
 	/** What may stay empty, and how it then reads. */
 	const whenEmpty = $derived(
-		field.name === 'formerName' ||
-			field.name === 'place' ||
-			field.name === 'value' ||
-			(edit?.type === 'text' && edit.optional)
+		/^(formerName|place|value)$/.test(field.name) || (edit?.type === 'text' && edit.optional)
 			? t('assistant.none')
 			: edit?.type === 'day' && edit.optional
 				? t('dates.died.dayNotKnown')
