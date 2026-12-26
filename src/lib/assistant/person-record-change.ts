@@ -1,4 +1,4 @@
-import { NO_RECORDS, countsValue, totalOf, type PersonStanding } from '../people/record-counts';
+import { NO_RECORDS, countsValue, totalOf, type PersonStanding } from '../commands/record-counts';
 import { phrase } from '../i18n/phrase';
 import type { PersonBlocked, PersonChange, PersonField, Picks } from './person-change';
 import { ARCHIVED, NOBODY, type RecordedPerson } from './person-facts';

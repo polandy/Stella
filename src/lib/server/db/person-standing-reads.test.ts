@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { NO_RECORDS, type RecordCounts } from '../../people/record-counts';
+import { NO_RECORDS, type RecordCounts } from '../../commands/record-counts';
 import { MERGE_PLAN } from '../domain/contacts/merge-plan';
 import { testDb } from '../testing/test-db';
 import { createDrizzlePersonStandingReads } from './person-standing-reads';

@@ -10,7 +10,7 @@ import {
 } from '#lib/server/domain/change-sets/change-sets.js';
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { CountsChangedError } from '#lib/server/domain/contacts/remove-contact.js';
-import { countsValue } from '#lib/people/record-counts.js';
+import { countsValue } from '#lib/commands/record-counts.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 
 // Home's change sets (docs/dev/02 §2.28.5): only online, so nothing here goes to the outbox.

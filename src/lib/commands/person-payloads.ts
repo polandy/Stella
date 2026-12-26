@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { CONTACT_FIELD_KINDS } from '../people/contact-fields';
 import { IMPORTANT_DATE_KINDS } from '../dates/kinds';
-import { RecordCountsSchema } from '../people/record-counts';
+import { RecordCountsSchema } from './record-counts';
 import { GENDERS } from '../people/gender';
 import { CURRENT_RELATIONSHIP_STATUS, RELATIONSHIP_STATUSES } from '../relationships/status';
 import { TAG_COLORS } from '../design/tag-colors';

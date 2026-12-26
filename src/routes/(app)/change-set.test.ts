@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { Locale } from '#lib/i18n/locales.js';
-import { NO_RECORDS, countsValue } from '#lib/people/record-counts.js';
+import { NO_RECORDS, countsValue } from '#lib/commands/record-counts.js';
 import * as schema from '#lib/server/db/schema/index.js';
 import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
 import { createServices } from '#lib/server/services/app-services.js';

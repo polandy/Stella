@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '../i18n/translate';
-import { NO_RECORDS, RECORD_COUNT_KINDS, countsValue } from '../people/record-counts';
+import { NO_RECORDS, RECORD_COUNT_KINDS, countsValue } from '../commands/record-counts';
 import { countsText } from './counts-text';
 
 const text = (how: 'lost' | 'joined', counts: object, locale: 'en' | 'de' = 'en') =>

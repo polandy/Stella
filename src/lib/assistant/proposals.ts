@@ -2,7 +2,7 @@ import type { JsonCommand } from '../commands/commands';
 import type { ImportantDateKind } from '../dates/kinds';
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { Distinction } from '../people/namesakes';
-import type { PersonStanding } from '../people/record-counts';
+import type { PersonStanding } from '../commands/record-counts';
 import type { MemberRights } from './person-record-change';
 import type { ContactRemoval, ContactValue } from './contact-values';
 import type { PersonChoice } from './people';

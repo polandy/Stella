@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { createTranslator } from '../i18n/translate';
-import { NO_RECORDS, countsValue, type PersonStanding } from '../people/record-counts';
+import { NO_RECORDS, countsValue, type PersonStanding } from '../commands/record-counts';
 import type { Picks } from './person-change';
 import { NOBODY } from './person-facts';
 import {
