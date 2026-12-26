@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
 import { appReady, mention, openPerson, signIn } from './app';
 import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
+import { DEMO_TOO_SLOW_CUE } from '../src/lib/server/assistant/demo-model';
 import { seedHousehold } from './seed';
 import { atPhoneLooks, expectFitsWidth } from './width';
 
@@ -331,6 +332,59 @@ test('a private person chosen for a shared moment holds it back', async ({ page 
 	await expect(page.locator('article', { hasText: text })).toHaveCount(0);
 });
 
+test('saving without the assistant after it failed asks too', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	await field(page).fill(`a picnic ${letters()} ${DEMO_TOO_SLOW_CUE}`);
+	await page.getByTestId('sort-it-out').click();
+	const failed = page.getByTestId('sort-failed');
+	await failed.getByRole('button', { name: 'Save as a moment' }).click();
+	await expect(question(page)).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(failed.getByRole('button', { name: 'Save as a moment' })).toBeFocused();
+});
+
+test('saving an asked question as a moment asks too', async ({ page }) => {
+	await openHome(page, DESKTOP);
+	await field(page).fill('What about Noah?');
+	await page.getByTestId('sort-it-out').click();
+	await page.getByTestId('answer-save').click();
+	await expect(question(page)).toBeVisible();
+});
+
+test('editing a kept moment that names nobody any more asks, offline', async ({
+	page,
+	context
+}) => {
+	await openHome(page, DESKTOP);
+	await context.setOffline(true);
+	const text = `fed the ducks ${letters()}`;
+	await mention(page, 'Lena', /Lena Brunner/);
+	await field(page).pressSequentially(text);
+	await save(page).click();
+	const kept = page.getByTestId('outbox').locator('article').filter({ hasText: text });
+	await expect(kept).toContainText('Not sent yet');
+	await kept.getByRole('button', { name: 'Edit' }).click();
+	await expect(field(page)).toHaveValue(new RegExp(text));
+
+	await field(page).fill(text);
+	await field(page).press('ControlOrMeta+Enter');
+	await expect(question(page)).toBeVisible();
+	await nameField(page).fill(`Nobodyatall${letters()}`);
+	await expect(question(page).getByText('Nobody matches.')).toBeVisible();
+	// The person form would stand where the kept moment is being edited.
+	await expect(addNew(page)).toHaveCount(0);
+	await nameField(page).fill('Corinne');
+	await question(page).getByRole('option', { name: 'Corinne Keller' }).click();
+	await expect(question(page)).toHaveCount(0);
+	// The edit is saved: the field is empty for the next moment, the kept one is still waiting.
+	await expect(field(page)).toHaveValue('');
+	await expect(kept).toContainText('Not sent yet');
+	await context.setOffline(false);
+	await expect(page.getByTestId('outbox')).toHaveCount(0);
+	const moment = page.locator('article', { hasText: text });
+	await expect(moment.getByRole('link', { name: 'Corinne Keller' }).first()).toBeVisible();
+});
+
 test('a name nobody has offers a new person, the text kept', async ({ page }) => {
 	await openHome(page, DESKTOP);
 	const text = `met somebody ${letters()}`;
@@ -348,7 +402,8 @@ test('a name nobody has offers a new person, the text kept', async ({ page }) =>
 });
 
 test('the question fits a phone, light and dark', async ({ page }) => {
-	await openHome(page, PHONE);
+	// From the desktop: a phone's open sheet covers the way to People.
+	await openHome(page, DESKTOP);
 	await openPerson(page, 'Lena Brunner');
 	await openHome(page, PHONE);
 	await writeAndSave(page, 'Corinne and a very long afternoon');
@@ -380,7 +435,8 @@ test.describe('German', () => {
 		await choose(page, 'Deutsch', /^Einstellungen$/);
 		await page.setViewportSize(PHONE);
 		await page.goto('/?compose');
-		await appReady(page);
+		// The row of forms is drawn by script, so the page listens by now.
+		await expect(page.getByTestId('quick-forms')).toBeVisible();
 		await field(page).fill('Corinne und ein sehr langer Nachmittag');
 		await save(page).click();
 		await expect(question(page).getByRole('heading', { name: 'Um wen geht es?' })).toBeVisible();

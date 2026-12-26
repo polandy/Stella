@@ -304,5 +304,5 @@ export function commandsOf(
 /** Held back only for want of a person: `personless` once `momentPeople` gives one, or no moment is saved. */
 export function withReviewAnchor(reading: ComposerReading, personless: boolean): ComposerReading {
 	if (reading.blocked !== 'noPerson' || !personless) return reading;
-	return { ...reading, blocked: null, canSave: true, saveHint: null };
+	return { ...reading, blocked: null, canSave: true, asksAbout: false };
 }

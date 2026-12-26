@@ -124,9 +124,12 @@ one person**, because the person is what makes it findable a year from now. It l
 journal of the person you chose, or else of the first one mentioned; everyone else is attached
 to it, and it shows up on their page too. Stella only offers a name written with its capital,
 and where two people share a first name only when the last name follows, so type that, or use
-**＋ Person** or `@`. Until a moment has its words and its person, **Save** stays greyed out and
-the line beside it says what is missing — *Write what happened first* if you have only added
-photos, *Say who it is about* if nobody is chosen or named.
+**＋ Person** or `@`. Until a moment has its words, **Save** stays greyed out; with only photos
+the line beside it says *Write what happened first*. With words but nobody chosen or named,
+**Save** (or **Save as a moment**) asks **Who is it about?**: tap a name from your text or one you
+opened recently, or type one. Choosing a person saves the moment. If nobody matches, **Add as a
+new person** opens the short form with the name filled in (see *Adding someone*). **Cancel**
+closes the question and keeps your text.
 
 A few things worth knowing:
 

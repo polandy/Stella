@@ -18,8 +18,9 @@ household has written lately, to see whose date comes up next, and what is still
 - Home has no search field of its own: a phone's *Search* tab opens the one finder
   (docs/dev/05 §5.4).
 - While *Save* is off and something is typed or a photo added, the composer's status line says
-  why, in `--fg-muted` rather than the line's usual `--fg-subtle` (docs/dev/02 §2.22.1): a member
-  who added a photo and words but named nobody must not take *Save* for broken.
+  why, in `--fg-muted` rather than the line's usual `--fg-subtle` (docs/dev/02 §2.22.1). A missing
+  person alone never turns *Save* off: pressing it asks *Who is it about?*, so no member takes it
+  for broken, and the line says nothing for it.
 - The line of people stands above the field as soon as the field has text or takes the focus, or
   somebody is chosen: *About*, the chips, the names found in the text as dashed
   *＋ name* chips, then the dashed *＋ Person*, with *nobody yet* while there is neither a person

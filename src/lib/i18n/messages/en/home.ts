@@ -240,6 +240,12 @@ export const home = {
 	'composer.addSubjectLabel': 'Add someone this moment is about',
 	'composer.findPerson': 'Find a person…',
 	'composer.about': 'About',
+	'composer.aboutQuestion': 'Who is it about?',
+	'composer.aboutType': 'Type a name…',
+	'composer.aboutInText': 'In your text:',
+	'composer.aboutRecent': 'Recently opened',
+	'composer.aboutNoMatch': 'Nobody matches.',
+	'composer.aboutAddNew': 'Add as a new person',
 	'composer.aboutNobody': 'nobody yet',
 	'composer.suggestPerson': (p: { name: string }) => `Add ${p.name} to the moment`,
 	'composer.subjects': 'People in this moment',
@@ -266,7 +272,6 @@ export const home = {
 	'composer.goesToJournalAlso': (p: { name: string; count: number }) =>
 		`Goes to ${p.name}’s journal, also mentions ${p.count}`,
 	'composer.needText': 'Write what happened first',
-	'composer.needMention': 'Say who it is about',
 	'composer.saveFailed': 'Could not save. Try standard JPEG or PNG images.',
 	'composer.shareWithHousehold': 'Share with household',
 	// The short forms under the write field (docs/dev/02 §2.22.1).
