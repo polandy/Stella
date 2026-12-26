@@ -17,6 +17,7 @@
 	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import type { SubmitFunction } from '$app/forms';
+	import { onDestroy } from 'svelte';
 	import { ulid } from 'ulid';
 	import { INPUT } from '../ui/inputs';
 	import type { PersonForm, PersonPageData } from './types';
@@ -58,7 +59,9 @@
 	let editingNote = $state<KeptOf<'note.add'> | null>(null);
 	async function editKeptNote(item: KeptOf<'note.add'>) {
 		if (!(await outbox.hold(item.command.id))) return;
+		void outbox.leaveFor(item, editingNote);
 		editingNote = item;
+		noteChangeLost = false;
 		noteBody = item.command.payload.body;
 		noteVisibility = item.command.payload.visibility;
 		notePinned = item.command.payload.isPinned;
@@ -71,25 +74,43 @@
 		notePinned = false;
 		if (item) await outbox.release(item.command.id);
 	}
+	// The kept note went out before the change was saved: the text stays, to be added as a note of its own.
+	let noteChangeLost = $state(false);
+	let revisingNote = false;
 	async function saveKeptNote(item: KeptOf<'note.add'>) {
+		if (revisingNote) return;
+		revisingNote = true;
+		const revised = await outbox
+			.revise(
+				item.command.id,
+				{
+					...item.command.payload,
+					body: noteBody.trim(),
+					visibility: noteVisibility,
+					isPinned: notePinned
+				},
+				ulid()
+			)
+			.finally(() => (revisingNote = false));
+		// Cancelled meanwhile: there is no form left to keep.
+		if (editingNote !== item) return;
 		editingNote = null;
-		await outbox.revise(
-			item.command.id,
-			{
-				...item.command.payload,
-				body: noteBody.trim(),
-				visibility: noteVisibility,
-				isPinned: notePinned
-			},
-			ulid()
-		);
+		if (!revised) {
+			noteChangeLost = true;
+			return;
+		}
 		noteBody = '';
 		notePinned = false;
 		openSection.note = false;
 	}
 	// Closing the section abandons an edit, so the kept note goes back to waiting.
 	$effect(() => {
-		if (!openSection.note && editingNote) void stopEditingNote();
+		if (openSection.note) return;
+		noteChangeLost = false;
+		if (editingNote) void stopEditingNote();
+	});
+	onDestroy(() => {
+		if (editingNote) void outbox.leave(editingNote.command.id);
 	});
 	const saved = (name: SectionName) =>
 		savedEnhance(removals, t('components.saved'), () => (openSection[name] = false));
@@ -131,6 +152,7 @@
 	);
 	// While a kept note is open, the form saves into it instead of posting.
 	const noteForm: SubmitFunction = (input) => {
+		noteChangeLost = false;
 		if (!editingNote) return keepNote(input);
 		input.cancel();
 		void saveKeptNote(editingNote);
@@ -149,7 +171,7 @@
 	count={notes.length}
 	addLabel={t('contact.notes.add')}
 	empty={cardShape('notes', holdsSomething) === 'line' ? t('contact.notes.none') : undefined}
-	error={form?.noteError ?? null}
+	error={noteChangeLost ? t('home.outbox.noteChangeLost') : (form?.noteError ?? null)}
 	bind:open={openSection.note}
 >
 	{#if keptNotes.length > 0}
