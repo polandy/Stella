@@ -191,7 +191,7 @@ function personRow(
 			giverKey: null,
 			otherEnd:
 				(other && proposal.other && { choice: other, key: choiceKey(proposal.other) }) ?? null,
-			ticked: startsUnticked(proposal, change)
+			ticked: startsUnticked(review, proposal, change)
 				? review.picked.includes(key)
 				: !review.unticked.includes(key),
 			nothingNew,
@@ -201,9 +201,13 @@ function personRow(
 	];
 }
 
-/** A row that takes something off, or says what does not fit the record, waits for the member's tick. */
-const startsUnticked = (proposal: Proposal, change: PersonChange | null) =>
-	removes(proposal) || change?.action === 'relationship.remove' || change?.link?.doubtful === true;
+/** A row that takes something off or puts a person away, or says what does not fit the record, waits for the member's tick. */
+const startsUnticked = (review: Review, proposal: Proposal, change: PersonChange | null) =>
+	removes(proposal) ||
+	// *Archive instead* is the member's own tap.
+	(proposal.kind === 'personArchive' && !review.instead.includes(proposal.key)) ||
+	change?.action === 'relationship.remove' ||
+	change?.link?.doubtful === true;
 
 /** A change to a record the member turned into an addition, a gift given beside one idea marking it given. */
 function shaped(review: Review, proposal: Proposal): Proposal {
@@ -272,7 +276,7 @@ export function toggled(review: Review, key: string): Review {
 		};
 	}
 	const rest = withoutAlone(review);
-	return row && startsUnticked(row, row.change)
+	return row && startsUnticked(review, row, row.change)
 		? { ...rest, picked: flipped(rest.picked, key) }
 		: { ...rest, unticked: flipped(rest.unticked, key) };
 }

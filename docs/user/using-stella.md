@@ -196,7 +196,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   through before the new one. Tap a value, a name or a date to correct it; Enter or *Keep* takes
   it, Escape puts back what was there.
 - The rows are ticked. Untick what you don't want; the button counts the rest (*Save 3 items*).
-  Anything that would be removed stands apart at the end and is never ticked for you.
+  Anything that would be removed stands apart at the end and is never ticked for you, and neither is
+  archiving a person.
 - A gift you tell of as given — *We're giving @Lea these books today for her birthday*, with the
   shop's order pasted under it — is suggested as a **gift given** (*Record a gift*), one per
   product, without the shop's delivery and return lines. The row shows the day it will be saved on
@@ -250,13 +251,14 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   for you. When several fit, the row asks which; when none does it says *Stella finds no gift idea “Teleskop”
   for Oskar*, and for a gift bought or a to-do ticked off (never a removal) offers *Add it instead*. Only the author removes a note. *Undo
   everything* brings back what was removed, as it was.
-- **Put somebody away**: *Archive Greta Kern* suggests archiving them, which only hides them and can be undone.
+- **Put somebody away**: *Archive Greta Kern* suggests archiving them, which only hides them and can be undone. Tick the row
+  yourself: it is never ticked for you.
 - **Delete somebody, or merge two entries for the same person**: *Please delete Felix Berger altogether*, *Lea is the
   same person as Ben*. Only an admin can do it, and it can't be undone, so the row is never ticked for you
   and is saved alone: ticking it unticks the rest, and the button says what happens, *Delete Felix Berger for good*.
   - The row lists what will be lost or comes across, say *2 notes, 1 relationship, 1 gift idea*. If that changed in the
     meantime, nothing is done and the row shows the new numbers.
-  - *Archive instead* turns a delete into an archive.
+  - *Archive instead* turns a delete into an archive, already ticked.
   - In a merge the person with more on record stays; *Swap* turns it round. If a private person would become
     visible to everyone, the row asks you first.
   - You cannot delete yourself here, and photos you attached have to be saved with their moment first.
