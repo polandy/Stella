@@ -210,6 +210,15 @@ export function createDrizzleNextcloudStore(db: Db): NextcloudStore {
 			return { source, card };
 		},
 
+		async linkedKeys(householdId, source) {
+			const rows = db
+				.select({ uid: contactSourceLink.externalUid })
+				.from(contactSourceLink)
+				.where(linkedTo(householdId, source))
+				.all();
+			return new Set(rows.map((r) => r.uid));
+		},
+
 		async linkedPeople(viewer, source) {
 			return readLinkedPeople(db, viewer, source);
 		},
