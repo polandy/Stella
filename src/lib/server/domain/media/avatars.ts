@@ -171,6 +171,8 @@ export interface PhotoRepository {
 	exists(id: string): Promise<boolean>;
 	/** Wears a photo of the household on one of its people; any other pair is left alone. */
 	setContactAvatar(householdId: string, contactId: string, photoId: string): Promise<void>;
+	/** As `setContactAvatar`, but only on a person who wears no avatar yet (imports only add). */
+	setContactAvatarIfNone(householdId: string, contactId: string, photoId: string): Promise<void>;
 	/** Pins a gallery photo of the household, or unpins it with null. */
 	setGalleryPhotoPin(householdId: string, photoId: string, pinnedAt: number | null): Promise<void>;
 	/** Change the caption and/or visibility of a photo the author uploaded; false if not theirs. */

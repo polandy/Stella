@@ -24,6 +24,7 @@ const EMPTY_READING: HouseholdReading = {
 	people: new Map(),
 	fieldsOf: new Map(),
 	homesOf: new Map(),
+	derivedHomes: new Map(),
 	hiddenIds: new Set(),
 	circles: new Map(),
 	circleParents: new Map(),
@@ -35,7 +36,7 @@ const EMPTY_READING: HouseholdReading = {
 
 function fakeRepository(inserted?: ApiImportCounts, reading = EMPTY_READING) {
 	const calls = {
-		read: [] as { contactIds: string[]; circleIds: string[] }[],
+		read: [] as { contactIds: string[]; circleIds: string[]; homeIds: string[] }[],
 		applied: [] as { plan: ApiImportPlan; audit: ActivityOf<'people.imported'> | null }[]
 	};
 	const repository: ApiImportRepository = {
@@ -101,7 +102,11 @@ describe('importViaApi', () => {
 		const { repository, calls } = fakeRepository();
 		await importViaApi(deps(repository), ACTOR, document, { dryRun: true, locale: 'en' });
 		expect(calls.read).toEqual([
-			{ contactIds: ['api~kindergarten~p~anna', 'api~kindergarten~p~bert'], circleIds: [] }
+			{
+				contactIds: ['api~kindergarten~p~anna', 'api~kindergarten~p~bert'],
+				circleIds: [],
+				homeIds: []
+			}
 		]);
 	});
 

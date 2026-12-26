@@ -39,6 +39,7 @@ const household = (
 	held: {
 		fieldsOf?: [string, KnownField[]][];
 		homesOf?: [string, KnownHome[]][];
+		derivedHomes?: [string, string][];
 	} = {}
 ) =>
 	context({
@@ -47,7 +48,8 @@ const household = (
 			[TIM.id, TIM]
 		]),
 		fieldsOf: new Map(held.fieldsOf ?? []),
-		homesOf: new Map(held.homesOf ?? [])
+		homesOf: new Map(held.homesOf ?? []),
+		derivedHomes: new Map(held.derivedHomes ?? [])
 	});
 
 describe('moving in with someone the document names', () => {
@@ -100,6 +102,62 @@ describe('moving in with someone the document names', () => {
 		);
 		expect(plan.homes).toEqual([]);
 		expect(plan.residents).toEqual([resident(LINDENWEG.id, idOf('mia'))]);
+	});
+
+	it('leaves a holder who moved out of the home an earlier sending made, with their new address', () => {
+		const plan = planned(
+			doc({
+				people: [existing('anna', ANNA.id), existing('tim', TIM.id, { home: { with: 'anna' } })]
+			}),
+			household({
+				fieldsOf: [
+					[ANNA.id, [field({ id: 'f-new', value: 'Seeweg 2, 3000 Bern' })]],
+					[TIM.id, [field({ id: 'f-tim', value: 'lindenweg 4 3000 bern' })]]
+				],
+				derivedHomes: [[homeIdOf('anna'), 'Lindenweg 4, 3000 Bern']]
+			})
+		);
+		expect(plan.homes).toEqual([]);
+		expect(plan.droppedFields).toEqual([{ contactId: TIM.id, fieldId: 'f-tim' }]);
+		expect(plan.residents).toEqual([resident(homeIdOf('anna'), TIM.id)]);
+	});
+
+	it('does not write the address a holder sent for the home an earlier sending made', () => {
+		const plan = planned(
+			doc({
+				people: [
+					existing('anna', ANNA.id, { fields: [address('Lindenweg 4, 3000 Bern')] }),
+					existing('tim', TIM.id, { home: { with: 'anna' } })
+				]
+			}),
+			household({
+				fieldsOf: [[ANNA.id, [field({ id: 'f-new', value: 'Seeweg 2, 3000 Bern' })]]],
+				derivedHomes: [[homeIdOf('anna'), 'Lindenweg 4, 3000 Bern']]
+			})
+		);
+		expect(plan.fields).toEqual([]);
+		expect(plan.droppedFields).toEqual([]);
+		expect(plan.report.people.find((p) => p.ref === 'anna')?.fieldsAdded).toBe(0);
+		expect(plan.report.alreadyThere.fields).toBe(1);
+	});
+
+	it('keeps housemates in the home an earlier sending made when the holder moved to another home', () => {
+		const plan = planned(
+			doc({
+				people: [existing('anna', ANNA.id), existing('tim', TIM.id, { home: { with: 'anna' } })]
+			}),
+			household({
+				homesOf: [
+					[ANNA.id, [LINDENWEG]],
+					[TIM.id, [{ id: homeIdOf('anna'), label: null, value: 'Seeweg 2, 3000 Bern' }]]
+				],
+				derivedHomes: [[homeIdOf('anna'), 'Seeweg 2, 3000 Bern']]
+			})
+		);
+		expect(plan.homes).toEqual([]);
+		expect(plan.residents).toEqual([]);
+		expect(plan.droppedFields).toEqual([]);
+		expect(plan.report.alreadyThere.residents).toBe(1);
 	});
 
 	it('makes a home of an existing person’s own address, which leaves their fields', () => {

@@ -692,7 +692,10 @@ describe('idsNamedBy', () => {
 		expect(
 			idsNamedBy(
 				doc({
-					people: [person('anna'), { ref: 'carl', existingId: 'c-carl', fields: [] }],
+					people: [
+						person('anna'),
+						{ ref: 'carl', existingId: 'c-carl', fields: [], home: { with: 'anna' } }
+					],
 					circles: [
 						{
 							ref: 'kg',
@@ -710,7 +713,8 @@ describe('idsNamedBy', () => {
 			)
 		).toEqual({
 			contactIds: [idOf('anna'), 'c-carl'],
-			circleIds: [`api~${SOURCE}~c~kg`, 'ci-old']
+			circleIds: [`api~${SOURCE}~c~kg`, 'ci-old'],
+			homeIds: [`api~${SOURCE}~h~anna`]
 		});
 	});
 });

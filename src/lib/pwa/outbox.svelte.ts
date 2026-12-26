@@ -8,12 +8,14 @@ import {
 	discard,
 	discardAllOf,
 	hold,
+	letGoOfClosed,
 	queue,
 	recover,
 	refuseLostEdits,
 	release,
 	revise,
 	settle,
+	tabsHolding,
 	takeBatch,
 	unsend,
 	type KeptPhoto,
@@ -22,8 +24,10 @@ import {
 import { deliveryFor, deliveryLeftOver, type Delivery } from './outbox-delivery';
 import { settlePhoto, takePhoto, type PhotoUpload } from './outbox-photos';
 import { readOutbox, updateOutbox } from './outbox-store';
+import { claimTab, openTabs, tabClosed } from './outbox-tabs';
 import { postCommands, postPhoto } from './outbox-wire';
 import { sendRounds } from './send-rounds';
+import { ulid } from 'ulid';
 
 // Sent on open, on reconnect, on tab return and after a save, never on a timer; an unanswered send is rolled back, ids make a retry safe, and a watched save stays out of `mine`.
 
@@ -41,6 +45,47 @@ let memberId = $state<string | null>(null);
 let whenApplied: () => void = () => {};
 /** The reasons this device gives itself for a refusal, in the member's language. */
 let reasons: OutboxReasons = { photoTooLarge: '', earlierVersion: '' };
+
+/** This tab, as the items it has open for editing name it. */
+const TAB = ulid();
+let claimed: Promise<void> | null = null;
+/** Whether `start` has sorted out what a closed app left; sending waits for it, or it would take back what is on its way. */
+let recovered = false;
+
+/** The other tabs open now; this one has nothing open for editing when it starts. None are known if the browser refuses its locks. */
+async function otherTabs(): Promise<Set<string>> {
+	try {
+		await (claimed ??= claimTab(navigator.locks, TAB));
+		const open = await openTabs(navigator.locks);
+		open.delete(TAB);
+		return open;
+	} catch (error) {
+		console.error('Could not tell the open tabs:', error);
+		return new Set();
+	}
+}
+
+/** The tabs whose closing is waited for. */
+const awaited = new Set<string>();
+
+/** Take over from each other tab with an item open, once it closes; without locks none can be waited for. */
+function awaitHolders(): void {
+	if (!navigator.locks) return;
+	for (const tab of tabsHolding(items)) {
+		if (tab === TAB || awaited.has(tab)) continue;
+		awaited.add(tab);
+		void takeOverFrom(tab);
+	}
+}
+
+/** Once `tab` closes, what it had open for editing goes back to waiting and is sent. */
+async function takeOverFrom(tab: string): Promise<void> {
+	await tabClosed(navigator.locks, tab);
+	await apply((list) =>
+		letGoOfClosed(list, new Set(tabsHolding(list).filter((holder) => holder !== tab)))
+	);
+	await outbox.send();
+}
 
 /** Saves being watched, by command id: who to tell, and Stella's result once it applied. */
 const watchers = new Map<
@@ -86,13 +131,21 @@ export const outbox = {
 		memberId = member;
 		whenApplied = onApplied;
 		reasons = refusals;
-		await apply(recover);
+		recovered = false;
+		const others = await otherTabs();
+		try {
+			await apply((list) => recover(list, others));
+		} finally {
+			recovered = true;
+		}
+		awaitHolders();
 		await outbox.send();
 	},
 
 	/** Read the list again — another tab on this device may have changed it. */
 	async refresh(): Promise<void> {
 		items = await readOutbox();
+		awaitHolders();
 	},
 
 	/** Keep `command` (and the photos that go with it) until it can be sent, then try at once. */
@@ -144,10 +197,21 @@ export const outbox = {
 	},
 
 	/** Open an item for editing; false when it is already on its way. */
-	hold: (id: string): Promise<boolean> => attempt((list) => hold(list, id)),
+	hold: (id: string): Promise<boolean> => attempt((list) => hold(list, id, TAB)),
 
 	/** Close an edit without saving. */
 	release: (id: string): Promise<void> => apply((list) => release(list, id)),
+
+	/** An edit is left, for another page or another item: close it without saving, and send, as a chance may have passed meanwhile. */
+	async leave(id: string): Promise<void> {
+		await outbox.release(id);
+		await outbox.send();
+	},
+
+	/** `opened` takes the form over from `before`, which is left; one reopened on itself stays open. */
+	async leaveFor(opened: OutboxItem, before: OutboxItem | null): Promise<void> {
+		if (before && before.command.id !== opened.command.id) await outbox.leave(before.command.id);
+	},
 
 	/** Save an edit and try to send it. `freshId` names it anew if it had been refused. */
 	async revise<T extends JsonCommand['type']>(
@@ -171,7 +235,7 @@ export const outbox = {
 
 	/** Send batch by batch, then photos of items Stella has, until nothing waits or Stella stops answering. */
 	async send(): Promise<void> {
-		if (memberId) await sendInRounds();
+		if (memberId && recovered) await sendInRounds();
 	}
 };
 
@@ -201,7 +265,7 @@ async function sendCommands(member: string): Promise<boolean> {
 		});
 		if (batch.length === 0) return true;
 
-		const answers = await postCommands(batch);
+		const answers = await postCommands(member, batch);
 		if (!answers) {
 			await apply(unsend);
 			return false;
@@ -231,8 +295,8 @@ async function sendPhotos(member: string): Promise<void> {
 		const next = upload as PhotoUpload | null;
 		if (!next) return;
 
-		const answer = await postPhoto(next, reasons.photoTooLarge);
-		await apply((list) => settlePhoto(list, next.parentId, next.photo.id, answer));
+		const answer = await postPhoto(member, next, reasons.photoTooLarge);
+		await apply((list) => settlePhoto(list, next.parentId, next.photo.id, answer, Date.now()));
 		if (answer?.status === 'applied') whenApplied();
 		// A refused photo does not undo its entry, which Stella has: it stays kept, with the reason.
 		const watcher = watchers.get(next.parentId);
