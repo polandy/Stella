@@ -1,5 +1,7 @@
 import type { BirthDatePrecision } from './contacts';
 import { clearsNoLastName } from '../../../surnames/review';
+import { isWholeDay } from '../../../dates/calendar';
+import { namesADay } from '../../../dates/partial-date';
 
 // The merged profile only; `display_name` and `visibility` are absent, as the survivor's own answer was chosen.
 
@@ -47,7 +49,30 @@ const FILL_IF_EMPTY = [
 	'metPlace'
 ] as const satisfies readonly (keyof MergeableProfile)[];
 
-/** The survivor keeps what it says and blanks fill from the other; birth date and precision move together, deceased is an OR with its date; *no last name* fills only while neither record has a last name. */
+type BirthDate = Pick<MergeableProfile, 'birthDate' | 'birthDatePrecision'>;
+
+/** A date naming a day beats one that does not; a recorded year, never an estimated age, joins a year-less day. */
+function mergeBirthDates(keep: BirthDate, mergedAway: BirthDate): BirthDate {
+	const { birthDate, birthDatePrecision } = keep;
+	const other = mergedAway.birthDate;
+	const replaces =
+		other !== null &&
+		(birthDate === null ||
+			(!namesADay(birthDatePrecision) && namesADay(mergedAway.birthDatePrecision)));
+	if (!replaces) return { birthDate, birthDatePrecision };
+
+	if (
+		birthDate !== null &&
+		birthDatePrecision === 'year' &&
+		mergedAway.birthDatePrecision === 'month_day'
+	) {
+		const joined = `${birthDate}${other.slice(1)}`;
+		if (isWholeDay(joined)) return { birthDate: joined, birthDatePrecision: 'full' };
+	}
+	return { birthDate: other, birthDatePrecision: mergedAway.birthDatePrecision };
+}
+
+/** The survivor keeps what it says (bar a birth date naming no day) and blanks fill from the other; birth date and precision move together, deceased is an OR with its date; *no last name* fills only while neither record has a last name. */
 export function mergeProfiles(
 	keep: MergeableProfile,
 	mergedAway: MergeableProfile
@@ -57,10 +82,7 @@ export function mergeProfiles(
 		merged[field] ??= mergedAway[field];
 	}
 
-	if (keep.birthDate === null && mergedAway.birthDate !== null) {
-		merged.birthDate = mergedAway.birthDate;
-		merged.birthDatePrecision = mergedAway.birthDatePrecision;
-	}
+	Object.assign(merged, mergeBirthDates(keep, mergedAway));
 
 	if (mergedAway.isDeceased && !keep.isDeceased) {
 		merged.isDeceased = true;
