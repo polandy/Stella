@@ -48,8 +48,6 @@ const SuggestSchema = v.pipe(
 	v.check((args) => (args.stockId === undefined) !== (args.personId === undefined))
 );
 
-
-
 async function stockOf(deps: StockReadDeps, viewer: Viewer) {
 	const reads = await deps.stock.listVisibleTo(viewer);
 	const pieces = await deps.stock.piecesVisibleTo(

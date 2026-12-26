@@ -1,7 +1,6 @@
 import { valueFromForm } from '../gifts/value';
 import type { PersonChange, PersonCommand, PersonField, Picks } from './person-change';
 import type { Proposal, RecordChangeKind } from './proposals';
-import type { RecordEntry } from './records';
 import { rewrite } from './record-rewrite';
 import { NOBODY_BESIDE, result, titled, type Alongside } from './record-shapes';
 

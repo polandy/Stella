@@ -976,7 +976,7 @@ describe('settle: the slice 14 changes', () => {
 		expect(settled('Lea bekommt das x', [change])).toMatchObject({ changes: [], unread: 1 });
 	});
 
-	it.each([
+	it.each<[string, SettledChange['occasion']]>([
 		['zum Geburtstag', 'birthday'],
 		['zu Weihnachten', 'christmas'],
 		['jetzt', null]

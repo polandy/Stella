@@ -3,7 +3,7 @@ import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
 import { isGuessed, isNewPersonId, type PersonChoice } from './people';
-import type { PersonChange, PersonCommand } from './person-change';
+import type { PersonChange } from './person-change';
 import {
 	commandOf,
 	isAddedKind,

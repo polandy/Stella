@@ -2590,8 +2590,8 @@ test('presents bought ahead become one stock item of three', async ({ page }) =>
 	await expect(row(page, 'stock')).toContainText('Stock');
 	await expect(titleOf(row(page, 'stock'))).toHaveText(title);
 	await expect(fieldOf(row(page, 'stock'), 'count')).toContainText('3');
-	// The stock item is about nobody, so the moment is not ticked.
-	await expect(proposals(page)).toContainText('The entry is its own record');
+	// The stock item is about nobody, so there is no moment to keep.
+	await expect(proposals(page)).toContainText('Mention someone to keep the moment.');
 	await fitsEveryWidth(page);
 	await saveAll(page);
 

@@ -11,7 +11,7 @@ import type { RecordEntry } from './records';
 import type { LinkRecords } from './weigh-link';
 import { givenDay, resolveWhen } from './when';
 
-import { removes, type ItemKind, type ProposalKind } from './proposal-kinds';
+import { type ItemKind, type ProposalKind } from './proposal-kinds';
 
 export * from './proposal-kinds';
 

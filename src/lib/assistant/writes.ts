@@ -166,6 +166,9 @@ const Common = {
 	visibility: v.optional(v.picklist(['shared', 'private']), 'shared')
 };
 
+/** What every change to a record carries, whatever it changes. */
+const ALWAYS_GIVEN = ['key', 'action', 'visibility', 'personId', 'recordId'];
+
 /** Which fields go together, beyond each field's own shape; the reason, or null when they fit. */
 function together(change: ProposedChange): string | null {
 	switch (change.action) {
@@ -212,8 +215,8 @@ function together(change: ProposedChange): string | null {
 		case 'gift_change':
 		case 'todo_change':
 		case 'outing_change': {
-			const { key, action, visibility, personId, recordId, ...fields } = change;
-			if (Object.keys(fields).length === 0) return 'names nothing to change';
+			const named = Object.keys(change).filter((field) => !ALWAYS_GIVEN.includes(field));
+			if (named.length === 0) return 'names nothing to change';
 			return change.action === 'outing_change' &&
 				change.day !== undefined &&
 				change.month !== undefined
