@@ -70,7 +70,8 @@ export interface ApiTokenSummary {
 
 /** Persistence port for tokens; a Drizzle adapter implements it. */
 export interface ApiTokenRepository {
-	insert(record: ApiTokenRecord): Promise<void>;
+	/** Inserts it only while `sessionId` is a session of the record's member, as one change; false otherwise. */
+	insert(record: ApiTokenRecord, sessionId: string): Promise<boolean>;
 	findByHash(tokenHash: string): Promise<ApiTokenRecord | null>;
 	/** The member's tokens of one scope, newest first. */
 	listForUser(userId: string, scope: TokenScope): Promise<ApiTokenRecord[]>;
@@ -78,8 +79,8 @@ export interface ApiTokenRepository {
 	deleteForUser(userId: string, scope: TokenScope, id: string): Promise<boolean>;
 	/** Deletes every token of this scope the member holds; false when there were none. */
 	deleteScopeForUser(userId: string, scope: TokenScope): Promise<boolean>;
-	/** Deletes the member's tokens of the record's scope and inserts it, as one change. */
-	replaceForUser(record: ApiTokenRecord): Promise<void>;
+	/** Deletes the member's tokens of the record's scope and inserts it, as one change and on `insert`'s condition; false changed nothing. */
+	replaceForUser(record: ApiTokenRecord, sessionId: string): Promise<boolean>;
 	touch(id: string, at: number): Promise<void>;
 }
 
@@ -98,10 +99,24 @@ export class EmptyApiTokenNameError extends TranslatableError {
 	}
 }
 
+/** Who asks for a token, and the session they ask from. */
+export interface TokenRequester {
+	userId: string;
+	sessionId: string;
+}
+
+/** Thrown when the asking session ended while the request ran, so no token outlives it (docs/dev/02 §2.1.2). */
+export class SessionEndedError extends Error {
+	constructor() {
+		super('The session that asked for this token has ended.');
+		this.name = 'SessionEndedError';
+	}
+}
+
 /** The returned `token` is the only time the secret is seen; it is random, so a fast hash stores it safely. */
 export async function issueRandomApiToken(
 	deps: ApiTokenDeps,
-	userId: string,
+	{ userId, sessionId }: TokenRequester,
 	input: { name: string; lifetimeDays: ApiTokenLifetime; access: ApiAccess }
 ): Promise<{ id: string; token: string }> {
 	const name = input.name.trim();
@@ -109,7 +124,7 @@ export async function issueRandomApiToken(
 	const token = TOKEN_PREFIX + (deps.generateSecret ?? generateSessionToken)();
 	const now = deps.clock.now();
 	const id = deps.ids.next();
-	await deps.tokens.insert({
+	const record: ApiTokenRecord = {
 		id,
 		userId,
 		name,
@@ -119,7 +134,8 @@ export async function issueRandomApiToken(
 		createdAt: now,
 		expiresAt: now + input.lifetimeDays * DAY_MS,
 		lastUsedAt: null
-	});
+	};
+	if (!(await deps.tokens.insert(record, sessionId))) throw new SessionEndedError();
 	return { id, token };
 }
 

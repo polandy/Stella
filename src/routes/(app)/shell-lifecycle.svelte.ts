@@ -1,4 +1,5 @@
 import { afterNavigate, beforeNavigate, goto, invalidate, refreshAll } from '$app/navigation';
+import { useTranslate } from '#lib/i18n/context.svelte.js';
 import { announceMember } from '#lib/pwa/member-binding.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
@@ -6,6 +7,7 @@ import { refreshPeopleIfChanged, shellReloads } from '#lib/sync/people-freshness
 import type { Removals } from '#lib/undo/context.svelte.js';
 import { navigationTurns, repeatedSteps } from '#lib/undo/navigation-turns.js';
 import { onMount, untrack } from 'svelte';
+import { ACCOUNT_LINKED_NOTICE_MS, takeAccountLinked } from './account-linked';
 
 // Called once while the layout initialises, so the navigation hooks register with it.
 
@@ -20,6 +22,13 @@ export interface ShellLifecycle {
 }
 
 export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: ShellLifecycle): void {
+	const t = useTranslate();
+	onMount(() => {
+		if (!takeAccountLinked(document)) return;
+		const link = { label: t('nav.settings'), href: '/settings' };
+		removals.notifyWithLink(t('auth.sso.linked'), link, ACCOUNT_LINKED_NOTICE_MS);
+	});
+
 	// Reloaded after a navigation and when the tab returns, if anyone changed them (docs/dev/04 §4.9).
 	const refreshPeople = () =>
 		void refreshPeopleIfChanged(

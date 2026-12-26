@@ -1,6 +1,7 @@
 import { isLocale, type Locale } from '../../i18n/locales';
 import type { Role } from '../domain/household/role';
 import type { IdGenerator } from '../id';
+import { newSession, type SessionDeps, type SessionRecord } from './session';
 
 // Account use-cases: first-run admin registration and local authentication (docs/dev/02 §2.1), over the AccountRepository port.
 
@@ -133,26 +134,31 @@ export interface LoginInput {
 }
 
 // A real hash to verify against when there is none to check, so an unknown email costs the same time as a wrong password.
-const decoyHashes = new WeakMap<AccountDeps, Promise<string>>();
+const decoyHashes = new WeakMap<AccountDeps['hashPassword'], Promise<string>>();
 function decoyHash(deps: AccountDeps): Promise<string> {
-	let hash = decoyHashes.get(deps);
+	let hash = decoyHashes.get(deps.hashPassword);
 	if (!hash) {
 		hash = deps.hashPassword(crypto.randomUUID());
-		decoyHashes.set(deps, hash);
+		decoyHashes.set(deps.hashPassword, hash);
 	}
 	return hash;
 }
 
-/** The user, or null for a wrong password, an unknown email, or an SSO-only account without a local password. */
-export async function authenticateLocal(
-	deps: AccountDeps,
+/** The opened session, or null for a wrong password, an unknown email, an SSO-only account, or a password removed while it was being verified (docs/dev/02 §2.1.2). */
+export async function signInLocally(
+	deps: AccountDeps & { sessions: SessionDeps },
 	input: LoginInput
-): Promise<AuthUser | null> {
+): Promise<{ token: string; session: SessionRecord } | null> {
 	const credentials = await deps.accounts.findCredentialsByEmail(input.email);
 	if (!credentials || credentials.passwordHash === null) {
 		await deps.verifyPassword(await decoyHash(deps), input.password);
 		return null;
 	}
-	const ok = await deps.verifyPassword(credentials.passwordHash, input.password);
-	return ok ? credentials.user : null;
+	if (!(await deps.verifyPassword(credentials.passwordHash, input.password))) return null;
+	const opened = newSession(deps.sessions, credentials.user.id);
+	const stored = await deps.sessions.sessions.createForPassword(
+		opened.session,
+		credentials.passwordHash
+	);
+	return stored ? opened : null;
 }

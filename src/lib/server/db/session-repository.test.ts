@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as schema from './schema';
 import { createDrizzleSessionRepository } from './session-repository';
@@ -39,6 +40,29 @@ describe('createDrizzleSessionRepository', () => {
 			oidcIdToken: 'id.token.jwt'
 		});
 		expect((await repo.findById('sess-1'))?.oidcIdToken).toBe('id.token.jwt');
+	});
+
+	it('stores a password sign-in only while that hash is the password of that account', async () => {
+		db.insert(schema.user)
+			.values({
+				id: 'user-2',
+				householdId: HOUSEHOLD,
+				email: 'v@example.test',
+				name: 'V',
+				passwordHash: 'theirs'
+			})
+			.run();
+		db.update(schema.user).set({ passwordHash: 'mine' }).where(eq(schema.user.id, USER)).run();
+		const session = { id: 'sess-1', userId: USER, expiresAt: 100, oidcIdToken: null };
+
+		expect(await repo.createForPassword(session, 'theirs')).toBe(false);
+		expect(await repo.findById('sess-1')).toBeNull();
+		expect(await repo.createForPassword(session, 'mine')).toBe(true);
+		expect(await repo.findById('sess-1')).toEqual(session);
+
+		db.update(schema.user).set({ passwordHash: null }).where(eq(schema.user.id, USER)).run();
+		expect(await repo.createForPassword({ ...session, id: 'sess-2' }, 'mine')).toBe(false);
+		expect(await repo.findById('sess-2')).toBeNull();
 	});
 
 	it('returns null for an unknown id', async () => {

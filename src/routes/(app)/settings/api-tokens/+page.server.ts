@@ -1,4 +1,5 @@
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
+import { requestSessionId } from '#lib/server/auth/cookies.js';
 import { requireUser } from '#lib/server/auth/guards.js';
 import * as v from 'valibot';
 import {
@@ -11,6 +12,7 @@ import {
 	issueRandomApiToken,
 	listApiTokens,
 	revokeApiToken,
+	SessionEndedError,
 	type ApiTokenLifetime
 } from '#lib/server/auth/api-tokens.js';
 import { say, translator } from '#lib/server/i18n/say.js';
@@ -50,12 +52,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	create: async ({ request, locals }) => {
+	create: async ({ request, cookies, locals }) => {
 		const user = requireMember(locals);
 		const parsed = v.safeParse(CreateSchema, Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { error: say(locals, 'errors.form.checkAndRetry') });
+		const requester = { userId: user.id, sessionId: requestSessionId(cookies) };
 		try {
-			const { token } = await issueRandomApiToken(locals.services.auth.apiTokenDeps, user.id, {
+			const { token } = await issueRandomApiToken(locals.services.auth.apiTokenDeps, requester, {
 				name: parsed.output.name,
 				lifetimeDays: parsed.output.lifetimeDays as ApiTokenLifetime,
 				access: parsed.output.access
@@ -67,6 +70,7 @@ export const actions: Actions = {
 			if (err instanceof EmptyApiTokenNameError) {
 				return fail(400, { error: err.phrase(translator(locals)) });
 			}
+			if (err instanceof SessionEndedError) throw redirect(303, '/login');
 			throw err;
 		}
 	},
