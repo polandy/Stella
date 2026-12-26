@@ -33,6 +33,7 @@ export function context(over: Partial<ApiImportContext> = {}): ApiImportContext 
 		people: new Map(),
 		fieldsOf: new Map(),
 		homesOf: new Map(),
+		derivedHomes: new Map(),
 		hiddenIds: new Set(),
 		circles: new Map(),
 		circleParents: new Map(),

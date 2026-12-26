@@ -9,14 +9,22 @@ const NOW = 1_700_000_000_000;
 function fakes() {
 	const stored: StoredPhoto[] = [];
 	const avatars: { contactId: string; photoId: string }[] = [];
+	const worn = new Map<string, string>();
 	const files = new Map<string, Uint8Array>();
-	const photos: ImportedPhotoDeps['photos'] = {
+	const wear = (contactId: string, photoId: string) => {
+		avatars.push({ contactId, photoId });
+		worn.set(contactId, photoId);
+	};
+	const photos: ImportedPhotoDeps['photos'] & {
+		setContactAvatar: (h: string, c: string, p: string) => Promise<void>;
+	} = {
 		insert: async (p) => {
 			stored.push(p);
 		},
 		exists: async (id) => stored.some((p) => p.id === id),
-		setContactAvatar: async (_household, contactId, photoId) => {
-			avatars.push({ contactId, photoId });
+		setContactAvatar: async (_household, contactId, photoId) => wear(contactId, photoId),
+		setContactAvatarIfNone: async (_household, contactId, photoId) => {
+			if (!worn.has(contactId)) wear(contactId, photoId);
 		}
 	};
 	const media: ImportedPhotoDeps['media'] = {
@@ -30,6 +38,7 @@ function fakes() {
 		media,
 		stored,
 		avatars,
+		worn,
 		files,
 		deps: { photos, media, clock: { now: () => NOW } }
 	};
@@ -88,6 +97,14 @@ describe('attachImportedPhoto', () => {
 		const f = fakes();
 		await attachImportedPhoto(f.deps, input({ isAvatar: true }));
 		expect(f.avatars).toEqual([{ contactId: 'monica:contact:1', photoId: 'monica:photo:10' }]);
+	});
+
+	it('leaves the avatar a person already wears, the imported photo going to the gallery', async () => {
+		const f = fakes();
+		f.worn.set('monica:contact:1', 'chosen-in-stella');
+		expect(await attachImportedPhoto(f.deps, input({ isAvatar: true }))).toBe('stored');
+		expect(f.worn.get('monica:contact:1')).toBe('chosen-in-stella');
+		expect(f.stored.map((p) => p.id)).toEqual(['monica:photo:10']);
 	});
 
 	it('does nothing the second time the same photo arrives', async () => {
