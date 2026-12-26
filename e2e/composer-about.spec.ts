@@ -72,6 +72,11 @@ for (const [layout, size] of [
 test('the line waits for the composer to be used', async ({ page }) => {
 	await openHome(page, DESKTOP);
 	await expect(line(page)).toHaveCount(0);
+	// A button of the bar brings no line, which would move it from under the pointer.
+	await page.getByRole('button', { name: 'Add photos' }).click();
+	await expect(page.getByRole('menuitem', { name: 'From this device' })).toBeVisible();
+	await expect(line(page)).toHaveCount(0);
+	await page.keyboard.press('Escape');
 	await field(page).click();
 	await expect(line(page)).toContainText('nobody yet');
 	await page.getByRole('heading').first().click();
