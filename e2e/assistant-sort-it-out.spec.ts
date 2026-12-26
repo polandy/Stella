@@ -2554,12 +2554,24 @@ test('somebody added meanwhile is offered by name, and a second one is added kno
 /** Whatever Save says at the moment: a delete or a merge puts its own words on it. */
 const saveButton = (page: Page) => page.getByTestId('composer-save');
 
-test('an archive hides the person from the list, and undo brings them back', async ({ page }) => {
+test('an archive hides the person from the list, and undo brings them back', async ({
+	page
+}, testInfo) => {
 	const { first, last, url } = await addOwnPerson(page);
 	await sortOnHome(page, `Archiviere ${first} ${last}.`);
 	const archive = row(page, 'archive');
 	await expect(archive).toContainText('Archive a person');
-	await expect(archive.getByRole('checkbox')).toBeChecked();
+	// The text only proposes it: nothing is saved without the member's tick.
+	const box = archive.getByRole('checkbox');
+	await expect(box).not.toBeChecked();
+	await expect(primary(page)).toHaveText(/^\s*Nothing ticked/);
+	await expect(primary(page)).toBeDisabled();
+	await atPhoneLooks(page, async ({ width, scheme }) => {
+		await expectFitsWidth(page);
+		if (width === 412)
+			await page.screenshot({ path: testInfo.outputPath(`archive-${scheme}.png`) });
+	});
+	await box.check();
 	await saveAll(page);
 	await expect(saved(page).getByRole('listitem')).toContainText(`${first} ${last}`);
 
