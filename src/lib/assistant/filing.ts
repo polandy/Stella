@@ -1,9 +1,10 @@
 import { foldName } from '../immich/match';
-import { addPersonChange } from './person-proposals';
+import { addPersonChange, addPersonRecord } from './person-proposals';
 import { addRecordChange } from './record-proposals';
 import type { PersonChoice } from './people';
 import {
 	isPersonChange,
+	isPersonRecord,
 	isRecordChange,
 	isRelated,
 	type ItemKind,
@@ -32,6 +33,9 @@ const KINDS: Record<FiledAction, Proposal['kind']> = {
 	'field.set': 'contact',
 	'field.remove': 'contactRemove',
 	'person.died': 'death',
+	'person.archive': 'personArchive',
+	'person.delete': 'personDelete',
+	'person.merge': 'personMerge',
 	'relationship.set': 'link',
 	'relationship.end': 'linkEnd',
 	'relationship.remove': 'linkRemove',
@@ -95,6 +99,10 @@ export function proposalsOf(
 		}
 		if (isPersonChange(kind)) {
 			if (!addPersonChange(proposals, kind, change, today)) unread++;
+			continue;
+		}
+		if (isPersonRecord(kind)) {
+			if (!addPersonRecord(proposals, kind, change)) unread++;
 			continue;
 		}
 		const given = action === 'gift.given';

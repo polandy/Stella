@@ -1,7 +1,13 @@
 import type { Command, CommandPayloads } from '../../../commands/commands';
 import { isSameService, sameContact } from '../../../assistant/contact-values';
 import { isCalled } from '../../../assistant/people';
-import { deathValue, JOB_PARTS, joinedValues, NAME_PARTS } from '../../../assistant/person-facts';
+import {
+	ARCHIVED,
+	deathValue,
+	JOB_PARTS,
+	joinedValues,
+	NAME_PARTS
+} from '../../../assistant/person-facts';
 import type { Viewer } from '../../access/visibility';
 import { linksBetween, linkValue } from '../../../assistant/relations';
 import { dateTitleOf } from '../../../assistant/records';
@@ -140,6 +146,11 @@ export async function currentValue(
 		}
 		case 'contact.setDeath':
 			return { current: deathValue(await personOf(reads, viewer, command.payload.contactId)) };
+		case 'contact.archive':
+		case 'contact.restore': {
+			const { archived } = await personOf(reads, viewer, command.payload.contactId);
+			return { current: archived ? ARCHIVED : null };
+		}
 		case 'field.edit':
 		case 'field.remove': {
 			const { contactId, fieldId } = command.payload;

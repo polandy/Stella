@@ -62,10 +62,10 @@ export const momentDefault = (risks: readonly Risk[]): boolean =>
 	risks.length === 0 || risks.includes('adds');
 
 /** The moment is the last of the rows that add or change; the removing ones follow it. */
-export function arranged(changes: readonly PreviewRow[], moment: PreviewRow): PreviewRow[] {
+export function arranged(changes: readonly PreviewRow[], moment: PreviewRow | null): PreviewRow[] {
 	return [
 		...changes.filter((row) => row.risk !== 'removes'),
-		moment,
+		...(moment ? [moment] : []),
 		...changes.filter((row) => row.risk === 'removes')
 	];
 }
@@ -117,6 +117,10 @@ export function setItemsOf(
 const WAITING: readonly (Blocked | null)[] = ['person', 'giver', 'other', 'choose'];
 /** Whether a row waits for the member to say who or what is meant. */
 export const isWaiting = (blocked: Blocked | null): boolean => WAITING.includes(blocked);
+
+/** The ticked delete or merge, which the button names. */
+export const aloneIn = (rows: readonly PreviewRow[]): PreviewRow | null =>
+	rows.find((row) => row.alone && row.ticked && !row.blockedBy) ?? null;
 
 /** The rows waiting for a member to say who is meant. */
 export const openQuestionsOf = (rows: readonly PreviewRow[]): number =>
@@ -333,7 +337,14 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 export function previewOf(review: Review, at: PreviewContext): PreviewRow[] {
 	const changes = rowsOf(review).map((row) => rowOf(review, row, at.locale));
 	const added = newPeopleOf(review).map((person) => newPersonRow(review, person));
-	return arranged([...added, ...changes], momentRow(review, changes, at));
+	const all = [...added, ...changes];
+	if (!all.some((row) => row.alone)) return arranged(all, momentRow(review, changes, at));
+	// A delete or a merge stands alone; photos are a moment's, so while any are attached that one is kept instead.
+	if (at.photos === 0) return arranged(all, null);
+	const held = all.map((row): PreviewRow =>
+		row.alone && !row.blockedBy ? { ...row, blockedBy: 'photos' } : row
+	);
+	return arranged(held, momentRow(review, held, at));
 }
 
 /** A kept record as the undone list reads it: whose, then what. */

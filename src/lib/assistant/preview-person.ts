@@ -1,11 +1,13 @@
 import type { Locale } from '../i18n/locales';
 import { createTranslator } from '../i18n/translate';
 import { isContactAction } from './contact-change';
+import { countsText } from './counts-text';
+import { revealOf } from './person-record-change';
 import { shownAfter, type PersonChange, type PersonField } from './person-change';
 import { NOBODY } from './person-facts';
 import type { Effect, FieldEdit, PreviewField, PreviewRow } from './preview-types';
 import { linkEffects, saidIn } from './preview-link';
-import { removes } from './proposals';
+import { isPersonRecord, removes, standsAlone } from './proposals';
 import { fieldKey, type NewPerson, type Review, type ReviewRow } from './review';
 
 // The row of a change to the person (docs/dev/02 §2.28.11).
@@ -39,7 +41,7 @@ function personField(row: ReviewRow, field: PersonField): PreviewField {
 }
 
 function personEffects(change: PersonChange, personId: string): Effect[] {
-	const { action, fields, livesWith, widows, fromIdea } = change;
+	const { action, fields, livesWith, widows, fromIdea, merge } = change;
 	const former = fields.find((one) => one.name === 'formerName')?.after.trim();
 	const scope = fields.find((one) => one.name === 'scope')?.after === 'everyone';
 	return [
@@ -54,6 +56,13 @@ function personEffects(change: PersonChange, personId: string): Effect[] {
 				]
 			: []),
 		...(action === 'person.died' ? [{ type: 'died' as const }] : []),
+		...(action === 'person.archive' ? [{ type: 'archives' as const }] : []),
+		...(action === 'person.delete' && change.blocked === null
+			? [{ type: 'noWayBack' as const, action: 'delete' as const, personId }]
+			: []),
+		...(merge
+			? [{ type: 'noWayBack' as const, action: 'merge' as const, personId: merge.mergedId }]
+			: []),
 		...(fromIdea ? [{ type: 'fromIdea' as const, on: fromIdea }] : []),
 		...(widows ? [{ type: 'widows' as const, ...widows }] : [])
 	];
@@ -80,7 +89,7 @@ const ADDITIONS = ['relationship.set', 'circle.join', 'tag.add'] as const;
 
 /** Who is at the other end, shown only where the member has to say or may say otherwise. */
 function otherField(
-	{ otherEnd, person }: ReviewRow,
+	{ kind, otherEnd, person }: ReviewRow,
 	blocked: PersonChange['blocked']
 ): PreviewField[] {
 	if (!otherEnd) return [];
@@ -89,7 +98,8 @@ function otherField(
 	const isSame = choice.status === 'known' && person.status === 'known' && choice.id === person.id;
 	if (isSure && !isSame && blocked !== 'noLink') return [];
 	const exclude = person.status === 'known' ? person.id : undefined;
-	const edit = { type: 'person', choice, key, given: false, exclude } as const;
+	const recordedOnly = isPersonRecord(kind);
+	const edit = { type: 'person', choice, key, given: false, exclude, recordedOnly } as const;
 	return [
 		{ name: 'with', before: null, after: choice.status === 'known' ? choice.id : choice.said, edit }
 	];
@@ -106,7 +116,13 @@ export function personRowOf(
 ): PreviewRow {
 	const { action, expect } = change;
 	const known = row.person.status === 'known' ? row.person.id : null;
-	const fields = saidIn(locale, change.fields);
+	const t = createTranslator(locale);
+	const fields = saidIn(locale, change.fields).map((one) =>
+		one.name === 'lost' || one.name === 'joined'
+			? { ...one, after: countsText(t, locale, one.name, one.after) }
+			: one
+	);
+	const { merge } = change;
 	const adds = isAdding(action) && fields.every((one) => one.before === null);
 	return {
 		key: row.key,
@@ -125,8 +141,21 @@ export function personRowOf(
 		expect,
 		changed: row.key in review.current,
 		refused: review.refused[row.key] ?? null,
-		refusal: change.link?.refusal?.(createTranslator(locale)) ?? null,
-		instead: change.blocked === 'noRecord' && INSTEAD.some((one) => one === action)
+		refusal: (change.link ?? merge)?.refusal?.(t) ?? null,
+		instead:
+			action === 'person.delete'
+				? known !== null
+				: change.blocked === 'noRecord' && INSTEAD.some((one) => one === action),
+		recordedOnly: isPersonRecord(row.kind),
+		alone: standsAlone(row),
+		...(merge && {
+			merge: {
+				keepId: merge.keepId,
+				mergedId: merge.mergedId,
+				reveal: merge.reveals ? revealOf(merge.keepId, merge.mergedId) : null,
+				confirmed: merge.confirmed
+			}
+		})
 	};
 }
 

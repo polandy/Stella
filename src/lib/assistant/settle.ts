@@ -83,6 +83,8 @@ function occasionIn(text: string): GiftOccasionPreset | null {
 	return named.length === 1 ? (named[0]?.[1] ?? null) : null;
 }
 
+/** Said of two people alike, from either end. */
+const isPair = (action: string) => action.startsWith('relationship.') || action === 'person.merge';
 const isLink = (action: string) => action.startsWith('relationship.');
 const partsOf = (names: string | null) =>
 	names?.split(/\s+(?:und|and|&)\s+|,\s*/).filter(Boolean) ?? [];
@@ -99,7 +101,7 @@ function perPair(raw: RawChange): RawChange[] {
 
 /** *Elias und Greta* in one field is a change for each. */
 function perPerson(raw: RawChange): RawChange[] {
-	if (isLink(ACTION_OF.get(raw.action) ?? '')) return perPair(raw);
+	if (isPair(ACTION_OF.get(raw.action) ?? '')) return perPair(raw);
 	const parts = partsOf(raw.person);
 	// *Lea und ich* is about Lea.
 	const others = parts.filter((part) => !isMe(part));
@@ -190,7 +192,7 @@ const relationOf = ({ person, other, relation }: SettledChange) =>
 	relation && (whoIs(person) ?? '') > (whoIs(other) ?? '') ? inverseOf(relation) : relation;
 /** Two changes alike in this are one: a pasted order lists each product twice, a link is said from both ends. */
 const keyOf = (change: SettledChange) =>
-	isLink(change.action)
+	isPair(change.action)
 		? `${change.action} ${pairOf(change)} ${relationOf(change)}`
 		: JSON.stringify([
 				change.action,

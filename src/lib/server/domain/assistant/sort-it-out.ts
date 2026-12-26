@@ -41,6 +41,8 @@ export interface SortItOutInput {
 	named: readonly string[];
 	/** The viewer's own person, whose links read *Your sibling*. */
 	selfContactId: string | null;
+	/** Whether the member may delete and merge people; left out, they may not. */
+	isAdmin?: boolean;
 	/** Today in the household zone, `YYYY-MM-DD`. */
 	today: string;
 	/** Fires when the browser gives the request up. */
@@ -156,7 +158,7 @@ function unknownGroups(proposals: readonly Proposal[]) {
 export async function sortItOut(
 	deps: SortItOutDeps,
 	viewer: Viewer,
-	{ text, named, selfContactId, today, signal: browser }: SortItOutInput
+	{ text, named, selfContactId, isAdmin = false, today, signal: browser }: SortItOutInput
 ): Promise<SortedOut> {
 	// One deadline for the whole answer.
 	const signal = AbortSignal.any([browser, deps.deadline()]);
@@ -175,8 +177,11 @@ export async function sortItOut(
 	const { known, unknown } = unknownGroups(weighed);
 	// The same for every change to a person, so it goes out once.
 	const records = known.find((proposal) => proposal.records)?.records;
+	const standings = known.find((proposal) => proposal.standings)?.standings;
 	const linked = known.find((proposal) => proposal.links)?.links;
-	const proposals = known.map(({ records: _once, links: _too, ...proposal }) => proposal);
+	const proposals = known.map(
+		({ records: _once, links: _too, standings: _also, ...proposal }) => proposal
+	);
 	const ids = pointedAt([...settled.people, ...choicesOf(proposals)]);
 	const names = Object.fromEntries(
 		people.filter((p) => ids.includes(p.id)).map((p) => [p.id, p.displayName])
@@ -191,6 +196,7 @@ export async function sortItOut(
 		names,
 		context,
 		...(records && { records }),
+		...(standings && { standings, member: { isAdmin, selfId: selfContactId } }),
 		...(linked && { links: linked }),
 		...(unknown.length > 0 && { unknown })
 	};

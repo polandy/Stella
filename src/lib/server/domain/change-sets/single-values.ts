@@ -46,6 +46,9 @@ export function singleValuesOf(command: Command, fieldKind?: ContactFieldKind): 
 		}
 		case 'contact.setDeath':
 			return [whole('death', command.payload.contactId)];
+		case 'contact.archive':
+		case 'contact.restore':
+			return [whole('archived', command.payload.contactId)];
 		case 'field.edit':
 		case 'field.remove': {
 			const { contactId, fieldId } = command.payload;

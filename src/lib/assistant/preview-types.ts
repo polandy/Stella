@@ -25,7 +25,8 @@ export type SetAction =
 
 export type Risk = 'adds' | 'changes' | 'removes';
 /** Why a row cannot be saved: an open person or giver, nobody for the moment, or what the change itself says. */
-export type Blocked = 'person' | 'giver' | 'noPerson' | 'newPerson' | 'noLastName' | PersonBlocked;
+export type Blocked =
+	'photos' | 'person' | 'giver' | 'noPerson' | 'newPerson' | 'noLastName' | PersonBlocked;
 
 export type FieldName =
 	| 'title'
@@ -63,6 +64,8 @@ export type FieldEdit =
 			key: string;
 			given: boolean;
 			exclude: string | undefined;
+			/** Only somebody on record fits, so nobody is offered as new. */
+			recordedOnly?: boolean;
 	  }
 	| {
 			type: 'choice';
@@ -109,6 +112,9 @@ export type Effect =
 	  }
 	| { type: 'keptWith'; personIds: string[]; open: string[]; also: boolean }
 	| { type: 'noPerson'; open: boolean }
+	/** Of an archive, a delete and a merge: what it means for the person. */
+	| { type: 'archives' }
+	| { type: 'noWayBack'; action: 'delete' | 'merge'; personId: string }
 	| { type: 'onlyChanges' }
 	| { type: 'onlyRemovals' };
 
@@ -133,6 +139,12 @@ export interface PreviewRow {
 	refusal?: string | null;
 	/** A change to a record that found none, which may add the gift idea or the to-do instead. */
 	instead?: boolean;
+	/** Its person has to be on record: the row adds nobody. */
+	recordedOnly?: boolean;
+	/** Saved without any other row, and without an undo. */
+	alone?: boolean;
+	/** Of a merge: who stays, whom *Swap* would keep, and whether the member confirmed what it reveals. */
+	merge?: { keepId: string; mergedId: string; reveal: string | null; confirmed: boolean };
 }
 
 /** What a row and the saved list call each change: as it adds, and as it replaces a value. */
@@ -149,6 +161,9 @@ const TITLES = {
 	'contact.add': ['assistant.kind.newPerson'],
 	'name.set': ['assistant.kind.name'],
 	'person.died': ['assistant.kind.died'],
+	'person.archive': ['assistant.kind.personArchive'],
+	'person.delete': ['assistant.kind.personDelete'],
+	'person.merge': ['assistant.kind.personMerge'],
 	'phone.set': ['assistant.kind.phone', 'assistant.kind.phoneChange'],
 	'email.set': ['assistant.kind.email', 'assistant.kind.emailChange'],
 	'address.set': ['assistant.kind.address', 'assistant.kind.addressChange'],
@@ -207,6 +222,8 @@ export function wordsOf({
 			.map(({ after }) => after)
 			.filter(Boolean)
 			.join(' ');
+	// Of a merge the record that goes is named beside the one that stays.
+	if (action === 'person.merge') return fields.find(({ name }) => name === 'goes')?.after ?? '';
 	const told = fields.filter(({ name }) => WORDS.includes(name));
 	const values = told.map((one) => (risk === 'removes' ? one.before : chosenIn(one)) ?? '');
 	const shown = fields.find(({ name }) => name === 'shownAs');

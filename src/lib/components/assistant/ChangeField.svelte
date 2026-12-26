@@ -209,6 +209,7 @@
 			{candidates}
 			{disabled}
 			exclude={edit.exclude}
+			recordedOnly={edit.recordedOnly ?? false}
 			onpick={(id) => onperson(edit.key, id)}
 			onnone={field.name === 'from' ? () => onnone(edit.key) : undefined}
 		/>

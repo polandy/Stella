@@ -95,6 +95,7 @@ const personValues = {
 	company: contactTable.company,
 	isDeceased: contactTable.isDeceased,
 	deathDate: contactTable.deathDate,
+	archivedAt: contactTable.archivedAt,
 	updatedAt: contactTable.updatedAt
 };
 

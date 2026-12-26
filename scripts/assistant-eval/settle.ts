@@ -73,7 +73,9 @@ const toolsWhereBirthday = (birthdayOf: (id: string) => string | null) =>
 			}
 		},
 		related: relatedReads(),
-		records: recordReads
+		records: recordReads,
+		// Nothing stands on anybody here, so the counts play no part in the score.
+		standings: { standingsOf: async () => ({}) }
 	});
 const recorded = toolsWhereBirthday((id) => PEOPLE.find((p) => p.id === id)?.birthday ?? null);
 const blank = toolsWhereBirthday(() => null);
@@ -108,6 +110,9 @@ const KIND_ACTIONS: Record<Proposal['kind'], Action> = {
 	contact: 'field.set',
 	contactRemove: 'field.remove',
 	death: 'person.died',
+	personArchive: 'person.archive',
+	personDelete: 'person.delete',
+	personMerge: 'person.merge',
 	link: 'relationship.set',
 	linkEnd: 'relationship.end',
 	linkRemove: 'relationship.remove',
