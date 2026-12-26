@@ -74,14 +74,17 @@ export function createDrizzleIdentityStore(
 		},
 
 		async updateRoleAndProfile(userId, { role, profile }) {
-			const patch: { role?: Role; name?: string; email?: string } = {};
-			if (role) patch.role = role;
-			if (profile) {
-				patch.name = profile.name;
-				patch.email = profile.email;
+			if (role) {
+				db.update(userTable)
+					.set({ role })
+					.where(and(eq(userTable.id, userId), eq(userTable.roleLocked, 0)))
+					.run();
 			}
-			if (Object.keys(patch).length > 0) {
-				db.update(userTable).set(patch).where(eq(userTable.id, userId)).run();
+			if (profile) {
+				db.update(userTable)
+					.set({ name: profile.name, email: profile.email })
+					.where(eq(userTable.id, userId))
+					.run();
 			}
 		},
 
