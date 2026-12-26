@@ -1,4 +1,4 @@
-import { rm } from 'node:fs/promises';
+import { rename, rm } from 'node:fs/promises';
 import type { MediaStore } from '../domain/media/avatars';
 import { mediaFileIn } from './media-path';
 
@@ -8,7 +8,15 @@ export function createFileMediaStore(baseDir: string): MediaStore {
 
 	return {
 		async put(key: string, bytes: Uint8Array): Promise<string> {
-			await Bun.write(resolve(key), bytes);
+			const target = resolve(key);
+			const partial = `${target}.${crypto.randomUUID()}.partial`;
+			try {
+				await Bun.write(partial, bytes);
+				await rename(partial, target);
+			} catch (err) {
+				await rm(partial, { force: true });
+				throw err;
+			}
 			return key;
 		},
 
