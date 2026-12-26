@@ -52,7 +52,7 @@
 			class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y border-warning/40 bg-warning-soft px-4 py-1.5 text-center text-sm font-medium text-fg"
 		>
 			<p class="flex items-center gap-2">
-				<Icon name="signInAgain" size={15} class="shrink-0 text-warning" />
+				<Icon name="passkey" size={15} class="shrink-0 text-warning" />
 				{t('pwa.signIn.banner')}
 			</p>
 			<Button size="sm" onclick={signInAgain}>{t('pwa.signIn.action')}</Button>

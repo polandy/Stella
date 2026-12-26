@@ -23,6 +23,7 @@ import { deliveryFor, deliveryLeftOver, type Delivery } from './outbox-delivery'
 import { settlePhoto, takePhoto, type PhotoUpload } from './outbox-photos';
 import { readOutbox, updateOutbox } from './outbox-store';
 import { postCommands, postPhoto } from './outbox-wire';
+import { checkStanding } from './reachability.svelte';
 import { sendRounds } from './send-rounds';
 
 // Sent on open, on reconnect, on tab return and after a save, never on a timer; an unanswered send is rolled back, ids make a retry safe, and a watched save stays out of `mine`.
@@ -204,6 +205,8 @@ async function sendCommands(member: string): Promise<boolean> {
 		const answers = await postCommands(batch);
 		if (!answers) {
 			await apply(unsend);
+			// The worker never sees a save, so it is told to look why nobody took this one.
+			checkStanding();
 			return false;
 		}
 		let answered: CommandAnswer[] = answers;
@@ -245,6 +248,7 @@ async function sendPhotos(member: string): Promise<void> {
 		) {
 			tell(next.parentId, deliveryLeftOver(watcher.applied));
 		}
+		if (answer === null) checkStanding();
 		if (answer?.status !== 'applied') return;
 	}
 }

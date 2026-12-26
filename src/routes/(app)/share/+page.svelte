@@ -245,7 +245,7 @@
 			data-testid="share-offline"
 		>
 			<span class="mt-0.5 shrink-0">
-				<Icon name={reachability.signInNeeded ? 'signInAgain' : 'offline'} size={18} />
+				<Icon name={reachability.signInNeeded ? 'passkey' : 'offline'} size={18} />
 			</span>
 			{reachability.signInNeeded ? t('share.signIn') : t('share.offline')}
 		</p>

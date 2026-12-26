@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { appReady } from './app';
+import { appReady, mention } from './app';
 import { startLoginProxy, type LoginProxy, type TurnsAway } from './login-proxy';
 import { FITTED_SIZES, SCHEMES, expectFitsWidth } from './width';
 
@@ -18,7 +18,7 @@ const kept = (page: Page) => page.getByTestId('outbox').locator('article');
 const inStream = (page: Page, text: string) => page.getByTestId('stream').getByText(text);
 const peopleTab = (page: Page) => page.locator('a[href="/contacts"]:visible').first();
 const homeTab = (page: Page) => page.locator('a[href="/"]:visible').last();
-/** The capture field: inline on a phone it opens as a sheet. */
+/** The sheet the capture field opens in on a phone. */
 const composer = (page: Page) => page.getByTestId('compose-sheet');
 
 /** Opens `path` through the proxy and waits until the worker controls the page. */
@@ -32,6 +32,12 @@ async function open(page: Page, stella: LoginProxy, path = '/'): Promise<void> {
 			navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true })
 		);
 	});
+}
+
+/** Types a moment about Lena, as every moment names somebody. */
+async function write(page: Page, text: string): Promise<void> {
+	await mention(page, 'Lena', /Lena Brunner/);
+	await page.getByLabel('What happened?').pressSequentially(text);
 }
 
 function isKept(page: Page, path: string): Promise<boolean> {
@@ -81,7 +87,10 @@ for (const turnsAway of ['redirect', '401'] satisfies TurnsAway[]) {
 		const words = `a recipe behind a ${turnsAway} proxy ${test.info().repeatEachIndex}`;
 		const sheet = await context.newPage();
 		await open(page, stella);
-		await expect.poll(() => isKept(page, '/contacts')).toBe(true);
+		await peopleTab(page).click();
+		await expect.poll(() => isKept(page, '/contacts/__data.json')).toBe(true);
+		await homeTab(page).click();
+		await expect.poll(() => isKept(page, '/__data.json')).toBe(true);
 		await open(sheet, stella);
 		await shareInto(sheet, words);
 		const sheetAddress = sheet.url();
@@ -94,8 +103,8 @@ for (const turnsAway of ['redirect', '401'] satisfies TurnsAway[]) {
 		await expect(offlineBanner(page)).toHaveCount(0);
 		await homeTab(page).click();
 		await page.locator('nav a[aria-label="Write a moment"]').click();
-		await composer(page).getByLabel('What happened?').fill(entry);
-		await composer(page).getByRole('button', { name: 'Save for later' }).click();
+		await write(page, entry);
+		await composer(page).getByRole('button', { name: /^Save/ }).click();
 		await expect(kept(page)).toContainText(entry);
 		await expect(kept(page)).toContainText('Not sent yet');
 
@@ -130,10 +139,11 @@ test('signs in beside a page that holds unsaved text, and the text stays', async
 }) => {
 	const stella = (proxy = await startLoginProxy(baseURL!, 'redirect'));
 	const text = `typed before the sign-in ran out ${test.info().repeatEachIndex}`;
+	// Wide, where the composer is part of the page and the line stays in reach beside it.
+	await page.setViewportSize({ width: 1194, height: 834 });
 	await open(page, stella);
-	await page.locator('nav a[aria-label="Write a moment"]').click();
-	const field = composer(page).getByLabel('What happened?');
-	await field.fill(text);
+	const field = page.getByLabel('What happened?');
+	await write(page, text);
 
 	stella.endSession();
 	await lookAgain(page);
@@ -143,8 +153,8 @@ test('signs in beside a page that holds unsaved text, and the text stays', async
 	await expect(beside.getByRole('heading', { name: 'What happened?' })).toBeVisible();
 
 	await expect(signInBanner(page)).toHaveCount(0);
-	await expect(field).toHaveValue(text);
-	await composer(page).getByRole('button', { name: /^Save/ }).click();
+	await expect(field).toHaveValue(new RegExp(text));
+	await page.getByRole('button', { name: /^Save/ }).click();
 	await expect(inStream(page, text)).toBeVisible();
 });
 
@@ -156,7 +166,7 @@ test('says so when a save is what the proxy turns away, and keeps the entry', as
 	const text = `saved as the sign-in ran out ${test.info().repeatEachIndex}`;
 	await open(page, stella);
 	await page.locator('nav a[aria-label="Write a moment"]').click();
-	await composer(page).getByLabel('What happened?').fill(text);
+	await write(page, text);
 	stella.endSession();
 	await composer(page).getByRole('button', { name: /^Save/ }).click();
 
@@ -183,10 +193,6 @@ test('fits every width with the sign-in line shown', async ({ page, baseURL }) =
 				await page.setViewportSize(size);
 				await page.emulateMedia({ colorScheme });
 				await expectFitsWidth(page);
-				if (process.env.SHOTS && (path === '/' || path === '/share'))
-					await page.screenshot({
-						path: `test-results/shots/${path === '/' ? 'home' : 'share'}-${size.width}-${colorScheme}.png`
-					});
 			}
 		}
 		await signInBanner(page).getByRole('button', { name: 'Sign in again' }).click();
