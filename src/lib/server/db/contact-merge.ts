@@ -173,6 +173,13 @@ function rewriteMentionTokens(tx: Db, { keepId, mergedId }: Merging): void {
 	);
 }
 
+/** Runs before the profile is written, so the survivor's record still holds only their own birth date. */
+function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): void {
+	tx.run(sql`delete from important_date where contact_id = ${mergedId} and kind = 'birthday'
+		and (exists (select 1 from contact where id = ${keepId} and birth_date is not null)
+			or exists (select 1 from important_date where contact_id = ${keepId} and kind = 'birthday'))`);
+}
+
 const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> = {
 	'move-journal-subjects': (tx, { keepId, mergedId, updatedAt }) =>
 		replaceSubjectEverywhere(tx, mergedId, keepId, updatedAt),
@@ -199,6 +206,7 @@ const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> =
 			)
 		)`),
 	'rewrite-mention-tokens': rewriteMentionTokens,
+	'drop-merged-birthday-survivor-has': dropMergedBirthdaySurvivorHas,
 	'turn-merged-cuts': (tx, { mergedId }) => keepUnwornCuts(tx, mergedId, { evenWorn: true })
 };
 

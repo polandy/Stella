@@ -27,7 +27,9 @@ export type MergeSettlement =
 	/** Once both moved, each giver is named once and never for their own gift. */
 	| 'drop-repeated-co-givers'
 	/** An `@{contact:<id>}` of the merged record in a note or moment names the survivor instead. */
-	| 'rewrite-mention-tokens';
+	| 'rewrite-mention-tokens'
+	/** A person has one birthday (§2.13.2): a survivor with one, on the record or as a date, keeps it. */
+	| 'drop-merged-birthday-survivor-has';
 
 export type MergeStep =
 	| { kind: 'repoint'; table: string; column: string; onConflict: MergeConflictRule }
@@ -77,6 +79,7 @@ export const MERGE_PLAN: readonly MergeStep[] = [
 	repoint('note', 'contact_id', 'cannot-collide'),
 	repoint('interaction', 'contact_id', 'cannot-collide'),
 	settle('drop-survivor-from-own-interactions', 'interaction_participant'),
+	settle('drop-merged-birthday-survivor-has', 'important_date'),
 	repoint('important_date', 'contact_id', 'cannot-collide'),
 	settle('unlink-merged-duplicate-group-ideas', 'gift'),
 	repoint('gift', 'contact_id', 'cannot-collide'),
