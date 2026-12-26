@@ -22,6 +22,7 @@ const base: PrFacts = {
 	files: ['src/lib/server/auth/session.ts'],
 	tracked: ['src/lib/server/auth/session.ts', 'docs/dev/08-coding-guidelines.md'],
 	comments: [],
+	docs: [],
 	commits: []
 };
 
