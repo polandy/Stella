@@ -303,7 +303,7 @@
 	addLabel={t('contact.logContact')}
 	addIcon="met"
 	bind:open={() => logOpen, (wanted) => (openForm = withLogAsked(openForm, wanted))}
-	error={logChangeLost ? t('contact.interaction.changeLost') : (form?.interactionError ?? null)}
+	error={logChangeLost ? t('home.outbox.callChangeLost') : (form?.interactionError ?? null)}
 >
 	{#snippet action()}
 		<Button variant="ghost" size="sm" icon="journal" href="/contacts/{c.id}/journal">

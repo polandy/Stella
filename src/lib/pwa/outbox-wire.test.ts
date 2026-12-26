@@ -27,7 +27,7 @@ describe('the outbox’s requests', () => {
 	it('name the member with a batch', async () => {
 		answerWith(200, { answers: [] });
 		await postCommands('u1', [note]);
-		expect(JSON.parse(String(fetched.mock.calls[0][1]?.body))).toEqual({
+		expect(JSON.parse(String(fetched.mock.calls[0]?.[1]?.body))).toEqual({
 			schemaVersion: COMMAND_SCHEMA_VERSION,
 			memberId: 'u1',
 			commands: [note]
@@ -37,7 +37,7 @@ describe('the outbox’s requests', () => {
 	it('name the member with a photo', async () => {
 		answerWith(200, { answer: { id: 'p1', status: 'applied', result: 'ph1' } });
 		await postPhoto('u1', photo, 'too large');
-		expect((fetched.mock.calls[0][1]?.body as FormData).get('memberId')).toBe('u1');
+		expect((fetched.mock.calls[0]?.[1]?.body as FormData).get('memberId')).toBe('u1');
 	});
 
 	it('take a 409 as no answer, so what was sent stays kept', async () => {

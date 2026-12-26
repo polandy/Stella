@@ -227,13 +227,13 @@ describe('an item another tab has open for editing', () => {
 		const edited = { ...moment('a').payload, body: 'corrected @Julia' };
 		const [saved] = revise(started, 'a', edited, 'fresh')!;
 		expect(saved).toMatchObject({ state: 'pending', command: { id: 'a', payload: edited } });
-		expect(saved.heldBy).toBeUndefined();
+		expect(saved?.heldBy).toBeUndefined();
 	});
 
 	it('goes back to waiting once that tab has closed', () => {
 		const [item] = recover(heldInA(), new Set(['tab-b']));
-		expect(item.state).toBe('pending');
-		expect(item.heldBy).toBeUndefined();
+		expect(item?.state).toBe('pending');
+		expect(item?.heldBy).toBeUndefined();
 	});
 
 	it('is let go without touching what is on its way', () => {
@@ -251,7 +251,7 @@ describe('an item another tab has open for editing', () => {
 	});
 
 	it('is not named any more when that tab closes the edit', () => {
-		expect(release(heldInA(), 'a')[0].heldBy).toBeUndefined();
+		expect(release(heldInA(), 'a')[0]?.heldBy).toBeUndefined();
 	});
 });
 

@@ -189,8 +189,6 @@ export const contact = {
 	'contact.interaction.detailsPlaceholder': 'Details… (optional)',
 	'contact.interaction.whoElse': 'Who else was there?',
 	'contact.interaction.submit': 'Log interaction',
-	'contact.interaction.changeLost':
-		'Your change was not saved: the entry was no longer open for editing and goes to Stella as it was. Your text is still here. Log it as a new entry, or cancel.',
 
 	// Asking the explorer how two people are connected, from a page that holds only two hops.
 	'contact.relationships.howConnected': 'How are we connected?',
@@ -331,8 +329,6 @@ export const contact = {
 	'contact.notes.edit': 'Edit note',
 	'contact.notes.titleOptional': 'Title (optional)',
 	'contact.notes.saveFailed': 'Could not save the changes. Try again.',
-	'contact.notes.changeLost':
-		'Your change was not saved: the note was no longer open for editing and goes to Stella as it was. Your text is still here. Add it as a new note, or cancel.',
 	'contact.notes.createdOn': (p: { day: string }) => `Created ${p.day}`,
 
 	'contact.photos.add': 'Add photos',

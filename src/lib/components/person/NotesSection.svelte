@@ -169,7 +169,7 @@
 	count={notes.length}
 	addLabel={t('contact.notes.add')}
 	empty={cardShape('notes', holdsSomething) === 'line' ? t('contact.notes.none') : undefined}
-	error={noteChangeLost ? t('contact.notes.changeLost') : (form?.noteError ?? null)}
+	error={noteChangeLost ? t('home.outbox.noteChangeLost') : (form?.noteError ?? null)}
 	bind:open={openSection.note}
 >
 	{#if keptNotes.length > 0}

@@ -177,7 +177,9 @@ export function unsend(items: readonly OutboxItem[]): OutboxItem[] {
 export function hold(items: readonly OutboxItem[], id: string, tab?: string): OutboxItem[] | null {
 	const item = items.find((i) => i.command.id === id);
 	if (!item || item.state === 'sending' || item.delivered) return null;
-	return items.map((i) => (i === item ? { ...i, state: 'held', heldBy: tab } : i));
+	return items.map((i) =>
+		i === item ? { ...i, state: 'held', ...(tab ? { heldBy: tab } : {}) } : i
+	);
 }
 
 /** Close an edit without saving: the item goes back to where it was. */

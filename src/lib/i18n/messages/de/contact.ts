@@ -184,8 +184,6 @@ export const contact: ContactMessages = {
 	'contact.interaction.detailsPlaceholder': 'Einzelheiten… (optional)',
 	'contact.interaction.whoElse': 'Wer war noch dabei?',
 	'contact.interaction.submit': 'Kontakt festhalten',
-	'contact.interaction.changeLost':
-		'Deine Änderung wurde nicht gespeichert: Der Eintrag war nicht mehr zum Bearbeiten offen und geht so an Stella, wie er war. Dein Text steht noch hier. Halte ihn als neuen Eintrag fest oder brich ab.',
 
 	'contact.relationships.howConnected': 'Wie sind wir verbunden?',
 	'contact.relationships.howConnectedTo': (p) => `${p.name} und…`,
@@ -308,8 +306,6 @@ export const contact: ContactMessages = {
 	'contact.notes.titleOptional': 'Titel (optional)',
 	'contact.notes.saveFailed':
 		'Änderungen konnten nicht gespeichert werden. Bitte nochmal versuchen.',
-	'contact.notes.changeLost':
-		'Deine Änderung wurde nicht gespeichert: Die Notiz war nicht mehr zum Bearbeiten offen und geht so an Stella, wie sie war. Dein Text steht noch hier. Füge ihn als neue Notiz hinzu oder brich ab.',
 	'contact.notes.createdOn': (p) => `Erstellt am ${p.day}`,
 
 	'contact.photos.add': 'Fotos hinzufügen',

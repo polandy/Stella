@@ -129,7 +129,7 @@ describe('photos kept with a moment', () => {
 			0
 		);
 		expect(busy[0].state).toBe('pending');
-		expect(busy[0].attempts).toBeUndefined();
+		expect(busy[0]?.attempts).toBeUndefined();
 	});
 
 	it('shows a refused photo with the reason; a delivered moment can be discarded but not edited', () => {
@@ -203,12 +203,12 @@ describe('a photo Stella keeps failing on', () => {
 	it(`is stuck after ${STUCK_AFTER_FAILURES} failed rounds, and the next item's photo goes`, () => {
 		const items = deliver(add(add([], 'a', 'p1'), 'b', 'p2'));
 		const nearly = failPhoto(items, STUCK_AFTER_FAILURES - 1);
-		expect(nearly[0].state).toBe('pending');
+		expect(nearly[0]?.state).toBe('pending');
 		expect(takePhoto(nearly, 'u1')?.upload.photo.id).toBe('p1');
 
 		const stuck = failPhoto(nearly, 1, STUCK_AFTER_FAILURES);
 		expect(stuck[0]).toMatchObject({ state: 'stuck', delivered: true });
-		expect(stuck[0].photos.map((p) => p.id)).toEqual(['p1']);
+		expect(stuck[0]?.photos.map((p) => p.id)).toEqual(['p1']);
 		expect(takePhoto(stuck, 'u1')?.upload.photo.id).toBe('p2');
 	});
 
