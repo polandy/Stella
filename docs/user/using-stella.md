@@ -1658,9 +1658,16 @@ each other up to date — names, phone numbers, emails, addresses, birthdays and
 - **Changed contacts** fill in what Stella is missing. When a card and Stella disagree about a
   first name, last name, birthday or photo, Stella keeps its own and asks under **Settings →
   Data quality → Nextcloud differences**: tap the side you want. Until you answer, that
-  person's card is left alone.
+  person's card is left alone. A card photo Stella cannot keep (only a JPEG or PNG of up to
+  400 kB) cannot be taken: Stella says so, and the difference waits until you change the photo on
+  the phone or keep Stella's.
+- **An archived person's card** changed on a phone waits: what it brings comes in once they are
+  back. A sync that is interrupted reads the changed cards again the next time.
 - **Your changes** to a linked person go to their card at the next sync, the photo included —
   a photo chosen from Immich too.
+- **A PO box** on a card comes into Stella as part of the address. A card address that is only a
+  PO box, and that Stella does not hold, stays on the card: remove it on the phone. One Stella
+  holds stays on the card once, with the label it has in Stella.
 - **Private people never leave Stella.** A person who becomes private is unlinked at the next
   sync, and their card stays in Nextcloud as it was.
 - **Deleting a contact in Nextcloud** only unlinks the person; nobody is deleted in Stella.
@@ -1970,12 +1977,19 @@ as well, or discard it to leave the first version as it is.
 
 Should Stella itself keep failing on something you saved, your phone stops trying after a few
 attempts over several minutes and shows it as *Stuck*, so that what you saved after it still
-goes through. Edit it to try again, or discard it.
+goes through. Edit it to try again, or discard it. The same goes for a photo: the moment it
+belongs to is saved by then, so discard the photo there and add it again.
+
+While you are changing something that still waits, it is not sent. Go to another page without
+saving, open another one in the same form, or close the tab, and it waits again as it was.
+You can have Stella open in a second tab meanwhile. Should the first version have gone out all the same, your text stays in the form and
+Stella says that the change was not saved: add it as a new note or call, or cancel.
 
 Signing out clears the pages your phone was keeping, so handing a device on does not hand on
 the household with it. If moments you wrote are still waiting, Stella asks first whether to keep
 them or throw them away. Kept, they are yours: they are sent the next time you sign in, and
-nobody else signing in on that phone sees them.
+nobody else signing in on that phone sees them. A tab you left open
+does not send them as somebody else's either.
 
 ### Sharing into Stella from other apps
 
