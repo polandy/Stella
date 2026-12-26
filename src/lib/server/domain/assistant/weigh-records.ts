@@ -1,4 +1,6 @@
 import { dayOfInstant } from '../../../dates/today';
+import { holdersOf } from '../../../gifts/stock-assign';
+import { entryOf, type StockRepository } from '../gifts/stock';
 import { wantedOf } from '../../../assistant/record-proposals';
 import type { Proposal } from '../../../assistant/proposals';
 import {
@@ -26,6 +28,7 @@ export interface RecordReads {
 	plans: Pick<PlanRepository, 'listForContactVisibleTo'>;
 	notes: Pick<NoteRepository, 'listForContactVisibleTo'>;
 	dates: Pick<ImportantDateRepository, 'listForContactVisibleTo'>;
+	stock: Pick<StockRepository, 'listVisibleTo' | 'piecesVisibleTo'>;
 }
 
 /** Anniversaries have no label unless somebody wrote one, so their kind's words name them too. */
@@ -33,13 +36,43 @@ const ANNIVERSARY_WORDS = 'Hochzeitstag Jahrestag';
 
 const gift = { idea: 'open', bought: 'bought', given: 'done', received: 'done' } as const;
 
+/** The household's stock as it stands for one person: what is free, whether they hold a piece, whether they have a birthday. */
+async function stockFor(
+	reads: RecordReads,
+	viewer: Viewer,
+	contactId: string,
+	born: boolean
+): Promise<RecordEntry[]> {
+	const items = await reads.stock.listVisibleTo(viewer);
+	const pieces = await reads.stock.piecesVisibleTo(
+		viewer,
+		items.map(({ item }) => item.id)
+	);
+	return items.map((read) => {
+		const { id, title, createdAt, free, pieces: own } = entryOf(read, pieces);
+		return {
+			id,
+			title,
+			kind: 'stock',
+			stage: 'open',
+			notedOn: dayOfInstant(createdAt),
+			doneOn: null,
+			mine: true,
+			author: null,
+			also: null,
+			content: { free, held: holdersOf(own).includes(contactId), born }
+		};
+	});
+}
+
 /** One person's records of `kind`; with `done`, the ones already done too. */
 export async function entriesOf(
 	reads: RecordReads,
 	viewer: Viewer,
 	contactId: string,
 	kind: RecordKind,
-	done: boolean
+	done: boolean,
+	born = false
 ): Promise<RecordEntry[]> {
 	const entry = (
 		own: Pick<RecordEntry, 'id' | 'title' | 'stage' | 'doneOn'> & { createdAt: number },
@@ -55,9 +88,14 @@ export async function entriesOf(
 	});
 	switch (kind) {
 		case 'gift':
-			return (await reads.gifts.listForContactVisibleTo(viewer, contactId)).map((one) =>
-				entry({ ...one, stage: gift[one.state], doneOn: one.givenOn })
-			);
+			return (await reads.gifts.listForContactVisibleTo(viewer, contactId)).map((one) => {
+				const { note, url, givenOn, occasion, visibility, when, value } = one;
+				const content = { note, url, givenOn, occasion, visibility, when, value };
+				return entry(
+					{ ...one, stage: gift[one.state], doneOn: one.givenOn },
+					{ content: { ...content, hidden: one.hiddenFromRecipient } }
+				);
+			});
 		case 'todo': {
 			const open = await reads.todos.listOpenForContactVisibleTo(viewer, contactId);
 			const finished = done
@@ -66,14 +104,21 @@ export async function entriesOf(
 					})
 				: [];
 			return [
-				...open.map((one) => entry({ ...one, stage: 'open', doneOn: null })),
+				...open.map(({ dueOn, visibility, ...one }) =>
+					entry({ ...one, stage: 'open', doneOn: null }, { content: { dueOn, visibility } })
+				),
 				...finished.map((one) => entry({ ...one, stage: 'done' }))
 			];
 		}
 		case 'plan':
-			return (await reads.plans.listForContactVisibleTo(viewer, contactId)).map((one) =>
-				entry({ ...one, stage: one.doneAt === null ? 'open' : 'done' })
-			);
+			return (await reads.plans.listForContactVisibleTo(viewer, contactId)).map((one) => {
+				const { note, url, visibility, when } = one;
+				const booked = one.bookedAt !== null;
+				return entry(
+					{ ...one, stage: one.doneAt === null ? 'open' : 'done' },
+					{ content: { note, url, visibility, when, booked, hidden: one.hiddenFromPerson } }
+				);
+			});
 		case 'note':
 			return (await reads.notes.listForContactVisibleTo(viewer, contactId)).map((one) => {
 				const mine = one.createdBy === viewer.id;
@@ -94,6 +139,8 @@ export async function entriesOf(
 						}
 					)
 				);
+		case 'stock':
+			return stockFor(reads, viewer, contactId, born);
 	}
 }
 
@@ -105,12 +152,19 @@ export async function weighRecords(
 	reads: RecordReads,
 	viewer: Viewer,
 	proposals: readonly Proposal[],
-	pickable: readonly string[]
+	pickable: readonly string[],
+	hasBirthday: (contactId: string) => Promise<boolean> = async () => false
 ): Promise<Proposal[]> {
 	const cache = new Map<string, Promise<RecordEntry[]>>();
 	const entries = (id: string, kind: RecordKind, withDone: boolean) => {
 		const key = `${kind} ${id} ${kind === 'todo' && withDone}`;
-		if (!cache.has(key)) cache.set(key, entriesOf(reads, viewer, id, kind, withDone));
+		if (!cache.has(key))
+			cache.set(
+				key,
+				(kind === 'stock' ? hasBirthday(id) : Promise.resolve(false)).then((born) =>
+					entriesOf(reads, viewer, id, kind, withDone, born)
+				)
+			);
 		return cache.get(key)!;
 	};
 	return Promise.all(

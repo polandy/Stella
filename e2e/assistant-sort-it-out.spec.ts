@@ -2554,3 +2554,85 @@ test('somebody added meanwhile is offered by name, and a second one is added kno
 	await expect(newPersonRow(page)).toContainText(ADD_PERSON);
 	await expect(newPersonRow(page)).not.toContainText('Nobody in Stella has');
 });
+
+/** Looks at the open rows at each width the screen has to fit. */
+async function fitsEveryWidth(page: Page): Promise<void> {
+	for (const [width, height] of [
+		[360, 800],
+		[390, 844],
+		[1194, 834]
+	] as const) {
+		await page.setViewportSize({ width, height });
+		await expectFitsWidth(page);
+	}
+}
+
+test('a gift two people wish for is one row and files an idea on each', async ({ page }) => {
+	const one = await addOwnPerson(page);
+	const two = await addOwnPerson(page);
+	const title = `Zelt ${runLetters()}`;
+	await sortOnHome(page, `${one.first} und ${two.first} wünschen sich ein ${title}`);
+
+	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(1);
+	await expect(titleOf(row(page, 'group'))).toHaveText(title);
+	await expect(fieldOf(row(page, 'group'), 'with')).toContainText(two.first);
+	await fitsEveryWidth(page);
+	await saveAll(page);
+
+	for (const { url } of [one, two])
+		await expectOnPage(page, url, [['[data-testid="gift-ideas"]', title]]);
+});
+
+test('presents bought ahead become one stock item of three', async ({ page }) => {
+	const title = `Lego-Sets ${runLetters()}`;
+	await sortOnHome(page, `Ich habe 3 ${title} auf Vorrat gekauft`);
+
+	await expect(row(page, 'stock')).toContainText('Stock');
+	await expect(titleOf(row(page, 'stock'))).toHaveText(title);
+	await expect(fieldOf(row(page, 'stock'), 'count')).toContainText('3');
+	// The stock item is about nobody, so there is no moment to keep.
+	await expect(proposals(page)).toContainText('Mention someone to keep the moment.');
+	await fitsEveryWidth(page);
+	await saveAll(page);
+	await expect(saved(page)).toContainText(`3 × ${title}`);
+
+	await expect(async () => {
+		await page.goto('/gifts/stock');
+		await expect(page.getByText(title)).toBeVisible({ timeout: 1000 });
+	}).toPass();
+});
+
+test('a phone call is logged on the person and counts as the last contact', async ({ page }) => {
+	const { first, url } = await addOwnPerson(page);
+	await sortOnHome(page, `Gestern mit ${first} telefoniert`);
+
+	await expect(fieldOf(row(page, 'log'), 'logKind')).toContainText('Call');
+	await fitsEveryWidth(page);
+	await saveAll(page);
+
+	await expect(async () => {
+		await page.goto(url);
+		await expect(page.locator('#section-story')).toContainText('Call', { timeout: 1000 });
+		await expect(page.getByText('Last contact')).toBeVisible({ timeout: 1000 });
+	}).toPass();
+});
+
+test('a giver is put on an idea still open', async ({ page }) => {
+	const receiver = await addOwnPerson(page);
+	const giver = await addOwnPerson(page);
+	const title = `Teleskop ${runLetters()}`;
+	await sortOnHome(page, `${receiver.first} wünscht sich ${title}`);
+	await saveAll(page);
+	await expectOnPage(page, receiver.url, [['[data-testid="gift-ideas"]', title]]);
+
+	await sortOnHome(page, `${giver.first} schenkt ${receiver.first} das ${title}`);
+	await expect(titleOf(row(page, 'gift'))).toHaveCount(0);
+	await expect(fieldOf(row(page, 'gift'), 'from')).toContainText(giver.first);
+	await fitsEveryWidth(page);
+	await saveAll(page);
+
+	await expect(async () => {
+		await page.goto(receiver.url);
+		await expect(giftIdea(page, title)).toContainText(giver.first, { timeout: 1000 });
+	}).toPass();
+});

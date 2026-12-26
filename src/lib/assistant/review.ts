@@ -6,6 +6,7 @@ import { isGuessed, isNewPersonId, type PersonChoice } from './people';
 import type { PersonChange } from './person-change';
 import {
 	commandOf,
+	isAddedKind,
 	isPersonChange,
 	isRecordChange,
 	isRelated,
@@ -16,6 +17,7 @@ import {
 	type SortedOut
 } from './proposals';
 import { insteadOf, markingIdea } from './record-proposals';
+import { alongsideOf, besideOf, seenBy } from './review-beside';
 import { changeOf, fieldKey, sortedNow, weighedFor } from './review-records';
 
 import {
@@ -84,6 +86,8 @@ export interface ReviewRow extends Proposal {
 	/** What `settledAs` and `withoutGiver` know the person and the giver by. */
 	personKey: string;
 	giverKey: string | null;
+	/** Those a group is for beside the person, or those giving beside the giver, as the member settled them. */
+	alongside: { choice: PersonChoice; key: string }[];
 	/** The other end of a link, as the member settled it, and what `settledAs` knows them by. */
 	otherEnd: { choice: PersonChoice; key: string } | null;
 	ticked: boolean;
@@ -171,27 +175,33 @@ function personRow(
 	person: PersonChoice,
 	other: PersonChoice | null,
 	change: PersonChange,
-	added: readonly NewPerson[]
+	added: readonly NewPerson[],
+	{ giver, alongside }: { giver: PersonChoice | null; alongside: ReviewRow['alongside'] }
 ): ReviewRow[] {
 	const { key } = proposal;
 	const sure = !isGuessed(proposal.person) && !(proposal.other && isGuessed(proposal.other));
 	const nothingNew = change.blocked === 'onRecord' || change.blocked === 'gone';
 	if (nothingNew && person.status === 'known' && sure) if (!isTouched(review, key)) return [];
-	const lacksNew = isLacking(added, person) || isLacking(added, other);
+	const lacksNew = [person, other, giver, ...alongside.map((one) => one.choice)].some((one) =>
+		isLacking(added, one)
+	);
+	const open = [giver, ...alongside.map((one) => one.choice)].some((one) => one?.status === 'open');
 	return [
 		{
 			...proposal,
 			change,
 			person,
 			personKey: choiceKey(proposal.person),
-			giverKey: null,
+			giver,
+			giverKey: giver && proposal.giver ? choiceKey(proposal.giver) : null,
+			alongside,
 			otherEnd:
 				(other && proposal.other && { choice: other, key: choiceKey(proposal.other) }) ?? null,
 			ticked: startsUnticked(proposal, change)
 				? review.picked.includes(key)
 				: !review.unticked.includes(key),
 			nothingNew,
-			savable: person.status === 'known' && change.command !== null && !lacksNew,
+			savable: person.status === 'known' && change.command !== null && !lacksNew && !open,
 			lacksNew
 		}
 	];
@@ -214,15 +224,19 @@ export function rowsOf(review: Review): ReviewRow[] {
 		const original = shaped(review, one);
 		const person = personOf(review, original.person);
 		const other = original.other ? personOf(review, original.other) : null;
-		const change = changeOf(review, original, person, other);
-		if (change) return personRow(review, original, person, other, change, added);
+		const giver = giverIn(review, original, person);
+		const alongside = alongsideOf(review, original, person, giver);
+		const change = changeOf(review, original, person, other, besideOf(original, giver, alongside));
+		if (change)
+			return personRow(review, original, person, other, change, added, { giver, alongside });
 		const weighed = weighedFor(original, person);
 		if (weighed === null && !isGuessed(original.person)) return [];
 		const nothingNew = weighed === null;
 		const proposal = weighed ?? { ...original, previous: null };
 		const text = review.edits[proposal.key] ?? proposal.text;
-		const giver = giverIn(review, original, person);
-		const lacksNew = isLacking(added, person) || isLacking(added, giver);
+		const lacksNew = [person, giver, ...alongside.map((one) => one.choice)].some((one) =>
+			isLacking(added, one)
+		);
 		return {
 			...proposal,
 			change: null,
@@ -235,6 +249,8 @@ export function rowsOf(review: Review): ReviewRow[] {
 			person,
 			giver,
 			personKey: choiceKey(original.person),
+			alongside,
+			coGivers: alongside.map(({ choice }) => choice),
 			otherEnd: null,
 			giverKey: original.giver ? choiceKey(original.giver) : null,
 			ticked: !review.unticked.includes(proposal.key),
@@ -243,6 +259,7 @@ export function rowsOf(review: Review): ReviewRow[] {
 				!nothingNew &&
 				person.status === 'known' &&
 				giver?.status !== 'open' &&
+				alongside.every(({ choice }) => choice.status === 'known') &&
 				!lacksNew &&
 				(proposal.kind === 'birthday' || text.trim() !== ''),
 			lacksNew
@@ -274,13 +291,28 @@ export const isStale = (review: Review, body: string): boolean =>
 	body.trim() !== review.text.trim();
 
 const isItem = (row: Proposal): row is ItemProposal =>
-	!isPersonChange(row.kind) && !isRelated(row.kind) && !isRecordChange(row.kind);
+	!isPersonChange(row.kind) &&
+	!isRelated(row.kind) &&
+	!isRecordChange(row.kind) &&
+	!isAddedKind(row.kind);
 
-/** The command a savable row becomes for the person it is about. */
 function sentBy(row: ReviewRow, contactId: string, frame: CommandFrame): JsonCommand {
 	if (isItem(row)) return commandOf({ ...row, text: row.text.trim() }, contactId, frame);
 	if (!row.change?.command) throw new Error(`Row ${row.key} has nothing to send`);
-	return { id: frame.id, issuedAt: frame.issuedAt, ...row.change.command };
+	return {
+		id: frame.id,
+		issuedAt: frame.issuedAt,
+		...seenBy(row.change.command, frame.visibility)
+	};
+}
+
+/** The commands a ticked row sends, under its key: a booking follows its new day. */
+function filedBy(row: ReviewRow, contactId: string, framed: () => CommandFrame): SetCommand[] {
+	const first = { key: row.key, command: sentBy(row, contactId, framed()) };
+	const then = row.change?.then;
+	if (!then) return [first];
+	const { id, issuedAt } = framed();
+	return [first, { key: row.key, command: { id, issuedAt, ...then } }];
 }
 
 /** New people first, then one command per ticked row Save can file, each named afresh by `newId`, under its row's key. */
@@ -295,7 +327,7 @@ export function commandsOf(
 		.map((person) => addCommandOf(person, framed()));
 	const filed = rowsOf(review).flatMap((row) =>
 		row.ticked && row.savable && row.person.status === 'known'
-			? [{ key: row.key, command: sentBy(row, row.person.id, framed()) }]
+			? filedBy(row, row.person.id, framed)
 			: []
 	);
 	return [...added, ...filed];

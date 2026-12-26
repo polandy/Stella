@@ -51,7 +51,7 @@ const recordsOf = (value: { records: { kind: string; text: string; id: string | 
 	value.records;
 
 describe('POST /api/v1/mcp', () => {
-	const READS = ['person', 'upcoming', 'search', 'circles'];
+	const READS = ['person', 'upcoming', 'search', 'circles', 'list_stock', 'suggest_stock'];
 
 	it('initializes, takes the client’s notification, and lists only the read tools to a read-only token', async () => {
 		const { post, rpc } = client(demoAppServices(), 'read');
@@ -187,6 +187,83 @@ describe('POST /api/v1/mcp', () => {
 			value: { undone: proposalId, kept: [] }
 		});
 		expect((await titles()).some((text) => text.includes('unendliche'))).toBe(false);
+	});
+
+	/** Proposes and confirms; the confirmation must write every change. */
+	async function file(
+		call: ReturnType<typeof client>['call'],
+		changes: ({ key: string } & Record<string, unknown>)[]
+	) {
+		const proposed = await call('propose_changes', { changes });
+		expect(proposed.value.error).toBeUndefined();
+		const confirmed = await call('confirm_changes', {
+			proposalId: proposed.value.proposalId,
+			keep: changes.map((one) => one.key)
+		});
+		expect(confirmed.value.error).toBeUndefined();
+		expect(confirmed.value.done).toHaveLength(changes.length);
+		return confirmed.value;
+	}
+
+	it('logs a contact, files a group and the stock, and changes what is there, in two calls each', async () => {
+		const { call } = client(demoAppServices(), 'full');
+		await file(call, [
+			{ key: 'log', action: 'contact_log', personId: NOAH, kind: 'call', text: 'Moving day' },
+			{ key: 'group', action: 'gift_group', personIds: [NOAH, HANS], text: 'Tandem kite' },
+			{ key: 'stock', action: 'stock_add', text: '3 Lego sets' },
+			{ key: 'idea', action: 'gift_wish', personId: NOAH, text: 'Telescope' },
+			{ key: 'todo', action: 'todo_add', personId: NOAH, text: 'Send the recipe' },
+			{ key: 'plan', action: 'outing_add', personId: NOAH, text: 'Climbing hall' }
+		]);
+		const person = await call('person', { name: 'Noah' });
+		const idOf = (text: string) =>
+			recordsOf(person.value).find((one) => one.text.includes(text))?.id;
+		const stock = await call('list_stock', {});
+		const lego = stock.value.items.find((one: { title: string }) => one.title === 'Lego sets');
+		expect(lego).toMatchObject({ count: 3, free: 3 });
+		const on = { personId: NOAH };
+		await file(call, [
+			{ key: 'give', action: 'stock_give', ...on, recordId: lego.id, occasion: 'now' },
+			{ key: 'by', action: 'gift_assign', ...on, recordId: idOf('Telescope'), otherId: HANS },
+			{ key: 'due', action: 'todo_change', ...on, recordId: idOf('recipe'), day: '2030-01-05' },
+			{ key: 'book', action: 'outing_book', ...on, recordId: idOf('Climbing'), day: '2030-05-01' }
+		]);
+		const changed = await file(call, [
+			{ key: 'word', action: 'gift_change', ...on, recordId: idOf('Telescope'), text: 'Spyglass' },
+			{
+				key: 'move',
+				action: 'outing_change',
+				...on,
+				recordId: idOf('Climbing'),
+				text: 'Bouldering'
+			}
+		]);
+		expect((await call('list_stock', { free: true })).value.items).toContainEqual(
+			expect.objectContaining({ title: 'Lego sets', free: 2 })
+		);
+		const after = recordsOf((await call('person', { name: 'Noah' })).value).map((one) => one.text);
+		expect(after.join('\n')).toContain('Spyglass');
+		expect(after.join('\n')).toContain('Bouldering');
+		expect((await call('undo_changes', { changeSetId: changed.changeSetId })).value).toMatchObject({
+			kept: []
+		});
+	});
+
+	it('lets a read token look at the stock and never suggests the member themselves', async () => {
+		const services = demoAppServices();
+		await file(client(services, 'full').call, [
+			{ key: 'stock', action: 'stock_add', text: 'Candle' }
+		]);
+		const { call } = client(services, 'read');
+		const listed = await call('list_stock', {});
+		expect(listed.isError).toBe(false);
+		const candle = listed.value.items.find((one: { title: string }) => one.title === 'Candle');
+		const forItem = await call('suggest_stock', { stockId: candle.id });
+		expect(forItem.isError).toBe(false);
+		const forPerson = await call('suggest_stock', { personId: NOAH });
+		expect(forPerson.value.items).toContainEqual(expect.objectContaining({ title: 'Candle' }));
+		for (const args of [{}, { stockId: candle.id, personId: NOAH }])
+			expect((await call('suggest_stock', args)).isError).toBe(true);
 	});
 
 	it('refuses a proposal confirmed after 10 minutes', async () => {

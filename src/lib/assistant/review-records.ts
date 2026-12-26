@@ -12,6 +12,7 @@ import {
 import { groupsNow, membershipChange } from './memberships';
 import {
 	datedProposal,
+	isAddedKind,
 	isLinkKind,
 	isMembership,
 	isRecordChange,
@@ -19,7 +20,7 @@ import {
 	type SortedOut,
 	type WeighedFact
 } from './proposals';
-import { recordChange, recordIdOf } from './record-change';
+import { addedChange, recordChange, recordIdOf, type Alongside } from './record-change';
 import { linkChange, linksNow } from './relation-change';
 import type { Review, ReviewRow } from './review';
 import { NO_LINKS } from './weigh-link';
@@ -33,7 +34,8 @@ export function changeOf(
 	review: Review,
 	proposal: Proposal,
 	person: PersonChoice,
-	other: PersonChoice | null = null
+	other: PersonChoice | null = null,
+	beside?: Alongside
 ): PersonChange | null {
 	const { key, kind, text, day, said = '', contact, removal, dated } = proposal;
 	const id = person.status === 'known' ? person.id : '';
@@ -45,7 +47,8 @@ export function changeOf(
 		day: review.days[key],
 		occasion: key in review.occasions ? review.occasions[key] : undefined
 	};
-	if (isRecordChange(kind)) return recordChange(kind, proposal, id, picks);
+	if (isRecordChange(kind)) return recordChange(kind, proposal, id, picks, beside);
+	if (isAddedKind(kind)) return addedChange(kind, proposal, id, picks, beside);
 	if (isLinkKind(kind)) {
 		const { relation = null, instead = null } = proposal;
 		const link = { relation, instead, day, today: dated?.today ?? '' };

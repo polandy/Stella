@@ -250,6 +250,12 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   for you. When several fit, the row asks which; when none does it says *Stella finds no gift idea “Teleskop”
   for Oskar*, and for a gift bought or a to-do ticked off (never a removal) offers *Add it instead*. Only the author removes a note. *Undo
   everything* brings back what was removed, as it was.
+- **Calls, group gifts and the stock**: *Gestern mit Anna telefoniert* logs a call on Anna (when no word says
+  what kind of contact it was, the row asks). *Lea and Ben would like a tent* files one group gift.
+  *Rosa is giving Oskar the telescope* sets who gives an idea already noted. *Ich habe 3 Lego-Sets auf Vorrat
+  gekauft* puts three in the gift stock, where you can fill in place and value on the row first; *Gib Leo ein
+  Lego-Set aus dem Vorrat zum Geburtstag* hands one out. You can also reword or move a gift idea, a to-do or an
+  outing, and say that an outing is booked.
 - Some things Stella understands but cannot change from here yet: a person to archive or merge. Each is one line under the rows — *Not
   possible here yet: archive Lea Muster* — with a link to that person's page, where you
   can do it yourself; *Back* returns to your text and the rows. It is not saved as a fact or

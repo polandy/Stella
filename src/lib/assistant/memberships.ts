@@ -94,6 +94,7 @@ export function groupsNow(
 	if (!command) return [...groups];
 	const { payload } = command;
 	const id = 'circleId' in payload ? payload.circleId : 'tagId' in payload ? payload.tagId : null;
+	if (!('contactId' in payload)) return [...groups];
 	const { contactId } = payload;
 	return groups.map((group) =>
 		group.id !== id

@@ -84,7 +84,7 @@
 
 	/** What may stay empty, and how it then reads. */
 	const whenEmpty = $derived(
-		field.name === 'formerName' || field.name === 'place' || field.name === 'value'
+		/^(formerName|place|value)$/.test(field.name) || (edit?.type === 'text' && edit.optional)
 			? t('assistant.none')
 			: edit?.type === 'day' && edit.optional
 				? t('dates.died.dayNotKnown')
@@ -100,6 +100,9 @@
 
 	function optionLabel({ value, label }: PersonOption): string {
 		if (field.name === 'contactKind') return kindLabel(value);
+		const worded =
+			field.name === 'logKind' ? `interactions.kind.${value}` : `assistant.stockOccasion.${value}`;
+		if (/^(logKind|stockOccasion)$/.test(field.name) && hasMessage(worded)) return t(worded);
 		if (field.name === 'scope')
 			return value === 'only'
 				? t('assistant.scope.only', { name: label ?? '' })

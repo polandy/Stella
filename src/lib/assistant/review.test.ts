@@ -1111,6 +1111,26 @@ describe('a change to a record', () => {
 		]);
 	});
 
+	it('files an idea with the giver instead of setting who gives a gift not found', () => {
+		const review = reviewOf(
+			recordsSorted([
+				proposal('0', {
+					kind: 'giftAssign',
+					text: 'Teleskop',
+					giver: { status: 'known', id: 'ben' },
+					found: { anna: [] }
+				})
+			]),
+			text
+		);
+		expect(commandsOf(addedInstead(review, '0'), frame()).map(({ command }) => command)).toEqual([
+			expect.objectContaining({
+				type: 'gift.add',
+				payload: expect.objectContaining({ title: 'Teleskop', giver: { contactId: 'ben' } })
+			})
+		]);
+	});
+
 	it('marks the one idea given, instead of adding a gift, and adds one where none fits', () => {
 		const given = proposal('0', {
 			kind: 'gift',

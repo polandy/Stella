@@ -53,7 +53,8 @@ const reads = (seen: string[] = []): RecordReads => ({
 	},
 	plans: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? plans : []) },
 	notes: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? notes : []) },
-	dates: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? dates : []) }
+	dates: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? dates : []) },
+	stock: { listVisibleTo: async () => [], piecesVisibleTo: async () => [] }
 });
 
 const proposal = (

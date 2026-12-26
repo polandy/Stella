@@ -20,6 +20,7 @@ import {
 	type Built,
 	type Context
 } from './proposal-records';
+import { recordNamed } from './proposal-named';
 import { buildPerson } from './proposal-people';
 
 // Propose, then confirm (docs/dev/02 §2.28.10): a client's changes are worked out against the record and kept for 10 minutes; only their confirmation writes, as one change set.
@@ -32,12 +33,14 @@ export const PlannedSchema = v.object({
 	personId: v.string(),
 	command: v.optional(v.object({ type: v.picklist(INVERTIBLE_TYPES), payload: v.unknown() })),
 	moment: v.optional(v.record(v.string(), v.unknown())),
+	then: v.optional(v.object({ type: v.picklist(INVERTIBLE_TYPES), payload: v.unknown() })),
 	expect: v.nullable(v.string()),
 	as: v.optional(v.string()),
 	onRecord: v.boolean()
 });
 /** What `weigh` keeps of a change; read back through `PlannedSchema`. */
-export type Planned = Omit<v.InferOutput<typeof PlannedSchema>, 'command' | 'moment'> & {
+export type Planned = Omit<v.InferOutput<typeof PlannedSchema>, 'command' | 'moment' | 'then'> & {
+	then?: Omit<JsonCommand, 'id' | 'issuedAt'>;
 	command?: Omit<JsonCommand, 'id' | 'issuedAt'>;
 	moment?: SetMoment;
 };
@@ -60,7 +63,20 @@ const ADDING: readonly string[] = [
 	'plan.add',
 	'circle.join',
 	'tag.assign',
-	'contact.add'
+	'contact.add',
+	'interaction.log',
+	'giftGroup.add',
+	'stock.add',
+	'stock.assign'
+];
+/** These need their record still to be open. */
+const EDITING: readonly ChangeAction[] = [
+	'gift_assign',
+	'gift_change',
+	'todo_change',
+	'outing_change',
+	'outing_book',
+	'stock_give'
 ];
 /** What one change does to a person on record or added in this proposal. */
 const build = async (
@@ -71,74 +87,32 @@ const build = async (
 ): Promise<Built> =>
 	(await buildRecord(deps, at, change, personId)) ?? buildPerson(deps, at, change, personId);
 
-async function recordsOf(deps: ProposalDeps, at: Context, personId: string) {
-	const { reads } = deps.changeSets;
-	if (isNew(personId)) return { gifts: [], plans: [], notes: [], dates: [] };
-	const [gifts, plans, notes, dates] = await Promise.all([
-		reads.gifts.listForContactVisibleTo(at.viewer, personId),
-		reads.plans.listForContactVisibleTo(at.viewer, personId),
-		reads.notes.listForContactVisibleTo(at.viewer, personId),
-		reads.dates.listForContactVisibleTo(at.viewer, personId)
-	]);
-	return { gifts, plans, notes, dates };
-}
-
-/** The record a change names, which the member must see; null otherwise. */
-async function recordNamed(
-	deps: ProposalDeps,
-	at: Context,
-	change: ProposedChange & { personId: string; recordId?: string | undefined }
-): Promise<{ title: string; private: boolean } | null> {
-	const { recordId, personId } = change;
-	if (recordId === undefined) return null;
-	const records = await recordsOf(deps, at, personId);
-	const own = (one: { visibility: string }) => one.visibility === 'private';
-	switch (change.action) {
-		case 'gift_given':
-		case 'gift_bought':
-		case 'gift_remove': {
-			const gift = records.gifts.find(({ id }) => id === recordId);
-			return gift ? { title: gift.title, private: own(gift) } : null;
-		}
-		case 'todo_done':
-		case 'todo_remove': {
-			if (isNew(personId)) return null;
-			const todo = await deps.changeSets.reads.todos.findVisibleTo(at.viewer, personId, recordId);
-			return todo ? { title: todo.title, private: own(todo) } : null;
-		}
-		case 'outing_done':
-		case 'outing_remove': {
-			const plan = records.plans.find(({ id }) => id === recordId);
-			return plan ? { title: plan.title, private: own(plan) } : null;
-		}
-		case 'note_remove': {
-			const note = records.notes.find(({ id }) => id === recordId);
-			return note ? { title: note.body, private: own(note) } : null;
-		}
-		case 'yearly_date_remove': {
-			const date = records.dates.find(({ id }) => id === recordId);
-			return date ? { title: date.label ?? date.kind, private: false } : null;
-		}
-		default:
-			return null;
-	}
-}
-
 /** The person a change is about: `personIds[0]` of a moment, the new one of a `person_add`. */
-const subjectOf = (change: ProposedChange): string =>
-	change.action === 'moment_add'
-		? (change.personIds[0] ?? '')
-		: change.action === 'person_add'
-			? `${NEW_PERSON_PREFIX}${change.newKey}`
-			: change.personId;
+const subjectOf = (change: ProposedChange): string => {
+	switch (change.action) {
+		case 'moment_add':
+		case 'gift_group':
+			return change.personIds[0] ?? '';
+		case 'person_add':
+			return `${NEW_PERSON_PREFIX}${change.newKey}`;
+		// A present for the stock is about nobody.
+		case 'stock_add':
+			return '';
+		default:
+			return change.personId;
+	}
+};
 
 /** Everyone a change names, to be seen or added in this proposal. */
 function namedIn(change: ProposedChange): string[] {
 	switch (change.action) {
 		case 'person_add':
+		case 'stock_add':
 			return [];
 		case 'moment_add':
+		case 'gift_group':
 			return change.personIds;
+		case 'gift_assign':
 		case 'gift_wish':
 		case 'gift_given':
 			return [
@@ -270,12 +244,17 @@ export async function weigh(
 		const adds = ADDING.includes(type) || beside !== null;
 		const takesOff =
 			removes || ['gift.markBought', 'gift.markGiven', 'todo.tick', 'plan.done'].includes(type);
-		if (takesOff && expect === null && built.command?.type !== 'contact.setJob')
+		if (
+			(takesOff || EDITING.includes(change.action)) &&
+			expect === null &&
+			built.command?.type !== 'contact.setJob'
+		)
 			throw new Refused(change.key, 'nothing on record for it to change');
 		const onRecord =
 			change.action === 'relation_set' && built.before === change.relation
 				? true
-				: type === 'contact.add'
+				: // A free piece's title says it can be taken, not that it was.
+					type === 'contact.add' || type === 'stock.assign'
 					? false
 					: built.command !== undefined &&
 						!takesOff &&
@@ -325,6 +304,7 @@ export async function weigh(
 			personId,
 			...(built.command && { command: built.command }),
 			...(built.moment && { moment: { ...built.moment } }),
+			...(built.then && { then: built.then }),
 			expect,
 			...(type === 'contact.add' && { as: personId }),
 			onRecord

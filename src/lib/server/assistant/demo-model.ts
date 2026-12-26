@@ -1,4 +1,5 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
+import { addedOf } from './demo-added';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
 import {
 	AssistantTimedOutError,
@@ -324,7 +325,7 @@ function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 		])
 	];
 	const changes = sentences.flatMap((sentence) => {
-		const records = recordChangeOf(sentence);
+		const records = [...recordChangeOf(sentence), ...addedOf(sentence)];
 		if (records.length > 0) return records;
 		const told = toldGiftsOf(sentence);
 		if (told.length > 0) return told;

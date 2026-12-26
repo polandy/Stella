@@ -53,7 +53,11 @@ const idsOf = (choice: PersonChoice) =>
 const pointedAt = (choices: readonly PersonChoice[]) => [...new Set(choices.flatMap(idsOf))];
 
 const choicesOf = (proposals: readonly Proposal[]) =>
-	proposals.flatMap((p) => [p.person, p.giver, p.other].filter((choice) => !!choice));
+	proposals.flatMap((p) =>
+		[p.person, p.giver, p.other, ...(p.together ?? []), ...(p.coGivers ?? [])].filter(
+			(choice) => !!choice
+		)
+	);
 
 const NOTHING: SortedOut = {
 	intent: 'moment',

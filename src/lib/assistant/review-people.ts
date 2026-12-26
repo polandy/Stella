@@ -51,9 +51,15 @@ const addedOnly = (review: Review): PersonChoice[] =>
 /** Every name a change uses, as written, with those only said to be new. */
 function namesUsed(review: Review): PersonChoice[] {
 	return [
-		...review.sorted.proposals.flatMap(({ person, giver, other }) => {
-			const gives = giver && !review.noGivers.includes(foldName(choiceKey(giver)));
-			return [person, ...(gives ? [giver] : []), ...(other ? [other] : [])];
+		...review.sorted.proposals.flatMap(({ person, giver, other, together = [], coGivers = [] }) => {
+			const gives = (one: PersonChoice) => !review.noGivers.includes(foldName(choiceKey(one)));
+			return [
+				person,
+				...(giver && gives(giver) ? [giver] : []),
+				...(other ? [other] : []),
+				...together,
+				...coGivers.filter(gives)
+			];
 		}),
 		...addedOnly(review)
 	];

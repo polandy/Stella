@@ -115,14 +115,15 @@ async function namedFieldKind(
 	return all.find(({ id }) => id === fieldId)?.kind;
 }
 
-/** The fields a command names a person by. */
+/** The fields a command names a person by; `contactIds` lists several. */
 const PERSON_FIELDS = ['contactId', 'targetId'];
 
 /** `command` with every person it names passed through `swap`. */
 function withPeople(command: Command, swap: (id: string) => string): Command {
-	return JSON.parse(JSON.stringify(command), (key: string, value: unknown) =>
-		PERSON_FIELDS.includes(key) && typeof value === 'string' ? swap(value) : value
-	);
+	return JSON.parse(JSON.stringify(command), (key: string, value: unknown) => {
+		if (key === 'contactIds' && Array.isArray(value)) return value.map((id) => swap(String(id)));
+		return PERSON_FIELDS.includes(key) && typeof value === 'string' ? swap(value) : value;
+	});
 }
 
 /** Whom `command` names that the set has yet to add. */
@@ -133,6 +134,13 @@ function newNamedIn(command: Command): string[] {
 		return id;
 	});
 	return named;
+}
+
+/** Whom `command` writes about: one person, several, or nobody at all. */
+function aboutIn({ payload }: Command): string[] {
+	if ('recipients' in payload) return payload.recipients.map((one) => one.contactId);
+	if ('contactIds' in payload) return payload.contactIds;
+	return 'contactId' in payload && payload.contactId ? [payload.contactId] : [];
 }
 
 /** The ids the set's new people got, under `added`; nothing when it added nobody. */
@@ -162,10 +170,11 @@ async function requireAsExpected(
 		planned.push({ command, as });
 		// Somebody this set adds has no record yet, so there is nothing to compare with.
 		if (command.type !== 'contact.add') {
-			const { contactId } = command.payload;
-			const isNew = isNewPersonId(contactId);
-			if (!isNew && !(await stores.contacts.findByIdVisibleTo(viewer, contactId)))
-				throw refuse(index, phrase('errors.contact.notFound'));
+			const people = aboutIn(command);
+			const isNew = people.some(isNewPersonId);
+			for (const contactId of people.filter((id) => !isNewPersonId(id)))
+				if (!(await stores.contacts.findByIdVisibleTo(viewer, contactId)))
+					throw refuse(index, phrase('errors.contact.notFound'));
 			const kind = await namedFieldKind(stores, viewer, command);
 			const values = singleValuesOf(command, kind);
 			if (values.some((value) => replaced.some((earlier) => isSameValue(value, earlier))))

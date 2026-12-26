@@ -140,6 +140,15 @@ export const assistant = {
 	'assistant.kind.planRemove': 'Remove an outing',
 	'assistant.kind.noteRemove': 'Remove a note',
 	'assistant.kind.dateRemove': 'Remove a yearly date',
+	'assistant.kind.contactLog': 'Log a contact',
+	'assistant.kind.giftGroup': 'Note a group gift',
+	'assistant.kind.giftAssign': 'Set who gives it',
+	'assistant.kind.stockAdd': 'Stock',
+	'assistant.kind.stockGive': 'Give from the stock',
+	'assistant.kind.giftEdit': 'Change a gift',
+	'assistant.kind.todoEdit': 'Change a to-do',
+	'assistant.kind.planEdit': 'Change an outing',
+	'assistant.kind.planBook': 'Mark an outing as booked',
 	// The fields of a row, and the value one replaces.
 	'assistant.field.title': 'Title',
 	'assistant.field.from': 'From',
@@ -176,6 +185,9 @@ export const assistant = {
 	'assistant.field.value': 'Value',
 	'assistant.field.author': 'Written by',
 	'assistant.field.record': 'Which one',
+	'assistant.field.logKind': 'Kind',
+	'assistant.field.count': 'Count',
+	'assistant.field.stockOccasion': 'For',
 	// The line of a relationship on one of its two pages.
 	'assistant.field.onPage': (p: { name: string }) => `On ${p.name}’s page`,
 	'assistant.was': 'was',
@@ -210,6 +222,11 @@ export const assistant = {
 	'assistant.effect.unknownName': 'Nobody in Stella has this or a similar name.',
 	'assistant.notMine': 'Only the person who wrote a note can remove it.',
 	'assistant.badValue': 'The value is a whole number, without decimals.',
+	'assistant.badCount': 'The count is a whole number from 1 to 99.',
+	'assistant.chooseKind': 'Choose what kind of contact it was.',
+	'assistant.stockOccasion.birthday': 'Birthday',
+	'assistant.stockOccasion.christmas': 'Christmas',
+	'assistant.stockOccasion.now': 'Now',
 	'assistant.addInstead': 'Add it instead',
 	'assistant.noRecord.gift': (p: NoRecordParams) =>
 		`Stella finds no gift idea “${p.text}” for ${p.name}`,
@@ -221,6 +238,8 @@ export const assistant = {
 		`Stella finds no note “${p.text}” for ${p.name}`,
 	'assistant.noRecord.date': (p: NoRecordParams) =>
 		`Stella finds no yearly date “${p.text}” for ${p.name}`,
+	'assistant.noRecord.stock': (p: NoRecordParams) =>
+		`Stella finds no “${p.text}” in the stock for ${p.name}`,
 	'assistant.record.stage.gift.open': 'Idea',
 	'assistant.record.stage.gift.bought': 'Bought',
 	'assistant.record.stage.gift.done': 'Given',
@@ -230,6 +249,7 @@ export const assistant = {
 	'assistant.record.stage.plan.done': 'Done',
 	'assistant.record.stage.note.open': 'Note',
 	'assistant.record.stage.date.open': 'Yearly date',
+	'assistant.record.stage.stock.open': 'In stock',
 	'assistant.record.noted': (p: { stage: string; on: string }) => `${p.stage} · noted ${p.on}`,
 	'assistant.effect.fromIdea': (p: { on: string }) => `From the idea of ${p.on}.`,
 	'assistant.gone': 'No longer on record – nothing to remove.',
@@ -239,6 +259,7 @@ export const assistant = {
 		`The text is ${p.also ? 'also ' : ''}kept as a moment with ${p.names}${p.open ? `, and with ${p.open} once you have picked them` : ''}.`,
 	'assistant.moment.onlyChanges': 'A correction only, so this is not ticked.',
 	'assistant.moment.onlyRemovals': 'The text only removes something, so this is not ticked.',
+	'assistant.moment.onlyRecords': 'The entry is its own record, so this is not ticked.',
 	'assistant.moment.noPerson': 'Mention someone to keep the moment.',
 	'assistant.keepMoment': 'Keep the moment',
 	// A birthday from an age alone.

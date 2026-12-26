@@ -1,4 +1,5 @@
 import { NO_ITEM } from './person-proposals';
+import type { PersonChoice } from './people';
 import {
 	isRecordChange,
 	type Proposal,
@@ -21,8 +22,17 @@ const WANTED: Record<RecordChangeKind, { kind: RecordKind; stages: readonly Reco
 	planDone: { kind: 'plan', stages: ['open'] },
 	planRemove: { kind: 'plan', stages: ALL },
 	noteRemove: { kind: 'note', stages: ['open'] },
-	dateRemove: { kind: 'date', stages: ['open'] }
+	dateRemove: { kind: 'date', stages: ['open'] },
+	giftAssign: { kind: 'gift', stages: ['open', 'bought'] },
+	giftEdit: { kind: 'gift', stages: ALL },
+	todoEdit: { kind: 'todo', stages: ['open'] },
+	planEdit: { kind: 'plan', stages: ['open'] },
+	planBook: { kind: 'plan', stages: ['open'] },
+	stockGive: { kind: 'stock', stages: ['open'] }
 };
+
+const REWORDING: readonly RecordChangeKind[] = ['giftEdit', 'todoEdit', 'planEdit'];
+const DATED: readonly RecordChangeKind[] = ['todoEdit', 'planEdit', 'planBook'];
 
 /** What `proposal` may mean on record: a change to a record, or a gift given, which may mark an idea given instead. */
 export function wantedOf({ kind, given }: Pick<Proposal, 'kind' | 'given'>) {
@@ -34,26 +44,37 @@ export function wantedOf({ kind, given }: Pick<Proposal, 'kind' | 'given'>) {
 export function addRecordChange(
 	rows: Proposal[],
 	kind: RecordChangeKind,
-	{ text, said, person }: SettledChange
+	change: SettledChange
 ): boolean {
-	const words = text.trim();
+	const { text, said, person, other, coGivers, withUs, day, month, occasion } = change;
+	const [words = '', renamed = ''] = REWORDING.includes(kind)
+		? text.split(/\s*(?:->|→)\s*/).map((part) => part.trim())
+		: [text.trim()];
 	if (!words) return false;
+	const giver: PersonChoice | null = kind === 'giftAssign' ? other : null;
 	rows.push({
 		...NO_ITEM,
 		kind,
 		text: words,
-		day: null,
+		day: DATED.includes(kind) ? day : null,
+		month: kind === 'planEdit' ? month : null,
+		occasion: kind === 'stockGive' ? occasion : null,
 		said,
 		dated: null,
 		key: String(rows.length),
-		person
+		person,
+		giver,
+		...(renamed && { renamed }),
+		...(coGivers && { coGivers }),
+		...(withUs && { withUs })
 	});
 	return true;
 }
 
 /** The gift or to-do a failed search offers to add; null for a change that has none. */
 export function insteadOf(proposal: Proposal): Proposal | null {
-	if (proposal.kind === 'giftBought') return { ...proposal, kind: 'gift' };
+	if (proposal.kind === 'giftBought' || proposal.kind === 'giftAssign')
+		return { ...proposal, kind: 'gift' };
 	if (proposal.kind === 'todoDone') return { ...proposal, kind: 'todo' };
 	return null;
 }

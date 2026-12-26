@@ -86,6 +86,11 @@
 		noLink: { say: 'assistant.noLink', wrong: false },
 		notMine: { say: 'assistant.notMine', wrong: false },
 		badValue: { say: 'assistant.badValue', wrong: true },
+		badCount: { say: 'assistant.badCount', wrong: true },
+		chooseKind: { say: 'assistant.chooseKind', wrong: false },
+		noneFree: { say: 'errors.stock.noneFree', wrong: false },
+		holdsOne: { say: 'errors.stock.alreadyHasOne', wrong: false },
+		noBirthday: { say: 'errors.stock.noBirthday', wrong: false },
 		// Today's own words, in the row.
 		refused: null,
 		other: null,
@@ -107,7 +112,13 @@
 		'plan.done': 'plan',
 		'plan.remove': 'plan',
 		'note.remove': 'note',
-		'date.remove': 'date'
+		'date.remove': 'date',
+		'gift.assign': 'gift',
+		'gift.edit': 'gift',
+		'todo.edit': 'todo',
+		'plan.edit': 'plan',
+		'plan.book': 'plan',
+		'stock.assign': 'stock'
 	} as const;
 	const nothingFound = $derived.by(() => {
 		const noun = Object.entries(NOUNS).find(([action]) => action === row.action)?.[1];
@@ -115,6 +126,16 @@
 		if (row.blockedBy !== 'noRecord' || !noun || choice?.status !== 'known') return null;
 		const text = row.fields.find((one) => one.name !== 'record')?.after ?? '';
 		return t(`assistant.noRecord.${noun}`, { text, name: firstName(choice.id) });
+	});
+	/** Today's stock messages name the person. */
+	const blockedText = $derived.by(() => {
+		if (!blocked) return '';
+		const { say } = blocked;
+		const choice = row.person?.choice;
+		const name = choice?.status === 'known' ? firstName(choice.id) : '';
+		if (say === 'errors.stock.alreadyHasOne' || say === 'errors.stock.noBirthday')
+			return t(say, { name });
+		return t(say);
 	});
 	/** A row with no record has no fields: its sentence says it all. */
 	const shownFields = $derived(row.blockedBy === 'noRecord' ? [] : row.fields);
@@ -191,6 +212,8 @@
 				return t(effect.open ? 'assistant.pickFirst' : 'assistant.moment.noPerson');
 			case 'onlyChanges':
 				return t('assistant.moment.onlyChanges');
+			case 'onlyRecords':
+				return t('assistant.moment.onlyRecords');
 			case 'onlyRemovals':
 				return t('assistant.moment.onlyRemovals');
 		}
@@ -237,7 +260,7 @@
 		<dl
 			class="mt-1 grid grid-cols-[5.4rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[6.75rem_minmax(0,1fr)]"
 		>
-			{#each shownFields as field (field.name)}
+			{#each shownFields as field (field.key ?? field.name)}
 				<ChangeField
 					{field}
 					{names}
@@ -259,7 +282,7 @@
 		<p class="mt-1 text-xs text-fg-muted">{t('assistant.pickFirst')}</p>
 	{/if}
 	{#if blocked}
-		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">{t(blocked.say)}</p>
+		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">{blockedText}</p>
 	{/if}
 	{#if nothingFound}
 		<p class="mt-1 text-sm break-words text-fg-muted" data-testid="proposal-no-record">

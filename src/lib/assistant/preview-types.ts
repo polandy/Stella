@@ -40,10 +40,13 @@ export type FieldName =
 	| 'school'
 	| 'shownAs'
 	| 'with'
+	| 'logKind'
+	| 'count'
+	| 'stockOccasion'
 	| PersonField['name'];
 
 export type FieldEdit =
-	| { type: 'text' }
+	| { type: 'text'; optional?: boolean }
 	| {
 			type: 'day';
 			day: string;
@@ -109,6 +112,7 @@ export type Effect =
 	  }
 	| { type: 'keptWith'; personIds: string[]; open: string[]; also: boolean }
 	| { type: 'noPerson'; open: boolean }
+	| { type: 'onlyRecords' }
 	| { type: 'onlyChanges' }
 	| { type: 'onlyRemovals' };
 
@@ -133,6 +137,8 @@ export interface PreviewRow {
 	refusal?: string | null;
 	/** A change to a record that found none, which may add the gift idea or the to-do instead. */
 	instead?: boolean;
+	/** How many items of the change set the row sends; one unless said. */
+	size?: number;
 }
 
 /** What a row and the saved list call each change: as it adds, and as it replaces a value. */
@@ -176,7 +182,16 @@ const TITLES = {
 	'plan.done': ['assistant.kind.planDone'],
 	'plan.remove': ['assistant.kind.planRemove'],
 	'note.remove': ['assistant.kind.noteRemove'],
-	'date.remove': ['assistant.kind.dateRemove']
+	'date.remove': ['assistant.kind.dateRemove'],
+	'gift.assign': ['assistant.kind.giftAssign'],
+	'gift.edit': ['assistant.kind.giftEdit'],
+	'todo.edit': ['assistant.kind.todoEdit'],
+	'plan.edit': ['assistant.kind.planEdit'],
+	'plan.book': ['assistant.kind.planBook'],
+	'stock.assign': ['assistant.kind.stockGive'],
+	'interaction.log': ['assistant.kind.contactLog'],
+	'giftGroup.add': ['assistant.kind.giftGroup'],
+	'stock.add': ['assistant.kind.stockAdd']
 } as const satisfies Record<SetAction | 'moment', readonly MessageKey[]>;
 
 export function titleOf(action: SetAction | 'moment', changes: boolean) {
@@ -191,6 +206,8 @@ const WORDS: readonly FieldName[] = [
 	...JOB_PARTS,
 	...NAME_PARTS
 ];
+
+/** A stock row is told by its count and title; a log entry without a title by its kind. */
 
 /** The value, or how the option chosen for it reads. */
 const chosenIn = ({ edit, after }: PreviewField): string =>
@@ -207,6 +224,10 @@ export function wordsOf({
 			.map(({ after }) => after)
 			.filter(Boolean)
 			.join(' ');
+	if (action === 'stock.add') {
+		const of = (name: FieldName) => fields.find((one) => one.name === name)?.after ?? '';
+		return `${of('count')} × ${of('title')}`;
+	}
 	const told = fields.filter(({ name }) => WORDS.includes(name));
 	const values = told.map((one) => (risk === 'removes' ? one.before : chosenIn(one)) ?? '');
 	const shown = fields.find(({ name }) => name === 'shownAs');

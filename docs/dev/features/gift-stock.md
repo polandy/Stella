@@ -350,8 +350,8 @@ tools: it gives a structured answer (ADR-148), and Stella proposes.
 
 ### *Sort it out* (*einsortieren*)
 
-To be built in slice 14 of `docs/dev/concepts/assistant-actions.md`, whose §4.3 and §6 win where they differ:
-one structured answer instead of `propose_stock_item`, place and value typed on the row, and a free
+Built in slice 14 of `docs/dev/concepts/assistant-actions.md`; what holds is §2.28.14, which wins where this
+plan differs: one structured answer instead of `propose_stock_item`, place and value typed on the row, and a free
 piece can also be handed over by a sentence.
 
 - A new suggestion kind **Stock** (*Vorrat*, the box icon): `propose_stock_item` `{ title,
@@ -379,9 +379,9 @@ smaller one where the pattern is set.
 | 2 | `feat(gifts): assign a present from the stock` | `stock.assign` (several people, when, giver, surprise D23), *Back to the stock*, the counts, *already has one*, the gift row's *from the stock*; assign sheet from the stock | Opus | touches `gift` invariants (state, move, remove, giver) across many existing paths |
 | 3 | `feat(gifts): pick from the stock on a person's card` | ⋯ *From the stock…*, the quiet line on *Ideas*, the picker, the deterministic shortlist `stock-fit.ts` for both directions | Sonnet | pure function + UI on an established card pattern |
 | 4 | `feat(gifts): a photo for a stock item` | `photo.gift_stock_item_id`, upload with `capture` on the phone, thumbnail on the stock card and the gift row, archive | Sonnet | follows the existing photo pipeline closely |
-| 5 | `feat(assistant): sort a purchase into the stock` | `propose_stock_item`, the *Stock* review row, the moment unticked for stock-only texts, demo stand-in | Sonnet | a new propose kind in a well-tested loop; the recorded prompts are the risk, not the code |
+| 5 (built) | `feat(assistant): sort a purchase into the stock` | `propose_stock_item`, the *Stock* review row, the moment unticked for stock-only texts, demo stand-in | Sonnet | a new propose kind in a well-tested loop; the recorded prompts are the risk, not the code |
 | 6 | `feat(assistant): who could this present suit` | `suggestForStock` (both directions), `stock-prompt.ts` with its answer schema, the suggestion sheets with waiting/failure states | Opus | prompt design, privacy of what is sent, ref validation — judgement-heavy |
-| 7 | `feat(api): stock tools on the MCP endpoint` | `list_stock`, `suggest_stock`, `add_stock_item`, `assign_stock_item`, read-token refusal tests | Sonnet | the endpoint and token scopes exist; mapping tools onto commands is mechanical |
+| 7 (built) | `feat(api): stock tools on the MCP endpoint` | `list_stock`, `suggest_stock`, `add_stock_item`, `assign_stock_item`, read-token refusal tests | Sonnet | the endpoint and token scopes exist; mapping tools onto commands is mechanical |
 
 Phases 1–2 are the feature without the assistant and are worth shipping alone; 3–4 can go in
 either order; 6 needs the assistant and comes after 2.
