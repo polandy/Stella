@@ -149,3 +149,22 @@ describe('homes through the import API', () => {
 		expect(addressesOf('c-tim')).toEqual([]);
 	});
 });
+
+describe('sending again after someone moved out of the home it made', () => {
+	it('keeps the new address of the holder and leaves them out of the old home', async () => {
+		ownAddress('f-anna', 'c-anna', 'Lindenweg 4, 3000 Bern');
+		const kids = document([child('tim')]);
+		await run(kids);
+		db.delete(schema.homeMember).where(eq(schema.homeMember.contactId, 'c-anna')).run();
+		ownAddress('f-new', 'c-anna', 'Seeweg 2, 3000 Bern');
+
+		const again = await run(kids);
+		expect(again).toMatchObject({
+			ok: true,
+			added: { homes: 0, residents: 0 },
+			report: { alreadyThere: { residents: 1 } }
+		});
+		expect(addressesOf('c-anna')).toEqual(['f-new']);
+		expect(residents()).toEqual([{ homeId: 'api~kg~h~anna', contactId: 'api~kg~p~tim' }]);
+	});
+});
