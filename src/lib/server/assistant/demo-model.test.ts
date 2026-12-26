@@ -105,7 +105,22 @@ describe('createDemoModel', () => {
 		['Lea bekommt den Tag velo.', { action: 'tag_add', person: 'Lea', text: 'velo' }],
 		['Lea gets the tag bike', { action: 'tag_add', person: 'Lea', text: 'bike' }],
 		['Lea ist dieselbe Person wie Ben.', { action: 'person_merge', person: 'Lea', other: 'Ben' }],
-		['Lea is the same person as Ben', { action: 'person_merge', person: 'Lea', other: 'Ben' }]
+		['Lea is the same person as Ben', { action: 'person_merge', person: 'Lea', other: 'Ben' }],
+		['Archiviere Lea.', { action: 'person_archive', person: 'Lea' }],
+		['Archive Lea Muster', { action: 'person_archive', person: 'Lea Muster' }],
+		['Lösch Felix Berger.', { action: 'person_delete', person: 'Felix Berger' }],
+		['Felix Berger bitte ganz löschen', { action: 'person_delete', person: 'Felix Berger' }],
+		['Please delete Felix Berger altogether.', { action: 'person_delete', person: 'Felix Berger' }],
+		['Delete Felix Berger', { action: 'person_delete', person: 'Felix Berger' }],
+		[
+			'Lösch die Geschenkidee Teleskop bei Lea.',
+			{ action: 'gift_remove', person: 'Lea', text: 'Teleskop' }
+		],
+		[
+			'Lea hat mir einen Kaktus geschenkt.',
+			{ action: 'gift_given', person: 'me', other: 'Lea', text: 'Kaktus' }
+		],
+		['Lea gave me a cactus.', { action: 'gift_given', person: 'me', other: 'Lea', text: 'cactus' }]
 	])('reads the change to the person in %s', async (text, change) => {
 		expect(await changesOf(text)).toEqual([change]);
 	});

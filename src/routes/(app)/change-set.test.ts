@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
 import type { Locale } from '#lib/i18n/locales.js';
-import { note } from '#lib/server/db/schema/index.js';
+import { NO_RECORDS, countsValue } from '#lib/people/record-counts.js';
+import * as schema from '#lib/server/db/schema/index.js';
+import { demoServicesWiring } from '#lib/server/testing/demo-services.js';
 import { createServices } from '#lib/server/services/app-services.js';
 import { changeSetCommands as add, changeSetDb } from '#lib/server/domain/testing/change-set-db.js';
 import { answerOf, formOf, MEMBER, routeEvent } from '#lib/server/testing/index.js';
@@ -8,6 +10,7 @@ import { actions } from './+page.server';
 
 // Home's change sets: the edge checks the shape, the use-cases decide (docs/dev/02 §2.28.5).
 
+const { note } = schema;
 const SET = '01ARZ3NDEKTSV4RRFFQ69G5FAV';
 
 let world: ReturnType<typeof changeSetDb>;
@@ -197,5 +200,189 @@ describe('a new person through the edge', () => {
 
 	it('cannot read a key that is no text', async () => {
 		expect(await apply([{ command, expect: null, as: 3 }])).toEqual(unread);
+	});
+});
+
+describe('applyAlone', () => {
+	const household = { householdId: 'demo-household' };
+	const ADMIN = { ...MEMBER, ...household, id: 'demo-user-admin', role: 'admin' as const };
+	const { contact, contactTag, tag } = schema;
+	const counts = { ...NO_RECORDS, note: 1, tag: 1 };
+	let wiring: ReturnType<typeof demoServicesWiring>;
+	let services: ReturnType<typeof createServices>;
+	beforeEach(() => {
+		wiring = demoServicesWiring();
+		services = createServices(wiring);
+		const own = { ...household, createdBy: ADMIN.id };
+		wiring.db
+			.insert(contact)
+			.values([
+				{ id: 'lea', ...own, displayName: 'Lea' },
+				{ id: 'ben', ...own, displayName: 'Ben' },
+				{ id: 'secret', ...own, displayName: 'Secret', visibility: 'private' }
+			])
+			.run();
+		wiring.db
+			.insert(note)
+			.values({ id: 'n1', contactId: 'lea', createdBy: ADMIN.id, body: 'Cello' })
+			.run();
+		wiring.db
+			.insert(tag)
+			.values({ id: 't1', ...household, name: 'only-lea' })
+			.run();
+		wiring.db.insert(contactTag).values({ contactId: 'lea', tagId: 't1' }).run();
+	});
+
+	const remove = (payload: object = { contactId: 'lea', counts }) => ({
+		id: SET,
+		type: 'contact.remove',
+		issuedAt: 1,
+		payload
+	});
+	const merge = (payload: object) => ({
+		id: SET,
+		type: 'contact.merge',
+		issuedAt: 1,
+		payload: { contactId: 'ben', mergedId: 'lea', counts, ...payload }
+	});
+	const send = (command: object, { user = ADMIN as typeof MEMBER, locale = 'en' as Locale } = {}) =>
+		answerOf(
+			actions.applyAlone(
+				routeEvent<Parameters<typeof actions.applyAlone>[0]>({
+					services,
+					user,
+					locale,
+					form: formOf({ id: SET, command: JSON.stringify(command) })
+				})
+			)
+		);
+	const isThere = (id: string) =>
+		wiring.db
+			.select()
+			.from(contact)
+			.all()
+			.some((one) => one.id === id);
+	const refused = (reason: string) =>
+		({ kind: 'data', data: { status: 'refused', index: 0, reason } }) as const;
+
+	it('deletes a person with their orphaned tag, and answers as a set does', async () => {
+		expect(await send(remove())).toEqual(applied);
+		expect(isThere('lea')).toBe(false);
+		const tags = wiring.db
+			.select()
+			.from(tag)
+			.all()
+			.map((one) => one.name);
+		expect(tags).not.toContain('only-lea');
+		// Sent again after a lost answer, it is recognised.
+		expect(await send(remove())).toEqual(applied);
+	});
+
+	it('has no undo', async () => {
+		await send(remove());
+		const event = routeEvent<Parameters<typeof actions.undoChangeSet>[0]>({
+			services,
+			user: ADMIN,
+			form: formOf({ id: SET })
+		});
+		expect(await answerOf(actions.undoChangeSet(event))).toEqual({
+			kind: 'fail',
+			status: 409,
+			data: { changeSetError: 'This can no longer be undone' }
+		});
+		expect(isThere('lea')).toBe(false);
+	});
+
+	it.each([
+		['a delete', () => remove()],
+		['a merge', () => merge({})]
+	])('%s does nothing once the counts changed, and answers the new ones', async (_name, sent) => {
+		wiring.db
+			.insert(note)
+			.values({ id: 'n2', contactId: 'lea', createdBy: ADMIN.id, body: 'Flute' })
+			.run();
+		expect(await send(sent())).toEqual({
+			kind: 'data',
+			data: {
+				status: 'stale',
+				items: [{ index: 0, current: countsValue({ ...counts, note: 2 }) }]
+			}
+		});
+		expect(isThere('lea')).toBe(true);
+	});
+
+	it('merges the one into the other, their note coming across', async () => {
+		expect(await send(merge({}))).toEqual(applied);
+		expect(isThere('lea')).toBe(false);
+		expect(
+			wiring.db
+				.select()
+				.from(note)
+				.all()
+				.find((one) => one.id === 'n1')?.contactId
+		).toBe('ben');
+	});
+
+	it('takes a private person into a shared one only once confirmed, and never the other way', async () => {
+		const secret = { mergedId: 'secret', counts: NO_RECORDS };
+		expect(await send(merge(secret))).toMatchObject({
+			data: { status: 'refused', reason: expect.stringContaining('Secret') }
+		});
+		expect(isThere('secret')).toBe(true);
+		expect(await send(merge({ contactId: 'secret', confirmReveal: true }))).toMatchObject({
+			data: { status: 'refused', reason: expect.stringContaining('Secret') }
+		});
+		expect(isThere('lea')).toBe(true);
+		expect(await send(merge({ ...secret, confirmReveal: true }))).toEqual(applied);
+		expect(isThere('secret')).toBe(false);
+	});
+
+	it('is an admin’s, said in the member’s language', async () => {
+		const user = { ...ADMIN, role: 'member' as const };
+		expect(await send(remove(), { user })).toEqual(refused('Only an admin can do this.'));
+		expect(await send(merge({}), { user, locale: 'de' })).toEqual(
+			refused('Das kann nur ein Admin.')
+		);
+		expect(isThere('lea')).toBe(true);
+	});
+
+	it('never takes the member’s own person away, though another may be merged into them', async () => {
+		const user = { ...ADMIN, selfContactId: 'lea' };
+		const own = refused('You can’t remove yourself. Another admin can.');
+		expect(await send(remove(), { user })).toEqual(own);
+		expect(await send(merge({}), { user })).toEqual(own);
+		expect(isThere('lea')).toBe(true);
+		const into = merge({ contactId: 'lea', mergedId: 'ben', counts: NO_RECORDS });
+		expect(await send(into, { user })).toEqual(applied);
+	});
+
+	it.each([
+		['without the counts shown', () => remove({ contactId: 'lea' })],
+		['another command', () => ({ ...remove(), type: 'contact.archive' })],
+		['no command', () => ({ type: 'contact.remove' })]
+	])('answers 400 %s', async (_name, sent) => {
+		expect(await send(sent())).toEqual(unread);
+		expect(isThere('lea')).toBe(true);
+	});
+
+	it('is the only way: neither goes into a set', async () => {
+		for (const command of [remove(), merge({})]) {
+			const event = routeEvent<Parameters<typeof actions.applyChangeSet>[0]>({
+				services,
+				user: ADMIN,
+				form: formOf({ id: SET, items: JSON.stringify([{ command, expect: null }]) })
+			});
+			expect(await answerOf(actions.applyChangeSet(event))).toMatchObject({
+				data: { status: 'refused', index: 0 }
+			});
+		}
+		expect(isThere('lea')).toBe(true);
+	});
+
+	it('signed out redirects to login', async () => {
+		expect(await send(remove(), { user: null as never })).toMatchObject({
+			kind: 'redirect',
+			location: '/login'
+		});
 	});
 });

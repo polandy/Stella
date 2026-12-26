@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test';
+import { eq } from 'drizzle-orm';
+import { contact } from '#lib/server/db/schema/index.js';
 import type { ApiAccess } from '#lib/server/auth/api-tokens.js';
 import type { AppServices } from '#lib/server/services/app-services.js';
 import { createServices } from '#lib/server/services/app-services.js';
@@ -187,6 +189,43 @@ describe('POST /api/v1/mcp', () => {
 			value: { undone: proposalId, kept: [] }
 		});
 		expect((await titles()).some((text) => text.includes('unendliche'))).toBe(false);
+	});
+
+	it('archives a person and brings them back, each in two calls', async () => {
+		const wiring = demoServicesWiring();
+		const { call } = client(createServices(wiring), 'full');
+		const isArchived = () =>
+			wiring.db.select().from(contact).where(eq(contact.id, NOAH)).get()?.archivedAt !== null;
+		for (const [action, archived] of [
+			['person_archive', true],
+			['person_restore', false]
+		] as const) {
+			const proposed = await call('propose_changes', {
+				changes: [{ key: 'a', action, personId: NOAH }]
+			});
+			expect([proposed.isError, isArchived()]).toEqual([false, !archived]);
+			const { proposalId } = proposed.value;
+			expect(await call('confirm_changes', { proposalId, keep: ['a'] })).toEqual({
+				isError: false,
+				value: {
+					changeSetId: proposalId,
+					done: [{ key: 'a', action, personId: NOAH }],
+					unchanged: []
+				}
+			});
+			expect(isArchived()).toBe(archived);
+		}
+	});
+
+	it('knows no change that deletes or merges a person', async () => {
+		const { call } = client(demoAppServices(), 'full');
+		for (const action of ['person_delete', 'person_merge']) {
+			const { isError, value } = await call('propose_changes', {
+				changes: [{ key: 'x', action, personId: NOAH, otherId: HANS }]
+			});
+			expect(isError).toBe(true);
+			expect(value.error).toEndWith(`but received "${action}".`);
+		}
 	});
 
 	it('refuses a proposal confirmed after 10 minutes', async () => {

@@ -198,6 +198,11 @@ describe('answerMcp', () => {
 				(one) => JSON.stringify(one.properties.action) === `{"const":"${action}"}`
 			)?.properties.day?.description;
 		expect(changes.maxItems).toBe(30);
+		const offered = changes.items.oneOf.map((one) => JSON.stringify(one.properties.action));
+		expect(offered).toContain('{"const":"person_archive"}');
+		expect(offered).toContain('{"const":"person_restore"}');
+		// What cannot be taken back is no client's to ask for.
+		expect(offered.filter((one) => /person_(delete|remove|merge)/.test(one))).toEqual([]);
 		expect([
 			dayOf('yearly_date_add'),
 			dayOf('birthday_set'),

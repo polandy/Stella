@@ -547,6 +547,40 @@ describe('each action through both calls', () => {
 		);
 	});
 
+	it('person_archive and person_restore, each saying what it was before', async () => {
+		const archivedAt = () =>
+			world.db.select().from(contact).where(eq(contact.id, 'tom')).get()?.archivedAt ?? null;
+		const tom = (action: string) => [{ key: 'a', action, personId: 'tom' }];
+		const { proposed } = await both(tom('person_archive'));
+		expect(proposed.changes[0]).toEqual({
+			key: 'a',
+			action: 'person_archive',
+			person: { id: 'tom', name: 'Tom Huber' },
+			fields: [{ name: 'archived', before: null, after: 'archived' }],
+			effects: [],
+			risk: 'changes'
+		});
+		expect(archivedAt()).not.toBeNull();
+		// No list shows them any more, and a restore still finds them; any other change does not.
+		expect(await refusal([{ key: 'n', action: 'note_add', personId: 'tom', text: 'x' }])).toBe(
+			'Change n: no person the member sees has the id tom'
+		);
+		const back = await both(tom('person_restore'));
+		expect(back.proposed.changes[0]).toMatchObject({
+			fields: [{ name: 'archived', before: 'archived', after: null }],
+			risk: 'changes'
+		});
+		expect(archivedAt()).toBeNull();
+		await undoChanges(deps, actor, { changeSetId: back.proposed.proposalId });
+		expect(archivedAt()).not.toBeNull();
+	});
+
+	it('person_archive of somebody only another member sees is refused', async () => {
+		expect(await refusal([{ key: 'e', action: 'person_archive', personId: 'eva' }])).toBe(
+			'Change e: no person the member sees has the id eva'
+		);
+	});
+
 	it('gift_wish with a giver and co-givers, gift_given, and given from an open idea', async () => {
 		await both([
 			onLea('w', 'gift_wish', { text: 'Kite', otherId: 'tom', coGiverIds: ['mia', 'lea', 'tom'] }),
