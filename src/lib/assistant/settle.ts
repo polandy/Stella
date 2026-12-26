@@ -17,7 +17,7 @@ import { ageIn } from './age';
 import { ACTION_WORDS, RELATIONS, type Action, type RawChange } from './reading';
 import { inverseOf } from './relations';
 import { resolveWhen, type Lies } from './when';
-import { grouped, NOBODY_ID, stockChange } from './settle-added';
+import { grouped, NOBODY_ID, stockChange, turnedAssign } from './settle-added';
 
 export { NOBODY_ID };
 
@@ -252,6 +252,7 @@ export function settle(
 			raw = { ...raw, action: 'gift_bought' };
 			action = 'gift.bought';
 		}
+		if (action === 'gift.assign') raw = turnedAssign(raw, own);
 		const nameOf = (said: string | null) =>
 			said && (raw.action === 'rename' ? said : (renamed.get(foldName(said)) ?? said));
 		const received = action === 'gift.given' && isMe(raw.person) && !isMe(raw.other);

@@ -51,3 +51,17 @@ export function grouped(changes: readonly SettledChange[]): SettledChange[] {
 			: [{ ...change, action: 'gift.idea' }];
 	});
 }
+
+/** *for X* names who gets, *from Y* who gives: a model that wrote the two the wrong way round is turned. */
+export function turnedAssign(raw: RawChange, own: string): RawChange {
+	const { person, other } = raw;
+	if (!person || !other || /,|&|\s(und|and)\s/.test(other)) return raw;
+	const says = (words: string, name: string) =>
+		new RegExp(
+			`(?<!\\p{L})(${words})\\s+${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\p{L})`,
+			'iu'
+		).test(own);
+	const turned = says('for|für', other) || says('from|von', person);
+	const upright = says('for|für', person) || says('from|von', other);
+	return turned && !upright ? { ...raw, person: other, other: person } : raw;
+}
