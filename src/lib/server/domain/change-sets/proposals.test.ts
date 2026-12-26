@@ -200,7 +200,9 @@ describe('proposeChanges', () => {
 			contactId: 'lea',
 			kind: 'anniversary',
 			label: null,
-			date: '2010-05-01'
+			date: '2010-05-01',
+			recursYearly: true,
+			remind: false
 		});
 		const answer = await propose([
 			onLea('p', 'contact_set', { kind: 'phone', text: '079 111 22 33' }),

@@ -186,7 +186,9 @@ describe('answerMcp', () => {
 			properties: {
 				changes: {
 					maxItems: number;
-					items: { oneOf: { properties: Record<string, { description?: string }> }[] };
+					items: {
+						oneOf: { properties: Record<string, { description?: string; enum?: string[] }> }[];
+					};
 				};
 			};
 		} = JSON.parse(JSON.stringify(propose?.inputSchema ?? {}));
@@ -210,10 +212,10 @@ describe('answerMcp', () => {
 		const kindOf = (action: string) =>
 			changes.items.oneOf.find(
 				(one) => JSON.stringify(one.properties.action) === `{"const":"${action}"}`
-			)?.properties.kind;
+			)?.properties.kind?.enum;
 		expect([kindOf('contact_remove'), kindOf('contact_set')]).toEqual([
-			{ type: 'string', enum: ['job'] },
-			{ type: 'string', enum: ['phone', 'email', 'address', 'url', 'social', 'custom', 'job'] }
+			['job'],
+			['phone', 'email', 'address', 'url', 'social', 'custom', 'job']
 		]);
 	});
 
