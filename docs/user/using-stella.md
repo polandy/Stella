@@ -1961,8 +1961,8 @@ goes through. Edit it to try again, or discard it. The same goes for a photo: th
 belongs to is saved by then, so discard the photo there and add it again.
 
 While you are changing something that still waits, it is not sent. Go to another page without
-saving, or close the tab, and it waits again as it was. You can have Stella open in a second tab
-meanwhile. Should the first version have gone out all the same, your text stays in the form and
+saving, open another one in the same form, or close the tab, and it waits again as it was.
+You can have Stella open in a second tab meanwhile. Should the first version have gone out all the same, your text stays in the form and
 Stella says that the change was not saved: add it as a new note or call, or cancel.
 
 Signing out clears the pages your phone was keeping, so handing a device on does not hand on

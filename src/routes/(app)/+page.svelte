@@ -140,6 +140,7 @@
 		if (!(await outbox.hold(item.command.id))) return;
 		const held = outbox.mine.find((i) => i.command.id === item.command.id);
 		back.carried(); // a kept moment starts from itself
+		void outbox.leaveFor(item, editing);
 		editing = held && isKept(held, 'moment.capture') ? held : null;
 	}
 	async function stopEditing() {

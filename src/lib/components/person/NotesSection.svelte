@@ -59,7 +59,9 @@
 	let editingNote = $state<KeptOf<'note.add'> | null>(null);
 	async function editKeptNote(item: KeptOf<'note.add'>) {
 		if (!(await outbox.hold(item.command.id))) return;
+		void outbox.leaveFor(item, editingNote);
 		editingNote = item;
+		noteChangeLost = false;
 		noteBody = item.command.payload.body;
 		noteVisibility = item.command.payload.visibility;
 		notePinned = item.command.payload.isPinned;

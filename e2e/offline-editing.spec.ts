@@ -278,6 +278,29 @@ test.describe('signed in', () => {
 			await expect(story.getByRole('alert')).toHaveCount(0);
 		});
 
+		test('a note a second tab let go stays open when it is reopened on itself', async ({
+			page,
+			context
+		}) => {
+			await addPerson(page, 'Selbsta', 'Vogelsang');
+			await shutStella(context);
+			await keepNote(page, 'as first kept');
+			await keptNote(page).getByRole('button', { name: 'Edit' }).click();
+			await expect(keptNote(page)).toHaveAttribute('data-outbox-state', 'held');
+			const second = await context.newPage();
+			await second.goto(page.url());
+			await expect(keptNote(second)).toHaveAttribute('data-outbox-state', 'pending');
+			await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+			await keptNote(page).getByRole('button', { name: 'Edit' }).click();
+			await expect(keptNote(page)).toHaveAttribute('data-outbox-state', 'held');
+			await noteField(page).fill('as changed');
+			await save(page).click();
+			await expect(noteField(page)).toHaveCount(0);
+			await expect(page.locator('#section-notes').getByRole('alert')).toHaveCount(0);
+			await expect(keptNote(page)).toContainText('as changed');
+		});
+
 		for (const { kind, suffix, keep, kept, field, section } of FORMS) {
 			test(`editing another kept ${kind} takes the word of an unsaved change away`, async ({
 				page,

@@ -163,6 +163,7 @@
 	async function editKeptMoment(item: KeptOf<'moment.capture'>) {
 		if (!(await outbox.hold(item.command.id))) return;
 		const held = outbox.mine.find((i) => i.command.id === item.command.id);
+		void outbox.leaveFor(item, editingMoment);
 		editingMoment = held && isKept(held, 'moment.capture') ? held : null;
 		composerRun++;
 		await writeMoment();
@@ -211,7 +212,9 @@
 	async function editKeptLog(item: KeptOf<'interaction.log'>) {
 		if (!(await outbox.hold(item.command.id))) return;
 		const p = item.command.payload;
+		void outbox.leaveFor(item, editingLog);
 		editingLog = item;
+		logChangeLost = false;
 		logKind = p.kind;
 		logDay = p.happenedAt;
 		logTitle = p.title ?? '';

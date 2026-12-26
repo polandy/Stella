@@ -202,10 +202,15 @@ export const outbox = {
 	/** Close an edit without saving. */
 	release: (id: string): Promise<void> => apply((list) => release(list, id)),
 
-	/** The page an edit was open on is left: close it without saving, and send, as a chance may have passed meanwhile. */
+	/** An edit is left, for another page or another item: close it without saving, and send, as a chance may have passed meanwhile. */
 	async leave(id: string): Promise<void> {
 		await outbox.release(id);
 		await outbox.send();
+	},
+
+	/** `opened` takes the form over from `before`, which is left; one reopened on itself stays open. */
+	async leaveFor(opened: OutboxItem, before: OutboxItem | null): Promise<void> {
+		if (before && before.command.id !== opened.command.id) await outbox.leave(before.command.id);
 	},
 
 	/** Save an edit and try to send it. `freshId` names it anew if it had been refused. */
