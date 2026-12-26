@@ -247,6 +247,26 @@ describe('proposeChanges', () => {
 		]).toEqual([1, ['2010-05-01', '2012-07-07']]);
 	});
 
+	it('says a yearly date on record when another of its kind and label comes first', async () => {
+		for (const date of ['2010-05-01', '2012-07-07'])
+			await handlers['date.add'](actor, {
+				contactId: 'lea',
+				kind: 'anniversary',
+				label: null,
+				date,
+				recursYearly: true,
+				remind: false
+			});
+		const answer = await propose([
+			onLea('a', 'yearly_date_add', { dateKind: 'anniversary', day: '2012-07-07' })
+		]);
+		expect(answer.changes[0]?.effects).toEqual([{ type: 'onRecord' }]);
+		expect(await confirm(answer.proposalId, ['a'])).toEqual({
+			error: 'Every kept change is on record already; nothing was written.'
+		});
+		expect(world.db.select().from(importantDate).all()).toHaveLength(2);
+	});
+
 	it('refuses a second moment in one proposal by its key', async () => {
 		expect(
 			await refusal([
@@ -268,6 +288,18 @@ describe('proposeChanges', () => {
 			['n', true],
 			['q', false],
 			['o', false]
+		]);
+		const named = await propose([
+			{ key: 'p', action: 'person_add', newKey: 'zoe', firstName: 'Zoe', visibility: 'private' },
+			onLea('r', 'relation_set', { otherId: 'new:zoe', relation: 'friend' }),
+			{ key: 'm', action: 'moment_add', personIds: ['lea', 'new:zoe'], text: 'Met Zoe' },
+			onLea('n', 'note_add', { text: 'Sings' })
+		]);
+		expect(named.changes.map((one) => [one.key, one.private ?? false])).toEqual([
+			['p', true],
+			['r', true],
+			['m', true],
+			['n', false]
 		]);
 	});
 });
