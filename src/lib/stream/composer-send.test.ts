@@ -290,6 +290,57 @@ describe('saving what Sort it out proposed (§2.28.1)', () => {
 	const kinds = (commands: ComposerCommand[]) => commands.map((c) => c.kind);
 	const saved = () => run(opened(), extras(), done, prepared(true), savedMoment, settled);
 
+	describe('with a new person', () => {
+		const key = 'new:yara stein';
+		const adding: SaveExtras = {
+			anchorId: key,
+			subjectIds: ['lea', key],
+			moment: true,
+			set: {
+				id: 'set-1',
+				items: [{ command: note, expect: null, as: key }],
+				keys: [key],
+				lines: [{ action: 'contact.add', changes: false, name: 'Yara Stein', value: null }],
+				review
+			}
+		};
+		const save = extras(adding);
+		const added = answer({ status: 'applied', added: { [key]: 'yara' } });
+		const saved = () => run(opened(), save, added, prepared(true), savedMoment, settled);
+
+		it('files the moment on the id the person got', () => {
+			const { state } = run(opened(), save, added);
+			expect(state.sending).toMatchObject({ anchorId: 'yara', subjectIds: ['lea', 'yara'] });
+			expect(state.people).toMatchObject({ anchorId: 'yara', subjectIds: ['lea', 'yara'] });
+			// An undo may take the person away again, so the restored text names them no longer.
+			expect(state.result?.people).toEqual({ anchorId: null, subjectIds: ['lea'] });
+		});
+
+		it('keeps no made-up id when the set is not applied', () => {
+			const { state } = run(opened(), save, answer({ status: 'failed', reason: null }));
+			expect(state.people).toMatchObject({ anchorId: null, subjectIds: ['lea'] });
+		});
+
+		it('takes the moment away before the set, so the person is free to go', () => {
+			const asked = run(saved().state, undoAsked);
+			expect(kinds(asked.commands)).toEqual(['removeMoment']);
+			const gone = run(asked.state, removed());
+			expect(gone.commands).toEqual([{ kind: 'undoSet', id: 'set-1' }]);
+			const done = run(gone.state, undoDone);
+			expect(done.state.result).toMatchObject({ status: 'undone', momentLeft: null });
+			expect(kinds(done.commands)).toEqual(['onSetSaved']);
+			expect(done.state.body).not.toBe('');
+		});
+
+		it('says the moment stayed when it was changed meanwhile', () => {
+			const { state } = run(saved().state, undoAsked, removed('changed'), undoDone);
+			expect(state.result).toMatchObject({
+				status: 'undone',
+				momentLeft: { why: 'changed', contactId: 'tom' }
+			});
+		});
+	});
+
 	it('sends the set before the moment', () => {
 		const first = run(opened(), extras());
 		expect(first.commands).toEqual([

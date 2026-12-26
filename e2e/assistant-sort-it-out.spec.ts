@@ -2233,6 +2233,24 @@ for (const viewport of [
 	});
 }
 
+/** The page of the person called `name`, once the list shows them. */
+async function pageOfListed(page: Page, name: string): Promise<string> {
+	const link = page.getByRole('link', { name }).first();
+	await expect(async () => {
+		await page.goto('/contacts');
+		await expect(link).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	const href = await link.getAttribute('href');
+	if (!href) throw new Error(`No page for ${name}`);
+	return href;
+}
+
+const ADD_PERSON = 'Add a new person';
+const newPersonRow = (page: Page) => row(page, 'person');
+const firstNameOf = (page: Page) =>
+	fieldOf(newPersonRow(page), 'firstName').locator('[data-value]');
+const lastNameOf = (page: Page) => fieldOf(newPersonRow(page), 'lastName').locator('[data-value]');
+
 /** Oskar and Clara with the ideas and the outing a text may mean; the telescope is on Oskar's page. */
 async function seedRecords(page: Page, ideas: readonly string[] = ['Teleskop']) {
 	const letters = runLetters();
@@ -2386,6 +2404,94 @@ for (const viewport of [
 		await expectFitsWidth(page);
 	});
 }
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test(`a name nobody knows becomes a person with their gift idea and moment at ${viewport.width} px`, async ({
+		page
+	}) => {
+		await page.setViewportSize(viewport);
+		const last = `Stein${runLetters()}`;
+		const name = `Yara ${last}`;
+		const gift = `head torch ${runLetters()}`;
+		await sortOnHome(page, `${name} would like a ${gift}`, '/?compose');
+
+		await expect(newPersonRow(page)).toContainText(ADD_PERSON);
+		await expect(newPersonRow(page)).toContainText('Nobody in Stella has this or a similar name.');
+		await expect(firstNameOf(page)).toHaveText('Yara');
+		await expect(lastNameOf(page)).toHaveText(last);
+		await expectFitsWidth(page);
+
+		// Left out, their rows wait for them.
+		await keep(page, name).uncheck();
+		await expect(row(page, 'gift')).toContainText('Add the new person first.');
+		await expect(row(page, 'gift').getByRole('checkbox')).toBeDisabled();
+		await expect(primary(page)).toHaveText(/^\s*Nothing ticked/);
+		await keep(page, name).check();
+
+		await expect(primary(page)).toHaveText(/^\s*Save 3 items/);
+		await saveAll(page);
+		await expect(saved(page)).toContainText(`${ADD_PERSON}: ${name}`);
+		await expectFitsWidth(page);
+		const url = await pageOfListed(page, name);
+		await expectOnPage(page, url, [['[data-testid="gift-ideas"]', `a ${gift}`]]);
+		await expect(page.locator('#section-story')).toContainText(gift);
+		await expectFitsWidth(page);
+	});
+}
+
+test('Undo everything takes a new person away again, with their gift and moment', async ({
+	page
+}) => {
+	const name = `Yara Stein${runLetters()}`;
+	const text = `${name} would like a head torch ${runLetters()}`;
+	await sortOnHome(page, text);
+	await saveAll(page);
+	const url = await pageOfListed(page, name);
+	await sortOnHome(page, text);
+	// Now on record, so nobody is proposed as new.
+	await expect(row(page, 'gift')).toBeVisible();
+	await expect(newPersonRow(page)).toHaveCount(0);
+
+	const other = `Yara Stein${runLetters()}`;
+	const second = `${other} would like a kite ${runLetters()}`;
+	await sortOnHome(page, second);
+	await saveAll(page);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await expect(saved(page)).not.toContainText('stays');
+	await expect(field(page)).toHaveValue(second);
+	await expect(async () => {
+		await page.goto('/contacts');
+		await expect(page.locator(`a[href="${url}"]`).first()).toBeVisible({ timeout: 1000 });
+		await expect(page.getByRole('link', { name: other })).toHaveCount(0, { timeout: 1000 });
+	}).toPass();
+});
+
+test('a first name nobody has is asked about, and can be added as a new person', async ({
+	page
+}) => {
+	const first = `Yara${runLetters()}`;
+	await sortOnHome(page, `${first} would like a head torch`);
+	await expect(newPersonRow(page)).toHaveCount(0);
+
+	await proposals(page).locator(`[data-proposal-open="${first}"]`).click();
+	await proposals(page).getByRole('button', { name: 'Add as a new person' }).click();
+	await expect(newPersonRow(page)).toContainText('Add a last name.');
+	await expect(row(page, 'gift')).toContainText('Add the new person first.');
+
+	await lastNameOf(page).click();
+	const editor = fieldOf(newPersonRow(page), 'lastName').locator('input, textarea');
+	await editor.fill('Stein');
+	await editor.press('Enter');
+	await expect(primary(page)).toHaveText(/^\s*Save 3 items/);
+	await saveAll(page);
+	const url = await pageOfListed(page, `${first} Stein`);
+	await expectOnPage(page, url, [['[data-testid="gift-ideas"]', 'a head torch']]);
+});
 
 test('the records rows read on a phone in both colour schemes: found, several, none and a removal', async ({
 	page

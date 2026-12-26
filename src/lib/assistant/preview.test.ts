@@ -30,6 +30,7 @@ import {
 	unwritten,
 	withoutGiver
 } from './review';
+import { newPersonId } from './people';
 import { MAX_CHANGE_SET_ITEMS } from '../server/domain/change-sets/change-sets';
 
 const proposal = (key: string, fields: Partial<Proposal> = {}): Proposal => ({
@@ -651,6 +652,99 @@ describe('a change to the person', () => {
 		expect(titleOf('phone.set', false)).toBe('assistant.kind.phone');
 		expect(titleOf('phone.set', true)).toBe('assistant.kind.phoneChange');
 		expect(titleOf('phone.remove', true)).toBe('assistant.kind.phoneRemove');
+	});
+});
+
+describe('a new person’s row', () => {
+	const yara = { status: 'open' as const, said: 'Yara Stein', candidateIds: [] };
+	const id = newPersonId('Yara Stein');
+	const review = () =>
+		reviewOf(
+			sorted([proposal('0', { person: yara, text: 'Stirnlampe' })], { people: [yara] }),
+			'Yara Stein wünscht sich eine Stirnlampe'
+		);
+	const frameOf = () => {
+		const ids = ['c1', 'c2'];
+		return { visibility: 'shared' as const, issuedAt: 1, newId: () => ids.shift() ?? 'none' };
+	};
+	const rowsNow = (of = review()) => previewOf(of, context());
+	const [person, gift, moment] = [0, 1, 2];
+
+	it('stands first, ticked, with first and last name, and the moment names them', () => {
+		const rows = rowsNow();
+		expect(rows.map((row) => [row.action, row.ticked, row.blockedBy])).toEqual([
+			['contact.add', true, null],
+			['gift.idea', true, null],
+			['moment', true, null]
+		]);
+		expect(rows[person]).toMatchObject({
+			key: id,
+			person: { key: 'Yara Stein', choice: { status: 'known', id } },
+			fields: [
+				{ name: 'firstName', after: 'Yara', before: null, key: `${id}.firstName` },
+				{ name: 'lastName', after: 'Stein', before: null, key: `${id}.lastName` }
+			],
+			effects: [{ type: 'unknownName' }],
+			risk: 'adds'
+		});
+		expect(rows[moment]?.effects).toEqual([
+			{ type: 'keptWith', personIds: [id], open: [], also: true }
+		]);
+		expect(wordsOf(rows[person] as PreviewRow)).toBe('Yara Stein');
+		expect([countOf(rows), setCountOf(rows)]).toEqual([3, 2]);
+	});
+
+	it('left out, blocks its rows and the moment', () => {
+		const rows = rowsNow(toggled(review(), id));
+		expect(rows.map((row) => [row.ticked, row.blockedBy])).toEqual([
+			[false, null],
+			[true, 'newPerson'],
+			[true, 'newPerson']
+		]);
+		expect(countOf(rows)).toBe(0);
+		expect(openQuestionsOf(rows)).toBe(0);
+	});
+
+	it('leaves the moment with the others it is about', () => {
+		const rows = previewOf(toggled(review(), id), context({ anchorId: 'leo' }));
+		expect(rows[moment]).toMatchObject({ blockedBy: null });
+		expect(rows[moment]?.effects).toMatchObject([{ personIds: ['leo'] }]);
+	});
+
+	it('waits for a last name', () => {
+		const rows = rowsNow(edited(review(), `${id}.lastName`, ''));
+		expect(rows[person]?.blockedBy).toBe('noLastName');
+		expect(rows[gift]?.blockedBy).toBe('newPerson');
+	});
+
+	it('is sent with its key and expects nobody of the name', () => {
+		const of = review();
+		expect(
+			setItemsOf(of, rowsNow(of), frameOf()).map(({ as, expect: was, command }) => [
+				as,
+				was,
+				command.type
+			])
+		).toEqual([
+			[id, null, 'contact.add'],
+			[undefined, null, 'gift.add']
+		]);
+	});
+
+	it('asks who is meant once one of that name was added meanwhile', () => {
+		const rows = rowsNow(
+			unwritten(review(), { stale: [{ key: id, current: 'other' }], refused: null })
+		);
+		expect(rows[person]).toMatchObject({ blockedBy: 'person', changed: true, effects: [] });
+		expect(rows[gift]?.blockedBy).toBe('person');
+		expect(openQuestionsOf(rows)).toBe(2);
+	});
+
+	it('expects that one once the member adds the new person anyway', () => {
+		const stale = unwritten(review(), { stale: [{ key: id, current: 'other' }], refused: null });
+		const insisted = settledAs(stale, 'Yara Stein', id);
+		const [added] = setItemsOf(insisted, rowsNow(insisted), frameOf());
+		expect(added?.expect).toBe('other');
 	});
 });
 
