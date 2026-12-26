@@ -124,11 +124,14 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 	if (bday !== null) written.add('BDAY');
 	if (photo) written.add('PHOTO');
 
+	// An address Stella cannot read is not one it holds, so it stays.
+	const unread = (p: Property) => p.name === 'ADR' && addressLine(p) === null;
+	const ownLine = (l: Line) =>
+		(!written.has(l.property.name) || unread(l.property)) && !DROPPED.includes(l.property.name);
 	// A phone ties a label (and Apple an address's country) to its value by a group; those lines go or stay with the value.
 	const writtenGroups = new Set(
-		props.filter((p) => written.has(p.name) && p.group !== null).map((p) => p.group!)
+		props.filter((p) => written.has(p.name) && !unread(p) && p.group !== null).map((p) => p.group!)
 	);
-	const ownLine = (l: Line) => !written.has(l.property.name) && !DROPPED.includes(l.property.name);
 	const kept = lines.filter(
 		(l) => ownLine(l) && (l.property.group === null || !writtenGroups.has(l.property.group))
 	);

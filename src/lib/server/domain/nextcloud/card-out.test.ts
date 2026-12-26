@@ -61,9 +61,14 @@ describe('writing a person onto their card', () => {
 	});
 
 	it('keeps an address line Stella cannot read', () => {
-		const card = base.replace('END:VCARD', 'ADR;TYPE=WORK:;;;;;;\r\nEND:VCARD');
+		const card = base.replace(
+			'END:VCARD',
+			'ADR;TYPE=WORK:;;;;;;\r\nitem9.ADR:;;;;;;\r\nitem9.X-ABADR:ch\r\nEND:VCARD'
+		);
+		const out = writeCard(card, anna, null);
 
-		expect(writeCard(card, anna, null)).toContain('ADR;TYPE=WORK:;;;;;;\r\n');
+		expect(out).toContain('ADR;TYPE=WORK:;;;;;;\r\n');
+		expect(out).toContain('item9.ADR:;;;;;;\r\nitem9.X-ABADR:ch\r\n');
 	});
 
 	it('reads back as the person it was written from', () => {
