@@ -1191,7 +1191,7 @@ describe('a change to a record', () => {
 describe('the slice 14 rows', () => {
 	const who = { status: 'known' as const, id: 'ben' };
 	const record = (
-		content: RecordEntry['content'],
+		content: NonNullable<RecordEntry['content']>,
 		kind: RecordEntry['kind'],
 		title: string
 	): RecordEntry => ({

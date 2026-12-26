@@ -154,7 +154,7 @@ describe('addedChange of a group', () => {
 	const grouped = (beside: Alongside, found?: Proposal['found']) =>
 		addedChange(
 			'giftGroup',
-			proposal('giftGroup', 'Tandem', { found }),
+			proposal('giftGroup', 'Tandem', found ? { found } : {}),
 			'oskar',
 			picksOf(),
 			beside
