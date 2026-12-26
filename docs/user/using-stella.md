@@ -1668,7 +1668,9 @@ each other up to date — names, phone numbers, emails, addresses, birthdays and
 - **An archived person's card** changed on a phone waits: what it brings comes in once they are
   back. A sync that is interrupted reads the changed cards again the next time.
 - **Your changes** to a linked person go to their card at the next sync, the photo included —
-  a photo chosen from Immich too.
+  a photo chosen from Immich too. A card photo Stella cannot keep (see above, also one the card
+  only links to on the web) stays on the card, even if you choose a new photo in Stella; only
+  *Keep Stella's* on a waiting photo difference replaces it.
 - **A PO box** on a card comes into Stella as part of the address. A card address that is only a
   PO box, and that Stella does not hold, stays on the card: remove it on the phone. One Stella
   holds stays on the card once, with the label it has in Stella.
