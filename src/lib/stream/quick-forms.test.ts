@@ -1,0 +1,98 @@
+import { describe, expect, test } from 'bun:test';
+import {
+	birthdayKnown,
+	checkQuickGift,
+	checkQuickTodo,
+	dueOnFor,
+	giftWhenFields
+} from './quick-forms';
+
+describe('dueOnFor', () => {
+	test('today gives today', () => {
+		expect(dueOnFor('today', '2050-06-15')).toBe('2050-06-15');
+	});
+
+	test('tomorrow gives the next day across a month end (2050-01-31 gives 2050-02-01)', () => {
+		expect(dueOnFor('tomorrow', '2050-01-31')).toBe('2050-02-01');
+	});
+
+	test('within a week gives the seventh day after, across a year end', () => {
+		expect(dueOnFor('week', '2050-12-28')).toBe('2051-01-04');
+	});
+
+	test('no day gives an empty value', () => {
+		expect(dueOnFor('none', '2050-06-15')).toBe('');
+	});
+});
+
+describe.each([
+	['checkQuickGift', 'gift', checkQuickGift],
+	['checkQuickTodo', 'to-do', checkQuickTodo]
+])('%s', (_name, what, check) => {
+	test(`a ${what} without a person is refused as person before the title is looked at`, () => {
+		expect(check({ contactId: '', title: '' })).toBe('person');
+	});
+
+	test('a title of spaces is refused as title', () => {
+		expect(check({ contactId: 'c1', title: '   ' })).toBe('title');
+	});
+
+	test('a filled form passes', () => {
+		expect(check({ contactId: 'c1', title: 'Teapot' })).toBeNull();
+	});
+});
+
+describe('giftWhenFields', () => {
+	const TODAY = '2050-06-15';
+
+	test('any time posts no when', () => {
+		expect(giftWhenFields('any', '2040-03-14', TODAY)).toEqual({});
+	});
+
+	test('Christmas is the coming Christmas Eve', () => {
+		expect(giftWhenFields('christmas', null, TODAY)).toEqual({
+			whenKind: 'on_date',
+			whenOn: '2050-12-24'
+		});
+	});
+
+	test('Christmas after Christmas Eve is next year’s', () => {
+		expect(giftWhenFields('christmas', null, '2050-12-25')).toMatchObject({
+			whenOn: '2051-12-24'
+		});
+	});
+
+	test('a birthday with a year is the birthday at the next age', () => {
+		expect(giftWhenFields('birthday', '2040-03-14', TODAY)).toEqual({
+			whenKind: 'at_age',
+			whenAge: '11'
+		});
+		expect(giftWhenFields('birthday', '2040-06-15', TODAY)).toMatchObject({ whenAge: '10' });
+	});
+
+	test('a birthday without a year is its next day', () => {
+		expect(giftWhenFields('birthday', '--03-14', TODAY)).toEqual({
+			whenKind: 'on_date',
+			whenOn: '2051-03-14'
+		});
+	});
+
+	test('a first day of life has no age yet to name, so its next day', () => {
+		expect(giftWhenFields('birthday', TODAY, TODAY)).toEqual({
+			whenKind: 'on_date',
+			whenOn: TODAY
+		});
+	});
+});
+
+describe('birthdayKnown', () => {
+	test.each([
+		['2040-03-14', true],
+		['--03-14', true],
+		['2040', false],
+		[null, false],
+		[undefined, false]
+	])('%s', (birthDate, known) => {
+		expect(birthdayKnown(birthDate, '2050-06-15')).toBe(known);
+	});
+});

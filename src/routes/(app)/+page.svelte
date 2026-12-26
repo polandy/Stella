@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { deviceClock } from '#lib/dates/device-clock.svelte.js';
-	import { goto } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Button from '#lib/components/ui/Button.svelte';
@@ -128,6 +128,13 @@
 		void goto('/', { replace: true, reset: false });
 	}
 
+	// The sheet closes as after a moment; what the field held waits for the next one.
+	async function formSaved() {
+		if (!sheetOpen) return refreshAll();
+		back.left = back.composer?.leaving(true) ?? null;
+		await goto('/', { refreshAll: true });
+	}
+
 	// Moments kept on this device (docs/dev/02 §2.18.1) show under the capture field as not sent; editable until on their way, and discarding asks twice, as the device holds the only copy.
 	async function edit(item: KeptOf<'moment.capture'>) {
 		if (!(await outbox.hold(item.command.id))) return;
@@ -161,6 +168,7 @@
 			{editing}
 			onEditDone={stopEditing}
 			onKept={() => sheetOpen && closeSheet()}
+			onFormSaved={formSaved}
 			homes={data.homes}
 			assistant={data.assistant}
 			ask={back.ask}
