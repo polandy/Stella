@@ -62,6 +62,13 @@ describe('unexpectedErrorFields', () => {
 		});
 	});
 
+	it('masks the calendar feed token in the path', () => {
+		expect(
+			unexpectedErrorFields({ ...request, path: '/cal/stellacal_abc.ics', error: new Error('x') })
+				.path
+		).toBe('/cal/***.ics');
+	});
+
 	it('names the command a failed dispatch was applying', () => {
 		const error = new CommandFailedError({ id: 'cmd1', type: 'note.add' }, new Error('disk full'));
 		expect(unexpectedErrorFields({ ...request, error })).toEqual({
