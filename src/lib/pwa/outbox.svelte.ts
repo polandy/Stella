@@ -201,7 +201,7 @@ async function sendCommands(member: string): Promise<boolean> {
 		});
 		if (batch.length === 0) return true;
 
-		const answers = await postCommands(batch);
+		const answers = await postCommands(member, batch);
 		if (!answers) {
 			await apply(unsend);
 			return false;
@@ -231,7 +231,7 @@ async function sendPhotos(member: string): Promise<void> {
 		const next = upload as PhotoUpload | null;
 		if (!next) return;
 
-		const answer = await postPhoto(next, reasons.photoTooLarge);
+		const answer = await postPhoto(member, next, reasons.photoTooLarge);
 		await apply((list) => settlePhoto(list, next.parentId, next.photo.id, answer));
 		if (answer?.status === 'applied') whenApplied();
 		// A refused photo does not undo its entry, which Stella has: it stays kept, with the reason.

@@ -56,15 +56,29 @@ export async function answerFor(
 
 /** A batch's commands, still unread, or why the batch is not read at all. */
 export type BatchReading =
-	{ ok: true; commands: unknown[] } | { ok: false; code: 'invalidBatch' | 'schemaAhead' };
+	| { ok: true; commands: unknown[] }
+	| { ok: false; code: 'invalidBatch' | 'schemaAhead' | 'otherMember' };
 
-/** `{ schemaVersion, commands }`: a batch without a version is read as before; one from a newer build is not read, so the phone keeps it rather than lose fields. */
-export function readBatch(body: unknown): BatchReading {
+/** Whose kept items a request carries, against who is signed in: a page loaded before requests named their member sends none, and is read as before (docs/dev/02 §2.18.1). */
+export function keptBy(
+	memberId: unknown,
+	userId: string
+): 'thisMember' | 'otherMember' | 'invalid' {
+	if (memberId === undefined || memberId === null) return 'thisMember';
+	if (typeof memberId !== 'string') return 'invalid';
+	return memberId === userId ? 'thisMember' : 'otherMember';
+}
+
+/** `{ schemaVersion, memberId, commands }`: a batch without a version is read as before; one from a newer build, or kept by a member other than `userId`, is not read, so the phone keeps it. */
+export function readBatch(body: unknown, userId: string): BatchReading {
 	if (typeof body !== 'object' || body === null) return { ok: false, code: 'invalidBatch' };
-	const { schemaVersion, commands } = body as Record<string, unknown>;
+	const { schemaVersion, memberId, commands } = body as Record<string, unknown>;
 	if (!Array.isArray(commands) || commands.length > MAX_COMMAND_BATCH) {
 		return { ok: false, code: 'invalidBatch' };
 	}
+	const keeper = keptBy(memberId, userId);
+	if (keeper === 'invalid') return { ok: false, code: 'invalidBatch' };
+	if (keeper === 'otherMember') return { ok: false, code: 'otherMember' };
 	if (schemaVersion === undefined) return { ok: true, commands };
 	if (!Number.isInteger(schemaVersion)) return { ok: false, code: 'invalidBatch' };
 	if ((schemaVersion as number) > COMMAND_SCHEMA_VERSION) return { ok: false, code: 'schemaAhead' };

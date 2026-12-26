@@ -16,13 +16,16 @@ async function answersFrom(response: Response): Promise<CommandAnswer[] | null> 
 	}
 }
 
-/** Send `batch`; a server older than this build refuses it whole (409), which counts as no answer. */
-export async function postCommands(batch: readonly JsonCommand[]): Promise<CommandAnswer[] | null> {
+/** Send `batch`, kept by `memberId`; a server older than this build, or signed in as somebody else, refuses it whole (409), which counts as no answer. */
+export async function postCommands(
+	memberId: string,
+	batch: readonly JsonCommand[]
+): Promise<CommandAnswer[] | null> {
 	try {
 		const response = await fetch('/api/commands', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ schemaVersion: COMMAND_SCHEMA_VERSION, commands: batch }),
+			body: JSON.stringify({ schemaVersion: COMMAND_SCHEMA_VERSION, memberId, commands: batch }),
 			signal: AbortSignal.timeout(COMMAND_PATIENCE_MS)
 		});
 		return await answersFrom(response);
@@ -32,12 +35,14 @@ export async function postCommands(batch: readonly JsonCommand[]): Promise<Comma
 	}
 }
 
-/** Upload one photo, and Stella's answer for it; `tooLarge` is the reason a 413 is refused with. */
+/** Upload one photo kept by `memberId`, and Stella's answer for it; `tooLarge` is the reason a 413 is refused with. */
 export async function postPhoto(
+	memberId: string,
 	{ parentId, type, photo }: PhotoUpload,
 	tooLarge: string
 ): Promise<CommandAnswer | null> {
 	const form = new FormData();
+	form.set('memberId', memberId);
 	form.set('id', photo.id);
 	form.set('type', type);
 	form.set('parentId', parentId);
