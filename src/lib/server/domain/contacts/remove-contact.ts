@@ -8,7 +8,11 @@ import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
-import { countsValue, type PersonStanding, type RecordCounts } from '../../../people/record-counts';
+import {
+	countsValue,
+	type PersonStanding,
+	type RecordCounts
+} from '../../../commands/record-counts';
 import { activityRecord } from '../activity/activity';
 import type { ContactRepository } from './contacts';
 import {

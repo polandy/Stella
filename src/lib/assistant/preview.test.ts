@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Proposal, RecordChangeKind, SortedOut } from './proposals';
-import { NO_RECORDS, countsValue } from '../people/record-counts';
+import { NO_RECORDS, countsValue } from '../commands/record-counts';
 import type { RecordEntry } from './records';
 import { contactRemovalOf, contactValueOf } from './contact-values';
 import { NOBODY, type RecordedPerson } from './person-facts';

@@ -17,7 +17,7 @@ import { inMemoryCircleDirectory, someCircle } from '../testing/circles';
 import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing/relationships';
 import { relatedReads } from '../testing/related';
 import type { RecordReads } from './weigh-records';
-import { NO_RECORDS } from '../../../people/record-counts';
+import { NO_RECORDS } from '../../../commands/record-counts';
 import { createAssistantTools } from './tools';
 import type { RelatedReads } from './weigh-links';
 

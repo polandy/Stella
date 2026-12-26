@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n/locales';
 import type { Translate } from '../i18n/translate';
-import { NO_RECORDS, readCounts, type RecordCountKind } from '../people/record-counts';
+import { NO_RECORDS, readCounts, type RecordCountKind } from '../commands/record-counts';
 
 /** The kinds in words, a moment about others too among the moments. */
 const NAMED = [

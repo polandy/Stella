@@ -1,7 +1,11 @@
 import { and, count, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { alias, type AnySQLiteColumn, type SQLiteTable } from 'drizzle-orm/sqlite-core';
-import { NO_RECORDS, type PersonStanding, type RecordCountKind } from '../../people/record-counts';
+import {
+	NO_RECORDS,
+	type PersonStanding,
+	type RecordCountKind
+} from '../../commands/record-counts';
 import {
 	childRecordVisibleTo,
 	contactVisibleTo,

@@ -21,7 +21,7 @@ import {
 	type SortedOut,
 	type WeighedFact
 } from './proposals';
-import { readCounts } from '../people/record-counts';
+import { readCounts } from '../commands/record-counts';
 import { personRecordChange } from './person-record-change';
 import { recordChange, recordIdOf } from './record-change';
 import { linkChange, linksNow } from './relation-change';
