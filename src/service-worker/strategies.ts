@@ -9,14 +9,13 @@ import {
 	purgedAtSignOut
 } from '#lib/pwa/cache-policy.js';
 import { sessionRefused } from '#lib/pwa/member-binding.js';
-import { loginAsked } from '#lib/pwa/reachability.js';
+import { loginAsked, standingFromAnswer } from '#lib/pwa/reachability.js';
 import { keepShare, shareFrom } from '#lib/pwa/share-store.js';
 import { endSession } from './device';
 import { keepCopy } from './keep';
 import {
 	checkReachability,
 	currentStanding,
-	isReachable,
 	noteAnswered,
 	noteServed,
 	noteStanding,
@@ -57,12 +56,9 @@ function silence(ms: number): Promise<null> {
 
 /** Record what `response` proved: Stella's own refusal empties the device, a login proxy's answer empties nothing. */
 function noteAnswer(event: FetchEvent, response: Response, sentAt: number): void {
-	if (response.type === 'opaqueredirect') {
-		// A page load's redirect is Stella's own or a login proxy's; the browser follows it, so only a kept page needs to know.
-		if (!isReachable()) keepAliveFor(event, checkReachability(true));
-		return;
-	}
-	noteAnswered(sentAt, loginAsked(response) ? 'signIn' : 'reachable');
+	const proved = standingFromAnswer(response, currentStanding());
+	if (proved === 'check') keepAliveFor(event, checkReachability(true));
+	else if (proved) noteAnswered(sentAt, proved);
 	// An expired session or a removed member: whatever this device kept is not theirs to read any more.
 	if (sessionRefused(response)) endRefusedSession((work) => keepAliveFor(event, work));
 }

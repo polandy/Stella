@@ -5,6 +5,11 @@ import { FITTED_SIZES, SCHEMES, expectFitsWidth } from './width';
 
 // Stella behind a login proxy that ends its own session first (docs/dev/02 §2.18); only in the `pwa` project, as it needs the service worker.
 
+const PIXEL = Buffer.from(
+	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+	'base64'
+);
+
 let proxy: LoginProxy | null = null;
 
 test.afterEach(async () => {
@@ -179,6 +184,67 @@ test('says so when a save is what the proxy turns away, and keeps the entry', as
 	await letIn(page);
 	await expect(inStream(page, text)).toBeVisible();
 	await expect(page.getByTestId('outbox')).toHaveCount(0);
+});
+
+test('says so when the photo of a saved entry is what the proxy turns away, and sends it after', async ({
+	page,
+	baseURL
+}) => {
+	const stella = (proxy = await startLoginProxy(baseURL!, 'redirect'));
+	const text = `pictured as the sign-in ran out ${test.info().repeatEachIndex}`;
+	await open(page, stella);
+	await page.locator('nav a[aria-label="Write a moment"]').click();
+	await write(page, text);
+	await composer(page).getByRole('button', { name: 'Add photos' }).click();
+	const chooser = page.waitForEvent('filechooser');
+	await page.getByRole('menuitem', { name: 'From this device' }).click();
+	await (await chooser).setFiles([{ name: 'ducks.png', mimeType: 'image/png', buffer: PIXEL }]);
+	await expect(composer(page).getByTestId('photo-count')).toHaveText('1');
+	// The entry and the page read again after it still pass, so only the upload can bring up the line.
+	stella.turnAwayOnly('/api/commands/photo', '/healthz');
+	await composer(page).getByRole('button', { name: /^Save/ }).click();
+
+	await expect(signInBanner(page)).toBeVisible();
+	await expect(offlineBanner(page)).toHaveCount(0);
+	const entry = page.getByTestId('stream').locator('article', { hasText: text });
+	await expect(entry).toBeVisible();
+	await expect(entry.locator('img[src*="/media/"]')).toHaveCount(0);
+	await expect(kept(page)).toContainText(text);
+
+	stella.endSession();
+	await signInBanner(page).getByRole('button', { name: 'Sign in again' }).click();
+	await letIn(page);
+	await expect(page.getByTestId('outbox')).toHaveCount(0);
+	await expect(entry.locator('img[src*="/media/"]')).toHaveCount(1);
+});
+
+test('keeps text typed into a field that had the focus before the page was ready', async ({
+	page,
+	baseURL
+}) => {
+	const stella = (proxy = await startLoginProxy(baseURL!, 'redirect'));
+	await page.setViewportSize({ width: 1194, height: 834 });
+	let release = () => {};
+	const focused = new Promise<void>((resolve) => (release = resolve));
+	await page.route('**/*.js', async (route) => {
+		await focused;
+		await route.continue();
+	});
+	await page.goto(stella.url, { waitUntil: 'commit' });
+	const field = page.getByLabel('What happened?');
+	await field.focus();
+	release();
+	await appReady(page);
+	await expect(field).toBeFocused();
+	await page.keyboard.type('typed without another tap');
+
+	stella.endSession();
+	await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+	await lookAgain(page);
+	const button = signInBanner(page).getByRole('button', { name: 'Sign in again' });
+	const [beside] = await Promise.all([page.waitForEvent('popup'), button.click()]);
+	await letIn(beside);
+	await expect(field).toHaveValue('typed without another tap');
 });
 
 test('fits every width with the sign-in line shown', async ({ page, baseURL }) => {

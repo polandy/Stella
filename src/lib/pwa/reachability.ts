@@ -74,7 +74,17 @@ export function loginAsked(answer: WorkerAnswer): boolean {
 	return answer.status === 401 && !sessionRefused(answer);
 }
 
-/** The same for a request sent with `redirect: 'manual'`, where the redirect itself comes back. */
+/** What the answer to a request a page made proves, or `check` when only asking Stella can tell; null when it proves nothing worth asking about. */
+export function standingFromAnswer(
+	answer: WorkerAnswer,
+	before: Standing
+): Standing | 'check' | null {
+	// A page load's redirect is Stella's own or a login proxy's; the browser follows it, so only a kept page needs to know.
+	if (answer.type === 'opaqueredirect') return before === 'reachable' ? null : 'check';
+	return loginAsked(answer) ? 'signIn' : 'reachable';
+}
+
+/** `loginAsked` for a request sent with `redirect: 'manual'`, where the redirect itself comes back. */
 const loginAskedUnfollowed = (answer: WorkerAnswer): boolean =>
 	answer.type === 'opaqueredirect' || loginAsked(answer);
 

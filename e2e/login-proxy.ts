@@ -17,6 +17,8 @@ export interface LoginProxy {
 	url: string;
 	/** Its own session ends; Stella's lives on. */
 	endSession(): void;
+	/** Turns away these paths only, so that nothing else the page asks for can show the session has ended. */
+	turnAwayOnly(...paths: string[]): void;
 	/** How often its login page was shown. */
 	logins(): number;
 	close(): Promise<void>;
@@ -74,11 +76,13 @@ const loginPage = (stellaUrl: string) => `<!doctype html>
 export async function startLoginProxy(appUrl: string, turnsAway: TurnsAway): Promise<LoginProxy> {
 	const app = new URL(appUrl);
 	let signedIn = true;
+	let turnedAway: string[] | null = null;
 	let logins = 0;
 
 	const portal = createServer((incoming, outgoing) => {
 		if (incoming.method === 'POST') {
 			signedIn = true;
+			turnedAway = null;
 			outgoing.writeHead(204).end();
 			return;
 		}
@@ -90,7 +94,8 @@ export async function startLoginProxy(appUrl: string, turnsAway: TurnsAway): Pro
 	const portalUrl = await listen(portal);
 
 	const proxy = createServer((incoming, outgoing) => {
-		if (signedIn) return forward(app, incoming, outgoing);
+		const { pathname } = new URL(incoming.url ?? '/', url);
+		if (signedIn && !turnedAway?.includes(pathname)) return forward(app, incoming, outgoing);
 		incoming.resume();
 		if (turnsAway === '401' && incoming.headers['sec-fetch-mode'] !== 'navigate') {
 			outgoing.writeHead(401).end('Unauthorized');
@@ -105,6 +110,9 @@ export async function startLoginProxy(appUrl: string, turnsAway: TurnsAway): Pro
 		url,
 		endSession: () => {
 			signedIn = false;
+		},
+		turnAwayOnly: (...paths) => {
+			turnedAway = paths;
 		},
 		logins: () => logins,
 		close: async () => {

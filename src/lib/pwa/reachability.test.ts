@@ -7,6 +7,7 @@ import {
 	isReachabilityReport,
 	readCheck,
 	loginAsked,
+	standingFromAnswer,
 	standingFromCheck,
 	standingFromRetry
 } from './reachability';
@@ -136,6 +137,29 @@ describe('whether an answer is a login proxy asking for a sign-in', () => {
 
 	it('leaves a redirect not followed open: a page load gets one from Stella too', () => {
 		expect(loginAsked(heldRedirect)).toBe(false);
+	});
+});
+
+describe('what the answer to a page’s request proves', () => {
+	it('is Stella in reach for her own answers, whatever was believed before', () => {
+		for (const before of ['reachable', 'signIn', 'offline'] as const) {
+			expect(standingFromAnswer(stella, before)).toBe('reachable');
+			expect(standingFromAnswer(ownRefusal, before)).toBe('reachable');
+		}
+	});
+
+	it('is a sign-in needed for a login proxy’s refusal', () => {
+		expect(standingFromAnswer(foreignRefusal, 'reachable')).toBe('signIn');
+		expect(standingFromAnswer(foreignRefusal, 'offline')).toBe('signIn');
+	});
+
+	it('is open for a redirected page load, so Stella is asked while she was out of reach', () => {
+		expect(standingFromAnswer(heldRedirect, 'signIn')).toBe('check');
+		expect(standingFromAnswer(heldRedirect, 'offline')).toBe('check');
+	});
+
+	it('changes nothing for a redirected page load while Stella is in reach', () => {
+		expect(standingFromAnswer(heldRedirect, 'reachable')).toBeNull();
 	});
 });
 
