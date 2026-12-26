@@ -1,10 +1,18 @@
 import type { Clock } from '../../clock';
 import type { Role } from '../accounts';
+import { createSession, newSession, type SessionDeps, type SessionRecord } from '../session';
 import { isAuthorized } from './authorization';
 import { buildAuthorizationUrl } from './authorize-url';
 import { deriveCodeChallenge, generateCodeVerifier, generateNonce, generateState } from './pkce';
 import { planLogin } from './login-planner';
-import type { KnownUser, LoginDenial, OidcClaims, OidcPolicy, ProfilePatch } from './types';
+import type {
+	ClosedCredentials,
+	KnownUser,
+	LoginDenial,
+	OidcClaims,
+	OidcPolicy,
+	ProfilePatch
+} from './types';
 
 // Composes authorization, planner and PKCE with the provider and identity-store ports (docs/dev/04 §4.4).
 
@@ -40,10 +48,19 @@ export interface IdentityStore {
 		name: string;
 		role: Role;
 	}): Promise<string>;
-	linkIdentity(
+	/** As one change: links the identity, removes the password, every session and every token of the account, syncs role and profile, and opens `session`. */
+	link(
 		userId: string,
-		data: { issuer: string; subject: string; email: string | null }
-	): Promise<void>;
+		data: {
+			issuer: string;
+			subject: string;
+			email: string | null;
+			role: Role | null;
+			profile: ProfilePatch | null;
+			at: number;
+			session: SessionRecord;
+		}
+	): Promise<ClosedCredentials>;
 	updateRoleAndProfile(
 		userId: string,
 		patch: { role: Role | null; profile: ProfilePatch | null }
@@ -106,12 +123,22 @@ export interface CompleteLoginDeps {
 	identities: IdentityStore;
 	policy: OidcPolicy;
 	clock: Clock;
+	sessions: SessionDeps;
 }
 
-export type OidcLoginResult =
-	{ ok: true; userId: string; idToken: string } | { ok: false; reason: LoginDenial };
+export interface OidcSignedIn {
+	ok: true;
+	userId: string;
+	/** The raw session token, for the cookie. */
+	token: string;
+	session: SessionRecord;
+	/** What a link by e-mail removed; null when nothing was linked. */
+	closed: ClosedCredentials | null;
+}
 
-/** Verify, authorize, resolve or provision the account, report the user. */
+export type OidcLoginResult = OidcSignedIn | { ok: false; reason: LoginDenial };
+
+/** Verify, authorize, resolve, link or provision the account, and open its session. */
 export async function completeOidcLogin(
 	deps: CompleteLoginDeps,
 	params: { code: string; codeVerifier: string; expectedNonce: string }
@@ -129,6 +156,13 @@ export async function completeOidcLogin(
 
 	const plan = planLogin(claims, lookups, deps.policy);
 
+	const signIn = async (userId: string): Promise<OidcSignedIn> => ({
+		ok: true,
+		userId,
+		...(await createSession(deps.sessions, userId, idToken)),
+		closed: null
+	});
+
 	switch (plan.action) {
 		case 'deny':
 			return { ok: false, reason: plan.reason };
@@ -141,21 +175,22 @@ export async function completeOidcLogin(
 				name: plan.profile.name,
 				role: plan.role
 			});
-			return { ok: true, userId, idToken };
+			return signIn(userId);
 		}
 
-		case 'link':
-			await deps.identities.linkIdentity(plan.userId, {
+		case 'link': {
+			const opened = newSession(deps.sessions, plan.userId, idToken);
+			const closed = await deps.identities.link(plan.userId, {
 				issuer: claims.issuer,
 				subject: claims.subject,
-				email: claims.email
-			});
-			await deps.identities.updateRoleAndProfile(plan.userId, {
+				email: claims.email,
 				role: plan.role,
-				profile: plan.profile
+				profile: plan.profile,
+				at: deps.clock.now(),
+				session: opened.session
 			});
-			await deps.identities.touchIdentity(claims.issuer, claims.subject, deps.clock.now());
-			return { ok: true, userId: plan.userId, idToken };
+			return { ok: true, userId: plan.userId, ...opened, closed };
+		}
 
 		case 'use-existing':
 			await deps.identities.updateRoleAndProfile(plan.userId, {
@@ -163,6 +198,6 @@ export async function completeOidcLogin(
 				profile: plan.profile
 			});
 			await deps.identities.touchIdentity(claims.issuer, claims.subject, deps.clock.now());
-			return { ok: true, userId: plan.userId, idToken };
+			return signIn(plan.userId);
 	}
 }

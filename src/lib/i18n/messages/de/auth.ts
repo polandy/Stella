@@ -21,6 +21,8 @@ export const auth: AuthMessages = {
 		'Dein Zugang zu diesem Haushalt wurde entfernt. Frag jemanden aus der Haushalts-Administration.',
 	'auth.sso.noAccount':
 		'Für dich gibt es noch kein Konto. Bitte eine Administratorin oder einen Administrator um eine Einladung.',
+	'auth.sso.linked':
+		'Du meldest dich jetzt mit SSO an. Alte Passwörter, angemeldete Geräte, API-Tokens und Kalender-Links dieses Kontos wurden entfernt.',
 	'auth.invite.title': 'Beitreten · Stella',
 	'auth.invite.heading': 'Dem Haushalt beitreten',
 	'auth.invite.intro': 'Du wurdest eingeladen. Lege dein Konto an, um beizutreten.',

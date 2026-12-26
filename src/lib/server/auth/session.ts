@@ -28,12 +28,12 @@ export interface SessionDeps {
 	generateToken?: () => string;
 }
 
-/** Returns the raw token for the cookie; `oidcIdToken` only for a federated sign-in. */
-export async function createSession(
-	deps: SessionDeps,
+/** A session not stored yet and the raw token for its cookie; for a caller that stores it with other writes. */
+export function newSession(
+	deps: Pick<SessionDeps, 'clock' | 'generateToken'>,
 	userId: string,
 	oidcIdToken: string | null = null
-): Promise<{ token: string; session: SessionRecord }> {
+): { token: string; session: SessionRecord } {
 	const token = (deps.generateToken ?? generateSessionToken)();
 	const session: SessionRecord = {
 		id: hashSessionToken(token),
@@ -41,8 +41,18 @@ export async function createSession(
 		expiresAt: newExpiry(deps.clock.now()),
 		oidcIdToken
 	};
-	await deps.sessions.create(session);
 	return { token, session };
+}
+
+/** Returns the raw token for the cookie; `oidcIdToken` only for a federated sign-in. */
+export async function createSession(
+	deps: SessionDeps,
+	userId: string,
+	oidcIdToken: string | null = null
+): Promise<{ token: string; session: SessionRecord }> {
+	const opened = newSession(deps, userId, oidcIdToken);
+	await deps.sessions.create(opened.session);
+	return opened;
 }
 
 /** Expired sessions are deleted and rejected, those past halfway slid forward (and marked `refreshed`, so the cookie can follow), others returned as-is. */
