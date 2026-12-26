@@ -9,6 +9,7 @@ One row per PR, added by the PR itself (or by the review when a merge is allowed
 
 | PR | Section | e2e case owed |
 |---|---|---|
+| #808 | §2.25.11, §2.28.2 | A group with a surprise for a member refuses *Dissolve* and *Detach from the others*, and the member still does not see the other gift; a gift for a member on a coming day, filed by *Sort it out*, says it is a surprise and is hidden from them |
 
 ## Signed off after the spec landed
 
