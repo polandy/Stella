@@ -308,7 +308,8 @@ export async function weigh(
 		const isPrivate =
 			change.visibility === 'private' ||
 			record?.private === true ||
-			people.get(personId)?.private === true;
+			people.get(personId)?.private === true ||
+			namedIn(change).some((id) => privateNew.has(id));
 		shown.push({
 			key: change.key,
 			action: change.action,
