@@ -319,6 +319,10 @@ test may not race — not in `bun test`, not in Playwright.
   worked example — it writes `data-layout="settled"` on the container when a layout stops,
   because the nodes' drawn positions mean nothing until then, and `settled()` in
   `e2e/graph-canvas.ts` waits on that attribute instead of guessing how long a layout takes.
+- **A stubbed global is put back after each test** (`mockRestore` in `afterEach`; `mockReset`
+  keeps the stub installed). `bun test` runs every file in one process, so a stub left behind
+  fails whichever later file needs the real thing. For `globalThis.fetch` a preload
+  (`src/lib/server/testing/fetch-guard-preload.ts`) fails the test that leaves it replaced.
 - **A test asserting something did *not* happen needs a positive signal** — recorded calls,
   a settled state, a counter — or it is false-green by construction. §8.4's rule about
   asserting the neighbour before asserting the absence is this same rule on a screen.
