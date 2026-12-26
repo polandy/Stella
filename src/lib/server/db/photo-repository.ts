@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { authoredRemovableBy } from '../access/query-scoping';
 import type { Remover } from '../access/visibility';
@@ -60,6 +60,27 @@ export function createDrizzlePhotoRepository(
 				tx.update(contact)
 					.set({ avatarPhotoId: photoId })
 					.where(and(eq(contact.id, contactId), eq(contact.householdId, householdId)))
+					.run();
+			});
+		},
+
+		async setContactAvatarIfNone(householdId: string, contactId: string, photoId: string) {
+			db.transaction((tx) => {
+				const worn = tx
+					.select({ id: photo.id })
+					.from(photo)
+					.where(and(eq(photo.id, photoId), eq(photo.householdId, householdId)))
+					.get();
+				if (!worn) return;
+				tx.update(contact)
+					.set({ avatarPhotoId: photoId })
+					.where(
+						and(
+							eq(contact.id, contactId),
+							eq(contact.householdId, householdId),
+							isNull(contact.avatarPhotoId)
+						)
+					)
 					.run();
 			});
 		},
