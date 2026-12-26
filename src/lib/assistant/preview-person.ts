@@ -146,10 +146,20 @@ function besideFields(row: ReviewRow, change: PersonChange): PreviewField[] {
 	return [...(assigns ? fromFields(row, change.givenBy ?? null) : []), ...withFields(row)];
 }
 
-/** *From*, with who gives so far as what is replaced; the household alone is told, not picked. */
+/** The household as a giver: told, not picked. */
+export const householdField = (row: ReviewRow, before: string | null = null): PreviewField => ({
+	name: 'from',
+	before,
+	after: GIVER_US,
+	edit: null,
+	key: `${row.key}.from.${GIVER_US}`
+});
+
+/** *From*, with who gives so far as what is replaced. */
 function fromFields(row: ReviewRow, before: string | null): PreviewField[] {
-	if (row.giverKey !== null) return [{ ...pick(row, 'from', row.giver, row.giverKey), before }];
-	return row.withUs ? [{ name: 'from', before, after: GIVER_US, edit: null }] : [];
+	if (row.giverKey === null) return row.withUs ? [householdField(row, before)] : [];
+	const named = { ...pick(row, 'from', row.giver, row.giverKey), before };
+	return row.withUs && row.giver ? [named, householdField(row)] : [named];
 }
 
 /** The changes whose words may add the gift idea or the to-do when no record fits them. */

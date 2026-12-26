@@ -29,16 +29,21 @@ export function alongsideOf(
 	});
 }
 
-export const besideOf = (
-	{ withUs = false }: Proposal,
+export function besideOf(
+	{ giver: named, withUs = false }: Proposal,
 	giver: PersonChoice | null,
 	alongside: ReviewRow['alongside']
-) => ({
-	giverId: giver?.status === 'known' ? giver.id : null,
-	otherIds: alongside.flatMap(({ choice }) => (choice.status === 'known' ? [choice.id] : [])),
-	withUs,
-	waiting: alongside.some(({ choice }) => choice.status === 'open')
-});
+) {
+	// A named giver taken out leaves nobody to write, so that somebody is picked.
+	const takenOut = !!named && !giver;
+	const others = takenOut ? [] : alongside;
+	return {
+		giverId: giver?.status === 'known' ? giver.id : null,
+		otherIds: others.flatMap(({ choice }) => (choice.status === 'known' ? [choice.id] : [])),
+		withUs: withUs && !takenOut,
+		waiting: alongside.some(({ choice }) => choice.status === 'open')
+	};
+}
 
 /** The member's choice for the whole text reaches what a change row adds. */
 export const seenBy = (

@@ -4,7 +4,13 @@ import type { Action } from './reading';
 import type { JsonCommand } from '../commands/commands';
 import type { CommandFrame } from './proposals';
 import type { Locale } from '../i18n/locales';
-import { newPersonRow, personRowOf, onlyRecords, withFields } from './preview-person';
+import {
+	householdField,
+	newPersonRow,
+	onlyRecords,
+	personRowOf,
+	withFields
+} from './preview-person';
 import type {
 	Blocked,
 	Effect,
@@ -185,7 +191,8 @@ function fieldsOf(review: Review, row: ReviewRow): PreviewField[] {
 	switch (row.kind) {
 		case 'gift': {
 			const from = giverField(review, row);
-			const gift = [field('title', row.text), ...(from ? [from] : []), ...withFields(row)];
+			const givers = from ? [from, ...(row.withUs ? [householdField(row)] : [])] : [];
+			const gift = [field('title', row.text), ...givers, ...withFields(row)];
 			if (!row.given) return gift;
 			const occasion: GiftOccasionPreset | '' = row.occasion ?? '';
 			return [

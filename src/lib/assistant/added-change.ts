@@ -1,4 +1,5 @@
 import { valueFromForm } from '../gifts/value';
+import { foldName } from '../immich/match';
 import { STOCK_MAX_COUNT, wholeFromForm } from '../gifts/stock';
 import { countIn } from '../gifts/stock-fit';
 import { INTERACTION_KINDS } from '../story/interaction-kinds';
@@ -55,8 +56,9 @@ export function addedChange(
 		const ids = [...new Set([personId, ...beside.otherIds])];
 		if (ids.length < 2 && !beside.waiting)
 			return { ...none, action, fields, blocked: 'groupOfOne' };
-		const has = (id: string) => (proposal.found?.[id]?.length ?? 0) > 0;
-		if (ids.every(has)) return { ...none, action, fields, blocked: 'onRecord' };
+		const has = (id: string) =>
+			proposal.found?.[id]?.some((one) => foldName(one.title) === foldName(title)) ?? false;
+		if (!beside.waiting && ids.every(has)) return { ...none, action, fields, blocked: 'onRecord' };
 		const recipients = ids.map((contactId) => ({ contactId }));
 		const command: PersonCommand = {
 			type: action,
