@@ -2,6 +2,8 @@ import type { JsonCommand } from '../commands/commands';
 import type { ImportantDateKind } from '../dates/kinds';
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { Distinction } from '../people/namesakes';
+import type { PersonStanding } from '../people/record-counts';
+import type { MemberRights } from './person-record-change';
 import type { ContactRemoval, ContactValue } from './contact-values';
 import type { PersonChoice } from './people';
 import type { Group } from './memberships';
@@ -44,7 +46,16 @@ const RECORD_CHANGE_KINDS = [
 export type RecordChangeKind = (typeof RECORD_CHANGE_KINDS)[number];
 export const isRecordChange = (kind: ProposalKind): kind is RecordChangeKind =>
 	RECORD_CHANGE_KINDS.some((one) => one === kind);
-export type ProposalKind = ItemKind | PersonChangeKind | RelatedKind | RecordChangeKind;
+/** The person's whole record put away, deleted or merged (`person-record-change.ts`). */
+const PERSON_RECORD_KINDS = ['personArchive', 'personDelete', 'personMerge'] as const;
+export type PersonRecordKind = (typeof PERSON_RECORD_KINDS)[number];
+export const isPersonRecord = (kind: ProposalKind): kind is PersonRecordKind =>
+	PERSON_RECORD_KINDS.some((one) => one === kind);
+/** Cannot be taken back, so it is saved alone or not at all. */
+export const standsAlone = ({ kind }: { kind: ProposalKind }): boolean =>
+	kind === 'personDelete' || kind === 'personMerge';
+export type ProposalKind =
+	ItemKind | PersonChangeKind | RelatedKind | RecordChangeKind | PersonRecordKind;
 
 export const isLinkKind = (kind: ProposalKind): kind is LinkKind =>
 	LINK_KINDS.some((one) => one === kind);
@@ -62,7 +73,9 @@ const REMOVING: readonly ProposalKind[] = [
 	'todoRemove',
 	'planRemove',
 	'noteRemove',
-	'dateRemove'
+	'dateRemove',
+	'personDelete',
+	'personMerge'
 ];
 /** Whether the row takes something off; such a row never starts ticked. */
 export const removes = ({ kind }: { kind: ProposalKind }) => REMOVING.includes(kind);
@@ -124,6 +137,8 @@ export interface Proposal extends Omit<Item, 'kind'> {
 	found?: Readonly<Record<string, RecordEntry[]>>;
 	/** What is on record of everyone a change to the person may be about, as weighed; sent once, on `SortedOut`. */
 	records?: Record<string, RecordedPerson>;
+	/** What stands on everyone a delete or a merge may be about; sent once, on `SortedOut`. */
+	standings?: Record<string, PersonStanding>;
 }
 
 /** A proposal a write command of its own exists for, one to one. */
@@ -178,6 +193,10 @@ export interface SortedOut {
 	context: Record<string, Distinction>;
 	/** What is on record of everyone the member may pick, read only for a change to a person. */
 	records?: Record<string, RecordedPerson>;
+	/** What stands on everyone the member may pick, read only for a change to a person's whole record. */
+	standings?: Record<string, PersonStanding>;
+	/** Set beside `standings`: what the member may do with a record. */
+	member?: MemberRights;
 	/** Every link the member may see, read only for a change to a link. */
 	links?: LinkRecords;
 	/** Circles and tags the text names that Stella does not know. */
@@ -195,7 +214,6 @@ export interface UnknownGroup {
 export interface NotYetLine {
 	action: NotYetAction;
 	name: string;
-	other: string | null;
 	personId: string | null;
 }
 
@@ -203,10 +221,9 @@ export interface NotYetLine {
 export function notYetLines({ notYet, names }: Pick<SortedOut, 'notYet' | 'names'>): NotYetLine[] {
 	const nameOf = (choice: PersonChoice) =>
 		choice.status === 'known' ? (names[choice.id] ?? choice.id) : choice.said;
-	const lines = notYet.map(({ action, person, other }) => ({
+	const lines = notYet.map(({ action, person }) => ({
 		action,
 		name: nameOf(person),
-		other: other && nameOf(other),
 		personId: person.status === 'known' ? person.id : null
 	}));
 	const said = lines.map((line) => JSON.stringify(line));

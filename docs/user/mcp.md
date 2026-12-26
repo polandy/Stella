@@ -124,7 +124,8 @@ holds a new proposal to show you. A client names people and records by the ids a
 days as real dates, so it reads first. Something already on record — the same phone number, the
 same anniversary — is marked `onRecord` and left alone on confirming. One proposal holds one
 moment at most. What it adds is shared with the household unless the
-change says `"visibility": "private"`. People cannot be deleted or merged over MCP.
+change says `"visibility": "private"`. A client can archive a person
+(`person_archive`) and bring them back (`person_restore`). People cannot be deleted or merged over MCP.
 
 ## When it does not work
 

@@ -33,6 +33,7 @@
 	} from '#lib/assistant/review.js';
 	import {
 		MAX_SET_ITEMS,
+		aloneIn,
 		countOf,
 		dayOf,
 		openQuestionsOf,
@@ -340,6 +341,15 @@
 	const takenPeople = $derived(taking ? momentPeople(taking, momentAt) : null);
 	// Null while Save files the moment alone, as it does without a preview.
 	const count = $derived(taking && preview ? countOf(preview) : null);
+	/** The ticked delete or merge, which Save names. */
+	const alone = $derived(taking && preview ? aloneIn(preview) : null);
+	const aloneLabel = $derived.by(() => {
+		if (!alone) return null;
+		const fieldOf = (name: string) => alone.fields.find((one) => one.name === name)?.after ?? '';
+		return alone.action === 'person.merge'
+			? t('assistant.mergeInto', { name: fieldOf('goes'), into: fieldOf('stays') })
+			: t('assistant.deleteForGood', { name: lineOf(alone).name ?? '' });
+	});
 	const questions = $derived(taking && preview ? openQuestionsOf(preview) : 0);
 	// Rows filed without the moment need no person for it.
 	const rowsAlone = $derived(taking && preview ? savesRowsAlone(preview, photoCount) : false);
@@ -850,7 +860,11 @@
 					</kbd>
 				</Button>
 			{:else}
-				<Button variant="primary" disabled={!canSave} data-testid="composer-save">
+				<Button
+					variant={alone ? 'danger' : 'primary'}
+					disabled={!canSave}
+					data-testid="composer-save"
+				>
 					{saving
 						? t('common.saving')
 						: offline
@@ -859,9 +873,11 @@
 								? t('composer.saveForLater')
 								: count === 0
 									? t('assistant.nothingTicked')
-									: count !== null
-										? t('assistant.saveItems', { count })
-										: t('common.save')}
+									: aloneLabel !== null
+										? aloneLabel
+										: count !== null
+											? t('assistant.saveItems', { count })
+											: t('common.save')}
 					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 					<kbd
 						class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"

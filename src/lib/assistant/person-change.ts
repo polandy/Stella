@@ -25,7 +25,10 @@ export type PersonAction =
 	| `${ContactKind}.set`
 	| `${ContactKind}.remove`
 	| RelatedAction
-	| RecordAction;
+	| RecordAction
+	| PersonRecordAction;
+/** The person's whole record: put out of the way, deleted or merged. */
+export type PersonRecordAction = 'person.archive' | 'person.delete' | 'person.merge';
 /** Changes to a record already there, named by the command that makes them. */
 export type RecordAction =
 	| 'gift.markBought'
@@ -73,7 +76,12 @@ export interface PersonField {
 		| 'value'
 		| 'author'
 		| 'date'
-		| 'occasion';
+		| 'occasion'
+		/** Of a delete or a merge: the counts, and who stays and goes. */
+		| 'lost'
+		| 'joined'
+		| 'stays'
+		| 'goes';
 	before: string | null;
 	after: string;
 	edit: 'text' | 'day' | readonly PersonOption[] | null;
@@ -105,6 +113,9 @@ type PersonCommandType =
 	| 'circle.leave'
 	| 'tag.assign'
 	| 'tag.remove'
+	| 'contact.archive'
+	| 'contact.remove'
+	| 'contact.merge'
 	| RecordAction;
 /** A command without its frame. */
 export type PersonCommand = {
@@ -131,7 +142,14 @@ export type PersonBlocked =
 	/** A note somebody else wrote: only its author changes or removes it. */
 	| 'notMine'
 	/** A value that is no whole number. */
-	| 'badValue';
+	| 'badValue'
+	/** Only an admin deletes or merges. */
+	| 'notAdmin'
+	/** The record that would go is the member's own person. */
+	| 'ownPerson'
+	/** A merge that would hide shared records, or show private ones before the member confirmed it. */
+	| 'wouldHide'
+	| 'revealsPrivate';
 
 export interface PersonChange {
 	action: PersonAction;
@@ -145,6 +163,14 @@ export interface PersonChange {
 	livesWith: string[];
 	/** Of a link: what Stella works out between the two, whether that contradicts it, and why it is refused. */
 	link?: { workedOut: WorkedOut | null; doubtful: boolean; refusal: Phrase | null };
+	/** Of a merge: who stays and who goes, and what today's rules say of a private one. */
+	merge?: {
+		keepId: string;
+		mergedId: string;
+		reveals: boolean;
+		confirmed: boolean;
+		refusal: Phrase | null;
+	};
 	/** The partnership a death would end; null once one is on record. */
 	widows?: HoldingPartner | null;
 	/** Of a gift given on an idea: the day the idea was noted. */

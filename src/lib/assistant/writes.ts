@@ -139,6 +139,8 @@ export const CHANGE_FIELDS = {
 		age: opt(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(150)))
 	},
 	person_died: { personId: Id, day: opt(Day) },
+	person_archive: { personId: Id },
+	person_restore: { personId: Id },
 	gift_wish: { personId: Id, text: Text, otherId: opt(Id), coGiverIds: opt(v.array(Id)) },
 	gift_given: {
 		personId: Id,
@@ -270,6 +272,8 @@ const ChangeSchema = v.variant('action', [
 	of('school_set', CHANGE_FIELDS.school_set),
 	of('birthday_set', CHANGE_FIELDS.birthday_set),
 	of('person_died', CHANGE_FIELDS.person_died),
+	of('person_archive', CHANGE_FIELDS.person_archive),
+	of('person_restore', CHANGE_FIELDS.person_restore),
 	of('gift_wish', CHANGE_FIELDS.gift_wish),
 	of('gift_given', CHANGE_FIELDS.gift_given),
 	of('gift_bought', CHANGE_FIELDS.gift_bought),

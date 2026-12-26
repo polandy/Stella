@@ -1,5 +1,5 @@
 import { commandOf, type ItemKind } from '../../../assistant/proposals';
-import { deathValue, type RecordedPerson } from '../../../assistant/person-facts';
+import { ARCHIVED, deathValue, type RecordedPerson } from '../../../assistant/person-facts';
 import { NEW_PERSON_PREFIX, readItem, type ProposedChange } from '../../../assistant/writes';
 import type { JsonCommand } from '../../../commands/commands';
 import type { Viewer } from '../../access/visibility';
@@ -103,6 +103,8 @@ export function afterOf(command: Omit<JsonCommand, 'id' | 'issuedAt'>): string |
 			return one.payload.kind === 'birthday' ? one.payload.date : null;
 		case 'contact.birthEstimate':
 			return one.payload.year;
+		case 'contact.archive':
+			return ARCHIVED;
 		default:
 			return null;
 	}

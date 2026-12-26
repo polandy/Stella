@@ -7,15 +7,18 @@ import type { PersonChange } from './person-change';
 import {
 	commandOf,
 	isPersonChange,
+	isPersonRecord,
 	isRecordChange,
 	isRelated,
 	removes,
+	standsAlone,
 	type CommandFrame,
 	type ItemProposal,
 	type Proposal,
 	type SortedOut
 } from './proposals';
 import { insteadOf, markingIdea } from './record-proposals';
+import { withoutAlone } from './review-edits';
 import { changeOf, fieldKey, sortedNow, weighedFor } from './review-records';
 
 import {
@@ -24,6 +27,7 @@ import {
 	isLacking,
 	newPeopleOf,
 	personOf,
+	recordedOf,
 	type NewPerson,
 	type SetCommand
 } from './review-people';
@@ -212,8 +216,9 @@ export function rowsOf(review: Review): ReviewRow[] {
 	const added = newPeopleOf(review);
 	return review.sorted.proposals.flatMap((one) => {
 		const original = shaped(review, one);
-		const person = personOf(review, original.person);
-		const other = original.other ? personOf(review, original.other) : null;
+		const nameOf = isPersonRecord(original.kind) ? recordedOf : personOf;
+		const person = nameOf(review, original.person);
+		const other = original.other ? nameOf(review, original.other) : null;
 		const change = changeOf(review, original, person, other);
 		if (change) return personRow(review, original, person, other, change, added);
 		const weighed = weighedFor(original, person);
@@ -253,13 +258,28 @@ export function rowsOf(review: Review): ReviewRow[] {
 const flipped = (keys: readonly string[], key: string) =>
 	keys.includes(key) ? keys.filter((one) => one !== key) : [...keys, key];
 
-export const toggled = (review: Review, key: string): Review =>
-	rowsOf(review).some((row) => row.key === key && startsUnticked(row, row.change))
-		? { ...review, picked: flipped(review.picked, key) }
-		: { ...review, unticked: flipped(review.unticked, key) };
+/** A delete or a merge is saved alone: its tick takes every other one, and any other tick takes its. */
+export function toggled(review: Review, key: string): Review {
+	const rows = rowsOf(review);
+	const row = rows.find((one) => one.key === key);
+	if (row && standsAlone(row)) {
+		if (review.picked.includes(key)) return withoutAlone(review);
+		const others = [...rows, ...newPeopleOf(review)].map((one) => one.key);
+		return {
+			...review,
+			picked: [key],
+			unticked: [...new Set([...review.unticked, ...others.filter((one) => one !== key)])]
+		};
+	}
+	const rest = withoutAlone(review);
+	return row && startsUnticked(row, row.change)
+		? { ...rest, picked: flipped(rest.picked, key) }
+		: { ...rest, unticked: flipped(rest.unticked, key) };
+}
 
 export {
 	addedInstead,
+	swapped,
 	chosenAs,
 	datedAs,
 	edited,
@@ -274,7 +294,10 @@ export const isStale = (review: Review, body: string): boolean =>
 	body.trim() !== review.text.trim();
 
 const isItem = (row: Proposal): row is ItemProposal =>
-	!isPersonChange(row.kind) && !isRelated(row.kind) && !isRecordChange(row.kind);
+	!isPersonChange(row.kind) &&
+	!isRelated(row.kind) &&
+	!isRecordChange(row.kind) &&
+	!isPersonRecord(row.kind);
 
 /** The command a savable row becomes for the person it is about. */
 function sentBy(row: ReviewRow, contactId: string, frame: CommandFrame): JsonCommand {

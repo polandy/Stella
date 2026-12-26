@@ -1,9 +1,8 @@
 // The assistant: the reading behind *Continue* and *Ask* in the composer (docs/dev/02 §2.28).
 
-/** Whom a change is about, and the other person of a link or a merge. */
+/** Whom a change is about. */
 interface NotYetParams {
 	name: string;
-	other: string | null;
 }
 
 /** The words a record was looked for by, and whose it was. */
@@ -83,10 +82,6 @@ export const assistant = {
 	'assistant.notYet': 'Not possible here yet:',
 	'assistant.notYet.gift.received': (p: NotYetParams) => `gift from ${p.name}`,
 	'assistant.notYet.person.add': (p: NotYetParams) => `add ${p.name} as a new person`,
-	'assistant.notYet.person.archive': (p: NotYetParams) => `archive ${p.name}`,
-	'assistant.notYet.person.delete': (p: NotYetParams) => `delete ${p.name}`,
-	'assistant.notYet.person.merge': (p: NotYetParams) =>
-		p.other ? `merge ${p.name} with ${p.other}` : `merge ${p.name} with someone`,
 	// A circle or a tag the text names that nobody has; Stella makes none here.
 	'assistant.unknown.circle': (p: { name: string }) => `Stella knows no circle “${p.name}”`,
 	'assistant.unknown.tag': (p: { name: string }) => `Stella knows no tag “${p.name}”`,
@@ -140,6 +135,47 @@ export const assistant = {
 	'assistant.kind.planRemove': 'Remove an outing',
 	'assistant.kind.noteRemove': 'Remove a note',
 	'assistant.kind.dateRemove': 'Remove a yearly date',
+	// A person's whole record: archived, deleted or merged (§2.28.14).
+	'assistant.kind.personArchive': 'Archive a person',
+	'assistant.kind.personDelete': 'Delete a person',
+	'assistant.kind.personMerge': 'Merge two people',
+	'assistant.field.lost': 'Will be lost',
+	'assistant.field.joined': 'Comes across',
+	'assistant.field.stays': 'Stays',
+	'assistant.field.goes': 'Goes',
+	'assistant.count.none': 'nothing on record',
+	'assistant.count.moment': (p: { count: number }) =>
+		p.count === 1 ? '1 moment' : `${p.count} moments`,
+	'assistant.count.note': (p: { count: number }) => (p.count === 1 ? '1 note' : `${p.count} notes`),
+	'assistant.count.interaction': (p: { count: number }) =>
+		p.count === 1 ? '1 logged contact' : `${p.count} logged contacts`,
+	'assistant.count.photo': (p: { count: number }) =>
+		p.count === 1 ? '1 photo' : `${p.count} photos`,
+	'assistant.count.date': (p: { count: number }) => (p.count === 1 ? '1 date' : `${p.count} dates`),
+	'assistant.count.field': (p: { count: number }) =>
+		p.count === 1 ? '1 contact detail' : `${p.count} contact details`,
+	'assistant.count.relationship': (p: { count: number }) =>
+		p.count === 1 ? '1 relationship' : `${p.count} relationships`,
+	'assistant.count.circle': (p: { count: number }) =>
+		p.count === 1 ? '1 circle' : `${p.count} circles`,
+	'assistant.count.tag': (p: { count: number }) => (p.count === 1 ? '1 tag' : `${p.count} tags`),
+	'assistant.count.gift': (p: { count: number }) => (p.count === 1 ? '1 gift' : `${p.count} gifts`),
+	'assistant.count.giftIdea': (p: { count: number }) =>
+		p.count === 1 ? '1 gift idea' : `${p.count} gift ideas`,
+	'assistant.count.todo': (p: { count: number }) =>
+		p.count === 1 ? '1 to-do' : `${p.count} to-dos`,
+	'assistant.count.plan': (p: { count: number }) =>
+		p.count === 1 ? '1 outing' : `${p.count} outings`,
+	'assistant.noWayBack.delete': (p: { name: string }) =>
+		`This can’t be undone. Archiving only hides ${p.name}. What others keep private about ${p.name} goes too.`,
+	'assistant.noWayBack.merge': 'This can’t be undone.',
+	'assistant.archiveInstead': 'Archive instead',
+	'assistant.swap': 'Swap',
+	'assistant.adminOnly': 'Only an admin can do this.',
+	'assistant.photosFirst': 'The photos belong to a moment. Save that one first.',
+	'assistant.deleteForGood': (p: { name: string }) => `Delete ${p.name} for good`,
+	'assistant.mergeInto': (p: { name: string; into: string }) => `Merge ${p.name} into ${p.into}`,
+	'assistant.done': 'Done',
 	// The fields of a row, and the value one replaces.
 	'assistant.field.title': 'Title',
 	'assistant.field.from': 'From',

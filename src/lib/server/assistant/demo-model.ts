@@ -60,8 +60,18 @@ const LOST_TAG = /\b(?:trägt den Tag|has the tag)\s+(.+?)\s+(?:nicht mehr|no lo
 /** *Lea ist jetzt im Kreis Chor*, *Lea bekommt den Tag velo*. */
 const IN_CIRCLE = /\b(?:ist jetzt im Kreis|is now in the circle)\s+(.+)/i;
 const HAS_TAG = /\b(?:bekommt den Tag|gets the tag)\s+(.+)/i;
-/** A change the assistant cannot make yet: *Lea ist dieselbe Person wie Ben*. */
+/** *Lea ist dieselbe Person wie Ben*. */
 const SAME_PERSON = /\b(?:ist dieselbe Person wie|is the same person as)\s+(.+)/i;
+
+/** *Archiviere Hans Brunner*, *Lösch Felix Berger*: the whole person, by first or full name. */
+const PERSON_AWAY =
+	/^(Archiviere|Archive|Lösch|Lösche|Delete)\s+(\p{Lu}\p{L}*(?:\s\p{Lu}\p{L}*)?)$/u;
+/** *Felix Berger bitte ganz löschen*, *Please delete Felix Berger altogether*. */
+const PERSON_GONE =
+	/^(?:(\p{Lu}\p{L}*(?:\s\p{Lu}\p{L}*)?) bitte ganz löschen|Please delete (\p{Lu}\p{L}*(?:\s\p{Lu}\p{L}*)?) altogether)$/u;
+/** A change the assistant cannot make yet: *Lea hat mir einen Kaktus geschenkt*. */
+const GAVE_ME =
+	/^(\p{Lu}\p{L}*(?:\s\p{Lu}\p{L}*)?)\s+(?:hat mir|gave me)\s+(?:einen|eine|ein|a|an)\s+(.+?)(?:\s+geschenkt)?$/u;
 
 /** *Das Teleskop für Oskar ist gekauft*, *The telescope for Oskar is bought*. */
 const BOUGHT =
@@ -86,6 +96,15 @@ const REMOVED = {
 
 /** A change to a record already there, with its own person, as the text words it. */
 function recordChangeOf(sentence: string): RawChange[] {
+	const away = PERSON_AWAY.exec(sentence);
+	if (away) {
+		const action = /^archiv/i.test(away[1] ?? '') ? 'person_archive' : 'person_delete';
+		return [change(action, { person: away[2] ?? null })];
+	}
+	const gone = PERSON_GONE.exec(sentence);
+	if (gone) return [change('person_delete', { person: gone[1] ?? gone[2] ?? null })];
+	const [, giver, thing] = GAVE_ME.exec(sentence) ?? [];
+	if (giver && thing) return [change('gift_given', { person: 'me', other: giver, text: thing })];
 	const bought = BOUGHT.exec(sentence);
 	if (bought)
 		return [change('gift_bought', { person: bought[2] ?? null, text: bought[1] ?? null })];
