@@ -207,6 +207,17 @@ describe('weighRecords', () => {
 		expect([two?.found, three?.found]).toEqual([undefined, undefined]);
 	});
 
+	it('weighs a group against the ideas of everyone it may be for', async () => {
+		const group = proposal('giftGroup', 'Teleskop', {
+			together: [{ status: 'known', id: 'mia' }]
+		});
+		const [weighed] = await weighRecords(reads(), viewer, [group], ['mia']);
+		expect(weighed?.found).toEqual({
+			oskar: [expect.objectContaining({ id: 'g1' })],
+			mia: []
+		});
+	});
+
 	it('finds a yearly date to remove, whatever its own kind is', async () => {
 		const [named, unnamed] = await weighRecords(
 			reads(),

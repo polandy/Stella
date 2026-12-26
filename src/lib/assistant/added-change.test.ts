@@ -172,6 +172,19 @@ describe('addedChange of a group', () => {
 		expect(grouped(two, { oskar: [idea], lea: [idea] }).blocked).toBe('onRecord');
 		expect(grouped(two, { oskar: [idea], lea: [] }).blocked).toBeNull();
 	});
+
+	it('keeps asking who is meant while one is open, though the first has that idea', () => {
+		expect(grouped({ ...nobody, waiting: true }, { oskar: [idea] }).blocked).toBeNull();
+	});
+
+	it('takes a longer title for another idea, and another spelling of it for the same', () => {
+		const found = (title: string) => ({
+			oskar: [{ ...idea, title }],
+			lea: [{ ...idea, title }]
+		});
+		expect(grouped(two, found('Tandem Helm')).blocked).toBeNull();
+		expect(grouped(two, found(' tandem ')).blocked).toBe('onRecord');
+	});
 });
 
 describe('recordChange of who gives', () => {

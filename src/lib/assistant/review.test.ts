@@ -1246,6 +1246,48 @@ describe('the slice 14 rows', () => {
 		expect(row?.fields.map(({ name, after }) => [name, after])).toContainEqual(['from', '']);
 	});
 
+	const froms = (review: ReturnType<typeof of>) =>
+		previewOf(review, context)[0]
+			?.fields.filter((one) => one.name === 'from')
+			.map((one) => one.after);
+	const assignWithUs = (over: Partial<Proposal> = {}) =>
+		of(
+			proposal('0', {
+				kind: 'giftAssign',
+				text: 'Teleskop',
+				giver: who,
+				withUs: true,
+				found: { anna: [record({ givers: ['Clara'] }, 'gift', 'Teleskop')] },
+				...over
+			})
+		);
+
+	it('shows the household beside a named giver it gives with', () => {
+		expect(froms(assignWithUs())).toEqual(['ben', '@us']);
+	});
+
+	it.each<[string, Partial<Proposal>]>([
+		['the household', {}],
+		['another giver', { withUs: false, coGivers: [{ status: 'known', id: 'anna2' }] }]
+	])('writes nothing once the named giver is taken out, though %s gives too', (_, over) => {
+		const none = withoutGiver(assignWithUs(over), 'ben');
+		expect(commandsOf(none, frame())).toEqual([]);
+		expect(previewOf(none, context)[0]?.blockedBy).toBe('noGiver');
+		expect(froms(none)).toEqual(['']);
+	});
+
+	it('shows the household wherever a gift given is filed as from it too', () => {
+		const given = of(
+			proposal('0', { kind: 'gift', given: true, text: 'Teleskop', giver: who, withUs: true })
+		);
+		expect(froms(given)).toEqual(['ben', '@us']);
+		const none = withoutGiver(given, 'ben');
+		expect(froms(none)).toEqual(['', '@us']);
+		expect(commandsOf(none, frame())[0]?.command.payload).toMatchObject({
+			giver: { household: true }
+		});
+	});
+
 	it('shows who gave so far as what is replaced', () => {
 		const from = previewOf(assign(), context)[0]?.fields.find((one) => one.name === 'from');
 		expect(from).toMatchObject({ before: 'Clara', after: 'ben' });
