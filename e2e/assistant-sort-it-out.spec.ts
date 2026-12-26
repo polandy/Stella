@@ -2594,6 +2594,7 @@ test('presents bought ahead become one stock item of three', async ({ page }) =>
 	await expect(proposals(page)).toContainText('Mention someone to keep the moment.');
 	await fitsEveryWidth(page);
 	await saveAll(page);
+	await expect(saved(page)).toContainText(`3 × ${title}`);
 
 	await expect(async () => {
 		await page.goto('/gifts/stock');
