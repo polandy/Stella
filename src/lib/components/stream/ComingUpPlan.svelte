@@ -109,7 +109,7 @@
 					kind="plan"
 					id={plan.id}
 					action="?/removePlan"
-					fields={{ planId: plan.id, contactId: plan.contactId }}
+					fields={{ planId: plan.id, contactId: plan.contactId, askedOn: row.on }}
 					label={t('home.planAsk.remove')}
 					removed={t('plans.removed')}
 					spelled

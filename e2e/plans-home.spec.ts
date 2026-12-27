@@ -159,6 +159,56 @@ test('a passed idea deleted from Home is gone once the undo window closes', asyn
 	await expect(ask(page, titles.run)).toHaveCount(0);
 });
 
+test('a stale Delete from the question leaves an idea ticked done meanwhile on its card', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	// One passed idea only, so no later case finds another row among its three.
+	const letters = runLetters();
+	const name = `Mia Stale${letters}`;
+	const title = `Climb ${letters}`;
+	const when = { kind: 'on_date' as const, on: isoDaysAfter(await serverToday(page), -2) };
+	await seedHousehold(
+		page,
+		[name],
+		[],
+		{},
+		[],
+		[],
+		[],
+		{},
+		{},
+		{},
+		{},
+		{
+			[name]: [{ title, when }]
+		}
+	);
+	await page.goto('/');
+	await openEverythingAhead(page);
+	await expect(ask(page, title)).toBeVisible();
+
+	const other = await context.newPage();
+	await other.goto('/');
+	await openEverythingAhead(other);
+	await ask(other, title).getByTestId('plan-done').click();
+	await expect(ask(other, title)).toHaveCount(0);
+	await other.close();
+
+	await ask(page, title).getByRole('button', { name: 'Delete' }).click();
+	const answered = page.waitForResponse((response) => response.url().includes('removePlan'));
+	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
+	expect((await answered).ok()).toBe(true);
+
+	await page.goto(`/contacts/${personIdOf(name)}`);
+	await appReady(page);
+	const card = page.locator('#section-plans');
+	await card.getByRole('tab', { name: /Done/ }).click();
+	await expect(card).toContainText(title);
+});
+
 test('the other member sees the shared ideas on Home, never a private one', async ({
 	page,
 	browser

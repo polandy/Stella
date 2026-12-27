@@ -41,9 +41,7 @@ describe('removePlan from a passed idea', () => {
 				})
 			}
 		};
-		await answerOf(
-			actions.removePlan(routeEvent({ services, params: {}, form: formOf(fields) }))
-		);
+		await answerOf(actions.removePlan(routeEvent({ services, params: {}, form: formOf(fields) })));
 		return removed;
 	};
 

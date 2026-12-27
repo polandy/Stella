@@ -128,6 +128,11 @@ export interface PlanRef {
 	planId: string;
 }
 
+export interface RemovePlanInput extends PlanRef {
+	/** Set by a passed idea's question: the day it asked about. */
+	askedOn?: string;
+}
+
 /** An idea that cannot be stored as asked: no line, a link that is not one, a when gone by. */
 export class InvalidPlanError extends TranslatableError {
 	constructor(message: Phrase) {
@@ -279,13 +284,14 @@ export async function answerPlanWhen(
 	return { planId: plan.id };
 }
 
-/** Remove an idea the member can see, done or not. */
+/** Removes an idea the member can see; asked by a passed one's question, a done one stays. */
 export async function removePlan(
 	deps: PlanDeps,
 	actor: PlanActor,
-	ref: PlanRef
+	input: RemovePlanInput
 ): Promise<{ planId: string }> {
-	const plan = await requireVisiblePlan(deps, actor, ref);
+	const plan = await requireVisiblePlan(deps, actor, input);
+	if (input.askedOn !== undefined && plan.doneAt !== null) return { planId: plan.id };
 	await deps.plans.remove(plan.id);
 	return { planId: plan.id };
 }

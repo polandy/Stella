@@ -35,6 +35,12 @@ export const PlanRefSchema = v.object({
 	planId: nonEmpty
 });
 
+/** A removal; one from a passed idea's question carries the asked day. */
+export const PlanRemoveSchema = v.object({
+	...PlanRefSchema.entries,
+	askedOn: v.optional(v.pipe(v.string(), v.regex(ISO_DAY)))
+});
+
 /** A passed idea answered on Home (docs/dev/02 §2.27.7): a new when ahead, or null for *some time*. */
 export const PlanAnswerWhenSchema = v.object({
 	contactId: nonEmpty,
