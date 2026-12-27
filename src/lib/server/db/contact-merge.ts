@@ -188,8 +188,8 @@ function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): v
 			or exists (select 1 from important_date where contact_id = ${keepId} and kind = 'birthday'))`);
 }
 
-/** A birthday under Dates is the survivor's birthday, so their record is not filled like a blank; undefined without one. */
-function ownBirthDate(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
+/** A birthday row or a year-less record day keeps the record from being filled like a blank; undefined without either. */
+function survivorBirthDate(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
 	const born = (id: string): Born => ({
 		record: tx
 			.select({ birthDate: contact.birthDate, birthDatePrecision: contact.birthDatePrecision })
@@ -204,7 +204,10 @@ function ownBirthDate(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefi
 			.map((row) => row.date)
 	});
 	const keep = born(keepId);
-	return keep.rowDates.length > 0 ? birthDateBesideRow(keep, born(mergedId)) : undefined;
+	// The merged record's rows go with it here, and may hold the only year.
+	return keep.rowDates.length > 0 || keep.record.birthDatePrecision === 'month_day'
+		? birthDateBesideRow(keep, born(mergedId))
+		: undefined;
 }
 
 const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> = {
@@ -277,7 +280,7 @@ export function mergeContacts(
 		}
 
 		// Read before the plan drops the merged record's birthday rows.
-		const keptBirthDate = ownBirthDate(tx, input);
+		const keptBirthDate = survivorBirthDate(tx, input);
 
 		for (const step of MERGE_PLAN) runStep(tx, step, input);
 

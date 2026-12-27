@@ -51,27 +51,6 @@ const FILL_IF_EMPTY = [
 
 export type BirthDate = Pick<MergeableProfile, 'birthDate' | 'birthDatePrecision'>;
 
-/** A date naming a day beats one that does not; a recorded year, never an estimated age, joins a year-less day. */
-function mergeBirthDates(keep: BirthDate, mergedAway: BirthDate): BirthDate {
-	const { birthDate, birthDatePrecision } = keep;
-	const other = mergedAway.birthDate;
-	const replaces =
-		other !== null &&
-		(birthDate === null ||
-			(!namesADay(birthDatePrecision) && namesADay(mergedAway.birthDatePrecision)));
-	if (!replaces) return { birthDate, birthDatePrecision };
-
-	if (
-		birthDate !== null &&
-		birthDatePrecision === 'year' &&
-		mergedAway.birthDatePrecision === 'month_day'
-	) {
-		const joined = `${birthDate}${other.slice(1)}`;
-		if (isWholeDay(joined)) return { birthDate: joined, birthDatePrecision: 'full' };
-	}
-	return { birthDate: other, birthDatePrecision: mergedAway.birthDatePrecision };
-}
-
 /** A record's birth date beside the dates of its birthday rows. */
 export interface Born {
 	record: BirthDate;
@@ -80,24 +59,61 @@ export interface Born {
 
 const yearIn = (date: string): number | null => dayParts(date)?.year ?? null;
 
-/** The record of a survivor whose birthday is a row: their own, plus the other's birth year as a bare year (no second birthday) where theirs has none. */
+/** The birth year somebody recorded, a birthday row before the record; an estimated age is none. */
+function recordedYear({ record, rowDates }: Born): string | undefined {
+	const rowYear = rowDates.map(yearIn).find((year) => year !== null);
+	if (rowYear) return rowYear.toString();
+	const { birthDate, birthDatePrecision } = record;
+	return birthDatePrecision === 'full' || birthDatePrecision === 'year'
+		? birthDate?.slice(0, 4)
+		: undefined;
+}
+
+/** The whole date of a `--MM-DD` in a year; undefined where that year has no such day. */
+function dayInYear(monthDay: string, year: string): BirthDate | undefined {
+	const joined = `${year}${monthDay.slice(1)}`;
+	return isWholeDay(joined) ? { birthDate: joined, birthDatePrecision: 'full' } : undefined;
+}
+
+/** A date naming a day beats one that does not; a recorded year, never an estimated age, joins a year-less day. */
+function mergeBirthDates(keep: BirthDate, mergedAway: BirthDate): BirthDate {
+	const { birthDate, birthDatePrecision } = keep;
+	const own = { birthDate, birthDatePrecision };
+	const other = mergedAway.birthDate;
+	if (birthDate !== null && birthDatePrecision === 'month_day') {
+		const year = recordedYear({ record: mergedAway, rowDates: [] });
+		return (year && dayInYear(birthDate, year)) || own;
+	}
+	const replaces =
+		other !== null &&
+		(birthDate === null ||
+			(!namesADay(birthDatePrecision) && namesADay(mergedAway.birthDatePrecision)));
+	if (!replaces) return own;
+
+	const joined =
+		birthDate !== null &&
+		birthDatePrecision === 'year' &&
+		mergedAway.birthDatePrecision === 'month_day'
+			? dayInYear(other, birthDate)
+			: undefined;
+	return joined ?? { birthDate: other, birthDatePrecision: mergedAway.birthDatePrecision };
+}
+
+/** The survivor's record beside birthday rows: their own, plus the other's recorded year, as a bare year (no second birthday) where they have no day. */
 export function birthDateBesideRow(keep: Born, mergedAway: Born): BirthDate {
 	const own = keep.record;
-	// A blank record carries precision `full` too.
-	const settled =
-		(own.birthDate !== null && own.birthDatePrecision !== 'age') ||
-		keep.rowDates.some((date) => yearIn(date) !== null);
-	if (settled) return own;
+	if (keep.rowDates.some((date) => yearIn(date) !== null)) return own;
 
-	const { birthDate, birthDatePrecision } = mergedAway.record;
-	const rowYear = mergedAway.rowDates.map(yearIn).find((year) => year !== null);
-	const recorded =
-		rowYear?.toString() ??
-		(birthDatePrecision === 'full' || birthDatePrecision === 'year'
-			? birthDate?.slice(0, 4)
-			: undefined);
-	if (recorded) return { birthDate: recorded, birthDatePrecision: 'year' };
-	return own.birthDate === null && birthDatePrecision === 'age' ? mergedAway.record : own;
+	const year = recordedYear(mergedAway);
+	if (own.birthDate !== null && own.birthDatePrecision === 'month_day') {
+		return (year && dayInYear(own.birthDate, year)) || own;
+	}
+	// A blank record carries precision `full` too.
+	if (own.birthDate !== null && own.birthDatePrecision !== 'age') return own;
+	if (year) return { birthDate: year, birthDatePrecision: 'year' };
+	return own.birthDate === null && mergedAway.record.birthDatePrecision === 'age'
+		? mergedAway.record
+		: own;
 }
 
 /** The survivor keeps what it says (bar a birth date naming no day) and blanks fill from the other; birth date and precision move together, deceased is an OR with its date; *no last name* fills only while neither record has a last name. */
