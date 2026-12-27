@@ -6,6 +6,7 @@ const repoRoot = join(import.meta.dir, '..');
 
 interface Job {
 	name?: string;
+	permissions?: Record<string, string>;
 	if?: string;
 	needs?: string | string[];
 	strategy?: { matrix?: { shard?: number[] } };
@@ -44,7 +45,7 @@ describe('ci.yml', () => {
 		expect(summary.if).toBe('always()');
 		const costly = Object.keys(jobs).filter((id) => !QUICK.includes(id) && id !== SUMMARY);
 		expect(costly.length).toBeGreaterThan(0);
-		expect(needsOf(summary).toSorted()).toEqual(['plan', ...costly].toSorted());
+		expect(needsOf(summary).toSorted()).toEqual(['plan', 'verify', ...costly].toSorted());
 	});
 
 	it('names the summary full set unless the plan deferred the costly jobs', async () => {
@@ -113,6 +114,7 @@ describe('ci.yml', () => {
 			REPOSITORY: '${{ github.repository }}',
 			HEAD_REF: '${{ github.head_ref }}',
 			HEAD_REPOSITORY: '${{ github.event.pull_request.head.repo.full_name }}',
+			PR_AUTHOR: '${{ github.event.pull_request.user.login }}',
 			RUN_ATTEMPT: '${{ github.run_attempt }}',
 			FULL_AT_TURN: '${{ vars.FULL_AT_TURN }}'
 		};
@@ -123,7 +125,14 @@ describe('ci.yml', () => {
 		expect(envOf(jobOf(jobs, SUMMARY))).toMatchObject({
 			...context,
 			NEEDS: '${{ toJSON(needs) }}',
-			RUN_ID: '${{ github.run_id }}'
+			RUN_ID: '${{ github.run_id }}',
+			SHA: '${{ github.sha }}',
+			GH_TOKEN: '${{ github.token }}'
 		});
+	});
+
+	it('lets the summary read the pull request run of its commit and nothing more', async () => {
+		const { jobs } = await workflow();
+		expect(jobOf(jobs, SUMMARY).permissions).toEqual({ contents: 'read', actions: 'read' });
 	});
 });

@@ -16,7 +16,7 @@ const PR_ENV = {
 };
 
 function run(command: string, env: Record<string, string>) {
-	const proc = Bun.spawnSync(['bun', join(repoRoot, 'scripts/ci-full.ts'), command], {
+	const proc = Bun.spawnSync([process.execPath, join(repoRoot, 'scripts/ci-full.ts'), command], {
 		cwd: repoRoot,
 		env: { PATH: process.env.PATH ?? '', ...env }
 	});
@@ -26,6 +26,7 @@ function run(command: string, env: Record<string, string>) {
 const needs = (image: string, e2e: string) =>
 	JSON.stringify({
 		plan: { result: 'success', outputs: { mode: 'every-push', costly: 'true' } },
+		verify: { result: 'success', outputs: {} },
 		image: { result: image, outputs: {} },
 		e2e: { result: e2e, outputs: {} }
 	});
@@ -45,6 +46,22 @@ describe('scripts/ci-full.ts verdict', () => {
 			code: 1,
 			out: '::error title=full set::the costly jobs must succeed on this commit: image is skipped, e2e is skipped\n'
 		});
+	});
+
+	it('exits 1 on fanin/full when the pull request run of the commit cannot be read', () => {
+		const fullNeeds = JSON.stringify({
+			plan: { result: 'success', outputs: { mode: 'turn-full', costly: 'true' } },
+			verify: { result: 'skipped', outputs: {} },
+			image: { result: 'success', outputs: {} },
+			e2e: { result: 'success', outputs: {} }
+		});
+		const env = { ...PR_ENV, EVENT: 'push', REF: 'refs/heads/fanin/full', SHA: 'a'.repeat(40) };
+		// No gh on PATH: the read fails, and an unreadable proof is red.
+		const result = run('verdict', { ...env, PATH: '', NEEDS: fullNeeds });
+		expect(result.code).toBe(1);
+		expect(result.out).toStartWith(
+			'::error title=full set::the quick jobs are unproven for this commit: '
+		);
 	});
 
 	it('exits 1 when the needs are not JSON', () => {
