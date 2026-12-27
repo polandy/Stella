@@ -59,7 +59,6 @@
 		const first = firstName.trim();
 		return async ({ result, update }) => {
 			if (result.type === 'redirect') {
-				// Another redirect is the sign-in page.
 				if (result.location.startsWith('/contacts/')) onadded(first);
 				return update();
 			}

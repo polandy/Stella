@@ -135,9 +135,11 @@ A few things worth knowing:
 
 - **While a moment saves**, its field and *Add photos* wait until Stella answers, so nothing you
   type meanwhile is lost. If Stella refuses it, your text stays in the field.
-- **Signed out meanwhile?** A note, touchpoint or journal edit saved after your session
-  ended says *Could not save the changes* and keeps your text; sign in again in another tab and
-  save once more. A profile photo says it could not be uploaded.
+- **Signed out meanwhile?** What you can also save with Stella out of reach, such as a moment or
+  a note (see *Stella on your phone*), is kept on your device as *Not sent yet* and sent after you
+  sign in again, so don't type it a second time. Any other save, such as a change to something
+  already there, is not stored and your text stays: sign in again in another tab and save once more. A note, touchpoint or journal edit says *Could not save the changes*, a profile photo
+  that it could not be uploaded, and other forms show a notice with **Sign in**.
 - **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; **Write a moment** in it puts the
   cursor in the field (`Enter` alone opens the person you opened last, see *Finding things*).
   **`⌘⏎` / `Ctrl-⏎`** saves.
@@ -2055,6 +2057,15 @@ the middle of saving does it turn into *Not sent yet*, and it is sent later like
 never twice. If you change it while it waits and Stella turns out to have got the
 first version after all, it says so under *Could not send*: save it again to send your change
 as well, or discard it to leave the first version as it is.
+
+If you are no longer signed in to Stella when you press *Save*, it depends on what you save.
+What you can also save with Stella out of reach (above: a moment, a note, a new person and so on,
+a new gift, to-do or plan, or a ticked to-do) is kept on your device as *Not sent yet* and sent
+after you sign in again, so don't type it a second time. Any other save, such as a change to
+something already there, is not stored, and your text stays in the form. A notice says so and offers
+**Sign in**, which opens in a new tab; sign in there, come back and save again. Editing a note, a
+touchpoint or a journal entry says *Could not save the changes* instead, and keeps your text the
+same way.
 
 If your household reaches Stella through a login page of its own, that sign-in can run out while
 the app is open. The yellow line then says so instead of *offline* and offers **Sign in again**.

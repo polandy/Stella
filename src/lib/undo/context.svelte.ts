@@ -1,4 +1,5 @@
-import { getContext, setContext } from 'svelte';
+import { getContext, onMount, setContext } from 'svelte';
+import { noticeSignedOutSaves } from '../forms/session-ended-notice';
 import {
 	createPendingRemovals,
 	type NoticeAction,
@@ -71,6 +72,7 @@ export function provideRemovals(): Removals {
 		release: store.release
 	};
 	setContext(CONTEXT_KEY, removals);
+	onMount(() => noticeSignedOutSaves(removals, t));
 	return removals;
 }
 
