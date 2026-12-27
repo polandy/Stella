@@ -144,6 +144,7 @@ const commands = {
 	rename: commandWith('circle.rename', { circleId: 'c1', name: 'Big Choir' }),
 	role: commandWith('circle.setRole', { ...onLea, circleId: 'c1', role: 'Bass' })
 };
+const leave = commandWith('circle.leave', { ...onLea, circleId: 'c1' });
 type Key = keyof typeof commands;
 const EXPECT: Record<Key, string | null> = {
 	reword: BODY,
@@ -267,6 +268,19 @@ describe('what was changed or removed since stays', () => {
 		expect(everything()).toEqual(now);
 	});
 
+	it('leaves a note as edited when somebody its old text named is out of sight', async () => {
+		seed();
+		await apply(item('note'));
+		world.db
+			.update(contact)
+			.set({ visibility: 'private', createdBy: 'u2' })
+			.where(eq(contact.id, 'tom'))
+			.run();
+		const now = everything();
+		expect(await undo()).toMatchObject({ kept: [{ type: 'note.edit', title: 'Spielt Bass' }] });
+		expect(everything()).toEqual(now);
+	});
+
 	it.each<Key>(['reword', 'removeMoment', 'note', 'describe', 'gender', 'role'])(
 		'%s of a person the member no longer sees',
 		async (key) => {
@@ -308,6 +322,26 @@ describe('a new circle', () => {
 				world.db
 					.insert(circle)
 					.values({ ...circleRow, parentCircleId })
+					.run();
+			}
+		],
+		[
+			'a photo was added to it',
+			(circleId) => {
+				world.db
+					.insert(photo)
+					.values({
+						id: 'ph1',
+						householdId: 'h1',
+						circleId,
+						createdBy: 'u1',
+						filePath: 'f',
+						thumbPath: 't',
+						mime: 'image/jpeg',
+						sizeBytes: 1,
+						width: 1,
+						height: 1
+					})
 					.run();
 			}
 		]
@@ -379,6 +413,21 @@ describe('who and what a set may take', () => {
 		const outcome = await run({ command: commands[key], expect: expectation });
 		if (outcome.status !== 'refused') throw new Error(outcome.status);
 		expect([outcome.index, inEnglish(outcome.reason)]).toEqual([0, reason]);
+		expect(everything()).toEqual(before);
+	});
+
+	it.each<[string, ChangeSetItem, ChangeSetItem]>([
+		['role beside leave', item('role'), { command: leave, expect: 'Alto' }],
+		['leave beside role', { command: leave, expect: 'Alto' }, item('role')]
+	])('takes a membership once: %s', async (_name, first, second) => {
+		seed();
+		const before = everything();
+		const outcome = await run(first, second);
+		if (outcome.status !== 'refused') throw new Error(outcome.status);
+		expect([outcome.index, inEnglish(outcome.reason)]).toEqual([
+			1,
+			'Another row already changes this value. Save only one of them.'
+		]);
 		expect(everything()).toEqual(before);
 	});
 
