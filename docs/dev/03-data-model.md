@@ -1234,8 +1234,8 @@ onto a new server still recognises what an unsent phone already delivered. Only 
 receipt is restored; one pending at the export is left out, so its resend is applied once.
 
 ### change_set
-One applied change set and what takes it back: the assistant's, or a moment saved or edited by hand,
-which is a set of one (docs/dev/02 §2.23).
+One applied change set and what takes it back: the assistant's, a moment saved or edited by hand,
+or a gift idea, to-do or outing added by hand, each a set of one (docs/dev/02 §2.23).
 
 | column | type | notes |
 |---|---|---|

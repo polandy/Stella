@@ -949,6 +949,8 @@ From Home, the **Gift idea** form under the write field notes one without openin
   whom, open ideas first and **Earlier** below. **Tomy gives…** in the **⋯** menu notes a new
   one: say what, for whom, and optionally when. A present for someone in the household is a
   surprise for them: it stays out of their sight here too, and the others see *Kept from Mama*.
+- **Saved too soon?** After you note an idea, *Idea noted for …* offers **Undo** for a few
+  seconds, and the idea is gone again.
 - Each gift says who noted it. The pencil changes it, the cross removes it (with *Undo* for a
   few seconds). Anyone who can see a gift can change it or mark it given — only the person who
   noted it can make it private.
@@ -1053,6 +1055,7 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
   from an age on. The ages need a birth year; without one, *Estimate age* takes you to it.
   A note, a link and what it cost fit under *Note or link* — the value is a whole number in your instance's currency (CHF unless set otherwise) and shows after the title.
 - Ideas come soonest first; those more than about three months away fold under *Later*.
+- After you save one, *Outing saved for …* offers **Undo** for a few seconds.
 - **Booked** under an idea means the date is fixed: it stops counting as an open idea but stays
   on the card until it is done. *Not booked* takes that back.
 - **Tick the box** on the right once you have done it. It moves to the **Done** tab with its
@@ -1098,6 +1101,7 @@ From Home, the **To-do** form under the write field notes one without opening th
 
 - **+ Add** asks only *what*. **By when?** adds a day if there is one; most things have none.
   Those with a day come first, soonest on top; one whose day has passed says *was due …*.
+  After you save one, *To-do saved for …* offers **Undo** for a few seconds.
 - **Tap the line** (or its box, on the right) when it is done. The line is struck through and stays while the message
   does; *Undo* in the message opens it again. Then it leaves the card and shows under **Activity** as *Done*, on the day it was
   ticked, with who ticked it. Done too soon? Untick its box there and it is open on the card
@@ -1230,7 +1234,8 @@ the wrong one. While your pointer rests on it, or you have tabbed to it, the clo
 starts again from the beginning once you move away. That goes for everything you can remove — a phone number, a date, a tag, a
 circle you leave. If someone else removed it first — in another tab, or another member of the
 household — it simply stays gone. Saving something says *Saved* in the same corner; for a moment you
-wrote it says *Moment saved* or *Changes saved*, with *Undo*. When a change takes
+wrote it says *Moment saved* or *Changes saved*, with *Undo*, and a new gift idea, to-do or outing
+is named in its own message, with *Undo* too. When a change takes
 a moment to work through — a relationship, say, with the map beside it to redraw — a small
 *Updating…* appears at the top of the window until it is done. Nothing is greyed out or locked
 while it is there: what is on the screen still stands, it is simply not the new answer yet.

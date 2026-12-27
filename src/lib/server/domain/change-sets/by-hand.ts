@@ -11,10 +11,10 @@ import { afterCommit } from '../commands/partially-applied';
 import { entryDigest } from '../journal/written';
 import { viewerOf } from './change-inverses';
 import { pruneChangeSets, type ChangeSetDeps, type KeptMoment } from './change-sets';
-import { inverseOfAddedPerson, readInverses, type Inverse } from './inverses';
+import { inverseOfAdded, inverseOfAddedPerson, readInverses, type Inverse } from './inverses';
 import { alike, entryOf, type MomentChange } from './moment-inverses';
 
-// A moment saved or edited by hand, kept as a change set of one so that its toast can take it back (docs/dev/02 §2.23).
+// A moment saved or edited, and an idea, to-do or outing added, kept as a set of one so that a toast can take it back (docs/dev/02 §2.23).
 
 type Captured = CommandResults['moment.capture'];
 type State = Pick<MomentChange, 'before' | 'planIds'> & {
@@ -149,7 +149,24 @@ async function recordPhoto(
 	});
 }
 
-/** `handlers` as the dispatcher calls them: a moment's save is kept as a set, whose id its result carries. */
+type AddedType = 'gift.add' | 'todo.add' | 'plan.add';
+
+/** Keeps an added record as a set and answers `result` with its id. */
+async function keptAdd<R extends object>(
+	deps: ChangeSetDeps,
+	actor: CommandActor,
+	type: AddedType,
+	ref: { contactId: string; id: string },
+	result: R
+): Promise<R & { changeSetId?: string }> {
+	return afterCommit(async () => {
+		const inverse = await inverseOfAdded(deps.stores, viewerOf(actor), type, ref);
+		if (!inverse) return result;
+		return { ...result, changeSetId: await keepSet(deps, actor, [inverse], null) };
+	});
+}
+
+/** `handlers` as the dispatcher calls them: a save by hand is kept as a set, whose id its result carries. */
 export function recordingHandlers(
 	deps: ChangeSetDeps & { receipts: Pick<CommandReceiptRepository, 'find'> },
 	handlers: CommandHandlers
@@ -173,6 +190,23 @@ export function recordingHandlers(
 			const captured = await handlers['moment.capture'](actor, payload);
 			const changeSetId = await afterCommit(() => recordCapture(deps, actor, that, captured));
 			return changeSetId ? { ...captured, changeSetId } : captured;
+		},
+		'gift.add': async (actor, payload) => {
+			const added = await handlers['gift.add'](actor, payload);
+			// Only an idea's toast takes it back (§2.23).
+			if (payload.state !== 'idea') return added;
+			const ref = { contactId: payload.contactId, id: added.giftId };
+			return keptAdd(deps, actor, 'gift.add', ref, added);
+		},
+		'todo.add': async (actor, payload) => {
+			const added = await handlers['todo.add'](actor, payload);
+			const ref = { contactId: payload.contactId, id: added.todoId };
+			return keptAdd(deps, actor, 'todo.add', ref, added);
+		},
+		'plan.add': async (actor, payload) => {
+			const added = await handlers['plan.add'](actor, payload);
+			const ref = { contactId: payload.contactId, id: added.planId };
+			return keptAdd(deps, actor, 'plan.add', ref, added);
 		},
 		'moment.photo': async (actor, payload) => {
 			const photoId = await handlers['moment.photo'](actor, payload);

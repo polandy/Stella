@@ -22,6 +22,7 @@
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
+	import { sayAddedTo } from '#lib/undo/added-toast.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import { birthOf } from '#lib/when/resolve.js';
 	import { planAddCommand } from './plan-add-command';
@@ -92,8 +93,8 @@
 				toCommand: (formData, id) => issueCommandOrNull(planAddCommand(formData, id, c.id)),
 				about: c.displayName,
 				errorKey: 'planError',
-				onApplied: () => {
-					removals.notify(t('components.saved'));
+				onApplied: (result) => {
+					sayAddedTo({ removals, t }, 'outing', c, result);
 					tab = 'ideas';
 					closeAdding();
 				},

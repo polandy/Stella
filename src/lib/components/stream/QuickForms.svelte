@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { sayAdded } from '#lib/undo/added-toast.svelte.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
 	import type { TypedName } from '#lib/people/new-person.js';
@@ -58,16 +59,17 @@
 	}
 
 	async function saved(
-		key: 'home.forms.ideaNoted' | 'home.forms.todoSaved',
+		kind: 'idea' | 'todo',
 		person: SelectablePerson,
-		href: string
+		href: string,
+		setId: string | null
 	) {
 		// Read before the reload, which may take this component with the sheet.
-		const text = t(key, { name: person.firstName ?? person.displayName });
+		const name = person.firstName ?? person.displayName;
 		const label = t('home.forms.open');
 		open = null;
 		await onsaved();
-		removals.notifyWithLink(text, { label, href });
+		sayAdded({ removals, t }, { kind, name, setId }, { label, href });
 	}
 </script>
 
@@ -86,7 +88,7 @@
 		{presetId}
 		{today}
 		oncancel={cancel}
-		onsaved={(person, href) => void saved('home.forms.ideaNoted', person, href)}
+		onsaved={(person, href, setId) => void saved('idea', person, href, setId)}
 	/>
 {:else if open === 'todo'}
 	<QuickTodoForm
@@ -94,7 +96,7 @@
 		{presetId}
 		{today}
 		oncancel={cancel}
-		onsaved={(person, href) => void saved('home.forms.todoSaved', person, href)}
+		onsaved={(person, href, setId) => void saved('todo', person, href, setId)}
 	/>
 {:else if scripted}
 	<div class="flex flex-wrap items-center gap-2 px-1 pt-2 text-sm" data-testid="quick-forms">

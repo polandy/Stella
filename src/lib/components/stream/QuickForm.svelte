@@ -12,6 +12,7 @@
 	import { contactSectionPath, type ContactSection } from '#lib/people/sections.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import type { QuickProblem } from '#lib/stream/quick-forms.js';
+	import { ANSWER_IN_PLACE, setIdOf } from '#lib/undo/saved-notice.js';
 	import type { SubmitFunction } from '$app/forms';
 	import { tick, untrack } from 'svelte';
 
@@ -39,7 +40,7 @@
 		/** What is posted beside the words. */
 		fields: (choice: string, person: SelectablePerson | undefined) => Record<string, string>;
 		oncancel: () => void;
-		onsaved: (person: SelectablePerson, href: string) => void;
+		onsaved: (person: SelectablePerson, href: string, setId: string | null) => void;
 	}
 	let {
 		name,
@@ -119,11 +120,12 @@
 		busy = true;
 		for (const [key, value] of Object.entries(fields(chosenValue, person)))
 			formData.set(key, value);
+		formData.set(ANSWER_IN_PLACE, '1');
 		const chosen = person;
 		const href = contactSectionPath(contactId, section);
 		return async ({ result, update }) => {
-			if (result.type === 'redirect' && result.location === href) {
-				if (chosen) onsaved(chosen, href);
+			if (result.type === 'success') {
+				if (chosen) onsaved(chosen, href, setIdOf(result.data));
 				return;
 			}
 			if (result.type === 'redirect') return update();

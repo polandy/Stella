@@ -123,7 +123,7 @@ test('a removed gift comes back with Undo', async ({ page }) => {
 	await expect(row).toHaveCount(1);
 
 	await row.getByRole('button', { name: `Remove “${book}”` }).click();
-	const toast = page.getByTestId('toast-undo');
+	const toast = page.getByTestId('toast-undo').filter({ hasText: 'Gift removed' });
 	await expect(toast).toContainText('Gift removed');
 	await expect(row).toHaveCount(0);
 
@@ -151,7 +151,7 @@ test('a gift already removed in another tab counts as removed', async ({ page, c
 	await ideaRow(page, book)
 		.getByRole('button', { name: `Remove “${book}”` })
 		.click();
-	await expect(page.getByTestId('toast-undo')).toBeVisible();
+	await expect(page.getByTestId('toast-undo').filter({ hasText: 'Gift removed' })).toBeVisible();
 	await openPeople(page);
 
 	// What the second tab asked for is done, so nothing failed; the layout holds navigation until the removal is answered.
