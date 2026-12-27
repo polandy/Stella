@@ -42,5 +42,14 @@ export const KINDS = {
 	'plan.remove': { icon: 'explore', data: 'plan' },
 	'note.remove': { icon: 'note', data: 'note' },
 	'date.remove': { icon: 'calendar', data: 'date' },
+	'gift.assign': { icon: 'gift', data: 'gift' },
+	'gift.edit': { icon: 'gift', data: 'gift' },
+	'todo.edit': { icon: 'todo', data: 'todo' },
+	'plan.edit': { icon: 'explore', data: 'plan' },
+	'plan.book': { icon: 'explore', data: 'plan' },
+	'stock.assign': { icon: 'stored', data: 'stock' },
+	'interaction.log': { icon: 'call', data: 'log' },
+	'giftGroup.add': { icon: 'gift', data: 'group' },
+	'stock.add': { icon: 'stored', data: 'stock' },
 	moment: { icon: 'journal', data: undefined }
 } as const satisfies Record<PreviewRow['action'], { icon: IconName; data: string | undefined }>;

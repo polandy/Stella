@@ -99,21 +99,21 @@ R removes, X cannot be taken back. *form* = a form action without a command.
 | mute | form | – | – | none | C | page |
 | **Moment** write | `moment.capture` | yes | yes | none | A | done |
 | edit own, remove | form | – | – | remove 8 s | C, R | slice 15 |
-| contact log (call, meeting) | `interaction.log` | – | – | none | A | slice 14 |
+| contact log (call, meeting) | `interaction.log` | yes | yes | in its set | A | done |
 | **Gift** idea, given | `gift.add` | yes | yes | none | A | done |
 | bought, given afterwards | `gift.markBought`, `.markGiven` | yes | yes | in its set | C | done |
-| who gives an open idea | `gift.assign` | – | – | none | C | slice 14 |
-| edit | `gift.edit` | – | – | none | C | slice 14 |
+| who gives an open idea | `gift.assign` | yes | yes | in its set | C | done |
+| edit | `gift.edit` | yes | yes | in its set | C | done |
 | remove | `gift.remove` | yes | – | in its set | R | done |
-| group gift, several givers | `giftGroup.*` | – | – | none | A, C | slice 14 |
-| stock, hand over from stock | `stock.*` | – | – | remove 8 s | A, C | slice 14 |
+| group gift, several givers | `giftGroup.*` | yes | yes | in its set | A, C | done |
+| stock, hand over from stock | `stock.*` | yes | yes | in its set | A, C | done |
 | **To-do** add | `todo.add` | yes | yes | none | A | done |
 | tick | `todo.tick` | yes | yes | in its set | C | done |
-| edit | `todo.edit` | – | – | none | C | slice 14 |
+| edit | `todo.edit` | yes | yes | in its set | C | done |
 | remove | `todo.remove` | yes | – | in its set | R | done |
 | **Outing** add | `plan.add` | yes | yes | none | A | done |
 | done, remove | `plan.done`, `plan.remove` | yes | – | in its set | C, R | done |
-| book, edit | `plan.book`, `plan.edit` | – | – | unbook | C | slice 14 |
+| book, edit | `plan.book`, `plan.edit` | yes | yes | in its set | C | done |
 | **Review** pages (kin, last names, same address, first names) | form | – | – | partly | C | page |
 | **Import, restore, Nextcloud, Immich** | form | – | – | none | X | not |
 | **Settings**, members, API tokens, calendar feed | form | – | – | none | X | not |
@@ -167,12 +167,7 @@ a new name: [§2.28.11](../features/2.28-assistant.md#22811-changes-to-the-perso
 - **Circles and tags** are built (slice 8): [§2.28.12](../features/2.28-assistant.md#22812-relationships-circles-and-tags).
   Only slice 15 can create a circle, as a row.
 - **Bought.** The place it is kept at and its value are two empty fields on the row.
-- **One idea for several people** becomes one row and one group, however the model writes it. A gift
-  already given to several is one given gift each.
-- **Contact log.** The words of the text tell call, video, message, letter or visit; otherwise the
-  row asks. A visit is logged only when the member asks for it, since the moment already says it.
-- **Stock.** A number before the title is the count, else 1. A purchase that names a person is a gift
-  for that person, not stock.
+- **Group gifts, contact log and stock** are built (slice 14): [§2.28.14](../features/2.28-assistant.md#22814-contact-log-group-gifts-stock-and-changing-what-is-there).
 
 ## 5. What we measured
 
@@ -319,8 +314,8 @@ Offline there is no preview, so no change set waits on a device. The outbox stay
 
 Built in slice 12: propose, then confirm, the `people` part of the `person` read and the `circles`
 read, [§2.28.10](../features/2.28-assistant.md#22810-the-shared-tool-layer). The direct write
-tools are gone (decision 3). Slices 13 to 15 add their actions to `propose_changes`; slice 14 adds
-`list_stock` and `suggest_stock`, read as docs/dev/features/gift-stock.md defines them, which a
+tools are gone (decision 3). Slices 13 to 15 add their actions to `propose_changes`; slice 14 added its own
+and `list_stock` and `suggest_stock`, read as docs/dev/features/gift-stock.md defines them, which a
 **read** token may use.
 
 ## 9. Privacy and safety
@@ -353,7 +348,8 @@ tools are gone (decision 3). Slices 13 to 15 add their actions to `propose_chang
 | 10 | built: §2.28.3 new person, §2.28.1, §2.28.5 `contact.add` in a set; `design/screens/home.md`, `docs/user/using-stella.md` |
 | 11 | built: §2.28.1, §2.28.8 one field; `home.md`; `docs/user/using-stella.md` |
 | 12 | built: §2.28.10 propose and confirm, more reads; breaking for MCP clients; docs/dev/03; `docs/user/mcp.md` |
-| 13, 14, 15 | §2.28.2, §2.28.10, §2.2; for 14 also §2.6, §2.25, §2.27 and gift-stock.md |
+| 13, 15 | §2.28.2, §2.28.10, §2.2 |
+| 14 | built: §2.28.2, §2.28.10, §2.28.14; §2.6, §2.25, §2.27, gift-stock.md, docs/dev/04 §4.3; `docs/user/using-stella.md`, `docs/user/mcp.md` |
 
 ## 11. Slice plan
 
@@ -377,7 +373,7 @@ spec as §10 says.
 | 11 | One field: write, change or ask (built) | 10 | `claude-sonnet-5-6` | UI consolidation; the routing itself is measured and fixed. |
 | 12 | MCP: propose, then confirm (built) | 11 | `claude-opus-5-6` | A public interface with expiry and replay that replaces tools clients already use. |
 | 13 | Archive, merge and delete a person | 12 | `claude-opus-5-6` | The only changes that cannot be taken back. |
-| 14 | Contact log, group gifts, stock, changing gifts, to-dos and outings | 13 | `claude-sonnet-5-6` | The established pattern over existing commands; the prompt grows and is measured. |
+| 14 | Contact log, group gifts, stock, changing gifts, to-dos and outings (built) | 13 | `claude-sonnet-5-6` | The established pattern over existing commands; the prompt grows and is measured. |
 | 15 | Own moments, notes, descriptions and circles | 14 | `claude-sonnet-5-6` | The same pattern again, with commands for four form actions. |
 
 ### 11.1 Taken over from the earlier plan

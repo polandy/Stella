@@ -35,7 +35,16 @@ export const ACTION_WORDS = {
 	circle_join: 'circle.join',
 	circle_leave: 'circle.leave',
 	tag_add: 'tag.add',
-	tag_remove: 'tag.remove'
+	tag_remove: 'tag.remove',
+	contact_log: 'interaction.log',
+	gift_group: 'giftGroup.add',
+	gift_assign: 'gift.assign',
+	stock_add: 'stock.add',
+	stock_give: 'stock.assign',
+	gift_change: 'gift.edit',
+	todo_change: 'todo.edit',
+	outing_change: 'plan.edit',
+	outing_book: 'plan.book'
 } as const;
 export type ActionWord = keyof typeof ACTION_WORDS;
 /** What a text may ask for; Stella carries out some of them (`proposalsOf`). */
@@ -69,7 +78,16 @@ export type FiledAction =
 	| 'plan.done'
 	| 'plan.remove'
 	| 'note.remove'
-	| 'date.remove';
+	| 'date.remove'
+	| 'interaction.log'
+	| 'giftGroup.add'
+	| 'gift.assign'
+	| 'stock.add'
+	| 'stock.assign'
+	| 'gift.edit'
+	| 'todo.edit'
+	| 'plan.edit'
+	| 'plan.book';
 export type NotYetAction = Exclude<Action, FiledAction>;
 
 /** What one person is to another, in the model's words. */
@@ -184,7 +202,23 @@ const LINES: Record<ActionWord, string> = {
 	circle_join: 'person is now in a club, class or group. text: its name.',
 	circle_leave: 'person left a club, class or group. text: its name.',
 	tag_add: 'the member asks for a tag on person. text: the tag.',
-	tag_remove: 'the member asks to take a tag off. text: the tag.'
+	tag_remove: 'the member asks to take a tag off. text: the tag.',
+	contact_log:
+		'a call, message or letter with person to keep in their log; a visit only when the member asks to log it. text: what it was.',
+	gift_group: 'one gift for several people together. person: all their names; text: the title.',
+	gift_assign:
+		'who will give person a gift still on the list, not handed over yet ("Rosa schenkt Kurt das Zelt"). other: who gives it; text: the title.',
+	stock_add:
+		'presents bought ahead for nobody yet ("auf Vorrat", "for the stock"). person: null; text: the count and the title.',
+	stock_give:
+		'a present from the stock ("aus dem Vorrat") for person. text: its title; when: the occasion.',
+	gift_change:
+		'a gift of person on the list is worded differently. text: the title so far, " -> ", the new one.',
+	todo_change:
+		'a task on record is reworded or moved to another day. text: the task so far, and " -> " the new wording if any; when: the new day.',
+	outing_change:
+		'a planned outing is reworded or moved. text: what it is so far, and " -> " the new wording if any; when: the new day.',
+	outing_book: 'a planned outing is booked or reserved. text: what; when: the day, if said.'
 };
 const actionList = (words: readonly ActionWord[]) =>
 	['Actions:', ...words.map((word) => `- ${word}: ${LINES[word]}`)].join('\n');
