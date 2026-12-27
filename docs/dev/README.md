@@ -12,4 +12,5 @@ The source of truth for how Stella is built. User and operator guides are in [`.
 | [06-roadmap.md](06-roadmap.md) | Roadmap |
 | [07-deployment.md](07-deployment.md) | Deployment |
 | [08-coding-guidelines.md](08-coding-guidelines.md) | Coding guidelines |
+| [09-whats-new.md](09-whats-new.md) | The release text shown after an update, and its check |
 | `concepts/` | Reviews and concept notes |
