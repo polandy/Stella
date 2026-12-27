@@ -222,7 +222,8 @@ then `bun run coverage:changed` (against `origin/main`; uncommitted and untracke
   `src/lib/graph/cytoscape/`, `src/service-worker/`) are judged once a unit test loads the file; until then §8.5 and the
   e2e suite cover them. Any other source file no test loads fails, unless it holds only types.
 - **A line that cannot run under Bun** carries `// untested: <reason>`, at its end or above it;
-  the mark reaches down to the next line a test runs. A mark without a reason does not count.
+  the mark reaches down to the next blank line or line a test runs, whichever comes first. A mark
+  without a reason does not count.
 - A line that ran is not yet a line that is asserted: whether the test could fail stays the
   review's question.
 

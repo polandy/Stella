@@ -23,7 +23,11 @@ if (!existsSync(REPORT)) {
 const coverage = parseLcov(readFileSync(REPORT, 'utf8'));
 
 const from = git('merge-base', base, 'HEAD').trim();
-const changed = addedLines(git('diff', '-U0', '-M', from, '--', 'src', 'eslint-rules'));
+// The parser needs these prefixes whatever the developer's git config says.
+const PREFIXES = ['--src-prefix=a/', '--dst-prefix=b/'];
+const changed = addedLines(
+	git('diff', '-U0', '-M', ...PREFIXES, from, '--', 'src', 'eslint-rules')
+);
 const untracked = git('ls-files', '-z', '--others', '--exclude-standard', 'src', 'eslint-rules');
 
 const files: ChangedFile[] = [

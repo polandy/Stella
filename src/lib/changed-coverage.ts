@@ -56,6 +56,7 @@ function unrunLines(file: ChangedFile, hits: ReadonlyMap<number, number> | undef
 		const number = index + 1;
 		const code = source.trim();
 		if (MARK.test(code)) marked = true;
+		if (code === '') marked = false;
 		if (NO_BEHAVIOUR.test(code)) return;
 		// Without a report for the file, every changed line counts as not run.
 		const ran = hits ? hits.get(number) !== 0 : !changed.has(number);
