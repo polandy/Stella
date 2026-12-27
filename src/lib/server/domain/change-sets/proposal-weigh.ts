@@ -11,16 +11,9 @@ import { type SetMoment } from './change-sets';
 import { currentValue } from './expectations';
 import { INVERTIBLE_TYPES } from './inverse-schema';
 import type { ProposalDeps, ShownChange, ShownEffect, ShownField, Risk } from './proposals';
-import {
-	afterOf,
-	buildRecord,
-	CHECK_ID,
-	isNew,
-	Refused,
-	type Built,
-	type Context
-} from './proposal-records';
+import { buildRecord, isNew, Refused, type Built, type Context } from './proposal-records';
 import { buildOwn } from './proposal-own';
+import { afterOf, CHECK_ID } from './proposal-after';
 import { recordNamed } from './proposal-named';
 import { buildPerson } from './proposal-people';
 import { peopleToKeepFrom } from '../shared/idea-on-person';
