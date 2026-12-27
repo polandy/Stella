@@ -161,6 +161,8 @@ test('a passed idea deleted from Home is gone once the undo window closes', asyn
 	await expect(ask(page, titles.run)).toHaveCount(0);
 });
 
+const MOVED_TEXT = 'This idea is on another day now, so nothing was changed.';
+
 test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', async ({
 	page,
 	context
@@ -184,13 +186,15 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 		await expect(ask(other, title)).toHaveCount(0);
 	}
 
-	// Delete is only held for the undo window, so it goes first; Done then reloads Home.
+	// Delete is only held for the undo window, so it goes first.
 	await ask(page, titles.swim).getByRole('button', { name: 'Delete' }).click();
 	await ask(page, titles.walk).getByTestId('plan-done').click();
-	// The toast follows the answer to Done.
+	// The refusal is told on the rail and in a notice, and no toast claims the outing was ticked.
+	await expect(comingUp(page).getByRole('alert').filter({ hasText: MOVED_TEXT })).toBeVisible();
+	await expect(page.getByTestId('toast-notice').filter({ hasText: MOVED_TEXT })).toHaveCount(1);
 	await expect(
 		page.getByTestId('toast-undo').filter({ hasText: `Done: ${titles.walk}` })
-	).toBeVisible();
+	).toHaveCount(0);
 	const removed = page.waitForResponse(
 		(response) => response.request().method() === 'POST' && response.url().includes('removePlan')
 	);
@@ -201,6 +205,11 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 	});
 	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
 	await removed;
+	// The refused Delete says why, not "could not remove", and Home reloads so the stale question goes.
+	// Done's notice has run out by now, so the one left is Delete's.
+	await expect(page.getByTestId('toast-notice').filter({ hasText: MOVED_TEXT })).toHaveCount(1);
+	await expect(ask(page, titles.swim)).toHaveCount(0);
+	await expect(ask(page, titles.walk)).toHaveCount(0);
 	await page.clock.resume();
 
 	// Neither was ticked or removed: a year ahead, the card folds both away, nothing done.
@@ -220,6 +229,30 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 	await openEverythingAhead(page);
 	await ask(page, titles.run).getByRole('button', { name: 'Keep without a date' }).click();
 	await expect(ask(page, titles.run)).toHaveCount(0);
+});
+
+test('a stale Done from the only question says why after Home reloads', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const { titles } = await seedMia(page, ['walk']);
+	await page.goto('/');
+	await openEverythingAhead(page);
+	await expect(ask(page, titles.walk)).toBeVisible();
+
+	const other = await context.newPage();
+	await other.clock.install({ time: new Date(FIXED_NOW) });
+	await other.goto('/');
+	await openEverythingAhead(other);
+	await ask(other, titles.walk).getByRole('button', { name: 'Next year' }).click();
+	await expect(ask(other, titles.walk)).toHaveCount(0);
+
+	await ask(page, titles.walk).getByTestId('plan-done').click();
+	// Nothing else is ahead, so the reload unmounts the rail: only the toast still says why.
+	await expect(page.getByTestId('toast-notice').filter({ hasText: MOVED_TEXT })).toBeVisible();
+	await expect(ask(page, titles.walk)).toHaveCount(0);
 });
 
 test('a stale Delete from the question leaves an idea ticked done meanwhile on its card', async ({
@@ -252,6 +285,7 @@ test('a stale Delete from the question leaves an idea ticked done meanwhile on i
 	await card.getByRole('tab', { name: /Done/ }).click();
 	await expect(card).toContainText(titles.walk);
 });
+
 test('the other member sees the shared ideas on Home, never a private one', async ({
 	page,
 	browser
