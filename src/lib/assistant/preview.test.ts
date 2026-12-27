@@ -626,7 +626,7 @@ describe('the moment beside a surprise', () => {
 			over: Partial<Proposal> = {},
 			keepFrom = ['leo']
 		) =>
-			review([{ ...surprise, kind: 'giftBought', giver: null, found, ...over }, todo], {
+			review([{ ...surprise, kind: 'giftBought', giver: null, ...weighed(found), ...over }, todo], {
 				keepFrom
 			});
 

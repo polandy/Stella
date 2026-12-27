@@ -289,7 +289,7 @@ describe('the moment beside a hidden record of another stage', () => {
 			photos: 1,
 			anchorId: null,
 			referenced: [],
-			subjectIds: [],
+			subjectIds: ['oskar'],
 			allowed: () => true,
 			locale: 'de',
 			visibility: 'shared'
