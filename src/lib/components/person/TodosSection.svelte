@@ -17,6 +17,7 @@
 	import { asksForNewTodo } from '#lib/todos/todos.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
+	import { sayAddedTo } from '#lib/undo/added-toast.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import { tick } from 'svelte';
 	import TodoForm from './TodoForm.svelte';
@@ -94,8 +95,8 @@
 				},
 				about: c.displayName,
 				errorKey: 'todoError',
-				onApplied: () => {
-					removals.notify(t('components.saved'));
+				onApplied: (result) => {
+					sayAddedTo({ removals, t }, 'todo', c, result);
 					closeAdding();
 				},
 				onKept: closeAdding
