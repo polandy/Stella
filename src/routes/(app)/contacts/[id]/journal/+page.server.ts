@@ -41,7 +41,7 @@ import { say, translator } from '#lib/server/i18n/say.js';
 import type { MessageKey } from '#lib/i18n/translate.js';
 import { todayFor } from '#lib/dates/today.js';
 import { EditSchema, WrittenSchema } from './journal-forms';
-import { activeTagsFor, journalEntriesFor } from './journal-view';
+import { activeTagsFor, journalEntriesFor, ownMomentsAlone } from './journal-view';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const viewer = requireViewer(locals);
@@ -85,6 +85,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		today: todayFor(systemClock),
 		tags,
 		activeTags,
+		ownMoments: ownMomentsAlone(entries, viewer.id, contact.id),
 		entries: journalEntriesFor({
 			remover,
 			contactId: contact.id,

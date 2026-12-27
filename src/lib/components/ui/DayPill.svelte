@@ -15,13 +15,13 @@
 		value: string;
 		/** The viewer's local day: the default, and the latest day allowed. */
 		today: string;
+		/** Bindable: the day the reader picked; null follows `value`, so a page kept open past midnight moves on. */
+		chosen?: string | null;
 	}
-	let { name, value, today }: Props = $props();
+	let { name, value, today, chosen = $bindable(null) }: Props = $props();
 
 	const i18n = useI18n();
 
-	// Null until the reader picks: follows `value`, so a page kept open past midnight moves on.
-	let chosen = $state<string | null>(null);
 	const day = $derived(chosen ?? value);
 	const offTheDefault = $derived(day !== today);
 

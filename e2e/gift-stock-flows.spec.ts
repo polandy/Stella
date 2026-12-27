@@ -119,14 +119,15 @@ test('an item added offline waits on the page and is sent once Stella is back', 
 	await expect(page.getByTestId('kept-stock')).toContainText(title);
 	await expect(cardOf(page, title)).toHaveCount(0);
 
-	// Listening before the way opens: going online sends at once.
+	// Listened for before the way opens: coming online sends what is kept at once.
 	const sent = page.waitForResponse(
 		(response) => response.url().endsWith('/api/commands') && response.request().method() === 'POST'
 	);
 	await context.setOffline(false);
 	expect((await sent).ok()).toBe(true);
-	// Emptied before the reload, so the reload cannot cut the answer off.
 	await expect(page.getByTestId('kept-stock')).toHaveCount(0);
+	await expect(cardOf(page, title).getByTestId('stock-item-free')).toHaveText('1 free');
+
 	await page.reload();
 	await appReady(page);
 	await expect(page.getByTestId('kept-stock')).toHaveCount(0);

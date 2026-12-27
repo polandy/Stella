@@ -88,7 +88,7 @@ test('keeps a journal entry offline above the timeline, and sends it with its ph
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('menuitem', { name: 'From this device' }).click();
 	await (await chooser).setFiles([dot('kept-entry.png')]);
-	await expect(page.getByText('1 photo ready')).toBeVisible();
+	await expect(page.getByTestId('picked-photo')).toHaveCount(1);
 	await writeEntry(page, 'a kept entry from the mountain hut');
 	const kept = page.getByTestId('kept-entries').locator('li');
 	await expect(kept).toContainText('a kept entry from the mountain hut');
