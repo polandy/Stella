@@ -200,6 +200,13 @@ async function fitsEverySize(page: Page): Promise<void> {
 	}
 }
 
+/** Six letters no other attempt shares, so a name made from them is this attempt's alone. */
+function runLetters(): string {
+	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
+		String.fromCharCode(97 + (byte % 26))
+	).join('');
+}
+
 /** How many shares the device still holds for the sheet. */
 async function sharesHeld(page: Page): Promise<number> {
 	return page.evaluate(
@@ -235,7 +242,7 @@ test('keeps the shared photo when the profile photo is refused with a plain 200'
 	page,
 	context
 }) => {
-	await cropShareAsAvatar(page, 'Refusa');
+	await cropShareAsAvatar(page, `Refusa${runLetters()}`);
 	// SvelteKit answers an action's fail() with HTTP 200, so only the answer says it failed.
 	await context.route(
 		(url) => url.search === '?/setAvatar',
@@ -258,7 +265,7 @@ test('keeps the shared photo when the session ended before the profile photo was
 	page,
 	context
 }) => {
-	await cropShareAsAvatar(page, 'Signata');
+	await cropShareAsAvatar(page, `Signata${runLetters()}`);
 	await context.clearCookies();
 	await useCrop(page).click();
 
