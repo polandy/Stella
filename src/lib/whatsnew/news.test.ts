@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { newsFor } from './news';
+import { allNews, newsFor, newsIn } from './news';
 import type { Point, Release } from './parse';
 
 const point = (title: string): Point => ({ title, sentence: 's.', place: 'everywhere' });
@@ -67,5 +67,33 @@ describe('newsFor', () => {
 
 	it('ignores sections above the running version', () => {
 		expect(versions(newsFor(all, '0.1.9', '0.1.8'))).toEqual(['0.1.9']);
+	});
+});
+
+describe('allNews', () => {
+	it('lists every release with points up to the running one, newest first and uncut', () => {
+		const all = [
+			release('0.1.2'),
+			release('0.1.10', 5),
+			release('0.1.9', 0),
+			release('0.1.11'),
+			release('0.1.8'),
+			release('0.1.7')
+		];
+		const list = allNews(all, '0.1.10');
+		expect(list.map((r) => r.version)).toEqual(['0.1.10', '0.1.8', '0.1.7', '0.1.2']);
+		expect(list[0]?.points.en).toHaveLength(5);
+	});
+
+	it('is empty when only a pending release has points', () => {
+		expect(allNews([release('0.1.36')], '0.1.35')).toEqual([]);
+	});
+});
+
+describe('newsIn', () => {
+	it('reads the points in the language asked for, and drops a release without them', () => {
+		expect(newsIn([release('0.1.2'), release('0.1.1', 0)], 'de')).toEqual([
+			{ version: '0.1.2', points: [point('de0')] }
+		]);
 	});
 });

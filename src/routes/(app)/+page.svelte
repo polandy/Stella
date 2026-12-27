@@ -8,19 +8,16 @@
 	import MomentComposer from '#lib/components/stream/MomentComposer.svelte';
 	import { ComposerReturn } from './composer-return.svelte.js';
 	import { askedIn } from '#lib/assistant/ask-link.js';
-	import StreamNotice from '#lib/components/stream/StreamNotice.svelte';
-	import StreamCirclePhoto from '#lib/components/stream/StreamCirclePhoto.svelte';
-	import { savedMomentAnchor } from '#lib/stream/saved-moment.js';
+	import Logo from '#lib/components/shell/Logo.svelte';
+	import WhatsNewCard from '#lib/components/whatsnew/WhatsNewCard.svelte';
+	import { HomeNotice } from './home-notice.svelte.js';
+	import { holdsDraft } from '#lib/stream/left-composer.js';
+	import StreamRow from '#lib/components/stream/StreamRow.svelte';
 	import { streamDays, streamTime } from '#lib/stream/days.js';
 	import { foldDays } from '#lib/stream/runs.js';
 	import { OpenRuns, type LeftRuns } from '#lib/stream/open-runs.svelte.js';
 	import { onDestroy, tick } from 'svelte';
-	import StreamRun from '#lib/components/stream/StreamRun.svelte';
 	import LinkSuggestionHint from '#lib/components/stream/LinkSuggestionHint.svelte';
-	import StreamMoment from '#lib/components/stream/StreamMoment.svelte';
-	import StreamPersonAdded from '#lib/components/stream/StreamPersonAdded.svelte';
-	import StreamInteraction from '#lib/components/stream/StreamInteraction.svelte';
-	import StreamRelationship from '#lib/components/stream/StreamRelationship.svelte';
 	import ComposeSheet from '#lib/components/stream/ComposeSheet.svelte';
 	import { anyAhead } from '#lib/calendar/this-week-items.js';
 	import HomeRail from '#lib/components/stream/HomeRail.svelte';
@@ -43,7 +40,6 @@
 	import type { ActionData, PageData, Snapshot } from './$types';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
-	/** Whom a stream notice may link to: the people this reader can see. */
 	const peopleIds = $derived(new Set(data.people.map((p) => p.id)));
 
 	// SvelteKit does not restore `#content`'s scroll on *Back*; the rows are back by then, as the page count is in the URL (docs/dev/02 §2.22.2).
@@ -83,10 +79,6 @@
 			? stream.days
 			: foldDays(stream.days)
 	);
-	/** Who did what a stream row reports: the actor, or *You*. */
-	const who = (item: { mine: boolean; actor: { name: string } }) =>
-		item.mine ? t('home.you') : item.actor.name;
-
 	const filtered = $derived(isNarrowed(data.filter));
 
 	// A ticked row stays, struck through, while its toast stands (docs/dev/02 §2.26.6).
@@ -119,6 +111,13 @@
 			editing !== null) &&
 			phone.current
 	);
+	// What an update brought stands from the start of a visit or not at all (docs/dev/09 §9.4).
+	const notice = new HomeNotice(
+		() => data.whatsNew,
+		() => outbox.mine.length > 0 || (back.left !== null && holdsDraft(back.left.state)),
+		() => Boolean(form?.momentError)
+	);
+
 	/** A question the command palette sent to *Ask* (docs/dev/02 §2.28.8). */
 	const asked = $derived(data.assistant ? askedIn(page.url.searchParams) : null);
 	back.followLayout(phone, () => ({ sheetOpen, asked }));
@@ -184,7 +183,9 @@
 
 <!-- The rail's column exists only while a date or to-do is close (docs/dev/05 §5.5); one class either way, never a static and a toggled one. -->
 <main
-	class="mx-auto grid w-full max-w-working gap-x-10 gap-y-6 px-4 py-6 md:px-6 md:py-10 lg:grid-rows-[auto_auto_1fr] {hasRail
+	class="mx-auto grid w-full max-w-working gap-x-10 gap-y-6 px-4 {notice.standing
+		? 'max-md:pb-6'
+		: 'max-md:py-6'} md:px-6 md:py-10 lg:grid-rows-[auto_auto_1fr] {hasRail
 		? 'lg:grid-cols-[minmax(0,1fr)_17rem]'
 		: 'lg:grid-cols-[minmax(0,1fr)]'}"
 >
@@ -198,7 +199,8 @@
 	<div
 		class="flex min-w-0 flex-col max-lg:order-1 lg:col-start-1 lg:row-start-2 {sheetOpen ||
 		form?.momentError ||
-		outbox.mine.length
+		outbox.mine.length ||
+		notice.standing
 			? ''
 			: 'max-md:hidden'}"
 	>
@@ -209,6 +211,12 @@
 			<div class="md:hidden">
 				<ComposeSheet onclose={closeSheet}>{@render composer()}</ComposeSheet>
 			</div>
+		{/if}
+
+		{#if notice.shown}
+			<WhatsNewCard news={notice.news} onclose={notice.close} onclosed={notice.closed}>
+				{#snippet mark()}<Logo size={34} />{/snippet}
+			</WhatsNewCard>
 		{/if}
 
 		<KeptList people={data.people} onedit={edit} />
@@ -239,69 +247,15 @@
 							{day.label}<span class="h-px flex-1 bg-border"></span>
 						</div>
 						{#each day.items as item (item.kind === 'run' ? item.id : item.kind + item.id)}
-							<!-- A moment's row is the target of *Moment saved · Show* (`saved-moment.ts`). -->
-							<article
-								id={item.kind === 'moment' ? savedMomentAnchor(item.id) : undefined}
-								class="stream-row group relative grid grid-cols-[minmax(32px,auto)_1fr] gap-3 rounded-app px-2.5 py-2.5 transition-colors hover:bg-card"
-							>
-								{#if item.kind === 'moment'}
-									<StreamMoment
-										{item}
-										members={data.members}
-										when={stream.when(item.at)}
-										timeZone={data.timeZone}
-									/>
-								{:else if item.kind === 'run'}
-									<StreamRun
-										run={item}
-										who={who(item)}
-										when={stream.when}
-										members={data.members}
-										open={openRuns.has(item)}
-										ontoggle={() => openRuns.toggle(item)}
-									/>
-								{:else if item.kind === 'person'}
-									<StreamPersonAdded
-										{item}
-										who={who(item)}
-										self={item.mine}
-										time={stream.when(item.at)}
-										members={data.members}
-									/>
-								{:else if item.kind === 'interaction'}
-									<StreamInteraction
-										{item}
-										who={who(item)}
-										self={item.mine}
-										time={stream.when(item.at)}
-										members={data.members}
-									/>
-								{:else if item.kind === 'circlePhoto'}
-									<StreamCirclePhoto
-										{item}
-										who={who(item)}
-										self={item.mine}
-										time={stream.when(item.at)}
-									/>
-								{:else if item.kind === 'notice'}
-									<StreamNotice
-										content={item.content}
-										who={who(item)}
-										self={item.mine}
-										time={stream.when(item.at)}
-										readerId={data.user.id}
-										canOpen={(id) => peopleIds.has(id)}
-									/>
-								{:else}
-									<StreamRelationship
-										{item}
-										who={who(item)}
-										self={item.mine}
-										time={stream.when(item.at)}
-										members={data.members}
-									/>
-								{/if}
-							</article>
+							<StreamRow
+								{item}
+								when={stream.when}
+								members={data.members}
+								timeZone={data.timeZone}
+								readerId={data.user.id}
+								{peopleIds}
+								{openRuns}
+							/>
 						{/each}
 					</li>
 				{/each}
