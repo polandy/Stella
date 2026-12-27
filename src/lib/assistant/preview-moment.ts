@@ -1,4 +1,4 @@
-import { mayBeKeptFrom } from './gift-surprise';
+import { keptByRecords, mayBeKeptFrom } from './gift-surprise';
 import { foldName } from '../immich/match';
 import { onlyRecords } from './preview-person';
 import type { PreviewContext } from './preview';
@@ -54,7 +54,22 @@ export function momentRow(
 	const why = recorded ? 'onlyRecords' : risks.includes('changes') ? 'onlyChanges' : 'onlyRemovals';
 	// The text names the gift, whether or not its row is ticked.
 	const frame = { visibility: at.visibility, keepFrom: review.sorted.keepFrom };
-	const surprised = [...new Set(rowsOf(review).flatMap((row) => mayBeKeptFrom(row, frame)))];
+	// A record is read from the proposals: a change that says nothing new has no row.
+	const surprised = [
+		...new Set([
+			...rowsOf(review).flatMap((row) => mayBeKeptFrom(row, frame)),
+			...review.sorted.proposals.flatMap((one) =>
+				keptByRecords(
+					{
+						...one,
+						person: personOf(review, one.person),
+						together: (one.together ?? []).map((choice) => personOf(review, choice))
+					},
+					frame
+				)
+			)
+		])
+	];
 	const byDefault = !recorded && momentDefault(risks) && surprised.length === 0;
 	const held = at.photos > 0 && surprised.length === 0;
 	const ticked = held || (review.momentChoice ?? byDefault);
