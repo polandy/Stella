@@ -245,6 +245,33 @@ describe('specs without a spec reference', () => {
 		expect(breaches(header)).toEqual(['e2e/search.spec.ts']);
 	});
 
+	it.each([
+		['test.use', 'test.use({ shiftedDate: false });\n'],
+		['a hook', 'test.beforeEach(async () => {});\n'],
+		['a describe', "test.describe('search', () => {\n"],
+		['a conditional skip', "test.skip(process.env.CI !== undefined, 'local only');\n"]
+	])('accepts a reference between %s and the first case', (_, setup) => {
+		expect(breaches(`${setup}// Search (docs/dev/02 §2.9).\n`)).toEqual([]);
+	});
+
+	it.each(['test', 'test.only', 'test.skip', 'test.fixme', 'test.fail'])(
+		'ends the header at a case written as %s',
+		(call) => {
+			const source = `${call}('finds', async () => {});\n// §2.9.\n`;
+			expect(specsWithoutReference([spec(source)])).toEqual(['e2e/search.spec.ts']);
+		}
+	);
+
+	it('counts a block comment line without a leading star', () => {
+		expect(breaches('/*\nSearch, §2.9.1.\n*/\n')).toEqual([]);
+	});
+
+	it('does not read a glob in a string as the start of a comment', () => {
+		expect(breaches("const GLOB = '**/api/*';\nconst HEADING = '§2.9.1';\n/* done */\n")).toEqual([
+			'e2e/search.spec.ts'
+		]);
+	});
+
 	it('does not count a reference below the first case', () => {
 		expect(specsWithoutReference([spec(`${body}// Search (docs/dev/02 §2.9).\n`)])).toEqual([
 			'e2e/search.spec.ts'
