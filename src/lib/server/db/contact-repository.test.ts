@@ -770,6 +770,12 @@ describe('deleting a member’s own person in a surprise (§2.25.11)', () => {
 		expect(gifts()).toHaveLength(2);
 	});
 
+	it('goes through once the member is removed from the household', async () => {
+		db.update(schema.user).set({ removedAt: 1 }).where(eq(schema.user.id, U2)).run();
+		expect(await repo.deleteDeletableBy(adminU1, 'c-mia', audit())).not.toBeNull();
+		expect(gifts().map((g) => g.id)).toEqual(['g-c-emma']);
+	});
+
 	it('goes through for the other person, and then for the member’s', async () => {
 		expect(await repo.deleteDeletableBy(adminU1, 'c-emma', audit())).not.toBeNull();
 		expect(await repo.deleteDeletableBy(adminU1, 'c-mia', audit())).not.toBeNull();

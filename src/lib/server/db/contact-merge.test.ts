@@ -692,6 +692,15 @@ describe('what would collide', () => {
 		]);
 	});
 
+	it('lets the duplicate go alone where the survivor’s member was removed', () => {
+		surpriseGroup('mem');
+		db.update(schema.user).set({ removedAt: 1 }).where(eq(schema.user.id, U2)).run();
+
+		expect(merge()).toBe(true);
+
+		expect(groupsNow()).toContainEqual(['g-dup', null]);
+	});
+
 	it('lets the duplicate go alone where the survivor is the only member it is kept from', () => {
 		surpriseGroup('dup');
 

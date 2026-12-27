@@ -1,6 +1,6 @@
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
-import { isMemberAccount } from '../access/query-scoping';
+import { isCurrentMemberWithOwnPerson } from '../access/query-scoping';
 import type { OwnPersonReads } from '../domain/shared/idea-on-person';
 import type * as schema from './schema';
 import { user } from './schema';
@@ -17,8 +17,7 @@ export function createDrizzleOwnPersonReads(db: BunSQLiteDatabase<typeof schema>
 					and(
 						eq(user.householdId, householdId),
 						eq(user.selfContactId, contactId),
-						isNull(user.removedAt),
-						isMemberAccount()
+						isCurrentMemberWithOwnPerson()
 					)
 				)
 				.get();
@@ -29,14 +28,7 @@ export function createDrizzleOwnPersonReads(db: BunSQLiteDatabase<typeof schema>
 			const rows = db
 				.select({ memberId: user.id, contactId: user.selfContactId })
 				.from(user)
-				.where(
-					and(
-						eq(user.householdId, householdId),
-						isNotNull(user.selfContactId),
-						isNull(user.removedAt),
-						isMemberAccount()
-					)
-				)
+				.where(and(eq(user.householdId, householdId), isCurrentMemberWithOwnPerson()))
 				.all();
 			return rows.flatMap(({ memberId, contactId }) =>
 				contactId === null ? [] : [{ memberId, contactId }]

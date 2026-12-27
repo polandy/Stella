@@ -34,12 +34,19 @@ export function panelOrder<M extends PanelMember>(members: readonly M[]): M[] {
 	});
 }
 
+/** One row for a person a merge left with two ideas in the group. */
+export function onePerPerson<M extends Pick<PanelMember, 'contactId'>>(members: readonly M[]): M[] {
+	return members.filter((m, i) => members.findIndex((n) => n.contactId === m.contactId) === i);
+}
+
 /** Everyone else the idea is for, as the card's *also for* line names them (D4). */
 export function alsoFor(
 	members: readonly Pick<PanelMember, 'contactId' | 'name'>[],
 	contactId: string
 ): string[] {
-	return members.filter((m) => m.contactId !== contactId).map((m) => m.name);
+	return onePerPerson(members)
+		.filter((m) => m.contactId !== contactId)
+		.map((m) => m.name);
 }
 
 const GROUP_PARAM = 'group';

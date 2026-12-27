@@ -4,6 +4,7 @@ import {
 	alsoFor,
 	giftGroupPanelPath,
 	panelOrder,
+	onePerPerson,
 	opensGiftGroup,
 	type PanelMember
 } from './group-panel';
@@ -40,6 +41,23 @@ describe('alsoFor', () => {
 		const members = [member('mia'), member('ben', { state: 'given' }), member('lea')];
 		expect(alsoFor(members, 'mia')).toEqual(['ben', 'lea']);
 		expect(alsoFor([member('mia')], 'mia')).toEqual([]);
+	});
+
+	it('names a person with two ideas once, and namesakes each', () => {
+		const members = [
+			member('mia'),
+			member('ben', { name: 'Kim' }),
+			member('ben', { name: 'Kim' }),
+			member('lea', { name: 'Kim' })
+		];
+		expect(alsoFor(members, 'mia')).toEqual(['Kim', 'Kim']);
+	});
+});
+
+describe('onePerPerson', () => {
+	it('keeps each person’s first row, in order', () => {
+		const rows = [member('mia'), member('ben'), member('mia', { state: 'bought' })];
+		expect(onePerPerson(rows)).toEqual(rows.slice(0, 2));
 	});
 });
 

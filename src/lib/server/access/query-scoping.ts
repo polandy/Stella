@@ -304,6 +304,11 @@ export function isMemberAccount(): SQL {
 	return eq(user.kind, 'member');
 }
 
+/** A current member who says which person they are: whom a surprise is kept from (docs/dev/02 §2.25.11). */
+export function isCurrentMemberWithOwnPerson(): SQL {
+	return and(isNotNull(user.selfContactId), isNull(user.removedAt), isMemberAccount())!;
+}
+
 /** The SQL of `canRemoveMember`: an admin, another current member of the same household. */
 export function memberRemovableBy(remover: Remover): SQL {
 	if (!remover.isAdmin) return sql`0`;

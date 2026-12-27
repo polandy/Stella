@@ -1,5 +1,6 @@
 import { and, asc, eq, isNotNull } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import { isCurrentMemberWithOwnPerson } from '../access/query-scoping';
 import { revealsSurprise, type GroupHolder } from '../domain/gifts/surprise-group';
 import type * as schema from './schema';
 import { gift, giftGroup, user } from './schema';
@@ -23,12 +24,12 @@ export function groupHolders(db: Db, householdId: string, groupId: string): Grou
 		.map((row) => ({ ...row, hiddenFromRecipient: row.hiddenFromRecipient !== 0 }));
 }
 
-/** The person records members say they are; a record belongs to one household, so no scope is needed. */
+/** The person records current members say they are; a record belongs to one household, so no scope is needed. */
 export function memberPeople(db: Db): Set<string> {
 	const rows = db
 		.select({ id: user.selfContactId })
 		.from(user)
-		.where(isNotNull(user.selfContactId))
+		.where(isCurrentMemberWithOwnPerson())
 		.all();
 	return new Set(rows.flatMap((row) => (row.id ? [row.id] : [])));
 }

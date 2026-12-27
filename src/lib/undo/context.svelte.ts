@@ -14,7 +14,6 @@ import { useTranslate } from '#lib/i18n/context.svelte.js';
 
 const CONTEXT_KEY = Symbol('pending-removals');
 
-/** What a component gets from context; `snapshot` is reactive. */
 /** The server's own reason for refusing, where the action gave one. */
 export function refusedFor(error: unknown): string | null {
 	if (!(error instanceof ActionFailedError) || error.answer === undefined) return null;
@@ -22,6 +21,7 @@ export function refusedFor(error: unknown): string | null {
 	return result.type === 'failure' ? refusalMessage(result.data) : null;
 }
 
+/** What a component gets from context; `snapshot` is reactive. */
 export interface Removals {
 	readonly snapshot: RemovalsSnapshot;
 	remove(removal: Removal): void;
