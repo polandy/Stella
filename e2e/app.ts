@@ -228,6 +228,28 @@ export async function fillDate(scope: Locator, groupName: string, iso: string): 
 	}).toPass();
 }
 
+/** Picks an older day from the day pill's calendar, the year chosen beside the month. */
+export async function pickDay(scope: Locator, iso: string): Promise<void> {
+	const [year = '', month = '', day = ''] = iso.split('-');
+	await scope.getByRole('button', { name: /^Day:/ }).click();
+	await scope.getByRole('menuitem', { name: 'Another day…' }).click();
+	const calendar = scope.getByRole('group', { name: 'Choose a day' });
+	await calendar.getByLabel('Year').selectOption(year);
+	const named = calendar.locator(`[data-day="${year}-${month}-${day}"]`);
+	const shown = () =>
+		calendar
+			.locator('[data-day]')
+			.first()
+			.getAttribute('data-day')
+			.then((first) => first?.slice(0, 7) ?? '');
+	for (let from = await shown(); from !== `${year}-${month}`; from = await shown()) {
+		const later = from < `${year}-${month}`;
+		await calendar.getByRole('button', { name: later ? 'Next month' : 'Previous month' }).click();
+	}
+	await named.click();
+	await expect(calendar).toHaveCount(0);
+}
+
 /** Home's full *To-dos* and *Coming up* sections stand under *Everything ahead*, closed at first. */
 export async function openEverythingAhead(page: Page): Promise<void> {
 	// A press before hydration opens nothing.

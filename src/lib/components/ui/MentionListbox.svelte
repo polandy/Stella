@@ -14,8 +14,22 @@
 		namesakes: ReadonlyMap<string, Distinction>;
 		onchoose: (index: number) => void;
 		onhighlight: (index: number) => void;
+		/** Where the list stands and how wide it is. */
+		class: string;
+		/** The most it may grow before it scrolls, in pixels. */
+		maxHeight: number;
 	}
-	let { id, people, highlighted, optionId, namesakes, onchoose, onhighlight }: Props = $props();
+	let {
+		id,
+		people,
+		highlighted,
+		optionId,
+		namesakes,
+		onchoose,
+		onhighlight,
+		class: className,
+		maxHeight
+	}: Props = $props();
 
 	const t = useTranslate();
 </script>
@@ -25,7 +39,8 @@
 	role="listbox"
 	aria-label={t('composer.people')}
 	data-testid="mention-picker"
-	class="absolute top-full left-2 z-10 -mt-1 w-[min(320px,calc(100%-1rem))] rounded-app border border-border bg-card p-1 shadow-pop"
+	style:max-height="{maxHeight}px"
+	class="absolute overflow-y-auto rounded-app border border-border bg-card p-1 shadow-pop {className}"
 >
 	{#each people as person, i (person.id)}
 		<!-- The li is only the list's own markup: a listbox may contain options, not items. -->

@@ -188,7 +188,7 @@ test('a journal entry takes a photo from Immich through its photo menu', async (
 	await fromImmichInMenu(page, page.getByRole('button', { name: 'Add photos' }));
 	await toNewestDay(page);
 	await addFirst(page, 1);
-	await expect(page.getByText('1 photo ready')).toBeVisible();
+	await expect(page.getByTestId('editor-immich-pick')).toHaveCount(1);
 
 	await page
 		.getByRole('textbox', { name: 'Moment', exact: true })

@@ -8,6 +8,7 @@
 	import { journalEntryAnchor } from '#lib/people/sections.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { ComponentProps } from 'svelte';
+	import type { EntryEditing } from './entry-editing.svelte.js';
 	import JournalEntryEditor from './JournalEntryEditor.svelte';
 	import MomentWith from './MomentWith.svelte';
 	import ImmichPhotoTile from '#lib/components/immich/ImmichPhotoTile.svelte';
@@ -20,12 +21,12 @@
 		entry,
 		contact,
 		day,
+		today,
 		candidates,
 		tags,
 		immichLibrary,
 		editing,
-		onEdit,
-		onDoneEditing,
+		isPrimary,
 		onRemove
 	}: {
 		entry: EditorProps['entry'] & {
@@ -41,15 +42,16 @@
 		contact: { id: string; displayName: string };
 		/** The day the entry is under, for the photos' alt text. */
 		day: string;
+		today: string;
 		candidates: EditorProps['candidates'];
 		tags: EditorProps['tags'];
 		immichLibrary: EditorProps['immichLibrary'];
-		/** This entry is the one being edited — only one at a time. */
-		editing: boolean;
-		onEdit: () => void;
-		onDoneEditing: () => void;
+		/** The page's one editor, which may be on this entry. */
+		editing: EntryEditing;
+		/** The editor's *Save* is the page's filled button. */
+		isPrimary: boolean;
 		/** The × was pressed; the page holds the removal back for an undo window. */
-		onRemove: (event: SubmitEvent) => void;
+		onRemove: (event: SubmitEvent & { currentTarget: HTMLFormElement }) => void;
 	} = $props();
 
 	const t = useI18n().t;
@@ -59,9 +61,12 @@
 	const veilId = $derived(`journal:${entry.id}`);
 	const titleShown = $derived(entry.visibility !== 'private' || !veil.isVeiled(veilId));
 
-	function startEdit() {
+	const isOpen = $derived(editing.isOn(entry.id));
+
+	function toggleEdit() {
+		if (isOpen) return void editing.cancel();
 		if (entry.visibility === 'private') veil.revealForEdit(veilId);
-		onEdit();
+		editing.start(entry);
 	}
 </script>
 
@@ -94,7 +99,9 @@
 					class="tap-target grid size-6 place-items-center text-fg-subtle hover:text-fg"
 					aria-label={t('journal.editEntry')}
 					title={t('journal.editEntry')}
-					onclick={() => (editing ? onDoneEditing() : startEdit())}
+					aria-expanded={isOpen}
+					data-edits={entry.id}
+					onclick={toggleEdit}
 				>
 					<Icon name="write" size={15} />
 				</button>
@@ -116,16 +123,20 @@
 	</div>
 	<MomentWith others={othersThan(entry.subjects, contact.id)} />
 	<!-- The entry and its editor glide into each other in place (docs/dev/05 §5.11). -->
-	<Swap when={editing}>
-		<JournalEntryEditor
-			contactId={contact.id}
-			{entry}
-			{day}
-			{immichLibrary}
-			{candidates}
-			{tags}
-			onDone={onDoneEditing}
-		/>
+	<Swap when={isOpen}>
+		{#key editing.current}
+			<JournalEntryEditor
+				contactId={contact.id}
+				{editing}
+				{entry}
+				{day}
+				{today}
+				{immichLibrary}
+				{candidates}
+				{tags}
+				{isPrimary}
+			/>
+		{/key}
 		{#snippet otherwise()}
 			<Veil id={veilId} isPrivate={entry.visibility === 'private'} label={t('privacy.veil.moment')}>
 				{#snippet standIn()}
@@ -141,7 +152,7 @@
 	</Swap>
 
 	<!-- While editing, the editor shows the photos. -->
-	{#if (entry.photos.length || entry.immichPhotos.length) && !editing}
+	{#if (entry.photos.length || entry.immichPhotos.length) && !isOpen}
 		<!-- The same veil as the text: one tap shows both. -->
 		<Veil
 			id={veilId}
