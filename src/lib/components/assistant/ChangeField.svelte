@@ -3,7 +3,7 @@
 	import { FIELD } from '#lib/components/ui/field.js';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import type { PreviewField } from '#lib/assistant/preview.js';
-	import { dateKindKey } from '#lib/assistant/records.js';
+	import { dateKindKey, giverWords } from '#lib/assistant/records.js';
 	import { distanceOf, fullDay } from '#lib/assistant/when.js';
 	import { dayLabel } from '#lib/dates/labels.js';
 	import type { PersonOption } from '#lib/assistant/person-change.js';
@@ -59,7 +59,6 @@
 	/** What Escape does to the value. */
 	let restoreValue: (() => void) | undefined;
 	let trigger: HTMLButtonElement | undefined = $state();
-
 	const nameOf = (id: string) => names[id] ?? candidates.find((c) => c.id === id)?.displayName;
 	const label = $derived.by(() => {
 		const { name, page = '' } = field;
@@ -84,7 +83,7 @@
 
 	/** What may stay empty, and how it then reads. */
 	const whenEmpty = $derived(
-		field.name === 'formerName' || field.name === 'place' || field.name === 'value'
+		/^(formerName|place|value)$/.test(field.name) || (edit?.type === 'text' && edit.optional)
 			? t('assistant.none')
 			: edit?.type === 'day' && edit.optional
 				? t('dates.died.dayNotKnown')
@@ -100,6 +99,9 @@
 
 	function optionLabel({ value, label }: PersonOption): string {
 		if (field.name === 'contactKind') return kindLabel(value);
+		const worded =
+			field.name === 'logKind' ? `interactions.kind.${value}` : `assistant.stockOccasion.${value}`;
+		if (/^(logKind|stockOccasion)$/.test(field.name) && hasMessage(worded)) return t(worded);
 		if (field.name === 'scope')
 			return value === 'only'
 				? t('assistant.scope.only', { name: label ?? '' })
@@ -122,6 +124,8 @@
 		}
 		if (field.name === 'occasion')
 			return value ? occasionLabel(t, value) : t('assistant.occasionNone');
+		if (field.name === 'from')
+			return giverWords(value, t('assistant.giver.us'), t('assistant.giver.unseen'));
 		if (field.name === 'kind') return dateKindLabel(value);
 		if (field.name === 'died' && value === DECEASED) return t('dates.died.dayNotKnown');
 		if (
@@ -200,6 +204,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -- it only hears the keys of what it holds -->
 <dd class="min-w-0 py-1 text-sm break-words" data-field={field.name} {onkeydown}>
 	{#if edit?.type === 'person'}
+		{#if field.name === 'from'}{@render was()}{/if}
 		<PersonPick
 			choice={edit.choice}
 			variant="value"
