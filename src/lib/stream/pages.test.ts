@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { MAX_STREAM_PAGES, nextPagesHref, offersMorePages, streamPagesOf } from './pages';
+import {
+	loadsMorePages,
+	MAX_STREAM_PAGES,
+	nextPagesHref,
+	offersMorePages,
+	streamPagesOf
+} from './pages';
 
 const pagesOf = (query: string) => streamPagesOf(new URLSearchParams(query));
 
@@ -40,5 +46,28 @@ describe('nextPagesHref', () => {
 
 	it('adds the count to a plain Home', () => {
 		expect(nextPagesHref(new URL('http://x/'), 1)).toBe('/?pages=2');
+	});
+});
+
+describe('loadsMorePages', () => {
+	const loads = (from: string, to: string) =>
+		loadsMorePages(new URL(from, 'http://x'), new URL(to, 'http://x'));
+
+	it('is the same stream with more pages', () => {
+		expect(loads('/', '/?pages=2')).toBe(true);
+		expect(loads('/?kind=moment&tag=walk&pages=9', '/?kind=moment&tag=walk&pages=10')).toBe(true);
+	});
+
+	it('is not a reload of the same pages, nor a step back to fewer', () => {
+		expect(loads('/', '/')).toBe(false);
+		expect(loads('/?pages=2', '/?pages=2')).toBe(false);
+		expect(loads('/?pages=3', '/?pages=2')).toBe(false);
+	});
+
+	it('is not another filter, another page or another site', () => {
+		expect(loads('/?kind=moment', '/?kind=person&pages=2')).toBe(false);
+		expect(loads('/', '/?compose&pages=2')).toBe(false);
+		expect(loads('/', '/contacts?pages=2')).toBe(false);
+		expect(loads('/', 'http://y/?pages=2')).toBe(false);
 	});
 });

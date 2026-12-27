@@ -407,6 +407,13 @@
       "when": 1798275984451,
       "tag": "0057_change_proposal",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1798344178012,
+      "tag": "0058_whats_new_seen",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE `user` ADD `whats_new_seen` text;

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { registerFirstAdmin } from '../auth/accounts';
+import { acceptInvitation, createInvitation } from '../auth/invitations';
 import { createSession, validateSessionToken } from '../auth/session';
 import { SIGNED_OUT_PATH } from '../auth/oidc/logout';
 import type { Clock } from '../clock';
@@ -63,6 +64,43 @@ describe('createAuthServices', () => {
 
 		const { token } = await createSession(auth.sessionDeps, admin.id);
 		expect((await validateSessionToken(auth.sessionDeps, token))?.userId).toBe(admin.id);
+	});
+
+	it('starts every new account at the running version, whichever way it is made', async () => {
+		const build = () => ({ version: '1.2.3', whatsNew: '' });
+		const auth = createAuthServices({ config, db, clock, ids, build });
+		const admin = await registerFirstAdmin(auth.accountDeps, {
+			householdName: 'Pollari',
+			email: 'andy@example.test',
+			name: 'Andy',
+			password: 'correct horse battery',
+			locale: 'en'
+		});
+		const { token } = await createInvitation(auth.invitationDeps, admin);
+		await acceptInvitation(auth.invitationDeps, token, {
+			email: 'zoe@example.test',
+			name: 'Zoe',
+			password: 'correct horse battery',
+			locale: 'de'
+		});
+		await auth.completeLoginDeps.identities.provision({
+			issuer: 'iss',
+			subject: 'nina',
+			email: 'nina@example.test',
+			name: 'Nina',
+			role: 'member'
+		});
+
+		const seen = db
+			.select({ name: schema.user.name, seen: schema.user.whatsNewSeen })
+			.from(schema.user)
+			.orderBy(schema.user.name)
+			.all();
+		expect(seen).toEqual([
+			{ name: 'Andy', seen: '1.2.3' },
+			{ name: 'Nina', seen: '1.2.3' },
+			{ name: 'Zoe', seen: '1.2.3' }
+		]);
 	});
 
 	it('hands the injected clock and ids to the token, import and OIDC use-cases', () => {
