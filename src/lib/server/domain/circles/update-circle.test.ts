@@ -8,7 +8,7 @@ import {
 } from './circle-details';
 import type { CircleDetails } from './circles';
 import { CircleLoopError, CircleParentGoneError } from './nesting';
-import { updateCircle } from './update-circle';
+import { renameCircle, updateCircle } from './update-circle';
 
 const NOW = 1_700_000_000_000;
 const viewer = { id: 'u1', householdId: 'h1' };
@@ -24,7 +24,16 @@ function recordingRepo(visible: string[] = ['k1'], parents: Record<string, strin
 			return true;
 		},
 		getVisibleTo: async (_who, id) =>
-			visible.includes(id) ? someCircle(id, `Circle ${id}`) : null,
+			visible.includes(id)
+				? {
+						...someCircle(id, `Circle ${id}`),
+						kind: 'class' as const,
+						color: 'teal' as const,
+						description: 'Mrs Berger',
+						startDate: '2025-08-18',
+						endDate: '2026-07-03'
+					}
+				: null,
 		setParent: async (_who, circleId, parentId) => {
 			moves.push({ circleId, parentId });
 			return visible.includes(circleId);
@@ -198,5 +207,35 @@ describe('updateCircle', () => {
 			updateCircle(deps, viewer, 'k1', { name: 'Class', parentId: 'secret' })
 		).rejects.toThrow(CircleParentGoneError);
 		expect(writes).toEqual([]);
+	});
+});
+
+describe('renameCircle', () => {
+	it('changes the name and keeps what else the circle says', async () => {
+		const { deps, writes } = recordingRepo();
+		await renameCircle(deps, viewer, 'k1', ' Class 2B ');
+		expect(writes).toHaveLength(1);
+		const [written] = writes;
+		expect(written?.details).toEqual({
+			name: 'Class 2B',
+			kind: 'class',
+			color: 'teal',
+			description: 'Mrs Berger',
+			startDate: '2025-08-18',
+			endDate: '2026-07-03'
+		});
+	});
+
+	it('answers a circle the viewer cannot see as gone and writes nothing', async () => {
+		const { deps, writes } = recordingRepo(['k1']);
+		await expect(renameCircle(deps, viewer, 'k9', 'X')).rejects.toBeInstanceOf(CircleGoneError);
+		expect(writes).toHaveLength(0);
+	});
+
+	it('refuses a blank name', async () => {
+		const { deps } = recordingRepo();
+		await expect(renameCircle(deps, viewer, 'k1', '  ')).rejects.toBeInstanceOf(
+			BlankCircleNameError
+		);
 	});
 });

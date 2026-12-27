@@ -899,7 +899,7 @@ declaration matches what is enforced rather than what was intended.
 |---|---|---|
 | id | text pk | |
 | household_id | text fk | |
-| name | text | unique per household as written; naming a tag on a person finds the one there whatever its case, umlauts included (docs/dev/02 §2.8) |
+| name | text | unique per household as written; naming a tag on a person, the Monica and vCard imports and the matching review find the one there whatever its case, umlauts included (docs/dev/02 §2.8) |
 | color | text | Catppuccin accent name |
 | created_at / updated_at | int | |
 

@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { contactBrowsableBy } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
@@ -12,23 +12,12 @@ import type { ContactReviewWriter, ReviewWrite } from '../domain/import/contact-
 import { writeSourceLinks } from './contact-source-repository';
 import { writeImportPlan } from './import-repository';
 import type * as schema from './schema';
-import { activityLog, contact, contactField, contactTag, tag } from './schema';
+import { activityLog, contact, contactField, contactTag } from './schema';
+import { reuseOrAddTag } from './tag-columns';
 
 // Drizzle adapter for the ContactReviewWriter port, one transaction (docs/dev/02 §2.16): the named people are checked first, so one made private or archived meanwhile refuses the whole review, then the new people, gains, answers and log.
 
 type Db = BunSQLiteDatabase<typeof schema>;
-
-/** The household's tag of this name, whatever its case, or the one made for it. */
-function tagIdFor(tx: Db, householdId: string, wanted: { id: string; name: string }): string {
-	const existing = tx
-		.select({ id: tag.id })
-		.from(tag)
-		.where(and(eq(tag.householdId, householdId), sql`lower(${tag.name}) = lower(${wanted.name})`))
-		.get();
-	if (existing) return existing.id;
-	tx.insert(tag).values({ id: wanted.id, householdId, name: wanted.name }).run();
-	return wanted.id;
-}
 
 export function createDrizzleContactReviewWriter(
 	db: Db,
@@ -68,11 +57,12 @@ export function createDrizzleContactReviewWriter(
 						.run();
 					if (completion.fields.length > 0) tx.insert(contactField).values(completion.fields).run();
 					for (const wanted of completion.tags) {
+						const { id: tagId } = reuseOrAddTag(tx, {
+							...wanted,
+							householdId: viewer.householdId
+						});
 						tx.insert(contactTag)
-							.values({
-								contactId: completion.personId,
-								tagId: tagIdFor(tx, viewer.householdId, wanted)
-							})
+							.values({ contactId: completion.personId, tagId })
 							.onConflictDoNothing()
 							.run();
 					}

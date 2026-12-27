@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { ImportOutcome, ImportRepository } from '../domain/import/apply';
 import type { ImportCounts, ImportPlan } from '../domain/import/monica/plan';
@@ -14,11 +14,11 @@ import {
 	note,
 	relationship,
 	relationshipType,
-	tag,
 	todo
 } from './schema';
+import { reuseOrAddTag } from './tag-columns';
 
-// Drizzle adapter for the ImportRepository port (docs/dev/02 §2.16): one transaction, idempotent on stable source ids; tags, unique by name, are reused and the plan's links re-pointed.
+// Drizzle adapter for the ImportRepository port (docs/dev/02 §2.16): one transaction, idempotent on stable source ids; tags are reused by name.
 
 type Db = BunSQLiteDatabase<typeof schema>;
 
@@ -145,19 +145,9 @@ export function writeImportPlan(tx: Db, plan: ImportPlan): ImportCounts {
 	let tags = 0;
 	const tagIdByPlanId = new Map<string, string>();
 	for (const t of plan.tags) {
-		const existing = tx
-			.select({ id: tag.id })
-			.from(tag)
-			.where(and(eq(tag.householdId, t.householdId), eq(tag.name, t.name)))
-			.get();
-		if (existing) {
-			tagIdByPlanId.set(t.id, existing.id);
-			continue;
-		}
-		tags += inserted(
-			tx.insert(tag).values(t).onConflictDoNothing().returning({ id: tag.id }).all()
-		);
-		tagIdByPlanId.set(t.id, t.id);
+		const { id, added } = reuseOrAddTag(tx, t);
+		tags += added;
+		tagIdByPlanId.set(t.id, id);
 	}
 	for (const link of plan.contactTags) {
 		tx.insert(contactTag)
