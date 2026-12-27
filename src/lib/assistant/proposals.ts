@@ -79,6 +79,8 @@ export interface Proposal extends Omit<Item, 'kind'> {
 	removal?: ContactRemoval;
 	/** Of a change to a record: the records of each person it may be about that its words fit (`findRecords`). */
 	found?: Readonly<Record<string, RecordEntry[]>>;
+	/** Titles of the fitting gifts or outings kept from their person, by person; of every stage, unlike `found`. */
+	hiddenTitles?: Readonly<Record<string, readonly string[]>>;
 	/** What is on record of everyone a change to the person may be about, as weighed; sent once, on `SortedOut`. */
 	records?: Record<string, RecordedPerson>;
 }

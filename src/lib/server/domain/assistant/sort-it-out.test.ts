@@ -19,6 +19,7 @@ import { inMemoryCircleDirectory, someCircle } from '../testing/circles';
 import { inMemoryKinshipGraph, inMemoryRelationshipTies, someTie } from '../testing/relationships';
 import { relatedReads } from '../testing/related';
 import type { RecordReads } from './weigh-records';
+import type { Gift } from '../gifts/gifts';
 import { createAssistantTools } from './tools';
 import type { RelatedReads } from './weigh-links';
 
@@ -95,7 +96,8 @@ const noRecords: RecordReads = {
 const toolsWith = (
 	recorded: Record<string, Partial<RecordedFacts>> = {},
 	people: Record<string, RecordedPerson> = {},
-	related: Partial<RelatedReads> = {}
+	related: Partial<RelatedReads> = {},
+	records: RecordReads = noRecords
 ) =>
 	createAssistantTools({
 		lookups: {
@@ -113,7 +115,7 @@ const toolsWith = (
 			recordedPerson: async (_viewer, contactId) => people[contactId] ?? null
 		},
 		related: relatedReads(related),
-		records: noRecords,
+		records,
 		stock: NO_STOCK
 	});
 
@@ -280,6 +282,65 @@ describe('sortItOut', () => {
 				previous: 'Krippe (2025/26)'
 			}
 		]);
+	});
+
+	it('keeps the hidden titles of a given gift weighed by candidate, so the moment stays unticked', async () => {
+		const { model } = changing(
+			change('gift_given', { person: 'Anna Müller', text: 'Teleskop', when: 'gestern' })
+		);
+		const bought: Gift = {
+			id: 'g1',
+			contactId: 'a1',
+			createdBy: viewer.id,
+			createdAt: 0,
+			updatedAt: 0,
+			visibility: 'shared',
+			state: 'bought',
+			title: 'Teleskop',
+			note: null,
+			url: null,
+			givenOn: null,
+			occasion: null,
+			when: null,
+			whenCheckedOn: null,
+			groupId: null,
+			storedAt: null,
+			value: null,
+			stockItemId: null,
+			giverContactId: null,
+			giverIsHousehold: false,
+			giverLeftName: null,
+			giverName: null,
+			coGivers: [],
+			hiddenFromRecipient: true
+		};
+		const tools = toolsWith(
+			{},
+			{},
+			{},
+			{
+				...noRecords,
+				gifts: { listForContactVisibleTo: async (_v, id) => (id === 'a1' ? [bought] : []) }
+			}
+		);
+		const ownPeople = fakeOwnPeople(new Map([['a1', 'other']]));
+		const text = 'Anna Müller hat gestern das Teleskop bekommen.';
+		const sorted = await sortItOut({ directory, model, tools, ownPeople }, viewer, {
+			...input,
+			text
+		});
+		expect(sorted.proposals[0]?.byCandidate).toBeDefined();
+		const moment = previewOf(reviewOf(sorted, text), {
+			photos: 1,
+			anchorId: null,
+			referenced: [],
+			subjectIds: [],
+			allowed: () => true,
+			locale: 'de',
+			visibility: 'shared'
+		}).find(({ action }) => action === 'moment');
+		expect(moment).toMatchObject({ ticked: false, locked: false });
+		expect(moment?.effects).toContainEqual({ type: 'surpriseRead', personIds: ['a1'] });
 	});
 
 	it('dates a gift given without a day on the household’s today', async () => {
