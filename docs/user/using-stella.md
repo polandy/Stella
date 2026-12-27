@@ -421,7 +421,10 @@ the birthday, who they are related to, the circles they were in. Where both reco
 something, the one you kept wins — a birthday too, whether it was on the record or under
 Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
 is no birthday, so their birthday replaces it (a year you recorded stays, joined with
-their day when they gave no year). A link both had to the same person — both were Lena's
+their day when they gave no year). If the birthday you kept under Dates has no year and
+your record holds no birth date beside it, or only an estimated age, their birth year is kept
+too (a year they recorded replaces your estimate). If your record holds a day without a year,
+it stays as it is and their year is not taken over. A link both had to the same person — both were Lena's
 friend — ends up as one link. Two moments about the same day end up as one moment with
 both texts and titles (a second title stands above its text), and a done outing stays
 linked to it, so nothing anybody wrote is lost. Only an admin can do it, and it cannot be
@@ -1679,7 +1682,8 @@ each other up to date — names, phone numbers, emails, addresses, birthdays and
   *Keep Stella's* on a waiting photo difference replaces it.
 - **A PO box** on a card comes into Stella as part of the address. A card address that is only a
   PO box, and that Stella does not hold, stays on the card: remove it on the phone. One Stella
-  holds stays on the card once, with the label it has in Stella.
+  holds stays on the card once, with the label it has in Stella. An address Stella took in before it
+  read PO boxes keeps the PO box on its card, also after you change its label.
 - **Private people never leave Stella.** A person who becomes private is unlinked at the next
   sync, and their card stays in Nextcloud as it was.
 - **Deleting a contact in Nextcloud** only unlinks the person; nobody is deleted in Stella.
