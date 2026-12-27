@@ -126,6 +126,21 @@ export interface AnswerPlanWhenInput {
 export interface PlanRef {
 	contactId: string;
 	planId: string;
+	/** Home's passed-outing question: the day it asked about; absent elsewhere. */
+	askedOn?: string;
+}
+
+/** True when the question was about a day this idea no longer has, so a stale answer must leave it alone. */
+export async function movedSinceAsked(
+	deps: Pick<PlanDeps, 'contacts'>,
+	actor: PlanActor,
+	plan: Plan,
+	askedOn: string | undefined
+): Promise<boolean> {
+	if (askedOn === undefined) return false;
+	if (plan.when === null) return true;
+	const birth = await birthOfVisible(deps.contacts, actor, plan.contactId);
+	return whenDay(plan.when, birth)?.on !== askedOn;
 }
 
 /** An idea that cannot be stored as asked: no line, a link that is not one, a when gone by. */
@@ -286,6 +301,7 @@ export async function removePlan(
 	ref: PlanRef
 ): Promise<{ planId: string }> {
 	const plan = await requireVisiblePlan(deps, actor, ref);
+	if (await movedSinceAsked(deps, actor, plan, ref.askedOn)) return { planId: plan.id };
 	await deps.plans.remove(plan.id);
 	return { planId: plan.id };
 }
