@@ -37,13 +37,8 @@ export class PhotoCardState {
 			held: (photoId: string) => boolean;
 		}
 	) {
-		let seenFor: string | null = null;
 		$effect(() => {
 			const promise = this.data.immichPerson;
-			const contactId = this.data.contact.id;
-			// Another person: what Immich said about the last one no longer holds.
-			if (seenFor !== contactId) this.seen = null;
-			seenFor = contactId;
 			if (promise === null) {
 				this.seen = null;
 				return;
