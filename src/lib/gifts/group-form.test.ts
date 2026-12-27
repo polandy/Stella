@@ -8,7 +8,7 @@ import {
 	previewRows,
 	recipientsField,
 	shortcutPressed,
-	formBirth,
+	formBirths,
 	type GroupFormRow
 } from './group-form';
 
@@ -27,9 +27,9 @@ const row = (contactId: string, more: Partial<GroupFormRow> = {}): GroupFormRow 
 	...more
 });
 
-describe('formBirth', () => {
+describe('formBirths', () => {
 	const born = (birthDate: string | null, recordedBirth: string | null) =>
-		formBirth({ birthDate, recordedBirth });
+		formBirths([{ id: 'other' }, { id: 'mia', birthDate, recordedBirth }])('mia');
 
 	it('reads the precision off the shape a list carries', () => {
 		expect(born(null, null)).toBeNull();
@@ -45,7 +45,14 @@ describe('formBirth', () => {
 	});
 
 	it('knows nothing of somebody not listed', () => {
-		expect(formBirth(undefined)).toBeNull();
+		expect(formBirths([])('mia')).toBeNull();
+	});
+
+	it('counts the group’s age for a person whose birthday is only a date row', () => {
+		const births = formBirths([{ id: 'mia', birthDate: null, recordedBirth: '2022-01-20' }]);
+		const [preview] = previewRows({ kind: 'at_age', age: 5 }, [row('mia')], births, TODAY);
+		expect(preview).toMatchObject({ chosen: true, problem: null, fix: null });
+		expect(preview.outlook).toMatchObject({ kind: 'due', on: '2027-01-20' });
 	});
 });
 

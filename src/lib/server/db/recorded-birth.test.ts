@@ -186,6 +186,30 @@ describe('a birthday that is only a date row', () => {
 		const mia = await giftGroupDeps.contacts.findByIdVisibleTo(viewer, 'mia');
 		expect(mia).toMatchObject({ birthDate: null, recordedBirth: '2019-03-14' });
 	});
+
+	it('takes an age typed beside it when it names no year, but not beside a profile day', async () => {
+		person('ben');
+		birthdayRow('ben', '--05-02');
+		person('ida', '--05-02', 'month_day');
+		const { giftGroupDeps } = on(TODAY).gifts;
+		const noted = await addGiftGroup(giftGroupDeps, actor, {
+			title: 'Puzzle',
+			note: null,
+			url: null,
+			when: AT_9,
+			occasion: null,
+			visibility: 'shared',
+			recipients: [
+				{ contactId: 'ben', birthYear: '2020' },
+				{ contactId: 'ida', birthYear: '2020' }
+			]
+		});
+		expect(noted.skipped).toEqual([{ contactId: 'ida', problem: 'needsBirthYear' }]);
+		expect(noted.giftIds).toHaveLength(1);
+		const recorded = async (id: string) =>
+			(await giftGroupDeps.contacts.findByIdVisibleTo(viewer, id))?.recordedBirth;
+		expect([await recorded('ben'), await recorded('ida')]).toEqual(['2020', '--05-02']);
+	});
 });
 
 describe('the birth date read for a person (§2.13.2)', () => {
