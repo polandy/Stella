@@ -130,7 +130,7 @@ export interface PlanRef {
 	askedOn?: string | undefined;
 }
 
-/** True when the question was about a day this idea no longer has, so a stale answer must leave it alone. */
+/** True when the question was about a day this idea no longer has. */
 export async function movedSinceAsked(
 	deps: Pick<PlanDeps, 'contacts'>,
 	actor: PlanActor,
@@ -154,6 +154,13 @@ export class InvalidPlanError extends TranslatableError {
 export class PlanGoneError extends TranslatableError {
 	constructor() {
 		super(phrase('errors.plan.gone'), 'PlanGoneError');
+	}
+}
+
+/** A Done or Delete from Home's question about a day this idea no longer has: refused, so nothing says it was done. */
+export class PlanMovedError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.plan.moved'), 'PlanMovedError');
 	}
 }
 
@@ -301,7 +308,7 @@ export async function removePlan(
 	ref: PlanRef
 ): Promise<{ planId: string }> {
 	const plan = await requireVisiblePlan(deps, actor, ref);
-	if (await movedSinceAsked(deps, actor, plan, ref.askedOn)) return { planId: plan.id };
+	if (await movedSinceAsked(deps, actor, plan, ref.askedOn)) throw new PlanMovedError();
 	await deps.plans.remove(plan.id);
 	return { planId: plan.id };
 }
