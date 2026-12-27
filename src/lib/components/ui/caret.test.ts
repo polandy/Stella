@@ -12,7 +12,7 @@ interface FakeBox {
 	parentElement: FakeBox | null;
 	style: { overflowY: string; paddingTop: string; paddingBottom: string };
 	scrolled: ScrollToOptions[];
-	getBoundingClientRect(): { top: number; bottom: number };
+	getBoundingClientRect(): { top: number; bottom: number; width: number; height: number };
 	scrollBy(by: ScrollToOptions): void;
 }
 
@@ -26,14 +26,14 @@ function box(
 		parentElement,
 		style: { overflowY, paddingTop: '10px', paddingBottom: '50px' },
 		scrolled,
-		getBoundingClientRect: () => rect,
+		getBoundingClientRect: () => ({ ...rect, width: 300, height: rect.bottom - rect.top }),
 		scrollBy: (by) => void scrolled.push(by)
 	};
 }
 
 /** The hidden copies in the page now, and every one there ever was. */
-let copies: FakeCopy[] = [];
-let made: FakeCopy[] = [];
+let copies: object[] = [];
+let made: HTMLElement[] = [];
 
 class FakeCopy {
 	style: Record<string, string> = {};
@@ -57,25 +57,33 @@ class FakeCopy {
 	}
 }
 
-function field(value: string, { rows = 1, parent = null as FakeBox | null, caret = 0 } = {}) {
-	const fake: unknown = {
+interface FieldOptions {
+	rows?: number;
+	parent?: FakeBox | null;
+	caret?: number;
+}
+
+function field(value: string, { rows = 1, parent = null, caret = 0 }: FieldOptions = {}) {
+	return {
 		value,
 		rows,
 		selectionEnd: caret,
 		scrollTop: 7,
 		parentElement: parent,
 		style: { height: '', fontSize: '17px' },
-		getBoundingClientRect: () => ({ top: FIELD_TOP, width: 240 }),
-		after: (copy: FakeCopy) => {
+		getBoundingClientRect: () => ({ top: FIELD_TOP, bottom: 300, width: 240, height: 200 }),
+		scrollBy: () => {},
+		after: (copy: HTMLElement) => {
 			copies.push(copy);
 			made.push(copy);
 		}
 	};
-	return fake as HTMLTextAreaElement;
 }
 
-const GLOBALS = ['document', 'getComputedStyle', 'window'] as const;
+const GLOBALS = ['document', 'window'] as const;
 const before = new Map<string, PropertyDescriptor | undefined>();
+
+const getComputedStyle = (el: { style: object }) => el.style;
 
 function stand(name: (typeof GLOBALS)[number], value: unknown): void {
 	Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
@@ -86,8 +94,7 @@ beforeEach(() => {
 	copies = [];
 	made = [];
 	stand('document', { createElement: () => new FakeCopy() });
-	stand('getComputedStyle', (el: { style: unknown }) => el.style);
-	stand('window', { innerHeight: 800, visualViewport: null });
+	stand('window', { innerHeight: 800, visualViewport: null, getComputedStyle });
 });
 
 afterEach(() => {
@@ -147,14 +154,15 @@ describe('visibleBand', () => {
 	});
 
 	it('ends above a keyboard that covers the box', () => {
-		stand('window', { innerHeight: 800, visualViewport: { offsetTop: 60, height: 340 } });
+		const visualViewport = { offsetTop: 60, height: 340 };
+		stand('window', { innerHeight: 800, visualViewport, getComputedStyle });
 		const parent = box('auto', { top: 40, bottom: 700 });
 		expect(visibleBand(field('', { parent }))).toEqual({ top: 60, bottom: 400 });
 	});
 });
 
 describe('keepCaretClear', () => {
-	const bar = { getBoundingClientRect: () => ({ height: 60 }) } as HTMLElement;
+	const bar = { getBoundingClientRect: () => ({ top: 0, bottom: 60, width: 240, height: 60 }) };
 	/** A box whose padding leaves the band 10 to 160. */
 	const scroller = () => box('auto', { top: 0, bottom: 210 });
 

@@ -237,9 +237,13 @@ describe('load', () => {
 	it("names the days of the viewer's own moments, those a tag filter hides included", async () => {
 		const url = '/contacts/anna/journal?tag=nirgends';
 		const answer = await answerOf(load(routeEvent({ services: services(), params: PAGE, url })));
-		const data = (answer as { data: { ownMoments: unknown; entries: unknown[] } }).data;
-		expect(data.entries).toEqual([]);
-		expect(data.ownMoments).toEqual([{ id: 'e1', day: '2026-10-09', visibility: 'shared' }]);
+		expect(answer).toMatchObject({
+			kind: 'data',
+			data: {
+				entries: [],
+				ownMoments: [{ id: 'e1', day: '2026-10-09', visibility: 'shared' }]
+			}
+		});
 	});
 
 	it('answers a person the viewer may not see as not there', async () => {
