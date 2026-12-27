@@ -196,6 +196,7 @@ export const assistant = {
 	'assistant.occasionNone': 'None',
 	'assistant.nobody': 'Nobody',
 	'assistant.effect.given': (p: { name: string }) => `Appears under “Given” on ${p.name}’s page.`,
+	'assistant.effect.surprise': (p: { name: string }) => `A surprise: hidden from ${p.name}.`,
 	'assistant.effect.stillFound': (p: { name: string; former: string }) =>
 		`${p.name} can still be found as “${p.former}”.`,
 	'assistant.effect.livesWith.only': (p: { name: string; others: string; count: number }) =>

@@ -39,6 +39,9 @@ beforeEach(() => {
 			async findVisibleTo() {
 				return null;
 			},
+			async listRecipientsOf() {
+				return [];
+			},
 			async listVisibleTo() {
 				return [];
 			},

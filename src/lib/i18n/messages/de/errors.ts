@@ -158,6 +158,8 @@ export const errors: ErrorsMessages = {
 	'errors.giftGroup.recipients': 'Wähle, für wen die Idee ist – bis zu 50 Personen.',
 	'errors.giftGroup.nobody':
 		'Für diesen Zeitpunkt passt die Idee für niemanden. Wähle einen anderen.',
+	'errors.giftGroup.surpriseStays':
+		'Das ist eine Überraschung für ein Mitglied des Haushalts. Einzeln würden die anderen Geschenke sie verraten.',
 	'errors.gift.couldNotSave': 'Das Geschenk konnte nicht gespeichert werden.',
 	'errors.stock.gone': 'Dieses Stück ist nicht mehr im Vorrat.',
 	'errors.stock.badCount': (p: { max: number }) => `Gib an, wie viele – 1 bis ${p.max}.`,

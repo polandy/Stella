@@ -379,6 +379,7 @@
 		referenced: reading.referenced.map((c) => c.id),
 		subjectIds,
 		locale: i18n.locale,
+		visibility,
 		allowed: (id: string) => audience.some((c) => c.id === id)
 	});
 	const preview = $derived(review ? previewOf(review, { ...momentAt, photos: photoCount }) : null);

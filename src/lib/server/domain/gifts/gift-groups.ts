@@ -48,6 +48,9 @@ export interface VisibleGiftGroup {
 	gifts: GroupGift[];
 }
 
+/** Whom a gift of a group is for, and whether it is kept from them; nothing of what it is. */
+export type GroupGiftHolder = Pick<Gift, 'id' | 'contactId' | 'hiddenFromRecipient'>;
+
 /** One change to a group, stored whole or not at all. */
 export interface GroupWrite {
 	group?: GiftGroup;
@@ -68,6 +71,8 @@ export interface GiftGroupRepository {
 	listVisibleTo(viewer: Viewer, groupIds: readonly string[]): Promise<VisibleGiftGroup[]>;
 	/** The groups with a gift the viewer may see on this person, each with all it shows them. */
 	listForContactVisibleTo(viewer: Viewer, contactId: string): Promise<VisibleGiftGroup[]>;
+	/** Every gift of the group, unseen ones too: only to decide a refusal, never to be shown. */
+	listRecipientsOf(householdId: string, groupId: string): Promise<GroupGiftHolder[]>;
 	write(change: GroupWrite): Promise<void>;
 }
 
