@@ -5,7 +5,13 @@ import type { JsonCommand } from '../commands/commands';
 import { giftEffects } from './gift-surprise';
 import type { CommandFrame } from './proposals';
 import type { Locale } from '../i18n/locales';
-import { newPersonRow, personRowOf } from './preview-person';
+import {
+	householdField,
+	newPersonRow,
+	onlyRecords,
+	personRowOf,
+	withFields
+} from './preview-person';
 import type {
 	Blocked,
 	Effect,
@@ -89,7 +95,9 @@ export const savesRowsAlone = (rows: readonly PreviewRow[], photos: number): boo
 
 /** The ticked rows that go into the change set. */
 export const setCountOf = (rows: readonly PreviewRow[]): number =>
-	countOf(rows.filter((row) => row.action !== 'moment'));
+	rows
+		.filter((row) => row.action !== 'moment' && row.ticked && !row.blockedBy)
+		.reduce((sum, row) => sum + (row.size ?? 1), 0);
 
 /** `expect` is the *before* the row showed; null when nothing is replaced. */
 export interface SetItem {
@@ -120,14 +128,6 @@ export function setItemsOf(
 		return { key, command, expect: expected(row), ...(as && { as }) };
 	});
 }
-
-const WAITING: readonly (Blocked | null)[] = ['person', 'giver', 'other', 'choose'];
-/** Whether a row waits for the member to say who or what is meant. */
-export const isWaiting = (blocked: Blocked | null): boolean => WAITING.includes(blocked);
-
-/** The rows waiting for a member to say who is meant. */
-export const openQuestionsOf = (rows: readonly PreviewRow[]): number =>
-	rows.filter((row) => isWaiting(row.blockedBy)).length;
 
 const actionOf = (row: ReviewRow): ItemAction => {
 	switch (row.kind) {
@@ -194,7 +194,8 @@ function fieldsOf(review: Review, row: ReviewRow): PreviewField[] {
 	switch (row.kind) {
 		case 'gift': {
 			const from = giverField(review, row);
-			const gift = [field('title', row.text), ...(from ? [from] : [])];
+			const givers = from ? [from, ...(row.withUs ? [householdField(row)] : [])] : [];
+			const gift = [field('title', row.text), ...givers, ...withFields(row)];
 			if (!row.given) return gift;
 			const occasion: GiftOccasionPreset | '' = row.occasion ?? '';
 			return [
@@ -248,6 +249,7 @@ function fieldsOf(review: Review, row: ReviewRow): PreviewField[] {
 function blockedBy(row: ReviewRow): Blocked | null {
 	if (row.person.status === 'open') return 'person';
 	if (row.giver?.status === 'open') return 'giver';
+	if (row.alongside.some(({ choice }) => choice.status === 'open')) return 'giver';
 	if (row.nothingNew) return 'onRecord';
 	return row.kind !== 'birthday' && row.text.trim() === '' ? 'empty' : null;
 }
@@ -307,8 +309,11 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 	const stated = changes.filter((row) => row.blockedBy !== 'onRecord' && row.blockedBy !== 'gone');
 	const kept = stated.filter((row) => row.ticked);
 	// With every row left out, what the text states still decides.
-	const risks = (kept.length > 0 ? kept : stated).map((row) => row.risk);
-	const byDefault = momentDefault(risks);
+	const deciding = kept.length > 0 ? kept : stated;
+	const risks = deciding.map((row) => row.risk);
+	const recorded = onlyRecords(deciding.map((row) => row.action));
+	const why = recorded ? 'onlyRecords' : risks.includes('changes') ? 'onlyChanges' : 'onlyRemovals';
+	const byDefault = !recorded && momentDefault(risks);
 	const ticked = at.photos > 0 || (review.momentChoice ?? byDefault);
 	const open = openNames(review);
 	const nobody = personIds.length === 0 ? nobodyYet(review) : null;
@@ -319,7 +324,7 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 		: ticked
 			? [{ type: 'keptWith', personIds, open, also: changes.length > 0 }]
 			: review.momentChoice === null
-				? [{ type: risks.includes('changes') ? 'onlyChanges' : 'onlyRemovals' }]
+				? [{ type: why }]
 				: [];
 	return {
 		key: MOMENT_KEY,

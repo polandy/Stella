@@ -3,6 +3,7 @@ import type { CommandType } from '../../../commands/commands';
 import { IMPORTANT_DATE_KINDS } from '../../../dates/kinds';
 import { CHANGE_TYPES, ChangeSchema, Field, nullableText, Row, Times } from './change-inverses';
 import { RELATED_CHANGES, RELATED_TYPES } from './link-inverses';
+import { MADE_TYPES, MadeSchema } from './made-inverses';
 import { RECORD_TYPES, RecordChangeSchema } from './record-inverses';
 
 // The stored shape of what takes a change set back.
@@ -18,7 +19,8 @@ export const INVERTIBLE_TYPES = [
 	'contact.add',
 	...CHANGE_TYPES,
 	...RELATED_TYPES,
-	...RECORD_TYPES
+	...RECORD_TYPES,
+	...MADE_TYPES
 ] as const satisfies readonly CommandType[];
 export type InvertibleType = (typeof INVERTIBLE_TYPES)[number];
 
@@ -54,6 +56,8 @@ const InverseSchema = v.object({
 	related: v.optional(v.nullable(v.variant('of', RELATED_CHANGES)), null),
 	/** Set for a record marked done or removed. */
 	record: v.optional(v.nullable(RecordChangeSchema), null),
+	/** Set for a log entry, a present for the stock and the gifts of a group or a piece. */
+	made: v.optional(v.nullable(MadeSchema), null),
 	/** On a `contact.add`: what the set's items called the person. */
 	as: v.optional(v.string())
 });

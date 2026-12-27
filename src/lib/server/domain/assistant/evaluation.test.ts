@@ -87,12 +87,15 @@ const WORD_OF = new Map<string, string>(
 
 /** What a model that reads the case right answers. */
 function rightChange(test: EvalCase, want: Expected): RawChange {
-	const person = nameIn(test, want.person);
+	// A present for the stock is about nobody; a group's recipients are one field.
+	const about = want.action === 'stock.add' ? null : nameIn(test, want.person);
+	const group = want.action === 'giftGroup.add' && want.other;
+	const person = group ? `${about} und ${nameIn(test, want.other!)}` : about;
 	const received = want.action === 'gift.received';
 	return {
 		action: received ? 'gift_given' : (WORD_OF.get(want.action) ?? want.action),
 		person: received ? 'me' : person,
-		other: received ? person : want.other ? nameIn(test, want.other) : null,
+		other: received ? person : want.other && !group ? nameIn(test, want.other) : null,
 		relation: want.relation ?? null,
 		text: want.text ? wordingIn(test, want.text) : test.text,
 		when: whenOf(want)
@@ -136,7 +139,14 @@ describe('the evaluation of the product', () => {
 						{
 							action: word,
 							// Somebody on record is never new.
-							person: action === 'person.add' ? 'Yara' : 'Oskar',
+							person:
+								action === 'person.add'
+									? 'Yara'
+									: action === 'stock.add'
+										? null
+										: action === 'giftGroup.add'
+											? 'Oskar und Emma'
+											: 'Oskar',
 							other: 'Emma',
 							relation: 'friend',
 							text: action === 'field.set' ? 'oskar@example.org' : 'Klavier',

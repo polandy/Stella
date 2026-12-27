@@ -10,11 +10,32 @@ import { entriesOf, weighRecords, type RecordReads } from './weigh-records';
 const viewer = { id: 'u1', householdId: 'h1' };
 const AT = Date.UTC(2026, 9, 3, 12);
 const base = { contactId: 'oskar', createdBy: 'u1', visibility: 'shared' as const, createdAt: AT };
+const nobody = {
+	giverContactId: null,
+	giverIsHousehold: false,
+	giverLeftName: null,
+	giverName: null,
+	coGivers: []
+};
 
 const gifts = [
-	{ ...base, id: 'g1', state: 'idea', title: 'Teleskop', givenOn: null },
-	{ ...base, id: 'g2', state: 'bought', title: 'Buch', givenOn: null },
-	{ ...base, id: 'g3', state: 'given', title: 'Teleskop', givenOn: '2025-12-24' }
+	{ ...base, ...nobody, id: 'g1', state: 'idea', title: 'Teleskop', givenOn: null },
+	{
+		...base,
+		id: 'g2',
+		state: 'bought',
+		title: 'Buch',
+		givenOn: null,
+		giverContactId: 'ben',
+		giverName: 'Ben',
+		giverIsHousehold: true,
+		giverLeftName: null,
+		coGivers: [
+			{ contactId: 'hidden', name: null, leftName: null },
+			{ contactId: null, name: null, leftName: 'Ruth' }
+		]
+	},
+	{ ...base, ...nobody, id: 'g3', state: 'given', title: 'Teleskop', givenOn: '2025-12-24' }
 ] as Gift[];
 const todos = [{ ...base, id: 't1', title: 'Rezept senden', doneAt: null, doneOn: null }] as Todo[];
 const doneTodos = [
@@ -53,7 +74,8 @@ const reads = (seen: string[] = []): RecordReads => ({
 	},
 	plans: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? plans : []) },
 	notes: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? notes : []) },
-	dates: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? dates : []) }
+	dates: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? dates : []) },
+	stock: { listVisibleTo: async () => [], piecesVisibleTo: async () => [] }
 });
 
 const proposal = (
@@ -78,6 +100,15 @@ describe('entriesOf', () => {
 			['g1', 'open', '2026-10-03', null],
 			['g2', 'bought', '2026-10-03', null],
 			['g3', 'done', '2026-10-03', '2025-12-24']
+		]);
+	});
+
+	it('says who gives so far, the household first and somebody unseen without a name', async () => {
+		const entries = await entriesOf(reads(), viewer, 'oskar', 'gift', true);
+		expect(entries.map(({ content }) => content?.givers)).toEqual([
+			[],
+			['@us', 'Ben', '@unseen', 'Ruth'],
+			[]
 		]);
 	});
 
@@ -174,6 +205,17 @@ describe('weighRecords', () => {
 		const [one, two, three] = await weighRecords(reads(), viewer, [given, wish, note], []);
 		expect(one?.found?.oskar?.map(({ id }) => id)).toEqual(['g1']);
 		expect([two?.found, three?.found]).toEqual([undefined, undefined]);
+	});
+
+	it('weighs a group against the ideas of everyone it may be for', async () => {
+		const group = proposal('giftGroup', 'Teleskop', {
+			together: [{ status: 'known', id: 'mia' }]
+		});
+		const [weighed] = await weighRecords(reads(), viewer, [group], ['mia']);
+		expect(weighed?.found).toEqual({
+			oskar: [expect.objectContaining({ id: 'g1' })],
+			mia: []
+		});
 	});
 
 	it('finds a yearly date to remove, whatever its own kind is', async () => {

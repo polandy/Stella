@@ -1,3 +1,4 @@
+import { giversOf } from './givers';
 import type { Effect } from './preview-types';
 import type { CommandFrame, Proposal } from './proposals';
 
@@ -15,13 +16,18 @@ export const startsAsSurprise = (gift: {
 	gift.visibility === 'shared' &&
 	(gift.givenOn === null || gift.givenOn > gift.today);
 
-/** The giver a gift is filed with; the review holds a row back while its giver is open. */
-export const filedGiverOf = ({ giver }: Pick<Proposal, 'giver'>, contactId: string) =>
-	giver?.status === 'known' && giver.id !== contactId ? { contactId: giver.id } : null;
+type Givers = Pick<Proposal, 'giver' | 'coGivers' | 'withUs'>;
+
+/** Those a gift is filed as given by, never the one it is for; the review holds a row back while one of them is open. */
+export function filedGiversOf({ giver, coGivers = [], withUs }: Givers, contactId: string) {
+	const named = (one: Proposal['giver']) =>
+		one?.status === 'known' && one.id !== contactId ? [{ contactId: one.id }] : [];
+	return giversOf(named(giver)[0] ?? null, coGivers.flatMap(named), withUs);
+}
 
 /** Whether a gift row is filed as kept from the member it is for. */
 export function isSurpriseFor(
-	proposal: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated' | 'giver'>,
+	proposal: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated'> & Givers,
 	contactId: string,
 	{ visibility, keepFrom = [] }: Pick<CommandFrame, 'visibility' | 'keepFrom'>
 ): boolean {
@@ -31,7 +37,7 @@ export function isSurpriseFor(
 		kind === 'gift' &&
 		keepFrom.includes(contactId) &&
 		startsAsSurprise({
-			hasGiver: filedGiverOf(proposal, contactId) !== null,
+			hasGiver: filedGiversOf(proposal, contactId).giver !== null,
 			visibility,
 			givenOn,
 			// A given gift's day always comes with the today it was told from.
@@ -42,7 +48,7 @@ export function isSurpriseFor(
 
 /** What a gift row says it changes besides its fields. */
 export function giftEffects(
-	row: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated' | 'giver' | 'person'>,
+	row: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated' | 'person'> & Givers,
 	frame: Pick<CommandFrame, 'visibility' | 'keepFrom'>
 ): Effect[] {
 	if (row.kind !== 'gift' || row.person.status !== 'known') return [];

@@ -17,6 +17,17 @@ import { ageIn } from './age';
 import { ACTION_WORDS, RELATIONS, type Action, type RawChange } from './reading';
 import { inverseOf } from './relations';
 import { resolveWhen, type Lies } from './when';
+import {
+	giversIn,
+	grouped,
+	isMe,
+	NOBODY_ID,
+	partsOf,
+	stockChange,
+	turnedAssign
+} from './settle-added';
+
+export { NOBODY_ID };
 
 // What Stella makes of the model's reading: people, days, occasions and doubles are worked out here, never by the model (docs/dev/02 §2.28.2–2.28.4).
 
@@ -47,11 +58,12 @@ export const LIES: Partial<Record<Action, Lies>> = {
 	'todo.add': 'ahead',
 	'plan.add': 'ahead',
 	'date.add': 'yearly',
-	'birthday.set': 'yearly'
+	'birthday.set': 'yearly',
+	'todo.edit': 'ahead',
+	'plan.edit': 'ahead',
+	'plan.book': 'ahead'
 };
 
-const ME = /^(me|ich|mir|mich|wir|uns|i|we|us|member|the member)$/i;
-const isMe = (name: string | null) => name !== null && ME.test(name.trim());
 const PRONOUN = /^(er|sie|es|ihm|ihn|ihr|ihnen|ihre|he|she|him|her|they|them|his)$/i;
 export const isPronoun = (name: string) => PRONOUN.test(name.trim());
 
@@ -84,9 +96,6 @@ function occasionIn(text: string): GiftOccasionPreset | null {
 }
 
 const isLink = (action: string) => action.startsWith('relationship.');
-const partsOf = (names: string | null) =>
-	names?.split(/\s+(?:und|and|&)\s+|,\s*/).filter(Boolean) ?? [];
-
 /** *Lea und Ben* with nobody else are the two ends of one link; *Nora und Felix* at its other end are a link each. */
 function perPair(raw: RawChange): RawChange[] {
 	const people = partsOf(raw.person);
@@ -231,11 +240,19 @@ export function settle(
 	const resolve = resolverFor(raws, text, household);
 	const renamed = renamedIn(raws);
 	let unread = 0;
-	const changes = raws.flatMap(perPerson).flatMap((raw): SettledChange[] => {
-		const action = ACTION_OF.get(raw.action);
+	const changes = raws.flatMap(perPerson).flatMap((said): SettledChange[] => {
+		let raw = said;
+		let action = ACTION_OF.get(raw.action);
+		// A purchase that names a person is theirs, not stock.
+		if (action === 'stock.add' && raw.person && saidIn(own, raw.person)) {
+			raw = { ...raw, action: 'gift_bought' };
+			action = 'gift.bought';
+		}
+		if (action === 'gift.assign') raw = turnedAssign(raw, own);
 		const nameOf = (said: string | null) =>
 			said && (raw.action === 'rename' ? said : (renamed.get(foldName(said)) ?? said));
 		const received = action === 'gift.given' && isMe(raw.person) && !isMe(raw.other);
+		if (action === 'stock.add') return stockChange(raw, today);
 		const personName = nameOf(received ? raw.other : raw.person);
 		const self: PersonChoice | null =
 			action && isLink(action) && household.selfId
@@ -251,14 +268,22 @@ export function settle(
 		// Whom the name rules find, or could, is not new.
 		const found = person.status === 'known' || person.candidateIds.length > 0;
 		if (action === 'person.add' && found) return [];
-		const otherName = received ? null : nameOf(raw.other);
-		const named = !otherName
-			? null
-			: isMe(otherName)
-				? self
-				: saidIn(own, otherName)
-					? resolve(otherName)
-					: null;
+		const several = action === 'gift.given' || action === 'gift.assign';
+		const givers = several && !received ? giversIn(raw.other) : null;
+		const otherName = received ? null : nameOf(givers ? (givers.names[0] ?? null) : raw.other);
+		// *Ich schenke* alone is the household giving.
+		const ours = action === 'gift.assign' && givers?.names.length === 0 && isMe(raw.other);
+		const choiceOf = (name: string) =>
+			isMe(name) ? self : saidIn(own, name) ? resolve(name) : null;
+		const named = otherName ? choiceOf(otherName) : null;
+		const coGivers = (givers?.names.slice(1) ?? [])
+			.map((name) => choiceOf(nameOf(name) ?? name))
+			.filter((choice): choice is PersonChoice => !!choice && whoIs(choice) !== whoIs(person));
+		// Somebody has to give what the member assigns.
+		if (action === 'gift.assign' && !ours && (!named || whoIs(named) === whoIs(person))) {
+			unread++;
+			return [];
+		}
 		const isBirthday = action === 'birthday.set';
 		const dayIn = (said: string | null) => resolveWhen(said, today, LIES[action] ?? 'behind', null);
 		// A bare number is an age, never a day.
@@ -277,15 +302,19 @@ export function settle(
 				when,
 				day,
 				month,
-				occasion: occasion ?? (action === 'gift.given' ? occasionIn(text) : null),
+				occasion:
+					occasion ??
+					(action === 'gift.given' || action === 'stock.assign' ? occasionIn(text) : null),
 				age,
-				said: sentenceOf(own, raw.text ?? '', personName)
+				said: sentenceOf(own, raw.text ?? '', personName),
+				...(coGivers.length > 0 && { coGivers }),
+				...((givers?.withUs || ours) && { withUs: true })
 			}
 		];
 	});
 	const keys = changes.map(keyOf);
 	const once = changes.filter((change, index) => keys.indexOf(keyOf(change)) === index);
-	const kept = corrected(once);
+	const kept = grouped(corrected(once));
 	// A link taken back without its word, beside another one said, could mean any of the two.
 	unread += once.filter(
 		(one) => one.action === 'relationship.remove' && !one.relation && !kept.includes(one)
@@ -300,7 +329,12 @@ function everyoneIn(
 	{ people, named }: Household
 ): PersonChoice[] {
 	const everyone: PersonChoice[] = [];
-	for (const choice of changes.flatMap(({ person, other }) => (other ? [person, other] : [person])))
+	const mentioned = changes.flatMap(({ person, other, together = [], coGivers = [] }) =>
+		[person, ...(other ? [other] : []), ...together, ...coGivers].filter(
+			(choice) => whoIs(choice) !== NOBODY_ID
+		)
+	);
+	for (const choice of mentioned)
 		if (!everyone.some((seen) => sameChoice(seen, choice))) everyone.push(choice);
 	// A new person's first name is not somebody on record who goes by it.
 	const rest = everyone

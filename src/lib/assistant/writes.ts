@@ -1,108 +1,18 @@
 import * as v from 'valibot';
 import { ISO_DAY } from '../commands/payload-fields';
 import { isRealCalendarDay } from '../dates/calendar';
-import { IMPORTANT_DATE_KINDS } from '../dates/kinds';
-import { GIFT_OCCASION_PRESETS, type GiftOccasionPreset } from '../gifts/gifts';
+import { GIFT_OCCASION_PRESETS } from '../gifts/gifts';
 import { MAX_VALUE } from '../gifts/value';
+import { STOCK_MAX_COUNT } from '../gifts/stock';
+import { STOCK_OCCASIONS } from '../gifts/stock-assign';
+import { INTERACTION_KINDS } from '../story/interaction-kinds';
 import { MONTH_SHAPE } from '../when/when';
 import { RELATIONS } from './reading';
-import { readBirthday, readDay, withSchoolYear } from './person-facts';
-import { ITEM_KINDS, type Item } from './proposals';
-import { resolveWhen } from './when';
+import { readDay } from './person-facts';
 
 // What a client may propose over MCP, read and checked as data (docs/dev/02 §2.28.10), and one item read for *Sort it out*; the server works out the commands.
 
-// --- One item, for *Sort it out* (docs/dev/02 §2.28.2): one that does not read is refused, not guessed.
-
-const nullableText = v.optional(v.nullable(v.string()), null);
-const ItemShape = v.object({
-	kind: v.picklist(ITEM_KINDS),
-	// A title is one line, however the model breaks it.
-	text: v.optional(
-		v.pipe(
-			v.string(),
-			v.transform((text) => text.replace(/\s*[\r\n]\s*/g, ' ').trim())
-		),
-		''
-	),
-	day: nullableText,
-	month: nullableText,
-	when: nullableText,
-	dateKind: v.optional(v.nullable(v.picklist(IMPORTANT_DATE_KINDS)), null),
-	given: v.optional(v.nullable(v.boolean()), null),
-	// An occasion outside the presets is no reason to drop the gift, only the occasion.
-	occasion: nullableText,
-	age: v.optional(v.nullable(v.number()), null)
-});
-
-function birthdayRow(base: Item, { day, age }: v.InferOutput<typeof ItemShape>, today: string) {
-	const born = readBirthday(day, age, today);
-	return born && { ...base, ...born };
-}
-
-const occasionOf = (raw: string | null): GiftOccasionPreset | null =>
-	GIFT_OCCASION_PRESETS.find((preset) => preset === raw?.trim()) ?? null;
-
-/** A gift given: on the day a client says, a coming one too, else today until its words are resolved. */
-function giftOf(
-	base: Item,
-	{ given, day, when, occasion }: v.InferOutput<typeof ItemShape>,
-	today: string
-): Item {
-	if (!given) return base;
-	const words = when?.trim() || null;
-	return {
-		...base,
-		given: true,
-		day: readDay(day, false) ?? today,
-		when: words,
-		occasion: occasionOf(occasion) ?? resolveWhen(words, today, 'behind', null).occasion
-	};
-}
-
-/** One item, or null when it does not make a proposal. */
-export function readItem(raw: unknown, today: string): Item | null {
-	const read = v.safeParse(ItemShape, raw);
-	if (!read.success) return null;
-	const item = read.output;
-	// A birthday told as a date is the birthday's own kind.
-	const kind = item.kind === 'date' && item.dateKind === 'birthday' ? 'birthday' : item.kind;
-	if (!item.text && kind !== 'birthday') return null;
-	const base: Item = {
-		kind,
-		text: kind === 'birthday' ? '' : item.text,
-		day: null,
-		month: null,
-		when: null,
-		dateKind: null,
-		given: false,
-		occasion: null,
-		age: null,
-		birthYear: null
-	};
-	switch (kind) {
-		case 'gift':
-			return giftOf(base, item, today);
-		case 'date': {
-			// A date is its day; without one there is nothing to save.
-			const day = readDay(item.day, true);
-			return day ? { ...base, day, dateKind: item.dateKind ?? 'custom' } : null;
-		}
-		case 'todo':
-			return { ...base, day: readDay(item.day, false) };
-		case 'plan': {
-			const day = readDay(item.day, false);
-			const month = item.month?.trim() ?? '';
-			return { ...base, day, month: !day && MONTH_SHAPE.test(month) ? month : null };
-		}
-		case 'birthday':
-			return birthdayRow(base, item, today);
-		case 'school':
-			return { ...base, text: withSchoolYear(item.text, today) };
-		default:
-			return base;
-	}
-}
+export { readItem } from './item-reading';
 
 // --- The changes a client proposes (docs/dev/02 §2.28.10): ids and real days only, never words; a field it does not know refuses the change.
 
@@ -123,6 +33,8 @@ const YearlyDay = v.pipe(
 );
 const Month = v.pipe(v.string(), v.regex(MONTH_SHAPE));
 const opt = <T extends v.GenericSchema>(schema: T) => v.optional(schema);
+const Amount = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(MAX_VALUE));
+const Age = v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(150));
 
 /** The fields each action takes besides `key`, `action` and `visibility`; an optional one may be left out. */
 export const CHANGE_FIELDS = {
@@ -200,7 +112,48 @@ export const CHANGE_FIELDS = {
 		firstName: opt(Text),
 		lastName: opt(Text),
 		nickname: opt(Text)
-	}
+	},
+	contact_log: {
+		personId: Id,
+		kind: v.picklist(INTERACTION_KINDS),
+		text: opt(Text),
+		day: opt(Day)
+	},
+	gift_group: { personIds: v.pipe(v.array(Id), v.minLength(2)), text: Text },
+	gift_assign: { personId: Id, recordId: Id, otherId: Id, coGiverIds: opt(v.array(Id)) },
+	stock_add: {
+		text: Text,
+		count: opt(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(STOCK_MAX_COUNT))),
+		note: opt(Text),
+		place: opt(Text),
+		value: opt(Amount),
+		ageFrom: opt(Age),
+		ageTo: opt(Age),
+		boughtOn: opt(Day),
+		boughtAt: opt(Text)
+	},
+	stock_give: { personId: Id, recordId: Id, occasion: v.picklist(STOCK_OCCASIONS) },
+	gift_change: {
+		personId: Id,
+		recordId: Id,
+		text: opt(Text),
+		note: opt(Text),
+		value: opt(Amount),
+		url: opt(Text),
+		occasion: opt(v.picklist(GIFT_OCCASION_PRESETS)),
+		day: opt(Day)
+	},
+	todo_change: { personId: Id, recordId: Id, text: opt(Text), day: opt(Day) },
+	outing_change: {
+		personId: Id,
+		recordId: Id,
+		text: opt(Text),
+		day: opt(Day),
+		month: opt(Month),
+		note: opt(Text),
+		url: opt(Text)
+	},
+	outing_book: { personId: Id, recordId: Id, day: opt(Day) }
 } as const;
 
 export type ChangeAction = keyof typeof CHANGE_FIELDS;
@@ -212,6 +165,9 @@ const Common = {
 	key: Text,
 	visibility: v.optional(v.picklist(['shared', 'private']), 'shared')
 };
+
+/** What every change to a record carries, whatever it changes. */
+const ALWAYS_GIVEN = ['key', 'action', 'visibility', 'personId', 'recordId'];
 
 /** Which fields go together, beyond each field's own shape; the reason, or null when they fit. */
 function together(change: ProposedChange): string | null {
@@ -256,6 +212,17 @@ function together(change: ProposedChange): string | null {
 			return [change.firstName, change.lastName, change.nickname].every((one) => one === undefined)
 				? 'needs a name'
 				: null;
+		case 'gift_change':
+		case 'todo_change':
+		case 'outing_change': {
+			const named = Object.keys(change).filter((field) => !ALWAYS_GIVEN.includes(field));
+			if (named.length === 0) return 'names nothing to change';
+			return change.action === 'outing_change' &&
+				change.day !== undefined &&
+				change.month !== undefined
+				? 'day or month'
+				: null;
+		}
 		default:
 			return null;
 	}
@@ -293,7 +260,16 @@ const ChangeSchema = v.variant('action', [
 	of('circle_leave', CHANGE_FIELDS.circle_leave),
 	of('tag_add', CHANGE_FIELDS.tag_add),
 	of('tag_remove', CHANGE_FIELDS.tag_remove),
-	of('person_add', CHANGE_FIELDS.person_add)
+	of('person_add', CHANGE_FIELDS.person_add),
+	of('contact_log', CHANGE_FIELDS.contact_log),
+	of('gift_group', CHANGE_FIELDS.gift_group),
+	of('gift_assign', CHANGE_FIELDS.gift_assign),
+	of('stock_add', CHANGE_FIELDS.stock_add),
+	of('stock_give', CHANGE_FIELDS.stock_give),
+	of('gift_change', CHANGE_FIELDS.gift_change),
+	of('todo_change', CHANGE_FIELDS.todo_change),
+	of('outing_change', CHANGE_FIELDS.outing_change),
+	of('outing_book', CHANGE_FIELDS.outing_book)
 ]);
 
 /** One change as a client proposed it, its fields checked. */

@@ -21,6 +21,7 @@ import {
 	keptLabel
 } from './preview';
 import {
+	addedInstead,
 	commandsOf,
 	datedAs,
 	chosenAs,
@@ -230,6 +231,36 @@ describe('a row of each kind', () => {
 			const wish = forMember({ given: false, day: null });
 			expect(kept(wish)).toBe(true);
 			expect(sent(wish)).toMatchObject({ state: 'idea', hiddenFromRecipient: true });
+		});
+
+		it.each([
+			['the household alone', { giver: null, withUs: true }, { giver: { household: true } }],
+			[
+				'someone beside a giver who turned out to get it',
+				{
+					giver: { status: 'known', id: 'leo' },
+					coGivers: [{ status: 'known', id: 'clara' }]
+				},
+				{ giver: { contactId: 'clara' } }
+			]
+		] as [string, Partial<Proposal>, object][])(
+			'is a surprise when given by %s',
+			(_, givers, filed) => {
+				const of = forMember(givers);
+				expect(kept(of)).toBe(true);
+				expect(sent(of)).toMatchObject({ ...filed, hiddenFromRecipient: true });
+			}
+		);
+
+		it('is a surprise when added instead of a gift nobody noted', () => {
+			const assign = forMember({ kind: 'giftAssign', given: false, day: null, dated: null });
+			const added = addedInstead(assign, '0');
+			expect(kept(added)).toBe(true);
+			expect(sent(added)).toMatchObject({
+				state: 'idea',
+				giver: { contactId: 'clara' },
+				hiddenFromRecipient: true
+			});
 		});
 
 		it.each([

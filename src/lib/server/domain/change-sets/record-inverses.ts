@@ -23,7 +23,12 @@ export const RECORD_TYPES = [
 	'plan.done',
 	'plan.remove',
 	'note.remove',
-	'date.remove'
+	'date.remove',
+	'gift.assign',
+	'gift.edit',
+	'todo.edit',
+	'plan.edit',
+	'plan.book'
 ] as const satisfies readonly CommandType[];
 export type RecordType = (typeof RECORD_TYPES)[number];
 type RecordCommand = Extract<Command, { type: RecordType }>;
@@ -135,7 +140,12 @@ const ofType = {
 	'plan.done': 'plan',
 	'plan.remove': 'plan',
 	'note.remove': 'note',
-	'date.remove': 'date'
+	'date.remove': 'date',
+	'gift.assign': 'gift',
+	'gift.edit': 'gift',
+	'todo.edit': 'todo',
+	'plan.edit': 'plan',
+	'plan.book': 'plan'
 } as const satisfies Record<RecordType, RecordChange['of']>;
 
 const idOf = (command: RecordCommand): string => {
@@ -143,12 +153,17 @@ const idOf = (command: RecordCommand): string => {
 		case 'gift.markBought':
 		case 'gift.markGiven':
 		case 'gift.remove':
+		case 'gift.assign':
+		case 'gift.edit':
 			return command.payload.giftId;
 		case 'todo.tick':
 		case 'todo.remove':
+		case 'todo.edit':
 			return command.payload.todoId;
 		case 'plan.done':
 		case 'plan.remove':
+		case 'plan.edit':
+		case 'plan.book':
 			return command.payload.planId;
 		case 'note.remove':
 			return command.payload.noteId;

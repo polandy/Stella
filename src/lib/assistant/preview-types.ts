@@ -40,10 +40,13 @@ export type FieldName =
 	| 'school'
 	| 'shownAs'
 	| 'with'
+	| 'logKind'
+	| 'count'
+	| 'stockOccasion'
 	| PersonField['name'];
 
 export type FieldEdit =
-	| { type: 'text' }
+	| { type: 'text'; optional?: boolean }
 	| {
 			type: 'day';
 			day: string;
@@ -111,6 +114,7 @@ export type Effect =
 	  }
 	| { type: 'keptWith'; personIds: string[]; open: string[]; also: boolean }
 	| { type: 'noPerson'; open: boolean }
+	| { type: 'onlyRecords' }
 	| { type: 'onlyChanges' }
 	| { type: 'onlyRemovals' };
 
@@ -135,6 +139,8 @@ export interface PreviewRow {
 	refusal?: string | null;
 	/** A change to a record that found none, which may add the gift idea or the to-do instead. */
 	instead?: boolean;
+	/** How many items of the change set the row sends; one unless said. */
+	size?: number;
 }
 
 /** What a row and the saved list call each change: as it adds, and as it replaces a value. */
@@ -178,7 +184,16 @@ const TITLES = {
 	'plan.done': ['assistant.kind.planDone'],
 	'plan.remove': ['assistant.kind.planRemove'],
 	'note.remove': ['assistant.kind.noteRemove'],
-	'date.remove': ['assistant.kind.dateRemove']
+	'date.remove': ['assistant.kind.dateRemove'],
+	'gift.assign': ['assistant.kind.giftAssign'],
+	'gift.edit': ['assistant.kind.giftEdit'],
+	'todo.edit': ['assistant.kind.todoEdit'],
+	'plan.edit': ['assistant.kind.planEdit'],
+	'plan.book': ['assistant.kind.planBook'],
+	'stock.assign': ['assistant.kind.stockGive'],
+	'interaction.log': ['assistant.kind.contactLog'],
+	'giftGroup.add': ['assistant.kind.giftGroup'],
+	'stock.add': ['assistant.kind.stockAdd']
 } as const satisfies Record<SetAction | 'moment', readonly MessageKey[]>;
 
 export function titleOf(action: SetAction | 'moment', changes: boolean) {
@@ -209,6 +224,10 @@ export function wordsOf({
 			.map(({ after }) => after)
 			.filter(Boolean)
 			.join(' ');
+	if (action === 'stock.add') {
+		const of = (name: FieldName) => fields.find((one) => one.name === name)?.after ?? '';
+		return `${of('count')} × ${of('title')}`;
+	}
 	const told = fields.filter(({ name }) => WORDS.includes(name));
 	const values = told.map((one) => (risk === 'removes' ? one.before : chosenIn(one)) ?? '');
 	const shown = fields.find(({ name }) => name === 'shownAs');
@@ -218,3 +237,20 @@ export function wordsOf({
 /** The day a row is named by when it has no words. */
 export const dayOf = ({ fields }: Pick<PreviewRow, 'fields'>): string =>
 	fields.find(({ name }) => name === 'date' || name === 'died')?.after ?? '';
+
+const WAITING: readonly (Blocked | null)[] = ['person', 'giver', 'other', 'choose', 'noGiver'];
+/** The rows a set writes, each once: a row that sends two commands reads as one saved line. */
+export const rowsSent = (
+	items: readonly { key: string }[],
+	preview: readonly PreviewRow[]
+): PreviewRow[] =>
+	[...new Set(items.map(({ key }) => key))].flatMap(
+		(key) => preview.find((row) => row.key === key) ?? []
+	);
+
+/** Whether a row waits for the member to say who or what is meant. */
+export const isWaiting = (blocked: Blocked | null): boolean => WAITING.includes(blocked);
+
+/** The rows waiting for a member to say who is meant. */
+export const openQuestionsOf = (rows: readonly PreviewRow[]): number =>
+	rows.filter((row) => isWaiting(row.blockedBy)).length;
