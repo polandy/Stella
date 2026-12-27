@@ -228,3 +228,67 @@ describe('currentValue of a change to a record', () => {
 		expect(await read(commandWith('todo.remove', { ...onLea, todoId: other.todoId }))).toBeNull();
 	});
 });
+
+describe('own moments and notes, description, gender and circles', () => {
+	const onLea = { contactId: 'lea' };
+	const times = { createdAt: 1, updatedAt: 1 };
+	const own = { createdBy: 'u1', ...times };
+	const moment = (title: string | null) =>
+		commandWith('journal.edit', { ...onLea, entryId: 'j1', body: 'x', title });
+
+	beforeEach(() => {
+		const { db } = world;
+		db.insert(schema.journalEntry)
+			.values({
+				id: 'j1',
+				...onLea,
+				...own,
+				entryDate: '2026-10-01',
+				subjectKey: 'lea',
+				title: 'Walk',
+				body: 'By the lake'
+			})
+			.run();
+		db.insert(schema.note)
+			.values({ id: 'n1', ...onLea, ...own, title: null, body: 'Likes tea' })
+			.run();
+		db.insert(schema.circle)
+			.values({ id: 'c1', householdId: 'h1', name: 'Choir', ...own })
+			.run();
+		db.insert(schema.circleMembership)
+			.values({ id: 'm1', circleId: 'c1', contactId: 'lea', role: 'Alto', ...own })
+			.run();
+		db.update(schema.contact).set({ description: 'Neighbour', gender: 'female' }).run();
+	});
+
+	const setRole = (contactId: string) =>
+		commandWith('circle.setRole', { contactId, circleId: 'c1', role: null });
+	const rename = (circleId: string) => commandWith('circle.rename', { circleId, name: 'X' });
+
+	it.each<[string, Command, string | null]>([
+		['the text of a moment', moment(null), 'By the lake'],
+		['the text and title of a moment', moment('New'), 'By the lake\nWalk'],
+		['a moment removed', commandWith('journal.remove', { ...onLea, entryId: 'j1' }), 'By the lake'],
+		['a moment not there', commandWith('journal.remove', { ...onLea, entryId: 'gone' }), null],
+		[
+			'a note',
+			commandWith('note.edit', { ...onLea, noteId: 'n1', body: 'x', title: null }),
+			'Likes tea\n'
+		],
+		[
+			'a note not there',
+			commandWith('note.edit', { ...onLea, noteId: 'gone', body: 'x', title: null }),
+			null
+		],
+		['a description', commandWith('contact.describe', { ...onLea, description: 'x' }), 'Neighbour'],
+		['a gender', commandWith('contact.setGender', { ...onLea, gender: null }), 'female'],
+		['a circle of that name', commandWith('circle.create', { name: ' choir ' }), 'Choir'],
+		['a new circle name', commandWith('circle.create', { name: 'Judo' }), null],
+		['a circle renamed', rename('c1'), 'Choir'],
+		['a circle not there', rename('gone'), null],
+		['a role', setRole('lea'), 'Alto'],
+		['a role of somebody not in the circle', setRole('gone'), null]
+	])('reads %s', async (_name, command, current) => {
+		expect(await read(command)).toBe(current);
+	});
+});
