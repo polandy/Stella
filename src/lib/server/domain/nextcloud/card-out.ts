@@ -158,7 +158,8 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 		fields: CardField[],
 		valuesOf: (p: Property) => (string | null)[],
 		write: (value: string) => string,
-		keepLeft: (p: Property) => boolean = () => false
+		keepLeft: (p: Property) => boolean = () => false,
+		keepsRaw: (p: Property, value: string) => boolean = () => false
 	): string[] {
 		const free = lines.filter((l) => l.property.name === name);
 		const withTied = (line: Line) => {
@@ -168,23 +169,27 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 				: [];
 			return [line.text, ...tied.map((l) => l.text)];
 		};
-		const matched = fields.flatMap((field) => {
-			const same = free.findIndex(
+		// Every line of the same value and label is taken first, so no relabelled field takes it.
+		const same = fields.map((field) => {
+			const at = free.findIndex(
 				(l) =>
 					valuesOf(l.property).includes(field.value) &&
 					sameLabel(labelOf(l.property, props), field.label)
 			);
-			if (same !== -1) return withTied(free.splice(same, 1)[0]!);
+			return at === -1 ? undefined : free.splice(at, 1)[0];
+		});
+		const matched = fields.flatMap((field, i) => {
+			const line = same[i];
+			if (line) return withTied(line);
+			const at = free.findIndex((l) => keepsRaw(l.property, field.value));
+			const value = at === -1 ? write(field.value) : free.splice(at, 1)[0]!.property.raw;
 			const label = field.label;
 			if (label && 'typed' in label) {
 				const group = freshGroup();
-				return [
-					`${group}.${name}:${write(field.value)}`,
-					`${group}.X-ABLABEL:${escapeText(label.typed)}`
-				];
+				return [`${group}.${name}:${value}`, `${group}.X-ABLABEL:${escapeText(label.typed)}`];
 			}
 			const type = label ? `;TYPE=${TYPE_OF[label.known]}` : '';
-			return [`${name}${type}:${write(field.value)}`];
+			return [`${name}${type}:${value}`];
 		});
 		return [...matched, ...free.filter((l) => keepLeft(l.property)).flatMap(withTied)];
 	}
@@ -217,7 +222,10 @@ export function writeCard(base: string, person: PersonOnCard, photo: CardPicture
 			(p) =>
 				!unread(p) &&
 				withoutPoBox(p) === null &&
-				!person.addresses.some((a) => a.value === addressLine(p))
+				!person.addresses.some((a) => a.value === addressLine(p)),
+			// A relabelled line held without its PO box keeps the card's parts, unless an address holds it whole.
+			(p, value) =>
+				withoutPoBox(p) === value && !person.addresses.some((a) => a.value === addressLine(p))
 		),
 		...(bday === null ? [] : [`BDAY:${bday}`]),
 		...(photo ? [photoLine(photo, v4), pictureMark(photo.base64)] : []),
