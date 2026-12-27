@@ -1,4 +1,4 @@
-// Report only, for `scripts/spec-coverage.sh`: a gap is a prompt to read a section, never a failing check.
+// A coverage gap is report only (`scripts/spec-coverage.sh`); a header without a reference fails the unit suite.
 /** One features file's Markdown, named as the report prints it. */
 export interface FeatureFile {
 	readonly file: string;
@@ -28,9 +28,11 @@ export interface CoverageGap {
 
 const SUBSECTION_HEADING = /^#{3,4}\s+(\d+(?:\.\d+)+)\s+(.*)$/;
 const CLOSING_HEADING = /^#{1,3}\s/;
-const FIRST_TEST = /^[ \t]*test(?:\.\w+)?\s*\(/m;
+const FIRST_TEST = /^[ \t]*test(?:(?:\.(?:only|fail))?\s*\(|\.(?:skip|fixme)\s*\(\s*['"`])/m;
 const CITATION = /§(\d+(?:\.\d+)+)/g;
 const RANGE = /§(\d+(?:\.\d+)+)\s*[–-]\s*§?(\d+(?:\.\d+)*)/g;
+const COMMENT = /^[ \t]*\/\*[\s\S]*?\*\/|^[ \t]*\/\/.*$/gm;
+const REFERENCE = /§\d+\.\d+|docs\/(?:dev|user)\/[\w./-]+\.md/;
 const UNIT_MARK = /(?:\*unit\*|_unit_)/i;
 
 /** Every numbered `###`/`####` subsection of one features file, in document order. */
@@ -59,8 +61,7 @@ export function featureSubsections(file: string, markdown: string): FeatureSubse
 
 /** A range (`§2.26.6–7`, `§2.2.1–2.2.3`) counts every section between its ends; a short end replaces the start's last parts. */
 export function headerCitations(source: string): Set<string> {
-	const at = source.search(FIRST_TEST);
-	const header = (at === -1 ? source : source.slice(0, at))
+	const header = headerOf(source)
 		.replace(/^[ \t]*(?:\*|\/\/)[ \t]?/gm, '')
 		.replace(/\s+/g, ' ');
 	const ids = new Set<string>();
@@ -69,6 +70,19 @@ export function headerCitations(source: string): Set<string> {
 		for (const id of expandRange(range[1], rangeEnd(range[1], range[2]))) ids.add(id);
 	}
 	return ids;
+}
+
+/** Specs whose header comments name neither a `§n.n` section nor a Markdown file under `docs/`. */
+export function specsWithoutReference(specs: readonly SpecFile[]): string[] {
+	return specs
+		.filter((spec) => !REFERENCE.test(headerOf(spec.source).match(COMMENT)?.join('\n') ?? ''))
+		.map((spec) => spec.file);
+}
+
+/** Everything above the first case. */
+function headerOf(source: string): string {
+	const at = source.search(FIRST_TEST);
+	return at === -1 ? source : source.slice(0, at);
 }
 
 /** Whether the subsection marks its behaviour as held by unit tests: an emphasised *unit*. */
