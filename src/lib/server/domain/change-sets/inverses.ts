@@ -43,7 +43,7 @@ import { isOwnCommand, ownBack, writeOwn, type OWN_TYPES, type OwnStores } from 
 
 import { INVERTIBLE_TYPES, type Inverse, type InvertibleType } from './inverse-schema';
 
-export { readInverses } from './inverse-schema';
+export { readInverses, type Inverse } from './inverse-schema';
 
 // What takes each command of a change set back (docs/dev/02 §2.28.5): an added record is removed, what it replaced is inserted again as it was.
 
@@ -238,8 +238,17 @@ async function addPersonWithInverse(
 	payload: CommandPayloads['contact.add']
 ): Promise<Inverse> {
 	const { contactId } = await deps.handlers['contact.add'](actor, payload);
+	return inverseOfAddedPerson(deps.stores, viewerOf(actor), contactId);
+}
+
+/** What takes a person just added away again. */
+export async function inverseOfAddedPerson(
+	stores: InverseStores,
+	viewer: Viewer,
+	contactId: string
+): Promise<Inverse> {
 	const ref = { contactId, id: contactId };
-	const found = await RULES['contact.add'].find(deps.stores, viewerOf(actor), ref);
+	const found = await RULES['contact.add'].find(stores, viewer, ref);
 	if (!found) throw new Error(`contact.add wrote ${contactId}, which its author cannot read`);
 	return {
 		type: 'contact.add',

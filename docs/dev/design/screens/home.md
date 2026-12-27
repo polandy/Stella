@@ -10,7 +10,7 @@ household has written lately, to see whose date comes up next, and what is still
 - The capture field sits over the household stream (docs/dev/02 §2.22). On a phone the
   *What happened?* heading is left to screen readers, Home starts with the date line and *This
   week*, and the composer is a **sheet** opened from the tab-bar pencil. A save closes it with
-  *Moment saved · Show* (five seconds); *Show* scrolls to the moment's row, which flashes once —
+  *Moment saved · Undo · Show* (eight seconds, docs/dev/02 §2.23); *Show* scrolls to the moment's row, which flashes once —
   the sheet hid where the moment landed, so the toast points there (docs/dev/02 §2.22.1).
 - Under the capture field's card, one muted line *Or use a form:* with the chips *Gift idea*
   (`gift`), *To-do* (`todo`) and *New person* (`addPerson`). A form takes the card's place; its choices are radios drawn as
