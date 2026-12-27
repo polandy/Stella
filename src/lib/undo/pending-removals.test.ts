@@ -272,6 +272,30 @@ describe('a notice with a step on', () => {
 		]);
 	});
 
+	it('carries a link beside Undo, and says whether Undo can run now', () => {
+		const { store } = setup();
+		const link = { label: 'Show', href: '#moment-e-1' };
+		let online = true;
+		store.notify('Moment saved', () => {}, undefined, { link, canTakeBack: () => online });
+		const notice = store.snapshot().notices[0]!;
+		expect(notice).toMatchObject({ text: 'Moment saved', undoable: true, link });
+		expect(notice.canTakeBack?.()).toBe(true);
+		online = false;
+		expect(notice.canTakeBack?.()).toBe(false);
+	});
+
+	it('tells a removal that it was undone, once and only then', () => {
+		const { store } = setup();
+		const undone: string[] = [];
+		const removal = { label: 'Moment removed', commit: () => {} };
+		store.remove({ ...removal, key: 'journal:1', onUndone: () => undone.push('1') });
+		store.remove({ ...removal, key: 'journal:2', onUndone: () => undone.push('2') });
+		store.undo('journal:1');
+		store.undo('journal:1');
+		void store.flush();
+		expect(undone).toEqual(['1']);
+	});
+
 	it('runs the step once and drops the notice, without taking anything back', () => {
 		const { store } = setup();
 		const ran: string[] = [];

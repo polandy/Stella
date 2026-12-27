@@ -79,6 +79,7 @@
 		{/each}
 		{#each removals.snapshot.notices as notice (notice.id)}
 			{#if notice.undoable}
+				{@const waits = notice.canTakeBack?.() === false}
 				<div class="toast" data-testid="toast-undo">
 					<span class="pl-2">{notice.text}</span>
 					{#if notice.action}
@@ -90,10 +91,15 @@
 						variant="secondary"
 						size="sm"
 						data-notice-undo={notice.id}
+						disabled={waits}
+						title={waits ? t('undo.needsConnection') : undefined}
 						onclick={() => removals.takeBack(notice.id)}
 					>
 						{t('common.undo')}
 					</Button>
+					{#if notice.link}
+						<Button variant="secondary" size="sm" href={notice.link.href}>{notice.link.label}</Button>
+					{/if}
 				</div>
 			{:else if notice.link}
 				<div class="toast" data-testid="toast-notice">

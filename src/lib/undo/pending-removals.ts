@@ -23,6 +23,8 @@ export interface Removal {
 	label: string;
 	commit: () => Promise<void> | void;
 	offer?: Offer;
+	/** The item is back on screen: *Undo* was taken, so the reader can be led to it. */
+	onUndone?: () => void;
 }
 
 /** `undoable` when it announces an addition that *Undo* takes back via `takeBack(id)`. */
@@ -34,6 +36,14 @@ export interface Notice {
 	link: NoticeLink | null;
 	/** The label of a step on from what it announces, beside Undo — *Write a moment* — or null. */
 	action: string | null;
+	/** Whether *Undo* can run right now; absent when it always can. */
+	canTakeBack?: (() => boolean) | undefined;
+}
+
+/** What a notice with *Undo* may carry besides. */
+export interface NoticeExtras {
+	link?: NoticeLink | null;
+	canTakeBack?: () => boolean;
 }
 
 /** A step a notice offers on from what it announces; taking it closes the notice. */
@@ -67,7 +77,7 @@ export interface PendingRemovals {
 	flush(): Promise<void>;
 	isPending(key: string): boolean;
 	/** With `takeBack` the notice carries *Undo* for something done, which `takeBack` reverses and reports its own failure; returns the notice id. */
-	notify(text: string, takeBack?: () => void, action?: NoticeAction): number;
+	notify(text: string, takeBack?: () => void, action?: NoticeAction, extras?: NoticeExtras): number;
 	/** With a link to what was just made, for one window or `windowMs` when only a pointer. */
 	notifyWithLink(text: string, link: NoticeLink, windowMs?: number): void;
 	/** *Undo* on an undoable notice: drops it and runs its `takeBack`, once. Otherwise a no-op. */
@@ -172,6 +182,7 @@ export function createPendingRemovals(deps: PendingRemovalsDeps): PendingRemoval
 			scheduler.clearTimeout(entry.timer);
 			pending.delete(key);
 			changed();
+			entry.removal.onUndone?.();
 		},
 		accept(key) {
 			const entry = pending.get(key);
@@ -191,14 +202,15 @@ export function createPendingRemovals(deps: PendingRemovalsDeps): PendingRemoval
 			for (const entry of entries) await perform(entry.removal);
 		},
 		isPending: (key) => pending.has(key),
-		notify(text, takeBack, action) {
+		notify(text, takeBack, action, extras) {
 			return show({
 				notice: {
 					id: nextNoticeId++,
 					text,
 					undoable: takeBack !== undefined,
-					link: null,
-					action: action?.label ?? null
+					link: extras?.link ?? null,
+					action: action?.label ?? null,
+					canTakeBack: extras?.canTakeBack
 				},
 				timer: undefined,
 				takeBack,

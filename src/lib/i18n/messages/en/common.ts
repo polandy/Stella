@@ -13,6 +13,9 @@ export const common = {
 	'common.search': 'Search',
 	'common.loading': 'Loading…',
 	'common.undo': 'Undo',
+	'undo.done': 'Undone',
+	'undo.failed': 'That could not be undone.',
+	'undo.needsConnection': 'Undo needs a connection.',
 	/** The mark on the person a member has said they are (docs/dev/02 §2.1.3). */
 	'common.you': 'You',
 	'common.optional': 'optional',

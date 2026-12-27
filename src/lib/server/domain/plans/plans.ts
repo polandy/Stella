@@ -294,13 +294,14 @@ export async function answerPlanWhen(
 	return { planId: plan.id };
 }
 
-/** Remove an idea the member can see, done or not. */
+/** Removes an idea the member can see; asked by a passed one's question, a done or moved one stays. */
 export async function removePlan(
 	deps: PlanDeps,
 	actor: PlanActor,
 	ref: PlanRef
 ): Promise<{ planId: string }> {
 	const plan = await requireVisiblePlan(deps, actor, ref);
+	if (ref.askedOn !== undefined && plan.doneAt !== null) return { planId: plan.id };
 	if (await movedSinceAsked(deps, actor, plan, ref.askedOn)) return { planId: plan.id };
 	await deps.plans.remove(plan.id);
 	return { planId: plan.id };
