@@ -17,6 +17,7 @@ import {
 } from '../domain/contacts/merge-plan';
 import {
 	birthDateBesideRow,
+	birthDateUnderMovedRow,
 	type BirthDate,
 	type Born,
 	type MergeableProfile
@@ -213,8 +214,8 @@ function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): v
 			or exists (select 1 from important_date where contact_id = ${keepId} and kind = 'birthday'))`);
 }
 
-/** A birthday under Dates is the survivor's birthday, so their record is not filled like a blank; undefined without one. */
-function ownBirthDate(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
+/** The survivor's record where a birthday under Dates, their own or one moving over, overrules the merged profile's birth date. */
+function birthDateUnderRows(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
 	const born = (id: string): Born => ({
 		record: tx
 			.select({ birthDate: contact.birthDate, birthDatePrecision: contact.birthDatePrecision })
@@ -229,7 +230,8 @@ function ownBirthDate(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefi
 			.map((row) => row.date)
 	});
 	const keep = born(keepId);
-	return keep.rowDates.length > 0 ? birthDateBesideRow(keep, born(mergedId)) : undefined;
+	const rule = keep.rowDates.length > 0 ? birthDateBesideRow : birthDateUnderMovedRow;
+	return rule(keep, born(mergedId));
 }
 
 const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> = {
@@ -303,7 +305,7 @@ export function mergeContacts(
 
 		// Read before the plan drops the merged record's birthday rows.
 		const merging = { ...input, householdId: remover.householdId };
-		const keptBirthDate = ownBirthDate(tx, merging);
+		const keptBirthDate = birthDateUnderRows(tx, merging);
 
 		for (const step of MERGE_PLAN) runStep(tx, step, merging);
 

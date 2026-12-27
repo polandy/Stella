@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Remover } from '../access/visibility';
 import type { ActivityOf } from '../domain/activity/activity';
-import type { MergeableProfile } from '../domain/contacts/merge-profile';
+import { mergeProfiles, type MergeableProfile } from '../domain/contacts/merge-profile';
 import { relationshipPair } from '../../relationships/endpoints';
 import { MergeWouldHideRecordsError } from '../domain/contacts/merge-plan';
 import { mergeContacts } from './contact-merge';
@@ -939,6 +939,58 @@ describe('what would collide', () => {
 
 			it('leaves the record blank when the survivor’s row names a year', () => {
 				expect(mergeAndRead(BLANK, ['1981-05-05', 'full'], { keep: '1980-05-05' })).toEqual(BLANK);
+			});
+		});
+
+		describe('a survivor with an estimate and no birthday date', () => {
+			type Born = [date: string | null, precision: 'full' | 'month_day' | 'year' | 'age'];
+			const BLANK: Born = [null, 'full'];
+
+			function mergeAndRead(duplicate: Born, rowDate: string) {
+				const record = ([birthDate, birthDatePrecision]: Born) => ({
+					...PROFILE,
+					birthDate,
+					birthDatePrecision
+				});
+				const survivor = record(['1986', 'age']);
+				const other = record(duplicate);
+				for (const [id, profile] of [
+					['keep', survivor],
+					['dup', other]
+				] as const) {
+					db.update(schema.contact)
+						.set({
+							birthDate: profile.birthDate,
+							birthDatePrecision: profile.birthDatePrecision
+						})
+						.where(eq(schema.contact.id, id))
+						.run();
+				}
+				db.insert(schema.importantDate)
+					.values({ id: 'd-dup', contactId: 'dup', kind: 'birthday', date: rowDate })
+					.run();
+				expect(
+					mergeContacts(db, viewer, {
+						keepId: 'keep',
+						mergedId: 'dup',
+						profile: mergeProfiles(survivor, other),
+						audit,
+						updatedAt: 999
+					})
+				).toBe(true);
+				expect(birthdays()).toEqual([{ id: 'd-dup', contactId: 'keep' }]);
+				const kept = db.select().from(schema.contact).where(eq(schema.contact.id, 'keep')).get()!;
+				return [kept.birthDate, kept.birthDatePrecision];
+			}
+
+			it.each<[string, Born, string, Born]>([
+				['no estimate beside a moved birthday with a year', BLANK, '1981-05-05', BLANK],
+				['the other’s bare year', ['1980', 'year'], '1981-05-05', ['1980', 'year']],
+				['no estimate of either record', ['1981', 'age'], '1981-05-05', BLANK],
+				['the other’s record date', ['1980-05-05', 'full'], '1981-05-05', ['1980-05-05', 'full']],
+				['its estimate beside a moved birthday without a year', BLANK, '--05-05', ['1986', 'age']]
+			])('keeps %s', (_, duplicate, rowDate, expected) => {
+				expect(mergeAndRead(duplicate, rowDate)).toEqual(expected);
 			});
 		});
 
