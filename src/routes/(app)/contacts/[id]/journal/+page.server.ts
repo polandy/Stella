@@ -40,18 +40,8 @@ import { TranslatableError } from '#lib/i18n/translatable.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import type { MessageKey } from '#lib/i18n/translate.js';
 import { todayFor } from '#lib/dates/today.js';
+import { EditSchema, WrittenSchema } from './journal-forms';
 import { activeTagsFor, journalEntriesFor } from './journal-view';
-
-const PhotoShapeSchema = v.object({ sizeBytes: v.number(), width: v.number(), height: v.number() });
-const WrittenSchema = v.pipe(
-	v.string(),
-	v.parseJson(),
-	v.object({
-		digest: v.string(),
-		photos: v.array(PhotoShapeSchema),
-		immichTokens: v.array(v.string())
-	})
-);
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const viewer = requireViewer(locals);
@@ -112,18 +102,6 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		})
 	};
 };
-
-// Only the posted shape: blank text is the use-case's to refuse with its own sentence; a form the page would never post gets the general one.
-const EditSchema = v.object({
-	id: v.string(),
-	title: v.optional(v.pipe(v.string(), v.trim())),
-	body: v.string(),
-	subjectIds: v.array(v.string()),
-	removePhotoIds: v.array(v.string()),
-	unlinkImmichAssetIds: v.array(v.string()),
-	addedPhotoIds: v.array(v.string()),
-	addedAssetIds: v.array(v.string())
-});
 
 /** What the journal says when the entry's field `field` did not read. */
 function writeProblem(field: string | null): MessageKey {

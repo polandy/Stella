@@ -145,6 +145,7 @@
 	async function stopEditing() {
 		const item = editing;
 		editing = null;
+		void back.editEnded();
 		if (item) await outbox.release(item.command.id);
 	}
 	onDestroy(() => {

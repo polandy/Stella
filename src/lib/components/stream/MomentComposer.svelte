@@ -382,6 +382,10 @@
 		const undo = remount ? controller.undo : null;
 		return leftComposer(ui, { day: picked, review, onSuggestions: sorter.onSuggestions, undo });
 	};
+	let underWay: Promise<unknown> = Promise.resolve();
+	const track = (step: Promise<void>) => (underWay = Promise.allSettled([underWay, step]));
+	/** Once no save or undo is on its way, and the page has been told of it. */
+	export const settled = async (): Promise<void> => void (await underWay);
 	// A composer that goes away mid-wait leaves no request or ticker behind.
 	$effect(() => () => sorter.cancel());
 	// A page-held *Ask* outlives the remount at 48rem (§2.22.1); only the composer's own one stops.
@@ -736,7 +740,7 @@
 	method="POST"
 	action="/?/capture"
 	enctype="multipart/form-data"
-	onsubmit={onSubmit}
+	onsubmit={(event) => void track(onSubmit(event))}
 	bind:this={composer}
 	class="relative {quickForm
 		? 'hidden'
@@ -909,7 +913,7 @@
 				rows={preview ?? []}
 				result={ui.result}
 				busy={saving}
-				onundo={() => void dispatch({ type: 'undoAsked' })}
+				onundo={() => void track(dispatch({ type: 'undoAsked' }))}
 				ondismiss={() => void dispatch({ type: 'resultDismissed' })}
 				onedit={editAgain}
 				{stale}

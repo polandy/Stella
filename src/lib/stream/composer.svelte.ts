@@ -51,8 +51,13 @@ export interface SavedDraft {
 /** The entry and the change set a save's answer names. */
 function answerOf(delivery: Delivery): Pick<SavedDraft, 'changeSetId' | 'entryId'> {
 	const result = delivery.status === 'applied' ? delivery.result : null;
-	const { changeSetId, entryId } = (result ?? {}) as { changeSetId?: string; entryId?: string };
-	return { changeSetId: changeSetId ?? null, entryId: entryId ?? null };
+	const named: object = typeof result === 'object' && result !== null ? result : {};
+	const changeSetId = 'changeSetId' in named ? named.changeSetId : null;
+	const entryId = 'entryId' in named ? named.entryId : null;
+	return {
+		changeSetId: typeof changeSetId === 'string' ? changeSetId : null,
+		entryId: typeof entryId === 'string' ? entryId : null
+	};
 }
 
 export class ComposerController {

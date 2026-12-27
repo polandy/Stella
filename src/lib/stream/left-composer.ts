@@ -13,6 +13,14 @@ export interface LeftComposer {
 	undo: HandOver | null;
 }
 
+/** A composer that starts from `state` alone. */
+export const startingFrom = (state: ComposerState): LeftComposer => ({
+	state,
+	review: null,
+	onSuggestions: false,
+	undo: null
+});
+
 type Dispatch = (event: ComposerEvent) => Promise<void>;
 
 /** What a composer's undo still has to say goes to the composer that replaced it. */
