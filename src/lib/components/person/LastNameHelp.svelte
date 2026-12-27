@@ -46,7 +46,7 @@
 
 	// A first last name, seen once the page has reloaded; an *Undo* withdraws the offer with it.
 	// svelte-ignore state_referenced_locally
-	let before = { id: c.id, lastName: c.lastName };
+	let before = c.lastName;
 	let passOn = $state<{ lastName: string; people: { id: string; name: string }[] } | null>(null);
 	let rename = $state<{
 		from: string;
@@ -56,14 +56,14 @@
 	/** Those of `rename` unticked, to keep their name. */
 	let keep = $state<Record<string, boolean>>({});
 	$effect(() => {
-		const now = { id: c.id, lastName: c.lastName };
-		if (now.id !== before.id || !now.lastName) passOn = rename = null;
-		else if (!before.lastName) {
-			const people = passOnOffer(data.lastNameHelp.passOn, [c.id], now.lastName, new Set());
-			passOn = people.length ? { lastName: now.lastName, people } : null;
-		} else if (before.lastName !== now.lastName) {
-			const people = renameOffer(data.lastNameHelp.family, before.lastName, now.lastName);
-			rename = people.length ? { from: before.lastName, lastName: now.lastName, people } : null;
+		const now = c.lastName;
+		if (!now) passOn = rename = null;
+		else if (!before) {
+			const people = passOnOffer(data.lastNameHelp.passOn, [c.id], now, new Set());
+			passOn = people.length ? { lastName: now, people } : null;
+		} else if (before !== now) {
+			const people = renameOffer(data.lastNameHelp.family, before, now);
+			rename = people.length ? { from: before, lastName: now, people } : null;
 			keep = {};
 		}
 		before = now;

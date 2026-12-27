@@ -16,6 +16,25 @@ export class ActionFailedError extends Error {
 /** The header SvelteKit reads to answer a form action with a JSON result instead of a page. */
 export const ACTION_HEADER = 'x-sveltekit-action';
 
+/** Where the guards send a visitor whose session ended (src/lib/server/auth/guards.ts). */
+export const SIGN_IN_PATH = '/login';
+
+/** A save the session outlived: nothing was stored, so the caller keeps what was typed. */
+export interface SignedOutAnswer {
+	type: 'failure';
+	status: 401;
+	data: undefined;
+}
+
+/** An action's answer as the caller acts on it: a redirect to sign in is a failure (401), not a done save. */
+export function readActionAnswer<T extends { type?: string; location?: string }>(
+	result: T
+): T | SignedOutAnswer {
+	if (result.type !== 'redirect' || typeof result.location !== 'string') return result;
+	const path = new URL(result.location, 'http://stella.invalid').pathname;
+	return path === SIGN_IN_PATH ? { type: 'failure', status: 401, data: undefined } : result;
+}
+
 /** `keepalive` lets the request outlive the page, when removals are usually sent; browsers refuse it over 64 KB, so a picture turns it off. */
 export async function submitAction(
 	fetch: ActionFetch,
@@ -30,7 +49,9 @@ export async function submitAction(
 		headers: { [ACTION_HEADER]: 'true' }
 	});
 	if (!response.ok) throw new ActionFailedError(action, response.status);
-	const result = (await response.json()) as { type?: string; status?: number };
+	const result = readActionAnswer(
+		(await response.json()) as { type?: string; status?: number; location?: string }
+	);
 	if (result.type === 'success' || result.type === 'redirect') return;
 	throw new ActionFailedError(action, result.status ?? response.status);
 }

@@ -766,6 +766,7 @@
 			name="body"
 			rows="2"
 			required
+			readonly={saving}
 			data-moment-body
 			placeholder={anchor
 				? t('composer.placeholderAbout', {
@@ -903,6 +904,7 @@
 				<ComposerPhotos
 					count={photoCount}
 					{immichLibrary}
+					disabled={saving}
 					onfiles={(files) => dispatch({ type: 'photosPicked', files })}
 					onimmich={openLibrary}
 				/>

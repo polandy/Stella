@@ -68,6 +68,7 @@ import { addTodo, editTodo, removeTodo, tickTodo, untickTodo } from '../domain/t
 import { addPlan, answerPlanWhen, editPlan, removePlan } from '../domain/plans/plans';
 import { bookPlan, donePlan, reopenPlan, unbookPlan } from '../domain/plans/progress';
 import { againPlan, linkPlanMoment } from '../domain/plans/afterwards';
+import { ownRecordHandlers } from '../domain/commands/own-record-handlers';
 import type { AppServices } from '../services/app-services';
 
 // Which use-case applies each command (docs/dev/04 §4.11.2), wired once per process by `services/offline.ts`; the `CommandHandlers` type and `handlers.test.ts` catch one left out.
@@ -127,6 +128,17 @@ export function createCommandHandlers(
 	const relationshipDeps = { ...relationships.relationshipDeps, contacts };
 	const immichPhotoDeps = immich?.entryImmichPhotoDeps ?? null;
 	return {
+		...ownRecordHandlers({
+			contacts,
+			directory,
+			namesakeContextDeps,
+			journalDeps,
+			noteDeps: notes.noteDeps,
+			contactDeps,
+			circleDeps: circles.circleDeps,
+			updateCircleDeps: circles.updateCircleDeps,
+			memberRoleDeps: circles.memberRoleDeps
+		}),
 		// A moment's visibility is also the default for anyone it creates inline and for a photo sent after it.
 		'moment.capture': async (actor, payload) => {
 			const captured = await writeReferringToImmich(

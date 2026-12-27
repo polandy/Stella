@@ -7,11 +7,17 @@ import { systemClock } from '#lib/server/clock.js';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireRemover, requireViewer } from '#lib/server/auth/guards.js';
 import { getContact } from '#lib/server/domain/contacts/contacts.js';
-import { TranslatableError } from '#lib/i18n/translatable.js';
-import { withNamesakeContext } from '#lib/server/domain/mentions/namesake-context.js';
-import { editNote } from '#lib/server/domain/notes/edit-note.js';
 import { say, translator } from '#lib/server/i18n/say.js';
+import { NoteGoneError } from '#lib/server/domain/notes/notes.js';
+import { applyCommandFromForm, type CommandFormEdge } from '../../../_shared/command-form';
 import type { Actions } from '../$types';
+
+/** An empty body says so; a note gone or not theirs is a 404. */
+const EDIT_FORM: CommandFormEdge = {
+	fieldErrors: { body: 'errors.note.empty' },
+	couldNotSave: 'errors.note.couldNotSave',
+	isGone: (err) => err instanceof NoteGoneError
+};
 
 /** The notes card (docs/dev/02 §2.5). */
 export const noteActions = {
@@ -53,50 +59,32 @@ export const noteActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	// Not a command: it waits for a connection, so the author-only right is checked when the edit lands; gone and not-theirs are said alike.
+	// A command that waits for a connection: the author-only right is checked when the edit lands; gone and not-theirs are said alike.
 	editNote: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
-
+		const contact = await getContact(locals.services.people.contactDeps, viewer, params.id);
+		if (!contact) throw error(404, say(locals, 'errors.contact.notFound'));
 		const form = await request.formData();
 		const id = form.get('id');
 		if (typeof id !== 'string') {
 			return fail(400, { noteError: say(locals, 'errors.form.checkAndRetry') });
 		}
-		const title = form.get('title');
-		const body = form.get('body');
 		const visibility = form.get('visibility');
-		if (typeof body !== 'string') {
-			return fail(400, { noteError: say(locals, 'errors.form.checkAndRetry') });
-		}
-
-		const contact = await getContact(locals.services.people.contactDeps, viewer, params.id);
-		if (!contact) throw error(404, say(locals, 'errors.contact.notFound'));
-
-		let edited: boolean;
-		try {
-			// A handle that could be several people is asked about, not dropped (docs/dev/02 §2.2.3).
-			edited = await withNamesakeContext(locals.services.people.namesakeContextDeps, viewer, () =>
-				editNote(
-					{
-						...locals.services.notes.noteDeps,
-						directory: locals.services.people.directory
-					},
-					{ userId: viewer.id, householdId: viewer.householdId },
-					{
-						id,
-						title: typeof title === 'string' ? title : null,
-						body,
-						// An older page without the choice leaves the note as it is.
-						visibility: visibility === 'private' || visibility === 'shared' ? visibility : undefined
-					}
-				)
-			);
-		} catch (err) {
-			if (!(err instanceof TranslatableError)) throw err;
-			return fail(400, { noteError: err.phrase(translator(locals)) });
-		}
-		if (!edited) return fail(404, { noteError: say(locals, 'errors.note.gone') });
-		throw redirect(303, `/contacts/${params.id}`);
+		return applyCommandFromForm(
+			locals,
+			form,
+			'note.edit',
+			{
+				noteId: id,
+				title: form.get('title'),
+				body: form.get('body'),
+				// An older page without the choice leaves the note as it is.
+				...(visibility === 'private' || visibility === 'shared' ? { visibility } : {})
+			},
+			EDIT_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => fail(status, { noteError: message })
+		);
 	},
 
 	// Held for the undo window (docs/dev/02 §2.23); a command, so a change set can take it back, and its author-or-admin right is checked when it happens.

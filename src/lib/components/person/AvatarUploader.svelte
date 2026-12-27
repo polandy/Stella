@@ -12,6 +12,7 @@
 	import { sendImmichPhoto } from '#lib/media/send-immich-photo.js';
 	import { mediaUrl } from '#lib/media/urls.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { submitAction } from '#lib/undo/submit-action.js';
 	import AvatarChooser, { type GroupPhotoChoice } from './AvatarChooser.svelte';
 	import Avatar from '../ui/Avatar.svelte';
 	import ImmichFacePicker from './ImmichFacePicker.svelte';
@@ -117,8 +118,7 @@
 		body.append('width', String(width));
 		body.append('height', String(height));
 		if (takenAt) body.append('takenAt', takenAt);
-		const res = await fetch(`/contacts/${contactId}?/setAvatar`, { method: 'POST', body });
-		if (!res.ok) throw new Error();
+		await submitAction(fetch, `/contacts/${contactId}?/setAvatar`, body, { keepalive: false });
 	}
 
 	async function confirm(crop: CropRect, turns: QuarterTurns) {

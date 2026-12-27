@@ -15,6 +15,12 @@ import {
 	type NewJournalEntry
 } from './journal';
 import { NoJournalSubjectError } from './subjects';
+import {
+	JournalEntryGoneError,
+	JournalEntryHasPhotosError,
+	removeOwnJournalEntry,
+	rewordOwnJournalEntry
+} from './own-entry';
 
 const author: JournalAuthor = { userId: 'u1', householdId: 'h1', defaultVisibility: 'shared' };
 const viewer: Viewer = { id: 'u1', householdId: 'h1' };
@@ -445,5 +451,133 @@ describe('a moment about several people', () => {
 			editJournalEntry(d, author, { id: 'e1', body: 'x', mentionIds: [], subjectIds: [] })
 		).rejects.toBeInstanceOf(NoJournalSubjectError);
 		expect(d.repo.rows[0].subjectIds).toEqual(['anna']);
+	});
+});
+
+const entryOf = (over: Partial<JournalEntry> = {}): JournalEntry => ({
+	id: 'e1',
+	contactId: 'c1',
+	subjectIds: ['c1', 'c2'],
+	createdBy: 'u1',
+	visibility: 'shared',
+	entryDate: '2026-07-11',
+	title: 'Old',
+	body: 'draft',
+	createdAt: 1,
+	updatedAt: 1,
+	...over
+});
+const directory = { listVisibleTo: async () => [] };
+
+describe('rewordOwnJournalEntry', () => {
+	it('rewords an own entry and keeps its day, visibility and people', async () => {
+		const d = deps(fakeRepo([entryOf()]));
+		const kept = await rewordOwnJournalEntry({ ...d, directory }, author, {
+			contactId: 'c1',
+			entryId: 'e1',
+			body: ' A walk ',
+			title: 'Walk'
+		});
+		expect(kept).toBe('e1');
+		expect(d.repo.rows[0]).toMatchObject({
+			body: 'A walk',
+			title: 'Walk',
+			entryDate: '2026-07-11',
+			visibility: 'shared',
+			subjectIds: ['c1', 'c2']
+		});
+	});
+
+	it('keeps the title when none is sent', async () => {
+		const d = deps(fakeRepo([entryOf()]));
+		await rewordOwnJournalEntry({ ...d, directory }, author, {
+			contactId: 'c1',
+			entryId: 'e1',
+			body: 'New',
+			title: null
+		});
+		expect(d.repo.rows[0]?.title).toBe('Old');
+	});
+
+	it('refuses an entry somebody else wrote, as one that is gone', async () => {
+		const d = deps(fakeRepo([entryOf({ createdBy: 'u2' })]));
+		await expect(
+			rewordOwnJournalEntry({ ...d, directory }, author, {
+				contactId: 'c1',
+				entryId: 'e1',
+				body: 'x',
+				title: null
+			})
+		).rejects.toBeInstanceOf(JournalEntryGoneError);
+		expect(d.repo.rows[0]?.body).toBe('draft');
+	});
+
+	it('refuses an empty text', async () => {
+		const d = deps(fakeRepo([entryOf()]));
+		await expect(
+			rewordOwnJournalEntry({ ...d, directory }, author, {
+				contactId: 'c1',
+				entryId: 'e1',
+				body: '  ',
+				title: null
+			})
+		).rejects.toBeInstanceOf(EmptyJournalEntryError);
+	});
+});
+
+describe('removeOwnJournalEntry', () => {
+	const remover = { ...viewer, isAdmin: true };
+	function removing(entry: JournalEntry, outcome: 'removed' | 'changed') {
+		const repo = fakeRepo([entry]);
+		let heldSeen: unknown = null;
+		return {
+			d: {
+				...deps(repo),
+				journal: {
+					...repo,
+					findRemovableBy: async () => ({
+						id: entry.id,
+						contactId: entry.contactId,
+						person: 'Anna',
+						personVisibility: 'shared' as const,
+						authorId: entry.createdBy,
+						authorName: 'Me'
+					}),
+					deleteRemovableBy: async (
+						_r: unknown,
+						_id: string,
+						_audit: unknown,
+						onlyIf?: (held: never) => boolean
+					) => {
+						heldSeen = onlyIf;
+						return outcome === 'removed' ? [] : ('changed' as const);
+					}
+				}
+			},
+			held: () => heldSeen as (held: unknown) => boolean
+		};
+	}
+
+	it('removes an own entry that holds no photo, and asks the repository to keep one that does', async () => {
+		const { d, held } = removing(entryOf(), 'removed');
+		await removeOwnJournalEntry(d, remover, 'c1', 'e1');
+		const base = { subjectKey: 'k', title: null, body: 'x', immichAssetIds: [] as string[] };
+		expect(held()({ ...base, photos: [] })).toBe(true);
+		expect(held()({ ...base, photos: [{ sizeBytes: 1, width: 1, height: 1 }] })).toBe(false);
+		expect(held()({ ...base, photos: [], immichAssetIds: ['a'] })).toBe(false);
+	});
+
+	it('says a moment with photos stays', async () => {
+		const { d } = removing(entryOf(), 'changed');
+		await expect(removeOwnJournalEntry(d, remover, 'c1', 'e1')).rejects.toBeInstanceOf(
+			JournalEntryHasPhotosError
+		);
+	});
+
+	it('does not remove somebody else’s entry, even for an admin', async () => {
+		const { d } = removing(entryOf({ createdBy: 'u2' }), 'removed');
+		await expect(removeOwnJournalEntry(d, remover, 'c1', 'e1')).rejects.toBeInstanceOf(
+			JournalEntryGoneError
+		);
 	});
 });
