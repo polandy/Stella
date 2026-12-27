@@ -130,7 +130,7 @@ export interface PlanRef {
 
 export interface RemovePlanInput extends PlanRef {
 	/** Set by a passed idea's question: the day it asked about. */
-	askedOn?: string;
+	askedOn?: string | undefined;
 }
 
 /** An idea that cannot be stored as asked: no line, a link that is not one, a when gone by. */
