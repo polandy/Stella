@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
-import { appReady, signIn } from './app';
+import { appReady, pickPerson, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Home's stream loads older pages on scroll (docs/dev/02 §2.22.2); under this chip nothing folds, and the demo alone holds more than one page of 40 rows.
 
@@ -113,4 +114,118 @@ test('a page loading by itself never takes the reader back from where they were 
 
 	await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
 	await expect(page).toHaveURL(/\/contacts$/);
+});
+
+test.describe('on a phone', () => {
+	test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+	/** Holds every data request; the returned function lets all held so far go. */
+	async function holdData(page: Page): Promise<() => void> {
+		const held: (() => void)[] = [];
+		await page.route('**/__data.json*', async (route) => {
+			await new Promise<void>((resolve) => held.push(resolve));
+			await route.continue();
+		});
+		return () => {
+			for (const release of held.splice(0)) release();
+		};
+	}
+
+	/** Starts loading the next page, then opens the write sheet over it. */
+	async function openSheetWhileLoading(page: Page): Promise<() => void> {
+		const release = await holdData(page);
+		const foot = page.getByTestId('stream-foot');
+		const asked = page.waitForRequest(/__data\.json.*pages=2/);
+		await foot.scrollIntoViewIfNeeded();
+		await asked;
+		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+		return release;
+	}
+
+	test('a page that lands late leaves the open write sheet and its text', async ({ page }) => {
+		const foot = page.getByTestId('stream-foot');
+		const sheet = page.getByTestId('compose-sheet');
+		const field = page.getByLabel('What happened?');
+		const release = await openSheetWhileLoading(page);
+		await field.fill('Typed while loading');
+
+		release();
+		await expect(foot).toHaveAttribute('data-pages', '2');
+		await expect(sheet).toBeVisible();
+		await expect(field).toHaveValue('Typed while loading');
+		await expect(page).toHaveURL(/[?&]pages=2&compose$/);
+		// Closing loads again, so nothing is held any more.
+		await page.unroute('**/__data.json*');
+		for (const size of FITTED_SIZES) {
+			// From 48rem on there is no sheet, so the tablet is checked once it is closed.
+			if (size.width >= 768) await page.keyboard.press('Escape');
+			await page.setViewportSize(size);
+			await expectFitsWidth(page);
+		}
+		await expect(sheet).toHaveCount(0);
+		await expect(foot).toHaveAttribute('data-pages', '2');
+		await expect(page).toHaveURL(/[?&]pages=2$/);
+	});
+
+	test('closing that sheet leaves an address that Back and a reload draw alike', async ({
+		page
+	}) => {
+		const foot = page.getByTestId('stream-foot');
+		const rows = page.getByTestId('stream').locator('article');
+		const release = await openSheetWhileLoading(page);
+		release();
+		await expect(page).toHaveURL(/[?&]pages=2&compose$/);
+		await page.unroute('**/__data.json*');
+
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('compose-sheet')).toHaveCount(0);
+		await expect(page).toHaveURL(/[?&]pages=2$/);
+		const shown = await rows.count();
+		expect(shown).toBeGreaterThan(PAGE_SIZE);
+
+		await page
+			.getByTestId('stream')
+			.locator('article a[href^="/contacts/"]:not(.moment-open)')
+			.first()
+			.click();
+		await expect(page).toHaveURL(/\/contacts\//);
+		await page.goBack();
+		await expect(page).toHaveURL(/[?&]pages=2$/);
+		await expect(foot).toHaveAttribute('data-pages', '2');
+		await expect(rows).toHaveCount(shown);
+
+		await page.reload();
+		await appReady(page);
+		await expect(foot).toHaveAttribute('data-pages', '2');
+		await expect(rows).toHaveCount(shown);
+	});
+
+	test('the sheet a page landed under is still open after a reload', async ({ page }) => {
+		const release = await openSheetWhileLoading(page);
+		release();
+		await expect(page).toHaveURL(/[?&]pages=2&compose$/);
+
+		await page.reload();
+		await appReady(page);
+
+		await expect(page.getByTestId('compose-sheet')).toBeVisible();
+	});
+
+	test('a page overtaken by a save from the sheet leaves the address alone', async ({ page }) => {
+		const foot = page.getByTestId('stream-foot');
+		const release = await openSheetWhileLoading(page);
+		await page.getByTestId('quick-forms').getByRole('button', { name: 'To-do' }).click();
+		const form = page.getByTestId('quick-form');
+		await pickPerson(form.getByRole('combobox', { name: 'About whom' }), 'Lena Brunner');
+		await form.getByLabel('What is to do?').fill('Sieve the flour');
+		const saving = page.waitForRequest('**/__data.json*');
+		await form.getByRole('button', { name: 'Save to-do' }).click();
+		await saving;
+
+		release();
+		await expect(foot).toHaveAttribute('data-loading', 'false');
+		await expect(page).not.toHaveURL(/pages=/);
+		release();
+		await expect(page.getByTestId('compose-sheet')).toHaveCount(0);
+	});
 });
