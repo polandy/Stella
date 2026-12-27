@@ -22,7 +22,7 @@ const NAMED = [
 	'plan'
 ] as const satisfies readonly RecordCountKind[];
 
-/** *2 notes, 1 relationship, 1 gift idea* (docs/dev/02 §2.28.14); `lost` leaves out the moments and photos that outlive the person. */
+/** *2 notes, 1 relationship, 1 gift idea* (docs/dev/02 §2.28.15); `lost` leaves out the moments and photos that outlive the person. */
 export function countsText(
 	t: Translate,
 	locale: Locale,

@@ -81,7 +81,7 @@ const AloneSchema = v.object({
 	command: v.pipe(v.string(), v.parseJson(), CommandSchema)
 });
 
-/** Applies the one command that can go into no set (docs/dev/02 §2.28.14), answering as a set would. */
+/** Applies the one command that can go into no set (docs/dev/02 §2.28.15), answering as a set would. */
 export async function applyAloneAction({ request, locals }: RequestEvent) {
 	const { isAdmin } = requireRemover(locals);
 	const actor = { ...actorOf(locals), isAdmin };

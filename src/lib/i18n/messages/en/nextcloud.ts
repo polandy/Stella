@@ -31,5 +31,7 @@ export const nextcloud = {
 	'nextcloud.conflicts.noPhoto': 'no photo',
 	'nextcloud.conflicts.keepStella': 'Keep Stella’s',
 	'nextcloud.conflicts.takeCard': 'Take the card’s',
-	'nextcloud.conflicts.gone': 'That difference is no longer waiting.'
+	'nextcloud.conflicts.gone': 'That difference is no longer waiting.',
+	'nextcloud.conflicts.photoUnstorable': (p: { kb: number }) =>
+		`Stella cannot keep the card’s picture: only a JPEG or PNG of up to ${p.kb} kB. Change it on the phone, or keep Stella’s.`
 };

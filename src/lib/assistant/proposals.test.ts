@@ -126,6 +126,20 @@ describe('commandOf', () => {
 		});
 	});
 
+	it('files the givers beside the first on a gift given, and puts the next first once it is out', () => {
+		const ben = { status: 'known' as const, id: 'ben' };
+		const rosa = { status: 'known' as const, id: 'rosa' };
+		const given = { given: true, day: '2026-12-20', coGivers: [ben] };
+		expect(make({ ...given, giver: rosa }).payload).toMatchObject({
+			giver: { contactId: 'rosa' },
+			coGivers: [{ contactId: 'ben' }]
+		});
+		expect(make({ ...given, giver: null }).payload).toMatchObject({
+			giver: { contactId: 'ben' },
+			coGivers: []
+		});
+	});
+
 	it('files a gift given on a coming day as given', () => {
 		expect(make({ given: true, day: '2999-12-24', occasion: 'christmas' }).payload).toMatchObject({
 			state: 'given',

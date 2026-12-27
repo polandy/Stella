@@ -13,7 +13,10 @@ import {
 import { createAssistantTools } from '../domain/assistant/tools';
 import type { RelatedReads } from '../domain/assistant/weigh-links';
 import type { PersonStandingReads } from '../domain/contacts/remove-contact';
+import type { RecordReads } from '../domain/assistant/weigh-records';
+import type { StockReadDeps } from '../domain/assistant/stock-reads';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
+import type { GiftDeps } from '../domain/gifts/gifts';
 import type { PersonContextReads } from '../domain/contacts/person-context';
 
 const MS_PER_SECOND = 1000;
@@ -39,6 +42,8 @@ export interface AssistantWiring {
 	contextReads: PersonContextReads;
 	/** The other contexts' reads *Ask* looks things up through, as the member. */
 	reads: Omit<AskLookupDeps, 'directory' | 'dates'> & {
+		/** Whose own person is a member's, which the stock reads never suggest. */
+		gifts: Pick<GiftDeps, 'ownPeople'>;
 		dates: AskLookupDeps['dates'] & PersonFactReadDeps['dates'];
 		/** The person's contact fields, where the school stage is on record. */
 		fields: PersonFactReadDeps['fields'];
@@ -48,6 +53,8 @@ export interface AssistantWiring {
 		related: RelatedReads;
 		/** What a delete loses and a merge brings across. */
 		standings: PersonStandingReads;
+		/** The gift stock a sentence hands a piece out of. */
+		stock: RecordReads['stock'] & StockReadDeps['stock'];
 	};
 }
 
@@ -68,6 +75,24 @@ export function createAssistantToolLayer({
 		}),
 		related: reads.related,
 		standings: reads.standings,
+		stock: {
+			directory,
+			get stock() {
+				return reads.stock;
+			},
+			get ownPeople() {
+				return reads.gifts.ownPeople;
+			},
+			get gifts() {
+				return reads.gifts.gifts;
+			},
+			get notes() {
+				return reads.notes.notes;
+			},
+			get ties() {
+				return reads.ties;
+			}
+		},
 		// Read when a record is looked for, so a wiring that never weighs needs none.
 		records: {
 			get gifts() {
@@ -84,6 +109,9 @@ export function createAssistantToolLayer({
 			},
 			get dates() {
 				return reads.dates;
+			},
+			get stock() {
+				return reads.stock;
 			}
 		}
 	});

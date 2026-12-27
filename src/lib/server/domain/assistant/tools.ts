@@ -23,6 +23,7 @@ import { recordedTiesOf, weighRelated, type RelatedReads } from './weigh-links';
 import { RELATIONS } from '../../../assistant/reading';
 import { isCurrent, isRelation } from '../../../assistant/relations';
 import { weighRecords, type RecordReads } from './weigh-records';
+import { readStock, type StockReadDeps, type StockResult } from './stock-reads';
 
 // The handlers behind the shared read tools (docs/dev/02 §2.28.10): each read runs as the member through the access layer, and nothing here writes; `writes.ts` does.
 
@@ -35,6 +36,8 @@ export interface AssistantToolDeps {
 	records: RecordReads;
 	/** What a delete loses and a merge brings across. */
 	standings: PersonStandingReads;
+	/** What the stock reads look through; `facts` is shared. */
+	stock: Omit<StockReadDeps, 'facts'>;
 }
 
 /** A record as a read tool hands it back. */
@@ -80,6 +83,7 @@ export interface PersonDetails {
 export type ToolResult =
 	| { records: ToolRecord[]; people?: PersonDetails[] }
 	| { circles: { id: string; name: string }[] }
+	| StockResult
 	| { error: string };
 
 export interface AssistantTools {
@@ -153,6 +157,8 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				const circles = await deps.related.circles.listVisibleTo(viewer);
 				return { circles: circles.map(({ id, name }) => ({ id, name })) };
 			}
+			if (call.name === 'list_stock' || call.name === 'suggest_stock')
+				return readStock({ ...deps.stock, facts: deps.facts }, viewer, call, today);
 			const found = await records(viewer, call, today);
 			if (found === undefined) return { error: `No read tool is called ${call.name}.` };
 			if (found === null) return NOT_FITTING;
@@ -233,7 +239,13 @@ export function createAssistantTools(deps: AssistantToolDeps): AssistantTools {
 				})
 			);
 			const kept = weighed.filter((proposal): proposal is Proposal => proposal !== null);
-			return weighRecords(deps.records, viewer, kept, pickable);
+			return weighRecords(
+				deps.records,
+				viewer,
+				kept,
+				pickable,
+				async (id) => (await factsOf(id)).birthday !== null
+			);
 		}
 	};
 }

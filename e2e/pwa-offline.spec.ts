@@ -1,12 +1,19 @@
 import { expect, test, type BrowserContext, type Page, type Route } from './test';
 import { NETWORK_PATIENCE_MS } from '../src/lib/pwa/cache-policy';
 import { COMMAND_PATIENCE_MS } from '../src/lib/pwa/outbox';
-import { announceMember } from '../src/lib/pwa/member-binding';
+import {
+	SESSION_REFUSED,
+	SESSION_REFUSED_HEADER,
+	announceMember
+} from '../src/lib/pwa/member-binding';
 import { ASK_REACHABILITY, REPORT_REACHABILITY, checkMessage } from '../src/lib/pwa/reachability';
 import { addPerson, signIn } from './app';
 import { linkCardFace, photoTab, unlinkFace, uploadPhotos } from './photo-card';
 
 // Offline with the service worker running (docs/dev/02 §2.18), only in the `pwa` project; `neverAnswer` is the flight-mode-behind-VPN hang of 0.0.19-rc.1, beside `setOffline`.
+
+/** Stella's own refusal of a session, mark included. */
+const REFUSAL = { status: 401, headers: { [SESSION_REFUSED_HEADER]: SESSION_REFUSED }, body: '' };
 
 /** Waits until the service worker controls the page, so its fetches go through the worker. */
 async function underWorker(page: Page): Promise<void> {
@@ -391,7 +398,7 @@ test('empties pages and waiting shares and unbinds the device when Stella answer
 	await expect.poll(() => boundMember(page)).toMatch(/\S/);
 	await waitingShares(page, true);
 
-	await context.route('**/__data.json*', (route) => route.fulfill({ status: 401, body: '' }));
+	await context.route('**/__data.json*', (route) => route.fulfill(REFUSAL));
 	await page.evaluate((path) => fetch(`${path}/__data.json?x-sveltekit-invalidated=001`), lena);
 
 	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
@@ -410,12 +417,30 @@ test("empties pages and waiting shares when the worker's own health probe is ans
 	await expect.poll(() => boundMember(page)).toMatch(/\S/);
 	await waitingShares(page, true);
 
-	await context.route('**/healthz', (route) => route.fulfill({ status: 401, body: '' }));
+	await context.route('**/healthz', (route) => route.fulfill(REFUSAL));
 	await page.evaluate(
 		(message) => navigator.serviceWorker.controller?.postMessage(message),
 		checkMessage(true)
 	);
 
+	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
+	await expect.poll(() => waitingShares(page)).toBe(0);
+	await expect.poll(() => boundMember(page)).toBeNull();
+});
+
+test('empties the device when the real Stella refuses a session that is gone', async ({
+	page,
+	context
+}) => {
+	await tapToLena(page);
+	const lena = new URL(page.url()).pathname;
+	await expect.poll(() => boundMember(page)).toMatch(/\S/);
+	await waitingShares(page, true);
+
+	await context.clearCookies();
+	const status = await page.evaluate(() => fetch('/media/any').then((answer) => answer.status));
+
+	expect(status).toBe(401);
 	await expect.poll(() => isKept(page, `${lena}/__data.json`)).toBe(false);
 	await expect.poll(() => waitingShares(page)).toBe(0);
 	await expect.poll(() => boundMember(page)).toBeNull();

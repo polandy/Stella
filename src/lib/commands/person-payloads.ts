@@ -174,7 +174,7 @@ export const ContactSetDeathSchema = v.object({
 /** A person put out of the way, or back into the lists (docs/dev/02 §2.2). */
 export const ContactArchiveSchema = v.object({ contactId: nonEmpty });
 
-/** A person deleted for good; `counts` is what a preview said is lost, absent from the person page (docs/dev/02 §2.28.14). */
+/** A person deleted for good; `counts` is what a preview said is lost, absent from the person page (docs/dev/02 §2.28.15). */
 export const ContactRemoveSchema = v.object({
 	contactId: nonEmpty,
 	counts: v.optional(RecordCountsSchema)

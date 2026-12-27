@@ -163,7 +163,7 @@ export const actions: Actions = {
 	// A previewed set of changes, saved and taken back (docs/dev/02 §2.28.5).
 	applyChangeSet: applyChangeSetAction,
 	undoChangeSet: undoChangeSetAction,
-	// A person deleted or merged, which stands alone (docs/dev/02 §2.28.14).
+	// A person deleted or merged, which stands alone (docs/dev/02 §2.28.15).
 	applyAlone: applyAloneAction,
 	capture: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);

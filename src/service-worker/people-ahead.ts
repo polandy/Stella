@@ -83,7 +83,7 @@ async function revalidate(cache: Cache, path: string): Promise<boolean> {
 	});
 	const held = await cache.match(key);
 	const etag = held?.headers.get('etag');
-	const response = await fetchAhead(path, etag ? { 'If-None-Match': etag } : {});
+	const response = await fetchAhead(path, etag ? { headers: { 'If-None-Match': etag } } : {});
 	if (!isOwnAnswer(response)) return false;
 
 	if (response.status === 304 && held) {

@@ -319,6 +319,10 @@ test may not race — not in `bun test`, not in Playwright.
   worked example — it writes `data-layout="settled"` on the container when a layout stops,
   because the nodes' drawn positions mean nothing until then, and `settled()` in
   `e2e/graph-canvas.ts` waits on that attribute instead of guessing how long a layout takes.
+- **A stubbed global is put back after each test** (`mockRestore` in `afterEach`; `mockReset`
+  keeps the stub installed). `bun test` runs every file in one process, so a stub left behind
+  fails whichever later file needs the real thing. For `globalThis.fetch` a preload
+  (`src/lib/server/testing/fetch-guard-preload.ts`) fails the test that leaves it replaced.
 - **A test asserting something did *not* happen needs a positive signal** — recorded calls,
   a settled state, a counter — or it is false-green by construction. §8.4's rule about
   asserting the neighbour before asserting the absence is this same rule on a screen.
@@ -532,7 +536,7 @@ magic literals, no timing-based tests) apply on top of this.
   specs `.claude/skills/feature-review/affected-specs.sh` lists, and pushes once they are green,
   so a fresh spec does not cost a CI round-trip to find out whether it works; and read a red run with `scripts/ci-failures.sh <PR>` before reaching for
   the full log.
-- **The PR's title, body and test-first order are checked before review.** `scripts/pr-check.sh [<pr>]` (rules in
+- **The PR's title, body, decisions and test-first order are checked before review.** `scripts/pr-check.sh [<pr>]` (rules in
   `src/lib/pr-check.ts`) runs as the `pr-check` CI job and by hand: the title is a Conventional
   Commit with a lower-case summary, the body is not empty, every repo file the body names in
   backticks (under `src/`, `docs/`, `e2e/`, `scripts/`, `drizzle/`, …; code fences at any indent, globs and placeholders
@@ -549,6 +553,13 @@ magic literals, no timing-based tests) apply on top of this.
   Without a PR it judges the branch's commits, so run it
   before opening one. Editing the title or body re-runs the job; a screenshot comment
   posted afterwards needs a push or an edit of the body to be seen.
+- **A decision taken without the owner is in the spec.** A body section `## Decisions (self)`
+  holds one list item or paragraph per decision (`None.` when there is none), and `pr-check`
+  fails each that neither says `no spec impact: <reason>` nor names a `docs/…md` path the PR
+  changes, as a link or as plain text. An `#anchor` on the path, or a `§n.n` in the item that
+  is a heading of that document, narrows it to that section: a change elsewhere in the file does
+  not count. With several paths one changed is enough. It does not judge whether the changed
+  text states the decision, or whether a decision is missing from the list; the review does.
 - **A PR carries its screenshots on an assets branch**, never in its own commits: (1) take the
   pictures at 412 px, light and dark, from the finished build (`shot-light.png`,
   `shot-dark.png` are the usual names); (2) push them as one parentless commit

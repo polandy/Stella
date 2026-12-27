@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 
-// How much stands on a person, by kind (docs/dev/02 §2.28.14): what a delete loses and a merge brings across, as the member sees it.
+// How much stands on a person, by kind (docs/dev/02 §2.28.15): what a delete loses and a merge brings across, as the member sees it.
 
 /** The kinds counted, in the order they are named. */
 export const RECORD_COUNT_KINDS = [

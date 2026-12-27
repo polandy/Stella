@@ -49,7 +49,7 @@ export interface ApiImportWritten {
 export interface ApiImportRepository {
 	readHousehold(
 		viewer: Viewer,
-		ids: { contactIds: string[]; circleIds: string[] }
+		ids: { contactIds: string[]; circleIds: string[]; homeIds: string[] }
 	): Promise<HouseholdReading>;
 	/** One transaction that skips rows whose id or key is taken, so racing sendings add everything once; circle changes are scoped to what `viewer` sees then. */
 	applyPlan(

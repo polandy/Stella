@@ -11,7 +11,7 @@ import type { ContactSourceRepository } from '../import/source-links';
 import type { AvatarUpload, MediaStore } from '../media/avatars';
 import type { AddressBookGateway, RemoteCard } from './address-book';
 import { stellaHash, writeCard, type CardPicture } from './card-out';
-import { cardPicture, pictureOfFile, storablePicture } from './card-photo';
+import { cardPicture, carryMark, keepsPicture, pictureOfFile, storablePicture } from './card-photo';
 import { factsOf, NOBODY_NEW, printOf, readCard } from './card-read';
 import { asStellaPerson, cardAvatar, onCard, type KnownLabelOf } from './linked-person';
 import { changedOnCard, syncConflicts, type PhotoPrints } from './sync-plan';
@@ -82,10 +82,14 @@ export async function syncNextcloud(
 	for (const href of gone) await drop(href);
 
 	const linked = await deps.store.linkedPeople(system, source);
+	const linkedKeys = await deps.store.linkedKeys(household, source);
+	/** A changed card of a linked person out of reach (archived) waits, and so does the token. */
+	let heldBack = false;
 	const completions: PersonCompletion[] = [];
 	const pictures: { contactId: string; picture: CardPicture }[] = [];
 	/** People in step before the sync, whose stored hash follows what the cards bring in. */
 	const inStep = new Set<string>();
+	const toMirror: Omit<MirroredCard, 'stellaHash'>[] = [];
 	for (const remote of changes.changed) {
 		const before = held.get(remote.href);
 		// A card as Stella last wrote or read it: nothing new, and no echo of Stella's own write.
@@ -95,24 +99,27 @@ export async function syncNextcloud(
 		// Two paths with one UID: the first one held stays the card.
 		const twin = [...held.values()].find((c) => c.uid === card.key && c.href !== remote.href);
 		if (twin) continue;
+		if (!linked.has(card.key) && linkedKeys.has(card.key)) {
+			heldBack = true;
+			continue;
+		}
 		if (before && before.uid !== card.key) await drop(remote.href);
 
 		const base = before && before.uid === card.key ? before : null;
-		await deps.store.saveCard(household, source, {
-			href: remote.href,
-			uid: card.key,
-			etag: remote.etag,
-			vcard: remote.vcard
-		});
+		const vcard = base ? carryMark(base.vcard, remote.vcard) : remote.vcard;
+		const seen = { href: remote.href, uid: card.key, etag: remote.etag, vcard };
+		const person = linked.get(card.key);
+		// A linked card is mirrored only once what it brings is in, so a cut sync reads it again.
+		if (person) toMirror.push(seen);
+		else await deps.store.saveCard(household, source, seen);
 		held.set(remote.href, {
 			href: remote.href,
 			uid: card.key,
 			etag: remote.etag,
-			vcard: remote.vcard,
+			vcard,
 			stellaHash: base?.stellaHash ?? null
 		});
 
-		const person = linked.get(card.key);
 		if (!person) continue;
 		const found = await bringIn(deps, request, { remote, base, card, person }, now);
 		if (base && base.stellaHash === stellaHash(onCard(person, request.wording.knownLabel))) {
@@ -152,6 +159,7 @@ export async function syncNextcloud(
 		const { bytes, width, height } = storable;
 		await deps.setAvatar(system, contactId, { image: bytes, thumb: bytes, width, height });
 	}
+	for (const card of toMirror) await deps.store.saveCard(household, source, card);
 
 	const people = await deps.store.linkedPeople(system, source);
 	const waiting = new Set((await deps.store.conflicts(system)).map((c) => c.contactId));
@@ -172,7 +180,7 @@ export async function syncNextcloud(
 
 	const answers = await deps.sources.answersFor(system, source);
 	outcome.newCards = [...held.values()].filter((c) => !answers.has(c.uid)).length;
-	await deps.store.saveSyncToken(household, source, changes.token, now);
+	await deps.store.saveSyncToken(household, source, heldBack ? token : changes.token, now);
 	return outcome;
 }
 
@@ -243,7 +251,8 @@ async function writeOut(
 	const { householdId } = request.system;
 	const avatar = cardAvatar(person);
 	const bytes = avatar ? await deps.media.read(avatar.path) : null;
-	const picture = avatar && bytes ? pictureOfFile(bytes, avatar.mime) : null;
+	const picture =
+		avatar && bytes && !keepsPicture(card.vcard) ? pictureOfFile(bytes, avatar.mime) : null;
 	const vcard = writeCard(card.vcard, onCard(person, request.wording.knownLabel), picture);
 	if (factsOf(vcard) === factsOf(card.vcard)) {
 		await deps.store.setStellaHash(householdId, request.source, card.href, hash);

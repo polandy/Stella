@@ -25,6 +25,7 @@ import {
 	withoutGiver,
 	withReviewAnchor
 } from './review';
+import { previewOf, rowsSent, setItemsOf } from './preview';
 import type { ComposerReading } from '../stream/composer-reading';
 import { newPersonId } from './people';
 
@@ -450,7 +451,8 @@ describe('the reading with the proposals taken', () => {
 		unclear: [],
 		blocked,
 		canSave: blocked === null,
-		saveHint: blocked === 'noPerson' ? 'mentionSomeone' : null,
+		saveHint: null,
+		asksAbout: blocked === 'noPerson',
 		unfitSubject: null
 	});
 
@@ -458,7 +460,7 @@ describe('the reading with the proposals taken', () => {
 		expect(withReviewAnchor(reading('noPerson'), true)).toMatchObject({
 			blocked: null,
 			canSave: true,
-			saveHint: null
+			asksAbout: false
 		});
 	});
 
@@ -466,7 +468,7 @@ describe('the reading with the proposals taken', () => {
 		expect(withReviewAnchor(reading('noPerson'), false)).toMatchObject({
 			blocked: 'noPerson',
 			canSave: false,
-			saveHint: 'mentionSomeone'
+			asksAbout: true
 		});
 		expect(withReviewAnchor(reading('unclear'), true)).toMatchObject({
 			blocked: 'unclear',
@@ -1111,6 +1113,26 @@ describe('a change to a record', () => {
 		]);
 	});
 
+	it('files an idea with the giver instead of setting who gives a gift not found', () => {
+		const review = reviewOf(
+			recordsSorted([
+				proposal('0', {
+					kind: 'giftAssign',
+					text: 'Teleskop',
+					giver: { status: 'known', id: 'ben' },
+					found: { anna: [] }
+				})
+			]),
+			text
+		);
+		expect(commandsOf(addedInstead(review, '0'), frame()).map(({ command }) => command)).toEqual([
+			expect.objectContaining({
+				type: 'gift.add',
+				payload: expect.objectContaining({ title: 'Teleskop', giver: { contactId: 'ben' } })
+			})
+		]);
+	});
+
 	it('marks the one idea given, instead of adding a gift, and adds one where none fits', () => {
 		const given = proposal('0', {
 			kind: 'gift',
@@ -1163,5 +1185,148 @@ describe('a change to a record', () => {
 		const review = reviewOf(recordsSorted([bought([idea('g1', 'Teleskop')])]), text);
 		const stale = unwritten(review, { stale: [{ key: '0', current: null }], refused: null });
 		expect(rowsOf(stale)[0]).toMatchObject({ ticked: false, change: { blocked: 'noRecord' } });
+	});
+});
+
+describe('the slice 14 rows', () => {
+	const who = { status: 'known' as const, id: 'ben' };
+	const record = (
+		content: NonNullable<RecordEntry['content']>,
+		kind: RecordEntry['kind'],
+		title: string
+	): RecordEntry => ({
+		id: 'r1',
+		title,
+		kind,
+		stage: 'open',
+		notedOn: '2026-10-03',
+		doneOn: null,
+		mine: true,
+		author: null,
+		also: null,
+		content
+	});
+	const of = (...proposals: Proposal[]) =>
+		reviewOf(sorted({ proposals, names: { anna: 'Anna Muster', ben: 'Ben' } }), text);
+	const context = {
+		photos: 0,
+		anchorId: null,
+		referenced: [],
+		subjectIds: [],
+		allowed: () => true,
+		locale: 'en' as const
+	};
+	const assign = () =>
+		of(
+			proposal('0', {
+				kind: 'giftAssign',
+				text: 'Teleskop',
+				giver: who,
+				found: { anna: [record({ givers: ['Clara'] }, 'gift', 'Teleskop')] }
+			})
+		);
+	const outing = () =>
+		of(
+			proposal('0', {
+				kind: 'planBook',
+				text: 'Zoo',
+				day: '2027-06-01',
+				found: {
+					anna: [record({ when: { kind: 'on_date', on: '2027-05-01' } }, 'plan', 'Zoo')]
+				}
+			})
+		);
+
+	it('keeps who gives to pick, and saves nothing, once the giver is taken out', () => {
+		const none = withoutGiver(assign(), 'ben');
+		expect(rowsOf(none)[0]).toMatchObject({ savable: false, giverKey: 'ben' });
+		expect(commandsOf(none, frame())).toEqual([]);
+		const row = previewOf(none, context)[0];
+		expect(row?.blockedBy).toBe('noGiver');
+		expect(row?.fields.map(({ name, after }) => [name, after])).toContainEqual(['from', '']);
+	});
+
+	const froms = (review: ReturnType<typeof of>) =>
+		previewOf(review, context)[0]
+			?.fields.filter((one) => one.name === 'from')
+			.map((one) => one.after);
+	const assignWithUs = (over: Partial<Proposal> = {}) =>
+		of(
+			proposal('0', {
+				kind: 'giftAssign',
+				text: 'Teleskop',
+				giver: who,
+				withUs: true,
+				found: { anna: [record({ givers: ['Clara'] }, 'gift', 'Teleskop')] },
+				...over
+			})
+		);
+
+	it('shows the household beside a named giver it gives with', () => {
+		expect(froms(assignWithUs())).toEqual(['ben', '@us']);
+	});
+
+	it.each<[string, Partial<Proposal>]>([
+		['the household', {}],
+		['another giver', { withUs: false, coGivers: [{ status: 'known', id: 'anna2' }] }]
+	])('writes nothing once the named giver is taken out, though %s gives too', (_, over) => {
+		const none = withoutGiver(assignWithUs(over), 'ben');
+		expect(commandsOf(none, frame())).toEqual([]);
+		expect(previewOf(none, context)[0]?.blockedBy).toBe('noGiver');
+		expect(froms(none)).toEqual(['']);
+	});
+
+	it('shows the household wherever a gift given is filed as from it too', () => {
+		const given = of(
+			proposal('0', { kind: 'gift', given: true, text: 'Teleskop', giver: who, withUs: true })
+		);
+		expect(froms(given)).toEqual(['ben', '@us']);
+		const none = withoutGiver(given, 'ben');
+		expect(froms(none)).toEqual(['', '@us']);
+		expect(commandsOf(none, frame())[0]?.command.payload).toMatchObject({
+			giver: { household: true }
+		});
+	});
+
+	it('shows who gave so far as what is replaced', () => {
+		const from = previewOf(assign(), context)[0]?.fields.find((one) => one.name === 'from');
+		expect(from).toMatchObject({ before: 'Clara', after: 'ben' });
+	});
+
+	it.each<[string, Proposal]>([
+		['a log entry', proposal('0', { kind: 'contactLog', text: 'telefoniert', day: '2026-12-01' })],
+		['a group', proposal('0', { kind: 'giftGroup', text: 'Zelt', together: [who] })],
+		[
+			'a stock item',
+			proposal('0', { kind: 'stock', text: 'Zelt', person: { status: 'known', id: '' } })
+		]
+	])('keeps %s private when the member says so', (_, one) => {
+		const sent = commandsOf(of(one), { ...frame(), visibility: 'private' });
+		expect(sent.map(({ command }) => command.payload)).toEqual([
+			expect.objectContaining({ visibility: 'private' })
+		]);
+	});
+
+	it('sends the booking after the new day, and reads both as one saved row', () => {
+		const review = outing();
+		expect(commandsOf(review, frame()).map(({ command }) => command.type)).toEqual([
+			'plan.edit',
+			'plan.book'
+		]);
+		const preview = previewOf(review, context);
+		const items = setItemsOf(review, preview, frame());
+		expect(items).toHaveLength(2);
+		expect(rowsSent(items, preview).map((row) => row.key)).toEqual(['0']);
+	});
+
+	it.each<[string, Proposal]>([
+		['a log entry', proposal('0', { kind: 'contactLog', text: 'telefoniert', day: '2026-12-01' })],
+		[
+			'a stock item',
+			proposal('0', { kind: 'stock', text: 'Zelt', person: { status: 'known', id: '' } })
+		]
+	])('leaves the moment unticked beside %s alone', (_, one) => {
+		const moment = previewOf(of(one), context).find((row) => row.action === 'moment');
+		expect(moment?.ticked).toBe(false);
 	});
 });

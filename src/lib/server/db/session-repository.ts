@@ -1,8 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { SessionRecord, SessionRepository } from '../auth/session';
 import type * as schema from './schema';
-import { session as sessionTable } from './schema';
+import { session as sessionTable, user as userTable } from './schema';
 
 // Drizzle adapter for the auth SessionRepository port over `session`.
 
@@ -19,6 +19,19 @@ export function createDrizzleSessionRepository(
 					oidcIdToken: session.oidcIdToken
 				})
 				.run();
+		},
+
+		async createForPassword(session: SessionRecord, passwordHash: string) {
+			return db.transaction((tx) => {
+				const current = tx
+					.select({ id: userTable.id })
+					.from(userTable)
+					.where(and(eq(userTable.id, session.userId), eq(userTable.passwordHash, passwordHash)))
+					.get();
+				if (!current) return false;
+				tx.insert(sessionTable).values(session).run();
+				return true;
+			});
 		},
 
 		async findById(id: string) {

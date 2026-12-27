@@ -941,3 +941,117 @@ describe('mayBeAddedAsNew', () => {
 		expect(mayBeAddedAsNew({ status: 'known', id: 'lea' })).toBe(false);
 	});
 });
+
+describe('settle: the slice 14 changes', () => {
+	const wishFor = (name: string) => raw('gift_wish', { person: name, text: 'Zelt' });
+
+	it.each<[string, RawChange[]]>([
+		['as a group word', [raw('gift_group', { person: 'Lea und Ben', text: 'Zelt' })]],
+		['as one wish with joined names', [wishFor('Lea und Ben')]],
+		['as one wish each', [wishFor('Lea'), wishFor('Ben')]]
+	])('makes one group of a wish told %s', (_name, raws) => {
+		const { changes } = settled('Lea und Ben wünschen sich ein Zelt', raws);
+		expect(changes).toMatchObject([
+			{ action: 'giftGroup.add', person: known('lea'), together: [known('ben')] }
+		]);
+	});
+
+	it('keeps a group of one an idea of its own', () => {
+		const one = raw('gift_group', { person: 'Lea', text: 'Zelt' });
+		expect(only('Lea wünscht sich ein Zelt', one).action).toBe('gift.idea');
+	});
+
+	it('leaves two titles two ideas', () => {
+		const raws = [wishFor('Lea'), raw('gift_wish', { person: 'Ben', text: 'Ball' })];
+		const { changes } = settled('Lea ein Zelt, Ben einen Ball', raws);
+		expect(changes.map((one) => one.action)).toEqual(['gift.idea', 'gift.idea']);
+	});
+
+	it('takes a present for the stock to be about nobody', () => {
+		const change = raw('stock_add', { person: null, text: '3 Lego-Sets' });
+		expect(only('3 Lego-Sets auf Vorrat', change)).toMatchObject({
+			action: 'stock.add',
+			person: known(''),
+			text: '3 Lego-Sets'
+		});
+	});
+
+	it('keeps two things for the stock two rows', () => {
+		const raws = ['2 Puzzles', 'eine Duftkerze'].map((text) =>
+			raw('stock_add', { person: null, text })
+		);
+		const { changes } = settled('2 Puzzles und eine Duftkerze für den Vorrat', raws);
+		expect(changes.map((one) => [one.action, one.text])).toEqual([
+			['stock.add', '2 Puzzles'],
+			['stock.add', 'eine Duftkerze']
+		]);
+	});
+
+	it('takes a purchase that names a person for theirs, not for the stock', () => {
+		const change = raw('stock_add', { text: 'Zelt' });
+		expect(only('Das Zelt für Lea ist gekauft', change).action).toBe('gift.bought');
+	});
+
+	it('splits several givers into the first and the rest, the member among them as household', () => {
+		const change = raw('gift_assign', { person: 'Lea', other: 'ich und Ben und Clara' });
+		const found = only('Ben, Clara und ich schenken Lea das x', change, { selfId: 'mia' });
+		expect(found).toMatchObject({
+			other: known('ben'),
+			coGivers: [known('clara')],
+			withUs: true
+		});
+	});
+
+	it.each<[string, string, string]>([
+		['The x for Lea is going to come from Ben', 'Ben', 'Lea'],
+		['Das x für Lea kommt von Ben', 'Ben', 'Lea'],
+		['Ben will give the x for Lea', 'Ben', 'Lea'],
+		['Lea gets the x from Ben', 'Ben', 'Lea'],
+		['Ben schenkt Lea das x', 'Lea', 'Ben'],
+		['For Ben: nothing. The x for Lea comes from Ben', 'Lea', 'Ben']
+	])('reads who gets and who gives by "for" and "from" in "%s"', (text, person, other) => {
+		const found = only(text, raw('gift_assign', { person, other }));
+		expect(found).toMatchObject({ person: known('lea'), other: known('ben') });
+	});
+
+	it.each(['ich', 'wir'])('lets the household give what “%s” alone gives', (me) => {
+		const found = settled('Ich schenke Lea das x', [
+			raw('gift_assign', { person: 'Lea', other: me })
+		]);
+		expect(found.unread).toBe(0);
+		expect(found.changes[0]).toMatchObject({ other: null, withUs: true });
+	});
+
+	it('leaves out an assignment to nobody else', () => {
+		const change = raw('gift_assign', { person: 'Lea', other: null });
+		expect(settled('Lea bekommt das x', [change])).toMatchObject({ changes: [], unread: 1 });
+	});
+
+	it.each<[string, SettledChange['occasion']]>([
+		['zum Geburtstag', 'birthday'],
+		['zu Weihnachten', 'christmas'],
+		['jetzt', null]
+	])('takes the occasion of a piece handed out from "%s"', (when, occasion) => {
+		const change = raw('stock_give', { text: 'x', when });
+		expect(only(`Gib Lea ein x ${when}`, change).occasion).toBe(occasion);
+	});
+});
+
+describe('proposalsOf: the slice 14 rows', () => {
+	const rows = (text: string, change: RawChange) =>
+		proposalsOf(settled(text, [change]).changes, TODAY).proposals;
+
+	it('dates a log entry today when no day is said', () => {
+		const change = raw('contact_log', { text: null });
+		expect(rows('Mit Lea telefoniert', change)).toMatchObject([{ kind: 'contactLog', day: TODAY }]);
+	});
+
+	it.each<[string, string, string | undefined]>([
+		['Teleskop -> Fernrohr', 'Teleskop', 'Fernrohr'],
+		['Teleskop → Fernrohr', 'Teleskop', 'Fernrohr'],
+		['Teleskop', 'Teleskop', undefined]
+	])('reads a rewording "%s" as the old words and the new', (said, text, renamed) => {
+		const [row] = rows('Leas Teleskop', raw('gift_change', { text: said }));
+		expect([row?.text, row?.renamed]).toEqual([text, renamed]);
+	});
+});

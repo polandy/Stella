@@ -107,8 +107,6 @@ worker.addEventListener('fetch', (event) => {
 
 	// A page's data that is never kept — a filter, a search — still must not wait on silence.
 	if (isPageData(described)) {
-		event.respondWith(
-			networkWithin(request, false).then((response) => response ?? Response.error())
-		);
+		event.respondWith(networkWithin(event, false).then((response) => response ?? Response.error()));
 	}
 });

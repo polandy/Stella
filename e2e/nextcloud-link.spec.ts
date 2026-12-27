@@ -1,9 +1,16 @@
 import { expect, test, type Page } from './test';
 import { appReady, openPerson, signIn } from './app';
+import { expectFitsWidth } from './width';
 
 // The linked Nextcloud book (docs/dev/02 §2.16.3), an in-memory book living as long as the server: the only spec answering its review, once per server, reading end state not counts.
 
 const DRIFT_EMAIL = 'markus@familie-brunner.ch';
+/** The phone, phone and tablet widths every touched route is checked at. */
+const WIDTHS = [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+] as const;
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
@@ -54,6 +61,21 @@ test('a linked card comes back: the new email is added, the other birthday waits
 	await expect(row).toContainText('Birthday differs');
 	await expect(row.getByRole('button', { name: /Keep Stella’s/ })).toContainText('14 March 1983');
 	await expect(row.getByRole('button', { name: /Take the card’s/ })).toContainText('15 March 1983');
+
+	// A refused answer shows on the page's error line and the row stays: asked as a photo, nothing waits.
+	const kind = row.locator('input[name="kind"]');
+	await kind.evaluate((el) => ((el as HTMLInputElement).value = 'photo'));
+	await row.getByRole('button', { name: /Take the card’s/ }).click();
+	await expect(page.getByText('That difference is no longer waiting.')).toBeVisible();
+	await expect(row).toContainText('Birthday differs');
+	await kind.evaluate((el) => ((el as HTMLInputElement).value = 'birthday'));
+	const viewport = page.viewportSize();
+	for (const size of WIDTHS) {
+		await page.setViewportSize(size);
+		await expectFitsWidth(page);
+		await page.screenshot({ path: test.info().outputPath(`conflicts-${size.width}.png`) });
+	}
+	if (viewport) await page.setViewportSize(viewport);
 
 	await row.getByRole('button', { name: /Keep Stella’s/ }).click();
 	await expect(page.getByText('Nothing to answer')).toBeVisible();

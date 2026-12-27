@@ -36,7 +36,7 @@ import {
 	todo
 } from './schema';
 
-// What stands on each person, counted under the same rules their page lists it by (docs/dev/02 §2.28.14).
+// What stands on each person, counted under the same rules their page lists it by (docs/dev/02 §2.28.15).
 
 /** An entry with further subjects outlives its anchor. */
 const isAboutOthersToo = sql<boolean>`exists (select 1 from ${journalSubject} where ${journalSubject.journalEntryId} = ${journalEntry.id})`;

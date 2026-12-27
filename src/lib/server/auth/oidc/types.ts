@@ -46,6 +46,15 @@ export interface ProfilePatch {
 	email: string;
 }
 
+/** How many of each credential a link by e-mail removed (docs/dev/02 §2.1.2). */
+export interface ClosedCredentials {
+	/** 1 or 0: an account has at most one. */
+	passwords: number;
+	sessions: number;
+	apiTokens: number;
+	calendarLinks: number;
+}
+
 /** The login page says it. */
 export type LoginDenial = 'not-authorized' | 'no-account' | 'removed';
 

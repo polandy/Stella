@@ -18,7 +18,7 @@
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import ChangeField from './ChangeField.svelte';
 	import { BLOCKED } from './change-blocked.js';
-	import { KINDS } from './change-kinds.js';
+	import { KINDS, RECORD_NOUNS } from './change-kinds.js';
 	import PersonPick from './PersonPick.svelte';
 
 	// One change before it is written (docs/dev/02 §2.28.1): what it is, whom it is about, its fields and what else changes, the box at the right end.
@@ -80,23 +80,22 @@
 	const isMoment = $derived(row.action === 'moment');
 	const blocked = $derived(row.blockedBy && BLOCKED[row.blockedBy]);
 	/** The words nothing was found for, and what they were looked for as. */
-	const NOUNS = {
-		'gift.markBought': 'gift',
-		'gift.markGiven': 'gift',
-		'gift.remove': 'gift',
-		'todo.tick': 'todo',
-		'todo.remove': 'todo',
-		'plan.done': 'plan',
-		'plan.remove': 'plan',
-		'note.remove': 'note',
-		'date.remove': 'date'
-	} as const;
 	const nothingFound = $derived.by(() => {
-		const noun = Object.entries(NOUNS).find(([action]) => action === row.action)?.[1];
+		const noun = Object.entries(RECORD_NOUNS).find(([action]) => action === row.action)?.[1];
 		const choice = row.person?.choice;
 		if (row.blockedBy !== 'noRecord' || !noun || choice?.status !== 'known') return null;
 		const text = row.fields.find((one) => one.name !== 'record')?.after ?? '';
 		return t(`assistant.noRecord.${noun}`, { text, name: firstName(choice.id) });
+	});
+	/** Today's stock messages name the person. */
+	const blockedText = $derived.by(() => {
+		if (!blocked) return '';
+		const { say } = blocked;
+		const choice = row.person?.choice;
+		const name = choice?.status === 'known' ? firstName(choice.id) : '';
+		if (say === 'errors.stock.alreadyHasOne' || say === 'errors.stock.noBirthday')
+			return t(say, { name });
+		return t(say);
 	});
 	/** A row with no record has no fields: its sentence says it all. */
 	const shownFields = $derived(row.blockedBy === 'noRecord' ? [] : row.fields);
@@ -187,6 +186,8 @@
 					: t('assistant.noWayBack.merge');
 			case 'onlyChanges':
 				return t('assistant.moment.onlyChanges');
+			case 'onlyRecords':
+				return t('assistant.moment.onlyRecords');
 			case 'onlyRemovals':
 				return t('assistant.moment.onlyRemovals');
 		}
@@ -234,7 +235,7 @@
 		<dl
 			class="mt-1 grid grid-cols-[5.4rem_minmax(0,1fr)] gap-x-2 sm:grid-cols-[6.75rem_minmax(0,1fr)]"
 		>
-			{#each shownFields as field (field.name)}
+			{#each shownFields as field (field.key ?? field.name)}
 				<ChangeField
 					{field}
 					{names}
@@ -256,7 +257,7 @@
 		<p class="mt-1 text-xs text-fg-muted">{t('assistant.pickFirst')}</p>
 	{/if}
 	{#if blocked}
-		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">{t(blocked.say)}</p>
+		<p class="mt-1 text-xs {blocked.wrong ? 'text-danger' : 'text-fg-muted'}">{blockedText}</p>
 	{/if}
 	{#if nothingFound}
 		<p class="mt-1 text-sm break-words text-fg-muted" data-testid="proposal-no-record">

@@ -20,6 +20,13 @@ export const BLOCKED = {
 	wouldHide: null,
 	revealsPrivate: null,
 	badValue: { say: 'assistant.badValue', wrong: true },
+	badCount: { say: 'assistant.badCount', wrong: true },
+	chooseKind: { say: 'assistant.chooseKind', wrong: false },
+	noGiver: { say: 'assistant.noGiver', wrong: false },
+	groupOfOne: { say: 'assistant.groupOfOne', wrong: false },
+	noneFree: { say: 'errors.stock.noneFree', wrong: false },
+	holdsOne: { say: 'errors.stock.alreadyHasOne', wrong: false },
+	noBirthday: { say: 'errors.stock.noBirthday', wrong: false },
 	// Today's own words, in the row.
 	refused: null,
 	other: null,

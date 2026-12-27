@@ -1,11 +1,12 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
+import { addedOf } from './demo-added';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
 import {
 	AssistantTimedOutError,
 	type CompletionRequest,
 	type LanguageModel
 } from '../domain/assistant/ports';
-import { wholePersonOf } from './demo-person-cues';
+import { SAME_PERSON, wholePersonOf } from './demo-person-cues';
 
 // Scripted stand-in for a language model (`STELLA_ASSISTANT_DEMO`, docs/dev/07): fixed English and German cues, deterministic, names and words of time copied as the text writes them; *Ask* looks up once (date cue, else name, else longest word).
 
@@ -61,8 +62,6 @@ const LOST_TAG = /\b(?:trägt den Tag|has the tag)\s+(.+?)\s+(?:nicht mehr|no lo
 /** *Lea ist jetzt im Kreis Chor*, *Lea bekommt den Tag velo*. */
 const IN_CIRCLE = /\b(?:ist jetzt im Kreis|is now in the circle)\s+(.+)/i;
 const HAS_TAG = /\b(?:bekommt den Tag|gets the tag)\s+(.+)/i;
-/** *Lea ist dieselbe Person wie Ben*. */
-const SAME_PERSON = /\b(?:ist dieselbe Person wie|is the same person as)\s+(.+)/i;
 
 /** *Das Teleskop für Oskar ist gekauft*, *The telescope for Oskar is bought*. */
 const BOUGHT =
@@ -327,7 +326,7 @@ function readingOf(user: string): { intent: Intent; changes: RawChange[] } {
 		])
 	];
 	const changes = sentences.flatMap((sentence) => {
-		const records = recordChangeOf(sentence);
+		const records = [...recordChangeOf(sentence), ...addedOf(sentence)];
 		if (records.length > 0) return records;
 		const told = toldGiftsOf(sentence);
 		if (told.length > 0) return told;

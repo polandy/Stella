@@ -289,13 +289,23 @@ describe('parseDay', () => {
 });
 
 describe('readAddress', () => {
-	it('reads the parts of an ADR, the extended line after the street', () => {
+	it('reads the parts of an ADR, the extended line and the PO box after the street', () => {
 		expect(readAddress(line('ADR:PO 9;Apt 4;Main St 1;Bern;BE;3000;Switzerland'))).toEqual({
-			street: 'Main St 1, Apt 4',
+			street: 'Main St 1, Apt 4, PO 9',
 			city: 'Bern',
 			province: 'BE',
 			postalCode: '3000',
 			country: 'Switzerland'
+		});
+	});
+
+	it('reads a PO box alone as the street, so it is an address', () => {
+		expect(readAddress(line('ADR:Postfach 12;;;;;;'))).toEqual({
+			street: 'Postfach 12',
+			city: null,
+			province: null,
+			postalCode: null,
+			country: null
 		});
 	});
 

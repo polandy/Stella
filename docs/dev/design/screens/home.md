@@ -13,13 +13,14 @@ household has written lately, to see whose date comes up next, and what is still
   *Moment saved · Show* (five seconds); *Show* scrolls to the moment's row, which flashes once —
   the sheet hid where the moment landed, so the toast points there (docs/dev/02 §2.22.1).
 - Under the capture field's card, one muted line *Or use a form:* with the chips *Gift idea*
-  (`gift`) and *To-do* (`todo`). A form takes the card's place; its choices are radios drawn as
+  (`gift`), *To-do* (`todo`) and *New person* (`addPerson`). A form takes the card's place; its choices are radios drawn as
   chips that wrap, every control 44 px on touch (docs/dev/02 §2.22.1).
 - Home has no search field of its own: a phone's *Search* tab opens the one finder
   (docs/dev/05 §5.4).
 - While *Save* is off and something is typed or a photo added, the composer's status line says
-  why, in `--fg-muted` rather than the line's usual `--fg-subtle` (docs/dev/02 §2.22.1): a member
-  who added a photo and words but named nobody must not take *Save* for broken.
+  why, in `--fg-muted` rather than the line's usual `--fg-subtle` (docs/dev/02 §2.22.1). A missing
+  person alone never turns *Save* off: pressing it asks *Who is it about?*, so no member takes it
+  for broken, and the line says nothing for it.
 - The line of people stands above the field as soon as the field has text or takes the focus, or
   somebody is chosen: *About*, the chips, the names found in the text as dashed
   *＋ name* chips, then the dashed *＋ Person*, with *nobody yet* while there is neither a person
@@ -55,7 +56,7 @@ household has written lately, to see whose date comes up next, and what is still
   ticked off a `Keep`-sized secondary button, *Add it instead*. Where several fit, `RecordPick` lists them as
   full-width buttons, the title over a `text-xs` line with its stage and the day it was noted; the picked one is
   `--primary-soft`. A note of somebody else adds *Written by* and no box.
-- A delete or a merge of a person (docs/dev/02 §2.28.14) sits under *Removing* too. A delete offers *Archive
+- A delete or a merge of a person (docs/dev/02 §2.28.15) sits under *Removing* too. A delete offers *Archive
   instead*, a merge *Swap*, and a merge that would show a private person asks in the row with a tick box of
   its own; the row's box stays off until that is ticked. While such a row is ticked the save button is
   bordered with a `--danger` label and names act and person, wrapping on a phone.

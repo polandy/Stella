@@ -1,3 +1,4 @@
+import { giversOf } from './givers';
 import type { JsonCommand } from '../commands/commands';
 import type { ImportantDateKind } from '../dates/kinds';
 import type { GiftOccasionPreset } from '../gifts/gifts';
@@ -14,9 +15,9 @@ import type { RecordEntry } from './records';
 import type { LinkRecords } from './weigh-link';
 import { givenDay, resolveWhen } from './when';
 
-// The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
-
 export * from './proposal-kinds';
+
+// The model decides nothing here: visibility is the composer's, the person whoever the member confirmed (docs/dev/02 §2.28.2).
 
 /** One proposal's own fields, before its person is settled. */
 export interface Item {
@@ -58,6 +59,12 @@ export interface Proposal extends Omit<Item, 'kind'> {
 	said?: string;
 	/** What a contact change sets, by its text (`contactValueOf`). */
 	contact?: ContactValue;
+	/** Of a group: those it is for beside `person`; of a gift: those giving beside `giver`. */
+	together?: PersonChoice[];
+	coGivers?: PersonChoice[];
+	withUs?: boolean;
+	/** The new wording of a change to a record. */
+	renamed?: string;
 	/** The other end of a link; the row waits while open. */
 	other?: PersonChoice;
 	/** What the person is to the other, and what the text says they are not. */
@@ -110,6 +117,12 @@ export interface SettledChange<A extends Action = Action> {
 	age: number | null;
 	/** The link a corrected one replaces: *not the uncle*. */
 	instead?: Relation | null;
+	/** Of a group gift: those it is for beside `person`. */
+	together?: PersonChoice[];
+	/** Of a gift with several givers: those beside `other`. */
+	coGivers?: PersonChoice[];
+	/** The member gives along with the others. */
+	withUs?: boolean;
 	/** The member's own sentence that says it, or the whole text. */
 	said: string;
 }
@@ -213,6 +226,9 @@ export function commandOf(
 				proposal.giver?.status === 'known' && proposal.giver.id !== contactId
 					? { contactId: proposal.giver.id }
 					: null;
+			const coGivers = (proposal.coGivers ?? []).flatMap((one) =>
+				one.status === 'known' && one.id !== contactId ? [{ contactId: one.id }] : []
+			);
 			return {
 				id,
 				issuedAt,
@@ -227,8 +243,7 @@ export function commandOf(
 					occasion: given ? proposal.occasion : null,
 					when: null,
 					visibility,
-					giver,
-					coGivers: []
+					...giversOf(giver, coGivers, proposal.withUs)
 				}
 			};
 		}

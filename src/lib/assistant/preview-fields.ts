@@ -1,5 +1,6 @@
 import { foldName } from '../immich/match';
 import type { GiftOccasionPreset } from '../gifts/gifts';
+import { householdField, withFields } from './preview-person';
 import type { FieldEdit, FieldName, PreviewField } from './preview-types';
 import type { Review, ReviewRow } from './review';
 
@@ -45,7 +46,8 @@ export function fieldsOf(review: Review, row: ReviewRow): PreviewField[] {
 	switch (row.kind) {
 		case 'gift': {
 			const from = giverField(review, row);
-			const gift = [field('title', row.text), ...(from ? [from] : [])];
+			const givers = from ? [from, ...(row.withUs ? [householdField(row)] : [])] : [];
+			const gift = [field('title', row.text), ...givers, ...withFields(row)];
 			if (!row.given) return gift;
 			const occasion: GiftOccasionPreset | '' = row.occasion ?? '';
 			return [

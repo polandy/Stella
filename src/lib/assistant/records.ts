@@ -1,11 +1,43 @@
 import { foldName } from '../immich/match';
+import type { When } from '../when/when';
 import { slips } from './people';
 
 // Which record of a person a text means (docs/dev/02 §2.28.13): every word of the shorter text is in the other, one slip per word from four letters on.
 
-export type RecordKind = 'gift' | 'todo' | 'plan' | 'note' | 'date';
+export type RecordKind = 'gift' | 'todo' | 'plan' | 'note' | 'date' | 'stock';
 /** Where a record stands: an idea or an open to-do, a gift bought and put away, or done, given or received. */
 export type RecordStage = 'open' | 'bought' | 'done';
+
+/** What a change to a record keeps of it, and what a stock item allows one person; only the fields its kind has. */
+export interface RecordContent {
+	note?: string | null;
+	url?: string | null;
+	visibility?: 'shared' | 'private';
+	when?: When | null;
+	value?: number | null;
+	givenOn?: string | null;
+	occasion?: string | null;
+	/** Kept from the person it is for, or with whom. */
+	hidden?: boolean | undefined;
+	/** Who gives a gift so far, the household and somebody unseen by the marks below. */
+	givers?: string[];
+	dueOn?: string | null;
+	booked?: boolean;
+	/** A stock item: its free pieces, whether this person holds an open one, and whether they have a birthday on record. */
+	free?: number;
+	held?: boolean;
+	born?: boolean;
+}
+
+export const GIVER_US = '@us';
+export const GIVER_UNSEEN = '@unseen';
+
+/** The givers a record says, the marks among them in words. */
+export const giverWords = (said: string, us: string, unseen: string) =>
+	said
+		.split(', ')
+		.map((one) => (one === GIVER_US ? us : one === GIVER_UNSEEN ? unseen : one))
+		.join(', ');
 
 /** One record of a person as the member may see it, sent with a proposal that may mean it. */
 export interface RecordEntry {
@@ -24,6 +56,7 @@ export interface RecordEntry {
 	author: string | null;
 	/** Other words it is known by: a note's title, an unlabelled anniversary's other names. */
 	also: string | null;
+	content?: RecordContent;
 	/** Set while a yearly date has no label and its title is the raw kind, which the screen must translate. */
 	kindOnly?: true;
 }

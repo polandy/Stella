@@ -4,6 +4,7 @@ import type { Locale } from '../i18n/locales';
 import { foldName } from '../immich/match';
 import { withNameEdit, type NamePartsChange, type StoredName } from '../people/display-name';
 import type { ContactKind } from './contact-values';
+import type { AddedAction, PersonAction, RecordAction } from './person-actions';
 import { slips } from './people';
 import type { HoldingPartner } from '../people/identity-card';
 import type { Phrase } from '../i18n/phrase';
@@ -19,36 +20,7 @@ import {
 
 // What a change to the person itself shows and sends (docs/dev/02 §2.28.11), worked out from the raw reading, the record and the member's choices alone.
 
-export type PersonAction =
-	| 'name.set'
-	| 'person.died'
-	| `${ContactKind}.set`
-	| `${ContactKind}.remove`
-	| RelatedAction
-	| RecordAction
-	| PersonRecordAction;
-/** The person's whole record: put out of the way, deleted or merged. */
-export type PersonRecordAction = 'person.archive' | 'person.delete' | 'person.merge';
-/** Changes to a record already there, named by the command that makes them. */
-export type RecordAction =
-	| 'gift.markBought'
-	| 'gift.markGiven'
-	| 'gift.remove'
-	| 'todo.tick'
-	| 'todo.remove'
-	| 'plan.done'
-	| 'plan.remove'
-	| 'note.remove'
-	| 'date.remove';
-/** Changes to a link between two people, a circle or a tag. */
-export type RelatedAction =
-	| 'relationship.set'
-	| 'relationship.end'
-	| 'relationship.remove'
-	| 'circle.join'
-	| 'circle.leave'
-	| 'tag.add'
-	| 'tag.remove';
+export type * from './person-actions';
 
 /** A value of such a change; `text` fields and choices are the member's to change. */
 export interface PersonField {
@@ -81,10 +53,13 @@ export interface PersonField {
 		| 'lost'
 		| 'joined'
 		| 'stays'
-		| 'goes';
+		| 'goes'
+		| 'logKind'
+		| 'count'
+		| 'stockOccasion';
 	before: string | null;
 	after: string;
-	edit: 'text' | 'day' | readonly PersonOption[] | null;
+	edit: 'text' | 'optionalText' | 'day' | readonly PersonOption[] | null;
 	/** Of a link: whose page the line is on, and whom it is about. */
 	page?: string;
 	about?: string;
@@ -116,7 +91,8 @@ type PersonCommandType =
 	| 'contact.archive'
 	| 'contact.remove'
 	| 'contact.merge'
-	| RecordAction;
+	| RecordAction
+	| AddedAction;
 /** A command without its frame. */
 export type PersonCommand = {
 	[T in PersonCommandType]: { type: T; payload: CommandPayloads[T] };
@@ -149,7 +125,19 @@ export type PersonBlocked =
 	| 'ownPerson'
 	/** A merge that would hide shared records, or show private ones before the member confirmed it. */
 	| 'wouldHide'
-	| 'revealsPrivate';
+	| 'revealsPrivate'
+	/** An assigned gift nobody gives. */
+	| 'noGiver'
+	/** A group gift for one person alone. */
+	| 'groupOfOne'
+	/** A count outside 1 to 99. */
+	| 'badCount'
+	/** A contact log whose kind no word tells. */
+	| 'chooseKind'
+	/** A stock item with no free piece, one this person holds already, or no birthday to name. */
+	| 'noneFree'
+	| 'holdsOne'
+	| 'noBirthday';
 
 export interface PersonChange {
 	action: PersonAction;
@@ -159,6 +147,10 @@ export interface PersonChange {
 	/** Null while `blocked` says why nothing can be sent. */
 	command: PersonCommand | null;
 	blocked: PersonBlocked | null;
+	/** Sent right after `command`, ticked and undone with it: a booking after its new day. */
+	then?: PersonCommand;
+	/** Who gives an assigned gift so far, as the record says. */
+	givenBy?: string | null;
 	/** Whom of those the member sees else lives at the address that changes. */
 	livesWith: string[];
 	/** Of a link: what Stella works out between the two, whether that contradicts it, and why it is refused. */

@@ -4,7 +4,7 @@ import type { JsonCommand } from '../commands/commands';
 import type { CommandFrame } from './proposals';
 import type { Locale } from '../i18n/locales';
 import { fieldsOf } from './preview-fields';
-import { newPersonRow, personRowOf } from './preview-person';
+import { newPersonRow, onlyRecords, personRowOf } from './preview-person';
 import type { Blocked, Effect, FieldName, PreviewRow, Risk } from './preview-types';
 import {
 	commandsOf,
@@ -66,6 +66,10 @@ export function arranged(changes: readonly PreviewRow[], moment: PreviewRow | nu
 export const countOf = (rows: readonly PreviewRow[]): number =>
 	rows.filter((row) => row.ticked && !row.blockedBy).length;
 
+/** The text stated nothing but the moment, and it has nobody: Save can ask instead of being off. */
+export const wantsOnlyAPerson = (rows: readonly PreviewRow[]): boolean =>
+	rows.length === 1 && rows[0]?.action === 'moment' && rows[0].blockedBy === 'noPerson';
+
 /** Rows filed although the moment is not: left out, or nobody it may name. Photos are the moment's, so they keep it. */
 export const savesRowsAlone = (rows: readonly PreviewRow[], photos: number): boolean =>
 	photos === 0 &&
@@ -74,7 +78,9 @@ export const savesRowsAlone = (rows: readonly PreviewRow[], photos: number): boo
 
 /** The ticked rows that go into the change set. */
 export const setCountOf = (rows: readonly PreviewRow[]): number =>
-	countOf(rows.filter((row) => row.action !== 'moment'));
+	rows
+		.filter((row) => row.action !== 'moment' && row.ticked && !row.blockedBy)
+		.reduce((sum, row) => sum + (row.size ?? 1), 0);
 
 /** `expect` is the *before* the row showed; null when nothing is replaced. */
 export interface SetItem {
@@ -106,17 +112,9 @@ export function setItemsOf(
 	});
 }
 
-const WAITING: readonly (Blocked | null)[] = ['person', 'giver', 'other', 'choose'];
-/** Whether a row waits for the member to say who or what is meant. */
-export const isWaiting = (blocked: Blocked | null): boolean => WAITING.includes(blocked);
-
 /** The ticked delete or merge, which the button names. */
 export const aloneIn = (rows: readonly PreviewRow[]): PreviewRow | null =>
 	rows.find((row) => row.alone && row.ticked && !row.blockedBy) ?? null;
-
-/** The rows waiting for a member to say who is meant. */
-export const openQuestionsOf = (rows: readonly PreviewRow[]): number =>
-	rows.filter((row) => isWaiting(row.blockedBy)).length;
 
 const actionOf = (row: ReviewRow): ItemAction => {
 	switch (row.kind) {
@@ -145,6 +143,7 @@ const riskOf = (row: ReviewRow): Risk =>
 function blockedBy(row: ReviewRow): Blocked | null {
 	if (row.person.status === 'open') return 'person';
 	if (row.giver?.status === 'open') return 'giver';
+	if (row.alongside.some(({ choice }) => choice.status === 'open')) return 'giver';
 	if (row.nothingNew) return 'onRecord';
 	return row.kind !== 'birthday' && row.text.trim() === '' ? 'empty' : null;
 }
@@ -207,8 +206,11 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 	const stated = changes.filter((row) => row.blockedBy !== 'onRecord' && row.blockedBy !== 'gone');
 	const kept = stated.filter((row) => row.ticked);
 	// With every row left out, what the text states still decides.
-	const risks = (kept.length > 0 ? kept : stated).map((row) => row.risk);
-	const byDefault = momentDefault(risks);
+	const deciding = kept.length > 0 ? kept : stated;
+	const risks = deciding.map((row) => row.risk);
+	const recorded = onlyRecords(deciding.map((row) => row.action));
+	const why = recorded ? 'onlyRecords' : risks.includes('changes') ? 'onlyChanges' : 'onlyRemovals';
+	const byDefault = !recorded && momentDefault(risks);
 	const ticked = at.photos > 0 || (review.momentChoice ?? byDefault);
 	const open = openNames(review);
 	const nobody = personIds.length === 0 ? nobodyYet(review) : null;
@@ -219,7 +221,7 @@ function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewCo
 		: ticked
 			? [{ type: 'keptWith', personIds, open, also: changes.length > 0 }]
 			: review.momentChoice === null
-				? [{ type: risks.includes('changes') ? 'onlyChanges' : 'onlyRemovals' }]
+				? [{ type: why }]
 				: [];
 	return {
 		key: MOMENT_KEY,

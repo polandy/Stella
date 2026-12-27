@@ -4,7 +4,7 @@ import type { PersonBlocked, PersonChange, PersonField, Picks } from './person-c
 import { ARCHIVED, NOBODY, type RecordedPerson } from './person-facts';
 import type { PersonRecordKind } from './proposals';
 
-// The person's record as a whole (docs/dev/02 §2.28.14): put out of the way, deleted for good, or folded into the other one they were entered as.
+// The person's record as a whole (docs/dev/02 §2.28.15): put out of the way, deleted for good, or folded into the other one they were entered as.
 
 /** What such a change is weighed against, by id. */
 export interface PersonRecordReads {

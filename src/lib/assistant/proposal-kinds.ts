@@ -1,4 +1,4 @@
-// The kinds of row the assistant proposes, and what each group of them is (docs/dev/02 §2.28.2).
+// The kinds of row a proposal can be (docs/dev/02 §2.28.2); `proposals.ts` re-exports them.
 
 /** What the model may propose, each onto a command that already exists (§2.28.2). */
 export const ITEM_KINDS = ['note', 'gift', 'todo', 'date', 'plan', 'birthday', 'school'] as const;
@@ -26,7 +26,13 @@ const RECORD_CHANGE_KINDS = [
 	'planDone',
 	'planRemove',
 	'noteRemove',
-	'dateRemove'
+	'dateRemove',
+	'giftAssign',
+	'giftEdit',
+	'todoEdit',
+	'planEdit',
+	'planBook',
+	'stockGive'
 ] as const;
 export type RecordChangeKind = (typeof RECORD_CHANGE_KINDS)[number];
 export const isRecordChange = (kind: ProposalKind): kind is RecordChangeKind =>
@@ -39,8 +45,13 @@ export const isPersonRecord = (kind: ProposalKind): kind is PersonRecordKind =>
 /** Cannot be taken back, so it is saved alone or not at all. */
 export const standsAlone = ({ kind }: { kind: ProposalKind }): boolean =>
 	kind === 'personDelete' || kind === 'personMerge';
+/** Additions no single item command files: a log entry, a group of ideas, a present for the stock. */
+const ADDED_KINDS = ['contactLog', 'giftGroup', 'stock'] as const;
+export type AddedKind = (typeof ADDED_KINDS)[number];
+export const isAddedKind = (kind: ProposalKind): kind is AddedKind =>
+	ADDED_KINDS.some((one) => one === kind);
 export type ProposalKind =
-	ItemKind | PersonChangeKind | RelatedKind | RecordChangeKind | PersonRecordKind;
+	ItemKind | PersonChangeKind | RelatedKind | RecordChangeKind | PersonRecordKind | AddedKind;
 
 export const isLinkKind = (kind: ProposalKind): kind is LinkKind =>
 	LINK_KINDS.some((one) => one === kind);

@@ -124,9 +124,12 @@ one person**, because the person is what makes it findable a year from now. It l
 journal of the person you chose, or else of the first one mentioned; everyone else is attached
 to it, and it shows up on their page too. Stella only offers a name written with its capital,
 and where two people share a first name only when the last name follows, so type that, or use
-**＋ Person** or `@`. Until a moment has its words and its person, **Save** stays greyed out and
-the line beside it says what is missing — *Write what happened first* if you have only added
-photos, *Say who it is about* if nobody is chosen or named.
+**＋ Person** or `@`. Until a moment has its words, **Save** stays greyed out; with only photos
+the line beside it says *Write what happened first*. With words but nobody chosen or named,
+**Save** (or **Save as a moment**) asks **Who is it about?**: tap a name from your text or one you
+opened recently, or type one. Choosing a person saves the moment. If nobody matches, **Add as a
+new person** opens the short form with the name filled in (see *Adding someone*). **Cancel**
+closes the question and keeps your text.
 
 A few things worth knowing:
 
@@ -178,6 +181,7 @@ knows. An idea for a birthday or Christmas more than 90 days away waits under **
 their Gifts card until then. Each one noted this way is shared with the household; for a
 private one, use the person's card. *Cancel* brings the field back with your text still in it.
 The forms need Stella to be reachable.
+The third one, **New person**, adds somebody (see *Adding someone*).
 
 ### Continue: let the assistant file the rest
 
@@ -262,6 +266,13 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   - In a merge the person with more on record stays; *Swap* turns it round. If a private person would become
     visible to everyone, the row asks you first.
   - You cannot delete yourself here, and photos you attached have to be saved with their moment first.
+- **Calls, group gifts and the stock**: *Gestern mit Anna telefoniert* logs a call on Anna (when no word says
+  what kind of contact it was, the row asks). *Lea and Ben would like a tent* files one group gift.
+  *Rosa is giving Oskar the telescope* sets who gives an idea already noted; the row shows
+  who was giving it before. *Ich habe 3 Lego-Sets auf Vorrat
+  gekauft* puts three in the gift stock, where you can fill in place and value on the row first; *Gib Leo ein
+  Lego-Set aus dem Vorrat zum Geburtstag* hands one out. You can also reword or move a gift idea, a to-do or an
+  outing, and say that an outing is booked.
 - Some things Stella understands but cannot change from here yet: a gift you got yourself. Each is one line under the
   rows — *Not possible here yet: gift from Lea Muster* — with a link to that person's page; *Back* returns to your
   text and the rows. It is not saved as a fact or a to-do.
@@ -413,17 +424,20 @@ because Stella works out grandparents and cousins *through* people, and forgetti
 make it name the rest wrongly. The archived people live behind the **Archived** chip above
 the list, and the same menu on their page brings them back (*Bring back into the lists*).
 
-**The same person twice.** Imports and quick adds leave duplicates: Hans Müller and Hansueli
-M. turn out to be one man. Open the page of the one you want to keep, and in its **⋯** menu
-*Merge someone into this person* asks a single question — who else is them. Everything of the
-other record comes across: their phone number, the notes, the photos, the birthday, who they
-are related to, the circles they were in. Where both records said something, the one you kept
-wins; where yours was blank, theirs fills it in. A link both had to the same person — both
-were Lena's friend — ends up as one link. Two moments about the same day end up
-as one moment with both texts, so nothing anybody wrote is lost. Only an admin can do it, and
-it cannot be undone. A shared record cannot be merged into a private one — what the household
-wrote about them would then be hidden from everyone but you; make the one you keep shared
-first.
+**The same person twice.** Imports and quick adds leave duplicates: Hans Müller and
+Hansueli M. turn out to be one man. Open the page of the one you want to keep, and in its
+**⋯** menu *Merge someone into this person* asks a single question — who else is them.
+Everything of the other record comes across: their phone number, the notes, the photos,
+the birthday, who they are related to, the circles they were in. Where both records said
+something, the one you kept wins — a birthday too, whether it was on the record or under
+Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
+is no birthday, so their birthday replaces it (a year you recorded stays, joined with
+their day when they gave no year). A link both had to the same person — both were Lena's
+friend — ends up as one link. Two moments about the same day end up as one moment with
+both texts and titles (a second title stands above its text), and a done outing stays
+linked to it, so nothing anybody wrote is lost. Only an admin can do it, and it cannot be
+undone. A shared record cannot be merged into a private one — what the household wrote
+about them would then be hidden from everyone but you; make the one you keep shared first.
 
 **Removing someone for good.** Archiving is almost always what you want. If a person really
 should not be in Stella at all — someone added by mistake, or who asked to be removed — the
@@ -437,6 +451,11 @@ family knowing, the rest of the household sees *"… removed …"* in the stream
 **Adding someone** starts with **Add person**: at the top of every page on a computer or tablet,
 and on a phone at the top of the **People** page. It takes a name and nothing else. Everything beyond that — gender,
 description, phone, email, address, birthday — is optional and can be filled in whenever.
+
+While writing, **New person** under *Or use a form:* does the short version: a first name, plus a
+last name or a line about them. **Add person** opens their page. Someone added this way is shared
+with the household. What you had typed on Home is still there when you go *Back*; on a person's
+page it is not kept, and the form says so.
 
 A **birthday** takes the day and the month, then either the year or, after *or*, how old the
 person is today — Stella works the year out from the age. Leave both blank if you do not know
@@ -1606,7 +1625,8 @@ file** the pictures are already there: press *Store photos* and they are shrunk 
 browser one by one. From a **dump** they are not — copy Monica's photo folder
 (`storage/app/public/photos`) somewhere your browser can reach and point the folder picker at
 it, and Stella matches every file to its person. Either way the photo someone used as their
-Monica avatar becomes their avatar here too.
+Monica avatar becomes their avatar here too, unless they already have one in Stella: then the
+one you chose stays, and the Monica photo waits in their gallery should you want it.
 
 One thing the JSON file does not carry, and Stella says so on the preview rather than letting
 it go missing quietly: **how you met** someone, and where. If that text matters to you, use
@@ -1656,9 +1676,18 @@ each other up to date — names, phone numbers, emails, addresses, birthdays and
 - **Changed contacts** fill in what Stella is missing. When a card and Stella disagree about a
   first name, last name, birthday or photo, Stella keeps its own and asks under **Settings →
   Data quality → Nextcloud differences**: tap the side you want. Until you answer, that
-  person's card is left alone.
+  person's card is left alone. A card photo Stella cannot keep (only a JPEG or PNG of up to
+  400 kB) cannot be taken: Stella says so, and the difference waits until you change the photo on
+  the phone or keep Stella's.
+- **An archived person's card** changed on a phone waits: what it brings comes in once they are
+  back. A sync that is interrupted reads the changed cards again the next time.
 - **Your changes** to a linked person go to their card at the next sync, the photo included —
-  a photo chosen from Immich too.
+  a photo chosen from Immich too. A card photo Stella cannot keep (see above, also one the card
+  only links to on the web) stays on the card, even if you choose a new photo in Stella; only
+  *Keep Stella's* on a waiting photo difference replaces it.
+- **A PO box** on a card comes into Stella as part of the address. A card address that is only a
+  PO box, and that Stella does not hold, stays on the card: remove it on the phone. One Stella
+  holds stays on the card once, with the label it has in Stella.
 - **Private people never leave Stella.** A person who becomes private is unlinked at the next
   sync, and their card stays in Nextcloud as it was.
 - **Deleting a contact in Nextcloud** only unlinks the person; nobody is deleted in Stella.
@@ -1909,6 +1938,15 @@ them back too), and they find everything as they left it, their private records 
 Devices they were signed in on stay signed out, so they simply sign in again. Home tells the
 household in one line.
 
+## Signing in through single sign-on for the first time
+
+If you already had an account with a password, and the login provider knows you by the same
+email address and has verified it, your first sign-in with **Sign in with SSO** takes that
+account over, unless your admin turned this off (`OIDC_LINK_BY_EMAIL`, on by default).
+Everything you wrote is there. The old password, every device that was signed in, your API tokens and your
+calendar link stop working, and Stella says so once. Sign in with SSO on your other devices, and
+make a new token or calendar link in **Settings** if you used one.
+
 ## Signing out
 
 *Sign out* in the account menu ends your Stella session immediately. If your household
@@ -1966,14 +2004,27 @@ never twice. If you change it while it waits and Stella turns out to have got th
 first version after all, it says so under *Could not send*: save it again to send your change
 as well, or discard it to leave the first version as it is.
 
+If your household reaches Stella through a login page of its own, that sign-in can run out while
+the app is open. The yellow line then says so instead of *offline* and offers **Sign in again**.
+What you save meanwhile waits on your phone and is sent after the sign-in, and something shared
+from another app is still there. If you have typed something you have not saved, the sign-in
+opens in a new tab, so your text stays where it is.
+
 Should Stella itself keep failing on something you saved, your phone stops trying after a few
 attempts over several minutes and shows it as *Stuck*, so that what you saved after it still
-goes through. Edit it to try again, or discard it.
+goes through. Edit it to try again, or discard it. The same goes for a photo: the moment it
+belongs to is saved by then, so discard the photo there and add it again.
+
+While you are changing something that still waits, it is not sent. Go to another page without
+saving, open another one in the same form, or close the tab, and it waits again as it was.
+You can have Stella open in a second tab meanwhile. Should the first version have gone out all the same, your text stays in the form and
+Stella says that the change was not saved: add it as a new note or call, or cancel.
 
 Signing out clears the pages your phone was keeping, so handing a device on does not hand on
 the household with it. If moments you wrote are still waiting, Stella asks first whether to keep
 them or throw them away. Kept, they are yours: they are sent the next time you sign in, and
-nobody else signing in on that phone sees them.
+nobody else signing in on that phone sees them. A tab you left open
+does not send them as somebody else's either.
 
 ### Sharing into Stella from other apps
 

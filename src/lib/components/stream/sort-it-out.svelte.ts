@@ -24,7 +24,7 @@ async function postAction(action: string, fields: Record<string, string>) {
 export async function postChangeSet(id: string, items: SetItems): Promise<SetAnswer> {
 	try {
 		const [only] = items;
-		// These two go into no set (docs/dev/02 §2.28.14).
+		// These two go into no set (docs/dev/02 §2.28.15).
 		if (only?.command.type === 'contact.remove' || only?.command.type === 'contact.merge')
 			return setAnswerOf(
 				await postAction('/?/applyAlone', { id, command: JSON.stringify(only.command) })

@@ -144,6 +144,7 @@ export const settings = {
 		'Every address that says the same is one home now, or marked as not the same.',
 	'settings.sameAddress.declined': (p: { count: number }) => `Not the same (${p.count})`,
 	'settings.sameAddress.askAgain': 'Ask again',
+	'settings.sameAddress.signIn': 'Answers wait until you have signed in again.',
 	'settings.sameAddress.offline': 'Offline — answers wait for a connection.',
 	'settings.relationships.title': 'Check relationships',
 	'settings.relationships.intro':

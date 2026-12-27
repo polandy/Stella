@@ -67,7 +67,7 @@ const KINDS = {
 	'contact.setDeath': 'change',
 	'contact.archive': 'change',
 	'contact.restore': 'change',
-	// Neither can be taken back, so no change set holds one (docs/dev/02 §2.28.14).
+	// Neither can be taken back, so no change set holds one (docs/dev/02 §2.28.15).
 	'contact.remove': 'remove',
 	'contact.merge': 'remove',
 	'field.edit': 'change',

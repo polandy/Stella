@@ -1,3 +1,6 @@
+import { redirect } from '@sveltejs/kit';
+import { SessionEndedError } from '#lib/server/auth/api-tokens.js';
+import { requestSessionId } from '#lib/server/auth/cookies.js';
 import { requireUser } from '#lib/server/auth/guards.js';
 import {
 	CALENDAR_PATH_PREFIX,
@@ -15,9 +18,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 };
 
 export const actions: Actions = {
-	create: async ({ locals, url }) => {
+	create: async ({ cookies, locals, url }) => {
 		const user = requireUser(locals);
-		const token = await issueCalendarLink(locals.services.auth.apiTokenDeps, user.id);
+		const token = await issueCalendarLink(locals.services.auth.apiTokenDeps, {
+			userId: user.id,
+			sessionId: requestSessionId(cookies)
+		}).catch((err: unknown) => {
+			if (err instanceof SessionEndedError) throw redirect(303, '/login');
+			throw err;
+		});
 		return { created: `${url.origin}${CALENDAR_PATH_PREFIX}${token}.ics` };
 	},
 

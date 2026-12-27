@@ -1,6 +1,9 @@
 import type { ActionWord, RawChange } from '../../assistant/reading';
 
-// The scripted model's cues for a sentence about a whole person (docs/dev/02 §2.28.14).
+// The scripted model's cues for a sentence about a whole person (docs/dev/02 §2.28.15).
+
+/** *Lea ist dieselbe Person wie Ben*. */
+export const SAME_PERSON = /\b(?:ist dieselbe Person wie|is the same person as)\s+(.+)/i;
 
 /** *Archiviere Hans Brunner*, *Lösch Felix Berger*: the whole person, by first or full name. */
 const PERSON_AWAY =

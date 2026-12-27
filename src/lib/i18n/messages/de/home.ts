@@ -62,6 +62,12 @@ export const home: HomeMessages = {
 		'Stella konnte das auch nach mehreren Versuchen nicht speichern. Bearbeite es, um es neu zu senden, oder verwirf es.',
 	'home.outbox.stuckDiscardOnly':
 		'Stella konnte das auch nach mehreren Versuchen nicht speichern. Verwirf es und lege es neu an.',
+	'home.outbox.stuckPhotos':
+		'Stella konnte die Fotos auch nach mehreren Versuchen nicht speichern; der Rest ist gespeichert. Verwirf sie hier und füge sie neu hinzu.',
+	'home.outbox.callChangeLost':
+		'Deine Änderung wurde nicht gespeichert: Der Eintrag war nicht mehr zum Bearbeiten offen und geht so an Stella, wie er war. Dein Text steht noch hier. Halte ihn als neuen Eintrag fest oder brich ab.',
+	'home.outbox.noteChangeLost':
+		'Deine Änderung wurde nicht gespeichert: Die Notiz war nicht mehr zum Bearbeiten offen und geht so an Stella, wie sie war. Dein Text steht noch hier. Füge ihn als neue Notiz hinzu oder brich ab.',
 	'home.outbox.edit': 'Bearbeiten',
 	'home.outbox.discard': 'Verwerfen',
 	'home.outbox.discardQuestion': 'Nur dieses Gerät hat eine Kopie.',
@@ -212,6 +218,12 @@ export const home: HomeMessages = {
 	'composer.addSubjectLabel': 'Jemanden hinzufügen, um den es in diesem Moment geht',
 	'composer.findPerson': 'Person suchen…',
 	'composer.about': 'Über wen',
+	'composer.aboutQuestion': 'Um wen geht es?',
+	'composer.aboutType': 'Namen tippen…',
+	'composer.aboutInText': 'In deinem Text:',
+	'composer.aboutRecent': 'Zuletzt geöffnet',
+	'composer.aboutNoMatch': 'Niemand passt.',
+	'composer.aboutAddNew': 'Als neue Person anlegen',
 	'composer.aboutNobody': 'noch niemand',
 	'composer.suggestPerson': (p: { name: string }) => `${p.name} zum Moment hinzufügen`,
 	'composer.subjects': 'Menschen in diesem Moment',
@@ -237,7 +249,6 @@ export const home: HomeMessages = {
 	'composer.goesToJournal': (p) => `Kommt ins Tagebuch von ${p.name}`,
 	'composer.goesToJournalAlso': (p) => `Kommt ins Tagebuch von ${p.name}, erwähnt ${p.count}`,
 	'composer.needText': 'Schreib zuerst, was passiert ist',
-	'composer.needMention': 'Sag, um wen es geht',
 	'composer.saveFailed':
 		'Konnte nicht gespeichert werden. Versuche es mit üblichen JPEG- oder PNG-Bildern.',
 	'composer.shareWithHousehold': 'Mit dem Haushalt teilen',
@@ -270,5 +281,17 @@ export const home: HomeMessages = {
 	'home.forms.ideaNoted': (p: { name: string }) => `Idee für ${p.name} notiert`,
 	'home.forms.todoSaved': (p: { name: string }) => `Todo für ${p.name} gespeichert`,
 	'home.forms.open': 'Öffnen',
-	'home.forms.offline': 'Dieses Formular braucht eine Verbindung. Was du getippt hast, bleibt hier.'
+	'home.forms.offline':
+		'Dieses Formular braucht eine Verbindung. Was du getippt hast, bleibt hier.',
+	'home.forms.person': 'Neue Person',
+	'home.forms.personLead': 'Vorname plus Nachname oder eine kurze Zeile genügt.',
+	'home.forms.firstName': 'Vorname',
+	'home.forms.lastName': 'Nachname',
+	'home.forms.about': 'Eine Zeile zur Person',
+	'home.forms.aboutOptional': 'Eine Zeile zur Person (optional)',
+	'home.forms.aboutPlaceholder': 'z. B. eine Nachbarin, am See kennengelernt',
+	'home.forms.addPerson': 'Person hinzufügen',
+	'home.forms.needFirstName': 'Ein Vorname wird gebraucht.',
+	'home.forms.personAdded': (p: { name: string }) => `Hinzugefügt: ${p.name}`,
+	'home.forms.textNotSaved': 'Der Text, den du oben getippt hast, wird dabei nicht gespeichert.'
 };

@@ -66,7 +66,8 @@ reader comes here to work a list down, a few answers at a time, without losing t
   below); once sent, the page reloads its data.
 - The empty state reads *All checked*; a `<details>` drawer *Not the same (n)* closes the page,
   each row the line, the names under it and *Ask again*.
-- Offline, a line says answers wait for a connection and the buttons are disabled.
+- Offline, a line says answers wait for a connection and the buttons are disabled; when a login proxy wants a
+  new sign-in, it says answers wait for that.
 
 #### Nextcloud differences
 
@@ -76,6 +77,8 @@ reader comes here to work a list down, a few answers at a time, without losing t
 - Below, the two sides as two buttons side by side — *Keep Stella's* and *Take the card's*, each
   showing its value (a date in the reader's language; for a photo, both pictures, or *no
   photo*). One tap answers; the row leaves when the list reloads.
+- *Take the card's* on a picture Stella cannot keep (not a JPEG or PNG, or over 400 kB) answers
+  nothing: the page's error line says why above the list, and the row stays.
 - The empty state reads *Nothing to answer*. Without a linked book the page does not exist.
 
 #### Answering a row (here and on a person's page)

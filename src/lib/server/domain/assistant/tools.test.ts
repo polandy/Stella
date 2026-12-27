@@ -1,3 +1,4 @@
+import { NO_STOCK } from '../../../../../scripts/assistant-eval/records';
 import { describe, expect, it } from 'bun:test';
 import type { AskRecord } from '../../../assistant/ask-records';
 import type { RecordedFacts } from '../../../assistant/person-facts';
@@ -17,7 +18,8 @@ const noRecords: RecordReads = {
 	},
 	plans: { listForContactVisibleTo: async () => [] },
 	notes: { listForContactVisibleTo: async () => [] },
-	dates: { listForContactVisibleTo: async () => [] }
+	dates: { listForContactVisibleTo: async () => [] },
+	stock: { listVisibleTo: async () => [], piecesVisibleTo: async () => [] }
 };
 
 const viewer = { id: 'u', householdId: 'h' };
@@ -61,7 +63,8 @@ function toolsOver(recorded: Record<string, RecordedFacts> = {}) {
 		},
 		related: relatedReads(),
 		standings: { standingsOf: async () => ({}) },
-		records: noRecords
+		records: noRecords,
+		stock: NO_STOCK
 	});
 	return { tools, asked };
 }
@@ -117,7 +120,8 @@ describe('createAssistantTools — read', () => {
 			},
 			related: relatedReads(),
 			standings: { standingsOf: async () => ({}) },
-			records: noRecords
+			records: noRecords,
+			stock: NO_STOCK
 		});
 		const result = await tools.read(viewer, { name: 'person', arguments: { name: 'Lea' } }, today);
 		expect(result).toStrictEqual({
@@ -149,7 +153,8 @@ describe('createAssistantTools — read', () => {
 			},
 			related: relatedReads(),
 			standings: { standingsOf: async () => ({}) },
-			records: noRecords
+			records: noRecords,
+			stock: NO_STOCK
 		});
 		const call = { name: 'person', arguments: { name: 'Lea' } };
 		expect(await tools.read(viewer, call, today, { ids: true })).toEqual({

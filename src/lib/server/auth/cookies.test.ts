@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import type { Cookies } from '@sveltejs/kit';
 import {
+	announceAccountLinked,
 	clearSessionCookie,
 	renewSessionCookie,
+	requestSessionId,
 	SESSION_COOKIE,
 	setSessionCookie
 } from './cookies';
+import { hashSessionToken } from './tokens';
 
 interface Call {
 	name: string;
@@ -52,11 +55,34 @@ describe('setSessionCookie', () => {
 	});
 });
 
+describe('announceAccountLinked', () => {
+	it('leaves a readable flag for ten minutes that names nobody', () => {
+		const { cookies, calls } = recorder();
+		announceAccountLinked(cookies);
+		expect(calls).toEqual([
+			{
+				name: 'stella_account_linked',
+				value: '1',
+				options: { path: '/', httpOnly: false, sameSite: 'lax', secure: false, maxAge: 600 }
+			}
+		]);
+	});
+});
+
 describe('clearSessionCookie', () => {
 	it('deletes the cookie at the path it was set on', () => {
 		const { cookies, calls } = recorder();
 		clearSessionCookie(cookies);
 		expect(calls).toEqual([{ name: SESSION_COOKIE, options: { path: '/' } }]);
+	});
+});
+
+describe('requestSessionId', () => {
+	it('is the stored id of the cookie’s token, and empty without a cookie', () => {
+		expect(requestSessionId(recorder({ [SESSION_COOKIE]: 'tok' }).cookies)).toBe(
+			hashSessionToken('tok')
+		);
+		expect(requestSessionId(recorder().cookies)).toBe('');
 	});
 });
 

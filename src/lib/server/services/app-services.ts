@@ -173,7 +173,8 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		homeReads: records.homeListDeps.homeReads,
 		ties: relationships.relationshipDeps.ties,
 		search: household.searchDeps,
-		standings: people.standings
+		standings: people.standings,
+		stock: gifts.stockDeps.stock
 	};
 	const assistant = createAssistantServices({
 		...wiring,
@@ -219,7 +220,9 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			related,
 			relationships: relationships.relationshipDeps,
 			ties: relationships.relationshipDeps.ties,
-			guardTakeBack: relationships.guardTakeBack
+			guardTakeBack: relationships.guardTakeBack,
+			stock: gifts.stockDeps.stock,
+			interactions: story.interactions
 		}
 	});
 	const mcp = createMcpServices({

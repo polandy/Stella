@@ -5,4 +5,4 @@ exact = true
 # Catalogues load before the first test, as at server start-up. The env stub is preloaded once:
 # bun:test never reverts a per-file `mock.module`, so it would leak into later files' imports.
 [test]
-preload = ["./src/lib/i18n/test-preload.ts", "./src/lib/server/env-test-preload.ts"]
+preload = ["./src/lib/i18n/test-preload.ts", "./src/lib/server/env-test-preload.ts", "./src/lib/server/testing/fetch-guard-preload.ts"]
