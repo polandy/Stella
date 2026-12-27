@@ -617,6 +617,9 @@ way you do on Home: Stella suggests who you mean, the name becomes a link to the
 searching for that name finds the note. A shared note only offers people the whole household
 can see. The same picker is now in the journal too.
 
+A note you have not added yet stays with the page you wrote it on: open another person and it is
+gone, so add it first.
+
 To correct a note you wrote, press the pencil on it: the note turns into its title and text,
 ready to change, and *Save* puts it back. Below the text you can switch it between
 **Shared** and **Private** — a note you once wrote for everyone can become yours alone, and
