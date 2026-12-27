@@ -4,6 +4,8 @@ import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
+// What follows a done outing (docs/dev/02 §2.27.8).
+
 test.use({ shiftedDate: false });
 
 // After an outing (docs/dev/02 §2.27.8); the page clock is the test's so a toast stands, and every person is the run's own.

@@ -2,6 +2,8 @@ import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
 import { appReady, signIn } from './app';
 import { circleIdOf, seedHousehold } from './seed';
 
+// *Arrange people* on a circle with sub-circles (docs/dev/02 §2.4.2).
+
 test.use({ shiftedDate: false });
 
 // Arranging people between a circle and its sub-circles (docs/dev/02 §2.4.2, ADR-127); each case seeds a school of its own.

@@ -9,6 +9,8 @@ const SIZES = [
 	{ width: 1194, height: 834 }
 ];
 
+// Another giver's gift reads *Done* (docs/dev/02 §2.25.9).
+
 test.use({ shiftedDate: false });
 
 // Who does it decides the word on the list and the Christmas card: Done for another giver, Bought for the household (docs/dev/02 §2.25.9, D17).

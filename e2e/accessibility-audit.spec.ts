@@ -2,6 +2,8 @@ import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { addPerson, addTag, appReady, profileRow, signIn } from './app';
 
+// Keyboard and focus behaviour a screen reader depends on (docs/dev/02 §2.19).
+
 test.use({ shiftedDate: false });
 
 // Keyboard and screen-reader promises (docs/dev/05 §5.9, docs/dev/02 §2.19); writes only invented people, and the German case hands the account back in English.

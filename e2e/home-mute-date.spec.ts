@@ -4,6 +4,8 @@ import { personIdOf, seedHousehold } from './seed';
 import { expectFitsWidth } from './width';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
+// Muting a date from Home (docs/dev/02 §2.13.3).
+
 test.use({ shiftedDate: false });
 
 // Muting a *Coming up* entry and showing it again (docs/dev/02 §2.13.2, §2.13.3).

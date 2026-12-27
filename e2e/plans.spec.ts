@@ -4,6 +4,8 @@ import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
+// The Outings card (docs/dev/02 §2.27.2–5).
+
 test.use({ shiftedDate: false });
 
 // The Outings card (docs/dev/02 §2.27); the page clock is the test's so a toast stands, days the server's, every person the run's own.

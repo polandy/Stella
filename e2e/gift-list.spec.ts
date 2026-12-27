@@ -2,6 +2,8 @@ import { expect, FIXED_NOW, test, type Page } from './test';
 import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
+// The household's list of open gift ideas (docs/dev/02 §2.25.6).
+
 test.use({ shiftedDate: false });
 
 // The household's open gift ideas (docs/dev/02 §2.25.6); every case adds people under first names no other spec uses.

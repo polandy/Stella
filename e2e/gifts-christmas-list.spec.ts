@@ -5,6 +5,8 @@ import { expectFitsWidth, PHONE_SIZES, SCHEMES } from './width';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
 
+// The Christmas list (docs/dev/02 §2.25.18).
+
 test.use({ shiftedDate: false });
 
 // One person of the Christmas card, unfolded: Bought and Given in one tap, an idea typed in place (docs/dev/02 §2.25.18).
