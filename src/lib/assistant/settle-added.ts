@@ -42,6 +42,32 @@ export function stockChange(raw: RawChange, today: string): SettledChange[] {
 	];
 }
 
+/** A new circle or a renamed one is about nobody; said only in the member's own words, else dropped without a word. */
+export function circleChange(
+	raw: RawChange,
+	action: 'circle.create' | 'circle.rename',
+	own: string
+): SettledChange[] {
+	const text = raw.text?.trim() ?? '';
+	const circle = text.split(/\s*->\s*/)[0] ?? '';
+	if (!circle || !` ${foldName(own)} `.includes(` ${foldName(circle)} `)) return [];
+	return [
+		{
+			action,
+			person: { status: 'known', id: NOBODY_ID },
+			other: null,
+			relation: null,
+			text,
+			when: null,
+			day: null,
+			month: null,
+			occasion: null,
+			age: null,
+			said: text
+		}
+	];
+}
+
 const isWish = ({ action }: SettledChange) => action === 'gift.idea' || action === 'giftGroup.add';
 
 /** One wish of one title for several people is one group, however the model wrote it. */

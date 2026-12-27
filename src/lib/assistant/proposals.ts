@@ -76,6 +76,8 @@ export interface Proposal extends Omit<Item, 'kind'> {
 	links?: LinkRecords;
 	/** Of a circle or a tag: those its name may mean. */
 	groups?: Group[];
+	/** Of a join of a circle that does not exist yet: the key of the row that makes it. */
+	circleFrom?: string;
 	/** What a removal names (`contactRemovalOf`). */
 	removal?: ContactRemoval;
 	/** Of a change to a record: the records of each person it may be about that its words fit (`findRecords`). */
@@ -163,6 +165,8 @@ export interface UnknownGroup {
 	kind: 'circle' | 'tag';
 	name: string;
 	personId: string | null;
+	/** Of a circle to join: the proposal *Create it* turns into a row that makes it. */
+	key?: string;
 }
 
 /** One *Not possible here yet* line: whom it is about, and their page when Stella knows it. */

@@ -12,8 +12,10 @@ import {
 	type SortedOut
 } from './proposals';
 import { insteadOf, markingIdea } from './record-proposals';
+import { unknownLines, waitingForCircles, withCircleRows } from './review-circles';
 import { alongsideOf, besideOf, filedBy } from './review-beside';
 import { withoutAlone } from './review-edits';
+export { unknownLines };
 import { changeOf, fieldKey, sortedNow, weighedFor } from './review-records';
 
 import {
@@ -66,6 +68,8 @@ export interface Review {
 	current: Readonly<Record<string, string | null>>;
 	/** Why the last save refused a row, by key. */
 	refused: Readonly<Record<string, string>>;
+	/** The unknown circles to join that the member said to create, by the join's key. */
+	created: readonly string[];
 	/** By new person: who of that name a save found on record meanwhile. */
 	found: Readonly<Record<string, readonly string[]>>;
 }
@@ -94,6 +98,8 @@ export interface ReviewRow extends Proposal {
 	savable: boolean;
 	/** A new person it names is not being added. */
 	lacksNew: boolean;
+	/** The circle it joins is made by a row that is not saved. */
+	lacksCircle: boolean;
 }
 
 export const reviewOf = (sorted: SortedOut, text: string): Review => ({
@@ -111,6 +117,7 @@ export const reviewOf = (sorted: SortedOut, text: string): Review => ({
 	momentChoice: null,
 	current: {},
 	refused: {},
+	created: [],
 	found: {}
 });
 
@@ -203,7 +210,8 @@ function personRow(
 				: !review.unticked.includes(key),
 			nothingNew,
 			savable: person.status === 'known' && change.command !== null && !lacksNew && !open,
-			lacksNew
+			lacksNew,
+			lacksCircle: false
 		}
 	];
 }
@@ -225,7 +233,7 @@ function shaped(review: Review, proposal: Proposal): Proposal {
 
 export function rowsOf(review: Review): ReviewRow[] {
 	const added = newPeopleOf(review);
-	return review.sorted.proposals.flatMap((one) => {
+	const rows = withCircleRows(review).flatMap((one) => {
 		const original = shaped(review, one);
 		const nameOf = isPersonRecord(original.kind) ? recordedOf : personOf;
 		const person = nameOf(review, original.person);
@@ -268,9 +276,11 @@ export function rowsOf(review: Review): ReviewRow[] {
 				alongside.every(({ choice }) => choice.status === 'known') &&
 				!lacksNew &&
 				(proposal.kind === 'birthday' || text.trim() !== ''),
-			lacksNew
+			lacksNew,
+			lacksCircle: false
 		};
 	});
+	return waitingForCircles(rows);
 }
 
 const flipped = (keys: readonly string[], key: string) =>
@@ -297,6 +307,7 @@ export function toggled(review: Review, key: string): Review {
 
 export {
 	addedInstead,
+	circleCreated,
 	swapped,
 	chosenAs,
 	datedAs,
@@ -327,7 +338,8 @@ export function commandsOf(
 			? filedBy(row, row.person.id, framed)
 			: []
 	);
-	return [...added, ...filed];
+	// What makes a circle goes before the rows that join it.
+	return [...added, ...filed.filter((one) => one.as), ...filed.filter((one) => !one.as)];
 }
 
 /** Held back only for want of a person: `personless` once `momentPeople` gives one, or no moment is saved. */

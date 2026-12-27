@@ -165,6 +165,9 @@ const GROUPS = {
 		'relation_remove',
 		'circle_join',
 		'circle_leave',
+		'circle_create',
+		'circle_rename',
+		'circle_role',
 		'tag_add',
 		'tag_remove'
 	]

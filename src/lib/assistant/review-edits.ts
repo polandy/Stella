@@ -85,3 +85,9 @@ export const occasionAs = (
 	...review,
 	occasions: { ...review.occasions, [key]: occasion }
 });
+
+/** *Create it* on an unknown circle: the join gets a row that makes the circle first. */
+export const circleCreated = (review: Review, key: string): Review => ({
+	...review,
+	created: review.created.includes(key) ? review.created : [...review.created, key]
+});

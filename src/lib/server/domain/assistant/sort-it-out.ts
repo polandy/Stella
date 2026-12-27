@@ -1,3 +1,4 @@
+import { foldName } from '../../../immich/match';
 import type { Viewer } from '../../access/visibility';
 import {
 	contextLineOf,
@@ -152,15 +153,25 @@ async function contextLines(
 	);
 }
 
-/** A circle or a tag nobody has is said, not a row: nothing here makes one. */
+/** A circle or a tag nobody has is said; an unknown circle to join stays a proposal, which *Create it* turns into rows. */
 function unknownGroups(proposals: readonly Proposal[]) {
-	const isUnknown = ({ kind, groups }: Proposal) => isMembership(kind) && !groups?.length;
-	const unknown = proposals.filter(isUnknown).map(({ kind, text, person }): UnknownGroup => ({
-		kind: kind === 'circleJoin' || kind === 'circleLeave' ? 'circle' : 'tag',
-		name: text.replace(/^#/, ''),
-		personId: person.status === 'known' ? person.id : null
-	}));
-	return { known: proposals.filter((one) => !isUnknown(one)), unknown };
+	const isUnknown = ({ kind, groups }: Proposal) =>
+		isMembership(kind) && kind !== 'circleCreate' && !groups?.length;
+	const isJoin = ({ kind }: Proposal) => kind === 'circleJoin';
+	const said = new Set(
+		proposals.filter(({ kind }) => kind === 'circleCreate').map(({ text }) => foldName(text))
+	);
+	const unknown = proposals
+		.filter(isUnknown)
+		// A circle the text asks to make is no surprise.
+		.filter((one) => !(isJoin(one) && said.has(foldName(one.text))))
+		.map(({ kind, text, person, key }): UnknownGroup => ({
+			kind: kind === 'tagAdd' || kind === 'tagRemove' ? 'tag' : 'circle',
+			name: text.replace(/^#/, ''),
+			personId: person.status === 'known' ? person.id : null,
+			...(kind === 'circleJoin' && { key })
+		}));
+	return { known: proposals.filter((one) => !isUnknown(one) || isJoin(one)), unknown };
 }
 
 export async function sortItOut(

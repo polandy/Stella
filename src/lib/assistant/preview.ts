@@ -139,8 +139,14 @@ function blockedBy(row: ReviewRow): Blocked | null {
 }
 
 /** A row also waits while a new person it names is left out. */
-const needingNew = (row: PreviewRow, { lacksNew }: ReviewRow): PreviewRow =>
-	lacksNew && !row.blockedBy ? { ...row, blockedBy: 'newPerson' } : row;
+const needingNew = (row: PreviewRow, { lacksNew, lacksCircle }: ReviewRow): PreviewRow =>
+	row.blockedBy
+		? row
+		: lacksNew
+			? { ...row, blockedBy: 'newPerson' }
+			: lacksCircle
+				? { ...row, blockedBy: 'newCircle' }
+				: row;
 
 function rowOf(review: Review, row: ReviewRow, at: PreviewContext): PreviewRow {
 	if (row.change) return needingNew(personRowOf(review, row, row.change, at.locale), row);

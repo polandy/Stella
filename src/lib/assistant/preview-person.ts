@@ -100,6 +100,7 @@ const isAdding = (action: PersonChange['action']) =>
 const ADDITIONS = [
 	'relationship.set',
 	'circle.join',
+	'circle.create',
 	'tag.add',
 	'interaction.log',
 	'giftGroup.add',

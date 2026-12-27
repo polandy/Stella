@@ -4,6 +4,8 @@
 	import {
 		addedInstead,
 		chosenAs,
+		circleCreated,
+		unknownLines,
 		datedAs,
 		edited,
 		fieldKey,
@@ -73,7 +75,7 @@
 			])
 		)
 	});
-	const unknown = $derived(review?.sorted.unknown ?? []);
+	const unknown = $derived(review ? unknownLines(review) : []);
 	const changes = $derived(rows.filter((row) => row.action !== 'moment'));
 	const keeping = $derived(rows.filter((row) => row.risk !== 'removes'));
 	const removing = $derived(rows.filter((row) => row.risk === 'removes'));
@@ -191,11 +193,23 @@
 
 		{#each unknown as line, index (index)}
 			{@const what = t(`assistant.unknown.${line.kind}`, line)}
+			{@const joinKey = line.key}
 			<p class="mt-2 text-sm break-words text-fg-muted" data-testid="proposal-unknown">
 				{#if line.personId}
 					<a href="/contacts/{line.personId}" class="text-link hover:underline">{what}</a>
 				{:else}
 					{what}
+				{/if}
+				{#if joinKey !== undefined && !stale}
+					·
+					<button
+						type="button"
+						onclick={() => review && onchange(circleCreated(review, joinKey))}
+						class="font-semibold text-link hover:underline"
+						data-testid="create-circle"
+					>
+						{t('assistant.createCircle')}
+					</button>
 				{/if}
 			</p>
 		{/each}
