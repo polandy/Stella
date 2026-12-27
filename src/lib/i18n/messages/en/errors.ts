@@ -222,6 +222,7 @@ export const errors = {
 	'errors.circle.needName': 'Please enter a circle name.',
 	'errors.circle.couldNotAdd': 'Could not add the circle.',
 	'errors.circle.notFound': 'Circle not found',
+	'errors.circle.notMember': 'This person isn’t in that circle (any more).',
 	'errors.circle.periodBackwards': 'The period can’t end before it starts.',
 	'errors.circle.loop': (p: { name: string }) =>
 		`That won’t work: ${p.name} would end up inside itself. Please choose another circle.`,
