@@ -13,13 +13,13 @@ const FULL_BRANCH = 'fanin/full';
 /** The summary job whose success proves the costly jobs on that commit. */
 const FULL_SET_JOB = 'full set';
 
-function field(value: unknown, key: string): unknown {
+export function field(value: unknown, key: string): unknown {
 	const record: Record<string, unknown> = typeof value === 'object' && value ? { ...value } : {};
 	if (!(key in record)) throw new Error(`answer lacks the field ${key}`);
 	return record[key];
 }
 
-function text(value: unknown, key: string): string {
+export function text(value: unknown, key: string): string {
 	const found = field(value, key);
 	if (typeof found !== 'string' || found === '') {
 		throw new Error(`field ${key} is not a non-empty string`);
@@ -27,17 +27,17 @@ function text(value: unknown, key: string): string {
 	return found;
 }
 
-function textOrNull(value: unknown, key: string): string | null {
+export function textOrNull(value: unknown, key: string): string | null {
 	return field(value, key) === null ? null : text(value, key);
 }
 
-function count(value: unknown, key: string): number {
+export function count(value: unknown, key: string): number {
 	const found = field(value, key);
 	if (typeof found !== 'number') throw new Error(`field ${key} is not a number`);
 	return found;
 }
 
-function list(value: unknown): unknown[] {
+export function list(value: unknown): unknown[] {
 	if (!Array.isArray(value)) throw new Error('answer is not a list');
 	return value;
 }
