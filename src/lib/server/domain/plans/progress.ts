@@ -1,6 +1,7 @@
 import { todayFor } from '../../../dates/today';
 import {
 	movedSinceAsked,
+	PlanMovedError,
 	requireVisiblePlan,
 	type PlanActor,
 	type PlanDeps,
@@ -37,7 +38,7 @@ export async function unbookPlan(deps: Deps, actor: PlanActor, ref: PlanRef) {
 export async function donePlan(deps: Deps, actor: PlanActor, ref: PlanRef) {
 	const plan = await requireVisiblePlan(deps, actor, ref);
 	if (plan.doneAt !== null) return { planId: plan.id };
-	if (await movedSinceAsked(deps, actor, plan, ref.askedOn)) return { planId: plan.id };
+	if (await movedSinceAsked(deps, actor, plan, ref.askedOn)) throw new PlanMovedError();
 	const now = deps.clock.now();
 	await deps.plans.update({
 		...plan,
