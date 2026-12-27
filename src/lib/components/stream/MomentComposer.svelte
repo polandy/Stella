@@ -706,7 +706,7 @@
 	bind:this={composer}
 	class="relative {quickForm
 		? 'hidden'
-		: 'flex'} flex-col rounded-app bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40"
+		: 'flex'} min-h-0 flex-col rounded-app bg-card shadow-card transition-shadow focus-within:ring-2 focus-within:ring-primary/40"
 >
 	<FormError message={error ?? localError} id={errorId} class="mx-3 mt-3" />
 	{#if subjectsAnchor || subjectIds.length > 0 || body.trim() || inUse}
@@ -863,25 +863,28 @@
 		oncancel={cancelWaiting}
 		onretry={asker.error !== null ? () => askIt() : continueWith}
 	/>
-	{#if asker.answer}
-		<AskAnswer answer={asker.answer} onclose={() => asker.close()} canSave={canPress} />
-	{/if}
-	{#if ui.result || (review && preview && showProposals)}
-		<ChangeList
-			review={showProposals ? review : null}
-			rows={preview ?? []}
-			result={ui.result}
-			busy={saving}
-			onundo={() => void dispatch({ type: 'undoAsked' })}
-			ondismiss={() => void dispatch({ type: 'resultDismissed' })}
-			onedit={editAgain}
-			{stale}
-			candidates={audience}
-			onchange={(next) => (sorter.review = next)}
-			onresort={continueWith}
-			onask={reachability.reachable && askable(body) ? () => askIt() : undefined}
-		/>
-	{/if}
+	<!-- In a phone's sheet taller than the screen, only this scrolls; the bar below stays. -->
+	<div class="min-h-0 overflow-y-auto">
+		{#if asker.answer}
+			<AskAnswer answer={asker.answer} onclose={() => asker.close()} canSave={canPress} />
+		{/if}
+		{#if ui.result || (review && preview && showProposals)}
+			<ChangeList
+				review={showProposals ? review : null}
+				rows={preview ?? []}
+				result={ui.result}
+				busy={saving}
+				onundo={() => void dispatch({ type: 'undoAsked' })}
+				ondismiss={() => void dispatch({ type: 'resultDismissed' })}
+				onedit={editAgain}
+				{stale}
+				candidates={audience}
+				onchange={(next) => (sorter.review = next)}
+				onresort={continueWith}
+				onask={reachability.reachable && askable(body) ? () => askIt() : undefined}
+			/>
+		{/if}
+	</div>
 
 	<div class="flex flex-wrap items-center gap-2 border-t border-border-subtle px-3 py-2">
 		<ShareSwitch

@@ -307,7 +307,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
 - Change the
   text afterwards and they grey out: *Read again* asks anew.
 - On a phone the rows are a second page of the sheet; *‹ Text* takes you back to what you
-  wrote.
+  wrote. A long list scrolls while the bar with *Save* stays in place; with the phone on its
+  side the whole sheet scrolls.
 - Nothing is saved that you did not tick, and the suggestions follow the moment's *Shared* or
   *Private*. Your text goes only to the model your household configured — its own, or a hosted
   one if the household chose that. Settings, *Assistant*, shows which.
