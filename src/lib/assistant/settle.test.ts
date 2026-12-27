@@ -670,19 +670,39 @@ describe('proposalsOf', () => {
 		}
 	});
 
-	it('counts a change for a pronoun that names nobody as unread, never saying the pronoun as a name', () => {
-		expect(rows('Er ist jetzt archiviert', raw('person_archive', { person: 'Er' }))).toEqual({
+	it('makes a row of an archive, a delete and a merge, the merge with the other person', () => {
+		expect(row('Lea archivieren', raw('person_archive'))).toMatchObject({
+			kind: 'personArchive',
+			person: known('lea'),
+			text: ''
+		});
+		expect(row('Lea löschen', raw('person_delete'))).toMatchObject({
+			kind: 'personDelete',
+			person: known('lea')
+		});
+		expect(row('Lea ist Zorb', raw('person_merge', { other: 'Zorb' }))).toMatchObject({
+			kind: 'personMerge',
+			person: known('lea'),
+			other: { status: 'open', said: 'Zorb' }
+		});
+	});
+
+	it('counts a merge that names nobody to merge with as unread', () => {
+		expect(rows('Lea ist doppelt', raw('person_merge'))).toEqual({
 			proposals: [],
 			notYet: [],
 			unread: 1
 		});
 	});
 
-	it('turns no other action into a row, and says each', () => {
-		for (const action of ['person_archive', 'person_merge', 'person_delete']) {
-			const { proposals, notYet, unread } = rows('Lea', raw(action));
-			expect([proposals, notYet.length, unread]).toEqual([[], 1, 0]);
-		}
+	it('takes a merge told from both ends for one', () => {
+		const { changes } = settled('Lea ist Ben', [
+			raw('person_merge', { other: 'Ben' }),
+			raw('person_merge', { person: 'Ben', other: 'Lea' })
+		]);
+		expect(changes.map(({ person, other }) => [person, other])).toEqual([
+			[known('lea'), known('ben')]
+		]);
 	});
 
 	it('makes a row of a change to a record with the words that name it, and none without', () => {

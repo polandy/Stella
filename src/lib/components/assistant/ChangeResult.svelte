@@ -22,6 +22,10 @@
 	const lines = $derived(
 		result.lines.filter((line) => line.action !== 'moment' || result.moment?.state !== 'pending')
 	);
+	/** A delete or a merge has no way back. */
+	const isAlone = $derived(
+		lines.some((line) => line.action === 'person.delete' || line.action === 'person.merge')
+	);
 </script>
 
 <section class="mx-3 mb-2 rounded-app bg-bg p-3" role="status" data-testid="change-result">
@@ -57,7 +61,9 @@
 			</Button>
 		</div>
 	{:else}
-		<h2 class="text-sm font-bold text-fg">{t('assistant.filed', { count: lines.length })}</h2>
+		<h2 class="text-sm font-bold text-fg">
+			{isAlone ? t('assistant.done') : t('assistant.filed', { count: lines.length })}
+		</h2>
 		<ul class="mt-2 flex flex-col gap-1">
 			{#each lines as line, index (index)}
 				<li class="flex gap-2 text-sm text-fg">
@@ -79,15 +85,17 @@
 			</p>
 		{/if}
 		<div class="mt-3 flex flex-wrap gap-2">
-			<Button
-				type="button"
-				variant="secondary"
-				size="sm"
-				disabled={busy || result.status === 'undoing'}
-				onclick={onundo}
-			>
-				{t('assistant.undoAll')}
-			</Button>
+			{#if !isAlone}
+				<Button
+					type="button"
+					variant="secondary"
+					size="sm"
+					disabled={busy || result.status === 'undoing'}
+					onclick={onundo}
+				>
+					{t('assistant.undoAll')}
+				</Button>
+			{/if}
 			<Button
 				type="button"
 				variant="ghost"

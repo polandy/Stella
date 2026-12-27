@@ -177,6 +177,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		homeReads: records.homeListDeps.homeReads,
 		ties: relationships.relationshipDeps.ties,
 		search: household.searchDeps,
+		standings: people.standings,
 		stock: gifts.stockDeps.stock
 	};
 	const assistant = createAssistantServices({
