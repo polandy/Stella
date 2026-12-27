@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
-import { changeSet, contact, journalEntry, photo } from '#lib/server/db/schema/index.js';
+import {
+	changeSet,
+	contact,
+	journalEntry,
+	journalImmichPhoto,
+	photo
+} from '#lib/server/db/schema/index.js';
 import { undoChangeSet } from '#lib/server/domain/change-sets/change-sets.js';
 import { changeSetDb } from '#lib/server/domain/testing/change-set-db.js';
 import { createServices } from '#lib/server/services/app-services.js';
@@ -37,7 +43,7 @@ beforeEach(() => {
 		.run();
 });
 
-function edit(fields: Record<string, string>, { scripted = true } = {}) {
+function edit(fields: Record<string, string | string[]>, { scripted = true } = {}) {
 	const event = routeEvent<Parameters<NonNullable<typeof actions.edit>>[0]>({
 		services: world.services,
 		params: { id: 'lea' },
@@ -49,7 +55,8 @@ function edit(fields: Record<string, string>, { scripted = true } = {}) {
 }
 const state = () => ({
 	entries: world.db.select().from(journalEntry).all(),
-	photos: world.db.select().from(photo).all()
+	photos: world.db.select().from(photo).all(),
+	immich: world.db.select().from(journalImmichPhoto).all()
 });
 
 describe('edit, sent by the page’s script', () => {
@@ -67,6 +74,27 @@ describe('edit, sent by the page’s script', () => {
 			kept: []
 		});
 		expect(state()).toEqual(before);
+	});
+
+	it('takes the pictures the editor stored for this edit away again, and only those', async () => {
+		const { db } = world;
+		const [had] = state().photos;
+		db.insert(photo)
+			.values({ ...had!, id: 'p2', filePath: 'p2.jpg', thumbPath: 'p2-thumb.jpg' })
+			.run();
+		for (const assetId of ['had', 'picked'])
+			db.insert(journalImmichPhoto).values({ journalEntryId: 'e1', assetId }).run();
+		const answer = await edit({
+			removePhotoIds: [],
+			addedPhotoIds: ['p2'],
+			addedAssetIds: ['picked']
+		});
+		expect(state().photos.map(({ id }) => id)).toEqual(['p1', 'p2']);
+		const [set] = db.select().from(changeSet).all();
+		expect(answer).toEqual({ kind: 'data', data: { changeSetId: set!.id } });
+		await undoChangeSet(world.services.changeSets.changeSetDeps, actor, { id: set!.id });
+		expect(state().photos.map(({ id }) => id)).toEqual(['p1']);
+		expect(state().immich.map(({ assetId }) => assetId)).toEqual(['had']);
 	});
 
 	it('answers no set when the moment joined another one, and deletes the photo at once', async () => {

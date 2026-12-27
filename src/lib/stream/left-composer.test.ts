@@ -11,6 +11,7 @@ import {
 	LeftComposers,
 	holdsDraft,
 	leftComposer,
+	startingFrom,
 	undoneDraft,
 	withStartedSince
 } from './left-composer';
@@ -41,6 +42,18 @@ const listed = (status: SetResult['status']): SetResult => ({
 	momentLeft: null,
 	review: null,
 	error: null
+});
+
+describe('startingFrom', () => {
+	it('is the draft alone: no suggestions, no undo to take over', () => {
+		const draft = state({ body: 'x' });
+		expect(startingFrom(draft)).toEqual({
+			state: draft,
+			review: null,
+			onSuggestions: false,
+			undo: null
+		});
+	});
 });
 
 describe('leftComposer', () => {

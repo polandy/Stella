@@ -1,5 +1,16 @@
 import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
 import { addPerson, appReady, signIn } from './app';
+import {
+	editor,
+	holdClock,
+	onNewPerson,
+	runLetters,
+	saveInStory,
+	story,
+	storyField,
+	toast,
+	undone
+} from './moment-toast';
 import { atPhoneLooks, expectFitsWidth, FITTED_SIZES } from './width';
 import { LOCALE_COOKIE } from '../src/lib/i18n/locales';
 import { REPORT_REACHABILITY } from '../src/lib/pwa/reachability';
@@ -9,21 +20,6 @@ import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 
 test.use({ shiftedDate: false });
 
-function runLetters(): string {
-	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
-		String.fromCharCode(97 + (byte % 26))
-	).join('');
-}
-
-const toast = (page: Page) => page.getByTestId('toast-undo');
-const undone = (page: Page) => page.getByTestId('toast-notice');
-const story = (page: Page, text: string) => page.locator('[data-story-item]', { hasText: text });
-const storyField = (page: Page) => page.getByTestId('story-composer').getByRole('textbox').first();
-const editor = (page: Page) => page.getByTestId('journal-entry-editor');
-
-const holdClock = async (page: Page) =>
-	page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
-
 const reportReach = (page: Page, reachable: boolean) =>
 	page.evaluate(
 		(data) => {
@@ -31,29 +27,6 @@ const reportReach = (page: Page, reachable: boolean) =>
 		},
 		{ type: REPORT_REACHABILITY, reachable }
 	);
-
-/** A new person's page, with the clock held. */
-async function onNewPerson(page: Page): Promise<string> {
-	const letters = runLetters();
-	await addPerson(page, 'Undine', `Ruckholt${letters}`);
-	await holdClock(page);
-	return letters;
-}
-
-/** Writes a moment on the person's page. */
-async function saveInStory(page: Page, text: string): Promise<void> {
-	await page
-		.getByTestId('identity-actions')
-		.getByRole('link', { name: /^(Write a moment|Moment festhalten)$/ })
-		.click();
-	await expect(storyField(page)).toBeFocused();
-	await storyField(page).fill(text);
-	await page
-		.getByTestId('story-composer')
-		.getByRole('button', { name: /^(Save|Speichern)/ })
-		.click();
-	await expect(story(page, text)).toHaveCount(1);
-}
 
 async function changeTo(page: Page, from: string, to: string): Promise<void> {
 	await story(page, from).getByRole('button', { name: 'Edit moment' }).click();
