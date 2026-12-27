@@ -247,6 +247,34 @@ test('the text waiting for a kept moment’s edit goes to Home when the person�
 	await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
 });
 
+test('leaving the person’s page with text waiting does not lead to Home', async ({ page }) => {
+	const letters = await onNewPerson(page);
+	await undoWhileEditingOnPerson(page, letters);
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
+	await expect(page).toHaveURL(/\/contacts$/);
+	await follow(homeLink(page));
+	await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
+});
+
+test('a Back to Home on a window narrowed since keeps both texts for the sheet', async ({
+	page
+}) => {
+	const letters = await onNewPerson(page);
+	const person = new URL(page.url()).pathname;
+	await follow(homeLink(page));
+	await homeField(page).fill('Typed on Home');
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await follow(page.locator(`a[href="${person}"]`).first());
+	await expect(page).toHaveURL(new RegExp(`${person}$`));
+	await undoWhileEditingOnPerson(page, letters);
+	await page.setViewportSize({ width: 412, height: 915 });
+	await page.evaluate(() => history.go(-2));
+	await expect(page).toHaveURL(/\/$/);
+	await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+	await expect(homeField(page)).toHaveValue(`Spaten ${letters}\n\nTyped on Home`);
+});
+
 test('a Back to Home keeps both the text that waited and what Home held', async ({ page }) => {
 	const letters = await onNewPerson(page);
 	const person = new URL(page.url()).pathname;
@@ -349,6 +377,35 @@ test.describe('on a phone', () => {
 		await page.evaluate(() => history.go(-2));
 		await expect(page).toHaveURL(/\/$/);
 		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
+	});
+
+	test('the text that waited survives leaving Home before the sheet was opened', async ({
+		page
+	}) => {
+		const letters = await onNewPerson(page);
+		await undoWhileEditingOnPerson(page, letters);
+		await follow(homeLink(page));
+		await expect(page.getByTestId('outbox')).toContainText(`Harke ${letters}`);
+		await follow(page.getByRole('link', { name: 'People' }).first());
+		await expect(page).toHaveURL(/\/contacts$/);
+		await follow(page.locator('nav').getByRole('link', { name: 'Write a moment' }));
+		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
+	});
+
+	test('the text that waited follows a kept moment edited before the sheet was opened', async ({
+		page
+	}) => {
+		const letters = await onNewPerson(page);
+		await undoWhileEditingOnPerson(page, letters);
+		await follow(homeLink(page));
+		await page
+			.getByTestId('outbox')
+			.locator('article', { hasText: `Harke ${letters}` })
+			.getByRole('button', { name: 'Edit' })
+			.click();
+		await expect(homeField(page)).toHaveValue(`Harke ${letters}`);
+		await save(page).click();
 		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
 	});
 
