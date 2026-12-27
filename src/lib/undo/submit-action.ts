@@ -5,7 +5,7 @@ export type ActionFetch = (url: string, init?: RequestInit) => Promise<Response>
 export class ActionFailedError extends Error {
 	constructor(
 		action: string,
-		/** The action's own status — a `fail(404)` arrives as HTTP 200 and still reads 404 here. */
+		/** The action's own status, as its answer states it (SvelteKit sends a `fail(400)` with HTTP 400). */
 		readonly status: number,
 		/** The action's failure answer as sent, for the caller to read the refusal's words from. */
 		readonly answer?: string
@@ -50,14 +50,23 @@ export async function submitAction(
 		keepalive: options.keepalive ?? true,
 		headers: { [ACTION_HEADER]: 'true' }
 	});
-	if (!response.ok) throw new ActionFailedError(action, response.status);
-	const result = readActionAnswer(
-		(await response.json()) as { type?: string; status?: number; location?: string }
-	);
-	if (result.type === 'success' || result.type === 'redirect') return;
+	const result = readActionAnswer(await actionAnswerOf(response));
+	if (response.ok && (result.type === 'success' || result.type === 'redirect')) return;
 	throw new ActionFailedError(
 		action,
 		result.status ?? response.status,
 		result.type === 'failure' ? JSON.stringify(result) : undefined
 	);
+}
+
+/** The action result a response carries, or none when its body is not one (a proxy's error page). */
+async function actionAnswerOf(
+	response: Response
+): Promise<{ type?: string; status?: number; location?: string }> {
+	try {
+		const body: unknown = await response.json();
+		return typeof body === 'object' && body !== null ? body : {};
+	} catch {
+		return {};
+	}
 }
