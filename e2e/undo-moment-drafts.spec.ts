@@ -367,9 +367,6 @@ test('pictures added in an edit go again with its Undo, those from Immich too', 
 test.describe('on a phone', () => {
 	test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 915 } });
 
-	// Home's load of older moments, landing late, would close an opened sheet: held for good.
-	test.beforeEach(({ page }) => page.route(/__data\.json\?(.*&)?pages=/, () => {}));
-
 	test('a Back to Home leaves the text that waited for the sheet', async ({ page }) => {
 		const letters = await onNewPerson(page);
 		const person = new URL(page.url()).pathname;
