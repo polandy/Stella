@@ -155,7 +155,15 @@
 		$state.raw();
 	let takenBack: LeftComposer | null = $state.raw(null);
 	let isGone = false;
-	onDestroy(() => (isGone = true));
+	const userId = untrack(() => data.user.id);
+	/** Home's composer takes a draft this page can no longer show, about this person all the same. */
+	const toHome = (draft: ComposerState, openHome: () => Promise<void>) =>
+		giveBack(userId, { ...draft, pageAnchorId: null }, openHome);
+	onDestroy(() => {
+		isGone = true;
+		// One still waiting for a kept moment's edit; the member is on their way elsewhere.
+		if (takenBack) void toHome(takenBack.state, async () => {});
+	});
 	/** What was typed before the composer folded away. */
 	const foldedAway = (): ComposerState | null =>
 		momentDraft &&
@@ -171,9 +179,7 @@
 	async function momentTakenBack(draft: ComposerState) {
 		// One on its way would close the composer once it is saved.
 		await composer?.settled();
-		// On another page by now: Home's composer takes it, about this person all the same.
-		if (isGone)
-			return giveBack(data.user.id, { ...draft, pageAnchorId: null }, () => goto('/?compose'));
+		if (isGone) return toHome(draft, () => goto('/?compose'));
 		const open = editingMoment ? null : composer?.leaving(true);
 		const since = open?.state ?? takenBack?.state ?? foldedAway();
 		takenBack = startingFrom(withStartedSince(draft, since));

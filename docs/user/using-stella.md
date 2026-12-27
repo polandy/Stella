@@ -166,7 +166,9 @@ A few things worth knowing:
 - **Two moments about the same person on the same day** end up in one journal entry, one
   paragraph each. The second one is added; nothing you wrote earlier is replaced.
 - **Saved too soon?** *Moment saved* offers **Undo** for a few seconds: the moment is gone again, and
-  its text, people and photos are back in the field. After a change to a moment, *Changes saved*
+  its text, people and photos are back in the field. If you are just changing a moment that waits
+  on your device, the text comes once you are done; leave the page before that and it waits in
+  Home's field. After a change to a moment, *Changes saved*
   offers it too and brings the old version back. Without a connection, a moment that waits on your
   device can be taken back the same way; one Stella already has needs the connection.
 - **A slip in a moment you wrote?** Tap its pencil — in the person's *Activity* card or on
@@ -1079,8 +1081,7 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
 - Once an idea's day has passed and it is not ticked, Home asks **Done? Still on?** for a week:
   **Done**, **Next year** (the same day a year later), **Keep without a date**, or **Delete**.
   If someone gave the idea a new day meanwhile, **Next year** or **Keep without a date** from a
-  Home that still asks changes nothing, and so do **Done** and **Delete** when the idea was moved to
-  another day or kept without a date meanwhile. If someone ticked it off meanwhile, **Delete** there
+  Home that still asks changes nothing, and so do **Done** and **Delete** when the idea was moved to another day or kept without a date meanwhile: nothing is changed and the page says the idea is on another day now. **Done** shows that at once; **Delete** first shows its *Undo* toast, then says it after a moment and the question goes. If someone ticked it off meanwhile, **Delete** there
   leaves it on the card as done. After that week only its card still marks it.
 - **All outings** — the *Outings* tab of **Coming up**, the card's **⋯** menu, or the `⌘K` / `Ctrl-K` palette — lists every
   open idea of the household: *This month*, *Soon* and *Some time*. Ideas more than about three

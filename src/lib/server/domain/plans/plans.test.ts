@@ -11,6 +11,7 @@ import {
 	listOpenPlans,
 	listPlansForContact,
 	PlanGoneError,
+	PlanMovedError,
 	removePlan,
 	type PlanDeps
 } from './plans';
@@ -360,7 +361,7 @@ describe('answering a passed idea', () => {
 			when: { kind: 'on_date', on: '2026-12-05' }
 		});
 		const before = { ...plans.rows.get(ref.planId) };
-		await donePlan(deps, JULIA, ref);
+		await expect(donePlan(deps, JULIA, ref)).rejects.toThrow(PlanMovedError);
 		expect(plans.rows.get(ref.planId)).toEqual(before as never);
 		expect(before.doneAt).toBeNull();
 	});
@@ -372,15 +373,15 @@ describe('answering a passed idea', () => {
 			planId: ref.planId,
 			when: { kind: 'on_date', on: '2026-12-05' }
 		});
-		await removePlan(deps, JULIA, ref);
+		await expect(removePlan(deps, JULIA, ref)).rejects.toThrow(PlanMovedError);
 		expect(plans.rows.has(ref.planId)).toBe(true);
 	});
 
 	it('leaves an outing kept for some time when a stale Done or Delete arrives', async () => {
 		const ref = await passed();
 		await answerPlanWhen(deps, ANDY, { ...ref, when: null });
-		await donePlan(deps, JULIA, ref);
-		await removePlan(deps, JULIA, ref);
+		await expect(donePlan(deps, JULIA, ref)).rejects.toThrow(PlanMovedError);
+		await expect(removePlan(deps, JULIA, ref)).rejects.toThrow(PlanMovedError);
 		expect(plans.rows.get(ref.planId)).toMatchObject({ when: null, doneAt: null });
 	});
 

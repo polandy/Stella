@@ -190,6 +190,7 @@ export const errors = {
 	'errors.plan.needTitle': 'Write what you want to do.',
 	'errors.plan.badLink': 'The link must be a web address.',
 	'errors.plan.gone': 'This idea is no longer there.',
+	'errors.plan.moved': 'This idea is on another day now, so nothing was changed.',
 	'errors.plan.ownSurprise': 'You cannot keep an idea from yourself — it is with you.',
 	'errors.plan.couldNotSave': 'Could not save the idea.',
 	'errors.plan.badWhen': 'Please choose when it is for.',
