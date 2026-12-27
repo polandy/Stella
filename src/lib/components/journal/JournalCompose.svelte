@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { SubmitFunction } from '$app/forms';
+	import { goto, preloadData } from '$app/navigation';
 	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import ImmichLibraryPicker from '#lib/components/immich/ImmichLibraryPicker.svelte';
 	import DayPill from '#lib/components/ui/DayPill.svelte';
@@ -99,8 +100,9 @@
 
 	async function bringBack(left: JournalDraft) {
 		const { id } = contact;
+		const way = { flush: () => removals.flush(), preloadData, goto };
 		const isBack = await discardedDrafts
-			.give(id, left, () => openJournal(removals, id))
+			.give(id, left, () => openJournal(way, id))
 			.catch(() => false);
 		// The page could not be opened, or a save is on its way: the text stays on offer.
 		if (!isBack) offer(left);

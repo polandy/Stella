@@ -1,3 +1,4 @@
+import { goto, preloadData } from '$app/navigation';
 import type { Translate } from '#lib/i18n/translate.js';
 import { editOf, isEdited, type EditableEntry, type EntryEdit } from '#lib/story/entry-edit.js';
 import type { Removals } from '#lib/undo/context.svelte.js';
@@ -104,7 +105,8 @@ export class EntryEditing {
 		const removal = removalKey('journal', left.id);
 		if (removals.isPending(removal)) removals.undo(removal);
 		try {
-			const open = () => openJournal(removals, contactId);
+			const way = { flush: () => removals.flush(), preloadData, goto };
+			const open = () => openJournal(way, contactId);
 			const isBack = await discardedEdits.give(contactId, left, open);
 			// Somebody removed the moment meanwhile: there is nothing left to change.
 			if (!isBack) removals.notify(t('undo.failed'));
