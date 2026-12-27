@@ -64,8 +64,8 @@ test('keeps a contact detail and a date offline as dashed chips, and sends them 
 	await expect(outbox).toContainText('contact detail for Feldina Vogelsang');
 	await expect(outbox).toContainText('date for Feldina Vogelsang');
 
-	await page.unroute('**/api/commands');
 	const sent = nextSending(page);
+	await page.unroute('**/api/commands');
 	await page.reload();
 	await sent;
 	await expect(outbox).toHaveCount(0);

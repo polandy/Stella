@@ -163,10 +163,10 @@ test('noting, booking and ticking are kept offline, and sent once back', async (
 	await expect(outbox).toContainText('outing done');
 	await expect(outbox).toContainText(ticked);
 
-	await page.unroute('**/api/commands');
 	const sent = page.waitForResponse(
 		(response) => response.url().endsWith('/api/commands') && response.request().method() === 'POST'
 	);
+	await page.unroute('**/api/commands');
 	await page.reload();
 	await sent;
 	await expect(outbox).toHaveCount(0);
