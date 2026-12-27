@@ -51,8 +51,12 @@ describe('formBirths', () => {
 	it('counts the group’s age for a person whose birthday is only a date row', () => {
 		const births = formBirths([{ id: 'mia', birthDate: null, recordedBirth: '2022-01-20' }]);
 		const [preview] = previewRows({ kind: 'at_age', age: 5 }, [row('mia')], births, TODAY);
-		expect(preview).toMatchObject({ chosen: true, problem: null, fix: null });
-		expect(preview.outlook).toMatchObject({ kind: 'due', on: '2027-01-20' });
+		expect(preview).toMatchObject({
+			chosen: true,
+			problem: null,
+			fix: null,
+			outlook: { kind: 'due', on: '2027-01-20' }
+		});
 	});
 });
 
