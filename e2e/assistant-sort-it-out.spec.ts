@@ -3263,6 +3263,9 @@ for (const viewport of [
 		await expect(circleRow(page, 'Create a circle')).toBeVisible();
 		await expect(circleRow(page, 'Rename a circle')).toBeVisible();
 		await expect(circleRow(page, 'Change a role in a circle')).toBeVisible();
+		await proposals(page).getByTestId('proposal-unknown').scrollIntoViewIfNeeded();
+		await expectFitsWidth(page);
+		await page.screenshot({ path: testInfo.outputPath(`create-it-${viewport.width}.png`) });
 		await proposals(page).getByTestId('create-circle').click();
 		await expect(circleRow(page, 'Create a circle')).toHaveCount(2);
 		await expectFitsWidth(page);
