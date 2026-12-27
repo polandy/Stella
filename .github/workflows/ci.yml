@@ -1,8 +1,9 @@
 name: ci
 
 on:
+  # fanin/full and fanin/train carry the merge turn's runs (docs/dev/08 §8.9).
   push:
-    branches: [main]
+    branches: [main, fanin/full, fanin/train]
   # `edited` re-runs the PR check when the title or body is fixed.
   pull_request:
     types: [opened, reopened, synchronize, edited]
@@ -10,11 +11,11 @@ on:
 permissions:
   contents: read
 
-# A push that supersedes an earlier one on the same branch cancels its run; on main every
-# commit is kept, so each has its own finished run.
+# A push that supersedes an earlier one on the same branch or merge-turn ref cancels its run;
+# on main every commit is kept, so each has its own finished run.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/fanin/') }}
 
 env:
   # The e2e suite compares its own dates with the server's, so both share one zone; stated so a
@@ -22,9 +23,8 @@ env:
   TZ: UTC
 
 jobs:
-  # Whether this tree already passed as its pull request head (docs/dev/08 §8.9).
-  reuse:
-    if: github.event_name == 'push'
+  # Which jobs this run needs, and on main whether the tree already has a green full set (docs/dev/08 §8.9).
+  plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -32,7 +32,9 @@ jobs:
       actions: read
       pull-requests: read
     outputs:
-      reuse: ${{ steps.decide.outputs.reuse }}
+      mode: ${{ steps.plan.outputs.mode }}
+      costly: ${{ steps.plan.outputs.costly }}
+      reuse: ${{ steps.reuse.outputs.reuse }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,7 +43,8 @@ jobs:
         with:
           bun-version-file: package.json
       # A full run is an answer, not a failure.
-      - id: decide
+      - id: reuse
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           if ./scripts/ci-reuse.sh "$REPO" "$SHA"; then reuse=true; else reuse=false; fi
           echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
@@ -49,8 +52,21 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
           GH_TOKEN: ${{ github.token }}
+      - id: plan
+        run: bun scripts/ci-full.ts plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}
+          REUSE: ${{ steps.reuse.outputs.reuse }}
 
   verify:
+    # fanin/full runs only the costly jobs; its commit ran the quick ones as a pull request head.
+    if: github.ref != 'refs/heads/fanin/full'
     runs-on: ubuntu-latest
     # A hung dev-smoke or check must not sit on the runner for GitHub's six-hour default.
     timeout-minutes: 10
@@ -81,13 +97,13 @@ jobs:
       # A reused run skips e2e, so main saves a new lockfile's browsers here for later pull requests.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: browsers
-        if: github.event_name == 'push'
+        if: github.ref == 'refs/heads/main'
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           lookup-only: true
       - run: bunx playwright install chromium
-        if: github.event_name == 'push' && steps.browsers.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.browsers.outputs.cache-hit != 'true'
 
   # Title, body, trailers, screenshots, test-first order (docs/dev/08 §8.10); judged before review.
   pr-check:
@@ -115,9 +131,8 @@ jobs:
   # The image a release would publish, built and scanned: a change that pulls a fixable
   # CRITICAL vulnerability into it (a dependency, the base image) fails here, not at release.
   image:
-    needs: reuse
-    # !cancelled: a skipped or failed `reuse` means a full run, not a skipped job.
-    if: ${{ !cancelled() && needs.reuse.outputs.reuse != 'true' }}
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.costly == 'true' }}
     runs-on: ubuntu-latest
     # A cold build takes a few minutes; the scan adds one for its database.
     timeout-minutes: 20
@@ -132,8 +147,8 @@ jobs:
       - run: ./scripts/backup-restore-check.sh stella:ci
 
   e2e:
-    needs: reuse
-    if: ${{ !cancelled() && needs.reuse.outputs.reuse != 'true' }}
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.costly == 'true' }}
     runs-on: ubuntu-latest
     # The slowest shard runs about three minutes; one still going at fifteen is stuck, not slow.
     timeout-minutes: 15
@@ -166,3 +181,30 @@ jobs:
       # No `--with-deps`: the runner image already ships Chromium's system libraries.
       - run: bunx playwright install chromium
       - run: bunx playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # The one required check of the costly jobs: green only when each succeeded on this commit or
+  # the plan's mode, derived again here, did not need them; a skip never passes (docs/dev/08 §8.9).
+  full-set:
+    name: ${{ needs.plan.outputs.mode == 'deferred' && 'full set (deferred to the merge turn)' || 'full set' }}
+    needs: [plan, image, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun scripts/ci-full.ts verdict
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          FULL_AT_TURN: ${{ vars.FULL_AT_TURN }}
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_ID: ${{ github.run_id }}
