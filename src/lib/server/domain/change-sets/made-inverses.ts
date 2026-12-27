@@ -206,5 +206,13 @@ export async function madeBack(
 export async function madeWithInverse(deps: MadeDeps, actor: CommandActor, command: MadeCommand) {
 	const made = await writeMade(deps, actor, command);
 	const none = { written: '', dates: [], fields: [], birth: null };
-	return { type: command.type, ...none, change: null, related: null, record: null, ...made };
+	return {
+		type: command.type,
+		...none,
+		change: null,
+		related: null,
+		record: null,
+		own: null,
+		...made
+	};
 }

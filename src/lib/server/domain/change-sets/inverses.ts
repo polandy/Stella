@@ -1,13 +1,14 @@
 import type { Command, CommandPayloads, CommandType } from '../../../commands/commands';
+export type { BirthValue, BirthValueStore } from './birth-values';
 import type { Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { CommandActor, CommandHandlers, CommandResults } from '../commands/dispatch';
 import { removeContactField } from '../contact-fields/contact-fields';
-import type { Contact } from '../contacts/contacts';
 import type { AddedPersonStore } from '../contacts/remove-contact';
 import { removeImportantDate, type ImportantDateRepository } from '../dates/important-dates';
 import type { NoteRepository } from '../notes/notes';
 import { removeNote } from '../notes/remove-note';
+import { birthOf, goneFrom, replaceable, sameBirth, type BirthValueStore } from './birth-values';
 import {
 	changeBack,
 	isChange,
@@ -38,6 +39,7 @@ import {
 	type MADE_TYPES,
 	type MadeStores
 } from './made-inverses';
+import { isOwnCommand, ownBack, writeOwn, type OWN_TYPES, type OwnStores } from './own-inverses';
 
 import { INVERTIBLE_TYPES, type Inverse, type InvertibleType } from './inverse-schema';
 
@@ -45,20 +47,17 @@ export { readInverses } from './inverse-schema';
 
 // What takes each command of a change set back (docs/dev/02 §2.28.5): an added record is removed, what it replaced is inserted again as it was.
 
-/** A person's birth columns, with the time they were written. */
-export type BirthValue = Pick<Contact, 'birthDate' | 'birthDatePrecision' | 'updatedAt'>;
-
-/** Puts a birth value back whole: `setBirthYear` writes every year as an estimate. */
-export interface BirthValueStore {
-	/** Writes nothing on a person the viewer does not see. */
-	putBack(viewer: Viewer, contactId: string, value: BirthValue): Promise<void>;
-}
-
 /** What an inverse reads, removes and puts back through. */
-export interface InverseStores extends ChangeStores, RecordStores, Omit<MadeStores, 'gifts'> {
+export interface InverseStores
+	extends
+		ChangeStores,
+		RecordStores,
+		Omit<MadeStores, 'gifts'>,
+		Omit<OwnStores, 'journal' | 'notes'> {
+	journal: OwnStores['journal'];
+	notes: NoteRepository;
 	ids: ChangeStores['ids'];
 	related: RelatedStores;
-	notes: NoteRepository;
 	dates: ImportantDateRepository;
 	births: BirthValueStore;
 	added: AddedPersonStore;
@@ -92,6 +91,7 @@ type AddType = Exclude<
 	| (typeof RELATED_TYPES)[number]
 	| (typeof RECORD_TYPES)[number]
 	| (typeof MADE_TYPES)[number]
+	| (typeof OWN_TYPES)[number]
 >;
 
 const RULES: { [T in AddType]: Rule<T> } = {
@@ -189,28 +189,6 @@ export const isInvertible = (command: Command): command is InvertibleCommand =>
 	!mayCreateGroup(command) &&
 	!(command.type === 'contact.add' && command.payload.isSelf);
 
-async function birthOf(stores: InverseStores, viewer: Viewer, contactId: string) {
-	const contact = await stores.contacts.findByIdVisibleTo(viewer, contactId);
-	if (!contact) return null;
-	const { birthDate, birthDatePrecision, updatedAt } = contact;
-	return { birthDate, birthDatePrecision, updatedAt };
-}
-
-/** Everything on the person a command of a set can replace. */
-async function replaceable(stores: InverseStores, viewer: Viewer, contactId: string) {
-	return {
-		dates: await stores.dates.listForContactVisibleTo(viewer, contactId),
-		fields: await stores.fields.listForContactVisibleTo(viewer, contactId),
-		birth: await birthOf(stores, viewer, contactId)
-	};
-}
-
-const goneFrom = <R extends { id: string }>(before: R[], after: R[]): R[] =>
-	before.filter((row) => !after.some(({ id }) => id === row.id));
-
-const sameBirth = (a: BirthValue | null, b: BirthValue | null): boolean =>
-	a?.birthDate === b?.birthDate && a?.birthDatePrecision === b?.birthDatePrecision;
-
 /** Applies `command` and answers what takes it back. */
 export async function writeWithInverse(
 	deps: InverseDeps,
@@ -221,8 +199,13 @@ export async function writeWithInverse(
 	if (type === 'contact.add') return addPersonWithInverse(deps, actor, command.payload);
 	if (isMadeCommand(command))
 		return madeWithInverse({ ...deps, ids: deps.stores.ids }, actor, command);
+	if (isOwnCommand(command)) {
+		const { change: own, ...written } = await writeOwn(deps, actor, command);
+		const empty = { type, written: '', dates: [], fields: [], birth: null };
+		return { ...empty, ...written, change: null, related: null, record: null, made: null, own };
+	}
 	const { contactId } = command.payload;
-	const bare = { type, contactId, written: '', dates: [], fields: [], birth: null };
+	const bare = { type, contactId, written: '', dates: [], fields: [], birth: null, own: null };
 	if (isRecordCommand(command)) {
 		const { recordId, title, change } = await writeRecord(deps, actor, command);
 		return { ...bare, recordId, title, change: null, related: null, record: change, made: null };
@@ -270,7 +253,8 @@ async function addPersonWithInverse(
 		change: null,
 		related: null,
 		record: null,
-		made: null
+		made: null,
+		own: null
 	};
 }
 
@@ -303,7 +287,8 @@ async function addWithInverse<T extends Exclude<AddType, 'contact.add'>>(
 		change: null,
 		related: null,
 		record: null,
-		made: null
+		made: null,
+		own: null
 	};
 }
 
@@ -314,7 +299,8 @@ export async function takeBack(
 	inverse: Inverse
 ): Promise<boolean> {
 	const { stores, clock } = deps;
-	const { type, contactId, recordId, written, birth, change, related, record, made } = inverse;
+	const { type, contactId, recordId, written, birth, change, related, record, made, own } = inverse;
+	if (own) return ownBack(deps, actor, contactId, own);
 	if (made) {
 		const { handlers } = deps;
 		return madeBack({ stores, handlers, clock, ids: stores.ids }, actor, contactId, recordId, made);
