@@ -3,6 +3,7 @@ import { useTranslate } from '#lib/i18n/context.svelte.js';
 import { announceMember } from '#lib/pwa/member-binding.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
+import { loadsMorePages } from '#lib/stream/pages.js';
 import { refreshPeopleIfChanged, shellReloads } from '#lib/sync/people-freshness.js';
 import type { Removals } from '#lib/undo/context.svelte.js';
 import { navigationTurns, repeatedSteps } from '#lib/undo/navigation-turns.js';
@@ -68,7 +69,8 @@ export function keepShellCurrent({ data, removals, outboxPhrases, onStep }: Shel
 			void removals.flush();
 			return;
 		}
-		const { to } = navigation;
+		const { from, to } = navigation;
+		if (from && loadsMorePages(from.url, to.url)) return;
 		const delta = navigation.type === 'popstate' ? navigation.delta : 0;
 		navigation.cancel();
 		void removals.flush().then(() => {

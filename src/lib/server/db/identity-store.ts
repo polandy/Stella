@@ -37,10 +37,12 @@ function applyRoleAndProfile(
 	}
 }
 
+/** `runningVersion` is the version a new account has nothing to catch up on (docs/dev/09 §9.4). */
 export function createDrizzleIdentityStore(
 	db: BunSQLiteDatabase<typeof schema>,
 	ids: IdGenerator,
-	provider: string
+	provider: string,
+	runningVersion: () => string | null = () => null
 ): IdentityStore {
 	return {
 		async findUserByIssuerSubject(issuer, subject) {
@@ -82,7 +84,15 @@ export function createDrizzleIdentityStore(
 
 				const userId = ids.next();
 				tx.insert(userTable)
-					.values({ id: userId, householdId, email, name, role: effectiveRole, passwordHash: null })
+					.values({
+						id: userId,
+						householdId,
+						email,
+						name,
+						role: effectiveRole,
+						passwordHash: null,
+						whatsNewSeen: runningVersion()
+					})
 					.run();
 				tx.insert(identityTable)
 					.values({ id: ids.next(), userId, provider, issuer, subject, emailAtLink: email })

@@ -9,7 +9,8 @@
 		title,
 		blurb,
 		count = 0,
-		countTestId
+		countTestId,
+		preload = true
 	}: {
 		href: string;
 		icon: IconName;
@@ -19,11 +20,14 @@
 		/** Shown as a pill while above zero. */
 		count?: number;
 		countTestId?: string;
+		/** False where loading the page already counts as opening it. */
+		preload?: boolean;
 	} = $props();
 </script>
 
 <a
 	{href}
+	data-sveltekit-preload-data={preload ? undefined : 'false'}
 	class="flex items-center gap-4 rounded-app bg-card p-4 shadow-card transition-colors hover:bg-card-hover"
 >
 	<span

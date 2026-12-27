@@ -32,6 +32,7 @@ import { streamForView } from './_shared/stream-view';
 import { memoryBandForView } from './_shared/memories-view';
 import { readChristmas } from './_shared/christmas-summary';
 import { askAction } from './ask';
+import { closeNewsAction, homeIsBusy, newsForHome } from './home-news';
 import { applyChangeSetAction, undoChangeSetAction } from './change-set';
 import { sortItOutAction } from './sort-it-out';
 import { memoriesOn } from '#lib/server/domain/memories/memories.js';
@@ -111,11 +112,21 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		planIdeas: plans.lines.get(date.contactId)?.undated ?? 0
 	}));
 
+	const composer = composerFor(url.searchParams, named, onList);
+	// The first-run card (docs/dev/02 §2.22.3), or null once the household has begun.
+	const welcome = welcomeSteps({
+		peopleIds: firstPeople,
+		selfContactId: user.selfContactId,
+		isAdmin: user.role === 'admin'
+	});
+	const busy = homeIsBusy({ welcome, compose: composer.compose }, url.searchParams);
+
 	return {
 		today: day,
 		homes,
 		...assistantFor(locals.services.assistant),
-		...composerFor(url.searchParams, named, onList),
+		...composer,
+		whatsNew: await newsForHome(locals, viewer.id, busy),
 		upcoming: dates.slice(0, comingUp.length),
 		plans: { asking: plans.asking, coming: plans.coming },
 		// Uncapped: *This week* counts every one that is due.
@@ -123,12 +134,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		todos,
 		memories: memoryBandForView(memories),
 		linkSuggestion: linkSuggestionAmong(named, onList),
-		// The first-run card (docs/dev/02 §2.22.3), or null once the household has begun.
-		welcome: welcomeSteps({
-			peopleIds: firstPeople,
-			selfContactId: user.selfContactId,
-			isAdmin: user.role === 'admin'
-		}),
+		welcome,
 		// Only asked while blur is on: with it off the hint cannot show (docs/dev/02 §2.10.1).
 		hasPrivateEntry: user.blurPrivate
 			? await locals.services.household.privateEntries.hasPrivateEntry(user.id)
@@ -160,6 +166,8 @@ export const actions: Actions = {
 	// The composer's *Sort it out*, which proposes and saves nothing (docs/dev/02 §2.28).
 	sortItOut: sortItOutAction,
 	ask: askAction,
+	// *Got it* on the notice after an update (docs/dev/09 §9.4).
+	closeNews: closeNewsAction,
 	// A previewed set of changes, saved and taken back (docs/dev/02 §2.28.5).
 	applyChangeSet: applyChangeSetAction,
 	undoChangeSet: undoChangeSetAction,

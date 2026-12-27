@@ -169,6 +169,7 @@ A family member with an account.
 | theme_pref | text | `'system' \| 'light' \| 'dark'` |
 | accent_pref | text | Catppuccin accent name, e.g. `'mauve'` |
 | blur_private | int | 0/1, default 1: *Blur my private entries* (§2.10.1), the member's own display preference; it changes nothing anyone else sees. Migration `0029_member_blur_private` |
+| whats_new_seen | text null | the version whose news this member last closed (docs/dev/09 §9.4). Null until Home is first opened, which shows nothing and stores the running version; a new account starts at the running version. Migration `0058_whats_new_seen`, no backfill |
 | totp_secret | text null | reserved for local 2FA [later] |
 | removed_at | int null | when an admin removed the member (§2.1); null while they belong. The row stays, so every `created_by` / `actor_id` keeps its author. A removed member signs nobody in: sessions and API tokens are deleted by the removal, the identity and the password hash are kept but never checked. Restoring the member clears it, and they sign in again with that password or identity. Migration `0028_member_removed_at` |
 | created_at / updated_at | int | |
