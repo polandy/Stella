@@ -222,7 +222,8 @@ async function undoWhileEditingOnPerson(page: Page, letters: string): Promise<vo
 	for (const text of [`Harke ${letters}`, `Spaten ${letters}`]) {
 		await openStoryComposer(page);
 		await storyField(page).fill(text);
-		await composer(page).getByRole('button', { name: /^Save/ }).click();
+		// From the keyboard: the card may still be gliding, and a press on *Save* would miss it.
+		await storyField(page).press('ControlOrMeta+Enter');
 		await expect(kept.filter({ hasText: text })).toHaveCount(1);
 		await expect(composer(page)).toHaveCount(0);
 	}
@@ -405,7 +406,7 @@ test.describe('on a phone', () => {
 			.getByRole('button', { name: 'Edit' })
 			.click();
 		await expect(homeField(page)).toHaveValue(`Harke ${letters}`);
-		await save(page).click();
+		await homeField(page).press('ControlOrMeta+Enter');
 		await expect(homeField(page)).toHaveValue(`Spaten ${letters}`);
 	});
 

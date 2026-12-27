@@ -35,6 +35,8 @@ export class ComposerReturn {
 	#afterEdit: ComposerState | null = null;
 	/** A given-back draft is in the field or waits for it, so a snapshot goes below it. */
 	#isGiven = false;
+	/** No composer has started from it yet, so `left` is all that holds it. */
+	#isUnstarted = false;
 
 	constructor(readonly userId: () => string) {
 		const id = userId();
@@ -48,6 +50,7 @@ export class ComposerReturn {
 			return () => {
 				stop();
 				this.#isGone = true;
+				this.setAside();
 				if (this.#afterEdit) void giveBack(id, this.#afterEdit, async () => {});
 			};
 		});
@@ -128,6 +131,7 @@ export class ComposerReturn {
 		};
 		this.count++;
 		this.#isGiven = true;
+		this.#isUnstarted = true;
 	}
 
 	/** The kept moment is done with: a draft taken back meanwhile has the field now. */
@@ -139,9 +143,17 @@ export class ComposerReturn {
 		await this.#takeBack(draft);
 	};
 
-	/** Lets go of it: the replacement has started from it, or another moment is being opened. */
+	/** The replacement has started from it. */
 	carried = (): void => {
 		this.left = null;
+		this.#isUnstarted = false;
+	};
+
+	/** Makes way for a kept moment or for leaving; a given-back draft no composer has had waits. */
+	setAside = (): void => {
+		if (this.#isUnstarted && this.left)
+			this.#afterEdit = withStartedSince(this.left.state, this.#afterEdit);
+		this.carried();
 	};
 
 	capture = (): string | null => composers.leave(this.userId(), this.composer?.leaving() ?? null);
@@ -155,7 +167,7 @@ export class ComposerReturn {
 		this.left = given ? { ...taken, state: withStartedSince(given.state, taken.state) } : taken;
 		this.count++;
 		await tick();
-		// Only that one mount starts from it: the next draft is a new one.
-		this.left = null;
+		// Only that one mount starts from it; a given-back draft waits for one.
+		if (!this.#isUnstarted) this.left = null;
 	};
 }
