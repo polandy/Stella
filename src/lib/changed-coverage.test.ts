@@ -64,7 +64,8 @@ describe('untestedProblems', () => {
 		'src/routes/(app)/+page.server.ts',
 		'src/hooks.server.ts',
 		'src/lib/ui/toast.svelte.ts',
-		'src/lib/graph/cytoscape/render.ts'
+		'src/lib/graph/cytoscape/render.ts',
+		'src/service-worker/reachability.ts'
 	])('passes the thin edge %s while no unit test loads it', (path) => {
 		expect(untestedProblems([changed(path, 'run();')], new Map())).toEqual([]);
 	});

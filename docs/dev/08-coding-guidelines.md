@@ -211,6 +211,21 @@ calls (`Pick<ContactDirectoryReads, 'listVisibleTo'>`), as its own field of `dep
 - **End-to-end** (Playwright): browser flows for user-facing features, in `e2e/*.spec.ts`,
   run with `bun run test:e2e` against the production build under Bun (not the dev server).
 
+**A changed line is run by a unit test.** The `verify` job of a pull request runs the unit tests
+with coverage, and `scripts/changed-coverage.ts` (rules in `src/lib/changed-coverage.ts`) fails
+it for a source line the branch wrote that no unit test ran. Locally: `bun run test:coverage`,
+then `bun run coverage:changed` (against `origin/main`; uncommitted and untracked files count).
+
+- **Source** is what the test-first order (§8.10) calls source. A `.svelte` component is not
+  judged: the e2e suite drives those.
+- **Thin edges** (`src/routes/`, `src/hooks*.ts`, the `*.svelte.ts` adapters, the graph renderer
+  `src/lib/graph/cytoscape/`, `src/service-worker/`) are judged once a unit test loads the file; until then §8.5 and the
+  e2e suite cover them. Any other source file no test loads fails, unless it holds only types.
+- **A line that cannot run under Bun** carries `// untested: <reason>`, at its end or above it;
+  the mark reaches down to the next line a test runs. A mark without a reason does not count.
+- A line that ran is not yet a line that is asserted: whether the test could fail stays the
+  review's question.
+
 Test files are `*.test.ts`, colocated with the code under test (hence `bun test src`, which
 keeps the Playwright specs out of Bun's runner).
 
