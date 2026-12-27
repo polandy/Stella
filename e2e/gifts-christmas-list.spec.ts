@@ -34,6 +34,8 @@ async function freeze(page: Page): Promise<void> {
 
 /** Lets the window close and waits for the held answer to go out and the list to be read again. */
 async function letWindowPass(page: Page, action: string): Promise<void> {
+	// The toast may have opened under the pointer, which holds its window.
+	await page.mouse.move(0, 0);
 	const sent = page.waitForResponse(
 		(response) => response.request().method() === 'POST' && response.url().includes(action)
 	);
@@ -249,8 +251,7 @@ test('Change day once the card is gone keeps the answer held, and it is given to
 	await toast.getByRole('button', { name: 'Change day' }).click();
 	await expect(page.getByTestId('mark-given')).toHaveCount(0);
 	await expect(toast).toHaveCount(1);
-	// The toast holds its window while pointed at or focused; the reader moves on.
-	await page.mouse.move(0, 0);
+	// The toast holds its window while focused; the reader moves on.
 	await page.evaluate(() => {
 		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 	});
