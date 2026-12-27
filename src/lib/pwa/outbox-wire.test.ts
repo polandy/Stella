@@ -16,14 +16,11 @@ const photo = {
 	photo: { id: 'p1', image: new Blob(['i']), thumb: new Blob(['t']), width: 4, height: 3 }
 };
 
-let fetched: Mock<typeof fetch>;
+let fetched: Mock<typeof globalThis.fetch>;
 beforeEach(() => {
 	fetched = spyOn(globalThis, 'fetch');
 });
-// Restored, not reset: a spy left in place answers later test files.
-afterEach(() => {
-	fetched.mockRestore();
-});
+afterEach(() => fetched.mockRestore());
 const answerWith = (status: number, body: unknown) =>
 	fetched.mockResolvedValue(Response.json(body, { status }));
 
