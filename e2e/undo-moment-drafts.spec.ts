@@ -274,8 +274,7 @@ test.describe('on a phone', () => {
 		const letters = runLetters();
 		const text = `Muscheln ${letters}`;
 		await addPerson(page, 'Undine', `Ruckholt${letters}`);
-		await page.goto('/');
-		await appReady(page);
+		await signIn(page);
 		const sheet = page.getByTestId('compose-sheet');
 		const openSheet = () =>
 			page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
