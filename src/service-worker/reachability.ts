@@ -9,34 +9,35 @@ import {
 	type ReachabilityReport,
 	type Standing
 } from '#lib/pwa/reachability.js';
+import { standingTracker, type SendMark } from '#lib/pwa/standing-tracker.js';
 import { describe, fetchAhead, worker } from './scope';
 
 // What the last request proved; a phone on mobile data is online but out of reach, so only the worker knows.
-let standing: Standing = 'reachable';
+const tracker = standingTracker((now) => void report(now));
 
 /** Where things stand, as the last request left them. */
-export const currentStanding = (): Standing => standing;
+export const currentStanding = (): Standing => tracker.current();
 
 /** Whether the last request reached Stella. */
-export const isReachable = (): boolean => standing === 'reachable';
+export const isReachable = (): boolean => tracker.current() === 'reachable';
 
 // When each window's page was kept, null once Stella answered; per client as windows differ, never pruned as a navigating window is not yet open.
 const keptAtByClient = new Map<string, number | null>();
 
 /** What to tell the window `clientId` about where things stand. */
-export function reportFor(clientId: string): ReachabilityReport {
+export function reportFor(clientId: string, at = tracker.current()): ReachabilityReport {
 	return {
 		type: REPORT_REACHABILITY,
-		reachable: isReachable(),
+		reachable: at === 'reachable',
 		keptAt: keptAtByClient.get(clientId) ?? null,
-		signInNeeded: standing === 'signIn'
+		signInNeeded: at === 'signIn'
 	};
 }
 
 /** Tell every open page where things stand, so the offline banner matches reality. */
-async function report(): Promise<void> {
+async function report(at: Standing): Promise<void> {
 	const clients = await worker.clients.matchAll({ type: 'window' });
-	for (const client of clients) client.postMessage(reportFor(client.id));
+	for (const client of clients) client.postMessage(reportFor(client.id, at));
 }
 
 /** Record where `event`'s answer came from: a whole page's window asks once loaded, a data answer's open window is told now. */
@@ -52,22 +53,17 @@ export function noteServed(event: FetchEvent, kept: Response | null): void {
 	void worker.clients.get(clientId).then((client) => client?.postMessage(reportFor(clientId)));
 }
 
-/** Counts offline reports, so an in-flight answer from before the drop cannot mark Stella reachable again. */
-let deviceWentOffline = 0;
-
 /** The mark a request takes when sent, to hand back to `noteAnswered` once it is answered. */
-export const sendMark = (): number => deviceWentOffline;
+export const sendMark = (): SendMark => tracker.mark();
 
 /** Record what a request turned out to prove, and tell the pages only when it changed. */
 export function noteStanding(now: Standing): void {
-	if (now === standing) return;
-	standing = now;
-	void report();
+	tracker.note(now);
 }
 
-/** Record what an answer proved about a request sent when `sentAt` was `deviceWentOffline`. */
-export function noteAnswered(sentAt: number, now: Standing): void {
-	if (sentAt === deviceWentOffline) noteStanding(now);
+/** Record what an answer proved about the request that took `sent`. */
+export function noteAnswered(sent: SendMark, now: Standing): void {
+	tracker.answered(sent, now);
 }
 
 /** Tell a login proxy's redirect to another host from a lost network, which fail alike: ask for `url` again without following. */
@@ -82,10 +78,9 @@ let reachabilityCheck: Promise<void> | null = null;
 /** Probe Stella without waiting for a request; a device without network settles it at once and does not join a running probe. */
 export function checkReachability(deviceOnline: boolean): Promise<void> {
 	if (!deviceOnline) {
-		deviceWentOffline += 1;
 		// A probe under way answers for the network as it was: the next check starts its own.
 		reachabilityCheck = null;
-		noteStanding(standingFromCheck({ deviceOnline, answer: null }));
+		tracker.drop();
 		return Promise.resolve();
 	}
 	if (reachabilityCheck) return reachabilityCheck;

@@ -1,7 +1,7 @@
 import { and, eq, notInArray, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { NewTag, TagRepository } from '../domain/tags/tags';
-import { tagColumns, toTag } from './tag-columns';
+import { tagNamed } from './tag-columns';
 import { contactTag, tag } from './schema';
 import type * as schema from './schema';
 
@@ -10,14 +10,7 @@ import type * as schema from './schema';
 export function createDrizzleTagRepository(db: BunSQLiteDatabase<typeof schema>): TagRepository {
 	return {
 		async findByName(householdId: string, name: string) {
-			const row = db
-				.select(tagColumns)
-				.from(tag)
-				.where(
-					and(eq(tag.householdId, householdId), sql`lower(${tag.name}) = ${name.toLowerCase()}`)
-				)
-				.get();
-			return row ? toTag(row) : null;
+			return tagNamed(db, householdId, name);
 		},
 
 		async insert(t: NewTag) {
