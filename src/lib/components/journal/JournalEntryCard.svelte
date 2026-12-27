@@ -51,7 +51,7 @@
 		/** The editor's *Save* is the page's filled button. */
 		isPrimary: boolean;
 		/** The × was pressed; the page holds the removal back for an undo window. */
-		onRemove: (event: SubmitEvent) => void;
+		onRemove: (event: SubmitEvent & { currentTarget: HTMLFormElement }) => void;
 	} = $props();
 
 	const t = useI18n().t;

@@ -42,11 +42,11 @@
 	const removals = useRemovals();
 	const removalKey = (entry: { id: string }) => buildKey('journal', entry.id);
 	function deferRemoval(
-		event: SubmitEvent,
+		event: SubmitEvent & { currentTarget: HTMLFormElement },
 		entry: { id: string; subjects: readonly { displayName: string }[] }
 	) {
 		event.preventDefault();
-		const body = new FormData(event.currentTarget as HTMLFormElement);
+		const body = new FormData(event.currentTarget);
 		const onUndone = editing.setAside(entry.id);
 		removals.remove({
 			key: removalKey(entry),

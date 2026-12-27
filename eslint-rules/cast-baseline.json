@@ -1,7 +1,7 @@
 {
 	"bound": {
 		"double": 120,
-		"plain": 263
+		"plain": 262
 	},
 	"double": {
 		"e2e/expand-motion.spec.ts": 1,
@@ -209,7 +209,6 @@
 		"src/lib/when/when.ts": 1,
 		"src/routes/(app)/+layout.svelte": 1,
 		"src/routes/(app)/contacts/[id]/all-of.ts": 2,
-		"src/routes/(app)/contacts/[id]/journal/JournalPage.svelte": 1,
 		"src/routes/(app)/contacts/new/+page.svelte": 2,
 		"src/routes/(app)/settings/api-tokens/+page.server.ts": 1,
 		"src/routes/(app)/settings/immich/+page.svelte": 3,
