@@ -476,16 +476,27 @@ describe('rewordOwnJournalEntry', () => {
 			contactId: 'c1',
 			entryId: 'e1',
 			body: ' A walk ',
-			title: null
+			title: 'Walk'
 		});
 		expect(kept).toBe('e1');
 		expect(d.repo.rows[0]).toMatchObject({
 			body: 'A walk',
-			title: null,
+			title: 'Walk',
 			entryDate: '2026-07-11',
 			visibility: 'shared',
 			subjectIds: ['c1', 'c2']
 		});
+	});
+
+	it('keeps the title when none is sent', async () => {
+		const d = deps(fakeRepo([entryOf()]));
+		await rewordOwnJournalEntry({ ...d, directory }, author, {
+			contactId: 'c1',
+			entryId: 'e1',
+			body: 'New',
+			title: null
+		});
+		expect(d.repo.rows[0]?.title).toBe('Old');
 	});
 
 	it('refuses an entry somebody else wrote, as one that is gone', async () => {

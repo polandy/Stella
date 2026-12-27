@@ -24,7 +24,16 @@ function recordingRepo(visible: string[] = ['k1'], parents: Record<string, strin
 			return true;
 		},
 		getVisibleTo: async (_who, id) =>
-			visible.includes(id) ? someCircle(id, `Circle ${id}`) : null,
+			visible.includes(id)
+				? {
+						...someCircle(id, `Circle ${id}`),
+						kind: 'class' as const,
+						color: 'teal' as const,
+						description: 'Mrs Berger',
+						startDate: '2025-08-18',
+						endDate: '2026-07-03'
+					}
+				: null,
 		setParent: async (_who, circleId, parentId) => {
 			moves.push({ circleId, parentId });
 			return visible.includes(circleId);
@@ -207,7 +216,14 @@ describe('renameCircle', () => {
 		await renameCircle(deps, viewer, 'k1', ' Class 2B ');
 		expect(writes).toHaveLength(1);
 		const [written] = writes;
-		expect(written?.details).toMatchObject({ name: 'Class 2B', kind: 'other', color: 'blue' });
+		expect(written?.details).toEqual({
+			name: 'Class 2B',
+			kind: 'class',
+			color: 'teal',
+			description: 'Mrs Berger',
+			startDate: '2025-08-18',
+			endDate: '2026-07-03'
+		});
 	});
 
 	it('answers a circle the viewer cannot see as gone and writes nothing', async () => {
