@@ -45,7 +45,7 @@ function answering(status: number, result: unknown) {
 
 /** How SvelteKit answers an action that threw `error(404)`, and one that returned `fail(404)`. */
 const thrownNotFound = () => answering(404, { type: 'error', error: { message: 'Not found' } });
-const failedNotFound = () => answering(200, { type: 'failure', status: 404, data: '[]' });
+const failedNotFound = () => answering(404, { type: 'failure', status: 404, data: '[]' });
 
 /** A timer that never fires: these windows close only by `flush`, as when the page is left. */
 const stillClock: Scheduler = { setTimeout: () => 0, clearTimeout: () => {} };
@@ -168,6 +168,48 @@ describe('deferredRemoval', () => {
 			expect(failures).toEqual(['date:date-1']);
 		}
 		expect(reloads).toEqual([]);
+	});
+
+	it('reloads on a refusal that carries its answer, and hands that answer on for the reason', async () => {
+		const reloads: string[] = [];
+		const refused = answering(400, { type: 'failure', status: 400, data: '[{"a":1},"b"]' });
+		const errors: unknown[] = [];
+		const removals = createPendingRemovals({
+			scheduler: stillClock,
+			onCommitFailed: (_removal, error) => errors.push(error)
+		});
+		removals.remove(
+			deferredRemoval(request(), {
+				fetch: refused.fetch,
+				reload: async () => void reloads.push('reload')
+			})
+		);
+		await removals.flush();
+
+		expect(reloads).toEqual(['reload']);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toMatchObject({ status: 400, answer: expect.stringContaining('"failure"') });
+	});
+
+	it('does not reload when the session ended, so the row comes back on the page it was on', async () => {
+		const reloads: string[] = [];
+		const signedOut = answering(200, { type: 'redirect', status: 302, location: '/login' });
+		const errors: unknown[] = [];
+		const removals = createPendingRemovals({
+			scheduler: stillClock,
+			onCommitFailed: (_removal, error) => errors.push(error)
+		});
+		removals.remove(
+			deferredRemoval(request(), {
+				fetch: signedOut.fetch,
+				reload: async () => void reloads.push('reload')
+			})
+		);
+		await removals.flush();
+
+		expect(reloads).toEqual([]);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toMatchObject({ status: 401, answer: undefined });
 	});
 
 	it('sends nothing for a removal taken back before its window closed', async () => {

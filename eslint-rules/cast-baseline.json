@@ -1,7 +1,7 @@
 {
 	"bound": {
 		"double": 120,
-		"plain": 266
+		"plain": 265
 	},
 	"double": {
 		"e2e/expand-motion.spec.ts": 1,
@@ -207,7 +207,6 @@
 		"src/lib/stream/filter.ts": 1,
 		"src/lib/stream/notices.ts": 1,
 		"src/lib/suggestions/rules/links.ts": 1,
-		"src/lib/undo/submit-action.ts": 1,
 		"src/lib/when/schema.ts": 1,
 		"src/lib/when/when.ts": 1,
 		"src/routes/(app)/+layout.svelte": 1,
