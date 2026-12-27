@@ -4,6 +4,7 @@
 	import Button from '#lib/components/ui/Button.svelte';
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import InteractionEditor from '#lib/components/person/InteractionEditor.svelte';
+	import { EntryEditing } from '#lib/components/journal/entry-editing.svelte.js';
 	import JournalEntryEditor from '#lib/components/journal/JournalEntryEditor.svelte';
 	import ImmichPhotoTile from '#lib/components/immich/ImmichPhotoTile.svelte';
 	import MomentWith from '#lib/components/journal/MomentWith.svelte';
@@ -32,7 +33,7 @@
 	import { removalKey as buildKey } from '#lib/undo/keys.js';
 	import { removeThroughAction } from '#lib/undo/deferred-removal.js';
 	import { submitAction } from '#lib/undo/submit-action.js';
-	import type { ComponentProps } from 'svelte';
+	import { onMount, untrack, type ComponentProps } from 'svelte';
 
 	// A person's story (docs/dev/02 §2.23); older pages come merged server-side and the client only appends them.
 	interface Props {
@@ -128,17 +129,30 @@
 
 	// One touchpoint or moment is corrected at a time, in its place (docs/dev/02 §2.6, §2.20).
 	let editingId = $state<string | null>(null);
+	const moments = new EntryEditing({
+		removals,
+		t,
+		contactId: untrack(() => contactId),
+		shows: (id) => shown.some((item) => item.kind === 'journal' && item.id === id),
+		onOpen: () => (editingId = null)
+	});
+	onMount(() => moments.listen());
+	const isEdited = (item: StoryItemView) =>
+		item.kind === 'journal' ? moments.isOn(item.id) : editingId === item.id;
 
 	// A private item's words and photos are veiled (docs/dev/02 §2.10.1); kind, author and day stay readable.
 	const veil = useVeil();
 	const veilId = (item: StoryItemView) => `${item.kind}:${item.id}`;
 
 	function toggleEditor(item: StoryItemView) {
-		if (editingId === item.id) {
-			editingId = null;
+		if (isEdited(item)) {
+			if (item.kind === 'journal') void moments.cancel();
+			else editingId = null;
 			return;
 		}
 		if (item.visibility === 'private') veil.revealForEdit(veilId(item));
+		if (item.kind === 'journal') return moments.start(item);
+		moments.putAway();
 		editingId = item.id;
 	}
 
@@ -265,8 +279,9 @@
 								{#if ((item.kind === 'interaction' || item.kind === 'journal') && item.editable) || (item.removable && item.kind !== 'todo')}
 									<!-- Always on a touch screen, and while the item is edited. -->
 									<span
-										class="ml-auto inline-flex items-center gap-1 transition-opacity pointer-coarse:gap-4 {editingId ===
-										item.id
+										class="ml-auto inline-flex items-center gap-1 transition-opacity pointer-coarse:gap-4 {isEdited(
+											item
+										)
 											? 'opacity-100'
 											: 'opacity-0 group-hover/item:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100'}"
 									>
@@ -281,7 +296,8 @@
 												icon="write"
 												label={editLabel}
 												title={editLabel}
-												aria-expanded={editingId === item.id}
+												aria-expanded={isEdited(item)}
+												data-edits={item.id}
 												onclick={() => toggleEditor(item)}
 											/>
 										{/if}
@@ -295,17 +311,20 @@
 							{#if item.kind === 'journal'}
 								<MomentWith others={othersThan(item.subjects, contactId)} />
 								<!-- Glides into its editor in place (docs/dev/05 §5.11). -->
-								<Swap when={editingId === item.id}>
+								<Swap when={moments.isOn(item.id)}>
 									<div class="mt-1">
-										<JournalEntryEditor
-											{contactId}
-											entry={item}
-											day={item.day}
-											{immichLibrary}
-											{candidates}
-											{tags}
-											onDone={() => (editingId = null)}
-										/>
+										{#key moments.current}
+											<JournalEntryEditor
+												{contactId}
+												editing={moments}
+												entry={item}
+												day={item.day}
+												{today}
+												{immichLibrary}
+												{candidates}
+												{tags}
+											/>
+										{/key}
 									</div>
 									{#snippet otherwise()}
 										<Veil

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import Button from '#lib/components/ui/Button.svelte';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
+	import { page } from '$app/state';
+	import { toastLift } from '#lib/ui/toast-lift.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 
 	// The toast region (docs/dev/05 §5.7): polite, no `status` role; the window holds while pointer or focus is inside (WCAG 2.2.1), so Undo never races the clock.
@@ -27,7 +29,34 @@
 		if (!region) return;
 		follow({ hovered: region.matches(':hover'), focused: region.contains(document.activeElement) });
 	});
+
+	// A form's bar at the foot of the page keeps its buttons free: the toasts stand above it (docs/dev/05 §5.7).
+	const BAR_GAP = 8;
+	let lift = $state(0);
+	const shows = $derived(removals.snapshot.removals.length + removals.snapshot.notices.length > 0);
+	function clearBars() {
+		if (!region || !shows) return;
+		const box = region.getBoundingClientRect();
+		const rest = { top: box.top + lift, bottom: box.bottom + lift };
+		const bars = [...document.querySelectorAll('[data-toasts-above]')];
+		lift = toastLift(
+			rest,
+			bars.map((bar) => bar.getBoundingClientRect()),
+			BAR_GAP
+		);
+	}
+	// A bar moves with the page: as it scrolls, as a form opens, closes or grows, and with the next page.
+	$effect(() => {
+		void [removals.snapshot, page.url.pathname];
+		if (!region || !shows) return;
+		const observer = new ResizeObserver(clearBars);
+		observer.observe(region);
+		for (const part of document.querySelectorAll('#content > *')) observer.observe(part);
+		return () => observer.disconnect();
+	});
 </script>
+
+<svelte:window onscrollcapture={clearBars} onresize={clearBars} />
 
 <div
 	class="pointer-events-none fixed bottom-20 left-4 z-30 flex max-w-[calc(100vw-2rem)] flex-col gap-2 md:bottom-4 md:left-[17rem]"
@@ -36,6 +65,7 @@
 	aria-live="polite"
 	data-testid="toasts"
 	bind:this={region}
+	style:translate={lift ? `0 -${lift}px` : undefined}
 	onpointerenter={() => follow({ hovered: true })}
 	onpointerleave={() => follow({ hovered: false })}
 	onfocusin={() => follow({ focused: true })}

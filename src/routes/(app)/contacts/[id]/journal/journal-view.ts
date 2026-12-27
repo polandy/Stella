@@ -11,6 +11,7 @@ import type { JournalPhotoRef } from '#lib/server/domain/media/journal-photos.js
 import type { EntryImmichPhoto } from '#lib/immich/library.js';
 import { renderMarkdownWithMentions } from '#lib/server/domain/notes/markdown.js';
 import { firstName } from '#lib/story/author.js';
+import type { OwnMoment } from '#lib/story/same-day.js';
 import { faceLookup, subjectFacesOf, type SubjectFace } from '#lib/story/subjects.js';
 
 // Plain data so it is tested without a request (docs/dev/08 §8.5).
@@ -45,6 +46,19 @@ export function activeTagsFor(
 		if (key && !active.has(key)) active.set(key, known.find((k) => k.key === key)?.name ?? tag);
 	}
 	return [...active].map(([key, name]) => ({ key, name }));
+}
+
+/** The viewer's moments about this person alone, whatever the tag filter shows (docs/dev/02 §2.20). */
+export function ownMomentsAlone(
+	entries: readonly JournalEntry[],
+	viewerId: string,
+	contactId: string
+): OwnMoment[] {
+	return entries
+		.filter(
+			(e) => e.createdBy === viewerId && e.subjectIds.length === 1 && e.subjectIds[0] === contactId
+		)
+		.map((e) => ({ id: e.id, day: e.entryDate, visibility: e.visibility }));
 }
 
 /** Each entry rendered for the page, with only what its reader may have. */

@@ -8,14 +8,20 @@
 	interface Props {
 		body: string;
 		known: readonly KnownTag[];
+		/** What stands there while the text has no tag; how to add one by default. */
+		hint?: string | undefined;
 	}
-	let { body, known }: Props = $props();
+	let { body, known, hint }: Props = $props();
 
 	const t = useTranslate();
 	const tags = $derived(tagsToSave(body, known));
 </script>
 
-<p class="flex flex-wrap items-center gap-1.5 text-xs text-fg-subtle" data-testid="tags-line">
+<!-- As tall as a chip from the start, so the first tag moves nothing. -->
+<p
+	class="flex min-h-5 flex-wrap items-center gap-1.5 text-xs text-fg-subtle"
+	data-testid="tags-line"
+>
 	{#if tags.length}
 		<span>{t('composer.tagsLine')}</span>
 		{#each tags as tag (tag.name)}
@@ -30,6 +36,6 @@
 			</span>
 		{/each}
 	{:else}
-		<span>{t('composer.tagsHint')}</span>
+		<span>{hint ?? t('composer.tagsHint')}</span>
 	{/if}
 </p>

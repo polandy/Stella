@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from './test';
-import { addPerson, appReady, fillDate, openPerson, signIn } from './app';
+import { addPerson, appReady, openPerson, pickDay, signIn } from './app';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
 // Tags on moments (docs/dev/02 §2.20.2, §2.9); person and tags are invented so counts are exact, and each moment has its own day so none join.
@@ -24,7 +24,7 @@ async function openJournal(page: Page): Promise<void> {
 async function compose(page: Page, day: string) {
 	await page.getByRole('button', { name: 'Write a moment' }).click();
 	const form = page.locator('form[action="?/save"]');
-	await fillDate(form, 'Day', day);
+	await pickDay(form, day);
 	return form.getByRole('textbox', { name: 'Moment', exact: true });
 }
 
@@ -234,7 +234,7 @@ test('keeps a tag on private moments to their author, locked and veiled', async 
 	await openJournal(page);
 	const field = await compose(page, '2025-08-16');
 	await field.fill(`${SECRET_TEXT} #${SECRET} `);
-	await page.getByRole('radio', { name: /Private/ }).check();
+	await page.getByRole('switch', { name: 'Share with household' }).uncheck({ force: true });
 	await save(page);
 
 	// The list of all tags marks it with the lock; a shared tag carries none.

@@ -171,6 +171,7 @@ A few things worth knowing:
   their journal page — and the moment turns into its title and text right there; *Save* keeps
   the change. Its photos are there too: the × on one takes it off when you save (*Undo* or
   *Cancel* keeps it), and *Add photos* adds more. Its day and who sees it stay as they were.
+  Cancelled by mistake? *Changes discarded* offers **Undo** for a few seconds.
 - **Tags.** Write `#hike` or `#Geburtstag` anywhere in a moment to give it a topic. Typing `#`
   suggests the tags your household already uses; a line under the field shows which tags the
   moment gets. `#Hike` and `#hike` are the same tag. A tag reads as a coloured chip. In a
@@ -693,7 +694,11 @@ the moment is kept on your device and shown above Activity until it can be sent.
 
 **The journal** holds the moments behind Activity, one per day and person. A moment written on Home
 or on the person's page lands here; *Open journal* in the Activity card's header opens the full
-journal, where moments are read at length and edited. Writing on a day that already has your moment adds to it rather than replacing it; to
+journal, where moments are read at length and edited. *Write a moment* there opens a form that
+grows as you write: the day and a title first (tap *Today* for another day, *Another day…* for one
+years back), then the text, then photos, who sees it, *Cancel* and *Save moment*, which stay in reach at
+the bottom of the screen. If you cancel, *Moment discarded* offers **Undo** for a few seconds and
+brings everything back, photos included. Writing on a day that already has your moment adds to it rather than replacing it, and a line under the text tells you so; to
 change what is there, use *Edit moment*.
 
 **A moment about several people** — an evening with the Brunners, say — is one moment, not one
