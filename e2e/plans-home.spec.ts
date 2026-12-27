@@ -181,10 +181,24 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 		await expect(ask(other, title)).toHaveCount(0);
 	}
 
-	await ask(page, titles.walk).getByTestId('plan-done').click();
+	// Delete is only held for the undo window, so it goes first; Done then reloads Home.
 	await ask(page, titles.swim).getByRole('button', { name: 'Delete' }).click();
+	await ask(page, titles.walk).getByTestId('plan-done').click();
+	// The toast follows the answer to Done.
+	await expect(
+		page.getByTestId('toast-undo').filter({ hasText: `Done: ${titles.walk}` })
+	).toBeVisible();
+	const removed = page.waitForResponse(
+		(response) => response.request().method() === 'POST' && response.url().includes('removePlan')
+	);
+	// A toast holds its window while pointed at or focused.
+	await page.mouse.move(0, 0);
+	await page.evaluate(() => {
+		if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+	});
 	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
-	await expect(page.getByTestId('toast-undo')).toHaveCount(0);
+	await removed;
+	await page.clock.resume();
 
 	// Neither was ticked or removed: the card still lists both, nothing done.
 	await page.goto(`/contacts/${personIdOf(name)}`);
