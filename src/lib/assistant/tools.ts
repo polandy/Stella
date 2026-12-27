@@ -1,4 +1,7 @@
 import { GIFT_OCCASION_PRESETS } from '../gifts/gifts';
+import { STOCK_MAX_COUNT } from '../gifts/stock';
+import { STOCK_OCCASIONS } from '../gifts/stock-assign';
+import { INTERACTION_KINDS } from '../story/interaction-kinds';
 import { RELATIONS } from './reading';
 import { CHANGE_ACTIONS, CHANGE_FIELDS, MAX_PROPOSED_CHANGES } from './writes';
 
@@ -21,7 +24,8 @@ export interface ToolCall {
 function tool(
 	name: string,
 	description: string,
-	properties: Record<string, object>
+	properties: Record<string, object>,
+	required: readonly string[] = Object.keys(properties)
 ): ToolDefinition {
 	return {
 		name,
@@ -29,7 +33,7 @@ function tool(
 		parameters: {
 			type: 'object',
 			properties,
-			required: Object.keys(properties),
+			required,
 			additionalProperties: false
 		}
 	};
@@ -49,7 +53,23 @@ export const READ_TOOLS = [
 /** The reads an MCP client has beyond *Ask*'s, so *Ask*'s prompt stays as it is. */
 export const MCP_READ_TOOLS = [
 	...READ_TOOLS,
-	tool('circles', 'Every circle the member may see, with its id.', {})
+	tool('circles', 'Every circle the member may see, with its id.', {}),
+	tool(
+		'list_stock',
+		'Presents bought ahead: each item with its free pieces and who has one.',
+		{ free: { type: 'boolean', description: 'Only items with a free piece.' } },
+		[]
+	),
+	tool(
+		'suggest_stock',
+		'What to match the stock with: for a stock item the people it could suit, for a person the free items. Give exactly one of stockId and personId.',
+		{
+			stockId: { type: 'string', description: 'The id list_stock gave.' },
+			personId: { type: 'string', description: 'The personId a read gave.' },
+			occasion: { type: 'string', enum: [...STOCK_OCCASIONS] }
+		},
+		[]
+	)
 ] as const satisfies readonly ToolDefinition[];
 
 const isoDay = { type: 'string', description: 'YYYY-MM-DD.' } as const;
@@ -104,7 +124,22 @@ const FIELD_SCHEMAS: Record<string, object> = {
 	},
 	circleId: id('the circle (the circles read)'),
 	tag: { type: 'string', description: 'The name of a tag the household has.' },
-	newKey: { type: 'string', description: 'What the other changes call this person: new:<newKey>.' }
+	newKey: { type: 'string', description: 'What the other changes call this person: new:<newKey>.' },
+	count: { type: 'integer', minimum: 1, maximum: STOCK_MAX_COUNT },
+	note: { type: 'string' },
+	url: { type: 'string' },
+	ageFrom: { type: 'integer', minimum: 0, description: 'The youngest age it suits.' },
+	ageTo: { type: 'integer', minimum: 0, description: 'The oldest age it suits.' },
+	boughtOn: isoDay,
+	boughtAt: { type: 'string', description: 'The shop.' }
+};
+
+/** Fields that mean something else on one action. */
+const OVERRIDES: Record<string, object> = {
+	'contact_remove.kind': { type: 'string', enum: ['job'] },
+	'contact_log.kind': { type: 'string', enum: [...INTERACTION_KINDS] },
+	'stock_give.occasion': { type: 'string', enum: [...STOCK_OCCASIONS] },
+	'stock_give.recordId': id('the stock item (list_stock)')
 };
 
 const isOptional = (schema: { type: string }) => schema.type === 'optional';
@@ -113,9 +148,7 @@ const YEARLY: readonly string[] = ['birthday_set', 'yearly_date_add'];
 const schemaOf = (action: string, name: string) =>
 	name === 'day' && YEARLY.includes(action)
 		? yearlyDay
-		: name === 'kind' && action === 'contact_remove'
-			? { type: 'string', enum: ['job'] }
-			: (FIELD_SCHEMAS[name] ?? {});
+		: (OVERRIDES[`${action}.${name}`] ?? FIELD_SCHEMAS[name] ?? {});
 
 /** One change of each action: its own fields, the optional ones left out of `required`. */
 const CHANGE_SCHEMAS = CHANGE_ACTIONS.map((action) => {
