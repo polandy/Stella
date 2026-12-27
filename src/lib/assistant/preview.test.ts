@@ -559,6 +559,41 @@ describe('the moment beside a surprise', () => {
 		expect(momentOf(of({}, ['mia'])).ticked).toBe(true);
 	});
 
+	describe('given from the stock', () => {
+		const piece = {
+			id: 'st1',
+			title: 'Lego-Set',
+			kind: 'stock' as const,
+			stage: 'open' as const,
+			day: null,
+			notedOn: null,
+			doneOn: null,
+			author: null,
+			mine: true,
+			content: { free: 1 }
+		};
+		const handed = (over: Partial<Proposal> = {}) =>
+			of({ kind: 'stockGive', giver: null, found: { leo: [piece] }, ...over });
+
+		it('starts unticked and says who could read it, photos or not', () => {
+			expect(momentOf(handed())).toMatchObject({ ticked: false, effects: [read] });
+			expect(momentOf(handed(), { photos: 1 })).toMatchObject({ ticked: false, locked: false });
+		});
+
+		it('starts unticked while the recipient is open and may be a member', () => {
+			const who = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			expect(momentOf(handed({ person: who }), { anchorId: 'clara' }).ticked).toBe(false);
+		});
+
+		it('starts ticked for somebody it is not kept from, or under a private composer', () => {
+			const other = review([{ ...surprise, kind: 'stockGive', found: { leo: [piece] } }], {
+				keepFrom: ['mia']
+			});
+			expect(momentOf(other).ticked).toBe(true);
+			expect(momentOf(handed(), { visibility: 'private' }).ticked).toBe(true);
+		});
+	});
+
 	it('is not held ticked by photos, and Save waits for a choice', () => {
 		const photos = previewOf(of(), context({ photos: 1 }));
 		expect(moment(photos)).toMatchObject({ ticked: false, locked: false });
