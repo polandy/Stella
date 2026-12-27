@@ -143,3 +143,26 @@ test('a save after the session ended keeps the typed text, and goes through once
 	await expect(editor).toHaveCount(0);
 	await expect(page.getByTestId('person-job')).toHaveText('Glockengiesserin');
 });
+
+test('showing a muted date again after the session ended does not say it is shown', async ({
+	page,
+	context
+}) => {
+	const person = `Signe Abmeld${runLetters()}`;
+	await seedHousehold(page, [person], [], {}, [], [], [], {}, {}, {}, {}, {}, [], {
+		[person]: [{ kind: 'anniversary', date: '2001-05-17', remind: false }]
+	});
+	await openPerson(page, new RegExp(person));
+	await page.locator('[data-edit="dates"]').first().click();
+	const show = page.getByRole('button', { name: 'Show Anniversary on Home again' });
+	await expect(show).toBeVisible();
+
+	await sessionEnds(context);
+	await show.click();
+
+	const notice = page.getByTestId('toast-notice');
+	await expect(notice).toHaveText(/Not saved: you are signed out\. Sign in, then save again\./);
+	await expect(page.getByText('Shown on Home again')).toHaveCount(0);
+	await expect(show).toBeVisible();
+	await fitsEverySize(page);
+});
