@@ -5,6 +5,8 @@ import type { Gift } from '../gifts/gifts';
 import type { Note } from '../notes/notes';
 import type { Plan } from '../plans/plans';
 import type { Todo } from '../todos/todos';
+import { previewOf } from '../../../assistant/preview';
+import { reviewOf } from '../../../assistant/review';
 import { entriesOf, weighRecords, type RecordReads } from './weigh-records';
 
 const viewer = { id: 'u1', householdId: 'h1' };
@@ -241,5 +243,63 @@ describe('weighRecords', () => {
 			[]
 		);
 		expect(seen.filter((line) => line === 'gifts oskar')).toHaveLength(1);
+	});
+});
+
+describe('the moment beside a hidden record of another stage', () => {
+	const surprises = {
+		gifts: [
+			{ ...gifts[1]!, hiddenFromRecipient: true },
+			{ ...gifts[2]!, hiddenFromRecipient: true }
+		] as Gift[],
+		plans: [{ ...plans[1]!, hiddenFromPerson: true }] as Plan[]
+	};
+	const hidden: RecordReads = {
+		...reads(),
+		gifts: {
+			listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? surprises.gifts : [])
+		},
+		plans: { listForContactVisibleTo: async (_v, id) => (id === 'oskar' ? surprises.plans : []) }
+	};
+
+	it.each<[Proposal['kind'], string]>([
+		['giftBought', 'Buch'],
+		['giftAssign', 'Teleskop'],
+		['giftGroup', 'Buch'],
+		['planDone', 'Kino'],
+		['planBook', 'Kino']
+	])('stays unticked for %s on one already past it, photos or not', async (kind, title) => {
+		const proposals = await weighRecords(hidden, viewer, [proposal(kind, title)], []);
+		// The change itself still has nothing to act on.
+		expect(proposals[0]?.found?.oskar).toEqual([]);
+		const review = reviewOf(
+			{
+				intent: 'change',
+				notYet: [],
+				people: [],
+				proposals,
+				unread: 0,
+				names: { oskar: 'Oskar' },
+				context: {},
+				keepFrom: ['oskar']
+			},
+			title
+		);
+		const moment = previewOf(review, {
+			photos: 1,
+			anchorId: null,
+			referenced: [],
+			subjectIds: [],
+			allowed: () => true,
+			locale: 'de',
+			visibility: 'shared'
+		}).find(({ action }) => action === 'moment');
+		expect(moment).toMatchObject({ ticked: false, locked: false });
+		expect(moment?.effects).toContainEqual({ type: 'surpriseRead', personIds: ['oskar'] });
+	});
+
+	it('keeps no title of a record that is not hidden', async () => {
+		const [weighed] = await weighRecords(reads(), viewer, [proposal('giftBought', 'Buch')], []);
+		expect(weighed?.hiddenTitles).toBeUndefined();
 	});
 });

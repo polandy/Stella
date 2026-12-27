@@ -609,6 +609,16 @@ describe('the moment beside a surprise', () => {
 			content: { hidden },
 			...over
 		});
+		/** What weighing hands over: the records found, and the titles of those hidden. */
+		const weighed = (found: Record<string, RecordEntry[]>) => ({
+			found,
+			hiddenTitles: Object.fromEntries(
+				Object.entries(found).map(([id, entries]) => [
+					id,
+					entries.filter((one) => one.content?.hidden).map(({ title }) => title)
+				])
+			)
+		});
 		const todo = proposal('1', { kind: 'todo' });
 		/** A change to a record beside an addition, so that nothing but a surprise unticks the moment. */
 		const about = (
@@ -635,7 +645,7 @@ describe('the moment beside a surprise', () => {
 
 		it('starts unticked when the change says nothing new and has no row', () => {
 			const change = { ...surprise, kind: 'giftEdit' as const, giver: null };
-			const it = review([{ ...change, found: { leo: [record()] } }], { keepFrom: ['leo'] });
+			const it = review([{ ...change, ...weighed({ leo: [record()] }) }], { keepFrom: ['leo'] });
 			const all = previewOf(it, context());
 			expect(all.map(({ action }) => action)).toEqual(['moment']);
 			expect(moment(all)).toMatchObject({ ticked: false, effects: [read] });
@@ -653,10 +663,28 @@ describe('the moment beside a surprise', () => {
 		});
 
 		const shared = (found: Record<string, RecordEntry[]>) =>
-			review([proposal('0', { kind: 'giftBought', found }), todo], {
+			review([proposal('0', { kind: 'giftBought', ...weighed(found) }), todo], {
 				keepFrom: ['mia'],
 				names: { leo: 'Leo', mia: 'Mia' }
 			});
+
+		it('follows the person the member picks', () => {
+			const person = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about({ leo: [record()] }, { person });
+			expect(momentOf(it, { anchorId: 'clara' }).ticked).toBe(false);
+			const other = settledAs(it, 'Leo', 'leon');
+			expect(momentOf(other, { anchorId: 'clara' }).ticked).toBe(true);
+		});
+
+		it('follows the member picked beside a group', () => {
+			const beside = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about(
+				{ leo: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [beside] }
+			);
+			expect(momentOf(it).ticked).toBe(false);
+			expect(momentOf(settledAs(it, 'Leo', 'leon')).ticked).toBe(true);
+		});
 
 		it('names the member who shares a group gift with the recipient', () => {
 			const it = shared({ leo: [record()], mia: [record({ id: 'g2' })] });
