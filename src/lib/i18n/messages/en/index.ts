@@ -34,6 +34,7 @@ import { story } from './story';
 import { surnames } from './surnames';
 import { todos } from './todos';
 import { plans } from './plans';
+import { whatsNew } from './whats-new';
 import { when } from './when';
 
 /** Every message Stella can say in English — the source of truth for the key set. */
@@ -72,5 +73,6 @@ export const en = {
 	...surnames,
 	...todos,
 	...plans,
+	...whatsNew,
 	...when
 };

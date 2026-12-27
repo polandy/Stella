@@ -384,5 +384,12 @@
 				<p class="text-sm text-fg-subtle">{t('settings.about.off')}</p>
 			{/if}
 		</div>
+		<SettingsLink
+			href="/settings/whats-new"
+			icon="whatsNew"
+			title={t('whatsNew.title')}
+			blurb={t('whatsNew.blurb')}
+			preload={false}
+		/>
 	</section>
 </main>

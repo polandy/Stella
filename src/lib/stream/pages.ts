@@ -24,3 +24,15 @@ export function nextPagesHref(url: Pick<URL, 'pathname' | 'search'>, pages: numb
 	params.set(STREAM_PAGES_PARAM, String(pages + 1));
 	return `${url.pathname}?${params}`;
 }
+
+/** Whether going from `from` to `to` only loads older pages, so the reader has not left. */
+export function loadsMorePages(from: URL, to: URL): boolean {
+	const rest = (url: URL) => {
+		const params = new URLSearchParams(url.search);
+		params.delete(STREAM_PAGES_PARAM);
+		return `${url.origin}${url.pathname}?${params}`;
+	};
+	return (
+		rest(from) === rest(to) && streamPagesOf(to.searchParams) > streamPagesOf(from.searchParams)
+	);
+}

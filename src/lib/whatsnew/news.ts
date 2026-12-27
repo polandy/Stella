@@ -1,5 +1,5 @@
 // What a person is shown after an update (docs/dev/09 §9.4).
-import { compareVersions, type Release } from './parse';
+import { compareVersions, type Point, type Release } from './parse';
 
 export const SHOWN_VERSIONS = 3;
 export const SHOWN_POINTS = 3;
@@ -30,4 +30,28 @@ export function newsFor(releases: readonly Release[], running: string, seen: str
 			)
 		}));
 	return { show, seen: running };
+}
+
+/** One release as a page draws it, in the reader's language. */
+export interface ReleaseNews {
+	readonly version: string;
+	readonly points: readonly Point[];
+}
+
+/** The releases with points in that language, as a page draws them. */
+export function newsIn(releases: readonly Release[], language: string): ReleaseNews[] {
+	return releases.flatMap(({ version, points }) => {
+		const list = points[language];
+		return list ? [{ version, points: list }] : [];
+	});
+}
+
+/** The full list: every release up to the running one that has points, newest first. */
+export function allNews(releases: readonly Release[], running: string): Release[] {
+	return releases
+		.filter(
+			({ version, points }) =>
+				compareVersions(version, running) <= 0 && Object.keys(points).length > 0
+		)
+		.toSorted((a, b) => compareVersions(b.version, a.version));
 }

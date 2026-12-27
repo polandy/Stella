@@ -12,8 +12,10 @@ const isEmailTaken = (error: unknown): boolean =>
 	error.code === 'SQLITE_CONSTRAINT_UNIQUE' &&
 	error.message.includes('user.email');
 
+/** `runningVersion` is the version a new account has nothing to catch up on (docs/dev/09 §9.4). */
 export function createDrizzleInvitationRepository(
-	db: BunSQLiteDatabase<typeof schema>
+	db: BunSQLiteDatabase<typeof schema>,
+	runningVersion: () => string | null = () => null
 ): InvitationRepository {
 	return {
 		async insert(row) {
@@ -96,7 +98,8 @@ export function createDrizzleInvitationRepository(
 							name: account.name,
 							passwordHash: account.passwordHash,
 							role: claimed.role,
-							localePref: account.locale
+							localePref: account.locale,
+							whatsNewSeen: runningVersion()
 						})
 						.run();
 					return { status: 'accepted' as const, ...claimed };
