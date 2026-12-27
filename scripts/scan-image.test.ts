@@ -15,9 +15,16 @@ if [[ $1 == pull ]]; then
 	exit 0
 fi
 sev=
-while [[ $# -gt 0 ]]; do [[ $1 == --severity ]] && sev=$2; shift; done
-[[ $sev == HIGH ]] && exit "\${HIGH_EXIT:-0}"
-exit "\${CRITICAL_EXIT:-0}"
+ec=0
+while [[ $# -gt 0 ]]; do
+	[[ $1 == --severity ]] && sev=$2
+	[[ $1 == --exit-code ]] && ec=$2
+	shift
+done
+if [[ $sev == HIGH ]]; then r=\${HIGH_EXIT:-0}; else r=\${CRITICAL_EXIT:-0}; fi
+# "findings" answers the way trivy does: with the --exit-code it was given
+[[ $r == findings ]] && exit "$ec"
+exit "$r"
 `;
 
 let dir = '';
@@ -60,6 +67,8 @@ describe('scripts/scan-image.sh', () => {
 
 	it('takes GitHub first when it answers', () => {
 		const r = run({});
+		expect(r.code).toBe(0);
+		expect(runs(r.calls)).toHaveLength(2);
 		expect(r.calls.filter((c) => c.startsWith('pull'))).toHaveLength(1);
 		expect(r.calls[0]).toContain(GHCR);
 		for (const c of runs(r.calls)) expect(c).toContain(GHCR);
@@ -74,16 +83,19 @@ describe('scripts/scan-image.sh', () => {
 	});
 
 	it('warns and passes on HIGH findings', () => {
-		const r = run({ HIGH_EXIT: '10' });
+		const r = run({ HIGH_EXIT: 'findings' });
 		expect(r.code).toBe(0);
 		expect(r.out).toContain('carries a fixable HIGH vulnerability');
 		expect(runs(r.calls)).toHaveLength(2);
+		for (const c of runs(r.calls)) expect(c).toContain('--exit-code 10');
 	});
 
 	it('fails on CRITICAL findings', () => {
-		const r = run({ CRITICAL_EXIT: '10' });
+		const r = run({ CRITICAL_EXIT: 'findings' });
 		expect(r.code).toBe(10);
 		expect(r.out).not.toContain('carries a fixable');
+		expect(runs(r.calls)).toHaveLength(2);
+		for (const c of runs(r.calls)) expect(c).toContain('--exit-code 10');
 	});
 
 	for (const code of ['1', '125', '127']) {
