@@ -45,7 +45,13 @@ export async function removeThroughAction(
 export function deferredRemoval(request: RemovalRequest, deps: DeferredRemovalDeps): Removal {
 	const { fetch, reload, pending } = deps;
 	const remove = async () => {
-		await removeThroughAction(fetch, request.action, request.body);
+		try {
+			await removeThroughAction(fetch, request.action, request.body);
+		} catch (error) {
+			// A refusal says the page is stale, so it is brought up to date before the reason shows.
+			if (error instanceof ActionFailedError && error.answer !== undefined) await reload();
+			throw error;
+		}
 		await reload();
 	};
 	return {

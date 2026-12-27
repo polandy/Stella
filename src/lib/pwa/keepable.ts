@@ -20,6 +20,8 @@ export interface Keepable {
 	errorKey: string;
 	/** The photos going with it, processed in the browser; none if omitted, null when they could not be processed and nothing is saved. */
 	photos?(data: FormData): Promise<KeptPhoto[] | null>;
+	/** Stella refused `command`, with `reason`: the form already shows it; say more or read the page again. */
+	onRefused?(reason: string): void | Promise<void>;
 	/** Stella took `command` (the page is already read again): close the form, act on `result`. */
 	onApplied(result: unknown, command: JsonCommand): void | Promise<void>;
 	/** `command` was kept rather than sent: close the form, say so. */
@@ -56,6 +58,7 @@ export function keepable(keep: Keepable, invalid: SubmitFunction): SubmitFunctio
 					location: location.href,
 					data: { [keep.errorKey]: delivery.reason, ...refusals }
 				});
+				await keep.onRefused?.(delivery.reason);
 			} else if (delivery.status === 'kept') {
 				keep.onKept(command);
 			} else {
