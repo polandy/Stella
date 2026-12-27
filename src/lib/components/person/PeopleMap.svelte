@@ -70,16 +70,13 @@
 </script>
 
 {#if egoNodes.length > 0}
-	<!-- Keyed on the person: the peek panel's profile link stays in this route, and the explorer would keep the previous graph. -->
-	{#key c.id}
-		<RelationshipMap
-			centerId={c.id}
-			centerName={c.displayName}
-			centerPhotoId={c.avatarPhotoId}
-			graph={visibleGraph}
-			nodes={egoNodes}
-			fullGraphHref={(nodeId) => `/graph?center=${nodeId}`}
-			mayAddParents={data.mayAddRelationships}
-		/>
-	{/key}
+	<RelationshipMap
+		centerId={c.id}
+		centerName={c.displayName}
+		centerPhotoId={c.avatarPhotoId}
+		graph={visibleGraph}
+		nodes={egoNodes}
+		fullGraphHref={(nodeId) => `/graph?center=${nodeId}`}
+		mayAddParents={data.mayAddRelationships}
+	/>
 {/if}
