@@ -4,7 +4,7 @@
 	import Icon from '#lib/components/ui/Icon.svelte';
 	import MenuButton from '#lib/components/ui/MenuButton.svelte';
 	import { pickedDayLabel, recentDays } from '#lib/dates/recent.js';
-	import { menuOpensUpward, menuShift } from '#lib/ui/menu.js';
+	import { menuMaxHeight, menuOpensUpward, menuShift } from '#lib/ui/menu.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 
 	// The moment's day as a pill (docs/dev/02 §2.22.1), quiet until another day than today is picked.
@@ -30,15 +30,20 @@
 	let calendarOpen = $state(false);
 	let upward = $state(false);
 	let shift = $state(0);
+	/** The most the calendar may grow before it scrolls, so a short screen shows all of its box. */
+	let maxHeight = $state<number | null>(null);
 
 	/** Room kept between the calendar and the edge of the screen, as for a menu. */
 	const EDGE_MARGIN = 12;
+	/** Between the pill and the calendar: the `mt-1.5` / `mb-1.5` below. */
+	const PILL_GAP = 6;
 
 	const pill = () => root?.querySelector<HTMLButtonElement>('[aria-haspopup]');
 
 	async function openCalendar() {
 		upward = false;
 		shift = 0;
+		maxHeight = null;
 		calendarOpen = true;
 		await tick();
 		if (!root || !calendar) return;
@@ -46,12 +51,9 @@
 		const band = view
 			? { top: view.offsetTop, bottom: view.offsetTop + view.height }
 			: { top: 0, bottom: window.innerHeight };
-		upward = menuOpensUpward(
-			root.getBoundingClientRect(),
-			calendar.offsetHeight,
-			band,
-			EDGE_MARGIN
-		);
+		const pillBox = root.getBoundingClientRect();
+		upward = menuOpensUpward(pillBox, calendar.offsetHeight, band, EDGE_MARGIN);
+		maxHeight = menuMaxHeight(pillBox, upward, band, EDGE_MARGIN, PILL_GAP);
 		shift = menuShift(
 			calendar.getBoundingClientRect(),
 			{ left: 0, right: document.documentElement.clientWidth },
@@ -116,12 +118,13 @@
 	{#if calendarOpen}
 		<div
 			bind:this={calendar}
-			class="absolute left-0 z-30 rounded-app border border-border bg-card p-3 shadow-pop"
+			class="absolute left-0 z-30 overflow-y-auto overscroll-contain rounded-app border border-border bg-card p-3 shadow-pop"
 			class:top-full={!upward}
 			class:mt-1.5={!upward}
 			class:bottom-full={upward}
 			class:mb-1.5={upward}
 			style:translate={shift ? `${shift}px 0` : undefined}
+			style:max-height={maxHeight === null ? undefined : `${maxHeight}px`}
 		>
 			<DayCalendar
 				value={day}
