@@ -52,9 +52,28 @@ describe('submitAction', () => {
 		await expect(submitAction(fetch, '?/x', new FormData())).rejects.toThrow('403');
 	});
 
+	it('keeps the failure answer of a refusal SvelteKit sends with its own status, for the reason', async () => {
+		const failure = { type: 'failure', status: 400, data: '[{"planRowError":1},"Moved"]' };
+		const { fetch } = fakeFetch(failure, 400);
+		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ActionFailedError);
+		expect((error as ActionFailedError).status).toBe(400);
+		expect((error as ActionFailedError).answer).toBe(JSON.stringify(failure));
+	});
+
 	it('rejects when the server did not answer with an action result at all', async () => {
 		const { fetch } = fakeFetch({}, 500);
-		await expect(submitAction(fetch, '?/x', new FormData())).rejects.toThrow(ActionFailedError);
+		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ActionFailedError);
+		expect((error as ActionFailedError).status).toBe(500);
+		expect((error as ActionFailedError).answer).toBeUndefined();
+	});
+
+	it('rejects with the HTTP status when the answer is not JSON at all', async () => {
+		const fetch: ActionFetch = async () => new Response('Bad gateway', { status: 502 });
+		const error = await submitAction(fetch, '?/x', new FormData()).catch((e: unknown) => e);
+		expect(error).toBeInstanceOf(ActionFailedError);
+		expect((error as ActionFailedError).status).toBe(502);
 	});
 
 	it('rejects with 401 when the session ended and the action sent the visitor to sign in', async () => {

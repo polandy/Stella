@@ -45,7 +45,7 @@ function answering(status: number, result: unknown) {
 
 /** How SvelteKit answers an action that threw `error(404)`, and one that returned `fail(404)`. */
 const thrownNotFound = () => answering(404, { type: 'error', error: { message: 'Not found' } });
-const failedNotFound = () => answering(200, { type: 'failure', status: 404, data: '[]' });
+const failedNotFound = () => answering(404, { type: 'failure', status: 404, data: '[]' });
 
 /** A timer that never fires: these windows close only by `flush`, as when the page is left. */
 const stillClock: Scheduler = { setTimeout: () => 0, clearTimeout: () => {} };
@@ -172,7 +172,7 @@ describe('deferredRemoval', () => {
 
 	it('reloads on a refusal that carries its answer, and hands that answer on for the reason', async () => {
 		const reloads: string[] = [];
-		const refused = answering(200, { type: 'failure', status: 400, data: '[{"a":1},"b"]' });
+		const refused = answering(400, { type: 'failure', status: 400, data: '[{"a":1},"b"]' });
 		const errors: unknown[] = [];
 		const removals = createPendingRemovals({
 			scheduler: stillClock,

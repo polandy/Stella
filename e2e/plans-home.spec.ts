@@ -189,8 +189,9 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 	// Delete is only held for the undo window, so it goes first.
 	await ask(page, titles.swim).getByRole('button', { name: 'Delete' }).click();
 	await ask(page, titles.walk).getByTestId('plan-done').click();
-	// The refusal is told, and no toast claims the outing was ticked.
-	await expect(page.getByText(MOVED_TEXT)).toBeVisible();
+	// The refusal is told on the rail and in a notice, and no toast claims the outing was ticked.
+	await expect(comingUp(page).getByRole('alert').filter({ hasText: MOVED_TEXT })).toBeVisible();
+	await expect(page.getByTestId('toast-notice').filter({ hasText: MOVED_TEXT })).toHaveCount(1);
 	await expect(
 		page.getByTestId('toast-undo').filter({ hasText: `Done: ${titles.walk}` })
 	).toHaveCount(0);
@@ -205,7 +206,8 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
 	await removed;
 	// The refused Delete says why, not "could not remove", and Home reloads so the stale question goes.
-	await expect(page.getByTestId('toast-notice').filter({ hasText: MOVED_TEXT })).toBeVisible();
+	// Done's notice has run out by now, so the one left is Delete's.
+	await expect(page.getByTestId('toast-notice').filter({ hasText: MOVED_TEXT })).toHaveCount(1);
 	await expect(ask(page, titles.swim)).toHaveCount(0);
 	await expect(ask(page, titles.walk)).toHaveCount(0);
 	await page.clock.resume();
