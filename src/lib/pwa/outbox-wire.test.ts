@@ -1,4 +1,4 @@
-import { afterAll, afterEach, describe, expect, it, spyOn } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, spyOn, type Mock } from 'bun:test';
 import { COMMAND_SCHEMA_VERSION, type JsonCommand } from '../commands/commands';
 import { postCommands, postPhoto } from './outbox-wire';
 
@@ -16,14 +16,11 @@ const photo = {
 	photo: { id: 'p1', image: new Blob(['i']), thumb: new Blob(['t']), width: 4, height: 3 }
 };
 
-const fetched = spyOn(globalThis, 'fetch');
-afterEach(() => {
-	fetched.mockReset();
+let fetched: Mock<typeof globalThis.fetch>;
+beforeEach(() => {
+	fetched = spyOn(globalThis, 'fetch');
 });
-// The spy is on the global every later test file shares.
-afterAll(() => {
-	fetched.mockRestore();
-});
+afterEach(() => fetched.mockRestore());
 const answerWith = (status: number, body: unknown) =>
 	fetched.mockResolvedValue(Response.json(body, { status }));
 
