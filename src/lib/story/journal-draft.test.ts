@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'bun:test';
 import type { LibraryPhoto } from '#lib/immich/library.js';
-import { broughtBack, EMPTY_DRAFT, isWorthUndo, type JournalDraft } from './journal-draft';
+import {
+	broughtBack,
+	EMPTY_DRAFT,
+	withPicked,
+	isWorthUndo,
+	type JournalDraft
+} from './journal-draft';
 
 const draft = (fields: Partial<JournalDraft> = {}): JournalDraft => ({ ...EMPTY_DRAFT, ...fields });
 const picture = (name: string) => new File(['x'], name, { type: 'image/png' });
@@ -89,5 +95,31 @@ describe('broughtBack', () => {
 	it('ignores the audience of an empty form', () => {
 		const shared = draft({ body: 'First steps' });
 		expect(broughtBack(shared, draft({ visibility: 'private' })).visibility).toBe('shared');
+	});
+});
+
+describe('withPicked', () => {
+	const ids = (photos: readonly LibraryPhoto[]) => photos.map((photo) => photo.id);
+
+	it('adds the photos picked, after those there', () => {
+		expect(ids(withPicked([fromImmich('a')], [fromImmich('b'), fromImmich('c')]))).toEqual([
+			'a',
+			'b',
+			'c'
+		]);
+	});
+
+	it('leaves out one that is picked already, or that the entry refers to', () => {
+		const picked = [fromImmich('a'), fromImmich('b'), fromImmich('c')];
+		expect(ids(withPicked([fromImmich('a')], picked, { referred: ['b'] }))).toEqual(['a', 'c']);
+	});
+
+	it('takes no more than fit, the first ones kept', () => {
+		const picked = [fromImmich('b'), fromImmich('c')];
+		expect(ids(withPicked([fromImmich('a')], picked, { limit: 2 }))).toEqual(['a', 'b']);
+	});
+
+	it('stays as it was when nothing is picked', () => {
+		expect(ids(withPicked([fromImmich('a')], []))).toEqual(['a']);
 	});
 });

@@ -15,6 +15,7 @@
 		broughtBack,
 		EMPTY_DRAFT,
 		isWorthUndo,
+		withPicked,
 		type JournalDraft
 	} from '#lib/story/journal-draft.js';
 	import { joinedMoment, type OwnMoment } from '#lib/story/same-day.js';
@@ -75,7 +76,9 @@
 
 	// The button that opened the form is out of sight, so the cursor goes to the text.
 	$effect(() => {
-		if (open) fields?.focusText();
+		if (!open || !fields) return;
+		// Once, as it opens: the call reads the text, and following that would move the cursor at each key.
+		untrack(fields.focusText);
 	});
 
 	function finish() {
@@ -214,9 +217,7 @@
 		bind:open={libraryOpen}
 		{day}
 		onlink={(picked) => {
-			const known = new Set(draft.linking.map((photo) => photo.id));
-			const added = picked.filter((photo) => !known.has(photo.id));
-			draft.linking = [...draft.linking, ...added].slice(0, SENT_IMMICH_LIMIT);
+			draft.linking = withPicked(draft.linking, picked, { limit: SENT_IMMICH_LIMIT });
 		}}
 	/>
 {/if}

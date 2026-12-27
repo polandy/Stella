@@ -48,6 +48,7 @@
 	) {
 		event.preventDefault();
 		const body = new FormData(event.currentTarget as HTMLFormElement);
+		if (editing.isOn(entry.id)) editing.putAway();
 		removals.remove({
 			key: removalKey(entry),
 			// A moment about several people goes from every page, so the toast names them all.
@@ -119,9 +120,9 @@
 
 <main class="mx-auto flex w-full max-w-reading flex-col gap-8 px-4 py-6 md:px-6 md:py-10">
 	<header bind:this={header} class="flex items-center justify-between gap-4">
-		<div class="flex items-center gap-3">
+		<div class="flex min-w-0 items-center gap-3">
 			<Avatar id={c.id} name={c.displayName} avatarPhotoId={c.avatarPhotoId} size={44} />
-			<div>
+			<div class="min-w-0 wrap-anywhere">
 				<h1 class="text-2xl font-semibold text-fg">{t('journal.heading')}</h1>
 				<p class="text-sm text-fg-muted">{t('journal.intro', { name: c.displayName })}</p>
 			</div>

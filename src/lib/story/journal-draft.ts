@@ -34,6 +34,16 @@ export function isWorthUndo(draft: JournalDraft): boolean {
 	);
 }
 
+/** `linking` with the photos `picked` after it, each once and none the entry has `referred` to already; at most `limit`. */
+export function withPicked(
+	linking: readonly LibraryPhoto[],
+	picked: readonly LibraryPhoto[],
+	{ referred = [], limit }: { referred?: readonly string[]; limit?: number } = {}
+): LibraryPhoto[] {
+	const known = new Set([...referred, ...linking.map((photo) => photo.id)]);
+	return [...linking, ...picked.filter((photo) => !known.has(photo.id))].slice(0, limit);
+}
+
 /** The draft `held` in the form again, above what was started `since`. */
 export function broughtBack(held: JournalDraft, since: JournalDraft): JournalDraft {
 	if (!isWorthUndo(since)) return held;

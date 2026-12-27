@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { expect, FIXED_NOW, test, type Locator, type Page } from './test';
 import { addPerson, appReady, pickDay, signIn } from './app';
-import { editor, follow, holdClock, onNewPerson, saveInStory, story, toast } from './moment-toast';
+import {
+	editor,
+	follow,
+	holdClock,
+	onNewPerson,
+	runLetters,
+	saveInStory,
+	story,
+	toast
+} from './moment-toast';
 import { expectFitsWidth, FITTED_SIZES, SCHEMES } from './width';
 
 // The journal page's form (docs/dev/02 §2.20, docs/dev/05 §5.5): writing, cancelling with its Undo, editing, and what stays in view.
@@ -36,6 +45,7 @@ async function composeOnNewPerson(page: Page): Promise<Locator> {
 	await toJournal(page);
 	await write(page).click();
 	await expect(text(form(page))).toBeFocused();
+	await expect(form(page)).toContainText('@ for people, # for tags, Markdown works too');
 	return form(page);
 }
 
@@ -96,6 +106,38 @@ test('writes a moment on an older day with a title, a photo and its own audience
 	await expect(saved.getByRole('heading', { name: 'First steps' })).toBeVisible();
 	await expect(saved).toContainText('Across the garden');
 	await expect(saved.locator('img[src^="/media/"]')).toHaveCount(1);
+});
+
+test('typing and deleting in the middle of a text stays there, new and edited', async ({
+	page
+}) => {
+	const open = await composeOnNewPerson(page);
+	const inTheMiddle = async (scope: Locator) => {
+		await text(scope).fill('Hello world');
+		await text(scope).press('Home');
+		for (let step = 0; step < 'Hello'.length; step++) await text(scope).press('ArrowRight');
+		await text(scope).pressSequentially(', dear');
+		await expect(text(scope)).toHaveValue('Hello, dear world');
+		await text(scope).press('Backspace');
+		await text(scope).press('Backspace');
+		await expect(text(scope)).toHaveValue('Hello, de world');
+	};
+	await inTheMiddle(open);
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await card(page, 'Hello, de world').getByRole('button', { name: 'Edit moment' }).click();
+	await inTheMiddle(editor(page));
+});
+
+test('removing the moment being edited puts its edit away', async ({ page }) => {
+	const letters = await onNewPerson(page);
+	await saveInStory(page, `Alt ${letters}`);
+	await toJournal(page);
+	await write(page).click();
+	await card(page, `Alt ${letters}`).getByRole('button', { name: 'Edit moment' }).click();
+	expect(await primaries(page)).toEqual(['Save changes']);
+	await page.locator('main article').getByRole('button', { name: 'Delete moment' }).click();
+	await expect(editor(page)).toHaveCount(0);
+	expect(await primaries(page)).toEqual(['Save moment']);
 });
 
 test('Cancel puts the moment away, and Undo brings all of it back', async ({ page }) => {
@@ -470,34 +512,56 @@ for (const look of LOOKS) {
 	});
 }
 
-test('fits every size in both schemes and languages, new and edited, with a list open', async ({
-	page
-}) => {
-	await addPerson(page, 'Undine', 'Breitenmoser-Hinterschwepfinger');
-	await holdClock(page);
-	await saveInStory(page, 'Alt in Breiten');
-	await toJournal(page);
-	const pencil = card(page, 'Alt in Breiten').getByRole('button', { name: 'Edit moment' });
-	const everyLook = async () => {
-		for (const size of [...FITTED_SIZES, { width: 744, height: 1133 }]) {
-			for (const scheme of SCHEMES) {
-				await page.setViewportSize(size);
-				await page.emulateMedia({ colorScheme: scheme });
-				await expectFitsWidth(page);
-			}
-		}
+const LANGUAGES = [
+	{ language: 'English', settled: /^Settings$/, edit: 'Edit moment', write: 'Write a moment' },
+	{
+		language: 'Deutsch',
+		settled: /^Einstellungen$/,
+		edit: 'Moment bearbeiten',
+		write: 'Moment festhalten'
+	}
+] as const;
+
+test.describe('every size in both schemes', () => {
+	const choose = async (page: Page, language: string, settled: RegExp) => {
+		await page.goto('/settings');
+		await page.getByRole('button', { name: language }).click();
+		await expect(page.getByRole('heading', { name: settled })).toBeVisible();
 	};
-	await pencil.click();
-	await write(page).click();
-	await pickPicture(page, form(page));
-	await everyLook();
-	await text(form(page)).pressSequentially('Up the whole long hill to the hut with @Le');
-	await expect(page.getByTestId('mention-picker')).toBeVisible();
-	await everyLook();
-	// The person's Activity holds the same editor in a narrower card.
-	await page.goto(page.url().replace(/\/journal$/, ''));
-	await appReady(page);
-	await story(page, 'Alt in Breiten').getByRole('button', { name: 'Edit moment' }).click();
-	await expect(bar(editor(page))).toBeVisible();
-	await everyLook();
+	// The choice is stored in the profile, so it would reach every spec that runs after this one.
+	test.afterEach(({ page }) => choose(page, 'English', /^Settings$/));
+
+	for (const spoken of LANGUAGES) {
+		test(`fits, new and edited, with a list open, in ${spoken.language}`, async ({ page }) => {
+			const says = `Alt in Breiten ${runLetters()}`;
+			await addPerson(page, 'Undine', `Breitenmoser-Hinterschwepfinger${runLetters()}`);
+			await holdClock(page);
+			await saveInStory(page, says);
+			const person = page.url().replace(/[?#].*$/, '');
+			await choose(page, spoken.language, spoken.settled);
+			const everyLook = async () => {
+				for (const size of [...FITTED_SIZES, { width: 744, height: 1133 }]) {
+					for (const scheme of SCHEMES) {
+						await page.setViewportSize(size);
+						await page.emulateMedia({ colorScheme: scheme });
+						await expectFitsWidth(page);
+					}
+				}
+			};
+			await page.goto(`${person}/journal`);
+			await card(page, says).getByRole('button', { name: spoken.edit }).click();
+			await page.locator('main').getByRole('button', { name: spoken.write }).click();
+			await form(page).locator('input[type="file"]').setInputFiles([PICTURE]);
+			await expect(form(page).getByTestId('picked-photo')).toHaveCount(1);
+			await everyLook();
+			await text(form(page)).pressSequentially('Up the whole long hill to the hut with @Le');
+			await expect(page.getByTestId('mention-picker')).toBeVisible();
+			await everyLook();
+			// The person's Activity holds the same editor in a narrower card.
+			await page.goto(person);
+			await story(page, says).getByRole('button', { name: spoken.edit }).click();
+			await expect(bar(editor(page))).toBeVisible();
+			await everyLook();
+		});
+	}
 });

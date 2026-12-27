@@ -5,6 +5,7 @@
 	import { pickedDayLabel } from '#lib/dates/recent.js';
 	import { subjectPool, type SubjectFace } from '#lib/story/subjects.js';
 	import { editOf } from '#lib/story/entry-edit.js';
+	import { withPicked } from '#lib/story/journal-draft.js';
 	import { deserialize } from '$app/forms';
 	import { readActionAnswer } from '#lib/undo/submit-action.js';
 	import { invalidateAll } from '$app/navigation';
@@ -83,8 +84,7 @@
 
 	function link(picked: LibraryPhoto[]) {
 		const kept = entry.immichPhotos.filter((p) => !edit.unlinking.includes(p.assetId));
-		const known = new Set([...edit.linking.map((p) => p.id), ...kept.map((p) => p.assetId)]);
-		edit.linking = [...edit.linking, ...picked.filter((p) => !known.has(p.id))];
+		edit.linking = withPicked(edit.linking, picked, { referred: kept.map((p) => p.assetId) });
 	}
 
 	async function post(action: string, body: FormData) {

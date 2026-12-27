@@ -190,6 +190,7 @@
 		event.preventDefault();
 		const body = new FormData(event.currentTarget as HTMLFormElement);
 		const key = removalKey(item);
+		if (moments.isOn(item.id)) moments.putAway();
 		removals.remove({
 			key,
 			label: removedLabel(item),
