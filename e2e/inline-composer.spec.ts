@@ -30,7 +30,7 @@ async function openComposer(page: Page, first: string): Promise<void> {
 /** Saves the open composer and waits for the card to say so. */
 async function save(page: Page): Promise<void> {
 	await composer(page).getByRole('button', { name: /^Save/ }).click();
-	await expect(toasts(page).getByText('Saved', { exact: true }).first()).toBeVisible();
+	await expect(toasts(page).getByText('Moment saved', { exact: true }).first()).toBeVisible();
 	await expect(composer(page)).toHaveCount(0);
 }
 

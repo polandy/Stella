@@ -77,15 +77,16 @@ export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServi
 			changeSets: createDrizzleChangeSetRepository(db),
 			inverses: createDrizzleInverseKeeper(db),
 			moments: {
-				removeUntouched: (actor, { entryId, digest }) =>
+				removeUntouched: (actor, { entryId, digest, photos = [], immichAssetIds = [] }) =>
 					removeUntouchedEntry(
 						journal,
 						{ id: actor.userId, householdId: actor.householdId, isAdmin: false },
 						entryId,
-						{ digest, photos: [], immichAssetIds: [] }
+						{ digest, photos, immichAssetIds }
 					)
 			},
 			handlers,
+			media: journal.media,
 			reads: {
 				...reads,
 				people: reads.contacts.contacts,

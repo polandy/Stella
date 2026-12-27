@@ -1,17 +1,31 @@
-import { and, eq, isNotNull, isNull, lt, or } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, like, lt, or } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import * as v from 'valibot';
 import type { InverseKeeper, KeptMoment } from '../domain/change-sets/change-sets';
 import type { ProposalRepository, StoredProposal } from '../domain/change-sets/proposals';
 import type { ChangeSet, ChangeSetRepository } from '../domain/change-sets/store';
 import type * as schema from './schema';
-import { changeProposal, changeSet } from './schema';
+import { changeProposal, changeSet, photo } from './schema';
 
 const KeptMomentSchema = v.object({
 	entryId: v.string(),
 	digest: v.string(),
-	contactId: v.string()
+	contactId: v.string(),
+	photos: v.optional(
+		v.array(
+			v.object({
+				sizeBytes: v.nullable(v.number()),
+				width: v.nullable(v.number()),
+				height: v.nullable(v.number())
+			})
+		)
+	),
+	immichAssetIds: v.optional(v.array(v.string()))
 });
+
+/** The photo files a stored inverse names. */
+const filesIn = (inverse: string): string[] =>
+	[...inverse.matchAll(/"(?:filePath|thumbPath|viewPath)":"([^"]+)"/g)].map((found) => found[1]!);
 
 const one = (householdId: string, id: string) =>
 	and(eq(changeSet.householdId, householdId), eq(changeSet.id, id));
@@ -40,6 +54,27 @@ export function createDrizzleChangeSetRepository(
 
 		async markUndone(householdId, id, at): Promise<void> {
 			db.update(changeSet).set({ undoneAt: at }).where(one(householdId, id)).run();
+		},
+
+		async filesOnlyKeptBefore(at): Promise<string[]> {
+			const kept = db
+				.select({ inverse: changeSet.inverse, createdAt: changeSet.createdAt })
+				.from(changeSet)
+				.where(like(changeSet.inverse, '%"filePath":%'))
+				.all();
+			const filesOf = (sets: typeof kept) => new Set(sets.flatMap((set) => filesIn(set.inverse)));
+			const later = filesOf(kept.filter((set) => set.createdAt >= at));
+			return [...filesOf(kept.filter((set) => set.createdAt < at))].filter((file) => {
+				const named = [photo.filePath, photo.thumbPath, photo.viewPath].map((path) =>
+					eq(path, file)
+				);
+				const isShown = db
+					.select({ id: photo.id })
+					.from(photo)
+					.where(or(...named))
+					.get();
+				return !isShown && !later.has(file);
+			});
 		},
 
 		async pruneBefore(at): Promise<number> {

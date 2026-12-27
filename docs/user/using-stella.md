@@ -143,7 +143,7 @@ A few things worth knowing:
   **`⌘⏎` / `Ctrl-⏎`** saves.
 - **On a phone**, tap the pencil in the middle of the bottom bar; the composer slides up
   over the stream. After *Save*, *Moment saved* shows for a few seconds; tap *Show* to
-  jump to it. To find somebody, tap **Search** in the bottom bar (see *Finding things*). The
+  jump to it, or *Undo* to take it back. To find somebody, tap **Search** in the bottom bar (see *Finding things*). The
   top bar of every page but Home shows only the way back — *‹ People* on a person's page —
   since the page's own name is right below it.
 - **Turned the tablet or resized the window while writing?** Your text moves along between
@@ -163,6 +163,10 @@ A few things worth knowing:
   the last week is right there, *Another day…* opens a calendar for any earlier one.
 - **Two moments about the same person on the same day** end up in one journal entry, one
   paragraph each. The second one is added; nothing you wrote earlier is replaced.
+- **Saved too soon?** *Moment saved* offers **Undo** for a few seconds: the moment is gone again, and
+  its text, people and photos are back in the field. After a change to a moment, *Changes saved*
+  offers it too and brings the old version back. Without a connection, a moment that waits on your
+  device can be taken back the same way; one Stella already has needs the connection.
 - **A slip in a moment you wrote?** Tap its pencil — in the person's *Activity* card or on
   their journal page — and the moment turns into its title and text right there; *Save* keeps
   the change. Its photos are there too: the × on one takes it off when you save (*Undo* or
@@ -1229,7 +1233,8 @@ and a small **Undo** appears at the bottom of the screen for a few seconds, in c
 the wrong one. While your pointer rests on it, or you have tabbed to it, the clock stops — it
 starts again from the beginning once you move away. That goes for everything you can remove — a phone number, a date, a tag, a
 circle you leave. If someone else removed it first — in another tab, or another member of the
-household — it simply stays gone. Saving something says *Saved* in the same corner. When a change takes
+household — it simply stays gone. Saving something says *Saved* in the same corner; for a moment you
+wrote it says *Moment saved* or *Changes saved*, with *Undo*. When a change takes
 a moment to work through — a relationship, say, with the map beside it to redraw — a small
 *Updating…* appears at the top of the window until it is done. Nothing is greyed out or locked
 while it is there: what is on the screen still stands, it is simply not the new answer yet.
@@ -2040,7 +2045,7 @@ the relationship map and search come up empty rather than pretending. Everything
 again the moment you are back.
 
 You can still write a moment. Out of reach, the button says **Save for later**: the moment is
-kept on your phone and shows under the field as *Not sent yet*. Until it is sent you can
+kept on your phone and shows under the field as *Not sent yet*; for a few seconds *Undo* takes it back. Until it is sent you can
 change it or throw it away. Stella gets it by itself once it answers again, when you open the
 app or when your phone joins your home network, and it checks it as if you had written it
 there and then. If it cannot take it — someone you mentioned was deleted in the meantime —

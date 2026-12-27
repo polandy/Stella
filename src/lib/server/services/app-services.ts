@@ -17,6 +17,7 @@ import { createNextcloudServices, type NextcloudServices, type NextcloudWiring }
 import { createSqliteUnitOfWork } from '../db/unit-of-work';
 import { createNoteServices, type NoteServices, type NoteWiring } from './notes';
 import { createMcpServices, type McpServices } from './mcp';
+import { recordingHandlers } from '../domain/change-sets/by-hand';
 import { createOfflineServices, type OfflineServices, type OfflineWiring } from './offline';
 import { createPeopleServices, type PeopleServices, type PeopleWiring } from './people';
 import { createRecordServices, type RecordServices, type RecordWiring } from './records';
@@ -238,6 +239,9 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			interactions: story.interactions
 		}
 	});
+	const { receipts, commandDeps } = offline;
+	const recordDeps = { ...changeSets.changeSetDeps, receipts };
+	const recording = recordingHandlers(recordDeps, commandDeps.handlers);
 	const mcp = createMcpServices({
 		...wiring,
 		directory: people.directory,
@@ -261,7 +265,7 @@ export function createServices(wiring: ServicesWiring): AppServices {
 		assistant,
 		release,
 		health,
-		offline,
+		offline: { ...offline, commandDeps: { ...commandDeps, handlers: recording } },
 		changeSets,
 		mcp,
 		gifts,

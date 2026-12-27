@@ -6,7 +6,15 @@ import {
 	type ComposerState
 } from './composer-state';
 import type { SetResult } from './composer-send';
-import { HandOver, LeftComposers, holdsDraft, leftComposer } from './left-composer';
+import {
+	HandOver,
+	LeftComposers,
+	holdsDraft,
+	leftComposer,
+	startingFrom,
+	undoneDraft,
+	withStartedSince
+} from './left-composer';
 
 const state = (more: Partial<ComposerState> = {}): ComposerState => ({
 	...composerAtOpen({
@@ -34,6 +42,18 @@ const listed = (status: SetResult['status']): SetResult => ({
 	momentLeft: null,
 	review: null,
 	error: null
+});
+
+describe('startingFrom', () => {
+	it('is the draft alone: no suggestions, no undo to take over', () => {
+		const draft = state({ body: 'x' });
+		expect(startingFrom(draft)).toEqual({
+			state: draft,
+			review: null,
+			onSuggestions: false,
+			undo: null
+		});
+	});
 });
 
 describe('leftComposer', () => {
@@ -86,6 +106,72 @@ describe('leftComposer', () => {
 		expect(
 			leftComposer(state({ body: 'x', sending: sending as ComposerState['sending'] }), beside)
 		).toBeNull();
+	});
+});
+
+describe('a save taken back', () => {
+	const sending = {
+		body: 'x',
+		visibility: 'shared' as const,
+		newPeople: [],
+		entryDate: '2026-12-21'
+	};
+
+	it('is the composer as it was saved: a draft again on its day, under a new name', () => {
+		const photos = [new File(['x'], 'lake.jpg')];
+		const typed = state({ body: 'Swam', subjectIds: ['ben'], photos, visibility: 'private' });
+		const saving = { ...typed, sending, active: { start: 0, query: 'S' } };
+		expect(undoneDraft(saving, 'cmd-2')).toEqual({
+			...typed,
+			startDay: '2026-12-21',
+			commandId: 'cmd-2'
+		});
+	});
+
+	const undone = state({
+		body: 'With @Lea',
+		picks: [{ start: 5, end: 9, id: 'lea' }],
+		commandId: 'cmd-2'
+	});
+
+	it('comes back alone when nothing was started since', () => {
+		expect(withStartedSince(undone, null)).toEqual(undone);
+		const result = listed('saved');
+		expect(withStartedSince(undone, state({ visibility: 'private', result }))).toEqual({
+			...undone,
+			result
+		});
+	});
+
+	it('stands above what was started since, whose picks, people and photos stay right', () => {
+		const photo = new File(['x'], 'lake.jpg');
+		const since = state({
+			body: '@Ben too',
+			picks: [{ start: 0, end: 4, id: 'ben' }],
+			anchorId: 'ben',
+			subjectIds: ['mia'],
+			visibility: 'private',
+			photos: [photo]
+		});
+		const both = withStartedSince({ ...undone, anchorId: 'lea' }, since);
+		expect(both).toMatchObject({
+			body: 'With @Lea\n\n@Ben too',
+			anchorId: 'lea',
+			subjectIds: ['ben', 'mia'],
+			// Text typed as private is never offered as shared.
+			visibility: 'private',
+			photos: [photo],
+			commandId: 'cmd-2'
+		});
+		expect(both.picks.map(({ start, end, id }) => [both.body.slice(start, end), id])).toEqual([
+			['@Lea', 'lea'],
+			['@Ben', 'ben']
+		]);
+	});
+
+	it('adds no empty lines for a photo picked since', () => {
+		const since = state({ photos: [new File(['x'], 'lake.jpg')] });
+		expect(withStartedSince(undone, since).body).toBe('With @Lea');
 	});
 });
 

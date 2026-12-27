@@ -2,6 +2,7 @@ import { getContext, setContext } from 'svelte';
 import {
 	createPendingRemovals,
 	type NoticeAction,
+	type NoticeExtras,
 	type NoticeLink,
 	type Removal,
 	type RemovalsSnapshot
@@ -23,7 +24,7 @@ export interface Removals {
 	/** Reactive — reading it inside `$derived` tracks the pending list. */
 	isPending(key: string): boolean;
 	/** Returns the notice's id (`RemovalsSnapshot.notices`). */
-	notify(text: string, takeBack?: () => void, action?: NoticeAction): number;
+	notify(text: string, takeBack?: () => void, action?: NoticeAction, extras?: NoticeExtras): number;
 	/** Focus the *Undo* of `noticeId` once rendered; false when the notice is gone or has no Undo. */
 	focusNoticeUndo(noticeId: number): boolean;
 	/** A message with a link to what it announces — *Lena Köhler added · Open*. */

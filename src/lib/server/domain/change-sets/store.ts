@@ -19,6 +19,8 @@ export interface ChangeSetRepository {
 	insert(row: ChangeSet): Promise<boolean>;
 	find(householdId: string, id: string): Promise<ChangeSet | null>;
 	markUndone(householdId: string, id: string, at: number): Promise<void>;
+	/** The files of photos kept in sets created before `at` alone: no photo and no later set names them. */
+	filesOnlyKeptBefore(at: number): Promise<string[]>;
 	/** Deletes the sets created before `at`; returns how many went. */
 	pruneBefore(at: number): Promise<number>;
 }

@@ -1234,7 +1234,8 @@ onto a new server still recognises what an unsent phone already delivered. Only 
 receipt is restored; one pending at the export is left out, so its resend is applied once.
 
 ### change_set
-One applied change set of the assistant and what takes it back.
+One applied change set and what takes it back: the assistant's, or a moment saved or edited by hand,
+which is a set of one (docs/dev/02 §2.23).
 
 | column | type | notes |
 |---|---|---|
@@ -1242,12 +1243,12 @@ One applied change set of the assistant and what takes it back.
 | household_id | text fk | removed with the household |
 | member_id | text fk → user.id | who saved it; removed with the member |
 | created_at | integer | milliseconds |
-| inverse | text | JSON: what takes the set back; for a link, a membership or a tag the whole row before and after |
+| inverse | text | JSON: what takes the set back; for a link, a membership or a tag the whole row before and after; for a moment's edit its text, people, day, visibility and, by hand, its photo rows |
 | undone_at | integer null | when it was taken back |
-| moment | text null | JSON `{entryId, digest, contactId}`: the moment written inside the set; its undo removes it while the digest is unchanged |
+| moment | text null | JSON `{entryId, digest, contactId}`, by hand also its photos and Immich references: the moment written inside the set; its undo removes it while the digest is unchanged |
 
 **Pruned at start and whenever a set is written, once created more than 24 hours ago**
-(`CHANGE_SET_RETENTION_MS`), since it holds the old values. It is left out of the household export (§2.15).
+(`CHANGE_SET_RETENTION_MS`), since it holds the old values. The files of photos an edit took off go with it. It is left out of the household export (§2.15).
 
 ### change_proposal
 What an MCP client proposed and has yet to confirm (docs/dev/02 §2.28.10).

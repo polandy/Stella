@@ -9,6 +9,8 @@ export const home: HomeMessages = {
 	'home.intro': 'Schreib auf, was war – der ganze Haushalt sieht es, außer du hältst es privat.',
 	'home.momentSaved': 'Moment gespeichert',
 	'home.momentSaved.show': 'Zeigen',
+	'home.momentChanged': 'Änderungen gespeichert',
+	'home.momentKept': 'Auf diesem Gerät behalten. Er wird gesendet, sobald du wieder online bist.',
 	'home.you': 'Du',
 	'home.atAGlance': 'Auf einen Blick',
 	'home.comingUp': 'Kommt bald',
