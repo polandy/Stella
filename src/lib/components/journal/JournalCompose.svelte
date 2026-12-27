@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import type { SubmitFunction } from '$app/forms';
 	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import ImmichLibraryPicker from '#lib/components/immich/ImmichLibraryPicker.svelte';
@@ -22,7 +21,7 @@
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { onMount, tick, untrack, type ComponentProps } from 'svelte';
 	import { ulid } from 'ulid';
-	import { discardedDrafts } from './discarded.js';
+	import { discardedDrafts, openJournal } from './discarded.js';
 	import MomentFields from './MomentFields.svelte';
 	import MomentPhotos from './MomentPhotos.svelte';
 
@@ -96,8 +95,10 @@
 	}
 
 	async function bringBack(left: JournalDraft) {
-		const journal = `/contacts/${contact.id}/journal`;
-		const isBack = await discardedDrafts.give(contact.id, left, () => goto(journal));
+		const { id } = contact;
+		const isBack = await discardedDrafts
+			.give(id, left, () => openJournal(removals, id))
+			.catch(() => false);
 		// The page could not be opened, or a save is on its way: the text stays on offer.
 		if (!isBack) offer(left);
 	}

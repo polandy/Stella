@@ -1,12 +1,11 @@
-import { goto } from '$app/navigation';
 import type { Translate } from '#lib/i18n/translate.js';
 import { editOf, isEdited, type EditableEntry, type EntryEdit } from '#lib/story/entry-edit.js';
 import type { Removals } from '#lib/undo/context.svelte.js';
 import { tick } from 'svelte';
-import { discardedEdits } from './discarded';
+import { discardedEdits, openJournal } from './discarded';
 
 interface Deps {
-	removals: Pick<Removals, 'notify'>;
+	removals: Pick<Removals, 'notify' | 'flush'>;
 	t: Translate;
 	/** Whose journal or page the entries are on. */
 	contactId: string;
@@ -86,9 +85,14 @@ export class EntryEditing {
 	async #bringBack(left: EntryEdit): Promise<void> {
 		const { removals, t, contactId } = this.#deps;
 		if (this.saving) return this.#offer(left);
-		const journal = `/contacts/${contactId}/journal`;
-		const isBack = await discardedEdits.give(contactId, left, () => goto(journal));
-		// Somebody removed the moment meanwhile: there is nothing left to change.
-		if (!isBack) removals.notify(t('undo.failed'));
+		try {
+			const open = () => openJournal(removals, contactId);
+			const isBack = await discardedEdits.give(contactId, left, open);
+			// Somebody removed the moment meanwhile: there is nothing left to change.
+			if (!isBack) removals.notify(t('undo.failed'));
+		} catch {
+			// The journal could not be read: the change stays on offer.
+			this.#offer(left);
+		}
 	}
 }

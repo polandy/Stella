@@ -121,12 +121,12 @@
 		{/if}
 	</div>
 	{@render photos()}
-	<!-- On a phone it also fills the few pixels down to the tab bar, where text would show through. -->
+	<!-- Wider than the field by its focus ring; on a phone it also fills the few pixels down to the tab bar. -->
 	<div
 		bind:this={bar}
 		data-toasts-above
 		data-testid="moment-bar"
-		class="@container sticky bottom-0 z-10 border-t border-border-subtle bg-card py-2 after:absolute after:inset-x-0 after:top-full after:h-1 after:bg-card md:after:hidden"
+		class="@container sticky bottom-0 z-10 -mx-1 border-t border-border-subtle bg-card px-1 py-2 after:absolute after:inset-x-0 after:top-full after:h-1 after:bg-card md:after:hidden"
 	>
 		<!-- In the bar, so neither a refusal nor a question is out of view under a long text. -->
 		{#if error || questions.length}

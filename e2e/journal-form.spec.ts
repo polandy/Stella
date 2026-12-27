@@ -147,6 +147,34 @@ test('Undo from another page leads back to the journal with the text', async ({ 
 	await expect(text(open)).toBeFocused();
 });
 
+test('Undo from another page keeps the text through a removal on its way and a journal out of reach', async ({
+	page
+}) => {
+	const letters = await onNewPerson(page);
+	await saveInStory(page, `Eins ${letters}`);
+	const journal = await toJournal(page);
+	await write(page).click();
+	await text(form(page)).fill('Across the garden');
+	await form(page).getByRole('button', { name: 'Cancel' }).click();
+	await page.goBack();
+	await expect(story(page, `Eins ${letters}`)).toHaveCount(1);
+	const undo = discarded(page, 'Moment discarded').getByRole('button', { name: 'Undo' });
+
+	const reads = '**/journal/__data.json*';
+	await page.route(reads, (route) => route.abort());
+	await undo.click();
+	await expect(undo).toBeEnabled();
+	await expect(form(page)).toHaveCount(0);
+	await page.unroute(reads);
+
+	// A removal waiting for its window is sent on the way.
+	await story(page, `Eins ${letters}`).getByRole('button', { name: 'Remove' }).click();
+	await undo.click();
+	await expect(page).toHaveURL(journal);
+	await expect(text(form(page))).toHaveValue('Across the garden');
+	await expect(card(page, `Eins ${letters}`)).toHaveCount(0);
+});
+
 test('Cancel on an empty form says nothing, and Escape never discards text', async ({ page }) => {
 	const open = await composeOnNewPerson(page);
 	await open.getByRole('button', { name: 'Cancel' }).click();
@@ -213,6 +241,57 @@ test('the pencil closes an edit as Cancel does, and one in Activity is brought b
 	await toJournal(page);
 	await discarded(page, 'Changes discarded').getByRole('button', { name: 'Undo' }).click();
 	await expect(text(editor(page))).toHaveValue(`Neu ${letters}`);
+});
+
+test('an edit brought back takes the place of another, which is offered back in turn', async ({
+	page
+}) => {
+	const letters = await onNewPerson(page);
+	await saveInStory(page, `Eins ${letters}`);
+	await toJournal(page);
+	await write(page).click();
+	await pickDay(form(page), '2019-03-09');
+	await text(form(page)).fill(`Zwei ${letters}`);
+	await form(page).getByRole('button', { name: 'Save moment' }).click();
+	await expect(form(page)).toHaveCount(0);
+
+	await card(page, `Eins ${letters}`).getByRole('button', { name: 'Edit moment' }).click();
+	await text(editor(page)).fill('first change');
+	// Opening another entry puts this one away as Cancel does.
+	await card(page, `Zwei ${letters}`).getByRole('button', { name: 'Edit moment' }).click();
+	await expect(text(editor(page))).toHaveValue(`Zwei ${letters}`);
+	await text(editor(page)).fill('second change');
+	const undo = discarded(page, 'Changes discarded').getByRole('button', { name: 'Undo' });
+	await undo.click();
+	await expect(text(editor(page))).toHaveValue('first change');
+	await expect(undo).toHaveCount(1);
+	await undo.click();
+	await expect(text(editor(page))).toHaveValue('second change');
+});
+
+test('says so when the moment of a cancelled edit is gone', async ({ page }) => {
+	const letters = await onNewPerson(page);
+	await saveInStory(page, `Alt ${letters}`);
+	await toJournal(page);
+	await card(page, `Alt ${letters}`).getByRole('button', { name: 'Edit moment' }).click();
+	await text(editor(page)).fill(`Neu ${letters}`);
+	await editor(page).getByRole('button', { name: 'Cancel' }).click();
+	await card(page, `Alt ${letters}`).getByRole('button', { name: 'Delete moment' }).click();
+	await expect(card(page, `Alt ${letters}`)).toHaveCount(0);
+	await discarded(page, 'Changes discarded').getByRole('button', { name: 'Undo' }).click();
+	await expect(page.getByText('That could not be undone.')).toBeVisible();
+	await expect(editor(page)).toHaveCount(0);
+});
+
+test('a refusal stands in the bar, and Cancel takes it along', async ({ page }) => {
+	const open = await composeOnNewPerson(page);
+	await text(open).fill('   ');
+	await open.getByRole('button', { name: 'Save moment' }).click();
+	await expect(bar(open).getByRole('alert')).toHaveText('Please write something before saving.');
+	await open.getByRole('button', { name: 'Cancel' }).click();
+	await expect(open).toHaveCount(0);
+	await write(page).click();
+	await expect(open.getByRole('alert')).toHaveCount(0);
 });
 
 test('says a moment joins that day only for the same day and audience, a tag filter aside', async ({
