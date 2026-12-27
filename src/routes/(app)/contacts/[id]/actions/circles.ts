@@ -58,6 +58,10 @@ export const circleActions = {
 	// Their role in one circle, changed where their circles are read (docs/dev/02 §2.2); a command, so a change set can take it back.
 	setCircleRole: async ({ request, params, locals }) => {
 		const form = await request.formData();
+		// A file part is not a role: refuse it rather than let it read as no role.
+		if (typeof (form.get('role') ?? '') !== 'string') {
+			return fail(400, { circleError: say(locals, 'errors.form.checkAndRetry') });
+		}
 		return applyCommandFromForm(
 			locals,
 			form,

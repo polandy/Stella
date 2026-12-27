@@ -84,6 +84,17 @@ describe('setCircleRole', () => {
 	});
 });
 
+describe('setCircleRole with a role that is not text', () => {
+	it('is refused and changes no role, instead of clearing it', async () => {
+		const { services, reroled } = household();
+		const file = new File(['Alto'], 'role.txt');
+		expect(await reRole(services, formOf({ circleId: 'k1', role: file }))).toEqual(
+			refused(en('errors.form.checkAndRetry'))
+		);
+		expect(reroled).toEqual([]);
+	});
+});
+
 describe('setCircleRole for a person the viewer cannot see', () => {
 	it('is a page not found and changes no role', async () => {
 		const { services, reroled } = household(false);

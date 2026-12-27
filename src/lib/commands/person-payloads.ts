@@ -189,7 +189,7 @@ export const JournalEditSchema = v.object({
 	title: optionalText
 });
 
-/** A moment of the member's own taken off a person's journal, its photos with it. */
+/** A moment of the member's own taken off a person's journal; one that holds photos is refused. */
 export const JournalRemoveSchema = v.object({ contactId: nonEmpty, entryId: nonEmpty });
 
 /** A note reworded; only its author may (docs/dev/02 §2.5). */
