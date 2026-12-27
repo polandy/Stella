@@ -383,7 +383,8 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   (*Moment form*, §5.7); day and visibility are words. A × only marks a photo (*1 photo goes when
   you save*, with *Undo*). New picks show dashed until saved. *Cancel*, or the pencil again, closes
   it, with *Changes discarded · Undo* when something was changed. One item is open at a time.
-  Online only.
+  *Focus* above the text lets the editor fill the window (*Moment form*, §5.7); saving or leaving
+  leads back to the item. Online only.
 
 #### Gifts card
 
