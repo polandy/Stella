@@ -126,7 +126,6 @@
 				if (chosen) onsaved(chosen, href);
 				return;
 			}
-			// Another redirect is the sign-in page: follow it.
 			if (result.type === 'redirect') return update();
 			const reason = result.type === 'failure' ? result.data?.[errorKey] : null;
 			refusal = typeof reason === 'string' ? reason : couldNotSave;

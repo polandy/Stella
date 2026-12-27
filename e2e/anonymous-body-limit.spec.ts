@@ -28,6 +28,17 @@ test('refuses an oversized anonymous POST but lets a bearer-token upload of that
 			data: `email=a%40b.test&password=${BIG}`
 		});
 		expect(refused.status()).toBe(TOO_LARGE);
+
+		// An enhanced form is sent to sign in instead, so it keeps its text (docs/dev/02 §2.1).
+		const action = await anonymous.request.post('/login', {
+			headers: {
+				'content-type': 'application/x-www-form-urlencoded',
+				origin: new URL(baseURL ?? '').origin,
+				'x-sveltekit-action': 'true'
+			},
+			data: `email=a%40b.test&password=${BIG}`
+		});
+		expect(await action.json()).toEqual({ type: 'redirect', status: 302, location: '/login' });
 	} finally {
 		await anonymous.close();
 	}
