@@ -31,6 +31,7 @@ const audience = (scope: Locator) => scope.getByRole('switch', { name: 'Share wi
 const bar = (scope: Locator) => scope.getByTestId('moment-bar');
 const write = (page: Page) => page.getByRole('button', { name: 'Write a moment' });
 const discarded = (page: Page, says: string) => toast(page).filter({ hasText: says });
+const removed = (page: Page) => toast(page).filter({ hasText: 'Moment removed' });
 const card = (page: Page, says: string) => page.locator('main article', { hasText: says });
 
 async function toJournal(page: Page): Promise<string> {
@@ -311,7 +312,38 @@ test('an edit brought back takes the place of another, which is offered back in 
 	await expect(text(editor(page))).toHaveValue('second change');
 });
 
-test('says so when the moment of a cancelled edit is gone', async ({ page }) => {
+for (const place of ['journal', 'Activity'] as const) {
+	test(`removing a moment while it is edited offers one Undo, for it and its changes, in the ${place}`, async ({
+		page
+	}) => {
+		const letters = await onNewPerson(page);
+		await saveInStory(page, `Alt ${letters}`);
+		if (place === 'journal') await toJournal(page);
+		const row = (says: string | Locator) =>
+			page
+				.locator(place === 'journal' ? 'main article' : '[data-story-item]')
+				.filter(typeof says === 'string' ? { hasText: says } : { has: says });
+		await row(`Alt ${letters}`).getByRole('button', { name: 'Edit moment' }).click();
+		await text(editor(page)).fill(`Neu ${letters}`);
+		await row(editor(page))
+			.getByRole('button', { name: /^(Delete|Remove) moment$/ })
+			.click();
+		await expect(editor(page)).toHaveCount(0);
+		await expect(removed(page)).toHaveCount(1);
+		await expect(discarded(page, 'Changes discarded')).toHaveCount(0);
+		await removed(page).getByRole('button', { name: 'Undo' }).click();
+		await expect(text(editor(page))).toHaveValue(`Neu ${letters}`);
+		await expect(text(editor(page))).toBeFocused();
+
+		await page.reload();
+		await appReady(page);
+		await expect(row(`Alt ${letters}`)).toBeVisible();
+	});
+}
+
+test('Undo of a cancelled edit takes back the removal of its moment, never sends it', async ({
+	page
+}) => {
 	const letters = await onNewPerson(page);
 	await saveInStory(page, `Alt ${letters}`);
 	await toJournal(page);
@@ -320,6 +352,27 @@ test('says so when the moment of a cancelled edit is gone', async ({ page }) => 
 	await editor(page).getByRole('button', { name: 'Cancel' }).click();
 	await card(page, `Alt ${letters}`).getByRole('button', { name: 'Delete moment' }).click();
 	await expect(card(page, `Alt ${letters}`)).toHaveCount(0);
+	await discarded(page, 'Changes discarded').getByRole('button', { name: 'Undo' }).click();
+	await expect(text(editor(page))).toHaveValue(`Neu ${letters}`);
+	await expect(text(editor(page))).toBeFocused();
+	await expect(removed(page)).toHaveCount(0);
+
+	await page.reload();
+	await appReady(page);
+	await expect(card(page, `Alt ${letters}`)).toBeVisible();
+});
+
+test('says so when the moment of a cancelled edit is gone', async ({ page }) => {
+	const letters = await onNewPerson(page);
+	await saveInStory(page, `Alt ${letters}`);
+	await toJournal(page);
+	await card(page, `Alt ${letters}`).getByRole('button', { name: 'Edit moment' }).click();
+	await text(editor(page)).fill(`Neu ${letters}`);
+	await editor(page).getByRole('button', { name: 'Cancel' }).click();
+	await card(page, `Alt ${letters}`).getByRole('button', { name: 'Delete moment' }).click();
+	// Leaving the page sends the removal, which nothing takes back after that.
+	await follow(page.getByRole('link', { name: 'People' }).first());
+	await expect(page).not.toHaveURL(/\/journal$/);
 	await discarded(page, 'Changes discarded').getByRole('button', { name: 'Undo' }).click();
 	await expect(page.getByText('That could not be undone.')).toBeVisible();
 	await expect(editor(page)).toHaveCount(0);

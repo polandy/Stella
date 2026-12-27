@@ -28,7 +28,6 @@
 	import { placeholderFor } from '#lib/privacy/veil.js';
 	import { useVeil } from '#lib/privacy/veil.svelte.js';
 	import { savedMomentAnchor } from '#lib/stream/saved-moment.js';
-	import { focusMoment } from '#lib/undo/moment-toast.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey as buildKey } from '#lib/undo/keys.js';
 	import { removeThroughAction } from '#lib/undo/deferred-removal.js';
@@ -190,11 +189,10 @@
 		event.preventDefault();
 		const body = new FormData(event.currentTarget as HTMLFormElement);
 		const key = removalKey(item);
-		if (moments.isOn(item.id)) moments.putAway();
 		removals.remove({
 			key,
 			label: removedLabel(item),
-			...(item.kind === 'journal' && { onUndone: () => void focusMoment(item.id) }),
+			...(item.kind === 'journal' && { onUndone: moments.setAside(item.id) }),
 			commit: async () => {
 				await removeThroughAction(fetch, removeAction(item), body);
 				items = items.filter((other) => removalKey(other) !== key);
