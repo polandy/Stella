@@ -108,7 +108,7 @@ One line per check; `references/full-tier.md` §1–§5 holds each in depth for 
 
 ## 6. CI status — fix failures
 
-- `gh pr checks <PR>`: **all green** — the `verify` job (`bun run lint`, `bun run check`, `bun run test`, `scripts/dev-smoke.sh`) and `e2e`.
+- `gh pr checks <PR>`: **all green** — the `verify` job (`bun run lint`, `bun run check`, `bun run test:coverage`, `bun run coverage:changed` for changed lines no unit test runs, `scripts/dev-smoke.sh`) and `e2e`.
 - Red: fix it on the PR branch, re-run the failing `verify` steps locally, commit, push, wait for the re-run; repeat until green.
 - Commit types follow **user-facing impact** (release-please, §8.9): a user-visible change committed as `chore:` vanishes from the release notes — a finding.
 
