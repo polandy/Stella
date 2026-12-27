@@ -6,7 +6,7 @@
 		groupSummary,
 		previewRows,
 		recipientsField,
-		formBirth,
+		formBirths,
 		type GroupFormRow
 	} from '#lib/gifts/group-form.js';
 	import { GIFT_GROUP_MAX_RECIPIENTS } from '#lib/gifts/group-plan.js';
@@ -36,7 +36,7 @@
 	let picked = $state<string[]>([]);
 
 	const byId = $derived(new Map(people.map((p) => [p.id, p])));
-	const birthOf = (id: string) => formBirth(byId.get(id));
+	const birthOf = $derived(formBirths(people));
 	const previews = $derived(previewRows(group.when, rows, birthOf, today));
 	const count = $derived(groupSummary(previews).chosen);
 	const recipients = $derived(recipientsField(previews, rows));

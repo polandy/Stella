@@ -11,10 +11,10 @@
 		holdersOf,
 		STOCK_OCCASIONS,
 		stockWhen,
+		stockWhenOf,
 		withoutOccasion,
 		type StockOccasion
 	} from '#lib/gifts/stock-assign.js';
-	import { partialDateOfDay } from '#lib/dates/partial-date.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
@@ -91,8 +91,7 @@
 	function occasionLabel(which: StockOccasion): string {
 		if (which === 'now') return t('gifts.stock.assign.now');
 		const [only] = picked.length === 1 ? picked : [];
-		const birth = only?.recordedBirth ? partialDateOfDay(only.recordedBirth) : null;
-		const day = stockWhen(which, birth, today)?.on ?? null;
+		const day = stockWhenOf(which, only, today)?.on ?? null;
 		if (which === 'christmas')
 			return t('gifts.stock.assign.christmas', {
 				year: (stockWhen('christmas', null, today)?.on ?? today).slice(0, 4)

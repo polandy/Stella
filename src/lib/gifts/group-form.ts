@@ -24,14 +24,18 @@ export function groupLanding(
 		: recipients[0].contactId;
 }
 
-/** The birth date on record of a listed person, its shape saying the precision; a birthday row's day without a year counts as none, as an age may still be typed beside it (D5). */
-export function formBirth(
-	person: Pick<SelectablePerson, 'birthDate' | 'recordedBirth'> | undefined
-): PartialDate | null {
-	const value = person?.recordedBirth ?? null;
-	if (value === null || (value.startsWith('--') && !person?.birthDate)) return null;
-	if (/^\d{4}$/.test(value)) return { value, precision: 'year' };
-	return partialDateOfDay(value);
+/** The birth date on record of each listed person by id, its shape saying the precision; a birthday row's day without a year counts as none, as an age may still be typed beside it (D5). */
+export function formBirths(
+	people: readonly Pick<SelectablePerson, 'id' | 'birthDate' | 'recordedBirth'>[]
+): (id: string) => PartialDate | null {
+	const byId = new Map(people.map((person) => [person.id, person]));
+	return (id) => {
+		const person = byId.get(id);
+		const value = person?.recordedBirth ?? null;
+		if (value === null || (value.startsWith('--') && !person?.birthDate)) return null;
+		if (/^\d{4}$/.test(value)) return { value, precision: 'year' };
+		return partialDateOfDay(value);
+	};
 }
 
 /** A set of people one tap ticks; never stored (F7). */
