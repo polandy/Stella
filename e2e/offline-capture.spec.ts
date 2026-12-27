@@ -224,8 +224,9 @@ test.describe('signed in', () => {
 		page,
 		context
 	}) => {
+		const text = `sent once despite a lost answer ${test.info().repeatEachIndex}`;
 		await context.setOffline(true);
-		await keepMoment(page, 'sent once despite a lost answer');
+		await keepMoment(page, text);
 
 		// Stella receives and applies the batch; the answer never reaches the page.
 		const applied = new Promise<void>((resolve) => {
@@ -240,14 +241,14 @@ test.describe('signed in', () => {
 		await expect(kept(page)).toHaveAttribute('data-outbox-state', 'pending');
 
 		// Sent again when the app opens: recognised by its name, not stored a second time.
-		await page.unroute('**/api/commands');
 		const resent = nextSending(page);
+		await page.unroute('**/api/commands');
 		await page.reload();
 		const { answers } = (await (await resent).json()) as { answers: { status: string }[] };
 		expect(answers.map((answer) => answer.status)).toEqual(['applied']);
 		await expect(page.getByTestId('outbox')).toHaveCount(0);
 		await page.reload();
-		await expect(inStream(page, 'sent once despite a lost answer')).toHaveCount(1);
+		await expect(inStream(page, text)).toHaveCount(1);
 	});
 
 	test('refuses an edit made after the answer to its first sending was lost, instead of dropping it', async ({

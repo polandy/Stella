@@ -167,10 +167,10 @@ test('keeps a new person offline, stays ready for the next, and adds them when b
 	).toBeVisible();
 	await expect(page.getByLabel('First name')).toHaveValue('');
 
-	await context.setOffline(false);
 	const sent = nextSending(page);
-	await page.goto('/');
+	await context.setOffline(false);
 	await sent;
+	await page.goto('/');
 	await expect(page.getByTestId('outbox')).toHaveCount(0);
 	await openPerson(page, /Offlino Vogelsang/);
 	await expect(page.getByRole('heading', { name: 'Offlino Vogelsang' })).toBeVisible();
