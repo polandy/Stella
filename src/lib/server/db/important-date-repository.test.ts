@@ -141,8 +141,7 @@ describe('createDrizzleImportantDateRepository', () => {
 				createdBy: U1,
 				visibility: 'shared',
 				displayName: 'Roughly',
-				birthDate: '2016',
-				birthDatePrecision: 'age'
+				birthYearEstimate: '2016'
 			})
 			.run();
 		const sources = await repo.listSourcesVisibleTo(viewerU1);
@@ -160,8 +159,7 @@ describe('createDrizzleImportantDateRepository', () => {
 					createdBy: U1,
 					visibility: 'shared',
 					displayName: 'Roughly',
-					birthDate: '1992',
-					birthDatePrecision: 'age'
+					birthYearEstimate: '1992'
 				},
 				{
 					id: 'c-estimated-priv',
@@ -234,41 +232,49 @@ describe('createDrizzleImportantDateRepository', () => {
 describe('estimated birth years', () => {
 	const birthOf = (id: string) =>
 		db
-			.select({ birthDate: schema.contact.birthDate, precision: schema.contact.birthDatePrecision })
+			.select({
+				birthDate: schema.contact.birthDate,
+				precision: schema.contact.birthDatePrecision,
+				estimate: schema.contact.birthYearEstimate
+			})
 			.from(schema.contact)
 			.where(eq(schema.contact.id, id))
 			.get();
 	const estimate = (id: string, year: string) =>
 		db
 			.update(schema.contact)
-			.set({ birthDate: year, birthDatePrecision: 'age' })
+			.set({ birthDate: null, birthDatePrecision: 'full', birthYearEstimate: year })
 			.where(eq(schema.contact.id, id))
 			.run();
 
 	it('keeps, replaces and clears an estimate where no day is on record', async () => {
 		estimate('c-shared', '1990');
 		expect(await repo.setBirthYear(viewerU1, 'c-shared', '1992', 5)).toBe(true);
-		expect(birthOf('c-shared')).toEqual({ birthDate: '1992', precision: 'age' });
+		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full', estimate: '1992' });
 		expect(await repo.setBirthYear(viewerU1, 'c-shared', null, 6)).toBe(true);
-		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full' });
+		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full', estimate: null });
 	});
 
 	it('never writes over a day, nor on a person the viewer does not see', async () => {
 		expect(await repo.setBirthYear(viewerU1, 'c-shared', '1992', 5)).toBe(false);
-		expect(birthOf('c-shared')).toEqual({ birthDate: '1985-07-02', precision: 'full' });
+		expect(birthOf('c-shared')).toEqual({
+			birthDate: '1985-07-02',
+			precision: 'full',
+			estimate: null
+		});
 		estimate('c-priv', '1990');
 		expect(await repo.setBirthYear(viewerU2, 'c-priv', '1992', 5)).toBe(false);
-		expect(birthOf('c-priv')).toEqual({ birthDate: '1990', precision: 'age' });
+		expect(birthOf('c-priv')).toEqual({ birthDate: null, precision: 'full', estimate: '1990' });
 	});
 
 	it('lets a birthday with its year clear the estimate in the same write, and only then', async () => {
 		estimate('c-shared', '1990');
 		await repo.insert(date({ id: 'd1', kind: 'birthday', date: '--03-14' }));
-		expect(birthOf('c-shared')).toEqual({ birthDate: '1990', precision: 'age' });
+		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full', estimate: '1990' });
 		await repo.insert(date({ id: 'd2', kind: 'birthday', date: '1992-03-14' }), {
 			replacesBirthYear: true
 		});
-		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full' });
+		expect(birthOf('c-shared')).toEqual({ birthDate: null, precision: 'full', estimate: null });
 	});
 
 	it('replaces the birthday rows there with a new one, which stays muted when one was', async () => {
@@ -288,7 +294,11 @@ describe('estimated birth years', () => {
 		await repo.insert(date({ id: 'd1', kind: 'birthday', date: '1992-03-14' }), {
 			replacesBirthYear: true
 		});
-		expect(birthOf('c-shared')).toEqual({ birthDate: '1985-07-02', precision: 'full' });
+		expect(birthOf('c-shared')).toEqual({
+			birthDate: '1985-07-02',
+			precision: 'full',
+			estimate: null
+		});
 	});
 });
 

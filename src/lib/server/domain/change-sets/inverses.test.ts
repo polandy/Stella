@@ -4,6 +4,7 @@ import type { Command } from '../../../commands/commands';
 import { ITEM_KINDS, commandOf } from '../../../assistant/proposals';
 import { inEnglish } from '../../../i18n/phrase';
 import { ContactGoneError } from '../contacts/require-visible';
+import { storedBirth } from '../contacts/stored-birth';
 import * as schema from '../../db/schema';
 import { createServices } from '../../services/app-services';
 import { changeSetCommands as add, changeSetDb, commandWith } from '../testing/change-set-db';
@@ -58,7 +59,7 @@ const insertBirthday = (row: Partial<typeof importantDate.$inferInsert> = {}) =>
 const setBorn = (birthDate: string, birthDatePrecision: 'year' | 'age') =>
 	world.db
 		.update(contact)
-		.set({ birthDate, birthDatePrecision, ...oldTimes })
+		.set({ ...storedBirth({ birthDate, birthDatePrecision }), ...oldTimes })
 		.run();
 
 describe('what takes a set back', () => {
@@ -81,9 +82,11 @@ describe('what takes a set back', () => {
 
 	it('undo of an added birth year removes it', async () => {
 		await apply(fresh(add.birthYear('2019')));
-		expect(all.contact()).toMatchObject([{ birthDate: '2019', birthDatePrecision: 'age' }]);
+		expect(all.contact()).toMatchObject([{ birthDate: null, birthYearEstimate: '2019' }]);
 		expect(await undo()).toEqual(undone);
-		expect(all.contact()).toMatchObject([{ birthDate: null, birthDatePrecision: 'full' }]);
+		expect(all.contact()).toMatchObject([
+			{ birthDate: null, birthDatePrecision: 'full', birthYearEstimate: null }
+		]);
 	});
 
 	it('an added record goes with its mentions and givers, and no notice is written', async () => {
@@ -129,7 +132,9 @@ describe('what takes a set back', () => {
 			expect(row?.createdAt).toBe(YESTERDAY);
 			expect(row?.updatedAt).toBe(YESTERDAY + 1);
 			expect(row?.visibility).toBe('shared');
-			expect([row?.birthDate, row?.birthDatePrecision]).toEqual(['2018', precision]);
+			expect([row?.birthDate, row?.birthYearEstimate]).toEqual(
+				precision === 'age' ? [null, '2018'] : ['2018', null]
+			);
 			expect(all.contact()).toEqual(before);
 		}
 	);
@@ -160,7 +165,7 @@ describe('what takes a set back', () => {
 		const before = everything();
 		await apply({ command: add.birthday('2019-03-05'), expect: '--03-04' });
 		expect(all.date()).toMatchObject([{ date: '2019-03-05', remind: 0 }]);
-		expect(all.contact()).toMatchObject([{ birthDate: null }]);
+		expect(all.contact()).toMatchObject([{ birthDate: null, birthYearEstimate: null }]);
 		expect(await undo()).toEqual(undone);
 		expect(everything()).toEqual(before);
 	});
@@ -169,7 +174,7 @@ describe('what takes a set back', () => {
 		const before = everything();
 		await apply(fresh(add.birthday('--03-04')), fresh(add.birthYear('2019')));
 		expect(all.date()).toMatchObject([{ date: '--03-04' }]);
-		expect(all.contact()).toMatchObject([{ birthDate: '2019', birthDatePrecision: 'age' }]);
+		expect(all.contact()).toMatchObject([{ birthDate: null, birthYearEstimate: '2019' }]);
 		expect(await undo()).toEqual(undone);
 		expect(everything()).toEqual(before);
 	});
@@ -181,7 +186,7 @@ describe('what takes a set back', () => {
 		const updatedAt = world.clock.now();
 		world.db.update(contact).set({ displayName: 'Lea M.', updatedAt }).run();
 		expect(await undo()).toEqual(undone);
-		const now = { displayName: 'Lea M.', birthDate: '2018', updatedAt: world.clock.now() };
+		const now = { displayName: 'Lea M.', birthYearEstimate: '2018', updatedAt: world.clock.now() };
 		expect(all.contact()).toMatchObject([now]);
 	});
 });

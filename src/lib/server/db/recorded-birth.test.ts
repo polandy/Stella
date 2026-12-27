@@ -4,6 +4,7 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { birthOf } from '../../when/resolve';
 import type { When } from '../../when/when';
 import { ContactGoneError } from '../domain/contacts/require-visible';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import { addGiftGroup } from '../domain/gifts/gift-groups';
 import { addGift, countOpenIdeas, InvalidGiftError, listOpenIdeas } from '../domain/gifts/gifts';
 import { assignFromStock } from '../domain/gifts/stock-assign';
@@ -52,8 +53,7 @@ function person(
 			householdId: H,
 			createdBy: 'u1',
 			displayName: id,
-			birthDate,
-			birthDatePrecision,
+			...storedBirth({ birthDate, birthDatePrecision }),
 			...over
 		})
 		.run();
