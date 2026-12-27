@@ -325,7 +325,8 @@ export function commandsOf(
 	frame: Omit<CommandFrame, 'id'> & { newId: () => string }
 ): SetCommand[] {
 	const { newId, issuedAt, visibility } = frame;
-	const framed = (): CommandFrame => ({ id: newId(), issuedAt, visibility });
+	const { keepFrom } = review.sorted;
+	const framed = (): CommandFrame => ({ id: newId(), issuedAt, visibility, keepFrom });
 	const added = newPeopleOf(review)
 		.filter((person) => person.savable)
 		.map((person) => addCommandOf(person, framed()));

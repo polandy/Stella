@@ -61,7 +61,8 @@ async function rowOf(
 		...(links && { links })
 	};
 	const [row] = previewOf(pick(reviewOf(sorted, 'x')), {
-		...{ photos: 0, anchorId: null, referenced: [], subjectIds: [], allowed: () => true, locale }
+		...{ photos: 0, anchorId: null, referenced: [], subjectIds: [], allowed: () => true, locale },
+		visibility: 'shared'
 	}).filter(({ action }) => action !== 'moment');
 	if (!row) throw new Error('No row');
 	return row;

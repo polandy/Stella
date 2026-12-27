@@ -156,6 +156,18 @@ describe('where a bought gift is kept (D20)', () => {
 		expect(gifts.rows.get(giftId)?.storedAt).toBe('Keller');
 	});
 
+	it('keeps the place of a gift already bought when none is said, as *Done* on an older page', async () => {
+		const giftId = await noteIdea('Bike');
+		await boughtAt(giftId, 'attic, box 3');
+		const before = gifts.rows.get(giftId)!.updatedAt;
+		now += 1000;
+		await bought(giftId);
+		expect(gifts.rows.get(giftId)).toMatchObject({ storedAt: 'attic, box 3', updatedAt: before });
+		await boughtAt(giftId, null);
+		await boughtAt(giftId, '  ');
+		expect(gifts.rows.get(giftId)?.storedAt).toBe('attic, box 3');
+	});
+
 	it('offers the places already used, latest first, each once', async () => {
 		const a = await noteIdea('Bike');
 		const b = await noteIdea('Book');

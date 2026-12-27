@@ -95,6 +95,56 @@ test('keeps a moment on today unless another day is picked', async ({ page }) =>
 	);
 });
 
+// A phone on its side: what opens upward out of the short sheet must not be cut off by it.
+test.describe('on a phone on its side', () => {
+	test.use({ viewport: { width: 667, height: 375 } });
+
+	test.beforeEach(async ({ page }) => {
+		await page.goto('/?compose');
+		await appReady(page);
+	});
+
+	test('shows the whole day calendar above the sheet', async ({ page }) => {
+		await dayPill(page).click();
+		await page.getByRole('menuitem', { name: 'Another day…' }).click();
+		const calendar = page.getByRole('group', { name: 'Choose a day' });
+		await expect(calendar).toBeVisible();
+		// Its box, not the clipped contents: taller than the room, it scrolls inside.
+		const box = calendar.locator('..');
+		await expect(box).toBeInViewport({ ratio: 1 });
+		for (const control of [
+			calendar.getByLabel('Year'),
+			calendar.getByRole('button', { name: 'Previous month' })
+		]) {
+			await control.scrollIntoViewIfNeeded();
+			await expect(control).toBeInViewport({ ratio: 1 });
+		}
+		const lastDay = calendar.locator('[data-day]').last();
+		await lastDay.scrollIntoViewIfNeeded();
+		// Not 1: a fractional scroll offset shaves a sub-pixel off the cell.
+		await expect(lastDay).toBeInViewport({ ratio: 0.99 });
+	});
+});
+
+// A short window with more room above the field than below it: the field sits low enough for the list to open upward.
+test.describe('in a short window', () => {
+	test.use({ viewport: { width: 667, height: 540 } });
+
+	test('shows the whole list of people above the field', async ({ page }) => {
+		await page.goto('/?compose');
+		await appReady(page);
+		const field = page.getByLabel('What happened?');
+		await field.pressSequentially('@a');
+		const list = page.getByRole('listbox', { name: 'People' });
+		await expect(list.getByRole('option').nth(3)).toBeAttached();
+		await expect(list).toBeInViewport({ ratio: 1 });
+		const [listBox, fieldBox] = [await list.boundingBox(), await field.boundingBox()];
+		expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(fieldBox!.y);
+		// Room for a few rows, not a sliver squeezed into the sheet.
+		expect(listBox!.height).toBeGreaterThan(120);
+	});
+});
+
 test.describe('on a phone', () => {
 	test.use({ viewport: PIXEL_9_PRO });
 

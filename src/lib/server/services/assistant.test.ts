@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, spyOn } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { DEMO_THIRD_MEMBER_ID } from '../db/demo-constants';
 import { ask } from '../domain/assistant/ask';
+import { fakeOwnPeople } from '../domain/shared/idea-on-person.fixture';
 import { inMemoryContactDirectory, somebody } from '../domain/testing/contacts';
 import { sortItOut } from '../domain/assistant/sort-it-out';
 import type { AskRecord } from '../../assistant/ask-records';
@@ -22,6 +23,7 @@ const contextReads: AssistantWiring['contextReads'] = {
 };
 /** Reads no test here calls: the unit cases only sort. */
 const reads = {} as AssistantWiring['reads'];
+const ownPeople = fakeOwnPeople();
 
 let fetched: { mockRestore: () => void } | null = null;
 afterEach(() => {
@@ -32,7 +34,13 @@ afterEach(() => {
 describe('createAssistantServices', () => {
 	it('is null without a configured model', () => {
 		expect(
-			createAssistantServices({ config: { assistant: null }, directory, contextReads, reads })
+			createAssistantServices({
+				config: { assistant: null },
+				directory,
+				contextReads,
+				reads,
+				ownPeople
+			})
 		).toBeNull();
 	});
 
@@ -41,7 +49,8 @@ describe('createAssistantServices', () => {
 			config: { assistant: { mode: 'demo' } },
 			directory,
 			contextReads,
-			reads
+			reads,
+			ownPeople
 		});
 		const sorted = await sortItOut(services!.sortItOutDeps, viewer, {
 			text: 'Tom wishes for a scarf.',
@@ -82,7 +91,8 @@ describe('createAssistantServices', () => {
 			},
 			directory,
 			contextReads,
-			reads
+			reads,
+			ownPeople
 		});
 		const sorted = await sortItOut(services!.sortItOutDeps, viewer, {
 			text: 'Tom wishes for a scarf.',
@@ -118,6 +128,7 @@ describe('createAssistantServices', () => {
 				directory,
 				contextReads,
 				reads,
+				ownPeople,
 				timeout
 			})!;
 			services.sortItOutDeps.deadline();
@@ -141,7 +152,8 @@ describe('createAssistantServices', () => {
 			},
 			directory,
 			contextReads,
-			reads
+			reads,
+			ownPeople
 		});
 		expect(services?.summary).toEqual({
 			mode: 'http',
