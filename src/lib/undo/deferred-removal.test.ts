@@ -170,6 +170,27 @@ describe('deferredRemoval', () => {
 		expect(reloads).toEqual([]);
 	});
 
+	it('reloads on a refusal that carries its answer, and hands that answer on for the reason', async () => {
+		const reloads: string[] = [];
+		const refused = answering(200, { type: 'failure', status: 400, data: '[{"a":1},"b"]' });
+		const errors: unknown[] = [];
+		const removals = createPendingRemovals({
+			scheduler: stillClock,
+			onCommitFailed: (_removal, error) => errors.push(error)
+		});
+		removals.remove(
+			deferredRemoval(request(), {
+				fetch: refused.fetch,
+				reload: async () => void reloads.push('reload')
+			})
+		);
+		await removals.flush();
+
+		expect(reloads).toEqual(['reload']);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toMatchObject({ status: 400, answer: expect.stringContaining('"failure"') });
+	});
+
 	it('sends nothing for a removal taken back before its window closed', async () => {
 		const { posts, fetch } = thrownNotFound();
 		const { removals, failures } = store();

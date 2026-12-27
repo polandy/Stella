@@ -56,6 +56,8 @@ export function keepable(keep: Keepable, invalid: SubmitFunction): SubmitFunctio
 					location: location.href,
 					data: { [keep.errorKey]: delivery.reason, ...refusals }
 				});
+				// A refusal may say the page is stale, so what it shows is brought up to date too.
+				await invalidateAll();
 			} else if (delivery.status === 'kept') {
 				keep.onKept(command);
 			} else {

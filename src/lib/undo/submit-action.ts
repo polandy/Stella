@@ -6,7 +6,9 @@ export class ActionFailedError extends Error {
 	constructor(
 		action: string,
 		/** The action's own status — a `fail(404)` arrives as HTTP 200 and still reads 404 here. */
-		readonly status: number
+		readonly status: number,
+		/** The action's failure answer as sent, for the caller to read the refusal's words from. */
+		readonly answer?: string
 	) {
 		super(`${action} answered ${status}`);
 		this.name = 'ActionFailedError';
@@ -53,5 +55,5 @@ export async function submitAction(
 		(await response.json()) as { type?: string; status?: number; location?: string }
 	);
 	if (result.type === 'success' || result.type === 'redirect') return;
-	throw new ActionFailedError(action, result.status ?? response.status);
+	throw new ActionFailedError(action, result.status ?? response.status, JSON.stringify(result));
 }

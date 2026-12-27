@@ -6,6 +6,7 @@ import {
 	type Removal,
 	type RemovalsSnapshot
 } from './pending-removals';
+import { refusalOf } from './refusal-reader';
 import { useTranslate } from '#lib/i18n/context.svelte.js';
 
 // One store per tab via context, not a module singleton: on the server a module is shared by every request, and a removal must never leak.
@@ -42,7 +43,7 @@ export function provideRemovals(): Removals {
 	const t = useTranslate();
 	const store = createPendingRemovals({
 		scheduler: globalThis,
-		onCommitFailed: () => store.notify(t('common.removeFailed'))
+		onCommitFailed: (_removal, error) => store.notify(refusalOf(error) ?? t('common.removeFailed'))
 	});
 	let snapshot = $state.raw(store.snapshot());
 	store.subscribe(() => (snapshot = store.snapshot()));

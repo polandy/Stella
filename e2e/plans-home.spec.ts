@@ -161,6 +161,8 @@ test('a passed idea deleted from Home is gone once the undo window closes', asyn
 	await expect(ask(page, titles.run)).toHaveCount(0);
 });
 
+const MOVED_TEXT = 'This idea is on another day now, so nothing was changed.';
+
 test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', async ({
 	page,
 	context
@@ -184,13 +186,11 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 		await expect(ask(other, title)).toHaveCount(0);
 	}
 
-	// Delete is only held for the undo window, so it goes first; Done then reloads Home.
+	// Delete is only held for the undo window, so it goes first.
 	await ask(page, titles.swim).getByRole('button', { name: 'Delete' }).click();
 	await ask(page, titles.walk).getByTestId('plan-done').click();
 	// The refusal is told, and no toast claims the outing was ticked.
-	await expect(
-		page.getByText('This idea is on another day now, so nothing was changed.')
-	).toBeVisible();
+	await expect(page.getByText(MOVED_TEXT)).toBeVisible();
 	await expect(
 		page.getByTestId('toast-undo').filter({ hasText: `Done: ${titles.walk}` })
 	).toHaveCount(0);
@@ -204,6 +204,10 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 	});
 	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
 	await removed;
+	// The refused Delete says why, not "could not remove", and Home reloads so the stale question goes.
+	await expect(page.getByTestId('toast-notice').filter({ hasText: MOVED_TEXT })).toBeVisible();
+	await expect(ask(page, titles.swim)).toHaveCount(0);
+	await expect(ask(page, titles.walk)).toHaveCount(0);
 	await page.clock.resume();
 
 	// Neither was ticked or removed: a year ahead, the card folds both away, nothing done.
