@@ -28,10 +28,10 @@ export interface CoverageGap {
 
 const SUBSECTION_HEADING = /^#{3,4}\s+(\d+(?:\.\d+)+)\s+(.*)$/;
 const CLOSING_HEADING = /^#{1,3}\s/;
-const FIRST_TEST = /^[ \t]*test(?:\.\w+)?\s*\(/m;
+const FIRST_TEST = /^[ \t]*test(?:(?:\.(?:only|fail))?\s*\(|\.(?:skip|fixme)\s*\(\s*['"`])/m;
 const CITATION = /§(\d+(?:\.\d+)+)/g;
 const RANGE = /§(\d+(?:\.\d+)+)\s*[–-]\s*§?(\d+(?:\.\d+)*)/g;
-const COMMENT_LINE = /^[ \t]*(?:\/\/|\/\*|\*).*$/gm;
+const COMMENT = /^[ \t]*\/\*[\s\S]*?\*\/|^[ \t]*\/\/.*$/gm;
 const REFERENCE = /§\d+\.\d+|docs\/(?:dev|user)\/[\w./-]+\.md/;
 const UNIT_MARK = /(?:\*unit\*|_unit_)/i;
 
@@ -75,7 +75,7 @@ export function headerCitations(source: string): Set<string> {
 /** Specs whose header comments name neither a `§n.n` section nor a Markdown file under `docs/`. */
 export function specsWithoutReference(specs: readonly SpecFile[]): string[] {
 	return specs
-		.filter((spec) => !REFERENCE.test(headerOf(spec.source).match(COMMENT_LINE)?.join('\n') ?? ''))
+		.filter((spec) => !REFERENCE.test(headerOf(spec.source).match(COMMENT)?.join('\n') ?? ''))
 		.map((spec) => spec.file);
 }
 

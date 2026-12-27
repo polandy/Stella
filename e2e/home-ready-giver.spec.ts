@@ -10,8 +10,6 @@ const SIZES = [
 	{ width: 1194, height: 834 }
 ];
 
-// Home's *Ready* line and who gives the gift (docs/dev/02 §2.25.9).
-
 test.use({ shiftedDate: false });
 
 // Home's *Ready:* names what the household bought, never what another giver handed over (docs/dev/02 §2.25.9).

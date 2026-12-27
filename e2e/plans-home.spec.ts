@@ -4,8 +4,6 @@ import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-// Dated outing ideas on Home (docs/dev/02 §2.27.7).
-
 test.use({ shiftedDate: false });
 
 // Outing ideas on Home (docs/dev/02 §2.27.7); the page clock is the test's, days the server's, every person the run's own and their ideas the soonest.

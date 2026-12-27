@@ -3,8 +3,6 @@ import { appReady, isoDaysAfter, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-// The household's list of outing ideas (docs/dev/02 §2.27.9–10).
-
 test.use({ shiftedDate: false });
 
 // Outing ideas beyond one person (docs/dev/02 §2.27.9–10); the page clock is the test's, days the server's, and each case reads only its own person's rows.

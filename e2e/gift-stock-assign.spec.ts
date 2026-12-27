@@ -4,8 +4,6 @@ import { personIdOf, seedHousehold } from './seed';
 import { UNDO_WINDOW_MS } from '../src/lib/undo/pending-removals';
 import { DEMO_ADMIN_PASSWORD, DEMO_MEMBER_EMAIL } from '../src/lib/server/db/demo-constants';
 
-// Handing pieces of the stock to people (docs/dev/02 §2.25.17).
-
 test.use({ shiftedDate: false });
 
 // Assigning presents from the stock (docs/dev/02 §2.25.17): pieces handed to people, each a bought

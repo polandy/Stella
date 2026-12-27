@@ -11,8 +11,6 @@ import { FAILURE_SPACING_MS, STUCK_AFTER_FAILURES } from '../src/lib/pwa/outbox-
 import { addPerson, mention, signIn } from './app';
 import { expectFitsWidth, FITTED_SIZES } from './width';
 
-// A kept entry the server keeps failing on (docs/dev/02 §2.18.2).
-
 test.use({ shiftedDate: false });
 
 // A kept moment that keeps failing gets stuck (docs/dev/02 §2.18.2); the route fails only its batch, and the page clock jumps a spacing between rounds.
