@@ -379,9 +379,10 @@ the person, and that never leaves the page. Keeping the record tidy (archive, me
   out — and *Save* closes it with *Saved*. A moment's author gets the same pencil: the moment
   glides into the journal page's own editor (`JournalEntryEditor`, one component for both) —
   title and text with the @-picker, and the *About* row of people chips (the last one has no ×,
-  docs/dev/02 §2.20.3), and its photos as square thumbnails, each with a × to take it off, then
-  *Add photos*; day and visibility stay. A × only marks a photo (*1 photo goes when you save*,
-  with *Undo*); *Cancel* keeps it. New picks show dashed until saved. One item is open at a time.
+  docs/dev/02 §2.20.3), its photos as square thumbnails, each with a × to take it off, and the bar
+  (*Moment form*, §5.7); day and visibility are words. A × only marks a photo (*1 photo goes when
+  you save*, with *Undo*). New picks show dashed until saved. *Cancel*, or the pencil again, closes
+  it, with *Changes discarded · Undo* when something was changed. One item is open at a time.
   Online only.
 
 #### Gifts card
