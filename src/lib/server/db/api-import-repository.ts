@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { FORMER_RELATIONSHIP_STATUS } from '../../relationships/status';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import {
 	circleColumnsVisibleTo,
 	contactVisibleTo,
@@ -19,6 +20,7 @@ import type {
 	HouseholdReading
 } from '../domain/import/api/api-import';
 import type { ApiImportPlan, KnownField, KnownPerson } from '../domain/import/api/plan';
+import { profileBirth } from './profile-birth';
 import { inBatches, readImportHomes } from './api-import-homes-read';
 import { loadKinshipGraph } from './kinship-graph-read';
 import type * as schema from './schema';
@@ -43,7 +45,11 @@ export function createDrizzleApiImportRepository(
 	return {
 		async readHousehold(viewer: Viewer, ids): Promise<HouseholdReading> {
 			const directory: KnownPerson[] = db
-				.select({ id: contact.id, displayName: contact.displayName, birthDate: contact.birthDate })
+				.select({
+					id: contact.id,
+					displayName: contact.displayName,
+					birthDate: profileBirth.birthDate
+				})
 				.from(contact)
 				.where(contactVisibleTo(viewer))
 				.all();
@@ -231,7 +237,12 @@ export function createDrizzleApiImportRepository(
 				let people = 0;
 				for (const row of plan.contacts) {
 					people += written(
-						tx.insert(contact).values(row).onConflictDoNothing().returning({ id: contact.id }).all()
+						tx
+							.insert(contact)
+							.values({ ...row, ...storedBirth(row) })
+							.onConflictDoNothing()
+							.returning({ id: contact.id })
+							.all()
 					);
 				}
 				let fields = 0;

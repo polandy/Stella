@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import { foldedLinkDetails } from '../../relationships/fold';
 import { GIFT_STATES, isOpenGift } from '../../gifts/gifts';
 import { MENTION_TOKEN_PREFIX } from '../../mentions/mentions';
@@ -22,6 +23,7 @@ import {
 } from '../domain/contacts/merge-profile';
 import type { Remover } from '../access/visibility';
 import { contactMergeableBy } from '../access/query-scoping';
+import { profileBirth } from './profile-birth';
 import { keepUnwornCuts } from './cut-turning';
 import { replaceSubjectEverywhere } from './journal-subjects';
 import type * as schema from './schema';
@@ -192,11 +194,7 @@ function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): v
 /** The survivor's record where a birthday under Dates, or their own year-less record day, overrules the merged profile. */
 function birthDateUnderRows(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
 	const born = (id: string): Born => ({
-		record: tx
-			.select({ birthDate: contact.birthDate, birthDatePrecision: contact.birthDatePrecision })
-			.from(contact)
-			.where(eq(contact.id, id))
-			.get()!,
+		record: tx.select(profileBirth).from(contact).where(eq(contact.id, id)).get()!,
 		rowDates: tx
 			.select({ date: importantDate.date })
 			.from(importantDate)
@@ -288,7 +286,7 @@ export function mergeContacts(
 		tx.update(contact)
 			.set({
 				...input.profile,
-				...keptBirthDate,
+				...storedBirth(keptBirthDate ?? input.profile),
 				isDeceased: input.profile.isDeceased ? 1 : 0,
 				updatedAt: input.updatedAt
 			})

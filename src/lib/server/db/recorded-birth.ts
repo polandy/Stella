@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { contact } from './schema';
+import { profileBirth } from './profile-birth';
 
 // Table names are spelled out: Drizzle drops them from a column in a join-less select.
 const birthdayRow = (dated: 'like' | 'not like') => sql`(
@@ -11,13 +11,13 @@ const birthdayRow = (dated: 'like' | 'not like') => sql`(
 /** The birth date on record (docs/dev/02 §2.13.2): the birthday row or else the profile, one that names a year first. */
 export const recordedBirth = sql<string | null>`coalesce(
 	${birthdayRow('not like')},
-	(case when "contact"."birth_date" not like '--%' then "contact"."birth_date" end),
+	(case when ${profileBirth.birthDate} not like '--%' then ${profileBirth.birthDate} end),
 	${birthdayRow('like')},
-	"contact"."birth_date"
+	${profileBirth.birthDate}
 )`;
 
 /** What `birthOf` reads, for a query over `contact`. */
 export const birthColumns = {
 	recordedBirth,
-	birthDatePrecision: contact.birthDatePrecision
+	birthDatePrecision: profileBirth.birthDatePrecision
 };

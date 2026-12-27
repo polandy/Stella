@@ -16,6 +16,7 @@ import { variantFor } from '../../kinship/kinship';
 import { FORMER_RELATIONSHIP_STATUS, WIDOWED_READING } from '../../relationships/status';
 import { tieReading } from '../../relationships/widowed';
 import type { ParentKind } from '../../relationships/parent-kinds';
+import { profileBirth } from './profile-birth';
 import { recordedBirth } from './recorded-birth';
 import type * as schema from './schema';
 import { circle, circleMembership, contact, relationship, relationshipType } from './schema';
@@ -46,8 +47,7 @@ export function createDrizzleGraphRepository(
 				deceased: contact.isDeceased,
 				avatarPhotoId: contact.avatarPhotoId,
 				gender: contact.gender,
-				birthDate: contact.birthDate,
-				birthDatePrecision: contact.birthDatePrecision,
+				...profileBirth,
 				deathDate: contact.deathDate,
 				recordedBirth,
 				visibility: contact.visibility,

@@ -1,6 +1,7 @@
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { eq, like } from 'drizzle-orm';
 import type * as schema from './schema';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import { relationshipPair } from '../../relationships/endpoints';
 import { defaultParentKindFor } from '../../relationships/parent-kinds';
 import { hashPasswordSync } from '../auth/password';
@@ -92,7 +93,7 @@ export function seedDemoData(
 				nickname: p.nickname ?? null,
 				gender: p.gender,
 				description: p.description ?? null,
-				birthDate: p.birth ?? null,
+				...storedBirth({ birthDate: p.birth ?? null, birthDatePrecision: 'full' }),
 				jobTitle: p.job ?? null,
 				company: p.company ?? null,
 				createdAt: seededAt,

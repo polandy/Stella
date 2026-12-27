@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { ImportOutcome, ImportRepository } from '../domain/import/apply';
+import { storedBirth } from '../domain/contacts/stored-birth';
 import type { ImportCounts, ImportPlan } from '../domain/import/monica/plan';
 import { giftRow } from './gift-repository';
 import type * as schema from './schema';
@@ -51,7 +52,7 @@ export function writeImportPlan(tx: Db, plan: ImportPlan): ImportCounts {
 		contacts += inserted(
 			tx
 				.insert(contact)
-				.values({ ...c, isDeceased: c.isDeceased ? 1 : 0 })
+				.values({ ...c, ...storedBirth(c), isDeceased: c.isDeceased ? 1 : 0 })
 				.onConflictDoNothing()
 				.returning({ id: contact.id })
 				.all()
