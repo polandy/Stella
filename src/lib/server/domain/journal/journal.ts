@@ -237,7 +237,15 @@ export function removeUntouchedEntry(
 	return remove(deps, remover, id, (held) => holdsOnly(held, written));
 }
 
-type RemovalDeps = Pick<JournalDeps, 'journal' | 'media' | 'ids' | 'clock'>;
+/** Removes the entry unless `onlyIf` says it holds more than it should; the repository decides it in the removing transaction. */
+export const removeEntryIf = (
+	deps: RemovalDeps,
+	remover: Remover,
+	id: string,
+	onlyIf: (held: HeldEntry) => boolean
+): Promise<Removed> => remove(deps, remover, id, onlyIf);
+
+export type RemovalDeps = Pick<JournalDeps, 'journal' | 'media' | 'ids' | 'clock'>;
 export type Removed = 'removed' | 'changed' | 'gone';
 
 async function remove(

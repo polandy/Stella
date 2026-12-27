@@ -73,6 +73,16 @@ const KINDS = {
 	'field.edit': 'change',
 	'field.remove': 'remove',
 	'note.remove': 'remove',
+	// Each replaces what another member may have seen, so it waits for Stella (docs/dev/02 §2.28.5).
+	'journal.edit': 'change',
+	'journal.remove': 'remove',
+	'note.edit': 'change',
+	'contact.describe': 'change',
+	'contact.setGender': 'change',
+	// A replay would make a second circle, so it waits for Stella.
+	'circle.create': 'change',
+	'circle.rename': 'change',
+	'circle.setRole': 'change',
 	'date.remove': 'remove',
 	'home.changeLine': 'change',
 	'relationship.edit': 'change',

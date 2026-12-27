@@ -262,6 +262,22 @@ function apply(
 			return handlers[command.type](actor, command.payload);
 		case 'field.remove':
 			return handlers[command.type](actor, command.payload);
+		case 'journal.edit':
+			return handlers[command.type](actor, command.payload);
+		case 'journal.remove':
+			return handlers[command.type](actor, command.payload);
+		case 'note.edit':
+			return handlers[command.type](actor, command.payload);
+		case 'contact.describe':
+			return handlers[command.type](actor, command.payload);
+		case 'contact.setGender':
+			return handlers[command.type](actor, command.payload);
+		case 'circle.create':
+			return handlers[command.type](actor, command.payload);
+		case 'circle.rename':
+			return handlers[command.type](actor, command.payload);
+		case 'circle.setRole':
+			return handlers[command.type](actor, command.payload);
 		case 'note.remove':
 			return handlers[command.type](actor, command.payload);
 		case 'date.remove':
