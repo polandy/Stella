@@ -258,6 +258,15 @@ household has written lately, to see whose date comes up next, and what is still
   `WelcomeCard` only draws it. It replaces the stream's own empty state rather than stacking
   on top of it.
 
+- **What's new card** (docs/dev/09 §9.5): after an update, one `rounded-app` card on `--card`
+  between the capture field and the stream, on a phone above *This week*. Stella's mark, *New in
+  Stella 0.1.36*, up to three points, then the link *All news* and one secondary *Got it* at the
+  right end; no primary, that stays the composer's.
+- Below 40rem the card shows titles only, so a title must stand alone; the sentence and the place
+  are behind *All news*.
+- After several skipped versions it is still one card, *New since you were last here* with the
+  range beneath, one block per version, newest first; the older ones show titles only.
+- `WhatsNewCard` only draws it; whether it stands is `HomeNotice` (`home-notice.svelte.ts`).
 - **Device-unlock hint** (docs/dev/02 §2.10.1): a card at the top of the stream column, under the
   first-run card when both show — a *Privacy* label, a heading, two lines of body and three
   buttons: **Set up device unlock** (primary), **Later**, **Not on this device** (ghost); the
@@ -320,3 +329,6 @@ one-member household there is nobody else to tell apart. The sentence already na
 so the badge is hidden from screen readers. A removed person has no page left to link to.
 
 A done first-run step keeps its place so the list never shifts under the reader.
+
+What an update brought is a card and not a sheet, because Stella is released almost daily: a window
+would interrupt every day and take the focus from a half-written moment.

@@ -10,6 +10,9 @@
 	import { askedIn } from '#lib/assistant/ask-link.js';
 	import StreamNotice from '#lib/components/stream/StreamNotice.svelte';
 	import StreamCirclePhoto from '#lib/components/stream/StreamCirclePhoto.svelte';
+	import WhatsNewCard from '#lib/components/stream/WhatsNewCard.svelte';
+	import { HomeNotice } from './home-notice.svelte.js';
+	import { holdsDraft } from '#lib/stream/left-composer.js';
 	import { savedMomentAnchor } from '#lib/stream/saved-moment.js';
 	import { streamDays, streamTime } from '#lib/stream/days.js';
 	import { foldDays } from '#lib/stream/runs.js';
@@ -119,6 +122,13 @@
 			editing !== null) &&
 			phone.current
 	);
+	// What an update brought stands from the start of a visit or not at all (docs/dev/09 §9.4).
+	const notice = new HomeNotice(
+		() => data.whatsNew,
+		() => outbox.mine.length > 0 || (back.left !== null && holdsDraft(back.left.state)),
+		() => Boolean(form?.momentError)
+	);
+
 	/** A question the command palette sent to *Ask* (docs/dev/02 §2.28.8). */
 	const asked = $derived(data.assistant ? askedIn(page.url.searchParams) : null);
 	back.followLayout(phone, () => ({ sheetOpen, asked }));
@@ -184,7 +194,9 @@
 
 <!-- The rail's column exists only while a date or to-do is close (docs/dev/05 §5.5); one class either way, never a static and a toggled one. -->
 <main
-	class="mx-auto grid w-full max-w-working gap-x-10 gap-y-6 px-4 py-6 md:px-6 md:py-10 lg:grid-rows-[auto_auto_1fr] {hasRail
+	class="mx-auto grid w-full max-w-working gap-x-10 gap-y-6 px-4 {notice.standing
+		? 'max-md:pb-6'
+		: 'max-md:py-6'} md:px-6 md:py-10 lg:grid-rows-[auto_auto_1fr] {hasRail
 		? 'lg:grid-cols-[minmax(0,1fr)_17rem]'
 		: 'lg:grid-cols-[minmax(0,1fr)]'}"
 >
@@ -198,7 +210,8 @@
 	<div
 		class="flex min-w-0 flex-col max-lg:order-1 lg:col-start-1 lg:row-start-2 {sheetOpen ||
 		form?.momentError ||
-		outbox.mine.length
+		outbox.mine.length ||
+		notice.standing
 			? ''
 			: 'max-md:hidden'}"
 	>
@@ -209,6 +222,10 @@
 			<div class="md:hidden">
 				<ComposeSheet onclose={closeSheet}>{@render composer()}</ComposeSheet>
 			</div>
+		{/if}
+
+		{#if notice.shown}
+			<WhatsNewCard news={notice.news} onclose={notice.close} onclosed={notice.closed} />
 		{/if}
 
 		<KeptList people={data.people} onedit={edit} />

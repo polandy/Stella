@@ -45,6 +45,7 @@ import {
 	Lock,
 	LockOpen,
 	LogOut,
+	Megaphone,
 	Maximize,
 	Mail,
 	MessageCircle,
@@ -198,6 +199,8 @@ export const ICONS = {
 	print: Printer,
 	turnLeft: RotateCcwSquare,
 	turnRight: RotateCwSquare,
+	// What an update brought (docs/dev/09).
+	whatsNew: Megaphone,
 	// *Sort it out* (docs/dev/02 §2.28), and the fact it files as a note on a person.
 	sparkle: Sparkles,
 	note: StickyNote,

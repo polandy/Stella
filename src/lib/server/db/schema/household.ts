@@ -31,6 +31,8 @@ export const user = sqliteTable('user', {
 	accentPref: text('accent_pref').notNull().default('mauve'),
 	// *Blur my private entries* (docs/dev/02 §2.10.1): 1 until the member turns it off.
 	blurPrivate: integer('blur_private').notNull().default(1),
+	// The version whose news this member last closed (docs/dev/09 §9.4); null until Home has first been opened.
+	whatsNewSeen: text('whats_new_seen'),
 	totpSecret: text('totp_secret'),
 	// When an admin removed this member, or null while they belong (docs/dev/02 §2.1); the row stays so authors stay, and it signs nobody in.
 	removedAt: integer('removed_at'),

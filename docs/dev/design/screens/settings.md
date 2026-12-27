@@ -41,6 +41,15 @@ are what it holds today. The household-wide checks are their own page (§5.5.8).
   line under it names the newest published release: a small `New` pill in soft primary, the
   version, and *Release notes* as an ordinary link, laid out to wrap on a narrow screen. Nothing
   to dismiss and nothing to act on in the app (docs/dev/02 §2.17.1).
+- Under that card, the link card *What's new?* (`whatsNew`, a megaphone) opens the full list.
+
+#### What's new
+
+- One card per release with news (docs/dev/09 §9.5), newest first, headed *Stella* and the version;
+  the running one carries a *This version* pill in soft primary.
+- A point is a `--primary` dot, its title in medium weight, the sentence and the place in
+  `--fg-muted`. No dates, no icons, no links.
+- Without any news, an empty state says that an update will fill the list.
 
 #### Members
 
