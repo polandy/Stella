@@ -395,5 +395,12 @@ test.describe('on a phone', () => {
 		await askNoah(page);
 		await expect(sheet.getByTestId('ask-answer')).toBeVisible();
 		await expectNoahAnswered(page);
+
+		// Taller than a short screen, the sheet scrolls, to the answer's end and to its bar.
+		await page.setViewportSize({ width: PIXEL_9_PRO.width, height: 360 });
+		for (const target of [sheet.getByTestId('ask-looked-up'), continueButton(page)]) {
+			await target.scrollIntoViewIfNeeded();
+			await expect(target).toBeInViewport({ ratio: 1 });
+		}
 	});
 });
