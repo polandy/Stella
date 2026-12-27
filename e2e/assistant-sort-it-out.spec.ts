@@ -2922,14 +2922,20 @@ test('a giver is put on an idea still open', async ({ page }) => {
 	}).toPass();
 });
 
+/** Saves a text that holds nothing but the moment. */
+async function keepMoment(page: Page, text: string): Promise<void> {
+	await sortOnHome(page, text);
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+}
+
 test('a word in an own moment is put right, and undo brings the old text back', async ({
 	page
-}, testInfo) => {
+}) => {
 	const { first, url } = await addOwnPerson(page);
 	const wrong = `Kino${runLetters()}`;
 	const right = `Theater${runLetters()}`;
-	await sortOnHome(page, `Mit ${first} im ${wrong} gewesen`);
-	await saveAll(page);
+	await keepMoment(page, `Mit ${first} im ${wrong} gewesen`);
 	await expectOnPage(page, url, [['#section-story', new RegExp(wrong)]]);
 
 	await sortOnHome(page, `Im Moment von heute mit ${first} steht ${wrong}, richtig ist ${right}`);
@@ -2939,15 +2945,6 @@ test('a word in an own moment is put right, and undo brings the old text back', 
 	await expect(text.getByTestId('proposal-previous')).toContainText(wrong);
 	await expect(text.locator('[data-value]')).toContainText(right);
 	await expect(change.getByRole('checkbox')).toBeChecked();
-	for (const [width, height] of [
-		[360, 800],
-		[390, 844],
-		[1194, 834]
-	] as const) {
-		await page.setViewportSize({ width, height });
-		await expectFitsWidth(page);
-		await proposals(page).screenshot({ path: testInfo.outputPath(`moment-change-${width}.png`) });
-	}
 	await saveAll(page);
 
 	const other = await page.context().newPage();
@@ -2959,3 +2956,42 @@ test('a word in an own moment is put right, and undo brings the old text back', 
 	await expectOnPage(other, url, [['#section-story', new RegExp(wrong)]]);
 	await expect(other.locator('#section-story')).not.toContainText(right);
 });
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test(`own words, a description and a gender fit at ${viewport.width} px, their text open`, async ({
+		page
+	}, testInfo) => {
+		const { first } = await addOwnPerson(page);
+		const wrong = `Kino${runLetters()}`;
+		await keepMoment(page, `Mit ${first} im ${wrong} gewesen`);
+
+		await page.setViewportSize(viewport);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`Im Moment von heute mit ${first} steht ${wrong}, richtig ist Theater. Lösch den Moment von heute mit ${first}. In der Notiz zu ${first} steht Cello, richtig ist Geige. Beschreib ${first} als Nachbarin mit Dackel. Das Geschlecht von ${first} ist weiblich.`
+		);
+		await sortButton(page).click();
+		const [change, removal] = [
+			row(page, 'journal').filter({ hasText: 'Change a moment' }),
+			row(page, 'journal').filter({ hasText: 'Remove a moment' })
+		];
+		await expect(fieldOf(change, 'text')).toContainText('Theater');
+		await expect(removal.getByRole('checkbox')).not.toBeChecked();
+		await expect(row(page, 'note').getByTestId('proposal-no-record')).toHaveText(
+			`Stella finds no note “Cello” for ${first}`
+		);
+		await expect(row(page, 'description')).toContainText('Nachbarin mit Dackel');
+		await expect(row(page, 'gender')).toContainText('Female');
+		await expectFitsWidth(page);
+		await proposals(page).screenshot({ path: testInfo.outputPath(`own-${viewport.width}.png`) });
+
+		await fieldOf(change, 'text').locator('[data-value]').click();
+		await expect(fieldOf(change, 'text').getByRole('textbox')).toBeVisible();
+		await expectFitsWidth(page);
+	});
+}
