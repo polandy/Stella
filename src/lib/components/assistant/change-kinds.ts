@@ -14,6 +14,9 @@ export const KINDS = {
 	'contact.add': { icon: 'addPerson', data: 'person' },
 	'name.set': { icon: 'rename', data: 'name' },
 	'person.died': { icon: 'calendar', data: 'death' },
+	'person.archive': { icon: 'archive', data: 'archive' },
+	'person.delete': { icon: 'trash', data: 'delete' },
+	'person.merge': { icon: 'people', data: 'merge' },
 	'phone.set': { icon: 'call', data: 'phone' },
 	'phone.remove': { icon: 'call', data: 'phone' },
 	'email.set': { icon: 'letter', data: 'email' },
@@ -53,3 +56,22 @@ export const KINDS = {
 	'stock.add': { icon: 'stored', data: 'stock' },
 	moment: { icon: 'journal', data: undefined }
 } as const satisfies Record<PreviewRow['action'], { icon: IconName; data: string | undefined }>;
+
+/** What a change to a record looks for, by its action. */
+export const RECORD_NOUNS = {
+	'gift.markBought': 'gift',
+	'gift.markGiven': 'gift',
+	'gift.remove': 'gift',
+	'todo.tick': 'todo',
+	'todo.remove': 'todo',
+	'plan.done': 'plan',
+	'plan.remove': 'plan',
+	'note.remove': 'note',
+	'date.remove': 'date',
+	'gift.assign': 'gift',
+	'gift.edit': 'gift',
+	'todo.edit': 'todo',
+	'plan.edit': 'plan',
+	'plan.book': 'plan',
+	'stock.assign': 'stock'
+} as const;

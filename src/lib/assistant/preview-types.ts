@@ -25,7 +25,8 @@ export type SetAction =
 
 export type Risk = 'adds' | 'changes' | 'removes';
 /** Why a row cannot be saved: an open person or giver, nobody for the moment, or what the change itself says. */
-export type Blocked = 'person' | 'giver' | 'noPerson' | 'newPerson' | 'noLastName' | PersonBlocked;
+export type Blocked =
+	'photos' | 'person' | 'giver' | 'noPerson' | 'newPerson' | 'noLastName' | PersonBlocked;
 
 export type FieldName =
 	| 'title'
@@ -66,6 +67,8 @@ export type FieldEdit =
 			key: string;
 			given: boolean;
 			exclude: string | undefined;
+			/** Only somebody on record fits, so nobody is offered as new. */
+			recordedOnly?: boolean;
 	  }
 	| {
 			type: 'choice';
@@ -116,6 +119,9 @@ export type Effect =
 	/** The moment's text would show these members what is kept from them. */
 	| { type: 'surpriseRead'; personIds: string[] }
 	| { type: 'noPerson'; open: boolean }
+	/** Of an archive, a delete and a merge: what it means for the person. */
+	| { type: 'archives' }
+	| { type: 'noWayBack'; action: 'delete' | 'merge'; personId: string }
 	| { type: 'onlyRecords' }
 	| { type: 'onlyChanges' }
 	| { type: 'onlyRemovals' };
@@ -141,6 +147,12 @@ export interface PreviewRow {
 	refusal?: string | null;
 	/** A change to a record that found none, which may add the gift idea or the to-do instead. */
 	instead?: boolean;
+	/** Its person has to be on record: the row adds nobody. */
+	recordedOnly?: boolean;
+	/** Saved without any other row, and without an undo. */
+	alone?: boolean;
+	/** Of a merge: who stays, whom *Swap* would keep, and whether the member confirmed what it reveals. */
+	merge?: { keepId: string; mergedId: string; reveal: string | null; confirmed: boolean };
 	/** How many items of the change set the row sends; one unless said. */
 	size?: number;
 }
@@ -159,6 +171,9 @@ const TITLES = {
 	'contact.add': ['assistant.kind.newPerson'],
 	'name.set': ['assistant.kind.name'],
 	'person.died': ['assistant.kind.died'],
+	'person.archive': ['assistant.kind.personArchive'],
+	'person.delete': ['assistant.kind.personDelete'],
+	'person.merge': ['assistant.kind.personMerge'],
 	'phone.set': ['assistant.kind.phone', 'assistant.kind.phoneChange'],
 	'email.set': ['assistant.kind.email', 'assistant.kind.emailChange'],
 	'address.set': ['assistant.kind.address', 'assistant.kind.addressChange'],
@@ -215,6 +230,16 @@ const WORDS: readonly FieldName[] = [
 const chosenIn = ({ edit, after }: PreviewField): string =>
 	(edit?.type === 'choice' && edit.options?.find(({ value }) => value === after)?.label) || after;
 
+/** Who goes and who stays in a merge, whichever of them the text named first; null for any other row. */
+export function mergeNamesOf({
+	action,
+	fields
+}: Pick<PreviewRow, 'action' | 'fields'>): { goes: string; stays: string } | null {
+	if (action !== 'person.merge') return null;
+	const named = (one: FieldName) => fields.find(({ name }) => name === one)?.after ?? '';
+	return { goes: named('goes'), stays: named('stays') };
+}
+
 /** What a row is about, or what it takes off; empty for one told by its day alone. */
 export function wordsOf({
 	action,
@@ -226,6 +251,8 @@ export function wordsOf({
 			.map(({ after }) => after)
 			.filter(Boolean)
 			.join(' ');
+	// Of a merge the record that goes is named beside the one that stays.
+	if (action === 'person.merge') return mergeNamesOf({ action, fields })?.goes ?? '';
 	if (action === 'stock.add') {
 		const of = (name: FieldName) => fields.find((one) => one.name === name)?.after ?? '';
 		return `${of('count')} × ${of('title')}`;

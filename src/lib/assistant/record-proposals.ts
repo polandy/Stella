@@ -74,11 +74,12 @@ export function addRecordChange(
 	return true;
 }
 
-/** The gift or to-do a failed search offers to add; null for a change that has none. */
+/** The gift or to-do a failed search offers to add, or a person archived rather than deleted; null for a change that has none. */
 export function insteadOf(proposal: Proposal): Proposal | null {
 	if (proposal.kind === 'giftBought' || proposal.kind === 'giftAssign')
 		return { ...proposal, kind: 'gift' };
 	if (proposal.kind === 'todoDone') return { ...proposal, kind: 'todo' };
+	if (proposal.kind === 'personDelete') return { ...proposal, kind: 'personArchive' };
 	return null;
 }
 
