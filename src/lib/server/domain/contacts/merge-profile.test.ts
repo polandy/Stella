@@ -106,13 +106,45 @@ describe('mergeProfiles', () => {
 		}
 	});
 
-	it('keeps the survivor birthday without a year over a whole date', () => {
-		const merged = mergeProfiles(
-			profile({ birthDate: '--05-05', birthDatePrecision: 'month_day' }),
-			profile({ birthDate: '1984-04-23', birthDatePrecision: 'full' })
-		);
+	const yearless = profile({ birthDate: '--05-05', birthDatePrecision: 'month_day' });
+
+	it.each([
+		['1981-05-05', 'full'],
+		['1981', 'year'],
+		// Another day: the survivor's day stands, only the year joins it.
+		['1981-04-23', 'full']
+	] as const)(
+		'puts the recorded year of %s on the survivor day',
+		(birthDate, birthDatePrecision) => {
+			const merged = mergeProfiles(yearless, profile({ birthDate, birthDatePrecision }));
+
+			expect(merged).toMatchObject({ birthDate: '1981-05-05', birthDatePrecision: 'full' });
+		}
+	);
+
+	it.each([
+		['1981', 'age'],
+		['--04-23', 'month_day'],
+		[null, 'full']
+	] as const)('takes no year from %s (%s)', (birthDate, birthDatePrecision) => {
+		const merged = mergeProfiles(yearless, profile({ birthDate, birthDatePrecision }));
 
 		expect(merged).toMatchObject({ birthDate: '--05-05', birthDatePrecision: 'month_day' });
+	});
+
+	it('keeps 29 February without a year where the recorded one has none', () => {
+		const leapDay = profile({ birthDate: '--02-29', birthDatePrecision: 'month_day' });
+		const withYear = (birthDate: string) =>
+			mergeProfiles(leapDay, profile({ birthDate, birthDatePrecision: 'year' }));
+
+		expect(withYear('1981')).toMatchObject({
+			birthDate: '--02-29',
+			birthDatePrecision: 'month_day'
+		});
+		expect(withYear('1980')).toMatchObject({
+			birthDate: '1980-02-29',
+			birthDatePrecision: 'full'
+		});
 	});
 
 	it('carries a death across, with the day it was recorded with', () => {

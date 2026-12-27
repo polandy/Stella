@@ -6,6 +6,7 @@
 	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
 	import { subjectPool, type SubjectFace } from '#lib/story/subjects.js';
 	import { deserialize } from '$app/forms';
+	import { readActionAnswer } from '#lib/undo/submit-action.js';
 	import { invalidateAll } from '$app/navigation';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import { processImage } from '#lib/media/process-image.js';
@@ -78,7 +79,7 @@
 			body,
 			headers: { 'x-sveltekit-action': 'true' }
 		});
-		return deserialize(await res.text());
+		return readActionAnswer(deserialize(await res.text()));
 	}
 
 	/** One at a time before the text, so a refused picture stops the save with its reason; those stored by then stay. */

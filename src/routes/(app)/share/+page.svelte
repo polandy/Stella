@@ -37,6 +37,7 @@
 		type ShareTarget
 	} from '#lib/share/shared.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { submitAction } from '#lib/undo/submit-action.js';
 	import type { PageData } from './$types';
 
 	// A kept share opens on `?pending=<id>`, one the server took arrives in the address (docs/dev/02 §2.18.3); all but the profile photo save through the outbox, so offline they wait on the phone.
@@ -212,8 +213,7 @@
 			body.append('width', String(width));
 			body.append('height', String(height));
 			if (takenAt) body.append('takenAt', takenAt);
-			const res = await fetch(`/contacts/${person.id}?/setAvatar`, { method: 'POST', body });
-			if (!res.ok) throw new Error(`setAvatar answered ${res.status}`);
+			await submitAction(fetch, `/contacts/${person.id}?/setAvatar`, body, { keepalive: false });
 			await finish(t('share.saved.avatar'));
 		} catch {
 			error = t('share.failed');

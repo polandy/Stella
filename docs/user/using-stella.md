@@ -133,6 +133,11 @@ closes the question and keeps your text.
 
 A few things worth knowing:
 
+- **While a moment saves**, its field and *Add photos* wait until Stella answers, so nothing you
+  type meanwhile is lost. If Stella refuses it, your text stays in the field.
+- **Signed out meanwhile?** A note, touchpoint or journal edit saved after your session
+  ended says *Could not save the changes* and keeps your text; sign in again in another tab and
+  save once more. A profile photo says it could not be uploaded.
 - **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; **Write a moment** in it puts the
   cursor in the field (`Enter` alone opens the person you opened last, see *Finding things*).
   **`⌘⏎` / `Ctrl-⏎`** saves.
@@ -430,10 +435,12 @@ something, the one you kept wins — a birthday too, whether it was on the recor
 Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
 is no birthday, so their birthday replaces it (a year you recorded stays, joined with
 their day when they gave no year). Where their birthday under Dates names a year, your
-estimated age goes. If the birthday you kept under Dates has no year and
-your record holds no birth date beside it, or only an estimated age, their birth year is kept
-too (a year they recorded replaces your estimate). If your record holds a day without a year,
-it stays as it is and their year is not taken over. A link both had to the same person — both were Lena's
+estimated age goes. If your record holds a day without a year, your day stays and a year they
+recorded is added to it, even if their day was another one; not when your birthday under Dates
+already names a year, and a 29 February stays without a year if theirs had none. If the
+birthday you kept under Dates has no year and your record holds no birth date beside it, or
+only an estimated age, their birth year is kept too (a year they recorded replaces your
+estimate). A link both had to the same person — both were Lena's
 friend — ends up as one link. Two moments about the same day end up as one moment with
 both texts and titles (a second title stands above its text), and a done outing stays
 linked to it, so nothing anybody wrote is lost. Only an admin can do it, and it cannot be
@@ -1051,7 +1058,8 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
   a day never show on Home otherwise.
 - Once an idea's day has passed and it is not ticked, Home asks **Done? Still on?** for a week:
   **Done**, **Next year** (the same day a year later), **Keep without a date**, or **Delete**.
-  After that week only its card still marks it.
+  If someone gave the idea a new day meanwhile, **Next year** or **Keep without a date** from a
+  Home that still asks changes nothing; **Done** and **Delete** still tick or delete it. After that week only its card still marks it.
 - **All outings** — the *Outings* tab of **Coming up**, the card's **⋯** menu, or the `⌘K` / `Ctrl-K` palette — lists every
   open idea of the household: *This month*, *Soon* and *Some time*. Ideas more than about three
   months away and not booked wait behind *Ideas beyond three months*; done ones stay on each card. Tick
@@ -1556,7 +1564,8 @@ are in its sub-circles.
 ## Tags
 
 A tag is a label you make up on the spot — *Kegelclub*, *Nachbarn*, *Weihnachtskarte* — by
-typing it on someone's profile. The chips above the people list then filter by it.
+typing it on someone's profile. The chips above the people list then filter by it. Capitals make
+no difference when you type one that exists: *österreich* gives the tag *Österreich*.
 
 There is nothing to tidy up afterwards: a tag exists for as long as someone carries it. Take
 it off the last person and it is gone, chip and all, and the same happens to the tags left
