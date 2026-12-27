@@ -67,6 +67,9 @@ household has written lately, to see whose date comes up next, and what is still
 - The primary counts the rows (*Save 3 items*, *Nothing ticked*), and the bar says how many
   questions are open. On a phone the rows are the sheet's second step, with *‹ Text* back and
   *Suggestions (N)* forward, so the sheet never holds a field and a list at once.
+- A sheet taller than the screen scrolls only the block with the rows, the saved list or an
+  answer; the bar stays in place. On a screen under 36rem high (a phone on its side) the whole
+  sheet scrolls instead, as a bar that stayed would leave that block no room.
 - Under the field, a ticked set over 30 rows says so in the bar in `text-xs` `--danger`. A row
   changed meanwhile or refused is followed by one `--warning-soft` line.
 - After Save the preview gives way to the saved list (`ChangeResult`), the same `--bg` box: the
