@@ -77,6 +77,15 @@ describe('the model’s answer as a proposal', () => {
 		expect(filed('Beschreib Lea', raw('describe', null))).toEqual(nothing);
 	});
 
+	it('reads new words alone as such only for a moment its day finds', () => {
+		expect(filed(CHANGE, raw('moment_change', '-> Theater', 'gestern')).proposals).toMatchObject([
+			{ kind: 'momentChange', text: '', renamed: 'Theater', day: '2026-12-20' }
+		]);
+		const unread = { proposals: [], unread: 1 };
+		expect(filed('Lea: Theater', raw('moment_change', '-> Theater'))).toEqual(unread);
+		expect(filed('Lea: Geige', raw('note_change', '-> Geige'))).toEqual(unread);
+	});
+
 	it('sets a gender only where the sentence says it, and drops one read into it without a word', () => {
 		expect(filed('Lea ist weiblich', raw('gender_set', 'weiblich')).proposals).toMatchObject([
 			{ kind: 'gender', text: 'female' }
@@ -144,6 +153,23 @@ describe('the row of a moment put right', () => {
 		expect(itemsOf(typed)).toMatchObject([
 			{ command: { payload: { body: 'Mit Lea\nim Theater' } } }
 		]);
+	});
+
+	it('replaces the whole text of the day’s moment by new words alone', () => {
+		const { proposals } = filed(CHANGE, raw('moment_change', '-> Theater', 'gestern'));
+		expect(itemsOf(reviewed(proposals, [entry({ title: 'Mit Lea\nim Kino' })]))).toMatchObject([
+			{ expect: 'Mit Lea\nim Kino', command: { payload: { body: 'Theater' } } }
+		]);
+	});
+
+	it('takes words without an arrow for those to look for, and waits for the new text', () => {
+		const { proposals } = filed(CHANGE, raw('moment_change', 'Theater', 'gestern'));
+		const review = reviewed(proposals, [entry()]);
+		expect(rowOf(review)).toMatchObject({
+			blockedBy: 'reword',
+			fields: [{ before: null, after: 'Mit Lea im Kino' }]
+		});
+		expect(itemsOf(review)).toEqual([]);
 	});
 
 	it('cannot be saved emptied, and is no row where the text says it already', () => {

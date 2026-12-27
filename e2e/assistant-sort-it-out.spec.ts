@@ -1442,15 +1442,20 @@ const PIXEL = Buffer.from(
 	'base64'
 );
 
-/** One photo from this device and one Immich keeps, onto the moment being written. */
-async function addBothPhotos(page: Page): Promise<void> {
-	const addPhotos = composer(page).getByRole('button', { name: 'Add photos' });
-	await addPhotos.click();
+const addPhotos = (page: Page) => composer(page).getByRole('button', { name: 'Add photos' });
+
+async function addDevicePhoto(page: Page): Promise<void> {
+	await addPhotos(page).click();
 	const chooser = page.waitForEvent('filechooser');
 	await page.getByRole('menuitem', { name: 'From this device' }).click();
 	await (await chooser).setFiles({ name: 'kite.png', mimeType: 'image/png', buffer: PIXEL });
 	await expect(page.getByTestId('photo-count')).toHaveText('1');
-	await addPhotos.click();
+}
+
+/** One photo from this device and one Immich keeps, onto the moment being written. */
+async function addBothPhotos(page: Page): Promise<void> {
+	await addDevicePhoto(page);
+	await addPhotos(page).click();
 	await page.getByRole('menuitem', { name: 'From Immich' }).click();
 	const sheet = page.getByTestId('immich-library').filter({ visible: true });
 	await sheet.getByRole('button', { name: 'An earlier day with photos' }).click();
@@ -2955,6 +2960,105 @@ test('a word in an own moment is put right, and undo brings the old text back', 
 	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
 	await expectOnPage(other, url, [['#section-story', new RegExp(wrong)]]);
 	await expect(other.locator('#section-story')).not.toContainText(right);
+});
+
+test('Shift+Enter writes a line break into a moment’s text, and the save keeps it', async ({
+	page
+}) => {
+	const { first } = await addOwnPerson(page);
+	const [wrong, right] = [`Kino${runLetters()}`, `Theater${runLetters()}`];
+	await keepMoment(page, `Mit ${first} im ${wrong} gewesen`);
+
+	await sortOnHome(page, `Im Moment von heute mit ${first} steht ${wrong}, richtig ist ${right}`);
+	const text = fieldOf(row(page, 'journal'), 'text');
+	await text.locator('[data-value]').click();
+	const editor = text.getByRole('textbox');
+	await expect(editor).toBeFocused();
+	await editor.press('ControlOrMeta+End');
+	await editor.press('Shift+Enter');
+	await editor.pressSequentially('Danach Pizza');
+	const written = `Mit ${first} im ${right} gewesen\nDanach Pizza`;
+	await expect(editor).toHaveValue(written);
+	await editor.press('Enter');
+	await expect(editor).toHaveCount(0);
+	await saveAll(page);
+
+	// Read again from the record: the next correction starts from the text as it was saved.
+	await sortOnHome(page, `Im Moment von heute mit ${first} steht Pizza, richtig ist Pasta`);
+	await text.locator('[data-value]').click();
+	await expect(editor).toHaveValue(written.replace('Pizza', 'Pasta'));
+});
+
+test('a moment with a photo has no box and leads to its page', async ({ page }) => {
+	const { first, url } = await addOwnPerson(page);
+	const place = `Kino${runLetters()}`;
+	await page.goto('/');
+	await appReady(page);
+	await field(page).fill(`Mit ${first} im ${place} gewesen`);
+	await addDevicePhoto(page);
+	await sortButton(page).click();
+	await expect(proposals(page)).toBeVisible();
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+	const journal = `${new URL(url).pathname}/journal`;
+	const entry = page.locator('article', { hasText: place });
+	await expect(async () => {
+		await page.goto(journal);
+		await expect(entry.locator('img[src^="/media/"]')).toHaveCount(1, { timeout: 1000 });
+	}).toPass();
+
+	await sortOnHome(page, `Lösch den Moment von heute mit ${first}`);
+	const removal = row(page, 'journal');
+	await expect(removal).toContainText('This moment holds photos, so it stays.');
+	await expect(removal.getByRole('checkbox')).toHaveCount(0);
+	await removal.getByRole('link', { name: 'Open the moment' }).click();
+	await expect(page).toHaveURL(new RegExp(`${journal}#entry-.+$`));
+	await expect(entry).toBeVisible();
+});
+
+test('a day without a moment is named, without a box', async ({ page }) => {
+	const { first } = await addOwnPerson(page);
+	await keepMoment(page, `Mit ${first} im Kino gewesen`);
+
+	await sortOnHome(page, `Lösch den Moment von gestern mit ${first}`);
+	const removal = row(page, 'journal');
+	await expect(removal.getByTestId('proposal-no-record')).toHaveText(
+		new RegExp(`^Stella finds no moment with ${first} on Tue,? 14 June 2050$`)
+	);
+	await expect(removal.getByRole('checkbox')).toHaveCount(0);
+});
+
+test('of two moments that fit the row asks which, each told by its day', async ({ page }) => {
+	const { first, url } = await addOwnPerson(page);
+	const [wrong, right] = [`Kino${runLetters()}`, `Theater${runLetters()}`];
+	await keepMoment(page, `Mit ${first} im ${wrong} am Morgen`);
+	await sortOnHome(page, `Mit ${first} im ${wrong} am Abend`);
+	const day = composer(page).getByRole('button', { name: /^Day: / });
+	await day.click();
+	await page.getByRole('menuitemradio', { name: 'Yesterday' }).click();
+	await expect(day).toHaveAccessibleName('Day: Yesterday');
+	await primary(page).click();
+	await expect(page.getByTestId('toasts').getByText('Moment saved', { exact: true })).toBeVisible();
+
+	// No day it can place, so the words alone find both.
+	await sortOnHome(page, `Im Moment neulich mit ${first} steht ${wrong}, richtig ist ${right}`);
+	const change = row(page, 'journal');
+	const choices = change.getByTestId('record-pick').getByRole('button');
+	await expect(choices).toHaveCount(2);
+	for (const [time, on] of [
+		['am Morgen', 'Wed,? 15 June 2050'],
+		['am Abend', 'Tue,? 14 June 2050']
+	])
+		await expect(choices.filter({ hasText: time })).toHaveText(
+			new RegExp(`im ${wrong} ${time}\\s*${on}$`)
+		);
+	await choices.filter({ hasText: 'am Abend' }).click();
+	await expect(fieldOf(change, 'text').locator('[data-value]')).toContainText(`${right} am Abend`);
+	await saveAll(page);
+	await expectOnPage(page, url, [
+		['#section-story', new RegExp(`${right} am Abend`)],
+		['#section-story', new RegExp(`${wrong} am Morgen`)]
+	]);
 });
 
 for (const viewport of [
