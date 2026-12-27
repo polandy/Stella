@@ -34,7 +34,7 @@ import {
 	relationshipType
 } from './schema';
 
-// Drizzle adapter for the import API's port. Reads pass the central scoping (docs/dev/02 §2.16.1, docs/dev/03 §3.7) except two yes/no checks never shown: whether an id is taken (so a new record is refused, not colliding with a hidden one), and the bare circle nesting for loops (ADR-125); writes are one transaction of do-nothing-on-conflict inserts, so racing sendings add everything once.
+// Drizzle adapter for the import API's port. Reads pass the central scoping (docs/dev/02 §2.16.1, docs/dev/03 §3.7) except two yes/no checks never shown: whether an id is taken (so a new record is refused, not colliding with or joining a hidden one), and the bare circle nesting for loops (ADR-125); writes are one transaction of do-nothing-on-conflict inserts, so racing sendings add everything once.
 
 export function createDrizzleApiImportRepository(
 	db: BunSQLiteDatabase<typeof schema>,
@@ -74,9 +74,9 @@ export function createDrizzleApiImportRepository(
 				fieldsOf.set(contactId, [...(fieldsOf.get(contactId) ?? []), field]);
 			}
 			// A home is reached only through a member the member may see: these people are.
-			const { homesOf, derivedHomes } = readImportHomes(
+			const { homesOf, derivedHomes, hiddenHomeIds } = readImportHomes(
 				db,
-				viewer.householdId,
+				viewer,
 				[...people.keys()],
 				ids.homeIds
 			);
@@ -152,6 +152,7 @@ export function createDrizzleApiImportRepository(
 			);
 
 			const hiddenIds = new Set([
+				...hiddenHomeIds,
 				...takenContacts.map((r) => r.id).filter((id) => !people.has(id)),
 				...takenCircles.map((r) => r.id).filter((id) => !circles.has(id))
 			]);

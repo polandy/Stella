@@ -1718,7 +1718,12 @@ be completed too: the address the list has and they lack is added, and nothing t
 changed or removed. A script can also tidy up circles you already have: rename one, give it
 its period, or put it inside another — a child's kindergarten years and school classes, say,
 all inside one circle for their school career. Sending the same list again
-adds and changes nothing. When the job is done, revoke the token under **Settings → API tokens**; it
+adds and changes nothing — someone you have since moved out of a shared home the list set up is not
+moved back into it. Two exceptions come from Stella keeping no record of who moved out. Someone
+who was already in Stella before the list, and left a shared home the list did not set up (or one
+that is gone because everybody left), is moved in again. And if a corrected list puts someone it
+added earlier into the home of a person who was already in Stella and lives in no home, that
+person's new address is not added; add it on their page. When the job is done, revoke the token under **Settings → API tokens**; it
 stops working at once. The details for whoever writes the script are in the features spec,
 §2.16.1. A chat client that speaks MCP uses the same tokens: see [Connecting a chat client over MCP](mcp.md).
 

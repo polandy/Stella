@@ -1,13 +1,14 @@
 import { isSameAddress } from '../../../../people/same-address';
 import type { NewContactField } from '../../contact-fields/contact-fields';
 import type { NewHome } from '../../homes/homes';
-import { homeIdFor, type ApiImportDocument, type ApiPerson } from './document';
+import { homeIdFor, isExistingPerson, type ApiImportDocument, type ApiPerson } from './document';
 import type { ApiImportContext, ApiImportProblem, ApiImportReport, PlannedResident } from './plan';
 
 // The holder must have exactly one address to share, refused rather than guessed; a home made of a ref's address is keyed by source and ref, so a second sending changes nothing.
 
 /** The home a holder's housemates move into, or why there is none. */
-type Settled = { homeId: string; value: string } | { problem: 'homeNoAddress' | 'homeAmbiguous' };
+type Settled =
+	{ homeId: string; value: string } | { problem: 'homeNoAddress' | 'homeAmbiguous' | 'idTaken' };
 
 /** What the people half of the plan hands over: the refs' ids, their new fields, the report. */
 interface PlannedPeople {
@@ -43,19 +44,24 @@ export function planHomes(
 	});
 	const isAddress = (field: { kind: string }) => field.kind === 'address';
 
+	/** Leaves out the new address fields of someone that `gone` matches, counting them as there. */
+	function leaveOut(ref: string, contactId: string, gone: (value: string) => boolean) {
+		const out = fields.filter((f) => f.contactId === contactId && isAddress(f) && gone(f.value));
+		if (out.length === 0) return;
+		fields = fields.filter((f) => !out.includes(f));
+		fieldsAlreadyThere += out.length;
+		fieldsLeftOut.set(ref, (fieldsLeftOut.get(ref) ?? 0) + out.length);
+	}
+
 	/** The holder's one address, made a home when it is not one yet. */
 	function settle(ref: string, holderId: string): Settled {
 		// The home an earlier sending made stays the one meant, wherever the holder lives now.
 		const homeId = homeIdFor(document.source, ref);
+		if (context.hiddenIds.has(homeId)) return { problem: 'idTaken' };
 		const made = context.derivedHomes.get(homeId);
 		if (made !== undefined) {
 			// The address the holder sent became this home, so it is never their own line.
-			const sent = fields.filter((f) => f.contactId === holderId && isAddress(f));
-			if (sent.length > 0) {
-				fields = fields.filter((f) => !sent.includes(f));
-				fieldsAlreadyThere += sent.length;
-				fieldsLeftOut.set(ref, (fieldsLeftOut.get(ref) ?? 0) + sent.length);
-			}
+			leaveOut(ref, holderId, () => true);
 			return { homeId, value: made };
 		}
 		const held = context.homesOf.get(holderId) ?? [];
@@ -84,6 +90,12 @@ export function planHomes(
 		return { homeId, value: address.value };
 	}
 
+	/** Someone an earlier sending has dealt with stays where they are now: a move out leaves no trace to read. */
+	const staysPut = (entry: ApiPerson, contactId: string, homeId: string) =>
+		context.people.has(contactId) && (!isExistingPerson(entry) || context.derivedHomes.has(homeId));
+	const stayers: { entry: ApiPerson; contactId: string; holder: ApiPerson; holderId: string }[] =
+		[];
+
 	document.people.forEach((entry, index) => {
 		if (!entry.home) return;
 		const path = `people[${index}].home.with`;
@@ -105,6 +117,10 @@ export function planHomes(
 		const holderId = people.idByRef.get(ref);
 		// Either entry was refused already, for a reason named at its own path.
 		if (contactId === undefined || holderId === undefined) return;
+		if (staysPut(entry, contactId, homeIdFor(document.source, ref))) {
+			stayers.push({ entry, contactId, holder, holderId });
+			return;
+		}
 
 		let settled = settledByRef.get(ref);
 		if (!settled) {
@@ -127,15 +143,21 @@ export function planHomes(
 				droppedFields.push({ contactId, fieldId: own.id });
 			}
 		}
-		const giveWay = fields.filter(
-			(f) => f.contactId === contactId && isAddress(f) && isSameAddress(f.value, value)
-		);
-		if (giveWay.length > 0) {
-			fields = fields.filter((f) => !giveWay.includes(f));
-			fieldsAlreadyThere += giveWay.length;
-			fieldsLeftOut.set(entry.ref, (fieldsLeftOut.get(entry.ref) ?? 0) + giveWay.length);
-		}
+		leaveOut(entry.ref, contactId, (sent) => isSameAddress(sent, value));
 	});
+
+	// After the movers, so a home they need can still be made of the holder's sent address.
+	for (const { entry, contactId, holder, holderId } of stayers) {
+		residentsAlreadyThere++;
+		const made = context.derivedHomes.get(homeIdFor(document.source, holder.ref));
+		const lines = holder.fields.filter(isAddress).map((f) => f.value);
+		if (made !== undefined) lines.push(made);
+		leaveOut(entry.ref, contactId, (sent) => lines.some((line) => isSameAddress(sent, line)));
+		const dealtWith = made !== undefined || !context.homesOf.has(holderId);
+		if (dealtWith && context.people.has(holderId)) {
+			leaveOut(holder.ref, holderId, () => true);
+		}
+	}
 
 	const report = people.report.map((p) => {
 		const leftOut = fieldsLeftOut.get(p.ref) ?? 0;

@@ -118,8 +118,18 @@ describe('moving in with someone the document names', () => {
 			})
 		);
 		expect(plan.homes).toEqual([]);
-		expect(plan.droppedFields).toEqual([{ contactId: TIM.id, fieldId: 'f-tim' }]);
-		expect(plan.residents).toEqual([resident(homeIdOf('anna'), TIM.id)]);
+		// Tim is not in it, so he left: neither moved back nor stripped of his own line.
+		expect(plan.droppedFields).toEqual([]);
+		expect(plan.residents).toEqual([]);
+		expect(plan.report.alreadyThere.residents).toBe(1);
+	});
+
+	it('still moves someone new into the home an earlier sending made', () => {
+		const plan = planned(
+			doc({ people: [existing('anna', ANNA.id), person('mia', { home: { with: 'anna' } })] }),
+			household({ derivedHomes: [[homeIdOf('anna'), 'Lindenweg 4']] })
+		);
+		expect(plan.residents).toEqual([resident(homeIdOf('anna'), idOf('mia'))]);
 	});
 
 	it('does not write the address a holder sent for the home an earlier sending made', () => {
@@ -269,6 +279,25 @@ describe('moving in with someone the document names', () => {
 });
 
 describe('a home the planner cannot settle', () => {
+	it('refuses the home of an earlier sending that the member may not see, as a taken id', () => {
+		const taken = context({
+			people: new Map([
+				[ANNA.id, ANNA],
+				[TIM.id, TIM]
+			]),
+			homesOf: new Map([[ANNA.id, [LINDENWEG]]]),
+			hiddenIds: new Set([homeIdOf('anna')])
+		});
+		expect(
+			refused(
+				doc({
+					people: [existing('anna', ANNA.id), existing('tim', TIM.id, { home: { with: 'anna' } })]
+				}),
+				taken
+			)
+		).toEqual([{ code: 'idTaken', path: 'people[1].home.with', ref: 'anna' }]);
+	});
+
 	it('refuses a ref the document does not have', () => {
 		expect(refused(doc({ people: [person('tim', { home: { with: 'anna' } })] }))).toEqual([
 			{ code: 'unknownRef', path: 'people[0].home.with', ref: 'anna' }
@@ -319,5 +348,95 @@ describe('a home the planner cannot settle', () => {
 		const expected = [{ code: 'homeAmbiguous' as const, path: 'people[1].home.with', ref: 'anna' }];
 		expect(twoAddresses).toEqual(expected);
 		expect(twoHomes).toEqual(expected);
+	});
+});
+
+describe('a re-send with someone an earlier sending dealt with', () => {
+	const sentBefore = { id: idOf('tim'), displayName: 'tim', birthDate: null };
+	const annaAndTim = (over: Parameters<typeof context>[0] = {}) =>
+		context({
+			people: new Map([
+				[ANNA.id, ANNA],
+				[idOf('tim'), sentBefore]
+			]),
+			...over
+		});
+	const sent = (anna: string[], ...more: ReturnType<typeof person>[]) =>
+		doc({
+			people: [
+				existing('anna', ANNA.id, { fields: anna.map(address) }),
+				person('tim', { home: { with: 'anna' } }),
+				...more
+			]
+		});
+
+	it('leaves out an existing person’s sent line that is the home’s or the holder’s, and keeps any other', () => {
+		const plan = planned(
+			doc({
+				people: [
+					existing('anna', ANNA.id, { fields: [address('Lindenweg 4')] }),
+					existing('tim', TIM.id, {
+						home: { with: 'anna' },
+						fields: ['Seeweg 2', 'Lindenweg 4', 'Feldweg 9'].map(address)
+					})
+				]
+			}),
+			household({ derivedHomes: [[homeIdOf('anna'), 'Seeweg 2']] })
+		);
+		expect(plan.fields.map((f) => f.value)).toEqual(['Feldweg 9']);
+		expect(plan.residents).toEqual([]);
+	});
+
+	it('leaves the further address of a holder living in a home the document did not make', () => {
+		const plan = planned(
+			sent(['Werkstrasse 1']),
+			annaAndTim({ homesOf: new Map([[ANNA.id, [LINDENWEG]]]) })
+		);
+		expect(plan.fields.map((f) => f.value)).toEqual(['Werkstrasse 1']);
+		expect(plan.residents).toEqual([]);
+	});
+
+	it('keeps the address of a holder who is new, and makes no home for someone who stays', () => {
+		const plan = planned(
+			doc({
+				people: [
+					person('anna', { fields: [address('Lindenweg 4')] }),
+					person('tim', { home: { with: 'anna' } })
+				]
+			}),
+			context({ people: new Map([[idOf('tim'), sentBefore]]) })
+		);
+		expect(plan.fields.map((f) => f.value)).toEqual(['Lindenweg 4']);
+		expect(plan.homes).toEqual([]);
+		expect(plan.residents).toEqual([]);
+	});
+
+	it('still makes the home for someone new listed after someone who stays', () => {
+		const plan = planned(
+			sent(['Lindenweg 4'], person('mia', { home: { with: 'anna' } })),
+			annaAndTim()
+		);
+		expect(plan.homes.map((h) => h.value)).toEqual(['Lindenweg 4']);
+		expect(plan.residents.map((r) => r.contactId)).toEqual([ANNA.id, idOf('mia')]);
+		expect(plan.fields).toEqual([]);
+	});
+
+	it('leaves out a new address of an existing holder who lives nowhere, though no home was made of it', () => {
+		const plan = planned(sent(['Seeweg 2']), annaAndTim());
+		expect(plan.fields).toEqual([]);
+		expect(plan.homes).toEqual([]);
+		expect(plan.residents).toEqual([]);
+		expect(plan.report.alreadyThere.fields).toBe(1);
+	});
+
+	it('writes that address when the same document names no home', () => {
+		const plan = planned(
+			doc({
+				people: [existing('anna', ANNA.id, { fields: [address('Seeweg 2')] }), person('tim')]
+			}),
+			annaAndTim()
+		);
+		expect(plan.fields.map((f) => f.value)).toEqual(['Seeweg 2']);
+		expect(plan.report.alreadyThere.fields).toBe(0);
 	});
 });
