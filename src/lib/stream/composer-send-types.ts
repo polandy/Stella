@@ -63,6 +63,8 @@ export type SetAnswer =
 
 export interface KeptItem {
 	index: number;
+	/** The command it was written by. */
+	type?: string;
 	title: string;
 }
 

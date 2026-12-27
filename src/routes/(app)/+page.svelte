@@ -120,7 +120,7 @@
 
 	/** A question the command palette sent to *Ask* (docs/dev/02 §2.28.8). */
 	const asked = $derived(data.assistant ? askedIn(page.url.searchParams) : null);
-	back.followLayout(phone, () => ({ sheetOpen, asked }));
+	back.followLayout(phone, () => ({ sheetOpen, asked, editing: editing !== null }));
 	function closeSheet() {
 		if (editing) return void stopEditing();
 		if (page.state.compose) return history.back();
@@ -145,6 +145,7 @@
 	async function stopEditing() {
 		const item = editing;
 		editing = null;
+		void back.editEnded();
 		if (item) await outbox.release(item.command.id);
 	}
 	onDestroy(() => {

@@ -13,6 +13,14 @@ export interface LeftComposer {
 	undo: HandOver | null;
 }
 
+/** A composer that starts from `state` alone. */
+export const startingFrom = (state: ComposerState): LeftComposer => ({
+	state,
+	review: null,
+	onSuggestions: false,
+	undo: null
+});
+
 type Dispatch = (event: ComposerEvent) => Promise<void>;
 
 /** What a composer's undo still has to say goes to the composer that replaced it. */
@@ -37,6 +45,48 @@ export class HandOver {
 /** Without what belongs to the moment of leaving. */
 function betweenComposers(state: ComposerState): ComposerState {
 	return { ...state, fresh: 0, active: null, creating: null, error: null };
+}
+
+/** The composer as it was when the moment was saved, for its *Undo*: a draft again, under a new name. */
+export function undoneDraft(state: ComposerState, commandId: string): ComposerState {
+	return {
+		...betweenComposers(state),
+		startDay: state.sending?.entryDate ?? state.startDay,
+		sending: null,
+		applying: null,
+		unanswered: null,
+		result: null,
+		commandId
+	};
+}
+
+/** `draft` back in the field above whatever was started `since`, so neither is lost; private when either was. */
+export function withStartedSince(draft: ComposerState, since: ComposerState | null): ComposerState {
+	if (!since || !holdsDraft(since)) return { ...draft, result: since?.result ?? null };
+	const above = draft.body && since.body ? `${draft.body}\n\n` : draft.body;
+	const at = above.length;
+	const moved = since.picks.map((pick) => ({
+		...pick,
+		start: pick.start + at,
+		end: pick.end + at
+	}));
+	const anchorId = draft.anchorId ?? since.anchorId;
+	const people = [...draft.subjectIds, ...(since.anchorId ? [since.anchorId] : [])];
+	const subjectIds = new Set([...people, ...since.subjectIds].filter((id) => id !== anchorId));
+	return {
+		...draft,
+		body: above + since.body,
+		picks: [...draft.picks, ...moved],
+		newPeople: [...draft.newPeople, ...since.newPeople],
+		visibility: since.visibility === 'private' ? 'private' : draft.visibility,
+		anchorId,
+		subjectIds: [...subjectIds],
+		planId: draft.planId ?? since.planId,
+		photos: [...draft.photos, ...since.photos],
+		immichTokens: [...draft.immichTokens, ...since.immichTokens],
+		people: null,
+		result: since.result
+	};
 }
 
 /** Whether words or photos are in the composer: what a member would call a draft. */

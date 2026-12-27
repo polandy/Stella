@@ -3,6 +3,8 @@ import type { Command, CommandPayloads, CommandType } from '../../../commands/co
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { TranslatableError } from '../../../i18n/translatable';
 import { CommandFailedError, type CommandActor } from '../commands/dispatch';
+import type { PhotoShape } from '../journal/written';
+import type { MediaStore } from '../media/avatars';
 import type { UnitOfWork } from '../unit-of-work';
 import { currentValue, type ExpectationReads } from './expectations';
 import {
@@ -39,6 +41,9 @@ export interface KeptMoment {
 	entryId: string;
 	digest: string;
 	contactId: string;
+	/** What the save itself attached; absent for a set's own moment, which has none. */
+	photos?: PhotoShape[] | undefined;
+	immichAssetIds?: string[] | undefined;
 }
 
 type StaleItem = { index: number; current: string | null };
@@ -90,6 +95,21 @@ export interface ChangeSetDeps extends InverseDeps {
 	moments: MomentTakeBack;
 	reads: ExpectationReads;
 	uow: UnitOfWork;
+	/** Where the files of a photo no set can bring back any more are deleted. */
+	media: Pick<MediaStore, 'delete'>;
+}
+
+/** Deletes the sets past their day, then the photo files only they still kept; returns how many sets went. */
+export async function pruneChangeSets({
+	changeSets,
+	media,
+	clock
+}: Pick<ChangeSetDeps, 'changeSets' | 'media' | 'clock'>): Promise<number> {
+	const before = clock.now() - CHANGE_SET_RETENTION_MS;
+	const files = await changeSets.filesOnlyKeptBefore(before);
+	const gone = await changeSets.pruneBefore(before);
+	for (const file of files) await media.delete(file);
+	return gone;
 }
 
 /** Leaves the unit of work, so that the claim and every write go with it. */
@@ -235,13 +255,12 @@ export async function applyChangeSet(
 		return refuse(index, phrase('errors.command.malformed')).outcome;
 	}
 	try {
-		return await uow.run(async () => {
-			const now = clock.now();
+		const outcome = await uow.run(async (): Promise<ChangeSetOutcome> => {
 			const claimed = await changeSets.insert({
 				id,
 				householdId: actor.householdId,
 				memberId: actor.userId,
-				createdAt: now,
+				createdAt: clock.now(),
 				inverse: [],
 				undoneAt: null
 			});
@@ -268,9 +287,10 @@ export async function applyChangeSet(
 			}
 			const kept = moment ? await writeMoment(deps, actor, moment, ids, items.length) : null;
 			await deps.inverses.keepInverse(actor.householdId, id, inverses, kept);
-			await changeSets.pruneBefore(now - CHANGE_SET_RETENTION_MS);
 			return { ...applied, ...addedBy(inverses) };
 		});
+		await pruneChangeSets(deps);
+		return outcome;
 	} catch (err) {
 		if (err instanceof NothingWritten) return err.outcome;
 		throw err;

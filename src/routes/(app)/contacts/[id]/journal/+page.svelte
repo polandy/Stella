@@ -11,6 +11,7 @@
 	import KeptItem from '#lib/components/pwa/KeptItem.svelte';
 	import { isKept, type KeptOf } from '#lib/pwa/outbox.js';
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
+	import { focusMoment } from '#lib/undo/moment-toast.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey as buildKey } from '#lib/undo/keys.js';
 	import { removeThroughAction } from '#lib/undo/deferred-removal.js';
@@ -54,6 +55,7 @@
 							)
 						})
 					: t('journal.entryRemoved'),
+			onUndone: () => void focusMoment(entry.id),
 			commit: async () => {
 				await removeThroughAction(fetch, '?/delete', body);
 				await invalidateAll();

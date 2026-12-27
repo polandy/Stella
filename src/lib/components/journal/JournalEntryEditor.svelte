@@ -9,6 +9,8 @@
 	import { readActionAnswer } from '#lib/undo/submit-action.js';
 	import { invalidateAll } from '$app/navigation';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
+	import { focusMoment, sayMoment } from '#lib/undo/moment-toast.svelte.js';
+	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { processImage } from '#lib/media/process-image.js';
 	import { immichMediaToken } from '#lib/immich/media-url.js';
 	import type { EntryImmichPhoto, LibraryPhoto } from '#lib/immich/library.js';
@@ -49,11 +51,12 @@
 		/** Whom the @-picker offers: everyone visible but the person whose journal it is. */
 		candidates: ComponentProps<typeof MentionTextarea>['candidates'];
 		tags: ComponentProps<typeof MentionTextarea>['tags'];
-		/** The editor is finished; `saved` when the entry was changed. */
-		onDone: (saved: boolean) => void;
+		/** The editor is finished, saved or not. */
+		onDone: () => void;
 	} = $props();
 
 	const t = useI18n().t;
+	const removals = useRemovals();
 
 	// Seeded once; a save reloads the page, which starts the editor afresh.
 	// svelte-ignore state_referenced_locally
@@ -72,6 +75,9 @@
 	let unlinking = $state<string[]>([]);
 	let added = $state<{ file: File; url: string }[]>([]);
 	let linking = $state<LibraryPhoto[]>([]);
+	// Stored on the entry before its text, so the edit names them for its *Undo* (docs/dev/02 §2.23).
+	const storedPhotoIds: string[] = [];
+	const storedAssetIds: string[] = [];
 
 	async function post(action: string, body: FormData) {
 		const res = await fetch(`/contacts/${contactId}/journal?/${action}`, {
@@ -107,6 +113,7 @@
 				return false;
 			}
 			if (result.type === 'error') throw new Error();
+			if (result.type === 'success') storedPhotoIds.push(String(result.data?.photoId));
 			URL.revokeObjectURL(next!.url);
 			added = added.slice(1);
 		}
@@ -127,6 +134,8 @@
 			return false;
 		}
 		if (result.type === 'error') throw new Error();
+		const had = new Set(entry.immichPhotos.map((photo) => photo.assetId));
+		storedAssetIds.push(...linking.map((pick) => pick.id).filter((id) => !had.has(id)));
 		linking = [];
 		return true;
 	}
@@ -139,6 +148,9 @@
 		const storing = added.length > 0 || linking.length > 0;
 		try {
 			if (!(await storeAdded()) || !(await storeLinked())) return;
+			for (const id of storedPhotoIds) form.append('addedPhotoIds', id);
+			for (const id of storedAssetIds) form.append('addedAssetIds', id);
+			const { id } = entry;
 			const result = await post('edit', form);
 			// A refusal says why — a namesake to pick, say (docs/dev/02 §2.2.3) — and keeps the text.
 			if (result.type === 'failure') {
@@ -148,7 +160,10 @@
 				return;
 			}
 			if (result.type === 'error') throw new Error();
-			onDone(true);
+			onDone();
+			const setId = result.type === 'success' ? result.data?.changeSetId : null;
+			const told = { what: 'edited', entryId: id, setId: setId ? String(setId) : null } as const;
+			sayMoment({ removals, t }, told, () => focusMoment(id));
 			await invalidateAll();
 		} catch {
 			error = t('journal.editSaveFailed');
@@ -224,7 +239,7 @@
 		<Button variant="primary" disabled={saving || unclear}>
 			{saving ? t('common.saving') : t('journal.saveChanges')}
 		</Button>
-		<Button variant="ghost" type="button" onclick={() => onDone(false)}>
+		<Button variant="ghost" type="button" onclick={onDone}>
 			{t('common.cancel')}
 		</Button>
 	</div>

@@ -3,22 +3,10 @@ import type { MomentWritten, RemovalOutcome } from '#lib/stream/composer-state.j
 import { reviewOf, type Review } from '#lib/assistant/review.js';
 import { routeOf, type Route } from '#lib/assistant/route.js';
 import { deviceClock } from '#lib/dates/device-clock.svelte.js';
-import { removalOf, setAnswerOf, undoAnswerOf } from '#lib/stream/composer-reading.js';
-import { type SetAnswer, type SetItems, type UndoAnswer } from '#lib/stream/composer-send.js';
-import { ACTION_HEADER } from '#lib/undo/submit-action.js';
-import { deserialize } from '$app/forms';
+import { removalOf, setAnswerOf } from '#lib/stream/composer-reading.js';
+import { type SetAnswer, type SetItems } from '#lib/stream/composer-send.js';
+import { postAction } from '#lib/undo/undo-change-set.svelte.js';
 import { postSortItOut } from './sort-it-out-post';
-
-async function postAction(action: string, fields: Record<string, string>) {
-	const body = new FormData();
-	for (const [name, value] of Object.entries(fields)) body.set(name, value);
-	const response = await fetch(action, {
-		method: 'POST',
-		body,
-		headers: { [ACTION_HEADER]: 'true' }
-	});
-	return deserialize(await response.text());
-}
 
 /** A broken round trip is an answer too: the same set can be sent again. */
 export async function postChangeSet(id: string, items: SetItems): Promise<SetAnswer> {
@@ -32,14 +20,6 @@ export async function postChangeSet(id: string, items: SetItems): Promise<SetAns
 		return setAnswerOf(await postAction('/?/applyChangeSet', { id, items: JSON.stringify(items) }));
 	} catch {
 		return { status: 'failed', reason: null };
-	}
-}
-
-export async function postUndoChangeSet(id: string): Promise<UndoAnswer> {
-	try {
-		return undoAnswerOf(await postAction('/?/undoChangeSet', { id }));
-	} catch {
-		return { status: 'failed' };
 	}
 }
 
