@@ -430,10 +430,12 @@ something, the one you kept wins — a birthday too, whether it was on the recor
 Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
 is no birthday, so their birthday replaces it (a year you recorded stays, joined with
 their day when they gave no year). Where their birthday under Dates names a year, your
-estimated age goes. If the birthday you kept under Dates has no year and
-your record holds no birth date beside it, or only an estimated age, their birth year is kept
-too (a year they recorded replaces your estimate). If your record holds a day without a year,
-it stays as it is and their year is not taken over. A link both had to the same person — both were Lena's
+estimated age goes. If your record holds a day without a year, your day stays and a year they
+recorded is added to it, even if their day was another one; not when your birthday under Dates
+already names a year, and a 29 February stays without a year if theirs had none. If the
+birthday you kept under Dates has no year and your record holds no birth date beside it, or
+only an estimated age, their birth year is kept too (a year they recorded replaces your
+estimate). A link both had to the same person — both were Lena's
 friend — ends up as one link. Two moments about the same day end up as one moment with
 both texts and titles (a second title stands above its text), and a done outing stays
 linked to it, so nothing anybody wrote is lost. Only an admin can do it, and it cannot be
