@@ -261,6 +261,11 @@ reading inside the element that owns the claim. Without that pair a case passes 
 its own inverse and says nothing, which is how one came to be withdrawn.
 `e2e/tags.spec.ts` is the worked example.
 
+**Every spec says what it drives.** Above its first case, a `*.spec.ts` under `e2e/` names in a
+comment a section (`§2.9.1`) or a Markdown file under `docs/dev/` or `docs/user/`;
+`src/lib/spec-coverage.test.ts` fails `bun run test` for one that does not. The test reads the
+header only for the reference being there, not for whether it fits every case below it.
+
 **Where the specs are owed.** `scripts/spec-coverage.sh` lists — report-only, never a CI gate —
 every numbered `docs/dev/features` subsection (a `###` or `####` heading) that no e2e header
 cites and that does not say its behaviour is unit-covered; a header that cites a numbered part
