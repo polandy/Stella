@@ -71,7 +71,12 @@ export function ownRecordHandlers(ctx: OwnRecordContexts): Pick<CommandHandlers,
 		'note.edit': async (actor, { contactId, noteId, body, title, visibility }) => {
 			await requireVisibleContact(contacts, actor, contactId);
 			const edited = await withNamesakeContext(namesakeContextDeps, viewerOf(actor), () =>
-				editNote({ ...ctx.noteDeps, directory }, actor, { id: noteId, title, body, visibility })
+				editNote({ ...ctx.noteDeps, directory }, actor, {
+					id: noteId,
+					title,
+					body,
+					...(visibility && { visibility })
+				})
 			);
 			if (!edited) throw new NoteGoneError();
 			return { noteId };

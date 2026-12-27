@@ -113,7 +113,7 @@ function editable(written: { id: string; title: string | null; body: string }[])
 					const edited = await editNote(
 						{ ...deps, directory: { listVisibleTo: async () => [] } },
 						actor,
-						{ id: noteId, title, body, visibility }
+						{ id: noteId, title, body, ...(visibility && { visibility }) }
 					);
 					if (!edited) throw new NoteGoneError();
 					return { noteId };
