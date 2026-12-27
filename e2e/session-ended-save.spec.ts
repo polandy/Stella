@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from './test';
-import { addPerson, appReady, fillDate, signIn } from './app';
+import { addPerson, appReady, fillDate, identityRow, openPerson, signIn } from './app';
+import { seedHousehold } from './seed';
 import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // A save sent after the session ended (docs/dev/02 §2.1.1): the action answers with a redirect to sign in, so the editor keeps the text and says it was not saved; people are invented.
@@ -106,4 +107,107 @@ test('an interaction edit saved after the session ended keeps the editor and its
 	await expect(editor.getByText(NOT_SAVED)).toBeVisible();
 	await expect(title).toHaveValue('Coffee at the station, then the long walk home');
 	await fitsEverySize(page);
+});
+
+test('a save after the session ended keeps the typed text, and goes through once signed in again', async ({
+	page,
+	context
+}) => {
+	const person = `Lotte Abmeld${runLetters()}`;
+	await seedHousehold(page, [person]);
+	await openPerson(page, new RegExp(person));
+	const slot = await identityRow(page, page.locator('[data-fact="job"][data-slot]'));
+	await slot.getByRole('button', { name: 'Add job' }).click();
+	const editor = page.getByTestId('identity-facts').getByTestId('job-editor');
+	await editor.getByLabel('Job title').fill('Glockengiesserin');
+	const address = page.url();
+
+	await sessionEnds(context);
+	await editor.getByRole('button', { name: 'Save' }).click();
+
+	const notice = page.getByTestId('toast-notice');
+	await expect(notice).toHaveText(/Not saved: you are signed out\. Sign in, then save again\./);
+	await expect(notice).toHaveCount(1);
+	await expect(editor.getByLabel('Job title')).toHaveValue('Glockengiesserin');
+	expect(page.url()).toBe(address);
+	await fitsEverySize(page);
+
+	const opened = context.waitForEvent('page');
+	await notice.getByRole('link', { name: 'Sign in' }).click();
+	const tab = await opened;
+	await tab.getByRole('button', { name: 'Sign in as demo user' }).click();
+	await expect(tab.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+	await tab.close();
+
+	await editor.getByRole('button', { name: 'Save' }).click();
+	await expect(editor).toHaveCount(0);
+	await expect(page.getByTestId('person-job')).toHaveText('Glockengiesserin');
+});
+
+test('showing a muted date again after the session ended does not say it is shown', async ({
+	page,
+	context
+}) => {
+	const person = `Signe Abmeld${runLetters()}`;
+	await seedHousehold(page, [person], [], {}, [], [], [], {}, {}, {}, {}, {}, [], {
+		[person]: [{ kind: 'anniversary', date: '2001-05-17', remind: false }]
+	});
+	await openPerson(page, new RegExp(person));
+	await page.locator('[data-edit="dates"]').first().click();
+	const show = page.getByRole('button', { name: 'Show Anniversary on Home again' });
+	await expect(show).toBeVisible();
+
+	await sessionEnds(context);
+	await show.click();
+
+	const notice = page.getByTestId('toast-notice');
+	await expect(notice).toHaveText(/Not saved: you are signed out\. Sign in, then save again\./);
+	await expect(page.getByText('Shown on Home again')).toHaveCount(0);
+	await expect(show).toBeVisible();
+	await fitsEverySize(page);
+});
+
+test('a sheet saved after the session ended offers Sign in inside the sheet', async ({
+	page,
+	context
+}) => {
+	const title = `Kite ${runLetters()}`;
+	await page.goto('/gifts/stock');
+	await appReady(page);
+	await page.getByTestId('stock-add').click();
+	const sheet = page.getByTestId('stock-sheet');
+	await sheet.getByTestId('stock-title').fill(title);
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+	await page
+		.getByTestId('stock-item')
+		.filter({ hasText: title })
+		.getByTestId('stock-item-edit')
+		.click();
+	const field = sheet.getByTestId('stock-title');
+	await field.fill(`${title} with a long tail`);
+
+	await sessionEnds(context);
+	await sheet.getByTestId('stock-save').click();
+
+	const notice = page.getByTestId('toast-notice').filter({ hasText: 'Not saved' });
+	await expect(notice).toHaveText(/Not saved: you are signed out\./);
+	await expect(field).toHaveValue(`${title} with a long tail`);
+	await fitsEverySize(page);
+
+	// The click fails on a notice behind the backdrop, where `toBeVisible` would pass.
+	const opened = context.waitForEvent('page');
+	await notice.getByRole('link', { name: 'Sign in' }).click();
+	const tab = await opened;
+	await tab.getByRole('button', { name: 'Sign in as demo user' }).click();
+	await expect(tab.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+	await tab.close();
+
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+	// The notice outlives the sheet, so it has to leave the closed dialog.
+	await expect(notice.getByRole('link', { name: 'Sign in' })).toBeVisible();
+	await expect(
+		page.getByTestId('stock-item').filter({ hasText: `${title} with a long tail` })
+	).toHaveCount(1);
 });

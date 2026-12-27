@@ -1,3 +1,5 @@
+import { ACTION_HEADER, SIGN_IN_PATH } from '../../undo/submit-action';
+
 // adapter-node has one `BODY_SIZE_LIMIT` for every route; a request without a session gets this far smaller one (docs/dev/07 §7.4).
 
 export const ANONYMOUS_BODY_LIMIT_BYTES = 64 * 1024;
@@ -28,5 +30,10 @@ export function anonymousBodyRefusal(signedIn: boolean, request: Request): Respo
 		chunked: request.headers.has('transfer-encoding')
 	});
 	if (verdict === 'ok') return null;
-	return new Response(null, { status: verdict === 'too-large' ? 413 : 411 });
+	if (verdict === 'length-required') return new Response(null, { status: 411 });
+	// An enhanced form takes a 413 for an error page and drops its text; the body stays unread.
+	if (request.headers.has(ACTION_HEADER)) {
+		return Response.json({ type: 'redirect', status: 302, location: SIGN_IN_PATH });
+	}
+	return new Response(null, { status: 413 });
 }
