@@ -250,6 +250,14 @@ function apply(
 			return handlers[command.type](actor, command.payload);
 		case 'contact.setDeath':
 			return handlers[command.type](actor, command.payload);
+		case 'contact.archive':
+			return handlers[command.type](actor, command.payload);
+		case 'contact.restore':
+			return handlers[command.type](actor, command.payload);
+		case 'contact.remove':
+			return handlers[command.type](actor, command.payload);
+		case 'contact.merge':
+			return handlers[command.type](actor, command.payload);
 		case 'field.edit':
 			return handlers[command.type](actor, command.payload);
 		case 'field.remove':

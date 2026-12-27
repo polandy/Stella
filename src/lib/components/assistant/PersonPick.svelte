@@ -28,6 +28,8 @@
 		exclude?: string | undefined;
 		/** Marks a giver for the tests and the styles. */
 		giver?: boolean;
+		/** Only somebody on record fits, so nobody is offered as new. */
+		recordedOnly?: boolean;
 	}
 	let {
 		choice,
@@ -39,7 +41,8 @@
 		onpick,
 		onnone,
 		exclude,
-		giver = false
+		giver = false,
+		recordedOnly = false
 	}: Props = $props();
 
 	const t = useTranslate();
@@ -216,7 +219,7 @@
 					<Icon name="search" size={14} />{t('assistant.findOther')}
 				</button>
 			{/if}
-			{#if choice?.status === 'open' && mayBeAddedAsNew(choice)}
+			{#if choice?.status === 'open' && !recordedOnly && mayBeAddedAsNew(choice)}
 				<button
 					type="button"
 					onclick={() => pick(newPersonId(choice.said))}

@@ -37,12 +37,21 @@ const RECORD_CHANGE_KINDS = [
 export type RecordChangeKind = (typeof RECORD_CHANGE_KINDS)[number];
 export const isRecordChange = (kind: ProposalKind): kind is RecordChangeKind =>
 	RECORD_CHANGE_KINDS.some((one) => one === kind);
+/** The person's whole record put away, deleted or merged (`person-record-change.ts`). */
+const PERSON_RECORD_KINDS = ['personArchive', 'personDelete', 'personMerge'] as const;
+export type PersonRecordKind = (typeof PERSON_RECORD_KINDS)[number];
+export const isPersonRecord = (kind: ProposalKind): kind is PersonRecordKind =>
+	PERSON_RECORD_KINDS.some((one) => one === kind);
+/** Cannot be taken back, so it is saved alone or not at all. */
+export const standsAlone = ({ kind }: { kind: ProposalKind }): boolean =>
+	kind === 'personDelete' || kind === 'personMerge';
 /** Additions no single item command files: a log entry, a group of ideas, a present for the stock. */
 const ADDED_KINDS = ['contactLog', 'giftGroup', 'stock'] as const;
 export type AddedKind = (typeof ADDED_KINDS)[number];
 export const isAddedKind = (kind: ProposalKind): kind is AddedKind =>
 	ADDED_KINDS.some((one) => one === kind);
-export type ProposalKind = ItemKind | PersonChangeKind | RelatedKind | RecordChangeKind | AddedKind;
+export type ProposalKind =
+	ItemKind | PersonChangeKind | RelatedKind | RecordChangeKind | PersonRecordKind | AddedKind;
 
 export const isLinkKind = (kind: ProposalKind): kind is LinkKind =>
 	LINK_KINDS.some((one) => one === kind);
@@ -60,7 +69,9 @@ const REMOVING: readonly ProposalKind[] = [
 	'todoRemove',
 	'planRemove',
 	'noteRemove',
-	'dateRemove'
+	'dateRemove',
+	'personDelete',
+	'personMerge'
 ];
 /** Whether the row takes something off; such a row never starts ticked. */
 export const removes = ({ kind }: { kind: ProposalKind }) => REMOVING.includes(kind);
