@@ -20,7 +20,15 @@ export const isPersonChange = (kind: ProposalKind): kind is PersonChangeKind =>
 /** Changes to a link between two people, a circle or a tag (`relation-change.ts`, `memberships.ts`). */
 const LINK_KINDS = ['link', 'linkEnd', 'linkRemove'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
-const MEMBERSHIP_KINDS = ['circleJoin', 'circleLeave', 'tagAdd', 'tagRemove'] as const;
+const MEMBERSHIP_KINDS = [
+	'circleJoin',
+	'circleLeave',
+	'circleCreate',
+	'circleRename',
+	'circleRole',
+	'tagAdd',
+	'tagRemove'
+] as const;
 export type MembershipKind = (typeof MEMBERSHIP_KINDS)[number];
 export type RelatedKind = LinkKind | MembershipKind;
 /** Changes to a record already there: marked bought, given or done, or removed (`record-change.ts`). */
@@ -65,6 +73,9 @@ export type ProposalKind =
 
 export const isLinkKind = (kind: ProposalKind): kind is LinkKind =>
 	LINK_KINDS.some((one) => one === kind);
+/** Changes to a circle itself, or to a role in it. */
+export const isCircleEdit = (kind: ProposalKind): boolean =>
+	kind === 'circleCreate' || kind === 'circleRename' || kind === 'circleRole';
 export const isMembership = (kind: ProposalKind): kind is MembershipKind =>
 	MEMBERSHIP_KINDS.some((one) => one === kind);
 export const isRelated = (kind: ProposalKind): kind is RelatedKind =>

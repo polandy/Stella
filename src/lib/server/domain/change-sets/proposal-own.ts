@@ -3,7 +3,7 @@ import { entriesWithPhotos } from '../journal/moment-reads';
 import type { ProposalDeps } from './proposals';
 import { field, Refused, type Built, type Context } from './proposal-records';
 
-// A proposal's changes to the member's own moments and notes, and to a description and a gender (docs/dev/02 §2.28.16).
+// A proposal's changes to the member's own moments and notes, to a description and a gender, and to circles (docs/dev/02 §2.28.16).
 
 const NOT_YOURS = 'only the person who wrote it can change or remove it';
 
@@ -69,7 +69,51 @@ export async function buildOwn(
 				shown: { fields: field('gender', change.gender), effects: [] },
 				command: { type: 'contact.setGender', payload: { contactId, gender: change.gender } }
 			};
+		case 'circle_create':
+			return {
+				shown: { fields: field('circle', change.text), effects: [] },
+				command: { type: 'circle.create', payload: { name: change.text } }
+			};
+		case 'circle_rename': {
+			const circle = await circleSeen(deps, at, change);
+			return {
+				shown: { fields: field('circle', change.text), effects: [] },
+				command: { type: 'circle.rename', payload: { circleId: circle.id, name: change.text } }
+			};
+		}
+		case 'circle_role': {
+			const circle = await circleSeen(deps, at, change);
+			const members = await deps.changeSets.reads.related.memberships.listMembersVisibleTo(
+				viewer,
+				circle.id
+			);
+			if (!members.some((one) => one.contactId === contactId))
+				throw new Refused(change.key, `the person is not in the circle ${circle.name}`);
+			return {
+				// The role first, so that what it replaces is shown beside it.
+				shown: {
+					fields: [...field('role', change.text), ...field('circle', circle.name)],
+					effects: []
+				},
+				command: {
+					type: 'circle.setRole',
+					payload: { contactId, circleId: circle.id, role: change.text }
+				}
+			};
+		}
 		default:
 			return null;
 	}
+}
+
+/** The circle a change names, which the member must see. */
+async function circleSeen(
+	deps: ProposalDeps,
+	{ viewer }: Context,
+	{ key, circleId }: { key: string; circleId: string }
+) {
+	const circles = await deps.changeSets.reads.related.circles.listVisibleTo(viewer);
+	const circle = circles.find(({ id }) => id === circleId);
+	if (!circle) throw new Refused(key, `no circle the member sees has the id ${circleId}`);
+	return circle;
 }

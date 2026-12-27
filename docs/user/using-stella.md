@@ -259,8 +259,14 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   - If what you wrote doesn't fit the relatives Stella works out itself, the row says so and starts
     unticked. If it isn't possible at all, say a third parent, the row tells you why.
 - **Circles and tags**: *Julia is in the choir now*, *Julia gets the tag bike*. Stella finds the circle or tag you have,
-  also with a small typing slip. It makes no new one: *Stella knows no circle “Choir”* links to the
-  person's page, where you can.
+  also with a small typing slip. It makes no new tag: *Stella knows no tag “bike”* links to the person's page, where you can.
+  For a circle you join, the same line has **Create it**: it adds a row *Create a circle*, ticked, before the joining one, and
+  both are saved together and taken back together by *Undo everything*. Untick the circle's row and the joining one waits
+  (*Create the circle first.*).
+- **Make, rename and give a role in a circle**: *Leg einen neuen Kreis Wandergruppe an*, *Der Kreis Chor heisst jetzt
+  Kirchenchor*, *Julia ist im Chor jetzt Leiterin*. Each is a row to tick; the name can be corrected on it. A circle that
+  already has the name is no row, a role is only for somebody who is in the circle (*Not in this circle, so there is no role to
+  set.*), and a circle you can't see is not found. Deleting, moving and arranging circles stay on their pages.
 - Tell Stella what happened to something already noted: *Das Teleskop für Oskar ist gekauft*, *Das Rezept an
   Nina ist verschickt*, *Lösch die Geschenkidee Teleskop bei Oskar*. It finds the gift idea, to-do, outing,
   note or yearly date by its words, a small typing slip allowed, and shows the change like any other row. A

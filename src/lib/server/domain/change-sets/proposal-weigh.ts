@@ -58,6 +58,7 @@ const ADDING: readonly string[] = [
 	'todo.add',
 	'plan.add',
 	'circle.join',
+	'circle.create',
 	'tag.assign',
 	'contact.add',
 	'interaction.log',
@@ -74,7 +75,8 @@ const EDITING: readonly ChangeAction[] = [
 	'outing_book',
 	'stock_give',
 	'moment_change',
-	'note_change'
+	'note_change',
+	'circle_rename'
 ];
 /** A correction, even where nothing is on record yet. */
 const CORRECTING: readonly ChangeAction[] = ['describe', 'gender_set'];
@@ -99,8 +101,10 @@ const subjectOf = (change: ProposedChange): string => {
 			return change.personIds[0] ?? '';
 		case 'person_add':
 			return `${NEW_PERSON_PREFIX}${change.newKey}`;
-		// A present for the stock is about nobody.
+		// A present for the stock and a circle made or renamed are about nobody.
 		case 'stock_add':
+		case 'circle_create':
+		case 'circle_rename':
 			return '';
 		default:
 			return change.personId;
@@ -112,6 +116,8 @@ function namedIn(change: ProposedChange): string[] {
 	switch (change.action) {
 		case 'person_add':
 		case 'stock_add':
+		case 'circle_create':
+		case 'circle_rename':
 			return [];
 		case 'moment_add':
 		case 'gift_group':

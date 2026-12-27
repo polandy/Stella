@@ -25,6 +25,10 @@ export function afterOf(command: Omit<JsonCommand, 'id' | 'issuedAt'>): string |
 			return one.payload.body;
 		case 'note.edit':
 			return joinedValues([one.payload.body, one.payload.title]);
+		case 'circle.rename':
+			return one.payload.name;
+		case 'circle.setRole':
+			return one.payload.role;
 		case 'contact.describe':
 			return one.payload.description;
 		case 'contact.setGender':
