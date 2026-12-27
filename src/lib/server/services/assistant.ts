@@ -7,11 +7,12 @@ import type { AskDeps } from '../domain/assistant/ask';
 import { createAskLookups, type AskLookupDeps } from '../domain/assistant/ask-lookups';
 import type { SortItOutDeps } from '../domain/assistant/sort-it-out';
 import {
-	createAssistantTools,
 	createPersonFactReads,
 	type PersonFactReadDeps
-} from '../domain/assistant/tools';
+} from '../domain/assistant/person-fact-reads';
+import { createAssistantTools } from '../domain/assistant/tools';
 import type { RelatedReads } from '../domain/assistant/weigh-links';
+import type { PersonStandingReads } from '../domain/contacts/remove-contact';
 import type { RecordReads } from '../domain/assistant/weigh-records';
 import type { StockReadDeps } from '../domain/assistant/stock-reads';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
@@ -53,6 +54,8 @@ export interface AssistantWiring {
 		ties: PersonFactReadDeps['ties'];
 		/** Links, circles and tags, which *Sort it out* changes. */
 		related: RelatedReads;
+		/** What a delete loses and a merge brings across. */
+		standings: PersonStandingReads;
 		/** The gift stock a sentence hands a piece out of. */
 		stock: RecordReads['stock'] & StockReadDeps['stock'];
 	};
@@ -74,6 +77,7 @@ export function createAssistantToolLayer({
 			ties: reads.ties
 		}),
 		related: reads.related,
+		standings: reads.standings,
 		stock: {
 			directory,
 			get stock() {

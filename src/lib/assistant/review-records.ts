@@ -15,11 +15,15 @@ import {
 	isAddedKind,
 	isLinkKind,
 	isMembership,
+	isPersonRecord,
 	isRecordChange,
+	standsAlone,
 	type Proposal,
 	type SortedOut,
 	type WeighedFact
 } from './proposals';
+import { readCounts } from '../commands/record-counts';
+import { personRecordChange } from './person-record-change';
 import { addedChange, recordChange, recordIdOf, type Alongside } from './record-change';
 import { linkChange, linksNow } from './relation-change';
 import type { Review, ReviewRow } from './review';
@@ -49,6 +53,11 @@ export function changeOf(
 	};
 	if (isRecordChange(kind)) return recordChange(kind, proposal, id, picks, beside);
 	if (isAddedKind(kind)) return addedChange(kind, proposal, id, picks, beside);
+	if (isPersonRecord(kind)) {
+		const { records = {}, standings = {}, member = NO_RIGHTS } = review.sorted;
+		const otherId = other?.status === 'known' ? other.id : '';
+		return personRecordChange(kind, otherId, { records, standings, member }, picks);
+	}
 	if (isLinkKind(kind)) {
 		const { relation = null, instead = null } = proposal;
 		const link = { relation, instead, day, today: dated?.today ?? '' };
@@ -61,6 +70,9 @@ export function changeOf(
 	if (contact) return contactChange(contact, text, said, record, picks);
 	return removal ? contactRemovalChange(removal, record, picks) : null;
 }
+
+/** Until the server says otherwise nobody may delete. */
+const NO_RIGHTS = { isAdmin: false, selfId: null };
 
 /** What a save found in place of a row's before, laid over the answer. */
 export function sortedNow(
@@ -85,6 +97,14 @@ export function sortedNow(
 		);
 		return { ...sorted, proposals };
 	}
+	const counts = readCounts(current);
+	const goesId = change.merge?.mergedId ?? person.id;
+	const standing = sorted.standings?.[goesId];
+	if (standsAlone({ kind }) && counts && standing)
+		return {
+			...sorted,
+			standings: { ...sorted.standings, [goesId]: { ...standing, counts } }
+		};
 	const records = sorted.records ?? {};
 	const now = recordNow(records[person.id] ?? NOBODY, key, change, current);
 	return { ...sorted, records: { ...records, [person.id]: now } };
@@ -129,6 +149,8 @@ function recordNow(
 				deceased: current !== null,
 				deathDay: current === DECEASED ? null : current
 			};
+		case 'contact.archive':
+			return { ...person, archived: current !== null };
 		case 'field.add': {
 			if (current === null) return person;
 			const { kind, label } = command.payload;

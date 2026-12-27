@@ -133,7 +133,9 @@ days as real dates, so it reads first. Something already on record — the same 
 same anniversary — is marked `onRecord` and left alone on confirming. One proposal holds one
 moment at most. What it adds is shared with the household unless the
 change says `"visibility": "private"`. A gift with a giver that is still to come and is for someone
-who uses Stella is kept from them; the proposal shows it as the effect `surprise`. People cannot be deleted or merged over MCP.
+who uses Stella is kept from them; the proposal shows it as the effect `surprise`. A client can
+archive a person (`person_archive`) and bring them back (`person_restore`). People cannot be deleted
+or merged over MCP.
 
 ## When it does not work
 

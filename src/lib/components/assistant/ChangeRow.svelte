@@ -6,7 +6,6 @@
 		isWaiting,
 		titleOf,
 		wordsOf,
-		type Blocked,
 		type Effect,
 		type PreviewField,
 		type PreviewRow
@@ -15,11 +14,11 @@
 	import { dayLabel } from '#lib/dates/labels.js';
 	import type { GiftOccasionPreset } from '#lib/gifts/gifts.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
-	import type { MessageKey } from '#lib/i18n/translate.js';
 	import type { Distinction } from '#lib/people/namesakes.js';
 	import type { ComposerCandidate } from '#lib/stream/composer-state.js';
 	import ChangeField from './ChangeField.svelte';
-	import { KINDS } from './change-kinds.js';
+	import { BLOCKED } from './change-blocked.js';
+	import { KINDS, RECORD_NOUNS } from './change-kinds.js';
 	import PersonPick from './PersonPick.svelte';
 
 	// One change before it is written (docs/dev/02 §2.28.1): what it is, whom it is about, its fields and what else changes, the box at the right end.
@@ -42,6 +41,10 @@
 		onnone: (key: string) => void;
 		/** Add the gift idea or the to-do the words say, where no record fits them. */
 		oninstead: (key: string) => void;
+		/** Of a merge: the other one stays. */
+		onswap: (keepId: string) => void;
+		/** Of a merge: what it reveals is confirmed, or no longer. */
+		onreveal: (value: string) => void;
 	}
 	let {
 		row,
@@ -57,7 +60,9 @@
 		onoccasion,
 		onperson,
 		onnone,
-		oninstead
+		oninstead,
+		onswap,
+		onreveal
 	}: Props = $props();
 
 	const i18n = useI18n();
@@ -73,57 +78,10 @@
 		)
 	);
 	const isMoment = $derived(row.action === 'moment');
-	/** Why the row cannot be saved, where the row says so; `wrong` is the member's to put right. */
-	const BLOCKED = {
-		onRecord: { say: 'assistant.onRecord', wrong: false },
-		gone: { say: 'assistant.gone', wrong: false },
-		newPerson: { say: 'assistant.needsNew', wrong: false },
-		noLastName: { say: 'assistant.noLastName', wrong: true },
-		sharedHome: { say: 'assistant.sharedHome', wrong: false },
-		noName: { say: 'errors.contact.emptyName', wrong: true },
-		checkDay: { say: 'errors.date.checkDay', wrong: true },
-		choose: { say: 'assistant.chooseFirst', wrong: false },
-		noLink: { say: 'assistant.noLink', wrong: false },
-		notMine: { say: 'assistant.notMine', wrong: false },
-		badValue: { say: 'assistant.badValue', wrong: true },
-		badCount: { say: 'assistant.badCount', wrong: true },
-		chooseKind: { say: 'assistant.chooseKind', wrong: false },
-		noGiver: { say: 'assistant.noGiver', wrong: false },
-		groupOfOne: { say: 'assistant.groupOfOne', wrong: false },
-		noneFree: { say: 'errors.stock.noneFree', wrong: false },
-		holdsOne: { say: 'errors.stock.alreadyHasOne', wrong: false },
-		noBirthday: { say: 'errors.stock.noBirthday', wrong: false },
-		// Today's own words, in the row.
-		refused: null,
-		other: null,
-		person: null,
-		giver: null,
-		empty: null,
-		noPerson: null,
-		// Told by its own sentence, which names the words and the person.
-		noRecord: null
-	} as const satisfies Record<Blocked, { say: MessageKey; wrong: boolean } | null>;
 	const blocked = $derived(row.blockedBy && BLOCKED[row.blockedBy]);
 	/** The words nothing was found for, and what they were looked for as. */
-	const NOUNS = {
-		'gift.markBought': 'gift',
-		'gift.markGiven': 'gift',
-		'gift.remove': 'gift',
-		'todo.tick': 'todo',
-		'todo.remove': 'todo',
-		'plan.done': 'plan',
-		'plan.remove': 'plan',
-		'note.remove': 'note',
-		'date.remove': 'date',
-		'gift.assign': 'gift',
-		'gift.edit': 'gift',
-		'todo.edit': 'todo',
-		'plan.edit': 'plan',
-		'plan.book': 'plan',
-		'stock.assign': 'stock'
-	} as const;
 	const nothingFound = $derived.by(() => {
-		const noun = Object.entries(NOUNS).find(([action]) => action === row.action)?.[1];
+		const noun = Object.entries(RECORD_NOUNS).find(([action]) => action === row.action)?.[1];
 		const choice = row.person?.choice;
 		if (row.blockedBy !== 'noRecord' || !noun || choice?.status !== 'known') return null;
 		const text = row.fields.find((one) => one.name !== 'record')?.after ?? '';
@@ -143,7 +101,10 @@
 	const shownFields = $derived(row.blockedBy === 'noRecord' ? [] : row.fields);
 	/** Rows with nothing to keep or leave have no box. */
 	const boxless = $derived(
-		row.blockedBy === 'noLink' || row.blockedBy === 'noRecord' || row.blockedBy === 'notMine'
+		row.blockedBy === 'noLink' ||
+			row.blockedBy === 'noRecord' ||
+			row.blockedBy === 'notMine' ||
+			row.blockedBy === 'notAdmin'
 	);
 	const checked = $derived(row.ticked && !row.blockedBy);
 	const waiting = $derived(isWaiting(row.blockedBy));
@@ -155,7 +116,12 @@
 		const words = wordsOf(row);
 		if (words) return words;
 		const day = dayOf(row);
-		if (!day) return row.action === 'person.died' ? title : '';
+		if (!day)
+			return row.action === 'person.died' ||
+				row.action === 'person.archive' ||
+				row.action === 'person.delete'
+				? title
+				: '';
 		return /^\d{4}$/.test(day) ? t('assistant.bornIn', { year: day }) : dayLabel(i18n, day);
 	});
 
@@ -219,6 +185,12 @@
 				});
 			case 'noPerson':
 				return t(effect.open ? 'assistant.pickFirst' : 'assistant.moment.noPerson');
+			case 'archives':
+				return t('contact.archive.hint');
+			case 'noWayBack':
+				return effect.action === 'delete'
+					? t('assistant.noWayBack.delete', { name: firstName(effect.personId) })
+					: t('assistant.noWayBack.merge');
 			case 'onlyChanges':
 				return t('assistant.moment.onlyChanges');
 			case 'onlyRecords':
@@ -261,6 +233,7 @@
 				{context}
 				{candidates}
 				{disabled}
+				recordedOnly={row.recordedOnly ?? false}
 				onpick={(id) => onperson(person.key, id)}
 			/>
 		</div>
@@ -297,7 +270,7 @@
 		<p class="mt-1 text-sm break-words text-fg-muted" data-testid="proposal-no-record">
 			{nothingFound}
 		</p>
-		{#if row.instead}
+		{#if row.instead && row.action !== 'person.delete'}
 			<button
 				type="button"
 				{disabled}
@@ -312,6 +285,20 @@
 	{#if row.refusal}
 		<p class="mt-1 text-xs text-danger" data-testid="proposal-refusal">{row.refusal}</p>
 	{/if}
+	{#if row.merge?.reveal}
+		{@const { reveal, confirmed } = row.merge}
+		<label class="mt-2 flex items-center justify-between gap-3 text-sm text-fg">
+			<span>{t('contact.merge.confirmReveal')}</span>
+			<input
+				type="checkbox"
+				checked={confirmed}
+				{disabled}
+				onchange={() => onreveal(confirmed ? '' : reveal)}
+				class="size-5 shrink-0"
+				data-testid="proposal-reveal"
+			/>
+		</label>
+	{/if}
 	{#if row.effects.length > 0}
 		<ul
 			class="text-xs text-fg-muted {isMoment
@@ -319,12 +306,25 @@
 				: 'mt-2 border-t border-border-subtle pt-1.5'}"
 		>
 			{#each row.effects as effect (effect.type)}
-				{@const differs = effect.type === 'worksOut' && effect.differs}
+				{@const differs =
+					(effect.type === 'worksOut' && effect.differs) || effect.type === 'noWayBack'}
 				<li class={differs ? 'mt-1 rounded-app bg-warning-soft px-2 py-1 text-fg' : ''}>
 					{said(effect)}
 				</li>
 			{/each}
 		</ul>
+	{/if}
+	{#if row.merge || (row.action === 'person.delete' && row.instead)}
+		{@const merge = row.merge}
+		<button
+			type="button"
+			{disabled}
+			onclick={() => (merge ? onswap(merge.mergedId) : oninstead(row.key))}
+			class="tap-target mt-2 inline-flex min-h-8 items-center rounded-app border border-border bg-card px-3 text-sm font-semibold text-fg hover:bg-primary-soft disabled:opacity-60"
+			data-testid={merge ? 'proposal-swap' : 'proposal-archive-instead'}
+		>
+			{t(merge ? 'assistant.swap' : 'assistant.archiveInstead')}
+		</button>
 	{/if}
 	{#if !boxless}
 		<label class="absolute top-0.5 right-0.5 grid size-11 cursor-pointer place-items-center">

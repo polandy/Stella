@@ -8,6 +8,7 @@ import { createDrizzleNameCandidateReads } from '../db/name-candidate-reads';
 import { createDrizzlePeopleStampReads } from '../db/people-stamp-reads';
 import { createDrizzlePersonContextReads } from '../db/person-context-reads';
 import type * as schema from '../db/schema';
+import { createDrizzlePersonStandingReads } from '../db/person-standing-reads';
 import { createDrizzleSurnameDismissalRepository } from '../db/suggestion-dismissal-repository';
 import { createDrizzleSurnameFacts } from '../db/surname-facts';
 import type { ContactNameDeps, ContactNameReads } from '../domain/contacts/contact-names';
@@ -21,7 +22,7 @@ import type {
 import type { NameDeps } from '../domain/contacts/name-parts';
 import type { WithoutLastNameDeps } from '../domain/contacts/without-last-name';
 import type { PeopleStampDeps } from '../domain/contacts/people-stamp';
-import type { DeleteContactDeps } from '../domain/contacts/remove-contact';
+import type { DeleteContactDeps, PersonStandingReads } from '../domain/contacts/remove-contact';
 import type { PersonContextDeps } from '../domain/contacts/person-context';
 import type { SuggestionDeps } from '../domain/contacts/suggestions';
 import type { SelfContactDeps } from '../domain/household/self-contact';
@@ -51,6 +52,8 @@ export interface PeopleServices {
 	peopleStampDeps: PeopleStampDeps;
 	selfContactDeps: SelfContactDeps;
 	suggestionDeps: SuggestionDeps;
+	/** What a delete loses and a merge brings across. */
+	standings: PersonStandingReads;
 }
 
 export interface PeopleWiring {
@@ -106,6 +109,7 @@ export function createPeopleServices({
 			selfContactOf: async (userId) => (await accounts.findById(userId))?.selfContactId ?? null,
 			clock
 		},
+		standings: createDrizzlePersonStandingReads(db),
 		peopleStampDeps: { stamps: createDrizzlePeopleStampReads(db) },
 		selfContactDeps: { contacts, accounts },
 		suggestionDeps: { candidates: createDrizzleNameCandidateReads(db) }

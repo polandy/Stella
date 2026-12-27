@@ -35,8 +35,10 @@
 	} from '#lib/assistant/review.js';
 	import {
 		MAX_SET_ITEMS,
+		aloneIn,
 		countOf,
 		dayOf,
+		mergeNamesOf,
 		openQuestionsOf,
 		previewOf,
 		wantsOnlyAPerson,
@@ -390,6 +392,15 @@
 	const takenPeople = $derived(taking ? momentPeople(taking, momentAt) : null);
 	// Null while Save files the moment alone, as it does without a preview.
 	const count = $derived(taking && preview ? countOf(preview) : null);
+	/** The ticked delete or merge, which Save names. */
+	const alone = $derived(taking && preview ? aloneIn(preview) : null);
+	const aloneLabel = $derived.by(() => {
+		if (!alone) return null;
+		const merged = mergeNamesOf(alone);
+		return merged
+			? t('assistant.mergeInto', { name: merged.goes, into: merged.stays })
+			: t('assistant.deleteForGood', { name: lineOf(alone).name ?? '' });
+	});
 	const questions = $derived(taking && preview ? openQuestionsOf(preview) : 0);
 	// Rows filed without the moment need no person for it.
 	const rowsAlone = $derived(taking && preview ? savesRowsAlone(preview, photoCount) : false);
@@ -479,6 +490,9 @@
 	}
 
 	function lineOf(row: PreviewRow): SetLine {
+		const merged = mergeNamesOf(row);
+		if (merged)
+			return { action: row.action, changes: false, name: merged.goes, value: merged.stays };
 		const id = row.person?.choice.status === 'known' ? row.person.choice.id : null;
 		const added = taking ? newPeopleOf(taking).find((one) => one.key === id) : undefined;
 		return {
@@ -931,7 +945,7 @@
 				{t('assistant.tooMany', { count: setCount, max: MAX_SET_ITEMS })}
 			</span>
 		{/if}
-		<div class="ml-auto flex items-center gap-2">
+		<div class="ml-auto flex max-w-full min-w-0 items-center gap-2">
 			{#if editing}
 				<Button variant="ghost" type="button" onclick={() => onEditDone?.()}>
 					{t('common.cancel')}
@@ -965,21 +979,31 @@
 					</kbd>
 				</Button>
 			{:else}
-				<Button variant="primary" disabled={!canPress} data-testid="composer-save">
-					{saving
-						? t('common.saving')
-						: offline
-							? t('assistant.needsConnection')
-							: !reachability.reachable
-								? t('composer.saveForLater')
-								: count === 0 && !asksInPreview
-									? t('assistant.nothingTicked')
-									: count
-										? t('assistant.saveItems', { count })
-										: t('common.save')}
+				<Button
+					variant={alone ? 'secondary' : 'primary'}
+					disabled={!canPress}
+					class="min-w-0"
+					data-testid="composer-save"
+				>
+					<!-- A person's name may be longer than a phone is wide. -->
+					<span class="min-w-0 wrap-anywhere whitespace-normal {alone ? 'text-danger' : ''}">
+						{saving
+							? t('common.saving')
+							: offline
+								? t('assistant.needsConnection')
+								: !reachability.reachable
+									? t('composer.saveForLater')
+									: count === 0 && !asksInPreview
+										? t('assistant.nothingTicked')
+										: aloneLabel !== null
+											? aloneLabel
+											: count
+												? t('assistant.saveItems', { count })
+												: t('common.save')}
+					</span>
 					<!-- A keyboard's shortcut; a touch screen has no keys to press (docs/dev/05 §5.7). -->
 					<kbd
-						class="rounded border border-primary-fg/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
+						class="rounded border border-current/40 px-1 text-xs font-medium opacity-75 pointer-coarse:hidden"
 					>
 						⌘⏎
 					</kbd>

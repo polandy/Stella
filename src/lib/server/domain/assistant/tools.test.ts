@@ -62,6 +62,7 @@ function toolsOver(recorded: Record<string, RecordedFacts> = {}) {
 			recordedPerson: async () => null
 		},
 		related: relatedReads(),
+		standings: { standingsOf: async () => ({}) },
 		records: noRecords,
 		stock: NO_STOCK
 	});
@@ -118,6 +119,7 @@ describe('createAssistantTools — read', () => {
 				recordedPerson: async () => null
 			},
 			related: relatedReads(),
+			standings: { standingsOf: async () => ({}) },
 			records: noRecords,
 			stock: NO_STOCK
 		});
@@ -150,6 +152,7 @@ describe('createAssistantTools — read', () => {
 				recordedPerson: async () => null
 			},
 			related: relatedReads(),
+			standings: { standingsOf: async () => ({}) },
 			records: noRecords,
 			stock: NO_STOCK
 		});

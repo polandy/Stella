@@ -24,6 +24,7 @@ export async function sortItOutAction({ request, locals }: RequestEvent) {
 			text,
 			named: form.getAll('named').map(String),
 			selfContactId: locals.user?.selfContactId ?? null,
+			isAdmin: locals.user?.role === 'admin',
 			today: todayFor(systemClock),
 			signal: request.signal
 		});

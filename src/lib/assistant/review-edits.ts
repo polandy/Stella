@@ -1,13 +1,24 @@
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import { foldName } from '../immich/match';
 import { isNewPersonId } from './people';
+import { standsAlone } from './proposals';
 import type { Review } from './review';
 
 // The member's answers laid over the model's, one at a time (docs/dev/02 §2.28.1); `review.ts` reads them back.
 
-/** The change that found no record, as the gift idea or the to-do it said instead. */
-export const addedInstead = (review: Review, key: string): Review => ({
+/** The review without the tick on a delete or a merge: what it means is no longer what was ticked. */
+export const withoutAlone = (review: Review): Review => ({
 	...review,
+	picked: review.picked.filter(
+		(key) => !review.sorted.proposals.some((one) => one.key === key && standsAlone(one))
+	)
+});
+
+/** The change that found no record, as the gift idea or the to-do it said instead; a delete as an archive. */
+export const addedInstead = (review: Review, key: string): Review => ({
+	...withoutAlone(review),
+	// Asked for by name, so it is ticked, whatever became of the row it replaces.
+	unticked: review.unticked.filter((one) => one !== key),
 	instead: review.instead.includes(key) ? review.instead : [...review.instead, key]
 });
 
@@ -15,6 +26,10 @@ export const chosenAs = (review: Review, field: string, value: string): Review =
 	...review,
 	choices: { ...review.choices, [field]: value }
 });
+
+/** The other one of a merge stays; it has to be ticked anew. */
+export const swapped = (review: Review, field: string, keepId: string): Review =>
+	chosenAs(withoutAlone(review), field, keepId);
 
 /** `now` is what the row showed, which may be the default. */
 export const momentToggled = (review: Review, now: boolean): Review => ({
@@ -30,7 +45,7 @@ export const edited = (review: Review, key: string, text: string): Review => ({
 
 /** `key` is `id` on every row and in the moment's people that carry it: a name as written, or whom Stella took it for. */
 export const settledAs = (review: Review, key: string, id: string): Review => ({
-	...review,
+	...withoutAlone(review),
 	settled: { ...review.settled, [foldName(key)]: id },
 	noGivers: review.noGivers.filter((none) => none !== foldName(key)),
 	unticked: review.unticked.filter((one) => one !== id || !isNewPersonId(id)),
