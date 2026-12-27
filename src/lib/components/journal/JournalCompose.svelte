@@ -4,6 +4,7 @@
 	import { issueCommand } from '#lib/commands/issue.svelte.js';
 	import ImmichLibraryPicker from '#lib/components/immich/ImmichLibraryPicker.svelte';
 	import DayPill from '#lib/components/ui/DayPill.svelte';
+	import FocusDialog from '#lib/components/ui/FocusDialog.svelte';
 	import ShareSwitch from '#lib/components/ui/ShareSwitch.svelte';
 	import { enhance } from '#lib/forms/enhance.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -68,6 +69,8 @@
 	let saving = $state(false);
 	let uploadError = $state<string | null>(null);
 	let fields: ReturnType<typeof MomentFields> | undefined = $state();
+	let focus: ReturnType<typeof FocusDialog> | undefined = $state();
+	let isFull = $state(false);
 
 	const day = $derived(draft.day ?? today);
 	const joins = $derived(joinedMoment(ownMoments, { day, visibility: draft.visibility }) !== null);
@@ -83,6 +86,7 @@
 	});
 
 	function finish() {
+		focus?.leaveNow();
 		draft = { ...EMPTY_DRAFT };
 		uploadError = null;
 		onClose();
@@ -172,46 +176,56 @@
 </script>
 
 {#if open}
-	<form
-		transition:reveal
-		method="POST"
-		action="?/save"
-		enctype="multipart/form-data"
-		use:enhance={submit}
-		class="flex flex-col gap-3 rounded-app bg-card p-5 shadow-card"
-	>
-		<MomentFields
-			bind:this={fields}
-			bind:title={draft.title}
-			bind:body={draft.body}
-			{candidates}
-			{tags}
-			visibility={draft.visibility}
-			sameDay={{ shown: joins, text: t('journal.joinsThatDay') }}
-			error={uploadError ?? error}
-			{saving}
-			saveLabel={t('journal.saveEntry')}
-			{isPrimary}
-			{immichLibrary}
-			onfiles={(files) => (draft.files = [...draft.files, ...files])}
-			onimmich={() => (libraryOpen = true)}
-			oncancel={cancel}
+	<div transition:reveal>
+		<FocusDialog
+			bind:this={focus}
+			bind:isFull
+			label={t('journal.newEntry')}
+			onswitched={() => fields?.resumeText()}
+			onfitted={() => fields?.keepTextInView()}
 		>
-			{#snippet day()}
-				<DayPill name="entryDate" value={today} {today} bind:chosen={draft.day} />
-			{/snippet}
-			{#snippet photos()}
-				<MomentPhotos bind:files={draft.files} bind:linking={draft.linking} />
-			{/snippet}
-			{#snippet audience()}
-				<ShareSwitch
-					name="visibility"
-					shared={draft.visibility === 'shared'}
-					onchange={(shared) => (draft.visibility = shared ? 'shared' : 'private')}
-				/>
-			{/snippet}
-		</MomentFields>
-	</form>
+			<form
+				method="POST"
+				action="?/save"
+				enctype="multipart/form-data"
+				use:enhance={submit}
+				class={isFull ? 'h-full' : 'flex flex-col gap-3 rounded-app bg-card p-5 shadow-card'}
+			>
+				<MomentFields
+					bind:this={fields}
+					bind:title={draft.title}
+					bind:body={draft.body}
+					bind:isFull
+					{candidates}
+					{tags}
+					visibility={draft.visibility}
+					sameDay={{ shown: joins, text: t('journal.joinsThatDay') }}
+					error={uploadError ?? error}
+					{saving}
+					saveLabel={t('journal.saveEntry')}
+					{isPrimary}
+					{immichLibrary}
+					onfiles={(files) => (draft.files = [...draft.files, ...files])}
+					onimmich={() => (libraryOpen = true)}
+					oncancel={cancel}
+				>
+					{#snippet day()}
+						<DayPill name="entryDate" value={today} {today} bind:chosen={draft.day} />
+					{/snippet}
+					{#snippet photos()}
+						<MomentPhotos bind:files={draft.files} bind:linking={draft.linking} />
+					{/snippet}
+					{#snippet audience()}
+						<ShareSwitch
+							name="visibility"
+							shared={draft.visibility === 'shared'}
+							onchange={(shared) => (draft.visibility = shared ? 'shared' : 'private')}
+						/>
+					{/snippet}
+				</MomentFields>
+			</form>
+		</FocusDialog>
+	</div>
 {/if}
 
 {#if immichLibrary}
