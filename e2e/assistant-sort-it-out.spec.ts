@@ -3152,6 +3152,7 @@ test('undo takes the made circle and the join away together', async ({ page }) =
 	const unknown = `Turnverein${letters}`;
 	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
 	await proposals(page).getByTestId('create-circle').click();
+	await page.getByTestId('proposal-moment').uncheck();
 	await primary(page).click();
 	await expect(saved(page).getByRole('heading')).toHaveText(/^2 items saved$/);
 
@@ -3166,7 +3167,8 @@ test('undo takes the made circle and the join away together', async ({ page }) =
 });
 
 test('a circle is made, renamed and given a role by a sentence each, and undo puts all back', async ({
-	page
+	page,
+	context
 }) => {
 	const letters = runLetters();
 	const julia = `Julia${letters} Frei`;
@@ -3190,18 +3192,53 @@ test('a circle is made, renamed and given a role by a sentence each, and undo pu
 	const giving = circleRow(page, 'Change a role in a circle');
 	await expect(fieldOf(giving, 'role').getByTestId('proposal-previous')).toContainText('Kasse');
 	await expect(fieldOf(giving, 'role').locator('[data-value]')).toContainText(role);
+	// Only the three circle rows are saved, not the moment.
+	await page.getByTestId('proposal-moment').uncheck();
 	await primary(page).click();
 	await expect(saved(page).getByRole('heading')).toHaveText(/^3 items saved$/);
 
-	await page.goto('/circles');
-	await appReady(page);
-	await page.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
-	await expect(page.getByTestId('circle-cards').getByRole('listitem')).toHaveCount(2);
-	await expect(page.getByTestId('circle-cards')).toContainText(renamed);
-	await expect(page.getByTestId('circle-cards')).not.toContainText(choir);
+	// A second tab looks, so the saved card and its undo stay on the first.
+	const other = await context.newPage();
+	const circlesNow = async () => {
+		await other.goto('/circles');
+		await appReady(other);
+		await other.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
+		return other.getByTestId('circle-cards');
+	};
+	const cards = await circlesNow();
+	await expect(cards.getByRole('listitem')).toHaveCount(2);
+	await expect(cards).toContainText(made);
+	await expect(cards).not.toContainText(choir);
+	await cards.getByRole('link', { name: renamed }).click();
+	await expect(other.getByRole('heading', { name: `${role} · 1` })).toBeVisible();
 
-	await page.goto('/');
-	await appReady(page);
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	const back = await circlesNow();
+	await expect(back.getByRole('listitem')).toHaveCount(1);
+	await expect(back).not.toContainText(made);
+	await expect(back).not.toContainText(renamed);
+	await back.getByRole('link', { name: choir }).click();
+	await expect(other.getByRole('heading', { name: 'Kasse · 1' })).toBeVisible();
+});
+
+test('two people joining one unknown circle wait on one row that makes it', async ({ page }) => {
+	const letters = runLetters();
+	const [julia, tim] = [`Julia${letters} Frei`, `Tim${letters} Frei`];
+	await seedHousehold(page, [julia, tim]);
+	const unknown = `Turnverein${letters}`;
+	await sortOnHome(
+		page,
+		`Julia${letters} ist jetzt im Kreis ${unknown}. Tim${letters} ist jetzt im Kreis ${unknown}.`
+	);
+	await expect(proposals(page).getByTestId('create-circle')).toHaveCount(2);
+	await proposals(page).getByTestId('create-circle').first().click();
+	await expect(proposals(page).getByTestId('proposal-unknown')).toHaveCount(0);
+	await expect(circleRow(page, 'Create a circle')).toHaveCount(1);
+	await expect(circleRow(page, 'Add to a circle')).toHaveCount(2);
+	await page.getByTestId('proposal-moment').uncheck();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText(/^3 items saved$/);
 });
 
 for (const viewport of [

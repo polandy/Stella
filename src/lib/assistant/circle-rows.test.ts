@@ -12,6 +12,8 @@ import {
 	fieldKey,
 	reviewOf,
 	toggled,
+	unknownLines,
+	unwritten,
 	type Review
 } from './review';
 import { settle } from './settle';
@@ -41,8 +43,11 @@ const reviewed = (proposals: Proposal[], groups: Group[] = []): Review =>
 			...{ intent: 'change', notYet: [], unread: 0, context: {} },
 			people: [{ status: 'known', id: 'lea' }],
 			proposals: proposals.map((one) => ({ ...one, groups })),
-			names: { lea: 'Lea Brunner' },
-			records: { lea: { ...NOBODY, displayName: 'Lea Brunner' } }
+			names: { lea: 'Lea Brunner', tim: 'Tim Huber' },
+			records: {
+				lea: { ...NOBODY, displayName: 'Lea Brunner' },
+				tim: { ...NOBODY, displayName: 'Tim Huber' }
+			}
 		},
 		'text'
 	);
@@ -157,6 +162,19 @@ describe('the row that renames a circle', () => {
 		]);
 	});
 
+	it('shows the name a save found meanwhile as its before, unticked, and expects that one next', () => {
+		const review = unwritten(reviewed(rename(), [chor]), {
+			stale: [{ key: '0', current: 'Männerchor' }],
+			refused: null
+		});
+		expect(rowsIn(review)).toMatchObject([
+			{ ticked: false, fields: [{ name: 'circle', before: 'Männerchor', after: 'Kirchenchor' }] }
+		]);
+		expect(itemsOf(toggled(review, '0'))).toMatchObject([
+			{ command: { type: 'circle.rename' }, expect: 'Männerchor' }
+		]);
+	});
+
 	it('is no row for the name it already has', () => {
 		const same = filed('Der Kreis Chor heisst jetzt chor', raw('circle_rename', 'Chor -> chor'));
 		expect(rowsIn(reviewed(same.proposals, [chor]))).toEqual([]);
@@ -202,9 +220,45 @@ describe('the row that gives somebody a role', () => {
 		]);
 	});
 
+	it('shows the role a save found meanwhile as its before, unticked, and expects that one next', () => {
+		const review = unwritten(reviewed(role(), [chor]), {
+			stale: [{ key: '0', current: 'Sopran' }],
+			refused: null
+		});
+		expect(rowsIn(review)).toMatchObject([
+			{
+				ticked: false,
+				fields: [{ name: 'circle' }, { name: 'role', before: 'Sopran', after: 'Leiterin' }]
+			}
+		]);
+		expect(itemsOf(toggled(review, '0'))).toMatchObject([
+			{ command: { type: 'circle.setRole' }, expect: 'Sopran' }
+		]);
+	});
+
 	it('is a row with nothing to save for somebody who is not in the circle, and says so', () => {
 		const review = reviewed(role(), [{ ...chor, members: [], roles: {} }]);
 		expect(rowsIn(review)).toMatchObject([{ blockedBy: 'notInCircle' }]);
+		expect(itemsOf(review)).toEqual([]);
+	});
+
+	it('looks among every circle while it is open whom it is for, and saves nothing yet', () => {
+		const open = role().map((one) => ({
+			...one,
+			person: { status: 'open' as const, said: 'Lea', candidateIds: ['lea', 'tim'] }
+		}));
+		const empty: Group = { id: 'chor-2', name: 'Chorus', members: [] };
+		const review = reviewed(open, [chor, empty]);
+		expect(rowsIn(review)).toMatchObject([
+			{
+				blockedBy: 'person',
+				fields: [
+					{ name: 'which', edit: { options: [{ value: 'chor' }, { value: 'chor-2' }] } },
+					{ name: 'circle' },
+					{ name: 'role', before: null, after: 'Leiterin' }
+				]
+			}
+		]);
 		expect(itemsOf(review)).toEqual([]);
 	});
 
@@ -273,6 +327,55 @@ describe('a join of a circle nobody has', () => {
 		expect(
 			commandsOf(toggled(review, '0'), { newId: () => 'x', issuedAt: 1, visibility: 'shared' })
 		).toEqual([]);
+	});
+
+	describe('joined by two people', () => {
+		const tim = (): Proposal => ({
+			...join()[0]!,
+			key: '1',
+			person: { status: 'known', id: 'tim' }
+		});
+		const lines = [
+			{ kind: 'circle' as const, name: 'Wandergruppe', personId: 'lea', key: '0' },
+			{ kind: 'circle' as const, name: 'wandergruppe', personId: 'tim', key: '1' },
+			{ kind: 'tag' as const, name: 'Wandergruppe', personId: 'lea' }
+		];
+		const both = () => {
+			const review = reviewed([...join(), tim()]);
+			return { ...review, sorted: { ...review.sorted, unknown: lines } };
+		};
+
+		it('makes the circle by one row, on which both joins wait, whichever line was tapped', () => {
+			for (const tapped of ['0', '1']) {
+				const review = circleCreated(both(), tapped);
+				const items = itemsOf(review);
+				expect(items.map(({ command }) => command.type)).toEqual([
+					'circle.create',
+					'circle.join',
+					'circle.join'
+				]);
+				expect(items.slice(1).map(({ command }) => command.payload)).toMatchObject([
+					{ contactId: 'lea', circleId: newCircleRef('Wandergruppe') },
+					{ contactId: 'tim', circleId: newCircleRef('Wandergruppe') }
+				]);
+				expect(unknownLines(review)).toEqual([lines[2]!]);
+			}
+		});
+
+		it('keeps both lines with *Create it* until one is tapped', () => {
+			expect(unknownLines(both())).toEqual(lines);
+			expect(rowsIn(both())).toEqual([]);
+		});
+
+		it('makes neither join savable while the one row that makes the circle is unticked', () => {
+			const review = toggled(circleCreated(both(), '1'), '0.circle');
+			expect(rowsIn(review).map(({ action, blockedBy }) => [action, blockedBy])).toEqual([
+				['circle.create', null],
+				['circle.join', 'newCircle'],
+				['circle.join', 'newCircle']
+			]);
+			expect(itemsOf(review)).toEqual([]);
+		});
 	});
 
 	it('stays a plain join where the circle is there', () => {
