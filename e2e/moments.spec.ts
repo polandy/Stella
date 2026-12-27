@@ -155,7 +155,8 @@ test('keeps the field as sent while the save is on its way, so no word typed mea
 		await route.continue();
 	});
 	const field = page.getByLabel('What happened?');
-	await mention(page, 'Lena', /Lena Brunner/);
+	// A person of its own: a moment on a seeded one would change what other specs find.
+	await mentionNew(page, 'Tartina');
 	await field.pressSequentially('baked a plum tart');
 	const sent = await field.inputValue();
 	await composerSave(page).click();
