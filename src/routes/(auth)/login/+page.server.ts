@@ -1,9 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { createTranslator, type MessageKey } from '#lib/i18n/translate.js';
-import { authenticateLocal } from '#lib/server/auth/accounts.js';
+import { signInLocally } from '#lib/server/auth/accounts.js';
 import { setSessionCookie } from '#lib/server/auth/cookies.js';
-import { createSession } from '#lib/server/auth/session.js';
 import { getConfig } from '#lib/server/config.js';
 import { say } from '#lib/server/i18n/say.js';
 import type { LoginDenial } from '#lib/server/auth/oidc/types.js';
@@ -59,7 +58,7 @@ export const actions: Actions = {
 			return fail(400, { error: t('auth.invalidInput') });
 		}
 
-		const { loginThrottle } = locals.services.auth;
+		const { loginThrottle, accountDeps, sessionDeps } = locals.services.auth;
 		const address = getClientAddress();
 		const wait = loginThrottle.blockedFor(parsed.output.email, address);
 		if (wait !== null) {
@@ -67,15 +66,14 @@ export const actions: Actions = {
 			return fail(429, { error: t('auth.tooManyAttempts') });
 		}
 
-		const user = await authenticateLocal(locals.services.auth.accountDeps, parsed.output);
-		if (!user) {
+		const opened = await signInLocally({ ...accountDeps, sessions: sessionDeps }, parsed.output);
+		if (!opened) {
 			loginThrottle.recordFailure(parsed.output.email, address);
 			return fail(400, { error: t('auth.invalidCredentials') });
 		}
 		loginThrottle.recordSuccess(parsed.output.email);
 
-		const { token, session } = await createSession(locals.services.auth.sessionDeps, user.id);
-		setSessionCookie(cookies, token, session.expiresAt);
+		setSessionCookie(cookies, opened.token, opened.session.expiresAt);
 		throw redirect(303, '/');
 	}
 };

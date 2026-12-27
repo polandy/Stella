@@ -99,7 +99,13 @@
 		<p class="text-fg-muted">{t('settings.sameAddress.intro')}</p>
 	</header>
 
-	{#if disabled}<p class="text-sm text-fg-subtle">{t('settings.sameAddress.offline')}</p>{/if}
+	{#if disabled}
+		<p class="text-sm text-fg-subtle">
+			{reachability.signInNeeded
+				? t('settings.sameAddress.signIn')
+				: t('settings.sameAddress.offline')}
+		</p>
+	{/if}
 
 	{#if !data.checked}
 		<EmptyState

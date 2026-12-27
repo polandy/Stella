@@ -27,7 +27,17 @@ export function bindingFor(bound: string | null, announced: string): 'keep' | 'b
 	return bound === announced ? 'keep' : 'purge';
 }
 
-/** Whether Stella's answer says the session is gone (expired, or the member removed), so nothing kept may outlive it. */
-export function sessionRefused(status: number): boolean {
-	return status === 401;
+/** Set by Stella on its own refusal, so a 401 from a login proxy in front of it is never taken for one. */
+export const SESSION_REFUSED_HEADER = 'x-stella-session';
+export const SESSION_REFUSED = 'refused';
+
+/** What the verdicts below read of an answer. */
+export interface MarkedAnswer {
+	status: number;
+	headers: Pick<Headers, 'get'>;
+}
+
+/** Whether Stella itself says the session is gone (expired, or the member removed), so nothing kept may outlive it. */
+export function sessionRefused({ status, headers }: MarkedAnswer): boolean {
+	return status === 401 && headers.get(SESSION_REFUSED_HEADER) === SESSION_REFUSED;
 }

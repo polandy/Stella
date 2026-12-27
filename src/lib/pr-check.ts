@@ -1,3 +1,5 @@
+import { decisionProblems, type ChangedDoc } from './pr-check-decisions';
+
 /** What `scripts/pr-check.ts` reads from a PR; `body` is null while no PR exists (local run). */
 export interface PrFacts {
 	readonly title: string;
@@ -7,6 +9,8 @@ export interface PrFacts {
 	/** Every path in the PR head's tree; null when unknown. */
 	readonly tracked: readonly string[] | null;
 	readonly comments: readonly string[];
+	/** The `docs/` files the PR writes; null when unknown (local run). */
+	readonly docs: readonly ChangedDoc[] | null;
 	/** The branch's own commits, oldest first. */
 	readonly commits: readonly CommitChange[];
 }
@@ -128,6 +132,8 @@ export function checkPr(facts: PrFacts): string[] {
 	} else if (ATTRIBUTION.test(body)) {
 		problems.push(`The PR body carries an ${ATTRIBUTION_PROBLEM}`);
 	}
+
+	if (facts.docs !== null) problems.push(...decisionProblems(body, facts.docs));
 
 	if (facts.tracked !== null) {
 		for (const name of missingNamedFiles(body, facts.tracked, facts.files)) {

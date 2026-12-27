@@ -17,6 +17,9 @@ export const auth = {
 	'auth.sso.notAuthorized': 'Your account is not permitted to sign in here.',
 	'auth.sso.removed': 'Your access to this household was removed. Ask one of its admins.',
 	'auth.sso.noAccount': 'No account exists for you yet. Ask an admin to invite you.',
+	// Said once, after an SSO sign-in took over an existing account (docs/dev/02 §2.1.2).
+	'auth.sso.linked':
+		'You now sign in with SSO. Any old password, signed-in device, API token or calendar link of this account was removed.',
 	'auth.invite.title': 'Join · Stella',
 	'auth.invite.heading': 'Join the household',
 	'auth.invite.intro': 'You have been invited. Create your account to join.',

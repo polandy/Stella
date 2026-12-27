@@ -1927,6 +1927,15 @@ them back too), and they find everything as they left it, their private records 
 Devices they were signed in on stay signed out, so they simply sign in again. Home tells the
 household in one line.
 
+## Signing in through single sign-on for the first time
+
+If you already had an account with a password, and the login provider knows you by the same
+email address and has verified it, your first sign-in with **Sign in with SSO** takes that
+account over, unless your admin turned this off (`OIDC_LINK_BY_EMAIL`, on by default).
+Everything you wrote is there. The old password, every device that was signed in, your API tokens and your
+calendar link stop working, and Stella says so once. Sign in with SSO on your other devices, and
+make a new token or calendar link in **Settings** if you used one.
+
 ## Signing out
 
 *Sign out* in the account menu ends your Stella session immediately. If your household
@@ -1983,6 +1992,12 @@ the middle of saving does it turn into *Not sent yet*, and it is sent later like
 never twice. If you change it while it waits and Stella turns out to have got the
 first version after all, it says so under *Could not send*: save it again to send your change
 as well, or discard it to leave the first version as it is.
+
+If your household reaches Stella through a login page of its own, that sign-in can run out while
+the app is open. The yellow line then says so instead of *offline* and offers **Sign in again**.
+What you save meanwhile waits on your phone and is sent after the sign-in, and something shared
+from another app is still there. If you have typed something you have not saved, the sign-in
+opens in a new tab, so your text stays where it is.
 
 Should Stella itself keep failing on something you saved, your phone stops trying after a few
 attempts over several minutes and shows it as *Stuck*, so that what you saved after it still

@@ -122,19 +122,28 @@ describe('a page opened from inside the app', () => {
 });
 
 describe('how long the network is given', () => {
+	const patience = (state: Partial<Parameters<typeof patienceFor>[0]>) =>
+		patienceFor({ standing: 'reachable', hasCopy: true, isNavigation: false, ...state });
+
 	it('is long enough for Stella to answer, and short enough that nobody stares at a spinner', () => {
 		// A phone without network may never answer, which would leave the kept copy unused forever.
-		expect(patienceFor({ reachable: true, hasCopy: true })).toBe(NETWORK_PATIENCE_MS);
+		expect(patience({ standing: 'reachable' })).toBe(NETWORK_PATIENCE_MS);
 		expect(NETWORK_PATIENCE_MS).toBeGreaterThan(0);
 	});
 
 	it('is nothing once Stella has stopped answering, so each tap offline is answered at once', () => {
-		expect(patienceFor({ reachable: false, hasCopy: true })).toBe(0);
+		expect(patience({ standing: 'offline' })).toBe(0);
+		expect(patience({ standing: 'offline', isNavigation: true })).toBe(0);
 	});
 
 	it('is the full wait when there is no copy — back home, the network is the only answer', () => {
-		expect(patienceFor({ reachable: false, hasCopy: false })).toBe(NETWORK_PATIENCE_MS);
-		expect(patienceFor({ reachable: true, hasCopy: false })).toBe(NETWORK_PATIENCE_MS);
+		for (const standing of ['offline', 'signIn', 'reachable'] as const)
+			expect(patience({ standing, hasCopy: false })).toBe(NETWORK_PATIENCE_MS);
+	});
+
+	it('is the full wait for a page load while a sign-in is needed, or the copy would hide the login', () => {
+		expect(patience({ standing: 'signIn', isNavigation: true })).toBe(NETWORK_PATIENCE_MS);
+		expect(patience({ standing: 'signIn' })).toBe(0);
 	});
 });
 
