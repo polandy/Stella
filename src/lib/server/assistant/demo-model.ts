@@ -1,6 +1,6 @@
 import { ASK_MARKER } from '../../assistant/ask-prompt';
 import { addedOf } from './demo-added';
-import { ownOf } from './demo-own';
+import { ownOf } from './demo-model.own';
 import type { ActionWord, Intent, RawChange } from '../../assistant/reading';
 import {
 	AssistantTimedOutError,
