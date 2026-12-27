@@ -293,7 +293,9 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both
   file the cards on Ben, *from Alex*. A gift you give yourself (*wir*, *ich*) names no giver.
   When it is for someone in the household and still to come, on its day or as an idea, it is a surprise for them:
-  the row says *A surprise: hidden from Ben*.
+  the row says *A surprise: hidden from Ben*. *Keep the moment* then starts unticked, because Ben
+  could read the text and learn of it. Tick it if you want the moment anyway. With photos attached,
+  tick it or remove the photos before you save.
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
   these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
   someone). Until then that row cannot be saved.

@@ -46,6 +46,28 @@ export function isSurpriseFor(
 	);
 }
 
+/** Whom a gift row may be kept from, counting a person or giver still open (§2.28.2). */
+export function mayBeKeptFrom(
+	row: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated' | 'person'> & Givers,
+	{ visibility, keepFrom = [] }: Pick<CommandFrame, 'visibility' | 'keepFrom'>
+): string[] {
+	const { kind, person, giver, coGivers = [], given, day, dated } = row;
+	if (kind !== 'gift') return [];
+	const openGiver = [giver, ...coGivers].some((one) => one?.status === 'open');
+	const givenOn = given ? day : null;
+	const recipients = person.status === 'known' ? [person.id] : person.candidateIds;
+	return recipients.filter(
+		(id) =>
+			keepFrom.includes(id) &&
+			startsAsSurprise({
+				hasGiver: openGiver || filedGiversOf(row, id).giver !== null,
+				visibility,
+				givenOn,
+				today: dated?.today ?? givenOn ?? ''
+			})
+	);
+}
+
 /** What a gift row says it changes besides its fields. */
 export function giftEffects(
 	row: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated' | 'person'> & Givers,

@@ -71,7 +71,8 @@ household has written lately, to see whose date comes up next, and what is still
   answer; the bar stays in place. On a screen under 36rem high (a phone on its side) the whole
   sheet scrolls instead, as a bar that stayed would leave that block no room.
 - Under the field, a ticked set over 30 rows says so in the bar in `text-xs` `--danger`. A row
-  changed meanwhile or refused is followed by one `--warning-soft` line.
+  changed meanwhile or refused is followed by one `--warning-soft` line. Photos that wait for the
+  moment row to be ticked are said in the bar in muted `text-xs` (docs/dev/02 §2.28.2).
 - After Save the preview gives way to the saved list (`ChangeResult`), the same `--bg` box: the
   count as its heading, one line per row with the `done` icon, then *Undo everything* (secondary)
   and *Write something else* (ghost). Undone, it says so and offers *Edit the suggestion*. A moment still in the
