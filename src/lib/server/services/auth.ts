@@ -23,6 +23,7 @@ import { createDrizzleInvitationRepository } from '../db/invitation-repository';
 import type * as schema from '../db/schema';
 import { createDrizzleSessionRepository } from '../db/session-repository';
 import type { ApiImportDeps } from '../domain/import/api/api-import';
+import type { RunningBuild } from '../domain/household/whats-new';
 import { activityWording } from '../i18n/activity-wording';
 import type { IdGenerator } from '../id';
 
@@ -59,11 +60,14 @@ export interface AuthWiring {
 	db: BunSQLiteDatabase<typeof schema>;
 	clock: Clock;
 	ids: IdGenerator;
+	/** The running build, whose version a new account starts at (docs/dev/09 §9.4). */
+	build?: () => RunningBuild;
 }
 
-export function createAuthServices({ config, db, clock, ids }: AuthWiring): AuthServices {
+export function createAuthServices({ config, db, clock, ids, build }: AuthWiring): AuthServices {
 	const { oidc } = config;
-	const accounts = createDrizzleAccountRepository(db);
+	const runningVersion = () => build?.().version ?? null;
+	const accounts = createDrizzleAccountRepository(db, runningVersion);
 	// One provider for sign-in, its callback and sign-out: it keeps the discovery document an hour.
 	const provider = createOidcProvider(
 		{
@@ -84,7 +88,7 @@ export function createAuthServices({ config, db, clock, ids }: AuthWiring): Auth
 		setupToken: config.setupToken ?? '',
 		sessionDeps: { sessions: createDrizzleSessionRepository(db), clock },
 		invitationDeps: {
-			invitations: createDrizzleInvitationRepository(db),
+			invitations: createDrizzleInvitationRepository(db, runningVersion),
 			hashPassword,
 			clock,
 			ids
@@ -97,7 +101,7 @@ export function createAuthServices({ config, db, clock, ids }: AuthWiring): Auth
 		},
 		completeLoginDeps: {
 			provider,
-			identities: createDrizzleIdentityStore(db, ids, oidc.providerName),
+			identities: createDrizzleIdentityStore(db, ids, oidc.providerName, runningVersion),
 			policy: {
 				allowedGroups: oidc.allowedGroups,
 				adminGroups: oidc.adminGroups,

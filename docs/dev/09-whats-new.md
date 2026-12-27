@@ -1,8 +1,8 @@
 # 9. What's new after a release
 
-After an update each person is to see once what is new. The text, its reader, the check and the
-[`whatsnew` skill](../../.claude/skills/whatsnew/SKILL.md) exist; **no screen shows it yet**, so
-§9.4 specifies what that screen does.
+After an update each person sees once what is new: a card on Home, and the full list behind the
+version number in Settings (§9.4, §9.5). The text is written with the
+[`whatsnew` skill](../../.claude/skills/whatsnew/SKILL.md).
 
 ## 9.1 The file
 
@@ -73,7 +73,9 @@ released meanwhile. That point is never shown as new.
 ## 9.4 What the app does
 
 `newsFor(releases, running, seen)` in `src/lib/whatsnew/news.ts` decides; the seen version belongs to
-the person, not the device.
+the person, not the device: `user.whats_new_seen` (docs/dev/03), read and stored by
+`src/lib/server/domain/household/whats-new.ts` when Home is opened. An account made by setup,
+invitation or a first SSO sign-in starts at the running version.
 
 - No seen version (first use, and everybody at the release that brings the screen): nothing is shown
   and the running version is stored.
@@ -85,7 +87,47 @@ the person, not the device.
   running version is stored.
 - Sections above the running version are ignored.
 - Where there is something to show, the version is stored when the person closes the notice or opens
-  the full list, not when it is drawn.
+  the full list, not when it is drawn. Closing stores the newest version the notice showed, so an
+  update that arrives while it stands keeps its own news; the stored version never goes back.
 - Nothing opens by itself as a window.
+- The full list has every release up to the running one that has points, with all of them.
 - A file the parser cannot read shows nothing and never breaks the page (`readWhatsNew`).
 - A released feature reverted later keeps its section; a pending point leaves with the revert PR.
+
+## 9.5 The screens
+
+**The card on Home** ([§5.5.1](design/screens/home.md)) stands between the capture field and the
+stream, on a phone above *This week*. It is part of the page as the server sends it, so nothing
+jumps when it appears. A visit starts with it or does without it: a later load of the open page
+never pushes it in.
+
+It waits, unseen, for a later visit when Home opens
+
+- with the first-run card (docs/dev/02 §2.22.3);
+- with the composer asked for (`?compose`, a person or a question in the address), or after a save
+  that was refused;
+- with a draft that *Back* put into the composer again.
+
+It also goes for the rest of the visit when anything waits on this device to be sent: a moment, a
+photo, a ticked to-do. That list is read once the page is drawn, so when something already waits as
+Home opens, the card shows until then. It stands on no other
+screen, and neither the API, the calendar feed nor MCP carries it.
+
+- *Got it* or Escape closes it. Escape counts only while nothing else on the page has the focus and
+  no dialog or menu (the account menu too) is open, so it never closes two things.
+- Out of reach of Stella it closes for the visit, nothing is stored, and the next visit shows it again.
+  Home read offline is the copy kept earlier, so it can still carry a card closed since.
+- It never takes the focus. Closed from inside, it hands the focus to the page (`#content`).
+- A screen reader hears one sentence per version and tab, *Stella was updated to …*; the card is a
+  region named by its heading.
+- It folds away with the one glide (docs/dev/05 §5.11), at once under reduced motion.
+
+**The full list**, `/settings/whats-new`, is reached from *All news* on the card and from *What's
+new?* under the version in *Settings › About*. Its load stores the running version, so links to it
+carry `data-sveltekit-preload-data="false"`: a hover is not a visit. Without any news it says so.
+
+The file has no release dates and no icons, so neither shows; the place stands under the sentence.
+
+`STELLA_FIXED_BUILD` names a JSON file (`version`, `whatsNew`) that stands in for the running build
+while it exists. Only the e2e server sets it, so `e2e/whats-new.spec.ts` updates and rolls back by
+writing that file ([§8.4.2](08-coding-guidelines.md)).

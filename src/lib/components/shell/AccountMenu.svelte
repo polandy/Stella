@@ -29,7 +29,7 @@
 
 <!-- Escape closes it like any other menu, and hands focus back to its summary. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<details class="group relative" bind:this={menu} onkeydown={closeOnEscape}>
+<details data-menu class="group relative" bind:this={menu} onkeydown={closeOnEscape}>
 	<summary
 		class="flex cursor-pointer list-none items-center gap-2.5 rounded-app bg-card p-2 shadow-card [&::-webkit-details-marker]:hidden"
 	>
