@@ -15,6 +15,7 @@ import {
 } from '../domain/contacts/merge-plan';
 import {
 	birthDateBesideRow,
+	birthDateUnderMovedRow,
 	type BirthDate,
 	type Born,
 	type MergeableProfile
@@ -188,8 +189,8 @@ function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): v
 			or exists (select 1 from important_date where contact_id = ${keepId} and kind = 'birthday'))`);
 }
 
-/** A birthday row or a year-less record day keeps the record from being filled like a blank; undefined without either. */
-function survivorBirthDate(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
+/** The survivor's record where a birthday under Dates, or their own year-less record day, overrules the merged profile. */
+function birthDateUnderRows(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
 	const born = (id: string): Born => ({
 		record: tx
 			.select({ birthDate: contact.birthDate, birthDatePrecision: contact.birthDatePrecision })
@@ -204,10 +205,10 @@ function survivorBirthDate(tx: Db, { keepId, mergedId }: Merging): BirthDate | u
 			.map((row) => row.date)
 	});
 	const keep = born(keepId);
-	// The merged record's rows go with it here, and may hold the only year.
-	return keep.rowDates.length > 0 || keep.record.birthDatePrecision === 'month_day'
-		? birthDateBesideRow(keep, born(mergedId))
-		: undefined;
+	// A year-less record day counts too: the merged record's rows go, and may hold the only year.
+	const besideOwn = keep.rowDates.length > 0 || keep.record.birthDatePrecision === 'month_day';
+	const rule = besideOwn ? birthDateBesideRow : birthDateUnderMovedRow;
+	return rule(keep, born(mergedId));
 }
 
 const SETTLEMENTS: Record<MergeSettlement, (tx: Db, merging: Merging) => void> = {
@@ -280,7 +281,7 @@ export function mergeContacts(
 		}
 
 		// Read before the plan drops the merged record's birthday rows.
-		const keptBirthDate = survivorBirthDate(tx, input);
+		const keptBirthDate = birthDateUnderRows(tx, input);
 
 		for (const step of MERGE_PLAN) runStep(tx, step, input);
 

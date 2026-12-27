@@ -116,6 +116,19 @@ export function birthDateBesideRow(keep: Born, mergedAway: Born): BirthDate {
 		: own;
 }
 
+/** The record of a survivor taking the other's birthday rows: no estimate stays beside one that names a year; undefined when nothing changes. */
+export function birthDateUnderMovedRow(keep: Born, mergedAway: Born): BirthDate | undefined {
+	const other = mergedAway.record;
+	const estimateStays =
+		keep.record.birthDatePrecision !== 'age' ||
+		(other.birthDate !== null && namesADay(other.birthDatePrecision)) ||
+		!mergedAway.rowDates.some((date) => yearIn(date) !== null);
+	if (estimateStays) return undefined;
+	return other.birthDatePrecision === 'year'
+		? other
+		: { birthDate: null, birthDatePrecision: 'full' };
+}
+
 /** The survivor keeps what it says (bar a birth date naming no day) and blanks fill from the other; birth date and precision move together, deceased is an OR with its date; *no last name* fills only while neither record has a last name. */
 export function mergeProfiles(
 	keep: MergeableProfile,
