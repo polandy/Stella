@@ -651,6 +651,59 @@ describe('what would collide', () => {
 		).toBe(true);
 	});
 
+	/** Julia-like: U2's own person and the duplicate in one surprise, the survivor too. */
+	const surpriseGroup = (self: string) => {
+		seedContact('mem', 'Member');
+		db.update(schema.user).set({ selfContactId: self }).where(eq(schema.user.id, U2)).run();
+		db.insert(schema.giftGroup)
+			.values({ id: 'gg', householdId: H, createdBy: U1, title: 'Puzzle' })
+			.run();
+		db.insert(schema.gift)
+			.values(
+				['keep', 'dup', 'mem'].map((contactId) => ({
+					id: `g-${contactId}`,
+					contactId,
+					createdBy: U1,
+					state: 'idea' as const,
+					title: 'Puzzle',
+					groupId: 'gg',
+					hiddenFromRecipient: 1
+				}))
+			)
+			.run();
+	};
+	const groupsNow = () =>
+		db
+			.select()
+			.from(schema.gift)
+			.all()
+			.map((g) => [g.id, g.groupId])
+			.sort();
+
+	it('keeps the duplicate in a surprise a member would otherwise see it from', () => {
+		surpriseGroup('mem');
+
+		expect(merge()).toBe(true);
+
+		expect(groupsNow()).toEqual([
+			['g-dup', 'gg'],
+			['g-keep', 'gg'],
+			['g-mem', 'gg']
+		]);
+	});
+
+	it('lets the duplicate go alone where the survivor is the only member it is kept from', () => {
+		surpriseGroup('dup');
+
+		expect(merge()).toBe(true);
+
+		db.delete(schema.gift).where(eq(schema.gift.id, 'g-mem')).run();
+		expect(groupsNow()).toEqual([
+			['g-dup', null],
+			['g-keep', 'gg']
+		]);
+	});
+
 	it('rewrites the merged person’s @-mention in notes and moments to the survivor (§2.2)', () => {
 		db.insert(schema.note)
 			.values({
