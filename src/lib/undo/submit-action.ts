@@ -50,12 +50,14 @@ export async function submitAction(
 		keepalive: options.keepalive ?? true,
 		headers: { [ACTION_HEADER]: 'true' }
 	});
-	const result = readActionAnswer(await actionAnswerOf(response));
+	const answer = await actionAnswerOf(response);
+	const result = readActionAnswer(answer);
 	if (response.ok && (result.type === 'success' || result.type === 'redirect')) return;
+	// Only a failure the action itself sent is a refusal; the sign-in redirect read as 401 is not.
 	throw new ActionFailedError(
 		action,
 		result.status ?? response.status,
-		result.type === 'failure' ? JSON.stringify(result) : undefined
+		answer.type === 'failure' ? JSON.stringify(answer) : undefined
 	);
 }
 
