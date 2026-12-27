@@ -174,10 +174,9 @@ test("narrows Home's stream to moments carrying every chosen tag", async ({ page
 	await page.goto('/?tag=aareschwumm&tag=velotour');
 	await appReady(page);
 	await openHomeFilter(page);
-	await expect(homeFilter(page).getByRole('link', { name: 'Moments' })).toHaveAttribute(
-		'aria-current',
-		'true'
-	);
+	await expect(
+		homeFilter(page).getByRole('link', { name: 'Moments', exact: true })
+	).toHaveAttribute('aria-current', 'true');
 	await expect(tagLine(page)).toContainText(`1 moment with #${SWIM} + #${RIDE}`);
 	await expect(streamMoments(page)).toHaveCount(1);
 	await expect(streamMoments(page)).toContainText(BOTH);
