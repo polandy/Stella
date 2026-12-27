@@ -566,10 +566,11 @@ describe('the moment beside a surprise', () => {
 			kind: 'stock' as const,
 			stage: 'open' as const,
 			day: null,
-			notedOn: null,
+			notedOn: '2026-12-01',
 			doneOn: null,
 			author: null,
 			mine: true,
+			also: null,
 			content: { free: 1 }
 		};
 		const handed = (over: Partial<Proposal> = {}) =>

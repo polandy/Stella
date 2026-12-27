@@ -52,19 +52,20 @@ export function mayBeKeptFrom(
 	{ visibility, keepFrom = [] }: Pick<CommandFrame, 'visibility' | 'keepFrom'>
 ): string[] {
 	const { kind, person, giver, coGivers = [], given, day, dated } = row;
+	const recipients = person.status === 'known' ? [person.id] : person.candidateIds;
+	const keptFrom = recipients.filter((id) => keepFrom.includes(id));
+	// A piece from the stock is a surprise whoever gives it and whenever; a private one would show too.
+	if (kind === 'stockGive') return visibility === 'shared' ? keptFrom : [];
 	if (kind !== 'gift') return [];
 	const openGiver = [giver, ...coGivers].some((one) => one?.status === 'open');
 	const givenOn = given ? day : null;
-	const recipients = person.status === 'known' ? [person.id] : person.candidateIds;
-	return recipients.filter(
-		(id) =>
-			keepFrom.includes(id) &&
-			startsAsSurprise({
-				hasGiver: openGiver || filedGiversOf(row, id).giver !== null,
-				visibility,
-				givenOn,
-				today: dated?.today ?? givenOn ?? ''
-			})
+	return keptFrom.filter((id) =>
+		startsAsSurprise({
+			hasGiver: openGiver || filedGiversOf(row, id).giver !== null,
+			visibility,
+			givenOn,
+			today: dated?.today ?? givenOn ?? ''
+		})
 	);
 }
 

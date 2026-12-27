@@ -220,7 +220,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   different value shows the old one struck through and replaces it when saved. When
   the text only states such facts or corrects something, the moment starts unticked and the row says
   why: Save then files only the facts.
-  Tick the moment to keep it as well. With photos attached the moment is always kept.
+  Tick the moment to keep it as well. With photos attached the moment is kept, except beside a surprise
+  (see above).
 - **A new name, phone number, address or job** — *Lea Muster is now called Lea Meier*, *Greta has a new
   number: 044 555 12 34*, *Jonas works at the post office* — becomes a row that shows the old value and the new
   one. After a new last name Stella keeps the old one as former name, so searching for it still

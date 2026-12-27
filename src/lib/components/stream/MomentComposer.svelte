@@ -916,7 +916,11 @@
 			</span>
 		{/if}
 		{#if photosWait}
-			<span class="text-xs text-fg-muted" role="status" data-testid="photos-unkept">
+			<span
+				class="order-last w-full text-xs text-fg-muted"
+				role="status"
+				data-testid="photos-unkept"
+			>
 				{t('assistant.moment.photosUnkept')}
 			</span>
 		{/if}
