@@ -57,7 +57,7 @@ export async function rewordOwnJournalEntry(
 	);
 	const kept = await editJournalEntry(deps, author, {
 		id: entry.id,
-		title: input.title,
+		title: input.title ?? entry.title,
 		body: resolved.body,
 		mentionIds: resolved.ids,
 		subjectIds: entry.subjectIds

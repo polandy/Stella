@@ -2,12 +2,13 @@ import type { AssistantMessages } from '../en/assistant';
 
 /** German for `messages/en/assistant.ts`. */
 export const assistant: AssistantMessages = {
-	'assistant.error.momentHasPhotos':
-		'Dieser Moment enthält Fotos und bleibt. Entferne ihn auf seiner Seite.',
 	'assistant.error.tagGone':
 		'Dieses Schlagwort hat sich inzwischen geändert. Bitte noch einmal sortieren.',
 	'assistant.error.unreachable': 'Der Assistent ist gerade nicht erreichbar.',
 	'assistant.error.timedOut': 'Der Assistent hat zu lange für eine Antwort gebraucht.',
+	// A moment with photos stays; a sentence never takes a picture away.
+	'assistant.error.momentHasPhotos':
+		'Dieser Moment enthält Fotos und bleibt. Entferne ihn auf seiner Seite.',
 	'assistant.error.unreadable': 'Die Antwort des Assistenten war nicht lesbar. Nochmals versuchen.',
 	'assistant.error.tooLong': 'Stella kann höchstens 4.000 Zeichen lesen. Kürze den Text.',
 	'assistant.error.failed': 'Das Lesen hat nicht geklappt. Nochmals versuchen.',
