@@ -934,12 +934,7 @@ describe('what would collide', () => {
 				['no estimate beside a moved birthday with a year', BLANK, '1981-05-05', BLANK],
 				['the other’s bare year', ['1980', 'year'], '1981-05-05', ['1980', 'year']],
 				['no estimate of either record', ['1981', 'age'], '1981-05-05', BLANK],
-				[
-					'the other’s record date',
-					['1980-05-05', 'full'],
-					'1981-05-05',
-					['1980-05-05', 'full']
-				],
+				['the other’s record date', ['1980-05-05', 'full'], '1981-05-05', ['1980-05-05', 'full']],
 				['its estimate beside a moved birthday without a year', BLANK, '--05-05', ['1986', 'age']]
 			])('keeps %s', (_, duplicate, rowDate, expected) => {
 				expect(mergeAndRead(duplicate, rowDate)).toEqual(expected);
