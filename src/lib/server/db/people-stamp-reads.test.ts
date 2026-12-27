@@ -5,6 +5,7 @@ import type { Viewer } from '../access/visibility';
 import { peopleStampOf } from '../domain/contacts/people-stamp';
 import { createDrizzleCircleRepository } from './circle-repository';
 import { createDrizzleContactRepository } from './contact-repository';
+import { createDrizzleImportantDateRepository } from './important-date-repository';
 import { createDrizzlePeopleStampReads } from './people-stamp-reads';
 import { createDrizzlePhotoRepository } from './photo-repository';
 import { createDrizzleRelationshipRepository } from './relationship-repository';
@@ -176,6 +177,21 @@ describe('the people stamp', () => {
 				})
 		],
 		[
+			'a birthday entered as a date, which does not touch the person',
+			() =>
+				createDrizzleImportantDateRepository(db).insert({
+					id: 'd-ben',
+					contactId: 'ben',
+					kind: 'birthday',
+					label: null,
+					date: '2015-05-20',
+					recursYearly: true,
+					remind: true,
+					createdAt: tick(),
+					updatedAt: clock
+				})
+		],
+		[
 			'an avatar set, which does not touch updated_at',
 			() => createDrizzlePhotoRepository(db).setContactAvatar(H, 'anna', 'p-anna')
 		],
@@ -287,6 +303,9 @@ describe('the people stamp', () => {
 	it("keeps still for a write the reader cannot see, so another member's private person stays private", async () => {
 		const [before, ownersBefore] = [await stampFor(andy), await stampFor(mia)];
 		person('secret', 'private', U2);
+		db.insert(schema.importantDate)
+			.values({ id: 'd-secret', contactId: 'secret', kind: 'birthday', date: '2015-05-20' })
+			.run();
 		expect(await stampFor(andy)).toBe(before);
 		// Positive control: the owner's own stamp did move.
 		expect(await stampFor(mia)).not.toBe(ownersBefore);

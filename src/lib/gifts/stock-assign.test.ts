@@ -49,10 +49,10 @@ describe('stockWhen', () => {
 
 describe('withoutOccasion', () => {
 	const people = [
-		{ id: 'mia', birthDate: '2019-02-14' },
-		{ id: 'noah', birthDate: '--01-12' },
-		{ id: 'lea', birthDate: null },
-		{ id: 'opa', birthDate: '1950' }
+		{ id: 'mia', recordedBirth: '2019-02-14' },
+		{ id: 'noah', recordedBirth: '--01-12' },
+		{ id: 'lea', recordedBirth: null },
+		{ id: 'opa', recordedBirth: '1950' }
 	];
 
 	it('names those with no birthday day when the birthday is chosen', () => {

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './test';
-import { addPerson, appReady, serverToday, signIn } from './app';
+import { addPerson, appReady, fillDate, isoDaysAfter, serverToday, signIn } from './app';
 import { personIdOf, seedHousehold } from './seed';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // An idea for later (docs/dev/02 §2.25.8, ADR-135); years come from the server's day, people are unique per run.
 
@@ -10,6 +11,8 @@ function runLetters(): string {
 		String.fromCharCode(97 + (byte % 26))
 	).join('');
 }
+
+const TABLET = { width: 744, height: 1133 };
 
 const giftsCard = (page: Page) => page.locator('#section-gifts');
 
@@ -174,4 +177,61 @@ test('an age without a birth year links to estimating it', async ({ page }) => {
 	const form = await startIdea(page, 'Bike');
 	await form.getByTestId('when-estimate').click();
 	await expect(page.locator('[data-fact-editor="dates"]')).toBeVisible();
+});
+
+test('a birthday entered among the dates opens the ages, for one person and for several', async ({
+	page
+}, testInfo) => {
+	const name = `Florentine Dorn${runLetters()}`;
+	await seedHousehold(page, [name]);
+	await page.goto(`/contacts/${personIdOf(name)}`);
+	await appReady(page);
+	// Turns 4 in 30 days, so the fifth birthday is far enough ahead to wait.
+	const next = isoDaysAfter(await serverToday(page), 30);
+	const born = `${Number(next.slice(0, 4)) - 4}${next.slice(4)}`;
+
+	const card = page.getByTestId('identity-card');
+	await card.getByTestId('identity-add-more').click();
+	await card.locator('[data-fact="birthday"] button').click();
+	const dates = card.getByTestId('add-date');
+	await dates.getByLabel('Kind').selectOption({ label: 'Birthday' });
+	await fillDate(dates, 'Day', born);
+	await dates.getByRole('button', { name: 'Add', exact: true }).click();
+	await expect(card.getByRole('button', { name: 'Remove Birthday' })).toBeVisible();
+	await card.getByRole('button', { name: 'Done' }).click();
+
+	const form = await startIdea(page, 'Bike');
+	const picker = form.getByTestId('when-picker');
+	await expect(picker.getByRole('radio', { name: 'From age' })).toBeEnabled();
+	await expect(picker.getByRole('radio', { name: 'For a birthday' })).toBeEnabled();
+	await expect(picker.getByRole('radio', { name: 'Christmas at age' })).toBeEnabled();
+	await expect(picker.getByTestId('when-estimate')).toHaveCount(0);
+	await picker.getByText('From age', { exact: true }).click();
+	await expect(picker.getByTestId('when-age')).toHaveText('4');
+	await picker.getByRole('button', { name: 'One year older' }).click();
+	await expect(picker.getByTestId('when-preview')).toContainText('Turns 5 on');
+	for (const size of [...FITTED_SIZES, TABLET]) {
+		await page.setViewportSize(size);
+		await picker.scrollIntoViewIfNeeded();
+		await expectFitsWidth(page);
+		await page.screenshot({ path: testInfo.outputPath(`person-${size.width}.png`) });
+	}
+	await form.getByRole('button', { name: 'Save' }).click();
+	await expect(form).toHaveCount(0);
+	await expect(giftsCard(page).getByTestId('gift-later')).toHaveText('Later · 1');
+
+	await page.goto(`/gifts/several?for=${personIdOf(name)}`);
+	await appReady(page);
+	const several = page.getByTestId('when-picker');
+	await several.getByText('For a birthday', { exact: true }).click();
+	const row = page.getByTestId('group-row');
+	await expect(row.getByTestId('group-row-line')).toContainText('Turns');
+	await expect(row.getByTestId('group-row-age')).toHaveCount(0);
+	await expect(row).toHaveAttribute('data-chosen', 'true');
+	for (const size of [...FITTED_SIZES, TABLET]) {
+		await page.setViewportSize(size);
+		await several.scrollIntoViewIfNeeded();
+		await expectFitsWidth(page);
+		await page.screenshot({ path: testInfo.outputPath(`several-${size.width}.png`) });
+	}
 });

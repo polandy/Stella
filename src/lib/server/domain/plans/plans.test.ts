@@ -37,8 +37,10 @@ beforeEach(() => {
 		ownPeople: fakeOwnPeople(new Map([[JULIA_SELF, 'julia']])),
 		contacts: {
 			async findByIdVisibleTo(_viewer, id) {
-				if (id === MIA) return { id, birthDate: '2022-03-14', birthDatePrecision: 'full' } as never;
-				if (id === JULIA_SELF) return { id, birthDate: null, birthDatePrecision: 'full' } as never;
+				if (id === MIA)
+					return { id, recordedBirth: '2022-03-14', birthDatePrecision: 'full' } as never;
+				if (id === JULIA_SELF)
+					return { id, recordedBirth: null, birthDatePrecision: 'full' } as never;
 				return null;
 			}
 		},

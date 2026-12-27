@@ -39,7 +39,7 @@ beforeEach(() => {
 				return {
 					id,
 					displayName: id,
-					birthDate: '2018-03-14',
+					recordedBirth: '2018-03-14',
 					birthDatePrecision: 'full'
 				} as never;
 			}

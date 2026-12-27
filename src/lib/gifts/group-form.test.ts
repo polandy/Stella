@@ -8,7 +8,7 @@ import {
 	previewRows,
 	recipientsField,
 	shortcutPressed,
-	storedBirth,
+	formBirth,
 	type GroupFormRow
 } from './group-form';
 
@@ -27,12 +27,25 @@ const row = (contactId: string, more: Partial<GroupFormRow> = {}): GroupFormRow 
 	...more
 });
 
-describe('storedBirth', () => {
+describe('formBirth', () => {
+	const born = (birthDate: string | null, recordedBirth: string | null) =>
+		formBirth({ birthDate, recordedBirth });
+
 	it('reads the precision off the shape a list carries', () => {
-		expect(storedBirth(null)).toBeNull();
-		expect(storedBirth('2022')).toEqual({ value: '2022', precision: 'year' });
-		expect(storedBirth('--05-04')).toEqual({ value: '--05-04', precision: 'month_day' });
-		expect(storedBirth('2022-01-20')).toEqual({ value: '2022-01-20', precision: 'full' });
+		expect(born(null, null)).toBeNull();
+		expect(born('2022', '2022')).toEqual({ value: '2022', precision: 'year' });
+		expect(born('--05-04', '--05-04')).toEqual({ value: '--05-04', precision: 'month_day' });
+		expect(born(null, '2022-01-20')).toEqual({ value: '2022-01-20', precision: 'full' });
+	});
+
+	it('leaves room for an age where only a birthday row without a year is known', () => {
+		expect(born(null, '--05-04')).toBeNull();
+		// A profile day takes no estimate, so that one is entered as a date.
+		expect(born('--05-03', '--05-04')).toEqual({ value: '--05-04', precision: 'month_day' });
+	});
+
+	it('knows nothing of somebody not listed', () => {
+		expect(formBirth(undefined)).toBeNull();
 	});
 });
 

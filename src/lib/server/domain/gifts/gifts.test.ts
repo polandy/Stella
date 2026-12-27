@@ -44,7 +44,7 @@ beforeEach(() => {
 				if (id !== HILDE) return null;
 				return {
 					id,
-					birthDate: hildeBirth?.value ?? null,
+					recordedBirth: hildeBirth?.value ?? null,
 					birthDatePrecision: hildeBirth?.precision ?? 'full'
 				} as never;
 			}
