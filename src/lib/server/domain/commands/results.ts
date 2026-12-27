@@ -20,6 +20,14 @@ export interface CommandResults {
 	'field.edit': { fieldId: string };
 	'field.remove': { fieldId: string };
 	'note.remove': { noteId: string };
+	'journal.edit': { entryId: string };
+	'journal.remove': { entryId: string };
+	'note.edit': { noteId: string };
+	'contact.describe': { contactId: string };
+	'contact.setGender': { contactId: string };
+	'circle.create': { circleId: string };
+	'circle.rename': { circleId: string };
+	'circle.setRole': { circleId: string };
 	'date.remove': { dateId: string };
 	/** `changedFor`: how many people the member sees whose address this changed. */
 	'home.changeLine': { homeId: string; changedFor: number };
