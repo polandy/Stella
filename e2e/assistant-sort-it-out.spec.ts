@@ -3209,7 +3209,7 @@ for (const viewport of [
 	{ width: 390, height: 844 },
 	{ width: 1194, height: 834 }
 ]) {
-	test(`circle rows fit at ${viewport.width} px, their name open`, async ({ page }) => {
+	test(`circle rows fit at ${viewport.width} px, their name open`, async ({ page }, testInfo) => {
 		const letters = runLetters();
 		const julia = `Julia${letters} Frei`;
 		const choir = `Chor${letters}`;
@@ -3229,6 +3229,9 @@ for (const viewport of [
 		await proposals(page).getByTestId('create-circle').click();
 		await expect(circleRow(page, 'Create a circle')).toHaveCount(2);
 		await expectFitsWidth(page);
+		await proposals(page).screenshot({
+			path: testInfo.outputPath(`circles-${viewport.width}.png`)
+		});
 		await fieldOf(circleRow(page, 'Rename a circle'), 'circle').locator('[data-value]').click();
 		await expect(
 			fieldOf(circleRow(page, 'Rename a circle'), 'circle').getByRole('textbox')
