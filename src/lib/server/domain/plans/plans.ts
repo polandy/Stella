@@ -127,7 +127,7 @@ export interface PlanRef {
 	contactId: string;
 	planId: string;
 	/** Home's passed-outing question: the day it asked about; absent elsewhere. */
-	askedOn?: string;
+	askedOn?: string | undefined;
 }
 
 /** True when the question was about a day this idea no longer has, so a stale answer must leave it alone. */

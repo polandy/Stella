@@ -159,6 +159,48 @@ test('a passed idea deleted from Home is gone once the undo window closes', asyn
 	await expect(ask(page, titles.run)).toHaveCount(0);
 });
 
+test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const { name, titles } = await seedMia(page);
+	await page.goto('/');
+	await openEverythingAhead(page);
+	await expect(ask(page, titles.walk)).toBeVisible();
+	await expect(ask(page, titles.swim)).toBeVisible();
+
+	// A second Home moves both a year ahead while the first still asks.
+	const other = await context.newPage();
+	await other.clock.install({ time: new Date(FIXED_NOW) });
+	await other.goto('/');
+	await openEverythingAhead(other);
+	for (const title of [titles.walk, titles.swim]) {
+		await ask(other, title).getByRole('button', { name: 'Next year' }).click();
+		await expect(ask(other, title)).toHaveCount(0);
+	}
+
+	await ask(page, titles.walk).getByTestId('plan-done').click();
+	await ask(page, titles.swim).getByRole('button', { name: 'Delete' }).click();
+	await page.clock.runFor(UNDO_WINDOW_MS + 1000);
+	await expect(page.getByTestId('toast-undo')).toHaveCount(0);
+
+	// Neither was ticked or removed: the card still lists both, nothing done.
+	await page.goto(`/contacts/${personIdOf(name)}`);
+	await appReady(page);
+	const card = page.locator('#section-plans');
+	await expect(card).toContainText(titles.walk);
+	await expect(card).toContainText(titles.swim);
+	await expect(card.getByRole('tab', { name: /Done · [1-9]/ })).toHaveCount(0);
+
+	// The third one answered, so no later case finds it asking.
+	await page.goto('/');
+	await openEverythingAhead(page);
+	await ask(page, titles.run).getByRole('button', { name: 'Keep without a date' }).click();
+	await expect(ask(page, titles.run)).toHaveCount(0);
+});
+
 test('the other member sees the shared ideas on Home, never a private one', async ({
 	page,
 	browser
