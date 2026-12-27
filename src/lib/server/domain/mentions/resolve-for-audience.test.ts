@@ -22,6 +22,7 @@ const person = (
 	visibility: 'shared',
 	avatarPhotoId: null,
 	birthDate: null,
+	recordedBirth: null,
 	...over
 });
 
@@ -111,6 +112,7 @@ describe('audienceCandidates', () => {
 			visibility: 'shared',
 			avatarPhotoId: null,
 			birthDate: null,
+			recordedBirth: null,
 			jobTitle: null,
 			company: null
 		},
@@ -127,6 +129,7 @@ describe('audienceCandidates', () => {
 			visibility: 'private',
 			avatarPhotoId: null,
 			birthDate: null,
+			recordedBirth: null,
 			jobTitle: null,
 			company: null
 		}

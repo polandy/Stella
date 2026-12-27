@@ -34,13 +34,13 @@ export function stockWhen(
 }
 
 /** Of the people picked, those an occasion names no day for: a birthday nobody recorded. */
-export function withoutOccasion<P extends { birthDate?: string | null }>(
+export function withoutOccasion<P extends { recordedBirth?: string | null }>(
 	occasion: StockOccasion,
 	people: readonly P[],
 	today: string
 ): P[] {
 	return people.filter((person) => {
-		const birth = person.birthDate ? partialDateOfDay(person.birthDate) : null;
+		const birth = person.recordedBirth ? partialDateOfDay(person.recordedBirth) : null;
 		return stockWhen(occasion, birth, today) === null;
 	});
 }

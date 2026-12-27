@@ -47,7 +47,8 @@ const summary = (p: PersonSeed): ContactSummary => ({
 	metDate: null,
 	visibility: p.visibility ?? 'shared',
 	avatarPhotoId: null,
-	birthDate: null
+	birthDate: null,
+	recordedBirth: null
 });
 
 let sqlite: Database;

@@ -88,13 +88,13 @@ async function candidates(deps: StockReadDeps, viewer: Viewer) {
 	const found = await Promise.all(
 		directory
 			.filter((one) => !own.some((o) => o.memberId === viewer.id && o.contactId === one.id))
-			.map(async ({ id }) => {
+			.map(async ({ id, recordedBirth }) => {
 				const [person, facts, gifts] = await Promise.all([
 					deps.facts.recordedPerson(viewer, id),
 					deps.facts.recordedFacts(viewer, id),
 					deps.gifts.listForContactVisibleTo(viewer, id)
 				]);
-				return person && !person.deceased ? [{ id, facts, gifts }] : [];
+				return person && !person.deceased ? [{ id, recordedBirth, facts, gifts }] : [];
 			})
 	);
 	return { people: found.flat(), names, own };
@@ -107,16 +107,17 @@ const givenLately = ({ gifts }: Candidate, today: string) => {
 	return gifts.filter((one) => one.state === 'given' && (one.givenOn ?? '') >= since);
 };
 
-function ageOfFacts({ facts }: Candidate, today: string): number | string | null {
-	if (facts.birthday) return ageOn(partialDateOfDay(facts.birthday), today);
-	return facts.birthYear
-		? `about ${Number(today.slice(0, 4)) - Number(facts.birthYear.slice(0, 4))}`
-		: null;
+function ageOf({ recordedBirth }: Candidate, today: string): number | string | null {
+	if (recordedBirth === null) return null;
+	const day = partialDateOfDay(recordedBirth);
+	return day
+		? ageOn(day, today)
+		: `about ${Number(today.slice(0, 4)) - Number(recordedBirth.slice(0, 4))}`;
 }
 
 /** The soonest birthday or Christmas, or the one asked for. */
-function nextOccasion({ facts }: Candidate, today: string, asked: Occasion | undefined) {
-	const birth = facts.birthday ? partialDateOfDay(facts.birthday) : null;
+function nextOccasion({ recordedBirth }: Candidate, today: string, asked: Occasion | undefined) {
+	const birth = recordedBirth ? partialDateOfDay(recordedBirth) : null;
 	return (
 		(asked ? [asked] : (['birthday', 'christmas'] as const))
 			.flatMap((occasion) => {
@@ -153,7 +154,7 @@ async function factsFor(
 	return {
 		personId: person.id,
 		firstName: known.names.get(person.id) ?? '',
-		age: ageOfFacts(person, today),
+		age: ageOf(person, today),
 		next: nextOccasion(person, today, occasion),
 		kinship: await kinshipOf(deps, viewer, known, person.id),
 		ideas: person.gifts
@@ -193,7 +194,7 @@ async function forItem(
 		entry,
 		free.map((person) => ({
 			id: person.id,
-			birthDate: person.facts.birthday,
+			recordedBirth: person.recordedBirth,
 			own: false,
 			gone: false,
 			holds: false,
@@ -230,10 +231,9 @@ export async function suggestStock(
 	const person = known.people.find((one) => one.id === personId);
 	if (!person) return null;
 	const on = nextOccasion(person, today, occasion)?.on;
-	const birth = { birthDate: person.facts.birthday };
 	const open = entries.filter((one) => !holdersOf(one.pieces).includes(person.id));
 	const items = itemsFor(
-		birth,
+		person,
 		open,
 		person.gifts.filter((one) => one.state === 'given'),
 		occasion && occasion !== 'now' && on ? on : today

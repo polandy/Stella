@@ -91,7 +91,7 @@
 	function occasionLabel(which: StockOccasion): string {
 		if (which === 'now') return t('gifts.stock.assign.now');
 		const [only] = picked.length === 1 ? picked : [];
-		const birth = only?.birthDate ? partialDateOfDay(only.birthDate) : null;
+		const birth = only?.recordedBirth ? partialDateOfDay(only.recordedBirth) : null;
 		const day = stockWhen(which, birth, today)?.on ?? null;
 		if (which === 'christmas')
 			return t('gifts.stock.assign.christmas', {

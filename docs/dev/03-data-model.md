@@ -624,7 +624,8 @@ for *On this day*.
 Birthdays are **derived** from `contact.birth_date`, never duplicated as a row. An explicit
 `important_date` of kind `birthday` **overrides** the derived one for that contact — which
 is how a birthday is corrected without touching the profile, and how it is muted (an
-explicit row with `remind = 0`). See docs/dev/02 §2.13.
+explicit row with `remind = 0`). Which of the two the kinship rules, gifts and outings count from is
+the *birth date on record*, docs/dev/02 §2.13.2.
 
 ### gift_group  [M3]
 One idea for several people (docs/dev/02 §2.25.11, ADR-134): what their gifts share, as noted —
@@ -733,7 +734,7 @@ may edit, give or remove it; only its author may change its visibility or `hidde
 
 The three `when_*` columns move together (`src/lib/when/when.ts`); a row whose triple does not
 make one *when* is refused on read, and restored from an archive as *now*. Whether an idea waits
-is worked out on read against the person's birth date and today, never stored.
+is worked out on read against the person's birth date on record (docs/dev/02 §2.13.2) and today, never stored.
 
 Indexed on `(contact_id, state, given_on)`: the card's tabs and the story's page of given and
 received gifts (newest `given_on`, then `created_at`) come from it; on `(giver_contact_id, state)`

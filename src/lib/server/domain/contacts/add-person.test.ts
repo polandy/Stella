@@ -34,6 +34,7 @@ function fakes() {
 				? {
 						...found,
 						formerName: null,
+						recordedBirth: null,
 						jobTitle: null,
 						company: null,
 						avatarPhotoId: null,

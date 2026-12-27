@@ -6,7 +6,7 @@ import {
 	type RecipientProblem
 } from '../../../gifts/group-plan';
 import { phrase } from '../../../i18n/phrase';
-import { birthOf } from '../../../when/resolve';
+import { birthOf, knowsBirthYear } from '../../../when/resolve';
 import type { PartialDate } from '../../../dates/partial-date';
 import type { When } from '../../../when/when';
 import type { Visibility, Viewer } from '../../access/visibility';
@@ -101,7 +101,7 @@ export interface GroupRecipientInput {
 	contactId: string;
 	/** A when of their own instead of the shared one; absent: the shared one. */
 	when?: When | null;
-	/** Their estimated birth year, for someone with no birth date at all: kept on them once noted. */
+	/** Their estimated birth year, for someone with no birth year on record and no profile date: kept on them once noted. */
 	birthYear?: string;
 }
 
@@ -183,11 +183,13 @@ export async function planRecipients(
 	for (const { birthYear, ...recipient } of recipients) {
 		if (birthYear !== undefined) checkBirthEstimate(birthYear, now);
 		const contact = await deps.contacts.findByIdVisibleTo(viewerOf(author), recipient.contactId);
-		// An estimate stands in only where nothing is on record, as `setBirthEstimate` keeps it.
-		if (contact && birthYear !== undefined && contact.birthDate === null) {
+		// An estimate stands in only where no year is on record and the profile holds no date, which `setBirthEstimate` would refuse to overwrite.
+		const birth = contact && birthOf(contact);
+		const estimable = contact?.birthDate === null && !knowsBirthYear(birth);
+		if (birthYear !== undefined && estimable) {
 			estimates.set(recipient.contactId, birthYear);
 			seen.push({ ...recipient, birth: { value: birthYear, precision: 'age' } });
-		} else if (contact) seen.push({ ...recipient, birth: birthOf(contact) });
+		} else if (contact) seen.push({ ...recipient, birth });
 		else if (!gone.some((s) => s.contactId === recipient.contactId))
 			gone.push({ contactId: recipient.contactId, problem: 'gone' });
 	}

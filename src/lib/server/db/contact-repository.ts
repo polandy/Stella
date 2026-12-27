@@ -18,6 +18,7 @@ import type { NameWrite } from '../domain/contacts/name-parts';
 import { readGender, type Gender } from '../../people/gender';
 import type { Job } from '../../people/job';
 import { replaceSubjectEverywhere } from './journal-subjects';
+import { recordedBirth } from './recorded-birth';
 import type * as schema from './schema';
 import {
 	activityLog,
@@ -74,6 +75,7 @@ const contactColumns = {
 	metPlace: contactTable.metPlace,
 	birthDate: contactTable.birthDate,
 	birthDatePrecision: contactTable.birthDatePrecision,
+	recordedBirth,
 	gender: contactTable.gender,
 	jobTitle: contactTable.jobTitle,
 	company: contactTable.company,

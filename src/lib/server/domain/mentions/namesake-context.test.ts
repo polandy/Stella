@@ -29,6 +29,7 @@ const person = (id: string, over: Partial<ContactSummary> = {}): ContactSummary 
 	visibility: 'shared',
 	avatarPhotoId: null,
 	birthDate: null,
+	recordedBirth: null,
 	...over
 });
 

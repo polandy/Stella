@@ -13,7 +13,7 @@
 		preview: PreviewRow;
 		row: GroupFormRow;
 		person: { id: string; displayName: string; avatarPhotoId: string | null };
-		/** No birth date on record, so an age typed here may stand in for one (D5). */
+		/** No birth date that rules an estimate out (`formBirth`), so an age may be typed here (D5). */
 		unknownBirth: boolean;
 		onchange: (next: GroupFormRow) => void;
 	}

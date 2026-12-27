@@ -1,5 +1,6 @@
 import { estimateFromAge } from '../dates/field';
 import { partialDateOfDay, type PartialDate } from '../dates/partial-date';
+import type { SelectablePerson } from '../people/select';
 import type { ParentEdge, Pair } from '../kinship/kinship';
 import { quickDays } from '../when/quick-picks';
 import { whenOutlook, type WhenOutlook } from '../when/resolve';
@@ -23,9 +24,12 @@ export function groupLanding(
 		: recipients[0].contactId;
 }
 
-/** A birth date as a person list carries it, without its precision: the shape says it. */
-export function storedBirth(value: string | null): PartialDate | null {
-	if (value === null) return null;
+/** The birth date on record of a listed person, its shape saying the precision; a birthday row's day without a year counts as none, as an age may still be typed beside it (D5). */
+export function formBirth(
+	person: Pick<SelectablePerson, 'birthDate' | 'recordedBirth'> | undefined
+): PartialDate | null {
+	const value = person?.recordedBirth ?? null;
+	if (value === null || (value.startsWith('--') && !person?.birthDate)) return null;
 	if (/^\d{4}$/.test(value)) return { value, precision: 'year' };
 	return partialDateOfDay(value);
 }

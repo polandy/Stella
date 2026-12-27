@@ -156,7 +156,8 @@ describe('suggest_stock', () => {
 		const { candidates: fits } = (await read(u1, 'suggest_stock', { stockId: 'blocks' })) as {
 			candidates: { personId: string }[];
 		};
-		expect(fits.map((one) => one.personId)).toEqual(['lea']);
+		// Ben's age is unknown, which rules nothing out.
+		expect(fits.map((one) => one.personId).sort()).toEqual(['lea', 'own2']);
 	});
 
 	it('refuses both an item and a person at once', async () => {

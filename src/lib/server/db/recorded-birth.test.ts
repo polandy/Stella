@@ -11,6 +11,7 @@ import { addPlan, InvalidPlanError } from '../domain/plans/plans';
 import { fixedClock } from '../domain/testing/clock';
 import { sequentialIds } from '../domain/testing/ids';
 import { createServices } from '../services/app-services';
+import { readShellPeople } from '../shell-people';
 import { testConfig } from '../testing/test-config';
 import { testDb } from '../testing/test-db';
 import * as schema from './schema';
@@ -270,6 +271,24 @@ describe('the birth date read for a person (§2.13.2)', () => {
 		const plan = await refusal(addPlan(plans.planDeps, actor, outing('lea', AT_9)));
 		expect(plan).toBeInstanceOf(InvalidPlanError);
 		expect(plan?.message).toBe(NEEDS_YEAR);
+	});
+
+	it('reaches the pickers beside the profile’s own date', async () => {
+		person('lea', '2010-01-01');
+		birthdayRow('lea', '2015-05-20');
+		const { people } = await readShellPeople(on(TODAY).people, {
+			...viewer,
+			email: 'u1@x.test',
+			name: 'u1',
+			role: 'member',
+			locale: null,
+			selfContactId: null,
+			blurPrivate: true
+		});
+		expect(people.find((one) => one.id === 'lea')).toMatchObject({
+			birthDate: '2010-01-01',
+			recordedBirth: '2015-05-20'
+		});
 	});
 
 	it('never reaches a member who may not see the person', async () => {

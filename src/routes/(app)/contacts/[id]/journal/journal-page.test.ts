@@ -71,6 +71,7 @@ const ANNA: Contact = {
 	metDate: null,
 	metPlace: null,
 	birthDate: null,
+	recordedBirth: null,
 	birthDatePrecision: 'full',
 	gender: null,
 	createdAt: 0,

@@ -20,7 +20,8 @@ const summary = (id: string, visibility: 'shared' | 'private' = 'shared'): Conta
 	metDate: null,
 	visibility,
 	avatarPhotoId: null,
-	birthDate: null
+	birthDate: null,
+	recordedBirth: null
 });
 
 function fakes(visibleIds = ['oma', 'lena', 'noah']) {

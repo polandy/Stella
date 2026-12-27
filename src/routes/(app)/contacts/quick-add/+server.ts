@@ -68,6 +68,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		metPlace: created.metPlace,
 		metDate: created.metDate,
 		birthDate: created.birthDate,
+		recordedBirth: created.recordedBirth,
 		avatarPhotoId: created.avatarPhotoId
 	};
 	return json(person, { status: 201 });

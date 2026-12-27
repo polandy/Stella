@@ -7,14 +7,14 @@ import { birthOf } from '../../when/resolve';
 import { whenColumns, whenOfColumns } from '../../when/when';
 import { columnsFor, giftOf, giftRow } from './gift-repository';
 import { withCoGivers } from './gift-co-givers';
+import { birthColumns } from './recorded-birth';
 import type * as schema from './schema';
 import { contact, gift, giftGroup } from './schema';
 
 const groupGiftColumns = (viewer: Viewer) => ({
 	...columnsFor(viewer),
 	contactName: contact.displayName,
-	birthDate: contact.birthDate,
-	birthDatePrecision: contact.birthDatePrecision
+	...birthColumns
 });
 
 // Drizzle adapter for GiftGroupRepository (ADR-134): a group is read through its visible gifts.
@@ -60,9 +60,9 @@ export function createDrizzleGiftGroupRepository(
 				viewer,
 				rows
 					.filter((row) => row.groupId === group.id)
-					.map(({ birthDate, birthDatePrecision, ...row }) => ({
+					.map(({ recordedBirth, birthDatePrecision, ...row }) => ({
 						...giftOf(row),
-						birth: birthOf({ birthDate, birthDatePrecision })
+						birth: birthOf({ recordedBirth, birthDatePrecision })
 					}))
 			);
 			return gifts.length > 0 ? [{ group, gifts }] : [];

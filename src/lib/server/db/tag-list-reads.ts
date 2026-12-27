@@ -5,6 +5,7 @@ import type { Viewer } from '../access/visibility';
 import type { TagListReads } from '../domain/tags/tag-lists';
 import { tagColumns, toTag } from './tag-columns';
 import { contact, contactTag, tag } from './schema';
+import { recordedBirth } from './recorded-birth';
 import type * as schema from './schema';
 
 // Drizzle adapter for the tag lists: tags are household-wide, assignments read through `contactVisibleTo` so a private contact's tags never surface to others.
@@ -48,6 +49,7 @@ export function createDrizzleTagListReads(db: BunSQLiteDatabase<typeof schema>):
 					visibility: contact.visibility,
 					avatarPhotoId: contact.avatarPhotoId,
 					birthDate: contact.birthDate,
+					recordedBirth,
 					jobTitle: contact.jobTitle,
 					company: contact.company
 				})
