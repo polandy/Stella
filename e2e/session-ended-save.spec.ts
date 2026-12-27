@@ -2,7 +2,7 @@ import { expect, test, type BrowserContext, type Page } from './test';
 import { addPerson, appReady, fillDate, signIn } from './app';
 import { expectFitsWidth, FITTED_SIZES } from './width';
 
-// A save sent after the session ended (docs/dev/02 §2.20): the action answers with a redirect to sign in, so the editor keeps the text and says it was not saved; people are invented.
+// A save sent after the session ended (docs/dev/02 §2.1.1): the action answers with a redirect to sign in, so the editor keeps the text and says it was not saved; people are invented.
 
 const NOT_SAVED = 'Could not save the changes. Try again.';
 
