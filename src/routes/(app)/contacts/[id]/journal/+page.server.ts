@@ -33,6 +33,8 @@ import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { systemClock } from '#lib/server/clock.js';
 import { ulidGenerator } from '#lib/server/id.js';
 
+import { recordEdit } from '#lib/server/domain/change-sets/by-hand.js';
+import { ACTION_HEADER } from '#lib/undo/submit-action.js';
 import type { Actions, PageServerLoad } from './$types';
 import { TranslatableError } from '#lib/i18n/translatable.js';
 import { say, translator } from '#lib/server/i18n/say.js';
@@ -118,7 +120,9 @@ const EditSchema = v.object({
 	body: v.string(),
 	subjectIds: v.array(v.string()),
 	removePhotoIds: v.array(v.string()),
-	unlinkImmichAssetIds: v.array(v.string())
+	unlinkImmichAssetIds: v.array(v.string()),
+	addedPhotoIds: v.array(v.string()),
+	addedAssetIds: v.array(v.string())
 });
 
 /** What the journal says when the entry's field `field` did not read. */
@@ -167,6 +171,8 @@ export const actions: Actions = {
 
 	edit: async ({ request, params, locals }) => {
 		const viewer = requireViewer(locals);
+		// Only a page with script shows the toast that offers *Undo* (docs/dev/02 §2.23).
+		const isScripted = request.headers.get(ACTION_HEADER) === 'true';
 
 		const form = await request.formData();
 		const parsed = v.safeParse(EditSchema, {
@@ -175,7 +181,9 @@ export const actions: Actions = {
 			body: form.get('body'),
 			subjectIds: form.getAll('subjectIds'),
 			removePhotoIds: form.getAll('removePhotoIds'),
-			unlinkImmichAssetIds: form.getAll('unlinkImmichAssetIds')
+			unlinkImmichAssetIds: form.getAll('unlinkImmichAssetIds'),
+			addedPhotoIds: form.getAll('addedPhotoIds'),
+			addedAssetIds: form.getAll('addedAssetIds')
 		});
 		if (!parsed.success) {
 			return fail(400, { journalError: say(locals, 'errors.form.checkAndRetry') });
@@ -200,15 +208,14 @@ export const actions: Actions = {
 			defaultVisibility: 'shared' as const
 		};
 
-		let kept: string | null;
-		try {
+		const write = async () => {
 			// A handle that could be several people is asked about, not dropped (docs/dev/02 §2.2.3).
 			const resolved = await withNamesakeContext(
 				locals.services.people.namesakeContextDeps,
 				viewer,
 				async () => resolveForAudience(contacts, entry.visibility, parsed.output.body)
 			);
-			kept = await editJournalEntry(locals.services.story.journalDeps, author, {
+			const kept = await editJournalEntry(locals.services.story.journalDeps, author, {
 				id: parsed.output.id,
 				title: parsed.output.title ?? null,
 				body: resolved.body,
@@ -222,6 +229,31 @@ export const actions: Actions = {
 					entry.subjectIds
 				)
 			});
+			if (!kept) return null;
+			// Only once the text is saved; a joined entry carries its photos along under `kept`. The files of one that *Undo* can bring back stay until it no longer can.
+			const staysOnDisk = isScripted && kept === parsed.output.id;
+			for (const photoId of parsed.output.removePhotoIds) {
+				const { entries, media } = locals.services.media.entryPhotoDeps;
+				if (staysOnDisk) await entries.deleteOwnEntryPhoto(viewer.id, kept, photoId);
+				else
+					await removePhotoFromOwnEntry({ entries, media }, viewer.id, { entryId: kept, photoId });
+			}
+			for (const assetId of parsed.output.unlinkImmichAssetIds) {
+				const deps = { entries: locals.services.media.ownEntryImmichPhotos };
+				await unlinkImmichPhotoFromOwnEntry(deps, viewer.id, { entryId: kept, assetId });
+			}
+			return kept;
+		};
+
+		let kept: string | null;
+		let changeSetId: string | null = null;
+		try {
+			if (isScripted) {
+				const { id: entryId, addedPhotoIds, addedAssetIds } = parsed.output;
+				const edited = { contactId: params.id, entryId, addedPhotoIds, addedAssetIds };
+				const { changeSetDeps } = locals.services.changeSets;
+				({ entryId: kept, changeSetId } = await recordEdit(changeSetDeps, author, edited, write));
+			} else kept = await write();
 		} catch (err) {
 			if (!(err instanceof TranslatableError)) throw err;
 			return fail(400, { journalError: err.phrase(translator(locals)) });
@@ -229,24 +261,7 @@ export const actions: Actions = {
 		if (!kept) {
 			return fail(404, { journalError: say(locals, 'errors.journal.gone') });
 		}
-		// Only once the text is saved; a joined entry carries its photos along under `kept`.
-		for (const photoId of parsed.output.removePhotoIds) {
-			await removePhotoFromOwnEntry(locals.services.media.entryPhotoDeps, viewer.id, {
-				entryId: kept,
-				photoId
-			});
-		}
-		for (const assetId of parsed.output.unlinkImmichAssetIds) {
-			await unlinkImmichPhotoFromOwnEntry(
-				{ entries: locals.services.media.ownEntryImmichPhotos },
-				viewer.id,
-				{
-					entryId: kept,
-					assetId
-				}
-			);
-		}
-
+		if (isScripted) return { changeSetId };
 		throw redirect(303, `/contacts/${params.id}/journal`);
 	},
 

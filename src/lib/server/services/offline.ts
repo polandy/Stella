@@ -5,7 +5,7 @@ import { createDrizzleChangeSetRepository } from '../db/change-set-repository';
 import { createDrizzleCommandReceiptRepository } from '../db/command-receipt-repository';
 import { createDrizzleEntryOwnership } from '../db/entry-ownership';
 import type * as schema from '../db/schema';
-import { CHANGE_SET_RETENTION_MS } from '../domain/change-sets/store';
+import { pruneChangeSets } from '../domain/change-sets/change-sets';
 import {
 	RECEIPT_RETENTION_MS,
 	type CommandDeps,
@@ -17,7 +17,7 @@ import type { EntryOwnership } from '../domain/commands/photos';
 export interface OfflineServices {
 	receipts: CommandReceiptRepository;
 	entries: EntryOwnership;
-	/** What `dispatchCommand` and `receiveQueued` take. */
+	/** What `dispatchCommand` and `receiveQueued` take; the graph's handlers also keep a moment's save as a change set. */
 	commandDeps: CommandDeps;
 	/** Deletes the receipts older than `RECEIPT_RETENTION_MS`; run at start. Returns how many went. */
 	pruneReceipts(): Promise<number>;
@@ -35,11 +35,12 @@ export function createOfflineServices({ db, clock, contexts }: OfflineWiring): O
 	const receipts = createDrizzleCommandReceiptRepository(db);
 	const entries = createDrizzleEntryOwnership(db);
 	const changeSets = createDrizzleChangeSetRepository(db);
+	const { media } = contexts.story.journalDeps;
 	return {
 		receipts,
 		entries,
 		pruneReceipts: () => receipts.pruneBefore(clock.now() - RECEIPT_RETENTION_MS),
-		pruneChangeSets: () => changeSets.pruneBefore(clock.now() - CHANGE_SET_RETENTION_MS),
+		pruneChangeSets: () => pruneChangeSets({ changeSets, media, clock }),
 		commandDeps: {
 			receipts,
 			clock,

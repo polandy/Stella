@@ -26,6 +26,9 @@
 		KIND_PRESENTATION,
 		type InteractionKind
 	} from '#lib/story/interaction-kinds.js';
+	import type { ComposerState } from '#lib/stream/composer-state.js';
+	import { giveBack } from '#lib/stream/given-back.js';
+	import { withStartedSince, type LeftComposer } from '#lib/stream/left-composer.js';
 	import { asTyped, newPeopleAsCandidates } from '#lib/mentions/picks.js';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { settleOpenedForm, showOpenedForm } from '#lib/motion/scroll.svelte.js';
@@ -143,9 +146,29 @@
 	async function momentSaved() {
 		momentDraft = null;
 		closeMoment();
-		removals.notify(t('components.saved'));
 		// The timeline is the page's: a fresh first page shows the moment at the top.
 		await invalidateAll();
+	}
+
+	let composer: { leaving(remount?: boolean): LeftComposer | null } | undefined = $state.raw();
+	let takenBack: LeftComposer | null = $state.raw(null);
+	let isGone = false;
+	onDestroy(() => (isGone = true));
+	/** *Undo* on a saved moment: its draft is in the field again, above what was started since. */
+	async function momentTakenBack(draft: ComposerState) {
+		// On another page by now: Home's composer takes it, about this person all the same.
+		if (isGone)
+			return giveBack(data.user.id, { ...draft, pageAnchorId: null }, () => goto('/?compose'));
+		// A kept moment open for editing stays; the draft follows once that is done.
+		if (editingMoment) {
+			takenBack = { state: draft, review: null, onSuggestions: false, undo: null };
+			return;
+		}
+		const now = composer?.leaving(true)?.state ?? null;
+		const state = withStartedSince(draft, now);
+		takenBack = { state, review: null, onSuggestions: false, undo: null };
+		composerRun++;
+		await writeMoment();
 	}
 
 	function momentKept() {
@@ -324,6 +347,10 @@
 		>
 			{#key composerRun}
 				<MomentComposer
+					bind:this={composer}
+					left={takenBack}
+					onStarted={() => (takenBack = null)}
+					onTakenBack={momentTakenBack}
 					candidates={otherContacts}
 					tags={data.entryTags}
 					immichLibrary={data.immichLibrary}

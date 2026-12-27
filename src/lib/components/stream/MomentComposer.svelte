@@ -53,8 +53,7 @@
 	import {
 		Sorter,
 		postChangeSet,
-		postRemoveMoment,
-		postUndoChangeSet
+		postRemoveMoment
 	} from '#lib/components/stream/sort-it-out.svelte.js';
 	import type { SetLine } from '#lib/stream/composer-send.js';
 	import { askable } from '#lib/assistant/ask-link.js';
@@ -72,7 +71,7 @@
 	import type { KeptOf } from '#lib/pwa/outbox.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import { createPanelKey, keyupAsksPicker, textKey } from '#lib/stream/composer-keys.js';
-	import { SAVED_NOTICE_MS, savedMomentAnchor } from '#lib/stream/saved-moment.js';
+	import { giveBack } from '#lib/stream/given-back.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { deviceDay, writersDay } from '#lib/dates/today.js';
 	import {
@@ -85,10 +84,13 @@
 		composerAtOpen,
 		type ComposerCandidate,
 		type ComposerError,
+		type ComposerState,
 		type Creating
 	} from '#lib/stream/composer-state.js';
 	import { subjectsUnfit, type HomeMembers } from '#lib/stream/composer-subjects.js';
-	import { ComposerController } from '#lib/stream/composer.svelte.js';
+	import { ComposerController, type SavedDraft } from '#lib/stream/composer.svelte.js';
+	import { postUndoChangeSet } from '#lib/undo/undo-change-set.svelte.js';
+	import { sayMoment } from '#lib/undo/moment-toast.svelte.js';
 	import { leftComposer, type LeftComposer } from '#lib/stream/left-composer.js';
 	import { onMount, tick, untrack } from 'svelte';
 	import { ulid } from 'ulid';
@@ -122,6 +124,8 @@
 		onFormSaved?: () => Promise<void>;
 		/** Stella took the moment; without it the composer goes back to the stream. */
 		onSaved?: () => void;
+		/** *Undo* took the save back: the draft to go on with; without it Home's composer gets it. */
+		onTakenBack?: (draft: ComposerState) => Promise<void>;
 		/** Cancel or Esc, with what was typed; without it the composer has no Cancel. */
 		onCancel?: (draft: MomentDraft) => void;
 		/** What is typed, as it changes. */
@@ -157,6 +161,7 @@
 		onStarted,
 		onFormSaved,
 		onSaved,
+		onTakenBack,
 		onCancel,
 		onDraft,
 		tags = [],
@@ -188,6 +193,14 @@
 		).map((c) => ({ nickname: null, description: null, ...c }))
 	);
 
+	// svelte-ignore state_referenced_locally -- the toast outlives the composer, so it keeps what it needs
+	const takenBack =
+		onTakenBack ?? ((undone: ComposerState) => giveBack(me.id, undone, () => goto('/?compose')));
+	const tell = (what: 'saved' | 'keptOffline', saved: SavedDraft) =>
+		sayMoment({ removals, t }, { what, setId: saved.changeSetId, ...saved }, () =>
+			takenBack(saved.draft)
+		);
+
 	// The transitions are `composer-state.ts`; `composer.svelte.ts` carries out their commands.
 	// svelte-ignore state_referenced_locally -- the kept moment is only a starting value on purpose
 	const kept = editing?.command.payload ?? null;
@@ -216,17 +229,16 @@
 				await tick();
 				createFirstName?.focus();
 			},
-			async backToStream(href, entryId) {
+			async backToStream(href, saved) {
 				await goto(href, { refreshAll: true });
 				// The sheet is gone and the moment somewhere in the stream: point to it (§2.22.1).
-				removals.notifyWithLink(
-					t('home.momentSaved'),
-					{ label: t('home.momentSaved.show'), href: `#${savedMomentAnchor(entryId)}` },
-					SAVED_NOTICE_MS
-				);
+				tell('saved', saved);
 			},
 			savesInPlace: () => onSaved !== undefined,
-			onSaved: () => onSaved?.(),
+			onSaved(saved) {
+				onSaved?.();
+				tell('saved', saved);
+			},
 			applySet: postChangeSet,
 			undoSet: postUndoChangeSet,
 			setApplied: () => sorter.reset(),
@@ -253,7 +265,10 @@
 			keptDiscarded(gone) {
 				if (!gone) removals.notify(t('assistant.momentOnItsWay'));
 			},
-			onKept: () => onKept?.(),
+			onKept(saved) {
+				onKept?.();
+				tell('keptOffline', saved);
+			},
 			onEditDone: () => onEditDone?.(),
 			onCancel: (held) => onCancel?.(held)
 		},

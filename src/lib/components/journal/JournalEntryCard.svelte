@@ -66,7 +66,11 @@
 </script>
 
 <!-- Its id is where *On this day* lands (docs/dev/02 §2.12.1). -->
-<article id={journalEntryAnchor(entry.id)} class="scroll-mt-20 rounded-app bg-card p-5 shadow-card">
+<article
+	id={journalEntryAnchor(entry.id)}
+	tabindex="-1"
+	class="scroll-mt-20 rounded-app bg-card p-5 shadow-card"
+>
 	<div class="mb-2 flex items-center gap-2">
 		{#if entry.title && titleShown}
 			<h3 class="font-medium text-fg">{entry.title}</h3>

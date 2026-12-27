@@ -1,8 +1,16 @@
+import { browser } from '$app/env';
 import { afterNavigate, beforeNavigate, pushState } from '$app/navigation';
-import { tick, untrack } from 'svelte';
+import { onMount, tick, untrack } from 'svelte';
 import type { MediaQuery } from 'svelte/reactivity';
 import { AskHeld } from '#lib/components/stream/ask-held.svelte.js';
-import { LeftComposers, holdsDraft, type LeftComposer } from '#lib/stream/left-composer.js';
+import type { ComposerState } from '#lib/stream/composer-state.js';
+import { draftWaiting, takeDrafts } from '#lib/stream/given-back.js';
+import {
+	LeftComposers,
+	holdsDraft,
+	withStartedSince,
+	type LeftComposer
+} from '#lib/stream/left-composer.js';
 
 const composers = new LeftComposers();
 
@@ -17,8 +25,13 @@ export class ComposerReturn {
 	/** What *Ask* holds, outliving the composer's remounts. */
 	readonly ask = new AskHeld();
 	#fromElsewhere = false;
+	#isSheetNeeded = () => false;
+	#isEditing = () => false;
 
 	constructor(readonly userId: () => string) {
+		const waiting = browser ? draftWaiting(userId()) : null;
+		if (waiting) this.left = { state: waiting, review: null, onSuggestions: false, undo: null };
+		onMount(() => takeDrafts(this.#takeBack));
 		// A person the address names wins over choices held without a draft.
 		beforeNavigate(({ to }) => {
 			if (to?.url.searchParams.has('about') && this.left && !holdsDraft(this.left.state))
@@ -31,7 +44,12 @@ export class ComposerReturn {
 	}
 
 	/** Asks the palette's question, and moves what is unsaved along when the layout switches (docs/dev/02 §2.22.1). */
-	followLayout(phone: MediaQuery, page: () => { sheetOpen: boolean; asked: string | null }): void {
+	followLayout(
+		phone: MediaQuery,
+		page: () => { sheetOpen: boolean; asked: string | null; editing: boolean }
+	): void {
+		this.#isSheetNeeded = () => phone.current && !page().sheetOpen;
+		this.#isEditing = () => page().editing;
 		const asked = $derived(page().asked);
 		$effect(() => {
 			const q = asked;
@@ -64,6 +82,22 @@ export class ComposerReturn {
 			});
 		});
 	}
+
+	/** The draft of a save taken back, in the field again with the focus (docs/dev/02 §2.23). */
+	#takeBack = async (draft: ComposerState): Promise<void> => {
+		// A kept moment open for editing stays; the draft follows once that is done.
+		if (this.#isEditing()) {
+			this.left = { state: draft, review: null, onSuggestions: false, undo: null };
+			return;
+		}
+		const now = this.composer?.leaving(true) ?? null;
+		const beside = now ?? { review: null, onSuggestions: false, undo: null };
+		this.left = { ...beside, state: withStartedSince(draft, now?.state ?? null) };
+		this.count++;
+		if (this.#isSheetNeeded()) pushState('', { compose: true });
+		await tick();
+		document.querySelector<HTMLElement>('[data-moment-body]')?.focus();
+	};
 
 	/** Lets go of it: the replacement has started from it, or another moment is being opened. */
 	carried = (): void => {

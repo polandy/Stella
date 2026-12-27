@@ -7,7 +7,8 @@ import type { KeptPhoto } from '#lib/pwa/outbox.js';
 import { outbox } from '#lib/pwa/outbox.svelte.js';
 import { reachability } from '#lib/pwa/reachability.svelte.js';
 import { untrack } from 'svelte';
-import { HandOver } from './left-composer';
+import type { Delivery } from '#lib/pwa/outbox-delivery.js';
+import { HandOver, undoneDraft } from './left-composer';
 import { ulid } from 'ulid';
 import {
 	composerAfter,
@@ -22,10 +23,10 @@ export interface ComposerHost {
 	focusText(caret: number | null): Promise<void>;
 	focusCreate(): Promise<void>;
 	/** Home to the stream, then point to the moment that landed in `entryId`. */
-	backToStream(href: string, entryId: string): Promise<void>;
+	backToStream(href: string, saved: SavedDraft): Promise<void>;
 	/** Whether a save stays on this page (an `onSaved` is given) rather than going home. */
 	savesInPlace(): boolean;
-	onSaved(): void;
+	onSaved(saved: SavedDraft): void;
 	applySet(id: string, items: SetItems): Promise<SetAnswer>;
 	undoSet(id: string): Promise<UndoAnswer>;
 	setApplied(): void;
@@ -34,15 +35,32 @@ export interface ComposerHost {
 	removeMoment(entryId: string, contactId: string, written: MomentWritten): Promise<RemovalOutcome>;
 	/** A moment kept beside an undone set; `gone` is false when it is already on its way. */
 	keptDiscarded(gone: boolean): void;
-	onKept(): void;
+	onKept(saved: SavedDraft): void;
 	onEditDone(): void;
 	onCancel(draft: MomentDraft): void;
+}
+
+/** A moment saved or kept, with what its *Undo* needs: the set, and the composer as it was. */
+export interface SavedDraft {
+	commandId: string;
+	changeSetId: string | null;
+	entryId: string | null;
+	draft: ComposerState;
+}
+
+/** The entry and the change set a save's answer names. */
+function answerOf(delivery: Delivery): Pick<SavedDraft, 'changeSetId' | 'entryId'> {
+	const result = delivery.status === 'applied' ? delivery.result : null;
+	const { changeSetId, entryId } = (result ?? {}) as { changeSetId?: string; entryId?: string };
+	return { changeSetId: changeSetId ?? null, entryId: entryId ?? null };
 }
 
 export class ComposerController {
 	// Raw, read through one derived per field, so an event re-runs only what reads the changed field.
 	state: ComposerState;
 	readonly #host: ComposerHost;
+	/** The save under way, for the toast that follows it. */
+	#saved: SavedDraft | null = null;
 	readonly undo = new HandOver(() => untrack(() => this.state));
 
 	/** `from`: the undo the composer this one replaces left running. */
@@ -64,6 +82,16 @@ export class ComposerController {
 		await Promise.all(untrack(() => step.commands.map((c) => this.#carryOut(c))));
 	};
 
+	#savedAs(commandId: string): SavedDraft {
+		const draft = undoneDraft(this.state, ulid());
+		return { commandId, changeSetId: null, entryId: null, draft };
+	}
+
+	#lastSaved(): SavedDraft {
+		if (!this.#saved) throw new Error('A save was announced before one was sent');
+		return this.#saved;
+	}
+
 	async #carryOut(command: ComposerCommand): Promise<void> {
 		const host = this.#host;
 		switch (command.kind) {
@@ -80,6 +108,7 @@ export class ComposerController {
 				});
 			}
 			case 'keep':
+				this.#saved = this.#savedAs(command.id);
 				// Keep the moment, and its photos, on this device until Stella answers again.
 				try {
 					await outbox.add(
@@ -96,6 +125,7 @@ export class ComposerController {
 				}
 				return;
 			case 'submit': {
+				const saved = this.#savedAs(command.id);
 				const delivery = await outbox.submit(
 					issueCommand({
 						id: command.id,
@@ -104,6 +134,7 @@ export class ComposerController {
 					}),
 					command.photos
 				);
+				this.#saved = { ...saved, ...answerOf(delivery) };
 				return this.dispatch({
 					type: 'answered',
 					delivery,
@@ -136,11 +167,11 @@ export class ComposerController {
 			case 'discardKept':
 				return host.keptDiscarded(await outbox.discard(command.id));
 			case 'backToStream':
-				return host.backToStream(command.href, command.entryId);
+				return host.backToStream(command.href, this.#lastSaved());
 			case 'onSaved':
-				return host.onSaved();
+				return host.onSaved(this.#lastSaved());
 			case 'onKept':
-				return host.onKept();
+				return host.onKept(this.#lastSaved());
 			case 'onEditDone':
 				return host.onEditDone();
 			case 'onCancel':
