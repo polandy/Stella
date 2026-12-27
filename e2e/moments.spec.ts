@@ -143,3 +143,31 @@ test('adds a second moment about the same person that day to the first, keeping 
 	await openPerson(page, /Vesna/);
 	await expect(page.getByTestId('mentioned-in').locator('a[data-kind="journal"]')).toHaveCount(1);
 });
+
+test('keeps the field as sent while the save is on its way, so no word typed meanwhile is lost', async ({
+	page
+}) => {
+	let release!: () => void;
+	const held = new Promise<void>((resolve) => (release = resolve));
+	// Every post waits for the test, a seam rather than a sleep.
+	await page.route('**/*', async (route) => {
+		if (route.request().method() === 'POST') await held;
+		await route.continue();
+	});
+	const field = page.getByLabel('What happened?');
+	await mention(page, 'Lena', /Lena Brunner/);
+	await field.pressSequentially('baked a plum tart');
+	const sent = await field.inputValue();
+	await composerSave(page).click();
+
+	await expect(field).toHaveAttribute('readonly', '');
+	await expect(page.getByLabel('Add photos')).toBeDisabled();
+	await field.click();
+	await page.keyboard.type(' and then a second one for the neighbours');
+	await expect(field).toHaveValue(sent);
+
+	release();
+	await expect(page.locator('article').first()).toContainText('baked a plum tart');
+	await expect(field).toHaveValue('');
+	await expect(field).not.toHaveAttribute('readonly');
+});
