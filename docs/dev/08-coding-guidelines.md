@@ -494,7 +494,8 @@ A change is done when:
   against the changelog ([09](09-whats-new.md)).
 - Config lives in `release-please-config.json` + `.release-please-manifest.json`; the
   workflow is `.github/workflows/release-please.yml` (GitHub Actions).
-- **The release PR runs CI like any other PR**, because release-please opens it with a
+- **The release PR gets a `ci` run at all** (with `FULL_AT_TURN` at `release` or `true` its
+  first attempt runs only the quick jobs, see below), because release-please opens it with a
   GitHub App token (`actions/create-github-app-token`), built from the repository secrets
   `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`. Opened with the run's `GITHUB_TOKEN`
   instead, the PR is authored by `github-actions[bot]`, a `CONTRIBUTOR`: its run waits
@@ -503,25 +504,48 @@ A change is done when:
 - **One check, `full set`, stands for the costly jobs.** The costly jobs of `ci.yml` are the
   eight `e2e` shards and `image`; everything else (`plan`, `verify`, `pr-check`) is quick. The
   `plan` job decides per run whether the costly jobs run (`scripts/ci-full.ts`; the quick jobs
-  start at once and do not wait for it), and the
-  `full set` job runs with `if: always()`, needs `plan` and every costly job, and is green only
-  when each costly job succeeded on this commit or the run's mode did not need them. It derives
-  that mode again from the run's own context rather than trusting `plan`, and a skipped,
-  failed, cancelled or missing costly job, a failed `plan` or a `plan` that names another mode
-  makes it red: GitHub counts a skipped job as passed, so `full set` never passes by a skip.
-  The ruleset requires the checks `verify`, `pr-check` and `full set`.
-- **The merge turn, dormant until switched on.** The repository variable `FULL_AT_TURN` decides
-  where the costly jobs of an ordinary pull request run. Unset, empty or anything other than
-  exactly `true`: on every push of the pull request, as before, and its run's `full set` is the
-  check. `true`: a pull request run of this repository runs only the quick jobs, and its summary
-  is named `full set (deferred to the merge turn)` and passes, so it can never stand in for
-  `full set`. The costly jobs then run once per merge on a push to `fanin/full` (only the costly
-  jobs, as the commit ran the quick ones as a pull request head) or `fanin/train` (every job),
-  and that run's `full set` lands on the same commit. A pull request from a fork sees no
-  variables, and `plan` also ignores the switch for one, so a fork always runs fully. Pushes to
-  `fanin/full` and `fanin/train` run the same way whatever the switch says; nothing pushes there
-  while it is off. Each of the two refs keeps one run: a newer push cancels the older one, as on
-  a pull request branch. Main keeps every run.
+  start at once and do not wait for it), and the `full set` job runs with `if: always()`, needs
+  `plan`, `verify` and every costly job, and is green only when each costly job succeeded on
+  this commit or the run's mode did not need them, **and** every quick job is green on this
+  commit. It derives that mode again from the run's own context rather than trusting `plan`,
+  and a skipped, failed, cancelled or missing costly job, a `verify` that did not succeed, a
+  failed `plan` or a `plan` that names another mode makes it red: GitHub counts a skipped job as
+  passed, so `full set` never passes by a skip. On `fanin/full`, where the quick jobs do not
+  run, `full set` reads the newest `pull_request` run of the very same commit instead: it must
+  be complete with `verify` and `pr-check` each a success; a missing, pending, skipped or
+  unreadable one is red. On `fanin/train`, a commit no pull request run has seen, `verify` runs
+  in the same run (`pr-check` judges a pull request's text and has none to judge there).
+  The ruleset requires the checks `verify`, `pr-check` and `full set`, and none of the three
+  ever carries that name while skipped: `verify` is named `verify (not run here)` on a push to
+  `fanin/full`, `pr-check` is named `pr-check (not run here)` outside a pull request run (a
+  merge-turn push lands on a pull request head, where a skip under the required name would cover
+  a red result), and a run cancelled before `plan` finished names its red summary
+  `full set (cancelled before the plan)`, so it cannot cover the `full set` of another run on
+  that commit. An automatic merge (a Dependabot pull request included) passes the same gate:
+  its own run is an ordinary pull request run, and a merge-turn run of its commit counts only
+  through this proof.
+- **`FULL_AT_TURN`, the switch: three values.** The repository variable decides where the costly
+  jobs of a pull request run:
+  - *Unset, empty or any other value*: every run is full, release pull requests included, and
+    each pull request run's `full set` is the check. This is the state this change merged in, so
+    merging it changed nothing.
+  - *`release`*: only a release pull request runs light (below); every other run is full.
+  - *`true`*: an ordinary pull request run of this repository runs only the quick jobs, and its
+    summary is named `full set (deferred to the merge turn)` and passes, so it can never stand in
+    for `full set`. The costly jobs then run once per merge on a push to `fanin/full` (only the
+    costly jobs, its quick jobs proven by the commit's pull request run) or `fanin/train` (every
+    job), and that run's `full set` lands on the same commit. Release pull requests run light as
+    with `release`.
+
+  A pull request from a fork sees no variables, and `plan` also ignores the switch for one, so a
+  fork always runs fully. Pushes to `fanin/full` and `fanin/train` run the same way whatever the
+  switch says; nothing pushes there while it is unset. Each of the two refs keeps one run: a
+  newer push cancels the older one, as on a pull request branch. Main keeps every run.
+
+  **The order to switch it on**: (1) merge this workflow; (2) make `full set` a required check
+  of the ruleset, next to `verify` and `pr-check`; (3) only then set the variable. A skipped
+  required check counts as passed, so a light run before step 2 could merge without the costly
+  jobs.
 - **A push to `main` does not test an already tested tree again.** Its `ci` run skips the `e2e`
   shards and `image` when one of two sources proves the tree (`scripts/ci-reuse.sh`), the pull
   request head first:
@@ -537,18 +561,21 @@ A change is done when:
     A push run tests exactly that commit, so no merge base needs checking.
 
   `verify` always runs on main: it keeps one real check on every main commit and refreshes the
-  caches later pull requests read (the browser cache too, which only a main run saves). Anything unproven, a red or pending
-  run, a run from before `full set` existed, or an API error, is a full run; and the main run's
+  caches later pull requests read (the browser cache too, which only a main run saves).
+  Anything unproven, a red or pending run, a run from before `full set` existed, or an API error, is a full run; and the main run's
   own `full set` passes on a reuse only because `plan` recorded that verdict.
-- **A release pull request runs its costly jobs only on request.** release-please rewrites its
-  pull request on every merge to `main`, and each rewrite used to run the whole set for nothing.
-  So the first attempt of a `ci` run on a release pull request — head branch starting with
-  `release-please--` in this repository; a fork or a branch merely named alike is an ordinary
-  pull request — runs only the quick jobs, and its `full set` is red with the command that starts
-  the full run: `gh run rerun <run id>`. That second attempt runs every job, and its `full set`
-  decides. Re-running only the failed jobs re-runs `full set` alone, which stays red and names
-  the same command. This holds whatever `FULL_AT_TURN` says, so a release pull request is tested
-  in its own run before it merges, not at the merge turn.
+- **A release pull request runs its costly jobs only on request** while `FULL_AT_TURN` is
+  `release` or `true`. release-please rewrites its pull request on every merge to `main`, and
+  each rewrite used to run the whole set for nothing. A pull request counts as a release one only
+  when its head branch is exactly `release-please--branches--main--components--stella` (the
+  branch release-please opens for this single-package repository), in this repository, **and**
+  it was opened by the release app, `polandy-release[bot]`; a fork, a branch merely named alike
+  or another author is an ordinary pull request and runs fully. Its first `ci` attempt runs only
+  the quick jobs, and its `full set` is red with the command that starts the full run:
+  `gh run rerun <run id>`. That second attempt runs every job, and its `full set` decides.
+  Re-running only the failed jobs re-runs `full set` alone, which stays red and names the same
+  command. With `true` too, a release pull request is tested in its own run before it merges,
+  not at the merge turn.
 
 ## 8.10 Working agreement
 

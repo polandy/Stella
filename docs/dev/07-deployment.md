@@ -252,7 +252,8 @@ old tag by hand cannot roll `latest` back. The base image is pinned by digest (`
 the `Dockerfile`, bumped together with `BUN_VERSION`; `apt-get upgrade` still refreshes the
 Debian packages on every build), and every third-party action runs from a commit SHA with its
 version in a trailing comment. `ci.yml` has read-only permissions: `contents: read` by default;
-the `plan` job adds `actions: read` and `pull-requests: read` for the reuse verdict, the `pr-check` job
+the `plan` job adds `actions: read` and `pull-requests: read` for the reuse verdict, the `full set` job
+`actions: read` to read a commit's pull request run, the `pr-check` job
 `pull-requests: read`.
 
 Pin the **digest**, not a tag — a tag can be moved, a digest cannot:
