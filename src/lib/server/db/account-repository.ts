@@ -28,8 +28,10 @@ const toAuthUser = (row: {
 	blurPrivate: row.blurPrivate !== 0
 });
 
+/** `runningVersion` is the version a new account has nothing to catch up on (docs/dev/09 §9.4). */
 export function createDrizzleAccountRepository(
-	db: BunSQLiteDatabase<typeof schema>
+	db: BunSQLiteDatabase<typeof schema>,
+	runningVersion: () => string | null = () => null
 ): AccountRepository {
 	return {
 		async countUsers() {
@@ -97,7 +99,8 @@ export function createDrizzleAccountRepository(
 						passwordHash: data.user.passwordHash,
 						role: data.user.role,
 						roleLocked: data.user.roleLocked,
-						localePref: data.user.locale
+						localePref: data.user.locale,
+						whatsNewSeen: runningVersion()
 					})
 					.run();
 				return true;

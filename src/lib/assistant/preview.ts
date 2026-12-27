@@ -1,28 +1,21 @@
-import { foldName } from '../immich/match';
 import type { Action } from './reading';
 import type { JsonCommand } from '../commands/commands';
 import { giftEffects } from './gift-surprise';
+import { momentRow } from './preview-moment';
 import type { CommandFrame } from './proposals';
 import type { Locale } from '../i18n/locales';
 import { fieldsOf } from './preview-fields';
-import { newPersonRow, onlyRecords, personRowOf } from './preview-person';
-import type { Blocked, Effect, FieldName, PreviewRow, Risk } from './preview-types';
-import {
-	commandsOf,
-	momentPeople,
-	newPeopleOf,
-	personOf,
-	rowsOf,
-	type Review,
-	type ReviewRow
-} from './review';
+import { newPersonRow, personRowOf } from './preview-person';
+import type { Blocked, FieldName, PreviewRow, Risk } from './preview-types';
+import { commandsOf, newPeopleOf, rowsOf, type Review, type ReviewRow } from './review';
 
 // What each change shows before anything is written (docs/dev/02 §2.28.1): rows in their order, what each replaces and what blocks it.
 
+export * from './preview-moment';
 export * from './preview-types';
 
 export interface PreviewContext {
-	/** Photos belong to the moment, so while any are attached it stays ticked. */
+	/** Photos belong to the moment, so while any are attached it stays ticked, unless it would show a surprise. */
 	photos: number;
 	anchorId: string | null;
 	referenced: readonly string[];
@@ -47,14 +40,8 @@ const COMPARED = {
 } as const satisfies Partial<Record<Action, FieldName>>;
 type ItemAction = keyof typeof COMPARED;
 
-export const MOMENT_KEY = 'moment';
-
 /** The most rows one save takes, the moment not counted; the server's limit (§2.28.5). */
 export const MAX_SET_ITEMS = 30;
-
-/** Unticked once every other row corrects or removes something. */
-export const momentDefault = (risks: readonly Risk[]): boolean =>
-	risks.length === 0 || risks.includes('adds');
 
 /** The moment is the last of the rows that add or change; the removing ones follow it. */
 export function arranged(changes: readonly PreviewRow[], moment: PreviewRow | null): PreviewRow[] {
@@ -177,63 +164,6 @@ function rowOf(review: Review, row: ReviewRow, at: PreviewContext): PreviewRow {
 		refused: review.refused[row.key] ?? null
 	};
 	return needingNew(shown, row);
-}
-
-/** The names still to be settled among those the moment is about. */
-const openNames = (review: Review): string[] => [
-	...new Set(
-		review.sorted.people
-			.map((choice) => personOf(review, choice))
-			.flatMap((choice) =>
-				choice.status === 'open' && !review.noGivers.includes(foldName(choice.said))
-					? [choice.said]
-					: []
-			)
-	)
-];
-
-/** Why the moment has nobody: a new person it could be about is left out. */
-const nobodyYet = (review: Review): Blocked =>
-	newPeopleOf(review).some((one) => one.choice.status === 'known' && !one.savable)
-		? 'newPerson'
-		: 'noPerson';
-
-function momentRow(review: Review, changes: readonly PreviewRow[], at: PreviewContext): PreviewRow {
-	const { anchorId, subjectIds } = momentPeople(review, at);
-	const personIds = [
-		...new Set([...(anchorId ? [anchorId] : []), ...at.referenced, ...subjectIds])
-	];
-	const stated = changes.filter((row) => row.blockedBy !== 'onRecord' && row.blockedBy !== 'gone');
-	const kept = stated.filter((row) => row.ticked);
-	// With every row left out, what the text states still decides.
-	const deciding = kept.length > 0 ? kept : stated;
-	const risks = deciding.map((row) => row.risk);
-	const recorded = onlyRecords(deciding.map((row) => row.action));
-	const why = recorded ? 'onlyRecords' : risks.includes('changes') ? 'onlyChanges' : 'onlyRemovals';
-	const byDefault = !recorded && momentDefault(risks);
-	const ticked = at.photos > 0 || (review.momentChoice ?? byDefault);
-	const open = openNames(review);
-	const nobody = personIds.length === 0 ? nobodyYet(review) : null;
-	const effects: Effect[] = nobody
-		? nobody === 'noPerson'
-			? [{ type: 'noPerson', open: open.length > 0 }]
-			: []
-		: ticked
-			? [{ type: 'keptWith', personIds, open, also: changes.length > 0 }]
-			: review.momentChoice === null
-				? [{ type: why }]
-				: [];
-	return {
-		key: MOMENT_KEY,
-		action: 'moment',
-		person: null,
-		fields: [],
-		effects,
-		risk: 'adds',
-		ticked,
-		locked: at.photos > 0,
-		blockedBy: nobody
-	};
 }
 
 export function previewOf(review: Review, at: PreviewContext): PreviewRow[] {

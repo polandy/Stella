@@ -116,6 +116,8 @@ export type Effect =
 			differs: boolean;
 	  }
 	| { type: 'keptWith'; personIds: string[]; open: string[]; also: boolean }
+	/** The moment's text would show these members what is kept from them. */
+	| { type: 'surpriseRead'; personIds: string[] }
 	| { type: 'noPerson'; open: boolean }
 	/** Of an archive, a delete and a merge: what it means for the person. */
 	| { type: 'archives' }

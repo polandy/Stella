@@ -114,6 +114,7 @@ async function weighAll(
 					{
 						...(own ?? proposal),
 						...(proposal.found && { found: proposal.found }),
+						...(proposal.hiddenTitles && { hiddenTitles: proposal.hiddenTitles }),
 						person,
 						byCandidate: proposal.byCandidate
 					}

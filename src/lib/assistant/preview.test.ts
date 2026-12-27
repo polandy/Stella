@@ -11,6 +11,7 @@ import {
 	countOf,
 	wantsOnlyAPerson,
 	momentDefault,
+	photosUnkept,
 	openQuestionsOf,
 	previewOf,
 	savesRowsAlone,
@@ -94,6 +95,7 @@ const fields = (row: PreviewRow | undefined) =>
 	row?.fields.map(({ name, before, after, edit }) => [name, before, after, edit?.type ?? null]);
 const moment = (all: readonly PreviewRow[]) => all.find((row) => row.action === 'moment')!;
 const open = { status: 'open' as const, said: 'Anna', candidateIds: ['a1', 'a2'] };
+const known = (id: string) => ({ status: 'known' as const, id });
 
 describe('a row of each kind', () => {
 	it.each<[string, Partial<Proposal>, unknown, PreviewRow['action'], PreviewRow['risk']]>([
@@ -494,6 +496,245 @@ describe('blocked rows and the count', () => {
 		expect(countOf(all)).toBe(3);
 		const none = toggled(toggled(toggled(review([proposal('0')]), '0'), 'none'), 'moment');
 		expect(countOf(previewOf(momentToggled(none, true), context()))).toBe(0);
+	});
+});
+
+describe('the moment beside a surprise', () => {
+	const surprise = proposal('0', {
+		giver: { status: 'known', id: 'clara' }
+	});
+	const read = { type: 'surpriseRead', personIds: ['leo'] };
+	const of = (over: Partial<Proposal> = {}, keepFrom = ['leo']) =>
+		review([{ ...surprise, ...over }], { keepFrom });
+	const momentOf = (it: Review, over: Partial<PreviewContext> = {}) =>
+		moment(previewOf(it, context(over)));
+
+	it('starts unticked and says who could read it', () => {
+		expect(momentOf(of())).toMatchObject({ ticked: false, locked: false, effects: [read] });
+	});
+
+	it('is kept when the member ticks it, still saying who could read it', () => {
+		const row = momentOf(momentToggled(of(), false));
+		expect(row.ticked).toBe(true);
+		expect(row.effects.map(({ type }) => type)).toEqual(['keptWith', 'surpriseRead']);
+	});
+
+	it('stays unticked while the gift row is left out, as the text still names the gift', () => {
+		expect(momentOf(toggled(of(), '0')).ticked).toBe(false);
+	});
+
+	it('stays unticked beside another addition', () => {
+		const it = review([surprise, proposal('1', { kind: 'todo' })], { keepFrom: ['leo'] });
+		expect(momentOf(it).ticked).toBe(false);
+	});
+
+	it('names each member once', () => {
+		const it = review(
+			[surprise, { ...surprise, key: '1' }, { ...surprise, key: '2', person: known('mia') }],
+			{ keepFrom: ['leo', 'mia'], names: { leo: 'Leo', mia: 'Mia', clara: 'Clara' } }
+		);
+		expect(momentOf(it).effects).toEqual([{ type: 'surpriseRead', personIds: ['leo', 'mia'] }]);
+	});
+
+	it.each([
+		['a giver still open', { giver: open }],
+		['the household as giver', { giver: null, withUs: true }],
+		[
+			'a recipient still open who may be a member',
+			{ person: { status: 'open', said: 'Leo', candidateIds: ['leo', 'leon'] } }
+		]
+	] as [string, Partial<Proposal>][])('starts unticked with %s', (_, over) => {
+		expect(momentOf(of(over), { anchorId: 'clara' }).ticked).toBe(false);
+	});
+
+	it.each([
+		['nobody gives it', { giver: null }, {}],
+		['it was already given', { given: true, day: '2026-12-01' }, {}],
+		['the composer is private', {}, { visibility: 'private' }]
+	] as [string, Partial<Proposal>, Partial<PreviewContext>][])(
+		'starts ticked when %s',
+		(_, over, at) => {
+			const row = momentOf(of(over), at);
+			expect(row.ticked).toBe(true);
+			expect(row.effects.map(({ type }) => type)).toEqual(['keptWith']);
+		}
+	);
+
+	it('starts ticked when the gift is for nobody it is kept from', () => {
+		expect(momentOf(of({}, ['mia'])).ticked).toBe(true);
+	});
+
+	describe('given from the stock', () => {
+		const piece = {
+			id: 'st1',
+			title: 'Lego-Set',
+			kind: 'stock' as const,
+			stage: 'open' as const,
+			day: null,
+			notedOn: '2026-12-01',
+			doneOn: null,
+			author: null,
+			mine: true,
+			also: null,
+			content: { free: 1 }
+		};
+		const handed = (over: Partial<Proposal> = {}) =>
+			of({ kind: 'stockGive', giver: null, found: { leo: [piece] }, ...over });
+
+		it('starts unticked and says who could read it, photos or not', () => {
+			expect(momentOf(handed())).toMatchObject({ ticked: false, effects: [read] });
+			expect(momentOf(handed(), { photos: 1 })).toMatchObject({ ticked: false, locked: false });
+		});
+
+		it('starts unticked while the recipient is open and may be a member', () => {
+			const who = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			expect(momentOf(handed({ person: who }), { anchorId: 'clara' }).ticked).toBe(false);
+		});
+
+		it('starts ticked for somebody it is not kept from, or under a private composer', () => {
+			const other = review([{ ...surprise, kind: 'stockGive', found: { leo: [piece] } }], {
+				keepFrom: ['mia']
+			});
+			expect(momentOf(other).ticked).toBe(true);
+			expect(momentOf(handed(), { visibility: 'private' }).ticked).toBe(true);
+		});
+	});
+
+	describe('on a record already hidden', () => {
+		const record = (over: Partial<RecordEntry> = {}, hidden = true): RecordEntry => ({
+			id: 'g1',
+			title: 'Fondue-Set',
+			kind: 'gift',
+			stage: 'open',
+			notedOn: '2026-12-01',
+			doneOn: null,
+			author: null,
+			mine: true,
+			also: null,
+			content: { hidden },
+			...over
+		});
+		/** What weighing hands over: the records found, and the titles of those hidden. */
+		const weighed = (found: Record<string, RecordEntry[]>) => ({
+			found,
+			hiddenTitles: Object.fromEntries(
+				Object.entries(found).map(([id, entries]) => [
+					id,
+					entries.filter((one) => one.content?.hidden).map(({ title }) => title)
+				])
+			)
+		});
+		const todo = proposal('1', { kind: 'todo' });
+		/** A change to a record beside an addition, so that nothing but a surprise unticks the moment. */
+		const about = (
+			found: Record<string, RecordEntry[]>,
+			over: Partial<Proposal> = {},
+			keepFrom = ['leo']
+		) =>
+			review([{ ...surprise, kind: 'giftBought', giver: null, ...weighed(found), ...over }, todo], {
+				keepFrom
+			});
+
+		it.each<[RecordChangeKind, RecordEntry]>([
+			['giftBought', record()],
+			['giftGiven', record()],
+			['giftRemove', record()],
+			['giftEdit', record()],
+			['giftAssign', record()],
+			['planDone', record({ kind: 'plan' })]
+		])('starts unticked for %s, photos or not', (kind, entry) => {
+			const it = about({ leo: [entry] }, { kind });
+			expect(momentOf(it)).toMatchObject({ ticked: false, effects: [read] });
+			expect(momentOf(it, { photos: 1 })).toMatchObject({ ticked: false, locked: false });
+		});
+
+		it('starts unticked when the change says nothing new and has no row', () => {
+			const change = { ...surprise, kind: 'giftEdit' as const, giver: null };
+			const it = review([{ ...change, ...weighed({ leo: [record()] }) }], { keepFrom: ['leo'] });
+			const all = previewOf(it, context());
+			expect(all.map(({ action }) => action)).toEqual(['moment']);
+			expect(moment(all)).toMatchObject({ ticked: false, effects: [read] });
+		});
+
+		it('starts unticked when one of several fitting records is hidden', () => {
+			const it = about({ leo: [record({ id: 'g0' }, false), record()] });
+			expect(momentOf(it).ticked).toBe(false);
+		});
+
+		it('starts unticked while the recipient is open and may be that member', () => {
+			const person = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about({ leo: [record()] }, { person });
+			expect(momentOf(it, { anchorId: 'clara' }).ticked).toBe(false);
+		});
+
+		const shared = (found: Record<string, RecordEntry[]>) =>
+			review([proposal('0', { kind: 'giftBought', ...weighed(found) }), todo], {
+				keepFrom: ['mia'],
+				names: { leo: 'Leo', mia: 'Mia' }
+			});
+
+		it('follows the person the member picks', () => {
+			const person = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about({ leo: [record()] }, { person });
+			expect(momentOf(it, { anchorId: 'clara' }).ticked).toBe(false);
+			const other = settledAs(it, 'Leo', 'leon');
+			expect(momentOf(other, { anchorId: 'clara' }).ticked).toBe(true);
+		});
+
+		it('follows the member picked beside a group', () => {
+			const beside = { status: 'open' as const, said: 'Leo', candidateIds: ['leo', 'leon'] };
+			const it = about(
+				{ leo: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [beside] }
+			);
+			expect(momentOf(it).ticked).toBe(false);
+			expect(momentOf(settledAs(it, 'Leo', 'leon')).ticked).toBe(true);
+		});
+
+		it('names the member who shares a group gift with the recipient', () => {
+			const it = shared({ leo: [record()], mia: [record({ id: 'g2' })] });
+			expect(momentOf(it).effects).toEqual([{ type: 'surpriseRead', personIds: ['mia'] }]);
+		});
+
+		it('starts ticked when the member’s hidden record is another one', () => {
+			const it = shared({ leo: [record()], mia: [record({ id: 'g2', title: 'Buch' })] });
+			expect(momentOf(it).ticked).toBe(true);
+		});
+
+		it('starts unticked for a group idea that names the member beside the person', () => {
+			const it = about(
+				{ mia: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [known('leo')] }
+			);
+			const other = about(
+				{ leo: [record()] },
+				{ kind: 'giftGroup', person: known('clara'), together: [known('leo')] }
+			);
+			expect(momentOf(other).ticked).toBe(false);
+			expect(momentOf(it).ticked).toBe(true);
+		});
+
+		it.each<[string, RecordEntry, string[], Partial<PreviewContext>]>([
+			['the record is not hidden', record({}, false), ['leo'], {}],
+			['the composer is private', record(), ['leo'], { visibility: 'private' }],
+			['it is kept from nobody', record(), [], {}]
+		])('starts ticked when %s', (_, entry, keepFrom, at) => {
+			expect(momentOf(about({ leo: [entry] }, {}, keepFrom), at).ticked).toBe(true);
+		});
+	});
+
+	it('is not held ticked by photos, and Save waits for a choice', () => {
+		const photos = previewOf(of(), context({ photos: 1 }));
+		expect(moment(photos)).toMatchObject({ ticked: false, locked: false });
+		expect(photosUnkept(photos, 1)).toBe(true);
+		const ticked = previewOf(momentToggled(of(), false), context({ photos: 1 }));
+		expect(photosUnkept(ticked, 1)).toBe(false);
+		expect(photosUnkept(previewOf(of(), context()), 0)).toBe(false);
+	});
+
+	it('leaves photos to the nobody hint while the moment is blocked', () => {
+		const blocked = previewOf(of(), context({ photos: 1, allowed: () => false }));
+		expect(photosUnkept(blocked, 1)).toBe(false);
 	});
 });
 

@@ -4,6 +4,7 @@
 	import FormError from '#lib/components/ui/FormError.svelte';
 	import PersonSearchSelect from '#lib/components/people/PersonSearchSelect.svelte';
 	import { deserialize } from '$app/forms';
+	import { readActionAnswer } from '#lib/undo/submit-action.js';
 	import { invalidateAll } from '$app/navigation';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
 	import type { SelectablePerson } from '#lib/people/select.js';
@@ -64,7 +65,7 @@
 				body: new FormData(event.currentTarget as HTMLFormElement),
 				headers: { 'x-sveltekit-action': 'true' }
 			});
-			const result = deserialize(await res.text());
+			const result = readActionAnswer(deserialize(await res.text()));
 			// A refusal says why and keeps what was typed.
 			if (result.type === 'failure') {
 				error = (result.data?.interactionError as string | undefined) ?? t('story.saveFailed');

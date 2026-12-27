@@ -1,5 +1,6 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
+import { circleNameKey } from '../../circles/name-key';
 import { circleColumnsVisibleTo } from '../access/query-scoping';
 import type { Remover, Viewer } from '../access/visibility';
 import type { ActivityOf } from '../domain/activity/activity';
@@ -42,18 +43,17 @@ export function createDrizzleCircleRepository(
 				.run();
 		},
 
-		// The SQL spelling of `circleNameKey` (src/lib/circles/name-key.ts) — keep the two in step.
+		// Compared here, not in SQL: SQLite's `lower()` folds only ASCII and would miss *Ärzte*.
 		async findByNameVisibleTo(viewer: Viewer, name: string): Promise<Circle | null> {
-			const row = db
+			const key = circleNameKey(name);
+			const named = db
 				.select(circleColumns)
 				.from(circle)
-				.where(
-					and(
-						sql`lower(${circle.name}) = ${name.toLowerCase()}`,
-						circleColumnsVisibleTo(viewer, circle)
-					)
-				)
-				.get();
+				.where(circleColumnsVisibleTo(viewer, circle))
+				.orderBy(asc(circle.createdAt), asc(circle.id))
+				.all()
+				.filter((row) => circleNameKey(row.name) === key);
+			const row = named.find((candidate) => candidate.name === name.trim()) ?? named[0];
 			return row ? toCircle(row) : null;
 		},
 

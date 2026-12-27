@@ -1,10 +1,5 @@
 // The assistant: the reading behind *Continue* and *Ask* in the composer (docs/dev/02 §2.28).
 
-/** Whom a change is about. */
-interface NotYetParams {
-	name: string;
-}
-
 /** The words a record was looked for by, and whose it was. */
 interface NoRecordParams {
 	text: string;
@@ -46,14 +41,13 @@ export const assistant = {
 	// The preview under the field; on a phone, the sheet's second step and the way back.
 	'assistant.head': 'What Stella would change',
 	'assistant.headSub': 'Nothing is saved yet. Tap a value to correct it.',
-	'assistant.suggestionsCount': (p: { count: number }) => `Suggestions (${p.count})`,
+	'assistant.suggestionsCount': (p: Counted) => `Suggestions (${p.count})`,
 	'assistant.backToText': 'Text',
 	'assistant.removing': 'Removing: please tick one by one',
 	'assistant.removingSub': 'These rows are never ticked for you.',
-	'assistant.saveItems': (p: { count: number }) =>
-		p.count === 1 ? 'Save 1 item' : `Save ${p.count} items`,
+	'assistant.saveItems': (p: Counted) => (p.count === 1 ? 'Save 1 item' : `Save ${p.count} items`),
 	'assistant.nothingTicked': 'Nothing ticked',
-	'assistant.questionsOpen': (p: { count: number }) =>
+	'assistant.questionsOpen': (p: Counted) =>
 		p.count === 1 ? '1 question open' : `${p.count} questions open`,
 	'assistant.filed': (p: Counted) => (p.count === 1 ? '1 item saved' : `${p.count} items saved`),
 	// Saving the ticked rows together, and taking them back.
@@ -75,14 +69,14 @@ export const assistant = {
 	'assistant.stale': 'The text changed',
 	'assistant.sortAgain': 'Read again',
 	'assistant.nothing': 'There is nothing to change here.',
-	'assistant.unread': (p: { count: number }) =>
+	'assistant.unread': (p: Counted) =>
 		p.count === 1
 			? 'One part couldn’t be read and is missing here. Please compare with your text.'
 			: `${p.count} parts couldn’t be read and are missing here. Please compare with your text.`,
 	// A change the text asks for that the assistant cannot make yet; what it is links to the person.
 	'assistant.notYet': 'Not possible here yet:',
-	'assistant.notYet.gift.received': (p: NotYetParams) => `gift from ${p.name}`,
-	'assistant.notYet.person.add': (p: NotYetParams) => `add ${p.name} as a new person`,
+	'assistant.notYet.gift.received': (p: { name: string }) => `gift from ${p.name}`,
+	'assistant.notYet.person.add': (p: { name: string }) => `add ${p.name} as a new person`,
 	// A circle or a tag the text names that nobody has; Stella makes none here.
 	'assistant.unknown.circle': (p: { name: string }) => `Stella knows no circle “${p.name}”`,
 	'assistant.unknown.tag': (p: { name: string }) => `Stella knows no tag “${p.name}”`,
@@ -297,6 +291,9 @@ export const assistant = {
 	'assistant.moment.onlyChanges': 'A correction only, so this is not ticked.',
 	'assistant.moment.onlyRemovals': 'The text only removes something, so this is not ticked.',
 	'assistant.moment.onlyRecords': 'The entry is its own record, so this is not ticked.',
+	'assistant.moment.surpriseRead': (p: { names: string; count: number }) =>
+		`${p.names} could read it and learn of the surprise.`,
+	'assistant.moment.photosUnkept': 'Tick Keep the moment, or remove the photos.',
 	'assistant.moment.noPerson': 'Mention someone to keep the moment.',
 	'assistant.keepMoment': 'Keep the moment',
 	// A birthday from an age alone.

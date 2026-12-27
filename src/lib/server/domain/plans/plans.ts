@@ -2,6 +2,7 @@ import { TranslatableError } from '../../../i18n/translatable';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import type { PartialDate } from '../../../dates/partial-date';
 import { todayFor } from '../../../dates/today';
+import { whenDay } from '../../../when/resolve';
 import { sameWhen, type When } from '../../../when/when';
 import type { Visibility, Viewer } from '../../access/visibility';
 import type { Clock } from '../../clock';
@@ -116,6 +117,8 @@ export interface EditPlanInput extends PlanContent {
 export interface AnswerPlanWhenInput {
 	contactId: string;
 	planId: string;
+	/** The day gone by the question was about, as Home placed it. */
+	askedOn: string;
 	when: When | null;
 }
 
@@ -255,22 +258,17 @@ export async function editPlan(
 	return { planId: plan.id };
 }
 
-/** Answers a passed idea on Home, *next year* or *some time*: the booking for the day gone by goes, and one already done stays, so a second phone's answer is harmless. */
+/** Answers a passed idea on Home, *next year* or *some time*: the booking for the day gone by goes; one done or on another day by now stays, so a second phone's answer is harmless. */
 export async function answerPlanWhen(
 	deps: PlanDeps,
 	actor: PlanActor,
 	input: AnswerPlanWhenInput
 ): Promise<{ planId: string }> {
 	const plan = await requireVisiblePlan(deps, actor, input);
-	if (plan.doneAt !== null) return { planId: plan.id };
-	const when =
-		input.when === null
-			? null
-			: whenOf(
-					input.when,
-					await birthOfVisible(deps.contacts, actor, plan.contactId),
-					todayFor(deps.clock)
-				);
+	if (plan.doneAt !== null || plan.when === null) return { planId: plan.id };
+	const birth = await birthOfVisible(deps.contacts, actor, plan.contactId);
+	if (whenDay(plan.when, birth)?.on !== input.askedOn) return { planId: plan.id };
+	const when = input.when === null ? null : whenOf(input.when, birth, todayFor(deps.clock));
 	await deps.plans.update({
 		...plan,
 		when,

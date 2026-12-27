@@ -10,6 +10,7 @@
 	import Swap from '#lib/components/ui/Swap.svelte';
 	import Veil from '#lib/components/ui/Veil.svelte';
 	import { deserialize } from '$app/forms';
+	import { readActionAnswer } from '#lib/undo/submit-action.js';
 	import { invalidateAll } from '$app/navigation';
 	import { createdLabel, createdOnLabel } from '#lib/dates/labels.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
@@ -125,7 +126,7 @@
 				body: new FormData(event.currentTarget as HTMLFormElement),
 				headers: { 'x-sveltekit-action': 'true' }
 			});
-			const result = deserialize(await res.text());
+			const result = readActionAnswer(deserialize(await res.text()));
 			// A refusal says why — a namesake to pick, say (docs/dev/02 §2.2.3) — and keeps the text.
 			if (result.type === 'failure') {
 				error = (result.data?.noteError as string | undefined) ?? t('contact.notes.saveFailed');

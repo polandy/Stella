@@ -166,7 +166,12 @@ describe.each<[string, Kept]>([
 		const planId = await noted(over);
 		const before = db.select().from(schema.activityIdea).all();
 		await expect(
-			answerPlanWhen(services.planDeps, JULIA, { contactId: 'julia-self', planId, when: null })
+			answerPlanWhen(services.planDeps, JULIA, {
+				contactId: 'julia-self',
+				planId,
+				askedOn: '2026-01-01',
+				when: null
+			})
 		).rejects.toBeInstanceOf(PlanGoneError);
 		expect(db.select().from(schema.activityIdea).all()).toEqual(before);
 	});

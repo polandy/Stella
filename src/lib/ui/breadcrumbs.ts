@@ -38,7 +38,8 @@ const UNDER_SETTINGS: Record<string, PlainKey> = {
 	'nextcloud-conflicts': 'nextcloud.conflicts.title',
 	'relationship-types': 'relationshipTypes.title',
 	relationships: 'settings.relationships.title',
-	'same-address': 'settings.sameAddress.title'
+	'same-address': 'settings.sameAddress.title',
+	'whats-new': 'whatsNew.title'
 };
 
 /** The top bar's trail (docs/dev/05 §5.4); a phone shows only the step before the last, so a sub-circle's back link leads to its parent. */

@@ -133,6 +133,11 @@ closes the question and keeps your text.
 
 A few things worth knowing:
 
+- **While a moment saves**, its field and *Add photos* wait until Stella answers, so nothing you
+  type meanwhile is lost. If Stella refuses it, your text stays in the field.
+- **Signed out meanwhile?** A note, touchpoint or journal edit saved after your session
+  ended says *Could not save the changes* and keeps your text; sign in again in another tab and
+  save once more. A profile photo says it could not be uploaded.
 - **`⌘K` / `Ctrl-K`** from anywhere opens a small palette; **Write a moment** in it puts the
   cursor in the field (`Enter` alone opens the person you opened last, see *Finding things*).
   **`⌘⏎` / `Ctrl-⏎`** saves.
@@ -221,7 +226,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   different value shows the old one struck through and replaces it when saved. When
   the text only states such facts or corrects something, the moment starts unticked and the row says
   why: Save then files only the facts.
-  Tick the moment to keep it as well. With photos attached the moment is always kept.
+  Tick the moment to keep it as well. With photos attached the moment is kept, except beside a surprise
+  (see above).
 - **A new name, phone number, address or job** — *Lea Muster is now called Lea Meier*, *Greta has a new
   number: 044 555 12 34*, *Jonas works at the post office* — becomes a row that shows the old value and the new
   one. After a new last name Stella keeps the old one as former name, so searching for it still
@@ -304,7 +310,11 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   *Gestern hat @Alex dem @Ben Karten geschenkt* and *@Ben hat von @Alex Karten bekommen* both
   file the cards on Ben, *from Alex*. A gift you give yourself (*wir*, *ich*) names no giver.
   When it is for someone in the household and still to come, on its day or as an idea, it is a surprise for them:
-  the row says *A surprise: hidden from Ben*.
+  the row says *A surprise: hidden from Ben*. *Keep the moment* then starts unticked, because Ben
+  could read the text and learn of it. Tick it if you want the moment anyway. With photos attached,
+  tick it or remove the photos before you save.
+  The same goes for a text about a gift idea, gift or outing that is already hidden from Ben, such as
+  *I bought the telescope for Ben*.
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
   these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
   someone). Until then that row cannot be saved.
@@ -436,10 +446,12 @@ something, the one you kept wins — a birthday too, whether it was on the recor
 Dates; where yours was blank, theirs fills it in. An estimated age or a birth year alone
 is no birthday, so their birthday replaces it (a year you recorded stays, joined with
 their day when they gave no year). Where their birthday under Dates names a year, your
-estimated age goes. If the birthday you kept under Dates has no year and
-your record holds no birth date beside it, or only an estimated age, their birth year is kept
-too (a year they recorded replaces your estimate). If your record holds a day without a year,
-it stays as it is and their year is not taken over. A link both had to the same person — both were Lena's
+estimated age goes. If your record holds a day without a year, your day stays and a year they
+recorded is added to it, even if their day was another one; not when your birthday under Dates
+already names a year, and a 29 February stays without a year if theirs had none. If the
+birthday you kept under Dates has no year and your record holds no birth date beside it, or
+only an estimated age, their birth year is kept too (a year they recorded replaces your
+estimate). A link both had to the same person — both were Lena's
 friend — ends up as one link. Two moments about the same day end up as one moment with
 both texts and titles (a second title stands above its text), and a done outing stays
 linked to it, so nothing anybody wrote is lost. Only an admin can do it, and it cannot be
@@ -1057,7 +1069,8 @@ concert*, *the lake by bike once she is ten*. What you owe someone belongs in a 
   a day never show on Home otherwise.
 - Once an idea's day has passed and it is not ticked, Home asks **Done? Still on?** for a week:
   **Done**, **Next year** (the same day a year later), **Keep without a date**, or **Delete**.
-  After that week only its card still marks it.
+  If someone gave the idea a new day meanwhile, **Next year** or **Keep without a date** from a
+  Home that still asks changes nothing; **Done** and **Delete** still tick or delete it. After that week only its card still marks it.
 - **All outings** — the *Outings* tab of **Coming up**, the card's **⋯** menu, or the `⌘K` / `Ctrl-K` palette — lists every
   open idea of the household: *This month*, *Soon* and *Some time*. Ideas more than about three
   months away and not booked wait behind *Ideas beyond three months*; done ones stay on each card. Tick
@@ -1562,7 +1575,8 @@ are in its sub-circles.
 ## Tags
 
 A tag is a label you make up on the spot — *Kegelclub*, *Nachbarn*, *Weihnachtskarte* — by
-typing it on someone's profile. The chips above the people list then filter by it.
+typing it on someone's profile. The chips above the people list then filter by it. Capitals make
+no difference when you type one that exists: *österreich* gives the tag *Österreich*.
 
 There is nothing to tidy up afterwards: a tag exists for as long as someone carries it. Take
 it off the last person and it is gone, chip and all, and the same happens to the tags left
@@ -1979,6 +1993,19 @@ still signed out of Stella.
 turned the release check off, it also tells you when a newer one has been published, with a
 link to what changed — a line, not an interruption, and nothing to dismiss. Stella never
 updates itself; that is the household admin's job.
+
+### What an update brought
+
+After an update, **Home** shows once a small card with what is new for you. On a phone it lists the
+headlines only. If you skipped a few versions, they stand in one card, the newest first.
+
+- **Got it** puts it away, and so does the Escape key. It does not come back, on any of your devices.
+- **All news** opens the full list. You find it again any time under **Settings → About → What's
+  new?**
+
+The card waits while you have something half written, or something on this device that has not been
+sent yet, such as a moment, a photo or a ticked to-do. Each member of the household sees it for
+themselves.
 
 ## Stella on your phone
 

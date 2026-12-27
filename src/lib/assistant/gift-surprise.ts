@@ -46,6 +46,47 @@ export function isSurpriseFor(
 	);
 }
 
+/** Whom a gift row may be kept from, counting a person or giver still open (§2.28.2). */
+export function mayBeKeptFrom(
+	row: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated' | 'person'> & Givers,
+	{ visibility, keepFrom = [] }: Pick<CommandFrame, 'visibility' | 'keepFrom'>
+): string[] {
+	const { kind, person, giver, coGivers = [], given, day, dated } = row;
+	const recipients = person.status === 'known' ? [person.id] : person.candidateIds;
+	const keptFrom = recipients.filter((id) => keepFrom.includes(id));
+	// A piece from the stock is a surprise whoever gives it and whenever; a private one would show too.
+	if (kind === 'stockGive') return visibility === 'shared' ? keptFrom : [];
+	if (kind !== 'gift') return [];
+	const openGiver = [giver, ...coGivers].some((one) => one?.status === 'open');
+	const givenOn = given ? day : null;
+	return keptFrom.filter((id) =>
+		startsAsSurprise({
+			hasGiver: openGiver || filedGiversOf(row, id).giver !== null,
+			visibility,
+			givenOn,
+			today: dated?.today ?? givenOn ?? ''
+		})
+	);
+}
+
+/** Whom a record the text means is already kept from; a group's gift counts for each member holding one of that title. */
+export function keptByRecords(
+	{
+		person,
+		together = [],
+		hiddenTitles = {}
+	}: Pick<Proposal, 'person' | 'together' | 'hiddenTitles'>,
+	{ visibility, keepFrom = [] }: Pick<CommandFrame, 'visibility' | 'keepFrom'>
+): string[] {
+	if (visibility !== 'shared') return [];
+	const recipients = [person, ...together].flatMap((one) =>
+		one.status === 'known' ? [one.id] : one.candidateIds
+	);
+	const hidden = (id: string) => hiddenTitles[id] ?? [];
+	const titles = new Set(recipients.flatMap(hidden));
+	return keepFrom.filter((id) => hidden(id).some((title) => titles.has(title)));
+}
+
 /** What a gift row says it changes besides its fields. */
 export function giftEffects(
 	row: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated' | 'person'> & Givers,

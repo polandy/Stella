@@ -1,4 +1,4 @@
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { alias } from 'drizzle-orm/sqlite-core';
 import {
@@ -11,6 +11,7 @@ import type { Viewer } from '../access/visibility';
 import type { RelatedRowStore } from '../domain/change-sets/link-inverses';
 import type * as schema from './schema';
 import { circle, circleMembership, contact, contactTag, relationship, tag } from './schema';
+import { tagNamed } from './tag-columns';
 
 // Links, memberships and tags carried as whole rows, for taking a change set back (docs/dev/02 §2.28.5); every read and write asks `access/` first.
 
@@ -95,13 +96,12 @@ export function createDrizzleRelatedRowStore(
 
 		async putTag(viewer, contactId, row) {
 			if (!seesContact(viewer, contactId)) return;
-			const byName = sql`lower(${tag.name}) = ${row.name.toLowerCase()}`;
-			const there = db
+			const itself = db
 				.select({ id: tag.id })
 				.from(tag)
-				.where(and(eq(tag.householdId, viewer.householdId), or(eq(tag.id, row.id), byName)))
-				.orderBy(sql`${tag.id} = ${row.id} desc`)
+				.where(and(eq(tag.householdId, viewer.householdId), eq(tag.id, row.id)))
 				.get();
+			const there = itself ?? tagNamed(db, viewer.householdId, row.name);
 			if (!there) db.insert(tag).values(row).run();
 			const tagId = there?.id ?? row.id;
 			db.insert(contactTag).values({ contactId, tagId }).onConflictDoNothing().run();
