@@ -1,7 +1,15 @@
 import { expect, test, type Page } from './test';
 import { appReady, mention, mentionNew, openPerson, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Moments and the household stream (docs/dev/02 §2.22); its people are absent from the demo, so "Create …" never meets a seeded contact.
+
+/** Six letters no other attempt shares, so a name made from them is this attempt's alone. */
+function runLetters(): string {
+	return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
+		String.fromCharCode(97 + (byte % 26))
+	).join('');
+}
 
 const composerSave = (page: Page) => page.getByRole('button', { name: /^Save/ });
 
@@ -142,4 +150,37 @@ test('adds a second moment about the same person that day to the first, keeping 
 	// The second moment's mention joined the entry, so it shows on Vesna's page too.
 	await openPerson(page, /Vesna/);
 	await expect(page.getByTestId('mentioned-in').locator('a[data-kind="journal"]')).toHaveCount(1);
+});
+
+test('keeps the field as sent while the save is on its way, so no word typed meanwhile is lost', async ({
+	page
+}) => {
+	let release!: () => void;
+	const held = new Promise<void>((resolve) => (release = resolve));
+	// Every post waits for the test, a seam rather than a sleep.
+	await page.route('**/*', async (route) => {
+		if (route.request().method() === 'POST') await held;
+		await route.continue();
+	});
+	const field = page.getByLabel('What happened?');
+	// A person of its own: a moment on a seeded one would change what other specs find.
+	await mentionNew(page, `Tartina${runLetters()}`);
+	await field.pressSequentially('baked a plum tart');
+	const sent = await field.inputValue();
+	await composerSave(page).click();
+
+	await expect(field).toHaveAttribute('readonly', '');
+	await expect(page.getByLabel('Add photos')).toBeDisabled();
+	await field.click();
+	await page.keyboard.type(' and then a second one for the neighbours');
+	await expect(field).toHaveValue(sent);
+	for (const size of FITTED_SIZES) {
+		await page.setViewportSize(size);
+		await expectFitsWidth(page);
+	}
+
+	release();
+	await expect(page.locator('article').first()).toContainText('baked a plum tart');
+	await expect(field).toHaveValue('');
+	await expect(field).not.toHaveAttribute('readonly');
 });
