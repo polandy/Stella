@@ -25,6 +25,9 @@ export const assistant = {
 	'assistant.error.unreachable': 'The assistant isn’t reachable right now.',
 	// It was asked but did not answer within the server's timeout.
 	'assistant.error.timedOut': 'The assistant took too long to answer.',
+	// A moment with photos stays; a sentence never takes a picture away.
+	'assistant.error.momentHasPhotos':
+		'This moment holds photos, so it stays. Open its page to remove it.',
 	// It answered, but nothing that reads as suggestions.
 	'assistant.error.unreadable': 'The assistant’s answer couldn’t be read. Try again.',
 	'assistant.error.tooLong': 'Stella can read at most 4,000 characters. Shorten the text.',

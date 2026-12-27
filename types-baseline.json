@@ -277,7 +277,6 @@
 	"src/routes/(app)/circles/[id]/circle-page.test.ts": 18,
 	"src/routes/(app)/circles/circles-page.test.ts": 2,
 	"src/routes/(app)/circles/create-circle-form.ts": 1,
-	"src/routes/(app)/contacts/[id]/actions/notes.ts": 1,
 	"src/routes/(app)/contacts/[id]/brief/+page.svelte": 1,
 	"src/routes/(app)/contacts/quick-add/+server.ts": 1,
 	"src/routes/(app)/on-this-day/+page.svelte": 1,

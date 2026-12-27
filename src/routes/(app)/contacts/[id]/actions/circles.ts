@@ -1,23 +1,19 @@
 import { dispatchCommand } from '#lib/server/domain/commands/dispatch.js';
 import { readCommand } from '#lib/server/commands/parse.js';
 import { fromFormData } from '#lib/commands/form-data.js';
-import { CircleJoinSchema, CircleLeaveSchema } from '#lib/commands/person-payloads.js';
+import {
+	CircleJoinSchema,
+	CircleLeaveSchema,
+	CircleSetRoleSchema
+} from '#lib/commands/person-payloads.js';
 import { ulidGenerator } from '#lib/server/id.js';
 import { systemClock } from '#lib/server/clock.js';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { requireViewer } from '#lib/server/auth/guards.js';
-import * as v from 'valibot';
 import { ContactGoneError } from '#lib/server/domain/contacts/require-visible.js';
-import { setMembersRole } from '#lib/server/domain/circles/members.js';
 import { say, translator } from '#lib/server/i18n/say.js';
 import { applyCommandFromForm, type CommandFormEdge } from '../../../_shared/command-form';
 import type { Actions } from '../$types';
-
-/** One membership's role from the circles editor; blank takes the role away. */
-const RoleSchema = v.object({
-	circleId: v.pipe(v.string(), v.minLength(1)),
-	role: v.pipe(v.string(), v.trim())
-});
 
 /** A person gone meanwhile is a page not found. */
 const LEAVE_FORM: CommandFormEdge = {
@@ -59,28 +55,25 @@ export const circleActions = {
 		throw redirect(303, `/contacts/${params.id}`);
 	},
 
-	// Their role in one circle, changed where their circles are read (docs/dev/02 §2.2).
+	// Their role in one circle, changed where their circles are read (docs/dev/02 §2.2); a command, so a change set can take it back.
 	setCircleRole: async ({ request, params, locals }) => {
-		const viewer = requireViewer(locals);
-
 		const form = await request.formData();
-		const parsed = v.safeParse(RoleSchema, {
-			circleId: form.get('circleId'),
-			role: form.get('role') ?? ''
-		});
-		if (!parsed.success) {
+		// A file part is not a role: refuse it rather than let it read as no role.
+		if (typeof (form.get('role') ?? '') !== 'string') {
 			return fail(400, { circleError: say(locals, 'errors.form.checkAndRetry') });
 		}
-
-		// Only a member the viewer can see in that circle is re-roled; anyone else is left out.
-		await setMembersRole(
-			locals.services.circles.memberRoleDeps,
-			viewer,
-			parsed.output.circleId,
-			[params.id],
-			parsed.output.role
+		return applyCommandFromForm(
+			locals,
+			form,
+			'circle.setRole',
+			fromFormData(CircleSetRoleSchema, form),
+			LEAVE_FORM,
+			{ contactId: params.id, back: `/contacts/${params.id}` },
+			(message, status) => {
+				if (status === 404) throw error(404, message);
+				return fail(400, { circleError: message });
+			}
 		);
-		throw redirect(303, `/contacts/${params.id}`);
 	},
 
 	leaveCircle: async ({ request, params, locals }) => {
