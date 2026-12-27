@@ -31,6 +31,18 @@ describe('a draft given back', () => {
 		expect(draftWaiting('u1')).toBeNull();
 	});
 
+	it('joins one already waiting, above it, so neither is lost', async () => {
+		await giveBack('u1', { ...draft, body: 'First' }, async () => {});
+		await giveBack('u1', { ...draft, body: 'Second' }, async () => {});
+		expect(draftWaiting('u1')?.body).toBe('Second\n\nFirst');
+	});
+
+	it('takes nothing over from what waits for another member', async () => {
+		await giveBack('u1', { ...draft, body: 'Theirs' }, async () => {});
+		await giveBack('u2', { ...draft, body: 'Mine' }, async () => {});
+		expect(draftWaiting('u2')?.body).toBe('Mine');
+	});
+
 	it('is never handed to another member', async () => {
 		await giveBack('u1', draft, async () => {});
 		expect(draftWaiting('u2')).toBeNull();
