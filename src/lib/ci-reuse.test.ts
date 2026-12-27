@@ -102,8 +102,52 @@ describe('reuseVerdict: the pull request head', () => {
 
 	it('same tree and a pending run: full', async () => {
 		const runs = { workflow_runs: [run(7, { status: 'in_progress', conclusion: null })] };
-		expect(await verdict({ [RUNS]: runs })).toEqual(
-			full('ci.yml run 7 is in_progress/null, its full set success')
+		const pending = jobs(job('plan'), job('verify'), job('e2e (1)', null), job('full set', null));
+		expect(await verdict({ [RUNS]: runs, [jobsOf(7)]: pending })).toEqual(
+			full('ci.yml run 7 is in_progress/null, its full set null')
+		);
+	});
+
+	const newer = (change: object, list: object) => ({
+		[RUNS]: { workflow_runs: [run(7), run(9, change)] },
+		[jobsOf(9)]: list
+	});
+
+	it('a newer run in progress with a failed shard and no full set yet: full', async () => {
+		const answer = jobs(job('plan'), job('verify'), job('e2e (1)', 'failure'));
+		const change = { status: 'in_progress', conclusion: null };
+		expect(await verdict(newer(change, answer))).toEqual(
+			full('ci.yml run 9 is in_progress/null without a full set job')
+		);
+	});
+
+	it('a newer run cancelled before the plan: full', async () => {
+		const answer = jobs(
+			job('plan', 'cancelled'),
+			job('verify', 'cancelled'),
+			job('full set (cancelled before the plan)', 'failure')
+		);
+		expect(await verdict(newer({ conclusion: 'cancelled' }, answer))).toEqual(
+			full('ci.yml run 9 is completed/cancelled without a full set job')
+		);
+	});
+
+	it('a newer deferred run with a red verify: full', async () => {
+		const answer = jobs(
+			job('plan'),
+			job('verify', 'failure'),
+			job('image', 'skipped'),
+			job('full set (deferred to the merge turn)')
+		);
+		expect(await verdict(newer({ conclusion: 'failure' }, answer))).toEqual(
+			full('ci.yml run 9 is completed/failure without a full set job')
+		);
+	});
+
+	it('a newer green run that is neither deferred nor has a full set: full', async () => {
+		const answer = jobs(job('plan'), job('verify'), job('image'), job('e2e (1)'));
+		expect(await verdict(newer({}, answer))).toEqual(
+			full('ci.yml run 9 is completed/success without a full set job')
 		);
 	});
 
@@ -124,7 +168,7 @@ describe('reuseVerdict: the pull request head', () => {
 	it('a green run without a full set job: full', async () => {
 		const answer = jobs(job('verify'), job('image'), job('e2e (1)'));
 		expect(await verdict({ [jobsOf(7)]: answer })).toEqual(
-			full(`no ci.yml run on ${HEAD} has a full set job`)
+			full('ci.yml run 7 is completed/success without a full set job')
 		);
 	});
 

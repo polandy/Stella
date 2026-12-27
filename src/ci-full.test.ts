@@ -221,12 +221,27 @@ describe('fullSetVerdict', () => {
 		expect(verdict(FULL, needs('turn-full', 'skipped', 'success'), PROVEN).ok).toBe(false);
 	});
 
-	it('red when the plan job did not succeed', () => {
-		const given = needs('every-push', 'skipped', 'skipped', {}, 'failure');
+	it('a failed plan makes a full run: red unless every costly and quick job succeeded', () => {
+		const failed = { mode: '', costly: '' };
+		const given = needs('every-push', 'skipped', 'skipped', failed, 'failure');
 		expect(verdict(pr(), given)).toEqual({
 			ok: false,
-			message: 'the plan job is failure, so the full set is unproven'
+			message:
+				'the costly jobs must succeed on this commit (the plan job is failure, so this is a full run): image is skipped, e2e is skipped'
 		});
+		for (const context of [pr(), pr({ fullAtTurn: 'true' }), push('refs/heads/main')]) {
+			expect(
+				verdict(context, needs('every-push', 'success', 'success', failed, 'failure'))
+			).toEqual({
+				ok: true,
+				message: 'every costly job succeeded on this commit'
+			});
+			const redVerify = needs('every-push', 'success', 'success', failed, 'failure', 'failure');
+			expect(verdict(context, redVerify).ok).toBe(false);
+		}
+		const onFull = needs('turn-full', 'success', 'success', failed, 'timed_out');
+		expect(verdict(FULL, onFull).ok).toBe(false);
+		expect(verdict(FULL, onFull, PROVEN).ok).toBe(true);
 	});
 
 	it('red when the plan named a mode this job does not derive itself', () => {
@@ -290,7 +305,8 @@ describe('fullSetVerdict', () => {
 	it('red on malformed needs', () => {
 		expect(verdict(pr(), 'oops')).toEqual({
 			ok: false,
-			message: 'the plan job is missing, so the full set is unproven'
+			message:
+				'the costly jobs must succeed on this commit (the plan job is missing, so this is a full run): image is missing, e2e is missing'
 		});
 		expect(verdict(pr(), { plan: { result: 'success' } })).toEqual({
 			ok: false,

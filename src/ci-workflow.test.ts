@@ -81,7 +81,9 @@ describe('ci.yml', () => {
 		const { jobs } = await workflow();
 		for (const id of ['image', 'e2e']) {
 			expect(needsOf(jobOf(jobs, id))).toEqual(['plan']);
-			expect(jobOf(jobs, id).if).toBe("${{ !cancelled() && needs.plan.outputs.costly == 'true' }}");
+			expect(jobOf(jobs, id).if).toBe(
+				"${{ !cancelled() && needs.plan.outputs.costly != 'false' }}"
+			);
 		}
 	});
 

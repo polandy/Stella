@@ -68,7 +68,7 @@ describe('scripts/ci-full.ts verdict', () => {
 		const result = run('verdict', { ...PR_ENV, NEEDS: '{' });
 		expect(result).toMatchObject({
 			code: 1,
-			out: '::error title=full set::the plan job is missing, so the full set is unproven\n'
+			out: '::error title=full set::the costly jobs must succeed on this commit (the plan job is missing, so this is a full run): image is missing, e2e is missing\n'
 		});
 	});
 });
