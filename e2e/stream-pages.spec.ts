@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './test';
 import { appReady, signIn } from './app';
+import { expectFitsWidth, FITTED_SIZES } from './width';
 
 // Home's stream loads older pages on scroll (docs/dev/02 §2.22.2); under this chip nothing folds, and the demo alone holds more than one page of 40 rows.
 
@@ -113,4 +114,44 @@ test('a page loading by itself never takes the reader back from where they were 
 
 	await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
 	await expect(page).toHaveURL(/\/contacts$/);
+});
+
+test.describe('on a phone', () => {
+	test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+	test('a page that lands late leaves the open write sheet and its text', async ({ page }) => {
+		const rows = page.getByTestId('stream').locator('article');
+		const foot = page.getByTestId('stream-foot');
+		const sheet = page.getByTestId('compose-sheet');
+		const field = page.getByLabel('What happened?');
+		let release!: () => void;
+		const released = new Promise<void>((resolve) => (release = resolve));
+		await page.route('**/__data.json*', async (route) => {
+			await released;
+			await route.continue();
+		});
+		await foot.scrollIntoViewIfNeeded();
+		await expect(foot).toHaveAttribute('data-loading', 'true');
+		await page.locator('nav').getByRole('link', { name: 'Write a moment' }).click();
+		await field.fill('Typed while loading');
+
+		release();
+		await expect(foot).toHaveAttribute('data-loading', 'false');
+		await expect(foot).toHaveAttribute('data-pages', '2');
+		await expect(sheet).toBeVisible();
+		await expect(field).toHaveValue('Typed while loading');
+		await expect(page).toHaveURL(/[?&]pages=2&compose\b/);
+		for (const size of FITTED_SIZES.slice(0, 2)) {
+			await page.setViewportSize(size);
+			await expectFitsWidth(page);
+		}
+
+		// Closing goes back to where the sheet was opened from.
+		await page.keyboard.press('Escape');
+		await expect(sheet).toHaveCount(0);
+		await expect.poll(() => rows.count()).toBeGreaterThan(0);
+		await expect(page).not.toHaveURL(/compose/);
+		await page.setViewportSize(FITTED_SIZES[2]);
+		await expectFitsWidth(page);
+	});
 });
