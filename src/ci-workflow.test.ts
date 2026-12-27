@@ -9,7 +9,7 @@ interface Job {
 	if?: string;
 	needs?: string | string[];
 	strategy?: { matrix?: { shard?: number[] } };
-	steps?: Array<{ env?: Record<string, string> }>;
+	steps?: Array<{ id?: string; if?: string; run?: string; env?: Record<string, string> }>;
 }
 interface Workflow {
 	on: { push: { branches: string[] } };
@@ -50,7 +50,29 @@ describe('ci.yml', () => {
 	it('names the summary full set unless the plan deferred the costly jobs', async () => {
 		const { jobs } = await workflow();
 		expect(jobOf(jobs, SUMMARY).name).toBe(
-			"${{ needs.plan.outputs.mode == 'deferred' && 'full set (deferred to the merge turn)' || 'full set' }}"
+			"${{ needs.plan.outputs.mode == 'deferred' && 'full set (deferred to the merge turn)' || needs.plan.result == 'cancelled' && 'full set (cancelled before the plan)' || 'full set' }}"
+		);
+	});
+
+	it('gives each required quick job its name only where it runs, so a skip never carries it', async () => {
+		const { jobs } = await workflow();
+		for (const id of ['verify', 'pr-check']) {
+			const job = jobOf(jobs, id);
+			expect(job.if).toBeDefined();
+			expect(job.name).toBe(`\${{ ${job.if} && '${id}' || '${id} (not run here)' }}`);
+		}
+	});
+
+	it('runs the reuse verdict and saves the browser cache only on main', async () => {
+		const { jobs } = await workflow();
+		const step = (job: string, find: (s: { id?: string; run?: string }) => boolean) =>
+			(jobOf(jobs, job).steps ?? []).find(find);
+		expect(step('plan', (s) => s.id === 'reuse')?.if).toBe(
+			"github.event_name == 'push' && github.ref == 'refs/heads/main'"
+		);
+		expect(step('verify', (s) => s.id === 'browsers')?.if).toBe("github.ref == 'refs/heads/main'");
+		expect(step('verify', (s) => s.run === 'bunx playwright install chromium')?.if).toBe(
+			"github.ref == 'refs/heads/main' && steps.browsers.outputs.cache-hit != 'true'"
 		);
 	});
 
