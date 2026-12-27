@@ -10,7 +10,7 @@ import { inMemoryContactDirectory, somebody } from '../../src/lib/server/domain/
 import { relatedReads } from '../../src/lib/server/domain/testing/related';
 import type { Action, Expected } from './cases';
 import { LINKS, PEOPLE, type Relation } from './household';
-import { recordReads } from './records';
+import { recordReads, NO_STOCK } from './records';
 
 // The invented household behind the shipped *Sort it out*, and its result as the score compares it: every variant is settled by the product's own rules.
 
@@ -73,7 +73,8 @@ const toolsWhereBirthday = (birthdayOf: (id: string) => string | null) =>
 			}
 		},
 		related: relatedReads(),
-		records: recordReads
+		records: recordReads,
+		stock: NO_STOCK
 	});
 const recorded = toolsWhereBirthday((id) => PEOPLE.find((p) => p.id === id)?.birthday ?? null);
 const blank = toolsWhereBirthday(() => null);
@@ -123,7 +124,16 @@ const KIND_ACTIONS: Record<Proposal['kind'], Action> = {
 	planDone: 'plan.done',
 	planRemove: 'plan.remove',
 	noteRemove: 'note.remove',
-	dateRemove: 'date.remove'
+	dateRemove: 'date.remove',
+	contactLog: 'interaction.log',
+	giftGroup: 'giftGroup.add',
+	stock: 'stock.add',
+	stockGive: 'stock.assign',
+	giftAssign: 'gift.assign',
+	giftEdit: 'gift.edit',
+	todoEdit: 'todo.edit',
+	planEdit: 'plan.edit',
+	planBook: 'plan.book'
 };
 const matchOf = (choice: PersonChoice): Match =>
 	choice.status === 'known'
@@ -133,9 +143,11 @@ const matchOrNull = (choice: PersonChoice | null) => choice && matchOf(choice);
 const ofProposal = (p: Proposal): Actual => ({
 	action: p.given ? 'gift.given' : KIND_ACTIONS[p.kind],
 	person: matchOf(p.person),
-	other: matchOrNull(p.giver ?? p.other ?? null),
+	// A group's second recipient stands where a link has its other end.
+	other: matchOrNull(p.giver ?? p.other ?? p.together?.[0] ?? null),
 	relation: p.relation ?? null,
-	text: p.text,
+	// A rewording is scored by the old words and the new ones.
+	text: p.renamed ? `${p.text} -> ${p.renamed}` : p.text,
 	day: p.day ?? p.month ?? p.birthYear,
 	occasion: p.occasion
 });

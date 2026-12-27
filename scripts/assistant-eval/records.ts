@@ -1,3 +1,4 @@
+import type { Viewer } from '../../src/lib/server/access/visibility';
 import type { RecordReads } from '../../src/lib/server/domain/assistant/weigh-records';
 import { NO_GIVER } from '../../src/lib/server/domain/gifts/gifts';
 import type { RecordKind, RecordStage } from '../../src/lib/assistant/records';
@@ -34,7 +35,36 @@ const doneOf = (stage: RecordStage, by: string) =>
 		? { doneAt: DONE_AT, doneOn: DONE_ON, doneBy: by }
 		: { doneAt: null, doneOn: null, doneBy: null };
 
+/** What the household has bought ahead: the cases hand pieces of these out. */
+const STOCK_ON_RECORD = {
+	listVisibleTo: async (viewer: Viewer) =>
+		['Lego-Set', 'Puzzle', 'Kerze', 'Brettspiel board game', 'Jojo yo-yo'].map((title, index) => ({
+			item: {
+				id: `s${index}`,
+				householdId: viewer.householdId,
+				createdBy: viewer.id,
+				visibility: 'shared' as const,
+				title,
+				note: null,
+				url: null,
+				value: null,
+				count: 3,
+				ageFrom: null,
+				ageTo: null,
+				boughtOn: null,
+				boughtAt: null,
+				storedAt: null,
+				createdAt: 0,
+				updatedAt: 0
+			},
+			hidden: 0,
+			assigned: 0,
+			given: 0
+		})),
+	piecesVisibleTo: async () => []
+};
 export const recordReads: RecordReads = {
+	stock: STOCK_ON_RECORD,
 	gifts: {
 		listForContactVisibleTo: async (viewer, contactId) =>
 			rowsOf(contactId, 'gift', viewer.id).map(({ row, title, stage }) => ({
@@ -117,4 +147,18 @@ export const recordReads: RecordReads = {
 				updatedAt: row.updatedAt
 			}))
 	}
+};
+
+/** No stock: these cases read none. */
+export const NO_STOCK = {
+	stock: {
+		listVisibleTo: async () => [],
+		findVisibleTo: async () => null,
+		piecesVisibleTo: async () => []
+	},
+	directory: { listVisibleTo: async () => [] },
+	ownPeople: { membersOwnPeople: async () => [] },
+	gifts: { listForContactVisibleTo: async () => [] },
+	notes: { listForContactVisibleTo: async () => [] },
+	ties: { listForContactVisibleTo: async () => [] }
 };

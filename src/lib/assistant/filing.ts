@@ -1,10 +1,12 @@
 import { foldName } from '../immich/match';
-import { addPersonChange } from './person-proposals';
+import { addPersonChange, NO_ITEM } from './person-proposals';
 import { addRecordChange } from './record-proposals';
 import type { PersonChoice } from './people';
 import {
+	isAddedKind,
 	isPersonChange,
 	isRecordChange,
+	type AddedKind,
 	isRelated,
 	type ItemKind,
 	type Proposal,
@@ -46,7 +48,16 @@ const KINDS: Record<FiledAction, Proposal['kind']> = {
 	'plan.done': 'planDone',
 	'plan.remove': 'planRemove',
 	'note.remove': 'noteRemove',
-	'date.remove': 'dateRemove'
+	'date.remove': 'dateRemove',
+	'interaction.log': 'contactLog',
+	'giftGroup.add': 'giftGroup',
+	'stock.add': 'stock',
+	'stock.assign': 'stockGive',
+	'gift.assign': 'giftAssign',
+	'gift.edit': 'giftEdit',
+	'todo.edit': 'todoEdit',
+	'plan.edit': 'planEdit',
+	'plan.book': 'planBook'
 };
 
 const isFiled = (change: SettledChange): change is SettledChange<FiledAction> =>
@@ -73,6 +84,31 @@ function textOf(change: SettledChange, kind: ItemKind): string {
 	return kind === 'date' ? change.text || (change.when ?? '') : change.text;
 }
 
+/** A log entry, a group of ideas or a present for the stock; false without the words it needs. */
+function addedRow(
+	rows: Proposal[],
+	kind: AddedKind,
+	change: SettledChange,
+	today: string
+): boolean {
+	const { person, together, said, day } = change;
+	const text = change.text.trim();
+	// A log entry may go without a title.
+	if (!text && kind !== 'contactLog') return false;
+	rows.push({
+		...NO_ITEM,
+		kind,
+		text,
+		day: kind === 'contactLog' ? (day ?? today) : day,
+		said,
+		dated: null,
+		key: String(rows.length),
+		person,
+		...(together && { together })
+	});
+	return true;
+}
+
 /** The changes as rows to tick, those Stella cannot make yet, and how many did not make a row. */
 export function proposalsOf(
 	changes: readonly SettledChange[],
@@ -87,6 +123,10 @@ export function proposalsOf(
 			const row = relatedRow(kind, change, today, proposals.length);
 			if (row) proposals.push(row);
 			else unread++;
+			continue;
+		}
+		if (isAddedKind(kind)) {
+			if (!addedRow(proposals, kind, change, today)) unread++;
 			continue;
 		}
 		if (isRecordChange(kind)) {
@@ -124,6 +164,8 @@ export function proposalsOf(
 			key: String(proposals.length),
 			person,
 			giver: given ? other : null,
+			...(given && change.coGivers && { coGivers: change.coGivers }),
+			...(given && change.withUs && { withUs: true }),
 			dated: null,
 			previous: null
 		});
