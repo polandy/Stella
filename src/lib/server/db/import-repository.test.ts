@@ -215,7 +215,9 @@ describe('import repository', () => {
 		const outcome = await repo.applyPlan(planned);
 
 		expect(outcome.inserted.tags).toBe(1);
-		expect(db.select({ name: schema.tag.name }).from(schema.tag).all()).toEqual([{ name: 'Ärzte' }]);
+		expect(db.select({ name: schema.tag.name }).from(schema.tag).all()).toEqual([
+			{ name: 'Ärzte' }
+		]);
 		expect(rows(schema.contactTag)).toBe(2);
 	});
 

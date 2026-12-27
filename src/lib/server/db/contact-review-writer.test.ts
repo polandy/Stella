@@ -164,18 +164,18 @@ describe('createDrizzleContactReviewWriter', () => {
 	});
 
 	it.each([
-		['a person already there', 'c-anna', 'anna-1', { kind: 'same', personId: 'c-anna', takeCard: [] }],
+		[
+			'a person already there',
+			'c-anna',
+			'anna-1',
+			{ kind: 'same', personId: 'c-anna', takeCard: [] }
+		],
 		['a new person', 'vcard:contact:felix-1', 'felix-1', { kind: 'new' }]
 	] as const)(
 		'reuses the household tag spelled in another case, umlauts included, for %s',
 		async (_who, contactId, uid, answer) => {
 			db.insert(schema.tag).values({ id: 't-austria', householdId: H, name: 'Österreich' }).run();
-			const text = card(
-				`UID:${uid}`,
-				'FN:Cara Card',
-				'N:Card;Cara;;;',
-				'CATEGORIES:österreich'
-			);
+			const text = card(`UID:${uid}`, 'FN:Cara Card', 'N:Card;Cara;;;', 'CATEGORIES:österreich');
 
 			await review(new Map<string, CardAnswer>([[uid, answer]]), asAnna, text);
 
