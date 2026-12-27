@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './test';
 import { isoDaysAfter, serverToday, signIn } from './app';
 
-// Review 2026-11's UX polish, first half (UX-02, UX-09, UX-11, UX-18, UX-24); nothing is saved, the pure parts have unit tests.
+// Review 2026-11's UX polish, first half (docs/dev/concepts/review-2026-11.md: UX-02, UX-09, UX-11, UX-18, UX-24); nothing is saved, the pure parts have unit tests.
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page);
