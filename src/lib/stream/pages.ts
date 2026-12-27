@@ -25,6 +25,22 @@ export function nextPagesHref(url: Pick<URL, 'pathname' | 'search'>, pages: numb
 	return `${url.pathname}?${params}`;
 }
 
+/** The address saying `shown` pages, or null where `url` already asks for at least as many. */
+export function shownPagesHref(
+	url: Pick<URL, 'pathname' | 'search'>,
+	shown: number
+): string | null {
+	if (streamPagesOf(new URLSearchParams(url.search)) >= shown) return null;
+	return nextPagesHref(url, shown - 1);
+}
+
+/** `href` asking for the write sheet, once. */
+export function withCompose(href: string): string {
+	const query = href.split('?')[1];
+	if (query === undefined) return `${href}?compose`;
+	return new URLSearchParams(query).has('compose') ? href : `${href}&compose`;
+}
+
 /** Whether going from `from` to `to` only loads older pages, so the reader has not left. */
 export function loadsMorePages(from: URL, to: URL): boolean {
 	const rest = (url: URL) => {

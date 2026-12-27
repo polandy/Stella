@@ -3,6 +3,8 @@ import {
 	loadsMorePages,
 	MAX_STREAM_PAGES,
 	nextPagesHref,
+	shownPagesHref,
+	withCompose,
 	offersMorePages,
 	streamPagesOf
 } from './pages';
@@ -69,5 +71,32 @@ describe('loadsMorePages', () => {
 		expect(loads('/', '/?compose&pages=2')).toBe(false);
 		expect(loads('/', '/contacts?pages=2')).toBe(false);
 		expect(loads('/', 'http://y/?pages=2')).toBe(false);
+	});
+});
+
+describe('shownPagesHref', () => {
+	it('says the pages shown where the address says fewer, every other parameter kept', () => {
+		const url = new URL('http://x/?kind=moment');
+		expect(shownPagesHref(url, 12)).toBe('/?kind=moment&pages=12');
+	});
+
+	it('leaves an address alone that already says them', () => {
+		expect(shownPagesHref(new URL('http://x/?pages=2'), 2)).toBeNull();
+		expect(shownPagesHref(new URL('http://x/'), 1)).toBeNull();
+	});
+
+	it('leaves an address alone that asks for more than is shown yet', () => {
+		expect(shownPagesHref(new URL('http://x/?pages=3'), 2)).toBeNull();
+	});
+});
+
+describe('withCompose', () => {
+	it('asks for the write sheet, with or without other parameters', () => {
+		expect(withCompose('/?pages=2')).toBe('/?pages=2&compose');
+		expect(withCompose('/')).toBe('/?compose');
+	});
+
+	it('does not ask twice', () => {
+		expect(withCompose('/?compose=&pages=3')).toBe('/?compose=&pages=3');
 	});
 });
