@@ -69,6 +69,24 @@ export function mayBeKeptFrom(
 	);
 }
 
+/** Whom a record the text means is already kept from; a group's gift counts for each member holding one of that title. */
+export function keptByRecords(
+	{
+		person,
+		together = [],
+		hiddenTitles = {}
+	}: Pick<Proposal, 'person' | 'together' | 'hiddenTitles'>,
+	{ visibility, keepFrom = [] }: Pick<CommandFrame, 'visibility' | 'keepFrom'>
+): string[] {
+	if (visibility !== 'shared') return [];
+	const recipients = [person, ...together].flatMap((one) =>
+		one.status === 'known' ? [one.id] : one.candidateIds
+	);
+	const hidden = (id: string) => hiddenTitles[id] ?? [];
+	const titles = new Set(recipients.flatMap(hidden));
+	return keepFrom.filter((id) => hidden(id).some((title) => titles.has(title)));
+}
+
 /** What a gift row says it changes besides its fields. */
 export function giftEffects(
 	row: Pick<Proposal, 'kind' | 'given' | 'day' | 'dated' | 'person'> & Givers,

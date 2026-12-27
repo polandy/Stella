@@ -38,6 +38,8 @@ export interface RecordReads {
 /** Anniversaries have no label unless somebody wrote one, so their kind's words name them too. */
 const ANNIVERSARY_WORDS = 'Hochzeitstag Jahrestag';
 
+const EVERY_STAGE: readonly RecordStage[] = ['open', 'bought', 'done'];
+
 const gift = { idea: 'open', bought: 'bought', given: 'done', received: 'done' } as const;
 
 /** The household's stock as it stands for one person: what is free, whether they hold a piece, whether they have a birthday. */
@@ -201,7 +203,21 @@ export async function weighRecords(
 						] as const
 				)
 			);
-			return { ...proposal, found: Object.fromEntries(found) };
+			const hiddenTitles = await Promise.all(
+				people.map(async (id) => {
+					if (wanted.kind !== 'gift' && wanted.kind !== 'plan') return [id, []] as const;
+					const all = await entries(id, wanted.kind, true);
+					const fitting = findRecords(all, proposal.text, EVERY_STAGE, wanted.kind);
+					const titles = fitting.filter((one) => one.content?.hidden).map(({ title }) => title);
+					return [id, titles] as const;
+				})
+			);
+			const hidden = hiddenTitles.filter(([, titles]) => titles.length > 0);
+			return {
+				...proposal,
+				found: Object.fromEntries(found),
+				...(hidden.length > 0 && { hiddenTitles: Object.fromEntries(hidden) })
+			};
 		})
 	);
 }
