@@ -265,6 +265,9 @@ export const assistant = {
 	'assistant.moment.onlyChanges': 'A correction only, so this is not ticked.',
 	'assistant.moment.onlyRemovals': 'The text only removes something, so this is not ticked.',
 	'assistant.moment.onlyRecords': 'The entry is its own record, so this is not ticked.',
+	'assistant.moment.surpriseRead': (p: { names: string; count: number }) =>
+		`${p.names} could read it and learn of the surprise.`,
+	'assistant.moment.photosUnkept': 'Tick Keep the moment, or remove the photos.',
 	'assistant.moment.noPerson': 'Mention someone to keep the moment.',
 	'assistant.keepMoment': 'Keep the moment',
 	// A birthday from an age alone.

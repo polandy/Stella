@@ -41,6 +41,7 @@
 		previewOf,
 		wantsOnlyAPerson,
 		savesRowsAlone,
+		photosUnkept,
 		setCountOf,
 		rowsSent,
 		setItemsOf,
@@ -406,7 +407,10 @@
 	const undoing = $derived(ui.result?.status === 'undoing');
 	// Nothing is ticked only because the moment has nobody: Save asks.
 	const asksInPreview = $derived(taking !== null && preview !== null && wantsOnlyAPerson(preview));
-	const sendable = $derived((count !== 0 || asksInPreview) && !tooMany && !offline && !undoing);
+	const photosWait = $derived(taking && preview ? photosUnkept(preview, photoCount) : false);
+	const sendable = $derived(
+		(count !== 0 || asksInPreview) && !photosWait && !tooMany && !offline && !undoing
+	);
 	const canSave = $derived(saveReading.canSave && sendable);
 	// With only the person missing Save is pressable and asks for them.
 	const canPress = $derived((saveReading.canSave || saveReading.asksAbout) && sendable);
@@ -909,6 +913,15 @@
 		{#if questions > 0}
 			<span class="text-xs text-fg-muted" data-testid="open-questions">
 				{t('assistant.questionsOpen', { count: questions })}
+			</span>
+		{/if}
+		{#if photosWait}
+			<span
+				class="order-last w-full text-xs text-fg-muted"
+				role="status"
+				data-testid="photos-unkept"
+			>
+				{t('assistant.moment.photosUnkept')}
 			</span>
 		{/if}
 		{#if tooMany}
