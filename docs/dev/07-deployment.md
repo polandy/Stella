@@ -356,7 +356,8 @@ If you use Traefik, add labels instead of a separate proxy config:
   before the app. Add `Strict-Transport-Security` once the domain is HTTPS-only.
 - **Body caps:** adapter-node has one `BODY_SIZE_LIMIT` for all routes, so the app holds requests
   without a session (login, setup) to 64 KiB by `Content-Length` and answers 413 (411 for a chunked
-  body); signed-in requests get the large limit. If the proxy can cap per path, give `/login` and
+  body; an app form over the cap, told by `x-sveltekit-action`, is answered with the redirect to
+  `/login` instead of 413, so it keeps what was typed, docs/dev/02 §2.1); signed-in requests get the large limit. If the proxy can cap per path, give `/login` and
   `/setup` a few KiB there too.
 - **Slow assistant:** *Sort it out* and *Ask* hold their request until the answer stands, up to
   `STELLA_ASSISTANT_TIMEOUT` seconds (60 by default) in all, however often the model is asked; the
