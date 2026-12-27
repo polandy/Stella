@@ -256,6 +256,7 @@ describe('booking and ticking off', () => {
 
 	it('removes an idea, done or not', async () => {
 		const { planId } = await addPlan(deps, ANDY, zoo());
+		await donePlan(deps, ANDY, { contactId: MIA, planId });
 		await removePlan(deps, JULIA, { contactId: MIA, planId });
 		expect(plans.rows.size).toBe(0);
 		expect(await refusal(removePlan(deps, JULIA, { contactId: MIA, planId }))).toBe(
@@ -338,6 +339,20 @@ describe('answering a passed idea', () => {
 		expect(plans.rows.get(ref.planId)).toEqual(before as never);
 	});
 
+	it('leaves one ticked done meanwhile in place when the question asks to delete it', async () => {
+		const ref = await passed();
+		await donePlan(deps, ANDY, ref);
+		const before = { ...plans.rows.get(ref.planId) };
+		expect(await removePlan(deps, JULIA, ref)).toEqual({ planId: ref.planId });
+		expect(plans.rows.get(ref.planId)).toEqual(before as never);
+	});
+
+	it('deletes one still open from the question', async () => {
+		const ref = await passed();
+		await removePlan(deps, JULIA, ref);
+		expect(plans.rows.has(ref.planId)).toBe(false);
+	});
+
 	it('leaves a moved outing open when a stale Done from Home arrives', async () => {
 		const ref = await passed();
 		await editPlan(deps, ANDY, {
@@ -370,12 +385,10 @@ describe('answering a passed idea', () => {
 		expect(plans.rows.get(ref.planId)).toMatchObject({ when: null, doneAt: null });
 	});
 
-	it('still ticks and removes the outing on the day Home asked about', async () => {
+	it('still ticks the outing on the day Home asked about', async () => {
 		const ref = await passed();
 		await donePlan(deps, JULIA, ref);
 		expect(plans.rows.get(ref.planId)?.doneAt).not.toBeNull();
-		await removePlan(deps, JULIA, ref);
-		expect(plans.rows.has(ref.planId)).toBe(false);
 	});
 
 	it('lists the open ones for Home, not the done', async () => {

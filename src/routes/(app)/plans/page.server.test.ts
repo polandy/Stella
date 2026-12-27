@@ -27,3 +27,30 @@ describe('donePlan on the list', () => {
 		expect(ticked).toEqual([{ contactId: 'c-1', planId: 'p-1' }]);
 	});
 });
+
+describe('removePlan from a passed idea', () => {
+	const remove = async (fields: Record<string, string>) => {
+		const removed: unknown[] = [];
+		const services = {
+			offline: {
+				commandDeps: commandDepsWith({
+					'plan.remove': async (_actor, payload) => {
+						removed.push(payload);
+						return { planId: 'p-1' };
+					}
+				})
+			}
+		};
+		await answerOf(actions.removePlan(routeEvent({ services, params: {}, form: formOf(fields) })));
+		return removed;
+	};
+
+	it('passes the asked day on, so a done idea can be left in place', async () => {
+		const fields = { planId: 'p-1', contactId: 'c-1', askedOn: '2026-11-20' };
+		expect(await remove(fields)).toEqual([fields]);
+	});
+
+	it('refuses an asked day that is not a day', async () => {
+		expect(await remove({ planId: 'p-1', contactId: 'c-1', askedOn: 'yesterday' })).toEqual([]);
+	});
+});
