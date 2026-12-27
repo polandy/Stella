@@ -9,6 +9,7 @@ import {
 	createDrizzlePersonValueStore
 } from '../db/contact-repository';
 import { createDrizzleBirthValueStore } from '../db/important-date-repository';
+import { createDrizzleOwnRowStore } from '../db/own-row-store';
 import { createDrizzleRelatedRowStore } from '../db/related-row-store';
 import type * as schema from '../db/schema';
 import {
@@ -41,9 +42,24 @@ export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' 
 	/** Where a set's moment is taken back through. */
 	journal: Pick<JournalDeps, 'journal' | 'media' | 'ids' | 'clock'>;
 	/** The other contexts' repositories an item is compared, and taken back, through. */
-	reads: Omit<ExpectationReads, 'facts'> &
+	reads: Omit<ExpectationReads, 'facts' | 'people' | 'moments'> &
 		PersonFactReadDeps &
-		Omit<InverseStores, 'contacts' | 'births' | 'persons' | 'added' | 'ids' | 'related'> & {
+		Omit<
+			InverseStores,
+			| 'contacts'
+			| 'births'
+			| 'persons'
+			| 'added'
+			| 'ids'
+			| 'related'
+			| 'journal'
+			| 'profiles'
+			| 'circleWrites'
+			| 'memberships'
+			| 'own'
+		> & {
+			circleWrites: InverseStores['circleWrites'];
+			profiles: InverseStores['profiles'];
 			/** What a link put back is judged by. */
 			relationships: RelatedStores['links'];
 		};
@@ -53,6 +69,7 @@ export interface ChangeSetWiring extends Pick<ChangeSetDeps, 'handlers' | 'uow' 
 export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServices {
 	const { db, clock, ids, uow, handlers, reads, journal } = wiring;
 	const proposals = createDrizzleProposalRepository(db);
+	const rows = createDrizzleRelatedRowStore(db);
 	return {
 		proposals,
 		pruneProposals: () => proposals.prune(clock.now(), CHANGE_SET_RETENTION_MS),
@@ -69,7 +86,12 @@ export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServi
 					)
 			},
 			handlers,
-			reads: { ...reads, facts: createPersonFactReads(reads) },
+			reads: {
+				...reads,
+				people: reads.contacts.contacts,
+				moments: journal.journal,
+				facts: createPersonFactReads(reads)
+			},
 			stores: {
 				...reads,
 				contacts: reads.contacts.contacts,
@@ -77,8 +99,11 @@ export function createChangeSetServices(wiring: ChangeSetWiring): ChangeSetServi
 				persons: createDrizzlePersonValueStore(db),
 				added: createDrizzleAddedPersonStore(db),
 				ids,
+				journal: journal.journal,
+				memberships: rows,
+				own: createDrizzleOwnRowStore(db),
 				related: {
-					rows: createDrizzleRelatedRowStore(db),
+					rows,
 					circles: reads.related.circles,
 					links: reads.relationships
 				}

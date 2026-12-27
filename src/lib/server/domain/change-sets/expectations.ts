@@ -14,13 +14,15 @@ import { dateTitleOf } from '../../../assistant/records';
 import { decodeRelationshipChoice } from '../../../relationships/type-options';
 import { recordedTiesOf, type RelatedReads } from '../assistant/weigh-links';
 import type { PersonFactReads } from '../assistant/person-fact-reads';
-import type { ContactSummary } from '../contacts/contacts';
+import { circleNameKey } from '../../../circles/name-key';
+import type { ContactLookup, ContactSummary } from '../contacts/contacts';
 import { ContactGoneError } from '../contacts/require-visible';
 import type { ContactDirectoryReads } from '../contacts/directory';
 import type { ImportantDateRepository } from '../dates/important-dates';
 import type { GiftRepository } from '../gifts/gifts';
 import { entryOf, type StockRepository } from '../gifts/stock';
 import { AmbiguousMentionError, resolveForAudience } from '../mentions/resolve-for-audience';
+import type { JournalRepository } from '../journal/journal';
 import type { NoteRepository } from '../notes/notes';
 import type { PlanRepository } from '../plans/plans';
 import type { TodoRepository } from '../todos/todos';
@@ -31,6 +33,9 @@ import type { TodoRepository } from '../todos/todos';
 export interface ExpectationReads {
 	/** Whom a typed mention in a note can name. */
 	directory: Pick<ContactDirectoryReads, 'listVisibleTo'>;
+	/** A person's own columns. */
+	people: ContactLookup;
+	moments: Pick<JournalRepository, 'listForContactVisibleTo'>;
 	/** Birthday, estimated birth year and school, as the preview weighs them. */
 	facts: PersonFactReads;
 	notes: Pick<NoteRepository, 'listForContactVisibleTo'>;
@@ -260,6 +265,44 @@ export async function currentValue(
 			const dates = await reads.dates.listForContactVisibleTo(viewer, contactId);
 			const date = dates.find(({ id }) => id === dateId);
 			return { current: date ? dateTitleOf(date) : null };
+		}
+		// A moment or note somebody else wrote reads like any other: the handler gives the reason.
+		case 'journal.edit':
+		case 'journal.remove': {
+			const { contactId, entryId } = command.payload;
+			const entries = await reads.moments.listForContactVisibleTo(viewer, contactId);
+			const entry = entries.find(({ id }) => id === entryId);
+			if (!entry) return { current: null };
+			// A title given replaces the one there, so it is compared too.
+			const titled = command.type === 'journal.edit' && command.payload.title !== null;
+			return { current: titled ? joinedValues([entry.body, entry.title]) : entry.body };
+		}
+		case 'note.edit': {
+			const { contactId, noteId } = command.payload;
+			const notes = await reads.notes.listForContactVisibleTo(viewer, contactId);
+			const note = notes.find(({ id }) => id === noteId);
+			return { current: note ? joinedValues([note.body, note.title]) : null };
+		}
+		case 'contact.describe':
+		case 'contact.setGender': {
+			const person = await reads.people.findByIdVisibleTo(viewer, command.payload.contactId);
+			if (!person) throw new ContactGoneError();
+			const { description, gender } = person;
+			return { current: command.type === 'contact.describe' ? description : gender };
+		}
+		case 'circle.create': {
+			const key = circleNameKey(command.payload.name);
+			const circles = await reads.related.circles.listVisibleTo(viewer);
+			return { current: circles.find(({ name }) => circleNameKey(name) === key)?.name ?? null };
+		}
+		case 'circle.rename': {
+			const circles = await reads.related.circles.listVisibleTo(viewer);
+			return { current: circles.find(({ id }) => id === command.payload.circleId)?.name ?? null };
+		}
+		case 'circle.setRole': {
+			const { contactId, circleId } = command.payload;
+			const members = await reads.related.memberships.listMembersVisibleTo(viewer, circleId);
+			return { current: members.find((one) => one.contactId === contactId)?.role ?? null };
 		}
 		default:
 			return null;

@@ -91,7 +91,20 @@ export function singleValuesOf(command: Command, fieldKind?: ContactFieldKind): 
 			return contactIds.map((contactId) => whole('stock', stockItemId, contactId));
 		}
 		case 'note.remove':
+		case 'note.edit':
 			return [whole('note', command.payload.noteId)];
+		case 'journal.edit':
+		case 'journal.remove':
+			return [whole('moment', command.payload.entryId)];
+		case 'contact.describe':
+			return [whole('description', command.payload.contactId)];
+		case 'contact.setGender':
+			return [whole('gender', command.payload.contactId)];
+		case 'circle.rename':
+			return [whole('circleName', command.payload.circleId)];
+		// Leaving replaces the role with the membership, so both take the one value.
+		case 'circle.setRole':
+			return [whole('circle', command.payload.circleId, command.payload.contactId)];
 		case 'date.remove':
 			return [whole('date', command.payload.dateId)];
 		default:

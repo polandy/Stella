@@ -223,6 +223,8 @@ export function createServices(wiring: ServicesWiring): AppServices {
 			homeReads: records.homeListDeps.homeReads,
 			homes: records.homeDeps.homes,
 			related,
+			circleWrites: circles.circles,
+			profiles: people.contactDeps.contacts,
 			relationships: relationships.relationshipDeps,
 			ties: relationships.relationshipDeps.ties,
 			guardTakeBack: relationships.guardTakeBack,
