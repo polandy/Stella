@@ -187,10 +187,13 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 	// Delete is only held for the undo window, so it goes first; Done then reloads Home.
 	await ask(page, titles.swim).getByRole('button', { name: 'Delete' }).click();
 	await ask(page, titles.walk).getByTestId('plan-done').click();
-	// The toast follows the answer to Done.
+	// The refusal is told, and no toast claims the outing was ticked.
+	await expect(
+		page.getByText('This idea is on another day now, so nothing was changed.')
+	).toBeVisible();
 	await expect(
 		page.getByTestId('toast-undo').filter({ hasText: `Done: ${titles.walk}` })
-	).toBeVisible();
+	).toHaveCount(0);
 	const removed = page.waitForResponse(
 		(response) => response.request().method() === 'POST' && response.url().includes('removePlan')
 	);
