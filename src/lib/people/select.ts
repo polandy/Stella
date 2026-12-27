@@ -4,6 +4,8 @@ import { matchesQuery, startsWithQuery, type DirectoryPerson } from './directory
 export interface SelectablePerson extends DirectoryPerson {
 	/** Only for pickers whose form reads it, e.g. dating a family link (docs/dev/02 §2.4). */
 	birthDate?: string | null;
+	/** The birth date on record, for pickers that offer a birthday or an age (docs/dev/02 §2.13.2). */
+	recordedBirth?: string | null;
 	/** Where and when they were met: with the description, what tells namesakes apart (docs/dev/02 §2.2.3). */
 	metPlace?: string | null;
 	metDate?: string | null;

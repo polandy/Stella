@@ -32,7 +32,7 @@ beforeEach(() => {
 		kinship: fakeKinship(),
 		contacts: {
 			async findByIdVisibleTo(_viewer, id) {
-				return { id, birthDate: null, birthDatePrecision: 'full' } as never;
+				return { id, recordedBirth: null, birthDatePrecision: 'full' } as never;
 			}
 		},
 		ids: { next: () => `gift-${++counter}` },

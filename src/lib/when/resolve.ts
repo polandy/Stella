@@ -1,6 +1,6 @@
 import { dayParts, isRealCalendarDay, FULL_DATE_SHAPE } from '../dates/calendar';
 import { addDays } from '../dates/month';
-import type { PartialDate } from '../dates/partial-date';
+import { partialDateOfDay, type PartialDate } from '../dates/partial-date';
 import { MONTH_SHAPE, WHEN_AGE_MAX, WHEN_AGE_MIN, type When } from './when';
 
 // When a when comes due, against the birth date and the household's day (docs/dev/02 §2.25.8).
@@ -14,14 +14,13 @@ export interface WhenDay {
 	approximate: boolean;
 }
 
-/** A person's birth date as the record keeps it (docs/dev/03 §3.4), as one partial date. */
+/** The birth date on record (docs/dev/02 §2.13.2) as one partial date: a day says its own precision, a year alone has the profile's. */
 export function birthOf(contact: {
-	birthDate: string | null;
+	recordedBirth: string | null;
 	birthDatePrecision: PartialDate['precision'];
 }): PartialDate | null {
-	return contact.birthDate === null
-		? null
-		: { value: contact.birthDate, precision: contact.birthDatePrecision };
+	const { recordedBirth: value, birthDatePrecision: precision } = contact;
+	return value === null ? null : (partialDateOfDay(value) ?? { value, precision });
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

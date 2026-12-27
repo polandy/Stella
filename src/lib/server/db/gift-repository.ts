@@ -6,6 +6,7 @@ import type { DatedGift, Gift, GiftRepository } from '../domain/gifts/gifts';
 import { birthOf } from '../../when/resolve';
 import { whenColumns, whenOfColumns, type When, type WhenColumns } from '../../when/when';
 import type { DatePrecision } from '../../dates/partial-date';
+import { birthColumns } from './recorded-birth';
 import type * as schema from './schema';
 import { withCoGivers, storeCoGivers } from './gift-co-givers';
 import { givenForOccasionIn } from './gift-given-for-occasion';
@@ -49,14 +50,9 @@ export const columnsFor = (viewer: Viewer) => ({
 });
 
 interface BirthColumns {
-	birthDate: string | null;
+	recordedBirth: string | null;
 	birthDatePrecision: DatePrecision;
 }
-
-const birthColumns = {
-	birthDate: contact.birthDate,
-	birthDatePrecision: contact.birthDatePrecision
-};
 
 function fromRow<R extends WhenColumns>(
 	row: R
@@ -80,8 +76,8 @@ export function giftOf<
 }
 
 function withBirth<R extends WhenColumns & BirthColumns>(row: R) {
-	const { birthDate, birthDatePrecision, ...rest } = row;
-	return { ...fromRow(rest), birth: birthOf({ birthDate, birthDatePrecision }) };
+	const { recordedBirth, birthDatePrecision, ...rest } = row;
+	return { ...fromRow(rest), birth: birthOf({ recordedBirth, birthDatePrecision }) };
 }
 
 /** A gift as its row stores it: its when as the three when columns. */
@@ -134,9 +130,9 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 				)
 				.orderBy(desc(gift.createdAt))
 				.all()
-				.map(({ birthDate, birthDatePrecision, ...row }) => ({
+				.map(({ recordedBirth, birthDatePrecision, ...row }) => ({
 					...giftOf(row),
-					birth: birthOf({ birthDate, birthDatePrecision })
+					birth: birthOf({ recordedBirth, birthDatePrecision })
 				}))
 		);
 

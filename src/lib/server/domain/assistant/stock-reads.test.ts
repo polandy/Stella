@@ -16,6 +16,8 @@ const [u1, u2] = [
 ];
 
 let read: (viewer: typeof u1, name: string, args?: object) => Promise<unknown>;
+let addBlocks: () => void;
+let leaIsBorn: (profile: string | null, row: string | null) => void;
 
 beforeEach(() => {
 	const { db, sqlite } = testDb();
@@ -70,6 +72,21 @@ beforeEach(() => {
 	db.insert(schema.note)
 		.values([note('n1', 'Likes the wind', 'shared'), note('n2', 'Secret wish', 'private')])
 		.run();
+	addBlocks = () =>
+		void db
+			.insert(schema.giftStockItem)
+			.values({ ...item('blocks', 'Blocks', 1), ageFrom: 5, ageTo: 9 })
+			.run();
+	leaIsBorn = (profile, row) => {
+		db.update(schema.contact)
+			.set({ birthDate: profile, birthDatePrecision: profile?.length === 4 ? 'age' : 'full' })
+			.where(eq(schema.contact.id, 'lea'))
+			.run();
+		if (row !== null)
+			db.insert(schema.importantDate)
+				.values({ id: 'd-lea', contactId: 'lea', kind: 'birthday', date: row })
+				.run();
+	};
 	const services = createServices({
 		config: testConfig(),
 		db,
@@ -97,6 +114,8 @@ describe('list_stock', () => {
 });
 
 describe('suggest_stock', () => {
+	beforeEach(() => addBlocks());
+
 	const candidates = async (viewer: typeof u1) => {
 		const result = await read(viewer, 'suggest_stock', { stockId: 'kite' });
 		return (result as { candidates: { personId: string; notes: string[] }[] }).candidates;
@@ -114,6 +133,31 @@ describe('suggest_stock', () => {
 	it('sends shared notes and not the member’s private ones', async () => {
 		const lea = (await candidates(u1)).find((one) => one.personId === 'lea');
 		expect(lea?.notes).toEqual(['Likes the wind']);
+	});
+
+	it.each([
+		['a birthday row with a year over the profile', '2010-01-01', '2019-01-05', 7, '2027-01-05'],
+		['the profile’s year beside a row without one', '2019-01-05', '--02-01', 7, '2027-01-05'],
+		['an estimate beside a row without a year', '2019', '--01-05', 'about 7', null],
+		['a row without a year alone', null, '--01-05', null, '2027-01-05'],
+		['nobody’s birthday', null, null, null, null]
+	])('reads %s', async (_, profile, row, age, birthday) => {
+		leaIsBorn(profile, row);
+		const asked = { personId: 'lea', occasion: 'birthday' };
+		expect(await read(u1, 'suggest_stock', asked)).toMatchObject({
+			person: { age, next: birthday === null ? null : { on: birthday } }
+		});
+	});
+
+	it('offers an item by the age their birthday row gives', async () => {
+		leaIsBorn('1980-01-01', '2019-01-05');
+		const result = await read(u1, 'suggest_stock', { personId: 'lea' });
+		expect(titles(result)).toEqual(['Blocks', 'Kite']);
+		const { candidates: fits } = (await read(u1, 'suggest_stock', { stockId: 'blocks' })) as {
+			candidates: { personId: string }[];
+		};
+		// Ben's age is unknown, which rules nothing out.
+		expect(fits.map((one) => one.personId).sort()).toEqual(['lea', 'own2']);
 	});
 
 	it('refuses both an item and a person at once', async () => {

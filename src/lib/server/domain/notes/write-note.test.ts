@@ -26,6 +26,7 @@ const person = (
 	visibility,
 	avatarPhotoId: null,
 	birthDate: null,
+	recordedBirth: null,
 	createdBy
 });
 

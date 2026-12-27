@@ -3,6 +3,7 @@ import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { contactBrowsableBy, contactVisibleTo } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
 import type { ContactDirectoryReads } from '../domain/contacts/directory';
+import { recordedBirth } from './recorded-birth';
 import type * as schema from './schema';
 import { contact as contactTable } from './schema';
 
@@ -22,6 +23,7 @@ const summaryColumns = {
 	visibility: contactTable.visibility,
 	avatarPhotoId: contactTable.avatarPhotoId,
 	birthDate: contactTable.birthDate,
+	recordedBirth,
 	jobTitle: contactTable.jobTitle,
 	company: contactTable.company
 };

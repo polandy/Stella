@@ -43,7 +43,7 @@ export function countIn(text: string): { count: number; title: string } {
 
 export interface FitPerson {
 	id: string;
-	birthDate: string | null;
+	recordedBirth: string | null;
 	/** The reader's own person. */
 	own: boolean;
 	/** Departed or archived. */
@@ -91,7 +91,7 @@ export function peopleFor<P extends FitPerson>(
 	return people
 		.flatMap((person): PersonFit<P>[] => {
 			if (person.own || person.gone || person.holds) return [];
-			const birth = birthOfDay(person.birthDate);
+			const birth = birthOfDay(person.recordedBirth);
 			const next = occasions
 				.flatMap((occasion) => {
 					const on = stockWhen(occasion, birth, today)?.on;
@@ -113,12 +113,12 @@ export interface ItemFit<I> {
 
 /** The free items that fit somebody, those waiting longest first, those they had already last. */
 export function itemsFor<I extends FitItem>(
-	person: { birthDate: string | null },
+	person: { recordedBirth: string | null },
 	items: readonly I[],
 	given: readonly { title: string; givenOn: string | null }[],
 	today: string
 ): ItemFit<I>[] {
-	const birth = birthOfDay(person.birthDate);
+	const birth = birthOfDay(person.recordedBirth);
 	const records = given.map(({ title, givenOn }, index) => ({
 		id: String(index),
 		state: 'given' as const,

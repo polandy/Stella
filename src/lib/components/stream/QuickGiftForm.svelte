@@ -27,7 +27,7 @@
 		GIFT_CHOICES.find((c) => c === value) ?? 'any';
 
 	function choices(person: SelectablePerson | undefined) {
-		const birthday = birthdayKnown(person?.birthDate, today);
+		const birthday = birthdayKnown(person, today);
 		return [
 			{ value: 'any', label: t('home.forms.anyTime') },
 			...(birthday ? [{ value: 'birthday', label: t('home.forms.birthday') }] : []),
@@ -54,6 +54,6 @@
 	fields={(choice, person) => ({
 		state: 'idea',
 		visibility: 'shared',
-		...giftWhenFields(giftChoiceOf(choice), person?.birthDate, today)
+		...giftWhenFields(giftChoiceOf(choice), person, today)
 	})}
 />

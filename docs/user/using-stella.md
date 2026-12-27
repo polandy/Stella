@@ -926,7 +926,8 @@ From Home, the **Gift idea** form under the write field notes one without openin
   on 14 March 2028. It waits until 15 December 2027.* Such an idea stays out of the count, out of
   *All gift ideas* (unless you show the ideas for later there) and off Home until 90 days before
   its day, then it shows up by itself. Until
-  then it waits on the card under **Later · 1**; tap to see it. An age needs their birth year —
+  then it waits on the card under **Later · 1**; tap to see it. An age needs their birth year,
+  from their profile or from a birthday among their dates —
   if Stella does not know it, **Estimate age** takes you to their dates, where an age alone will
   do.
 - **When the time comes.** Once it is back, the idea's label counts down — *For the 6th

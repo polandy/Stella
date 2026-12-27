@@ -39,7 +39,12 @@ beforeEach(() => {
 			async findByIdVisibleTo(viewer, id) {
 				if (id === HIDDEN && viewer.id !== 'andy') return null;
 				const displayName = NAMES[id] ?? id;
-				return { id, displayName, birthDate: '2018-03-14', birthDatePrecision: 'full' } as never;
+				return {
+					id,
+					displayName,
+					recordedBirth: '2018-03-14',
+					birthDatePrecision: 'full'
+				} as never;
 			}
 		},
 		ids: { next: () => `gift-${++counter}` },
