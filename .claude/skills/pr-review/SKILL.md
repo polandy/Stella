@@ -65,8 +65,7 @@ One row per changed file under `src/`, naming the test that drives *that file's 
   more than one section's behaviour (a new `docs/dev/features/2.x` subsection) lists each.
 - **The reverse direction**: `grep -rn` `e2e/` for cases that still assert changed or removed
   behaviour and update them in this PR; an e2e spec whose header cites a section the diff
-  renamed or removed is a finding. A header with no reference at all fails `bun run test`, so
-  that needs no review.
+  renamed or removed is a finding, and so is a new e2e case with no spec reference in its header.
 - **A privacy or visibility rule needs its e2e case with a positive control** — the second
   member sees what is shared and not what is private; unit parity alone leaves a route or loader
   unguarded.
