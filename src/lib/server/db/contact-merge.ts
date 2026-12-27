@@ -189,7 +189,7 @@ function dropMergedBirthdaySurvivorHas(tx: Db, { keepId, mergedId }: Merging): v
 			or exists (select 1 from important_date where contact_id = ${keepId} and kind = 'birthday'))`);
 }
 
-/** The survivor's record where a birthday under Dates, their own or one moving over, overrules the merged profile's birth date. */
+/** The survivor's record where a birthday under Dates, or their own year-less record day, overrules the merged profile. */
 function birthDateUnderRows(tx: Db, { keepId, mergedId }: Merging): BirthDate | undefined {
 	const born = (id: string): Born => ({
 		record: tx
@@ -205,7 +205,9 @@ function birthDateUnderRows(tx: Db, { keepId, mergedId }: Merging): BirthDate | 
 			.map((row) => row.date)
 	});
 	const keep = born(keepId);
-	const rule = keep.rowDates.length > 0 ? birthDateBesideRow : birthDateUnderMovedRow;
+	// A year-less record day counts too: the merged record's rows go, and may hold the only year.
+	const besideOwn = keep.rowDates.length > 0 || keep.record.birthDatePrecision === 'month_day';
+	const rule = besideOwn ? birthDateBesideRow : birthDateUnderMovedRow;
 	return rule(keep, born(mergedId));
 }
 
