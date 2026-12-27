@@ -22,7 +22,6 @@ export const giftsChristmas = {
 		`An idea can be at most ${p.max} characters.`,
 	'gifts.christmas.add': 'Add',
 	'gifts.christmas.ideaMissing': 'Write the idea first.',
-	'gifts.christmas.ideaNoted': (p: { name: string }) => `Idea noted for ${p.name}`,
 	'gifts.christmas.openPage': (p: { name: string }) => `Open ${p.name}’s page`,
 	'gifts.christmas.someoneElse': 'Someone else for Christmas',
 	'gifts.christmas.pick': 'Type a name…',

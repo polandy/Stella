@@ -308,8 +308,6 @@ export const home = {
 	'home.forms.needPersonTodo': 'Choose who the to-do is about.',
 	'home.forms.needIdea': 'Say what the idea is.',
 	'home.forms.needTodo': 'Say what is to do.',
-	'home.forms.ideaNoted': (p: { name: string }) => `Idea noted for ${p.name}`,
-	'home.forms.todoSaved': (p: { name: string }) => `To-do saved for ${p.name}`,
 	'home.forms.open': 'Open',
 	'home.forms.offline': 'This form needs a connection. What you typed stays here.',
 	'home.forms.person': 'New person',
