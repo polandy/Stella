@@ -9,7 +9,7 @@ import type { AskRecord } from '../../assistant/ask-records';
 import { createAssistantServices, type AssistantWiring } from './assistant';
 import { eq, like } from 'drizzle-orm';
 import type { Proposal } from '../../assistant/proposals';
-import { contact } from '../db/schema';
+import { contact, journalEntry } from '../db/schema';
 import { demoServicesWiring } from '../testing/demo-services';
 import { createServices } from './app-services';
 
@@ -363,6 +363,28 @@ describe('the partnership a death would end, as the server reads it', () => {
 
 	it('names nobody the member cannot see', async () => {
 		expect((await markusAsRead(true)).partner).toBeNull();
+	});
+});
+
+describe('the moments a correction may mean, as the server reads them', () => {
+	it('names the author of another member’s and marks the member’s own', async () => {
+		const wiring = demoServicesWiring();
+		const at = { householdId: household, contactId: 'demo-c-noah', subjectKey: 'demo-c-noah' };
+		wiring.db
+			.insert(journalEntry)
+			.values([
+				{ ...at, id: 'own', createdBy: admin.id, entryDate: '2026-11-30', body: 'Im Kino' },
+				{ ...at, id: 'theirs', createdBy: lukas.id, entryDate: '2026-11-29', body: 'Im Zoo' }
+			])
+			.run();
+		const { weigh } = createServices(wiring).mcp.tools;
+		const foundOn = async (day: string) => {
+			const correction: Proposal = { ...deathOf('demo-c-noah'), kind: 'momentChange', day };
+			const [weighed] = await weigh(admin, [correction], today);
+			return weighed?.found?.['demo-c-noah']?.map(({ id, mine, author }) => [id, mine, author]);
+		};
+		expect(await foundOn('2026-11-30')).toEqual([['own', true, null]]);
+		expect(await foundOn('2026-11-29')).toEqual([['theirs', false, 'Lukas Brunner']]);
 	});
 });
 

@@ -279,6 +279,18 @@ describe('the row of a note put right', () => {
 			{ expect: 'Spielt Cello\nund singt\nKlang', command: { payload: { title: 'Klang' } } }
 		]);
 	});
+
+	it('leaves the other notes it may mean as they were once a save found the picked one changed', () => {
+		const loan = { ...cello, id: 'n2', title: 'Cello ist geliehen', also: null };
+		const picked = chosenAs(reviewed(proposals, [cello, loan]), fieldKey('0', 'record'), 'n1');
+		const stale = unwritten(picked, {
+			stale: [{ key: '0', current: 'Spielt Cello gern\nMusik' }],
+			refused: null
+		});
+		expect(rowOf(stale)?.expect).toBe('Spielt Cello gern\nMusik');
+		const other = chosenAs(stale, fieldKey('0', 'record'), 'n2');
+		expect(rowOf(other)?.expect).toBe('Cello ist geliehen\n');
+	});
 });
 
 describe('the rows of a description and a gender', () => {
