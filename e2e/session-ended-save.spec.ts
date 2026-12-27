@@ -166,3 +166,48 @@ test('showing a muted date again after the session ended does not say it is show
 	await expect(show).toBeVisible();
 	await fitsEverySize(page);
 });
+
+test('a sheet saved after the session ended offers Sign in inside the sheet', async ({
+	page,
+	context
+}) => {
+	const title = `Kite ${runLetters()}`;
+	await page.goto('/gifts/stock');
+	await appReady(page);
+	await page.getByTestId('stock-add').click();
+	const sheet = page.getByTestId('stock-sheet');
+	await sheet.getByTestId('stock-title').fill(title);
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+	await page
+		.getByTestId('stock-item')
+		.filter({ hasText: title })
+		.getByTestId('stock-item-edit')
+		.click();
+	const field = sheet.getByTestId('stock-title');
+	await field.fill(`${title} with a long tail`);
+
+	await sessionEnds(context);
+	await sheet.getByTestId('stock-save').click();
+
+	const notice = page.getByTestId('toast-notice').filter({ hasText: 'Not saved' });
+	await expect(notice).toHaveText(/Not saved: you are signed out\./);
+	await expect(field).toHaveValue(`${title} with a long tail`);
+	await fitsEverySize(page);
+
+	// The click fails on a notice behind the backdrop, where `toBeVisible` would pass.
+	const opened = context.waitForEvent('page');
+	await notice.getByRole('link', { name: 'Sign in' }).click();
+	const tab = await opened;
+	await tab.getByRole('button', { name: 'Sign in as demo user' }).click();
+	await expect(tab.getByRole('heading', { name: 'What happened?' })).toBeVisible();
+	await tab.close();
+
+	await sheet.getByTestId('stock-save').click();
+	await expect(sheet).toBeHidden();
+	// The notice outlives the sheet, so it has to leave the closed dialog.
+	await expect(notice.getByRole('link', { name: 'Sign in' })).toBeVisible();
+	await expect(
+		page.getByTestId('stock-item').filter({ hasText: `${title} with a long tail` })
+	).toHaveCount(1);
+});
