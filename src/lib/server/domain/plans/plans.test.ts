@@ -300,8 +300,11 @@ describe('answering a passed idea', () => {
 		).toBe('That day is over. Choose one still ahead.');
 	});
 
-	it('leaves one moved to another day and booked meanwhile as it is, whatever the old answer', async () => {
-		for (const when of [{ kind: 'on_date', on: '2027-11-20' } as const, null]) {
+	for (const [answer, when] of [
+		['next year', { kind: 'on_date', on: '2027-11-20' } as const],
+		['some time', null]
+	] as const)
+		it(`leaves one moved to another day and booked meanwhile as it is, answered ${answer}`, async () => {
 			const ref = await passed();
 			await editPlan(deps, ANDY, {
 				...zoo(),
@@ -316,8 +319,7 @@ describe('answering a passed idea', () => {
 			});
 			await answerPlanWhen(deps, JULIA, { ...ref, when });
 			expect(plans.rows.get(ref.planId)).toEqual(before as never);
-		}
-	});
+		});
 
 	it('leaves one kept for some time meanwhile as it is', async () => {
 		const ref = await passed();
