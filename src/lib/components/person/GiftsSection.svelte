@@ -25,6 +25,7 @@
 	import { outbox } from '#lib/pwa/outbox.svelte.js';
 	import { useRemovals } from '#lib/undo/context.svelte.js';
 	import { removalKey } from '#lib/undo/keys.js';
+	import { sayAddedTo } from '#lib/undo/added-toast.svelte.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
 	import { birthOf } from '#lib/when/resolve.js';
 	import { giftAddCommand } from './gift-add-command';
@@ -134,10 +135,6 @@
 		const asked = opensGiftGroup(to.url);
 		if (asked && data.giftGroups.some((group) => group.id === asked)) openGroupId = asked;
 	});
-	/** Where a gift just saved shows: its own tab. */
-	function showTabOf(kind: AddableGiftState) {
-		tab = kind === 'idea' ? 'ideas' : kind;
-	}
 	const closeAdding = () => (open = false);
 
 	// Noting a gift saves through the outbox, keeping it when Stella cannot take it (docs/dev/02 §2.18).
@@ -147,9 +144,12 @@
 				toCommand: (formData, id) => issueCommandOrNull(giftAddCommand(formData, id, c.id)),
 				about: c.displayName,
 				errorKey: 'giftError',
-				onApplied: (_result, command) => {
-					removals.notify(t('components.saved'));
-					if (command.type === 'gift.add') showTabOf(command.payload.state);
+				onApplied: (result, command) => {
+					const gift = command.type === 'gift.add' ? command.payload : null;
+					if (gift?.state === 'idea') sayAddedTo({ removals, t }, 'idea', c, result);
+					else removals.notify(t('components.saved'));
+					// A gift just saved shows under its own tab.
+					if (gift) tab = gift.state === 'idea' ? 'ideas' : gift.state;
 					closeAdding();
 				},
 				onKept: closeAdding

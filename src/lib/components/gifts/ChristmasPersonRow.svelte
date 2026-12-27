@@ -22,7 +22,8 @@
 	import { removalKey } from '#lib/undo/keys.js';
 	import { reachability } from '#lib/pwa/reachability.svelte.js';
 	import { postListAction, refusalOf } from '#lib/gifts/christmas-list-post.svelte.js';
-	import { submitAction } from '#lib/undo/submit-action.js';
+	import { sayAdded } from '#lib/undo/added-toast.svelte.js';
+	import { setIdOf } from '#lib/undo/saved-notice.js';
 
 	// One person of the Christmas card (docs/dev/02 §2.25.18): the row unfolds to their gifts, each given or bought in one tap, and one field for a new idea.
 	interface Props {
@@ -83,7 +84,7 @@
 		ideaError: v.optional(v.object({ message: v.string() })),
 		giftError: v.optional(v.string()),
 		giftRowError: v.optional(v.object({ message: v.string() })),
-		ideaAdded: v.optional(v.object({ giftId: v.string() }))
+		ideaAdded: v.optional(v.object({ changeSetId: v.nullable(v.string()) }))
 	});
 	const readResult = (data: unknown) => {
 		const parsed = v.safeParse(Refusal, data);
@@ -105,18 +106,6 @@
 		const ok = await postListAction(undoListAction(entryBeforeTakeOff(row)), row.contactId);
 		await invalidateAll();
 		if (!ok) removals.notify(t('errors.gift.couldNotSave'));
-	}
-
-	async function takeBack(giftId: string) {
-		const body = new FormData();
-		body.set('giftId', giftId);
-		body.set('contactId', row.contactId);
-		try {
-			await submitAction((url, init) => window.fetch(url, init), '/gifts?/removeIdea', body);
-		} catch {
-			removals.notify(t('errors.gift.couldNotSave'));
-		}
-		await invalidateAll();
 	}
 </script>
 
@@ -230,15 +219,9 @@
 						}
 						await update();
 						if (result.type !== 'success') return;
-						const added =
-							'ideaAdded' in readResult(result.data)
-								? readResult(result.data).ideaAdded
-								: undefined;
-						if (added)
-							removals.notify(
-								t('gifts.christmas.ideaNoted', { name: row.firstName }),
-								() => void takeBack(added.giftId)
-							);
+						const read = readResult(result.data);
+						const setId = setIdOf('ideaAdded' in read ? read.ideaAdded : null);
+						sayAdded({ removals, t }, { kind: 'idea', name: row.firstName, setId });
 					};
 				}}
 			>

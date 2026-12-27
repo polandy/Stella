@@ -1,4 +1,4 @@
-import * as v from 'valibot';
+import { setIdOf } from '#lib/undo/saved-notice.js';
 import { fromFormData } from '#lib/commands/form-data.js';
 import { GiftMarkGivenSchema } from '#lib/commands/gift-todo-payloads.js';
 import { QUICK_IDEA_TITLE_MAX, readQuickIdea } from '#lib/gifts/quick-idea.js';
@@ -103,7 +103,7 @@ export const actions = {
 	recordGifts: async ({ request, locals }) =>
 		recordGivenFromForm(locals, await request.formData(), '/gifts'),
 
-	/** One field on the Christmas card (§2.25.18): an idea for Christmas, answered in place so its toast can take it back. */
+	/** One field on the Christmas card (§2.25.18): an idea for Christmas, answered in place with the set its toast takes back. */
 	addIdea: async ({ request, locals }) => {
 		const form = await request.formData();
 		const idea = readQuickIdea(form);
@@ -131,26 +131,8 @@ export const actions = {
 			{
 				contactId: idea.contactId,
 				back: '/gifts',
-				reply: (result) => ({
-					ideaAdded: {
-						contactId: idea.contactId,
-						giftId: v.parse(v.object({ giftId: v.string() }), result).giftId
-					}
-				})
+				reply: (result) => ({ ideaAdded: { changeSetId: setIdOf(result) } })
 			}
-		);
-	},
-
-	/** Undo of `addIdea`: the one idea it made leaves again. */
-	removeIdea: async ({ request, locals }) => {
-		const form = await request.formData();
-		return applyGiftCommand(
-			locals,
-			form,
-			'gift.remove',
-			{ giftId: textOf(form, 'giftId') ?? '' },
-			'giftRowError',
-			{ contactId: textOf(form, 'contactId') ?? '', back: '/gifts' }
 		);
 	},
 

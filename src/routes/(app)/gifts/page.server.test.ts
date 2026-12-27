@@ -383,7 +383,7 @@ describe('the Christmas card quick idea', () => {
 			.all(member.householdId);
 		const user = { ...MEMBER, id: member.id, householdId: member.householdId };
 		const viewer = { id: user.id, householdId: user.householdId };
-		const post = (action: 'addIdea' | 'removeIdea', fields: Record<string, string>) =>
+		const post = (action: 'addIdea', fields: Record<string, string>) =>
 			answerOf(actions[action](routeEvent({ services, user, params: {}, form: formOf(fields) })));
 		const open = () => listOpenIdeas(services.gifts.giftDeps, viewer);
 		return { wiring, services, user, anna: anna!.id, post, open };
@@ -392,7 +392,10 @@ describe('the Christmas card quick idea', () => {
 	it('addIdea notes an idea for Christmas for that person', async () => {
 		const { wiring, anna, post, open } = setup();
 		const answer = await post('addIdea', { contactId: anna, title: '  Scarf ' });
-		expect(answer).toMatchObject({ kind: 'data', data: { ideaAdded: { contactId: anna } } });
+		expect(answer).toMatchObject({
+			kind: 'data',
+			data: { ideaAdded: { changeSetId: expect.any(String) } }
+		});
 		const [idea, ...rest] = await open();
 		expect(rest).toEqual([]);
 		expect(idea).toMatchObject({
@@ -400,9 +403,6 @@ describe('the Christmas card quick idea', () => {
 			title: 'Scarf',
 			when: { kind: 'on_date', on: christmasFrom(todayFor(systemClock)).date }
 		});
-		expect(idea!.id).toBe(
-			(answer as { data: { ideaAdded: { giftId: string } } }).data.ideaAdded.giftId
-		);
 		expect(
 			wiring.sqlite
 				.query(`SELECT visibility, hidden_from_recipient AS hidden, state FROM gift WHERE id = ?`)
@@ -456,24 +456,6 @@ describe('the Christmas card quick idea', () => {
 			data: { giftError: t('errors.contact.notFound') }
 		});
 		expect(await open()).toEqual([]);
-	});
-
-	it('removeIdea removes the idea it is given and nothing else', async () => {
-		const { anna, post, open } = setup();
-		const added = async (title: string) =>
-			(
-				(await post('addIdea', { contactId: anna, title })) as {
-					data: { ideaAdded: { giftId: string } };
-				}
-			).data.ideaAdded.giftId;
-		const scarf = await added('Scarf');
-		const kite = await added('Kite');
-		expect(await post('removeIdea', { contactId: anna, giftId: scarf })).toEqual({
-			kind: 'redirect',
-			status: 303,
-			location: '/gifts'
-		});
-		expect((await open()).map((idea) => idea.id)).toEqual([kite]);
 	});
 });
 

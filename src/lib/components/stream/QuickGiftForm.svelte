@@ -16,7 +16,7 @@
 		/** The writer's day, which *Birthday* and *Christmas* count from. */
 		today: string;
 		oncancel: () => void;
-		onsaved: (person: SelectablePerson, href: string) => void;
+		onsaved: (person: SelectablePerson, href: string, setId: string | null) => void;
 	}
 	let { today, ...props }: Props = $props();
 

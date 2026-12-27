@@ -14,6 +14,9 @@ export const common = {
 	'common.loading': 'Loading…',
 	'common.undo': 'Undo',
 	'undo.done': 'Undone',
+	'undo.saved.idea': (p: { name: string }) => `Idea noted for ${p.name}`,
+	'undo.saved.todo': (p: { name: string }) => `To-do saved for ${p.name}`,
+	'undo.saved.outing': (p: { name: string }) => `Outing saved for ${p.name}`,
 	'undo.failed': 'That could not be undone.',
 	'undo.needsConnection': 'Undo needs a connection.',
 	/** The mark on the person a member has said they are (docs/dev/02 §2.1.3). */
