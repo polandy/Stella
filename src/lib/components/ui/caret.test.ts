@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from 'bun:test';
+import { activeHandle } from '#lib/mentions/picker.js';
 import {
 	caretBox,
 	fitToText,
 	keepCaretClear,
+	signToType,
 	visibleBand,
 	type CaretPage,
 	type PageElement
@@ -188,5 +190,28 @@ describe('keepCaretClear', () => {
 		const parent = scroller();
 		keepCaretClear(field('one\ntwo', { parent, caret: 1 }), bar, page);
 		expect(parent.scrolled).toEqual([{ top: 28, behavior: 'instant' }]);
+	});
+});
+
+describe('signToType', () => {
+	it('types the sign alone at the start, after a space or an opening bracket', () => {
+		expect(signToType('', 0, '@')).toBe('@');
+		expect(signToType('met ', 4, '@')).toBe('@');
+		expect(signToType('one\n', 4, '#')).toBe('#');
+		expect(signToType('hut (', 5, '#')).toBe('#');
+	});
+
+	it('sets it off from the word before the caret, so its list opens', () => {
+		expect(signToType('met', 3, '@')).toBe(' @');
+		expect(signToType('hut, sun', 4, '#')).toBe(' #');
+		expect(signToType('mail a@', 7, '@')).toBe(' @');
+		const typed = `met${signToType('met', 3, '@')}`;
+		expect(activeHandle(typed, typed.length)).toEqual({ start: 4, query: '' });
+	});
+
+	it('types none where the same sign was just typed', () => {
+		expect(signToType('@', 1, '@')).toBe('');
+		expect(signToType('up #', 4, '#')).toBe('');
+		expect(signToType('up @', 4, '#')).toBe(' #');
 	});
 });
