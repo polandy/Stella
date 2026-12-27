@@ -2103,7 +2103,7 @@ test('someone joins a circle there is; an unknown one is said with a link and ma
 	const unknown = `Turnverein${letters}`;
 	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
 	const line = proposals(page).getByTestId('proposal-unknown');
-	await expect(line).toHaveText(`Stella knows no circle “${unknown}”`);
+	await expect(line).toContainText(`Stella knows no circle “${unknown}”`);
 	await expect(line.getByRole('link')).toHaveAttribute('href', pageOf(julia));
 	await expect(proposals(page).locator('[data-proposal]')).toHaveCount(0);
 	await page.goto('/circles');
@@ -3096,6 +3096,143 @@ for (const viewport of [
 
 		await fieldOf(change, 'text').locator('[data-value]').click();
 		await expect(fieldOf(change, 'text').getByRole('textbox')).toBeVisible();
+		await expectFitsWidth(page);
+	});
+}
+
+const circleRow = (page: Page, title: string) => row(page, 'circle').filter({ hasText: title });
+
+test('an unknown circle is made by the row Create it adds, saved with the join and taken back with it', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const julia = `Julia${letters} Frei`;
+	await seedHousehold(page, [julia]);
+	const unknown = `Turnverein${letters}`;
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
+	const line = proposals(page).getByTestId('proposal-unknown');
+	await expect(line).toContainText(`Stella knows no circle “${unknown}”`);
+	await line.getByTestId('create-circle').click();
+	await expect(proposals(page).getByTestId('proposal-unknown')).toHaveCount(0);
+
+	const [making, joining] = [
+		circleRow(page, 'Create a circle'),
+		circleRow(page, 'Add to a circle')
+	];
+	await expect(fieldOf(making, 'circle')).toContainText(unknown);
+	await expect(making.getByRole('checkbox')).toBeChecked();
+	await expect(joining.getByRole('checkbox')).toBeChecked();
+
+	// Without the circle the join has nothing to join, and says so.
+	await making.getByRole('checkbox').uncheck();
+	await expect(joining).toContainText('Create the circle first.');
+	await expect(joining.getByRole('checkbox')).toBeDisabled();
+	await making.getByRole('checkbox').check();
+	await expect(joining).not.toContainText('Create the circle first.');
+	await saveAll(page);
+
+	await expect(async () => {
+		await page.goto(pageOf(julia));
+		await expect(page.getByRole('link', { name: unknown }).first()).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	await page.goto('/circles');
+	await appReady(page);
+	await page.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
+	await expect(page.getByTestId('circle-cards').getByRole('listitem')).toHaveCount(1);
+
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
+	await expect(circleRow(page, 'Create a circle')).toHaveCount(0);
+	await expect(proposals(page).getByTestId('proposal-unknown')).toHaveCount(0);
+});
+
+test('undo takes the made circle and the join away together', async ({ page }) => {
+	const letters = runLetters();
+	const julia = `Julia${letters} Frei`;
+	await seedHousehold(page, [julia]);
+	const unknown = `Turnverein${letters}`;
+	await sortOnHome(page, `Julia${letters} ist jetzt im Kreis ${unknown}.`);
+	await proposals(page).getByTestId('create-circle').click();
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText(/^2 items saved$/);
+
+	await saved(page).getByRole('button', { name: 'Undo everything' }).click();
+	await expect(saved(page).getByRole('heading')).toHaveText('Everything undone');
+	await page.goto('/circles');
+	await appReady(page);
+	await page.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
+	await expect(page.getByTestId('circle-cards').getByRole('listitem')).toHaveCount(0);
+	await page.goto(pageOf(julia));
+	await expect(page.getByRole('link', { name: unknown })).toHaveCount(0);
+});
+
+test('a circle is made, renamed and given a role by a sentence each, and undo puts all back', async ({
+	page
+}) => {
+	const letters = runLetters();
+	const julia = `Julia${letters} Frei`;
+	const choir = `Chor${letters}`;
+	await seedHousehold(page, [julia], [], {}, [
+		{ name: choir, members: [{ person: julia, role: 'Kasse' }] }
+	]);
+	const [made, renamed, role] = [
+		`Wandern${letters}`,
+		`Kirchenchor${letters}`,
+		`Leiterin${letters}`
+	];
+	await sortOnHome(
+		page,
+		`Leg den Kreis ${made} an. Der Kreis ${choir} heisst jetzt ${renamed}. Julia${letters} ist im Kreis ${choir} jetzt ${role}.`
+	);
+	await expect(fieldOf(circleRow(page, 'Create a circle'), 'circle')).toContainText(made);
+	const renaming = circleRow(page, 'Rename a circle');
+	await expect(fieldOf(renaming, 'circle').getByTestId('proposal-previous')).toContainText(choir);
+	await expect(fieldOf(renaming, 'circle').locator('[data-value]')).toContainText(renamed);
+	const giving = circleRow(page, 'Change a role in a circle');
+	await expect(fieldOf(giving, 'role').getByTestId('proposal-previous')).toContainText('Kasse');
+	await expect(fieldOf(giving, 'role').locator('[data-value]')).toContainText(role);
+	await primary(page).click();
+	await expect(saved(page).getByRole('heading')).toHaveText(/^3 items saved$/);
+
+	await page.goto('/circles');
+	await appReady(page);
+	await page.getByRole('searchbox', { name: 'Find a circle' }).fill(letters);
+	await expect(page.getByTestId('circle-cards').getByRole('listitem')).toHaveCount(2);
+	await expect(page.getByTestId('circle-cards')).toContainText(renamed);
+	await expect(page.getByTestId('circle-cards')).not.toContainText(choir);
+
+	await page.goto('/');
+	await appReady(page);
+});
+
+for (const viewport of [
+	{ width: 360, height: 800 },
+	{ width: 390, height: 844 },
+	{ width: 1194, height: 834 }
+]) {
+	test(`circle rows fit at ${viewport.width} px, their name open`, async ({ page }) => {
+		const letters = runLetters();
+		const julia = `Julia${letters} Frei`;
+		const choir = `Chor${letters}`;
+		await seedHousehold(page, [julia], [], {}, [
+			{ name: choir, members: [{ person: julia, role: 'Kasse' }] }
+		]);
+		await page.setViewportSize(viewport);
+		await page.goto('/?compose');
+		await appReady(page);
+		await field(page).fill(
+			`Leg den Kreis Wandern${letters} an. Der Kreis ${choir} heisst jetzt Kirchenchor${letters}. Julia${letters} ist im Kreis ${choir} jetzt Leiterin${letters}. Julia${letters} ist jetzt im Kreis Turnverein${letters}.`
+		);
+		await sortButton(page).click();
+		await expect(circleRow(page, 'Create a circle')).toBeVisible();
+		await expect(circleRow(page, 'Rename a circle')).toBeVisible();
+		await expect(circleRow(page, 'Change a role in a circle')).toBeVisible();
+		await proposals(page).getByTestId('create-circle').click();
+		await expect(circleRow(page, 'Create a circle')).toHaveCount(2);
+		await expectFitsWidth(page);
+		await fieldOf(circleRow(page, 'Rename a circle'), 'circle').locator('[data-value]').click();
+		await expect(
+			fieldOf(circleRow(page, 'Rename a circle'), 'circle').getByRole('textbox')
+		).toBeVisible();
 		await expectFitsWidth(page);
 	});
 }

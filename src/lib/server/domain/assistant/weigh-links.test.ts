@@ -189,11 +189,21 @@ describe('weighing a circle and a tag', () => {
 	it('finds the one there is, slip and all, with whom the member sees in it', async () => {
 		await store(link.join('lea', 'chor'));
 		expect(await naming('circleJoin', 'Chro')).toEqual([
-			{ id: 'chor', name: 'Chor', members: ['lea'] }
+			{ id: 'chor', name: 'Chor', members: ['lea'], roles: {} }
 		]);
 		expect(await naming('tagRemove', '#Velo')).toEqual([
 			{ id: 'velo', name: 'velo', members: ['tom'] }
 		]);
+	});
+
+	it('reads the role each member holds, for the kinds that change a circle', async () => {
+		await store(
+			commandWith('circle.join', { contactId: 'lea', circleName: 'Chor', role: 'Kassier' })
+		);
+		for (const kind of ['circleRename', 'circleRole', 'circleCreate'] as const)
+			expect(await naming(kind, 'Chor')).toEqual([
+				{ id: 'chor', name: 'Chor', members: ['lea'], roles: { lea: 'Kassier' } }
+			]);
 	});
 
 	it('finds none for an unknown name, for a tag’s name as a circle, or for a circle out of sight', async () => {
