@@ -55,5 +55,9 @@ export async function submitAction(
 		(await response.json()) as { type?: string; status?: number; location?: string }
 	);
 	if (result.type === 'success' || result.type === 'redirect') return;
-	throw new ActionFailedError(action, result.status ?? response.status, JSON.stringify(result));
+	throw new ActionFailedError(
+		action,
+		result.status ?? response.status,
+		result.type === 'failure' ? JSON.stringify(result) : undefined
+	);
 }

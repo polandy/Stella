@@ -229,6 +229,30 @@ test('a stale Done or Delete from Home leaves an outing moved meanwhile alone', 
 	await expect(ask(page, titles.run)).toHaveCount(0);
 });
 
+test('a stale Done from the only question says why after Home reloads', async ({
+	page,
+	context
+}) => {
+	await page.clock.install({ time: new Date(FIXED_NOW) });
+	await signIn(page);
+	const { titles } = await seedMia(page, ['walk']);
+	await page.goto('/');
+	await openEverythingAhead(page);
+	await expect(ask(page, titles.walk)).toBeVisible();
+
+	const other = await context.newPage();
+	await other.clock.install({ time: new Date(FIXED_NOW) });
+	await other.goto('/');
+	await openEverythingAhead(other);
+	await ask(other, titles.walk).getByRole('button', { name: 'Next year' }).click();
+	await expect(ask(other, titles.walk)).toHaveCount(0);
+
+	await ask(page, titles.walk).getByTestId('plan-done').click();
+	// Nothing else is ahead, so the reload unmounts the rail: only the toast still says why.
+	await expect(page.getByTestId('toast-notice').filter({ hasText: MOVED_TEXT })).toBeVisible();
+	await expect(ask(page, titles.walk)).toHaveCount(0);
+});
+
 test('the other member sees the shared ideas on Home, never a private one', async ({
 	page,
 	browser
