@@ -56,6 +56,10 @@ household has written lately, to see whose date comes up next, and what is still
   ticked off a `Keep`-sized secondary button, *Add it instead*. Where several fit, `RecordPick` lists them as
   full-width buttons, the title over a `text-xs` line with its stage and the day it was noted; the picked one is
   `--primary-soft`. A note of somebody else adds *Written by* and no box.
+- A delete or a merge of a person (docs/dev/02 §2.28.15) sits under *Removing* too. A delete offers *Archive
+  instead*, a merge *Swap*, and a merge that would show a private person asks in the row with a tick box of
+  its own; the row's box stays off until that is ticked. While such a row is ticked the save button is
+  bordered with a `--danger` label and names act and person, wrapping on a phone.
 - A value always reads in full: it wraps, and its editor grows with the text. It takes no line
   break; Enter closes the editor and Escape restores, neither submits the composer.
 - Under the rows, each change Stella cannot make yet is one `text-sm` `--fg-muted` line, *Not

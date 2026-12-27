@@ -6,6 +6,13 @@ import {
 } from '../../access/visibility';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
+import { phrase } from '../../../i18n/phrase';
+import { TranslatableError } from '../../../i18n/translatable';
+import {
+	countsValue,
+	type PersonStanding,
+	type RecordCounts
+} from '../../../commands/record-counts';
 import { activityRecord } from '../activity/activity';
 import type { ContactRepository } from './contacts';
 import {
@@ -15,6 +22,7 @@ import {
 	mergeRevealsPrivate
 } from './merge-plan';
 import { mergeProfiles } from './merge-profile';
+import { ContactGoneError } from './require-visible';
 
 // What hangs off a contact goes by ON DELETE CASCADE; only photo bytes are unlinked here, through a port, so `contacts` knows nothing of `media` (ADR-121).
 
@@ -36,6 +44,66 @@ export interface MergeContactDeps {
 	contacts: Pick<ContactRepository, 'readForMerge' | 'mergeMergeableBy'>;
 	ids: IdGenerator;
 	clock: Clock;
+}
+
+/** Reads the standing of each of `ids` the viewer sees, by id. */
+export interface PersonStandingReads {
+	standingsOf(viewer: Viewer, ids: readonly string[]): Promise<Record<string, PersonStanding>>;
+}
+
+/** The counts a preview showed are no longer the ones on record, so nothing was done. */
+export class CountsChangedError extends TranslatableError {
+	constructor(readonly counts: RecordCounts) {
+		super(phrase('assistant.changedMeanwhile'), 'CountsChangedError');
+	}
+}
+
+/** The merge was refused: one of the two is out of reach, or the member is no admin. */
+export class MergeFailedError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.merge.failed'), 'MergeFailedError');
+	}
+}
+
+/** Refuses when `shown` is not what stands on the person now; without `shown` nothing is compared. */
+async function requireCounted(
+	{ standings }: { standings: PersonStandingReads },
+	viewer: Viewer,
+	id: string,
+	shown: RecordCounts | undefined
+): Promise<void> {
+	if (!shown) return;
+	const standing = (await standings.standingsOf(viewer, [id]))[id];
+	if (!standing) throw new ContactGoneError();
+	if (countsValue(standing.counts) !== countsValue(shown))
+		throw new CountsChangedError(standing.counts);
+}
+
+/** `deleteContact` as the command applies it: compared with what the member was shown, refused when it did nothing. */
+export async function removeCounted(
+	deps: DeleteContactDeps & { standings: PersonStandingReads },
+	remover: Remover,
+	{ contactId, counts }: { contactId: string; counts?: RecordCounts | undefined }
+): Promise<void> {
+	await requireCounted(deps, remover, contactId, counts);
+	if (!(await deleteContact(deps, remover, contactId))) throw new ContactGoneError();
+}
+
+/** `mergeContacts` as the command applies it, the counts being the merged person's. */
+export async function mergeCounted(
+	deps: MergeContactDeps & { standings: PersonStandingReads },
+	remover: Remover,
+	merge: {
+		contactId: string;
+		mergedId: string;
+		confirmReveal: boolean;
+		counts?: RecordCounts | undefined;
+	}
+): Promise<void> {
+	const { contactId, mergedId, confirmReveal, counts } = merge;
+	await requireCounted(deps, remover, mergedId, counts);
+	if (!(await mergeContacts(deps, remover, contactId, mergedId, confirmReveal)))
+		throw new MergeFailedError();
 }
 
 /** Takes back a person a change set added (docs/dev/02 §2.28.5). */

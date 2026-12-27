@@ -2,17 +2,18 @@ import type { JsonCommand } from '../commands/commands';
 import type { ImportantDateKind } from '../dates/kinds';
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { Distinction } from '../people/namesakes';
+import type { PersonStanding } from '../commands/record-counts';
+import type { MemberRights } from './person-record-change';
 import type { ContactRemoval, ContactValue } from './contact-values';
 import type { PersonChoice } from './people';
 import { filedGiversOf, isSurpriseFor } from './gift-surprise';
 import type { Group } from './memberships';
 import type { RecordedPerson } from './person-facts';
+import type { ItemKind, ProposalKind } from './proposal-kinds';
 import type { Action, Intent, NotYetAction, Relation } from './reading';
 import type { RecordEntry } from './records';
 import type { LinkRecords } from './weigh-link';
 import { givenDay, resolveWhen } from './when';
-
-import { type ItemKind, type ProposalKind } from './proposal-kinds';
 
 export * from './proposal-kinds';
 
@@ -83,6 +84,8 @@ export interface Proposal extends Omit<Item, 'kind'> {
 	hiddenTitles?: Readonly<Record<string, readonly string[]>>;
 	/** What is on record of everyone a change to the person may be about, as weighed; sent once, on `SortedOut`. */
 	records?: Record<string, RecordedPerson>;
+	/** What stands on everyone a delete or a merge may be about; sent once, on `SortedOut`. */
+	standings?: Record<string, PersonStanding>;
 }
 
 /** A proposal a write command of its own exists for, one to one. */
@@ -143,6 +146,10 @@ export interface SortedOut {
 	context: Record<string, Distinction>;
 	/** What is on record of everyone the member may pick, read only for a change to a person. */
 	records?: Record<string, RecordedPerson>;
+	/** What stands on everyone the member may pick, read only for a change to a person's whole record. */
+	standings?: Record<string, PersonStanding>;
+	/** Set beside `standings`: what the member may do with a record. */
+	member?: MemberRights;
 	/** Every link the member may see, read only for a change to a link. */
 	links?: LinkRecords;
 	/** Circles and tags the text names that Stella does not know. */
@@ -162,7 +169,6 @@ export interface UnknownGroup {
 export interface NotYetLine {
 	action: NotYetAction;
 	name: string;
-	other: string | null;
 	personId: string | null;
 }
 
@@ -170,10 +176,9 @@ export interface NotYetLine {
 export function notYetLines({ notYet, names }: Pick<SortedOut, 'notYet' | 'names'>): NotYetLine[] {
 	const nameOf = (choice: PersonChoice) =>
 		choice.status === 'known' ? (names[choice.id] ?? choice.id) : choice.said;
-	const lines = notYet.map(({ action, person, other }) => ({
+	const lines = notYet.map(({ action, person }) => ({
 		action,
 		name: nameOf(person),
-		other: other && nameOf(other),
 		personId: person.status === 'known' ? person.id : null
 	}));
 	const said = lines.map((line) => JSON.stringify(line));

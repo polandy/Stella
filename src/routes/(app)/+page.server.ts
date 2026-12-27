@@ -33,7 +33,7 @@ import { memoryBandForView } from './_shared/memories-view';
 import { readChristmas } from './_shared/christmas-summary';
 import { askAction } from './ask';
 import { closeNewsAction, homeIsBusy, newsForHome } from './home-news';
-import { applyChangeSetAction, undoChangeSetAction } from './change-set';
+import { applyAloneAction, applyChangeSetAction, undoChangeSetAction } from './change-set';
 import { sortItOutAction } from './sort-it-out';
 import { memoriesOn } from '#lib/server/domain/memories/memories.js';
 import { MEMORY_BAND_CAP, MEMORY_STRIP_CAP } from '#lib/memories/memories.js';
@@ -171,6 +171,8 @@ export const actions: Actions = {
 	// A previewed set of changes, saved and taken back (docs/dev/02 §2.28.5).
 	applyChangeSet: applyChangeSetAction,
 	undoChangeSet: undoChangeSetAction,
+	// A person deleted or merged, which stands alone (docs/dev/02 §2.28.15).
+	applyAlone: applyAloneAction,
 	capture: async ({ request, locals }) => {
 		const viewer = requireViewer(locals);
 		const author = {

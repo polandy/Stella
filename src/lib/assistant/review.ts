@@ -1,23 +1,19 @@
-import type { JsonCommand } from '../commands/commands';
 import type { GiftOccasionPreset } from '../gifts/gifts';
 import type { ComposerReading } from '../stream/composer-reading';
 import { foldName } from '../immich/match';
 import { isGuessed, isNewPersonId, type PersonChoice } from './people';
 import type { PersonChange } from './person-change';
 import {
-	commandOf,
-	isAddedKind,
-	isPersonChange,
-	isRecordChange,
-	isRelated,
+	isPersonRecord,
 	removes,
+	standsAlone,
 	type CommandFrame,
-	type ItemProposal,
 	type Proposal,
 	type SortedOut
 } from './proposals';
 import { insteadOf, markingIdea } from './record-proposals';
-import { alongsideOf, besideOf, seenBy } from './review-beside';
+import { alongsideOf, besideOf, filedBy } from './review-beside';
+import { withoutAlone } from './review-edits';
 import { changeOf, fieldKey, sortedNow, weighedFor } from './review-records';
 
 import {
@@ -26,6 +22,7 @@ import {
 	isLacking,
 	newPeopleOf,
 	personOf,
+	recordedOf,
 	type NewPerson,
 	type SetCommand
 } from './review-people';
@@ -201,7 +198,7 @@ function personRow(
 			alongside,
 			otherEnd:
 				(other && proposal.other && { choice: other, key: choiceKey(proposal.other) }) ?? null,
-			ticked: startsUnticked(proposal, change)
+			ticked: startsUnticked(review, proposal, change)
 				? review.picked.includes(key)
 				: !review.unticked.includes(key),
 			nothingNew,
@@ -211,9 +208,13 @@ function personRow(
 	];
 }
 
-/** A row that takes something off, or says what does not fit the record, waits for the member's tick. */
-const startsUnticked = (proposal: Proposal, change: PersonChange | null) =>
-	removes(proposal) || change?.action === 'relationship.remove' || change?.link?.doubtful === true;
+/** A row that takes something off or puts a person away, or says what does not fit the record, waits for the member's tick. */
+const startsUnticked = (review: Review, proposal: Proposal, change: PersonChange | null) =>
+	removes(proposal) ||
+	// *Archive instead* is the member's own tap.
+	(proposal.kind === 'personArchive' && !review.instead.includes(proposal.key)) ||
+	change?.action === 'relationship.remove' ||
+	change?.link?.doubtful === true;
 
 /** A change to a record the member turned into an addition, a gift given beside one idea marking it given. */
 function shaped(review: Review, proposal: Proposal): Proposal {
@@ -226,8 +227,9 @@ export function rowsOf(review: Review): ReviewRow[] {
 	const added = newPeopleOf(review);
 	return review.sorted.proposals.flatMap((one) => {
 		const original = shaped(review, one);
-		const person = personOf(review, original.person);
-		const other = original.other ? personOf(review, original.other) : null;
+		const nameOf = isPersonRecord(original.kind) ? recordedOf : personOf;
+		const person = nameOf(review, original.person);
+		const other = original.other ? nameOf(review, original.other) : null;
 		const giver = giverIn(review, original, person);
 		const alongside = alongsideOf(review, original, person, giver);
 		const change = changeOf(review, original, person, other, besideOf(original, giver, alongside));
@@ -274,13 +276,28 @@ export function rowsOf(review: Review): ReviewRow[] {
 const flipped = (keys: readonly string[], key: string) =>
 	keys.includes(key) ? keys.filter((one) => one !== key) : [...keys, key];
 
-export const toggled = (review: Review, key: string): Review =>
-	rowsOf(review).some((row) => row.key === key && startsUnticked(row, row.change))
-		? { ...review, picked: flipped(review.picked, key) }
-		: { ...review, unticked: flipped(review.unticked, key) };
+/** A delete or a merge is saved alone: its tick takes every other one, and any other tick takes its. */
+export function toggled(review: Review, key: string): Review {
+	const rows = rowsOf(review);
+	const row = rows.find((one) => one.key === key);
+	if (row && standsAlone(row)) {
+		if (review.picked.includes(key)) return withoutAlone(review);
+		const others = [...rows, ...newPeopleOf(review)].map((one) => one.key);
+		return {
+			...review,
+			picked: [key],
+			unticked: [...new Set([...review.unticked, ...others.filter((one) => one !== key)])]
+		};
+	}
+	const rest = withoutAlone(review);
+	return row && startsUnticked(review, row, row.change)
+		? { ...rest, picked: flipped(rest.picked, key) }
+		: { ...rest, unticked: flipped(rest.unticked, key) };
+}
 
 export {
 	addedInstead,
+	swapped,
 	chosenAs,
 	datedAs,
 	edited,
@@ -293,31 +310,6 @@ export {
 
 export const isStale = (review: Review, body: string): boolean =>
 	body.trim() !== review.text.trim();
-
-const isItem = (row: Proposal): row is ItemProposal =>
-	!isPersonChange(row.kind) &&
-	!isRelated(row.kind) &&
-	!isRecordChange(row.kind) &&
-	!isAddedKind(row.kind);
-
-function sentBy(row: ReviewRow, contactId: string, frame: CommandFrame): JsonCommand {
-	if (isItem(row)) return commandOf({ ...row, text: row.text.trim() }, contactId, frame);
-	if (!row.change?.command) throw new Error(`Row ${row.key} has nothing to send`);
-	return {
-		id: frame.id,
-		issuedAt: frame.issuedAt,
-		...seenBy(row.change.command, frame.visibility)
-	};
-}
-
-/** The commands a ticked row sends, under its key: a booking follows its new day. */
-function filedBy(row: ReviewRow, contactId: string, framed: () => CommandFrame): SetCommand[] {
-	const first = { key: row.key, command: sentBy(row, contactId, framed()) };
-	const then = row.change?.then;
-	if (!then) return [first];
-	const { id, issuedAt } = framed();
-	return [first, { key: row.key, command: { id, issuedAt, ...then } }];
-}
 
 /** New people first, then one command per ticked row Save can file, each named afresh by `newId`, under its row's key. */
 export function commandsOf(

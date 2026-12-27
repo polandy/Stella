@@ -77,10 +77,6 @@
 	const MONTH = /^\d{4}-\d{2}$/;
 	const YEAR = /^\d{4}$/;
 
-	function dateKindLabel(value: string): string {
-		return t(dateKindKey(value));
-	}
-
 	/** What may stay empty, and how it then reads. */
 	const whenEmpty = $derived(
 		/^(formerName|place|value)$/.test(field.name) || (edit?.type === 'text' && edit.optional)
@@ -126,7 +122,7 @@
 			return value ? occasionLabel(t, value) : t('assistant.occasionNone');
 		if (field.name === 'from')
 			return giverWords(value, t('assistant.giver.us'), t('assistant.giver.unseen'));
-		if (field.name === 'kind') return dateKindLabel(value);
+		if (field.name === 'kind') return t(dateKindKey(value));
 		if (field.name === 'died' && value === DECEASED) return t('dates.died.dayNotKnown');
 		if (
 			field.name === 'date' ||
@@ -214,6 +210,7 @@
 			{candidates}
 			{disabled}
 			exclude={edit.exclude}
+			recordedOnly={edit.recordedOnly ?? false}
 			onpick={(id) => onperson(edit.key, id)}
 			onnone={field.name === 'from' ? () => onnone(edit.key) : undefined}
 		/>
