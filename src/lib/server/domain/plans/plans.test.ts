@@ -272,7 +272,7 @@ describe('answering a passed idea', () => {
 		await bookPlan(deps, ANDY, { contactId: MIA, planId });
 		// Two days after its day.
 		now = Date.UTC(2026, 10, 22, 9);
-		return { contactId: MIA, planId };
+		return { contactId: MIA, planId, askedOn: '2026-11-20' };
 	}
 
 	it('moves it a year on, the booking gone with the day', async () => {
@@ -298,6 +298,33 @@ describe('answering a passed idea', () => {
 				answerPlanWhen(deps, JULIA, { ...ref, when: { kind: 'on_date', on: '2026-11-21' } })
 			)
 		).toBe('That day is over. Choose one still ahead.');
+	});
+
+	it('leaves one moved to another day and booked meanwhile as it is, whatever the old answer', async () => {
+		for (const when of [{ kind: 'on_date', on: '2027-11-20' } as const, null]) {
+			const ref = await passed();
+			await editPlan(deps, ANDY, {
+				...zoo(),
+				planId: ref.planId,
+				when: { kind: 'on_date', on: '2026-12-05' }
+			});
+			await bookPlan(deps, ANDY, ref);
+			const before = { ...plans.rows.get(ref.planId) };
+			expect(before).toMatchObject({
+				when: { kind: 'on_date', on: '2026-12-05' },
+				bookedBy: 'andy'
+			});
+			await answerPlanWhen(deps, JULIA, { ...ref, when });
+			expect(plans.rows.get(ref.planId)).toEqual(before as never);
+		}
+	});
+
+	it('leaves one kept for some time meanwhile as it is', async () => {
+		const ref = await passed();
+		await answerPlanWhen(deps, ANDY, { ...ref, when: null });
+		const before = { ...plans.rows.get(ref.planId) };
+		await answerPlanWhen(deps, JULIA, { ...ref, when: { kind: 'on_date', on: '2027-11-20' } });
+		expect(plans.rows.get(ref.planId)).toEqual(before as never);
 	});
 
 	it('leaves one already done as it is', async () => {
