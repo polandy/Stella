@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { afterNavigate, beforeNavigate, goto } from '$app/navigation';
-	import { navigating } from '$app/state';
+	import { afterNavigate, beforeNavigate, goto, replaceState } from '$app/navigation';
+	import { navigating, page } from '$app/state';
 	import Button from '#lib/components/ui/Button.svelte';
 	import { nearEnd } from '#lib/components/ui/near-end.js';
 	import { useTranslate } from '#lib/i18n/context.svelte.js';
@@ -40,8 +40,18 @@
 	async function loadMore() {
 		if (loading) return;
 		loading = true;
+		const target = href; // the prop moves on once the page is in
 		try {
-			await goto(href, { replace: true, reset: false });
+			// Kit reads the state once the data is in, so a sheet opened meanwhile stays.
+			const state = {
+				get compose() {
+					return page.state.compose === true;
+				}
+			};
+			await goto(target, { replace: true, reset: false, state });
+			// `?compose` keeps the sheet open across a reload; a load another navigation overtook has not landed.
+			if (page.state.compose && location.href.endsWith(target))
+				replaceState(`${target}&compose`, page.state);
 		} finally {
 			loading = false;
 		}
