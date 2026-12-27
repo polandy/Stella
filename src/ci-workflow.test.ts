@@ -10,7 +10,14 @@ interface Job {
 	if?: string;
 	needs?: string | string[];
 	strategy?: { matrix?: { shard?: number[] } };
-	steps?: Array<{ id?: string; if?: string; run?: string; env?: Record<string, string> }>;
+	steps?: Array<{
+		id?: string;
+		if?: string;
+		run?: string;
+		uses?: string;
+		with?: Record<string, unknown>;
+		env?: Record<string, string>;
+	}>;
 }
 interface Workflow {
 	on: { push: { branches: string[] } };
@@ -86,6 +93,16 @@ describe('ci.yml', () => {
 		expect(check?.if).toBe("github.event_name == 'pull_request'");
 		expect(check?.run).toBe('bun run coverage:changed "origin/$BASE_REF"');
 		expect(check?.env).toEqual({ BASE_REF: '${{ github.base_ref }}' });
+	});
+
+	it('fetches the history in verify for a pull request only, which alone reads it', async () => {
+		const { jobs } = await workflow();
+		const checkout = jobOf(jobs, 'verify').steps?.find((step) =>
+			step.uses?.startsWith('actions/checkout@')
+		);
+		expect(checkout?.with?.['fetch-depth']).toBe(
+			"${{ github.event_name == 'pull_request' && '0' || '1' }}"
+		);
 	});
 
 	it('gates each costly job on the plan alone', async () => {
