@@ -297,6 +297,8 @@ tap it. After a few seconds *What Stella would change* opens under the field: fo
   the row says *A surprise: hidden from Ben*. *Keep the moment* then starts unticked, because Ben
   could read the text and learn of it. Tick it if you want the moment anyway. With photos attached,
   tick it or remove the photos before you save.
+  The same goes for a text about a gift idea, gift or outing that is already hidden from Ben, such as
+  *I bought the telescope for Ben*.
   When it isn't clear who gives it, the row shows **? from Anna**: pick who it is, or *None of
   these* to save the gift without a giver (*From* then reads *Nobody*, and you can still pick
   someone). Until then that row cannot be saved.
@@ -1556,7 +1558,8 @@ are in its sub-circles.
 ## Tags
 
 A tag is a label you make up on the spot — *Kegelclub*, *Nachbarn*, *Weihnachtskarte* — by
-typing it on someone's profile. The chips above the people list then filter by it.
+typing it on someone's profile. The chips above the people list then filter by it. Capitals make
+no difference when you type one that exists: *österreich* gives the tag *Österreich*.
 
 There is nothing to tidy up afterwards: a tag exists for as long as someone carries it. Take
 it off the last person and it is gone, chip and all, and the same happens to the tags left

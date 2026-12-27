@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { type BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type { Viewer } from '../access/visibility';
-import type { NewTag } from '../domain/tags/tags';
+import { assignTagByName, type NewTag } from '../domain/tags/tags';
 import * as schema from './schema';
 import { createDrizzleTagListReads } from './tag-list-reads';
 import { createDrizzleTagRepository } from './tag-repository';
@@ -61,6 +61,37 @@ describe('tags', () => {
 		await repo.insert(tag({ id: 't-fam', name: 'Family' }));
 		expect((await repo.findByName(H, 'family'))?.id).toBe('t-fam');
 		expect(await repo.findByName(H, 'nope')).toBeNull();
+	});
+
+	it('finds a tag whose name starts with a capital umlaut, however it is typed', async () => {
+		await repo.insert(tag({ id: 't-at', name: 'Österreich' }));
+		for (const typed of ['Österreich', 'österreich', 'ÖSTERREICH']) {
+			expect((await repo.findByName(H, typed))?.id).toBe('t-at');
+		}
+		expect(await repo.findByName(H, 'Osterreich')).toBeNull();
+	});
+
+	it('gives the tag Österreich to a second person', async () => {
+		let made = 0;
+		const deps = { tags: repo, ids: { next: () => `t-${made++}` }, clock: { now: () => 0 } };
+		const first = await assignTagByName(deps, H, 'c-shared', 'Österreich');
+		expect(await assignTagByName(deps, H, 'c-priv', 'Österreich')).toBe(first);
+		expect(await repo.countAssignments(first)).toBe(2);
+		expect((await lists.listByHousehold(H)).map((t) => t.name)).toEqual(['Österreich']);
+	});
+
+	it('takes the exact spelling among tags that differ only in case, else the oldest', async () => {
+		await repo.insert(tag({ id: 't-1', name: 'ÖSTERREICH', createdAt: 3 }));
+		await repo.insert(tag({ id: 't-2', name: 'österreich', createdAt: 1 }));
+		await repo.insert(tag({ id: 't-3', name: 'Österreich', createdAt: 2 }));
+		expect((await repo.findByName(H, 'Österreich'))?.id).toBe('t-3');
+		expect((await repo.findByName(H, 'öSTERREICH'))?.id).toBe('t-2');
+	});
+
+	it('does not find the tag of another household', async () => {
+		db.insert(schema.household).values({ id: 'household-2', name: 'Other' }).run();
+		await repo.insert(tag({ id: 't-else', householdId: 'household-2', name: 'Österreich' }));
+		expect(await repo.findByName(H, 'Österreich')).toBeNull();
 	});
 
 	it('assigns idempotently and unassigns', async () => {
