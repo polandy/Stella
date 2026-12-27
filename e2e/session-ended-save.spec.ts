@@ -113,7 +113,7 @@ test('a save after the session ended keeps the typed text, and goes through once
 	page,
 	context
 }) => {
-	const person = 'Lotte Vandersmissen';
+	const person = `Lotte Abmeld${runLetters()}`;
 	await seedHousehold(page, [person]);
 	await openPerson(page, new RegExp(person));
 	const slot = await identityRow(page, page.locator('[data-fact="job"][data-slot]'));

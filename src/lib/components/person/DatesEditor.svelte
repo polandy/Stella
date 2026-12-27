@@ -192,11 +192,7 @@
 						<form
 							method="POST"
 							action="?/unmuteDate"
-							use:enhance={() =>
-								async ({ update }) => {
-									await update();
-									removals.notify(t('dates.unmuted'));
-								}}
+							use:enhance={savedEnhance(removals, t('dates.unmuted'))}
 						>
 							<input type="hidden" name="contactId" value={c.id} />
 							<input type="hidden" name="dateId" value={d.id} />
