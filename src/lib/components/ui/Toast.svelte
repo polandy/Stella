@@ -98,7 +98,9 @@
 						{t('common.undo')}
 					</Button>
 					{#if notice.link}
-						<Button variant="secondary" size="sm" href={notice.link.href}>{notice.link.label}</Button>
+						<Button variant="secondary" size="sm" href={notice.link.href}>
+							{notice.link.label}
+						</Button>
 					{/if}
 				</div>
 			{:else if notice.link}
