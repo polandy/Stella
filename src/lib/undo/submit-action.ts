@@ -6,7 +6,9 @@ export class ActionFailedError extends Error {
 	constructor(
 		action: string,
 		/** The action's own status — a `fail(404)` arrives as HTTP 200 and still reads 404 here. */
-		readonly status: number
+		readonly status: number,
+		/** The action's JSON answer, when it gave one. */
+		readonly answer?: string
 	) {
 		super(`${action} answered ${status}`);
 		this.name = 'ActionFailedError';
@@ -29,8 +31,23 @@ export async function submitAction(
 		keepalive: options.keepalive ?? true,
 		headers: { [ACTION_HEADER]: 'true' }
 	});
-	if (!response.ok) throw new ActionFailedError(action, response.status);
+	if (!response.ok) {
+		// A refused action answers with its status and still says why in the body.
+		const why = await response.json().then(JSON.stringify, () => undefined);
+		throw new ActionFailedError(action, response.status, why);
+	}
 	const result = (await response.json()) as { type?: string; status?: number };
 	if (result.type === 'success' || result.type === 'redirect') return;
-	throw new ActionFailedError(action, result.status ?? response.status);
+	throw new ActionFailedError(action, result.status ?? response.status, JSON.stringify(result));
+}
+
+type Refusal = { message?: unknown } | undefined;
+type Refusals = { giftRowError?: Refusal; giftGroupError?: Refusal };
+
+/** What a refused gift removal says for itself, from the action's decoded `data`; null leaves the general notice. */
+export function refusalMessage(data: unknown): string | null {
+	if (typeof data !== 'object' || data === null) return null;
+	const { giftRowError, giftGroupError }: Refusals = data;
+	const message = (giftRowError ?? giftGroupError)?.message;
+	return typeof message === 'string' ? message : null;
 }

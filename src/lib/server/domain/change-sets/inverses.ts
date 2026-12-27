@@ -55,7 +55,7 @@ export interface BirthValueStore {
 }
 
 /** What an inverse reads, removes and puts back through. */
-export interface InverseStores extends ChangeStores, RecordStores, Omit<MadeStores, 'gifts'> {
+export interface InverseStores extends ChangeStores, RecordStores, MadeStores {
 	ids: ChangeStores['ids'];
 	related: RelatedStores;
 	notes: NoteRepository;

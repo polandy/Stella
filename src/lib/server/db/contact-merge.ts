@@ -1,4 +1,6 @@
 import { and, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { revealsSurprise } from '../domain/gifts/surprise-group';
+import { groupHolders, memberPeople } from './surprise-groups';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { activityEntry, type ActivityOf } from '../domain/activity/activity';
 import { foldedLinkDetails } from '../../relationships/fold';
@@ -43,6 +45,7 @@ type Db = BunSQLiteDatabase<typeof schema>;
 interface Merging {
 	keepId: string;
 	mergedId: string;
+	householdId: string;
 	updatedAt: number;
 }
 
@@ -132,7 +135,8 @@ function dropMembershipsSurvivorHas(tx: Db, { keepId, mergedId }: Merging): void
 const OPEN_GIFT_STATES = GIFT_STATES.filter(isOpenGift);
 
 /** One open idea per person in a group: the merged record's copy goes its own way. */
-function unlinkMergedDuplicateGroupIdeas(tx: Db, { keepId, mergedId }: Merging): void {
+function unlinkMergedDuplicateGroupIdeas(tx: Db, merging: Merging): void {
+	const { keepId, mergedId } = merging;
 	const open = (contactId: string) =>
 		and(
 			eq(gift.contactId, contactId),
@@ -146,10 +150,31 @@ function unlinkMergedDuplicateGroupIdeas(tx: Db, { keepId, mergedId }: Merging):
 		.all()
 		.flatMap((row) => (row.groupId ? [row.groupId] : []));
 	if (keepGroups.length === 0) return;
-	tx.update(gift)
-		.set({ groupId: null })
+	const copies = tx
+		.select({ id: gift.id, groupId: gift.groupId })
+		.from(gift)
 		.where(and(open(mergedId), inArray(gift.groupId, keepGroups)))
-		.run();
+		.all();
+	for (const copy of copies) {
+		if (unlinkingGivesAway(tx, merging, copy.groupId!, copy.id)) continue;
+		tx.update(gift).set({ groupId: null }).where(eq(gift.id, copy.id)).run();
+	}
+}
+
+/** Whether the copy, alone under the survivor, would be seen by a member its group kept it from (§2.25.11). */
+function unlinkingGivesAway(
+	tx: Db,
+	{ keepId, mergedId, householdId }: Merging,
+	groupId: string,
+	giftId: string
+): boolean {
+	const survivor = (contactId: string) => (contactId === mergedId ? keepId : contactId);
+	const before = groupHolders(tx, householdId, groupId).map((h) => ({
+		...h,
+		contactId: survivor(h.contactId)
+	}));
+	const after = before.map((h) => ({ ...h, grouped: h.id !== giftId }));
+	return revealsSurprise(before, after, new Set([...memberPeople(tx)].map(survivor)));
 }
 
 /** Nobody is a participant of an interaction about themselves (SV-12). */
@@ -277,9 +302,10 @@ export function mergeContacts(
 		}
 
 		// Read before the plan drops the merged record's birthday rows.
-		const keptBirthDate = ownBirthDate(tx, input);
+		const merging = { ...input, householdId: remover.householdId };
+		const keptBirthDate = ownBirthDate(tx, merging);
 
-		for (const step of MERGE_PLAN) runStep(tx, step, input);
+		for (const step of MERGE_PLAN) runStep(tx, step, merging);
 
 		tx.update(contact)
 			.set({

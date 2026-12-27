@@ -1,3 +1,5 @@
+import { deserialize } from '$app/forms';
+import { ActionFailedError, refusalMessage } from './submit-action';
 import { getContext, setContext } from 'svelte';
 import {
 	createPendingRemovals,
@@ -13,6 +15,13 @@ import { useTranslate } from '#lib/i18n/context.svelte.js';
 const CONTEXT_KEY = Symbol('pending-removals');
 
 /** What a component gets from context; `snapshot` is reactive. */
+/** The server's own reason for refusing, where the action gave one. */
+export function refusedFor(error: unknown): string | null {
+	if (!(error instanceof ActionFailedError) || error.answer === undefined) return null;
+	const result = deserialize(error.answer);
+	return result.type === 'failure' ? refusalMessage(result.data) : null;
+}
+
 export interface Removals {
 	readonly snapshot: RemovalsSnapshot;
 	remove(removal: Removal): void;
@@ -42,7 +51,7 @@ export function provideRemovals(): Removals {
 	const t = useTranslate();
 	const store = createPendingRemovals({
 		scheduler: globalThis,
-		onCommitFailed: () => store.notify(t('common.removeFailed'))
+		onCommitFailed: (_removal, error) => store.notify(refusedFor(error) ?? t('common.removeFailed'))
 	});
 	let snapshot = $state.raw(store.snapshot());
 	store.subscribe(() => (snapshot = store.snapshot()));

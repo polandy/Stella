@@ -127,6 +127,8 @@ export const errors: ErrorsMessages = {
 	'errors.contact.notFound': 'Kontakt nicht gefunden',
 	'errors.home.notFound': 'Diese Adresse hat sich inzwischen geändert. Bitte schau nochmals nach.',
 	'errors.home.pickSomeone': 'Wähle, wer auch dort wohnt.',
+	'errors.contact.surpriseStays':
+		'Diese Person gehört zu einem Überraschungsgeschenk für ein Mitglied des Haushalts. Sie zu löschen würde es verraten.',
 	'errors.merge.choose': 'Wähle, wer zusammengeführt werden soll.',
 	'errors.merge.failed': 'Diese Person konnte nicht zusammengeführt werden.',
 	'errors.merge.wouldHide': (p: { keep: string; mergedAway: string }) =>

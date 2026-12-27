@@ -4,6 +4,8 @@ import type { CommandActor, CommandHandlers } from '../commands/dispatch';
 import type { GiftRepository } from '../gifts/gifts';
 import type { StockRepository } from '../gifts/stock';
 import { removeStockItem } from '../gifts/stock';
+import { givesSurpriseAway } from '../gifts/surprise-group';
+import type { OwnPersonReads } from '../shared/idea-on-person';
 import type { IdGenerator } from '../../id';
 import type { Clock } from '../../clock';
 import { removeInteraction, type InteractionRepository } from '../interactions/interactions';
@@ -25,7 +27,11 @@ export const isMadeCommand = (command: Command): command is MadeCommand =>
 
 /** What the four are read and removed through. */
 export interface MadeStores {
-	gifts: Pick<GiftRepository, 'findVisibleTo'>;
+	gifts: Pick<
+		GiftRepository,
+		'findVisibleTo' | 'insert' | 'update' | 'remove' | 'listRecipientsOf'
+	>;
+	ownPeople: Pick<OwnPersonReads, 'memberWhoseOwnPerson'>;
 	stock: StockRepository;
 	interactions: InteractionRepository;
 }
@@ -165,9 +171,27 @@ async function writeMade(
 	}
 }
 
+async function takingAllGivesAway(
+	stores: MadeStores,
+	actor: CommandActor,
+	made: readonly { contactId: string; giftId: string }[]
+): Promise<boolean> {
+	const groups = new Map<string, Map<string, null>>();
+	for (const { contactId, giftId } of made) {
+		const gift = await stores.gifts.findVisibleTo(viewerOf(actor), contactId, giftId);
+		if (!gift?.groupId) continue;
+		const gone = groups.get(gift.groupId) ?? new Map<string, null>();
+		groups.set(gift.groupId, gone.set(giftId, null));
+	}
+	const sight = { recipients: stores.gifts, ownPeople: stores.ownPeople };
+	for (const [groupId, gone] of groups)
+		if (await givesSurpriseAway(sight, actor.householdId, groupId, gone)) return true;
+	return false;
+}
+
 /** Removes what the command made; false, with nothing removed, when any of it says something else since. */
 export async function madeBack(
-	{ stores, handlers, clock, ids }: MadeDeps,
+	{ stores, clock, ids }: MadeDeps,
 	actor: CommandActor,
 	contactId: string,
 	recordId: string,
@@ -195,8 +219,9 @@ export async function madeBack(
 				const found = await giftText(stores, actor, one.contactId, one.giftId);
 				if (found?.written !== one.written) return false;
 			}
-			for (const one of made.gifts)
-				await handlers['gift.remove'](actor, { contactId: one.contactId, giftId: one.giftId });
+			// All at once: one by one, a surprise for a member would refuse the steps between (§2.25.11).
+			if (await takingAllGivesAway(stores, actor, made.gifts)) return false;
+			for (const one of made.gifts) await stores.gifts.remove(actor.householdId, one.giftId);
 			return true;
 		}
 	}

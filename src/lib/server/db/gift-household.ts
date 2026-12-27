@@ -2,6 +2,7 @@ import { and, eq, exists, inArray } from 'drizzle-orm';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import type * as schema from './schema';
 import { contact, gift } from './schema';
+import { groupHolders } from './surprise-groups';
 
 // A gift belongs to its person's household; SQLite's UPDATE and DELETE take no join, so the person's id is looked up in a subquery.
 export function inHousehold(
@@ -34,3 +35,11 @@ export const movedWithin = (
 	householdId: string,
 	contactId: string
 ) => and(inHousehold(db, householdId), personInHousehold(db, householdId, contactId));
+
+/** The repository's read of everyone in a group, visible or not (`givesSurpriseAway`). */
+export const recipientReads = (
+	db: Pick<BunSQLiteDatabase<typeof schema>, 'select' | 'selectDistinct'>
+) => ({
+	listRecipientsOf: async (householdId: string, groupId: string) =>
+		groupHolders(db, householdId, groupId)
+});

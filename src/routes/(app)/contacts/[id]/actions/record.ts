@@ -11,7 +11,11 @@ import {
 	MergeRevealsPrivateError,
 	MergeWouldHideRecordsError
 } from '#lib/server/domain/contacts/merge-plan.js';
-import { deleteContact, mergeContacts } from '#lib/server/domain/contacts/remove-contact.js';
+import {
+	DeleteRevealsSurpriseError,
+	deleteContact,
+	mergeContacts
+} from '#lib/server/domain/contacts/remove-contact.js';
 import { pruneOrphanTags } from '#lib/server/domain/tags/tags.js';
 import {
 	setSelfContact,
@@ -67,7 +71,13 @@ export const recordActions = {
 	delete: async ({ params, locals }) => {
 		const user = requireAdmin(locals);
 		const remover = requireRemover(locals);
-		const done = await deleteContact(locals.services.people.deleteContactDeps, remover, params.id);
+		let done: boolean;
+		try {
+			done = await deleteContact(locals.services.people.deleteContactDeps, remover, params.id);
+		} catch (err) {
+			if (!(err instanceof DeleteRevealsSurpriseError)) throw err;
+			return fail(400, { deleteError: err.phrase(translator(locals)) });
+		}
 		if (!done) throw error(404, say(locals, 'errors.contact.notFound'));
 		// Their tag assignments went by cascade, so a tag they last carried is orphaned here rather than by `unassignTag` (docs/dev/02 §2.8).
 		await pruneOrphanTags(locals.services.records.tagDeps, user.householdId);

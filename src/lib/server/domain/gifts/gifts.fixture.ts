@@ -32,6 +32,9 @@ export function fakeGifts(
 		async remove(_household, giftId) {
 			rows.delete(giftId);
 		},
+		async listRecipientsOf(_household, groupId) {
+			return [...rows.values()].filter((g) => g.groupId === groupId);
+		},
 		async listForContactVisibleTo(viewer, contactId) {
 			return [...rows.values()].filter((g) => g.contactId === contactId && visible(viewer, g));
 		},

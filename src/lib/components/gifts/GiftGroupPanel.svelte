@@ -10,7 +10,7 @@
 	import { isOpenGift } from '#lib/gifts/gifts.js';
 	import { panelOrder } from '#lib/gifts/group-panel.js';
 	import { useI18n } from '#lib/i18n/context.svelte.js';
-	import { useRemovals } from '#lib/undo/context.svelte.js';
+	import { refusedFor, useRemovals } from '#lib/undo/context.svelte.js';
 	import { heldAnswer } from '#lib/undo/held-answer.js';
 	import { removalKey } from '#lib/undo/keys.js';
 	import { savedEnhance } from '#lib/undo/saved.js';
@@ -30,8 +30,10 @@
 		today: string;
 		error: string | null;
 		open: boolean;
+		/** Why a held removal was refused, or null when one is sent; kept by the card, which outlives this sheet. */
+		onRefused: (reason: string | null) => void;
 	}
-	let { group, contactId, people, today, error, open = $bindable() }: Props = $props();
+	let { group, contactId, people, today, error, open = $bindable(), onRefused }: Props = $props();
 
 	const i18n = useI18n();
 	const t = i18n.t;
@@ -64,17 +66,19 @@
 	const rule = $derived(group.when ? whenChip(i18n, group.when) : t('gifts.group.now'));
 
 	// Called at submit, since an action keeps its first argument and counts change.
-	const held = (key: string, label: string) =>
-		heldAnswer(
+	const held = (key: string, label: string) => {
+		const report = onRefused;
+		return heldAnswer(
 			{ holder: removals, fetch: (url, init) => window.fetch(url, init) },
 			{
 				key,
 				label,
-				onSending: () => {},
+				onSending: () => report(null),
 				onCommitted: () => void invalidateAll(),
-				onFailed: () => {}
+				onFailed: (failed) => report(refusedFor(failed))
 			}
 		);
+	};
 	const dissolved = savedEnhance(removals, t('components.saved'), () => (open = false));
 
 	// The menu closes once the submit has read the form: closing on click unmounts it first.
@@ -198,6 +202,7 @@
 							<GiftGroupMember
 								{member}
 								groupId={group.id}
+								{onRefused}
 								title={group.title}
 								avatarPhotoId={avatarOf(member.contactId)}
 								here={member.contactId === contactId}

@@ -1,4 +1,5 @@
 import { TranslatableError } from '../../../i18n/translatable';
+import { givesSurpriseAway, type GroupHolder } from './surprise-group';
 import { phrase, type Phrase } from '../../../i18n/phrase';
 import { FULL_DATE_SHAPE, isRealCalendarDay } from '../../../dates/calendar';
 import type { StoredCoGiver } from '../../../gifts/giver';
@@ -168,6 +169,8 @@ export interface GiftRepository {
 	listBoughtVisibleTo(viewer: Viewer, contactIds: readonly string[]): Promise<BoughtGift[]>;
 	/** The places the viewer's visible gifts were stored at, latest used first, each once (D20). */
 	listStoredPlacesVisibleTo(viewer: Viewer): Promise<string[]>;
+	/** Every gift of a group, also those the viewer may not see: only `givesSurpriseAway` asks. */
+	listRecipientsOf(householdId: string, groupId: string): Promise<GroupHolder[]>;
 }
 
 /** Collaborators the use-cases need, injected by the composition root. */
@@ -471,6 +474,16 @@ export async function removeGift(
 	input: RemoveGiftInput
 ): Promise<{ giftId: string }> {
 	const gift = await requireVisibleGift(deps, actor, input.contactId, input.giftId);
+	if (
+		gift.groupId !== null &&
+		(await givesSurpriseAway(
+			{ recipients: deps.gifts, ownPeople: deps.ownPeople },
+			actor.householdId,
+			gift.groupId,
+			new Map([[gift.id, null]])
+		))
+	)
+		throw new InvalidGiftError(phrase('errors.giftGroup.surpriseStays'));
 	await deps.gifts.remove(actor.householdId, gift.id);
 	return { giftId: gift.id };
 }

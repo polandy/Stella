@@ -438,7 +438,8 @@ about them would then be hidden from everyone but you; make the one you keep sha
 should not be in Stella at all — someone added by mistake, or who asked to be removed — the
 household admin can delete them from the same menu (*Delete for good*). That takes everything with them: notes,
 photos, dates, their journal and every link to them, and the picture files themselves. It
-asks twice, and there is no undo afterwards. So that nobody simply vanishes without the
+asks twice, and there is no undo afterwards. Someone who uses Stella and is in a surprise gift
+for several cannot be deleted while that would show them the others' gifts. So that nobody simply vanishes without the
 family knowing, the rest of the household sees *"… removed …"* in the stream on Home.
 
 ### Adding someone
@@ -957,7 +958,9 @@ From Home, the **Gift idea** form under the write field notes one without openin
   only for the person whose card you came from. A row's **⋯** detaches that one gift or removes
   it; the panel's **⋯** lets every gift go on alone or removes all still open. A surprise for someone
   in the household stays together: Stella does not detach or split it up, whoever asks, as the other
-  gifts would give it away. Removing and
+  gifts would give it away. For the same reason it refuses to remove that member's gift, or to pass
+  one on **For someone else…**, while the others would then show to them: remove the others first,
+  or all at once. Removing and
   marking bought come with *Undo*. In **All gift ideas** the idea stands under each person
   with the same *also for …* line, which takes you to that list.
 - **For example:** the puzzle for the 5th birthday of Mia, Ben and Lea comes up for Mia in

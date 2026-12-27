@@ -11,7 +11,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { reveal } from '#lib/motion/motion.svelte.js';
 	import { scrollBehavior } from '#lib/motion/motion.js';
-	import { refusedMergeOf, type PersonForm, type PersonPageData } from './types';
+	import { refusedDeleteOf, refusedMergeOf, type PersonForm, type PersonPageData } from './types';
 
 	// The confirm step of the identity card's record actions (docs/dev/02 §2.2): what each does is said here, never as standing prose.
 	let {
@@ -135,6 +135,7 @@
 			<!-- The irreversible one: no undo window, there would be nothing left to put back. -->
 			<form method="POST" action="?/delete" class="flex flex-col gap-2">
 				<p class="text-sm text-fg">{t('contact.delete.explain', { name: c.displayName })}</p>
+				<FormError message={refusedDeleteOf(form) ?? undefined} variant="inline" size="xs" />
 				<div class="flex flex-wrap gap-2">
 					<Button variant="danger" size="sm">
 						{t('contact.delete.submit', { name: c.displayName })}

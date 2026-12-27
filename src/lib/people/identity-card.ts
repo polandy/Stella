@@ -186,12 +186,15 @@ export function addressLines(
 		}));
 }
 
-/** The confirm step a page opens on its own (merge from *same person?* or a refused merge); re-read on client navigation so an open step never follows the reader to another person. */
+/** The confirm step a page opens on its own (merge from *same person?*, or a refused merge or delete); re-read on client navigation so an open step never follows the reader to another person. */
 export function initialPanel(
 	mergeTargetId: string | null,
-	isAdmin: boolean
+	isAdmin: boolean,
+	deleteRefused = false
 ): 'archive' | 'merge' | 'delete' | null {
-	return mergeTargetId !== null && isAdmin ? 'merge' : null;
+	if (!isAdmin) return null;
+	if (deleteRefused) return 'delete';
+	return mergeTargetId !== null ? 'merge' : null;
 }
 
 /** An entry of the card's ⋯ menu, or the line between the two groups. */

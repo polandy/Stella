@@ -9,7 +9,7 @@ import type { DatePrecision } from '../../dates/partial-date';
 import type * as schema from './schema';
 import { withCoGivers, storeCoGivers } from './gift-co-givers';
 import { givenForOccasionIn } from './gift-given-for-occasion';
-import { inHousehold, movedWithin } from './gift-household';
+import { inHousehold, movedWithin, recipientReads } from './gift-household';
 import { contact, gift, giftCoGiver } from './schema';
 
 // Drizzle adapter for the GiftRepository port, scoped by `giftVisibleTo` (a surprise never reaches its member, docs/dev/03 §3.7); writes act on a gift a scoped read already found.
@@ -141,6 +141,7 @@ export function createDrizzleGiftRepository(db: BunSQLiteDatabase<typeof schema>
 		);
 
 	return {
+		...recipientReads(db),
 		async insert(g: Gift) {
 			db.transaction((tx) => {
 				tx.insert(gift).values(giftRow(g)).run();

@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNotNull, notExists } from 'drizzle-orm';
+import { groupHolders } from './surprise-groups';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { giftVisibleTo } from '../access/query-scoping';
 import type { Viewer } from '../access/visibility';
@@ -99,18 +100,7 @@ export function createDrizzleGiftGroupRepository(
 		},
 
 		async listRecipientsOf(householdId, groupId) {
-			return db
-				.select({
-					id: gift.id,
-					contactId: gift.contactId,
-					hiddenFromRecipient: gift.hiddenFromRecipient
-				})
-				.from(gift)
-				.innerJoin(giftGroup, eq(gift.groupId, giftGroup.id))
-				.where(and(eq(giftGroup.id, groupId), eq(giftGroup.householdId, householdId)))
-				.orderBy(asc(gift.id))
-				.all()
-				.map((row) => ({ ...row, hiddenFromRecipient: row.hiddenFromRecipient !== 0 }));
+			return groupHolders(db, householdId, groupId);
 		},
 
 		async write(change) {

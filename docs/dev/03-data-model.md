@@ -644,7 +644,8 @@ an ordinary `gift` of its own person, so every read of gifts stays as it is.
 | hidden_from_recipients | int (0/1) | default 0; 1 makes each gift a surprise (§2.25.10); always 0 on a private group |
 | created_at / updated_at | int | |
 
-At most one open gift per person in a group — `giftGroup.add` notes each person once, and a
+At most one open gift per person in a group, but for a merge that would otherwise give a surprise
+away (docs/dev/02 §2.25.11) — `giftGroup.add` notes each person once, and a
 merge unlinks the merged person's duplicate open idea (docs/dev/02 §2.2, merge). A group is never
 read on its own: it is seen through the gifts of it a viewer sees (§3.7), and one with none left
 is not shown. Exported as the archive's top-level `gift_groups`, each gift naming its `group`.

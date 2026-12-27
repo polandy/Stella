@@ -35,6 +35,7 @@
 	import GiftGivesForm from './GiftGivesForm.svelte';
 	import GiftsKept from './GiftsKept.svelte';
 	import GiftsMenu from './GiftsMenu.svelte';
+	import { createGroupSheet } from '#lib/components/gifts/group-sheet.svelte.js';
 	import GiftGroupPanel from '#lib/components/gifts/GiftGroupPanel.svelte';
 	import GiftRecordSheet from '#lib/components/gifts/GiftRecordSheet.svelte';
 	import { nextGiftDay } from '#lib/gifts/idea-list.js';
@@ -132,7 +133,7 @@
 		if (!to) return;
 		if (asksForGiftIdea(to.url)) startAdding('idea');
 		const asked = opensGiftGroup(to.url);
-		if (asked && data.giftGroups.some((group) => group.id === asked)) openGroupId = asked;
+		if (asked && data.giftGroups.some((group) => group.id === asked)) sheet.open(asked);
 	});
 	/** Where a gift just saved shows: its own tab. */
 	function showTabOf(kind: AddableGiftState) {
@@ -158,13 +159,12 @@
 		)
 	);
 
-	// *Who has it?* for the one open idea several people get (docs/dev/02 §2.25.11).
-	let openGroupId = $state<string | null>(null);
-	const openGroup = $derived(data.giftGroups.find((group) => group.id === openGroupId) ?? null);
+	const sheet = createGroupSheet();
+	const openGroup = $derived(data.giftGroups.find((group) => group.id === sheet.openId) ?? null);
 	function groupOf(gift: PersonPageData['gifts'][number]): GroupLink | null {
 		const group = gift.groupId && data.giftGroups.find((found) => found.id === gift.groupId);
 		if (!group) return null;
-		return { names: alsoFor(group.members, c.id), open: () => (openGroupId = group.id) };
+		return { names: alsoFor(group.members, c.id), open: () => sheet.open(group.id) };
 	}
 	const rowError = (giftId: string): string | null =>
 		form?.giftRowError && form.giftRowError.giftId === giftId ? form.giftRowError.message : null;
@@ -298,8 +298,8 @@
 			contactId={c.id}
 			people={data.people}
 			{today}
-			error={form?.giftGroupError?.groupId === openGroup.id ? form.giftGroupError.message : null}
-			bind:open={() => openGroupId !== null, (next) => !next && (openGroupId = null)}
+			{...sheet.propsFor(openGroup.id, form?.giftGroupError)}
+			bind:open={() => sheet.openId !== null, sheet.setOpen}
 		/>
 	{/if}
 

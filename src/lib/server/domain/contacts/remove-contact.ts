@@ -4,6 +4,8 @@ import {
 	type Remover,
 	type Viewer
 } from '../../access/visibility';
+import { phrase } from '../../../i18n/phrase';
+import { TranslatableError } from '../../../i18n/translatable';
 import type { Clock } from '../../clock';
 import type { IdGenerator } from '../../id';
 import { activityRecord } from '../activity/activity';
@@ -17,6 +19,13 @@ import {
 import { mergeProfiles } from './merge-profile';
 
 // What hangs off a contact goes by ON DELETE CASCADE; only photo bytes are unlinked here, through a port, so `contacts` knows nothing of `media` (ADR-121).
+
+/** A member's own person whose gift in a surprise keeps the others from them (docs/dev/02 §2.25.11). */
+export class DeleteRevealsSurpriseError extends TranslatableError {
+	constructor() {
+		super(phrase('errors.contact.surpriseStays'), 'DeleteRevealsSurpriseError');
+	}
+}
 
 /** Where a deleted person's photo files are unlinked; the media store fulfils it. */
 export interface PhotoFileCascade {

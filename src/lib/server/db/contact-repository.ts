@@ -1,4 +1,6 @@
 import { and, eq, inArray, or, TransactionRollbackError } from 'drizzle-orm';
+import { DeleteRevealsSurpriseError } from '../domain/contacts/remove-contact';
+import { deletingGivesAway } from './surprise-groups';
 import type { BunSQLiteDatabase } from 'drizzle-orm/bun-sqlite';
 import { contactDeletableBy, contactVisibleTo } from '../access/query-scoping';
 import type { Remover, Viewer } from '../access/visibility';
@@ -169,6 +171,8 @@ export function createDrizzleContactRepository(
 					.where(and(eq(contactTable.id, id), contactDeletableBy(remover)))
 					.get();
 				if (!found) return null;
+				// Refused inside the transaction, before anything is written.
+				if (deletingGivesAway(tx, remover.householdId, id)) throw new DeleteRevealsSurpriseError();
 
 				// A moment about others too stays theirs; only one about this person alone goes.
 				replaceSubjectEverywhere(tx, id, null, audit.createdAt);
